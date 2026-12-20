@@ -10,6 +10,9 @@
 ' tab's key; "mine" opens a manager's Yours, everyone else's All) }.
 
 sub init()
+    m.c = uiColors()
+    ' The page dimmed behind the panel, in the theme's shade.
+    m.top.findNode("dim").color = themeShade(m.c, 0.5)
     m.heading = m.top.findNode("heading")
     m.count = m.top.findNode("count")
     m.tabs = m.top.findNode("tabs")
@@ -567,21 +570,22 @@ end sub
 
 ' Words the titles must have, on the keyboard.
 sub askWords()
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog = uiDialog("keyboard")
     dialog.title = t("requests.filters.title")
     dialog.message = [t("requests.filters.titleText")]
     dialog.text = m.words
-    dialog.buttons = [t("common.actions.ok"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("common.actions.ok")]
+    dialog.focusButton = 1
     dialog.observeField("buttonSelected", "onWords")
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onWords(event as object)
-    dialog = m.top.getScene().dialog
+    dialog = uiShownDialog()
     words = m.words
     if dialog <> invalid then words = dialog.text
     uiCloseDialog()
-    if event.getData() = 0 and words.Trim() <> m.words
+    if event.getData() = 1 and words.Trim() <> m.words
         m.words = words.Trim()
         applyFilters()
     end if

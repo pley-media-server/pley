@@ -4,16 +4,22 @@ import { useChildren, useItem, useOnDeck, type ChildItem } from "@/api/hooks";
 import type { Chapter, ItemDetail } from "@/api/types";
 import { useAudioPlayer, useAudioTime } from "@/audio/AudioPlayer";
 import { Button, ProgressBar, SectionTitle, Skeleton } from "@/components/ui";
-import { currentLocale } from "@/i18n";
+import { currentLocale, writtenInCjk } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatClock, formatDuration } from "@/lib/format";
 import { usePlayItem } from "@/lib/usePlayItem";
 import { chapterTitle } from "@/player/ChaptersMenu";
+import { MoreActions } from "./ItemActions";
 import { Genres, ItemArt, Labels, MetaLine, SectionError, Summary, WatchedButton } from "./shared";
 
-/** A list of names as people say it: "A", "A and B", "A, B and C". */
+/**
+ * A list of names as people say it: "A", "A and B", "A, B and C". Chinese
+ * and Japanese, whose "and" (和, と) is in their own writing, list names
+ * with "、" and no spaces: "A、B、C".
+ */
 export function joinNames(names: string[], and: string): string {
   if (names.length <= 1) return names[0] ?? "";
+  if (writtenInCjk(and)) return names.join("、");
   return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 }
 
@@ -137,6 +143,7 @@ export function BookView({ item }: { item: ItemDetail }) {
               </Button>
             ) : null}
             <WatchedButton item={item} />
+            <MoreActions item={item} />
           </div>
           {started && deck.data && list.length > 1 ? (
             <div className="text-xs text-muted">{t("book.upTo", { part: deck.data.title })}</div>
@@ -190,8 +197,8 @@ function PartRow({ part, current, playing, onPlay }: { part: ChildItem; current:
         aria-label={playing ? t("pauseTitle", { title: part.title }) : t("playTitle", { title: part.title })}
         aria-current={current ? "true" : undefined}
         className={cn(
-          "group grid w-full grid-cols-[2.5rem_1fr_5rem] items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-white/[0.05]",
-          current && "bg-white/[0.04]",
+          "group grid w-full grid-cols-[2.5rem_1fr_5rem] items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-fg/[0.05]",
+          current && "bg-fg/[0.04]",
         )}
       >
         <span className="flex justify-end text-subtle">
@@ -244,8 +251,8 @@ function Chapters({ part, parts }: { part: ChildItem; parts: ChildItem[] }) {
                 onClick={() => at(c)}
                 aria-current={isNow ? "true" : undefined}
                 className={cn(
-                  "grid w-full grid-cols-[2.5rem_1fr_5rem] items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-white/[0.05]",
-                  isNow && "bg-white/[0.04] text-accent",
+                  "grid w-full grid-cols-[2.5rem_1fr_5rem] items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-fg/[0.05]",
+                  isNow && "bg-fg/[0.04] text-accent",
                 )}
               >
                 <span className="text-right tabular-nums text-subtle">{i + 1}</span>

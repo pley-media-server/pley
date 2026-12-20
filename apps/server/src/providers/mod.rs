@@ -1,10 +1,11 @@
 //! Metadata providers besides TMDB (which lives in [`crate::metadata`]):
 //!
 //! - [`tvmaze`]: TV shows, no key needed (data licensed CC BY-SA).
-//! - [`tvdb`]: TheTVDB v4, TV shows, needs an API key (and for some keys a
-//!   subscriber PIN).
+//! - [`tvdb`]: TheTVDB v4, TV shows, with Pley's key or the administrator's
+//!   own (and for some keys a subscriber PIN).
 //! - [`musicbrainz`]: artists and albums, no key needed, with album covers
-//!   from the Cover Art Archive.
+//!   from the Cover Art Archive, and artists' pictures from [`fanart`] once
+//!   its key is set.
 //! - [`books`]: audiobooks from Open Library, and Audnexus for those whose
 //!   files carry an Audible ASIN, no key needed.
 //! - [`opensubtitles`]: subtitles to add to a file, with an API key each
@@ -16,6 +17,7 @@
 //! stores a show the same way for both.
 
 pub mod books;
+pub mod fanart;
 pub mod musicbrainz;
 pub mod opensubtitles;
 pub mod tv;
@@ -54,6 +56,8 @@ pub struct Endpoints {
     pub tvdb: String,
     pub musicbrainz: String,
     pub cover_art: String,
+    /// fanart.tv's API, for artists' pictures (used once its key is set).
+    pub fanart: String,
     /// TMDB's API (used once a TMDB key is set).
     pub tmdb: String,
     /// TMDB's pictures, as Discover shows them (fetched by pley, see
@@ -74,6 +78,7 @@ impl Default for Endpoints {
             tvdb: tvdb::API.into(),
             musicbrainz: musicbrainz::API.into(),
             cover_art: musicbrainz::COVER_ART.into(),
+            fanart: fanart::API.into(),
             tmdb: crate::metadata::API.into(),
             tmdb_images: crate::metadata::IMAGES.into(),
             opensubtitles: opensubtitles::API.into(),
@@ -103,17 +108,15 @@ impl TvSource {
 }
 
 /// The TV source the settings ask for: "Automatic" is TMDB when it has a key,
-/// else TheTVDB when it has one, else TVmaze. `None` when the chosen source
-/// lacks the key it needs.
+/// else TheTVDB, which has Pley's key when it has none of its own. TVmaze is
+/// used only when chosen. `None` when TMDB is chosen without its key.
 pub fn tv_source(settings: &Settings) -> Option<TvSource> {
     let tmdb = !settings.tmdb_api_key.trim().is_empty();
-    let tvdb = !settings.tvdb_api_key.trim().is_empty();
     match settings.tv_metadata {
         TvMetadata::Auto if tmdb => Some(TvSource::Tmdb),
-        TvMetadata::Auto if tvdb => Some(TvSource::Tvdb),
-        TvMetadata::Auto | TvMetadata::Tvmaze => Some(TvSource::Tvmaze),
+        TvMetadata::Auto | TvMetadata::Tvdb => Some(TvSource::Tvdb),
+        TvMetadata::Tvmaze => Some(TvSource::Tvmaze),
         TvMetadata::Tmdb => tmdb.then_some(TvSource::Tmdb),
-        TvMetadata::Tvdb => tvdb.then_some(TvSource::Tvdb),
     }
 }
 
@@ -133,9 +136,23 @@ pub async fn settings_changed(db: &Db, before: &Settings, after: &Settings) -> s
     let tvdb_key =
         (before.tvdb_api_key != after.tvdb_api_key || before.tvdb_pin != after.tvdb_pin) && tv == Some(TvSource::Tvdb);
     let music = after.music_metadata && !before.music_metadata;
+    // A new fanart.tv key: artists with a MusicBrainz id that lack a picture
+    // are looked up again, now or once music metadata is turned on. Those
+    // without an id have nothing to look up by.
+    let fanart_key = before.fanart_api_key != after.fanart_api_key && !after.fanart_api_key.is_empty();
+    if fanart_key {
+        sqlx::query(
+            "UPDATE items SET metadata_at = NULL
+             WHERE kind = 'artist' AND metadata_locked = 0 AND (metadata_at > 0 OR musicbrainz_id IS NOT NULL)
+               AND (poster IS NULL OR backdrop IS NULL)",
+        )
+        .execute(&db.write)
+        .await?;
+    }
     let books = after.book_metadata && !before.book_metadata;
     let nfo = before.read_nfo != after.read_nfo;
-    Ok(tmdb_key || tvdb_key || music || books || nfo || (tv_changed && tv.is_some()))
+    let fanart = fanart_key && after.music_metadata;
+    Ok(tmdb_key || tvdb_key || music || fanart || books || nfo || (tv_changed && tv.is_some()))
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -164,6 +181,10 @@ pub enum Check<'a> {
     },
     Tvmaze,
     MusicBrainz,
+    /// fanart.tv with this key.
+    Fanart {
+        key: &'a str,
+    },
     /// Audnexus and Open Library.
     Books,
 }
@@ -203,6 +224,9 @@ impl Providers {
                     client(true),
                     &e.musicbrainz,
                     &e.cover_art,
+                    // fanart.tv's key goes in a header, which a redirect
+                    // would carry to another host; its API doesn't redirect.
+                    fanart::Fanart::new(client(false), &e.fanart),
                     db.clone(),
                     store.clone(),
                 )),
@@ -236,6 +260,7 @@ impl Providers {
             Check::Tvdb { key, pin } => self.tvdb.as_ref().ok_or_else(off)?.check(key, pin).await,
             Check::Tvmaze => self.tvmaze.as_ref().ok_or_else(off)?.check().await,
             Check::MusicBrainz => self.musicbrainz.as_ref().ok_or_else(off)?.check().await,
+            Check::Fanart { key } => self.musicbrainz.as_ref().ok_or_else(off)?.check_fanart(key).await,
             Check::Books => self.books.as_ref().ok_or_else(off)?.check().await,
         }
     }
@@ -250,12 +275,53 @@ impl Providers {
         crate::ratings::region_in(&self.settings.get())
     }
 
+    /// fanart.tv's key, for artists' pictures; empty when none is set.
+    fn fanart_key(&self) -> String {
+        self.settings.get().fanart_api_key.clone()
+    }
+
     /// Look a book (or a part's book) up on Audnexus or Open Library.
     pub async fn refresh_book_item(&self, item_id: i64) -> Result<(), ProviderError> {
         match &self.books {
             Some(books) if self.settings.get().book_metadata => books.refresh_item(item_id, &self.country()).await,
             _ => Ok(()),
         }
+    }
+
+    fn books(&self) -> anyhow::Result<&books::Books> {
+        match &self.books {
+            Some(books) if self.settings.get().book_metadata => Ok(books),
+            _ => Err(anyhow!("turn on Open Library and Audnexus in Settings → Metadata to look audiobooks up")),
+        }
+    }
+
+    /// Books for Fix Match (see [`books::Books::search`]).
+    pub async fn search_books(
+        &self,
+        title: &str,
+        author: Option<&str>,
+        own_asin: Option<&str>,
+    ) -> anyhow::Result<Vec<books::BookCandidate>> {
+        Ok(self.books()?.search(title, author, own_asin, &self.country()).await?)
+    }
+
+    /// Fix Match for book `id`.
+    pub async fn rematch_book(&self, id: i64, chosen: &books::BookMatch) -> anyhow::Result<()> {
+        self.books()?.rematch(id, chosen, &self.country()).await
+    }
+
+    /// Fix Match undone for book `id`: what its match filled in goes, to be
+    /// fetched again. Done whether or not the sources are on.
+    pub async fn forget_book_match(&self, id: i64) -> anyhow::Result<()> {
+        match &self.books {
+            Some(books) => books.forget_match(id).await,
+            None => Ok(()),
+        }
+    }
+
+    /// Covers to choose from for book `id`.
+    pub async fn book_covers(&self, id: i64) -> anyhow::Result<Vec<crate::metadata::ArtworkCandidate>> {
+        Ok(self.books()?.covers(id, &self.country()).await?)
     }
 
     /// Fetch metadata for the books of an audiobook library that have none
@@ -310,7 +376,7 @@ impl Providers {
     /// Look an artist (and its albums) or an album up on MusicBrainz.
     pub async fn refresh_music_item(&self, item_id: i64) -> Result<(), ProviderError> {
         match &self.musicbrainz {
-            Some(mb) if self.settings.get().music_metadata => mb.refresh_item(item_id).await,
+            Some(mb) if self.settings.get().music_metadata => mb.refresh_item(item_id, &self.fanart_key()).await,
             _ => Ok(()),
         }
     }
@@ -326,7 +392,9 @@ impl Providers {
         progress: &(dyn Fn(u64, u64) + Sync),
     ) -> anyhow::Result<()> {
         match &self.musicbrainz {
-            Some(mb) if self.settings.get().music_metadata => mb.refresh_library(lib, force, again, progress).await,
+            Some(mb) if self.settings.get().music_metadata => {
+                mb.refresh_library(lib, force, again, &self.fanart_key(), progress).await
+            }
             _ => Ok(()),
         }
     }
@@ -406,15 +474,19 @@ impl Api {
 
     /// Send a request and read the JSON answer, up to [`MAX_ANSWER_BYTES`].
     pub(crate) async fn json<T: DeserializeOwned>(&self, request: reqwest::RequestBuilder) -> Result<T, ProviderError> {
-        let mut resp = self.send(request).await?;
-        let mut bytes = Vec::new();
-        while let Some(chunk) = resp.chunk().await.map_err(|e| anyhow!("{}: {e}", self.name))? {
-            if bytes.len() + chunk.len() > MAX_ANSWER_BYTES {
-                return Err(anyhow!("{}'s answer is too large", self.name).into());
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = self.body(request).await?;
         serde_json::from_slice(&bytes).map_err(|e| anyhow!("unexpected answer from {}: {e}", self.name).into())
+    }
+
+    /// Send a request and read the answer, up to [`MAX_ANSWER_BYTES`].
+    pub(crate) async fn body(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, ProviderError> {
+        let resp = self.send(request).await?;
+        self.read(resp).await
+    }
+
+    /// An answer [`Api::send`] gave, read up to [`MAX_ANSWER_BYTES`].
+    pub(crate) async fn read(&self, resp: reqwest::Response) -> Result<Vec<u8>, ProviderError> {
+        crate::util::read_body(resp, MAX_ANSWER_BYTES).await.map_err(|e| anyhow!("{}: {e:#}", self.name).into())
     }
 }
 
@@ -610,12 +682,17 @@ pub(crate) fn year_score(wanted: Option<i64>, found: Option<i64>) -> f64 {
     }
 }
 
+/// Whether an item's picture is a local (sidecar) file that is still there.
+pub(crate) fn is_local(current: Option<&str>) -> bool {
+    current.is_some_and(|cur| !store::is_blob(cur) && Path::new(cur).exists())
+}
+
 /// A provider's picture as a stored reference, unless the item has local
 /// (sidecar) artwork, which always wins. Pictures already stored from the
 /// same URL are not downloaded again.
 pub(crate) async fn artwork(store: &Store, current: Option<&str>, url: Option<&str>) -> Option<String> {
     let url = url?;
-    if current.is_some_and(|cur| !store::is_blob(cur) && Path::new(cur).exists()) {
+    if is_local(current) {
         return None;
     }
     match store.remote(url).await {
@@ -636,12 +713,13 @@ mod tests {
     }
 
     #[test]
-    fn automatic_tv_source_prefers_keyed_sources() {
-        assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "")), Some(TvSource::Tvmaze));
+    fn automatic_tv_source_is_tmdb_with_its_key_else_thetvdb() {
+        assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "")), Some(TvSource::Tvdb));
         assert_eq!(tv_source(&settings(TvMetadata::Auto, "", "key")), Some(TvSource::Tvdb));
-        assert_eq!(tv_source(&settings(TvMetadata::Auto, "key", "key")), Some(TvSource::Tmdb));
+        assert_eq!(tv_source(&settings(TvMetadata::Auto, "key", "")), Some(TvSource::Tmdb));
         assert_eq!(tv_source(&settings(TvMetadata::Tvmaze, "key", "key")), Some(TvSource::Tvmaze));
-        assert_eq!(tv_source(&settings(TvMetadata::Tvdb, "key", "")), None);
+        // TheTVDB has Pley's key; TMDB has none but the administrator's.
+        assert_eq!(tv_source(&settings(TvMetadata::Tvdb, "key", "")), Some(TvSource::Tvdb));
         assert_eq!(tv_source(&settings(TvMetadata::Tmdb, "", "key")), None);
     }
 

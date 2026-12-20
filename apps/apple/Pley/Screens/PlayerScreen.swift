@@ -8,11 +8,12 @@ import SwiftUI
 /// The player on iPhone and iPad, full screen over the app: the system's
 /// player (its own Close ends the playback) with Pley's Options button
 /// (Quality, each with its second line, Audio, Subtitles with Find
-/// Subtitles…, Subtitle sync, Speed, Sleep Timer, Chapters and Details)
+/// Subtitles…, Subtitle sync, Speed, Chapters and Details)
 /// under its top row. Options shows with the system's controls (a tap shows it
 /// for 3 seconds) and stays while paused; an open menu stays open when
 /// the button hides. Skip Intro, Skip Credits and the
-/// Up Next card show bottom trailing (`PlayerOverlay`). A notice shows at
+/// Up Next card show bottom trailing (`PlayerOverlay`), Skip after its
+/// first 8 seconds only with the controls, as Options. A notice shows at
 /// the top for 4 seconds. Find Subtitles… opens its search in a sheet.
 struct PlayerScreen: View {
     let app: AppModel
@@ -33,13 +34,13 @@ struct PlayerScreen: View {
                     .onChange(of: geometry.size) { sized($0) }
             }
             .ignoresSafeArea()
-            PlayerOverlay(app: app, controller: controller)
+            PlayerOverlay(controller: controller, controlsShown: controlsShown)
             overlay
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .onAppear {
             showControls()
@@ -110,7 +111,7 @@ struct PlayerScreen: View {
                 Text(message).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                     Button("Close") { Task { await app.closePlayer(controller) } }.buttonStyle(.bordered)
                 }
@@ -195,13 +196,18 @@ private struct PlayerWindowContent: View {
     @ObservedObject var controller: PlaybackController
     @State private var notice: String?
     @State private var search: SubtitleSearchModel?
+    /// The pointer is over the player, and when it last moved there: the
+    /// floating controls show with it.
+    @State private var pointerInside = false
+    @State private var pointerMovedAt = Date.distantPast
+    @State private var hideTask: Task<Void, Never>?
 
     var body: some View {
         ZStack {
             Color.black
             PlayerSurface(controller: controller, state: controller.state, caps: app.caps,
-                          onFindSubtitles: findSubtitles)
-            PlayerOverlay(app: app, controller: controller)
+                          onFindSubtitles: findSubtitles, onPointer: pointer)
+            PlayerOverlay(controller: controller, controlsShown: controlsShown)
             VStack {
                 if let notice {
                     Text(notice)
@@ -216,7 +222,7 @@ private struct PlayerWindowContent: View {
                 VStack(spacing: 16) {
                     Text(message).multilineTextAlignment(.center)
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                 }
                 .padding(24)
@@ -226,7 +232,7 @@ private struct PlayerWindowContent: View {
         }
         .navigationTitle(windowTitle)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .focusedSceneValue(\.findSubtitles, controller.state.canFindSubtitles ? FindSubtitlesAction(run: findSubtitles) : nil)
         // Said as it opened ("Playing from …", a cast): it shows too.
@@ -244,6 +250,33 @@ private struct PlayerWindowContent: View {
         Task {
             try? await Task.sleep(for: .seconds(4))
             if notice == text { notice = nil }
+        }
+    }
+
+    /// Whether AVKit's floating controls show: while the pointer is over
+    /// the player, for 3 seconds after it last moved while it plays, and
+    /// as long as it stays there while paused.
+    private var controlsShown: Bool {
+        guard pointerInside else { return false }
+        switch controller.state.phase {
+        case .playing, .buffering: return Date().timeIntervalSince(pointerMovedAt) < 3
+        default: return true
+        }
+    }
+
+    /// The pointer moved over the player (`true`) or left it.
+    private func pointer(_ inside: Bool) {
+        let wasInside = pointerInside
+        pointerInside = inside
+        // It moves many times a second: once a quarter second is enough.
+        guard inside, !wasInside || Date().timeIntervalSince(pointerMovedAt) > 0.25 else { return }
+        pointerMovedAt = Date()
+        hideTask?.cancel()
+        hideTask = Task {
+            try? await Task.sleep(for: .seconds(3.1))
+            guard !Task.isCancelled else { return }
+            // Read again: the body works out whether they still show.
+            pointerMovedAt = pointerMovedAt
         }
     }
 
@@ -308,7 +341,22 @@ struct PlaybackCommands: Commands {
             Button(player?.state.skipLabel ?? localized("Skip Intro")) { player?.skip() }
                 .disabled(player?.state.skipLabel == nil)
             Button(localized("Play Next")) { player?.playNext() }
-                .disabled(player?.state.upNext == nil)
+                .disabled(player?.state.upNext == nil && player?.state.hasNext != true)
+            Button(localized("Play Previous")) { player?.playPrevious() }
+                .disabled(player?.state.hasPrevious != true)
+            Toggle(localized("Shuffle"), isOn: Binding(get: { player?.state.shuffling ?? false },
+                                                       set: { _ in player?.toggleShuffle() }))
+                .disabled(player?.state.canShuffle != true)
+            // The season's episodes, or the queue's entries around what plays.
+            Menu(player?.state.episodes?.title ?? localized("Episodes")) {
+                ForEach(player?.state.episodes?.entries ?? []) { entry in
+                    Toggle(isOn: Binding(get: { entry.current }, set: { _ in player?.play(entry) })) {
+                        Text(entry.detail.isEmpty ? entry.title : "\(entry.title) — \(entry.detail)")
+                    }
+                    .disabled(entry.played)
+                }
+            }
+            .disabled(player?.state.episodes == nil)
             Divider()
             Menu(localized("Quality")) {
                 ForEach(player?.state.qualities ?? []) { choice in
@@ -359,18 +407,6 @@ struct PlaybackCommands: Commands {
                     Toggle(choice.label, isOn: Binding(get: { choice.selected }, set: { _ in
                         if let speed = PlaybackSpeeds.speed(id: choice.id) { player?.setSpeed(speed) }
                     }))
-                }
-            }
-            .disabled(player == nil)
-            Menu(player?.state.sleepSummary.map { localized("Sleep Timer (\($0))") } ?? localized("Sleep Timer")) {
-                ForEach(player?.state.sleepChoices ?? []) { choice in
-                    Toggle(choice.label, isOn: Binding(get: { choice.selected }, set: { _ in
-                        if let sleep = SleepChoice(id: choice.id) { player?.setSleep(sleep) }
-                    }))
-                }
-                if player?.state.sleep.secondsLeft != nil {
-                    Divider()
-                    Button(localized("Keep Watching")) { player?.keepWatching() }
                 }
             }
             .disabled(player == nil)

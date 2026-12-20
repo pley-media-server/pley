@@ -3,7 +3,7 @@
 //! edits and Fix Match win over them. TMDB and TVmaze are a local stand-in
 //! that answers for a handful of titles; nothing leaves the machine.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -46,6 +46,7 @@ fn movie(id: i64) -> Option<Value> {
         "overview": format!("The story of {title}."),
         "tagline": "",
         "vote_average": 7.5,
+        "vote_count": 900,
         "release_date": date,
         "runtime": 120,
         "genres": [{"name": "Science Fiction"}],
@@ -117,7 +118,9 @@ async fn serve(State(mock): State<Mock>, uri: Uri, Query(query): Query<Vec<(Stri
     }
     match path.as_str() {
         // TVmaze answers a lookup with a redirect to the show.
-        "/tvmaze/lookup/shows" if query.iter().any(|(k, v)| k == "thetvdb" && v == "290001") => {
+        "/tvmaze/lookup/shows"
+            if query.iter().any(|(k, v)| (k == "thetvdb" && v == "290001") || (k == "imdb" && v == "tt4000001")) =>
+        {
             (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, "https://api.tvmaze.com/shows/4242")]).into_response()
         }
         "/tvmaze/search/shows" if query.iter().any(|(k, v)| k == "q" && v == "Harbour") => {
@@ -144,6 +147,7 @@ async fn world() -> (TestApp, Mock, String) {
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/opensubtitles"),
@@ -161,6 +165,12 @@ async fn use_key(app: &TestApp, admin: &str) {
     let reply = app.put("/api/settings", admin, json!({"tmdb_api_key": KEY})).await;
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     app.wait_for_scans().await;
+}
+
+/// TVmaze as the TV source, which Automatic uses only when chosen.
+async fn use_tvmaze(app: &TestApp, admin: &str) {
+    let reply = app.put("/api/settings", admin, json!({"tv_metadata": "tvmaze"})).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
 }
 
 fn write(app: &TestApp, rel: &str, text: &str) {
@@ -236,7 +246,7 @@ async fn an_imdb_id_alone_is_found_through_tmdb() {
 #[tokio::test]
 async fn a_show_is_matched_by_its_nfo_files_thetvdb_id_on_tvmaze() {
     let (app, mock, admin) = world().await;
-    // No key anywhere: shows come from TVmaze.
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/HL/Season 01/HL - S01E01.mkv", 1024);
     write(&app, "tv/HL/tvshow.nfo", r#"<tvshow><uniqueid type="tvdb" default="true">290001</uniqueid></tvshow>"#);
     write(&app, "tv/HL/Season 01/season.nfo", "<season><title>The Storm</title><plot>Wind.</plot></season>");
@@ -264,9 +274,33 @@ async fn a_show_is_matched_by_its_nfo_files_thetvdb_id_on_tvmaze() {
     assert!(episodes.contains_key("Landfall"), "{episodes:?}");
 }
 
+/// A TheTVDB id in a show folder's name finds the show, as an NFO file's
+/// would; so does an IMDb id.
+#[tokio::test]
+async fn a_show_is_matched_by_the_id_in_its_folders_name() {
+    let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
+    app.media_file("tv/Harbour {tvdb-290001}/Season 01/Harbour - S01E01.mkv", 1024);
+    let lib = app.library(&admin, "TV", "shows", "tv").await;
+    let show = only(&app, &admin, lib).await;
+    assert_eq!(item(&app, &admin, show).await["title"], json!("Harbour Lights"));
+    assert_eq!(tvmaze_id(&app, show).await, Some(4242));
+    assert!(mock.requested("/tvmaze/search/shows").is_empty(), "found by its id, not its folder's name");
+
+    let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
+    app.media_file("tv/Harbour [imdbid-tt4000001]/Season 01/Harbour - S01E01.mkv", 1024);
+    let lib = app.library(&admin, "TV", "shows", "tv").await;
+    let show = only(&app, &admin, lib).await;
+    assert_eq!(item(&app, &admin, show).await["title"], json!("Harbour Lights"));
+    assert_eq!(mock.requested("/tvmaze/lookup/shows?imdb=tt4000001").len(), 1);
+    assert!(mock.requested("/tvmaze/search/shows").is_empty());
+}
+
 #[tokio::test]
 async fn an_nfo_files_id_overrules_a_match_found_by_name() {
     let (app, mock, admin) = world().await;
+    use_tvmaze(&app, &admin).await;
     app.media_file("tv/Harbour/Season 01/Harbour - S01E01.mkv", 1024);
     let lib = app.library(&admin, "TV", "shows", "tv").await;
     let show = only(&app, &admin, lib).await;
@@ -314,6 +348,77 @@ async fn without_a_tmdb_key_an_nfo_file_describes_a_movie_and_its_names_come_bac
     assert_eq!((movie["title"].clone(), movie["year"].clone()), (json!("matrix"), json!(1999)));
     assert_eq!((movie["summary"].clone(), movie["genres"].clone()), (Value::Null, json!([])));
     assert_eq!((movie["content_rating"].clone(), movie["nfo_fields"].clone()), (Value::Null, json!([])));
+}
+
+/// What YoutubeDL-Material writes beside each video it saves.
+const WRITTEN_AS_AN_EPISODES: &str = "<?xml version=\"1.0\"?>\n<episodedetails>\n  <title>Title my movie</title>\n  \
+     <premiered>2026-05-13</premiered>\n  <plot>undefined\nmy content\n</plot>\n</episodedetails>\n";
+
+/// Some tools write `<episodedetails>` for every video they keep, and
+/// Jellyfin, Emby and Kodi up to 21 read it beside a movie as the movie's:
+/// so does Pley.
+#[tokio::test]
+async fn a_movies_nfo_file_written_as_an_episodes_describes_the_movie() {
+    let (app, _, admin) = world().await;
+    app.media_file("movies/My Video/My Video.mkv", 1024);
+    write(&app, "movies/My Video/My Video.nfo", WRITTEN_AS_AN_EPISODES);
+    let lib = app.library(&admin, "Movies", "movies", "movies").await;
+
+    let movie = item(&app, &admin, only(&app, &admin, lib).await).await;
+    assert_eq!(movie["title"], json!("Title my movie"));
+    assert_eq!(movie["summary"], json!("undefined\nmy content"));
+    assert_eq!((movie["year"].clone(), movie["release_date"].clone()), (json!(2026), json!("2026-05-13")));
+    assert_eq!(movie["nfo_fields"], json!(["release_date", "summary", "title", "year"]));
+}
+
+/// A server that read such a file before kept it as saying nothing, and
+/// skips it while it doesn't change: once upgraded, the next scan reads it
+/// again.
+#[tokio::test]
+async fn a_movies_nfo_file_written_as_an_episodes_and_read_before_is_read_again() {
+    let (app, _, admin) = world().await;
+    app.media_file("movies/My Video/My Video.mkv", 1024);
+    write(&app, "movies/My Video/My Video.nfo", WRITTEN_AS_AN_EPISODES);
+    let lib = app.library(&admin, "Movies", "movies", "movies").await;
+    let id = only(&app, &admin, lib).await;
+    // As an older server left it: the file read as saying nothing, the
+    // movie named by its file.
+    let db = &app.state.db.write;
+    sqlx::query("UPDATE item_nfo SET ids = '{}', fields = '{}', locked = 0").execute(db).await.unwrap();
+    sqlx::query("UPDATE items SET title = 'My Video', summary = NULL WHERE id = ?").bind(id).execute(db).await.unwrap();
+    rescan(&app, &admin, lib).await;
+    assert_eq!(item(&app, &admin, id).await["title"], json!("My Video"), "an unchanged file is skipped");
+
+    sqlx::query(include_str!("../migrations/0072_movie_nfo_files_read_again.sql")).execute(db).await.unwrap();
+    rescan(&app, &admin, lib).await;
+    let movie = item(&app, &admin, id).await;
+    assert_eq!(
+        (movie["title"].clone(), movie["summary"].clone()),
+        (json!("Title my movie"), json!("undefined\nmy content"))
+    );
+}
+
+/// An episode's ids name an episode, which TMDB numbers apart from movies:
+/// a movie whose NFO file is written as an episode's takes the file's
+/// details, but is searched for by name.
+#[tokio::test]
+async fn a_movie_takes_no_ids_from_an_nfo_file_written_as_an_episodes() {
+    let (app, mock, admin) = world().await;
+    use_key(&app, &admin).await;
+    app.media_file("movies/Alien (1979)/Alien (1979).mkv", 1024);
+    write(
+        &app,
+        "movies/Alien (1979)/Alien (1979).nfo",
+        r#"<episodedetails><title>Alien</title><plot>In space.</plot><uniqueid type="tmdb">603</uniqueid>
+           <uniqueid type="imdb">tt0133093</uniqueid><season>1</season><episode>1</episode></episodedetails>"#,
+    );
+    let lib = app.library(&admin, "Movies", "movies", "movies").await;
+
+    let movie = item(&app, &admin, only(&app, &admin, lib).await).await;
+    assert_eq!((movie["tmdb_id"].clone(), movie["title"].clone()), (json!(348), json!("Alien")));
+    assert_eq!(movie["summary"], json!("In space."));
+    assert!(mock.requested("/tmdb/movie/603").is_empty(), "{:?}", mock.requested("/tmdb/"));
+    assert!(mock.requested("/tmdb/find/").is_empty(), "{:?}", mock.requested("/tmdb/"));
 }
 
 #[tokio::test]
@@ -478,6 +583,7 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     let movie = item(&app, &admin, id).await;
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien: Director's Cut"), json!("Longer.")));
     assert_eq!((movie["rating"].clone(), movie["tmdb_id"].clone()), (json!(9.5), json!(8077)));
+    assert_eq!(votes(&app, id).await, None, "the file's rating stands on no known votes");
     // What it doesn't say is TMDB's, for the film it names.
     assert_eq!(
         (movie["genres"].clone(), movie["release_date"].clone()),
@@ -491,6 +597,16 @@ async fn a_removed_nfo_file_gives_the_online_values_back() {
     assert_eq!((movie["title"].clone(), movie["summary"].clone()), (json!("Alien"), json!("The story of Alien.")));
     assert_eq!((movie["tmdb_id"].clone(), movie["imdb_id"].clone()), (json!(348), json!("tt0078748")));
     assert_eq!((movie["rating"].clone(), movie["nfo_fields"].clone()), (json!(7.5), json!([])));
+    assert_eq!(votes(&app, id).await, Some(900));
+}
+
+/// The votes an item's rating stands on.
+async fn votes(app: &TestApp, id: i64) -> Option<i64> {
+    sqlx::query_scalar("SELECT rating_votes FROM items WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]

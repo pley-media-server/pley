@@ -44,31 +44,7 @@
     "yesterday": "昨天",
     "minutesLeft_other": "剩余 {{count}} 分钟",
     "hoursLeft_other": "剩余 {{count}} 小时",
-    "hoursMinutesLeft": "剩余 {{hours}} 小时 {{minutes}} 分钟",
-    "day": "{{month}}{{date}}日 {{weekday}}",
-    "weekdays": {
-      "sun": "周日",
-      "mon": "周一",
-      "tue": "周二",
-      "wed": "周三",
-      "thu": "周四",
-      "fri": "周五",
-      "sat": "周六"
-    },
-    "months": {
-      "jan": "1月",
-      "feb": "2月",
-      "mar": "3月",
-      "apr": "4月",
-      "may": "5月",
-      "jun": "6月",
-      "jul": "7月",
-      "aug": "8月",
-      "sep": "9月",
-      "oct": "10月",
-      "nov": "11月",
-      "dec": "12月"
-    }
+    "hoursMinutesLeft": "剩余 {{hours}} 小时 {{minutes}} 分钟"
   },
   "program": {
     "watchNow": "立即观看",
@@ -103,6 +79,11 @@
     "takeOver": "改在此处观看",
     "noneToTake": "可加入正在观看的频道，或待其停止后再试。",
     "andMore_other": "还有 {{count}} 个"
+  },
+  "details": {
+    "interlaced": "隔行扫描视频会转换为逐行扫描。",
+    "videoNotPlayed": "此电视无法播放 {{codec}} 视频。",
+    "audioNotPlayed": "此电视无法播放 {{codec}} 音频。"
   },
   "trouble": {
     "busy": "所有连接均在使用中",

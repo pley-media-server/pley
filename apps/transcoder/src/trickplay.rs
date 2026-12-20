@@ -31,7 +31,8 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::{KEEP_FRESH, Lock, Locks, kept_fresh, pass_timeout};
 use crate::ffmpeg::Ffmpeg;
 use crate::plan::{
-    PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, ZSCALE_TONEMAP, placebo_still_options, untagged_hdr_fix,
+    PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, ZSCALE_TONEMAP, placebo_still_options, tonemapx_still,
+    untagged_hdr_fix,
 };
 use crate::probe::{Prober, Rejected};
 use crate::util::{MEDIA_INPUT_OPTIONS, background_priority, file_key, input_arg, touch};
@@ -236,7 +237,7 @@ impl Trickplay {
         let duration =
             media.duration_ms.filter(|d| *d > 0).ok_or_else(|| ApiError::BadRequest("unknown duration".into()))?;
         let interval = req.interval_ms.unwrap_or_else(|| default_interval_ms(duration)).clamp(1_000, 60_000);
-        let width = req.width.unwrap_or(320).clamp(96, 640);
+        let width = req.width.unwrap_or(320).clamp(96, 640) & !1;
         let (src_w, src_h) = (video.width.unwrap_or(1920).max(2), video.height.unwrap_or(1080).max(2));
         let height = ((width as f64 * src_h as f64 / src_w as f64 / 2.0).round() as u32 * 2).max(2);
 
@@ -268,8 +269,10 @@ impl Trickplay {
             )
         } else if range.is_hdr() && caps.tonemappers.contains(&Tonemapper::Zscale) {
             // zimg needs colors: Dolby Vision profile 5 frames have none.
+            // tonemapx, which transcodes tone map with, reshapes them.
             let tags = untagged_hdr_fix(video).map(|f| format!("{f},")).unwrap_or_default();
-            format!("{tags}scale={width}:{height}:flags=bilinear,{ZSCALE_TONEMAP}")
+            let curve = if caps.tonemapx { tonemapx_still(Some(video), caps) } else { ZSCALE_TONEMAP.to_owned() };
+            format!("{tags}scale={width}:{height}:flags=bilinear,{curve}")
         } else {
             format!("scale={width}:{height}:flags=bilinear")
         };

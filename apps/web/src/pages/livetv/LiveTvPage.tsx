@@ -21,7 +21,7 @@ import { Button, buttonClass, EmptyState, Skeleton, TextInput } from "@/componen
 import { currentLocale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
-import { CategoryRail, categoryName } from "./CategoryRail";
+import { CategoryRail, categoryName, groupsMatching } from "./CategoryRail";
 import { ChannelGrid } from "./ChannelGrid";
 import { useNow } from "./common";
 import { GuideGrid } from "./GuideGrid";
@@ -74,9 +74,8 @@ export function LiveTvPage() {
     initialDataUpdatedAt: 0,
   }).data;
   const name = categoryName(category, groups.data?.groups);
-  const query = search.trim().toLowerCase();
-  const searching = query.length > 0;
-  const foundGroups = searching ? (groups.data?.groups ?? []).filter((g) => g.name.toLowerCase().includes(query)).slice(0, 12) : [];
+  const searching = search.trim().length > 0;
+  const foundGroups = groupsMatching(groups.data?.groups ?? [], search);
   const total =
     category.kind === "all"
       ? groups.data?.total
@@ -231,7 +230,7 @@ export function LiveTvPage() {
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label={t("common:actions.clear")}
-                  className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-white/10 hover:text-fg"
+                  className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-subtle hover:bg-fg/10 hover:text-fg"
                 >
                   <X className="size-3.5" />
                 </button>

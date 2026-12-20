@@ -6,9 +6,24 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automatic ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Date format",
+    "automatic": "Automatic ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Time format",
+    "automatic": "Automatic ({{example}})",
+    "hours24": "24-hour ({{example}})",
+    "hours12": "12-hour ({{example}})"
   },
   "title": "Settings",
   "categories": {
@@ -16,6 +31,7 @@
     "playback": "Playback",
     "audio": "Audio",
     "display": "Subtitles and display",
+    "appearance": "Appearance",
     "server": "Server",
     "diagnostics": "Diagnostics",
     "about": "About",
@@ -67,14 +83,21 @@
     "autoplay": "Play the next episode by itself",
     "autoplayHint": "After a 10 second countdown",
     "details": "Playback details",
-    "detailsHint": "Show how a video plays (direct, remux or transcode) over it"
+    "detailsHint": "Show how a video plays (direct, remux or transcode) over it",
+    "player": "Player",
+    "playerAuto": "Automatic",
+    "playerAutoHint": "AVPlay, or the TV's web player where AVPlay can't seek in a file",
+    "playerAvplay": "AVPlay only",
+    "playerAvplayHint": "Samsung's AVPlay for every video, as before"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn these on if your receiver supports them; otherwise Pley converts them.",
+    "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn on TrueHD and DTS if your receiver takes them; if not, Pley converts them.",
     "truehd": "Pass through Dolby TrueHD",
     "truehdHint": "Only with a receiver that takes TrueHD from the TV",
     "dts": "Pass through DTS",
-    "dtsHint": "Only with a receiver that takes DTS from the TV"
+    "dtsHint": "Only with a receiver that takes DTS from the TV",
+    "streamSurround": "Surround sound in converted videos",
+    "streamSurroundHint": "Turn off if a video plays without sound"
   },
   "display": {
     "size": "Subtitle size",
@@ -171,5 +194,44 @@
     "plays_other": "{{count}} plays",
     "loadingMore": "Loading…",
     "remove": "Remove {{title}} from history"
+  },
+  "theme": {
+    "title": "Theme",
+    "hint": "How Pley looks for you on this TV. Each profile keeps its own.",
+    "names": {
+      "midnight": "Midnight",
+      "midday": "Midday",
+      "starlight": "Starlight",
+      "twilight": "Twilight",
+      "moonlight": "Moonlight",
+      "nightshade": "Nightshade",
+      "greenlight": "Greenlight",
+      "sunshine": "Sunshine",
+      "blacklight": "Blacklight"
+    },
+    "about": {
+      "midnight": "Lights off, popcorn on",
+      "midday": "Midnight, but it's brunch",
+      "starlight": "Champagne, no hangover",
+      "twilight": "Sunset, no sunburn",
+      "moonlight": "Tuxedo mode",
+      "nightshade": "Lurking in the ferns",
+      "greenlight": "Touch grass, indoors",
+      "sunshine": "Juice box approved",
+      "blacklight": "Zero colors given"
+    },
+    "accent": {
+      "title": "Accent",
+      "hint": "Affects buttons, links and other focal items.",
+      "own": "Default",
+      "names": {
+        "sky": "Sky",
+        "violet": "Violet",
+        "miami": "Miami",
+        "gold": "Gold",
+        "mint": "Mint",
+        "amber": "Amber"
+      }
+    }
   }
 }

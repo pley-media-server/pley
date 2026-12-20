@@ -9,12 +9,11 @@ use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use pley_transcoder_api::LivePlan;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::{AdminUser, AuthUser, CurrentToken};
 use crate::error::{ApiResult, AppError};
-use crate::livetv::tuner::{Tune, TunerStatus, ViewerKind, WatchAs, Watching};
+use crate::livetv::tuner::{SessionPlan, Tune, TunerStatus, ViewerKind, WatchAs, Watching};
 use crate::livetv::{
     AdminChannel, AdminGroup, AdminPage, Category, Channel, ChannelPage, ChannelPatch, Groups, Guide, LineupFilter,
     LiveSettings, Source, SourceInput, SourceTest,
@@ -246,16 +245,31 @@ pub(crate) async fn start_watching(
     let twins = state.live.twins(&row).await?;
     let mut tunes = Vec::with_capacity(1 + twins.len());
     for channel in std::iter::once(&row).chain(&twins) {
-        let (source_name, max_connections, user_agent) = match state.live.source_of(channel).await {
+        let source = match state.live.source_of(channel).await {
             Ok(source) => source,
             // A copy whose source was deleted since the lineup was read isn't one.
             Err(AppError::NotFound(_)) if channel.id != row.id => continue,
             Err(err) => return Err(err),
         };
-        tunes.push(Tune { channel, source_name, max_connections, user_agent });
+        tunes.push(Tune {
+            channel,
+            source_name: source.name,
+            max_connections: source.max_connections,
+            user_agent: source.user_agent,
+            device: source.device,
+        });
     }
     let watching = state.live.tuners.watch(user, &tunes, how).await?;
-    state.live.watched(user.id, id).await;
+    if watching.kind == ViewerKind::Stream {
+        // Nothing waits between a stream reader counted and its response
+        // made, which ends it when dropped: a request dropped while this
+        // waited would leave it counted for good.
+        let live = state.live.clone();
+        let user_id = user.id;
+        tokio::spawn(async move { live.watched(user_id, id).await });
+    } else {
+        state.live.watched(user.id, id).await;
+    }
     Ok((watching, channel))
 }
 
@@ -391,17 +405,30 @@ async fn session_media(state: &AppState, user: &AuthUser, session: &str, file: &
 }
 
 /// What the channel a session watches is made into (`null` when not known
-/// within a few seconds): a player that reads MPEG-TS plays a copied channel
-/// from `stream.ts` instead of waiting for its first segments.
+/// within a few seconds): a player that reads MPEG-TS plays a copied channel,
+/// or one it decodes, from `stream.ts` instead of waiting for its first
+/// segments.
 pub async fn session_plan(
     State(state): State<AppState>,
     user: AuthUser,
     Path(session): Path<String>,
-) -> ApiResult<Json<Option<LivePlan>>> {
+) -> ApiResult<Json<Option<SessionPlan>>> {
     let settings = state.live.settings();
     let hwaccel = state.settings.get().hwaccel;
     let plan = state.live.tuners.plan(&session, &user, &settings, hwaccel, Duration::from_secs(3)).await?;
     Ok(Json(plan))
+}
+
+/// The session's player couldn't show the channel's picture as big as it
+/// is made: `{ smaller: true }` when it gets a smaller one from now (its
+/// playlist read again), `false` when there is none smaller to give.
+pub async fn session_smaller(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(session): Path<String>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let smaller = state.live.tuners.smaller(&session, &user)?;
+    Ok(Json(serde_json::json!({ "smaller": smaller })))
 }
 
 /// Stops watching: the connection is let go once nobody else watches.

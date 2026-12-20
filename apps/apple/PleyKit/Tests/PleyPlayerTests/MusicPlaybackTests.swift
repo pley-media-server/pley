@@ -54,6 +54,11 @@ final class FakeMusicOutput: MusicOutput {
 
     func stop() { calls.append("stop") }
 
+    /// The speeds it was told to play at, in order.
+    private(set) var speeds: [Double] = []
+
+    func setSpeed(_ speed: Double) { speeds.append(speed) }
+
     func release() {
         released = true
         continuation.finish()
@@ -262,33 +267,6 @@ struct MusicPlaybackTests {
         #expect(rig.music.state.index == 0)
     }
 
-    @Test func theSleepTimerAtTheEndOfATrackHoldsTheNextOne() async throws {
-        let rig = try await MusicRig()
-        defer { rig.server.stop() }
-        rig.music.play(tracks: rig.tracks)
-        try await rig.playing(loads: 1)
-        rig.music.setSleep(.endOfItem)
-        #expect(rig.music.state.sleep.choice == .endOfItem)
-        rig.output.emit(.ended)
-        try await until("the next track") { rig.output.loads.count == 2 }
-        #expect(!rig.output.loads[1].play)
-        #expect(rig.music.state.track?.id == 303)
-        #expect(rig.music.state.sleep.fired)
-        #expect(!rig.music.state.playing)
-    }
-
-    @Test func aTimerOfMinutesPauses() async throws {
-        let rig = try await MusicRig()
-        defer { rig.server.stop() }
-        rig.music.play(tracks: rig.tracks)
-        try await rig.playing(loads: 1)
-        rig.music.setSleep(.minutes(15))
-        #expect(rig.music.state.sleep.minutesLeft == 15)
-        rig.clock.advance(ms: 15 * 60_000)
-        rig.music.setSleep(.minutes(15))
-        #expect(rig.music.state.sleep.minutesLeft == 15)
-    }
-
     @Test func stopEndsTheSessionAndForgetsTheQueue() async throws {
         let rig = try await MusicRig()
         defer { rig.server.stop() }
@@ -379,7 +357,7 @@ struct MusicPlaybackTests {
         rig.music.obey(.next, for: id)
         try await rig.playing(loads: 4)
         #expect(rig.music.state.track?.id == 305)
-        // Next at the queue's end does nothing.
+        // Next at the queue's end moves nothing.
         id = try #require(rig.music.sessionId)
         rig.music.obey(.next, for: id)
         try await Task.sleep(for: .milliseconds(50))

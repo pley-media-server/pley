@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub mod ts;
+
 /// Protocol version spoken by this crate. Bumped on breaking changes.
 pub const API_VERSION: u32 = 1;
 
@@ -183,6 +185,16 @@ pub struct MediaStream {
     /// -90. Absent when not turned (and in older probes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
+    /// Whether the display matrix that turns the picture mirrors it as
+    /// well, as some front cameras' do: its determinant is negative.
+    /// Absent when not turned, and in older probes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirrored: Option<bool>,
+    /// The shape of its pixels, as ffprobe gives it: `32:27` on an
+    /// anamorphic DVD, `1:1` for square ones. Absent in older probes, and
+    /// where ffprobe gives none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_aspect_ratio: Option<String>,
     /// Frames are stored out of order (B-frames). FFmpeg then seeks a little
     /// before the point asked for in containers that don't seek by
     /// presentation time (Matroska, MPEG-TS).
@@ -242,6 +254,14 @@ pub struct MediaStream {
     /// probed by an older transcoder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hdr10_metadata: Option<bool>,
+    /// The brightness HDR10's static metadata gives the video, in cd/m²:
+    /// its brightest pixel (MaxCLL) where it says, else its mastering
+    /// display's peak, as FFmpeg's tone mappers take it. Read with
+    /// [`MediaStream::hdr10_metadata`], MaxCLL even without a mastering
+    /// display; `tonemapx`, which reads no metadata itself, is given it.
+    /// `None`: not said, or not looked for (probed by an older transcoder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hdr10_peak: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_transfer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -315,8 +335,39 @@ impl MediaStream {
         matches!(self.rotation_degrees(), 90 | 270)
     }
 
+    /// [`MediaStream::sample_aspect_ratio`] as numbers; `None` for square
+    /// pixels or a shape not known.
+    pub fn sample_aspect(&self) -> Option<(i64, i64)> {
+        self.sample_aspect_ratio.as_deref().and_then(sample_aspect)
+    }
+
     pub fn dynamic_range(&self) -> DynamicRange {
         self.dynamic_range.unwrap_or_default()
+    }
+
+    /// The video's bits per component: as probed, else for HEVC, the one
+    /// codec the start-up tests decode in 10 bits as a key of its own
+    /// (`hevc10`): 10 where its profile is `Main 10`, the one HEVC profile
+    /// FFmpeg names for a depth, and 10 for HDR with no profile either,
+    /// which HDR10, HLG and Dolby Vision are in at least. ffprobe says
+    /// neither the pixel format nor the depth of a stream whose decoder it
+    /// couldn't open, and 10-bit HEVC taken for 8-bit matches no 10-bit
+    /// start-up test. A profile that names no depth stands: `Main` is 8
+    /// bits whatever the tags say, `Rext` is 12 bits, or 4:2:2, and a
+    /// number alone is a profile ffprobe has no name for.
+    pub fn video_bit_depth(&self) -> Option<i64> {
+        if self.bit_depth.is_some() || self.codec != "hevc" {
+            return self.bit_depth;
+        }
+        let profile = self.profile.as_deref().unwrap_or_default();
+        let hdr = self.dynamic_range() != DynamicRange::Sdr
+            || matches!(self.color_transfer.as_deref(), Some("smpte2084" | "arib-std-b67"));
+        (profile == "Main 10" || (hdr && profile.is_empty())).then_some(10)
+    }
+
+    /// [`decode_key`] of this video, at [`MediaStream::video_bit_depth`].
+    pub fn decode_key(&self) -> String {
+        decode_key(&self.codec, self.video_bit_depth(), self.pix_fmt.as_deref())
     }
 
     /// The format's whole name ([`video_range_label`]).
@@ -436,6 +487,9 @@ pub enum HwAccel {
     Videotoolbox,
     /// Vulkan Video (`h264_vulkan`), used for fully-GPU tone mapping pipelines.
     Vulkan,
+    /// Rockchip's video engines (RK3588, RK3568 and the like): MPP's
+    /// decoders and encoders (`h264_rkmpp`), RGA's scaler (`scale_rkrga`).
+    Rkmpp,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -445,7 +499,10 @@ pub enum Tonemapper {
     Libplacebo,
     /// GPU via OpenCL (`tonemap_opencl`).
     Opencl,
-    /// CPU via zimg (`zscale` + `tonemap`).
+    /// The CPU's tone mapper: Pley's FFmpeg's `tonemap_lut` where it has it
+    /// ([`Capabilities::tonemap_lut`]), else FFmpeg's `tonemapx`
+    /// ([`Capabilities::tonemapx`]), else zimg (`zscale` + `tonemap`). The
+    /// name stays, for the settings and servers that know it.
     Zscale,
     /// Intel's GPU via Quick Sync's scaler (`vpp_qsv`), in place of
     /// libplacebo where the GPU falls behind: the transcoder's choice, never
@@ -454,6 +511,17 @@ pub enum Tonemapper {
     /// this value would make its status unreadable to them.
     #[serde(rename = "vpp_qsv")]
     QuickSync,
+    /// NVIDIA's GPU via CUDA (`tonemap_cuda`, Pley's FFmpeg), between its
+    /// decoder and NVENC without the frames leaving it, in place of OpenCL
+    /// and the CPU: the transcoder's choice, never one to ask for. Never
+    /// sent, as [`Tonemapper::QuickSync`]: [`VideoPlan::tonemap_cuda`] says it.
+    #[serde(rename = "tonemap_cuda")]
+    Cuda,
+    /// The Mac's GPU via Metal (`tonemap_videotoolbox`, Pley's FFmpeg),
+    /// between VideoToolbox's decoder and its encoder, as [`Tonemapper::Cuda`]
+    /// is on NVIDIA's. Never sent: [`VideoPlan::tonemap_videotoolbox`] says it.
+    #[serde(rename = "tonemap_videotoolbox")]
+    Videotoolbox,
 }
 
 impl Tonemapper {
@@ -463,6 +531,8 @@ impl Tonemapper {
             Tonemapper::Opencl => "opencl",
             Tonemapper::Zscale => "zscale",
             Tonemapper::QuickSync => "vpp_qsv",
+            Tonemapper::Cuda => "tonemap_cuda",
+            Tonemapper::Videotoolbox => "tonemap_videotoolbox",
         }
     }
 }
@@ -522,6 +592,7 @@ pub enum TonemapMode {
     Auto,
     Libplacebo,
     Opencl,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]).
     Zscale,
     None,
 }
@@ -551,6 +622,12 @@ pub struct EncoderInfo {
     /// mapping and runs faster at the same picture quality.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub low_power: bool,
+    /// How many frames a hardware encoder shows a keyframe after it decodes
+    /// it, with the options jobs give it: measured at start-up, as its
+    /// driver decides on B-frames. `None` where that failed, and for the
+    /// software encoders, whose delay the transcoder knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reorder_frames: Option<u8>,
 }
 
 /// A hardware pipeline that keeps frames in GPU memory from decode to encode.
@@ -565,6 +642,27 @@ pub struct GpuPipeline {
     /// transcoders tried none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub main10: Vec<String>,
+    /// Those whose frames its scaler brings to memory in 10 bits (P010),
+    /// for the tone mapper: 8-bit ones too, for HDR stored in 8 bits.
+    /// Rockchip's only, whose encoders take 8 bits: RGA3 (RK3588) makes
+    /// P010, RGA2 (RK3568 and older) doesn't.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub p010: Vec<String>,
+    /// Those whose frames its scaler brings to memory (NV12), for the
+    /// CPU's filters and encoders, the chip's encoder among them, whether
+    /// or not they also go straight into its encoder (`codecs`). Rockchip's
+    /// only; older transcoders tried none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub to_memory: Vec<String>,
+}
+
+/// A sample aspect ratio as FFmpeg writes it (`64:45`, or `64/45`), where
+/// the pixels aren't square: `None` for `1:1`, and for `0:1` and others
+/// that say nothing.
+pub fn sample_aspect(text: &str) -> Option<(i64, i64)> {
+    let (num, den) = text.split_once([':', '/'])?;
+    let (num, den): (i64, i64) = (num.trim().parse().ok()?, den.trim().parse().ok()?);
+    (num > 0 && den > 0 && num != den && num <= 65_535 && den <= 65_535).then_some((num, den))
 }
 
 /// Codec key used for hardware decode capability checks: `hevc10` for
@@ -607,7 +705,8 @@ pub struct Capabilities {
     pub hwaccels: Vec<String>,
     /// Working tone mappers, best first.
     pub tonemappers: Vec<Tonemapper>,
-    /// Dolby Vision profile 5 can be rendered correctly (requires libplacebo).
+    /// Dolby Vision profile 5 can be rendered correctly: libplacebo, or
+    /// `tonemapx` on the CPU ([`Capabilities::tonemapx`]), reshapes it.
     pub dolby_vision: bool,
     /// Codecs the GPU decodes straight into Vulkan memory, enabling a
     /// zero-copy decode → libplacebo tone mapping pipeline.
@@ -628,6 +727,31 @@ pub struct Capabilities {
     /// Windows. A start-up test.
     #[serde(default)]
     pub qsv_overlay: bool,
+    /// CUDA tone maps HDR to SDR between NVIDIA's decoder and NVENC
+    /// ([`Tonemapper::Cuda`]). A start-up test.
+    #[serde(default)]
+    pub cuda_tonemap: bool,
+    /// CUDA lays picture subtitles on NVIDIA's frames (`overlay_cuda`). A
+    /// start-up test.
+    #[serde(default)]
+    pub cuda_overlay: bool,
+    /// CUDA draws text subtitles on NVIDIA's frames itself
+    /// (`subtitles_cuda`, Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub cuda_subtitles: bool,
+    /// Metal tone maps HDR to SDR between VideoToolbox's decoder and its
+    /// encoder ([`Tonemapper::Videotoolbox`]). A start-up test.
+    #[serde(default)]
+    pub vt_tonemap: bool,
+    /// Metal lays picture subtitles on VideoToolbox's frames
+    /// (`overlay_videotoolbox`). A start-up test.
+    #[serde(default)]
+    pub vt_overlay: bool,
+    /// libass draws text subtitles on VideoToolbox's frames in their own
+    /// memory, which the CPU shares with the GPU (`subtitles_videotoolbox`,
+    /// Pley's FFmpeg). A start-up test.
+    #[serde(default)]
+    pub vt_subtitles: bool,
     /// OpenCL tone maps Dolby Vision by its own metadata between FFmpeg's
     /// decoder on Direct3D 11 and Quick Sync's encoder, the frames never
     /// copied (Windows, with Pley's FFmpeg or jellyfin-ffmpeg): where Dolby
@@ -635,6 +759,34 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// The same for HDR10 and HDR10+, by HDR10's static metadata, with
+    /// HDR10's own curve (BT.2390 on ICtCp's intensity): where HDR10 goes
+    /// from the start, and HDR10+ when libplacebo can't keep up. A start-up
+    /// test of its own, so that one failing leaves the other.
+    #[serde(default)]
+    pub qsv_opencl_hdr10: bool,
+    /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
+    /// Rockchip's decoder and its encoder, the frames mapped from one to
+    /// the other rather than copied (Arm's OpenCL driver, with Pley's
+    /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
+    #[serde(default)]
+    pub rkmpp_opencl: bool,
+    /// Rockchip's decoder reads Dolby Vision's metadata in 10-bit HEVC, as
+    /// FFmpeg's own decoder does, and RGA brings it to memory with every
+    /// frame: for OpenCL's tone mapper and tonemapx, which read it. A
+    /// start-up test, on a clip that carries the metadata.
+    #[serde(default)]
+    pub rkmpp_dovi: bool,
+    /// OpenCL tone maps Dolby Vision by that metadata on the Mali GPU, on
+    /// [`Capabilities::rkmpp_opencl`]'s route. A start-up test, on a clip
+    /// whose frames OpenCL refuses without the metadata.
+    #[serde(default)]
+    pub rkmpp_opencl_dovi: bool,
+    /// RGA turns Rockchip's decoded frames as it scales them, a picture
+    /// shown turned (a phone's portrait video) staying on the chip. A
+    /// start-up test, in 8 bits and in 10 where RGA makes P010.
+    #[serde(default)]
+    pub rga_turns: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
@@ -717,15 +869,50 @@ pub struct Capabilities {
     /// Dolby Vision's reshaping, and is given that curve.
     #[serde(default)]
     pub opencl_bt2390: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's `tonemapx`
+    /// (Pley's FFmpeg and jellyfin-ffmpeg), which passed a start-up test:
+    /// BT.2390 as OpenCL's, and Dolby Vision profile 5's reshaping, in a
+    /// fraction of the time zimg's chain takes. Older transcoders use zimg's.
+    #[serde(default)]
+    pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`, which passed
+    /// a start-up test: libplacebo's picture (BT.2390 in IPT, its gamut
+    /// mapping) from a table, scaled in the same pass. Without
+    /// [`Capabilities::tonemap_lut_metadata`] it reads no Dolby Vision
+    /// metadata: profile 5 stays with `tonemapx`.
+    #[serde(default)]
+    pub tonemap_lut: bool,
+    /// `tonemap_lut`, and the Mac's GPU, which reads the same table, read
+    /// Dolby Vision's metadata (`apply_dovi`, Pley's FFmpeg 9.1) and
+    /// HDR10+'s: the table is made again for each scene, Dolby Vision
+    /// reshaped by its RPU (profile 5 included) and tone mapped from its
+    /// scene's brightness, as libplacebo does.
+    #[serde(default)]
+    pub tonemap_lut_metadata: bool,
     /// AMF encoders get frames FFmpeg uploaded to the AMD GPU (Direct3D 11)
     /// rather than frames in system memory, which AMF copies over itself
     /// several times slower (Windows).
     #[serde(default)]
     pub amf_upload: bool,
     /// FFmpeg has the `h264_metadata` bitstream filter, which writes the
-    /// color primaries `h264_amf` leaves unsaid.
+    /// color primaries `h264_amf` leaves unsaid, and the sample aspect ratio
+    /// `h264_rkmpp` does (where that encoder works, only if the filter
+    /// rewrote its stream in a start-up test).
     #[serde(default)]
     pub h264_metadata: bool,
+    /// FFmpeg has the `hevc_metadata` bitstream filter, which writes the
+    /// sample aspect ratio `hevc_rkmpp` leaves unsaid (where that encoder
+    /// works, only if the filter rewrote its stream in a start-up test).
+    #[serde(default)]
+    pub hevc_metadata: bool,
+    /// Rockchip's video engines are here, but their library (MPP) can't
+    /// read the device tree it tells the chip by: a container that hides it
+    /// (Docker, without `systempaths=unconfined`), or one whose AppArmor
+    /// profile refuses reading it (Docker's, without
+    /// `apparmor=unconfined`). MPP then takes the chip for one with H.264
+    /// and none of HEVC, VP9 or AV1.
+    #[serde(default)]
+    pub rockchip_chip_unknown: bool,
     /// Live channels: an MPEG-TS stream sent in as it comes made into a
     /// live HLS stream (`/v1/live`). Older transcoders lack it.
     #[serde(default)]
@@ -908,6 +1095,11 @@ pub struct LiveRequest {
     /// in seconds (default 300; at least 30).
     #[serde(default)]
     pub window_seconds: Option<u32>,
+    /// Probe the input at once but make nothing of it until its playlist
+    /// is first asked for: a channel every player reads as the provider
+    /// sends it takes no transcode.
+    #[serde(default)]
+    pub on_demand: bool,
 }
 
 impl Default for LiveRequest {
@@ -921,6 +1113,7 @@ impl Default for LiveRequest {
             max_bitrate_kbps: None,
             hwaccel: HwAccel::Auto,
             window_seconds: None,
+            on_demand: false,
         }
     }
 }
@@ -958,15 +1151,23 @@ pub struct LivePlan {
     pub frame_rate: Option<f64>,
     #[serde(default)]
     pub interlaced: bool,
+    /// The input's video bit depth (8, 10, 12), when its pixel format says.
+    #[serde(default)]
+    pub bit_depth: Option<i64>,
     /// The input's audio codec (`aac`, `mp2`, `ac3`…).
     #[serde(default)]
     pub audio_codec: Option<String>,
     #[serde(default)]
     pub audio_channels: Option<i64>,
-    /// `copy`, or the encoder transcoding it (`h264_nvenc`, `libx264`…).
+    /// `copy`, `none`, or the encoder transcoding it (`h264_nvenc`, `libx264`…).
     pub video: String,
-    /// `copy` or `aac`.
+    /// `copy`, `aac` or `none`.
     pub audio: String,
+    /// A transcode's lines and video bitrate (kbit/s); `None` when copied.
+    #[serde(default)]
+    pub out_height: Option<i64>,
+    #[serde(default)]
+    pub video_kbps: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -1360,6 +1561,23 @@ pub struct VideoPlan {
     /// ([`Tonemapper::QuickSync`]); `tonemap` is then `None`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tonemap_quick_sync: bool,
+    /// CUDA tone maps on NVIDIA's GPU ([`Tonemapper::Cuda`]); `tonemap` is
+    /// then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_cuda: bool,
+    /// Metal tone maps on the Mac's GPU ([`Tonemapper::Videotoolbox`]);
+    /// `tonemap` is then `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_videotoolbox: bool,
+    /// The CPU's tone mapper ([`Tonemapper::Zscale`]) is FFmpeg's
+    /// `tonemapx` ([`Capabilities::tonemapx`]) rather than zimg's chain;
+    /// `tonemap` still says `zscale`, which older servers know.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemapx: bool,
+    /// The CPU's tone mapper is Pley's FFmpeg's `tonemap_lut`
+    /// ([`Capabilities::tonemap_lut`]); `tonemap` still says `zscale`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tonemap_lut: bool,
     /// What libplacebo does of its work (`tonemap` libplacebo only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tonemap_quality: Option<TonemapQuality>,
@@ -1393,6 +1611,26 @@ impl VideoPlan {
     pub fn range_in_label(&self) -> String {
         video_range_label(self.dynamic_range_in, self.dv_profile, self.dv_bl_compat, self.dv_el, self.hdr10plus)
     }
+
+    /// The filter that tone maps, by its name in the FFmpeg command:
+    /// `tonemap_lut` or `tonemapx` where the CPU's tone mapper is one of
+    /// them rather than zimg's chain
+    /// (`tonemap` says `zscale` for both), `vpp_qsv`, `tonemap_cuda` or
+    /// `tonemap_videotoolbox` where a GPU's own does (`tonemap` is `None`
+    /// then).
+    pub fn tonemapper_name(&self) -> Option<&'static str> {
+        let mapper = match (self.tonemap_quick_sync, self.tonemap_cuda, self.tonemap_videotoolbox) {
+            (true, ..) => Some(Tonemapper::QuickSync),
+            (_, true, _) => Some(Tonemapper::Cuda),
+            (.., true) => Some(Tonemapper::Videotoolbox),
+            _ => self.tonemap,
+        };
+        mapper.map(|t| match t {
+            Tonemapper::Zscale if self.tonemap_lut => "tonemap_lut",
+            Tonemapper::Zscale if self.tonemapx => "tonemapx",
+            t => t.as_str(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -1413,6 +1651,9 @@ pub struct JobCreated {
     pub segment_count: u32,
     pub video: Option<VideoPlan>,
     pub audio: Option<AudioPlan>,
+    /// What the job notes about how it runs, said in Playback details and
+    /// on the Dashboard, such as why the CPU decodes
+    /// ([`CPU_DECODING_WARNING`]).
     pub warnings: Vec<String>,
     /// The lower renditions made of [`JobRequest::variants`]: with any, the
     /// job is played from its `master.m3u8`.
@@ -1607,6 +1848,11 @@ pub struct SubtitleRequest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rest: bool,
 }
+
+/// How a job's warning starts that says why the CPU decodes for a GPU's
+/// encoder ([`JobCreated::warnings`]): how the job runs, never why its
+/// video must be converted.
+pub const CPU_DECODING_WARNING: &str = "decoding on the CPU: ";
 
 /// Header of a `partial` subtitles answer: `1` when the track is complete.
 pub const SUBTITLES_COMPLETE_HEADER: &str = "x-pley-complete";
@@ -1873,6 +2119,35 @@ mod tests {
         assert_eq!(decode_key("h264", Some(8), Some("gray")), "h264-gray");
         assert_eq!(decode_key("hevc", Some(12), Some("yuv420p12le")), "hevc-12");
         assert_eq!(decode_key("av1", Some(12), Some("yuv444p12le")), "av1-12-yuv444p12le");
+        // A depth ffprobe didn't say: 10 bits where HEVC's profile or HDR
+        // says so, else 8.
+        let stream = |profile: Option<&str>, range: DynamicRange, transfer: Option<&str>| MediaStream {
+            codec: "hevc".into(),
+            profile: profile.map(Into::into),
+            dynamic_range: Some(range),
+            color_transfer: transfer.map(Into::into),
+            ..Default::default()
+        };
+        assert_eq!(stream(None, DynamicRange::Hdr10, None).decode_key(), "hevc10");
+        assert_eq!(stream(None, DynamicRange::Sdr, Some("arib-std-b67")).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main 10"), DynamicRange::Sdr, None).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main"), DynamicRange::Sdr, Some("bt709")).decode_key(), "hevc");
+        // A number alone is a profile ffprobe has no name for, not a depth
+        // (no HEVC profile is named for 12 bits: that is Rext).
+        assert_eq!(stream(Some("12"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        assert_eq!(stream(Some("10"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        // A profile that names no depth stands: Main is 8 bits whatever the
+        // tags say, and Rext is 12 bits or 4:2:2.
+        assert_eq!(stream(Some("Main"), DynamicRange::Hdr10, Some("smpte2084")).decode_key(), "hevc");
+        assert_eq!(stream(Some("Rext"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        let probed = MediaStream { bit_depth: Some(8), ..stream(None, DynamicRange::Hdr10, None) };
+        assert_eq!(probed.decode_key(), "hevc", "the probe's depth stands");
+        // Other codecs have no 10-bit start-up test of their own: VP9's
+        // profile 2 and Dolby Vision's profile 9 (8-bit H.264) keep theirs.
+        let vp9 = MediaStream { codec: "vp9".into(), ..stream(Some("Profile 2"), DynamicRange::Hdr10, None) };
+        assert_eq!(vp9.decode_key(), "vp9");
+        let h264 = MediaStream { codec: "h264".into(), ..stream(Some("High"), DynamicRange::DolbyVision, None) };
+        assert_eq!(h264.decode_key(), "h264");
         // Pipelines from older transcoders tried nothing in 10 bits.
         let p: GpuPipeline = serde_json::from_str(r#"{"accel":"qsv","codecs":["hevc10"]}"#).unwrap();
         assert!(p.main10.is_empty());

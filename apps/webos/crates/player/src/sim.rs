@@ -2,10 +2,10 @@
 //! no picture (the screen draws a dark frame); its clock runs
 //! while it plays, and it honors seeks, the rate, buffering and ends, so
 //! everything above the engine behaves as on the TV. A [`SimHandle`] lets a
-//! test (or the simulator's key script) make it wait, fail, end, drop frames
-//! or report its buffer. In the simulator (on the app's clock) it reads a
-//! live channel's stream.ts from the app's relay as the TV's player would,
-//! and throws it away.
+//! test (or the simulator's key script) make it wait, stand still without a
+//! word, fail, end, drop frames or report its buffer. In the simulator (on
+//! the app's clock) it reads a live channel's stream.ts from the app's relay
+//! as the TV's player would, and throws it away.
 
 use std::collections::VecDeque;
 use std::io::{Read, Write};
@@ -77,9 +77,16 @@ struct Sim {
     want_play: bool,
     waiting: bool,
     wait_until: Option<i64>,
+    /// It stands still without a word, whatever it loads.
+    still: bool,
+    /// It says where it is ([`PlayerEngine::reported_ms`]).
+    reports: bool,
     ended: bool,
     events: VecDeque<EngineEvent>,
     tracks: Vec<AudioTrack>,
+    /// What it says of a picture ([`PlayerEngine::has_video`]); none: a picture when the source
+    /// has video facts, else not known.
+    has_video: Option<bool>,
     switched: Vec<usize>,
     frames: Option<(u64, u64)>,
     rect: Option<Rect>,
@@ -92,7 +99,7 @@ impl Sim {
         if !self.open {
             return self.base_ms;
         }
-        let moving = self.playing && !self.waiting && !self.ended;
+        let moving = self.playing && !self.waiting && !self.still && !self.ended;
         let at = if moving { self.base_ms + (now - self.base_at) as f64 * self.rate as f64 } else { self.base_ms };
         match self.duration_ms {
             Some(d) => at.min(d as f64),
@@ -180,9 +187,12 @@ impl SimEngine {
             want_play: false,
             waiting: false,
             wait_until: None,
+            still: false,
+            reports: true,
             ended: false,
             events: VecDeque::new(),
             tracks: Vec::new(),
+            has_video: None,
             switched: Vec::new(),
             frames: None,
             rect: None,
@@ -357,6 +367,12 @@ impl PlayerEngine for SimEngine {
         self.sim().position(now).max(0.0) as u64
     }
 
+    fn reported_ms(&self) -> Option<u64> {
+        let now = self.clock.now();
+        let s = self.sim();
+        s.reports.then(|| s.position(now).max(0.0) as u64)
+    }
+
     fn stats(&self) -> EngineStats {
         let s = self.sim();
         let video = s.source.as_ref().and_then(|r| r.video.clone());
@@ -380,6 +396,14 @@ impl PlayerEngine for SimEngine {
     fn network_bps(&self) -> Option<u64> {
         self.sim().network_asks += 1;
         None
+    }
+
+    fn has_video(&self) -> Option<bool> {
+        let s = self.sim();
+        if !s.open {
+            return None;
+        }
+        s.has_video.or_else(|| s.source.as_ref().and_then(|r| r.video.as_ref()).map(|_| true))
     }
 }
 
@@ -430,6 +454,12 @@ impl SimHandle {
         self.sim().tracks = tracks;
     }
 
+    /// What it says of a source's picture once open: `Some(false)` lists sound and no video, none
+    /// goes by the source's video facts.
+    pub fn set_has_video(&self, has_video: Option<bool>) {
+        self.sim().has_video = has_video;
+    }
+
     /// Whether it plays at other speeds.
     pub fn set_can_rate(&self, can: bool) {
         self.sim().can_rate = can;
@@ -463,6 +493,21 @@ impl SimHandle {
         self.wait(true);
         let now = self.clock.now();
         self.sim().wait_until = Some(now + ms);
+    }
+
+    /// Stands still (`true`) without saying it waits, fails or ends, as a pipeline that stalls
+    /// and says nothing, whatever it loads from then on; or plays on (`false`).
+    pub fn stand_still(&self, still: bool) {
+        let now = self.clock.now();
+        let mut s = self.sim();
+        s.rebase(now);
+        s.still = still;
+    }
+
+    /// Whether it says where it is, whatever it loads from then on: a pipeline may play and
+    /// never say.
+    pub fn set_reports(&self, reports: bool) {
+        self.sim().reports = reports;
     }
 
     /// Says how far ahead of the position it has loaded.

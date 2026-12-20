@@ -161,6 +161,11 @@ protect your server.
   administrators see a title's labels and a profile's rules, so a child
   doesn't read what a label says. The limits decide what Pley shows, not
   what's on the disk: anyone who can read the media folders sees it all.
+  Search decides whether a word is too common to look for in summaries, and
+  which words a word half typed is likeliest completed to, by counting them
+  over every library, so what a search finds in summaries can depend on
+  titles a profile can't see, but never shows one: a word is completed only
+  to words of summaries the profile can see.
 - A remote casting to a device of another of the household's profiles
   switches that device to its own profile, signed in as it already, by a
   switch's rules from the device's profile: a freer profile (an
@@ -210,15 +215,16 @@ Apps sign in on Pley's own page with OAuth 2.1.
   allows them: approving requests (`approvals`), seeing and stopping
   everyone's streams (`activity`, which only Pley for Home Assistant asks
   for), and managing the server's libraries, accounts and invitations, with
-  its dashboard (`server`, which Android's phones ask for). Whatever holds
-  such a token can do as much, so whoever controls a Home Assistant an
-  administrator signed in can see what everyone plays and stop it, and
-  whoever holds an administrator's phone signed in with `server` can change
-  who may sign in and what they see. No app reads or changes what holds the
-  server's keys and passwords: its settings, network and transcoder, Radarr
-  and Sonarr, backups and Live TV's sources stay with the web app, as does
-  Live TV's lineup, and no answer an app can reach carries a key, a
-  password or a provider's address (tests/app_tokens.rs checks every one).
+  its dashboard (`server`, which Android's phones, iPhones and iPads ask
+  for). Whatever holds such a token can do as much, so whoever controls a
+  Home Assistant an administrator signed in can see what everyone plays
+  and stop it, and whoever holds an administrator's phone signed in with
+  `server` can change who may sign in and what they see. No app reads or
+  changes what holds the server's keys and passwords: its settings,
+  network and transcoder, Radarr and Sonarr, backups and Live TV's sources
+  stay with the web app, as does Live TV's lineup, and no answer an app
+  can reach carries a key, a password or a provider's address
+  (tests/app_tokens.rs checks every one).
   Such a token can't change the account's own name, password, PIN or
   two-step sign-in, nor see or sign out its devices and apps, nor take the
   account's own role, which whoever holds a lost phone could otherwise take
@@ -333,10 +339,12 @@ other apps (`pley_ct_…`), never with a session's
   playback) only for an administrator, checked at every request, so a role
   taken away takes them at once. Each is checked by name where it applies:
   no such token is ever an administrator. No scope administers accounts,
-  sign-in or the server's settings, and the Jellyfin-compatible API takes
-  every token for what `play` allows, and one with `manage` for collections and editing
-  metadata: it lists no one but the caller, a user id in a path must be its
-  own, and a playlist is its owner's alone. A picture it is sent to fetch
+  sign-in or the server's settings. The Jellyfin-compatible API takes every
+  token for what `play` allows, one with `manage` for collections and
+  editing metadata, and one with `activity` for everyone's sessions and
+  accounts: it lists other accounts, but not disabled ones, by username,
+  id and picture alone, and only to such a token. Any other user id in a
+  path must be the caller's own, and a playlist is its owner's alone. A picture it is sent to fetch
   must be on one of the hosts Pley takes pictures from, as on the
   Plex-compatible API.
 - A token may be limited to addresses and networks (or the home network).
@@ -528,10 +536,16 @@ other apps (`pley_ct_…`), never with a session's
 A `.strm` file names an address, and whoever can write in a library folder
 can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 
-- Only `http` and `https` addresses are read: never a path, `file:` or
-  another protocol, so a `.strm` file can't hand out a file of the server's
-  computer. The file is read up to 64 KiB, and a link to it is followed
-  only to another `.strm` file.
+- Only `http` and `https` addresses and absolute paths to video or audio
+  files are read: never a relative path, `file:`, another protocol, or a
+  path whose name isn't video or audio, so a `.strm` file can't hand out
+  a password file or Pley's database. A local path is opened and checked
+  like a library link (a symbolic link must lead to a regular file of the
+  same media kind, never swapped in between). On Windows only a path on a
+  drive is read, never a network or device path (`\\host\…`, `\\?\…`):
+  opening `\\host\…` signs in to that host as Pley's account, so a `.strm`
+  file could hand its credentials to any computer. The `.strm` file is read
+  up to 64 KiB, and a link to it is followed only to another `.strm` file.
 - The address never leaves the server. Apps and both compatibility APIs
   get the file's name, never what it names; players read the media through
   Pley; the transcoder and FFmpeg are given an address of Pley's own
@@ -567,9 +581,14 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - `.strm` files are off until an administrator turns them on
   (`strm_files`). Off, scans leave them out, and nothing asks their
   addresses.
-- Nothing asks an address until someone opens or plays its item: a scan
-  reads the files only. An address that fails isn't asked again for 20
-  seconds by a playback, or for 10 minutes by a page opening.
+- By default, nothing asks an address until someone opens or plays its
+  item: a scan reads the files only. With `strm_probe` on, a scan, once
+  done, asks the address of each `.strm` file whose media isn't known yet,
+  a few at a time, for video or audio as above, so writing a `.strm` file
+  in a library folder is enough for Pley to ask its address, with nobody
+  opening it. An address that fails isn't asked again for 20 seconds by a
+  playback, for 10 minutes by a page opening, or for a day by a scan
+  (unless its file names another, or the server restarts).
 
 ### Untrusted media
 
@@ -582,7 +601,28 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   come from wherever the provider's lists say, plain HTTP included, as its
   streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
   only when they are JPEG, PNG, WebP or GIF.
+- An HDHomeRun is reached only at the address an administrator typed,
+  over plain HTTP as the device serves it, and no redirect is followed:
+  its answers are read up to 64 KiB (`discover.json`) and 8 MiB (its
+  channels), and channels whose address isn't the device's, or that carry
+  DRM, are left out. Its streams must be MPEG-TS, never a playlist sending
+  Pley elsewhere. With no guide of its own, its guide comes from
+  SiliconDust (`api.hdhomerun.com`) over HTTPS, read with the key the
+  device gives at that moment, which is never stored, logged or shown,
+  no more than once a day at a random time, at most hourly when an
+  administrator asks, and an hour after a read that failed. Between reads,
+  the copy last read is read again.
 - A profile picture is decoded only up to 4096 pixels.
+- What the metadata services answer is read up to a limit, whatever its
+  headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
+  TVmaze, MusicBrainz, fanart.tv and the audiobooks' sources, 4 MiB from
+  OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
+  comes as, at 2 MiB.
+- Pley's TheTVDB project key is in its code on purpose, as other
+  open-source servers' keys are in theirs: it reads TheTVDB's public
+  metadata and opens nothing of Pley's or its users'. It goes only to
+  TheTVDB's sign-in, never to logs or answers. An administrator's own key
+  and subscriber PIN are kept and shown as the other keys are.
 - NFO files are read up to 1 MiB, as XML with no DTD and none but XML's
   own entities. What they say is bounded (500 characters for a title,
   20,000 for a summary, 50 genres, 100 entries a file) and ids are checked
@@ -698,8 +738,9 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   browser.
 - It hands only web and mail links to the system, and opens finished
   downloads in the system's player or file manager.
-- Server pages get none of its commands; only the pages bundled with the
-  app do.
+- Server pages get one of its commands, which tells it the theme and
+  accent they show (ids it knows, from the server shown only); the others
+  are for the pages bundled with the app alone.
 - While the window isn't in front, it follows that server's event stream
   with the window's own session, sent to that server's origin only, and
   tells of requests in the system's notifications: titles, seasons and
@@ -739,6 +780,25 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - Besides its two launchers, the app exports only the sign-in's return
   address, the music service and, on TVs, the Watch Next row's pictures
   (read only, by names nobody can guess).
+- The music service lets in only the app, the system's own media controls,
+  Android Auto and the Google app: those two by the certificate Google signs
+  them with, and only as the app that asks (its name must be the asking
+  uid's). They browse the music and pick what plays, and their covers come
+  through a content provider that isn't exported: each of them is granted
+  reading it alone, and it fetches only the server's item and collection
+  pictures and Live TV's channel logos. No other app reads the library or
+  picks what plays: it only steers what already plays. A media button, from
+  a headset or another app, plays, pauses and skips, as do apps given access
+  to notifications (a watch's companion), which Android lets control any
+  media session. The service is exported, for the car and the system, so an
+  app can also send it what the notification's buttons send, and one with
+  access to notifications can pass for the system's media controls, which
+  Media3 knows by name alone. Either then steers the music as the
+  notification may (seeking, a place in the queue, Shuffle, Repeat, a book's
+  speed, its volume, stopping it), and the second reads what those controls
+  read: what plays, its queue and what played last. What music played last
+  is kept on the device for the profile that played it, and goes when it
+  signs out.
 - The TV launcher plays a title from the Watch Next row only when the link
   carries the signature this installation gave it, so no other app can make
   it play.
@@ -751,8 +811,9 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 
 - It is native and shows no web pages.
 - It holds app tokens only, with a viewer's rights whoever signs in (and,
-  for an administrator who allows it, approving requests): never a
-  session or a password.
+  for an administrator who allows it, approving requests and, on iPhone
+  and iPad, managing the server, never with a code): never a session or a
+  password.
 - iPhone, iPad and Mac sign in on the server's own page in the system's
   sign-in sheet (`ASWebAuthenticationSession`), with PKCE (S256), a `state`
   the answer must repeat and the `iss` the server names (RFC 9207), which
@@ -791,10 +852,12 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 - Only the system's certificate authorities are trusted.
 - On iPhone, iPad and Mac the app registers no URL scheme: the sign-in
   sheet catches its return address (`app.pley.apple:/oauth/callback`)
-  itself. Another app could register that scheme and start a sign-in of
-  its own in a browser; the server's consent page, which names the app and
-  what it asks for, must still be allowed by someone signed in, and PKCE
-  keeps a code from the real app's sheet for that sheet. Apple TV registers
+  itself. Another app could register that scheme, start a sign-in as Pley
+  for iPhone and iPad in a browser and get its token, `server` included,
+  if the person ticks it: the server's consent page, which names the app
+  and what it asks for, must still be allowed by someone signed in, so
+  allow a sign-in only when you started it. PKCE keeps a code from the
+  real app's sheet for that sheet. Apple TV registers
   the scheme for its Top Shelf links, which the app signs and checks before
   opening one.
 - Picture subtitles (PGS, DVB, VobSub) are bounded in what a crafted file

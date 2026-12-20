@@ -5,13 +5,15 @@ import { errorMessage, isApiError } from "../../api/client";
 import type { HistoryEntry, SubtitleMode } from "../../api/types";
 import { displayAddress } from "../../auth/addresses";
 import { episodeLabel, languageName, relativeTime } from "../../format/format";
+import { DATE_FORMATS, TIME_FORMATS, uses24Hours, writeDate, writeTime, type DateFormat, type TimeFormat } from "../../i18n/dates";
 import { currentLanguage, LANGUAGES as APP_LANGUAGES, pickLanguage, supportedLanguage, t, type Language } from "../../i18n";
-import type { Probe } from "../../platform";
+import type { PlayerChoice, Probe } from "../../platform";
 import { AUTO, ORIGINAL, PRESETS, presetById } from "../../player/quality";
 import type { AppState, Settings } from "../../state";
 import { fontsHere, SUBTITLE_FONTS, SUBTITLE_POSITIONS } from "../../subs/style";
 import { useUi } from "../context";
 import { Art, artCandidates } from "../kit/art";
+import { ProfileAvatar } from "../kit/avatar";
 import { Pill, TextButton } from "../kit/buttons";
 import { F, G } from "../kit/focusable";
 import { Icon, type IconName } from "../kit/icons";
@@ -22,9 +24,9 @@ import { Dialog, failedTitle, problem, sentence, useApp } from "./common";
 import { licenseRows } from "../../licenses";
 import { pageOf } from "./item-actions";
 import { librarySorting, sortNeedsNewer } from "./library";
-import { ProfileAvatar, QrCode } from "./onboarding/kit";
+import { QrCode } from "./onboarding/kit";
 
-type Category = "profile" | "playback" | "audio" | "display" | "server" | "diagnostics" | "about" | "signout";
+type Category = "profile" | "playback" | "audio" | "display" | "appearance" | "server" | "diagnostics" | "about" | "signout";
 
 /** The categories, their names in `settings.categories`. */
 const CATEGORIES: { id: Category; icon: IconName }[] = [
@@ -32,6 +34,7 @@ const CATEGORIES: { id: Category; icon: IconName }[] = [
   { id: "playback", icon: "play" },
   { id: "audio", icon: "audio-lines" },
   { id: "display", icon: "captions" },
+  { id: "appearance", icon: "palette" },
   { id: "server", icon: "server" },
   { id: "diagnostics", icon: "gauge" },
   { id: "about", icon: "info" },
@@ -158,6 +161,17 @@ export function SettingsScreen(p: { entry: Entry }) {
     app.chooseLanguage(next).catch((e: unknown) => ui.toast(sentence(errorMessage(e)), true));
   };
 
+  // Date format and Time format, apart from the language and kept on this TV: each choice is today's date or the
+  // time now as it writes them, Automatic with what it writes here (the server's default where it has one).
+  const today = new Date();
+  const dateLabel = (f: DateFormat) => (f === "auto" ? t("settings.dateFormat.automatic", { example: writeDate(today, "full", f) }) : writeDate(today, "full", f));
+  const dateChoices: Choice<DateFormat>[] = DATE_FORMATS.map((f) => ({ value: f, label: dateLabel(f) }));
+  const timeLabel = (f: TimeFormat) => {
+    const example = writeTime(today, uses24Hours(app.deviceClock24(), f));
+    return f === "auto" ? t("settings.timeFormat.automatic", { example }) : f === "24" ? t("settings.timeFormat.hours24", { example }) : t("settings.timeFormat.hours12", { example });
+  };
+  const timeChoices: Choice<TimeFormat>[] = TIME_FORMATS.map((f) => ({ value: f, label: timeLabel(f) }));
+
   const rows: ComponentChildren[] = [];
   switch (shown) {
     case "profile":
@@ -165,7 +179,7 @@ export function SettingsScreen(p: { entry: Entry }) {
         <div key="header" class="settings-profile">
           {me ? (
             <>
-              <ProfileAvatar name={me.display_name || me.name} color={me.avatar_color} picture={me.avatar_url} size={48} />
+              <ProfileAvatar name={me.name} color={me.avatar_color} picture={me.avatar_url} size={48} />
               <div style="margin-left:16px;min-width:0">
                 <div class="t-title c-fg one-line">{me.display_name || me.name}</div>
                 {/* A managed profile says so; an account needs no word for what it is (Android's header). */}
@@ -188,6 +202,26 @@ export function SettingsScreen(p: { entry: Entry }) {
           label={t("settings.language.label")}
           value={me ? languageChoices.filter((c) => c.value === shownIn)[0]?.label : undefined}
           onSelect={() => choose("row-language", t("settings.language.label"), languageChoices, shownIn, saveLanguage)}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="date-format"
+          fid="row-date-format"
+          icon="calendar"
+          label={t("settings.dateFormat.label")}
+          value={dateLabel(settings.dateFormat)}
+          onSelect={() => choose("row-date-format", t("settings.dateFormat.label"), dateChoices, settings.dateFormat, (v) => setting({ dateFormat: v }))}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="time-format"
+          fid="row-time-format"
+          icon="clock"
+          label={t("settings.timeFormat.label")}
+          value={timeLabel(settings.timeFormat)}
+          onSelect={() => choose("row-time-format", t("settings.timeFormat.label"), timeChoices, settings.timeFormat, (v) => setting({ timeFormat: v }))}
         />,
       );
       rows.push(
@@ -344,6 +378,24 @@ export function SettingsScreen(p: { entry: Entry }) {
           onSelect={() => setting({ playbackDetails: !settings.playbackDetails })}
         />,
       );
+      rows.push(
+        <SettingRow
+          key="player"
+          fid="row-player"
+          icon="monitor"
+          label={t("settings.playback.player")}
+          value={playerName(settings.player)}
+          onSelect={() =>
+            choose(
+              "row-player",
+              t("settings.playback.player"),
+              PLAYER_CHOICES.map((v) => ({ value: v, label: playerName(v), hint: playerHint(v) })),
+              settings.player,
+              (v) => setting({ player: v as PlayerChoice }),
+            )
+          }
+        />,
+      );
       break;
     case "audio":
       rows.push(
@@ -373,6 +425,19 @@ export function SettingsScreen(p: { entry: Entry }) {
           onSelect={() => setting({ passthroughDts: !settings.passthroughDts })}
         />,
       );
+      if (app.platform.asksStreamSurround?.()) {
+        rows.push(
+          <SettingRow
+            key="stream-surround"
+            fid="row-stream-surround"
+            icon="audio-lines"
+            label={t("settings.audio.streamSurround")}
+            value={t("settings.audio.streamSurroundHint")}
+            toggle={settings.streamSurround}
+            onSelect={() => setting({ streamSurround: !settings.streamSurround })}
+          />,
+        );
+      }
       break;
     case "display":
       rows.push(
@@ -462,6 +527,33 @@ export function SettingsScreen(p: { entry: Entry }) {
         />,
       );
       break;
+    case "appearance": {
+      // The picker is a page of its own: nine previews and the accents don't fit beside the categories.
+      const accent = app.accent.value;
+      rows.push(
+        <SettingRow
+          key="theme"
+          fid="row-theme"
+          icon="palette"
+          label={t("settings.theme.title")}
+          value={t(`settings.theme.names.${app.theme.value}`)}
+          chevron
+          onSelect={() => ui.nav.open({ name: "appearance" })}
+        />,
+      );
+      rows.push(
+        <SettingRow
+          key="accent"
+          fid="row-accent"
+          icon="droplet"
+          label={t("settings.theme.accent.title")}
+          value={accent ? t(`settings.theme.accent.names.${accent}`) : t("settings.theme.accent.own")}
+          chevron
+          onSelect={() => ui.nav.open({ name: "appearance", accent: true })}
+        />,
+      );
+      break;
+    }
     case "server":
       rows.push(
         <SettingRow
@@ -542,7 +634,13 @@ export function SettingsScreen(p: { entry: Entry }) {
       <div class="t-page c-fg" style="position:absolute;left:96px;top:27px">
         {t("settings.title")}
       </div>
-      <G kind="col" restore class="settings-categories">
+      <G
+        kind="col"
+        restore
+        class="settings-categories"
+        // Back from a page a row opened (Appearance, Diagnostics), Left returns to that row's category, not the one beside it.
+        onEnter={(dir) => (dir === "left" ? document.querySelector<HTMLElement>(`[data-fid="category-${shown}"]`) : null)}
+      >
         {CATEGORIES.map((c) => (
           <SettingRow
             key={c.id}
@@ -609,6 +707,16 @@ export function SettingsScreen(p: { entry: Entry }) {
       )}
     </div>
   );
+}
+
+const PLAYER_CHOICES: PlayerChoice[] = ["auto", "avplay"];
+
+function playerName(choice: PlayerChoice): string {
+  return choice === "avplay" ? t("settings.playback.playerAvplay") : t("settings.playback.playerAuto");
+}
+
+function playerHint(choice: PlayerChoice): string {
+  return choice === "avplay" ? t("settings.playback.playerAvplayHint") : t("settings.playback.playerAutoHint");
 }
 
 /** "Automatic", "Original", "30 Mbps 4K": as the player's Quality menu says. */
@@ -958,7 +1066,7 @@ export function SignOutDialog(p: { server: string | null; onCancel: () => void; 
       onDismiss={p.onCancel}
       buttons={[
         { label: t("common.actions.cancel"), initial: true, onSelect: p.onCancel },
-        { label: t("settings.signOut.button"), color: "var(--danger-text)", onSelect: p.onSignOut },
+        { label: t("settings.signOut.button"), color: "var(--danger)", onSelect: p.onSignOut },
       ]}
     />
   );

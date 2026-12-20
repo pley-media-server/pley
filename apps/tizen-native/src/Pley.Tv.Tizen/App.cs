@@ -46,6 +46,16 @@ class App : NUIApplication
     ContextScheduler ui = null!;
     /// <summary>The language what shows was drawn in: another redraws it (<see cref="Redraw"/>).</summary>
     string? drawnIn;
+    /// <summary>The theme and accent what shows was drawn in: another pick redraws it (<see cref="Redraw"/>).</summary>
+    ThemePick? drawnTheme;
+    /// <summary>
+    /// The Date format and Time format what shows was drawn in, with the server's and the TV's region
+    /// and clock their Automatic follows: another pick, a server with other formats, or the TV set
+    /// otherwise, redraws it (<see cref="Redraw"/>).
+    /// </summary>
+    string? drawnDates;
+    /// <summary>The TV's 12- or 24-hour setting is followed as it changes: on a TV that tells.</summary>
+    bool clockFollowed;
     /// <summary>The screen of its own that shows while the pages don't: the servers, signing in, Who's watching?.</summary>
     PageKey? shown;
     /// <summary>The code signing in is about, for the link screen to be drawn again with it.</summary>
@@ -79,10 +89,40 @@ class App : NUIApplication
         Core.Auth.ServerProofs.FollowNetworks();
         state = new AppState(Platform.Of());
         Profile.Took("app state", made);
+        // The saved profile's theme, before the first page; Midnight while it isn't known.
+        PleyColors.Use(state.Theme.Value);
+        window.BackgroundColor = PleyColors.Bg;
         globe = new LanguageGlobe(state);
         // The language last shown, before the first page; the account's or the server's follows when it is another.
         ApplyLanguage(state.Language.Value);
         ui = new ContextScheduler();
+        // The Date format and Time format picked on this TV (Settings): dates and times from here are
+        // written in them, and what shows is drawn again in them once what changed them has run its course.
+        DateFormats.Use(state.Settings.Value.DateFormat, state.Settings.Value.TimeFormat);
+        state.Settings.Changed += settings =>
+        {
+            if (settings.DateFormat == DateFormats.DateFormat && settings.TimeFormat == DateFormats.TimeFormat) return;
+            DateFormats.Use(settings.DateFormat, settings.TimeFormat);
+            ui.Post(Redraw);
+        };
+        // The server's own formats, which Automatic takes: as last heard until it answers, and
+        // another's when the server in use changes.
+        DateFormats.UseServer(state.ServerDefaults.Value.Date, state.ServerDefaults.Value.Time);
+        state.ServerDefaults.Changed += formats =>
+        {
+            DateFormats.UseServer(formats.Date, formats.Time);
+            ui.Post(Redraw);
+        };
+        // The TV set to 12 or 24 hours while the app shows (its settings can open over it): Automatic follows.
+        try
+        {
+            global::Tizen.System.SystemSettings.LocaleTimeFormat24HourSettingChanged += OnClock24Changed;
+            clockFollowed = true;
+        }
+        catch (Exception)
+        {
+            // A TV that doesn't tell: the app reads its clock again when it comes back to the front.
+        }
         state.Language.Changed += language =>
         {
             ApplyLanguage(language);
@@ -94,6 +134,14 @@ class App : NUIApplication
                 UseCulture();
                 Redraw();
             });
+        };
+        // A theme or accent picked (Settings, Appearance), or another profile's pick: every color from
+        // here is its, and what shows is drawn again in it once what changed it has run its course.
+        state.Theme.Changed += pick =>
+        {
+            PleyColors.Use(pick);
+            if (player != null) PleyColors.OverVideo(true);
+            ui.Post(Redraw);
         };
         // Pictures come through the API in use, with its token.
         state.Api.Watch(api => images.Api = api);
@@ -153,6 +201,17 @@ class App : NUIApplication
         state.Visible.Value = true;
         shell.Visible(true);
         state.Listen(true);
+        // The TV's clock or region may have been set while the app was away.
+        DeviceMayHaveChanged();
+    }
+
+    void OnClock24Changed(object? sender, global::Tizen.System.LocaleTimeFormat24HourSettingChangedEventArgs e) => ui.Post(DeviceMayHaveChanged);
+
+    /// <summary>The TV's region and clock read again: what shows is drawn again when Automatic writes dates or times otherwise now.</summary>
+    void DeviceMayHaveChanged()
+    {
+        UseDevice();
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>The TV was set to another language: the app follows when neither the account nor the server has one.</summary>
@@ -162,6 +221,8 @@ class App : NUIApplication
         state.TvLanguagesChanged(Platform.Languages());
         // Tizen set the thread's cultures to the TV's own: the language shown's again.
         ApplyLanguage(state.Language.Value);
+        // The region English's Automatic dates follow may be the language's.
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>The TV's region format changed: dates and numbers follow it when it is in the language shown.</summary>
@@ -169,6 +230,8 @@ class App : NUIApplication
     {
         base.OnRegionFormatChanged(e);
         ApplyLanguage(state.Language.Value);
+        // English's Automatic dates are in the region's order.
+        if (drawnDates != DatesDrawn) ui.Post(Redraw);
     }
 
     /// <summary>
@@ -180,7 +243,11 @@ class App : NUIApplication
     {
         Strings.Use(language, Platform.CultureTags());
         UseCulture();
+        UseDevice();
     }
+
+    /// <summary>The TV's region and 12- or 24-hour clock, for the Date format's and Time format's Automatic.</summary>
+    static void UseDevice() => DateFormats.UseDevice(Platform.Region(), Platform.Clock24());
 
     /// <summary>The thread's cultures, and those of threads to come, as the language shown's (<see cref="Strings.Culture"/>).</summary>
     static void UseCulture()
@@ -193,8 +260,9 @@ class App : NUIApplication
     }
 
     /// <summary>
-    /// What shows, again in the language shown and where it was: the pages with their back stack
-    /// (Settings on its row), the servers (with the address being typed over them), or the code being
+    /// What shows, again in the language shown, or in the theme or date and time formats picked, and where it was: the pages
+    /// with their back stack (Settings on its row, Appearance on the pick), the servers (with the
+    /// address being typed over them), or the code being
     /// signed in with; after the globe, with the globe focused. A player keeps its
     /// words until it closes, and the pages under it are drawn again then. Signing in once the code
     /// is approved, and Who's watching?, keep theirs for the moment before the next page, which
@@ -202,10 +270,21 @@ class App : NUIApplication
     /// </summary>
     void Redraw()
     {
-        if (drawnIn == Strings.Language || player != null) return;
+        if ((drawnIn == Strings.Language && drawnTheme == state.Theme.Value && drawnDates == DatesDrawn) || player != null) return;
         if (pages is { } tv)
         {
-            ShowHome(tv.Keys, (tv.Top as SettingsScreen)?.Spot);
+            var settings = (tv.Top as SettingsScreen)?.Spot;
+            var appearance = (tv.Top as AppearanceScreen)?.Spot;
+            // Settings under the page opened from it (Appearance): back there, focus is on the row that opened it.
+            var under = tv.Pages.OfType<SettingsScreen>().FirstOrDefault(p => p != tv.Top)?.Under;
+            // Another theme alone changes no words: what the server sent stays as it is.
+            ShowHome(tv.Keys, again =>
+            {
+                foreach (var page in again.Pages)
+                    if (page != again.Top && under is { } spot && page is SettingsScreen s) s.Remember(spot);
+                if (settings is { } at && again.Top is SettingsScreen top) top.Return(at);
+                if (appearance is { } picked && again.Top is AppearanceScreen a) a.Return(picked);
+            }, load: drawnIn != Strings.Language);
             return;
         }
         switch (shown)
@@ -222,11 +301,17 @@ class App : NUIApplication
         }
     }
 
+    /// <summary>The Date format and Time format picked, the server's, and the TV's region and clock, as <see cref="drawnDates"/> keeps them.</summary>
+    static string DatesDrawn =>
+        $"{DateFormats.DateFormat} {DateFormats.TimeFormat} {DateFormats.ServerDateFormat} {DateFormats.ServerTimeFormat} {DateFormats.DeviceRegion} {DateFormats.Device24}";
+
     /// <summary>A screen of its own shows (not the pages), drawn in the language shown now.</summary>
     void Showing(PageKey key)
     {
         shown = key;
         drawnIn = Strings.Language;
+        drawnTheme = state.Theme.Value;
+        drawnDates = DatesDrawn;
     }
 
     protected override void OnTerminate()
@@ -236,6 +321,17 @@ class App : NUIApplication
         Profile.End();
         musicKeys?.Dispose();
         drives.Dispose();
+        if (clockFollowed)
+        {
+            try
+            {
+                global::Tizen.System.SystemSettings.LocaleTimeFormat24HourSettingChanged -= OnClock24Changed;
+            }
+            catch (Exception)
+            {
+                // The app is ending: nothing more to follow.
+            }
+        }
         base.OnTerminate();
     }
 
@@ -292,6 +388,9 @@ class App : NUIApplication
     /// <summary>Shows the page for <paramref name="key"/>, in place of what is on screen.</summary>
     void Go(PageKey key)
     {
+        // Outside a profile (the servers, signing in, Who's watching?) the app is in Midnight; its pages
+        // in the profile's own pick. Set before the screen is made, which draws in it.
+        state.ShowingOutside(key.OutsideProfile);
         switch (key)
         {
             case PageKey.Servers:
@@ -343,14 +442,17 @@ class App : NUIApplication
 
     /// <summary>
     /// Home, with the rail; what was saved shows at once, and the server is asked for the rest.
-    /// <paramref name="reopen"/>: the pages to show again in their order (another language), and
-    /// Settings back at <paramref name="spot"/>.
+    /// <paramref name="reopen"/>: the pages to show again in their order (another language or
+    /// theme), and <paramref name="land"/> puts focus back where it was on them. Without
+    /// <paramref name="load"/> (another theme), nothing is asked of the server again.
     /// </summary>
-    void ShowHome(IReadOnlyList<PageKey>? reopen = null, (SettingsCategory, string?)? spot = null)
+    void ShowHome(IReadOnlyList<PageKey>? reopen = null, Action<TvShell>? land = null, bool load = true)
     {
+        // Inside the profile: its own pick, as soon as who is watching is known.
+        state.ShowingOutside(false);
         var made = Profile.Start();
         TvShell? tv = null;
-        tv = new TvShell(state,
+        tv = new TvShell(state, images,
             item =>
             {
                 if (item.Slot == RailSlot.Home) tv!.Restart(Home(tv));
@@ -378,6 +480,7 @@ class App : NUIApplication
             PageKey.Playlists => new PlaylistsScreen(tv, new PlaylistsModel(new AppPlaylistSource(state), new ContextScheduler()), images, gate, k => Go(tv, k)),
             PageKey.Playlist playlist => new PlaylistScreen(tv, shell, new PlaylistModel(new AppPlaylistSource(state), playlist.PlaylistId, new ContextScheduler()), images, gate, k => Go(tv, k)),
             AddToPlaylistPage add => new AddToPlaylistScreen(tv, shell, new AddToPlaylistModel(new AppPlaylistSource(state), add, new ContextScheduler()), add, images),
+            AppearancePage appearance => new AppearanceScreen(tv, state, appearance.Accents),
             NewPlaylistPage or SaveSmartPlaylistPage => new NewPlaylistScreen(tv, shell, new NewPlaylistModel(new AppPlaylistSource(state), NewPlaylistMode.Of(key)!, new ContextScheduler()), key),
             PageKey.Settings => new SettingsScreen(tv, shell, Settings(), images, k => Go(tv, k), k => Restart(tv, k)),
             // What the TV reports when it asks to play, Settings' passthrough choices with it.
@@ -404,7 +507,7 @@ class App : NUIApplication
             liveEntry = new LiveTvEntry(live, new ContextScheduler());
             liveEntry.Channels.Watch(n => state.TakesLive(n > 0));
         }
-        else liveEntry.Refresh();
+        else if (load) liveEntry.Refresh();
         tv.Follow(liveEntry);
         // Now Playing in the rail while music has a queue.
         tv.Follow(music.Now);
@@ -427,12 +530,15 @@ class App : NUIApplication
         shell.Show(tv);
         shown = null;
         drawnIn = Strings.Language;
+        drawnTheme = state.Theme.Value;
+        drawnDates = DatesDrawn;
         var homeShown = Profile.Start();
         var root = reopen is { Count: > 0 } && reopen[0] is not PageKey.Home ? tv.PageOf?.Invoke(reopen[0]) : null;
         tv.Restart(root ?? Home(tv));
         Profile.Took("Home shown", homeShown);
         foreach (var key in reopen?.Skip(1) ?? Enumerable.Empty<PageKey>()) tv.Open(key);
-        if (spot is { } at && tv.Top is SettingsScreen settings) settings.Return(at);
+        land?.Invoke(tv);
+        if (!load) return;
         // Requests are followed from just after the first frame: reading them starts their events, catching up and polling.
         // Home again (a sign-in, a profile chosen), their summary is read again.
         requests.Start();
@@ -459,6 +565,8 @@ class App : NUIApplication
         music.YieldToVideo();
         var opened = Profile.Start();
         state.HoldRefresh(true);
+        // Drawn in its dark twin's colors in a light theme, until it goes.
+        PleyColors.OverVideo(true);
         PlayerScreen? screen = null;
         screen = new PlayerScreen(shell, state, request, state.Reporter, images, gate, () =>
         {
@@ -478,12 +586,13 @@ class App : NUIApplication
     {
         // A channel takes the TV's one media pipeline: the music lets go of it first.
         music.YieldToVideo();
+        PleyColors.OverVideo(true);
         LivePlayerScreen? screen = null;
         screen = new LivePlayerScreen(shell, live, watch, images, gate, () =>
         {
             back();
             PlayerGone(screen!);
-        }, playingFrom);
+        }, PlayerScreen.Caps(state), playingFrom);
         player = screen;
         screen.Show();
     }
@@ -493,8 +602,11 @@ class App : NUIApplication
     {
         if (player != sheet) return;
         player = null;
+        // The pages' colors again, under the player as it goes.
+        PleyColors.OverVideo(false);
+        if (!shell.Covered) Window.Instance.BackgroundColor = PleyColors.Bg;
         // The language changed while it played: the pages under it in the new one.
-        if (drawnIn != Strings.Language) ui.Post(Redraw);
+        if (drawnIn != Strings.Language || drawnTheme != state.Theme.Value || drawnDates != DatesDrawn) ui.Post(Redraw);
         var then = afterPlayer;
         afterPlayer = null;
         then?.Invoke();

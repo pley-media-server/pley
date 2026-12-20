@@ -185,8 +185,20 @@ pub trait PlayerEngine: Send {
     fn events(&mut self) -> Vec<EngineEvent>;
     /// Where playing is, in ms of the file's time.
     fn position_ms(&self) -> u64;
+    /// Where the player itself last said it is, in ms, with nothing run on past it; none until
+    /// it says. Whoever watches for a player that stands still asks this:
+    /// [`PlayerEngine::position_ms`] may run on between a pipeline's reports.
+    fn reported_ms(&self) -> Option<u64> {
+        Some(self.position_ms())
+    }
     /// What Playback details shows, but the network's speed.
     fn stats(&self) -> EngineStats;
+    /// Whether the source has a picture, as the player lists its streams: false only when it lists
+    /// sound and no video, none while it can't say. A picture's size isn't asked: a player may not
+    /// give it.
+    fn has_video(&self) -> Option<bool> {
+        None
+    }
     /// How fast the TV's whole network receives ([`EngineStats::network_bps`]), for Info and the
     /// readout alone: it may read a file, so what runs all through playback never asks. None
     /// where it can't tell.

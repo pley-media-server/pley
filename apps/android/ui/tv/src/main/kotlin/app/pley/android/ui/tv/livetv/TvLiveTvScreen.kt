@@ -58,6 +58,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.screens.livetv.GroupSections
 import app.pley.android.ui.tv.kit.HeldEnds
 import app.pley.android.ui.tv.kit.heldKeyStaysIn
@@ -106,6 +107,7 @@ import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveGroup
 import app.pley.android.model.LiveGroups
+import app.pley.android.model.LiveNames
 import app.pley.android.model.LiveProgram
 import app.pley.android.screens.livetv.ChannelPages
 import app.pley.android.ui.tv.search.TvSearchField
@@ -433,7 +435,7 @@ internal fun CategoryColumn(
         if (found.isNotEmpty()) {
             item(key = "found", contentType = HEADING) { SectionHeading(stringResource(R.string.tv_livetv_found_groups)) }
             items(found, key = { "found:${it.name}" }, contentType = { CATEGORY }) { g ->
-                CategoryRow(null, LiveTv.groupName(g, g.name), g.count, selected = false, indent = GROUP_INSET) { onSelect(LiveCategory.Group(g.name)) }
+                CategoryRow(null, LiveNames.groupName(g, g.name), g.count, selected = false, indent = GROUP_INSET) { onSelect(LiveCategory.Group(g.name)) }
             }
         }
         item(key = "favorites", contentType = CATEGORY) {
@@ -528,7 +530,7 @@ internal const val LOADING = "loading"
 @Composable
 private fun SectionHeading(text: String) {
     BasicText(
-        text.uppercase(),
+        text.uppercase(shownLocale()),
         style = PleyType.Tv.Badge.copy(color = PleyColors.Subtle),
         modifier = Modifier.padding(start = CATEGORY_INSET, top = 14.dp, bottom = 6.dp),
     )
@@ -640,7 +642,7 @@ private fun ChannelTiles(
             } else {
                 ChannelTileCard(
                     channel,
-                    LiveTv.channelName(channel, page.listed),
+                    LiveNames.channelName(channel, page.listed),
                     page.origin,
                     now,
                     Modifier.rememberedFocus(memory, "channel/${channel.id}", initial = takeFocus && index == initial),

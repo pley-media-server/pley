@@ -16,9 +16,15 @@
 ' household has more than one profile. Language is the account's on a
 ' server that keeps one (PUT /api/me/language), else this Roku's, as the
 ' globe picks it (I18n.brs's i18nRow); a new one draws the screen again in
-' it, the focus on its row.
+' it, the focus on its row. Date format and Time format, right after it,
+' are this Roku's (Format.brs), kept in its registry; each choice is named
+' by today's date or the time now as it writes them, Automatic as the
+' server's default does when it has one.
 
 sub init()
+    m.c = uiColors()
+    ' The page dimmed behind the panel, in the theme's shade.
+    m.top.findNode("dim").color = themeShade(m.c, 0.5)
     m.titleLabel = m.top.findNode("title")
     m.message = m.top.findNode("message")
     m.categories = m.top.findNode("categories")
@@ -37,10 +43,14 @@ sub init()
     m.panelTitle.font = uiType("section")
     m.panelHint.font = uiType("caption")
     m.lastFocus = m.categories
+    m.top.observeField("focusedChild", "onFocusChain")
     m.dialog = invalid
     ' The categories, top to bottom, and the one whose rows show.
-    m.categoryKeys = ["profile", "playback", "server", "diagnostics", "about", "signOut"]
+    m.categoryKeys = ["profile", "playback", "appearance", "server", "diagnostics", "about", "signOut"]
     m.category = "profile"
+    ' Made again (a theme picked in Appearance), it opens on the category
+    ' it was left on (its params' category), once.
+    m.placed = false
     ' The profile signed in as GET /api/auth/me has it, invalid until it
     ' answered.
     m.me = invalid
@@ -106,7 +116,7 @@ sub relabel()
 end sub
 
 sub showCategories()
-    icons = { profile: "user-round", playback: "play", server: "server", diagnostics: "activity", about: "info", signOut: "log-out" }
+    icons = { profile: "user-round", playback: "play", appearance: "palette", server: "server", diagnostics: "activity", about: "info", signOut: "log-out" }
     items = []
     for each key in m.categoryKeys
         label = t("settings.rows.signOut")
@@ -128,8 +138,22 @@ sub holdCategory(held as boolean)
     end for
 end sub
 
+' The focus gone from the screen (the rail opened over it, a dialog) holds
+' the category shown too, as Android TV keeps its chevron; back, it is the
+' list's or its rows' again.
+sub onFocusChain()
+    holdCategory(not m.top.isInFocusChain() or m.lastFocus.isSameNode(m.rows))
+end sub
+
 sub onActive()
+    ' The server's default formats are Automatic's examples: one that
+    ' changes while Settings shows is shown at once.
+    for each field in ["serverDateFormat", "serverTimeFormat"]
+        m.global.session.unobserveFieldScoped(field)
+        if m.top.active then m.global.session.observeFieldScoped(field, "showPane")
+    end for
     if not m.top.active then return
+    if not m.placed then placeCategory()
     showPane()
     if m.panel.visible
         m.choices.setFocus(true)
@@ -168,21 +192,34 @@ sub onMe(event as object)
     end if
 end sub
 
-' Profile's head: the profile's picture, or its initial on its color, its
-' name, and the server's address (or that it can't be reached).
+' Profile's head: the profile's picture, or its initial on its color
+' (Avatar.brs), its name, and the server's address (or that it can't be
+' reached).
 sub showHeader()
     session = m.global.session
     m.addressLabel.text = urlDisplayAddress(session.server)
     if m.profileUnreachable then m.addressLabel.text = t("settings.unreachable")
-    if m.me = invalid
-        m.nameLabel.text = "…"
-        return
+    if m.me <> invalid
+        m.nameLabel.text = httpSentence(m.me.name)
+        avatar = avatarOf(m.me)
+        picture = m.me.avatar_url
+    else
+        ' Until the server answers, or when it can't be reached, the
+        ' profile as the app signed in heard it (the rail's), so the circle
+        ' is never the theme's.
+        avatar = session.profileAvatar
+        if avatar = invalid or avatar.initial = invalid
+            m.nameLabel.text = "…"
+            return
+        end if
+        m.nameLabel.text = session.profileName
+        picture = avatar.picture
     end if
-    name = httpSentence(m.me.name)
-    m.nameLabel.text = name
-    m.initial.text = UCase(Left(name, 1))
-    m.face.blendColor = profColor(m.me.avatar_color)
-    m.picture.uri = urlImage(session.server, m.me.avatar_url, 96)
+    m.initial.text = avatar.initial
+    m.initial.font = uiFontFor(avatar.initial, "bold", 44)
+    m.initial.color = avatar.ink
+    m.face.blendColor = avatar.color
+    m.picture.uri = urlImage(session.server, picture, 96)
 end sub
 
 ' The profile as the server has it (GET /api/auth/me, or the answer to a
@@ -262,6 +299,8 @@ sub fillPane(category as string)
             rows.Push(settingRow(row.kind, row.label, row.value, icon))
         end for
         rows.Push(settingRow("language", t("settings.language.title"), languageShown(), "globe"))
+        rows.Push(settingRow("dateFormat", t("settings.dateFormat.title"), dateFormatLabel(fmtDateChoice()), "calendar-days"))
+        rows.Push(settingRow("timeFormat", t("settings.timeFormat.title"), timeFormatLabel(fmtTimeChoice()), "clock"))
         rows.Push(settingRow("history", t("settings.rows.history"), "", "history"))
         rows.Push(settingRow("sortLibraries", t("settings.rows.sortLibraries"), "", "arrow-up-down"))
         if m.household.Count() > 1
@@ -277,6 +316,11 @@ sub fillPane(category as string)
         autoplay.trailing = "switch"
         autoplay.checked = playerAutoplay(playbackSection())
         rows.Push(autoplay)
+    else if category = "appearance"
+        ' This Roku's, for the profile: no server needed. Each opens the
+        ' Appearance page, the accent's on the accents.
+        rows.Push(settingRow("theme", t("settings.appearance.theme"), themeShownName(), "palette"))
+        rows.Push(settingRow("accent", t("settings.appearance.accent.title"), accentShownName(), "droplet"))
     else if category = "server"
         server = settingRow("server", session.serverName, urlDisplayAddress(session.server) + " · " + t("settings.serverValue"), "server")
         server.trailing = ""
@@ -348,8 +392,18 @@ sub onRow(event as object)
         openLanguages()
         return
     end if
+    if chosen = "dateFormat" or chosen = "timeFormat"
+        openFormats(chosen)
+        return
+    end if
     if chosen = "history"
         uiNavigate({ to: "history" })
+        return
+    end if
+    if chosen = "theme" or chosen = "accent"
+        ' Made again in a theme picked there, this screen comes back here.
+        m.top.params = { category: "appearance", row: at }
+        uiNavigate({ to: "appearance", params: { focus: chosen } })
         return
     end if
     if chosen = "startAs"
@@ -387,13 +441,14 @@ end sub
 ' Where the account is managed, and what is managed there, as the Android
 ' TV app's web dialog has it without its QR code.
 sub showWeb()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("settings.web")
-    dialog.message = [webAddress(), t("settings.webHint")]
+    dialog.message = [t("settings.webHint")]
+    dialog.link = webAddress()
     dialog.buttons = [t("common.actions.close")]
     dialog.observeField("buttonSelected", "onDialogButton")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 sub onDialogButton()
@@ -401,21 +456,23 @@ sub onDialogButton()
     m.dialog = invalid
 end sub
 
+' Cancel has the focus, as on Android TV.
 sub askSignOut()
-    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog = uiDialog()
     dialog.title = t("settings.signOut.title")
     dialog.message = [t("settings.signOut.body", { name: m.global.session.serverName })]
-    dialog.buttons = [t("settings.signOut.confirm"), t("common.actions.cancel")]
+    dialog.buttons = [t("common.actions.cancel"), t("settings.signOut.confirm")]
+    dialog.dangerButton = 1
     dialog.observeField("buttonSelected", "onSignOutButton")
     m.dialog = dialog
-    m.top.getScene().dialog = dialog
+    uiShowDialog(dialog)
 end sub
 
 ' Signed out, the scene shows sign-in (MainScene.onSignedIn).
 sub onSignOutButton(event as object)
     if m.dialog <> invalid then m.dialog.close = true
     m.dialog = invalid
-    if event.getData() = 0 then uiRequest({ op: "signOut" }, "")
+    if event.getData() = 1 then uiRequest({ op: "signOut" }, "")
 end sub
 
 ' --- The defaults ---
@@ -513,6 +570,10 @@ sub onChoice(event as object)
     end if
     if m.choiceKind = "language"
         chooseLanguage(m.choice.values[at])
+        return
+    end if
+    if m.choiceKind = "dateFormat" or m.choiceKind = "timeFormat"
+        chooseFormat(m.choiceKind, m.choice.values[at])
         return
     end if
     saveDefaults(tracksWith(m.defaults, m.choiceKind, m.choice.values[at]))
@@ -632,6 +693,94 @@ sub onLanguageSaved(event as object)
     end if
     if not uiFailed(answer) then sayText(answer.message)
 end sub
+
+' --- Date format and Time format ---
+
+' A date format's name: today's date as it writes it ("5 Dec 2026",
+' "05.12.2026"), "Automatic (Dec 5, 2026)" for Automatic, which writes
+' the server's default when it has one.
+function dateFormatLabel(format as string) as string
+    example = fmtToday("full", fmtDateFormatWith(format, fmtServerDateFormat()))
+    if format = "auto" then return t("settings.dateFormat.automatic", { example: example })
+    return example
+end function
+
+' A time format's name, with the time now as it writes it: "Automatic
+' (21:05)", "24-hour (21:05)", "12-hour (9:05 PM)"; Automatic's is the
+' server's default when it has one.
+function timeFormatLabel(format as string) as string
+    now = CreateObject("roDateTime")
+    now.ToLocalTime()
+    example = fmtClockText(now.GetHours(), now.GetMinutes(), not fmtUses24Hours(fmtAutomatic24(), fmtTimeFormatWith(format, fmtServerTimeFormat())))
+    if format = "24" then return t("settings.timeFormat.hours24", { example: example })
+    if format = "12" then return t("settings.timeFormat.hours12", { example: example })
+    return t("settings.timeFormat.automatic", { example: example })
+end function
+
+' The choices of Date format or Time format, the one picked checked.
+sub openFormats(kind as string)
+    say("")
+    formats = fmtDateFormats()
+    current = fmtDateChoice()
+    if kind = "timeFormat"
+        formats = fmtTimeFormats()
+        current = fmtTimeChoice()
+    end if
+    choice = { title: t("settings." + kind + ".title"), labels: [], values: [], hints: [], current: 0 }
+    for each format in formats
+        if format = current then choice.current = choice.values.Count()
+        label = dateFormatLabel(format)
+        if kind = "timeFormat" then label = timeFormatLabel(format)
+        choice.labels.Push(label)
+        choice.values.Push(format)
+    end for
+    showChoices(kind, choice)
+end sub
+
+' A format picked: kept on this Roku and shown at once, here and on every
+' screen as it shows again (MainScene.brs's stale).
+sub chooseFormat(kind as string, format as string)
+    section = CreateObject("roRegistrySection", "dates")
+    if kind = "dateFormat"
+        section.Write("date", format)
+        m.global.dateFormat = format
+    else
+        section.Write("time", format)
+        m.global.timeFormat = format
+    end if
+    section.Flush()
+    showPane()
+end sub
+
+' The category and row the screen was made on (its params'), the row in
+' focus.
+sub placeCategory()
+    m.placed = true
+    params = m.top.params
+    if params = invalid or params.category = invalid then return
+    for i = 0 to m.categoryKeys.Count() - 1
+        if m.categoryKeys[i] = params.category
+            m.categories.jumpToItem = i
+            m.category = params.category
+            selectPane()
+            showPane()
+            if params.row <> invalid and params.row > 0 then m.rows.jumpToItem = params.row
+            m.lastFocus = m.rows
+            holdCategory(true)
+        end if
+    end for
+end sub
+
+' The theme shown, as Appearance names it.
+function themeShownName() as string
+    return t("settings.appearance.names." + m.global.theme)
+end function
+
+' The accent shown, as Appearance names it: Default for the theme's own.
+function accentShownName() as string
+    if m.global.accent = "" then return t("settings.appearance.accent.own")
+    return t("settings.appearance.accent.names." + m.global.accent)
+end function
 
 ' Where the defaults are changed instead: the web app's account page.
 function webAddress() as string

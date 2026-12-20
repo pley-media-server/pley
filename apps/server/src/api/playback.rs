@@ -13,8 +13,8 @@ use dashmap::DashMap;
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use pley_transcoder_api::{
-    AudioMode, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus, MediaInfo, MediaStream,
-    SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
+    AudioMode, CPU_DECODING_WARNING, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus,
+    MediaInfo, MediaStream, SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
 };
 use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
@@ -179,17 +179,24 @@ pub async fn start(
 ) -> ApiResult<Json<PlaybackInfo>> {
     let began = Instant::now();
     let row = item_or_404(&state, user.id, req.item_id).await?;
+    if let Some(why) = crate::playback::asked_again(&req) {
+        tracing::info!("playback of item {} {why}", row.id);
+    }
     // A transcoder older than master playlists can't name Dolby Vision
     // (or anything else) in one: the player gets what older servers gave.
     let master_ok = state.transcoder.info().is_some_and(|info| info.capabilities.hls_master_playlist);
     if !master_ok && let Some(hls) = req.caps.hls.as_mut() {
         hls.master_playlist = false;
     }
-    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10).
-    req.hdr_transcodes = state.transcoder.info().is_some_and(|info| info.capabilities.hdr_transcode);
+    let settings = state.settings.get();
+    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
+    // where its encoder for it keeps up (`settings::keeps_hdr`).
+    req.hdr_transcodes = state
+        .transcoder
+        .info()
+        .is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, settings.hwaccel, settings.tonemapping));
     // fMP4 segments only from a transcoder that makes them.
     req.fmp4_segments = state.transcoder.info().is_some_and(|info| info.capabilities.fmp4_segments);
-    let settings = state.settings.get();
     // Music and audiobooks have no video: a track or part is converted as
     // ever, also one never analyzed, whose streams aren't known to be sound
     // alone.
@@ -274,6 +281,7 @@ pub async fn start(
         session.app_grant = user.app.as_ref().map(|app| app.grant_id);
         session.compatibility_token = user.compatibility.map(|c| c.token_id);
         session.media_key = req.keyed_urls.then(new_media_key);
+        session.ahead = req.ahead && req.keep_previous;
         session.controls = req.controls.clone();
         session.api = req.api;
         session.device = device;
@@ -354,7 +362,10 @@ pub async fn start(
     // room for one.
     if created.video.as_ref().is_some_and(|v| v.mode == VideoMode::Transcode) {
         let refused = if req.copy_video_only {
-            Some(video_not_converted(created.warnings.iter().map(|w| sentence(w))))
+            // Why the CPU would decode says how the job runs, not why its
+            // video must be converted.
+            let why = created.warnings.iter().filter(|w| !w.starts_with(CPU_DECODING_WARNING));
+            Some(video_not_converted(why.map(|w| sentence(w))))
         } else {
             state
                 .sessions
@@ -402,6 +413,7 @@ pub async fn start(
     session.app_grant = user.app.as_ref().map(|app| app.grant_id);
     session.compatibility_token = user.compatibility.map(|c| c.token_id);
     session.media_key = req.keyed_urls.then(new_media_key);
+    session.ahead = req.ahead && req.keep_previous;
     session.controls = req.controls.clone();
     session.api = req.api;
     session.device = device;
@@ -865,6 +877,8 @@ pub async fn convert(
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
     let transcoder = state.transcoder.info();
+    // A download needn't keep up with a player: x265 keeps HDR where no GPU
+    // encodes HEVC Main 10.
     req.hdr_transcodes = transcoder.as_ref().is_some_and(|info| info.capabilities.hdr_transcode);
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
@@ -1634,18 +1648,38 @@ pub(crate) async fn serve_library_file(
     method: &axum::http::Method,
     headers: &axum::http::HeaderMap,
 ) -> ApiResult<Response> {
-    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let named = PathBuf::from(path);
     let (file, meta) = tokio::task::spawn_blocking(move || crate::library::walk::open_of_its_kind(&named))
         .await
         .map_err(|e| AppError::Internal(e.into()))?
         .ok_or_else(|| AppError::not_found("file not found"))?;
+    let content_type = stream_type(std::path::Path::new(path));
+    serve_open_file(file, meta, content_type, method, headers, None).await.map_err(|e| AppError::Internal(e.into()))
+}
+
+/// An opened media file served as it is, with ranges. When `cache_control`
+/// is `None` (a library file), `ETag` and conditional requests apply; with
+/// one (a `.strm` file's media), the response carries that `Cache-Control`
+/// and no `ETag`.
+pub(crate) async fn serve_open_file(
+    file: std::fs::File,
+    meta: std::fs::Metadata,
+    content_type: &'static str,
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    cache_control: Option<&'static str>,
+) -> std::io::Result<Response> {
+    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let len = meta.len();
-    let etag = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()));
+    let etag = cache_control
+        .is_none()
+        .then(|| {
+            meta.modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()))
+        })
+        .flatten();
     let told = |name: header::HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
     if let (Some(etag), Some(kept)) = (&etag, told(header::IF_NONE_MATCH))
         && kept.split(',').map(|tag| tag.trim().trim_start_matches("W/")).any(|tag| tag == etag || tag == "*")
@@ -1674,18 +1708,20 @@ pub(crate) async fn serve_library_file(
         Body::empty()
     } else {
         let mut file = tokio::fs::File::from_std(file);
-        file.seek(std::io::SeekFrom::Start(first)).await.map_err(|e| AppError::Internal(e.into()))?;
+        file.seek(std::io::SeekFrom::Start(first)).await?;
         // Read 64 KiB at a time, as `ServeFile` does: 4 KiB reads would each
         // be a trip to a blocking thread.
         Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file.take(count), 64 * 1024))
     };
     let mut response = Response::new(body);
     *response.status_mut() = status;
-    let content_type = stream_type(std::path::Path::new(path));
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(count));
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    if let Some(cc) = cache_control {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cc));
+    }
     if let Some(value) = etag.as_deref().and_then(|tag| HeaderValue::from_str(tag).ok()) {
         headers.insert(header::ETAG, value);
     }

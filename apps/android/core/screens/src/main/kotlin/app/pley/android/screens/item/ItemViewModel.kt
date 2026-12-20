@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.pley.android.caps.CapsGraph
 import app.pley.android.caps.CapsSnapshot
 import app.pley.android.common.AppLanguage
+import app.pley.android.common.DateTimes
 import app.pley.android.common.TraceNames
 import app.pley.android.data.DataGraph
 import app.pley.android.data.DownloadState
@@ -172,6 +173,8 @@ class ItemViewModel(
                 s.kind == ItemKind.Artist -> flowOf(ItemUiState.Elsewhere(PleyKey.Artist(itemId)))
                 s.kind == ItemKind.Album -> flowOf(ItemUiState.Elsewhere(PleyKey.Album(itemId)))
                 s.kind == ItemKind.Track -> flowOf(if (s.parentId != null) ItemUiState.Elsewhere(PleyKey.Album(s.parentId)) else ItemUiState.NotFound)
+                s.kind == ItemKind.Audiobook -> flowOf(ItemUiState.Elsewhere(PleyKey.Book(itemId)))
+                s.kind == ItemKind.Part -> flowOf(if (s.parentId != null) ItemUiState.Elsewhere(PleyKey.Book(s.parentId)) else ItemUiState.NotFound)
                 s.kind == ItemKind.Extra -> flowOf(if (s.parentId != null) ItemUiState.Elsewhere(PleyKey.Item(s.parentId)) else ItemUiState.NotFound)
                 s.kind == ItemKind.Unknown -> flowOf(ItemUiState.NotFound)
                 else -> pages(detail, s)
@@ -238,7 +241,9 @@ class ItemViewModel(
             .map { all -> all.filter { it.state == DownloadState.Done }.mapTo(HashSet()) { it.fileId } }
             .distinctUntilChanged()
         val choices = combine(pick, caps.capabilities.snapshot, downloaded) { picked, snapshot, _ -> picked to snapshot }
-        return combine(detail, origin, choices, beside, AppLanguage.shown) { load, server, (picked, snapshot), b, _ ->
+        // The language shown and the Date format: the page's words are written again in a new one.
+        val writing = combine(AppLanguage.shown, DateTimes.formats, ::Pair)
+        return combine(detail, origin, choices, beside, writing) { load, server, (picked, snapshot), b, _ ->
             val d = load.valueOrNull ?: return@combine withoutDetail(load)
             shown = d
             val page = itemPage(

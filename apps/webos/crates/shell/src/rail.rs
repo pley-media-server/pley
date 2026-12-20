@@ -17,8 +17,9 @@ use pley_base::{Color, Icon, ImageRequest, Point, Rect, TextOpts};
 use pley_core::model::{Library, LibraryKind, Me, RequestSummary};
 use pley_core::requests::{has_requests, may_ask, requests_count, requests_title};
 use pley_i18n::t;
+use pley_kit::ProfileTile;
 use pley_ui::theme::{self, focus};
-use pley_ui::{Dir, Dirs, Easing, Edge, Group, Id, ImageOpts, Motion, Ui, nudge};
+use pley_ui::{Dir, Dirs, Easing, Edge, Group, Id, Motion, Ui, nudge};
 
 use crate::route::Route;
 
@@ -26,10 +27,8 @@ use crate::route::Route;
 /// lists them all.
 pub const MAX_LIBRARIES: usize = 6;
 
-/// The rail's width while closed: 8 + 56 + 8.
+/// The rail's width while closed: its entries over the page's fade.
 pub const CLOSED_WIDTH: f32 = theme::RAIL_COLLAPSED;
-/// The open panel's width: 8 + 256 + 8 (a 64 dp soft edge beyond it).
-pub const OPEN_WIDTH: f32 = theme::RAIL_EXPANDED;
 
 const X: f32 = 8.0;
 const TOP: f32 = 15.0;
@@ -39,13 +38,21 @@ const AVATAR_ENTRY: f32 = 48.0;
 const AVATAR_GAP: f32 = 4.0;
 /// An entry: as high as the library's chips, 4 apart.
 const ENTRY_H: f32 = 40.0;
-const ENTRY_W: f32 = 56.0;
-const ENTRY_W_OPEN: f32 = 256.0;
+/// A closed pill: its icon's middle at x 28, the middle of the dark the pages keep under the rail
+/// before it thins out (`ClosedPillWidth`).
+const ENTRY_W: f32 = 40.0;
+/// What a focused pill grows about: its icon's middle, so the icons stay in their column.
+const PIVOT_X: f32 = ENTRY_W / 2.0;
+/// An open pill at its narrowest and widest ([`open_pill_width`]): a panel of 240 dp and of 320.
+const OPEN_PILL_LEAST: f32 = 224.0;
+const OPEN_PILL_MOST: f32 = 304.0;
 const GAP: f32 = 4.0;
 const PITCH: f32 = ENTRY_H + GAP;
 const ICON: f32 = 20.0;
+/// Open, the label starts 16 dp after the icon and stops 16 short of the pill's end, room for it
+/// to grow with focus.
 const LABEL_X: f32 = 56.0;
-const LABEL_W: f32 = 188.0;
+const LABEL_END: f32 = 16.0;
 const AVATAR: f32 = 32.0;
 const MARK: f32 = 16.0;
 
@@ -198,20 +205,6 @@ pub fn current_entry(root: Option<&Route>, entries: &RailEntries) -> Option<Stri
     }
 }
 
-/// A profile's own color (`#e07a5f` only), else none.
-pub fn avatar_color(color: Option<&str>) -> Option<Color> {
-    let hex = color?.strip_prefix('#')?;
-    if hex.len() != 6 {
-        return None;
-    }
-    u32::from_str_radix(hex, 16).ok().map(Color::rgb)
-}
-
-/// The initial on an avatar without a picture.
-pub fn initial(name: &str) -> String {
-    name.trim().chars().next().map_or_else(|| "?".to_string(), |c| c.to_uppercase().collect())
-}
-
 /// What the person did with the rail this frame.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RailOutcome {
@@ -323,20 +316,26 @@ impl Rail {
         }
         let t = ui.animate(rail_id().with("open"), if self.open { 1.0 } else { 0.0 }, Motion::OVERLAY);
         let g = ui.animate(rail_id().with("grow"), if self.open { 1.0 } else { 0.0 }, GROW);
+        let pill = if self.open || t > 0.0 { open_pill_width(ui, view) } else { OPEN_PILL_LEAST };
+        let open_width = open_width(pill);
 
         if !self.open {
-            ui.ramp(Rect::new(0.0, 0.0, CLOSED_WIDTH, theme::CANVAS_H), false, &theme::RAIL_FADE);
+            ui.ramp(Rect::new(0.0, 0.0, theme::RAIL_FADE_CLEAR_FROM, theme::CANVAS_H), false, &theme::rail_fade());
         }
         if t > 0.0 {
             // The panel grows out of the closed rail, its soft edge riding on its right (the
             // Samsung app's RailView).
-            let width = panel_width(g);
+            let width = panel_width(g, open_width);
             ui.opacity(t, |ui| {
-                ui.fill(Rect::new(0.0, 0.0, theme::CANVAS_W, theme::CANVAS_H), theme::RAIL_SCRIM, 0.0);
-                ui.fill(Rect::new(0.0, 0.0, width, theme::CANVAS_H), theme::RAIL_PANEL, 0.0);
-                let edge = theme::RAIL_EDGE_END - OPEN_WIDTH;
-                let stops = theme::RAIL_PANEL_EDGE.stops(OPEN_WIDTH, edge);
-                ui.gradient(Rect::new(width, 0.0, edge, theme::CANVAS_H), false, stops);
+                ui.fill(Rect::new(0.0, 0.0, theme::CANVAS_W, theme::CANVAS_H), theme::rail_scrim(), 0.0);
+                let stops = theme::rail_panel_edge().stops(0.0, theme::RAIL_EDGE);
+                ui.gradient(Rect::new(width, 0.0, theme::RAIL_EDGE, theme::CANVAS_H), false, stops);
+            });
+            // At full strength until the last of its way, over which it fades into the closed
+            // rail's dark (`RAIL_FADE` in `TvRail.kt`).
+            ui.opacity((t / PANEL_FADE).min(1.0), |ui| {
+                ui.fill(Rect::new(0.0, 0.0, width, theme::CANVAS_H), theme::rail_panel(), 0.0);
+                pley_kit::sidebar_glow(ui, Rect::new(0.0, 0.0, width, theme::CANVAS_H));
             });
         }
 
@@ -346,7 +345,7 @@ impl Rail {
         if self.open {
             // Clicking the page, or moving out over it after being over the rail, closes it.
             let scrim =
-                ui.clickable(rail_id().with("scrim"), Rect::new(OPEN_WIDTH, 0.0, theme::CANVAS_W, theme::CANVAS_H));
+                ui.clickable(rail_id().with("scrim"), Rect::new(open_width, 0.0, theme::CANVAS_W, theme::CANVAS_H));
             if scrim.clicked || (scrim.hovered && moved && self.pointed_in) {
                 self.close();
             }
@@ -359,7 +358,7 @@ impl Rail {
         let mut chosen = None;
         let mut focus_now = None;
         let mut draw = |ui: &mut Ui| {
-            if let Some(r) = profile_entry(ui, view, open, t, g) {
+            if let Some(r) = profile_entry(ui, view, Opening { open, t, g, pill }) {
                 if r.focused {
                     focus_now = Some(r.id);
                 }
@@ -368,7 +367,8 @@ impl Rail {
                 }
             }
             let mut entry = |ui: &mut Ui, entry: &RailEntry, y: f32| {
-                if let Some(r) = entry_ui(ui, entry, y, view.current == Some(entry.id.as_str()), open, t, g) {
+                let current = view.current == Some(entry.id.as_str());
+                if let Some(r) = entry_ui(ui, entry, y, current, Opening { open, t, g, pill }) {
                     if r.focused {
                         focus_now = Some(r.id);
                     }
@@ -479,9 +479,51 @@ fn scroll_end(count: usize) -> f32 {
 /// more would cross the icon (the Samsung app's `LabelSlide`).
 const LABEL_SLIDE: f32 = 24.0;
 
-/// The panel's width as it grows (`g` from 0, closed, to 1, open).
-fn panel_width(g: f32) -> f32 {
-    CLOSED_WIDTH + (OPEN_WIDTH - CLOSED_WIDTH) * g
+/// The last of the panel's way, as a part of it, over which it fades into the closed rail's dark.
+const PANEL_FADE: f32 = 0.15;
+
+/// The panel's width as it grows (`g` from 0, closed, to 1, open) to `open_width`.
+fn panel_width(g: f32, open_width: f32) -> f32 {
+    CLOSED_WIDTH + (open_width - CLOSED_WIDTH) * g
+}
+
+/// The open panel around an open pill `pill` wide: as far from the panel's edge as from the
+/// screen's.
+fn open_width(pill: f32) -> f32 {
+    X + pill + X
+}
+
+/// An open pill's width (`openPillWidth`): room for the longest of the labels (the entries', the
+/// profile's name, "Switch profile") after the icon, 224 dp at the least and 304 at the most,
+/// where a longer label is cut. So the panel is narrow where the names are short, and widens for
+/// a library's long name.
+fn open_pill_width(ui: &Ui, view: &RailView) -> f32 {
+    let line = TextOpts::line(f32::MAX);
+    let entries = view.entries.top.iter().chain(std::iter::once(&view.entries.settings));
+    let widest = entries
+        .map(|e| ui.measure(&e.label, &theme::LABEL, &line).w)
+        .chain(view.me.map(|m| ui.measure(&m.name, &theme::RAIL_PROFILE, &line).w))
+        .chain(std::iter::once(ui.measure(t!("shell.rail.switchProfile"), &theme::RAIL_SWITCH, &line).w))
+        .fold(0.0, f32::max);
+    (LABEL_X + widest + LABEL_END).clamp(OPEN_PILL_LEAST, OPEN_PILL_MOST)
+}
+
+/// How far the rail is open this frame: whether it is (`open`), its fade (`t`) and growth (`g`),
+/// each 0 to 1, and its open pills' width (`pill`).
+#[derive(Clone, Copy, Debug)]
+struct Opening {
+    open: bool,
+    t: f32,
+    g: f32,
+    pill: f32,
+}
+
+/// A pill's width as drawn `g` of the way open, grown to `scale` about its icon
+/// (`pillWidth`): an open pill is drawn that much narrower, so it ends as near the panel's edge as
+/// it starts from the screen's, and the focused entry's pill is as wide as the current one's.
+fn pill_width(g: f32, scale: f32, pill: f32) -> f32 {
+    let open = PIVOT_X + (pill + PIVOT_X * (scale - 2.0)) / scale;
+    ENTRY_W + (open - ENTRY_W) * g
 }
 
 /// How far right of their place the labels are: sliding in as the rail opens (`t` from 0 to 1),
@@ -528,8 +570,8 @@ fn entry_at(view: &RailView, p: Point, scroll: f32) -> Option<String> {
 
 /// How an entry looks this frame: its fill and content color.
 fn entry_look(ui: &mut Ui, id: Id, focused: bool, pressed: bool, current: bool, t: f32) -> (Color, Color) {
-    let look = if current { focus::RAIL_ENTRY_CURRENT } else { focus::RAIL_ENTRY };
-    let rest = if current { theme::alpha(theme::SURFACE3, t) } else { Color::TRANSPARENT };
+    let look = if current { focus::rail_entry_current() } else { focus::rail_entry() };
+    let rest = if current { theme::alpha(theme::surface3(), t) } else { Color::TRANSPARENT };
     let fill = if pressed {
         look.pressed_fill
     } else if focused {
@@ -544,43 +586,40 @@ fn entry_look(ui: &mut Ui, id: Id, focused: bool, pressed: bool, current: bool, 
 }
 
 /// One entry: focusable while open, an icon (and the current bar) while closed.
-fn entry_ui(
-    ui: &mut Ui,
-    e: &RailEntry,
-    y: f32,
-    current: bool,
-    open: bool,
-    t: f32,
-    g: f32,
-) -> Option<pley_ui::Response> {
+fn entry_ui(ui: &mut Ui, e: &RailEntry, y: f32, current: bool, o: Opening) -> Option<pley_ui::Response> {
+    let Opening { open, t, g, pill: open_pill } = o;
     let id = ui.id(e.id.as_str());
     ui.name(id, || match e.badge {
         Some((n, _)) => format!("{}, {}", e.label, pley_i18n::number(n)),
         None => e.label.clone(),
     });
-    let hit = Rect::new(X, y, ENTRY_W_OPEN, ENTRY_H);
+    let hit = Rect::new(X, y, open_pill, ENTRY_H);
     let r = open.then(|| ui.focusable(id, hit));
     let focused = r.is_some_and(|r| r.focused);
     let pressed = r.is_some_and(|r| r.pressed);
     let (fill, content) = entry_look(ui, id, focused, pressed, current, t);
-    let pill = Rect::new(X, y, ENTRY_W + (ENTRY_W_OPEN - ENTRY_W) * g, ENTRY_H);
-    let scale = ui.animate(id.with("scale"), if focused { focus::RAIL_ENTRY.focus_scale } else { 1.0 }, Motion::FOCUS);
-    ui.transform(Point::ZERO, scale, pill.center(), |ui| {
+    let scale =
+        ui.animate(id.with("scale"), if focused { focus::rail_entry().focus_scale } else { 1.0 }, Motion::FOCUS);
+    let pill = Rect::new(X, y, pill_width(g, scale, open_pill), ENTRY_H);
+    // About its icon, which stays in the rail's column: the pill grows to the right, into the panel.
+    ui.transform(Point::ZERO, scale, Point::new(X + PIVOT_X, pill.center().y), |ui| {
         if fill.a > 0 {
             ui.fill(pill, fill, theme::radius::CONTROL);
         }
         if current && t < 1.0 {
-            let bar = Rect::new(X, y + (ENTRY_H - 20.0) / 2.0, 4.0, 20.0);
-            ui.fill(bar, theme::alpha(theme::ACCENT, 1.0 - t), theme::radius::BADGE);
+            // Just left of the pill, between it and the screen's edge.
+            let bar = Rect::new(X - 4.0, y + (ENTRY_H - 20.0) / 2.0, 4.0, 20.0);
+            ui.fill(bar, theme::alpha(theme::accent(), 1.0 - t), theme::radius::BADGE);
         }
-        let icon = Rect::new(X + 18.0, y + (ENTRY_H - ICON) / 2.0, ICON, ICON);
+        let icon = Rect::new(X + (ENTRY_W - ICON) / 2.0, y + (ENTRY_H - ICON) / 2.0, ICON, ICON);
         ui.icon(icon, e.icon, content);
         if let Some((count, danger)) = e.badge {
             badge(ui, Point::new(icon.x + 11.0, icon.y - 8.0), count, danger, focused);
         }
         if t > 0.0 {
             let at = Point::new(X + LABEL_X + label_slide(open, t), y + (ENTRY_H - theme::LABEL.line_height) / 2.0);
-            ui.opacity(t, |ui| ui.text(at, &e.label, &theme::LABEL, &TextOpts::line(LABEL_W), content));
+            let line = TextOpts::line(open_pill - LABEL_X - LABEL_END);
+            ui.opacity(t, |ui| ui.text(at, &e.label, &theme::LABEL, &line, content));
         }
     });
     r
@@ -593,12 +632,12 @@ fn badge(ui: &mut Ui, at: Point, count: i64, danger: bool, focused: bool) {
     let w = (ui.measure(&text, &theme::BADGE, &TextOpts::line(f32::MAX)).w + 10.0).max(18.0);
     let rect = Rect::new(at.x, at.y, w, 18.0);
     let (fill, ink) = match (danger, focused) {
-        (true, _) => (theme::DANGER, theme::BG),
-        (false, true) => (theme::ON_ACCENT, theme::ACCENT_BRIGHT),
-        (false, false) => (theme::ACCENT, theme::ON_ACCENT),
+        (true, _) => (theme::danger(), theme::danger_fg()),
+        (false, true) => (theme::on_accent(), theme::accent_bright()),
+        (false, false) => (theme::accent(), theme::on_accent()),
     };
     // A ring of the background around it, as on the web.
-    ui.fill(Rect::new(rect.x - 2.0, rect.y - 2.0, rect.w + 4.0, rect.h + 4.0), theme::BG, 11.0);
+    ui.fill(Rect::new(rect.x - 2.0, rect.y - 2.0, rect.w + 4.0, rect.h + 4.0), theme::bg(), 11.0);
     ui.fill(rect, fill, 9.0);
     let line = (rect.h - theme::BADGE.line_height) / 2.0;
     let opts = TextOpts::line(rect.w).aligned(pley_base::Align::Center);
@@ -607,57 +646,46 @@ fn badge(ui: &mut Ui, at: Point, count: i64, danger: bool, focused: bool) {
 
 /// The avatar entry: the profile's picture or initial, the offline mark, and while open its name
 /// over "Switch profile".
-fn profile_entry(ui: &mut Ui, view: &RailView, open: bool, t: f32, g: f32) -> Option<pley_ui::Response> {
+fn profile_entry(ui: &mut Ui, view: &RailView, o: Opening) -> Option<pley_ui::Response> {
+    let Opening { open, t, g, pill: open_pill } = o;
     let id = ui.id("profile");
     let switch = t!("shell.rail.switchProfile");
     ui.name(id, || match view.me {
         Some(m) => format!("{}, {switch}", m.name),
         None => switch.to_string(),
     });
-    let r = open.then(|| ui.focusable(id, Rect::new(X, TOP, ENTRY_W_OPEN, AVATAR_ENTRY)));
+    let r = open.then(|| ui.focusable(id, Rect::new(X, TOP, open_pill, AVATAR_ENTRY)));
     let focused = r.is_some_and(|r| r.focused);
     let pressed = r.is_some_and(|r| r.pressed);
     let current = view.current == Some("profile");
     let (fill, content) = entry_look(ui, id, focused, pressed, current, t);
-    let pill = Rect::new(X, TOP, ENTRY_W + (ENTRY_W_OPEN - ENTRY_W) * g, AVATAR_ENTRY);
-    let scale = ui.animate(id.with("scale"), if focused { focus::RAIL_ENTRY.focus_scale } else { 1.0 }, Motion::FOCUS);
+    let scale =
+        ui.animate(id.with("scale"), if focused { focus::rail_entry().focus_scale } else { 1.0 }, Motion::FOCUS);
+    let pill = Rect::new(X, TOP, pill_width(g, scale, open_pill), AVATAR_ENTRY);
     let name = view.me.map_or("", |m| m.name.as_str());
-    ui.transform(Point::ZERO, scale, pill.center(), |ui| {
+    ui.transform(Point::ZERO, scale, Point::new(X + PIVOT_X, pill.center().y), |ui| {
         if fill.a > 0 {
             ui.fill(pill, fill, theme::radius::CONTROL);
         }
         let circle = Rect::new(X + (ENTRY_W - AVATAR) / 2.0, TOP + (AVATAR_ENTRY - AVATAR) / 2.0, AVATAR, AVATAR);
-        let color = avatar_color(view.me.and_then(|m| m.avatar_color.as_deref())).unwrap_or(theme::SURFACE3);
-        let shown = view.avatar.as_ref().map(|req| ui.image_state(req, pley_base::Priority::Visible));
-        if !shown.is_some_and(|s| s.opaque()) {
-            ui.fill(circle, color, AVATAR / 2.0);
-            let lum = (0.2126 * color.r as f32 + 0.7152 * color.g as f32 + 0.0722 * color.b as f32) / 255.0;
-            let ink = if lum > 0.45 { theme::ON_ACCENT } else { theme::FG };
-            let style = theme::LABEL.with_weight(pley_base::Weight::Bold);
-            let letter = initial(name);
-            let size = ui.measure(&letter, &style, &TextOpts::default());
-            let at = Point::new(circle.center().x - size.w / 2.0, circle.center().y - size.h / 2.0);
-            ui.text(at, &letter, &style, &TextOpts::default(), ink);
-        }
-        if let Some(s) = shown {
-            ui.draw_image(circle, &s, &ImageOpts::cover().rounded(AVATAR / 2.0));
-        }
+        // The profile's picture, else its initial on its own color, as every other avatar.
+        let own = view.me.and_then(|m| m.avatar_color.as_deref());
+        ProfileTile::new(name).color(own).picture(view.avatar.as_slice()).size(AVATAR).avatar(ui, circle);
         if view.offline_mark {
             let mark = Rect::new(circle.x + 22.0, circle.y + 22.0, MARK, MARK);
-            ui.fill(mark.expand(2.0), theme::BG, (MARK + 4.0) / 2.0);
-            ui.fill(mark, theme::SURFACE3, MARK / 2.0);
-            ui.icon(Rect::new(mark.x + 3.5, mark.y + 3.5, 9.0, 9.0), Icon::ServerOff, theme::FG);
+            ui.fill(mark.expand(2.0), theme::bg(), (MARK + 4.0) / 2.0);
+            ui.fill(mark, theme::surface3(), MARK / 2.0);
+            ui.icon(Rect::new(mark.x + 3.5, mark.y + 3.5, 9.0, 9.0), Icon::ServerOff, theme::fg());
         }
         if t > 0.0 {
             ui.opacity(t, |ui| {
                 let x = X + LABEL_X + label_slide(open, t);
+                let line = TextOpts::line(open_pill - LABEL_X - LABEL_END);
                 let block = theme::RAIL_PROFILE.line_height + theme::RAIL_SWITCH.line_height;
                 let y = TOP + (AVATAR_ENTRY - block) / 2.0;
-                ui.text(Point::new(x, y), name, &theme::RAIL_PROFILE, &TextOpts::line(LABEL_W), content);
+                ui.text(Point::new(x, y), name, &theme::RAIL_PROFILE, &line, content);
                 let below = y + theme::RAIL_PROFILE.line_height;
-                ui.opacity(0.8, |ui| {
-                    ui.text(Point::new(x, below), switch, &theme::RAIL_SWITCH, &TextOpts::line(LABEL_W), content)
-                });
+                ui.opacity(0.8, |ui| ui.text(Point::new(x, below), switch, &theme::RAIL_SWITCH, &line, content));
             });
         }
     });
@@ -822,21 +850,57 @@ mod tests {
         }
     }
 
+    /// The avatar without a picture: the profile's own color, else the one its name gives, and its
+    /// initial in the ink that reads best on it, the same in a light theme as in Midnight
+    /// (`pley_ui::avatar`, which packages/tv/test/fixtures/avatar.json pins).
     #[test]
-    fn avatars_take_six_digit_colours_only() {
-        assert_eq!(avatar_color(Some("#e07a5f")), Some(Color::rgb(0xe07a5f)));
-        assert_eq!(avatar_color(Some("e07a5f")), None);
-        assert_eq!(avatar_color(Some("#fff")), None);
-        assert_eq!(avatar_color(None), None);
-        assert_eq!(initial(" alex"), "A");
-        assert_eq!(initial(""), "?");
+    fn the_avatar_keeps_the_profiles_colors_in_every_theme() {
+        use pley_base::Cmd;
+        use pley_ui::avatar::{INK_DARK, INK_LIGHT};
+        use pley_ui::testing::Harness;
+        use pley_ui::theme::{Palette, Theme};
+        let entries = rail_entries(&[], false, false, None, false);
+        let cases = [
+            ("Sam", Some("#a3e635"), 0xa3e635, "S", INK_DARK),
+            ("Ben", Some("#7c3aed"), 0x7c3aed, "B", INK_LIGHT),
+            ("Mia", Some("#ABC"), 0xaabbcc, "M", INK_DARK),
+            ("Anna", None, 0x38bdf8, "A", INK_DARK),
+            ("Leo", Some("blue"), 0x2dd4bf, "L", INK_DARK),
+        ];
+        for theme in [Theme::Midnight, Theme::Midday, Theme::Sunshine] {
+            theme::show(Palette::of(theme, None));
+            for (name, own, fill, letter, ink) in cases {
+                let me = Me { name: name.into(), avatar_color: own.map(Into::into), ..Me::default() };
+                let mut screen = |ui: &mut Ui| {
+                    let view = RailView {
+                        entries: &entries,
+                        current: Some("home"),
+                        me: Some(&me),
+                        avatar: None,
+                        offline_mark: false,
+                        page_modal: false,
+                    };
+                    Rail::default().ui(ui, &view);
+                };
+                let f = Harness::new().idle(&mut screen);
+                let fill = Color::rgb(fill);
+                let circle = |c: &Cmd| matches!(c, Cmd::Fill { rect, color, .. } if *color == fill && rect.w == AVATAR);
+                assert!(f.list.cmds.iter().any(circle), "{name} in {theme:?}");
+                let drawn = f.list.cmds.iter().find_map(|c| match c {
+                    Cmd::Text { layout, color, .. } if &*layout.text == letter => Some(*color),
+                    _ => None,
+                });
+                assert_eq!(drawn, Some(ink), "{name} in {theme:?}");
+            }
+        }
+        theme::show(Palette::of(Theme::Midnight, None));
     }
 
     /// The open panel's width in a frame, where it is drawn, and where its edge starts.
     fn panel(list: &pley_base::DisplayList) -> Option<(f32, f32)> {
         use pley_base::Cmd;
         let fill = list.cmds.iter().find_map(|c| match c {
-            Cmd::Fill { rect, color, .. } if *color == theme::RAIL_PANEL && rect.h == theme::CANVAS_H => Some(rect.w),
+            Cmd::Fill { rect, color, .. } if *color == theme::rail_panel() && rect.h == theme::CANVAS_H => Some(rect.w),
             _ => None,
         })?;
         let edge = list.cmds.iter().find_map(|c| match c {
@@ -886,8 +950,11 @@ mod tests {
         assert!(panels.len() > 5);
         assert!(panels.windows(2).all(|w| w[1].0 >= w[0].0));
         assert!(panels.iter().all(|&(w, edge)| w == edge && w > CLOSED_WIDTH));
-        assert!(panels[0].0 < (CLOSED_WIDTH + OPEN_WIDTH) / 2.0, "{panels:?}");
-        assert_eq!(panels.last().unwrap().0, OPEN_WIDTH);
+        // Short labels: the narrowest panel, 240.
+        let open = open_width(OPEN_PILL_LEAST);
+        assert_eq!(open, 240.0);
+        assert!(panels[0].0 < (CLOSED_WIDTH + open) / 2.0, "{panels:?}");
+        assert_eq!(panels.last().unwrap().0, open);
         // The labels slide in 24 dp as they fade in.
         let xs: Vec<f32> = frames.iter().filter_map(|f| label_x(&f.list, "Search")).collect();
         assert!(xs[0] > X + LABEL_X + 4.0 && xs[0] <= X + LABEL_X + LABEL_SLIDE, "{xs:?}");
@@ -910,8 +977,9 @@ mod tests {
         // Whole entries in the view, the last one's gap aside.
         assert_eq!(((VIEW_H + GAP) / PITCH).floor(), 9.0);
         assert_eq!(FITS, 9);
-        assert_eq!(CLOSED_WIDTH, X + ENTRY_W + 8.0);
-        assert_eq!(OPEN_WIDTH, X + ENTRY_W_OPEN + 8.0);
+        // The closed icons' middle is the middle of the page's dark, before it thins out.
+        assert_eq!(X + ENTRY_W / 2.0, 28.0);
+        assert_eq!((open_width(OPEN_PILL_LEAST), open_width(OPEN_PILL_MOST)), (240.0, 320.0));
     }
 
     /// A rail of fourteen entries: Search, Home, Discover, Live TV, six libraries, Libraries,

@@ -7,7 +7,7 @@ use pley_base::{Cmd, ImageRequest, Key, Priority, Rect};
 
 use super::row;
 use crate::testing::{Harness, Step};
-use crate::theme::{BG, FG};
+use crate::theme::{bg, fg};
 use crate::{Easing, Group, Id, ImageOpts, Motion, Tier, Ui};
 
 #[test]
@@ -46,7 +46,7 @@ fn a_held_key_snaps_animations() {
     };
     let mut h = Harness::new();
     h.idle(&mut screen);
-    h.run(&[Step::Down(Key::Right), Step::Wait(0.1), Step::Repeat(Key::Right)], &mut screen);
+    h.run(&[Step::Down(Key::Right), Step::Wait(0.4), Step::Repeat(Key::Right)], &mut screen);
     target.set(1.0);
     let f = h.idle(&mut screen);
     assert_eq!(value.get(), 1.0);
@@ -54,7 +54,7 @@ fn a_held_key_snaps_animations() {
     assert!((f.output.wake_at.unwrap() - (f.time + 0.045)).abs() < 1e-9);
 }
 
-/// Holds Right along a row of 40 for a second, the TV repeating from 400 ms, with a scroll 100 a
+/// Holds Right along a row of 40 for 1.4 seconds, the TV repeating from 400 ms, with a scroll 100 a
 /// tile following focus, on a TV of `tier`; every frame's scroll.
 fn held_scroll(reduced: bool, tier: Tier) -> Vec<f32> {
     let values = RefCell::new(Vec::new());
@@ -70,7 +70,7 @@ fn held_scroll(reduced: bool, tier: Tier) -> Vec<f32> {
     h.idle(&mut screen);
     h.step(Step::Down(Key::Right), &mut screen);
     h.wait(0.4, &mut screen);
-    for _ in 0..12 {
+    for _ in 0..20 {
         h.step(Step::Repeat(Key::Right), &mut screen);
         h.wait(0.05, &mut screen);
     }
@@ -135,7 +135,7 @@ fn colours_and_rectangles_animate_too() {
     let on = Cell::new(false);
     let seen = RefCell::new(Vec::new());
     let mut screen = |ui: &mut Ui| {
-        let c = ui.animate_color(Id::new("c"), if on.get() { FG } else { BG }, Motion::PRESS);
+        let c = ui.animate_color(Id::new("c"), if on.get() { fg() } else { bg() }, Motion::PRESS);
         let r = ui.animate_rect(
             Id::new("r"),
             if on.get() { Rect::new(100.0, 0.0, 200.0, 20.0) } else { Rect::new(0.0, 0.0, 100.0, 20.0) },
@@ -151,12 +151,12 @@ fn colours_and_rectangles_animate_too() {
     let (time, c, r) = *seen.borrow().last().unwrap();
     assert!((time - 3.0 / 60.0).abs() < 1e-9);
     // Half way through PRESS's 100 ms, linear.
-    let mid = BG.lerp(FG, 0.5);
+    let mid = bg().lerp(fg(), 0.5);
     let near = |a: u8, b: u8| a.abs_diff(b) <= 1;
     assert!(near(c.r, mid.r) && near(c.g, mid.g) && near(c.b, mid.b) && c.a == 255, "{c:?}");
     assert!((r.x - 50.0).abs() < 1e-3 && (r.w - 150.0).abs() < 1e-3, "{r:?}");
     h.run(&[Step::Wait(1.0)], &mut screen);
-    assert_eq!(seen.borrow().last().unwrap().1, FG);
+    assert_eq!(seen.borrow().last().unwrap().1, fg());
 }
 
 #[test]

@@ -54,8 +54,23 @@ public struct PlayerState: Equatable, Sendable {
     public var itemId: Int?
     /// "Skip Intro" or "Skip Credits" while the playhead is in one; `skip()` skips it.
     public var skipLabel: String?
+    /// Skip shows by itself, without the controls: its first 8 seconds in
+    /// a segment (`SkipWindow`). After them it shows only with the controls.
+    public var skipAlone = false
     /// What plays next, while its card shows.
     public var upNext: UpNextCard?
+    /// Something can play next (a show's next episode, a queue's next entry): Next shows.
+    public var hasNext = false
+    /// Something played before (the show's episode before this one, a
+    /// queue's entry before it): Previous shows.
+    public var hasPrevious = false
+    /// An episode played by itself or in its show's shuffle, on a server
+    /// that shuffles: Shuffle shows (`shuffling`, whether it is on).
+    public var canShuffle = false
+    public var shuffling = false
+    /// What the player lists to jump to: the season's episodes, or the
+    /// queue's entries around what plays; `nil` until read, or with none.
+    public var episodes: EpisodeList?
     /// The file's chapters, the one playing marked.
     public var chapters: [ChapterChoice] = []
     /// The Audio menu: the file's audio tracks, the one playing selected; ids are stream indexes.
@@ -81,10 +96,6 @@ public struct PlayerState: Equatable, Sendable {
     public var canFindSubtitles = false
     /// The playback speed, 1 normal (`PlaybackController.setSpeed`), for this title.
     public var speed: Double = 1
-    /// The sleep timer (`PlaybackController.setSleep`).
-    public var sleep = SleepState()
-    /// What the sleep timer's "End of this …" names: "episode", "movie".
-    public var sleepItem = "movie"
 
     public init() {}
 
@@ -96,14 +107,6 @@ public struct PlayerState: Equatable, Sendable {
 
     /// "1.5×", for the menu's second line.
     public var speedLabel: String { PlaybackSpeeds.label(speed) }
-
-    /// The Sleep Timer menu, the choice running selected; ids are `SleepChoice.id`.
-    public var sleepChoices: [MenuChoice] {
-        SleepChoice.all.map { MenuChoice(id: $0.id, label: $0.label(item: sleepItem), selected: $0 == sleep.choice) }
-    }
-
-    /// What the Sleep Timer menu says beside its name: "15 min left", "Pausing in 12 s"; `nil` when off.
-    public var sleepSummary: String? { sleep.summary(item: sleepItem) }
 
     /// "Off", or the subtitles shown ("English (SRT)").
     public var subtitleLabel: String { subtitles.first(where: \.selected)?.label ?? PlayerTexts.subtitlesOff }
@@ -122,6 +125,13 @@ public struct PlayerState: Equatable, Sendable {
     public var methodLabel: String? {
         if downloaded { return PlayerTexts.downloaded }
         guard let method else { return nil }
+        return Self.label(of: method, audioConverted: audioConverted)
+    }
+
+    /// `method` in those words, for what plays without a `PlayerState`
+    /// too (a Live TV channel): "· Audio transcoding" after it when the
+    /// audio is converted and the video isn't.
+    public static func label(of method: PlaybackMethod, audioConverted: Bool) -> String {
         let base = switch method {
         case .direct: localized("Direct play")
         case .remux: localized("Direct stream")
@@ -129,6 +139,12 @@ public struct PlayerState: Equatable, Sendable {
         default: method.rawValue.capitalized
         }
         return audioConverted && method != .transcode ? localized("\(base) · Audio transcoding") : base
+    }
+
+    /// Whether Skip shows, with the player's controls showing or not: by
+    /// itself in its first 8 seconds, then only with the controls.
+    public func skipShown(withControls controls: Bool) -> Bool {
+        skipLabel != nil && (skipAlone || controls)
     }
 
     /// Whether the player is past preparing and hasn't failed.
@@ -159,22 +175,19 @@ public enum PlaybackSpeeds {
     public static func speed(id: String) -> Double? { Double(id).flatMap { all.contains($0) ? $0 : nil } }
 }
 
-/// The card for what plays next: its words, its picture and its countdown.
+/// The card for what plays next: its words and its countdown.
 public struct UpNextCard: Equatable, Sendable {
     public var itemId: Int
     public var title: String
     /// "Up next · S1 E2".
     public var heading: String
-    /// The server's picture of it (a still, else the backdrop), for `NextUp.imageWidth` pixels.
-    public var imagePath: String?
     /// Seconds before it plays by itself; `nil` while no countdown runs.
     public var secondsLeft: Int?
 
-    public init(itemId: Int, title: String, heading: String, imagePath: String? = nil, secondsLeft: Int? = nil) {
+    public init(itemId: Int, title: String, heading: String, secondsLeft: Int? = nil) {
         self.itemId = itemId
         self.title = title
         self.heading = heading
-        self.imagePath = imagePath
         self.secondsLeft = secondsLeft
     }
 
@@ -227,6 +240,44 @@ public struct MenuChoice: Equatable, Hashable, Sendable, Identifiable {
 }
 
 /// The player's words for people.
+/// The player's list of what it plays (the web's Episodes menu): the
+/// season's episodes, or a shuffle's, playlist's or collection's entries.
+public struct EpisodeList: Equatable, Sendable {
+    /// "Episodes", or "Queue".
+    public var title: String
+    /// In a queue, "3 of 40".
+    public var position: String?
+    public var entries: [EpisodeEntry]
+}
+
+/// One of the list's entries.
+public struct EpisodeEntry: Equatable, Sendable, Identifiable {
+    /// Its place in the queue, or the episode's id in a season.
+    public var id: String { queueIndex.map { "q\($0)" } ?? "e\(itemId)" }
+    public var itemId: Int
+    /// Its place in the queue; `nil` for a season's episode.
+    public var queueIndex: Int?
+    public var title: String
+    /// "S1 E3", with the show's name in a queue ("The Office · S1 E3"), or a movie's year.
+    public var detail: String
+    /// It plays now.
+    public var current: Bool
+    /// A queue played it already.
+    public var played: Bool
+
+    public init(_ item: ItemSummary, queueIndex: Int?, current: Bool, played: Bool) {
+        itemId = item.id
+        self.queueIndex = queueIndex
+        title = item.title
+        let label = item.kind == .episode ? Words.episode(season: item.parentIndex, episode: item.index) : ""
+        let show = queueIndex != nil && item.kind == .episode ? item.grandparentTitle ?? "" : ""
+        let year = item.kind == .episode ? "" : item.year.map(String.init) ?? ""
+        detail = [show, label, year].filter { !$0.isEmpty }.joined(separator: " · ")
+        self.current = current
+        self.played = played
+    }
+}
+
 enum PlayerTexts {
     static var stoppedByServer: String { localized("Playback was stopped by the server's administrator.") }
     static var nothingToPlay: String { localized("This item has no file to play.") }
@@ -236,7 +287,15 @@ enum PlayerTexts {
     static var automaticHint: String { localized("Dynamically adjust to conditions") }
     static var lastEpisode: String { localized("This is the last episode") }
     static var nothingNext: String { localized("Nothing plays next") }
-    /// The Subtitles menu's Off (Spanish "Desactivados": los subtítulos), not the sleep timer's.
+    static var firstEpisode: String { localized("This is the first episode") }
+    static var firstInQueue: String { localized("This is the first one") }
+    static var shuffleOn: String { localized("Shuffle is now on. Episodes will play in a random order.") }
+    static var shuffleOff: String { localized("Shuffle is now off. Episodes will play in order.") }
+    static var nothingToShuffle: String { localized("This show has no other episodes to shuffle.") }
+    static var episodes: String { localized("Episodes") }
+    static var queue: String { localized("Queue") }
+    static func position(_ n: Int, of count: Int) -> String { localized("\(n) of \(count)") }
+    /// The Subtitles menu's Off (Spanish "Desactivados": los subtítulos).
     static var subtitlesOff: String {
         localized(keyed: LocalizedStringResource("subtitles.off", defaultValue: "Off",
                                                  bundle: .atURL(Bundle.module.bundleURL)))

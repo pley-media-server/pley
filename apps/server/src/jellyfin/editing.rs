@@ -151,6 +151,11 @@ async fn fields_of(state: &AppState, id: i64) -> JfResult<Current> {
 /// The item `id` as the caller may see it, and its fields.
 async fn current(state: &AppState, user: &AuthUser, id: i64) -> JfResult<(ItemRow, Current)> {
     let row = crate::catalog::item(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
+    // An audiobook, which this API doesn't show (`AuthUser::audiobooks`),
+    // isn't edited through it either.
+    if crate::access::withholds(&state.db, user, row.library_id).await? {
+        return Err(JfError::NotFound);
+    }
     Ok((row, fields_of(state, id).await?))
 }
 
@@ -678,7 +683,7 @@ async fn search(
     tv: bool,
 ) -> JfResult<Json<Vec<RemoteSearchResult>>> {
     if !state.metadata.tmdb_enabled() {
-        return Err(JfError::BadRequest("add a TMDB API key in Settings → Server to search for matches".into()));
+        return Err(JfError::BadRequest("add a TMDB API key in Settings → Metadata to search for matches".into()));
     }
     let info = body.get("SearchInfo").cloned().unwrap_or_default();
     let item = match body.str("ItemId").and_then(|id| jellyfin.ids.number(Kind::Item, id)) {

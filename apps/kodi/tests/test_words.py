@@ -45,8 +45,10 @@ class WordsTest(unittest.TestCase):
         playing = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 25, "watched": False}}
         self.assertTrue(words.in_progress(playing))
         self.assertEqual(words.progress(playing), 0.25)
+        # A rewatch stopped part way is in progress; a part heard to its end isn't.
         watched = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 25, "watched": True}}
-        self.assertFalse(words.in_progress(watched))
+        self.assertTrue(words.in_progress(watched))
+        self.assertFalse(words.in_progress(dict(watched, kind="part")))
         self.assertEqual(words.unwatched({"kind": "show", "leaf_count": 10, "viewed_leaf_count": 4}), 6)
         self.assertEqual(words.unwatched({"kind": "movie", "leaf_count": 10}), 0)
 
@@ -73,6 +75,9 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(words.media_line({"bitrate": None, "size": 157_286_400}), "150 MB")
         self.assertEqual(words.media_line({"bitrate": None, "size": None}), "Bitrate unknown")
         self.assertEqual(words.media_line(None), "")
+        # A .strm file's media before it is found: nothing, not "Bitrate unknown".
+        self.assertEqual(words.media_line({"bitrate": None, "size": 0}), "")
+        self.assertEqual(words.media_line({"bitrate": 8_200_000, "size": 0}), "8.2 Mbps")
         self.assertEqual(words.bitrate(320_400), "320 kbps")
         self.assertEqual(words.bitrate(12_400_000), "12 Mbps")
         self.assertEqual(words.size(1536), "1.5 KB")

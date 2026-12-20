@@ -1,11 +1,11 @@
 //! Metadata providers end to end: libraries are scanned and their metadata
-//! fetched from a local stand-in for TVmaze, TheTVDB, MusicBrainz and the
-//! Cover Art Archive that answers with the fixtures in
+//! fetched from a local stand-in for TVmaze, TheTVDB, MusicBrainz, the
+//! Cover Art Archive and fanart.tv that answers with the fixtures in
 //! `tests/fixtures/providers`. Nothing leaves the machine: the pictures the
 //! answers name are stored beforehand, as if downloaded by an earlier
 //! refresh.
 
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use pley::providers::Endpoints;
+use pley::providers::tvdb::PROJECT_KEY;
 use pley::{AppState, Config};
 
 const TVMAZE_SHOW: &str = include_str!("fixtures/providers/tvmaze_show.json");
@@ -39,8 +40,13 @@ const AUDNEXUS_BOOK: &str = include_str!("fixtures/providers/audnexus_book.json"
 const OL_SEARCH: &str = include_str!("fixtures/providers/openlibrary_search.json");
 const OL_WORK: &str = include_str!("fixtures/providers/openlibrary_work.json");
 
+/// The TheTVDB key an administrator gives the stand-in.
+const TEST_KEY: &str = "test-key";
+
 const DISCOVERY: &str = "48117b90-a16e-34ca-a514-19c702df1158";
 const DAFT_PUNK: &str = "056e4f3e-d505-4dad-8ec1-d04f521cbb56";
+const FANART_THUMB: &str = "https://assets.fanart.tv/fanart/music/daft-punk-thumb.jpg";
+const FANART_BACKGROUND: &str = "https://assets.fanart.tv/fanart/music/daft-punk-background.jpg";
 
 // ------------------------------------------------------------------ stand-in services
 
@@ -95,7 +101,10 @@ async fn start_mock() -> (Mock, String) {
         .route(
             "/tvdb/login",
             post(|State(mock): State<Mock>, body: axum::Json<Value>| async move {
-                if body["apikey"] != "test-key" || body.get("pin").is_some() {
+                // The administrator's key, which takes no PIN, or Pley's,
+                // which takes one or none.
+                let key = body["apikey"].as_str().unwrap_or_default();
+                if !(key == PROJECT_KEY || key == TEST_KEY && body.get("pin").is_none()) {
                     return StatusCode::UNAUTHORIZED.into_response();
                 }
                 let n = mock.tvdb_logins.fetch_add(1, Ordering::SeqCst) + 1;
@@ -164,6 +173,12 @@ async fn start_mock() -> (Mock, String) {
             get(|Query(q): Query<Vec<(String, String)>>| async move {
                 if q.iter().any(|(k, v)| k == "title" && v == "Small Hours") {
                     json_reply(OL_SEARCH)
+                } else if q.iter().any(|(k, v)| k == "q" && v == "key:/works/OL9W") {
+                    // A work looked up by its id, for Fix Match.
+                    json_reply(
+                        r#"{"numFound": 1, "docs": [{"key": "/works/OL9W", "title": "Collected Nights",
+                            "author_name": ["Imogen Vale"], "first_publish_year": 1999, "cover_i": 11}]}"#,
+                    )
                 } else {
                     json_reply(r#"{"numFound": 0, "docs": []}"#)
                 }
@@ -172,7 +187,34 @@ async fn start_mock() -> (Mock, String) {
         .route(
             "/ol/works/{id}",
             get(|Path(id): Path<String>| async move {
-                if id == "OL3W.json" { json_reply(OL_WORK) } else { StatusCode::NOT_FOUND.into_response() }
+                match id.as_str() {
+                    "OL3W.json" => json_reply(OL_WORK),
+                    "OL9W.json" => json_reply(
+                        r#"{"key": "/works/OL9W", "title": "Collected Nights", "description": "Every night, collected.",
+                            "covers": [11, -1, 12, 11]}"#,
+                    ),
+                    _ => StatusCode::NOT_FOUND.into_response(),
+                }
+            }),
+        )
+        // fanart.tv: Daft Punk's pictures, for one personal (client) key
+        .route(
+            "/fanart/music/{mbid}",
+            get(|Path(mbid): Path<String>, headers: HeaderMap| async move {
+                let key = headers.get("client-key").and_then(|k| k.to_str().ok());
+                if key == Some("down-key") {
+                    StatusCode::INTERNAL_SERVER_ERROR.into_response()
+                } else if key != Some("fanart-key") {
+                    StatusCode::UNAUTHORIZED.into_response()
+                } else if mbid == DAFT_PUNK {
+                    json_reply(&format!(
+                        r#"{{"name": "Daft Punk", "mbid_id": "{DAFT_PUNK}",
+                            "artistthumb": [{{"id": "1", "url": "{FANART_THUMB}", "likes": "4"}}],
+                            "artistbackground": [{{"id": "2", "url": "{FANART_BACKGROUND}", "likes": "1"}}]}}"#
+                    ))
+                } else {
+                    StatusCode::NOT_FOUND.into_response()
+                }
             }),
         )
         .layer(axum::middleware::from_fn_with_state(mock.clone(), record))
@@ -200,6 +242,7 @@ impl TestApp {
             tvdb: format!("{base}/tvdb"),
             musicbrainz: format!("{base}/mb"),
             cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
             tmdb: format!("{base}/tmdb"),
             tmdb_images: format!("{base}/tmdb-images"),
             opensubtitles: format!("{base}/opensubtitles"),
@@ -348,7 +391,7 @@ fn titled<'a>(items: &'a [Value], title: &str) -> &'a Value {
 }
 
 #[tokio::test]
-async fn shows_from_tvmaze_then_thetvdb() {
+async fn shows_from_tvmaze_then_thetvdb_by_automatic() {
     let (mock, base) = start_mock().await;
     let app = TestApp::new(&base).await;
     app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES, TVDB_SERIES, TVDB_EPISODES]).await;
@@ -357,7 +400,10 @@ async fn shows_from_tvmaze_then_thetvdb() {
     app.media_file("tv/Harbour Lights (2015)/Season 01/Harbour Lights - S01E02.mkv");
     app.media_file("tv/Harbour Lights (2015)/Specials/Harbour Lights - S00E01.mkv");
 
-    // No key anywhere: TVmaze.
+    // TVmaze, chosen.
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     let lib = app.library(&token, "shows", "tv").await;
     let show = app.single_item(&token, lib).await;
     assert_eq!(show["title"], "Harbour Lights");
@@ -402,15 +448,12 @@ async fn shows_from_tvmaze_then_thetvdb() {
         .await;
     assert_eq!(status, StatusCode::OK);
 
-    // TheTVDB needs a key, and becomes the source when chosen.
-    let (status, body) =
-        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvdb"}))).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    // In the UK, with titles in US English: the ratings are the UK's.
-    let settings = json!({"tv_metadata": "tvdb", "tvdb_api_key": "test-key", "country": "GB"});
+    // Automatic without a TMDB key: TheTVDB, with Pley's key. In the UK,
+    // with titles in US English: the ratings are the UK's.
+    let settings = json!({"tv_metadata": "auto", "country": "GB"});
     let (status, body) = app.call(Method::PUT, "/api/settings", Some(&token), Some(settings)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["tv_metadata"], "tvdb");
+    assert_eq!((body["tv_metadata"].as_str(), body["tvdb_api_key"].as_str()), (Some("auto"), Some("")));
     app.wait_for_scans().await;
 
     let show = app.single_item(&token, lib).await;
@@ -426,6 +469,49 @@ async fn shows_from_tvmaze_then_thetvdb() {
     assert_eq!(mock.requested("GET /tvdb/search"), 0);
     assert_eq!(mock.requested("GET /tvdb/series/290001/extended"), 2);
     assert_eq!(mock.tvdb_logins.load(Ordering::SeqCst), 2);
+}
+
+/// A server whose Automatic took shows from TVmaze, with no key set,
+/// fetches them again from TheTVDB once upgraded; one with a key keeps its
+/// source, and its shows.
+#[tokio::test]
+async fn shows_automatic_took_from_tvmaze_are_fetched_again() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES]).await;
+    let token = app.setup_admin().await;
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    app.media_file("tv/Harbour Lights (2015)/Season 01/Harbour Lights - S01E01.mkv");
+    let lib = app.library(&token, "shows", "tv").await;
+    let id = app.single_item(&token, lib).await["id"].as_i64().unwrap();
+
+    let db = &app.state.db.write;
+    let fetched = || async {
+        sqlx::query_scalar::<_, Option<i64>>("SELECT metadata_at FROM items WHERE id = ?")
+            .bind(id)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+            .is_some()
+    };
+    let upgrade = |settings: &'static str| async move {
+        sqlx::query("UPDATE settings SET value = ? WHERE key = 'server'").bind(settings).execute(db).await.unwrap();
+        sqlx::query(include_str!("../migrations/0075_automatic_tv_from_thetvdb.sql")).execute(db).await.unwrap();
+    };
+    assert!(fetched().await);
+    upgrade(r#"{"tv_metadata": "auto", "tmdb_api_key": "key"}"#).await;
+    assert!(fetched().await, "Automatic stays TMDB");
+    upgrade(r#"{"tv_metadata": "tvmaze"}"#).await;
+    assert!(fetched().await, "TVmaze, chosen, stays");
+    upgrade(r#"{"tvdb_api_key": "mine"}"#).await;
+    assert!(fetched().await, "Automatic was TheTVDB already");
+    upgrade("not JSON").await;
+    assert!(!fetched().await, "unreadable settings were the defaults: Automatic was TVmaze");
+    sqlx::query("UPDATE items SET metadata_at = 1 WHERE id = ?").bind(id).execute(db).await.unwrap();
+    upgrade(r#"{"server_name": "Attic", "tvdb_api_key": " "}"#).await;
+    assert!(!fetched().await, "Automatic was TVmaze, and is TheTVDB");
 }
 
 #[tokio::test]
@@ -445,18 +531,18 @@ async fn settings_test_keys_and_services() {
 
     // A key typed in the form, not saved: it signs in, and pley's own token
     // (none yet) is left alone.
-    let (ok, message) = test(json!({"service": "tvdb", "api_key": "test-key"})).await;
+    let (ok, message) = test(json!({"service": "tvdb", "api_key": TEST_KEY})).await;
     assert!(ok, "{message}");
     assert_eq!(message, "TheTVDB accepted the key.");
     let (ok, message) = test(json!({"service": "tvdb", "api_key": "wrong"})).await;
     assert!(!ok);
     assert!(message.starts_with("TheTVDB rejected this key."), "{message}");
-    let (ok, message) = test(json!({"service": "tvdb", "api_key": "test-key", "pin": "1234"})).await;
+    let (ok, message) = test(json!({"service": "tvdb", "api_key": TEST_KEY, "pin": "1234"})).await;
     assert_eq!((ok, message.as_str()), (false, "TheTVDB rejected this key and PIN."));
-    // Nothing saved and nothing typed.
-    let (ok, message) = test(json!({"service": "tvdb"})).await;
-    assert_eq!((ok, message.as_str()), (false, "Enter a TheTVDB API key first."));
-    assert_eq!(mock.requested("POST /tvdb/login"), 3);
+    // Nothing saved and nothing typed: Pley's key, with the PIN.
+    let (ok, message) = test(json!({"service": "tvdb", "pin": "1234"})).await;
+    assert_eq!((ok, message.as_str()), (true, "TheTVDB accepted Pley's key."));
+    assert_eq!(mock.requested("POST /tvdb/login"), 4);
 
     let (ok, message) = test(json!({"service": "tvmaze"})).await;
     assert_eq!((ok, message.as_str()), (true, "TVmaze answered."));
@@ -506,6 +592,120 @@ async fn music_from_musicbrainz() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     assert!(body["message"].as_str().unwrap().contains("MusicBrainz"));
     assert_eq!(mock.requests.lock().len(), before);
+}
+
+/// Artists' pictures from fanart.tv: none without a key. Once one is set,
+/// the artists MusicBrainz found are looked up again and get fanart.tv's,
+/// the key never in an address, while one it didn't find isn't searched
+/// again. Pictures in the artist's folder win, and fanart.tv isn't asked
+/// when the folder has both. An artist fanart.tv fails for is asked again
+/// by the next scan. The settings' test says whether a key works.
+#[tokio::test]
+async fn artists_pictures_from_fanart_tv() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    for url in [FANART_THUMB, FANART_BACKGROUND] {
+        app.seed_picture(url).await;
+    }
+    let blob = |url: &'static str| {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_scalar::<_, String>("SELECT blob FROM remote_images WHERE url = ?")
+                .bind(url)
+                .fetch_one(&db)
+                .await
+                .unwrap()
+        }
+    };
+    let pictures = |id: i64| {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_as::<_, (Option<String>, Option<String>)>("SELECT poster, backdrop FROM items WHERE id = ?")
+                .bind(id)
+                .fetch_one(&db)
+                .await
+                .unwrap()
+        }
+    };
+    let artist = |name: &'static str| {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_as::<_, (i64, i64)>("SELECT id, metadata_at FROM items WHERE kind = 'artist' AND title = ?")
+                .bind(name)
+                .fetch_one(&db)
+                .await
+                .unwrap()
+        }
+    };
+    let token = app.setup_admin().await;
+    app.media_file("music/Daft Punk/Discovery/01 - One More Time.mp3");
+    app.media_file("music/Nobody Known/Demo/01 - Song.mp3");
+    let lib = app.library(&token, "music", "music").await;
+    let (daft_punk, _) = artist("Daft Punk").await;
+    let (_, unknown_at) = artist("Nobody Known").await;
+    assert!(unknown_at < 0, "MusicBrainz doesn't know this one");
+
+    // No key: no pictures, and fanart.tv isn't asked.
+    assert_eq!(pictures(daft_punk).await, (None, None));
+    assert_eq!(mock.requested("GET /fanart/"), 0);
+
+    // The settings' test, with a key typed and not saved.
+    let test = |key: &'static str| {
+        app.call(Method::POST, "/api/settings/test", Some(&token), Some(json!({"service": "fanart", "api_key": key})))
+    };
+    let (_, wrong) = test("wrong-key").await;
+    assert_eq!(
+        (&wrong["ok"], &wrong["refused"], &wrong["message"]),
+        (&json!(false), &json!(true), &json!("fanart.tv rejected this key."))
+    );
+    let (_, right) = test("fanart-key").await;
+    assert_eq!((&right["ok"], &right["message"]), (&json!(true), &json!("fanart.tv accepted the key.")));
+
+    // fanart.tv failing: Daft Punk is left to the next scan to ask again.
+    let searches = mock.requested("GET /mb/artist?");
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"fanart_api_key": "down-key"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    app.wait_for_scans().await;
+    assert!(mock.requested("GET /fanart/") > 0);
+    assert_eq!(pictures(daft_punk).await, (None, None));
+    let due: Option<i64> = sqlx::query_scalar("SELECT metadata_at FROM items WHERE id = ?")
+        .bind(daft_punk)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(due, None, "looked up again by the next scan");
+
+    // A key: Daft Punk is looked up again and gets fanart.tv's pictures.
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"fanart_api_key": " fanart-key "}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    app.wait_for_scans().await;
+    assert_eq!(pictures(daft_punk).await, (Some(blob(FANART_THUMB).await), Some(blob(FANART_BACKGROUND).await)));
+    assert!(mock.requests.lock().iter().all(|r| !r.contains("fanart-key")), "the key isn't in an address");
+    let item = app.get(&format!("/api/items/{daft_punk}"), &token).await;
+    assert!(item["poster_url"].is_string() && item["backdrop_url"].is_string(), "{item}");
+    assert_eq!(mock.requested("GET /mb/artist?"), searches, "the artist MusicBrainz didn't find isn't searched again");
+    assert_eq!(artist("Nobody Known").await.1, unknown_at);
+
+    // The folder's pictures win, and with both there fanart.tv isn't asked.
+    let own = app.media.path().join("music/Daft Punk/artist.jpg");
+    let own_background = app.media.path().join("music/Daft Punk/fanart.jpg");
+    std::fs::write(&own, b"\xff\xd8\xff\xe0own").unwrap();
+    std::fs::write(&own_background, b"\xff\xd8\xff\xe0own background").unwrap();
+    let asked = mock.requested("GET /fanart/");
+    let (status, _) =
+        app.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(&token), Some(json!({"force": true}))).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    app.wait_for_scans().await;
+    let (poster, backdrop) = pictures(daft_punk).await;
+    assert_eq!(poster.as_deref().map(std::path::Path::new), Some(own.as_path()), "the folder's picture");
+    assert_eq!(
+        backdrop.as_deref().map(std::path::Path::new),
+        Some(own_background.as_path()),
+        "the folder's background"
+    );
+    assert_eq!(mock.requested("GET /fanart/"), asked, "fanart.tv isn't asked for an artist whose folder has both");
 }
 
 /// Books from Open Library by their title and writer, from Audnexus once
@@ -638,17 +838,181 @@ async fn audiobooks_from_open_library_and_audnexus() {
     assert_eq!(mock.requests.lock().len(), before);
 }
 
+/// Fix Match for a book: a work or a recording chosen by hand wins over the
+/// search, takes away what the earlier match filled in, keeps hand edits,
+/// and once undone the search finds the book again.
+#[tokio::test]
+async fn audiobooks_matched_by_hand() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_picture(&format!("{base}/audnexus-images/lantern.jpg")).await;
+    app.seed_picture(&format!("{base}/olcovers/b/id/7-L.jpg")).await;
+    app.seed_picture(&format!("{base}/olcovers/b/id/11-L.jpg")).await;
+    let token = app.setup_admin().await;
+    // No scan reads the book's files again behind the test's back: one after
+    // its sources are turned off would take away what they fetched.
+    let (status, _) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"watch_libraries": false}))).await;
+    assert_eq!(status, StatusCode::OK);
+    app.media_file("books/Imogen Vale/Small Hours/01.mp3");
+    let lib = app.library(&token, "audiobooks", "books").await;
+    let found = app.single_item(&token, lib).await;
+    let id = found["id"].as_i64().unwrap();
+    assert_eq!(found["book"]["openlibrary_id"], "OL3W", "{found}");
+    let poster = || {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_scalar::<_, Option<String>>("SELECT poster FROM items WHERE id = ?")
+                .bind(id)
+                .fetch_one(&db)
+                .await
+                .unwrap()
+        }
+    };
+    let searched_cover = poster().await;
+    assert!(searched_cover.is_some());
+
+    // Open Library's works by the book's own writer, and an ASIN typed
+    // looked up on Audnexus.
+    let candidates = app.get(&format!("/api/items/{id}/matches"), &token).await;
+    let works: Vec<&Value> = candidates.as_array().unwrap().iter().map(|c| &c["openlibrary_id"]).collect();
+    assert_eq!(works, [&json!("OL1W"), &json!("OL3W"), &json!("OL2W")], "{candidates}");
+    assert!(mock.requested("GET /ol/search.json?title=Small+Hours&limit=12&fields=key%2Ctitle%2Csubtitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count&author=Imogen+Vale") > 0);
+    // An empty author asks for none, even with the book's own title.
+    app.get(&format!("/api/items/{id}/matches?title=Small%20Hours&author="), &token).await;
+    let fields = "fields=key%2Ctitle%2Csubtitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count";
+    assert!(
+        mock.requests.lock().iter().any(|r| r == &format!("GET /ol/search.json?title=Small+Hours&limit=12&{fields}")),
+        "searched without a writer"
+    );
+    let recording = app.get(&format!("/api/items/{id}/matches?title=b0lantern1"), &token).await;
+    assert_eq!(recording[0]["asin"], "B0LANTERN1", "{recording}");
+    assert_eq!(recording[0]["narrators"], json!(["June Ashby"]));
+    assert_eq!(recording[0]["year"], 2019);
+
+    // Ids of other shapes, or a movie's, aren't a book's match.
+    for body in [json!({"asin": "nope"}), json!({"openlibrary_id": "OL9M"}), json!({"tmdb_id": 5}), json!({})] {
+        let (status, _) = app.call(Method::POST, &format!("/api/items/{id}/match"), Some(&token), Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    // Another work: what the first match filled in goes.
+    let (status, book) = app
+        .call(Method::POST, &format!("/api/items/{id}/match"), Some(&token), Some(json!({"openlibrary_id": "OL9W"})))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    assert_eq!(book["book"]["openlibrary_id"], "OL9W");
+    assert_eq!((book["year"].as_i64(), book["summary"].as_str()), (Some(1999), Some("Every night, collected.")));
+    assert_eq!(book["locked_fields"], json!(["match"]));
+    assert!(poster().await.is_some_and(|p| Some(&p) != searched_cover.as_ref()), "the chosen work's cover");
+    // Its covers to choose from: its editions', once each.
+    let covers = app.get(&format!("/api/items/{id}/artwork/poster"), &token).await;
+    let urls: Vec<&str> = covers.as_array().unwrap().iter().map(|c| c["url"].as_str().unwrap()).collect();
+    assert_eq!(urls, [format!("{base}/olcovers/b/id/11-L.jpg"), format!("{base}/olcovers/b/id/12-L.jpg")]);
+    assert!(app.get(&format!("/api/items/{id}/artwork/backdrop"), &token).await.as_array().unwrap().is_empty());
+
+    // Hand edits of who reads it and its series, kept through a new match.
+    let edit = json!({"narrators": ["Ada Quill"], "series": "Night Porters", "series_index": 2.5});
+    let (status, book) = app.call(Method::PATCH, &format!("/api/items/{id}"), Some(&token), Some(edit)).await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    assert_eq!(book["book"]["narrators"], json!(["Ada Quill"]));
+    assert_eq!(
+        (book["book"]["series"].as_str(), book["book"]["series_index"].as_f64()),
+        (Some("Night Porters"), Some(2.5))
+    );
+
+    // A recording: Audnexus's details, over the work's.
+    let (status, book) = app
+        .call(Method::POST, &format!("/api/items/{id}/match"), Some(&token), Some(json!({"asin": "b0lantern1"})))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    assert_eq!(book["book"]["asin"], "B0LANTERN1");
+    assert!(book["book"].get("openlibrary_id").is_none(), "{book}");
+    assert_eq!(book["summary"], "A lighthouse keeper charts a sea that glows.");
+    assert_eq!((book["year"].as_i64(), book["release_date"].as_str()), (Some(2019), Some("2019-03-05")));
+    assert_eq!(book["book"]["narrators"], json!(["Ada Quill"]), "the hand edit wins");
+    assert_eq!(book["book"]["series"], "Night Porters");
+    // A refresh asks only for it.
+    let searches = mock.requested("GET /ol/search.json");
+    let (status, _) = app.call(Method::POST, &format!("/api/items/{id}/refresh"), Some(&token), None).await;
+    assert!(status.is_success());
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(mock.requested("GET /ol/search.json"), searches);
+
+    // Undone: the search finds the book again, and the recording's details go.
+    let (status, book) =
+        app.call(Method::PATCH, &format!("/api/items/{id}"), Some(&token), Some(json!({"match": null}))).await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    let mut book = book;
+    for _ in 0..200 {
+        book = app.get(&format!("/api/items/{id}"), &token).await;
+        // The refresh runs in the background.
+        if book["book"]["openlibrary_id"] == "OL3W" && book["year"] == 1987 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(book["book"]["openlibrary_id"], "OL3W", "{book}");
+    assert!(book["book"].get("asin").is_none(), "{book}");
+    assert_eq!((book["year"].as_i64(), book["release_date"].as_str()), (Some(1987), None), "{book}");
+    assert_eq!(book["summary"], "A night porter's quiet year.");
+    assert_eq!(book["locked_fields"], json!(["narrators", "series", "series_index"]));
+
+    // Unlocked, they're what the files say again (nothing, here).
+    let unlock = json!({"narrators": null, "series": null, "series_index": null});
+    let (status, book) = app.call(Method::PATCH, &format!("/api/items/{id}"), Some(&token), Some(unlock)).await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    assert_eq!(book["book"]["narrators"], json!([]), "{book}");
+    assert_eq!((book["book"]["series"].as_str(), book["book"]["series_index"].as_f64()), (None, None));
+    assert_eq!(book["locked_fields"], json!([]));
+    // What the files don't give is fetched again after the answer.
+    let mut book = book;
+    for _ in 0..200 {
+        if book["year"] == 1987 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+        book = app.get(&format!("/api/items/{id}"), &token).await;
+    }
+    assert_eq!((book["year"].as_i64(), book["book"]["openlibrary_id"].as_str()), (Some(1987), Some("OL3W")), "{book}");
+
+    // A book's fields are a book's only.
+    let part = app.children(&token, &json!(id)).await[0]["id"].clone();
+    let (status, _) =
+        app.call(Method::PATCH, &format!("/api/items/{part}"), Some(&token), Some(json!({"series": "X"}))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    // Turned off: Fix Match says how to turn them on.
+    let (status, _) = app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"book_metadata": false}))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, body) = app.call(Method::GET, &format!("/api/items/{id}/matches"), Some(&token), None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(body["message"].as_str().unwrap().contains("Open Library"));
+    // And an unlocked field doesn't take away what was fetched, which
+    // nothing would fetch again.
+    let path = format!("/api/items/{id}");
+    let (status, _) = app.call(Method::PATCH, &path, Some(&token), Some(json!({"series": "Kept"}))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, book) = app.call(Method::PATCH, &path, Some(&token), Some(json!({"series": null}))).await;
+    assert_eq!(status, StatusCode::OK, "{book}");
+    assert_eq!((book["year"].as_i64(), book["summary"].as_str()), (Some(1987), Some("A night porter's quiet year.")));
+}
+
 // ------------------------------------------------------------------ the real services
 //
-// `cargo test -p pley-server --test providers -- --ignored` checks the
-// providers' real answers (a handful of requests). TheTVDB needs a key:
-// set PLEY_TEST_TVDB_KEY (and PLEY_TEST_TVDB_PIN for keys that need one).
+// `cargo test -p pley-server --test integration providers:: -- --ignored`
+// checks the providers' real answers (a handful of requests). TheTVDB is asked
+// with Pley's key, or PLEY_TEST_TVDB_KEY (and PLEY_TEST_TVDB_PIN for keys that
+// need one).
 
 #[tokio::test]
 #[ignore = "talks to TVmaze, MusicBrainz and the Cover Art Archive"]
 async fn live_tvmaze_and_musicbrainz() {
     let app = TestApp::with_endpoints(Endpoints::default()).await;
     let token = app.setup_admin().await;
+    let (status, body) =
+        app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": "tvmaze"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     app.media_file("tv/Breaking Bad (2008)/Season 01/Breaking Bad - S01E01.mkv");
     app.media_file("tv/Breaking Bad (2008)/Specials/Breaking Bad - S00E01.mkv");
     app.media_file("music/Daft Punk/Discovery/01 - One More Time.mp3");
@@ -678,12 +1042,10 @@ async fn live_tvmaze_and_musicbrainz() {
 }
 
 #[tokio::test]
-#[ignore = "needs a TheTVDB key in PLEY_TEST_TVDB_KEY"]
+#[ignore = "talks to TheTVDB"]
 async fn live_thetvdb() {
-    let Ok(key) = std::env::var("PLEY_TEST_TVDB_KEY") else {
-        eprintln!("PLEY_TEST_TVDB_KEY is not set");
-        return;
-    };
+    // Pley's key, unless one is given.
+    let key = std::env::var("PLEY_TEST_TVDB_KEY").unwrap_or_default();
     let pin = std::env::var("PLEY_TEST_TVDB_PIN").unwrap_or_default();
     let app = TestApp::with_endpoints(Endpoints::default()).await;
     let token = app.setup_admin().await;

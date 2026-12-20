@@ -4,7 +4,7 @@
 //! fake segments, and can lose its jobs or change their layout, as a
 //! restarted transcoder would.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -354,7 +354,7 @@ async fn start_fake() -> (Fake, String) {
                             codec: VideoCodec::H264,
                             hardware: false,
                             accel: HwAccel::None,
-                            main10: false, low_power: false
+                            main10: false, low_power: false, reorder_frames: None
                         }],
                         subtitle_matroska: true,
                         subtitle_matroska_partial: true,

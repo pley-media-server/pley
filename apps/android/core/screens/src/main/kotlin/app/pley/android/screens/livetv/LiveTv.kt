@@ -80,42 +80,21 @@ object LiveTv {
 
     /** The groups a search names, as quick links beside its channels (the web's, a dozen at most). */
     fun foundGroups(groups: List<LiveGroup>, query: String): List<LiveGroup> {
-        val q = query.trim().lowercase()
+        val q = caseless(query.trim())
         if (q.isEmpty()) return emptyList()
-        return groups.filter { it.name.lowercase().contains(q) }.take(FOUND_GROUPS)
+        return groups.filter { caseless(it.name).contains(q) }.take(FOUND_GROUPS)
     }
+
+    /**
+     * [text] in small letters with Turkish's dotted and dotless i alike, for a
+     * search to find it: "İSTANBUL", "Istanbul" and "ıstanbul" are all
+     * "istanbul". `lowercase()` alone makes "İ" an "i" with a dot above, which a
+     * typed "i" doesn't find, and a keyboard without "ı" or "İ" types "i" or "I".
+     */
+    private fun caseless(text: String): String = text.replace('İ', 'i').replace('ı', 'i').lowercase()
 
     /** At most this many groups show for a search. */
     const val FOUND_GROUPS = 12
-
-    /**
-     * A name's region and the rest, when it begins with one the way
-     * providers write them ("UK| Sport", "[UK] Sport", "UK: Sport"), as the
-     * server splits group names.
-     */
-    fun splitRegion(name: String): Pair<String, String>? {
-        val n = name.trim().replace(LEADING_BARS, "")
-        val m = BRACKETED.matchEntire(n) ?: BARRED.matchEntire(n) ?: COLON.matchEntire(n) ?: return null
-        val region = m.groupValues[1].trim()
-        val rest = m.groupValues[2].replace(LEADING_MARKS, "").trim()
-        return if (region.isNotEmpty() && rest.isNotEmpty()) region to rest else null
-    }
-
-    /**
-     * A channel's name as a list shows it: in a group, without the region
-     * the group already says ("Sky Sports 1" in UK · Sport, not "UK| Sky
-     * Sports 1").
-     */
-    fun channelName(channel: LiveChannel, category: LiveCategory?): String {
-        if (category !is LiveCategory.Group) return channel.name
-        val name = splitRegion(channel.name) ?: return channel.name
-        val group = splitRegion(channel.group) ?: return channel.name
-        return if (name.first.equals(group.first, ignoreCase = true)) name.second else channel.name
-    }
-
-    /** "UK · Sport" for a group of a region; its name otherwise. */
-    fun groupName(group: LiveGroup?, name: String): String =
-        if (group?.region != null) "${group.region} · ${group.label}" else group?.label ?: name
 
     /** Where the guide starts for [now] (unix seconds): the start of the half hour before the one it is in. */
     fun guideStart(now: Long): Long = Math.floorDiv(now, SLOT_S) * SLOT_S - SLOT_S
@@ -162,12 +141,6 @@ object LiveTv {
      */
     fun daysApart(seconds: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
         ChronoUnit.DAYS.between(Instant.ofEpochSecond(now).atZone(zone).toLocalDate(), Instant.ofEpochSecond(seconds).atZone(zone).toLocalDate())
-
-    private val LEADING_BARS = Regex("^\\|+\\s*")
-    private val BRACKETED = Regex("^\\[([^\\]]{1,16})]\\s*(.+)$")
-    private val BARRED = Regex("^([^|]{1,16})\\|\\s*(.+)$")
-    private val COLON = Regex("^([A-Z]{1,4}):\\s*(.+)$")
-    private val LEADING_MARKS = Regex("^[|:\\-\\s]+")
 }
 
 /**

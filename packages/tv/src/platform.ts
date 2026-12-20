@@ -3,10 +3,24 @@ import type { KeyValue } from "./auth/tokens";
 import type { PlayerEngine } from "./player/engine";
 import type { Key } from "./ui/keys";
 
-/** What the person turned on in Settings for their receiver: formats sent as they are though the TV can't promise them. */
+/**
+ * Settings › Playback › Player: `auto` lets the app pick the TV's player
+ * for each source (on Samsung, <video> for a file played as it is on sets
+ * before 2020 or where AVPlay won't seek in it, AVPlay for the rest);
+ * `avplay` plays everything on AVPlay.
+ */
+export type PlayerChoice = "auto" | "avplay";
+
+/**
+ * What the person set in Settings › Audio. `truehd`, `dts`: formats sent to
+ * their receiver as they are though the TV can't promise them.
+ * `streamSurround`: surround sound in streams, on a TV that asks
+ * (`asksStreamSurround`).
+ */
 export interface CapsOverrides {
   truehd: boolean;
   dts: boolean;
+  streamSurround: boolean;
 }
 
 /** The capabilities report, the lines Diagnostics shows, and what the report can't say. */
@@ -60,8 +74,11 @@ export interface Platform {
   mapKey(e: KeyboardEvent): Key | null;
   /** Asks the TV for the keys it keeps for itself unless an app registers them (Tizen's media keys). */
   registerKeys?(): void;
-  /** The TV's own player, its picture shown inside `host`. */
-  createEngine(host: HTMLElement): PlayerEngine;
+  /**
+   * The TV's own player, its picture shown inside `host`. `player` is the
+   * choice of player (Settings › Playback), read as each source opens.
+   */
+  createEngine(host: HTMLElement, options?: { player?: () => PlayerChoice }): PlayerEngine;
   /** The capabilities report (version 2) and the lines Diagnostics shows; probed after the first screen, again when Settings change it. */
   probe(overrides: CapsOverrides): Promise<Probe>;
   device(): DeviceFacts;
@@ -77,6 +94,11 @@ export interface Platform {
   exit(): void;
   /** Asks "Exit Pley?" first: Samsung's rule for Back on the first screen. */
   asksBeforeExit?: boolean;
+  /**
+   * Whether Settings can turn off surround sound in streams: on a TV that
+   * could be silent on it, which its player gives no error for.
+   */
+  asksStreamSurround?(): boolean;
   /** Tells the app when the TV hides or shows it (Home key, another app, standby). */
   onVisibility(listener: (visible: boolean) => void): void;
   /**
@@ -87,6 +109,8 @@ export interface Platform {
   screenReader?(listener: (on: boolean) => void): void;
   /** Whether the TV draws in 24-hour time. */
   clock24(): boolean;
+  /** The TV's region ("DE"), for the order Automatic writes English dates in; without it, its first language's. */
+  region?(): string | null;
   /** The TV's languages, its own first ("fr-FR"); without it, the web engine's (`navigator.languages`). */
   languages?(): readonly string[];
 }

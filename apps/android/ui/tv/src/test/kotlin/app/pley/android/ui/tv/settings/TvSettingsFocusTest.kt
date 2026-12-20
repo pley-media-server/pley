@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +26,8 @@ import app.pley.android.common.perf.FrameRate
 import app.pley.android.data.FrameRateMatching
 import app.pley.android.data.Settings
 import app.pley.android.data.TrackDefaultsUnsupported
+import app.pley.android.model.format.DateStyle
+import app.pley.android.model.format.TimeStyle
 import app.pley.android.network.ApiException
 import app.pley.android.screens.PleyKey
 import app.pley.android.ui.tv.kit.KeyRepeatGate
@@ -37,6 +40,7 @@ import app.pley.android.ui.tv.shell.LocalTvNavigator
 import app.pley.android.ui.tv.shell.RailState
 import app.pley.android.ui.tv.shell.TvNavigator
 import app.pley.android.ui.tv.theme.TvTheme
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.After
@@ -109,7 +113,7 @@ class TvSettingsFocusTest {
     @Test
     fun aHeldDownStopsOnTheLastCategoryAndOnlyAPressGoesOnBelow() {
         show(below = true)
-        compose.press(Key.DirectionDown, times = 6)
+        compose.press(Key.DirectionDown, times = 7)
         category(Category.About).assertIsFocused()
         // The press moves down to Sign out; held from 400 ms, Down goes no further.
         compose.hold(Key.DirectionDown)
@@ -180,6 +184,36 @@ class TvSettingsFocusTest {
     }
 
     @Test
+    fun theDateAndTimeFormatsArePickedAfterTheLanguageAndWriteTodaysDate() {
+        show()
+        compose.press(Key.DirectionRight)
+        // Down the profile's rows to Date format, after the language.
+        repeat(8) {
+            if (compose.onAllNodes(isFocused() and hasText("Date format")).fetchSemanticsNodes().isEmpty()) compose.press(Key.DirectionDown)
+        }
+        compose.focused().assert(hasText("Date format")).assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_CHOICE_PANEL).assertExists()
+        // Automatic first, then each style as it writes today's date: 5 Dec 2026, Dec 5, 2026, 05.12.2026.
+        compose.focused().assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionDown, times = 3)
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(5_000) { graph.settingsFlow.value.dateFormat == DateStyle.DmyDots }
+        compose.waitForIdle()
+        val today = LocalDate.now()
+        compose.focused().assert(hasText("Date format")).assert(hasText("%02d.%02d.%d".format(today.dayOfMonth, today.monthValue, today.year)))
+
+        compose.press(Key.DirectionDown)
+        compose.focused().assert(hasText("Time format"))
+        compose.press(Key.DirectionCenter)
+        compose.focused().assert(hasText("Automatic", substring = true))
+        compose.press(Key.DirectionDown)
+        compose.focused().assert(hasText("24-hour", substring = true))
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(5_000) { graph.settingsFlow.value.timeFormat == TimeStyle.Hours24 }
+    }
+
+    @Test
     fun aRefusedTrackDefaultShowsItCanOnlyChangeOnTheWeb() {
         graph.refuse = TrackDefaultsUnsupported(ApiException(404, "not_found", "Not found"))
         show()
@@ -196,13 +230,35 @@ class TvSettingsFocusTest {
         compose.focused().assert(hasText("Subtitles"))
         compose.press(Key.DirectionCenter)
         compose.onNodeWithTag(TV_WEB_DIALOG).assertExists()
-        compose.onNodeWithText("192.168.1.20:7539/account").assertExists()
+        compose.onNodeWithText("192.168.1.20:7539/account?section=language").assertExists()
+    }
+
+    @Test
+    fun appearanceOpensItsPage() {
+        show()
+        compose.press(Key.DirectionDown, times = 4)
+        category(Category.Appearance).assertIsFocused()
+        compose.press(Key.DirectionRight)
+        compose.focused().assert(hasText("Theme")).assert(hasText("Midnight"))
+        compose.press(Key.DirectionCenter)
+        compose.runOnIdle { assertEquals(PleyKey.Appearance(), stack.last()) }
+    }
+
+    @Test
+    fun accentOpensThePageOnTheAccents() {
+        show()
+        compose.press(Key.DirectionDown, times = 4)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionDown)
+        compose.focused().assert(hasText("Accent")).assert(hasText("Default"))
+        compose.press(Key.DirectionCenter)
+        compose.runOnIdle { assertEquals(PleyKey.Appearance(accent = true), stack.last()) }
     }
 
     @Test
     fun diagnosticsShowsTheFrameRateOnSelect() {
         show()
-        compose.press(Key.DirectionDown, times = 5)
+        compose.press(Key.DirectionDown, times = 6)
         category(Category.Diagnostics).assertIsFocused()
         compose.press(Key.DirectionRight)
         compose.focused().assert(hasText("Open diagnostics"))
@@ -218,7 +274,7 @@ class TvSettingsFocusTest {
     @Test
     fun aboutCreditsTmdbAfterTheLicences() {
         show()
-        compose.press(Key.DirectionDown, times = 6)
+        compose.press(Key.DirectionDown, times = 7)
         category(Category.About).assertIsFocused()
         compose.press(Key.DirectionRight)
         compose.press(Key.DirectionDown, times = licences().size + 1)
@@ -229,7 +285,7 @@ class TvSettingsFocusTest {
     @Test
     fun signOutAsksFirstWithFocusOnCancel() {
         show()
-        compose.press(Key.DirectionDown, times = 7)
+        compose.press(Key.DirectionDown, times = 8)
         category(Category.SignOut).assertIsFocused()
         compose.press(Key.DirectionCenter)
         // Short and plain: the question, one line, Cancel and Sign out.

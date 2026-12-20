@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -60,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pley.android.common.errorSentence
+import app.pley.android.common.joinSentences
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.icon.Icon
@@ -68,6 +68,7 @@ import app.pley.android.designsystem.image.Artwork
 import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.asString
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.ItemKind
@@ -97,16 +98,13 @@ import app.pley.android.ui.phone.admin.adminWidth
 import app.pley.android.ui.phone.kit.Avatar
 import app.pley.android.ui.phone.kit.ConfirmDialog
 import app.pley.android.ui.phone.kit.DelayedSpinner
+import app.pley.android.ui.phone.kit.PleyAlertDialog
 import app.pley.android.ui.phone.kit.PleyIconButton
 import app.pley.android.ui.phone.kit.PleyTopAppBar
 import app.pley.android.ui.phone.kit.TonalButton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.LocalPhoneShell
 import app.pley.android.ui.phone.theme.LocalPhoneMetrics
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
 /**
@@ -251,25 +249,23 @@ internal fun StaleSlot(stale: DashboardStale?) {
  */
 @Composable
 internal fun StaleBanner(stale: DashboardStale, modifier: Modifier = Modifier) {
-    val locale = formatWords().locale
-    val time = remember(stale.since, locale) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochSecond(stale.since).atZone(ZoneId.systemDefault()))
-    }
+    val dates = dateTimes()
+    val time = remember(stale.since, dates) { dates.time(stale.since) }
     Row(
         modifier
             .adminWidth
             .padding(bottom = 8.dp)
             .clip(PleyShape.Card)
-            .background(PleyColors.Amber.copy(alpha = 0.08f))
+            .background(PleyColors.Warning.copy(alpha = 0.08f))
             .padding(16.dp)
             .testTag(STALE_BANNER),
     ) {
-        Icon(PleyIcons.ServerOff, contentDescription = null, size = 18.dp, tint = PleyColors.Amber)
+        Icon(PleyIcons.ServerOff, contentDescription = null, size = 18.dp, tint = PleyColors.Warning)
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.admin_dashboard_stale_title, time), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Fg)
             Text(
-                errorSentence(stale.error).asString() + " " + stringResource(R.string.admin_dashboard_stale_text),
+                joinSentences(errorSentence(stale.error).asString(), stringResource(R.string.admin_dashboard_stale_text)),
                 style = MaterialTheme.typography.bodySmall,
                 color = PleyColors.Muted,
             )
@@ -499,7 +495,7 @@ private fun sizeWords(): (Int, Int) -> String {
 internal fun StopDialog(session: DashboardSession, onStop: (String) -> Unit, onDismiss: () -> Unit) {
     val words = formatWords()
     val state = rememberTextFieldState()
-    AlertDialog(
+    PleyAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(

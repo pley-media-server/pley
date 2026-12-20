@@ -7,7 +7,9 @@ Everything Pley does. The [README](../README.md) has the short version.
 - Movies, TV shows, music and audiobooks, scanned incrementally as files
   change: a change has only the folder of the title it's in scanned
   again, and the periodic scan goes through the whole library. A drive
-  that goes offline isn't treated as deleted.
+  that goes offline isn't treated as deleted, while a library folder
+  whose videos were deleted, all of them, loses their titles (on Windows,
+  outside Docker, a library folder left empty keeps its titles).
 - Files renamed or moved within a library, folders and all, keep what
   people did with their titles: progress, watched, ratings, history, My
   List, playlists, collections and added subtitles. A movie or episode
@@ -19,6 +21,9 @@ Everything Pley does. The [README](../README.md) has the short version.
   editions, `S01E02`, `1x02`, date-based and anime episodes, extras, and
   looser episode names like `04 - Title` in a `Season 1` folder
   ([example layout](../deploy/docker/media/README.md)).
+- A show spread over a library's folders, a season on each drive, is one
+  show. Different shows whose folders have the same name are told apart by
+  the ids in their folders' names (`{tvdb-123}`) or `tvshow.nfo` files.
 - Copies of a movie matched to the same TMDB title become one movie with
   several versions, even when their file names differ. Fix Match splits
   them again.
@@ -31,20 +36,26 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps only, for now.
+In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in
   `Author/Series/Book` layouts.
 - Titles, authors, narrators and series come from tags first, then folder
   names, then Open Library and Audnexus.
+- Administrators can edit a book's details, authors, narrators and series,
+  fix its match (an Open Library work, or an Audible recording by its
+  ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
-- Skip back 15 s and forward 30 s, 0.75× to 3× speed, and a sleep timer.
+- Skip back 15 s and forward 30 s, and 0.75× to 3× speed.
+- A library sorts by author, each author's books by series (on the server;
+  Pley for iPhone, iPad and Mac offers it).
 
 ## Metadata
 
 - Movies from TMDB (free API key), TV from TMDB, TheTVDB or TVmaze, music
-  from MusicBrainz, audiobooks from Open Library and Audnexus
+  from MusicBrainz with artists' pictures from fanart.tv (free API key),
+  audiobooks from Open Library and Audnexus
   ([Metadata sources](CONFIGURATION.md#metadata-sources)).
 - NFO files from Kodi, Jellyfin, Radarr, Sonarr and others decide the
   match and override online sources
@@ -57,8 +68,8 @@ In the web and desktop apps only, for now.
   shown ([QUALITY.md](QUALITY.md)).
 - Automatic quality adjusts to your connection while you watch, stepping
   down when playback stalls and back up when it recovers.
-- Hardware transcoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox) and
-  GPU tone mapping for HDR10, HLG and Dolby Vision.
+- Hardware transcoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox,
+  Rockchip MPP) and GPU tone mapping for HDR10, HLG and Dolby Vision.
 - Image subtitles (PGS, VobSub, DVB) drawn by the apps instead of burned
   in, and subtitle timing adjustment on every player.
 - Audio and subtitle defaults per profile, carried over to the next
@@ -86,15 +97,19 @@ In the web and desktop apps only, for now.
 
 ## Live TV
 
-- IPTV from M3U playlists and Xtream Codes, with XMLTV guides, on every
-  app. A channel its source's guide lacks can take a guide of its own by
+- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners on the
+  home network, with XMLTV guides, on every app. An HDHomeRun's channels
+  come from the device itself, as many at once as it has tuners, and its
+  guide from SiliconDust unless another is given. A channel its source's guide lacks can take a guide of its own by
   its address, such as epg.pw's, or a country's from IPTV-EPG.org with the
   channel named after `#`.
 - One connection per channel however many people watch, within the
   provider's limit. A channel several sources carry can play on another's
   connection when its own source's are all in use.
-- Channels play straight from the provider when the device can, through
-  the transcoder when it can't.
+- Channels play straight from the provider when the device decodes them
+  (HEVC, 10-bit, MPEG-2 and others), through the transcoder when it
+  can't; the transcode starts only for a player that needs it. Playback
+  details on the Live TV player say which, the codecs and the bitrate.
 - Groups in the provider's order, or A to Z for a provider that lists them
   in none.
 
@@ -134,8 +149,9 @@ In the web and desktop apps only, for now.
 - A live dashboard (the processors, memory and network over the last five
   minutes, and who Pley is sending to how fast), a Test button for every
   service, and daily database backups ([STORAGE.md](STORAGE.md)).
-- Manage libraries, users and invites from an Android phone
-  ([ANDROID.md](ANDROID.md)).
+- Manage libraries, users and invites, and see the dashboard, from an
+  Android phone, an iPhone or an iPad ([ANDROID.md](ANDROID.md),
+  [APPLE.md](APPLE.md#managing-the-server)).
 
 ## Compatibility APIs
 

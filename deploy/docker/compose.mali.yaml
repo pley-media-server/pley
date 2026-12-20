@@ -1,0 +1,32 @@
+# Add-on to compose.rockchip.yaml: HDR tone mapped on Rockchip's Mali GPU
+# (OpenCL), with a Mali driver from the host, which the image doesn't carry.
+# Needs the Mali GPU's vendor driver on the host (/dev/mali0) and libmali to
+# go with it (libmali-rockchip's libmali-valhall-g610-*-gbm; README.md,
+# Hardware transcoding, says which). It hands Pley that kernel driver, with
+# flaws Arm fixed only in r56p0, which no Rockchip kernel has yet (the
+# newest, g29p1, is r54p1): unless the kernel's vendor says it carries
+# Arm's fixes, turning this on accepts those flaws (README.md, Security).
+# setup.sh points it out but never turns it on; by hand, add this file
+# after Rockchip's to COMPOSE_FILE in .env, set PLEY_MALI_LIBRARY where
+# libmali.so.1 is elsewhere (any copy on the host: it is mounted
+# read-only), and PLEY_MALI_GID where /dev/mali0's group is none of
+# PLEY_GID, PLEY_ROCKCHIP_GID and PLEY_ROCKCHIP_EXTRA_GID.
+# Without it, this adds Pley's own group, which changes nothing: Compose
+# before 5.5.1 refuses a group another file adds too.
+services:
+  pley:
+    devices:
+      - /dev/mali0:/dev/mali0
+    volumes:
+      # The host's driver, read-only. OpenCL's loader takes it alone
+      # (OCL_ICD_VENDORS below), in place of the drivers the image lists.
+      - type: bind
+        source: ${PLEY_MALI_LIBRARY:-/usr/lib/aarch64-linux-gnu/libmali.so.1}
+        target: /usr/lib/pley/mali/libmali.so.1
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      OCL_ICD_VENDORS: /usr/lib/pley/mali/libmali.so.1
+    group_add:
+      - "${PLEY_MALI_GID:-${PLEY_GID:-1000}}"

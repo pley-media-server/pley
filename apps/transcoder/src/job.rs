@@ -36,7 +36,9 @@ use crate::hls;
 use crate::keyframes::KeyframeStore;
 use crate::memory::{self, Lease, MemoryStore};
 use crate::metrics::Metrics;
-use crate::plan::{ArgsContext, Burn, MAX_DURATION_MS, PROCESS_WINDOW, Pipeline, Plan, READRATE, READRATE_BURST_MS};
+use crate::plan::{
+    ArgsContext, Burn, MAX_DURATION_MS, PROCESS_WINDOW, Pipeline, Plan, READRATE, READRATE_BURST_MS, READRATE_CATCHUP,
+};
 use crate::probe::Prober;
 use crate::share::{self, Lessons, Share};
 use crate::tsedit::{self, Edited, Edits};
@@ -85,6 +87,9 @@ pub const MIN_BITRATE_KBPS: u32 = 1_000;
 /// leaves as they are: the next is likely being fetched already.
 const REBITRATE_KEEP: u32 = 2;
 const RESUME_AHEAD: Duration = Duration::from_secs(60);
+/// How often a process paused for another player's start ([`Job::yields`])
+/// looks again: that start may end, and its own player come closer.
+const YIELD_LOOK: Duration = Duration::from_millis(250);
 
 /// Concurrency budget shared by all jobs.
 pub struct Slots {
@@ -184,6 +189,10 @@ pub struct JobManager {
     memory_available: AtomicU64,
     /// What jobs falling behind their players taught (see [`crate::share`]).
     lessons: Mutex<Lessons>,
+    /// Since when the jobs tone mapping on the GPU have been the same:
+    /// until their speeds are measured beside each other, nothing is
+    /// learned from them.
+    tonemapping_settled: Mutex<share::Settled>,
     /// The videos ([`pley_transcoder_api::decode_key`]) FFmpeg's own
     /// hardware decoder failed on, of jobs Quick Sync could decode in its
     /// place ([`Plan::quick_sync_would_decode`]): the next ones start there.
@@ -192,19 +201,49 @@ pub struct JobManager {
     /// last failed: a driver reset is no reason to give the decoder up for
     /// good.
     decode_failed: Mutex<HashMap<String, Instant>>,
-    /// The jobs whose process tone mapping Dolby Vision on OpenCL failed
-    /// before its first segment ([`Runtime::opencl_failed`]), and when:
-    /// while [`OPENCL_FAILURES`] of them are within [`LATCH_HOLDS`], no job
-    /// goes there. A file that can't be read fails there too.
+    /// The playbacks ([`playback_id`]) whose process tone mapping on OpenCL
+    /// failed before its first segment, Dolby Vision on Intel's GPU
+    /// ([`Runtime::opencl_failed`]) or HDR on a Mali GPU
+    /// ([`Runtime::mali_failed`]), and when: while [`OPENCL_FAILURES`] of
+    /// them are within [`LATCH_HOLDS`], no job goes there. A file that can't
+    /// be read fails there too.
     opencl_failed: Mutex<HashMap<String, Instant>>,
     /// Whether the video of files probed before probes looked for HDR10's
-    /// static metadata carries it, as their first frames said, by path, size
-    /// and time of change: read once a file rather than at each job's start.
-    hdr10_metadata: Mutex<HashMap<PathBuf, (FileStamp, Option<bool>)>>,
+    /// static metadata carries it, and the brightness it gives, as their
+    /// first frames said, by path and video stream, with the file's size and
+    /// time of change: read once a file rather than at each job's start.
+    hdr10_metadata: Mutex<HashMap<(PathBuf, i64), (FileStamp, Hdr10Said)>>,
     /// Whether the CPU may decode for a GPU that falls behind (see
     /// [`crate::share`]).
     cpu_decode: AtomicBool,
+    /// What the software encoder's presets were measured to make, for each
+    /// kind of job ([`Plan::encode_kind`]): what the automatic preset goes
+    /// by (see [`crate::adaptive`]).
+    preset_speeds: Mutex<HashMap<String, adaptive::Speeds>>,
+    /// The software encodes running, as the reaper last saw them: whether a
+    /// process's speed is its preset's alone, and whether jobs may move for
+    /// how many there are.
+    crowd: Mutex<adaptive::Crowd>,
 }
+
+/// The kinds of job whose presets' speeds are kept ([`JobManager::preset_speeds`]):
+/// past that many, those that tell nothing any more go.
+const PRESET_KINDS: usize = 64;
+
+/// How often the reaper looks at the jobs.
+const REAP_EVERY: Duration = Duration::from_secs(5);
+/// How often the automatic preset looks at them (see [`JobManager::adapt`]):
+/// a process started for a waiting player makes many seconds of video a
+/// second at its quick preset, and moves as soon as its speed is known.
+const ADAPT_EVERY: Duration = Duration::from_secs(1);
+/// The fastest the players play (× real time): the web app's and Android's
+/// speed menus go up to 2.
+const FASTEST_PLAYBACK: f64 = 2.0;
+
+/// How near the read rate's limit (ms of video) a process counts as held by
+/// it: FFmpeg limits what it reads, which is a few seconds ahead of what it
+/// has written, and it starts a moment after the process does.
+const HELD_WITHIN_MS: i64 = 10_000;
 
 pub struct Job {
     pub id: String,
@@ -472,29 +511,88 @@ struct Runtime {
     /// A process tone mapping on OpenCL ([`Share::opencl`]) failed before
     /// its first segment: libplacebo tone maps again, as planned.
     opencl_failed: bool,
+    /// This rendition put its playback among those OpenCL failed
+    /// ([`JobManager::opencl_fails`]), and it alone takes it back out, once
+    /// the process after that failure shows it wasn't OpenCL's
+    /// ([`JobManager::opencl_taken_back`]).
+    opencl_counted: bool,
+    /// The process after that failure, tone mapping as planned, failed
+    /// before its first segment too: the encoder, the decoder or the file
+    /// failed, not OpenCL.
+    opencl_disproved: bool,
     /// A process whose frames came from Quick Sync's own decoder
     /// ([`Plan::decodes_on_quick_sync`]), which has no software fallback,
     /// failed before its first segment: FFmpeg's decoder paired with the
     /// encoder takes the video from then on.
     qsv_decode_failed: bool,
+    /// A process whose frames came from Rockchip's decoder
+    /// ([`Plan::decodes_on_rkmpp`]), which has no software fallback, failed
+    /// before its first segment: the CPU decodes the video from then on.
+    rkmpp_decode_failed: bool,
+    /// A process tone mapping on the Mali GPU ([`Plan::tonemaps_on_mali`])
+    /// failed before its first segment: the CPU tone maps from then on.
+    mali_failed: bool,
+    /// NVIDIA's or the Mac's own tone mapping failed before its first
+    /// segment, or its own subtitles at any point: the CPU does them from
+    /// then on, the GPU's decoder and encoder kept
+    /// ([`Plan::without_own_gpu_filters`]).
+    own_gpu_failed: bool,
+    /// The latest process tone maps on the CPU in the Mali GPU's place, its
+    /// job's or [`OPENCL_FAILURES`] others' having failed there
+    /// ([`JobManager::mali_fails`]).
+    mali_off: bool,
+    /// The job's playback counts among those that failed on the Mali GPU
+    /// ([`JobManager::mali_fails`]), until its decoder's failure shows the
+    /// first was the decoder's too ([`JobManager::mali_taken_back`]).
+    mali_counted: bool,
+    /// A process tone mapping on the CPU in the Mali GPU's place made
+    /// segments: the Mali GPU's failure was its own, whatever fails after.
+    mali_confirmed: bool,
     failures: HashMap<u32, u32>,
     /// The automatic preset of the running process (index in
     /// [`adaptive::LADDER`]), and when it started or moved.
     preset: Option<(usize, Instant)>,
+    /// Whether that process started at one quick for a waiting player, to
+    /// hand over to the steady one ([`adaptive::hand_over`]).
+    quick: bool,
+    /// The preset it last left for a faster one beside other software
+    /// encodes, which it stays off while as many run ([`adaptive::Left`]).
+    left: Option<adaptive::Left>,
+    /// What kind of software encode its process is ([`Plan::encode_kind`]),
+    /// as the GPU's load and failed decoders left it: what its preset's
+    /// speeds are kept under.
+    kind: Option<String>,
+    /// Its kind with the CPU decoding in the GPU's place
+    /// ([`Plan::without_gpu_decoding`]): what `kind` becomes once FFmpeg
+    /// says it couldn't decode the video there ([`Job::gpu_decoding_failed`]).
+    kind_on_cpu: Option<String>,
+    /// The kind of the process FFmpeg last said couldn't decode the video on
+    /// the GPU: a later one of that kind asks for the same decoder and
+    /// decodes on the CPU too, so it is kept under its kind there from its
+    /// start.
+    fell_back: Option<String>,
     /// What the latest process does on the GPU, when libplacebo tone maps
     /// (see [`crate::share`]).
     share: Option<Share>,
-    /// What a restart costs this job: from starting FFmpeg to its first
-    /// segment (the latest process's), and stopping the one before.
+    /// What a restart for a waiting request costs this job: from starting
+    /// FFmpeg to its first segment (the latest such process's), and
+    /// stopping the one before.
     start_cost: Option<Duration>,
     stop_cost: Option<Duration>,
 }
 
 /// Jobs whose tone mapping on OpenCL failed before its first segment after
 /// which no job is tone mapped there, while they are within
-/// [`LATCH_HOLDS`]. One alone goes back to libplacebo: a file that fails
-/// every way isn't OpenCL's doing.
+/// [`LATCH_HOLDS`]. One alone goes back to libplacebo (on a Mali GPU, to
+/// the CPU): a file that fails every way isn't OpenCL's doing.
 const OPENCL_FAILURES: usize = 3;
+
+/// The playback `job` is for, which the latches count failures by: a
+/// variant's ([`Job::variants`], `{id}-v{k}`) is its main job's, so one
+/// playback whose renditions all fail counts once.
+fn playback_id(job: &Job) -> &str {
+    job.id.split_once("-v").map_or(job.id.as_str(), |(main, _)| main)
+}
 
 /// How long a decoder or OpenCL failure keeps other jobs off it
 /// ([`JobManager::own_decoder_failed`], [`JobManager::opencl_fails`]).
@@ -504,11 +602,18 @@ const LATCH_HOLDS: Duration = Duration::from_secs(30 * 60);
 /// A file's size and time of change: what tells it changed.
 type FileStamp = (u64, Option<SystemTime>);
 
+/// What a video's first frames said of HDR10's static metadata: whether
+/// they carry it, and the brightness it gives ([`MediaStream::hdr10_peak`]).
+type Hdr10Said = (Option<bool>, Option<u32>);
+
 /// What a job warns of once FFmpeg said its GPU couldn't decode the video.
 const GPU_DECODING_FAILED: &str = "GPU decoding failed, using the CPU";
 
 /// What a job warns of once Quick Sync's own decoder failed on the video.
 const QSV_DECODING_FAILED: &str = "Quick Sync's decoder failed, using FFmpeg's";
+
+/// What a job warns of once it tone maps on the CPU in the Mali GPU's place.
+const MALI_FAILED: &str = "tone mapping on the Mali GPU failed, using the CPU";
 
 impl Runtime {
     /// Whether the latest process decodes with Quick Sync what FFmpeg's own
@@ -516,6 +621,24 @@ impl Runtime {
     /// HDR10+ ([`Plan::quick_sync_would_decode`]).
     fn quick_sync_decodes(&self, plan: &Plan) -> bool {
         plan.quick_sync_would_decode() && self.share.is_some_and(|s| s.base_layer || s.quick_sync)
+    }
+
+    /// HDR10 whose frames FFmpeg's decoder on Direct3D 11 couldn't bring
+    /// OpenCL: Quick Sync's decoder brings libplacebo's again, as planned,
+    /// for the process about to start with `share`, and the CPU decodes
+    /// nothing of it. Not once Quick Sync's decoder failed too: FFmpeg's
+    /// decoder brings libplacebo its frames then, and the CPU may still be
+    /// decoding them.
+    fn decodes_on_quick_sync_again(&mut self, plan: &Plan, share: Option<Share>) {
+        if self.decoded_in_software
+            && !self.qsv_decode_failed
+            && plan.opencl_first()
+            && plan.decodes_on_quick_sync()
+            && !share.is_some_and(|s| s.opencl)
+        {
+            self.decoded_in_software = false;
+            self.warnings.retain(|w| w != GPU_DECODING_FAILED);
+        }
     }
 }
 
@@ -535,6 +658,9 @@ struct Proc {
     /// Whether it is paused (see [`PAUSE_AHEAD`]): its task suspends or
     /// resumes it as this changes. Its segment reader pauses it too.
     pause: Arc<watch::Sender<bool>>,
+    /// Whether its task holds it suspended now: paused far ahead of its
+    /// player, or making way for another player's start ([`Job::yields`]).
+    suspended: Arc<AtomicBool>,
 }
 
 /// How fast a process has been going over the last few seconds. FFmpeg's
@@ -544,6 +670,9 @@ struct Proc {
 struct Pace {
     /// When the process was where (ms of media), oldest first.
     samples: VecDeque<(Instant, i64)>,
+    /// It was paused and went on: FFmpeg's own average counts the time it
+    /// stood still from then on, and tells nothing.
+    resumed: bool,
 }
 
 impl Pace {
@@ -554,6 +683,12 @@ impl Pace {
     /// How long its steady speed is measured over, which judges its share
     /// of the GPU (see [`share::verdict`]).
     const STEADY: Duration = Duration::from_secs(20);
+
+    /// It was paused and goes on: its speed is measured anew.
+    fn went_on(&mut self) {
+        self.samples.clear();
+        self.resumed = true;
+    }
 
     fn record(&mut self, at: Instant, out_ms: i64) {
         self.samples.push_back((at, out_ms));
@@ -570,6 +705,15 @@ impl Pace {
     /// The same over the last 20 s, once there are 15.
     fn steady_speed(&self) -> Option<f64> {
         self.speed_over(Self::STEADY, Self::STEADY * 3 / 4)
+    }
+
+    /// Its speed as last measured, over the last 4 s and over all it has of
+    /// the last 20 s, with when that was and where the process was then (ms
+    /// of media): a paused process keeps what it last made.
+    fn latest(&self) -> Option<(f64, f64, Instant, i64)> {
+        let &(at, out_ms) = self.samples.back()?;
+        let lately = self.speed()?;
+        Some((lately, self.speed_over(Self::STEADY, Self::MIN_SPAN).unwrap_or(lately), at, out_ms))
     }
 
     /// The speed from the latest sample `window` old (or the oldest) to the
@@ -596,15 +740,28 @@ impl Proc {
         n >= next && n < self.end && n <= next + self.lookahead
     }
 
-    async fn stop(mut self) {
+    /// Stops it, and says where it stopped: the first segment it didn't
+    /// make. A segment it listed just before is ready by then, so a process
+    /// started in its place goes on after it rather than writing it again
+    /// while it may be served.
+    async fn stop(mut self) -> u32 {
         if let Some(kill) = self.kill.take() {
             let _ = kill.send(());
         }
         let _ = tokio::time::timeout(Duration::from_secs(10), self.exited.wait_for(|exited| *exited)).await;
+        self.next.load(Relaxed)
     }
 
     fn paused(&self) -> bool {
         *self.pause.borrow()
+    }
+
+    /// Whether it makes nothing now: its task holds it suspended, far ahead
+    /// of its player or while another player's start has the processor.
+    /// Where a process can't be suspended (macOS), one meant to pause goes
+    /// on at the read rate, and counts as going.
+    fn halted(&self) -> bool {
+        self.suspended.load(Relaxed)
     }
 
     /// Pauses or resumes the process; whether that changed anything. Its
@@ -612,7 +769,7 @@ impl Proc {
     fn set_paused(&self, on: bool) -> bool {
         let changed = self.pause.send_if_modified(|paused| std::mem::replace(paused, on) != on);
         if changed && !on {
-            self.pace.lock().samples.clear();
+            self.pace.lock().went_on();
         }
         changed
     }
@@ -653,10 +810,13 @@ impl JobManager {
             cpu: Arc::default(),
             memory_available: AtomicU64::new(u64::MAX),
             lessons: Mutex::default(),
+            tonemapping_settled: Mutex::default(),
             decode_failed: Mutex::default(),
             opencl_failed: Mutex::default(),
             hdr10_metadata: Mutex::default(),
             cpu_decode: AtomicBool::new(true),
+            preset_speeds: Mutex::default(),
+            crowd: Mutex::default(),
         })
     }
 
@@ -733,8 +893,8 @@ impl JobManager {
         }
         self.note_creation();
         let creating = Instant::now();
-        // Until its process takes over (see `spawn`).
-        let _starting = self.background.start();
+        // Until its process takes over (see `spawn`), with its player waiting.
+        let _starting = self.background.start_waited();
         let input = PathBuf::from(&req.input);
         // An address ([`crate::source`]) is there or not once it is read.
         match tokio::fs::metadata(&input).await {
@@ -765,12 +925,21 @@ impl JobManager {
         // Media info from before probes looked for HDR10's static metadata:
         // Quick Sync's tone mapping does nothing without it (see
         // `Plan::quick_sync_could_tonemap`), so the first frames say now.
-        let unknown = |v: &MediaStream| v.has_hdr10_base() && v.hdr10_metadata.is_none();
-        let media = if self.ff.caps.qsv_tonemap && !wants_copy && media.video().is_some_and(unknown) {
-            Arc::new(self.with_hdr10_metadata(&input, &media).await)
-        } else {
-            media
+        let unknown = |v: &&MediaStream| v.has_hdr10_base() && v.hdr10_metadata.is_none();
+        let media = match media.video().filter(unknown).map(|v| v.index) {
+            Some(stream) if self.ff.caps.qsv_tonemap && !wants_copy => {
+                Arc::new(self.with_hdr10_metadata(&input, &media, stream).await)
+            }
+            _ => media,
         };
+        // Media info from before probes read the pixels' shape, which
+        // Rockchip's encoder leaves out of its stream and Pley writes in.
+        // A remux asked for too: it is transcoded where it can't be made
+        // (no keyframe index yet, a turned picture, subtitles burned in).
+        let rockchip =
+            self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
+        let media =
+            if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, true).await) } else { media };
         let probed = probing.elapsed();
         let indexing = Instant::now();
         let keyframes = if wants_copy {
@@ -785,6 +954,19 @@ impl JobManager {
         let indexed = indexing.elapsed();
         let mut plan = Plan::build(&req, &media, &self.ff, keyframes.as_deref().map(Vec::as_slice))
             .map_err(ApiError::BadRequest)?;
+        // tonemapx reads no HDR10 metadata: it is told the peak, which media
+        // info from before probes read it lacks, so the first frames say it
+        // now; OpenCL and NVIDIA are told one where they carry none (see
+        // `Plan::wants_hdr10_peak`).
+        let media = match plan.wants_hdr10_peak(&media) {
+            Some(stream) => {
+                let read = Arc::new(self.with_hdr10_metadata(&input, &media, stream).await);
+                plan = Plan::build(&req, &read, &self.ff, keyframes.as_deref().map(Vec::as_slice))
+                    .map_err(ApiError::BadRequest)?;
+                read
+            }
+            None => media,
+        };
         // libplacebo shares the GPU with the jobs tone mapping on it now.
         plan.share_tonemapping(&self.ff.caps, &media, self.tonemapping_load());
 
@@ -847,7 +1029,11 @@ impl JobManager {
         Metrics::inc(&self.metrics.jobs_created);
 
         // Start producing right away so the first segment request is fast.
-        if let Err(err) = self.ensure_producing(&job, start_segment).await {
+        // Its player asks for that segment next, and waits for it.
+        let waiting = Waiting::register(&job, start_segment);
+        let started = self.ensure_producing(&job, start_segment).await;
+        drop(waiting);
+        if let Err(err) = started {
             if matches!(err, ApiError::Busy(_)) {
                 self.remove(&id).await;
                 return Err(err);
@@ -1053,11 +1239,11 @@ impl JobManager {
             // A segment the player waits for: a paused process goes on at once.
             p.set_paused(false);
             if p.will_produce(n) {
-                match job.throttled_wait(p, n) {
+                match job.restart_wait(p, n) {
                     None => return Ok(()),
                     Some(wait) => tracing::debug!(
                         job = %job.id,
-                        "segment {n}: restarting rather than waiting {:.1} s for the throttled process",
+                        "segment {n}: restarting rather than waiting {:.1} s for the process",
                         wait.as_secs_f64()
                     ),
                 }
@@ -1099,11 +1285,6 @@ impl JobManager {
         }
     }
 
-    /// Software encodes running now.
-    fn software_encodes(&self) -> u32 {
-        self.renditions().iter().filter(|job| job.encodes_in_software()).count() as u32
-    }
-
     /// What the automatic preset depends on for `job` now, counting it.
     fn load_for(&self, job: &Job) -> adaptive::Load {
         let (pixels, hevc) = job
@@ -1112,52 +1293,163 @@ impl JobManager {
             .as_ref()
             .map_or((0, false), |v| (v.width.max(0) as u64 * v.height.max(0) as u64, v.codec == VideoCodec::Hevc));
         let others = self.renditions().iter().filter(|j| j.id != job.id && j.encodes_in_software()).count() as u32;
-        adaptive::Load { software_jobs: others + 1, cores: crate::util::processors(), pixels, hevc }
+        let fps = job.plan.source_rate(&job.media).map_or(24.0, |(_, fps)| fps);
+        adaptive::Load {
+            software_jobs: others + 1,
+            cores: crate::util::processors(),
+            pixels,
+            fps,
+            hevc,
+            segment_secs: job.plan.segment_seconds,
+        }
     }
 
-    /// Moves jobs on the automatic preset a step faster or slower when their
-    /// lead over the player and their speed call for it (see
-    /// [`crate::adaptive`]), restarting ffmpeg where it was.
+    /// The preset the next process of `job` starts with at segment `start`,
+    /// on the automatic preset: by what jobs of its `kind` were measured to
+    /// make, or the load's before any was (see [`adaptive::start`]); and
+    /// whether it is one quick for a waiting player. An fMP4 job keeps its
+    /// first process's (see [`InitEncoder`]), which never moves: the steady
+    /// one.
+    fn start_preset(&self, job: &Job, start: u32, kind: Option<&str>) -> (usize, bool) {
+        let now = Instant::now();
+        let speeds = kind.and_then(|kind| self.preset_speeds.lock().get(kind).cloned()).unwrap_or_default();
+        let (current, left) = {
+            let rt = job.runtime.lock();
+            (rt.preset.map(|(preset, _)| preset), rt.left)
+        };
+        let lead = if job.fmp4() { f64::INFINITY } else { job.lead_secs(start) };
+        let load = self.load_for(job);
+        let preset = adaptive::start(&speeds, load, lead, current, now);
+        let ceiling = left.and_then(|left| left.ceiling(load.software_jobs, now));
+        (ceiling.map_or(preset, |ceiling| preset.min(ceiling)), lead <= 0.0)
+    }
+
+    /// Learns what the presets of jobs on the automatic one make from how
+    /// their processes go, and moves a job whose lead over the player and
+    /// speed call for another preset (see [`crate::adaptive`]), restarting
+    /// ffmpeg where it was.
     async fn adapt(self: &Arc<Self>) {
-        if self.software_encodes() == 0 {
+        let now = Instant::now();
+        let jobs = self.renditions();
+        // The software encodes running, and those of them encoding now
+        // rather than paused far ahead: one whose process is being started
+        // or stopped counts as encoding.
+        let (mut software, mut encoding) = (0, 0);
+        for job in jobs.iter().filter(|job| job.encodes_in_software()) {
+            software += 1;
+            let process = job.process.try_lock();
+            if process.map_or(true, |p| p.as_ref().is_some_and(|p| p.running() && !p.halted())) {
+                encoding += 1;
+            }
+        }
+        let crowd = {
+            let mut crowd = self.crowd.lock();
+            crowd.tick(software, encoding, now);
+            *crowd
+        };
+        if software == 0 {
             return;
         }
-        for job in self.renditions() {
-            // An fMP4 job's preset is that of its init (see [`InitEncoder`]).
-            if job.init_encoder.lock().is_some() {
-                continue;
-            }
-            let Some((current, moved_at)) = job.runtime.lock().preset else { continue };
+        for job in &jobs {
             let Ok(mut guard) = job.process.try_lock() else { continue };
-            // A paused process is far ahead already: it moves once it goes on.
-            let Some(proc) = guard.as_ref().filter(|p| p.running() && !p.paused()) else { continue };
+            let Some(proc) = guard.as_ref().filter(|p| p.running()) else { continue };
+            // Read under the process's lock: a seek may have just started
+            // another one.
+            let (preset, quick, left, kind) = {
+                let rt = job.runtime.lock();
+                (rt.preset, rt.quick, rt.left, rt.kind.clone())
+            };
+            let (Some((current, moved_at)), Some(kind)) = (preset, kind) else { continue };
             let next = proc.next.load(Relaxed);
             if next >= proc.end {
                 continue;
             }
-            // How fast it goes lately (FFmpeg's own speed averages in its
-            // burst, and the time it was paused).
-            let speed = proc.pace.lock().speed().or_else(|| job.runtime.lock().process.as_ref().and_then(|p| p.speed));
-            let lead = job.lead_secs(next);
-            let target = adaptive::target(self.load_for(&job));
-            let to = match adaptive::decide(current, target, lead, speed, moved_at.elapsed()) {
-                adaptive::Move::Faster => current - 1,
-                adaptive::Move::Slower => current + 1,
-                adaptive::Move::Stay => continue,
+            let load = self.load_for(job);
+            let sharing = load.software_jobs;
+            let measured = job.measured(proc);
+            // A paused process makes nothing now: what it made before tells
+            // of its preset, not of how it goes.
+            let going = measured.filter(|_| !proc.halted());
+            let speed = going.map(|(speed, ..)| speed);
+            let made = going.and_then(|(_, of_its_preset, _)| match of_its_preset {
+                adaptive::Measured::Exactly(made) => Some(made),
+                adaptive::Measured::AtLeast(_) => None,
+            });
+            let (lead, ahead) = (job.lead_secs(next), job.ahead_of_player(proc, next));
+            let (to, expected) = {
+                let mut kinds = self.preset_speeds.lock();
+                if kinds.len() >= PRESET_KINDS && !kinds.contains_key(&kind) {
+                    kinds.retain(|_, speeds| speeds.any(now));
+                }
+                let speeds = kinds.entry(kind).or_default();
+                // As fast as it goes, a process tells what its preset makes
+                // only if no other encode ran beside it meanwhile.
+                if let Some((_, of_its_preset, at)) = measured
+                    && (crowd.alone(at, Pace::STEADY + ADAPT_EVERY)
+                        || matches!(of_its_preset, adaptive::Measured::AtLeast(_)))
+                {
+                    speeds.learn(current, of_its_preset, at);
+                }
+                // An fMP4 job's preset is that of its init (see
+                // [`InitEncoder`]). And nothing waits for a process its player
+                // went past, into segments made before (a seek): it is left
+                // to end where they begin. Nor is one moved while a request
+                // waits for a segment it won't make (a seek): that request
+                // restarts it there.
+                let pinned = job.init_encoder.lock().is_some();
+                let passed = lead < -f64::from(proc.lookahead) * job.plan.segment_seconds;
+                if pinned || passed || job.sought_elsewhere(next, proc.lookahead) {
+                    continue;
+                }
+                let ceiling = left.and_then(|left| left.ceiling(sharing, now));
+                let going = adaptive::Going {
+                    preset: current,
+                    speed,
+                    made,
+                    lead_secs: lead,
+                    since_move: moved_at.elapsed(),
+                    jobs: sharing,
+                    settled: crowd.settled(now),
+                    ceiling,
+                };
+                // A process started quick for a waiting player hands over to
+                // the steady preset once its speed is known: what it made
+                // before it paused, where it got far enough ahead first (a
+                // quick preset on a big computer makes a minute and a half
+                // of video in seconds).
+                let hand_over = quick && measured.is_some();
+                let to = adaptive::decide(speeds, going, now).or_else(|| {
+                    hand_over
+                        .then(|| adaptive::hand_over(speeds, load, current, moved_at.elapsed(), ahead, ceiling, now))?
+                });
+                let Some(to) = to else { continue };
+                (to, speeds.expect(to, now).map(|alone| alone / f64::from(sharing.max(1))))
             };
+            let times = |speed: Option<f64>| speed.map_or("?".into(), |s| format!("{s:.1}"));
             tracing::info!(
                 job = %job.id,
-                "preset {} → {} ({lead:.0} s ahead of the player at {}× real time)",
+                "preset {} → {} ({ahead:.0} s ahead of the player, making {}× real time, {}× expected)",
                 adaptive::LADDER[current],
                 adaptive::LADDER[to],
-                speed.map_or("?".into(), |s| format!("{s:.1}"))
+                times(measured.map(|(_, of_its_preset, _)| of_its_preset.speed())),
+                times(expected)
             );
-            if let Some(old) = guard.take() {
-                old.stop().await;
+            if let Some(left) = adaptive::Left::moved(current, to, sharing, now) {
+                job.runtime.lock().left = Some(left);
             }
-            match self.spawn(&job, next, Some(to)) {
-                Ok(process) => *guard = Some(process),
-                Err(err) => tracing::warn!(job = %job.id, "could not restart at a new preset: {err:?}"),
+            let Some(old) = guard.take() else { continue };
+            let (lookahead, end) = (old.lookahead, old.end);
+            let next = old.stop().await;
+            // A seek that came while it stopped starts the next process
+            // where it asks, as soon as it has the lock: one started here
+            // would be stopped again at once.
+            if job.sought_elsewhere(next, lookahead) {
+                tracing::debug!(job = %job.id, "preset move left to a seek");
+            } else if next < end {
+                match self.spawn(job, next, Some(to)) {
+                    Ok(process) => *guard = Some(process),
+                    Err(err) => tracing::warn!(job = %job.id, "could not restart at a new preset: {err:?}"),
+                }
             }
             drop(guard);
             job.notify.notify_waiters();
@@ -1193,18 +1485,27 @@ impl JobManager {
         let takes = job.plan.source_rate(&job.media).map_or(0.0, |(pixels, fps)| share::decode_cores(pixels, fps));
         // Dolby Vision goes to OpenCL where it can, its metadata applied
         // without a frame leaving the GPU, where libplacebo gets them whole
-        // through memory: where the GPU falls behind or the CPU has no time
-        // to spare, before Quick Sync's tone mapping of the base layer and
-        // the CPU's decoding. Not once FFmpeg's decoder, whose frames it
-        // takes, failed on the GPU, nor once it failed itself.
+        // through memory, and so does HDR10+, by HDR10's metadata: where the
+        // GPU falls behind or the CPU has no time to spare, before Quick
+        // Sync's tone mapping and the CPU's decoding. HDR10 goes there from
+        // the start. Not once FFmpeg's decoder, whose frames it takes,
+        // failed on the GPU, nor once it failed itself.
         let own_decoder_failed = self.own_decoder_failed(job);
         // Quick Sync's own decoder failed on this video: it neither decodes
         // the base layer nor tone maps (it decodes what it tone maps).
         let qsv_decode_failed = job.runtime.lock().qsv_decode_failed;
-        let opencl = (gpu.behind || held.cpu_busy)
+        // `Plan::opencl_first`: HDR10 from the start, as a job's first
+        // choice; not to move one already running on libplacebo (where a
+        // latch on OpenCL's or the decoder's failures ran out, say), which
+        // would change its picture mid-film.
+        let on_libplacebo = job.runtime.lock().share.is_some_and(|s| !s.opencl);
+        // Asked first, whatever else holds: a failure libplacebo confirmed
+        // since counts against OpenCL here.
+        let opencl_failed = job.plan.opencl_could_tonemap() && self.opencl_fails(job);
+        let opencl = (gpu.behind || held.cpu_busy || (job.plan.opencl_first() && !on_libplacebo))
             && job.plan.opencl_could_tonemap()
             && !own_decoder_failed
-            && !self.opencl_fails(job);
+            && !opencl_failed;
         // Where Quick Sync decodes and scales, its scaler tone maps instead,
         // several times cheaper: where the GPU falls behind, and where the
         // CPU has no time to spare for video Quick Sync would decode in its
@@ -1226,10 +1527,12 @@ impl JobManager {
         Some(Share { quality, cpu_decode, quick_sync, base_layer, opencl })
     }
 
-    /// `media` with whether its video carries HDR10's static metadata, from
-    /// its first frames: read once a file (as long as it doesn't change),
-    /// since the server keeps the media info it was given.
-    async fn with_hdr10_metadata(&self, input: &Path, media: &MediaInfo) -> MediaInfo {
+    /// `media` with whether its video stream `stream` carries HDR10's static
+    /// metadata, and the brightness it gives ([`MediaStream::hdr10_peak`]),
+    /// from its first frames: read once a file and stream (as long as the
+    /// file doesn't change), since the server keeps the media info it was
+    /// given.
+    async fn with_hdr10_metadata(&self, input: &Path, media: &MediaInfo, stream: i64) -> MediaInfo {
         let mut known = media.clone();
         // An address names the version of its media itself.
         let stamp = if crate::source::is_remote(input) {
@@ -1237,33 +1540,37 @@ impl JobManager {
         } else {
             tokio::fs::metadata(input).await.ok().map(|m| (m.len(), m.modified().ok()))
         };
+        let key = (input.to_path_buf(), stream);
         let read_before = stamp.and_then(|stamp| {
             let cache = self.hdr10_metadata.lock();
-            cache.get(input).filter(|(was, _)| *was == stamp).map(|(_, has)| *has)
+            cache.get(&key).filter(|(was, _)| *was == stamp).map(|(_, said)| *said)
         });
-        let has = match read_before {
-            Some(has) => has,
+        let said = match read_before {
+            Some(said) => Some(said),
             None => {
                 // Only this of what the frames say: the rest stays as the
                 // server has it, which is all the file's later jobs get.
-                let mut read = media.clone();
-                self.prober.read_first_frames(input, &mut read).await;
-                let has = read.video().and_then(|v| v.hdr10_metadata);
                 // A read that found no frames (a share that didn't answer in
-                // time) is tried again by the file's next job.
-                if let Some(stamp) = stamp.filter(|_| has.is_some()) {
+                // time) leaves it as it was, and the file's next job tries
+                // again.
+                let mut read = media.clone();
+                let found = self.prober.read_first_frames_of(input, &mut read, stream).await;
+                let said = read.stream(stream).filter(|_| found).map(|v| (v.hdr10_metadata, v.hdr10_peak));
+                if let (Some(stamp), Some(said)) = (stamp, said) {
                     let mut cache = self.hdr10_metadata.lock();
                     // A library's worth, then started again.
                     if cache.len() >= 4096 {
                         cache.clear();
                     }
-                    cache.insert(input.to_path_buf(), (stamp, has));
+                    cache.insert(key, (stamp, said));
                 }
-                has
+                said
             }
         };
-        if let Some(video) = known.streams.iter_mut().find(|s| s.kind == pley_transcoder_api::StreamKind::Video) {
-            video.hdr10_metadata = has;
+        let video =
+            known.streams.iter_mut().find(|s| s.index == stream && s.kind == pley_transcoder_api::StreamKind::Video);
+        if let (Some(video), Some((has, peak))) = (video, said) {
+            (video.hdr10_metadata, video.hdr10_peak) = (has, peak);
         }
         known
     }
@@ -1292,25 +1599,109 @@ impl JobManager {
         failed.contains_key(&key)
     }
 
-    /// Whether OpenCL failed to tone map `job`'s Dolby Vision, or that of
+    /// Whether OpenCL failed to tone map `job`'s HDR, or that of
     /// [`OPENCL_FAILURES`] jobs before it: a driver or an FFmpeg that passed
     /// the start-up test and fails real videos, say. libplacebo tone maps it
-    /// then, as planned.
+    /// then, as planned. The playback counts at once, so that the next jobs
+    /// don't each try OpenCL while this one plays on, and no longer once
+    /// its next process fails before its first segment too
+    /// ([`JobManager::opencl_taken_back`]): an encoder, a decoder or a file
+    /// that fails every way isn't OpenCL's doing. Its renditions started
+    /// after that take libplacebo too.
     fn opencl_fails(&self, job: &Job) -> bool {
         let now = Instant::now();
         let mut failed = self.opencl_failed.lock();
         failed.retain(|_, at| now.duration_since(*at) < LATCH_HOLDS);
         let given_up = failed.len() >= OPENCL_FAILURES;
-        let this = job.runtime.lock().opencl_failed;
-        if this && !given_up && failed.insert(job.id.clone(), now).is_none() {
-            let from_here_on =
-                if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
-            tracing::warn!(
-                job = %job.id,
-                "OpenCL failed to tone map Dolby Vision before its first segment: libplacebo tone maps this job{from_here_on}"
-            );
+        let mut rt = job.runtime.lock();
+        let this = rt.opencl_failed;
+        // A rendition the playback starts after OpenCL failed one of its
+        // others takes libplacebo from its start, as that one went on with:
+        // their pictures match, and it doesn't fail the same way first. One
+        // already running keeps its tone mapper, as it would its picture.
+        let playback = rt.share.is_none() && failed.contains_key(playback_id(job));
+        // Counted by the rendition that put the playback there alone, so that
+        // another's failure disproved doesn't take back one of its own.
+        if this && !rt.opencl_disproved && !given_up && (rt.opencl_counted || !failed.contains_key(playback_id(job))) {
+            rt.opencl_counted = true;
+            if failed.insert(playback_id(job).to_owned(), now).is_none() {
+                let from_here_on =
+                    if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
+                tracing::warn!(
+                    job = %job.id,
+                    "OpenCL failed to tone map HDR before its first segment: libplacebo tone maps this job{from_here_on}"
+                );
+            }
+        }
+        this || given_up || playback
+    }
+
+    /// Takes `job`'s playback out of those OpenCL failed
+    /// ([`JobManager::opencl_fails`]) once the process after that failure
+    /// failed before its first segment too ([`Runtime::opencl_disproved`]).
+    /// Run as each of its processes exits, as [`JobManager::mali_taken_back`].
+    fn opencl_taken_back(&self, job: &Job) {
+        let mut failed = self.opencl_failed.lock();
+        let mut rt = job.runtime.lock();
+        if rt.opencl_counted && rt.opencl_disproved {
+            rt.opencl_counted = false;
+            if failed.remove(playback_id(job)).is_some() {
+                tracing::info!(
+                    job = %job.id,
+                    "libplacebo failed too where OpenCL seemed to: the playback no longer counts against OpenCL"
+                );
+            }
+        }
+    }
+
+    /// Whether OpenCL failed to tone map `job`'s HDR on the Mali GPU, or
+    /// that of [`OPENCL_FAILURES`] jobs before it: an Arm driver or firmware
+    /// that passed the start-up test and fails on real videos, say. The CPU
+    /// tone maps it then ([`Plan::without_mali_tonemapping`]).
+    fn mali_fails(&self, job: &Job) -> bool {
+        if !job.plan.tonemaps_on_mali() {
+            return false;
+        }
+        let now = Instant::now();
+        let mut failed = self.opencl_failed.lock();
+        failed.retain(|_, at| now.duration_since(*at) < LATCH_HOLDS);
+        let mut rt = job.runtime.lock();
+        let given_up = failed.len() >= OPENCL_FAILURES;
+        let this = rt.mali_failed;
+        if this && !given_up {
+            rt.mali_counted = true;
+            if failed.insert(playback_id(job).to_owned(), now).is_none() {
+                let from_here_on =
+                    if failed.len() >= OPENCL_FAILURES { ", and every job for the next half hour" } else { "" };
+                tracing::warn!(
+                    job = %job.id,
+                    "OpenCL failed to tone map on the Mali GPU before its first segment: the CPU tone maps this job{from_here_on}"
+                );
+            }
         }
         this || given_up
+    }
+
+    /// Takes `job`'s playback out of those that failed on the Mali GPU
+    /// ([`JobManager::mali_fails`]) once its decoder's failure showed the
+    /// first was the decoder's too: a file that fails every way isn't the
+    /// Mali GPU's doing. Run as each of its processes exits, so a playback
+    /// that starts no other process doesn't keep counting.
+    fn mali_taken_back(&self, job: &Job) {
+        if !job.plan.tonemaps_on_mali() {
+            return;
+        }
+        let mut failed = self.opencl_failed.lock();
+        let mut rt = job.runtime.lock();
+        if rt.mali_counted && !rt.mali_failed {
+            rt.mali_counted = false;
+            if failed.remove(playback_id(job)).is_some() {
+                tracing::info!(
+                    job = %job.id,
+                    "Rockchip's decoder failed where the Mali GPU seemed to: the playback no longer counts against the Mali GPU"
+                );
+            }
+        }
     }
 
     /// What the jobs tone mapping on the GPU now need together (see
@@ -1324,13 +1715,18 @@ impl JobManager {
     /// what the others get done (see [`share::verdict`]).
     fn judge(&self) {
         let (load, cpu_busy, now) = (self.tonemapping_load(), self.cpu.busy(), Instant::now());
+        // Speeds measured before other jobs ended tell of the load there
+        // was, more than there is.
+        if !self.tonemapping_settled.lock().for_at_least(load, Pace::STEADY, now) {
+            return;
+        }
         // What each process making on the GPU gets done (its speed, and the
         // work that is), and those that have run long enough to be judged.
         let mut going = Vec::new();
         for job in self.renditions() {
             let Some(share) = job.runtime.lock().share else { continue };
             let Ok(guard) = job.process.try_lock() else { continue };
-            let Some(proc) = guard.as_ref().filter(|p| p.running() && !p.paused()) else { continue };
+            let Some(proc) = guard.as_ref().filter(|p| p.running() && !p.halted()) else { continue };
             let Some(speed) = proc.pace.lock().steady_speed() else { continue };
             let next = proc.next.load(Relaxed);
             let judged = next < proc.end && proc.started.elapsed() >= share::JUDGE_AFTER;
@@ -1359,7 +1755,7 @@ impl JobManager {
             let opencl = job.plan.opencl_could_tonemap() && !self.opencl_fails(job);
             let learned = match verdict {
                 share::Verdict::CpuBound if opencl => {
-                    "the CPU has no time to spare: OpenCL tone maps Dolby Vision on the GPU".to_owned()
+                    "the CPU has no time to spare: OpenCL tone maps HDR on the GPU".to_owned()
                 }
                 share::Verdict::CpuBound
                     if job.plan.quick_sync_would_decode()
@@ -1371,7 +1767,7 @@ impl JobManager {
                 _ if share.quick_sync => "the GPU falls behind even with Quick Sync tone mapping".to_owned(),
                 _ if share.opencl => "the GPU falls behind even with OpenCL tone mapping".to_owned(),
                 _ if share.quality == TonemapQuality::Fast && opencl => {
-                    "the GPU falls behind even at fast: OpenCL tone maps Dolby Vision".to_owned()
+                    "the GPU falls behind even at fast: OpenCL tone maps HDR".to_owned()
                 }
                 _ if share.quality == TonemapQuality::Fast
                     && job.plan.quick_sync_could_tonemap(&job.media, self.ff.caps.qsv_tonemap) =>
@@ -1438,12 +1834,14 @@ impl JobManager {
                 decoder(want)
             );
             let preset = job.runtime.lock().preset.map(|(i, _)| i);
-            if let Some(old) = guard.take() {
-                old.stop().await;
-            }
-            match self.spawn(&job, next, preset) {
-                Ok(process) => *guard = Some(process),
-                Err(err) => tracing::warn!(job = %job.id, "could not restart for the GPU's load: {err:?}"),
+            let Some(old) = guard.take() else { continue };
+            let end = old.end;
+            let next = old.stop().await;
+            if next < end {
+                match self.spawn(&job, next, preset) {
+                    Ok(process) => *guard = Some(process),
+                    Err(err) => tracing::warn!(job = %job.id, "could not restart for the GPU's load: {err:?}"),
+                }
             }
             drop(guard);
             job.notify.notify_waiters();
@@ -1499,13 +1897,64 @@ impl JobManager {
             _ => {}
         }
 
+        // What the GPU's load leaves it, and a bitrate the player asked for
+        // since: the same plan with them.
+        let share = self.gpu_share(job, hw && fallback.is_none());
+        let bitrate = *job.bitrate.lock();
+        // Quick Sync's own decoder failed on the video: FFmpeg's in its place.
+        // Rockchip's: the CPU's.
+        let (qsv_decode_failed, rkmpp_decode_failed) = {
+            let rt = job.runtime.lock();
+            (rt.qsv_decode_failed, rt.rkmpp_decode_failed)
+        };
+        // OpenCL failed on the Mali GPU, here or on other jobs: the CPU
+        // tone maps.
+        let mali_off = self.mali_fails(job);
+        if mali_off {
+            job.warn(MALI_FAILED);
+        } else if job.plan.tonemaps_on_mali() {
+            // Neither its own failure nor others' keep it off the Mali GPU
+            // (any more): no warning of it.
+            job.runtime.lock().warnings.retain(|w| w != MALI_FAILED);
+        }
+        let own_gpu_failed = job.runtime.lock().own_gpu_failed;
+        let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off || own_gpu_failed;
+        let adjusted = (share.is_some() || bitrate.is_some() || failed_on_gpu).then(|| {
+            let mut plan = share.map_or_else(|| plan.clone(), |s| plan.with_share(s));
+            if qsv_decode_failed {
+                plan = plan.without_quick_sync_decoding();
+            }
+            if mali_off {
+                plan = plan.without_mali_tonemapping();
+            }
+            if own_gpu_failed {
+                plan = plan.without_own_gpu_filters();
+            }
+            if rkmpp_decode_failed {
+                plan = plan.without_rkmpp_decoding();
+            }
+            if let (Some(kbps), Some(v)) = (bitrate, plan.video.as_mut()) {
+                v.bitrate_kbps = kbps;
+            }
+            plan
+        });
+        // What kind of encode it is, as it runs: what its preset's speeds
+        // are kept under. A process asks for the GPU's decoder again where
+        // it couldn't decode this video, and FFmpeg decodes on the CPU again.
+        let (kind, kind_on_cpu) = job.encode_kinds(adjusted.as_ref().unwrap_or(plan));
         // The software encoder's preset: the planned one, or the automatic
-        // one, which starts a step faster when nothing is ready ahead.
+        // one, which starts fast enough for the player to wait little when
+        // nothing is ready ahead.
         let software = planned.is_some() && (!want_hw || fallback.is_some());
         let auto = job.plan.video.as_ref().is_some_and(|v| v.preset == adaptive::AUTO);
-        let chosen = (software && auto).then(|| {
-            preset.unwrap_or_else(|| adaptive::start(adaptive::target(self.load_for(job)), job.lead_secs(start)))
-        });
+        let (chosen, quick) = match preset {
+            _ if !(software && auto) => (None, false),
+            Some(preset) => (Some(preset), false),
+            None => {
+                let (preset, quick) = self.start_preset(job, start, kind.as_deref());
+                (Some(preset), quick)
+            }
+        };
         let preset_name = match chosen {
             Some(i) => Some(adaptive::LADDER[i].to_owned()),
             None if software => job.plan.video.as_ref().map(|v| v.preset.clone()),
@@ -1518,22 +1967,6 @@ impl JobManager {
             preset: preset_name.as_deref(),
             shader_cache: self.shader_cache.as_deref(),
         };
-        // What the GPU's load leaves it, and a bitrate the player asked for
-        // since: the same plan with them.
-        let share = self.gpu_share(job, hw && fallback.is_none());
-        let bitrate = *job.bitrate.lock();
-        // Quick Sync's own decoder failed on the video: FFmpeg's in its place.
-        let qsv_decode_failed = job.runtime.lock().qsv_decode_failed;
-        let adjusted = (share.is_some() || bitrate.is_some() || qsv_decode_failed).then(|| {
-            let mut plan = share.map_or_else(|| plan.clone(), |s| plan.with_share(s));
-            if qsv_decode_failed {
-                plan = plan.without_quick_sync_decoding();
-            }
-            if let (Some(kbps), Some(v)) = (bitrate, plan.video.as_mut()) {
-                v.bitrate_kbps = kbps;
-            }
-            plan
-        });
         let args = adjusted.as_ref().unwrap_or(plan).ffmpeg_args(&ctx, start, end);
         tracing::debug!(job = %job.id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
         // It writes its segments where it runs.
@@ -1544,7 +1977,18 @@ impl JobManager {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let starting = self.background.start();
+        // A player waits for its first segment (Play, a seek), or it starts
+        // ahead of the player (another preset, bitrate or share of the GPU):
+        // processes far ahead of their players pause only for the first (see
+        // `Job::yields`). Asked by the request itself: early on, a player
+        // has every segment made, and a hand-over keeps it waiting for none
+        // unless it goes on asking for the one being made (see
+        // `Job::ahead_of_player`).
+        let awaited = job.is_awaited(|m| m == start);
+        let starting = match awaited {
+            true => self.background.start_waited(),
+            false => self.background.start(),
+        };
         let spawned = Instant::now();
         let mut child =
             cmd.spawn().map_err(|err| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {err}")))?;
@@ -1564,7 +2008,12 @@ impl JobManager {
             rt.state = JobState::Running;
             rt.encoder_override = fallback.cloned();
             rt.preset = chosen.map(|i| (i, Instant::now()));
+            rt.quick = quick;
+            rt.kind = kind;
+            rt.kind_on_cpu = kind_on_cpu;
+            rt.decodes_on_quick_sync_again(&job.plan, share);
             rt.share = share;
+            rt.mali_off = mali_off;
             rt.process = Some(ProcessStatus {
                 pid: child.id(),
                 start_segment: start,
@@ -1587,6 +2036,9 @@ impl JobManager {
             place,
             next: next.clone(),
             spawned,
+            // A move to another preset isn't what a request's restart
+            // costs, whoever asks for its first segment meanwhile.
+            awaited: awaited && preset.is_none(),
             starting: Some(starting),
             metrics: self.metrics.clone(),
             pause: pause_tx.clone(),
@@ -1607,32 +2059,55 @@ impl JobManager {
                 None
             })
         };
-        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone()));
+        tokio::spawn(read_progress(job.clone(), stderr, start_ms, tail.clone(), pace.clone(), generation));
 
         let (exit_tx, exit_rx) = watch::channel(false);
         let (kill_tx, mut kill_rx) = oneshot::channel::<()>();
         let metrics = self.metrics.clone();
+        let manager = Arc::downgrade(self);
         let job_ref = job.clone();
         let next_ref = next.clone();
+        let pace_ref = pace.clone();
+        let background = self.background.clone();
+        let suspended_flag = Arc::new(AtomicBool::new(false));
+        let suspended_ref = suspended_flag.clone();
         tokio::spawn(async move {
             // What was done to it: Windows counts suspensions.
             let mut suspended = false;
+            // Paused far ahead of its player (see `PAUSE_AHEAD`).
+            let mut far_ahead = false;
+            let mut changes = background.changes();
             let waited = loop {
+                // While another player waits for a start, it pauses too
+                // when far enough ahead of its own (see `Job::yields`).
+                let someone_waits = background.waited();
+                let yields = someone_waits && job_ref.yields(next_ref.load(Relaxed));
+                let on = far_ahead || yields;
+                // Between polls of `wait`: the pid is still the child's.
+                if on != suspended && background::pause(&child, on) {
+                    suspended = on;
+                    suspended_ref.store(on, Relaxed);
+                    if !on {
+                        pace_ref.lock().went_on();
+                    }
+                    tracing::debug!(
+                        job = %job_ref.id,
+                        "ffmpeg {}",
+                        match (on, far_ahead) {
+                            (true, true) => "paused: far enough ahead of the player",
+                            (true, false) => "paused: another player waits for a start",
+                            (false, _) => "resumed",
+                        }
+                    );
+                }
                 tokio::select! {
                     status = child.wait() => break Some(status),
                     _ = &mut kill_rx => break None,
-                    // Between polls of `wait`: the pid is still the child's.
-                    Ok(()) = pause_rx.changed() => {
-                        let on = *pause_rx.borrow_and_update();
-                        if on != suspended && background::pause(&child, on) {
-                            suspended = on;
-                            tracing::debug!(
-                                job = %job_ref.id,
-                                "ffmpeg {}",
-                                if on { "paused: far enough ahead of the player" } else { "resumed" }
-                            );
-                        }
-                    }
+                    Ok(()) = pause_rx.changed() => far_ahead = *pause_rx.borrow_and_update(),
+                    Ok(()) = changes.changed() => {}
+                    // A start lasts a while at most, its own player may come
+                    // closer, and one bursting ahead gets far enough to yield.
+                    () = tokio::time::sleep(YIELD_LOOK), if someone_waits => {}
                 }
             };
             let (status, killed) = match waited {
@@ -1662,6 +2137,10 @@ impl JobManager {
                 // The segment it was making, half made, takes no memory.
                 job_ref.drop_unmade(at, generation);
             }
+            if let Some(manager) = manager.upgrade() {
+                manager.mali_taken_back(&job_ref);
+                manager.opencl_taken_back(&job_ref);
+            }
             let _ = exit_tx.send(true);
             job_ref.notify.notify_waiters();
         });
@@ -1677,6 +2156,7 @@ impl JobManager {
             exited: exit_rx,
             kill: Some(kill_tx),
             pause: pause_tx,
+            suspended: suspended_flag,
         })
     }
 
@@ -1705,11 +2185,16 @@ impl JobManager {
     pub fn spawn_reaper(self: &Arc<Self>) {
         let weak = Arc::downgrade(self);
         tokio::spawn(async move {
-            let mut tick = tokio::time::interval(Duration::from_secs(5));
-            loop {
+            let mut tick = tokio::time::interval(ADAPT_EVERY);
+            let reap_every = (REAP_EVERY.as_secs_f64() / ADAPT_EVERY.as_secs_f64()).round() as u32;
+            for n in (0..reap_every).cycle() {
                 tick.tick().await;
                 let Some(mgr) = weak.upgrade() else { break };
-                mgr.reap().await;
+                if n == 0 {
+                    mgr.reap().await;
+                } else {
+                    mgr.adapt().await;
+                }
             }
         });
     }
@@ -1745,8 +2230,8 @@ impl JobManager {
         }
         tracing::info!(job = %job.id, "memory runs short: its segments go to disk from now on");
         let Some(old) = guard.take_if(|p| p.running() && p.place == Place::Memory) else { return };
-        let (next, end, paused) = (old.next.load(Relaxed), old.end, old.paused());
-        old.stop().await;
+        let (end, paused) = (old.end, old.paused());
+        let next = old.stop().await;
         if !paused && next < end {
             let preset = job.runtime.lock().preset.map(|(i, _)| i);
             match self.spawn(&job, next, preset) {
@@ -2022,24 +2507,32 @@ impl Job {
     }
 
     /// The wait for segment `n` from process `p`, which will produce it, when
-    /// restarting at `n` is quicker, so the request doesn't wait. That is when
-    /// the process is held back by the read rate: past its burst, going at
-    /// that rate (the encoder isn't what limits it), so slower than a new
-    /// process with a burst of its own. And when the wait is longer than a
+    /// restarting at `n` is quicker, so the request doesn't wait. A restart
+    /// skips the segments before `n` (a skip forward, past a whole segment
+    /// at least), and starts quick on the automatic preset; for the segment
+    /// being made and the one after, it is quicker only when the read rate
+    /// holds the process back: past its burst, going at that rate (the
+    /// encoder isn't what limits it), so slower than a new process with a
+    /// burst of its own. A player that fetches two at once may ask for the
+    /// one after first, and would have the process restarted for it and
+    /// again for the one before. And only when the wait is longer than a
     /// restart costs this job, and no other request waits for a segment the
     /// process is about to make (players that fetch several at once).
-    fn throttled_wait(&self, p: &Proc, n: u32) -> Option<Duration> {
+    fn restart_wait(&self, p: &Proc, n: u32) -> Option<Duration> {
         let bounds = &self.plan.boundaries;
         let next = p.next.load(Relaxed) as usize;
         let n = n as usize;
-        if !self.plan.throttle || n < next || n + 1 >= bounds.len() || next + 1 >= bounds.len() {
+        if n < next || n + 1 >= bounds.len() || next + 1 >= bounds.len() {
             return None;
         }
-        if bounds[next] - bounds[p.start as usize] < READRATE_BURST_MS {
-            return None;
-        }
-        let speed = p.pace.lock().speed()?;
-        if (speed - READRATE).abs() > READRATE * 0.1 {
+        // A process that stands still (its input stopped coming: a disk
+        // waking, a share that hangs) has no wait to count: the request
+        // waits for it, as long as any request waits for a segment.
+        let speed = p.pace.lock().speed().filter(|speed| *speed > 0.0)?;
+        let held = self.plan.throttle
+            && bounds[next] - bounds[p.start as usize] >= READRATE_BURST_MS
+            && (speed - READRATE).abs() <= READRATE * 0.1;
+        if n <= next + 1 && !held {
             return None;
         }
         // Up to the end of `n`, from halfway through the one being made.
@@ -2074,6 +2567,59 @@ impl Job {
         }
     }
 
+    /// What process `p` was last measured to make at its preset (see
+    /// [`adaptive::Measured`]): over its last 4 s, over its last 20 s (4 s
+    /// of film take a third more or less than the next), and when. It goes
+    /// as fast as the computer makes it unless FFmpeg's read rate holds it,
+    /// which works like this (`readrate_sleep` in FFmpeg's
+    /// `ffmpeg_demux.c`): the first 120 s of video are read freely. Past
+    /// them, a process may have read as much video as time has gone by
+    /// since it started, and those 120 s: at that limit it is held to real
+    /// time. Behind the limit (it is slower than that, or was paused), it
+    /// is held to twice real time until it reaches it, counted from when it
+    /// last fell further behind than it had been: paused again before it
+    /// caught up, it reads freely for a while. An FFmpeg without
+    /// `-readrate_catchup` reads freely there. A speed under what holds it
+    /// is the computer's, and one over it is at least what the preset
+    /// makes.
+    fn measured(&self, p: &Proc) -> Option<(adaptive::Measured, adaptive::Measured, Instant)> {
+        use adaptive::Measured::{AtLeast, Exactly};
+        let (speed, steady, at, out_ms) = p.pace.lock().latest()?;
+        let made_ms = out_ms - self.plan.boundaries.get(p.start as usize).copied()?;
+        let held_to = if !self.plan.throttle || made_ms <= READRATE_BURST_MS - HELD_WITHIN_MS {
+            f64::INFINITY
+        } else {
+            let running_ms = at.saturating_duration_since(p.started).as_secs_f64() * 1000.0;
+            let limit_ms = READRATE_BURST_MS as f64 + running_ms * READRATE;
+            match (made_ms as f64) < limit_ms - HELD_WITHIN_MS as f64 {
+                true if self.plan.catchup => READRATE_CATCHUP,
+                true => f64::INFINITY,
+                false => READRATE,
+            }
+        };
+        // FFmpeg keeps to the read rate within a hundredth.
+        let told = |speed: f64| if speed < held_to * 0.97 { Exactly(speed) } else { AtLeast(speed) };
+        Some((told(speed), told(steady), at))
+    }
+
+    /// Whether a process at segment `next` pauses while another player
+    /// waits for a start ([`Background::start_waited`]), so that start has
+    /// the processor: it has more video ready past the segment its own
+    /// player asked for last than that start lasts at most
+    /// ([`background::MAX_START`]), on top of what that player fetched.
+    fn yields(&self, next: u32) -> bool {
+        self.plan.throttle && self.lead_secs(next) >= background::MAX_START.as_secs_f64()
+    }
+
+    /// Whether a request waits for a segment that isn't made and that a
+    /// process at segment `next` won't make soon (`lookahead` segments
+    /// ahead at most, see [`Proc::will_produce`]): a seek, which restarts
+    /// the process where it asks.
+    fn sought_elsewhere(&self, next: u32, lookahead: u32) -> bool {
+        let waiting = self.waiting.lock().clone();
+        waiting.into_iter().any(|m| (m < next || m > next + lookahead) && !self.is_ready(m))
+    }
+
     /// Whether a process at segment `next` is far enough ahead of the
     /// player to pause (see [`PAUSE_AHEAD`]), and no request waits for a
     /// segment it has yet to make.
@@ -2091,6 +2637,26 @@ impl Job {
     fn lead_secs(&self, next: u32) -> f64 {
         let asked = self.last_requested.load(Relaxed);
         (f64::from(next) - f64::from(asked) - 1.0) * self.plan.segment_seconds
+    }
+
+    /// Seconds of video ready past where the player can be, with process
+    /// `p` at segment `next`: more than [`Self::lead_secs`] says early in
+    /// the process, while the player asks for each segment as it comes. The
+    /// player was at most a segment into where `p` started, and has played
+    /// since at [`FASTEST_PLAYBACK`] at most. One that asks for the segment
+    /// being made, or for the one after it with it (FFmpeg's HLS reader
+    /// fetches two at once), is taken to have all that was made before:
+    /// with a buffer longer than the read rate's burst it asks so for as
+    /// long as it plays. A skip forward that lands on one of those two is
+    /// taken for it, and may wait for a hand-over once. A request further
+    /// on is a skip forward: nothing hands over while that player waits.
+    fn ahead_of_player(&self, p: &Proc, next: u32) -> f64 {
+        let lead = self.lead_secs(next);
+        if self.last_requested.load(Relaxed) > next.saturating_add(1) {
+            return lead;
+        }
+        let made = f64::from(next.saturating_sub(p.start + 1)) * self.plan.segment_seconds;
+        lead.max(made - FASTEST_PLAYBACK * p.started.elapsed().as_secs_f64())
     }
 
     /// [`Self::segment_path`] of segment `n`, made and handed out, saying
@@ -2197,6 +2763,36 @@ impl Job {
         }
     }
 
+    /// FFmpeg said process `generation` couldn't decode the video on the
+    /// GPU ([`Job::decoded_in_software`]). Where that is the latest
+    /// process, its preset's speeds are kept under its kind on the CPU from
+    /// then on: it says so as its decoder starts, before anything is
+    /// measured. One stopped since changes no other's kind.
+    fn gpu_decoding_failed(&self, generation: u64) {
+        {
+            let mut guard = self.runtime.lock();
+            let rt = &mut *guard;
+            if rt.generation == generation && rt.kind != rt.kind_on_cpu {
+                rt.fell_back = std::mem::replace(&mut rt.kind, rt.kind_on_cpu.clone());
+            }
+        }
+        self.decoded_in_software();
+    }
+
+    /// What kind of software encode a process of this job running `plan` is
+    /// ([`Plan::encode_kind`]), and its kind once FFmpeg decodes the video
+    /// on the CPU in the GPU's place ([`Plan::without_gpu_decoding`]): the
+    /// latter from the start where an earlier process of that kind did
+    /// ([`Runtime::fell_back`]).
+    fn encode_kinds(&self, plan: &Plan) -> (Option<String>, Option<String>) {
+        let kind = plan.encode_kind(&self.media);
+        let on_cpu = plan.without_gpu_decoding().encode_kind(&self.media);
+        if kind.is_some() && kind == self.runtime.lock().fell_back {
+            return (on_cpu.clone(), on_cpu);
+        }
+        (kind, on_cpu)
+    }
+
     pub fn record_served(&self, bytes: u64) {
         self.served_segments.fetch_add(1, Relaxed);
         self.served_bytes.fetch_add(bytes, Relaxed);
@@ -2226,6 +2822,28 @@ impl Job {
             return false;
         }
         let process = rt.process.take();
+        // The CPU's tone mapping made segments where the Mali GPU's failed:
+        // that failure was the Mali GPU's own.
+        if rt.mali_failed && rt.mali_off && process.as_ref().is_some_and(|p| next > p.start_segment) {
+            rt.mali_confirmed = true;
+        }
+        // The process after OpenCL's failure, tone mapping as planned,
+        // failing before it made anything too shows the fault was elsewhere
+        // (the encoder, the decoder, the file), as every HDR10 job's first
+        // process on Intel's GPU tone maps on OpenCL (`Plan::opencl_first`):
+        // the playback no longer counts against OpenCL
+        // (`JobManager::opencl_taken_back`). Not Quick Sync's tone mapping,
+        // which a job takes after OpenCL where the GPU falls behind or the
+        // CPU has no time to spare: it fails on the same driver as OpenCL
+        // may, which says nothing of it.
+        if rt.opencl_failed
+            && !killed
+            && !success
+            && !rt.share.is_some_and(|s| s.opencl || s.quick_sync)
+            && process.as_ref().is_some_and(|p| next == p.start_segment)
+        {
+            rt.opencl_disproved = true;
+        }
         if killed {
             rt.state = JobState::Idle;
         } else if success {
@@ -2256,6 +2874,31 @@ impl Job {
                 // video's: the next process tone maps as planned, and this
                 // one doesn't count against the segment.
                 rt.opencl_failed = true;
+            } else if made_nothing
+                && !rt.mali_failed
+                && !rt.mali_off
+                && !rt.rkmpp_decode_failed
+                && rt.encoder_override.is_none()
+                && self.plan.tonemaps_on_mali()
+            {
+                // So is OpenCL's on the Mali GPU (its driver, or firmware
+                // that doesn't match it), where the process took that route:
+                // the CPU tone maps for the next one, Rockchip's decoder and
+                // encoder kept. A second failure is the decoder's, and so was
+                // the first (below).
+                rt.mali_failed = true;
+            } else if !rt.own_gpu_failed
+                && rt.encoder_override.is_none()
+                && ((made_nothing && self.plan.tonemaps_on_own_gpu()) || self.plan.burns_on_own_gpu())
+            {
+                // So is NVIDIA's or the Mac's own tone mapping failing before
+                // it made anything, or its own subtitles whenever (the first
+                // may come late): the CPU does them for the next process, the
+                // GPU's decoder and encoder kept, as a conversion does, and
+                // this one doesn't count against the segment. A second
+                // failure is the encoder's or the video's (below).
+                tracing::warn!(job = %self.id, "the GPU's own tone mapping or subtitles failed: on the CPU instead");
+                rt.own_gpu_failed = true;
             } else if made_nothing && !rt.qsv_decode_failed && self.quick_sync_decoded(&rt) {
                 // So is Quick Sync's own decoder failing before it made
                 // anything, which has no software fallback: the next process
@@ -2264,6 +2907,25 @@ impl Job {
                 // is the encoder's (below).
                 tracing::warn!(job = %self.id, "Quick Sync's decoder failed: FFmpeg's decoder takes the video");
                 rt.qsv_decode_failed = true;
+            } else if made_nothing && !rt.rkmpp_decode_failed && self.plan.decodes_on_rkmpp() {
+                // So is Rockchip's decoder, which has none either: the CPU
+                // decodes for the next process, which the job says as it
+                // says another GPU's decoder failing. A second failure is
+                // the encoder's.
+                tracing::warn!(job = %self.id, "Rockchip's decoder failed: decoding on the CPU");
+                rt.rkmpp_decode_failed = true;
+                rt.decoded_in_software = true;
+                if !rt.warnings.iter().any(|w| w == GPU_DECODING_FAILED) {
+                    rt.warnings.push(GPU_DECODING_FAILED.to_owned());
+                }
+                // Failing with the CPU in the Mali GPU's place before that
+                // made anything, the first failure was the decoder's too:
+                // OpenCL tone maps the CPU's frames from memory, as without
+                // the Mali GPU's route.
+                if rt.mali_failed && !rt.mali_confirmed {
+                    rt.mali_failed = false;
+                    rt.warnings.retain(|w| w != MALI_FAILED);
+                }
             } else {
                 *rt.failures.entry(next).or_insert(0) += 1;
                 // A hardware encoder failing before it made anything (a
@@ -2271,6 +2933,17 @@ impl Job {
                 // better at the next try.
                 if made_nothing && process.is_some_and(|p| p.hardware) {
                     rt.hardware_failed = true;
+                    // Rockchip's encoder failing with the CPU decoding too
+                    // (a size its encoder doesn't make): the first failures
+                    // were the encoder's as well, not its decoder's, which
+                    // brings the software encoder its frames again. A failure
+                    // the Mali GPU kept, the CPU's tone mapping having made
+                    // segments since, stays its own.
+                    if rt.rkmpp_decode_failed {
+                        rt.rkmpp_decode_failed = false;
+                        rt.decoded_in_software = false;
+                        rt.warnings.retain(|w| w != GPU_DECODING_FAILED);
+                    }
                 }
             }
         }
@@ -2426,8 +3099,22 @@ impl Job {
     }
 
     fn own_status(&self) -> JobStatus {
+        // A process paused far ahead of its player makes nothing: no speed,
+        // rather than its last one.
+        let paused =
+            self.process.try_lock().is_ok_and(|guard| guard.as_ref().is_some_and(|p| p.running() && p.halted()));
         let rt = self.runtime.lock();
-        let mut video = self.plan.video_plan(&self.media, rt.encoder_override.as_ref());
+        let mut video = if rt.mali_off {
+            self.plan.without_mali_tonemapping().video_plan(&self.media, rt.encoder_override.as_ref())
+        } else if rt.own_gpu_failed {
+            self.plan.without_own_gpu_filters().video_plan(&self.media, rt.encoder_override.as_ref())
+        } else {
+            self.plan.video_plan(&self.media, rt.encoder_override.as_ref())
+        };
+        // The bitrate its player asked for since (see `JobManager::set_bitrate`).
+        if let (Some(v), Some(kbps)) = (video.as_mut().filter(|v| v.mode != VideoMode::Copy), *self.bitrate.lock()) {
+            v.bitrate_kbps = Some(kbps);
+        }
         // Quick Sync's own decoder failed: FFmpeg's paired with the encoder
         // took over (see `Plan::without_quick_sync_decoding`).
         if rt.qsv_decode_failed
@@ -2464,6 +3151,11 @@ impl Job {
                 if !rt.decoded_in_software || quick_sync_decodes {
                     v.pipeline = intel.pipeline;
                 }
+                // OpenCL's frames come from FFmpeg's decoder on Direct3D 11,
+                // HDR10's in place of Quick Sync's.
+                if share.opencl && !rt.decoded_in_software {
+                    v.decoder = intel.decoder;
+                }
             }
         }
         let mut warnings = self.plan.warnings.clone();
@@ -2486,7 +3178,12 @@ impl Job {
             segments_ready: self.ready_count.load(Relaxed),
             video,
             audio: self.plan.audio_plan(&self.media),
-            process: rt.process.clone(),
+            process: rt.process.clone().map(|mut process| {
+                if paused {
+                    (process.speed, process.fps) = (None, None);
+                }
+                process
+            }),
             restarts: rt.restarts,
             served_segments: self.served_segments.load(Relaxed),
             served_bytes: self.served_bytes.load(Relaxed),
@@ -2499,17 +3196,27 @@ impl Job {
         }
     }
 
-    /// A process's progress, with its speed over the last seconds (`recent`)
-    /// rather than FFmpeg's own, an average since it started.
-    fn update_progress(&self, progress: &HashMap<String, String>, start_ms: i64, recent: Option<f64>) {
+    /// A process's progress, with its speed and frame rate over the last
+    /// seconds (`recent`) rather than FFmpeg's own, averages since it
+    /// started: those stand in until the first seconds are measured, while
+    /// they tell (`averages`: not once it was paused, which they count as
+    /// time it was slow in).
+    fn update_progress(&self, progress: &HashMap<String, String>, start_ms: i64, recent: Option<f64>, averages: bool) {
         let mut rt = self.runtime.lock();
         let Some(p) = rt.process.as_mut() else { return };
         let num = |k: &str| progress.get(k).and_then(|v| v.trim().parse::<f64>().ok());
         p.frame = num("frame").map(|v| v as u64);
-        p.fps = num("fps").filter(|v| *v > 0.0);
+        let average_fps = num("fps").filter(|v| *v > 0.0);
         let average =
             progress.get("speed").and_then(|v| v.trim().trim_end_matches('x').parse().ok()).filter(|v: &f64| *v > 0.0);
-        p.speed = recent.filter(|v| *v > 0.0).or(average);
+        let recent = recent.filter(|v| *v > 0.0);
+        p.speed = recent.or(average.filter(|_| averages));
+        let rate = self.plan.video.as_ref().filter(|v| !v.copy).and_then(|v| self.media.stream(v.stream_index));
+        let rate = rate.and_then(|s| s.frame_rate).filter(|rate| rate.is_finite() && *rate > 0.0);
+        p.fps = match frames_a_second(recent, rate, average_fps.zip(average)) {
+            Some(fps) => Some(fps),
+            None => average_fps.filter(|_| averages),
+        };
         p.bitrate_kbps = progress.get("bitrate").and_then(|v| v.trim().trim_end_matches("kbits/s").parse().ok());
         p.total_size = num("total_size").map(|v| v as u64);
         p.dup_frames = num("dup_frames").map(|v| v as u64);
@@ -2520,6 +3227,17 @@ impl Job {
     }
 }
 
+/// The frames a second a process makes at `speed` × real time: that many
+/// times the video's frame `rate`, which a transcode keeps. Without a rate
+/// known, FFmpeg's average frames a second over its average speed
+/// (`averages`), both over the same time, are the frames in a second of
+/// video, though they read up to a third low for a process's first few
+/// seconds.
+fn frames_a_second(speed: Option<f64>, rate: Option<f64>, averages: Option<(f64, f64)>) -> Option<f64> {
+    let speed = speed?;
+    rate.or(averages.map(|(fps, average)| fps / average)).map(|rate| speed * rate)
+}
+
 /// The segments a process has made so far, and what each one made does:
 /// for either reader ([`read_segment_list`], [`read_fragments`]).
 struct SegmentsMade {
@@ -2527,6 +3245,9 @@ struct SegmentsMade {
     place: Place,
     next: Arc<AtomicU32>,
     spawned: Instant,
+    /// Whether it was started for a request waiting for its first segment,
+    /// by that request.
+    awaited: bool,
     /// Held until it made [`STARTED_AFTER`] segments.
     starting: Option<Starting>,
     metrics: Arc<Metrics>,
@@ -2539,7 +3260,9 @@ impl SegmentsMade {
     fn segment(&mut self, n: u32) {
         let job = &self.job;
         tracing::trace!(job = %job.id, "segment {n} ready");
-        if self.count == 0 {
+        // What a restart for a waiting request costs (see
+        // `Job::restart_wait`): not a move to another preset.
+        if self.count == 0 && self.awaited {
             job.runtime.lock().start_cost = Some(self.spawned.elapsed());
         }
         segment_written(job, &self.next, n, self.place);
@@ -2806,12 +3529,15 @@ fn segment_written(job: &Job, next: &AtomicU32, n: u32, place: Place) {
     job.notify.notify_waiters();
 }
 
+/// Reads the log and progress of process `generation` of `job`, started at
+/// `start_ms`.
 async fn read_progress(
     job: Arc<Job>,
     stderr: impl AsyncRead + Unpin,
     start_ms: i64,
     tail: Arc<Mutex<VecDeque<String>>>,
     pace: Arc<Mutex<Pace>>,
+    generation: u64,
 ) {
     const PROGRESS_KEYS: [&str; 12] = [
         "frame",
@@ -2836,10 +3562,14 @@ async fn read_progress(
                 if key == "progress" {
                     let out_us = block.get("out_time_us").and_then(|v| v.trim().parse::<f64>().ok());
                     let mut recent = None;
+                    // FFmpeg's own speed and frame rate are averages since
+                    // it started: right until it is first paused.
+                    let mut averages = true;
                     if let Some(us) = out_us.filter(|us| *us >= 0.0) {
                         let out_ms = start_ms + (us / 1000.0) as i64;
                         let mut pace = pace.lock();
                         pace.record(Instant::now(), out_ms);
+                        averages = !pace.resumed;
                         recent = pace.speed().map(|speed| {
                             // Held to the read rate past its burst: real time, as meant
                             // (players take less than 1× for a transcoder falling behind).
@@ -2849,7 +3579,7 @@ async fn read_progress(
                             if paced { READRATE } else { speed }
                         });
                     }
-                    job.update_progress(&block, start_ms, recent);
+                    job.update_progress(&block, start_ms, recent, averages);
                     block.clear();
                 } else {
                     block.insert(key.to_owned(), value.to_owned());
@@ -2859,7 +3589,7 @@ async fn read_progress(
         }
         let line = line.trim();
         if crate::ffmpeg::hardware_decoder_failed(line) {
-            job.decoded_in_software();
+            job.gpu_decoding_failed(generation);
         }
         if !line.is_empty() {
             let mut tail = tail.lock();
@@ -2888,7 +3618,7 @@ pub(crate) fn parse_list_line(line: &str) -> Option<u32> {
 fn describe(created: &JobCreated) -> String {
     let video = created.video.as_ref().map(|v| {
         format!(
-            "video {} {}→{} {}x{}→{}x{}{}{}{}{}",
+            "video {} {}→{} {}x{}→{}x{}{}{}{}{}{}{}",
             if v.mode == VideoMode::Copy { "copy" } else { "transcode" },
             v.codec_in,
             v.codec_out,
@@ -2896,14 +3626,23 @@ fn describe(created: &JobCreated) -> String {
             v.height_in.unwrap_or(0),
             v.width_out.unwrap_or(0),
             v.height_out.unwrap_or(0),
+            // The source's HDR as Pley names it, and what decodes it: what
+            // keeps a hardware encoder's job busy on the CPU.
+            if v.dynamic_range_in.is_hdr() { format!(" {}", v.range_in_label()) } else { String::new() },
+            v.decoder
+                .as_deref()
+                .filter(|_| v.mode != VideoMode::Copy)
+                .map(|d| format!(" decoder {d}"))
+                .unwrap_or_default(),
             v.encoder.as_deref().map(|e| format!(" via {e}")).unwrap_or_default(),
-            match (v.dynamic_range_out.filter(|r| r.is_hdr()), v.tonemap) {
-                (Some(out), Some(t)) => format!(" {} to {}", t.as_str(), out.label()),
+            // The tone mapper by the filter that runs, as the command names it.
+            match (v.dynamic_range_out.filter(|r| r.is_hdr()), v.tonemapper_name()) {
+                (Some(out), Some(t)) => format!(" {t} to {}", out.label()),
                 (Some(out), None) => format!(" keeping {}", out.label()),
                 (None, t) => t
                     .map(|t| {
                         let quality = v.tonemap_quality.map(|q| format!(" ({})", q.as_str())).unwrap_or_default();
-                        format!(" tonemap {}{quality}", t.as_str())
+                        format!(" tonemap {t}{quality}")
                     })
                     .unwrap_or_default(),
             },
@@ -2916,7 +3655,8 @@ fn describe(created: &JobCreated) -> String {
         .as_ref()
         .map(|a| format!("audio {}→{} {}ch", a.codec_in, a.codec_out, a.channels_out.unwrap_or(0)));
     let format = if created.segment_format == SegmentFormat::Fmp4 { " fMP4" } else { "" };
-    [video, audio, Some(format!("{}{format} segments", created.segment_count))]
+    let warnings = (!created.warnings.is_empty()).then(|| format!("[{}]", created.warnings.join("; ")));
+    [video, audio, Some(format!("{}{format} segments", created.segment_count)), warnings]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
@@ -3002,6 +3742,26 @@ mod tests {
         assert_eq!(parse_list_line(""), None);
     }
 
+    /// The log names the tone mapper by the filter in the command: tonemapx
+    /// where it stands in for zimg's chain, Quick Sync's scaler too.
+    #[test]
+    fn the_log_names_the_tone_mapper_that_runs() {
+        use pley_transcoder_api::{DynamicRange, Tonemapper, VideoPlan};
+        let line = |video: VideoPlan| describe(&JobCreated { video: Some(video), ..Default::default() });
+        let cpu = VideoPlan {
+            codec_in: "hevc".into(),
+            codec_out: "h264".into(),
+            dynamic_range_out: Some(DynamicRange::Sdr),
+            tonemap: Some(Tonemapper::Zscale),
+            ..Default::default()
+        };
+        assert!(line(cpu.clone()).contains(" tonemap zscale"), "{}", line(cpu.clone()));
+        let tonemapx = line(VideoPlan { tonemapx: true, ..cpu.clone() });
+        assert!(tonemapx.contains(" tonemap tonemapx") && !tonemapx.contains("zscale"), "{tonemapx}");
+        let quick_sync = line(VideoPlan { tonemap: None, tonemap_quick_sync: true, ..cpu });
+        assert!(quick_sync.contains(" tonemap vpp_qsv"), "{quick_sync}");
+    }
+
     #[test]
     fn waits_only_for_segments_ahead_of_the_process() {
         let (_exit_tx, exited) = watch::channel(false);
@@ -3016,6 +3776,7 @@ mod tests {
             exited,
             kill: None,
             pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
         };
         assert!(!p.will_produce(9), "already passed (pruned or skipped): must restart");
         assert!(p.will_produce(10));
@@ -3065,6 +3826,7 @@ mod tests {
             exited,
             kill: None,
             pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
         };
         let at = |next: u32, asked: u32| {
             p.next.store(next, Relaxed);
@@ -3076,8 +3838,16 @@ mod tests {
         job.pace_lead(&p);
         assert!(!p.paused());
         assert!(!job.far_ahead(100));
+        assert!(!job.yields(100));
 
         job.plan.throttle = true;
+        // While another player waits for a start, it pauses from 20 s ahead.
+        at(10, 0);
+        assert!(!job.yields(10), "18 s ahead");
+        at(11, 0);
+        assert!(job.yields(11), "20 s ahead");
+        at(11, 11);
+        assert!(!job.yields(11), "its own player waits");
         job.runtime.lock().process = Some(ProcessStatus { speed: Some(1.0), ..Default::default() });
         at(40, 0);
         job.pace_lead(&p);
@@ -3109,8 +3879,178 @@ mod tests {
         assert!(!p.paused());
     }
 
+    /// A process of `job` from segment 0, with the speed of its last 4 s at
+    /// `out_ms` of video.
+    fn going(out_ms: i64, speed: f64) -> (Proc, watch::Sender<bool>) {
+        let (exit_tx, exited) = watch::channel(false);
+        let pace = Arc::new(Mutex::new(Pace::default()));
+        let now = Instant::now();
+        pace.lock().record(now.checked_sub(Duration::from_secs(4)).unwrap(), out_ms - (4_000.0 * speed).round() as i64);
+        pace.lock().record(now, out_ms);
+        let p = Proc {
+            start: 0,
+            end: 500,
+            place: Place::Disk,
+            started: now,
+            next: Arc::new(AtomicU32::new(10)),
+            lookahead: 6,
+            pace,
+            exited,
+            kill: None,
+            pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
+        };
+        (p, exit_tx)
+    }
+
     #[test]
-    fn seeks_just_past_a_throttled_process_restart_it() {
+    fn a_process_tells_what_its_preset_makes_while_nothing_else_holds_it_back() {
+        use adaptive::Measured::{AtLeast, Exactly};
+        let dir = crate::testing::tempdir();
+        let mut job = job(dir.path(), (0..=500).map(|i| i * 2_000).collect());
+        job.plan.segment_seconds = 2.0;
+        let measured = |job: &Job, out_ms: i64, speed: f64| {
+            let (p, _exit) = going(out_ms, speed);
+            job.measured(&p).map(|(now, ..)| now)
+        };
+        // Without throttling, every speed is the computer's.
+        assert_eq!(measured(&job, 300_000, 1.0), Some(Exactly(1.0)));
+        // Throttled, so is the speed of its first two minutes of video.
+        (job.plan.throttle, job.plan.catchup) = (true, true);
+        assert_eq!(measured(&job, 60_000, 4.5), Some(Exactly(4.5)));
+        assert_eq!(measured(&job, 60_000, 1.0), Some(Exactly(1.0)), "a slow computer's real time");
+        // Past them, at the read rate's limit (as much video as time went
+        // by, and those two minutes), it is held to real time, or to
+        // something more as it gets there (a process that made 12 × real
+        // time read 4, then 1.4, on its way to 1): it could make more.
+        assert_eq!(measured(&job, 200_000, 1.0), Some(AtLeast(1.0)));
+        assert_eq!(measured(&job, 200_000, 2.0), Some(AtLeast(2.0)));
+        assert_eq!(measured(&job, 200_000, 1.4), Some(AtLeast(1.4)));
+        // Under real time, the computer holds it back.
+        assert_eq!(measured(&job, 200_000, 0.7), Some(Exactly(0.7)));
+        // Behind the limit (200 s of video after 300 s: a slow computer, or
+        // a process that was paused), it is held to twice real time, and
+        // anything under that is the computer's.
+        let behind = |job: &Job, speed: f64| {
+            let (mut p, _exit) = going(200_000, speed);
+            p.started = p.started.checked_sub(Duration::from_secs(300)).unwrap();
+            job.measured(&p).map(|(now, ..)| now)
+        };
+        assert_eq!(behind(&job, 1.4), Some(Exactly(1.4)));
+        assert_eq!(behind(&job, 1.0), Some(Exactly(1.0)));
+        assert_eq!(behind(&job, 2.0), Some(AtLeast(2.0)));
+        // An FFmpeg that can't catch up at a rate of its own reads freely
+        // there.
+        job.plan.catchup = false;
+        assert_eq!(behind(&job, 2.0), Some(Exactly(2.0)));
+        job.plan.catchup = true;
+        // The last seconds before the two minutes end count as past them:
+        // FFmpeg has read further than it has written.
+        assert_eq!(measured(&job, 115_000, 8.0), Some(AtLeast(8.0)));
+        // Of its preset, a burst tells by all of its last 20 s: 4.5 × real
+        // time over the last 4, after 10 s at 3.
+        let (p, _exit) = going(60_000, 4.5);
+        let first = p.pace.lock().samples[0];
+        p.pace.lock().samples.push_front((first.0.checked_sub(Duration::from_secs(10)).unwrap(), first.1 - 30_000));
+        let (now, of_its_preset, _) = job.measured(&p).unwrap();
+        assert_eq!(now, Exactly(4.5));
+        assert!(matches!(of_its_preset, Exactly(speed) if (speed - 48.0 / 14.0).abs() < 1e-9), "{of_its_preset:?}");
+        // Too young to tell.
+        let (p, _exit) = going(60_000, 4.5);
+        p.pace.lock().samples.pop_front();
+        assert_eq!(job.measured(&p), None);
+    }
+
+    /// A process stopped says where it stopped once the segments it listed
+    /// are in: one started in its place goes on after them, rather than
+    /// writing again a segment that may be served.
+    #[tokio::test]
+    async fn a_stopped_process_says_where_it_stopped() {
+        let (exit_tx, exited) = watch::channel(false);
+        let (kill_tx, kill_rx) = oneshot::channel::<()>();
+        let next = Arc::new(AtomicU32::new(5));
+        let p = Proc {
+            start: 0,
+            end: 50,
+            place: Place::Disk,
+            started: Instant::now(),
+            next: next.clone(),
+            lookahead: 6,
+            pace: Arc::default(),
+            exited,
+            kill: Some(kill_tx),
+            pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
+        };
+        // Segment 5 was listed just before the kill, and read after it.
+        tokio::spawn(async move {
+            let _ = kill_rx.await;
+            next.store(6, Relaxed);
+            let _ = exit_tx.send(true);
+        });
+        assert_eq!(p.stop().await, 6);
+    }
+
+    /// What a player has ahead of it early in a process: all that was made
+    /// since the process started, less what it can have played, for as long
+    /// as it asks for each segment as it comes.
+    #[test]
+    fn a_player_asking_for_each_segment_as_it_comes_has_what_was_made() {
+        let dir = crate::testing::tempdir();
+        let mut job = job(dir.path(), (0..=500).map(|i| i * 2_000).collect());
+        job.plan.segment_seconds = 2.0;
+        // From segment 0, 3 s ago, 20 segments made: 38 s past its first,
+        // of which a player has played 6 s at most.
+        let (mut p, _exit) = going(40_000, 8.0);
+        p.started = p.started.checked_sub(Duration::from_secs(3)).unwrap();
+        let ahead = |p: &Proc, asked: u32| {
+            job.last_requested.store(asked, Relaxed);
+            job.ahead_of_player(p, 20)
+        };
+        let has_it_all = |ahead: f64| (ahead - 32.0).abs() < 0.5;
+        assert!(has_it_all(ahead(&p, 19)), "the last one made");
+        assert!(has_it_all(ahead(&p, 20)), "the one being made");
+        assert!(has_it_all(ahead(&p, 21)), "and the one after it, fetched with it");
+        assert_eq!(ahead(&p, 22), -6.0, "past those two, a skip forward: that player waits");
+        assert_eq!(ahead(&p, 24), -10.0);
+        // Long in the process, what is ready past the segment it asked for.
+        p.started = p.started.checked_sub(Duration::from_secs(60)).unwrap();
+        assert_eq!(ahead(&p, 9), 20.0);
+        assert_eq!(ahead(&p, 20), -2.0, "nothing to spare: it waits for the one being made");
+    }
+
+    #[test]
+    fn a_paused_process_reports_no_speed() {
+        let dir = crate::testing::tempdir();
+        let mut job = job(dir.path(), (0..=500).map(|i| i * 2_000).collect());
+        (job.plan.segment_seconds, job.plan.throttle) = (2.0, true);
+        job.runtime.lock().process = Some(ProcessStatus { speed: Some(3.8), fps: Some(91.0), ..Default::default() });
+        let (p, _exit) = going(60_000, 3.8);
+        // Paused by the reader of its segments once it is far ahead, and
+        // suspended by its task: nothing comes from FFmpeg while it stands
+        // still, and its status doesn't go on saying 3.8×.
+        p.pause.send_replace(true);
+        p.suspended.store(true, Relaxed);
+        *job.process.try_lock().unwrap() = Some(p);
+        let process = job.status().process.unwrap();
+        assert_eq!((process.speed, process.fps), (None, None));
+        // What it made before still tells what its preset makes.
+        let guard = job.process.try_lock().unwrap();
+        let measured = job.measured(guard.as_ref().unwrap()).map(|(_, of_its_preset, _)| of_its_preset);
+        assert_eq!(measured, Some(adaptive::Measured::Exactly(3.8)));
+        guard.as_ref().unwrap().pause.send_replace(false);
+        guard.as_ref().unwrap().suspended.store(false, Relaxed);
+        drop(guard);
+        assert_eq!(job.status().process.unwrap().speed, Some(3.8));
+        // Where a process can't be suspended (macOS), one meant to pause
+        // goes on at the read rate, and its status goes on saying so.
+        job.process.try_lock().unwrap().as_ref().unwrap().pause.send_replace(true);
+        let process = job.status().process.unwrap();
+        assert_eq!((process.speed, process.fps), (Some(3.8), Some(91.0)));
+    }
+
+    #[test]
+    fn seeks_just_past_a_process_restart_it_where_that_is_quicker() {
         let dir = crate::testing::tempdir();
         let mut job = job(dir.path(), (0..=100).map(|i| i * 2_000).collect());
         job.plan.segment_seconds = 2.0;
@@ -3127,6 +4067,7 @@ mod tests {
             exited,
             kill: None,
             pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
         };
         let going = |speed: f64| {
             let at = Instant::now();
@@ -3136,38 +4077,53 @@ mod tests {
             pace.record(at + Duration::from_secs(3), 140_000 + (3_000.0 * speed) as i64);
         };
         going(1.0);
-        assert_eq!(job.throttled_wait(&p, 72), None, "no restart measured yet");
+        assert_eq!(job.restart_wait(&p, 72), None, "no restart measured yet");
         job.runtime.lock().start_cost = Some(Duration::from_millis(1_100));
         job.runtime.lock().stop_cost = Some(Duration::from_millis(100));
 
         // Two segments past the one being made: 2.5 segments of 2 s at real
         // time, against 1.2 s to restart.
-        let wait = job.throttled_wait(&p, 72).unwrap();
+        let wait = job.restart_wait(&p, 72).unwrap();
         assert!((wait.as_secs_f64() - 5.0).abs() < 0.001, "{wait:?}");
-        assert_eq!(job.throttled_wait(&p, 70), None, "half a segment: no quicker to restart");
-        // (a) Still in its burst (100 s made of 120).
+        // The one being made: half a segment, 1 s, at the read rate.
+        assert_eq!(job.restart_wait(&p, 70), None, "no quicker to restart");
+        job.runtime.lock().start_cost = Some(Duration::from_millis(500));
+        assert!(job.restart_wait(&p, 70).is_some(), "a quick start beats the read rate");
+        job.runtime.lock().start_cost = Some(Duration::from_millis(1_100));
+        // Held to the read rate, the one after it too: 1.5 segments, 3 s.
+        assert!(job.restart_wait(&p, 71).is_some());
+        // Where the encoder is what limits it, in its burst (100 s made of
+        // 120) or slower than the read rate: a restart skips the segments
+        // before, and is quicker only past the one being made and the next,
+        // which a player fetching two at once may ask for first.
         p.next.store(50, Relaxed);
-        assert_eq!(job.throttled_wait(&p, 52), None);
+        assert!(job.restart_wait(&p, 52).is_some());
         p.next.store(70, Relaxed);
-        // (b) Slower than the read rate: the encoder is what limits it.
         going(0.7);
-        assert_eq!(job.throttled_wait(&p, 72), None);
+        assert!(job.restart_wait(&p, 72).is_some());
+        assert_eq!(job.restart_wait(&p, 70), None);
+        assert_eq!(job.restart_wait(&p, 71), None, "4.3 s to wait, but a skip passes a segment at least");
+        going(8.0);
+        assert_eq!(job.restart_wait(&p, 72), None, "0.6 s to wait at 8× real time");
+        // Standing still (its input stopped coming): no wait to count.
+        going(0.0);
+        assert_eq!(job.restart_wait(&p, 72), None);
         going(1.05);
-        assert!(job.throttled_wait(&p, 72).is_some());
         // (c) A restart costing more than the wait.
         job.runtime.lock().start_cost = Some(Duration::from_secs(6));
-        assert_eq!(job.throttled_wait(&p, 72), None);
+        assert_eq!(job.restart_wait(&p, 72), None);
         job.runtime.lock().start_cost = Some(Duration::from_millis(1_100));
         // (d) Another request waits for a segment the process is about to make.
         let other = Waiting::register(&job, 71);
-        assert_eq!(job.throttled_wait(&p, 72), None);
+        assert_eq!(job.restart_wait(&p, 72), None);
         drop(other);
         let this = Waiting::register(&job, 72);
-        assert!(job.throttled_wait(&p, 72).is_some(), "the request itself doesn't count");
+        assert!(job.restart_wait(&p, 72).is_some(), "the request itself doesn't count");
         drop(this);
-        // Not throttled at all.
+        // Not throttled: the same past the one being made.
         job.plan.throttle = false;
-        assert_eq!(job.throttled_wait(&p, 72), None);
+        assert!(job.restart_wait(&p, 72).is_some());
+        assert_eq!(job.restart_wait(&p, 70), None);
     }
 
     #[test]
@@ -3216,6 +4172,7 @@ mod tests {
             catchup: false,
             warnings: vec![],
             segment_format: Default::default(),
+            sound_read_apart: true,
         };
         let job = Job::new(
             "test".into(),
@@ -3277,18 +4234,36 @@ mod tests {
 
         // No ffprobe here: nothing read, so nothing remembered, and the
         // next job reads again.
-        let read = mgr.with_hdr10_metadata(&input, &media).await;
+        let read = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(read.video().unwrap().hdr10_metadata, None);
         assert!(mgr.hdr10_metadata.lock().is_empty());
-        // What a read said is what the next job gets, unread.
+        // Nor where the media info said the metadata is there but not the
+        // peak, from before that was read: it stays as it was, unremembered.
+        let mut before_peak = media.clone();
+        let video = &mut before_peak.streams[0];
+        (video.codec, video.dynamic_range, video.hdr10_metadata) =
+            ("hevc".into(), Some(pley_transcoder_api::DynamicRange::Hdr10), Some(true));
+        let read = mgr.with_hdr10_metadata(&input, &before_peak, 0).await;
+        assert_eq!(read, before_peak);
+        assert!(mgr.hdr10_metadata.lock().is_empty());
+        // What a read said is what the next job gets, unread: the peak too.
         let file = std::fs::metadata(&input).unwrap();
-        mgr.hdr10_metadata.lock().insert(input.clone(), ((file.len(), file.modified().ok()), Some(true)));
-        let again = mgr.with_hdr10_metadata(&input, &media).await;
+        let said = ((file.len(), file.modified().ok()), (Some(true), Some(4000)));
+        mgr.hdr10_metadata.lock().insert((input.clone(), 0), said);
+        let again = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(again.video().unwrap().hdr10_metadata, Some(true));
+        assert_eq!(again.video().unwrap().hdr10_peak, Some(4000));
+        // The file's other video stream is its own: read for itself, and
+        // the first left as it was.
+        let mut two = media.clone();
+        two.streams.push(MediaStream { index: 1, kind: pley_transcoder_api::StreamKind::Video, ..Default::default() });
+        let other = mgr.with_hdr10_metadata(&input, &two, 1).await;
+        assert_eq!(other, two);
         // A changed file is read again.
         std::fs::write(&input, b"another film, longer than the first").unwrap();
-        let changed = mgr.with_hdr10_metadata(&input, &media).await;
+        let changed = mgr.with_hdr10_metadata(&input, &media, 0).await;
         assert_eq!(changed.video().unwrap().hdr10_metadata, None);
+        assert_eq!(changed.video().unwrap().hdr10_peak, None);
     }
 
     #[tokio::test]
@@ -3332,10 +4307,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn starting_jobs_hold_background_work() {
         use pley_transcoder_api::{VideoMode, VideoRequest};
-        let ok =
-            |tool: &str| std::process::Command::new(tool).arg("-version").output().is_ok_and(|o| o.status.success());
-        if !(ok("ffmpeg") && ok("ffprobe")) {
-            eprintln!("ffmpeg not found: skipped");
+        if !crate::testing::has_encoder("libx264") {
             return;
         }
         let dir = crate::testing::tempdir();
@@ -3361,12 +4333,16 @@ mod tests {
         let jobs = manager_with(dir.path(), ff);
         let background = jobs.background.clone();
         let seen = Arc::new(AtomicBool::new(false));
+        let waited = Arc::new(AtomicBool::new(false));
         let watch = tokio::spawn({
-            let (background, seen) = (background.clone(), seen.clone());
+            let (background, seen, waited) = (background.clone(), seen.clone(), waited.clone());
             async move {
                 loop {
                     if background.starting() {
                         seen.store(true, Relaxed);
+                    }
+                    if background.waited() {
+                        waited.store(true, Relaxed);
                     }
                     tokio::time::sleep(Duration::from_millis(1)).await;
                 }
@@ -3385,11 +4361,14 @@ mod tests {
         jobs.segment(&job, STARTED_AFTER - 1).await.unwrap();
         watch.abort();
         assert!(seen.load(Relaxed), "held while the job started");
+        assert!(waited.load(Relaxed), "its player waited");
+        assert!(job.runtime.lock().start_cost.is_some(), "what a restart for a waiting player costs");
         let deadline = Instant::now() + Duration::from_secs(5);
         while background.starting() && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         assert!(!background.starting(), "started once its first segments are out");
+        assert!(!background.waited());
         jobs.remove(&created.id).await;
         tokio::time::sleep(background::AFTER_TRANSCODE + Duration::from_millis(100)).await;
         assert!(!background.held(), "free once nothing transcodes");
@@ -3400,10 +4379,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_hardware_encoder_that_fails_hands_the_job_to_software() {
         use pley_transcoder_api::{EncoderInfo, HwAccel, VideoRequest};
-        let ok =
-            |tool: &str| std::process::Command::new(tool).arg("-version").output().is_ok_and(|o| o.status.success());
-        if !(ok("ffmpeg") && ok("ffprobe")) {
-            eprintln!("ffmpeg not found: skipped");
+        if !crate::testing::has_encoder("libx264") {
             return;
         }
         let dir = crate::testing::tempdir();
@@ -3423,6 +4399,7 @@ mod tests {
             accel,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -3461,6 +4438,86 @@ mod tests {
         jobs.remove(&created.id).await;
     }
 
+    /// HDR10 tone mapped on the CPU by tonemapx comes out SDR: 8-bit H.264
+    /// in BT.709. Media info from before probes read HDR10's peak, as the
+    /// server keeps it, has the first frames read for it, and tonemapx is
+    /// told it. Needs FFmpeg with libx264, libx265 and tonemapx (Pley's
+    /// FFmpeg) on the PATH, and is skipped without tonemapx either way.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn hdr10_tone_mapped_by_tonemapx_comes_out_sdr() {
+        use pley_transcoder_api::{EncoderInfo, HwAccel, StreamKind, Tonemapper, VideoRequest};
+        if !crate::testing::has_encoder("libx264")
+            || !crate::testing::has_encoder("libx265")
+            || !crate::testing::has_build_filter("tonemapx")
+        {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let input = dir.path().join("hdr10.mkv");
+        // Mastered at 4000 cd/m², its brightest pixel at 1500.
+        let x265 = "log-level=error:keyint=25:min-keyint=25:scenecut=0:hdr10=1:repeat-headers=1:colorprim=bt2020:\
+                    transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)\
+                    WP(15635,16450)L(40000000,50):max-cll=1500,400";
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("testsrc2=size=640x360:rate=25:duration=6")
+            .args(["-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-x265-params", x265])
+            .arg(&input)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let x264 = EncoderInfo {
+            name: "libx264".into(),
+            codec: VideoCodec::H264,
+            hardware: false,
+            accel: HwAccel::None,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let caps = pley_transcoder_api::Capabilities {
+            ffmpeg_available: true,
+            ffprobe_available: true,
+            encoders: vec![x264],
+            tonemappers: vec![Tonemapper::Zscale],
+            tonemapx: true,
+            ..Default::default()
+        };
+        let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
+        let jobs = manager_with(dir.path(), ff);
+        let mut media = (*jobs.prober.probe(&input).await.unwrap()).clone();
+        let video = media.streams.iter_mut().find(|s| s.kind == StreamKind::Video).unwrap();
+        assert_eq!((video.hdr10_metadata, video.hdr10_peak), (Some(true), Some(1500)), "MaxCLL before the master's");
+        video.hdr10_peak = None;
+        let created = jobs
+            .create(JobRequest {
+                input: input.to_string_lossy().into_owned(),
+                media: Some(media),
+                video: Some(VideoRequest { max_height: Some(360), ..Default::default() }),
+                segment_seconds: Some(2.0),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        let plan = created.video.as_ref().unwrap();
+        assert_eq!((plan.tonemap, plan.tonemapx), (Some(Tonemapper::Zscale), true));
+        let job = jobs.get(&created.id).unwrap();
+        let tonemapx = job.plan.video.as_ref().and_then(|v| v.tonemapx);
+        assert_eq!(tonemapx.map(|t| (t.peak, t.reshape)), Some((Some(1500), false)));
+        let segment = jobs.segment(&job, 0).await.unwrap();
+        let out = std::process::Command::new("ffprobe")
+            .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
+            .arg("stream=codec_name,pix_fmt,color_transfer,color_primaries,color_space")
+            .args(["-of", "csv=p=0"])
+            .arg(&segment)
+            .output()
+            .unwrap();
+        let shown = String::from_utf8_lossy(&out.stdout);
+        // MPEG-TS lists the stream under its program too.
+        assert!(shown.lines().any(|l| l.trim() == "h264,yuv420p,bt709,bt709,bt709"), "{shown}");
+        jobs.remove(&created.id).await;
+    }
+
     #[test]
     fn job_files_are_named_by_rendition() {
         for (name, file) in [
@@ -3496,10 +4553,7 @@ mod tests {
     /// (`None` without FFmpeg).
     fn with_ffmpeg(dir: &Path, size: &str) -> Option<(PathBuf, Arc<JobManager>)> {
         use pley_transcoder_api::{EncoderInfo, HwAccel};
-        let ok =
-            |tool: &str| std::process::Command::new(tool).arg("-version").output().is_ok_and(|o| o.status.success());
-        if !(ok("ffmpeg") && ok("ffprobe")) {
-            eprintln!("ffmpeg not found: skipped");
+        if !crate::testing::has_encoder("libx264") {
             return None;
         }
         let input = dir.join("clip.mkv");
@@ -3518,6 +4572,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,
@@ -3578,7 +4633,10 @@ mod tests {
         };
         // The player has asked for segment 1: from segment 3 on, the stream goes on at 1.5 Mbps.
         job.last_requested.store(1, Relaxed);
+        let own = job.plan.video.as_ref().unwrap().bitrate_kbps;
+        assert_eq!(job.status().video.unwrap().bitrate_kbps, Some(own));
         assert_eq!(jobs.set_bitrate(&job, 1_500).await.unwrap(), 1_500);
+        assert_eq!(job.status().video.unwrap().bitrate_kbps, Some(1_500), "its status says what it makes now");
         // (A process still running restarts at once: segment 3 may be made again already.)
         assert!(job.is_ready(1) && job.is_ready(2), "what the player may be fetching stays");
         assert_eq!(size(&job.segment_path(2)), before[2].0, "and is the same");
@@ -3590,7 +4648,6 @@ mod tests {
         }
         // Asked again, nothing changes; never above the job's own, nor below 1 Mbps.
         assert_eq!(jobs.set_bitrate(&job, 1_500).await.unwrap(), 1_500);
-        let own = job.plan.video.as_ref().unwrap().bitrate_kbps;
         assert_eq!(jobs.set_bitrate(&job, 50_000).await.unwrap(), own);
         assert_eq!(jobs.set_bitrate(&job, 10).await.unwrap(), MIN_BITRATE_KBPS);
         jobs.remove(&created.id).await;
@@ -3838,7 +4895,7 @@ mod tests {
         let block = |pairs: &[(&str, &str)]| -> HashMap<String, String> {
             pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
         };
-        job.update_progress(&block(&[("fps", "50")]), 0, None);
+        job.update_progress(&block(&[("fps", "50")]), 0, None, true);
         assert!(job.status().process.is_none(), "no process, nothing to update");
 
         job.runtime.lock().process = Some(ProcessStatus::default());
@@ -3853,19 +4910,41 @@ mod tests {
             ]),
             12_000,
             None,
+            true,
         );
         let p = job.status().process.unwrap();
         assert_eq!((p.frame, p.fps, p.speed, p.bitrate_kbps), (Some(120), Some(48.5), Some(2.1), Some(3000.5)));
         // How fast it went lately wins over FFmpeg's average since it started.
-        job.update_progress(&block(&[("speed", "6.2x")]), 12_000, Some(1.0));
+        job.update_progress(&block(&[("speed", "6.2x")]), 12_000, Some(1.0), true);
         assert_eq!(job.status().process.unwrap().speed, Some(1.0));
         assert_eq!((p.out_time_ms, p.drop_frames), (17_000, Some(2)), "absolute media time");
+        // The frames a second with it: FFmpeg's 150 at 6.2× are 24.2 for
+        // each second of video, whatever it makes now.
+        job.update_progress(&block(&[("speed", "6.2x"), ("fps", "150")]), 12_000, Some(2.0), true);
+        let p = job.status().process.unwrap();
+        assert_eq!((p.speed, p.fps.map(|fps| (fps * 10.0).round())), (Some(2.0), Some(484.0)));
+        // Where the video's frame rate is known, by that: a process's first
+        // averages gave 19 frames to a second of a 24 fps film.
+        assert_eq!(frames_a_second(Some(4.3), Some(24.0), Some((110.0, 5.74))), Some(4.3 * 24.0));
+        assert_eq!(frames_a_second(None, Some(24.0), Some((110.0, 5.74))), None, "no speed yet");
+
+        // Once it was paused, FFmpeg's averages count the time it stood
+        // still: 0.5× and 12 frames a second of a process that keeps ahead.
+        // Nothing is said until its speed is measured again.
+        let after_a_pause = block(&[("speed", "0.5x"), ("fps", "12")]);
+        job.update_progress(&after_a_pause, 12_000, None, false);
+        let p = job.status().process.unwrap();
+        assert_eq!((p.speed, p.fps), (None, None));
+        job.update_progress(&after_a_pause, 12_000, Some(2.0), false);
+        let p = job.status().process.unwrap();
+        assert_eq!((p.speed, p.fps), (Some(2.0), Some(48.0)));
 
         // Values ffmpeg doesn't know yet.
         job.update_progress(
             &block(&[("fps", "0.00"), ("speed", "N/A"), ("bitrate", "N/A"), ("out_time_us", "-9223372036854775807")]),
             12_000,
             None,
+            true,
         );
         let p = job.status().process.unwrap();
         assert_eq!((p.fps, p.speed, p.bitrate_kbps), (None, None, None));
@@ -3881,13 +4960,13 @@ mod tests {
         let stderr: &[u8] = b"frame=1\nprogress=continue\n\
             [hevc @ 000001c1] Failed setup for format vulkan: hwaccel initialisation returned error.\n\
             frame=2\nprogress=continue\n";
-        read_progress(job.clone(), stderr, 0, tail.clone(), pace).await;
+        read_progress(job.clone(), stderr, 0, tail.clone(), pace, 0).await;
         assert!(job.runtime.lock().decoded_in_software);
         assert_eq!(job.status().warnings, ["GPU decoding failed, using the CPU"]);
         assert_eq!(tail.lock().len(), 1, "the line is kept for a failure's message too");
 
         let fine = Arc::new(self::job(dir.path(), vec![0, 4_000]));
-        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default()).await;
+        read_progress(fine.clone(), &b"frame=1\nprogress=continue\n"[..], 0, tail, Arc::default(), 0).await;
         assert!(!fine.runtime.lock().decoded_in_software && fine.status().warnings.is_empty());
     }
 
@@ -3902,6 +4981,7 @@ mod tests {
             accel: HwAccel::Nvenc,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let ff = Ffmpeg {
             ffmpeg: "ffmpeg".into(),
@@ -3938,6 +5018,114 @@ mod tests {
         assert_eq!(shown(&job), (Some("cpu".into()), Some("hybrid".into())));
     }
 
+    /// Where FFmpeg decodes on the CPU a video the GPU couldn't (NVIDIA's,
+    /// beside a software encode on the automatic preset), what its process
+    /// makes is kept under the kind of encode it is there, from the moment
+    /// it says so, and the job's next process of that kind starts under it.
+    /// A process stopped since changes no other's kind.
+    #[tokio::test]
+    async fn speeds_made_where_the_gpu_couldnt_decode_are_kept_as_the_cpus() {
+        use pley_transcoder_api::{EncoderInfo, HwAccel, MediaStream, StreamKind, VideoRequest};
+        let dir = crate::testing::tempdir();
+        let ff = || {
+            let encoder = |name: &str, accel: HwAccel| EncoderInfo {
+                name: name.into(),
+                codec: VideoCodec::H264,
+                hardware: accel != HwAccel::None,
+                accel,
+                main10: false,
+                low_power: false,
+                reorder_frames: None,
+            };
+            Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe: dir.path().join("no-ffprobe"),
+                caps: pley_transcoder_api::Capabilities {
+                    ffmpeg_available: true,
+                    encoders: vec![encoder("h264_nvenc", HwAccel::Nvenc), encoder("libx264", HwAccel::None)],
+                    hwaccels: vec!["cuda".into()],
+                    ..Default::default()
+                },
+                segment_times_relative: true,
+            }
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "h264".into(),
+            width: Some(1920),
+            height: Some(1080),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(60_000), streams: vec![video], ..Default::default() };
+        let mut req =
+            JobRequest { input: "/media/movie.mkv".into(), video: Some(VideoRequest::default()), ..Default::default() };
+        req.options.hwaccel = HwAccel::None;
+        req.options.preset = Some(adaptive::AUTO.into());
+        let plan = Plan::build(&req, &media, &ff(), None).unwrap();
+        let v = plan.video.as_ref().unwrap();
+        assert_eq!((v.hw_decode.as_deref(), v.encoder.as_ref().map(|e| e.hardware)), (Some("cuda"), Some(false)));
+        // On the CPU, it is what a job planned to decode there is.
+        let (on_gpu, on_cpu) = (plan.encode_kind(&media), plan.without_gpu_decoding().encode_kind(&media));
+        req.options.hardware_decoding = false;
+        assert_eq!(on_cpu, Plan::build(&req, &media, &ff(), None).unwrap().encode_kind(&media));
+        assert!(on_gpu.is_some() && on_gpu != on_cpu, "{on_gpu:?}");
+
+        let mut job = job(dir.path(), plan.boundaries.clone());
+        (job.plan, job.media) = (plan.clone(), Arc::new(media));
+        let job = Arc::new(job);
+        // Its second process, as started: at `faster`, on the GPU's kind.
+        let (kind, kind_on_cpu) = job.encode_kinds(&plan);
+        assert_eq!((&kind, &kind_on_cpu), (&on_gpu, &on_cpu));
+        {
+            let mut rt = job.runtime.lock();
+            (rt.generation, rt.kind, rt.kind_on_cpu) = (2, kind, kind_on_cpu);
+            rt.state = JobState::Running;
+            rt.process = Some(ProcessStatus::default());
+            rt.preset = Some((3, Instant::now()));
+        }
+        let fell_back = |generation: u64| {
+            let stderr: &[u8] =
+                b"[h264 @ 0x55d0] Failed setup for format cuda: hwaccel initialisation returned error.\n";
+            read_progress(job.clone(), stderr, 0, Arc::default(), Arc::default(), generation)
+        };
+        // Said by the process before it: the job says so, its kind stays.
+        fell_back(1).await;
+        assert!(job.runtime.lock().decoded_in_software);
+        assert_eq!(job.runtime.lock().kind, on_gpu);
+        // Said by its own: the CPU's kind from then on, and from the start
+        // for the next process of the GPU's.
+        fell_back(2).await;
+        assert_eq!(job.runtime.lock().kind, on_cpu);
+        assert_eq!(job.encode_kinds(&plan), (on_cpu.clone(), on_cpu.clone()));
+
+        // It makes three times real time: learned for the CPU's kind alone.
+        let jobs = manager_with(dir.path(), ff());
+        jobs.jobs.lock().insert(job.id.clone(), job.clone());
+        let pace = Arc::new(Mutex::new(Pace::default()));
+        let (now, from) = (Instant::now(), job.plan.boundaries[2]);
+        pace.lock().record(now.checked_sub(Duration::from_secs(3)).unwrap(), from);
+        pace.lock().record(now, from + 9_000);
+        *job.process.lock().await = Some(Proc {
+            start: 2,
+            end: 10,
+            place: Place::Disk,
+            started: Instant::now(),
+            next: Arc::new(AtomicU32::new(2)),
+            lookahead: 3,
+            pace,
+            exited: watch::channel(false).1,
+            kill: None,
+            pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
+        });
+        jobs.adapt().await;
+        let speeds = jobs.preset_speeds.lock();
+        let at_faster = |kind: &Option<String>| speeds.get(kind.as_ref().unwrap()).and_then(|s| s.expect(3, now));
+        assert!(at_faster(&on_cpu).is_some_and(|speed| (speed - 3.0).abs() < 0.01), "{:?}", speeds.keys());
+        assert_eq!(at_faster(&on_gpu), None, "{:?}", speeds.keys());
+    }
+
     /// What an Iris Xe passes at start-up on Windows with Pley's FFmpeg:
     /// Quick Sync's encoder, its pipeline and its tone mapping, libplacebo
     /// at the speeds it measures, and OpenCL's tone mapping of Dolby Vision.
@@ -3950,6 +5138,7 @@ mod tests {
             accel: HwAccel::Qsv,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         Ffmpeg {
             ffmpeg: dir.join("no-ffmpeg"),
@@ -3966,6 +5155,7 @@ mod tests {
                 }],
                 qsv_tonemap: true,
                 qsv_opencl_dovi: true,
+                qsv_opencl_hdr10: true,
                 opencl_bt2390: true,
                 tonemap_speed: Some(TonemapSpeed { high: 54.0, balanced: 79.0, fast: 118.0 }),
                 ..Default::default()
@@ -4052,6 +5242,127 @@ mod tests {
             let share = jobs.gpu_share(job, true).unwrap();
             assert_eq!((share.opencl, share.cpu_decode, share.quality), (true, false, TonemapQuality::High));
         }
+    }
+
+    /// HDR10 goes to OpenCL from a job's start, alone on the GPU, and
+    /// HDR10+ where the GPU falls behind, as Dolby Vision does, before Quick
+    /// Sync's own tone mapping: FFmpeg's decoder on Direct3D 11 brings it the
+    /// frames in place of Quick Sync's. Where OpenCL failed on it,
+    /// libplacebo tone maps HDR10 as planned, and the playback counts against
+    /// OpenCL at once, until libplacebo's process fails before its first
+    /// segment too; Quick Sync's tone mapping takes
+    /// HDR10+ where the GPU falls behind. A job already on libplacebo isn't
+    /// moved to OpenCL.
+    #[tokio::test]
+    async fn hdr10_goes_to_opencl_from_the_start_and_hdr10plus_where_the_gpu_falls_behind() {
+        use pley_transcoder_api::{DynamicRange, StreamKind, Tonemapper, VideoRequest};
+        if !cfg!(windows) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let ff = iris_xe(dir.path());
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            frame_rate: Some(24.0),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            color_transfer: Some("smpte2084".into()),
+            color_primaries: Some("bt2020".into()),
+            color_space: Some("bt2020nc".into()),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        film.media = Arc::new(media.clone());
+        // And HDR10+, planned before the manager takes `ff`.
+        let mut plus = media;
+        plus.streams[0].dynamic_range = Some(DynamicRange::Hdr10plus);
+        plus.streams[0].hdr10plus = Some(true);
+        let plus_plan = Plan::build(&req, &plus, &ff, None).unwrap();
+        let mut plus60 = plus.clone();
+        plus60.streams[0].frame_rate = Some(60.0);
+        let plus60_plan = Plan::build(&req, &plus60, &ff, None).unwrap();
+        let jobs = manager_with(dir.path(), ff);
+
+        // HDR10 alone on the GPU: OpenCL from the start, the frames on the GPU.
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert!(share.opencl && !share.quick_sync);
+        film.runtime.lock().share = Some(share);
+        let v = film.status().video.unwrap();
+        assert_eq!(
+            (v.tonemap, v.decoder.as_deref(), v.pipeline.as_deref()),
+            (Some(Tonemapper::Opencl), Some("d3d11va"), Some("gpu"))
+        );
+        // OpenCL failing on it before its first segment: libplacebo, as planned.
+        film.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        assert!(film.runtime.lock().opencl_failed);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync, share.quality), (false, false, TonemapQuality::High));
+        // Counted against OpenCL at once, so that the next jobs don't each
+        // try it while this one plays on.
+        assert!(jobs.opencl_failed.lock().contains_key(playback_id(&film)));
+        // libplacebo failing before its first segment too shows the fault
+        // was elsewhere (the decoder, the encoder, the file): the playback no
+        // longer counts, nor again as the job goes on.
+        film.runtime.lock().share = Some(share);
+        film.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        jobs.opencl_taken_back(&film);
+        assert!(jobs.opencl_failed.lock().is_empty());
+        assert!(jobs.gpu_share(&film, true).is_none_or(|s| !s.opencl));
+        assert!(jobs.opencl_failed.lock().is_empty());
+
+        // An HDR10 job already on libplacebo (a latch ran out, say) stays there.
+        let kept = Job { id: "kept".into(), ..job(dir.path(), vec![0, 4_000, 8_000]) };
+        let kept = Job { plan: film.plan.clone(), media: film.media.clone(), ..kept };
+        kept.runtime.lock().share = Some(Share { opencl: false, ..FAST });
+        assert!(!jobs.gpu_share(&kept, true).unwrap().opencl);
+
+        // HDR10+ alone on the GPU: libplacebo, at its best.
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.id = "hdr10plus".into();
+        film.plan = plus_plan;
+        film.media = Arc::new(plus);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync, share.quality), (false, false, TonemapQuality::High));
+        let v = film.status().video.unwrap();
+        assert_eq!(v.tonemap, Some(Tonemapper::Libplacebo));
+        // At 60 frames a second too: libplacebo keeps up with it alone, its
+        // frames not counted as Dolby Vision's (`WHOLE_FRAME_SECS_4K`).
+        let sixty = Job { id: "hdr10plus-60".into(), ..job(dir.path(), vec![0, 4_000, 8_000]) };
+        let sixty = Job { plan: plus60_plan, media: Arc::new(plus60), ..sixty };
+        assert!(!jobs.gpu_share(&sixty, true).unwrap().opencl);
+
+        // It fell behind even at fast: OpenCL, the frames on the GPU.
+        let need = film.plan.tonemap_need(&film.media).unwrap();
+        jobs.lessons.lock().learn(share::Verdict::GpuBound, FAST, need, Instant::now());
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!(share, Share { opencl: true, ..FAST });
+        film.runtime.lock().share = Some(share);
+        let v = film.status().video.unwrap();
+        assert_eq!((v.tonemap, v.tonemap_quick_sync), (Some(Tonemapper::Opencl), false));
+        assert_eq!((v.decoder.as_deref(), v.pipeline.as_deref()), (Some("d3d11va"), Some("gpu")));
+
+        // OpenCL failing on it before its first segment: Quick Sync's tone
+        // mapping from then on.
+        film.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        film.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        assert!(film.runtime.lock().opencl_failed);
+        let share = jobs.gpu_share(&film, true).unwrap();
+        assert_eq!((share.opencl, share.quick_sync), (false, true));
     }
 
     /// A job moved to Quick Sync's scaler or to OpenCL leaves libplacebo
@@ -4141,18 +5452,31 @@ mod tests {
             assert!(rt.opencl_failed && !rt.hardware_failed);
             assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
         }
-        // libplacebo from here on, for this job.
+        // libplacebo from here on, for this job, which counts against
+        // OpenCL at once.
         let share = jobs.gpu_share(&p5, true).unwrap();
         assert!(!share.opencl);
+        assert!(jobs.opencl_failed.lock().contains_key(playback_id(&p5)));
         assert!(jobs.gpu_share(&other, true).unwrap().opencl);
-        // Failing there too is the encoder's, as before.
+        // Its renditions started since take libplacebo from their start; one
+        // already running on OpenCL keeps it.
+        let rendition =
+            |n: u32| Job { id: format!("{}-v{n}", p5.id), ..dolby_vision_job(dir.path(), &jobs.ff, 5, 60.0) };
+        assert!(!jobs.gpu_share(&rendition(1), true).unwrap().opencl);
+        let running = rendition(2);
+        started(&running, Some(Share { opencl: true, ..FAST }));
+        assert!(jobs.gpu_share(&running, true).unwrap().opencl);
+        // Failing there too is the encoder's, as before, and so was the
+        // first: the playback no longer counts against OpenCL.
         started(&p5, Some(share));
         p5.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        jobs.opencl_taken_back(&p5);
         {
             let rt = p5.runtime.lock();
             assert!(rt.hardware_failed);
             assert_eq!(rt.failures.get(&1), Some(&1));
         }
+        assert!(!jobs.opencl_failed.lock().contains_key(playback_id(&p5)));
 
         // One that made segments before it failed isn't OpenCL's doing.
         started(&other, Some(Share { opencl: true, ..FAST }));
@@ -4163,19 +5487,510 @@ mod tests {
             assert_eq!(rt.failures.get(&2), Some(&1));
         }
 
-        // The third job to fail there is the last to try.
-        for job in [&other, &third] {
+        // The third playback to fail there, while the others play on with
+        // libplacebo, is the last to try.
+        for job in [&other, &third, &next] {
             assert!(jobs.gpu_share(job, true).unwrap().opencl);
             started(job, Some(Share { opencl: true, ..FAST }));
             job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
-            assert!(!jobs.gpu_share(job, true).unwrap().opencl);
+            let share = jobs.gpu_share(job, true).unwrap();
+            assert!(!share.opencl);
+            started(job, Some(share));
         }
+        assert_eq!(jobs.opencl_failed.lock().len(), 3);
         assert!(!jobs.gpu_share(&fourth, true).unwrap().opencl);
 
         // The three failures hold for half an hour, then OpenCL is tried again.
-        let long_ago = Instant::now() - LATCH_HOLDS - Duration::from_secs(1);
+        let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
         jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
         assert!(jobs.gpu_share(&fourth, true).unwrap().opencl);
+    }
+
+    /// A playback counts against OpenCL once, by the rendition that put it
+    /// there: another rendition's failure there, disproved since, doesn't
+    /// take it back, and the first's own still can.
+    #[tokio::test]
+    async fn a_renditions_disproved_failure_leaves_anothers_counted() {
+        let dir = crate::testing::tempdir();
+        let jobs = manager(dir.path());
+        let [first, second] = ["film-v0", "film-v1"].map(|id| Job { id: id.into(), ..job(dir.path(), vec![0, 4_000]) });
+        for job in [&first, &second] {
+            job.runtime.lock().opencl_failed = true;
+            assert!(jobs.opencl_fails(job));
+        }
+        assert!(first.runtime.lock().opencl_counted && !second.runtime.lock().opencl_counted);
+        second.runtime.lock().opencl_disproved = true;
+        jobs.opencl_taken_back(&second);
+        assert!(jobs.opencl_failed.lock().contains_key("film"));
+        first.runtime.lock().opencl_disproved = true;
+        jobs.opencl_taken_back(&first);
+        assert!(jobs.opencl_failed.lock().is_empty());
+    }
+
+    /// Quick Sync's tone mapping, which a job takes after OpenCL failed
+    /// where the GPU falls behind, failing before its first segment too
+    /// doesn't show OpenCL's failure was elsewhere; libplacebo's does.
+    #[tokio::test]
+    async fn only_the_planned_tone_mapping_failing_too_disproves_opencls_failure() {
+        let dir = crate::testing::tempdir();
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        for (quick_sync, disproved) in [(true, false), (false, true)] {
+            let job = job(dir.path(), vec![0, 4_000, 8_000]);
+            {
+                let mut rt = job.runtime.lock();
+                rt.opencl_failed = true;
+                rt.share = Some(Share { quick_sync, ..FAST });
+                rt.process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            }
+            job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+            assert_eq!(job.runtime.lock().opencl_disproved, disproved, "on Quick Sync: {quick_sync}");
+        }
+    }
+
+    /// HDR10 that went to libplacebo after FFmpeg's decoder failed on
+    /// OpenCL's route has Quick Sync decode it again, as planned, and no
+    /// longer says the CPU decodes it; not once Quick Sync's decoder failed
+    /// too, when FFmpeg's decoder takes the video again.
+    #[tokio::test]
+    async fn the_cpu_decoding_warning_stays_once_quick_syncs_decoder_failed() {
+        use pley_transcoder_api::{DynamicRange, StreamKind, VideoRequest};
+        if !cfg!(windows) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            frame_rate: Some(24.0),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            color_transfer: Some("smpte2084".into()),
+            color_primaries: Some("bt2020".into()),
+            color_space: Some("bt2020nc".into()),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let plan = Plan::build(&req, &media, &iris_xe(dir.path()), None).unwrap();
+        assert!(plan.opencl_first() && plan.decodes_on_quick_sync());
+        for qsv_decode_failed in [false, true] {
+            let job = job(dir.path(), vec![0, 4_000, 8_000]);
+            job.decoded_in_software();
+            let mut rt = job.runtime.lock();
+            rt.qsv_decode_failed = qsv_decode_failed;
+            rt.decodes_on_quick_sync_again(&plan, Some(FAST));
+            assert_eq!(rt.decoded_in_software, qsv_decode_failed);
+            assert_eq!(rt.warnings.iter().any(|w| w == GPU_DECODING_FAILED), qsv_decode_failed);
+        }
+    }
+
+    /// Rockchip's decoder has no software fallback either: a process whose
+    /// frames came from it that fails before its first segment leaves the
+    /// video to the CPU, without counting against the segment, and the job
+    /// says the GPU's decoding failed. A second failure is the encoder's.
+    #[tokio::test]
+    async fn rockchip_decoder_failing_gives_way_to_the_cpu() {
+        use pley_transcoder_api::{Capabilities, GpuPipeline, HwAccel, StreamKind, VideoRequest};
+        let dir = crate::testing::tempdir();
+        let rkmpp = EncoderInfo {
+            name: "h264_rkmpp".into(),
+            codec: VideoCodec::H264,
+            hardware: true,
+            accel: HwAccel::Rkmpp,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let ff = Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: dir.path().join("no-ffprobe"),
+            caps: Capabilities {
+                ffmpeg_available: true,
+                encoders: vec![rkmpp],
+                hwaccels: vec!["rkmpp".into()],
+                gpu_pipelines: vec![GpuPipeline {
+                    accel: HwAccel::Rkmpp,
+                    codecs: vec!["h264".into()],
+                    to_memory: vec!["h264".into()],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            segment_times_relative: true,
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "h264".into(),
+            width: Some(1920),
+            height: Some(1080),
+            frame_rate: Some(25.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(720), ..Default::default() }),
+            ..Default::default()
+        };
+        let mut job = job(dir.path(), vec![0, 4_000, 8_000]);
+        job.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        job.media = Arc::new(media);
+        assert!(job.plan.decodes_on_rkmpp(), "MPP decodes, RGA scales, MPP encodes");
+        assert_eq!(job.status().video.unwrap().decoder.as_deref(), Some("rkmpp"));
+
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        let started = |job: &Job| {
+            job.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        };
+        started(&job);
+        job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        {
+            let rt = job.runtime.lock();
+            assert!(rt.rkmpp_decode_failed && rt.decoded_in_software && !rt.hardware_failed && !rt.qsv_decode_failed);
+            assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
+        }
+        let status = job.status();
+        assert_eq!(status.warnings, [GPU_DECODING_FAILED]);
+        let shown = status.video.unwrap();
+        assert_eq!((shown.decoder.as_deref(), shown.pipeline.as_deref()), (Some("cpu"), Some("hybrid")));
+
+        // Failing again with the CPU decoding: the encoder's, the first
+        // failure too. The software encoder standing in gets MPP's frames.
+        started(&job);
+        job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        {
+            let rt = job.runtime.lock();
+            assert!(rt.hardware_failed && !rt.rkmpp_decode_failed && !rt.decoded_in_software);
+            assert_eq!(rt.failures.get(&1), Some(&1));
+        }
+        assert!(job.status().warnings.is_empty());
+    }
+
+    /// HDR tone mapped on the Mali GPU between Rockchip's decoder and
+    /// encoder: a process there that fails before its first segment hands
+    /// the tone mapping to the CPU, the decoder and encoder kept, without
+    /// counting against the segment. Failing again is the decoder's, and so
+    /// was the first failure unless the CPU's tone mapping made segments:
+    /// OpenCL tone maps the CPU's frames from memory. Then the encoder's,
+    /// which clears the decoder's. Three playbacks failing there keep every
+    /// job off it, a playback's renditions counting once, and one stops
+    /// counting once its failure turns out to be the decoder's.
+    #[tokio::test]
+    async fn the_mali_gpu_gives_way_to_the_cpu_where_it_fails() {
+        use pley_transcoder_api::{
+            Capabilities, DynamicRange, GpuPipeline, HwAccel, StreamKind, Tonemapper, VideoRequest,
+        };
+        let dir = crate::testing::tempdir();
+        let rkmpp = EncoderInfo {
+            name: "h264_rkmpp".into(),
+            codec: VideoCodec::H264,
+            hardware: true,
+            accel: HwAccel::Rkmpp,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let mali = || Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: dir.path().join("no-ffprobe"),
+            caps: Capabilities {
+                ffmpeg_available: true,
+                encoders: vec![rkmpp.clone()],
+                hwaccels: vec!["rkmpp".into()],
+                gpu_pipelines: vec![GpuPipeline {
+                    accel: HwAccel::Rkmpp,
+                    codecs: vec!["hevc10".into()],
+                    p010: vec!["hevc10".into()],
+                    to_memory: vec!["hevc10".into()],
+                    ..Default::default()
+                }],
+                tonemappers: vec![Tonemapper::Opencl, Tonemapper::Zscale],
+                opencl_bt2390: true,
+                rkmpp_opencl: true,
+                tonemapx: true,
+                ..Default::default()
+            },
+            segment_times_relative: true,
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let hdr_job = |id: &str| {
+            let mut made = job(dir.path(), vec![0, 4_000, 8_000]);
+            made.id = id.to_owned();
+            made.plan = Plan::build(&req, &media, &mali(), None).unwrap();
+            made.media = Arc::new(media.clone());
+            made
+        };
+        let jobs = manager_with(dir.path(), mali());
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        // A process starting, off the Mali GPU where it or others failed
+        // there, as `JobManager` starts one.
+        let started = |job: &Job| {
+            let off = jobs.mali_fails(job);
+            if off {
+                job.warn(MALI_FAILED);
+            } else {
+                job.runtime.lock().warnings.retain(|w| w != MALI_FAILED);
+            }
+            let mut rt = job.runtime.lock();
+            rt.mali_off = off;
+            rt.process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+        };
+        // It failing before its first segment, as the task waiting on it
+        // sees it.
+        let failed = |job: &Job| {
+            job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+            jobs.mali_taken_back(job);
+        };
+        let fail = |job: &Job| {
+            started(job);
+            failed(job);
+        };
+
+        let film = hdr_job("film");
+        assert!(film.plan.tonemaps_on_mali());
+        let shown = film.status().video.unwrap();
+        assert_eq!((shown.pipeline.as_deref(), shown.tonemap), (Some("gpu"), Some(Tonemapper::Opencl)));
+        fail(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.mali_failed && !rt.rkmpp_decode_failed && !rt.hardware_failed);
+            assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
+        }
+        // tonemapx from RGA's frames in memory, MPP still decoding; the
+        // playback counts against the Mali GPU.
+        started(&film);
+        assert!(jobs.opencl_failed.lock().contains_key("film"));
+        let status = film.status();
+        assert_eq!(status.warnings, [MALI_FAILED]);
+        let shown = status.video.unwrap();
+        assert_eq!(
+            (shown.pipeline.as_deref(), shown.decoder.as_deref(), shown.tonemapper_name()),
+            (Some("hybrid"), Some("rkmpp"), Some("tonemapx"))
+        );
+        // Failing there too: the decoder's, and so was the first failure,
+        // which no longer counts.
+        failed(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.rkmpp_decode_failed && !rt.mali_failed);
+            assert_eq!(rt.failures.get(&1), None);
+        }
+        assert!(jobs.opencl_failed.lock().is_empty());
+        // The CPU decodes, and OpenCL tone maps its frames from memory.
+        started(&film);
+        let status = film.status();
+        assert_eq!(status.warnings, [GPU_DECODING_FAILED]);
+        let shown = status.video.unwrap();
+        assert_eq!(
+            (shown.pipeline.as_deref(), shown.decoder.as_deref(), shown.tonemap),
+            (Some("hybrid"), Some("cpu"), Some(Tonemapper::Opencl))
+        );
+        // Then the encoder's, which the first two were as well.
+        failed(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.hardware_failed && !rt.rkmpp_decode_failed && !rt.mali_failed);
+            assert_eq!(rt.failures.get(&1), Some(&1));
+        }
+        assert!(film.status().warnings.is_empty());
+
+        // Where the CPU's tone mapping made segments (stopped by a seek,
+        // here), the Mali GPU's failure was its own: a process failing
+        // before its first segment after that is the decoder's alone, and
+        // the playback still counts.
+        let played = hdr_job("played");
+        fail(&played);
+        started(&played);
+        played.on_exit(0, 2, 2, Ok(exit(1)), true, None, &tail, &metrics);
+        jobs.mali_taken_back(&played);
+        fail(&played);
+        {
+            let rt = played.runtime.lock();
+            assert!(rt.mali_failed && rt.mali_confirmed && rt.rkmpp_decode_failed);
+        }
+        assert_eq!(played.status().warnings, [MALI_FAILED, GPU_DECODING_FAILED]);
+        assert!(jobs.opencl_failed.lock().contains_key("played"));
+
+        // The film's renditions failing there count as the one playback.
+        for variant in ["film-v1", "film-v2"] {
+            let variant = hdr_job(variant);
+            fail(&variant);
+            assert!(jobs.mali_fails(&variant));
+        }
+        assert_eq!(jobs.opencl_failed.lock().len(), 2);
+        // The third playback to fail there is the last to try.
+        let other = hdr_job("other");
+        assert!(!jobs.mali_fails(&other));
+        fail(&other);
+        assert!(jobs.mali_fails(&other));
+        // A job started while they hold says so.
+        let fourth = hdr_job("fourth");
+        started(&fourth);
+        assert_eq!(fourth.status().warnings, [MALI_FAILED]);
+        // One of them turning out to be its decoder's lets jobs back on the
+        // Mali GPU, without the warning.
+        started(&other);
+        failed(&other);
+        assert_eq!(jobs.opencl_failed.lock().len(), 2);
+        started(&fourth);
+        assert!(!fourth.runtime.lock().mali_off && fourth.status().warnings.is_empty());
+        // Three again hold for half an hour.
+        let fifth = hdr_job("fifth");
+        fail(&fifth);
+        assert!(jobs.mali_fails(&fifth));
+        assert!(jobs.mali_fails(&hdr_job("sixth")));
+        let Some(long_ago) = Instant::now().checked_sub(LATCH_HOLDS + Duration::from_secs(1)) else { return };
+        jobs.opencl_failed.lock().values_mut().for_each(|at| *at = long_ago);
+        assert!(!jobs.mali_fails(&hdr_job("sixth")));
+    }
+
+    /// NVIDIA's own tone mapping failing before its first segment is its
+    /// own failure, not the encoder's: the next process tone maps on the
+    /// CPU, NVENC kept, and the segment is tried again. A second failure
+    /// is the encoder's.
+    #[tokio::test]
+    async fn the_gpus_own_tone_mapping_gives_way_to_the_cpu_where_it_fails() {
+        use pley_transcoder_api::{
+            Capabilities, DynamicRange, GpuPipeline, HwAccel, StreamKind, Tonemapper, VideoRequest,
+        };
+        let dir = crate::testing::tempdir();
+        let nvenc = EncoderInfo {
+            name: "h264_nvenc".into(),
+            codec: VideoCodec::H264,
+            hardware: true,
+            accel: HwAccel::Nvenc,
+            main10: false,
+            low_power: false,
+            reorder_frames: None,
+        };
+        let ff = Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: dir.path().join("no-ffprobe"),
+            caps: Capabilities {
+                ffmpeg_available: true,
+                encoders: vec![nvenc],
+                hwaccels: vec!["cuda".into()],
+                gpu_pipelines: vec![GpuPipeline {
+                    accel: HwAccel::Nvenc,
+                    codecs: vec!["hevc10".into()],
+                    ..Default::default()
+                }],
+                tonemappers: vec![Tonemapper::Zscale],
+                tonemapx: true,
+                cuda_tonemap: true,
+                ffmpeg_version: Some("9.0.2-pley".into()),
+                ..Default::default()
+            },
+            segment_times_relative: true,
+        };
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "hevc".into(),
+            width: Some(3840),
+            height: Some(2160),
+            bit_depth: Some(10),
+            dynamic_range: Some(DynamicRange::Hdr10),
+            hdr10_metadata: Some(true),
+            hdr10_peak: Some(1000),
+            frame_rate: Some(24.0),
+            ..Default::default()
+        };
+        let media = MediaInfo { duration_ms: Some(8_000), streams: vec![video], ..Default::default() };
+        let req = JobRequest {
+            input: "/media/movie.mkv".into(),
+            video: Some(VideoRequest { max_height: Some(1080), ..Default::default() }),
+            ..Default::default()
+        };
+        let mut film = job(dir.path(), vec![0, 4_000, 8_000]);
+        film.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        film.media = Arc::new(media);
+        assert!(film.plan.tonemaps_on_own_gpu());
+        let (tail, metrics) = (Mutex::new(VecDeque::new()), Metrics::default());
+        let fail = |job: &Job| {
+            job.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            job.on_exit(0, 2, 1, Ok(exit(1)), false, None, &tail, &metrics);
+        };
+
+        fail(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.own_gpu_failed && !rt.hardware_failed);
+            assert_eq!(rt.failures.get(&1), None, "the segment is tried again");
+        }
+        // tonemapx, still into NVENC.
+        let shown = film.status().video.unwrap();
+        assert_eq!(
+            (shown.tonemapper_name(), shown.encoder.as_deref(), shown.tonemap_cuda),
+            (Some("tonemapx"), Some("h264_nvenc"), false)
+        );
+        // Failing there too: the encoder's.
+        fail(&film);
+        {
+            let rt = film.runtime.lock();
+            assert!(rt.hardware_failed);
+            assert_eq!(rt.failures.get(&1), Some(&1));
+        }
+
+        // Once it made segments, its tone mapping failing isn't its own:
+        // the segment counts, as for any process.
+        let made = |job: &Job| {
+            job.runtime.lock().process = Some(ProcessStatus { start_segment: 1, hardware: true, ..Default::default() });
+            job.on_exit(0, 2, 2, Ok(exit(1)), false, None, &tail, &metrics);
+        };
+        let mut played = job(dir.path(), vec![0, 4_000, 8_000]);
+        (played.plan, played.media) = (film.plan.clone(), film.media.clone());
+        made(&played);
+        assert!(!played.runtime.lock().own_gpu_failed);
+        // Its own subtitles failing is theirs whenever it comes (the first
+        // subtitle may come late): the CPU lays them on, NVENC kept.
+        let mut ff = ff;
+        (ff.caps.cuda_overlay, ff.caps.subtitle_burn_image) = (true, true);
+        let mut media = (*film.media).clone();
+        media.streams.push(MediaStream {
+            index: 1,
+            kind: StreamKind::Subtitle,
+            codec: "hdmv_pgs_subtitle".into(),
+            ..Default::default()
+        });
+        let req = JobRequest {
+            subtitle: Some(pley_transcoder_api::SubtitleBurnRequest { stream_index: Some(1), external_path: None }),
+            ..req
+        };
+        let mut burned = job(dir.path(), vec![0, 4_000, 8_000]);
+        burned.plan = Plan::build(&req, &media, &ff, None).unwrap();
+        burned.media = Arc::new(media);
+        assert!(burned.plan.burns_on_own_gpu());
+        made(&burned);
+        {
+            let rt = burned.runtime.lock();
+            assert!(rt.own_gpu_failed && !rt.hardware_failed);
+            assert_eq!(rt.failures.get(&2), None, "the segment is tried again");
+        }
+        let shown = burned.status().video.unwrap();
+        assert_eq!((shown.pipeline.as_deref(), shown.encoder.as_deref()), (Some("hybrid"), Some("h264_nvenc")));
     }
 
     /// Quick Sync's own decoder has no software fallback: a process whose
@@ -4516,6 +6331,75 @@ mod tests {
         Some((input, jobs))
     }
 
+    /// The first segment of a process that starts past the beginning (a
+    /// seek, a move to another preset) has its sound start where the one
+    /// before it ends, made by a process going on through: no hole for
+    /// players to stop at, its sound copied or converted. Needs FFmpeg
+    /// (skipped otherwise).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_process_past_the_beginning_leaves_no_hole_in_the_sound() {
+        use pley_transcoder_api::{AudioMode, AudioRequest, TranscodeOptions, VideoRequest};
+        let dir = crate::testing::tempdir();
+        let Some((input, jobs)) = with_sound(dir.path()) else { return };
+        let ask = |start_ms: Option<i64>, mode: AudioMode| JobRequest {
+            input: input.to_string_lossy().into_owned(),
+            video: Some(VideoRequest { mode: VideoMode::Transcode, ..Default::default() }),
+            audio: Some(AudioRequest { mode, ..Default::default() }),
+            segment_seconds: Some(2.0),
+            start_ms,
+            options: TranscodeOptions {
+                throttle: false,
+                in_memory: false,
+                preset: Some("veryfast".into()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // Where a segment's sound starts and ends (s).
+        let sound = |path: &Path| {
+            let out = std::process::Command::new("ffprobe")
+                .args(["-v", "error", "-select_streams", "a", "-show_entries", "packet=pts_time,duration_time"])
+                .args(["-of", "csv=p=0"])
+                .arg(path)
+                .output()
+                .unwrap();
+            let packets: Vec<(f64, f64)> = String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter_map(|line| {
+                    let mut fields = line.split(',').map(|f| f.trim().parse::<f64>());
+                    Some((fields.next()?.ok()?, fields.next()?.ok()?))
+                })
+                .collect();
+            let starts = packets.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+            let ends = packets.iter().map(|p| p.0 + p.1).fold(f64::NEG_INFINITY, f64::max);
+            (starts, ends)
+        };
+        for mode in [AudioMode::Copy, AudioMode::Transcode] {
+            let through = jobs.create(ask(None, mode)).await.unwrap();
+            let through = jobs.get(&through.id).unwrap();
+            let (_, before_ends) = sound(&jobs.segment(&through, 2).await.unwrap());
+            let started = jobs.create(ask(Some(6_000), mode)).await.unwrap();
+            let started = jobs.get(&started.id).unwrap();
+            let (first_starts, _) = sound(&jobs.segment(&started, 3).await.unwrap());
+            // It was the video's two frames short (80 ms). Copied, the very
+            // next packet; converted, over the last a frame at most, and
+            // the encoder's first, silent (1024 samples at 48 kHz: 21 ms
+            // each), which players drop.
+            let hole = first_starts - before_ends;
+            let (least, most) = if mode == AudioMode::Copy { (-0.001, 0.001) } else { (-0.045, 0.001) };
+            assert!(hole > least && hole < most, "{mode:?}: {before_ends:.3} to {first_starts:.3}");
+            // A process held between two stretches made before (a skip back
+            // after a seek, here one segment long) ends its sound where the
+            // next segment's starts, however far before its start the seek
+            // landed (on this file's keyframe 2 s before).
+            let (_, held_ends) = sound(&jobs.segment(&started, 2).await.unwrap());
+            let hole = first_starts - held_ends;
+            assert!(hole > least && hole < most, "{mode:?}, held: {held_ends:.3} to {first_starts:.3}");
+            jobs.remove(&through.id).await;
+            jobs.remove(&started.id).await;
+        }
+    }
+
     /// fMP4 segments of 2 s of `input`, its video made as `mode` says and
     /// its sound AAC, made at full speed with x264's `veryfast`.
     fn fmp4_request(input: &Path, mode: VideoMode) -> JobRequest {
@@ -4784,7 +6668,7 @@ mod tests {
     fn fmp4_restarts_keep_the_encoder_their_init_was_made_with() {
         let gpu = InitEncoder { hardware: true, stand_in: None, preset: None };
         let x264 = InitEncoder { hardware: false, stand_in: Some("libx264".into()), preset: Some(2) };
-        let software = InitEncoder { hardware: false, stand_in: None, preset: Some(4) };
+        let software = InitEncoder { hardware: false, stand_in: None, preset: Some(3) };
         // (pinned, planned on the GPU, a stand-in, the hardware failed, preset asked, a hardware session).
         let choose = |pinned: Option<&InitEncoder>, failed: bool, preset: Option<usize>, hw_slot: bool| {
             restart_encoder(pinned, true, true, failed, preset, hw_slot)
@@ -4809,7 +6693,7 @@ mod tests {
 
         // Made by the stand-in: it stays, with a hardware session free,
         // at its preset whatever is asked.
-        assert_eq!(choose(Some(&x264), false, Some(5), true).unwrap(), (EncoderChoice::Kept, Some(2)));
+        assert_eq!(choose(Some(&x264), false, Some(3), true).unwrap(), (EncoderChoice::Kept, Some(2)));
         assert_eq!(choose(Some(&x264), true, None, false).unwrap(), (EncoderChoice::Kept, Some(2)));
         let err = restart_encoder(Some(&x264), true, false, false, None, true).unwrap_err();
         assert!(matches!(err, ApiError::Failed(_)), "{err:?}");
@@ -4817,7 +6701,7 @@ mod tests {
         // A software encode planned: the planned encoder, at the init's preset.
         assert_eq!(
             restart_encoder(Some(&software), false, false, false, Some(0), false).unwrap(),
-            (EncoderChoice::Planned, Some(4))
+            (EncoderChoice::Planned, Some(3))
         );
         assert_eq!(
             restart_encoder(None, false, false, false, Some(0), false).unwrap(),
@@ -4841,7 +6725,8 @@ mod tests {
     /// A job on the automatic preset, made to look behind its player with
     /// a process that is slow (a stand-in for the real one, stopped): what
     /// `adapt` does with it.
-    async fn adapted(format: SegmentFormat) -> (Option<usize>, Option<usize>) {
+    /// `sought`: a request waits for that segment meanwhile (a seek).
+    async fn adapted(format: SegmentFormat, sought: Option<u32>) -> (Option<usize>, Option<usize>) {
         let dir = crate::testing::tempdir();
         let Some((input, jobs)) = with_sound(dir.path()) else { return (None, None) };
         let mut req = fmp4_request(&input, VideoMode::Transcode);
@@ -4855,8 +6740,13 @@ mod tests {
         }
         let pinned = job.init_encoder.lock().as_ref().and_then(|e| e.preset);
         assert_eq!(pinned.is_some(), format == SegmentFormat::Fmp4, "an fMP4 job's preset is its init's");
-        // Its exit sender gone: stopping it doesn't wait.
+        // Its exit sender gone: stopping it doesn't wait. In its burst, at
+        // half real time over the last 3 s.
         let (_, exited) = watch::channel(false);
+        let pace = Arc::new(Mutex::new(Pace::default()));
+        let (now, from) = (Instant::now(), job.plan.boundaries[5]);
+        pace.lock().record(now.checked_sub(Duration::from_secs(3)).unwrap(), from);
+        pace.lock().record(now, from + 1_500);
         *job.process.lock().await = Some(Proc {
             start: 5,
             end: 15,
@@ -4864,10 +6754,11 @@ mod tests {
             started: Instant::now(),
             next: Arc::new(AtomicU32::new(5)),
             lookahead: 6,
-            pace: Arc::default(),
+            pace,
             exited,
             kill: None,
             pause: Arc::new(watch::channel(false).0),
+            suspended: Arc::default(),
         });
         job.last_requested.store(5, Relaxed);
         {
@@ -4876,8 +6767,13 @@ mod tests {
             rt.process = Some(ProcessStatus { speed: Some(0.5), ..Default::default() });
             rt.preset = Some((3, Instant::now().checked_sub(Duration::from_secs(60)).unwrap()));
         }
+        let seek = sought.map(|n| Waiting::register(&job, n));
         jobs.adapt().await;
         let after = job.runtime.lock().preset.map(|(i, _)| i);
+        if seek.is_some() {
+            assert_eq!(job.process.lock().await.as_ref().map(|p| p.start), Some(5), "left for the seek to restart");
+        }
+        drop(seek);
         if format == SegmentFormat::Fmp4 {
             assert_eq!(job.process.lock().await.as_ref().map(|p| p.start), Some(5), "left alone");
             // Made again later, it is at the init's preset.
@@ -4893,13 +6789,40 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn the_automatic_preset_moves_ts_jobs_only() {
-        let (ts, _) = adapted(SegmentFormat::Ts).await;
-        let (fmp4, _) = adapted(SegmentFormat::Fmp4).await;
+        let (ts, _) = adapted(SegmentFormat::Ts, None).await;
+        let (fmp4, _) = adapted(SegmentFormat::Fmp4, None).await;
         if ts.is_none() {
             return;
         }
-        assert_eq!(ts, Some(2), "behind its player and slow: a step faster");
+        assert_eq!(ts, Some(0), "behind its player at half real time: the fastest, at once");
         assert_eq!(fmp4, Some(3), "pinned: where it was");
+    }
+
+    /// A request for a segment far from the process (a seek) restarts it
+    /// there: a move meanwhile would start a process only to stop it.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_preset_move_leaves_the_process_to_a_seek() {
+        let (moved, _) = adapted(SegmentFormat::Ts, Some(40)).await;
+        if moved.is_none() {
+            return;
+        }
+        assert_eq!(moved, Some(3), "not moved");
+    }
+
+    #[test]
+    fn a_request_far_from_the_process_is_a_seek() {
+        let dir = crate::testing::tempdir();
+        let job = job(dir.path(), (0..=100).map(|i| i * 2_000).collect());
+        job.mark_ready(30, Place::Disk);
+        // A process at segment 10 makes the next 6 soon.
+        let asked = |n| {
+            let _waiting = Waiting::register(&job, n);
+            job.sought_elsewhere(10, 6)
+        };
+        assert!(!asked(10) && !asked(16), "it makes them");
+        assert!(asked(17) && asked(9) && asked(40), "it doesn't");
+        assert!(!asked(30), "made already: it is served as it is");
+        assert!(!job.sought_elsewhere(10, 6), "nobody waits");
     }
 
     /// Each rendition of an fMP4 job has its own init, its segments laid
@@ -4968,6 +6891,7 @@ mod tests {
             accel: HwAccel::None,
             main10: false,
             low_power: false,
+            reorder_frames: None,
         };
         let caps = pley_transcoder_api::Capabilities {
             ffmpeg_available: true,
@@ -5025,6 +6949,7 @@ mod tests {
                 place: Place::Disk,
                 next: Arc::new(AtomicU32::new(start)),
                 spawned: Instant::now(),
+                awaited: false,
                 starting: Some(background.start()),
                 metrics: Arc::default(),
                 pause: Arc::new(watch::channel(false).0),

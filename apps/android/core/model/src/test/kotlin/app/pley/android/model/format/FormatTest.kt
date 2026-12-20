@@ -155,12 +155,13 @@ class FormatTest {
 
     @Test
     fun dates() {
-        assertEquals("Apr 1, 2023", formatDate("2023-04-01", us))
-        assertEquals("sometime", formatDate("sometime", us))
-        assertEquals("", formatDate(null, us))
-        assertEquals("12 March 2024", formatLongDate("2024-03-12", Locale.UK))
-        assertEquals("Oct 24, 2026", formatDay(1_792_800_000, us, ZoneOffset.UTC))
-        assertEquals("", formatDay(null, us))
+        val writer = DateTimeWriter(us, region = "US", zone = ZoneOffset.UTC)
+        assertEquals("Apr 1, 2023", writer.date("2023-04-01", DateForm.Full))
+        assertEquals("sometime", writer.date("sometime", DateForm.Full))
+        assertEquals("", writer.date(null as String?, DateForm.Full))
+        assertEquals("12 March 2024", DateTimeWriter(Locale.UK, region = "GB").date("2024-03-12", DateForm.Long))
+        assertEquals("Oct 24, 2026", writer.date(1_792_800_000, DateForm.Full))
+        assertEquals("Oct 24, 2026, 12:00 AM", writer.dateTime(1_792_800_000))
     }
 
     @Test
@@ -312,6 +313,9 @@ class FormatTest {
         assertEquals(emptyList<String>(), mediaBadges(MediaSummary()))
         assertEquals("Bitrate unknown", mediaLine(MediaSummary()))
         assertEquals("", mediaLine(null))
+        // A .strm file's media before it is found: no "0 B".
+        assertEquals("", mediaLine(MediaSummary(size = 0)))
+        assertEquals("8.2 Mbps", mediaLine(MediaSummary(bitrate = 8_200_000, size = 0)))
     }
 
     @Test
@@ -385,6 +389,18 @@ class FormatTest {
     }
 
     @Test
+    fun inProgress() {
+        val movie = item(durationMs = 6_000_000)
+        assertFalse(isInProgress(movie))
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000))))
+        // A video stopped part way through a rewatch is in progress: reaching 90 % clears the place.
+        assertTrue(isInProgress(movie.copy(userState = UserState(positionMs = 600_000, watched = true))))
+        assertFalse(isInProgress(movie.copy(userState = UserState(watched = true))))
+        // A book's part heard to its end is not, whatever place it keeps.
+        assertFalse(isInProgress(item(ItemKind.Part, durationMs = 6_000_000, userState = UserState(positionMs = 600_000, watched = true))))
+    }
+
+    @Test
     fun tileDescriptions() {
         val episode = item(
             ItemKind.Episode, "Glasshouse", grandparentTitle = "Driftline", parentIndex = 2, index = 5, durationMs = 3_480_000,
@@ -396,6 +412,12 @@ class FormatTest {
             "Severance, 2 seasons, 6 unwatched",
             tileDescription(item(ItemKind.Show, "Severance", childCount = 2, leafCount = 19, viewedLeafCount = 13), FormatWords.English, us),
         )
+        // A book is listened to: heard to its end it is finished, as its page says, and so is a part of it.
+        val book = item(ItemKind.Audiobook, "Harbor Lights", userState = UserState(watched = true)).copy(authors = listOf("Ilse Brandt"))
+        assertEquals("Harbor Lights, Ilse Brandt, finished", tileDescription(book, FormatWords.English, us))
+        assertEquals("Harbor Lights, Ilse Brandt", tileDescription(book.copy(userState = UserState()), FormatWords.English, us))
+        val part = item(ItemKind.Part, "Part 1", parentTitle = "Harbor Lights", userState = UserState(watched = true))
+        assertEquals("Part 1, Harbor Lights, finished", tileDescription(part, FormatWords.English, us))
     }
 
     @Test

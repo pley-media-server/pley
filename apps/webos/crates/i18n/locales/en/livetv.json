@@ -46,31 +46,7 @@
     "minutesLeft_other": "{{count}} min left",
     "hoursLeft_one": "{{count}} h left",
     "hoursLeft_other": "{{count}} h left",
-    "hoursMinutesLeft": "{{hours}} h {{minutes}} min left",
-    "day": "{{weekday}} {{date}} {{month}}",
-    "weekdays": {
-      "sun": "Sun",
-      "mon": "Mon",
-      "tue": "Tue",
-      "wed": "Wed",
-      "thu": "Thu",
-      "fri": "Fri",
-      "sat": "Sat"
-    },
-    "months": {
-      "jan": "Jan",
-      "feb": "Feb",
-      "mar": "Mar",
-      "apr": "Apr",
-      "may": "May",
-      "jun": "Jun",
-      "jul": "Jul",
-      "aug": "Aug",
-      "sep": "Sep",
-      "oct": "Oct",
-      "nov": "Nov",
-      "dec": "Dec"
-    }
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} min left"
   },
   "program": {
     "watchNow": "Watch now",
@@ -108,6 +84,11 @@
     "noneToTake": "A channel already being watched can be joined, or try again once one is stopped.",
     "andMore_one": "and {{count}} more",
     "andMore_other": "and {{count}} more"
+  },
+  "details": {
+    "interlaced": "Interlaced video is made progressive.",
+    "videoNotPlayed": "This TV doesn't play {{codec}} video.",
+    "audioNotPlayed": "This TV doesn't play {{codec}} audio."
   },
   "trouble": {
     "busy": "All connections are in use",

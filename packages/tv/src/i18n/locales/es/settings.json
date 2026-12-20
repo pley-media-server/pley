@@ -6,9 +6,24 @@
       "fr": "Français",
       "es": "Español",
       "zh-CN": "简体中文",
-      "zh-TW": "繁體中文"
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "automatic": "Automático ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Formato de fecha",
+    "automatic": "Automático ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Formato de hora",
+    "automatic": "Automático ({{example}})",
+    "hours24": "24 horas ({{example}})",
+    "hours12": "12 horas ({{example}})"
   },
   "title": "Ajustes",
   "categories": {
@@ -16,6 +31,7 @@
     "playback": "Reproducción",
     "audio": "Audio",
     "display": "Subtítulos y pantalla",
+    "appearance": "Apariencia",
     "server": "Servidor",
     "diagnostics": "Diagnóstico",
     "about": "Acerca de",
@@ -67,14 +83,21 @@
     "autoplay": "Reproducir el siguiente episodio automáticamente",
     "autoplayHint": "Tras una cuenta de 10 segundos",
     "details": "Detalles de reproducción",
-    "detailsHint": "Muestra sobre el video cómo se reproduce (directo, remux o transcodificación)"
+    "detailsHint": "Muestra sobre el video cómo se reproduce (directo, remux o transcodificación)",
+    "player": "Reproductor",
+    "playerAuto": "Automático",
+    "playerAutoHint": "AVPlay, o el reproductor web del televisor donde AVPlay no puede saltar a otro punto de un archivo",
+    "playerAvplay": "Solo AVPlay",
+    "playerAvplayHint": "AVPlay de Samsung para todos los videos, como antes"
   },
   "audio": {
-    "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa estas opciones si tu receptor los admite; si no, Pley los convierte.",
+    "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa TrueHD y DTS si tu receptor los admite; si no, Pley los convierte.",
     "truehd": "Enviar Dolby TrueHD tal cual",
     "truehdHint": "Solo con un receptor que acepte TrueHD desde la TV",
     "dts": "Enviar DTS tal cual",
-    "dtsHint": "Solo con un receptor que acepte DTS desde la TV"
+    "dtsHint": "Solo con un receptor que acepte DTS desde la TV",
+    "streamSurround": "Sonido envolvente en los videos convertidos",
+    "streamSurroundHint": "Desactívalo si un video se reproduce sin sonido"
   },
   "display": {
     "size": "Tamaño de los subtítulos",
@@ -172,5 +195,44 @@
     "plays_other": "{{count}} reproducciones",
     "loadingMore": "Cargando…",
     "remove": "Quitar {{title}} del historial"
+  },
+  "theme": {
+    "title": "Tema",
+    "hint": "Cómo se ve Pley para ti en este televisor. Cada perfil guarda el suyo.",
+    "names": {
+      "midnight": "Medianoche",
+      "midday": "Mediodía",
+      "starlight": "Luz de estrellas",
+      "twilight": "Crepúsculo",
+      "moonlight": "Luz de luna",
+      "nightshade": "Belladona",
+      "greenlight": "Luz verde",
+      "sunshine": "Sol",
+      "blacklight": "Luz negra"
+    },
+    "about": {
+      "midnight": "Luces fuera, palomitas dentro",
+      "midday": "Medianoche, pero de brunch",
+      "starlight": "Champán sin resaca",
+      "twilight": "Atardecer sin quemaduras",
+      "moonlight": "Modo esmoquin",
+      "nightshade": "Al acecho entre helechos",
+      "greenlight": "Tocar césped sin salir",
+      "sunshine": "Aprobado por la merienda",
+      "blacklight": "Cero colores, cero dramas"
+    },
+    "accent": {
+      "title": "Acento",
+      "hint": "Se aplica a botones, enlaces y otros elementos destacados.",
+      "own": "Predeterminado",
+      "names": {
+        "sky": "Cielo",
+        "violet": "Violeta",
+        "miami": "Miami",
+        "gold": "Oro",
+        "mint": "Menta",
+        "amber": "Ámbar"
+      }
+    }
   }
 }

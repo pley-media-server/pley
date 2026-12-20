@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The playlists, as a grid of their covers under their heading, with
-     New playlist at its right. -->
+<!-- The playlists, as a grid of their square covers under their heading,
+     five across as on Android TV, with New playlist at its right. -->
 <component name="GridScreen" extends="Group">
     <interface>
         <field id="route" type="string" />
@@ -21,11 +21,11 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Pages.brs" />
     <children>
-        <Label id="title" translation="[192, 56]" width="1200" color="0xEBEBEBFF" font="font:ExtraLargeBoldSystemFont" />
+        <Label id="title" translation="[192, 56]" width="1200" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
         <!-- New playlist: a pill with its plus, as a page's buttons are,
              ending at the right margin. -->
         <ChipRow id="buttons" look="buttons" pad="64" visible="false" />
-        <QuickGrid id="grid" translation="[168, 166]" itemComponentName="Tile" numColumns="7" numRows="2" itemSize="[216, 414]" itemSpacing="[4, 16]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <QuickGrid id="grid" translation="[168, 166]" itemComponentName="Tile" numColumns="5" numRows="2" itemSize="[288, 390]" itemSpacing="[4, 16]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
         <Label id="message" translation="[192, 480]" width="1632" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
     </children>
 </component>

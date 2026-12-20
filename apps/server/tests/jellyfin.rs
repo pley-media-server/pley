@@ -2,7 +2,7 @@
 //! in, browsing, playing and keeping watch state as Jellyfin's apps do, the
 //! ids they are given, the socket, and the API on Pley's own port.
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -86,6 +86,25 @@ async fn signing_in_gives_a_token_for_this_api_and_no_session() {
         assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "{wrong}");
         assert!(refused.body.get("AccessToken").is_none());
     }
+}
+
+#[tokio::test]
+async fn the_users_name_is_the_one_they_sign_in_with() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.user(&admin, "bob", json!({"display_name": "Robert"})).await;
+
+    let signed_in = sign_in(&app, json!({"Username": "bob", "Pw": "test-pass-1"})).await;
+    assert_eq!(signed_in.status, StatusCode::OK, "{}", signed_in.text());
+    assert_eq!(signed_in.body["User"]["Name"], json!("bob"));
+    assert_eq!(signed_in.body["SessionInfo"]["UserName"], json!("bob"));
+
+    let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
+    let id = signed_in.body["User"]["Id"].as_str().unwrap().to_owned();
+    let me = app.jf_json("/Users/Me", &token).await;
+    assert_eq!(me["Name"], json!("bob"), "not the display name");
+    assert_eq!(app.jf_json("/Users", &token).await[0]["Name"], json!("bob"));
+    assert_eq!(app.jf_json(&format!("/Users/{id}"), &token).await["Name"], json!("bob"));
 }
 
 #[tokio::test]
@@ -311,6 +330,36 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
     }
 }
 
+/// What tools that offer a choice of libraries ask for (LatestArr): the
+/// account's libraries, sorted by name, none hidden, and no folders on
+/// disk. Their ids are the views', for `ParentId`.
+#[tokio::test]
+async fn tools_choosing_libraries_get_the_accounts_media_folders() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let music = app.library(admin, "Albums", "music", "music").await;
+    let media = app.jf_json("/Library/MediaFolders", admin).await;
+    assert_eq!(jf_names(&media), ["Albums", "Movies", "TV"]);
+    assert_eq!((&media["TotalRecordCount"], &media["StartIndex"]), (&json!(3), &json!(0)));
+    let first = &media["Items"][0];
+    assert_eq!((&first["Id"], &first["Type"]), (&json!(app.jf_library(music)), &json!("CollectionFolder")));
+    assert_eq!(first["CollectionType"], json!("music"));
+    for folder in media["Items"].as_array().unwrap() {
+        assert!(folder.get("Path").is_none() && folder.get("Locations").is_none(), "{folder}");
+    }
+    let movies = app.jf_library(w.movies);
+    let listed = app.jf_json(&format!("/Items?ParentId={movies}&Recursive=true&IncludeItemTypes=Movie"), admin).await;
+    let mut films = jf_names(&listed);
+    films.sort();
+    assert_eq!(films, ["Alpha", "Bravo", "Charlie"]);
+
+    assert_eq!(app.jf_json("/library/mediafolders?isHidden=false", admin).await, media);
+    let hidden = app.jf_json("/Library/MediaFolders?IsHidden=true", admin).await;
+    assert_eq!((&hidden["Items"], &hidden["TotalRecordCount"]), (&json!([]), &json!(0)));
+    let unsigned = app.jf(Method::GET, "/Library/MediaFolders", "", None).await;
+    assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
+}
+
 #[tokio::test]
 async fn ids_are_this_servers_own_and_cant_be_guessed() {
     let w = world().await;
@@ -484,6 +533,45 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     assert_eq!(refresh.status, StatusCode::NO_CONTENT, "{}", refresh.text());
 }
 
+/// Audiobooks, which this API doesn't show, aren't edited through it either:
+/// not their fields, their pictures or their metadata.
+#[tokio::test]
+async fn audiobooks_are_not_edited() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.media_file("books/Imogen Vale/Small Hours/01.mp3", 2048);
+    let books = app.library(admin, "Books", "audiobooks", "books").await;
+    let id = app.ids(books, admin).await["Small Hours"];
+    let book = app.jf_item(id);
+    let manager = app.compatibility_token(admin, "manage").await;
+    let as_manager = |method: Method, uri: String, body: Option<Value>| {
+        let token = manager.clone();
+        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], body).await }
+    };
+    assert_eq!(as_manager(Method::GET, format!("/Items/{book}"), None).await.status, StatusCode::NOT_FOUND);
+
+    let edit = json!({"Name": "Small Hours", "Overview": "Edited", "LockedFields": ["Overview"]});
+    assert_eq!(as_manager(Method::POST, format!("/Items/{book}"), Some(edit)).await.status, StatusCode::NOT_FOUND);
+    for (method, uri) in [
+        (Method::POST, format!("/Items/{book}/Refresh")),
+        (Method::GET, format!("/Items/{book}/MetadataEditor")),
+        (Method::GET, format!("/Items/{book}/RemoteImages")),
+        (Method::DELETE, format!("/Items/{book}/Images/Primary")),
+    ] {
+        assert_eq!(as_manager(method, uri.clone(), None).await.status, StatusCode::NOT_FOUND, "{uri}");
+    }
+    let mut png = Vec::new();
+    image::RgbImage::from_pixel(4, 6, image::Rgb([30, 200, 30]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let uri = format!("/Items/{book}/Images/Primary");
+    assert_eq!(jf_upload(app, &uri, &manager, "image/png", png).await, StatusCode::NOT_FOUND);
+
+    let edited = app.get(&format!("/api/items/{id}"), admin).await.body;
+    assert_ne!(edited["summary"], json!("Edited"), "{edited}");
+    assert_eq!(edited["locked_fields"], json!([]), "{edited}");
+}
+
 #[tokio::test]
 async fn pictures_and_matches_through_the_editing_endpoints() {
     let w = world().await;
@@ -564,6 +652,36 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
     assert_eq!(part.status, StatusCode::PARTIAL_CONTENT);
     // As some take the source's id for the item's.
     assert_eq!(app.jf_raw(Method::GET, &format!("/Videos/{source}/stream"), &[], None).await.status, StatusCode::OK);
+    // Its details, its versions and the player's reports too, as Moonfin on
+    // Roku asks for them, while the item's own id stays the item's.
+    let auth = [("x-emby-token", token.as_str())];
+    let user_id = signed_in.body["User"]["Id"].as_str().unwrap();
+    for path in [format!("/Items/{source}"), format!("/Users/{user_id}/Items/{source}")] {
+        let fetched = app.jf_raw(Method::GET, &path, &auth, None).await;
+        assert_eq!(fetched.status, StatusCode::OK, "{path}: {}", fetched.text());
+        assert_eq!(fetched.body["Id"], json!(film), "{path}");
+    }
+    let info = format!("/Items/{source}/PlaybackInfo");
+    for body in [json!({"MediaSourceId": source}), json!({})] {
+        let info = app.jf_raw(Method::POST, &info, &auth, Some(body)).await;
+        assert_eq!(info.status, StatusCode::OK, "{}", info.text());
+        assert_eq!(info.body["MediaSources"][0]["Id"], json!(source));
+    }
+    let segments = app.jf_raw(Method::GET, &format!("/MediaSegments/{source}"), &auth, None).await;
+    assert_eq!(segments.status, StatusCode::OK);
+    let report = json!({"ItemId": source, "PositionTicks": 600_000_000_i64, "IsPaused": false});
+    let reported = app.jf_raw(Method::POST, "/Sessions/Playing/Progress", &auth, Some(report)).await;
+    assert_eq!(reported.status, StatusCode::NO_CONTENT);
+    let resume = app.jf_raw(Method::GET, "/UserItems/Resume", &auth, None).await;
+    assert_eq!(resume.body["Items"][0]["Id"], json!(film));
+    assert_eq!(resume.body["Items"][0]["UserData"]["PlaybackPositionTicks"], json!(600_000_000_i64));
+    // Not without a token, nor with another sign-in's, even the same user's.
+    assert_eq!(app.jf_raw(Method::GET, &format!("/Items/{source}"), &[], None).await.status, StatusCode::UNAUTHORIZED);
+    let other_token = app.jellyfin_token(admin).await;
+    for (method, path) in [(Method::GET, format!("/Items/{source}")), (Method::POST, info.clone())] {
+        let other = app.jf_raw(method, &path, &[("x-emby-token", &other_token)], Some(json!({}))).await;
+        assert_eq!(other.status, StatusCode::NOT_FOUND, "{path}");
+    }
     let download = app.jf_raw(Method::GET, &format!("/Items/{film}/Download?api_key={token}"), &[], None).await;
     assert!(download.headers[header::CONTENT_DISPOSITION].to_str().unwrap().starts_with("attachment"));
     let subtitles = format!("/Videos/{film}/{source}/Subtitles/1000/Stream.vtt");
@@ -582,6 +700,109 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
     assert_eq!(app.jf_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::OK);
     app.patch(&format!("/api/users/{bob_id}"), admin, json!({"disabled": true})).await;
     assert_eq!(app.jf_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_version_opens_by_its_source_as_its_own() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Blade Runner (1982)/Blade Runner (1982) {edition-Theatrical}.mkv", 1024);
+    app.media_file("movies/Blade Runner (1982)/Blade Runner (1982) {edition-Final Cut}.mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let item = app.ids(movies, &admin).await["Blade Runner"];
+    let film = app.jf_item(item);
+    // The Theatrical cut in 4K, listed first; the Final Cut in HEVC at 1080p,
+    // with an intro, and the film's poster.
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ? ORDER BY path DESC")
+        .bind(item)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let (theatrical, final_cut) = (files[0], files[1]);
+    for (file, codec, height, ms) in [(theatrical, "h264", 2160, 6_000_000), (final_cut, "hevc", 1080, 7_000_000)] {
+        let info =
+            json!({"duration_ms": ms, "streams": [{"index": 0, "kind": "video", "codec": codec, "height": height}]});
+        sqlx::query("UPDATE media_files SET media_info = ?, video_codec = ?, height = ?, duration_ms = ? WHERE id = ?")
+            .bind(info.to_string())
+            .bind(codec)
+            .bind(height)
+            .bind(ms)
+            .bind(file)
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+    }
+    sqlx::query("INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at) VALUES (?, 'intro', 1000, 61000, 'chapter', 0)")
+        .bind(final_cut)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let manager = app.compatibility_token(&admin, "manage").await;
+    let mut png = Vec::new();
+    image::RgbImage::new(4, 6).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    let png = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png).into_bytes();
+    let primary = format!("/Items/{film}/Images/Primary");
+    assert_eq!(jf_upload(&app, &primary, &manager, "image/png", png).await, StatusCode::NO_CONTENT);
+    let token = app.jellyfin_token(&admin).await;
+    let auth = [("x-emby-token", token.as_str())];
+    let (first, second) = (app.jf_source(theatrical, &admin).await, app.jf_source(final_cut, &admin).await);
+    let listed = app.jf_json(&format!("/Items/{film}"), &admin).await;
+    assert_eq!(listed["MediaSources"][0]["Id"], json!(first));
+
+    // Its details are the version's own, first among the film's, as Jellyfin
+    // answers for a version.
+    let details = app.jf_json(&format!("/Items/{second}"), &admin).await;
+    assert_eq!(details["Id"], json!(film));
+    let ids: Vec<&Value> = details["MediaSources"].as_array().unwrap().iter().map(|s| &s["Id"]).collect();
+    assert_eq!(ids, [&json!(second), &json!(first)]);
+    assert_eq!((&details["Height"], &details["RunTimeTicks"]), (&json!(1080), &json!(70_000_000_000_i64)));
+    assert_eq!(details["MediaStreams"][0]["Codec"], json!("hevc"));
+    let dashed = format!("{}-{}", &second[..32], &second[32..]);
+    assert_eq!(app.jf_json(&format!("/Items/{dashed}"), &admin).await["MediaSources"][0]["Id"], json!(second));
+
+    // PlaybackInfo lists it first, plays it when `MediaSourceId` names none of
+    // the film's, and its intro is its own.
+    let info = format!("/Items/{second}/PlaybackInfo");
+    let all = app.jf(Method::POST, &info, &admin, Some(json!({}))).await;
+    let ids: Vec<&Value> = all.body["MediaSources"].as_array().unwrap().iter().map(|s| &s["Id"]).collect();
+    assert_eq!(ids, [&json!(second), &json!(first)]);
+    for (named, plays) in [(&second, &second), (&film, &second), (&first, &first)] {
+        let one = app.jf(Method::POST, &info, &admin, Some(json!({"MediaSourceId": named}))).await;
+        assert_eq!(one.body["MediaSources"].as_array().unwrap().len(), 1);
+        assert_eq!(one.body["MediaSources"][0]["Id"], json!(plays), "{named}");
+    }
+    let intro = app.jf_json(&format!("/MediaSegments/{second}"), &admin).await;
+    assert_eq!(intro["Items"][0]["Type"], json!("Intro"));
+    assert_eq!(app.jf_json(&format!("/MediaSegments/{film}"), &admin).await["Items"], json!([]));
+
+    // A player's report plays it, and its picture is the film's, without a
+    // token too, as its stream is.
+    let report = json!({"ItemId": second, "PositionTicks": 100_000_000_i64});
+    assert_eq!(app.jf_raw(Method::POST, "/Sessions/Playing", &auth, Some(report)).await.status, StatusCode::NO_CONTENT);
+    let playing = app.state.sessions.list();
+    assert_eq!((playing[0].item_id, playing[0].file_id, playing[0].duration_ms), (item, final_cut, 7_000_000));
+    // Reports naming the other version, as `MediaSourceId`, are of a new
+    // play of it.
+    let report = json!({"ItemId": film, "MediaSourceId": first, "PositionTicks": 100_000_000_i64});
+    assert_eq!(app.jf_raw(Method::POST, "/Sessions/Playing", &auth, Some(report)).await.status, StatusCode::NO_CONTENT);
+    let playing = app.state.sessions.list();
+    assert_eq!(playing.len(), 1);
+    assert_eq!((playing[0].file_id, playing[0].duration_ms), (theatrical, 6_000_000));
+    for headers in [&auth[..], &[]] {
+        let picture = app.jf_raw(Method::GET, &format!("/Items/{second}/Images/Primary"), headers, None).await;
+        assert_eq!(picture.status, StatusCode::OK);
+    }
+    // Not another sign-in's: its picture neither.
+    let other = app.jellyfin_token(&app.user(&admin, "bob", json!({})).await.0).await;
+    let picture = format!("/Items/{second}/Images/Primary");
+    assert_eq!(
+        app.jf_raw(Method::GET, &picture, &[("x-emby-token", &other)], None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    // Nor once the sign-in it was listed to is signed out.
+    let out = app.jf_raw(Method::POST, "/Sessions/Logout", &auth, None).await;
+    assert_eq!(out.status, StatusCode::NO_CONTENT);
+    assert_eq!(app.jf_raw(Method::GET, &picture, &[], None).await.status, StatusCode::NOT_FOUND);
 }
 
 /// Fake seek previews of `item`'s first file (tests have no transcoder):
@@ -1177,9 +1398,12 @@ async fn every_part_of_the_api_is_reached_on_pleys_port() {
         assert!(theirs(&reply), "{path}: {} {}", reply.status, reply.text());
     }
     // Paths the web app has too: with a token only.
-    for path in
-        ["/Search/Hints?SearchTerm=x".to_owned(), format!("/Playlists/{x}/Items"), "/Library/VirtualFolders".to_owned()]
-    {
+    for path in [
+        "/Search/Hints?SearchTerm=x".to_owned(),
+        format!("/Playlists/{x}/Items"),
+        "/Library/VirtualFolders".to_owned(),
+        "/Library/MediaFolders".to_owned(),
+    ] {
         let page = app.call(Method::GET, &path, None, None, &[]).await;
         assert!(!theirs(&page), "{path} without a token is the web app's");
         let reply = app.call(Method::GET, &path, None, None, &[("x-emby-token", token.as_str())]).await;
@@ -1258,6 +1482,87 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
     assert_eq!(edited.status, StatusCode::FORBIDDEN);
     let refreshed = app.jf_raw(Method::POST, &format!("{film}/Refresh"), &headers, None).await;
     assert_eq!(refreshed.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // A managed profile, made before bob: Pley's own order puts it last.
+    let kid = app.post("/api/users", admin, json!({"username": "kid", "display_name": "Abby", "managed": true})).await;
+    assert_eq!(kid.status, StatusCode::CREATED, "{:?}", kid.body);
+    let kids = app.jf_ids().of(pley::jellyfin::ids::Kind::User, kid.body["id"].as_i64().unwrap());
+    // An administrator too, whose rights and access aren't the token's to see,
+    // with a display name the list doesn't give.
+    let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true, "display_name": "Robert"})).await;
+    sqlx::query("UPDATE users SET audio_language = 'fra' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let (_, carol_id) = app.user(admin, "carol", json!({})).await;
+    let disabled = app.patch(&format!("/api/users/{carol_id}"), admin, json!({"disabled": true})).await;
+    assert_eq!(disabled.status, StatusCode::OK, "{:?}", disabled.body);
+    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+
+    // A monitor's token sees every account but the disabled, as `/accounts`
+    // lists them on the Plex-compatible API.
+    let monitor = app.compatibility_token(admin, "activity").await;
+    let headers = [("x-emby-token", monitor.as_str())];
+    let listed = app.jf_raw(Method::GET, "/Users", &headers, None).await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
+    let users = listed.body.as_array().unwrap();
+    let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
+    assert_eq!(names, HashSet::from(["admin", "bob", "kid"]), "usernames, {}", listed.text());
+    // By id, as made, not by display name with managed profiles last.
+    let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
+    assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
+    let plex = app.plex_json("/accounts", &monitor).await;
+    let plex_names: HashSet<&str> =
+        plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();
+    assert_eq!(plex_names, names, "{plex}");
+    let of = |id: &str| users.iter().find(|u| u["Id"] == json!(id)).unwrap().clone();
+
+    // Its own account, as `/Users/Me` says it.
+    let mut own = of(&mine);
+    let mut me = app.jf_raw(Method::GET, "/Users/Me", &headers, None).await.body;
+    assert_eq!(own["Policy"]["IsAdministrator"], json!(true));
+    for dto in [&mut own, &mut me] {
+        let dto = dto.as_object_mut().unwrap();
+        assert!(dto.remove("LastLoginDate").is_some() && dto.remove("LastActivityDate").is_some());
+    }
+    assert_eq!(own, me);
+
+    // Someone else's: who they are, and nothing of their preferences,
+    // rights, password or dates.
+    let theirs = of(&bobs);
+    assert_eq!(theirs["Name"], json!("bob"));
+    assert_eq!(theirs["Policy"]["IsAdministrator"], json!(false));
+    assert_eq!(theirs["Policy"]["IsDisabled"], json!(false));
+    assert_eq!(theirs["Policy"]["EnableAllFolders"], json!(false));
+    assert_eq!(theirs["HasPassword"], json!(false));
+    assert!(theirs["Configuration"].get("AudioLanguagePreference").is_none(), "{theirs}");
+    assert!(theirs.get("LastLoginDate").is_none() && theirs.get("LastActivityDate").is_none(), "{theirs}");
+
+    // `/Users/{id}` answers the same for them, and not for the disabled.
+    let one = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+    assert_eq!((one.status, one.body), (StatusCode::OK, theirs));
+    let carols = app.jf_ids().of(pley::jellyfin::ids::Kind::User, carol_id);
+    let disabled = app.jf_raw(Method::GET, &format!("/Users/{carols}"), &headers, None).await;
+    assert_eq!(disabled.status, StatusCode::NOT_FOUND);
+
+    // Other tokens, and bob's own, list their own account alone.
+    for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {
+        let headers = [("x-emby-token", token.as_str())];
+        let users = app.jf_raw(Method::GET, "/Users", &headers, None).await.body;
+        assert_eq!(users.as_array().map(Vec::len), Some(1));
+        assert_eq!(users[0]["Id"], json!(mine));
+        let other = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+        assert_eq!(other.status, StatusCode::NOT_FOUND);
+    }
+    let users = app.jf(Method::GET, "/Users", &bob, None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(1));
+    assert_eq!(app.jf(Method::GET, &format!("/Users/{mine}"), &bob, None).await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

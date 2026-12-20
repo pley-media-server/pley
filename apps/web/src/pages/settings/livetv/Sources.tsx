@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarClock, CircleAlert, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Satellite, Square, Trash2, Users } from "lucide-react";
+import { Antenna, CalendarClock, CircleAlert, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Satellite, Square, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import {
@@ -10,6 +10,7 @@ import {
   useTuners,
   useUpdateSource,
   type LiveSource,
+  type SourceKind,
   type TunerStatus,
 } from "@/api/livetv";
 import { ConfirmModal } from "@/components/Modal";
@@ -18,7 +19,7 @@ import { Badge, Button, Card, CardTitle, EmptyState, IconButton, PageSpinner, To
 import { currentLocale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatAgo } from "@/lib/format";
-import { accountLine, expiresSoon, formatFor, formatKbps, planLine } from "./common";
+import { accountLine, deviceLine, expiresSoon, formatFor, formatKbps, planLine } from "./common";
 import { SourceModal } from "./SourceModal";
 
 export function Sources() {
@@ -104,6 +105,9 @@ export function Sources() {
   );
 }
 
+/** Each kind of source as its badge names it: product names, the same in every language. */
+const KIND_NAMES: Record<SourceKind, string> = { m3u: "M3U", xtream: "Xtream Codes", hdhomerun: "HDHomeRun" };
+
 function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation(["livetv", "common"]);
   const refresh = useRefreshSource();
@@ -112,8 +116,10 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
   const soon = expiresSoon(s.account);
   const busy = s.refreshing || refresh.isPending;
   const visible = s.channel_count - s.hidden_count;
-  const guided = s.channel_count ? Math.round((s.guided_count / s.channel_count) * 100) : 0;
-  const Kind = s.kind === "xtream" ? KeyRound : FileText;
+  // Of the channels people see: hiding the many a provider has with no guide
+  // leaves the rest.
+  const guided = visible ? Math.round((s.guided_count / visible) * 100) : 0;
+  const Kind = s.kind === "xtream" ? KeyRound : s.kind === "hdhomerun" ? Antenna : FileText;
   return (
     <Card className={cn("p-4 transition-opacity sm:p-5", !s.enabled && "opacity-60")}>
       <div className="flex items-start gap-4">
@@ -123,7 +129,7 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="truncate font-semibold">{s.name}</h4>
-            <Badge>{s.kind === "xtream" ? "Xtream Codes" : "M3U"}</Badge>
+            <Badge>{KIND_NAMES[s.kind]}</Badge>
             {!s.enabled ? <Badge>{t("settings.sources.off")}</Badge> : null}
             {busy ? (
               <Badge tone="info">
@@ -144,7 +150,11 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
             <Stat
               label={t("settings.sources.inGuide")}
               value={s.guide_at ? (guided / 100).toLocaleString(currentLocale(), { style: "percent" }) : "—"}
-              note={s.guide_at ? t("settings.sources.guideChannels", { count: s.guided_count }) : t("settings.sources.noGuideYet")}
+              note={
+                s.guide_at
+                  ? t("settings.sources.guideChannelsOf", { guided: s.guided_count, count: visible })
+                  : t("settings.sources.noGuideYet")
+              }
             />
             <Stat
               label={t("settings.sources.connections")}
@@ -176,6 +186,12 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
               {soon !== null ? (
                 <strong className="ml-1">· {soon <= 0 ? t("settings.sources.renew") : t("settings.sources.daysLeft", { count: soon })}</strong>
               ) : null}
+            </div>
+          ) : null}
+          {s.device ? (
+            <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+              <Antenna className="size-3.5" />
+              {deviceLine(s.device)}
             </div>
           ) : null}
           {s.channels_error ? <Problem>{s.channels_error}</Problem> : null}
@@ -234,7 +250,7 @@ function Stat({ label, value, note, meter }: { label: string; value: string; not
       <dt className="text-xs text-subtle">{label}</dt>
       <dd className="font-semibold tabular-nums">{value}</dd>
       {meter !== undefined ? (
-        <div className="mt-1 h-1 w-full max-w-24 overflow-hidden rounded-full bg-white/10">
+        <div className="mt-1 h-1 w-full max-w-24 overflow-hidden rounded-full bg-fg/10">
           <div className={cn("h-full rounded-full", meter >= 1 ? "bg-danger" : "bg-accent")} style={{ width: `${Math.min(1, meter) * 100}%` }} />
         </div>
       ) : null}
@@ -285,7 +301,7 @@ function TunerRow({ tuner, stopping, onStop }: { tuner: TunerStatus; stopping: b
   const { t } = useTranslation("livetv");
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-      <span className={cn("size-2 shrink-0 rounded-full", tuner.error ? "bg-danger" : tuner.connected ? "bg-success animate-pulse" : "bg-white/30")} />
+      <span className={cn("size-2 shrink-0 rounded-full", tuner.error ? "bg-danger" : tuner.connected ? "bg-success animate-pulse" : "bg-fg/30")} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="truncate font-medium">{tuner.channel_name}</span>
@@ -299,7 +315,7 @@ function TunerRow({ tuner, stopping, onStop }: { tuner: TunerStatus; stopping: b
           </span>
           {tuner.kbps ? <span className="tabular-nums">{formatKbps(tuner.kbps)}</span> : null}
           <span>{formatFor(tuner.started_at)}</span>
-          {tuner.plan ? <span className="truncate">{planLine(tuner.plan)}</span> : null}
+          {tuner.plan ? <span className="truncate">{planLine(tuner.plan, tuner.transcoding !== false)}</span> : null}
         </div>
         {tuner.error ? <div className="mt-0.5 truncate text-xs text-danger">{tuner.error}</div> : null}
       </div>

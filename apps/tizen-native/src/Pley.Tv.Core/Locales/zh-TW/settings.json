@@ -3,12 +3,23 @@
     "label": "語言",
     "automatic": "自動（{{language}}）"
   },
+  "dateFormat": {
+    "label": "日期格式",
+    "automatic": "自動（{{example}}）"
+  },
+  "timeFormat": {
+    "label": "時鐘格式",
+    "automatic": "自動（{{example}}）",
+    "hours24": "24 小時制（{{example}}）",
+    "hours12": "12 小時制（{{example}}）"
+  },
   "title": "設定",
   "categories": {
     "profile": "設定檔",
     "playback": "播放",
     "audio": "音訊",
     "display": "字幕和顯示",
+    "appearance": "外觀",
     "server": "伺服器",
     "diagnostics": "診斷",
     "about": "關於",
@@ -102,6 +113,43 @@
       "raised": "略高",
       "higher": "較高",
       "highest": "最高"
+    }
+  },
+  "appearance": {
+    "theme": "主題",
+    "themeHint": "你在此電視上看到的 Pley 外觀。每個設定檔各自儲存。",
+    "accent": "強調色",
+    "accentHint": "套用於按鈕、連結和其他焦點元素。",
+    "own": "預設",
+    "names": {
+      "midnight": "午夜",
+      "midday": "正午",
+      "starlight": "星光",
+      "twilight": "暮光",
+      "moonlight": "月光",
+      "nightshade": "夜影",
+      "greenlight": "綠光",
+      "sunshine": "陽光",
+      "blacklight": "黑光"
+    },
+    "about": {
+      "midnight": "關燈，爆米花就位",
+      "midday": "午夜，但在吃早午餐",
+      "starlight": "香檳，不宿醉",
+      "twilight": "看日落，不曬傷",
+      "moonlight": "燕尾服模式",
+      "nightshade": "潛伏在蕨叢裡",
+      "greenlight": "足不出戶，摸摸草",
+      "sunshine": "果汁盒認證",
+      "blacklight": "零色彩，零煩惱"
+    },
+    "accents": {
+      "sky": "天藍",
+      "violet": "紫羅蘭",
+      "miami": "邁阿密",
+      "gold": "金色",
+      "mint": "薄荷",
+      "amber": "琥珀"
     }
   },
   "server": {

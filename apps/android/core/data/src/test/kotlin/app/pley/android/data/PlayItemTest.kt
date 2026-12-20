@@ -22,11 +22,13 @@ class PlayItemTest {
         ItemSummary(id = id, libraryId = 1, kind = kind, title = "Item $id", parentId = parent, userState = UserState(positionMs = position, watched = watched))
 
     @Test
-    fun `movies, episodes and extras resume unless watched or from the start`() = runTest {
+    fun `movies, episodes and extras resume unless from the start`() = runTest {
         val play = signedIn(folder.newFolder()).graph.playItem
         assertEquals(PlayTarget.Video(1, 60_000), play.resolve(item(1, ItemKind.Movie, 60_000), fromStart = false))
         assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 60_000), fromStart = true))
-        assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 60_000, watched = true), fromStart = false))
+        // Stopped part way through a rewatch: watched, and resumed all the same.
+        assertEquals(PlayTarget.Video(1, 60_000), play.resolve(item(1, ItemKind.Movie, 60_000, watched = true), fromStart = false))
+        assertEquals(PlayTarget.Video(1, 0), play.resolve(item(1, ItemKind.Movie, 0, watched = true), fromStart = false))
         assertEquals(PlayTarget.Video(2, 5_000), play.resolve(item(2, ItemKind.Episode, 5_000), fromStart = false))
         assertEquals(PlayTarget.Video(3, 7_000), play.resolve(item(3, ItemKind.Extra, 7_000), fromStart = false))
     }
@@ -77,6 +79,25 @@ class PlayItemTest {
         val target = data.graph.playItem.resolve(item(300, ItemKind.Artist), false) as PlayTarget.Music
         assertEquals(1, data.api.calls("children").count { it.args.single() == 300L })
         assertEquals(listOf(9L), target.itemIds.distinct())
+    }
+
+    @Test
+    fun `a book goes on from its on-deck part where it was left, a part picked from it`() = runTest {
+        val parts = listOf(item(71, ItemKind.Part, watched = true, parent = 70), item(72, ItemKind.Part, 600_000, parent = 70), item(73, ItemKind.Part, parent = 70))
+        val data = signedIn(folder.newFolder()) {
+            api.answer("children", ItemList(parts))
+            api.answer("onDeck", MaybeItem(parts[1]))
+        }
+        val ids = parts.map { it.id }
+        assertEquals(PlayTarget.Music(ids, 1, parts, 600_000), data.graph.playItem.resolve(item(70, ItemKind.Audiobook), false))
+        assertEquals(PlayTarget.Music(ids, 0, parts, 0), data.graph.playItem.resolve(item(70, ItemKind.Audiobook), fromStart = true))
+        // A part picked: the book from it, where it was left in it; one heard to its end from its start.
+        assertEquals(PlayTarget.Music(ids, 1, parts, 600_000), data.graph.playItem.resolve(parts[1], false))
+        assertEquals(PlayTarget.Music(ids, 0, parts, 0), data.graph.playItem.resolve(parts[0], false))
+
+        // Where it goes on can't be read: the first part not heard to its end.
+        data.api.fail("onDeck", OfflineException(IOException("down")))
+        assertEquals(PlayTarget.Music(ids, 1, parts, 600_000), data.graph.playItem.resolve(item(70, ItemKind.Audiobook), false))
     }
 
     @Test

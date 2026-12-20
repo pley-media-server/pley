@@ -347,8 +347,16 @@ impl PlayerEngine for UmsEngine {
         self.machine.position_ms(Instant::now())
     }
 
+    fn reported_ms(&self) -> Option<u64> {
+        self.machine.reported_ms()
+    }
+
     fn stats(&self) -> EngineStats {
         self.machine.stats()
+    }
+
+    fn has_video(&self) -> Option<bool> {
+        self.machine.has_video()
     }
 
     fn network_bps(&self) -> Option<u64> {
