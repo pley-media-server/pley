@@ -368,23 +368,39 @@ impl LiveTv {
         Ok(())
     }
 
-    /// Folds the titles of programs read before titles were folded, once.
+    /// Folds the titles of programs read before titles were folded, once:
+    /// a batch of rows at a time, each found by its key (a title at a time
+    /// would read every row left for each title).
     async fn fold_titles(&self) {
-        let titles: Vec<String> =
-            sqlx::query_scalar("SELECT DISTINCT title FROM live_programs WHERE title_key IS NULL LIMIT 100000")
-                .fetch_all(&self.db.read)
-                .await
-                .unwrap_or_default();
-        for batch in titles.chunks(500) {
-            let Ok(mut tx) = self.db.write.begin().await else { return };
-            for title in batch {
-                let _ = sqlx::query("UPDATE live_programs SET title_key = ? WHERE title = ? AND title_key IS NULL")
+        loop {
+            let rows: Vec<(i64, String, i64, String)> = match sqlx::query_as(
+                "SELECT source_id, guide_id, start, title FROM live_programs WHERE title_key IS NULL LIMIT 2000",
+            )
+            .fetch_all(&self.db.read)
+            .await
+            {
+                Ok(rows) if !rows.is_empty() => rows,
+                _ => return,
+            };
+            let folded = async {
+                let mut tx = self.db.write.begin().await?;
+                for (source_id, guide_id, start, title) in &rows {
+                    sqlx::query(
+                        "UPDATE live_programs SET title_key = ? WHERE source_id = ? AND guide_id = ? AND start = ?",
+                    )
                     .bind(plan::fold(title))
-                    .bind(title)
+                    .bind(source_id)
+                    .bind(guide_id)
+                    .bind(start)
                     .execute(&mut *tx)
-                    .await;
+                    .await?;
+                }
+                tx.commit().await
+            };
+            if let Err(err) = folded.await {
+                tracing::warn!("folding the guide's titles failed: {err}");
+                return;
             }
-            let _ = tx.commit().await;
         }
     }
 

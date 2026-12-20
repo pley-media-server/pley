@@ -636,3 +636,33 @@ async fn live_tv_settings_save_while_the_recordings_library_is_away() {
     assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{:?}", refused.body);
     d.recorder.cancel();
 }
+
+#[tokio::test]
+async fn programs_read_before_the_update_get_their_titles_folded() {
+    let programs: Vec<Prog> = (0..2500)
+        .map(|i| Prog { channel: "one", start: i * 60, stop: i * 60 + 60, title: "Quiz Night!", ..Prog::default() })
+        .collect();
+    let (d, _) = dvr(programs, 1).await;
+    d.recorder.cancel();
+    let db = &d.app.state.db;
+    let unfolded = sqlx::query("UPDATE live_programs SET title_key = NULL").execute(&db.write).await.unwrap();
+    assert!(unfolded.rows_affected() > 2000, "more than a batch");
+    let recorder = d.app.state.stopping.child_token();
+    d.app.state.live.start_recordings(recorder.clone());
+    for _ in 0..100 {
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_programs WHERE title_key IS NULL")
+            .fetch_one(&db.read)
+            .await
+            .unwrap();
+        if left == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let keys: Vec<String> = sqlx::query_scalar("SELECT DISTINCT IFNULL(title_key, '-') FROM live_programs")
+        .fetch_all(&db.read)
+        .await
+        .unwrap();
+    assert_eq!(keys, ["quiznight"]);
+    recorder.cancel();
+}
