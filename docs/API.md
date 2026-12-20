@@ -2726,7 +2726,10 @@ cut and a director's cut (`edition`). `files` lists them tallest first,
 then in the order they were scanned, except that a movie's default
 version, which an administrator chooses (`PUT
 /api/items/{id}/default-version`, in the web app's Default version…),
-comes first for everyone: `default_file_id` names it.
+comes first for everyone: `default_file_id` names it. Only a movie has a
+default version, one for the movie as a whole: an episode's or an extra's
+versions keep their order, and a show or a season has no default for its
+episodes.
 
 Each user's pick of a version in an item page's Version menu is
 remembered too (`PUT /api/items/{id}/version`), per movie, episode or
