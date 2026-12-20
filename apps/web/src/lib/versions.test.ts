@@ -50,6 +50,12 @@ describe("startingFile", () => {
     expect(startingFile(film([uhd, version(4, 1080, "hevc", "mkv")]), noHevc, 2160)?.id).toBe(1);
   });
 
+  it("counts audio this browser doesn't decode as a copy streamed", () => {
+    const truehd = { ...uhd, streams: uhd.streams.map((s) => (s.kind === "audio" ? { ...s, codec: "truehd" } : s)) };
+    expect(startingFile(film([truehd, hd]), hevcHdr, 2160)?.id).toBe(2);
+    expect(startingFile(film([uhd, hd]), hevcHdr, 2160)?.id).toBe(1);
+  });
+
   it("keeps the preferred cut, and lets the browser choose its copy", () => {
     const finalUhd = { ...uhd, id: 21, edition: "Final Cut" };
     const finalHd = { ...hd, id: 22, edition: "Final Cut" };

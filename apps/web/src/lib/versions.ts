@@ -19,7 +19,11 @@ function howItPlays(f: MediaFile, caps: ClientCaps): number {
   const shown =
     range === "sdr" || (range === "dolby_vision" ? !!caps.dolby_vision || (video?.dv_profile === 8 && !!caps.hdr) : !!caps.hdr);
   if (!shown || !caps.video_codecs.includes(codec)) return CONVERTED;
-  return f.container && caps.containers.includes(f.container.toLowerCase()) ? AS_IT_IS : COPIED;
+  // The audio that plays without a track asked for, as the server's choice weighs it: one this
+  // browser doesn't decode is converted, and the video copied into a stream with it.
+  const audio = f.streams.find((s) => s.kind === "audio" && s.default) ?? f.streams.find((s) => s.kind === "audio");
+  const audioPlays = !audio?.codec || caps.audio_codecs.includes(audio.codec.toLowerCase());
+  return audioPlays && f.container && caps.containers.includes(f.container.toLowerCase()) ? AS_IT_IS : COPIED;
 }
 
 /** The lines of this screen, in device pixels; null when the browser doesn't say. */
