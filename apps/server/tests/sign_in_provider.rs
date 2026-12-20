@@ -148,6 +148,9 @@ async fn an_account_linked_to_the_provider_signs_in_with_it() {
     let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
     assert_eq!(query["redirect_uri"], format!("{ORIGIN}/api/auth/provider/callback"));
     assert!(url.as_str().starts_with(&format!("{}/authorize?", provider.issuer)));
+    // Where its sign-in page is, for the desktop app's window.
+    let server = app.call(Method::GET, "/api/server", None, None, &[]).await;
+    assert_eq!(server.body["sign_in_provider_origin"].as_str(), Some(provider.issuer.trim_end_matches('/')));
 
     let answer = callback(&app, &provider.sign_in(&started.url, "bob-sub"), Some(&started.cookie)).await;
     assert_eq!(location(&answer), "/library/2");

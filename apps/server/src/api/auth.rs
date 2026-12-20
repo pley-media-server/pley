@@ -94,6 +94,8 @@ pub async fn server_status(
         // the tray no longer opens the setup page.
         state.auth.setup.clear();
     }
+    let provider = state.providers.shown_name().await;
+    let provider_origin = provider.as_ref().and_then(|_| state.providers.sign_in_page_origin());
     let settings = state.settings.get();
     let mut body = serde_json::json!({
         "id": state.identity.id,
@@ -112,7 +114,10 @@ pub async fn server_status(
         // Signing in may take setting it up first (see second_step).
         "two_step_required": state.auth.two_step_required(),
         // The sign-in provider's name, for its button, when one is on.
-        "sign_in_provider": state.providers.shown_name().await,
+        "sign_in_provider": provider,
+        // Where its sign-in page is, once a sign-in fetched its discovery
+        // document: the only site the desktop app's window shows during one.
+        "sign_in_provider_origin": provider_origin,
     });
     let Some((proof, address)) = proof else { return Ok(Json(body).into_response()) };
     body["proof"] = serde_json::json!(proof);

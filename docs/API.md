@@ -561,7 +561,7 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, sign_in_provider, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, sign_in_provider, sign_in_provider_origin, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
@@ -795,7 +795,11 @@ accepting an invitation with it.
   comes back in an answer, and is kept sealed with a key derived from
   `secret.key`. The issuer doesn't change while accounts are linked to it
   (`409`). `/api/server` names the provider (`sign_in_provider`) while it
-  is on, for the sign-in page's button.
+  is on, for the sign-in page's button, and, once a sign-in has read its
+  discovery document, the origin of its sign-in page
+  (`sign_in_provider_origin`): the desktop app shows that site, and no
+  other, in its window during a sign-in it started, and only over HTTPS
+  unless the server itself is plain HTTP.
 - `DELETE` signs out every linked account (its sessions may have come
   from the provider). It is `409` while an account signs in only with it.
 - `start` and `link` are called from Pley's page at a sign-in address

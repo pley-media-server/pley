@@ -312,6 +312,16 @@ impl Providers {
             .flatten()
     }
 
+    /// The origin of the provider's sign-in page (its authorization
+    /// endpoint), as its discovery document said when it was last fetched,
+    /// which starting a sign-in does: the desktop app shows that site, and
+    /// only it, in its window during a sign-in.
+    pub fn sign_in_page_origin(&self) -> Option<String> {
+        let kept = self.kept.lock();
+        let (discovery, _) = kept.as_ref()?.discovery.as_ref()?;
+        Some(discovery.authorization_endpoint.origin().ascii_serialization())
+    }
+
     /// Saves `provider` (its secret sealed), after checking that its issuer
     /// answers discovery as it should.
     pub async fn save(&self, conn: &mut sqlx::SqliteConnection, provider: &Provider) -> Result<(), AppError> {
