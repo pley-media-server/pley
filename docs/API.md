@@ -158,8 +158,9 @@ For those origins only, the API and
 A wildcard origin never lets a page read an answer made with cookies, so
 these answers only carry what a token in `Authorization` opens. Keyed
 media addresses answer CORS to every origin ([Keyed URLs](#keyed-urls)). The consent
-page's endpoints (`/api/oauth/requests…`, `/api/oauth/device/verify`) never
-answer CORS. A server's proof (`/api/server` with a `challenge`,
+page's endpoints (`/api/oauth/requests…`, `/api/oauth/device/verify`) and
+`/api/auth/tailscale`, which answers by the connection rather than a token,
+never answer CORS. A server's proof (`/api/server` with a `challenge`,
 [Telling servers apart](#telling-servers-apart)) isn't made for any other
 `Origin`, nor for `Origin: null` unless the User-Agent says webOS, as LG's
 runtime does (`403`): a website's page in a sandboxed frame sends `null`
@@ -874,7 +875,9 @@ Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
   without `tailscaled`, `503`. An account is linked by the numeric id of
   the person's Tailscale user; `login_name` is only shown.
 - `POST /api/auth/tailscale` comes from Pley's own page (`403` from
-  another site's); `here` (`GET`) never signs in. Tailscale is one factor:
+  another site's); `here` (`GET`) never signs in, answers only Pley's own
+  page (`available: false` to another site's), and has no CORS for the TV
+  apps, since its answer comes from the connection, not a token. Tailscale is one factor:
   an account with two-step sign-in, or on a server that requires it,
   answers the same `401`s as after a password, sending its code with the
   next try. `403 not_linked` when nobody linked that person (5 every 15

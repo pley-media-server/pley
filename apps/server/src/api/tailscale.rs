@@ -67,8 +67,14 @@ pub struct Here {
 }
 
 /// `GET /api/auth/tailscale`: whether the sign-in page can offer Tailscale
-/// here, and as whom. Nothing says whether that person has an account.
+/// here, and as whom. Nothing says whether that person has an account. Only
+/// Pley's own page is told: the answer comes from the connection, so
+/// another site's page that reached the server would learn who its visitor
+/// is on the tailnet.
 pub async fn here(State(state): State<AppState>, over: Over, headers: HeaderMap) -> Json<Here> {
+    if from_another_site(&headers) {
+        return Json(Here { available: false, login_name: None });
+    }
     match person(&state, over, &headers).await {
         Ok(person) => Json(Here { available: true, login_name: Some(person.login_name) }),
         Err(_) => Json(Here { available: false, login_name: None }),

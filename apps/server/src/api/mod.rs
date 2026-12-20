@@ -381,12 +381,17 @@ pub(crate) fn tv_app_origin(origin: &[u8]) -> bool {
 }
 
 /// What CORS opens to the TV apps: the API and the server's metadata, but
-/// never the consent page's own endpoints (they take pley's page only).
+/// never the consent page's own endpoints (they take pley's page only), nor
+/// what answers by the connection itself rather than a token (who is on
+/// the other end on the tailnet), which another site's frame would read.
 fn cors_path(path: &str) -> bool {
     if path == "/.well-known/oauth-authorization-server" {
         return true;
     }
-    path.starts_with("/api/") && !path.starts_with("/api/oauth/requests") && path != "/api/oauth/device/verify"
+    path.starts_with("/api/")
+        && !path.starts_with("/api/oauth/requests")
+        && path != "/api/oauth/device/verify"
+        && path != "/api/auth/tailscale"
 }
 
 /// Keyed media addresses (docs/API.md, "Keyed URLs"): the key in the path is
@@ -587,6 +592,7 @@ mod tests {
         assert!(cors_path("/.well-known/oauth-authorization-server"));
         assert!(!cors_path("/api/oauth/requests") && !cors_path("/api/oauth/requests/7/continue"));
         assert!(!cors_path("/api/oauth/device/verify") && !cors_path("/link") && !cors_path("/"));
+        assert!(!cors_path("/api/auth/tailscale"));
         assert!(keyed_path("/api/media/pley_mk_a/index.m3u8") && keyed_path("/api/live/media/pley_mk_a/0.ts"));
         assert!(!keyed_path("/api/files/1/subtitles/2.vtt") && !keyed_path("/api/playback/a/index.m3u8"));
     }

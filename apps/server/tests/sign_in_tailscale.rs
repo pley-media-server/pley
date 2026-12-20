@@ -189,6 +189,24 @@ async fn only_a_direct_connection_to_the_nodes_tailnet_names() {
 }
 
 #[tokio::test]
+async fn another_sites_page_never_learns_who_is_on_the_tailnet() {
+    let net = tailnet(true).await;
+    let ours = net.over(SAMS, Method::GET, "/api/auth/tailscale", None, None).await;
+    assert_eq!(ours.body["login_name"], "sam@example.com");
+    let host = host();
+    for headers in [
+        vec![("host", host.as_str()), ("origin", "null"), ("sec-fetch-site", "cross-site")],
+        vec![("host", host.as_str()), ("origin", "null")],
+        vec![("host", host.as_str()), ("origin", "http://evil.example"), ("sec-fetch-site", "cross-site")],
+    ] {
+        let theirs = net.app.call_over((SAMS, LOCAL), Method::GET, "/api/auth/tailscale", None, None, &headers).await;
+        assert_eq!(theirs.body["available"], false, "{headers:?}");
+        assert!(theirs.body["login_name"].is_null());
+        assert!(theirs.headers.get("access-control-allow-origin").is_none(), "{headers:?}");
+    }
+}
+
+#[tokio::test]
 async fn tagged_devices_and_strangers_are_no_one() {
     let net = tailnet(true).await;
     let (sam, _) = net.linked_sam().await;
