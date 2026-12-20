@@ -1510,6 +1510,19 @@ describe("VideoPlayer shuffle", () => {
     expect(starts(requests)).toHaveLength(1);
   });
 
+  it("puts the shuffle's next in an Up Next already shown, at the end", async () => {
+    const user = userEvent.setup();
+    const requests = render(episode());
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    fireEvent.ended(document.querySelector("video")!);
+    expect(await screen.findByText("Second")).toBeInTheDocument();
+
+    await user.click(button());
+    expect(await screen.findByText("Third")).toBeInTheDocument();
+    expect(screen.queryByText("Second")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+  });
+
   it("isn't offered for a film", async () => {
     const requests = render(detail());
     await waitFor(() => expect(starts(requests)).toHaveLength(1));

@@ -31,7 +31,8 @@ function useQueueEntries(queue: QueuePosition | null, enabled: boolean): { entri
   }, [ids]);
   const results = useQueries({
     queries: pages.map((page) => ({
-      queryKey: ["items", "many", page.join(",")],
+      // Under "item", so a change of watch state refreshes it with the titles' own.
+      queryKey: ["item", "queue", page.join(",")],
       queryFn: ({ signal }: { signal: AbortSignal }) => api.get<{ items: ItemSummary[] }>(`/api/items?ids=${page.join(",")}`, { signal }),
       enabled,
       staleTime: 30_000,
@@ -142,7 +143,7 @@ export function EpisodesMenu({
                 className="h-8 rounded-md border border-white/15 bg-white/10 pl-2 pr-8 text-sm text-white focus:border-accent focus:outline-none"
               >
                 {seasons.map((s) => (
-                  <option key={s.id} value={s.id} className="bg-neutral-900">
+                  <option key={s.id} value={s.id} className="bg-black">
                     {seasonTitle(s)}
                   </option>
                 ))}

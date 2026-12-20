@@ -1901,31 +1901,36 @@ export function VideoPlayer({
   const markers = useMemo(() => fileMarkers(item, markersFileId), [item, markersFileId]);
   /**
    * Shuffle on: the show's other episodes in a random order come after this
-   * one. Off: the episodes after this one, in order. It plays on either way.
+   * one. Off: the episodes after this one, in order. It plays on either way;
+   * an Up Next already shown (the credits, the end) is the new order's.
    */
   const toggleShuffle = async () => {
-    const atMs = (videoRef.current?.currentTime ?? current) * 1000;
-    if (shuffling) {
-      setShuffledHere(null);
-      setUpNext(null);
-      replaceQueueInAddress(null, atMs);
-      toast.info(t("video.shuffleOff"));
-      return;
-    }
-    try {
-      const shuffled = await shuffleShowFrom(item);
-      if (!shuffled) {
-        toast.info(t("video.nothingToShuffle"));
+    const atMs = currentMs();
+    let position: QueuePosition | null = null;
+    if (!shuffling) {
+      try {
+        const shuffled = await shuffleShowFrom(item);
+        if (!shuffled) {
+          toast.info(t("video.nothingToShuffle"));
+          return;
+        }
+        position = { queue: shuffled, index: 0 };
+      } catch (err) {
+        toast.error(errorMessage(err));
         return;
       }
-      const position = { queue: shuffled, index: 0 };
-      setShuffledHere(position);
-      setUpNext(null);
-      replaceQueueInAddress(position, atMs);
-      toast.info(t("video.shuffleOn"));
-    } catch (err) {
-      toast.error(errorMessage(err));
     }
+    setShuffledHere(position);
+    replaceQueueInAddress(position, atMs);
+    toast.info(position ? t("video.shuffleOn") : t("video.shuffleOff"));
+    if (!upNext && !ended) return;
+    setUpNext(null);
+    (position ? nextInQueue(qc, position) : fetchNext(qc, item.id))
+      .then((next) => {
+        if (next) setUpNext(next);
+        else if (ended) void navigate(endUrl, { replace: true });
+      })
+      .catch(() => undefined);
   };
   const marker = useSkipMarkers({
     markers,
@@ -2291,8 +2296,9 @@ export function VideoPlayer({
               aria-pressed={shuffling}
               title={shuffling ? t("video.shuffleOn") : t("video.shuffleOff")}
               onClick={() => void toggleShuffle()}
+              // Not on a phone, whose row has no room: the show's page shuffles it.
               className={cn(
-                "flex size-10 items-center justify-center rounded-full transition hover:bg-white/15",
+                "hidden size-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex",
                 shuffling && "text-accent",
               )}
             >
