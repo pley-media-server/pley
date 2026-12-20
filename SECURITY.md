@@ -232,8 +232,10 @@ protect your server.
   the linked device never confirms anything); one person per account.
 - Tailscale is one factor, as a provider is, and administrators can't use
   it: their accounts can't link, a link goes when an account becomes an
-  administrator's, and signing in refuses them. Unlinking signs the account
-  out everywhere else. Accounts nobody linked are limited to 5 tries every
+  administrator's, along with the sessions Tailscale began, and signing
+  in refuses them. A session begun with Tailscale, and one switched to
+  from it, never switches to an administrator's profile, PIN or not.
+  Unlinking signs the account out everywhere else. Accounts nobody linked are limited to 5 tries every
   15 minutes from each address.
 
 ### Sessions

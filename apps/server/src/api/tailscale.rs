@@ -11,7 +11,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
 
-use super::auth::{login_response, second_step};
+use super::auth::{login_response_by, second_step};
 use super::sign_in::{confirmed, session_of, signs_in_by_itself};
 use crate::auth::{AdminUser, AuthUser, ClientIp, CurrentToken, from_another_site};
 use crate::error::{ApiResult, AppError};
@@ -143,7 +143,7 @@ pub async fn sign_in(
         .execute(&state.db.write)
         .await;
     tracing::info!("'{username}' signed in with Tailscale");
-    login_response(&state, user_id, &headers, ip.as_deref(), codes).await
+    login_response_by(&state, user_id, &headers, ip.as_deref(), codes, true).await
 }
 
 // ------------------------------------------------------------------ an account's link

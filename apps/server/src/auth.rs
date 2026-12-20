@@ -636,7 +636,29 @@ impl AuthService {
         user_agent: Option<&str>,
         ip: Option<&str>,
     ) -> Result<String, AppError> {
-        self.create_session_drawing(new_token, user_id, user_agent, ip).await
+        self.create_session_drawing(new_token, user_id, user_agent, ip, false).await
+    }
+
+    /// [`AuthService::create_session`], for a session begun with Tailscale,
+    /// or switched to from one (`by_tailscale`).
+    pub async fn create_session_by(
+        &self,
+        user_id: i64,
+        user_agent: Option<&str>,
+        ip: Option<&str>,
+        by_tailscale: bool,
+    ) -> Result<String, AppError> {
+        self.create_session_drawing(new_token, user_id, user_agent, ip, by_tailscale).await
+    }
+
+    /// Whether session `token` began with Tailscale, or was switched to
+    /// from one that did.
+    pub async fn by_tailscale(&self, token: &str) -> Result<bool, AppError> {
+        let by: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM sessions WHERE token_hash = ?")
+            .bind(hash_token(token))
+            .fetch_optional(&self.db.read)
+            .await?;
+        Ok(by.unwrap_or(false))
     }
 
     /// [`AuthService::create_session`], with tokens from `draw`.
@@ -646,12 +668,14 @@ impl AuthService {
         user_id: i64,
         user_agent: Option<&str>,
         ip: Option<&str>,
+        by_tailscale: bool,
     ) -> Result<String, AppError> {
         let token = session_token(draw);
         let now = now();
         sqlx::query(
-            "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip)
-             VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip,
+                                   by_tailscale)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(hash_token(&token))
         .bind(user_id)
@@ -660,6 +684,7 @@ impl AuthService {
         .bind(now + SESSION_TTL_SECS)
         .bind(user_agent.map(|ua| ua.chars().take(200).collect::<String>()))
         .bind(ip)
+        .bind(by_tailscale)
         .execute(&self.db.write)
         .await?;
         Ok(token)
@@ -2090,7 +2115,7 @@ mod tests {
         let dir = crate::testing::tempdir();
         let (_db, auth) = service_with_user(dir.path()).await;
         let mut draws = ["pley_at_x", "pley_rt_y", "pleyfine"].into_iter().map(str::to_owned);
-        let token = auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None).await.unwrap();
+        let token = auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None, false).await.unwrap();
         assert_eq!(token, "pleyfine");
         assert!(auth.validate(&token).await.is_some());
     }

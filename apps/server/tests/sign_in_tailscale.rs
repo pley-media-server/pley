@@ -454,3 +454,41 @@ async fn tailscale_is_a_way_in_only_while_on_and_never_an_administrators() {
         .unwrap();
     assert_eq!(links, 0);
 }
+
+#[tokio::test]
+async fn a_tailscale_session_doesnt_switch_to_an_administrator() {
+    let net = tailnet(true).await;
+    let (sam, sam_id) = net.linked_sam().await;
+    let (_kid, kid_id) = net.app.user(&net.admin, "kid", json!({"max_age": 12})).await;
+    let pin = net.app.put("/api/me/pin", &net.admin, json!({"pin": "4321", "password": "secret-one"})).await;
+    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
+    let admin_id = net.app.get("/api/auth/me", &net.admin).await.body["id"].as_i64().unwrap();
+
+    // Signed in with a password, Sam switches to the administrator with
+    // the PIN, as any home member does.
+    let by_password = net.app.post("/api/auth/switch", &sam, json!({"user_id": admin_id, "pin": "4321"})).await;
+    assert_eq!(by_password.status, StatusCode::OK, "{}", by_password.text());
+
+    // Signed in with Tailscale, not, even after switching to another profile.
+    let signed_in = net.sign_in(SAMS, json!({})).await;
+    let tailscale = signed_in.body["token"].as_str().unwrap().to_owned();
+    let refused = net.app.post("/api/auth/switch", &tailscale, json!({"user_id": admin_id, "pin": "4321"})).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
+    assert_eq!(refused.body["code"], "not_from_tailscale");
+    let to_kid = net.app.post("/api/auth/switch", &tailscale, json!({"user_id": kid_id})).await;
+    assert_eq!(to_kid.status, StatusCode::OK, "{}", to_kid.text());
+    let kid = to_kid.body["token"].as_str().unwrap().to_owned();
+    let back = net.app.post("/api/auth/switch", &kid, json!({"user_id": sam_id, "password": "test-pass-1"})).await;
+    assert_eq!(back.status, StatusCode::OK, "{}", back.text());
+    let sam_again = back.body["token"].as_str().unwrap().to_owned();
+    let refused = net.app.post("/api/auth/switch", &sam_again, json!({"user_id": admin_id, "pin": "4321"})).await;
+    assert_eq!(refused.body["code"], "not_from_tailscale", "{}", refused.text());
+
+    // Made an administrator, Sam's sessions from Tailscale end; the one
+    // from his password doesn't.
+    let password_sam = net.app.login("sam", "test-pass-1").await;
+    let made = net.app.patch(&format!("/api/users/{sam_id}"), &net.admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(net.app.get("/api/auth/me", &sam_again).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(net.app.get("/api/auth/me", &password_sam).await.status, StatusCode::OK);
+}

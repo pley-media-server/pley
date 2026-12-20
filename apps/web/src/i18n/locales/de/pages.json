@@ -690,6 +690,7 @@
     "turnOnAndSwitch": "Einschalten und wechseln",
     "cantLoad": "Die Profile konnten nicht geladen werden",
     "locked": "{{name}} sieht mehr als dein Profil: Ein Administrator kann ihm eine PIN geben, damit du zu ihm wechseln kannst.",
+    "notFromTailscale": "Dieses Gerät hat sich mit Tailscale angemeldet, das Administratoren nicht nutzen können. Melde dich ab und dann als {{name}} an.",
     "continueAs": "Weiter als {{name}}"
   },
   "saveFilters": {

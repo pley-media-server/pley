@@ -164,8 +164,21 @@ pub(crate) async fn login_response(
     ip: Option<&str>,
     recovery_codes: Option<Vec<String>>,
 ) -> ApiResult<Response> {
+    login_response_by(state, user_id, headers, ip, recovery_codes, false).await
+}
+
+/// [`login_response`], for a session begun with Tailscale, or switched to
+/// from one (`by_tailscale`, see [`check_switch`]).
+pub(crate) async fn login_response_by(
+    state: &AppState,
+    user_id: i64,
+    headers: &HeaderMap,
+    ip: Option<&str>,
+    recovery_codes: Option<Vec<String>>,
+    by_tailscale: bool,
+) -> ApiResult<Response> {
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
-    let token = state.auth.create_session(user_id, agent, ip).await?;
+    let token = state.auth.create_session_by(user_id, agent, ip, by_tailscale).await?;
     let user = accounts::user(&state.db, user_id).await?.ok_or(AppError::Unauthorized)?;
     let cookie = session_cookie(&token, forwarded_https(headers));
     // Browsers (whose requests carry an Origin, which page scripts can't
@@ -383,6 +396,18 @@ pub(crate) async fn confirm_password(
     if hash.starts_with('!') {
         if confirmed.await? {
             return Ok(());
+        }
+        // A passkey or the sign-in provider confirms who one is; an account
+        // with neither (one that signs in through a proxy's header) can't.
+        let can_confirm: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1)
+                 OR EXISTS (SELECT 1 FROM provider_links WHERE user_id = ?1)",
+        )
+        .bind(user.id)
+        .fetch_one(&state.db.read)
+        .await?;
+        if !can_confirm {
+            return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
         }
         return Err(AppError::ForbiddenAs(
             "confirm",
@@ -686,6 +711,8 @@ pub(crate) enum SwitchError {
     WrongPin,
     /// A freer profile with neither PIN nor password.
     NoWayIn,
+    /// An administrator's profile, from a session begun with Tailscale.
+    NotFromTailscale,
     /// A freer profile without a PIN, and no password was given.
     PasswordNeeded,
     /// A profile that has to set up two-step sign-in, which the server
@@ -724,6 +751,7 @@ impl From<SwitchError> for AppError {
             SwitchError::PinNeeded => AppError::ForbiddenAs("wrong_pin", PIN_NEEDED.to_owned()),
             SwitchError::WrongPin => AppError::ForbiddenAs("wrong_pin", "wrong PIN".to_owned()),
             SwitchError::NoWayIn => AppError::forbidden(NO_WAY_IN),
+            SwitchError::NotFromTailscale => AppError::ForbiddenAs("not_from_tailscale", NOT_FROM_TAILSCALE.to_owned()),
             SwitchError::PasswordNeeded => {
                 AppError::forbidden("this profile can see more than yours: it needs its password")
             }
@@ -741,6 +769,8 @@ pub(crate) const PIN_LOCKED: &str =
     "this profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it";
 pub(crate) const NO_WAY_IN: &str =
     "this profile can see more than yours: an administrator can give it a PIN to switch to it";
+pub(crate) const NOT_FROM_TAILSCALE: &str = "this device signed in with Tailscale, which administrators don't: \
+    sign out, then sign in to the administrator's account";
 pub(crate) const TICKET_SPENT: &str = "this cast's switch has expired or was used: cast again";
 pub(crate) const CAST_NEEDS_PIN: &str =
     "this device's profile can see less than yours: give your profile a PIN to cast to it";
@@ -757,15 +787,20 @@ pub(crate) const SET_UP_FIRST: &str =
 /// library choices hold. One that has neither can only be switched to from
 /// a profile at least as free, until it gets a PIN. Attempts are throttled
 /// per profile (`profile:{id}`) and wrong PINs counted in a row
-/// (`users.pin_failures`), for the web app and apps alike.
+/// (`users.pin_failures`), for the web app and apps alike. A session begun
+/// with Tailscale (`by_tailscale`), which whoever reached a linked device
+/// has, doesn't switch to an administrator's profile at all: they sign in
+/// to it.
 ///
 /// While the server requires two-step sign-in, a profile that has to set it
 /// up takes its password whatever else it has, administrators' switches
 /// too, and then sets it up as a sign-in does ([`second_step`]): its
 /// recovery codes come back. A PIN can't set up how an account signs in.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn check_switch(
     state: &AppState,
     from: &AuthUser,
+    by_tailscale: bool,
     target: i64,
     pin: Option<&str>,
     password: Option<&str>,
@@ -780,6 +815,9 @@ pub(crate) async fn check_switch(
     }
     if target == from.id {
         return Ok(None);
+    }
+    if by_tailscale && profile.is_admin {
+        return Err(SwitchError::NotFromTailscale);
     }
     let freer = is_freer(from, &profile);
     let attempt = state.auth.throttle.begin(&format!("profile:{target}")).map_err(SwitchError::Throttled)?;
@@ -905,6 +943,10 @@ pub async fn switch(
     CurrentToken(token): CurrentToken,
     Json(body): Json<Switch>,
 ) -> ApiResult<Response> {
+    let by_tailscale = match token.as_deref() {
+        Some(token) => state.auth.by_tailscale(token).await?,
+        None => false,
+    };
     let recovery_codes = match body.ticket.as_deref() {
         Some(ticket) => {
             let device = remote::device_id_of(&user, token.as_deref());
@@ -915,6 +957,7 @@ pub async fn switch(
             check_switch(
                 &state,
                 &user,
+                by_tailscale,
                 body.user_id,
                 body.pin.as_deref(),
                 body.password.as_deref(),
@@ -927,5 +970,6 @@ pub async fn switch(
     if let Some(token) = token {
         state.auth.revoke(&token).await;
     }
-    login_response(&state, body.user_id, &headers, ip.as_deref(), recovery_codes).await
+    // Switched, a session begun with Tailscale is still one.
+    login_response_by(&state, body.user_id, &headers, ip.as_deref(), recovery_codes, by_tailscale).await
 }

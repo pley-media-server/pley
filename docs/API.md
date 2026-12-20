@@ -632,6 +632,9 @@ information page shows only what lists carry (Kodi).
     a higher age limit, libraries yours can't open): its password, and its
     `code` with two-step sign-in, unless you are an administrator;
   - a managed profile without a PIN can't be switched to;
+  - from a session begun with Tailscale, or switched to from one, an
+    administrator's profile can't be switched to at all (`403
+    not_from_tailscale`): administrators don't sign in with Tailscale;
   - while the server requires two-step sign-in, a profile with a password
     that doesn't use it yet: its password, whatever else it has and
     whoever switches (`403` without one). Then it sets two-step sign-in up
