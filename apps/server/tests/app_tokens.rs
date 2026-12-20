@@ -81,7 +81,6 @@ const FIRST_PARTY: &[(&str, &str)] = &[
     ("GET", "/api/me/tailscale"),
     ("POST", "/api/me/tailscale"),
     ("DELETE", "/api/me/tailscale"),
-    ("POST", "/api/me/tailscale/confirm"),
     ("PATCH", "/api/me"),
     ("PUT", "/api/me/pin"),
     ("PUT", "/api/me/avatar"),
@@ -148,6 +147,8 @@ const ADMIN: &[(&str, &str)] = &[
     ("PUT", "/api/sign-in-provider"),
     ("DELETE", "/api/sign-in-provider"),
     ("GET", "/api/sign-in-tailscale"),
+    // Someone's links to the provider and the tailnet, removed from Users.
+    ("DELETE", "/api/users/{id}/sign-in-links"),
     ("PUT", "/api/settings"),
     ("POST", "/api/settings/test"),
     ("POST", "/api/settings/arr"),
