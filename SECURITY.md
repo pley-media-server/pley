@@ -161,9 +161,11 @@ protect your server.
   administrators see a title's labels and a profile's rules, so a child
   doesn't read what a label says. The limits decide what Pley shows, not
   what's on the disk: anyone who can read the media folders sees it all.
-  Search decides whether a word is too common to look for in summaries by
-  counting it over every library, so whether a search finds summaries can
-  depend on titles a profile can't see, but never shows one.
+  Search decides whether a word is too common to look for in summaries, and
+  which words a word half typed is likeliest completed to, by counting them
+  over every library, so what a search finds in summaries can depend on
+  titles a profile can't see, but never shows one: a word is completed only
+  to words of summaries the profile can see.
 - A remote casting to a device of another of the household's profiles
   switches that device to its own profile, signed in as it already, by a
   switch's rules from the device's profile: a freer profile (an
@@ -605,6 +607,11 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   TVmaze, MusicBrainz, fanart.tv and the audiobooks' sources, 4 MiB from
   OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
   comes as, at 2 MiB.
+- Pley's TheTVDB project key is in its code on purpose, as other
+  open-source servers' keys are in theirs: it reads TheTVDB's public
+  metadata and opens nothing of Pley's or its users'. It goes only to
+  TheTVDB's sign-in, never to logs or answers. An administrator's own key
+  and subscriber PIN are kept and shown as the other keys are.
 - NFO files are read up to 1 MiB, as XML with no DTD and none but XML's
   own entities. What they say is bounded (500 characters for a title,
   20,000 for a summary, 50 genres, 100 entries a file) and ids are checked

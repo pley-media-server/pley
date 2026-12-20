@@ -13,10 +13,11 @@ describes how they are made.
 - The version of a movie or an episode you pick is remembered, and a movie's
   default version is marked in the Version list and plays first.
 
+## [0.1.26] - 2026-12-19
+
 ### Changed
 
-- Search puts the row with the title you typed first, before titles found by
-  their summary.
+- Search lists the title you typed first.
 
 ## [0.1.25] - 2026-12-17
 
@@ -683,7 +684,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10

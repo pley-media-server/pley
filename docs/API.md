@@ -2056,13 +2056,22 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   shows whose tagline, summary and title have each word of `q` between
   them ("matrix neo"), whole or as its plural or singular ("keeper" finds
   "keepers") unless that is another word, in far more summaries ("news"
-  doesn't find "new"), never by its beginning: a word no summary has whole
-  is taken as half typed, and finds none ("lighth"). First come those with
-  the words side by side (a common word at either end aside) or in their title
-  with the rest side by side in the summary, then titles found only by
-  reading a word of `q` as another ("heist" read as "hoist": a word whole
-  in a summary was meant as typed), each group by kind. Summaries with the
-  words apart come only when nothing else is found. Among them, those
+  doesn't find "new"). A word that isn't last is found whole only. The
+  last, of four letters or more and not a number, may be half typed: when
+  no summary has it whole, or it is ten times rarer than the likeliest
+  word it begins ("mart" in a few summaries, "martin" in hundreds), it
+  also finds the eight words it begins that the most summaries have, of
+  the 32 likeliest those in a summary the profile can see, but for those
+  in too many to tell them apart (see below): "mart" finds "martin" and
+  "martial", while "star" doesn't find "starring". A word no summary has
+  as typed is half typed, and finds its plural too ("keeper" finds
+  "keepers"). In a search cut at eight words, the last kept is whole.
+  First come those with the words side by side (a common word at either
+  end aside) or in their title with the rest side by side in the summary,
+  then titles found only by reading a word of `q` as another ("heist"
+  read as "hoist": a word whole in a summary was meant as typed), then at
+  most 10 found by the last word half typed, each group by kind. Summaries with the words
+  apart come only when nothing else is found. Among them, those
   with the most of the words in their title come first, then the best
   rated; a rating on fewer than 10 votes (TMDB's count) counts as middling,
   as no rating does, and one from TVmaze or an NFO file as it is. A year
@@ -5182,7 +5191,8 @@ on another administrator's account, but for the `GET`s
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
   `"tvmaze"`, `"musicbrainz"`, `"fanart"` (fanart.tv), `"audiobooks"`
   (Open Library and Audnexus), `"transcoder"` or `"opensubtitles"`) with the
-  key and PIN given (not saved), else the saved ones. OpenSubtitles: its
+  key and PIN given (not saved), else the saved ones; TheTVDB without a key
+  is tested with Pley's. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
   happened, for people; `refused` is `true` when the service answered and
@@ -5264,10 +5274,10 @@ interface Settings {
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,
-                                    // else TheTVDB if it has one, else TVmaze (no key needed).
-                                    // "tmdb" or "tvdb" without their key: 400. A new source refetches every show
-  tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
-  tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
+                                    // else TheTVDB. TVmaze (no key needed) only when chosen.
+                                    // "tmdb" without its key: 400. A new source refetches every show
+  tvdb_api_key: string;             // the administrator's own TheTVDB v4 key; "" = Pley's
+  tvdb_pin: string;                 // TheTVDB subscriber PIN, sent with either key; a user-supported key needs one
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
   fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
                                     // default: fanart.tv isn't asked). Up to 128 ASCII characters, no

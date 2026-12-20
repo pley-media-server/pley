@@ -74,7 +74,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `bun run dev` | The web app with hot reload on `http://localhost:5173`, proxying `/api` to the server on port 7539. Debug builds of the server read `apps/web/dist` from disk, so `bun run build` shows up without recompiling |
 | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` holds, as CI and the Docker build do |
 | `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
-| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
+| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze, MusicBrainz and TheTVDB (with Pley's key, or `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |

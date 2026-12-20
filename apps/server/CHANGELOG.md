@@ -11,27 +11,43 @@ describes how they are made.
 
 ### Added
 
-- Search also finds movies and shows by the words of their tagline and
-  summary, after the titles you typed.
-- Search finds words however their letters are written: "coeur" finds
-  "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
-  "ＳＰＥＣ".
 - An administrator can choose which version of a movie plays by default,
   in its page's More menu → Default version…, and the version of a movie
   or an episode you pick is remembered. Without either, each device plays
   the version it plays best.
 
+## [0.1.31] - 2026-12-20
+
 ### Changed
 
-- Backups are about an eighth smaller: they leave out search's indexes,
-  which Pley makes again the first time it opens a restored backup.
-- Search puts the group with the title you typed first, before titles
-  found by their summary.
+- TheTVDB no longer needs a key of your own, and Automatic uses it for TV
+  shows when there's no TMDB key. Those shows are fetched again once, which
+  can change their details and how specials are numbered; choose TVmaze to
+  keep them as they are.
+- Search finds movies and shows by a word in their summary as you type it,
+  from the fourth letter: "mart" finds "Martin".
 
 ### Fixed
 
-- Search finds Korean, Japanese, Greek and Russian titles typed as they
-  are written, whole or in part ("기생" finds "기생충").
+- Search stays fast during and after a large library's first scan.
+
+## [0.1.30] - 2026-12-19
+
+### Added
+
+- Search also finds movies and shows by their tagline and summary.
+- Search ignores accents and letter forms: "coeur" finds "Cœur", and
+  "strasse" finds "Straße".
+
+### Changed
+
+- Backups are about an eighth smaller.
+- Search lists the title you typed first.
+
+### Fixed
+
+- Moonfin on Roku plays movies and episodes.
+- Search finds Korean, Japanese, Greek and Russian titles, whole or in part.
 
 ## [0.1.29] - 2026-12-17
 
@@ -1659,7 +1675,9 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-20...HEAD
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13

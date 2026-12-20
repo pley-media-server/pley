@@ -10,8 +10,8 @@
 
 use std::path::Path;
 use std::str::FromStr;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use sqlx::migrate::Migrator;
@@ -26,6 +26,8 @@ pub struct Db {
     pub write: SqlitePool,
     /// What search keeps in memory of the library (see [`crate::search`]).
     pub search: Arc<crate::search::Index>,
+    /// When the query planner's statistics last changed (see [`Db::optimize`]).
+    analyzed: Arc<Mutex<Instant>>,
 }
 
 impl Db {
@@ -53,25 +55,65 @@ impl Db {
         if let Some(filled) = left_out {
             fill_after_migrations(&write, filled).await;
         }
+        // Before any reader opens, for the statistics it reads as it does.
+        analyze(&write).await;
 
+        let analyzed = Arc::new(Mutex::new(Instant::now()));
         let readers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(4, 16) as u32;
         let read = SqlitePoolOptions::new()
             .max_connections(readers)
             .acquire_timeout(Duration::from_secs(30))
+            .before_acquire({
+                let analyzed = analyzed.clone();
+                // A connection reads the planner's statistics once, as it opens: one opened before they last
+                // changed is closed, and another opened in its place. One connecting as they change may read
+                // the old ones and be dated after: it keeps them until the pool retires it, as every reader
+                // did before. Closing those too would close every reader opened for a while after.
+                move |_, opened| {
+                    let current = opened.age < analyzed.lock().unwrap().elapsed();
+                    Box::pin(async move { Ok(current) })
+                }
+            })
             .connect_with(base.read_only(true))
             .await?;
-        Ok(Self { read, write, search: Arc::default() })
+        Ok(Self { read, write, search: Arc::default(), analyzed })
     }
 
-    /// Refresh query planner statistics (cheap; run after large scans).
+    /// Refreshes the query planner's statistics where a table has grown or
+    /// shrunk a lot (run as scans write, and after), and has the readers
+    /// take them up. Without it a library scanned when nearly empty keeps
+    /// the counts of then, and the planner reads every movie to search for
+    /// a word.
     pub async fn optimize(&self) {
-        let _ = sqlx::query("PRAGMA optimize").execute(&self.write).await;
+        let before = statistics(&self.write).await;
+        analyze(&self.write).await;
+        if statistics(&self.write).await != before {
+            *self.analyzed.lock().unwrap() = Instant::now();
+        }
     }
 
     pub async fn close(&self) {
         self.read.close().await;
         self.write.close().await;
     }
+}
+
+/// Analyzes the tables whose statistics are missing or far off, of every
+/// table: plain `PRAGMA optimize` looks only at those the writer has read
+/// from, and a scan mostly writes. A table is analyzed again only once its
+/// rows have grown or shrunk tenfold, or an index of it has no statistics
+/// (one a migration added), and then all of it is read (a few tenths of a
+/// second for a million rows): seldom, as a library is first scanned.
+/// SQLite's sample of it would be quicker, and may be far off.
+async fn analyze(write: &SqlitePool) {
+    if let Err(e) = sqlx::query("PRAGMA optimize = 0x10002").execute(write).await {
+        tracing::warn!("the query planner's statistics weren't refreshed: {e}");
+    }
+}
+
+/// The planner's statistics, unless there are none yet.
+async fn statistics(write: &SqlitePool) -> Option<Vec<(String, Option<String>, Option<String>)>> {
+    sqlx::query_as("SELECT tbl, idx, stat FROM sqlite_stat1 ORDER BY tbl, idx").fetch_all(write).await.ok()
 }
 
 /// The full-text indexes: made from `items` and `people` alone, so backups
@@ -622,5 +664,48 @@ mod tests {
         assert_eq!(found, [1, 0, 0, 1, 0]);
         // Opened again, it is a database like any other.
         assert_eq!(fill_before_migrations(&pool).await.unwrap(), None);
+    }
+
+    /// SQLite reads the planner's statistics as a connection opens: a reader
+    /// opened while the library was nearly empty would plan every search as
+    /// if it still were, reading every movie to find a word. Readers opened
+    /// before the statistics changed are replaced, and only then.
+    #[tokio::test]
+    async fn readers_take_up_the_statistics_a_scan_leaves() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        // A table of the connection's own marks it.
+        let mut reader = db.read.acquire().await.unwrap();
+        sqlx::query("CREATE TEMP TABLE opened_before (x)").execute(&mut *reader).await.unwrap();
+        drop(reader);
+        let marked = async || {
+            let mut reader = db.read.acquire().await.unwrap();
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM temp.sqlite_master WHERE name = 'opened_before')",
+            )
+            .fetch_one(&mut *reader)
+            .await
+            .unwrap()
+        };
+
+        db.optimize().await;
+        assert!(marked().await, "nothing changed: the reader is kept");
+
+        for statement in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+             INSERT INTO items (library_id, kind, key, title, sort_title, added_at, updated_at)
+             SELECT 1, 'movie', 'movie:' || i, 'Movie', 'movie', i, i FROM n",
+        ] {
+            sqlx::query(statement).execute(&db.write).await.unwrap();
+        }
+        // As a scan ends.
+        db.optimize().await;
+        let analyzed: String = sqlx::query_scalar("SELECT stat FROM sqlite_stat1 WHERE idx = 'items_kind_added'")
+            .fetch_one(&db.write)
+            .await
+            .expect("the movies are analyzed");
+        assert!(analyzed.starts_with("1000 "), "{analyzed}");
+        assert!(!marked().await, "the reader opened before is replaced");
     }
 }

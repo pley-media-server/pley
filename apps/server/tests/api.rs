@@ -473,7 +473,7 @@ async fn search_finds_movies_and_shows_by_their_summary_after_titles() {
     assert!(search("harbor amelie").await.contains(&"Harbor".to_owned()));
     assert_eq!(search("smuggler").await, none, "episodes' summaries aren't searched");
     assert_eq!(search("son").await, none, "short words aren't looked for in so few summaries");
-    assert_eq!(search("lighth").await, ["Lighthouse"], "nor a word half typed");
+    assert_eq!(search("lighth").await, ["Lighthouse", "Harbor", "Storm 1987", "Coast"], "the last word half typed");
     assert_eq!(search("keeper").await, ["The Keeper", "Coast"], "the title, then the word in a summary");
     assert_eq!(search("keepers").await, ["The Keeper"], "a word no summary has as typed is half typed");
     assert_eq!(search("stormy 1984").await, ["Storm 1987", "Harbor"], "a year narrows them, after a title alike");
@@ -667,6 +667,107 @@ async fn search_finds_movies_and_shows_by_their_summary_after_titles() {
         sqlx::query(drop).execute(&app.state.db.write).await.unwrap();
     }
     assert_eq!(search("lighthouse").await, ["Lighthouse"]);
+}
+
+#[tokio::test]
+async fn search_completes_a_word_still_being_typed_in_summaries() {
+    let app = TestApp::new().await;
+    let token = app.setup_admin().await;
+    for name in [
+        "Star Quest (2012)",
+        "Stage (2001)",
+        "Spider-Man (2002)",
+        "Spiderwoman (2010)",
+        "Arachnophobia (1990)",
+        "Kings Row (1942)",
+        "Dojo (2015)",
+        "Abroad (2019)",
+        "Rocky (1976)",
+    ] {
+        app.media_file(&format!("movies/{name}/{name}.mkv"), 1024);
+    }
+    let movies = app.library(&token, "Movies", "movies", "movies").await;
+    let set = |title: &'static str, summary: &'static str| {
+        let app = &app;
+        async move {
+            let done = sqlx::query("UPDATE items SET summary = ? WHERE kind = 'movie' AND title = ?")
+                .bind(summary)
+                .bind(title)
+                .execute(&app.state.db.write)
+                .await
+                .unwrap();
+            assert_eq!(done.rows_affected(), 1, "{title}");
+        }
+    };
+    set("Spider-Man", "Bitten by a radioactive spider, Peter Parker becomes a hero.").await;
+    set("Spiderwoman", "Jessica Drew fights crime in the city.").await;
+    set("Arachnophobia", "A deadly spider invades a quiet town.").await;
+    set("Kings Row", "Doctor Martin Ross returns to his hometown.").await;
+    set("Dojo", "A teacher of martial arts opens a school.").await;
+    set("Abroad", "Przyjaciółki spotykają się w Krakowie.").await;
+    set("Rocky", "A small-time boxer gets a shot at the title.").await;
+    set("Stage", "An actor starring in his last play.").await;
+    let search = |q: &'static str| {
+        let app = &app;
+        let token = token.clone();
+        async move {
+            let query = url::form_urlencoded::Serializer::new(String::new()).append_pair("q", q).finish();
+            titles(&app.get(&format!("/api/search?{query}"), &token).await.body["items"])
+        }
+    };
+    let none: Vec<String> = Vec::new();
+
+    // Titles are found by the beginning of their words; a summary has the word whole.
+    assert_eq!(search("spider").await, ["Spiderwoman", "Spider-Man", "Arachnophobia"]);
+    assert_eq!(search("spiderwo").await, ["Spiderwoman"]);
+    // The last word, half typed, finds the words it begins, from four letters.
+    assert_eq!(search("mart").await, ["Dojo", "Kings Row"], "martial, Martin");
+    assert_eq!(search("marti").await, ["Dojo", "Kings Row"]);
+    assert_eq!(search("martin").await, ["Kings Row"], "whole, the word typed");
+    assert_eq!(search("mar").await, none, "too few letters");
+    assert_eq!(search("boxe").await, ["Rocky"]);
+    assert_eq!(search("przyjac").await, ["Abroad"], "folded as the summaries are");
+    // Only the last word: the others were typed whole.
+    assert_eq!(search("radioactive spid").await, ["Spider-Man"]);
+    assert_eq!(search("spid radioactive").await, none);
+    assert_eq!(search("teacher mart").await, ["Dojo"], "apart, when nothing closer is found");
+    // A title read from the word as another comes first: both are guesses, and the title's the better.
+    assert_eq!(search("starr").await, ["Star Quest", "Stage"]);
+
+    // A word too common to tell summaries apart isn't a completion, and a word some summary has whole, as
+    // often as its completions, is meant as typed.
+    sqlx::query(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 110)
+         INSERT INTO items (library_id, kind, key, title, sort_title, summary, added_at, updated_at)
+         SELECT ?, 'movie', 'movie:road:' || i, 'Road ' || i, 'Road ' || i, 'There is a long road.', 0, 0 FROM n
+         UNION ALL SELECT ?, 'movie', 'movie:couch', 'Couch', 'Couch', 'A therapist listens.', 0, 0
+         UNION ALL SELECT ?, 'movie', 'movie:shop', 'Corner Shop', 'Corner Shop', 'Life at a corner mart.', 0, 0",
+    )
+    .bind(movies)
+    .bind(movies)
+    .bind(movies)
+    .execute(&app.state.db.write)
+    .await
+    .unwrap();
+    assert_eq!(search("ther").await, ["Couch"], "not there");
+    assert_eq!(search("mart").await, ["Corner Shop"]);
+    // Far rarer than the words it begins, it's half typed all the same: whole first, then at most ten begun.
+    sqlx::query(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12)
+         INSERT INTO items (library_id, kind, key, title, sort_title, summary, rating, rating_votes, added_at,
+             updated_at)
+         SELECT ?, 'movie', 'movie:home:' || i, 'Home ' || i, 'Home ' || printf('%02d', i), 'Martin goes home.',
+             5.0, 100, 0, 0
+         FROM n",
+    )
+    .bind(movies)
+    .execute(&app.state.db.write)
+    .await
+    .unwrap();
+    let mart = search("mart").await;
+    assert_eq!(mart.len(), 11, "{mart:?}");
+    assert_eq!(mart[..3], ["Corner Shop", "Dojo", "Kings Row"], "whole, then the best rated");
+    assert_eq!(mart[3..], ["Home 1", "Home 2", "Home 3", "Home 4", "Home 5", "Home 6", "Home 7", "Home 8"]);
 }
 
 #[tokio::test]
@@ -1750,4 +1851,140 @@ async fn show_extras_stay_out_of_seasons() {
     assert_eq!(detail.body["extras"][0]["extra_type"], json!("featurette"));
     let children = app.get(&format!("/api/items/{show}/children"), &admin).await;
     assert_eq!(titles(&children.body["items"]), vec!["Season 1"]);
+}
+
+/// What a word half typed is completed to, at the edges: what the profile
+/// may see, a word in no summary as typed, a plural typed whole, a year that
+/// may be a word.
+#[tokio::test]
+async fn a_word_half_typed_is_completed_to_what_the_profile_may_find() {
+    let app = TestApp::new().await;
+    let token = app.setup_admin().await;
+    app.media_file("movies/Seed (2000)/Seed (2000).mkv", 1024);
+    let movies = app.library(&token, "Movies", "movies", "movies").await;
+    let mut rows: Vec<(String, String, i64, Option<i64>)> = Vec::new();
+    for word in ["martinez", "martini", "martha", "marty", "martyr", "martino", "martinique", "martell"] {
+        for i in 0..2 {
+            rows.push((format!("Adult {word} {i}"), format!("{word} returns."), 2000, Some(17)));
+        }
+    }
+    rows.push(("Red Planet".into(), "A martian lands.".into(), 2000, Some(7)));
+    rows.push(("Derby".into(), "Inter fans watch the galaxy.".into(), 2000, None));
+    rows.push(("Family".into(), "The Rivers family moves.".into(), 2000, None));
+    for i in 0..20 {
+        rows.push((format!("Water {i}"), "A river runs.".into(), 2000, None));
+    }
+    for i in 0..11 {
+        rows.push((format!("Blues {i}"), "Riverside blues.".into(), 2000, None));
+    }
+    rows.push(("Coastline".into(), "The lighthouse keepers wave.".into(), 2000, None));
+    rows.push(("Harbor".into(), "The storm of 1987 changed the town.".into(), 2005, None));
+    rows.push(("Chasers".into(), "Stormchasers ride out.".into(), 1987, None));
+    for i in 0..10 {
+        rows.push((format!("Return {i}"), "Stormchasers return.".into(), 2000, None));
+    }
+    for (n, (title, summary, year, age)) in rows.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO items (library_id, kind, key, title, sort_title, summary, year, content_rating, rating_age,
+                 added_at, updated_at)
+             VALUES (?, 'movie', ?, ?, ?, ?, ?, CASE WHEN ? = 17 THEN 'R' WHEN ? = 7 THEN 'PG' END, ?, 0, 0)",
+        )
+        .bind(movies)
+        .bind(format!("movie:edge:{n}"))
+        .bind(title)
+        .bind(title)
+        .bind(summary)
+        .bind(year)
+        .bind(age)
+        .bind(age)
+        .bind(age)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    }
+    let kid = json!({"username": "kid", "password": "kid-password", "all_libraries": true, "max_age": 12});
+    assert_eq!(app.post("/api/users", &token, kid).await.status, StatusCode::CREATED);
+    let kid = login_as(&app, "kid", "kid-password", "Pley Web").await;
+    let search = |q: &'static str, token: String| {
+        let app = &app;
+        async move {
+            let query = url::form_urlencoded::Serializer::new(String::new()).append_pair("q", q).finish();
+            titles(&app.get(&format!("/api/search?{query}"), &token).await.body["items"])
+        }
+    };
+    let none: Vec<String> = Vec::new();
+
+    // Words of titles the profile can't see are commoner, but aren't completions for it.
+    assert_eq!(search("mart", kid.clone()).await, ["Red Planet"], "martian");
+    // A word in no summary as typed is half typed: not read as its singular ("inter"), and its plural is a
+    // completion.
+    assert_eq!(search("inters galax", token.clone()).await, none);
+    assert_eq!(search("keeper", token.clone()).await, ["Coastline"], "keepers");
+    assert_eq!(search("lighthouse keeper", token.clone()).await, ["Coastline"]);
+    // A plural typed whole is as common as its singular: "rivers" isn't half of "riverside".
+    let rivers = search("rivers", token.clone()).await;
+    assert_eq!(rivers.len(), 21, "the Rivers family, and a river: {rivers:?}");
+    assert!(rivers.iter().all(|t| !t.starts_with("Blues")), "{rivers:?}");
+    // The year as a word finds the words as typed, before guesses at the word before it in that year.
+    assert_eq!(search("storm 1987", token.clone()).await, ["Harbor"]);
+}
+
+/// A word half typed finds what an app's own filter keeps, gives way to a
+/// year read as a word, and isn't half typed when the search was cut.
+#[tokio::test]
+async fn a_word_half_typed_holds_up_behind_filters_years_and_long_searches() {
+    let app = TestApp::new().await;
+    let token = app.setup_admin().await;
+    app.media_file("movies/Seed (2000)/Seed (2000).mkv", 1024);
+    let movies = app.library(&token, "Movies", "movies", "movies").await;
+    let mut rows: Vec<(&str, String, String, i64, f64)> = Vec::new();
+    // Movies better rated than the show, with the same word.
+    for i in 0..12 {
+        rows.push(("movie", format!("Ward {i}"), "Doctor Martin makes his rounds.".into(), 2000, 9.0));
+    }
+    rows.push(("show", "Rounds".into(), "Nurse Martin keeps the night ward.".into(), 2000, 0.0));
+    // A year that is a word of a summary, and guesses apart in that year.
+    rows.push(("movie", "Harbor".into(), "The storm of 1987 changed the town.".into(), 2005, 0.0));
+    for i in 0..11 {
+        rows.push(("movie", format!("Chase {i}"), "Stormchasers changed everything.".into(), 1987, 0.0));
+    }
+    rows.push(("movie", "Counting".into(), "One two three four five six seven martini nine.".into(), 2000, 0.0));
+    for (n, (kind, title, summary, year, rating)) in rows.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO items (library_id, kind, key, title, sort_title, summary, year, rating, rating_votes,
+                 added_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0.0), 500, 0, 0)",
+        )
+        .bind(movies)
+        .bind(kind)
+        .bind(format!("{kind}:filters:{n}"))
+        .bind(title)
+        .bind(title)
+        .bind(summary)
+        .bind(year)
+        .bind(rating)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    }
+    let admin: i64 =
+        sqlx::query_scalar("SELECT id FROM users ORDER BY id LIMIT 1").fetch_one(&app.state.db.read).await.unwrap();
+    let kept = |q: &'static str, keep: &'static (dyn Fn(&pley::catalog::ItemRow) -> bool + Send + Sync)| {
+        let db = &app.state.db;
+        async move { titles_of(pley::search::items_kept(db, admin, q, 200, keep).await.unwrap()) }
+    };
+    let none: Vec<String> = Vec::new();
+
+    // Shows only, as the other apps' APIs ask: the movies don't take the show's place.
+    assert_eq!(kept("mart", &|r| r.kind == "show").await, ["Rounds"]);
+    assert_eq!(kept("mart", &|_| true).await.len(), 10, "at most ten guesses");
+    // Guesses apart in 1987 give way to the summary with 1987 as a word.
+    assert_eq!(kept("changed storm 1987", &|_| true).await, ["Harbor"]);
+    // Past eight words, the eighth was typed whole.
+    assert_eq!(kept("one two three four five six seven mart nine", &|_| true).await, none);
+    assert_eq!(kept("one two three four five six seven mart", &|_| true).await, ["Counting"]);
+}
+
+fn titles_of(rows: Vec<pley::catalog::ItemRow>) -> Vec<String> {
+    rows.into_iter().map(|r| r.title).collect()
 }

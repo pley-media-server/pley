@@ -218,6 +218,9 @@ pub struct Query {
     pub year: Option<i64>,
     /// The search folded (see [`fold`]), without the year.
     text: String,
+    /// Whether words past [`MAX_WORDS`] were left out: the last kept was
+    /// typed whole, as the search went on past it.
+    pub cut: bool,
 }
 
 impl Query {
@@ -227,6 +230,7 @@ impl Query {
         // Only when written as as many words, so each pairs with its own: "ﾌﾟ" isn't split as "プ" is.
         let as_written = written_words(input);
         let paired = as_written.len() == words.len();
+        let cut = words.len() > MAX_WORDS;
         words.truncate(MAX_WORDS);
         let mut written: Vec<Option<String>> = if paired {
             words.iter().zip(as_written).map(|(w, as_written)| (*w != as_written).then_some(as_written)).collect()
@@ -243,7 +247,7 @@ impl Query {
             written.pop();
             text = text.strip_suffix(&year.to_string()).unwrap_or(&text).trim_end().to_owned();
         }
-        Query { words, written, year, text }
+        Query { words, written, year, text, cut }
     }
 
     pub fn is_empty(&self) -> bool {

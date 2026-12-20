@@ -1046,7 +1046,7 @@ export type HwAccel = "auto" | "none" | "nvenc" | "qsv" | "amf" | "vaapi" | "vid
 /** `auto`: the transcoder picks one from its load and how far ahead of the player it is, and changes it as they change. */
 export type TranscodePreset = "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium";
 export type ToneMapping = "auto" | "libplacebo" | "opencl" | "zscale" | "none";
-/** Where TV show metadata comes from; "auto" is TMDB, else TheTVDB (when they have a key), else TVmaze. */
+/** Where TV show metadata comes from; "auto" is TMDB when it has a key, else TheTVDB. */
 export type TvMetadata = "auto" | "tmdb" | "tvdb" | "tvmaze";
 /**
  * When library work runs: `auto`, what's likely to be watched soon at any
@@ -1068,8 +1068,9 @@ export interface Settings {
   /** Whose ratings are read ("NZ"); `""`: the metadata language's country. */
   country: string;
   tv_metadata: TvMetadata;
+  /** The administrator's own TheTVDB key; `""`: Pley's. */
   tvdb_api_key: string;
-  /** Subscriber PIN, for TheTVDB keys that need one. */
+  /** TheTVDB subscriber PIN, sent with either key. */
   tvdb_pin: string;
   /** Artists and albums from MusicBrainz, covers from the Cover Art Archive. */
   music_metadata: boolean;
