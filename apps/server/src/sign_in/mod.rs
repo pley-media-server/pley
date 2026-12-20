@@ -16,10 +16,19 @@
 //! * **Return paths.** Where a sign-in goes once done is a path of this
 //!   server's ([`return_path`]), never an address.
 
+pub mod cbor;
+pub mod passkeys;
+pub mod webauthn;
+
 use axum::http::{HeaderMap, header};
 
 use crate::db::Db;
 use crate::util::now;
+
+/// Why a passkey or a provider isn't offered: the page isn't at one of the
+/// sign-in addresses.
+pub const NOT_LISTED: &str =
+    "passkeys and sign-in providers work only at this server's sign-in addresses (Settings → Server → Sign-in)";
 
 /// How long a confirmation lasts.
 pub const CONFIRM_SECS: i64 = 5 * 60;
@@ -121,6 +130,37 @@ pub async fn confirmed(db: &Db, user_id: i64, session_hash: &str) -> sqlx::Resul
             .fetch_optional(&db.read)
             .await?;
     Ok(at.flatten().is_some_and(|at| now() - at <= CONFIRM_SECS && at <= now()))
+}
+
+/// The ways an account signs in by itself, and its second steps.
+#[derive(Debug, Clone, Copy, sqlx::FromRow)]
+pub struct WaysIn {
+    pub password: bool,
+    /// An authenticator app (a second step only).
+    pub app: bool,
+    pub passkeys: i64,
+}
+
+impl WaysIn {
+    /// How many ways the account signs in by itself: removing the last one
+    /// is refused, so nobody locks themselves out (`pley reset-password`
+    /// stays the way back for whoever runs the server).
+    pub fn count(&self) -> i64 {
+        i64::from(self.password) + self.passkeys
+    }
+}
+
+/// How `user_id` signs in, read within `conn`'s transaction.
+pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::Result<WaysIn> {
+    sqlx::query_as(
+        "SELECT password_hash NOT LIKE '!%' AS password,
+                EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
+                (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) AS passkeys
+         FROM users WHERE id = ?",
+    )
+    .bind(user_id)
+    .fetch_one(conn)
+    .await
 }
 
 #[cfg(test)]

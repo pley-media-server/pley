@@ -40,6 +40,7 @@ mod network;
 mod next_up;
 mod nfo;
 mod oauth;
+mod passkeys;
 mod playback_apple;
 mod playback_caps;
 mod playback_dv;

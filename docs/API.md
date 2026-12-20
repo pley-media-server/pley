@@ -178,6 +178,7 @@ Non-2xx answers carry:
 | `bad_request` | `400` | |
 | `unauthorized` | `401` | |
 | `two_step` | `401` | the account has two-step sign-in, and the code is missing or wrong |
+| `two_step_passkey` | `401` | the server requires two-step sign-in, and the account's second step is its passkey: sign in again with `passkey` ([Ways to sign in](#ways-to-sign-in)) |
 | `two_step_setup` | `401` | the server requires two-step sign-in, and the account sets it up first: the body also has `setup`, the secret to add to an authenticator app ([Two-step sign-in](#two-step-sign-in)) |
 | `forbidden` | `403` | |
 | `insufficient_scope` | `403` | an app's token on a route its scopes don't open |
@@ -233,6 +234,7 @@ interface User {
   language: "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
+  passkeys: boolean;                // the account has passkeys
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
                                     // made. Administrators: "auto" (in /api/auth/me, "ask" for an app by
                                     // another publisher: what asking from there does). Left out when made,
@@ -585,7 +587,11 @@ information page shows only what lists carry (Kodi).
   request sets it up: `401` with `code: "two_step_setup"` and `setup` (the
   secret, as `POST /api/me/two-step/setup` answers it, and its `id`) until
   `code` is the first code of that secret, sent with `setup_id`, its `id`;
-  then the answer signs in and has `recovery_codes`, shown once. Only a
+  then the answer signs in and has `recovery_codes`, shown once. In place
+  of `code`, `passkey` is one of the account's passkeys
+  ([Ways to sign in](#ways-to-sign-in)); when the server requires two-step
+  sign-in and the account has a passkey but no authenticator app, the
+  passkey is its second step (`401 two_step_passkey` without it). Only a
   request with `setup_id` gets the same secret again; any other gets a new
   one, which replaces it, so two people with the password never share
   one. Attempts are limited as in
@@ -647,7 +653,7 @@ passwords; after 100 in a row only a recovery code signs in.
 | GET | `/api/me/two-step` | `user` | `{ enabled, since: Timestamp \| null, recovery_codes_left }` |
 | POST | `/api/me/two-step/setup` | `user` | `{ password, code? }` → `{ secret, uri, qr: { size, path }, expires_at, id }` |
 | POST | `/api/me/two-step` | `user` | `{ code }` → `{ recovery_codes: string[] }`: turns it on, or moves it to the new secret |
-| DELETE | `/api/me/two-step` | `user` | `{ password, code }` → `204`: turns it off; `403` while the server requires it |
+| DELETE | `/api/me/two-step` | `user` | `{ password, code }` → `204`: turns it off; `403` while the server requires it, unless the account has a passkey |
 | POST | `/api/me/two-step/recovery-codes` | `user` | `{ password }` → `{ recovery_codes }`: new codes; the old ones stop working |
 
 - `setup` makes a new secret: `secret` is base32, `uri` its `otpauth://`
@@ -684,6 +690,9 @@ it of every account with a password (`require_two_step` in the
   An administrator turning it off for someone ([Users](#users-admin)) signs
   them out everywhere, and they set it up again at their next sign-in, as
   after `pley reset-password`.
+- An account with a passkey has its second step already: it isn't signed
+  out, and signs in with its passkey, or its password and the passkey.
+  Its last passkey can't be removed until it has an authenticator app.
 - Managed profiles and accounts without a password have nothing to set up.
 - While the server can't use its `secret.key` (the log says why, and
   `secret_key_ok` in [`/api/system`](#system-admin) is `false`), it stays
@@ -702,15 +711,48 @@ tell its own address from what a client sends (`Host`,
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| POST | `/api/me/confirm` | `user` | `{ password, code? }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
+| POST | `/api/me/confirm` | `user` | `{ password, code? }` or `{ passkey }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
+| POST | `/api/auth/passkey/options` | anyone | → `PublicKeyCredentialRequestOptions` (JSON): a challenge to sign in, or to answer a second step or a confirmation |
+| POST | `/api/auth/passkey` | anyone | `{ challenge, credential }` → as `/api/auth/login` |
+| GET | `/api/me/passkeys` | `user` | `{ passkeys: Passkey[] }`: `{ id, name, rp_id, backed_up, created_at, last_used_at }` |
+| POST | `/api/me/passkeys/options` | `user` | → `PublicKeyCredentialCreationOptions` (JSON) |
+| POST | `/api/me/passkeys` | `user` | `{ name, challenge, credential }` → `201 Passkey` |
+| DELETE | `/api/me/passkeys/{id}` | `user` | `204`, and signs the account out everywhere else |
 
 - `confirm` takes the password, and the second step of an account with
-  two-step sign-in (`401 two_step` without it). Wrong passwords count as
-  when changing it (5 in 15 minutes, then `429`). Only a person's
-  session is confirmed: never an app's token.
-- An account without a password confirms otherwise (below). Confirmed,
-  it may do what takes a `password` elsewhere (a PIN, two-step sign-in)
+  two-step sign-in (`401 two_step` without it), or one of the account's
+  passkeys. Wrong passwords count as when changing it (5 in 15 minutes,
+  then `429`). Only a person's session is confirmed: never an app's token.
+- An account without a password confirms with a passkey. Confirmed, it
+  may do what takes a `password` elsewhere (a PIN, two-step sign-in)
   without one.
+- `credential` is what the browser's `PublicKeyCredential.toJSON()` gives
+  (bytes in base64url), and `challenge` the options' challenge it answers.
+  A challenge works once, for 5 minutes, at the address it was asked
+  from; 20 at most wait from one address (then `429`).
+- Passkeys are discoverable and user-verified, ES256 or RS256 (2048 bits
+  or more), attestation `none`. Each is kept with the host it was made at
+  (`rp_id`) and works there only. A passkey signs in by itself: no
+  username, password or second step. After a password, one of the
+  account's passkeys is a second step, as a code is.
+- A passkey that doesn't work gets `403 passkey_refused`, whatever the
+  reason: another page's origin, another host, a challenge used or
+  expired, a counter that didn't go up (a copied passkey), a user handle
+  that isn't its owner's, no user verification. Five in 15 minutes from
+  an address, then `429`. A disabled account gets `403`.
+- Adding and removing a passkey take a session confirmed within 5 minutes
+  (`403 confirm` without), from Pley's page at a sign-in address (`403
+  not_a_sign_in_address` elsewhere); never an app's token or a managed
+  profile. An account keeps 20 at most; one already added anywhere is
+  `409`.
+- Removing a passkey signs the account out everywhere but this session,
+  its apps too, as a new password does. The last way an account signs in
+  (its password or a passkey) isn't removed (`409`); nor, while the
+  server requires two-step sign-in, the last passkey of an account with a
+  password and no authenticator app.
+- An administrator turning two-step sign-in off for someone
+  ([Users](#users-admin)) also removes the passkeys of an account with a
+  password, and signs it out; `pley reset-password` removes them too.
 
 ## Your account
 
@@ -5051,7 +5093,7 @@ interface LiveTuner {                  // a connection in use
 | DELETE | `/api/users/{id}/devices` | `admin` | `204`: signs the user out everywhere, apps and compatibility tokens included |
 | GET | `/api/users/{id}/apps` | `admin` | `AppGrant[]` ([Signed-in apps](#signed-in-apps)) |
 | DELETE | `/api/users/{id}/apps/{grant}` | `admin` | `204`: signs that app out; `404` unless it acts as that user or they allowed it |
-| DELETE | `/api/users/{id}/two-step` | `admin` | `204`: turns two-step sign-in off (for someone who lost their phone and recovery codes). While the server requires it, they are signed out everywhere and set it up again at their next sign-in |
+| DELETE | `/api/users/{id}/two-step` | `admin` | `204`: turns two-step sign-in off (for someone who lost their phone and recovery codes, or their passkeys), and removes the passkeys of an account with a password. Removing passkeys signs them out everywhere; so does turning it off while the server requires it, and they set it up again at their next sign-in |
 
 `PATCH /api/users/{id}`:
 

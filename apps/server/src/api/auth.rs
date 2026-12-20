@@ -40,6 +40,9 @@ pub struct Credentials {
     /// the secret the code comes from (see [`second_step`]).
     #[serde(default)]
     setup_id: Option<String>,
+    /// One of the account's passkeys as the second step, in place of a code.
+    #[serde(default)]
+    passkey: Option<crate::sign_in::passkeys::Assertion>,
 }
 
 /// An app asking the server to prove it is the one it signed in to (see
@@ -168,7 +171,11 @@ pub(crate) async fn login_response(
 
 /// The second step of signing in as `user_id`, whose password was right:
 /// a code from the authenticator app or a recovery code when two-step
-/// sign-in is on. When it is off and the server requires it, setting it up:
+/// sign-in is on, or instead an assertion of one of the account's passkeys
+/// (`passkey`, checked and spent by [`crate::sign_in::passkeys`]). An
+/// account with a passkey but no authenticator app needs no second step
+/// unless the server requires one: then its passkey is it. When it has
+/// neither and the server requires it, setting up an authenticator app:
 /// the error carries a secret to add to an authenticator app until `code`
 /// is its first code, sent with the secret's `setup_id`, and then the new
 /// recovery codes come back. The password comes with every try, so nothing
@@ -180,13 +187,23 @@ pub(crate) async fn second_step(
     username: &str,
     code: Option<&str>,
     setup_id: Option<&str>,
+    passkey: Option<(&crate::sign_in::passkeys::Assertion, Option<std::net::IpAddr>)>,
 ) -> ApiResult<Option<Vec<String>>> {
-    if state.two_step.is_on(user_id).await? {
+    let app = state.two_step.is_on(user_id).await?;
+    let required = state.auth.two_step_required();
+    if !app && !required {
+        return Ok(None);
+    }
+    if let Some((answer, source)) = passkey {
+        state.passkeys.assert(&state.auth.throttle, answer, Some(user_id), source).await?;
+        return Ok(None);
+    }
+    if app {
         state.two_step.check(&state.auth.throttle, user_id, code).await?;
         return Ok(None);
     }
-    if !state.auth.two_step_required() {
-        return Ok(None);
+    if state.passkeys.any(user_id).await? {
+        return Err(AppError::TwoStepPasskey);
     }
     can_set_up_two_step(state)?;
     let server_name = state.settings.get().server_name.clone();
@@ -274,8 +291,10 @@ pub async fn login(
     Json(body): Json<Credentials>,
 ) -> ApiResult<Response> {
     let account = check_password(&state, &body.username, body.password, source).await?;
+    let passkey = body.passkey.as_ref().map(|answer| (answer, source));
     let recovery_codes =
-        second_step(&state, account.id, &account.username, body.code.as_deref(), body.setup_id.as_deref()).await?;
+        second_step(&state, account.id, &account.username, body.code.as_deref(), body.setup_id.as_deref(), passkey)
+            .await?;
     login_response(&state, account.id, &headers, ip.as_deref(), recovery_codes).await
 }
 
@@ -552,8 +571,11 @@ pub(crate) struct SwitchTarget {
     /// It always sees a label the current profile doesn't, which shows
     /// titles above an age limit.
     pub more_shown_labels: bool,
-    /// It uses two-step sign-in.
+    /// It uses two-step sign-in with an authenticator app.
     pub two_step: bool,
+    /// It has a passkey, which is its second step when the server requires
+    /// one.
+    pub passkey: bool,
 }
 
 impl SwitchTarget {
@@ -561,7 +583,7 @@ impl SwitchTarget {
     /// (`required`), before anyone acts as it: it signs in with a password
     /// and doesn't use it yet.
     pub fn sets_up_two_step(&self, required: bool) -> bool {
-        required && !self.two_step && !self.password_hash.starts_with('!')
+        required && !self.two_step && !self.passkey && !self.password_hash.starts_with('!')
     }
 }
 
@@ -573,7 +595,8 @@ const SWITCH_TARGETS: &str = "SELECT t.id, t.username, t.home AND me.home AS bot
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'hide') AS fewer_hidden_labels,
         NOT t.is_admin AND EXISTS (SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'show'
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = me.id AND kind = 'show') AS more_shown_labels,
-        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step
+        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step,
+        EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = t.id) AS passkey
  FROM users t, users me WHERE me.id = ?";
 
 /// Profile `target` as seen from `from`'s; `None` when there is no such
@@ -747,7 +770,7 @@ pub(crate) async fn check_switch(
             return Err(SwitchError::WrongPassword);
         }
         attempt.succeeded();
-        return second_step(state, target, &profile.username, code, setup_id).await.map_err(SwitchError::TwoStep);
+        return second_step(state, target, &profile.username, code, setup_id, None).await.map_err(SwitchError::TwoStep);
     }
     let ok = match (&profile.pin_hash, freer) {
         (Some(pin_hash), _) => match pin {
@@ -766,8 +789,10 @@ pub(crate) async fn check_switch(
         return Err(if profile.pin_hash.is_some() { SwitchError::WrongPin } else { SwitchError::WrongPassword });
     }
     if profile.pin_hash.is_none() && freer {
-        // Its password signs in to it: so does its second step.
-        state.two_step.check(&state.auth.throttle, target, code).await.map_err(SwitchError::TwoStep)?;
+        // Its password signs in to it: so does its second step (a profile
+        // whose second step is a passkey is switched to with its PIN, or
+        // signed in to).
+        second_step(state, target, &profile.username, code, None, None).await.map_err(SwitchError::TwoStep)?;
     }
     attempt.succeeded();
     Ok(None)

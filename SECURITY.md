@@ -127,6 +127,34 @@ protect your server.
   until they sign in again, as its proofs change, and the desktop app until
   the server is forgotten and connected again).
 
+### Passkeys
+
+- A passkey signs in by itself: it is discoverable and always verifies
+  the person (a fingerprint, a face, the device's PIN), so it is two steps
+  in one. After a password, one of the account's passkeys is a second
+  step, as a code is, and meets a server's requirement of two-step
+  sign-in. An account whose last passkey is its only second step keeps it
+  while the server requires one.
+- Passkeys work only at the sign-in addresses an administrator lists
+  (**Settings → Server → Sign-in**): Pley can't tell its own address from
+  what a client sends (`Host`, `X-Forwarded-Proto`), and a passkey is bound
+  to the host it was made at. The browser's page origin must be a listed
+  address exactly, and the passkey's host the one it was made at.
+- Pley checks what the browser hands over itself, strictly: a challenge
+  of its own, used once within 5 minutes; the page's origin, not in
+  another site's frame; the host's hash; the person present and verified;
+  ES256 keys on P-256 or RSA keys of 2048 bits or more; the signature; a
+  counter that goes up once it isn't 0 (a copied passkey shows as one
+  that doesn't); a user handle that is the owner's random one, never the
+  account's id or name. Attestation isn't asked for.
+- Adding or removing one takes the password and code, or a passkey,
+  given within the last 5 minutes. Removing one signs the account out
+  everywhere else, its apps too. The last way an account signs in can't
+  be removed; `pley reset-password` stays the way back, and removes the
+  account's passkeys with its two-step sign-in.
+- Failed passkeys are limited to 5 every 15 minutes from each address,
+  and challenges waiting to 20 from each address and 1,000 in all.
+
 ### Sessions
 
 - Session tokens are random 256-bit values, stored hashed.

@@ -417,6 +417,12 @@ pub async fn reset_password(config: Config, username: &str, password: &str, admi
                 .await?
                 .rows_affected();
             sqlx::query("DELETE FROM recovery_codes WHERE user_id = ?").bind(id).execute(&db.write).await?;
+            // Its passkeys too, a second step that may be what was lost.
+            let passkeys = sqlx::query("DELETE FROM passkeys WHERE user_id = ?")
+                .bind(id)
+                .execute(&db.write)
+                .await?
+                .rows_affected();
             // Apps using the account or allowed by it end too, and its tokens
             // for other apps. A server running meanwhile reads tokens from its
             // cache for up to a minute, as it does sessions: its apps stop
@@ -440,8 +446,9 @@ pub async fn reset_password(config: Config, username: &str, password: &str, admi
                 (true, false) => "; two-step sign-in is off",
                 (false, _) => "",
             };
+            let keys = if passkeys > 0 { "; its passkeys were removed" } else { "" };
             let apps = if apps > 0 { "; apps signed out" } else { "" };
-            println!("password updated for '{username}'{off}{apps}");
+            println!("password updated for '{username}'{off}{keys}{apps}");
         }
         None => {
             sqlx::query(

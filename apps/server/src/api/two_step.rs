@@ -75,7 +75,8 @@ pub async fn enable(
 
 /// `DELETE /api/me/two-step {password, code}`: turns it off, with the
 /// password and a code (both, so neither alone can). Not while the server
-/// requires it: it can move to another app instead.
+/// requires it, unless the account has a passkey, which is then its second
+/// step: it can move to another app instead.
 pub async fn disable(
     State(state): State<AppState>,
     user: AuthUser,
@@ -86,7 +87,7 @@ pub async fn disable(
     if !state.two_step.is_on(user.id).await? {
         return Err(AppError::bad_request("two-step sign-in is off"));
     }
-    if state.auth.two_step_required() {
+    if state.auth.two_step_required() && !state.passkeys.any(user.id).await? {
         return Err(AppError::forbidden(
             "this server requires two-step sign-in, so it stays on: you can move it to another authenticator app",
         ));
@@ -111,8 +112,11 @@ pub async fn recovery_codes(
 
 /// `DELETE /api/users/{id}/two-step`: an administrator turns two-step
 /// sign-in off for someone who lost their authenticator app and their
-/// recovery codes. When the server requires it, they are signed out
-/// everywhere, and set it up again at their next sign-in.
+/// recovery codes, or their passkeys: an account with a password loses
+/// both. Then they are signed out everywhere (losing a passkey always, an
+/// authenticator app when the server requires it, and they set it up again
+/// at their next sign-in). An account without a password keeps its
+/// passkeys, its only way in until an administrator gives it a password.
 pub async fn reset_user(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
@@ -128,7 +132,17 @@ pub async fn reset_user(
     let mut tx = state.db.write.begin().await?;
     super::accounts::not_another_administrator(&mut tx, &admin, id).await?;
     let turned_off = state.two_step.turn_off_within(&mut tx, id).await?;
-    let signs_out = turned_off && state.auth.two_step_required();
+    let passkeys = sqlx::query(
+        "DELETE FROM passkeys WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash NOT LIKE '!%')",
+    )
+    .bind(id)
+    .bind(id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected()
+        > 0;
+    let signs_out = passkeys || (turned_off && state.auth.two_step_required());
+    let turned_off = turned_off || passkeys;
     if signs_out {
         state.oauth.forget_user(id);
         crate::auth::sign_out_within(&mut tx, id, None).await?;

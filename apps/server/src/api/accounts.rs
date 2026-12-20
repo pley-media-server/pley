@@ -1165,6 +1165,6 @@ pub async fn accept_invite(
     // A server that requires two-step sign-in answers as a sign-in that sets
     // it up does: the account is made, and the person goes on signing in to
     // it with its first code.
-    second_step(&state, id, &username, None, None).await?;
+    second_step(&state, id, &username, None, None, None).await?;
     login_response(&state, id, &headers, ip.as_deref(), None).await
 }

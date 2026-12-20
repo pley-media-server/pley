@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Sign in with a passkey, with no username or password, at the sign-in
+  addresses an administrator lists in Settings → Server → Sign-in. After a
+  password, a passkey also works as the second step of two-step sign-in.
+
 ## [0.1.31] - 2026-12-20
 
 ### Changed

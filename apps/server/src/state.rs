@@ -66,6 +66,7 @@ pub struct Inner {
     /// Live TV: its sources, channels, guide and connections (see [`crate::livetv`]).
     pub live: Arc<crate::livetv::LiveTv>,
     pub two_step: crate::two_step::TwoStep,
+    pub passkeys: crate::sign_in::passkeys::Passkeys,
     /// What Automatic quality knows of each client's networks.
     pub bandwidth: crate::bandwidth::Bandwidth,
     /// This server's id and its proofs to apps (see [`crate::identity`]).
@@ -230,6 +231,7 @@ impl AppState {
                 strm: Arc::new(crate::strm::Relay::new(&config.data_dir)),
                 live,
                 two_step,
+                passkeys: crate::sign_in::passkeys::Passkeys::new(db.clone()),
                 bandwidth,
                 identity,
                 oauth,
