@@ -196,15 +196,15 @@ pub async fn many(
     user: AuthUser,
     Query(query): Query<ManyQuery>,
 ) -> ApiResult<Json<ItemList>> {
-    let ids: Vec<i64> = query
-        .ids
-        .split(',')
-        .filter(|id| !id.is_empty())
-        .map(|id| id.trim().parse().map_err(|_| AppError::bad_request("ids are whole numbers, with commas between")))
-        .collect::<Result<_, _>>()?;
-    if ids.len() > MANY_ITEMS {
+    let names: Vec<&str> =
+        query.ids.split(',').map(str::trim).filter(|id| !id.is_empty()).take(MANY_ITEMS + 1).collect();
+    if names.len() > MANY_ITEMS {
         return Err(AppError::bad_request(format!("at most {MANY_ITEMS} ids at once")));
     }
+    let ids: Vec<i64> = names
+        .iter()
+        .map(|id| id.parse().map_err(|_| AppError::bad_request("ids are whole numbers, with commas between")))
+        .collect::<Result<_, _>>()?;
     let rows = catalog::items_by_ids(&state.db, user.id, &ids).await?;
     Ok(Json(ItemList { items: rows.iter().map(|r| r.to_summary()).collect() }))
 }

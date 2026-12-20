@@ -47,7 +47,6 @@ pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or_default()
 }
 
-/// Current unix time in milliseconds.
 /// `items` in a random order, each order as likely (Fisher-Yates), from the
 /// system's random numbers.
 pub fn shuffle<T>(items: &mut [T]) {
@@ -58,6 +57,7 @@ pub fn shuffle<T>(items: &mut [T]) {
     }
 }
 
+/// Current unix time in milliseconds.
 pub fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or_default()
 }
