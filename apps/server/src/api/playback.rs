@@ -111,6 +111,10 @@ async fn file_to_play(
     if let Some(id) = req.file_id {
         return files.into_iter().find(|f| f.id == id).ok_or_else(|| AppError::not_found("file not found"));
     }
+    // A track, a book's part or a title of one version: nothing to choose.
+    if files.len() <= 1 {
+        return files.into_iter().next().ok_or_else(|| AppError::not_found("this item has no media file"));
+    }
     let movie = row.kind == "movie";
     let preferred = crate::versions::preferred(&state.db, user_id, row.id, &files, movie).await?;
     // How each version plays there as it is: no quality and no track asked.
