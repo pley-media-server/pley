@@ -11,6 +11,7 @@
 
 pub mod hdhomerun;
 pub mod m3u;
+pub mod plan;
 pub mod tuner;
 pub mod xmltv;
 pub mod xtream;
@@ -1833,8 +1834,8 @@ impl LiveTv {
             for p in batch {
                 sqlx::query(
                     "INSERT OR REPLACE INTO live_programs (source_id, guide_id, start, stop, title, subtitle, description, \
-                     categories, image, season, episode, is_new, is_live, rating) \
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     categories, image, season, episode, is_new, is_live, rating, program_key, title_key) \
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 )
                 .bind(id)
                 .bind(&p.channel)
@@ -1850,6 +1851,8 @@ impl LiveTv {
                 .bind(p.is_new)
                 .bind(p.is_live)
                 .bind(&p.rating)
+                .bind(&p.program_key)
+                .bind(plan::fold(&p.title))
                 .execute(&mut *tx)
                 .await?;
             }
