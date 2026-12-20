@@ -98,7 +98,7 @@
       "addressesHint": "Les adresses où l’on ouvre Pley, une par ligne, comme https://media.example.com. Les clés d’accès ne fonctionnent qu’à celles-ci.",
       "addThisAddress": "Ajouter {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "Chacun se connecte depuis ses propres appareils du tailnet du serveur, une fois son compte lié dans Compte. Pas les administrateurs.",
+      "tailscaleHint": "Chacun se connecte depuis ses propres appareils du tailnet du serveur, une fois son compte lié dans Compte. Les administrateurs ne le peuvent pas.",
       "tailscaleUnreachable": "Pley ne parvient pas à joindre tailscaled à {{socket}}.",
       "tailscaleNoSocket": "Pley ne peut pas interroger Tailscale sur ce système.",
       "tailscaleAt_one": "Connexion à {{address}}. {{count, number}} compte est lié.",

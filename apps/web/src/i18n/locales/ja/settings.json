@@ -96,7 +96,7 @@
       "addressesHint": "Pleyを開くアドレスを1行に1つずつ（例：https://media.example.com）。パスキーはこれらのアドレスでのみ使えます。",
       "addThisAddress": "{{address}}を追加",
       "tailscale": "Tailscale",
-      "tailscaleHint": "各自が「アカウント」でリンクすると、サーバーのtailnet上の自分のデバイスからサインインできます。管理者は除きます。",
+      "tailscaleHint": "各自が「アカウント」でリンクすると、サーバーのtailnet上の自分のデバイスからサインインできます。管理者はこの方法でサインインできません。",
       "tailscaleUnreachable": "Pleyが{{socket}}のtailscaledに接続できません。",
       "tailscaleNoSocket": "このシステムではPleyからTailscaleに問い合わせできません。",
       "tailscaleAt_other": "サインイン先：{{address}}。{{count, number}}件のアカウントがリンク済みです。"

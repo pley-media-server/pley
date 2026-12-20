@@ -25,7 +25,7 @@
 //! * **The ID token** is checked by [`super::jws`]; the provider's access
 //!   token is never kept. Only `openid profile email` is asked for, and
 //!   only to show the person whom an account is linked to.
-//! * **Linking** is by issuer and subject only, never by an e-mail address
+//! * **Linking** is by issuer and subject only, never by an email address
 //!   or a name, and only from the account itself (after it confirmed who it
 //!   is) or by accepting an invitation. Signing in again as the linked
 //!   person confirms who is using a session, as a password does.

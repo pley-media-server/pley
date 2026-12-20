@@ -99,7 +99,7 @@
       "addressesHint": "Adresy, pod którymi otwiera się Pley, po jednym w wierszu, np. https://media.example.com. Klucze dostępu działają tylko pod nimi.",
       "addThisAddress": "Dodaj {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "Każdy loguje się z własnych urządzeń w tailnecie serwera, gdy połączy konto w sekcji Konto. Nie dotyczy administratorów.",
+      "tailscaleHint": "Każdy loguje się z własnych urządzeń w tailnecie serwera, gdy połączy konto w sekcji Konto. Administratorzy nie mogą.",
       "tailscaleUnreachable": "Pley nie może połączyć się z tailscaled pod {{socket}}.",
       "tailscaleNoSocket": "Pley nie może zapytać Tailscale w tym systemie.",
       "tailscaleAt_one": "Logowanie pod {{address}}. Połączono {{count, number}} konto.",

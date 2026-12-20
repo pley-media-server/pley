@@ -96,10 +96,10 @@
       "addressesHint": "大家開啟 Pley 的位址，每行一個，例如 https://media.example.com。通行密鑰只在這些位址可用。",
       "addThisAddress": "新增 {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "大家在「帳號」中連結後，即可在伺服器 tailnet 中自己的裝置上登入。管理員除外。",
+      "tailscaleHint": "大家在「帳戶」中連結後，即可在伺服器 tailnet 中自己的裝置上登入。管理員不能這樣登入。",
       "tailscaleUnreachable": "Pley 無法連線到 {{socket}} 上的 tailscaled。",
       "tailscaleNoSocket": "Pley 無法在此系統上詢問 Tailscale。",
-      "tailscaleAt_other": "登入位址：{{address}}。已連結 {{count, number}} 個帳號。"
+      "tailscaleAt_other": "登入位址：{{address}}。已連結 {{count, number}} 個帳戶。"
     },
     "apps": {
       "title": "應用",
@@ -108,7 +108,7 @@
     },
     "provider": {
       "title": "單一登入",
-      "description": "讓大家使用你的 OpenID Connect 提供者登入，例如 Authentik、Keycloak 或 Pocket ID。每個人在「帳號」中連結自己的帳號，或透過邀請加入。",
+      "description": "讓大家使用你的 OpenID Connect 提供者登入，例如 Authentik、Keycloak 或 Pocket ID。每個人在「帳戶」中連結自己的帳戶，或透過邀請加入。",
       "addressFirst": "請先新增登入位址：提供者會把使用者送回其中一個位址。",
       "name": "名稱",
       "nameHint": "顯示在登入按鈕上。",
@@ -125,14 +125,14 @@
       "redirectUrisHint": "請在提供者處登記這些位址。",
       "noRedirectUris": "新增登入位址後才會有。",
       "enabled": "開啟",
-      "linked_other": "已連結 {{count, number}} 個帳號。",
+      "linked_other": "已連結 {{count, number}} 個帳戶。",
       "save": "儲存",
       "setUp": "設定",
       "saved": "單一登入已儲存。",
       "remove": "移除",
       "removed": "單一登入已移除。",
       "removeTitle": "要移除單一登入嗎？",
-      "removeHint": "所有帳號都會取消連結並登出。只用提供者登入的帳號需要先有密碼或通行密鑰。"
+      "removeHint": "所有帳戶都會取消連結並登出。只用提供者登入的帳戶需要先有密碼或通行密鑰。"
     }
   },
   "metadata": {

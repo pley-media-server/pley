@@ -96,7 +96,7 @@
       "addressesHint": "大家打开 Pley 的地址，每行一个，例如 https://media.example.com。通行密钥只在这些地址可用。",
       "addThisAddress": "添加 {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "大家在“账户”中关联后，即可在服务器 tailnet 中自己的设备上登录。管理员除外。",
+      "tailscaleHint": "大家在“账户”中关联后，即可在服务器 tailnet 中自己的设备上登录。管理员不能这样登录。",
       "tailscaleUnreachable": "Pley 无法连接 {{socket}} 上的 tailscaled。",
       "tailscaleNoSocket": "Pley 无法在此系统上询问 Tailscale。",
       "tailscaleAt_other": "登录地址：{{address}}。已关联 {{count, number}} 个账户。"

@@ -68,6 +68,26 @@ describe("ServerSettings", () => {
     expect(await screen.findByText("Pley can't reach tailscaled at /var/run/tailscale/tailscaled.sock.")).toBeInTheDocument();
   });
 
+  it("puts the sign-in addresses back on Reset, and has the redirect URIs read again once saved", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, sign_in_addresses: ["https://media.example.com"] }),
+      "GET /api/system": () => ({}),
+      "GET /api/sign-in-provider": () => ({ provider: null, redirect_uris: [], linked: 0 }),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    const { client } = renderWithProviders(<ServerSettings />);
+    const field = await screen.findByLabelText("Sign-in addresses");
+    await user.type(field, "\nhttps://other.example.com");
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(field).toHaveValue("https://media.example.com");
+
+    await user.type(field, "\nhttps://other.example.com");
+    await waitFor(() => expect(client.getQueryState(["sign-in-provider"])?.isInvalidated).toBe(false));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(client.getQueryState(["sign-in-provider"])?.dataUpdateCount).toBeGreaterThan(1));
+  });
+
   it("opens again with the settings it has, without a spinner that stays", async () => {
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     const first = renderWithProviders(<ServerSettings />);

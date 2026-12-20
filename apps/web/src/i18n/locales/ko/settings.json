@@ -96,7 +96,7 @@
       "addressesHint": "Pley를 여는 주소를 한 줄에 하나씩 적습니다(예: https://media.example.com). 패스키는 이 주소에서만 작동합니다.",
       "addThisAddress": "추가: {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "각자 계정 메뉴에서 연결하면 서버의 tailnet에 있는 자기 기기에서 로그인합니다. 관리자는 제외됩니다.",
+      "tailscaleHint": "각자 계정 메뉴에서 연결하면 서버의 tailnet에 있는 자기 기기에서 로그인합니다. 관리자는 이 방법으로 로그인할 수 없습니다.",
       "tailscaleUnreachable": "Pley가 tailscaled에 연결할 수 없습니다: {{socket}}",
       "tailscaleNoSocket": "이 시스템에서는 Pley가 Tailscale에 물어볼 수 없습니다.",
       "tailscaleAt_other": "로그인 주소: {{address}}. 연결된 계정 {{count, number}}개"
@@ -124,7 +124,7 @@
       "redirectUris": "리디렉션 URI",
       "redirectUrisHint": "이 주소들을 제공자에 등록하세요.",
       "noRedirectUris": "로그인 주소를 추가하면 표시됩니다.",
-      "enabled": "켜기",
+      "enabled": "켜짐",
       "linked_other": "연결된 계정 {{count, number}}개",
       "save": "저장",
       "setUp": "설정",

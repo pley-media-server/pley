@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { appKeys } from "@/api/apps";
+import { providerKeys } from "@/api/provider";
 import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
 import { useTailscaleStatus } from "@/api/tailscale";
 import type { LibraryWork, Settings } from "@/api/types";
@@ -67,6 +68,11 @@ export function ServerSettings() {
     if (changes.require_two_step !== undefined) {
       void qc.invalidateQueries({ queryKey: keys.server });
       void qc.invalidateQueries({ queryKey: ["users"] });
+    }
+    // The provider's redirect URIs follow the sign-in addresses.
+    if (changes.sign_in_addresses !== undefined) {
+      void qc.invalidateQueries({ queryKey: providerKeys.settings });
+      void qc.invalidateQueries({ queryKey: keys.server });
     }
     // The hours library work may begin in follow its settings.
     if (Object.keys(changes).some((k) => k.startsWith("library_work"))) {
@@ -363,20 +369,29 @@ function LibraryWorkRows({ form, set }: { form: Settings; set: <K extends keyof 
  * as Pley can't tell its own address from what a browser sends. The page's
  * own address is offered when it isn't listed yet.
  */
+/** The addresses typed, one per line. */
+function parseAddresses(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 function SignInAddressesRow({ addresses, onChange }: { addresses: string[]; onChange: (addresses: string[]) => void }) {
   const { t } = useTranslation("settings");
   const [text, setText] = useState(addresses.join("\n"));
+  // Reset puts the saved addresses back: so does the text, unless it already says them.
+  const [shown, setShown] = useState(addresses);
+  if (shown !== addresses) {
+    setShown(addresses);
+    if (parseAddresses(text).join("\n") !== addresses.join("\n")) setText(addresses.join("\n"));
+  }
   const here = window.location.origin;
   const listed = addresses.some((address) => address.replace(/\/+$/, "").toLowerCase() === here.toLowerCase());
   const usable = here.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(here);
   const edit = (value: string) => {
     setText(value);
-    onChange(
-      value
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-    );
+    onChange(parseAddresses(value));
   };
   return (
     <Row label={t("server.signIn.addresses")} hint={t("server.signIn.addressesHint")} htmlFor="sign-in-addresses">

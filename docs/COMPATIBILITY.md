@@ -686,10 +686,10 @@ two-step sign-in can't sign in this way (`401`), nor one without it while
 the server requires it: an app has nowhere to type the code. Nor does an
 account without a password, such as one made with the sign-in provider:
 passkeys, the provider and Tailscale sign in on Pley's own pages only.
-Quick Connect isn't offered: such an app takes a token made in Account. The body must be
-JSON (`400` otherwise), as Jellyfin's is: another site's page could send
-text without asking the server first, and lock an account out with wrong
-passwords.
+Quick Connect isn't offered: such an app takes a token made in Account.
+The body must be JSON (`400` otherwise), as Jellyfin's is: another site's
+page could send text without asking the server first, and lock an account
+out with wrong passwords.
 
 Apps send the token as Jellyfin's apps do:
 

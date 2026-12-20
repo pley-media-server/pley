@@ -826,7 +826,7 @@ accepting an invitation with it.
   ID token is signed with `RS256` or `ES256` by one of the provider's keys,
   for this client, with this sign-in's nonce, and current. An account is
   found by the provider's issuer and subject (`sub`) only, never by an
-  e-mail address or name; `shown_as` (a username, an e-mail address or a
+  email address or name; `shown_as` (a username, an email address or a
   name, whichever the provider gives) is only shown to its owner.
 - `callback` goes on to `return_to` with a session, or, for an account
   with two-step sign-in or on a server that requires it, to
@@ -869,7 +869,8 @@ Unix socket (`--tailscale-socket`, `PLEY_TAILSCALE_SOCKET` or
 `tailscale_socket` in `pley.toml`; by default
 `/var/run/tailscale/tailscaled.sock` on Linux and
 `/var/run/tailscaled.socket` on macOS, the open-source daemon's).
-Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
+Tailscale's App Store and standalone Mac apps, and Tailscale on Windows,
+have no such socket, so Tailscale sign-in isn't available there.
 
 | Method | Path | Who | What |
 |---|---|---|---|
@@ -895,19 +896,20 @@ Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
 - `POST /api/auth/tailscale` comes from Pley's own page (`403` from
   another site's); `here` (`GET`) never signs in, answers only Pley's own
   page (`available: false` to another site's), and has no CORS for the TV
-  apps, since its answer comes from the connection, not a token. Tailscale is one factor:
-  an account with two-step sign-in, or on a server that requires it,
-  answers the same `401`s as after a password, sending its code with the
-  next try. `403 not_linked` when nobody linked that person (5 every 15
-  minutes from an address, then `429`), `403 off` while it is off.
+  apps, since its answer comes from the connection, not a token. Tailscale
+  is one factor: an account with two-step sign-in, or on a server that
+  requires it, answers the same `401`s as after a password, sending its
+  code with the next try. `403 not_linked` when nobody linked that person
+  (5 every 15 minutes from an address, then `429`), `403 off` while it is
+  off.
 - Administrators can't sign in with Tailscale: their accounts can't link
   (`403`), and an account's link goes when it becomes an administrator's
   (`409` when Tailscale is its only way in).
 - Linking takes a confirmed session, as adding a passkey does; being on
-  the linked device never confirms one (it is no act of the person's).
-  One person per account (`409 linked_elsewhere`, `409 already_linked`). `here` in
-  `/api/me/tailscale` is who this connection comes from, when Tailscale
-  sign-in is on and the account isn't an administrator's.
+  the linked device never confirms one (it is no act of the person's). One
+  person per account (`409 linked_elsewhere`, `409 already_linked`).
+  `here` in `/api/me/tailscale` is who this connection comes from, when
+  Tailscale sign-in is on and the account isn't an administrator's.
 - `DELETE /api/me/tailscale` takes a confirmed session, and is `409` when
   Tailscale is the account's only way in. Removing someone from the
   tailnet doesn't end their sessions in Pley: disable the account.

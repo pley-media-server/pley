@@ -48,7 +48,7 @@ pub struct Expected<'a> {
 pub struct Claims {
     pub subject: String,
     /// What the person is shown as at the provider, for the account's owner
-    /// to recognize the link: a username, a name or an e-mail address.
+    /// to recognize the link: a username, a name or an email address.
     pub shown_as: Option<String>,
 }
 

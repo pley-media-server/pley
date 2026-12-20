@@ -226,7 +226,7 @@ function PasskeyRow({ passkey, onRemove }: { passkey: Passkey; onRemove: () => v
         </p>
         <p className="truncate text-xs text-subtle">
           {passkey.last_used_at
-            ? t("passkeys.usedAt", { host: passkey.rp_id, ago: formatAgo(passkey.last_used_at) })
+            ? t("passkeys.usedAt", { host: passkey.rp_id, when: formatAgo(passkey.last_used_at) })
             : t("passkeys.addedAt", { host: passkey.rp_id, date: formatDay(passkey.created_at) })}
         </p>
       </div>

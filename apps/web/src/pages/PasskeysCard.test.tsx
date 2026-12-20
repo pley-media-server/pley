@@ -81,6 +81,14 @@ describe("PasskeysCard", () => {
     });
   });
 
+  it("says when each passkey was last used", async () => {
+    browser();
+    serve([{ ...LAPTOP, last_used_at: Math.floor(Date.now() / 1000) - 3 * 3600 }]);
+    renderWithProviders(<PasskeysCard />);
+    expect(await screen.findByText(/^pley\.test · last used .*3/)).toBeInTheDocument();
+    expect(screen.queryByText(/\{\{when\}\}/)).not.toBeInTheDocument();
+  });
+
   it("removes one after asking, then confirming who it is", async () => {
     const user = userEvent.setup();
     browser();

@@ -97,7 +97,7 @@
       "addressesHint": "Die Adressen, unter denen Pley geöffnet wird, eine pro Zeile, etwa https://media.example.com. Passkeys funktionieren nur dort.",
       "addThisAddress": "{{address}} hinzufügen",
       "tailscale": "Tailscale",
-      "tailscaleHint": "Personen melden sich von ihren eigenen Geräten im Tailnet des Servers an, sobald sie ihr Konto unter Konto verknüpft haben. Nicht Administratoren.",
+      "tailscaleHint": "Personen melden sich von ihren eigenen Geräten im Tailnet des Servers an, sobald sie ihr Konto unter Konto verknüpft haben. Administratoren können das nicht.",
       "tailscaleUnreachable": "Pley erreicht tailscaled unter {{socket}} nicht.",
       "tailscaleNoSocket": "Pley kann Tailscale auf diesem System nicht fragen.",
       "tailscaleAt_one": "Angemeldet wird unter {{address}}. {{count, number}} Konto ist verknüpft.",

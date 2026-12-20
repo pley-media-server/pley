@@ -97,7 +97,7 @@
       "addressesHint": "Pley'in açıldığı adresler, her satıra bir tane, örneğin https://media.example.com. Geçiş anahtarları yalnızca bunlarda çalışır.",
       "addThisAddress": "Ekle: {{address}}",
       "tailscale": "Tailscale",
-      "tailscaleHint": "Kişiler, hesaplarını Hesap bölümünden bağladıktan sonra sunucunun tailnet'indeki kendi cihazlarından oturum açar. Yöneticiler hariç.",
+      "tailscaleHint": "Kişiler, hesaplarını Hesap bölümünden bağladıktan sonra sunucunun tailnet'indeki kendi cihazlarından oturum açar. Yöneticiler bunu yapamaz.",
       "tailscaleUnreachable": "Pley tailscaled'e ulaşamıyor: {{socket}}",
       "tailscaleNoSocket": "Pley bu sistemde Tailscale'e soramıyor.",
       "tailscaleAt_one": "Oturum açma adresi: {{address}}. {{count, number}} hesap bağlı.",

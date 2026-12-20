@@ -343,8 +343,9 @@ needs the host's network (`--network host`) and `tailscaled`'s socket
 on Docker's bridge network every connection comes from the bridge, and is
 refused. Keep Pley's user (`PUID`) other than root with the socket mounted:
 Pley only asks it who is connecting, which any user may, while root could
-change the host's Tailscale settings through it. Tailscale's own Mac apps and Windows answer elsewhere than a Unix
-socket, which Pley doesn't use: there, Tailscale sign-in isn't available.
+change the host's Tailscale settings through it. Tailscale's App Store and
+standalone Mac apps, and Tailscale on Windows, have no Unix socket for Pley
+to ask: there, Tailscale sign-in isn't available.
 
 Tailscale can only say whose device a connection comes from. A reverse
 proxy, a port forward or `socat` on a linked person's own device, pointed

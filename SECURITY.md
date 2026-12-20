@@ -187,8 +187,8 @@ protect your server.
   account that signs in only that way isn't made an administrator.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
-  an invitation with the provider. Never by an e-mail address or name;
-  Pley doesn't check that an e-mail address is verified, since it doesn't
+  an invitation with the provider. Never by an email address or name;
+  Pley doesn't check that an email address is verified, since it doesn't
   use one.
 - A provider is one factor: an account with two-step sign-in, or on a
   server that requires it, answers its second step after it, whether it
@@ -210,11 +210,12 @@ protect your server.
   end of the connection, by the connection's own address and port, never
   by `X-Forwarded-For` or anything else a client sends.
 - It asks only for a direct connection from another tailnet address to one
-  of the node's own, with no forwarding header (`Forwarded`, `X-Forwarded-*`,
-  `X-Real-IP`). A loopback or private peer is refused, so `tailscale serve`,
-  Funnel, userspace networking, Docker's bridge and a reverse proxy on the
-  server never sign anyone in. `Host` must be one of the node's tailnet addresses or its
-  MagicDNS name, at the port the connection came to (DNS rebinding).
+  of the node's own, with no forwarding header (`Forwarded`,
+  `X-Forwarded-*`, `X-Real-IP`). A loopback or private peer is refused, so
+  `tailscale serve`, Funnel, userspace networking, Docker's bridge and a
+  reverse proxy on the server never sign anyone in. `Host` must be one of
+  the node's tailnet addresses or its MagicDNS name, at the port the
+  connection came to (DNS rebinding).
 - Signing in is a `POST` from Pley's own page (the cross-site check), never
   automatic. Tagged devices belong to no person and are refused, and so
   are devices the tailnet routes others' addresses to (a subnet router, an
@@ -232,13 +233,13 @@ protect your server.
   the linked device never confirms anything); one person per account.
 - Tailscale is one factor, as a provider is, and administrators can't use
   it: their accounts can't link, a link goes when an account becomes an
-  administrator's, along with the sessions Tailscale began, and signing
-  in refuses them. A session begun with Tailscale, and one switched to
-  from it, never switches to an administrator's profile, PIN or not.
-  Unlinking signs the account out everywhere else. An administrator can
-  remove someone's provider and Tailscale links from Users, which signs
-  them out; a new password leaves passkeys and links, as Account says. Accounts nobody linked are limited to 5 tries every
-  15 minutes from each address.
+  administrator's, along with the sessions Tailscale began, and signing in
+  refuses them. A session begun with Tailscale, and one switched to from
+  it, never switches to an administrator's profile, PIN or not. Unlinking
+  signs the account out everywhere else. An administrator can remove
+  someone's provider and Tailscale links from Users, which signs them out;
+  a new password leaves passkeys and links, as Account says. Accounts
+  nobody linked are limited to 5 tries every 15 minutes from each address.
 
 ### Sessions
 
