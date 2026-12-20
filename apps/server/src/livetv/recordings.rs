@@ -1482,11 +1482,14 @@ impl LiveTv {
             return self.delete_recording_file(row).await;
         }
         let owns = owners.iter().any(|o| o.user_id == user.id && !o.canceled);
-        // An administrator who doesn't own it cancels it for everyone.
-        let mut query = sqlx::query(if owns {
-            "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ? AND user_id = ?"
-        } else {
-            "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ?"
+        // An administrator who doesn't own it cancels it for everyone. One
+        // that failed is let go rather than canceled: its series records the
+        // episode at another airing.
+        let mut query = sqlx::query(match (owns, row.state() == State::Failed) {
+            (true, false) => "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ? AND user_id = ?",
+            (false, false) => "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ?",
+            (true, true) => "DELETE FROM live_recording_owners WHERE recording_id = ? AND user_id = ?",
+            (false, true) => "DELETE FROM live_recording_owners WHERE recording_id = ?",
         })
         .bind(id);
         if owns {
@@ -1721,12 +1724,14 @@ impl LiveTv {
     pub async fn delete_rule(&self, user: &AuthUser, id: i64) -> Result<(), AppError> {
         self.own_rule(user, id).await?;
         let mut tx = self.db.write.begin().await.map_err(internal)?;
-        sqlx::query(
-            "UPDATE live_recording_owners SET canceled = 1 WHERE rule_id = ? AND recording_id IN \
-             (SELECT id FROM live_recordings WHERE state = 'scheduled')",
+        // Let go rather than canceled: a canceled episode is one the series
+        // never records again, and the series may be asked for again.
+        let let_go: Vec<i64> = sqlx::query_scalar(
+            "DELETE FROM live_recording_owners WHERE rule_id = ? AND canceled = 0 AND recording_id IN \
+             (SELECT id FROM live_recordings WHERE state = 'scheduled') RETURNING recording_id",
         )
         .bind(id)
-        .execute(&mut *tx)
+        .fetch_all(&mut *tx)
         .await
         .map_err(internal)?;
         sqlx::query("DELETE FROM live_recording_rules WHERE id = ?")
@@ -1735,6 +1740,12 @@ impl LiveTv {
             .await
             .map_err(internal)?;
         tx.commit().await.map_err(internal)?;
+        // A task waiting to start one nobody wants now doesn't.
+        for recording in let_go {
+            if self.owners(recording).await.map_err(internal)?.iter().all(|o| o.canceled) {
+                self.stop_recording(recording, reason::STOPPED);
+            }
+        }
         self.after_rules(user).await;
         Ok(())
     }

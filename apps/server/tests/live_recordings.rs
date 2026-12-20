@@ -333,6 +333,12 @@ async fn a_series_records_its_new_airings_once_each() {
     assert!(list.as_array().unwrap().iter().any(|r| r["episode"] == 2), "the rerun, now: {list:#}");
     assert_eq!(d.app.delete(&format!("/api/live/rules/{rule_id}"), &d.admin).await.status, StatusCode::NO_CONTENT);
     wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().is_empty()).await;
+    // Asked for again, the series records what it did, the episode canceled aside.
+    let again = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz Night", "new_only": false})).await;
+    assert_eq!(again.status, StatusCode::CREATED, "{:?}", again.body);
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
+    let episodes: Vec<i64> = list.as_array().unwrap().iter().filter_map(|r| r["episode"].as_i64()).collect();
+    assert_eq!(episodes, [2, 3], "{list:#}");
     d.recorder.cancel();
 }
 
