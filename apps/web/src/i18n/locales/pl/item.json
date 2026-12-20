@@ -198,7 +198,7 @@
     },
     "editions": {
       "title": "Wydania",
-      "hint": "Nazwij wydanie każdej wersji, np. Director's Cut albo Extended. Nazwa nadana tutaj zostaje po każdym skanowaniu, zamiast tej z nazwy pliku.",
+      "hint": "Nazwij wydanie każdej wersji, np. wersja reżyserska albo rozszerzona. Nazwa nadana tutaj zostaje po każdym skanowaniu, zamiast tej z nazwy pliku.",
       "field": "Wydanie: {{version}}",
       "fromName": "Z nazwy pliku",
       "setHere": "Nadane tutaj",

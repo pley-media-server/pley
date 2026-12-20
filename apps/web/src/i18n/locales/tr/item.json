@@ -172,10 +172,10 @@
     },
     "editions": {
       "title": "Kurgular",
-      "hint": "Her sürümün hangi kurgu olduğunu yazın: Director's Cut ya da Extended gibi. Burada verilen ad, dosya adındakinin yerine geçer ve taramalarda korunur.",
+      "hint": "Her sürümün hangi kurgu olduğunu yazın: Yönetmen Kurgusu ya da Uzatılmış Kurgu gibi. Burada belirlenen ad, dosya adındakinin yerine geçer ve taramalarda korunur.",
       "field": "Kurgu: {{version}}",
       "fromName": "Dosya adından",
-      "setHere": "Burada verildi",
+      "setHere": "Burada belirlendi",
       "none": "Kurgu yok",
       "useName": "Dosya adını kullan"
     },

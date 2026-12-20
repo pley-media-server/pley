@@ -185,10 +185,10 @@
     },
     "editions": {
       "title": "Ediciones",
-      "hint": "Indica el montaje de cada versión, como Director's Cut o Extendida. Un nombre puesto aquí se conserva en cada análisis, en lugar del que da el nombre del archivo.",
+      "hint": "Indica el montaje de cada versión, como Director's Cut o Extendida. Un nombre definido aquí se conserva en cada análisis, en lugar del que da el nombre del archivo.",
       "field": "Edición de {{version}}",
       "fromName": "Según el nombre del archivo",
-      "setHere": "Puesta aquí",
+      "setHere": "Definida aquí",
       "none": "Sin edición",
       "useName": "Usar el nombre del archivo"
     },

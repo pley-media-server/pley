@@ -172,7 +172,7 @@
     },
     "editions": {
       "title": "Fassungen",
-      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended. Ein hier gesetzter Name bleibt bei jedem Scan erhalten, anstelle dessen aus dem Dateinamen.",
+      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended Edition. Ein hier gesetzter Name ersetzt den aus dem Dateinamen und bleibt bei jedem Scan erhalten.",
       "field": "Fassung von {{version}}",
       "fromName": "Aus dem Dateinamen",
       "setHere": "Hier gesetzt",
