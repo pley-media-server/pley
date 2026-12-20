@@ -4771,6 +4771,8 @@ type ServerEvent =
   | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string; reason?: "recording" }
                                                      // someone took the connection of a channel watched in this
                                                      // Live TV session (theirs only): see Live TV, "Taken over"
+  | { type: "live_recordings_changed" }              // the user's recordings or series changed (theirs, and
+                                                     // administrators'): refetch (Live TV, Recordings)
   | { type: "requests_changed"; request_id: Id | null; kind: TitleKind | null; tmdb_id: number | null }
                                                      // a request changed; all three null: many did (Request events)
   | { type: "request_available"; request_id: Id; title: string; kind: TitleKind; tmdb_id: number;
@@ -4806,7 +4808,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[] }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0) and the 12 channels watched last, newest first |
+| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[], can_record }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0), the 12 channels watched last, newest first, and `can_record`: this account may record and a library takes recordings ([Recordings](#recordings)) |
 | GET | `/api/live/channels` | `library` | `LiveChannel[]`, the shown channels by number, each with what's on now and next |
 | GET | `/api/live/groups` | `library` | `{ total, favorites, recent, groups: LiveGroup[] }`: the groups in the order they first come in the lineup (a source with `sort_groups` has its own A to Z, in the places they take), and how many channels in all, marked and watched lately |
 | GET | `/api/live/browse` | `library` | `?category=all\|favorites\|recent\|group&group=&q=&offset=&limit=&around=` → `{ total, offset, channels: LiveChannel[] }`: a page (100 by default, 500 at most) of a category's channels matching `q` as search finds them (by name, slips too, a number's beginning, or the title of what's on), the closest first as in search (`recent` keeps the order they were watched); `around` gives the page with that channel in it |
@@ -4836,7 +4838,14 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/lineup/page` | `admin` | `?source_id=&group=&state=all\|shown\|hidden\|no-guide\|offline&q=&offset=&limit=` → `{ total, hidden, offset, channels: LiveLineupChannel[] }`: a page of the lineup, filtered |
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
-| DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it |
+| DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it, and the recordings of it ([Recordings](#recordings)) |
+| GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed` → `LiveRecording[]`: the asker's (administrators: everyone's), those to come first by start, then the rest newest first, 1,000 at most |
+| POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
+| DELETE | `/api/live/recordings/{id}` | `play` | `?file=` → `204`: cancels or stops it, or takes one done or failed off the asker's list; `file=true` deletes a done recording's file (administrators only) |
+| GET | `/api/live/rules` | `play` | `LiveRecordingRule[]`: the asker's series |
+| POST | `/api/live/rules` | `play` | `{ title, channel_id?, new_only?, padding_before?, padding_after? }` → `201 LiveRecordingRule`: records every airing titled so (on that channel only, with `channel_id`); the asker's series of that title and channel is changed instead when there is one |
+| PUT | `/api/live/rules/{id}` | `play` | `{ new_only?, padding_before?, padding_after? }` → `LiveRecordingRule` |
+| DELETE | `/api/live/rules/{id}` | `play` | `204`: its recordings to come are canceled; one under way goes on |
 
 ```ts
 interface LiveChannel {
@@ -4857,6 +4866,31 @@ interface LiveProgram {
   subtitle: string | null; description: string | null; categories: string[];
   image: string | null; season: number | null; episode: number | null;
   is_new: boolean; is_live: boolean; rating: string | null;
+  recording: "scheduled" | "recording" | "conflict" | null; // the asker's recording of it
+  series_rule: boolean;                // one of the asker's series records its title on this channel
+}
+interface LiveRecording {
+  id: Id; channel_id: Id | null; channel_name: string; // channel_id: null once the channel is gone
+  title: string; subtitle: string | null; description: string | null; categories: string[];
+  season: number | null; episode: number | null;
+  start: number; stop: number;          // the program's, as the guide had it
+  padding_before: number; padding_after: number; // seconds recorded before and after it
+  state: "scheduled" | "recording" | "done" | "failed";
+  reason: "no_tuner" | "channel_gone" | "disk_full" | "no_library" | "write_failed"
+        | "interrupted" | "stopped" | null; // why it failed, or was cut short (done)
+  conflict: boolean;                   // the connections are taken by recordings before it
+  bytes: number;                       // its file's size, once done
+  item_id: Id | null;                  // the library's item, once scanned
+  mine: boolean;                       // the asker asked for it
+  series: boolean;                     // one of the asker's series did
+  owners?: { user_id: Id; username: string; series: boolean }[]; // administrators only
+}
+interface LiveRecordingRule {
+  id: Id; title: string;
+  channel_id: Id | null; channel_name: string | null; // null: every channel
+  new_only: boolean /* true */;        // only airings the guide marks new
+  padding_before: number /* 60 */; padding_after: number /* 180 */; // 0-3600 s
+  scheduled: number;                   // its recordings to come
 }
 interface LiveSourceInput {
   name: string; kind: "m3u" | "xtream" | "hdhomerun";
@@ -4894,7 +4928,7 @@ interface LiveSettings {                // defaults in /* */
   recording: "everyone" | "home" | "admins"; /* "admins" */ // who may record, of those who may watch (administrators always)
   recordings_tv_library: Id | null;    // /* null */ a TV library: recordings go into its first folder
   recordings_movie_library: Id | null; // /* null */ a movie library: films go into its first folder (without a TV library, everything)
-  recordings_min_free_gb: number;      // /* 10 */ a recording doesn't start, and stops, with less free on its disk, 0-100000
+  recordings_min_free_gb: number;      // /* 10 */ a recording doesn't start, and stops, with less free on its disk, 0-100000 (Recordings)
 }
 interface LiveLineupChannel {          // a channel as administrators see it
   id: Id; source_id: Id; source_name: string;
@@ -5028,6 +5062,75 @@ interface LiveTuner {                  // a connection in use
   guide channel, has the source's guide read again in the background; a
   read under way is followed by one more when it had already listed the
   channels.
+
+### Recordings
+
+Live TV records programs from the guide into a library, as a DVR does.
+An administrator chooses the libraries in `LiveSettings`: episodes and
+everything else go into the first folder of `recordings_tv_library`, and
+programs the guide calls a movie or a film into the first folder of
+`recordings_movie_library` (into it alone when no TV library is chosen).
+Without either, asking to record answers `409 no_recordings_library`.
+
+- **Who may record.** Administrators always; others who may watch, as
+  `recording` says (`everyone`, `home` or `admins`, the default). Asking to
+  record or to add or change a series answers `403 no_recording_access`
+  to anyone else. Recordings are the server's: two people asking for the
+  same airing share one recording and one file, each seeing it in their
+  list; everyone else sees only their own, and administrators see
+  everyone's, with who asked.
+- **Series.** A series records the airings whose title folds to its own
+  (letters and digits, case aside), on any channel or one. Each episode is
+  recorded once: by the guide's id for it (`dd_progid`), else its season
+  and episode, else its subtitle; an airing with none of these is always
+  recorded. With `new_only` (the default) only airings the guide marks new
+  are. An airing the guide moves within two hours is followed. An episode
+  canceled isn't scheduled again at another time; one that failed is.
+- **Padding.** A recording starts `padding_before` seconds before its
+  program (60 by default) and ends `padding_after` seconds after it (180),
+  12 hours in all at most.
+- **Connections.** A recording holds its channel's connection for as long
+  as it records (failover copies on other sources count, as for
+  watching). Viewers of the same channel share it. To get one, a
+  recording takes over a connection only as its owner could (Watching,
+  above; an administrator among its owners counts), else it waits and
+  tries every 10 s. Nobody takes a recording's connection: a `409`'s
+  connections say `recording: true` and `can_take_over: false`, and
+  `take_over` of it answers `403`. Recordings beyond a source's
+  connections at the same time, or beyond 8 at once, are marked
+  `conflict`, those asked for last first (one under way never is, and one
+  asked for alone goes before a series'), and recorded if a connection is
+  free when they come.
+- **Recording.** What the provider sends is written as it is (MPEG-TS)
+  to `.pley-recordings/<id>.ts` in the library's folder (a folder scans
+  leave out). A connection lost is tuned again, and what comes is added
+  to the same file; such a gap, data the disk couldn't keep up with, or a
+  restart of the server marks it `interrupted`. When the server restarts
+  during a recording, it records the rest into the same file. A recording
+  doesn't start, and stops, when its disk has less free than
+  `recordings_min_free_gb` (`disk_full`). An administrator stopping its
+  connection (`DELETE /api/live/tuners/{channel}`), or every owner
+  canceling it, stops it (`stopped`); what it had is kept.
+- **Into the library.** Done, the file goes into the library, named as
+  scans read it: `Show/Season 01/Show - S01E02 - Subtitle.ts`, or
+  `Show/Show - 2026-12-20 - Subtitle.ts` (the server's date, its time
+  added when the name is taken) without numbers, or `Title/Title.ts` for
+  a film; then that folder is scanned. Names from the guide are made safe
+  for every file system: no `/ \ : * ? " < > |` or control characters, no
+  dot first, Windows' reserved names (`CON`, `COM1`…) changed, 120 bytes a
+  folder and 255 the file's name at most. Folders are made one at a time,
+  none through a link, and the file never replaces one there (a name
+  taken gets ` (2)`). A recording that got nothing failed (`no_tuner`,
+  `channel_gone`).
+- **Limits.** 200 recordings to come per account and 2,000 in all
+  (`409 too_many_recordings`); 500 series per account
+  (`409 too_many_series`); a series' title has 300 characters at most.
+  Canceled and failed recordings are forgotten 30 days after.
+- **Deleting.** `DELETE /api/live/recordings/{id}` cancels the asker's
+  part: the recording goes on for anyone else who asked for it. An
+  administrator who didn't ask for it cancels it for everyone. Only an
+  administrator deletes a recording's file (`?file=true`), and only below
+  its library's folder; the library is scanned there after.
 
 ## Users *(admin)*
 

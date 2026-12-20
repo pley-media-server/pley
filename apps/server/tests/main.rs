@@ -32,6 +32,7 @@ mod jellyfin;
 mod language;
 mod library;
 mod lists;
+mod live_recordings;
 mod live_tv;
 mod markers;
 mod moved_files;

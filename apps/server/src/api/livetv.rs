@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::{AdminUser, AuthUser, CurrentToken};
 use crate::error::{ApiResult, AppError};
+use crate::livetv::recordings::{RecordInput, RecordingOut, RuleInput, RuleOut, RulePatch};
 use crate::livetv::tuner::{SessionPlan, Tune, TunerStatus, ViewerKind, WatchAs, Watching};
 use crate::livetv::{
     AdminChannel, AdminGroup, AdminPage, Category, Channel, ChannelPage, ChannelPatch, Groups, Guide, LineupFilter,
@@ -34,6 +35,8 @@ pub struct Summary {
     sources: usize,
     /// The channels watched last, newest first.
     recent: Vec<i64>,
+    /// This account may record, and a library takes recordings.
+    can_record: bool,
 }
 
 pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Summary>> {
@@ -41,7 +44,8 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let channels = if allowed { state.live.channel_count().await? } else { 0 };
     let sources = if user.is_admin { state.live.source_count().await? } else { 0 };
     let recent = if allowed { state.live.recent(&user, 12).await? } else { Vec::new() };
-    Ok(Json(Summary { available: allowed && channels > 0, allowed, channels, sources, recent }))
+    let can_record = allowed && state.live.recordings_ready() && state.live.may_record(&user).await;
+    Ok(Json(Summary { available: allowed && channels > 0, allowed, channels, sources, recent, can_record }))
 }
 
 pub async fn channels(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Channel>>> {
@@ -607,4 +611,77 @@ pub async fn tuners(State(state): State<AppState>, _admin: AdminUser) -> Json<Ve
 pub async fn stop_tuner(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> StatusCode {
     state.live.tuners.stop_channel(id).await;
     StatusCode::NO_CONTENT
+}
+
+#[derive(Deserialize)]
+pub struct RecordingsQuery {
+    #[serde(default)]
+    state: Option<String>,
+}
+
+/// The asker's recordings (everyone's for administrators).
+pub async fn recordings(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(query): Query<RecordingsQuery>,
+) -> ApiResult<Json<Vec<RecordingOut>>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.recordings(&user, query.state.as_deref()).await?))
+}
+
+pub async fn record(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(input): Json<RecordInput>,
+) -> ApiResult<(StatusCode, Json<RecordingOut>)> {
+    state.live.check_record(&user).await?;
+    Ok((StatusCode::CREATED, Json(state.live.record_program(&user, input).await?)))
+}
+
+#[derive(Deserialize)]
+pub struct DeleteRecordingQuery {
+    #[serde(default)]
+    file: bool,
+}
+
+pub async fn delete_recording(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(query): Query<DeleteRecordingQuery>,
+) -> ApiResult<StatusCode> {
+    state.live.check_access(&user).await?;
+    state.live.delete_recording(&user, id, query.file).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The asker's series.
+pub async fn rules(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<RuleOut>>> {
+    state.live.check_access(&user).await?;
+    Ok(Json(state.live.rules(&user).await?))
+}
+
+pub async fn add_rule(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(input): Json<RuleInput>,
+) -> ApiResult<(StatusCode, Json<RuleOut>)> {
+    state.live.check_record(&user).await?;
+    Ok((StatusCode::CREATED, Json(state.live.add_rule(&user, input).await?)))
+}
+
+pub async fn update_rule(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Json(patch): Json<RulePatch>,
+) -> ApiResult<Json<RuleOut>> {
+    state.live.check_record(&user).await?;
+    Ok(Json(state.live.update_rule(&user, id, patch).await?))
+}
+
+pub async fn delete_rule(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+    state.live.check_access(&user).await?;
+    state.live.delete_rule(&user, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

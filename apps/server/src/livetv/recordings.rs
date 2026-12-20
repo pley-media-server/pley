@@ -28,6 +28,7 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::{Notify, broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
@@ -853,8 +854,9 @@ impl LiveTv {
                         let chunk = if let Some(chunk) = chunks.next() {
                             Ok(chunk)
                         } else {
+                            // Stops first: a tuner stopped also closes what it sends.
                             tokio::select! {
-                                got = held.rx.recv() => got,
+                                biased;
                                 () = held.stopped.cancelled() => {
                                     outcome.why = Some(reason::STOPPED);
                                     self.tuners.unhold(held.channel_id, id);
@@ -884,6 +886,7 @@ impl LiveTv {
                                     }
                                     continue;
                                 }
+                                got = held.rx.recv() => got,
                             }
                         };
                         match chunk {
@@ -900,6 +903,11 @@ impl LiveTv {
                                     "a recording fell behind its tuner: {missed} chunks of it were lost"
                                 );
                                 outcome.gap = true;
+                            }
+                            Err(broadcast::error::RecvError::Closed) if held.stopped.is_cancelled() => {
+                                outcome.why = Some(reason::STOPPED);
+                                self.tuners.unhold(held.channel_id, id);
+                                break 'recording;
                             }
                             Err(broadcast::error::RecvError::Closed) => {
                                 tracing::info!(recording = id, "a recording's tuner stopped: holding it again");
@@ -1030,6 +1038,684 @@ impl LiveTv {
         tracing::info!(recording = id, bytes, "recording done");
         self.recorder.scanner.enqueue_changes(library_id, vec![path]);
         self.tell_owners(&[id]).await;
+    }
+}
+
+/// A recording, as apps get it.
+#[derive(Debug, Clone, Serialize)]
+pub struct RecordingOut {
+    pub id: i64,
+    pub channel_id: Option<i64>,
+    pub channel_name: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub description: Option<String>,
+    pub categories: Vec<String>,
+    pub season: Option<i64>,
+    pub episode: Option<i64>,
+    pub start: i64,
+    pub stop: i64,
+    pub padding_before: i64,
+    pub padding_after: i64,
+    /// `scheduled`, `recording`, `done` or `failed`.
+    pub state: &'static str,
+    /// Why it failed or was cut short ([`reason`]).
+    pub reason: Option<String>,
+    /// It can't be recorded: the connections are taken by recordings before it.
+    pub conflict: bool,
+    pub bytes: i64,
+    /// The library's item once scanned, to play it.
+    pub item_id: Option<i64>,
+    /// The asker owns it (administrators see everyone's).
+    pub mine: bool,
+    /// One of the asker's series scheduled it.
+    pub series: bool,
+    /// Who asked for it: for administrators only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owners: Option<Vec<OwnerOut>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct OwnerOut {
+    pub user_id: i64,
+    pub username: String,
+    pub series: bool,
+}
+
+/// A series to record, as apps get it.
+#[derive(Debug, Clone, Serialize)]
+pub struct RuleOut {
+    pub id: i64,
+    pub title: String,
+    /// Its airings on this channel only; on any otherwise.
+    pub channel_id: Option<i64>,
+    pub channel_name: Option<String>,
+    pub new_only: bool,
+    pub padding_before: i64,
+    pub padding_after: i64,
+    /// Its recordings to come.
+    pub scheduled: i64,
+}
+
+/// What `POST /api/live/recordings` takes.
+#[derive(Debug, Deserialize)]
+pub struct RecordInput {
+    pub channel_id: i64,
+    /// The program's start, as the guide has it.
+    #[serde(default)]
+    pub start: Option<i64>,
+    /// What's on now, instead.
+    #[serde(default)]
+    pub now: bool,
+    #[serde(default)]
+    pub padding_before: Option<i64>,
+    #[serde(default)]
+    pub padding_after: Option<i64>,
+}
+
+/// What `POST /api/live/rules` takes.
+#[derive(Debug, Deserialize)]
+pub struct RuleInput {
+    pub title: String,
+    #[serde(default)]
+    pub channel_id: Option<i64>,
+    #[serde(default)]
+    pub new_only: Option<bool>,
+    #[serde(default)]
+    pub padding_before: Option<i64>,
+    #[serde(default)]
+    pub padding_after: Option<i64>,
+}
+
+/// What `PUT /api/live/rules/{id}` takes.
+#[derive(Debug, Deserialize)]
+pub struct RulePatch {
+    #[serde(default)]
+    pub new_only: Option<bool>,
+    #[serde(default)]
+    pub padding_before: Option<i64>,
+    #[serde(default)]
+    pub padding_after: Option<i64>,
+}
+
+/// The most series one account has.
+pub const RULES_PER_USER: i64 = 500;
+/// The most characters of a series' title.
+const MAX_TITLE: usize = 300;
+/// The most recordings listed.
+const LISTED: i64 = 1000;
+
+fn padding(value: Option<i64>, default: i64) -> Result<i64, AppError> {
+    match value {
+        None => Ok(default),
+        Some(v) if (0..=MAX_PADDING).contains(&v) => Ok(v),
+        Some(_) => Err(AppError::bad_request("padding must be between 0 and 3600 seconds")),
+    }
+}
+
+fn state_name(state: State) -> &'static str {
+    match state {
+        State::Scheduled => "scheduled",
+        State::Recording => "recording",
+        State::Done => "done",
+        State::Failed => "failed",
+        State::Canceled => "canceled",
+    }
+}
+
+impl LiveTv {
+    /// A library is chosen for recordings.
+    pub fn recordings_ready(&self) -> bool {
+        let settings = self.settings();
+        settings.recordings_tv_library.is_some() || settings.recordings_movie_library.is_some()
+    }
+
+    /// Refuses those who may not record.
+    pub async fn check_record(&self, user: &AuthUser) -> Result<(), AppError> {
+        self.check_access(user).await?;
+        if self.may_record(user).await {
+            Ok(())
+        } else {
+            Err(AppError::ForbiddenAs("no_recording_access", "recording Live TV isn't open to this account".into()))
+        }
+    }
+
+    /// Marks the programs the asker records or whose series they record.
+    pub(crate) async fn mark_recordings(
+        &self,
+        user_id: i64,
+        programs: &mut HashMap<i64, Vec<super::Program>>,
+    ) -> Result<(), AppError> {
+        if programs.is_empty() {
+            return Ok(());
+        }
+        let theirs: Vec<(i64, i64, String, bool)> = sqlx::query_as(
+            "SELECT r.channel_id, r.start, r.state, r.conflict FROM live_recordings r \
+             JOIN live_recording_owners o ON o.recording_id = r.id \
+             WHERE o.user_id = ? AND o.canceled = 0 AND r.state IN ('scheduled', 'recording') AND r.channel_id IS NOT NULL",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db.read)
+        .await
+        .map_err(internal)?;
+        let rules: Vec<(String, Option<i64>)> =
+            sqlx::query_as("SELECT title_key, channel_id FROM live_recording_rules WHERE user_id = ?")
+                .bind(user_id)
+                .fetch_all(&self.db.read)
+                .await
+                .map_err(internal)?;
+        if theirs.is_empty() && rules.is_empty() {
+            return Ok(());
+        }
+        let marks: HashMap<(i64, i64), &'static str> = theirs
+            .into_iter()
+            .map(|(channel, start, state, conflict)| {
+                let mark = match (state.as_str(), conflict) {
+                    ("recording", _) => "recording",
+                    (_, true) => "conflict",
+                    _ => "scheduled",
+                };
+                ((channel, start), mark)
+            })
+            .collect();
+        for (channel, list) in programs.iter_mut() {
+            for p in list {
+                p.recording = marks.get(&(*channel, p.start)).copied();
+                if !rules.is_empty() {
+                    let key = plan::fold(&p.title);
+                    p.series_rule = rules.iter().any(|(k, c)| *k == key && c.is_none_or(|c| c == *channel));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The asker's recordings, or everyone's for administrators: those to
+    /// come first, then the rest, newest first.
+    pub async fn recordings(&self, user: &AuthUser, state: Option<&str>) -> Result<Vec<RecordingOut>, AppError> {
+        let admin = user.is_admin;
+        let states: &[&str] = match state {
+            None => &["scheduled", "recording", "done", "failed"],
+            Some("scheduled") => &["scheduled"],
+            Some("recording") => &["recording"],
+            Some("done") => &["done"],
+            Some("failed") => &["failed"],
+            Some(_) => return Err(AppError::bad_request("state must be scheduled, recording, done or failed")),
+        };
+        let list = vec!["?"; states.len()].join(", ");
+        let sql = format!(
+            "SELECT * FROM live_recordings r WHERE r.state IN ({list}) AND EXISTS (SELECT 1 FROM live_recording_owners o \
+             WHERE o.recording_id = r.id AND o.canceled = 0 AND (? OR o.user_id = ?)) \
+             ORDER BY r.state IN ('scheduled', 'recording') DESC, \
+             CASE WHEN r.state IN ('scheduled', 'recording') THEN r.start ELSE -r.start END LIMIT ?"
+        );
+        let mut query = sqlx::query_as::<_, RecordingRow>(sqlx::AssertSqlSafe(sql.as_str()));
+        for s in states {
+            query = query.bind(*s);
+        }
+        let rows = query.bind(admin).bind(user.id).bind(LISTED).fetch_all(&self.db.read).await.map_err(internal)?;
+        self.recordings_out(user, rows).await
+    }
+
+    async fn recordings_out(&self, user: &AuthUser, rows: Vec<RecordingRow>) -> Result<Vec<RecordingOut>, AppError> {
+        let mut out = Vec::with_capacity(rows.len());
+        let mut names: HashMap<i64, String> = HashMap::new();
+        for row in rows {
+            let owners: Vec<OwnerRow> =
+                self.owners(row.id).await.map_err(internal)?.into_iter().filter(|o| !o.canceled).collect();
+            let own = owners.iter().find(|o| o.user_id == user.id);
+            let item_id: Option<i64> = match &row.path {
+                Some(path) if row.state() == State::Done => {
+                    sqlx::query_scalar("SELECT item_id FROM media_files WHERE path = ?")
+                        .bind(path)
+                        .fetch_optional(&self.db.read)
+                        .await
+                        .map_err(internal)?
+                }
+                _ => None,
+            };
+            let listed = if user.is_admin {
+                let mut listed = Vec::with_capacity(owners.len());
+                for o in &owners {
+                    let username = match names.get(&o.user_id) {
+                        Some(name) => name.clone(),
+                        None => {
+                            let name: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = ?")
+                                .bind(o.user_id)
+                                .fetch_optional(&self.db.read)
+                                .await
+                                .map_err(internal)?;
+                            let name = name.unwrap_or_default();
+                            names.insert(o.user_id, name.clone());
+                            name
+                        }
+                    };
+                    listed.push(OwnerOut { user_id: o.user_id, username, series: o.rule_id.is_some() });
+                }
+                Some(listed)
+            } else {
+                None
+            };
+            out.push(RecordingOut {
+                id: row.id,
+                channel_id: row.channel_id,
+                channel_name: row.channel_name.clone(),
+                title: row.title.clone(),
+                subtitle: row.subtitle.clone(),
+                description: row.description.clone(),
+                categories: row.categories(),
+                season: row.season,
+                episode: row.episode,
+                start: row.start,
+                stop: row.stop,
+                padding_before: row.padding_before,
+                padding_after: row.padding_after,
+                state: state_name(row.state()),
+                reason: row.reason.clone(),
+                conflict: row.conflict,
+                bytes: row.bytes,
+                item_id,
+                mine: own.is_some(),
+                series: own.is_some_and(|o| o.rule_id.is_some()),
+                owners: listed,
+            });
+        }
+        Ok(out)
+    }
+
+    /// One recording, when the asker may see it.
+    async fn seen_recording(&self, user: &AuthUser, id: i64) -> Result<(RecordingRow, Vec<OwnerRow>), AppError> {
+        let missing = || AppError::not_found(format!("recording {id} not found"));
+        let row = self.recording_row(id).await.map_err(internal)?.ok_or_else(missing)?;
+        let owners: Vec<OwnerRow> = self.owners(id).await.map_err(internal)?;
+        let seen = user.is_admin || owners.iter().any(|o| o.user_id == user.id && !o.canceled);
+        if !seen || row.state() == State::Canceled {
+            return Err(missing());
+        }
+        Ok((row, owners))
+    }
+
+    /// Records a program of the guide (or what's on now) for `user`.
+    pub async fn record_program(&self, user: &AuthUser, input: RecordInput) -> Result<RecordingOut, AppError> {
+        if !self.recordings_ready() {
+            return Err(AppError::ConflictAs(
+                "no_recordings_library",
+                "no library is chosen for recordings in Live TV's settings".into(),
+            ));
+        }
+        let padding_before = padding(input.padding_before, PADDING_BEFORE)?;
+        let padding_after = padding(input.padding_after, PADDING_AFTER)?;
+        // Shown to the asker.
+        self.channel(user, input.channel_id).await?;
+        let row = self.channel_row(input.channel_id).await?;
+        let at = now();
+        let Some(key) = row.guide_key() else {
+            return Err(AppError::not_found("the channel has no guide"));
+        };
+        let program: Option<ProgramFound> = if input.now {
+            sqlx::query_as(
+                "SELECT * FROM live_programs WHERE source_id = ? AND guide_id = ? AND start <= ? AND stop > ? \
+                 ORDER BY start DESC LIMIT 1",
+            )
+            .bind(row.source_id)
+            .bind(key)
+            .bind(at)
+            .bind(at)
+            .fetch_optional(&self.db.read)
+            .await
+            .map_err(internal)?
+        } else {
+            let Some(start) = input.start else {
+                return Err(AppError::bad_request("start or now is needed"));
+            };
+            sqlx::query_as("SELECT * FROM live_programs WHERE source_id = ? AND guide_id = ? AND start = ?")
+                .bind(row.source_id)
+                .bind(key)
+                .bind(start)
+                .fetch_optional(&self.db.read)
+                .await
+                .map_err(internal)?
+        };
+        let Some(p) = program else {
+            return Err(AppError::not_found("no such program in the guide"));
+        };
+        if p.stop <= at {
+            return Err(AppError::bad_request("that program is over"));
+        }
+        let mine: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM live_recording_owners o JOIN live_recordings r ON r.id = o.recording_id \
+             WHERE o.user_id = ? AND o.canceled = 0 AND r.state IN ('scheduled', 'recording')",
+        )
+        .bind(user.id)
+        .fetch_one(&self.db.read)
+        .await
+        .map_err(internal)?;
+        let all: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_recordings WHERE state = 'scheduled'")
+            .fetch_one(&self.db.read)
+            .await
+            .map_err(internal)?;
+        if mine >= plan::PER_USER as i64 || all >= plan::SCHEDULED as i64 {
+            return Err(AppError::ConflictAs(
+                "too_many_recordings",
+                format!("an account has at most {} recordings to come", plan::PER_USER),
+            ));
+        }
+        let airing = plan::Airing {
+            channel_id: row.id,
+            start: p.start,
+            stop: p.stop,
+            title: p.title.clone(),
+            title_key: plan::fold(&p.title),
+            subtitle: p.subtitle,
+            description: p.description,
+            categories: p.categories.as_deref().and_then(|c| serde_json::from_str(c).ok()).unwrap_or_default(),
+            season: p.season,
+            episode: p.episode,
+            program_key: p.program_key,
+            is_new: p.is_new,
+        };
+        let mut tx = self.db.write.begin().await.map_err(internal)?;
+        let id = upsert(&mut tx, &airing, row.display_name(), padding_before, padding_after, false, at).await?;
+        // A failed one whose time hasn't passed is tried again.
+        sqlx::query(
+            "UPDATE live_recordings SET state = 'scheduled', reason = NULL WHERE id = ? AND state = 'failed' AND stop > ?",
+        )
+        .bind(id)
+        .bind(at)
+        .execute(&mut *tx)
+        .await
+        .map_err(internal)?;
+        sqlx::query(
+            "INSERT INTO live_recording_owners (recording_id, user_id, rule_id, canceled, created_at) \
+             VALUES (?, ?, NULL, 0, ?) ON CONFLICT (recording_id, user_id) DO UPDATE SET canceled = 0",
+        )
+        .bind(id)
+        .bind(user.id)
+        .bind(at)
+        .execute(&mut *tx)
+        .await
+        .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        tracing::info!(recording = id, "a recording was asked for");
+        self.recordings_changed();
+        self.tell_owners(&[id]).await;
+        let row = self.recording_row(id).await.map_err(internal)?.ok_or_else(|| AppError::not_found("gone"))?;
+        Ok(self.recordings_out(user, vec![row]).await?.remove(0))
+    }
+
+    /// Cancels or stops a recording for the asker (for everyone, when an
+    /// administrator who doesn't own it asks), or takes one done or failed
+    /// off their list; `file` deletes a recording's file too, for
+    /// administrators only.
+    pub async fn delete_recording(&self, user: &AuthUser, id: i64, file: bool) -> Result<(), AppError> {
+        let (row, owners) = self.seen_recording(user, id).await?;
+        if file {
+            if !user.is_admin {
+                return Err(AppError::forbidden("only administrators delete recordings' files"));
+            }
+            return self.delete_recording_file(row).await;
+        }
+        let owns = owners.iter().any(|o| o.user_id == user.id && !o.canceled);
+        // An administrator who doesn't own it cancels it for everyone.
+        let mut query = sqlx::query(if owns {
+            "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ? AND user_id = ?"
+        } else {
+            "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ?"
+        })
+        .bind(id);
+        if owns {
+            query = query.bind(user.id);
+        }
+        query.execute(&self.db.write).await.map_err(internal)?;
+        let left: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM live_recording_owners WHERE recording_id = ? AND canceled = 0")
+                .bind(id)
+                .fetch_one(&self.db.write)
+                .await
+                .map_err(internal)?;
+        if left == 0 {
+            match row.state() {
+                State::Recording => {
+                    self.stop_recording(id, reason::STOPPED);
+                }
+                State::Scheduled => {
+                    self.stop_recording(id, reason::STOPPED);
+                    sqlx::query("UPDATE live_recordings SET state = 'canceled', ended_at = ? WHERE id = ? AND state = 'scheduled'")
+                        .bind(now())
+                        .bind(id)
+                        .execute(&self.db.write)
+                        .await
+                        .map_err(internal)?;
+                }
+                _ => {}
+            }
+        }
+        for o in owners.iter().filter(|o| !o.canceled) {
+            self.events.send(ServerEvent::LiveRecordingsChanged { user_id: o.user_id });
+        }
+        self.recordings_changed();
+        Ok(())
+    }
+
+    /// Deletes a recording's file, below its library's folder only, and
+    /// the recording with it.
+    async fn delete_recording_file(&self, row: RecordingRow) -> Result<(), AppError> {
+        let (Some(path), Some(library_id)) = (row.path.clone(), row.library_id) else {
+            return Err(AppError::ConflictAs("no_file", "that recording has no file".into()));
+        };
+        if row.state() != State::Done {
+            return Err(AppError::ConflictAs("no_file", "that recording has no file".into()));
+        }
+        let library = crate::library::get_library(&self.db, library_id).await.map_err(internal)?;
+        let roots: Vec<PathBuf> = library.map(|l| l.paths()).unwrap_or_default();
+        let file = PathBuf::from(&path);
+        let removed = crate::util::blocking(move || {
+            let real = match file.canonicalize() {
+                Ok(real) => real,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+                Err(err) => return Err(err.into()),
+            };
+            let inside = roots.iter().filter_map(|r| r.canonicalize().ok()).any(|r| real.starts_with(r));
+            if !inside || !std::fs::symlink_metadata(&file)?.is_file() {
+                anyhow::bail!("the recording's file isn't in its library's folder");
+            }
+            std::fs::remove_file(&real)?;
+            Ok(true)
+        })
+        .await;
+        match removed {
+            Ok(_) => {}
+            Err(err) => {
+                tracing::warn!(recording = row.id, "a recording's file wasn't deleted: {err:#}");
+                return Err(AppError::ConflictAs("not_deleted", "the recording's file couldn't be deleted".into()));
+            }
+        }
+        let owners = self.owners(row.id).await.map_err(internal)?;
+        sqlx::query("DELETE FROM live_recordings WHERE id = ?")
+            .bind(row.id)
+            .execute(&self.db.write)
+            .await
+            .map_err(internal)?;
+        tracing::info!(recording = row.id, "a recording's file was deleted");
+        self.recorder.scanner.enqueue_changes(library_id, vec![PathBuf::from(path)]);
+        for o in owners {
+            self.events.send(ServerEvent::LiveRecordingsChanged { user_id: o.user_id });
+        }
+        Ok(())
+    }
+
+    /// The asker's series.
+    pub async fn rules(&self, user: &AuthUser) -> Result<Vec<RuleOut>, AppError> {
+        let rows: Vec<RuleRow> =
+            sqlx::query_as("SELECT * FROM live_recording_rules WHERE user_id = ? ORDER BY title COLLATE NOCASE")
+                .bind(user.id)
+                .fetch_all(&self.db.read)
+                .await
+                .map_err(internal)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in rows {
+            out.push(self.rule_out(r).await?);
+        }
+        Ok(out)
+    }
+
+    async fn rule_out(&self, r: RuleRow) -> Result<RuleOut, AppError> {
+        let scheduled: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM live_recording_owners o JOIN live_recordings l ON l.id = o.recording_id \
+             WHERE o.rule_id = ? AND o.canceled = 0 AND l.state IN ('scheduled', 'recording')",
+        )
+        .bind(r.id)
+        .fetch_one(&self.db.read)
+        .await
+        .map_err(internal)?;
+        let channel_name = match r.channel_id {
+            Some(id) => self.channel_row(id).await.ok().map(|c| c.display_name().to_owned()),
+            None => None,
+        };
+        Ok(RuleOut {
+            id: r.id,
+            title: r.title,
+            channel_id: r.channel_id,
+            channel_name,
+            new_only: r.new_only,
+            padding_before: r.padding_before,
+            padding_after: r.padding_after,
+            scheduled,
+        })
+    }
+
+    async fn own_rule(&self, user: &AuthUser, id: i64) -> Result<RuleRow, AppError> {
+        sqlx::query_as("SELECT * FROM live_recording_rules WHERE id = ? AND user_id = ?")
+            .bind(id)
+            .bind(user.id)
+            .fetch_optional(&self.db.read)
+            .await
+            .map_err(internal)?
+            .ok_or_else(|| AppError::not_found(format!("series {id} not found")))
+    }
+
+    /// Records a series for `user`: the one there for its title (and
+    /// channel) is changed instead.
+    pub async fn add_rule(&self, user: &AuthUser, input: RuleInput) -> Result<RuleOut, AppError> {
+        if !self.recordings_ready() {
+            return Err(AppError::ConflictAs(
+                "no_recordings_library",
+                "no library is chosen for recordings in Live TV's settings".into(),
+            ));
+        }
+        let title = input.title.trim();
+        let key = plan::fold(title);
+        if title.chars().count() > MAX_TITLE || key.is_empty() {
+            return Err(AppError::bad_request("a series' title must have letters or digits, 300 characters at most"));
+        }
+        if let Some(channel) = input.channel_id {
+            self.channel(user, channel).await?;
+        }
+        let padding_before = padding(input.padding_before, PADDING_BEFORE)?;
+        let padding_after = padding(input.padding_after, PADDING_AFTER)?;
+        let new_only = input.new_only.unwrap_or(true);
+        let there: Option<i64> = sqlx::query_scalar(
+            "SELECT id FROM live_recording_rules WHERE user_id = ? AND title_key = ? AND IFNULL(channel_id, 0) = ?",
+        )
+        .bind(user.id)
+        .bind(&key)
+        .bind(input.channel_id.unwrap_or(0))
+        .fetch_optional(&self.db.read)
+        .await
+        .map_err(internal)?;
+        let id = match there {
+            Some(id) => {
+                sqlx::query(
+                    "UPDATE live_recording_rules SET new_only = ?, padding_before = ?, padding_after = ? WHERE id = ?",
+                )
+                .bind(new_only)
+                .bind(padding_before)
+                .bind(padding_after)
+                .bind(id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+                id
+            }
+            None => {
+                let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM live_recording_rules WHERE user_id = ?")
+                    .bind(user.id)
+                    .fetch_one(&self.db.read)
+                    .await
+                    .map_err(internal)?;
+                if count >= RULES_PER_USER {
+                    return Err(AppError::ConflictAs(
+                        "too_many_series",
+                        format!("an account records at most {RULES_PER_USER} series"),
+                    ));
+                }
+                sqlx::query_scalar(
+                    "INSERT INTO live_recording_rules (user_id, title, title_key, channel_id, new_only, padding_before, \
+                     padding_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                )
+                .bind(user.id)
+                .bind(title)
+                .bind(&key)
+                .bind(input.channel_id)
+                .bind(new_only)
+                .bind(padding_before)
+                .bind(padding_after)
+                .bind(now())
+                .fetch_one(&self.db.write)
+                .await
+                .map_err(internal)?
+            }
+        };
+        self.after_rules(user).await;
+        let rule = self.own_rule(user, id).await?;
+        self.rule_out(rule).await
+    }
+
+    /// Changes one of the asker's series.
+    pub async fn update_rule(&self, user: &AuthUser, id: i64, patch: RulePatch) -> Result<RuleOut, AppError> {
+        let rule = self.own_rule(user, id).await?;
+        let new_only = patch.new_only.unwrap_or(rule.new_only);
+        let padding_before = padding(patch.padding_before, rule.padding_before)?;
+        let padding_after = padding(patch.padding_after, rule.padding_after)?;
+        sqlx::query("UPDATE live_recording_rules SET new_only = ?, padding_before = ?, padding_after = ? WHERE id = ?")
+            .bind(new_only)
+            .bind(padding_before)
+            .bind(padding_after)
+            .bind(id)
+            .execute(&self.db.write)
+            .await
+            .map_err(internal)?;
+        self.after_rules(user).await;
+        let rule = self.own_rule(user, id).await?;
+        self.rule_out(rule).await
+    }
+
+    /// Stops recording one of the asker's series: its recordings to come
+    /// are canceled (those under way go on).
+    pub async fn delete_rule(&self, user: &AuthUser, id: i64) -> Result<(), AppError> {
+        self.own_rule(user, id).await?;
+        let mut tx = self.db.write.begin().await.map_err(internal)?;
+        sqlx::query(
+            "UPDATE live_recording_owners SET canceled = 1 WHERE rule_id = ? AND recording_id IN \
+             (SELECT id FROM live_recordings WHERE state = 'scheduled')",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(internal)?;
+        sqlx::query("DELETE FROM live_recording_rules WHERE id = ?")
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(internal)?;
+        tx.commit().await.map_err(internal)?;
+        self.after_rules(user).await;
+        Ok(())
+    }
+
+    async fn after_rules(&self, user: &AuthUser) {
+        self.events.send(ServerEvent::LiveRecordingsChanged { user_id: user.id });
+        self.recordings_changed();
     }
 }
 

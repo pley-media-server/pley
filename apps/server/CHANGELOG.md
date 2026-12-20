@@ -15,6 +15,12 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
+- Live TV records: record a program from the guide, or every new
+  episode of a series, into a TV or movie library you choose in
+  Settings > Live TV, which also says who may record (administrators by
+  default) and how much free space to keep. Recordings hold their
+  connection, so nobody watching takes it, and those that don't fit the
+  connections are marked as conflicts.
 
 ## [0.1.31] - 2026-12-20
 

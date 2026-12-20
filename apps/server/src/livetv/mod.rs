@@ -360,6 +360,10 @@ pub struct Program {
     pub is_new: bool,
     pub is_live: bool,
     pub rating: Option<String>,
+    /// The asker's recording of it: `scheduled`, `recording` or `conflict`.
+    pub recording: Option<&'static str>,
+    /// One of the asker's series records it.
+    pub series_rule: bool,
 }
 
 /// A channel, as apps get it.
@@ -514,6 +518,8 @@ impl ProgramRow {
             is_new: self.is_new,
             is_live: self.is_live,
             rating: self.rating.clone(),
+            recording: None,
+            series_rule: false,
         }
     }
 }
@@ -2333,7 +2339,8 @@ impl LiveTv {
     /// Channels as apps get them, with what's on now and next.
     async fn channels_out(&self, user: &AuthUser, rows: &[&ChannelRow]) -> Result<Vec<Channel>, AppError> {
         let favorites = self.favorites(user.id).await?;
-        let programs = self.programs_of(rows, now(), now() + 12 * 3600).await?;
+        let mut programs = self.programs_of(rows, now(), now() + 12 * 3600).await?;
+        self.mark_recordings(user.id, &mut programs).await?;
         let uids = self.source_uids().await?;
         Ok(rows
             .iter()
@@ -2580,7 +2587,7 @@ impl LiveTv {
     /// (every channel `user` sees when `None`).
     pub async fn guide(
         &self,
-        _user: &AuthUser,
+        user: &AuthUser,
         from: i64,
         to: i64,
         ids: Option<&HashSet<i64>>,
@@ -2590,7 +2597,8 @@ impl LiveTv {
         }
         let lineup = self.lineup().await?;
         let rows: Vec<&ChannelRow> = lineup.shown().filter(|c| ids.is_none_or(|ids| ids.contains(&c.id))).collect();
-        let programs = self.programs_of(&rows, from, to).await?;
+        let mut programs = self.programs_of(&rows, from, to).await?;
+        self.mark_recordings(user.id, &mut programs).await?;
         Ok(Guide { from, to, programs })
     }
 
