@@ -18,9 +18,7 @@ describes how they are made.
 - Live TV records: record a program from the guide, or every new
   episode of a series, into a TV or movie library you choose in
   Settings > Live TV, which also says who may record (administrators by
-  default) and how much free space to keep. Recordings hold their
-  connection, so nobody watching takes it, and those that don't fit the
-  connections are marked as conflicts.
+  default) and how much free space to keep.
 
 ## [0.1.31] - 2026-12-20
 

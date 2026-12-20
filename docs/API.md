@@ -5085,7 +5085,9 @@ Without either, asking to record answers `409 no_recordings_library`.
   and episode, else its subtitle; an airing with none of these is always
   recorded. With `new_only` (the default) only airings the guide marks new
   are. An airing the guide moves within two hours is followed. An episode
-  canceled isn't scheduled again at another time; one that failed is.
+  canceled isn't scheduled again at another time; one that failed, or
+  was taken off the list after it failed, is. A series stopped and asked
+  for again schedules its airings again.
 - **Padding.** A recording starts `padding_before` seconds before its
   program (60 by default) and ends `padding_after` seconds after it (180),
   12 hours in all at most.
@@ -5099,18 +5101,24 @@ Without either, asking to record answers `409 no_recordings_library`.
   `take_over` of it answers `403`. Recordings beyond a source's
   connections at the same time, or beyond 8 at once, are marked
   `conflict`, those asked for last first (one under way never is, and one
-  asked for alone goes before a series'), and recorded if a connection is
-  free when they come.
+  asked for alone goes before a series'). A conflict leaves the
+  connections to the recordings placed before it: it starts once there is
+  room for it, and fails (`no_tuner`) if there never is.
 - **Recording.** What the provider sends is written as it is (MPEG-TS)
   to `.pley-recordings/<id>.ts` in the library's folder (a folder scans
   leave out). A connection lost is tuned again, and what comes is added
-  to the same file; such a gap, data the disk couldn't keep up with, or a
-  restart of the server marks it `interrupted`. When the server restarts
-  during a recording, it records the rest into the same file. A recording
-  doesn't start, and stops, when its disk has less free than
-  `recordings_min_free_gb` (`disk_full`). An administrator stopping its
-  connection (`DELETE /api/live/tuners/{channel}`), or every owner
-  canceling it, stops it (`stopped`); what it had is kept.
+  to the same file; such a gap, data the disk couldn't keep up with, a
+  restart of the server, or a start a minute late or more (it waited for
+  a connection, or the server was stopped) marks it `interrupted`. When
+  the server restarts during a recording, it records the rest into the
+  same file. A recording doesn't start, or stops, when its disk has less
+  free space than `recordings_min_free_gb` (`disk_full`). An
+  administrator stopping its connection
+  (`DELETE /api/live/tuners/{channel}`), or every owner canceling it,
+  stops it (`stopped`); what it had is kept. A recording is held only for
+  owners who may record when it starts or tunes again: one whose owners
+  have lost access, or were disabled, or whose channel was hidden, doesn't
+  hold a connection (`stopped`, `channel_gone`).
 - **Into the library.** Done, the file goes into the library, named as
   scans read it: `Show/Season 01/Show - S01E02 - Subtitle.ts`, or
   `Show/Show - 2026-12-20 - Subtitle.ts` (the server's date, its time
@@ -5130,7 +5138,9 @@ Without either, asking to record answers `409 no_recordings_library`.
   part: the recording goes on for anyone else who asked for it. An
   administrator who didn't ask for it cancels it for everyone. Only an
   administrator deletes a recording's file (`?file=true`), and only below
-  its library's folder; the library is scanned there after.
+  its library's folder; the library is scanned there after. A recording
+  without a file answers `409 no_file`, and a file that couldn't be
+  deleted `409 not_deleted` (the recording stays).
 
 ## Users *(admin)*
 

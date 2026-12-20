@@ -525,12 +525,15 @@ other apps (`pley_ct_…`), never with a session's
   file system refuses, no dot first, Windows' reserved names changed, and
   bounded in bytes. Their folders are made one at a time below the
   library's, each checked to be a folder and not a link, and the last to
-  be inside the library's; a recording is written with `O_NOFOLLOW` and
-  moved to a name made new, so nothing that was there, a link included,
-  is written through or replaced. Only administrators delete a
-  recording's file, and only one inside its library's folder. A
-  recording stops when its disk has less free than the settings keep,
-  and each account has at most 200 recordings to come and 500 series.
+  be inside the library's. A recording is written with `O_NOFOLLOW` on
+  Unix, and never into a file with another hard link (elsewhere its file
+  is checked not to be a link first), then moved to a name made new, so
+  nothing that was there, a link included, is written through or
+  replaced. Only administrators delete a recording's file, and only one
+  inside its library's folder. A recording stops when its disk has less
+  free space than the settings keep, holds a tuner only for owners who
+  may still record, and each account has at most 200 recordings to come
+  and 500 series.
 - The data folder (database, backups, log, settings) is kept to Pley's
   account: mode 0700 on Unix. On Windows, a folder every account could use
   (one on `D:\`, say) is limited to Pley's account, SYSTEM and the
