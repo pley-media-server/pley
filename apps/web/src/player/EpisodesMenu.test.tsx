@@ -81,6 +81,8 @@ describe("EpisodesMenu", () => {
     expect(titles.map((t) => t?.match(/Five|Two|Nine/)?.[0])).toEqual(["Five", "Two", "Nine"]);
     expect(within(list).getByRole("button", { name: /Five/ })).toHaveClass("text-white/45");
     expect(within(list).getByRole("button", { name: /Two/ })).toHaveAttribute("aria-current", "true");
+    // One show's: its name would say the same on every line.
+    expect(within(list).queryByText("The Show")).not.toBeInTheDocument();
 
     // Picking what plays only closes the list.
     await user.click(within(list).getByRole("button", { name: /Two/ }));
@@ -89,6 +91,19 @@ describe("EpisodesMenu", () => {
     await user.click(screen.getByRole("button", { name: "Queue" }));
     await user.click(await screen.findByRole("button", { name: /Nine/ }));
     expect(onPick).toHaveBeenCalledWith(c, 3);
+  });
+
+  it("names each entry's show in a queue of several shows", async () => {
+    const user = userEvent.setup();
+    const a = episode(5, "Five", 3, 5);
+    const b = episode(2, "Two", 1, 2, { grandparent_id: 20, grandparent_title: "Another Show" });
+    mockApi({ "GET /api/items": () => ({ items: [a, b] }) });
+    renderWithProviders(<Menu item={a} queue={{ queue: { key: "k", ids: [5, 2] }, index: 0 }} onPick={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Queue" }));
+    const list = await screen.findByRole("dialog", { name: "Queue" });
+    expect(await within(list).findByText("The Show")).toBeInTheDocument();
+    expect(within(list).getByText("Another Show")).toBeInTheDocument();
   });
 
   it("closes on Escape and on a click elsewhere", async () => {

@@ -81,6 +81,8 @@ export function EpisodesMenu({
   const entries: Entry[] = queue ? fromQueue.entries : (episodes.data ?? []).map((ep) => ({ item: ep, index: null }));
   const loading = queue ? fromQueue.loading : episodes.isPending;
   const isCurrent = (e: Entry) => (queue ? e.index === queue.index : e.item.id === item.id);
+  // A queue's entries name their show where it holds several (a playlist), not in one show's shuffle.
+  const showNames = queue != null && new Set(entries.map((e) => e.item.grandparent_id ?? e.item.id)).size > 1;
 
   // Each time it opens, scrolled to what plays (on the season playing: see its button).
   useEffect(() => {
@@ -184,7 +186,7 @@ export function EpisodesMenu({
                       ) : null}
                     </span>
                     <span className="min-w-0 flex-1">
-                      {queue && ep.grandparent_title ? (
+                      {showNames && ep.grandparent_title ? (
                         <span className="block truncate text-xs text-white/60">{ep.grandparent_title}</span>
                       ) : null}
                       <span className="line-clamp-2 font-medium leading-snug">{ep.title}</span>

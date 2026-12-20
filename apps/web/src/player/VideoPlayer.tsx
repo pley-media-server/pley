@@ -2305,7 +2305,8 @@ export function VideoPlayer({
               <Shuffle className="size-5" />
             </button>
           ) : null}
-          {hasNext && (queue ? queue.index > 0 : true) ? (
+          {/* At the first, it still starts the title over, as Next stays at the last. */}
+          {hasNext ? (
             <button
               type="button"
               aria-label={queue ? t("common:actions.previous") : t("video.previousEpisode")}
