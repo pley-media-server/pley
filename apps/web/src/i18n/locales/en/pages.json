@@ -37,7 +37,8 @@
     "withPasskey": "Sign in with a passkey",
     "usePasskey": "Use your passkey",
     "usePasskeyInstead": "Use a passkey instead",
-    "passkeyStepHint": "This server asks for a second step after your password: confirm it's you with your passkey."
+    "passkeyStepHint": "This server asks for a second step after your password: confirm it's you with your passkey.",
+    "withProvider": "Sign in with {{name}}"
   },
   "setup": {
     "documentTitle": "Welcome",
@@ -133,7 +134,8 @@
     "yourName": "Your name",
     "yourNameHint": "Optional: how Pley greets you.",
     "passwordHint": "At least {{min}} characters.",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "withProvider": "Join with {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "This server",
@@ -215,6 +217,38 @@
     "confirm": "Confirm",
     "usePasskey": "Use a passkey",
     "usePasskeyInstead": "Use a passkey instead"
+  },
+  "provider": {
+    "title": "Single sign-on",
+    "intro": "Link your account to sign in with {{name}}.",
+    "link": "Link",
+    "linked": "Linked to {{name}}.",
+    "linkedAs": "Linked to {{who}} at {{name}}.",
+    "usedWhen": "Last used {{when}}",
+    "linkedOn": "Linked {{date}}",
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink {{name}}?",
+    "unlinkHint": "You won't sign in with {{name}} until you link it again, and you'll be signed out on your other devices and apps.",
+    "unlinked": "Unlinked. You're signed out on your other devices and apps.",
+    "justLinked": "Linked. You can sign in with it now.",
+    "confirmed": "Confirmed. For the next 5 minutes, you can change how you sign in.",
+    "confirmWith": "Confirm with {{name}}",
+    "confirmHint": "Your account has no password: confirm it's you with a passkey or your sign-in provider.",
+    "errors": {
+      "expired": "That sign-in took too long. Try again.",
+      "denied": "The sign-in was canceled at the provider.",
+      "unavailable": "The sign-in provider can't be reached right now. Try again later.",
+      "off": "Signing in with a provider is off on this server.",
+      "busy": "Too many tries. Wait a few minutes, then try again.",
+      "notLinked": "No account here is linked to that sign-in. Sign in another way, then link it in Account.",
+      "disabled": "This account is disabled.",
+      "signedOut": "You were signed out meanwhile. Sign in and try again.",
+      "linkedElsewhere": "That sign-in is already linked to another account here.",
+      "alreadyLinked": "Your account is already linked to someone else there. Unlink it first.",
+      "taken": "That username is taken. Choose another.",
+      "invite": "This invitation can't be used anymore.",
+      "refused": "That sign-in didn't work. Try again."
+    }
   },
   "account": {
     "title": "Account",

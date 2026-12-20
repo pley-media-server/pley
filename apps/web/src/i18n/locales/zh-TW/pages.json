@@ -37,7 +37,8 @@
     "withPasskey": "使用通行密鑰登入",
     "usePasskey": "使用你的通行密鑰",
     "usePasskeyInstead": "改用通行密鑰",
-    "passkeyStepHint": "此伺服器在密碼之後還需要第二步：請用你的通行密鑰確認是你本人。"
+    "passkeyStepHint": "此伺服器在密碼之後還需要第二步：請用你的通行密鑰確認是你本人。",
+    "withProvider": "使用 {{name}} 登入"
   },
   "setup": {
     "documentTitle": "歡迎",
@@ -133,7 +134,8 @@
     "yourName": "你的姓名",
     "yourNameHint": "可選：Pley 如何稱呼你。",
     "passwordHint": "至少 {{min}} 個字元。",
-    "haveAccount": "已有帳戶？"
+    "haveAccount": "已有帳戶？",
+    "withProvider": "使用 {{name}} 加入"
   },
   "twoStepSetup": {
     "thisServer": "此伺服器",
@@ -213,6 +215,38 @@
     "confirm": "確認",
     "usePasskey": "使用通行密鑰",
     "usePasskeyInstead": "改用通行密鑰"
+  },
+  "provider": {
+    "title": "單一登入",
+    "intro": "連結你的帳號，即可使用 {{name}} 登入。",
+    "link": "連結",
+    "linked": "已連結 {{name}}。",
+    "linkedAs": "已連結 {{name}} 上的 {{who}}。",
+    "usedWhen": "上次使用 {{when}}",
+    "linkedOn": "連結於 {{date}}",
+    "unlink": "取消連結",
+    "unlinkTitle": "要取消連結 {{name}} 嗎？",
+    "unlinkHint": "重新連結之前，你將無法使用 {{name}} 登入，並會在其他裝置和應用程式上登出。",
+    "unlinked": "已取消連結。你已在其他裝置和應用程式上登出。",
+    "justLinked": "已連結。現在可以這樣登入了。",
+    "confirmed": "已確認。接下來 5 分鐘內，你可以變更登入方式。",
+    "confirmWith": "使用 {{name}} 確認",
+    "confirmHint": "你的帳號沒有密碼：請使用通行密鑰或你的登入提供者確認是你本人。",
+    "errors": {
+      "expired": "這次登入花了太久時間，請再試一次。",
+      "denied": "登入已在提供者處取消。",
+      "unavailable": "目前無法連線到登入提供者，請稍後再試。",
+      "off": "此伺服器已關閉透過提供者登入。",
+      "busy": "嘗試次數過多，請等幾分鐘後再試。",
+      "notLinked": "這裡沒有帳號連結到這個登入。請用其他方式登入，然後在「帳號」中連結。",
+      "disabled": "此帳號已停用。",
+      "signedOut": "你在這段期間已登出。請登入後再試一次。",
+      "linkedElsewhere": "這個登入已連結到這裡的另一個帳號。",
+      "alreadyLinked": "你的帳號已連結到提供者處的其他人。請先取消連結。",
+      "taken": "這個使用者名稱已被使用，請換一個。",
+      "invite": "此邀請已無法使用。",
+      "refused": "這次登入沒有成功，請再試一次。"
+    }
   },
   "account": {
     "title": "帳戶",

@@ -37,7 +37,8 @@
     "withPasskey": "Geçiş anahtarıyla oturum aç",
     "usePasskey": "Geçiş anahtarınızı kullanın",
     "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan",
-    "passkeyStepHint": "Bu sunucu parolanızdan sonra ikinci bir adım istiyor: kimliğinizi geçiş anahtarınızla doğrulayın."
+    "passkeyStepHint": "Bu sunucu parolanızdan sonra ikinci bir adım istiyor: kimliğinizi geçiş anahtarınızla doğrulayın.",
+    "withProvider": "{{name}} ile oturum aç"
   },
   "setup": {
     "documentTitle": "Hoş geldiniz",
@@ -133,7 +134,8 @@
     "yourName": "Adınız",
     "yourNameHint": "İsteğe bağlı: Pley’in sizi nasıl selamlayacağı.",
     "passwordHint": "En az {{min}} karakter.",
-    "haveAccount": "Zaten hesabınız var mı?"
+    "haveAccount": "Zaten hesabınız var mı?",
+    "withProvider": "{{name}} ile katıl"
   },
   "twoStepSetup": {
     "thisServer": "Bu sunucu",
@@ -215,6 +217,38 @@
     "confirm": "Doğrula",
     "usePasskey": "Geçiş anahtarı kullan",
     "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan"
+  },
+  "provider": {
+    "title": "Tek oturum açma",
+    "intro": "{{name}} ile oturum açmak için hesabınızı bağlayın.",
+    "link": "Bağla",
+    "linked": "Bağlı: {{name}}.",
+    "linkedAs": "Bağlı: {{who}} ({{name}}).",
+    "usedWhen": "Son kullanım: {{when}}",
+    "linkedOn": "Bağlanma: {{date}}",
+    "unlink": "Bağlantıyı kaldır",
+    "unlinkTitle": "Bağlantı kaldırılsın mı: {{name}}?",
+    "unlinkHint": "Yeniden bağlayana kadar {{name}} ile oturum açamazsınız; diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatılır.",
+    "unlinked": "Bağlantı kaldırıldı. Diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatıldı.",
+    "justLinked": "Bağlandı. Artık bu yolla oturum açabilirsiniz.",
+    "confirmed": "Doğrulandı. Sonraki 5 dakika boyunca oturum açma yöntemlerinizi değiştirebilirsiniz.",
+    "confirmWith": "{{name}} ile doğrula",
+    "confirmHint": "Hesabınızın parolası yok: siz olduğunuzu bir geçiş anahtarıyla veya oturum açma sağlayıcınızla doğrulayın.",
+    "errors": {
+      "expired": "Bu oturum açma çok uzun sürdü. Yeniden deneyin.",
+      "denied": "Oturum açma sağlayıcıda iptal edildi.",
+      "unavailable": "Oturum açma sağlayıcısına şu anda ulaşılamıyor. Daha sonra yeniden deneyin.",
+      "off": "Bu sunucuda sağlayıcıyla oturum açma kapalı.",
+      "busy": "Çok fazla deneme. Birkaç dakika bekleyip yeniden deneyin.",
+      "notLinked": "Buradaki hiçbir hesap bu oturum açmaya bağlı değil. Başka bir yolla oturum açın, sonra Hesap bölümünden bağlayın.",
+      "disabled": "Bu hesap devre dışı.",
+      "signedOut": "Bu arada oturumunuz kapatıldı. Oturum açıp yeniden deneyin.",
+      "linkedElsewhere": "Bu oturum açma buradaki başka bir hesaba zaten bağlı.",
+      "alreadyLinked": "Hesabınız sağlayıcıda zaten başka birine bağlı. Önce bağlantıyı kaldırın.",
+      "taken": "Bu kullanıcı adı alınmış. Başka bir ad seçin.",
+      "invite": "Bu davet artık kullanılamaz.",
+      "refused": "Bu oturum açma işe yaramadı. Yeniden deneyin."
+    }
   },
   "account": {
     "title": "Hesap",

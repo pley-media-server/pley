@@ -49,6 +49,7 @@ import { LanguageCard } from "./LanguageCard";
 import { ThemeCard } from "./ThemeCard";
 import { CompatibilityTokensCard } from "./CompatibilityTokensCard";
 import { PasskeysCard } from "./PasskeysCard";
+import { ProviderCard } from "./ProviderCard";
 import { TwoStepCard } from "./TwoStepCard";
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
@@ -649,6 +650,7 @@ function ProfileSection() {
       <ProfileCard key={user.id} />
       {user.managed ? null : user.has_password === false ? <NoPasswordCard /> : <PasswordCard />}
       <PasskeysCard />
+      <ProviderCard />
       <TwoStepCard />
       <PinCard />
       <DevicesCard />

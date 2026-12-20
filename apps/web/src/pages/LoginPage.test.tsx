@@ -11,6 +11,8 @@ interface Server {
   setupRequired?: boolean;
   /** This page is at one of the server's sign-in addresses, where passkeys work. */
   passkeys?: boolean;
+  /** The sign-in provider's name, when one is on. */
+  provider?: string;
   signedIn?: boolean;
   profiles?: User[];
   /** Who signing in signs in as. */
@@ -26,11 +28,25 @@ const NEW_SETUP = {
   id: "7RZCN3W2HLMQ5DKAXVBT6YPGEU",
 };
 
-function serve({ setupRequired = false, signedIn = false, profiles = [testUser], user = testUser, passkeys = false }: Server = {}) {
+function serve({
+  setupRequired = false,
+  signedIn = false,
+  profiles = [testUser],
+  user = testUser,
+  passkeys = false,
+  provider,
+}: Server = {}) {
   /** Wrong codes while setting up: the third starts over with a new secret. */
   let wrongSetupCodes = 0;
   return mockApi({
-    "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: setupRequired }),
+    "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: setupRequired, sign_in_provider: provider ?? null }),
+    "POST /api/auth/provider/start": () => ({ url: "https://id.example.com/authorize?state=s" }),
+    // Back from the provider: the ticket in this browser's cookie, for a second step.
+    "POST /api/auth/continue": (req) => {
+      const { code } = req.body as { code?: string };
+      if (!code) return apiError(401, "two_step", "enter the 6-digit code from your authenticator app");
+      return code === "123456" ? { user } : apiError(401, "two_step", "that code didn't work");
+    },
     "GET /api/auth/me": () => (signedIn ? testUser : apiError(401, "unauthorized", "not signed in")),
     "POST /api/auth/passkey/options": () =>
       passkeys
@@ -407,5 +423,56 @@ describe("LoginPage", () => {
     await vi.waitFor(() =>
       expect(requests.filter((r) => r.path === "/api/auth/login").at(-1)?.body).toMatchObject({ passkey: { challenge: "AQID" } }),
     );
+  });
+
+  it("goes to the sign-in provider's page, coming back where the person was headed", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    withPasskey();
+    const requests = serve({ passkeys: true, provider: "Home ID" });
+    renderLogin();
+
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Sign in with Home ID" }));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://id.example.com/authorize?state=s"));
+    expect(requests.find((r) => r.path === "/api/auth/provider/start")?.body).toEqual({ purpose: "sign_in", return_to: "/library/2" });
+  });
+
+  it("offers no provider where the page isn't at a sign-in address", async () => {
+    withPasskey();
+    const requests = serve({ provider: "Home ID" });
+    renderLogin();
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
+    await vi.waitFor(() => expect(requests.some((r) => r.path === "/api/auth/passkey/options")).toBe(true));
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Sign in with Home ID" })).not.toBeInTheDocument());
+  });
+
+  it("says why the provider's sign-in didn't work", async () => {
+    serve({ provider: "Home ID" });
+    renderLogin("/login?provider_error=not_linked&next=%2Flibrary%2F2");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No account here is linked to that sign-in.");
+  });
+
+  it("finishes a sign-in with the provider with the account's second step", async () => {
+    const requests = serve({ provider: "Home ID" });
+    renderLogin("/login?continue=provider&next=%2Flibrary%2F2");
+
+    expect(await screen.findByRole("heading", { name: "Two-step sign-in" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.setup().type(screen.getByLabelText("Code"), "123456");
+    expect(await screen.findByTestId("location")).toHaveTextContent("/library/2");
+    const continued = requests.filter((r) => r.path === "/api/auth/continue").map((r) => r.body);
+    expect(continued).toEqual([{}, { code: "123456" }]);
+    expect(requests.some((r) => r.path === "/api/auth/login")).toBe(false);
+  });
+
+  it("starts over when the provider's sign-in waited too long", async () => {
+    mockApi({
+      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false, sign_in_provider: "Home ID" }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+      "POST /api/auth/continue": () => apiError(403, "expired", "this sign-in took too long: sign in again"),
+    });
+    renderLogin("/login?continue=provider");
+    expect(await screen.findByRole("alert")).toHaveTextContent("That sign-in took too long.");
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 });

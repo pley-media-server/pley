@@ -13,6 +13,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { regionOf } from "@/lib/access";
 import { formatTimestamp } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
+import { ProviderGroup } from "./ProviderGroup";
 import { Group, Note, Row, SettingsForm, useSettingsForm } from "./SettingsForm";
 import { knownTranscoder } from "./transcodeChoices";
 import { hourOfDay, WatchingHoursChart } from "./WatchingHoursChart";
@@ -193,6 +194,8 @@ export function ServerSettings() {
                 <SignInAddressesRow addresses={form.sign_in_addresses} onChange={(v) => set("sign_in_addresses", v)} />
               ) : null}
             </Group>
+
+            {form.sign_in_addresses !== undefined ? <ProviderGroup addresses={form.sign_in_addresses.length} /> : null}
 
             <Group title={t("server.apps.title")}>
               <Row label={t("server.apps.thirdParty")} hint={t("server.apps.thirdPartyHint")}>

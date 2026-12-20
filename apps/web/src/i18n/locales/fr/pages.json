@@ -37,7 +37,8 @@
     "withPasskey": "Se connecter avec une clé d’accès",
     "usePasskey": "Utiliser votre clé d’accès",
     "usePasskeyInstead": "Utiliser plutôt une clé d’accès",
-    "passkeyStepHint": "Ce serveur demande une deuxième étape après votre mot de passe : confirmez que c’est vous avec votre clé d’accès."
+    "passkeyStepHint": "Ce serveur demande une deuxième étape après votre mot de passe : confirmez que c’est vous avec votre clé d’accès.",
+    "withProvider": "Se connecter avec {{name}}"
   },
   "setup": {
     "documentTitle": "Bienvenue",
@@ -133,7 +134,8 @@
     "yourName": "Votre nom",
     "yourNameHint": "Facultatif : le nom avec lequel Pley vous accueille.",
     "passwordHint": "Au moins {{min}} caractères.",
-    "haveAccount": "Vous avez déjà un compte ?"
+    "haveAccount": "Vous avez déjà un compte ?",
+    "withProvider": "Rejoindre avec {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Ce serveur",
@@ -217,6 +219,38 @@
     "confirm": "Confirmer",
     "usePasskey": "Utiliser une clé d’accès",
     "usePasskeyInstead": "Utiliser plutôt une clé d’accès"
+  },
+  "provider": {
+    "title": "Authentification unique",
+    "intro": "Liez votre compte pour vous connecter avec {{name}}.",
+    "link": "Lier",
+    "linked": "Lié à {{name}}.",
+    "linkedAs": "Lié à {{who}} sur {{name}}.",
+    "usedWhen": "Dernière utilisation {{when}}",
+    "linkedOn": "Lié le {{date}}",
+    "unlink": "Délier",
+    "unlinkTitle": "Délier {{name}} ?",
+    "unlinkHint": "Vous ne pourrez plus vous connecter avec {{name}} avant de le lier à nouveau, et vous serez déconnecté de vos autres appareils et applications.",
+    "unlinked": "Délié. Vous êtes déconnecté de vos autres appareils et applications.",
+    "justLinked": "Lié. Vous pouvez maintenant vous connecter ainsi.",
+    "confirmed": "Confirmé. Pendant 5 minutes, vous pouvez changer la façon dont vous vous connectez.",
+    "confirmWith": "Confirmer avec {{name}}",
+    "confirmHint": "Votre compte n’a pas de mot de passe : confirmez que c’est vous avec une clé d’accès ou votre fournisseur de connexion.",
+    "errors": {
+      "expired": "Cette connexion a pris trop de temps. Réessayez.",
+      "denied": "La connexion a été annulée chez le fournisseur.",
+      "unavailable": "Le fournisseur de connexion est injoignable pour le moment. Réessayez plus tard.",
+      "off": "La connexion par un fournisseur est désactivée sur ce serveur.",
+      "busy": "Trop de tentatives. Attendez quelques minutes, puis réessayez.",
+      "notLinked": "Aucun compte ici n’est lié à cette connexion. Connectez-vous autrement, puis liez-la dans Compte.",
+      "disabled": "Ce compte est désactivé.",
+      "signedOut": "Vous avez été déconnecté entre-temps. Connectez-vous et réessayez.",
+      "linkedElsewhere": "Cette connexion est déjà liée à un autre compte ici.",
+      "alreadyLinked": "Votre compte est déjà lié à quelqu’un d’autre chez le fournisseur. Déliez-le d’abord.",
+      "taken": "Ce nom d’utilisateur est pris. Choisissez-en un autre.",
+      "invite": "Cette invitation ne peut plus être utilisée.",
+      "refused": "Cette connexion n’a pas fonctionné. Réessayez."
+    }
   },
   "account": {
     "title": "Compte",

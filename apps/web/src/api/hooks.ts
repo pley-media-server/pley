@@ -127,6 +127,17 @@ export function useMe(enabled = true) {
   });
 }
 
+/**
+ * A sign-in: the password and, for accounts with two-step sign-in, its
+ * second step; or, `via` the sign-in provider, the second step alone (the
+ * server holds the rest, in this browser's cookie).
+ */
+export type LoginBody = {
+  code?: string;
+  setup_id?: string;
+  passkey?: PasskeyAnswer;
+} & ({ username: string; password: string; via?: undefined } | { via: "provider" });
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
@@ -134,8 +145,8 @@ export function useLogin() {
      * `code`: the second step, for accounts with two-step sign-in; with
      * `setup_id`, the first code of the secret it shows (see TwoStepSetup).
      */
-    mutationFn: (body: { username: string; password: string; code?: string; setup_id?: string; passkey?: PasskeyAnswer }) =>
-      api.post<LoginResponse>("/api/auth/login", body, { noAuthRedirect: true }),
+    mutationFn: ({ via, ...body }: LoginBody) =>
+      api.post<LoginResponse>(via === "provider" ? "/api/auth/continue" : "/api/auth/login", body, { noAuthRedirect: true }),
     onSuccess: (res) => {
       qc.setQueryData(keys.me, res.user);
     },

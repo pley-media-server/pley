@@ -37,7 +37,8 @@
     "withPasskey": "Mit einem Passkey anmelden",
     "usePasskey": "Deinen Passkey verwenden",
     "usePasskeyInstead": "Stattdessen einen Passkey verwenden",
-    "passkeyStepHint": "Dieser Server verlangt nach dem Passwort einen zweiten Schritt: Bestätige mit deinem Passkey, dass du es bist."
+    "passkeyStepHint": "Dieser Server verlangt nach dem Passwort einen zweiten Schritt: Bestätige mit deinem Passkey, dass du es bist.",
+    "withProvider": "Mit {{name}} anmelden"
   },
   "setup": {
     "documentTitle": "Willkommen",
@@ -133,7 +134,8 @@
     "yourName": "Dein Name",
     "yourNameHint": "Optional: So begrüßt dich Pley.",
     "passwordHint": "Mindestens {{min}} Zeichen.",
-    "haveAccount": "Du hast schon ein Konto?"
+    "haveAccount": "Du hast schon ein Konto?",
+    "withProvider": "Mit {{name}} beitreten"
   },
   "twoStepSetup": {
     "thisServer": "Dieser Server",
@@ -215,6 +217,38 @@
     "confirm": "Bestätigen",
     "usePasskey": "Passkey verwenden",
     "usePasskeyInstead": "Stattdessen einen Passkey verwenden"
+  },
+  "provider": {
+    "title": "Single Sign-on",
+    "intro": "Verknüpfe dein Konto, um dich mit {{name}} anzumelden.",
+    "link": "Verknüpfen",
+    "linked": "Mit {{name}} verknüpft.",
+    "linkedAs": "Mit {{who}} bei {{name}} verknüpft.",
+    "usedWhen": "Zuletzt verwendet {{when}}",
+    "linkedOn": "Verknüpft am {{date}}",
+    "unlink": "Trennen",
+    "unlinkTitle": "{{name}} trennen?",
+    "unlinkHint": "Bis du es wieder verknüpfst, meldest du dich nicht mehr mit {{name}} an, und auf deinen anderen Geräten und Apps wirst du abgemeldet.",
+    "unlinked": "Getrennt. Auf deinen anderen Geräten und Apps bist du abgemeldet.",
+    "justLinked": "Verknüpft. Du kannst dich jetzt so anmelden.",
+    "confirmed": "Bestätigt. In den nächsten 5 Minuten kannst du ändern, wie du dich anmeldest.",
+    "confirmWith": "Mit {{name}} bestätigen",
+    "confirmHint": "Dein Konto hat kein Passwort: Bestätige mit einem Passkey oder deinem Anmeldeanbieter, dass du es bist.",
+    "errors": {
+      "expired": "Diese Anmeldung hat zu lange gedauert. Versuche es noch einmal.",
+      "denied": "Die Anmeldung wurde beim Anbieter abgebrochen.",
+      "unavailable": "Der Anmeldeanbieter ist gerade nicht erreichbar. Versuche es später noch einmal.",
+      "off": "Die Anmeldung über einen Anbieter ist auf diesem Server ausgeschaltet.",
+      "busy": "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal.",
+      "notLinked": "Kein Konto hier ist mit dieser Anmeldung verknüpft. Melde dich anders an und verknüpfe sie dann unter Konto.",
+      "disabled": "Dieses Konto ist deaktiviert.",
+      "signedOut": "Du wurdest zwischendurch abgemeldet. Melde dich an und versuche es noch einmal.",
+      "linkedElsewhere": "Diese Anmeldung ist schon mit einem anderen Konto hier verknüpft.",
+      "alreadyLinked": "Dein Konto ist beim Anbieter schon mit jemand anderem verknüpft. Trenne es zuerst.",
+      "taken": "Dieser Benutzername ist vergeben. Wähle einen anderen.",
+      "invite": "Diese Einladung kann nicht mehr verwendet werden.",
+      "refused": "Diese Anmeldung hat nicht geklappt. Versuche es noch einmal."
+    }
   },
   "account": {
     "title": "Konto",

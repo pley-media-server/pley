@@ -37,7 +37,8 @@
     "withPasskey": "Zaloguj się kluczem dostępu",
     "usePasskey": "Użyj klucza dostępu",
     "usePasskeyInstead": "Użyj zamiast tego klucza dostępu",
-    "passkeyStepHint": "Ten serwer wymaga drugiego kroku po haśle: potwierdź, że to Ty, kluczem dostępu."
+    "passkeyStepHint": "Ten serwer wymaga drugiego kroku po haśle: potwierdź, że to Ty, kluczem dostępu.",
+    "withProvider": "Zaloguj się przez {{name}}"
   },
   "setup": {
     "documentTitle": "Witamy",
@@ -133,7 +134,8 @@
     "yourName": "Twoje imię",
     "yourNameHint": "Opcjonalne: tak Pley będzie się do ciebie zwracać.",
     "passwordHint": "Minimalna liczba znaków: {{min}}.",
-    "haveAccount": "Masz już konto?"
+    "haveAccount": "Masz już konto?",
+    "withProvider": "Dołącz przez {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Ten serwer",
@@ -219,6 +221,38 @@
     "confirm": "Potwierdź",
     "usePasskey": "Użyj klucza dostępu",
     "usePasskeyInstead": "Użyj zamiast tego klucza dostępu"
+  },
+  "provider": {
+    "title": "Logowanie jednokrotne",
+    "intro": "Połącz konto, aby logować się przez {{name}}.",
+    "link": "Połącz",
+    "linked": "Połączono z {{name}}.",
+    "linkedAs": "Połączono z kontem {{who}} w {{name}}.",
+    "usedWhen": "Ostatnio użyto {{when}}",
+    "linkedOn": "Połączono {{date}}",
+    "unlink": "Odłącz",
+    "unlinkTitle": "Odłączyć {{name}}?",
+    "unlinkHint": "Nie zalogujesz się przez {{name}}, dopóki nie połączysz konta ponownie, a na innych urządzeniach i w aplikacjach nastąpi wylogowanie.",
+    "unlinked": "Odłączono. Wylogowano Cię na innych urządzeniach i w aplikacjach.",
+    "justLinked": "Połączono. Możesz już logować się w ten sposób.",
+    "confirmed": "Potwierdzono. Przez następne 5 minut możesz zmieniać sposób logowania.",
+    "confirmWith": "Potwierdź przez {{name}}",
+    "confirmHint": "Twoje konto nie ma hasła: potwierdź, że to Ty, kluczem dostępu lub u dostawcy logowania.",
+    "errors": {
+      "expired": "To logowanie trwało zbyt długo. Spróbuj ponownie.",
+      "denied": "Logowanie zostało anulowane u dostawcy.",
+      "unavailable": "Dostawca logowania jest teraz niedostępny. Spróbuj później.",
+      "off": "Logowanie przez dostawcę jest na tym serwerze wyłączone.",
+      "busy": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
+      "notLinked": "Żadne konto tutaj nie jest połączone z tym logowaniem. Zaloguj się inaczej, a potem połącz je w sekcji Konto.",
+      "disabled": "To konto jest wyłączone.",
+      "signedOut": "W międzyczasie wylogowano Cię. Zaloguj się i spróbuj ponownie.",
+      "linkedElsewhere": "To logowanie jest już połączone z innym kontem tutaj.",
+      "alreadyLinked": "Twoje konto jest już połączone z kimś innym u dostawcy. Najpierw je odłącz.",
+      "taken": "Ta nazwa użytkownika jest zajęta. Wybierz inną.",
+      "invite": "Tego zaproszenia nie można już użyć.",
+      "refused": "To logowanie się nie udało. Spróbuj ponownie."
+    }
   },
   "account": {
     "title": "Konto",

@@ -1,7 +1,7 @@
 import { Route, Routes } from "react-router";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { apiError, LocationDisplay, mockApi, renderWithProviders, testSetup, testUser, twoStepSetupAnswer } from "@/test/render";
 import { InvitePage } from "./InvitePage";
 
@@ -78,4 +78,23 @@ describe("InvitePage", () => {
       setup_id: testSetup.id,
     });
   });
+
+  it("joins with the sign-in provider instead of a password", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const requests = mockApi({
+      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false, sign_in_provider: "Home ID" }),
+      "GET /api/invites/abc123": () => ({ server_name: "Living Room", expires_at: null }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+      "POST /api/auth/provider/start": () => ({ url: "https://id.example.com/authorize?state=s" }),
+    });
+    renderInvite();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Username"), "dana");
+    await user.click(screen.getByRole("button", { name: "Join with Home ID" }));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://id.example.com/authorize?state=s"));
+    expect(requests.find((r) => r.path === "/api/auth/provider/start")?.body).toEqual({ purpose: "invite", invite: "abc123", username: "dana" });
+    vi.unstubAllGlobals();
+  });
 });
+

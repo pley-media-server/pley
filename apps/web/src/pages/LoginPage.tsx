@@ -2,19 +2,29 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Fingerprint } from "lucide-react";
+import { Fingerprint, KeyRound } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { fetchProfiles, keys, useLogin, useMe, useServer } from "@/api/hooks";
+import { startProviderSignIn } from "@/api/provider";
 import type { TwoStepSetup, User } from "@/api/types";
 import { Splash } from "@/auth";
 import { Button, Field, TextInput } from "@/components/ui";
 import { useDocumentTitle } from "@/lib/hooks";
 import { asksWhoIsWatching, lastProfile } from "@/lib/lastProfile";
 import { appShell, SWITCH_SERVER_PATH } from "@/lib/shell";
-import { autofillSupported, fetchSignInOptions, getPasskey, passkeysSupported, signInWithPasskey, type PasskeyAnswer } from "@/lib/passkeys";
+import {
+  autofillSupported,
+  fetchSignInOptions,
+  getPasskey,
+  notASignInAddress,
+  passkeysSupported,
+  signInWithPasskey,
+  type PasskeyAnswer,
+} from "@/lib/passkeys";
 import { codeKind, isPasskeyStepError, isTwoStepError, twoStepSetupOf } from "@/lib/twoStep";
 import { AuthLayout } from "./AuthLayout";
 import { passkeyProblem } from "./PasskeysCard";
+import { providerProblem } from "./ProviderCard";
 import { safeNext } from "./ProfilesPage";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
@@ -24,7 +34,9 @@ import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
  * server requires one; or, when the server requires two-step sign-in and
  * the account has none yet, setting it up (the secret came with the
  * answer), then its recovery codes. A passkey alone signs in from the first
- * step.
+ * step. The sign-in provider is a first step too: back from its page with
+ * `?continue=provider`, the second step goes to the server with the ticket
+ * in this browser's cookie.
  */
 type Step =
   | { kind: "password" }
@@ -36,7 +48,7 @@ type Step =
 export function LoginPage() {
   const { t } = useTranslation(["pages", "common"]);
   useDocumentTitle(t("login.signIn"));
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const next = safeNext(params.get("next"));
   /** Signing in to allow an app (the OAuth authorize page). */
   const forApp = next === "/oauth/authorize" || next.startsWith("/oauth/authorize?");
@@ -59,6 +71,17 @@ export function LoginPage() {
   /** The browser is asking for a passkey (its own dialog is open). */
   const [askingPasskey, setAskingPasskey] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  /** The page isn't at one of the server's sign-in addresses: no provider either. */
+  const [elsewhere, setElsewhere] = useState(false);
+  /** Signing in after the provider's page: its second step. */
+  const [viaProvider, setViaProvider] = useState(params.get("continue") === "provider");
+  /** Going to the provider's page. */
+  const [toProvider, setToProvider] = useState(false);
+  const [providerError, setProviderError] = useState<string | null>(() => {
+    const code = params.get("provider_error");
+    return code ? providerProblem(code) : null;
+  });
+  const providerName = server.data?.sign_in_provider;
   /** Ends the passkey suggestions in the username field, before another ceremony starts. */
   const autofill = useRef<AbortController | null>(null);
   const setupRequired = !!server.data?.setup_required;
@@ -75,7 +98,8 @@ export function LoginPage() {
       let options;
       try {
         options = await fetchSignInOptions();
-      } catch {
+      } catch (err) {
+        if (notASignInAddress(err)) setElsewhere(true);
         return;
       }
       if (abort.signal.aborted) return;
@@ -93,9 +117,26 @@ export function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setupRequired, signedIn]);
 
-  if (server.data?.setup_required) return <Navigate to="/setup" replace />;
-  if (me.data && !signingIn) return <Navigate to={next} replace />;
-  if (server.isPending || (me.isPending && me.fetchStatus === "fetching")) return <Splash />;
+  // Back from the provider's page: which second step it is, or that it
+  // took too long. The address keeps only where to go next.
+  const continued = useRef(false);
+  const ready = !!server.data && !setupRequired && !signedIn && !(me.isPending && me.fetchStatus === "fetching");
+  useEffect(() => {
+    if (!viaProvider || !ready || continued.current) return;
+    continued.current = true;
+    signIn();
+    setParams(
+      (current) => {
+        current.delete("continue");
+        current.delete("provider_error");
+        return current;
+      },
+      { replace: true },
+    );
+    // Once, as the page is ready.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
 
   // A household with several profiles picks one first, unless this browser
   // was last used as the profile signed in to and it has no PIN.
@@ -152,14 +193,14 @@ export function LoginPage() {
   const signIn = (withCode?: string, setupId?: string, passkey?: PasskeyAnswer) => {
     setSigningIn(true);
     setPasskeyError(null);
+    setProviderError(null);
+    const step = {
+      ...(withCode ? { code: withCode } : {}),
+      ...(setupId ? { setup_id: setupId } : {}),
+      ...(passkey ? { passkey } : {}),
+    };
     login.mutate(
-      {
-        username: username.trim(),
-        password,
-        ...(withCode ? { code: withCode } : {}),
-        ...(setupId ? { setup_id: setupId } : {}),
-        ...(passkey ? { passkey } : {}),
-      },
+      viaProvider ? { via: "provider", ...step } : { username: username.trim(), password, ...step },
       {
         onSuccess: (res) => {
           // Set up on the way in: its recovery codes are shown once, first.
@@ -168,6 +209,14 @@ export function LoginPage() {
         },
         onError: (err) => {
           setSigningIn(false);
+          // The ticket from the provider took too long, or was used: from the start.
+          if (viaProvider && isApiError(err, 403) && err.code === "expired") {
+            setViaProvider(false);
+            setStep({ kind: "password" });
+            setProviderError(providerProblem("expired"));
+            login.reset();
+            return;
+          }
           const setup = twoStepSetupOf(err);
           if (setup) setStep({ kind: "setup", setup });
           else if (!withCode && !passkey && isTwoStepError(err)) setStep({ kind: "code" });
@@ -201,18 +250,38 @@ export function LoginPage() {
     login.reset();
   };
 
+  /** Goes to the provider's page to sign in there. */
+  const signInWithProvider = () => {
+    autofill.current?.abort();
+    setPasskeyError(null);
+    setProviderError(null);
+    login.reset();
+    setToProvider(true);
+    startProviderSignIn({ purpose: "sign_in", return_to: next }).catch((err: unknown) => {
+      setToProvider(false);
+      setProviderError(errorMessage(err));
+    });
+  };
+
   const back = () => {
+    setViaProvider(false);
     setStep({ kind: "password" });
     setPassword("");
     setPasskeyError(null);
     chooseRecovery(false);
   };
 
+  if (server.data?.setup_required) return <Navigate to="/setup" replace />;
+  if (me.data && !signingIn) return <Navigate to={next} replace />;
+  if (server.isPending || (me.isPending && me.fetchStatus === "fetching")) return <Splash />;
+
   // 403: disabled account, 429: too many attempts; the server explains both,
   // and a wrong code. Asking for the code, or to set it up, isn't an error.
   const error = passkeyError
     ? passkeyError
-    : !login.error
+    : providerError
+      ? providerError
+      : !login.error
       ? null
       : isTwoStepError(login.error) || twoStepSetupOf(login.error) || isPasskeyStepError(login.error)
         ? login.variables?.code
@@ -400,6 +469,18 @@ export function LoginPage() {
             onClick={() => void signInWithAPasskey()}
           >
             {t("login.withPasskey")}
+          </Button>
+        ) : null}
+        {providerName && !elsewhere ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            icon={<KeyRound className="size-4" />}
+            loading={toProvider}
+            onClick={signInWithProvider}
+          >
+            {t("login.withProvider", { name: providerName })}
           </Button>
         ) : null}
         {appShell() ? (

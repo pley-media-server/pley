@@ -37,7 +37,8 @@
     "withPasskey": "Iniciar sesión con una llave de acceso",
     "usePasskey": "Usar tu llave de acceso",
     "usePasskeyInstead": "Usar una llave de acceso",
-    "passkeyStepHint": "Este servidor pide un segundo paso después de la contraseña: confirma que eres tú con tu llave de acceso."
+    "passkeyStepHint": "Este servidor pide un segundo paso después de la contraseña: confirma que eres tú con tu llave de acceso.",
+    "withProvider": "Iniciar sesión con {{name}}"
   },
   "setup": {
     "documentTitle": "Bienvenida",
@@ -133,7 +134,8 @@
     "yourName": "Tu nombre",
     "yourNameHint": "Opcional: cómo te saluda Pley.",
     "passwordHint": "Al menos {{min}} caracteres.",
-    "haveAccount": "¿Ya tienes una cuenta?"
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "withProvider": "Unirse con {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Este servidor",
@@ -217,6 +219,38 @@
     "confirm": "Confirmar",
     "usePasskey": "Usar una llave de acceso",
     "usePasskeyInstead": "Usar una llave de acceso"
+  },
+  "provider": {
+    "title": "Inicio de sesión único",
+    "intro": "Vincula tu cuenta para iniciar sesión con {{name}}.",
+    "link": "Vincular",
+    "linked": "Vinculada a {{name}}.",
+    "linkedAs": "Vinculada a {{who}} en {{name}}.",
+    "usedWhen": "Último uso {{when}}",
+    "linkedOn": "Vinculada el {{date}}",
+    "unlink": "Desvincular",
+    "unlinkTitle": "¿Desvincular {{name}}?",
+    "unlinkHint": "No podrás iniciar sesión con {{name}} hasta que la vuelvas a vincular, y se cerrará tu sesión en tus otros dispositivos y aplicaciones.",
+    "unlinked": "Desvinculada. Se cerró tu sesión en tus otros dispositivos y aplicaciones.",
+    "justLinked": "Vinculada. Ya puedes iniciar sesión así.",
+    "confirmed": "Confirmado. Durante los próximos 5 minutos puedes cambiar cómo inicias sesión.",
+    "confirmWith": "Confirmar con {{name}}",
+    "confirmHint": "Tu cuenta no tiene contraseña: confirma que eres tú con una llave de acceso o con tu proveedor de inicio de sesión.",
+    "errors": {
+      "expired": "Ese inicio de sesión tardó demasiado. Inténtalo de nuevo.",
+      "denied": "El inicio de sesión se canceló en el proveedor.",
+      "unavailable": "No se puede contactar con el proveedor de inicio de sesión ahora. Inténtalo más tarde.",
+      "off": "Iniciar sesión con un proveedor está desactivado en este servidor.",
+      "busy": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "notLinked": "Ninguna cuenta de aquí está vinculada a ese inicio de sesión. Inicia sesión de otra forma y vincúlalo en Cuenta.",
+      "disabled": "Esta cuenta está desactivada.",
+      "signedOut": "Se cerró tu sesión mientras tanto. Inicia sesión e inténtalo de nuevo.",
+      "linkedElsewhere": "Ese inicio de sesión ya está vinculado a otra cuenta de aquí.",
+      "alreadyLinked": "Tu cuenta ya está vinculada a otra persona en el proveedor. Desvincúlala primero.",
+      "taken": "Ese nombre de usuario está en uso. Elige otro.",
+      "invite": "Esta invitación ya no se puede usar.",
+      "refused": "Ese inicio de sesión no funcionó. Inténtalo de nuevo."
+    }
   },
   "account": {
     "title": "Cuenta",

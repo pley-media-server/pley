@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Fingerprint, Trash2 } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { useAddPasskey, usePasskeys, useRemovePasskey, useConfirmIdentity, type Passkey } from "@/api/passkeys";
+import { confirmWithProvider, useMyProvider } from "@/api/provider";
 import { useAuth } from "@/auth";
 import { t } from "@/i18n";
 import { Modal } from "@/components/Modal";
@@ -36,6 +37,9 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
   const [asking, setAsking] = useState(false);
   const withPassword = user.has_password;
   const withPasskey = !!user.passkeys && passkeysSupported();
+  /** The sign-in provider the account is linked to: signing in there again confirms too. */
+  const provider = useMyProvider(open && !!user.provider).data?.provider;
+  const [leaving, setLeaving] = useState(false);
 
   const done = () => {
     setPassword("");
@@ -66,9 +70,27 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
     }
   };
 
+  /** Confirms at the provider's page, which comes back to Account. */
+  const confirmAtProvider = () => {
+    setError(null);
+    setLeaving(true);
+    confirmWithProvider().catch((err: unknown) => {
+      setLeaving(false);
+      setError(errorMessage(err));
+    });
+  };
+
+  const providerButton = provider ? (
+    <Button variant="ghost" onClick={confirmAtProvider} loading={leaving}>
+      {t("provider.confirmWith", { name: provider.name })}
+    </Button>
+  ) : null;
+
   return (
-    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking}>
-      <p className="mb-4 text-sm text-muted">{withPassword ? t("passkeys.confirmHint") : t("passkeys.confirmWithPasskey")}</p>
+    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking || leaving}>
+      <p className="mb-4 text-sm text-muted">
+        {withPassword ? t("passkeys.confirmHint") : withPasskey ? t("passkeys.confirmWithPasskey") : t("provider.confirmHint")}
+      </p>
       {withPassword ? (
         <form onSubmit={onSubmit} className="space-y-3">
           <Field label={t("fields.yourPassword")} htmlFor="confirm-password">
@@ -97,6 +119,7 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
           ) : null}
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {providerButton}
             {withPasskey ? (
               <Button variant="ghost" onClick={() => void confirmWithPasskey()} loading={asking}>
                 {t("passkeys.usePasskeyInstead")}
@@ -115,10 +138,13 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
       ) : (
         <div className="space-y-3">
           {error ? <p className="text-sm text-danger">{error}</p> : null}
-          <div className="flex justify-end">
-            <Button variant="primary" onClick={() => void confirmWithPasskey()} loading={asking || confirm.isPending}>
-              {t("passkeys.usePasskey")}
-            </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {providerButton}
+            {withPasskey ? (
+              <Button variant="primary" onClick={() => void confirmWithPasskey()} loading={asking || confirm.isPending}>
+                {t("passkeys.usePasskey")}
+              </Button>
+            ) : null}
           </div>
         </div>
       )}

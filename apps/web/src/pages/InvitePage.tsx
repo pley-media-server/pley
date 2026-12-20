@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { TicketX } from "lucide-react";
+import { KeyRound, TicketX } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
-import { useAcceptInvite, useInviteCheck, useLogin, useLogout, useMe } from "@/api/hooks";
+import { useAcceptInvite, useInviteCheck, useLogin, useLogout, useMe, useServer } from "@/api/hooks";
+import { startProviderSignIn } from "@/api/provider";
 import type { TwoStepSetup } from "@/api/types";
 import { Splash } from "@/auth";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -13,6 +14,7 @@ import { useDocumentTitle } from "@/lib/hooks";
 import { MIN_PASSWORD_LENGTH, passwordProblem } from "@/lib/passwords";
 import { twoStepSetupOf } from "@/lib/twoStep";
 import { AuthLayout } from "./AuthLayout";
+import { providerProblem } from "./ProviderCard";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
 /**
@@ -38,6 +40,14 @@ export function InvitePage() {
   const [password, setPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
+  const providerName = useServer().data?.sign_in_provider;
+  const [params] = useSearchParams();
+  /** Back from the provider's page, when making the account didn't work. */
+  const [providerError, setProviderError] = useState<string | null>(() => {
+    const failed = params.get("provider_error");
+    return failed ? providerProblem(failed) : null;
+  });
+  const [toProvider, setToProvider] = useState(false);
 
   if (joining?.kind === "codes") {
     return (
@@ -145,7 +155,25 @@ export function InvitePage() {
     );
   };
 
-  const error = localError ?? (accept.error && !twoStepSetupOf(accept.error) ? errorMessage(accept.error) : null);
+  /** Makes the account with the sign-in provider instead of a password, at its page. */
+  const joinWithProvider = () => {
+    setLocalError(null);
+    setProviderError(null);
+    if (!username.trim()) return setLocalError(t("invite.chooseUsername"));
+    setToProvider(true);
+    startProviderSignIn({
+      purpose: "invite",
+      invite: code,
+      username: username.trim(),
+      display_name: displayName.trim() || undefined,
+    }).catch((err: unknown) => {
+      setToProvider(false);
+      setProviderError(errorMessage(err));
+    });
+  };
+
+  const error =
+    localError ?? providerError ?? (accept.error && !twoStepSetupOf(accept.error) ? errorMessage(accept.error) : null);
 
   return (
     <AuthLayout
@@ -181,6 +209,18 @@ export function InvitePage() {
         <Button type="submit" variant="primary" size="lg" className="w-full" loading={accept.isPending}>
           {t("setup.createAccount")}
         </Button>
+        {providerName ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            icon={<KeyRound className="size-4" />}
+            loading={toProvider}
+            onClick={joinWithProvider}
+          >
+            {t("invite.withProvider", { name: providerName })}
+          </Button>
+        ) : null}
         <p className="text-center text-xs text-subtle">
           {t("invite.haveAccount")}{" "}
           <Link to="/login" className="font-medium text-accent hover:text-accent-hover">

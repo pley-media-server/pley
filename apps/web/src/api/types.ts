@@ -47,6 +47,8 @@ export interface User {
   two_step: boolean;
   /** Has passkeys: they sign in by themselves, and are a second step after the password. Absent from servers before them. */
   passkeys?: boolean;
+  /** Linked to someone at the sign-in provider. */
+  provider?: boolean;
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
 }
@@ -147,6 +149,8 @@ export interface ServerStatus {
    * without it sets it up as it signs in. Absent from servers before it.
    */
   two_step_required?: boolean;
+  /** The sign-in provider's name, for its button, while one is on. */
+  sign_in_provider?: string | null;
 }
 
 /** `GET /api/me/two-step`: two-step sign-in for the signed-in user. */
