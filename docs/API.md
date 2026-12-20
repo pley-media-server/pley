@@ -326,7 +326,7 @@ interface ItemDetail extends ItemSummary {
   files: MediaFile[];               // empty for containers (show, season, artist, album); a movie's
                                     // default version first, then the tallest first (Versions)
   default_file_id?: number;         // movies: the version an administrator made the default (files[0]);
-                                    // absent when the tallest is
+                                    // absent without one (Automatic)
   picked_file_id?: number;          // the version this user last picked, which their item page and a
                                     // play without file_id start with; absent without one
   markers: Marker[];                // intro and credits (Skip Intro, Skip Credits)
@@ -1836,7 +1836,7 @@ user's watch state and their access are unchanged.
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
 | PUT | `/api/items/{id}/version` | `play` | `{ file_id: number \| null }` → `204`: remembers the version of a movie, an episode or an extra the user picked; `null`, or the default, forgets it (Versions) |
-| PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: the tallest |
+| PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: none, Automatic (Versions) |
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
@@ -2733,8 +2733,10 @@ episodes.
 
 Each user's pick of a version in an item page's Version menu is
 remembered too (`PUT /api/items/{id}/version`), per movie, episode or
-extra, as track choices are: `picked_file_id` names it. Picking the
-default again forgets it, so the user follows the default from then on.
+extra, as track choices are: `picked_file_id` names it. Picking a
+movie's default again forgets it, so the user follows the default from
+then on. Without a default, any version picked is kept, the first one
+too.
 A default or a pick names its file, and the file's edition and height:
 when the file is replaced (a better copy downloaded under another name),
 the version of the same edition and height takes its place, else the

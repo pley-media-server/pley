@@ -107,7 +107,7 @@ export interface ItemDetail extends ItemSummary {
   in_watchlist?: boolean;
   /** A movie's version an administrator made its default, always `files[0]`. Absent without one. */
   default_file_id?: Id;
-  /** The version this profile picked last in a Version list. Absent without a pick, or when it is `files[0]`. */
+  /** The version this profile picked last in a Version list. Absent without a pick, or when it is the movie's default. */
   picked_file_id?: Id;
 }
 

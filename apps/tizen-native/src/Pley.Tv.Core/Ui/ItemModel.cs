@@ -759,11 +759,11 @@ internal sealed class ItemPatch
 
     /// <summary>
     /// <paramref name="fileId"/> picked in <paramref name="itemId"/>'s Version list, as the server
-    /// keeps it: the first version is the default, and picking it forgets the pick.
+    /// keeps it: picking a movie's default forgets the pick; without one, any is kept.
     /// </summary>
     public static ItemPatch Version(long itemId, long fileId) =>
         new ItemPatch(s => s is ItemDetail d && d.Id == itemId && d.Files.Count > 0
-            ? d with { PickedFileId = d.Files[0].Id == fileId ? null : fileId }
+            ? d with { PickedFileId = d.DefaultFileId == fileId ? null : fileId }
             : s);
 
     /// <summary>

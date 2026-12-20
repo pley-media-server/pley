@@ -477,7 +477,7 @@ pub struct ItemDetail {
     /// Its versions, a movie's default first ([`files_for_item`]).
     pub files: Vec<MediaFileDto>,
     /// The version an administrator made the movie's default, first of
-    /// `files` ([`crate::versions`]); left out when the tallest is.
+    /// `files` ([`crate::versions`]); left out without one (Automatic).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_file_id: Option<i64>,
     /// The version the user last picked, which their item page starts with;

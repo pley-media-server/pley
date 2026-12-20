@@ -199,7 +199,7 @@ pub struct ItemDetail {
     /// A movie's version an administrator made its default, always `files[0]`; none without one.
     pub default_file_id: Option<i64>,
     /// The version the profile picked last in a Version list (a movie, an episode, an extra);
-    /// none without a pick, or when the pick is `files[0]`.
+    /// none without a pick, or when the pick is the movie's default.
     pub picked_file_id: Option<i64>,
     /// Intros and credits of the files, by file then start.
     #[serde(default, deserialize_with = "nd")]

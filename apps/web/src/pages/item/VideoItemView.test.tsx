@@ -179,13 +179,21 @@ describe("the title page's version", () => {
   it("remembers a pick, and picking the default again forgets it", async () => {
     const user = userEvent.setup();
     const requests = mockApi({ "PUT /api/items/5/version": () => undefined });
-    renderWithProviders(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors] }} />);
+    renderWithProviders(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors], default_file_id: 7 }} />);
     expect(versionMenu().value).toBe("7");
     await user.selectOptions(versionMenu(), "8");
     await user.selectOptions(versionMenu(), "7");
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").map((r) => r.body)).toEqual([{ file_id: 8 }, { file_id: null }]),
     );
+  });
+
+  it("remembers the first version picked when the movie has no default", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "PUT /api/items/5/version": () => undefined });
+    renderWithProviders(<VideoItemView item={{ ...movie(theatrical), files: [theatrical, directors], picked_file_id: 8 }} />);
+    await user.selectOptions(versionMenu(), "7");
+    await waitFor(() => expect(requests.filter((r) => r.method === "PUT").map((r) => r.body)).toEqual([{ file_id: 7 }]));
   });
 });
 

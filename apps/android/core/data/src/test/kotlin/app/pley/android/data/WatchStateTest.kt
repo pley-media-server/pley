@@ -169,14 +169,18 @@ class WatchStateTest {
         assertEquals(second, detail.last().valueOrNull!!.pickedFileId)
         assertEquals(listOf<Any?>(101L, VersionChoice(second)), data.api.calls("setVersion").single().args)
 
-        // The first file is the default: picking it is no pick, as the server says.
+        // Without a default, the first is a pick like another.
         data.graph.watchState.chooseVersion(101, first)
-        assertNull(detail.last().valueOrNull!!.pickedFileId)
+        assertEquals(first, detail.last().valueOrNull!!.pickedFileId)
 
         // Refused, the pick before is put back.
         data.api.fail("setVersion", refused)
         runCatching { data.graph.watchState.chooseVersion(101, second) }
-        assertNull(detail.last().valueOrNull!!.pickedFileId)
+        assertEquals(first, detail.last().valueOrNull!!.pickedFileId)
+
+        // A movie's default, picked again, is no pick, as the server says.
+        val movie = detail.last().valueOrNull!!.copy(defaultFileId = first, pickedFileId = second)
+        assertNull((ItemPatch.version(101, first).apply(movie) as ItemDetail).pickedFileId)
     }
 
     @Test

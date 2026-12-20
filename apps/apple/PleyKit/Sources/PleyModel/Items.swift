@@ -38,7 +38,7 @@ public struct ItemDetail: Codable, Hashable, Sendable, Identifiable {
     /// The version an administrator made a movie's default; always `files[0]` when there is one.
     public var defaultFileId: Int?
     /// The version this profile's user last picked in a Version picker;
-    /// `nil` without a pick, or when the pick is `files[0]`.
+    /// `nil` without a pick, or when the pick is the movie's default.
     public var pickedFileId: Int?
     /// Intro and credits of the files, for Skip Intro and Skip Credits.
     public var markers: [Marker]

@@ -120,7 +120,7 @@ pub(crate) struct ItemDetail {
     /// A movie's default version, always the first file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default_file_id: Option<i64>,
-    /// The profile's pick, unless it is the first file.
+    /// The profile's pick, unless it is the movie's default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub picked_file_id: Option<i64>,
     pub markers: Vec<Marker>,

@@ -1371,7 +1371,7 @@ fn streams(cx: &Cx<'_>, state: &mut State) -> Answer {
 }
 
 /// PUT /api/items/{id}/version `{ "file_id": n | null }`: the version picked,
-/// remembered for the item; `null` or its first file forgets it.
+/// remembered for the item; `null`, or a movie's default, forgets it.
 fn version(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let item = cx.catalog().item(id).ok_or_else(|| not_found(&format!("item {id} not found")))?;
@@ -1386,7 +1386,7 @@ fn version(cx: &Cx<'_>, state: &mut State) -> Answer {
         ),
     };
     let profile = state.profile_mut(cx.caller().profile);
-    match file.filter(|f| item.files.first().is_some_and(|first| first.id != *f)) {
+    match file.filter(|f| item.default_file_id != Some(*f)) {
         Some(f) => profile.version_picks.insert(id, f),
         None => profile.version_picks.remove(&id),
     };

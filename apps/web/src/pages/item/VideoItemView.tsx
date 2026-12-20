@@ -104,10 +104,10 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
     );
   };
 
-  /** Pick a version, which this page and Play start with from now on (the default: nothing picked). */
+  /** Pick a version, which this page and Play start with from now on (a movie's default: nothing picked). */
   const pickVersion = (id: number) => {
     setFileId(id);
-    const picked = id === item.files[0]?.id ? undefined : id;
+    const picked = id === item.default_file_id ? undefined : id;
     qc.setQueryData<ItemDetail>(keys.item(item.id), (old) => (old ? { ...old, picked_file_id: picked } : old));
     void saveVersionChoice(item.id, picked ?? null);
   };

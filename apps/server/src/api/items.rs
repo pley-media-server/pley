@@ -43,7 +43,7 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
         let files = catalog::files_for_item(&state.db, id).await?;
         let movie = detail.summary.kind == "movie";
         let picked = crate::versions::picked(&state.db, user.id, id).await?.and_then(|p| p.find(&files, movie));
-        detail.picked_file_id = picked.filter(|p| files.first().is_none_or(|first| first.id != *p));
+        detail.picked_file_id = picked.filter(|p| detail.default_file_id != Some(*p));
     }
     if !detail.files.is_empty() {
         let pref = streams::load(&state.db, user.id, scope).await?;
@@ -132,7 +132,8 @@ pub async fn prefetch(State(state): State<AppState>, user: AuthUser, Path(id): P
 
 #[derive(Deserialize)]
 pub struct StreamChoice {
-    /// File the indexes refer to (default: the item's first file).
+    /// File the indexes refer to (default: the version the user picked,
+    /// else the first, a movie's default: [`crate::versions::playing`]).
     file_id: Option<i64>,
     /// Left out: the audio chosen before stays (subtitles alone were
     /// picked). `null`: no audio of its own, chosen on each play as for a
@@ -199,7 +200,7 @@ pub async fn set_version(
 }
 
 /// Make one of a movie's versions its default, for everyone who hasn't
-/// picked one (`null`: the tallest again).
+/// picked one (`null`: none, Automatic).
 pub async fn set_default_version(
     State(state): State<AppState>,
     AdminUser(user): AdminUser,

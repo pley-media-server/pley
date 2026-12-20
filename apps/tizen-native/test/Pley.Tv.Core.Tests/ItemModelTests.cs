@@ -207,7 +207,16 @@ public class ItemModelTests
         Assert.Equal(12L, data.TracksChangedFor.Last()?.PickedFileId);
         model.Play();
         Assert.Equal(12L, Assert.Single(played).FileId);
-        // The first version is the default: picking it forgets the pick.
+        // Without a default, the first is a pick like another.
+        model.ChooseVersion(11);
+        Assert.Equal(11L, data.TracksChangedFor.Last()?.PickedFileId);
+    }
+
+    [Fact]
+    public void Picking_a_movies_default_forgets_the_pick()
+    {
+        var model = Model(1);
+        data.Set(Movie(files: new[] { File(11, new[] { Stream(1, "audio", "aac", isDefault: true) }), File(12, new[] { Stream(1, "audio", "aac", isDefault: true) }) }) with { DefaultFileId = 11, PickedFileId = 12 });
         model.ChooseVersion(11);
         Assert.Null(data.TracksChangedFor.Last()?.PickedFileId);
     }

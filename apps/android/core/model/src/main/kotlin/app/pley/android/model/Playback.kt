@@ -696,7 +696,7 @@ data class StreamChoice(
 
 /**
  * The body of PUT /api/items/{id}/version: the version picked on the
- * item's page. `null`, or the item's first file, forgets the pick: the
+ * item's page. `null`, or a movie's default, forgets the pick: the
  * default version plays again.
  */
 @Serializable

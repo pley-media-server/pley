@@ -97,7 +97,8 @@ async fn choices(db: &Db, table: &str, user_id: Option<i64>, ids: &[i64]) -> sql
     Ok(out)
 }
 
-/// Make `file` the movie's default version, or (`None`) let the tallest be.
+/// Make `file` the movie's default version, or (`None`) have none: each
+/// device then plays the version that plays best there (Automatic).
 pub async fn set_default(db: &Db, item_id: i64, file: Option<&FileRow>) -> sqlx::Result<()> {
     let Some(file) = file else {
         sqlx::query("DELETE FROM version_defaults WHERE item_id = ?").bind(item_id).execute(&db.write).await?;
@@ -161,9 +162,10 @@ pub async fn put_pick_first(
     Ok(())
 }
 
-/// Remember that `user_id` picked `file` of the item, whose `files` are in
-/// their order. The first of them, the default, is a pick no more: the user
-/// follows the default again. So is `None`.
+/// Remember that `user_id` picked `file` of the item's `files`. A movie's
+/// default is a pick no more: the user follows the default again. So is
+/// `None`. Without a default, any version picked is kept, the first too:
+/// Automatic would let each device play another.
 pub async fn pick(
     db: &Db,
     user_id: i64,
@@ -172,7 +174,11 @@ pub async fn pick(
     file: Option<&FileRow>,
     movie: bool,
 ) -> sqlx::Result<()> {
-    let Some(file) = file.filter(|f| files.first().is_none_or(|first| first.id != f.id)) else {
+    let default = match movie && file.is_some() {
+        true => default_choice(db, item_id).await?.and_then(|d| d.find(files, movie)),
+        false => None,
+    };
+    let Some(file) = file.filter(|f| default != Some(f.id)) else {
         sqlx::query("DELETE FROM version_picks WHERE user_id = ? AND item_id = ?")
             .bind(user_id)
             .bind(item_id)
@@ -378,7 +384,12 @@ mod tests {
         let mut shown = files.clone();
         put_pick_first(&db, 1, 1, &mut shown, true).await.unwrap();
         assert_eq!(shown.iter().map(|f| f.id).collect::<Vec<_>>(), [4, 1, 2, 3]);
+        // Without a default, the first is a pick like any other: Automatic
+        // may play another version.
         pick(&db, 1, 1, &files, Some(&files[0]), true).await.unwrap();
+        assert_eq!(picked(&db, 1, 1).await.unwrap(), Some(Choice::of(&files[0], true)));
+        set_default(&db, 1, Some(&files[2])).await.unwrap();
+        pick(&db, 1, 1, &files, Some(&files[2]), true).await.unwrap();
         assert_eq!(picked(&db, 1, 1).await.unwrap(), None, "the default, picked again, is followed");
     }
 }

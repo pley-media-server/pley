@@ -59,10 +59,10 @@ export function chooseFile(item: ItemDetail, requested: number | null | undefine
 
 /**
  * `item` with `fileId` picked in its Version list, as the server keeps it:
- * the first version is the default, and picking it forgets the pick.
+ * picking a movie's default forgets the pick; without one, any is kept.
  */
 export function withVersion(item: ItemDetail, fileId: number): ItemDetail {
-  return { ...item, picked_file_id: item.files[0]?.id === fileId ? undefined : fileId };
+  return { ...item, picked_file_id: item.default_file_id === fileId ? undefined : fileId };
 }
 
 /** Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too). */

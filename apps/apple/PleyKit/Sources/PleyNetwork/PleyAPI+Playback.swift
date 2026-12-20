@@ -85,7 +85,7 @@ extension PleyAPI {
     }
 
     /// `PUT /api/items/{id}/version`: the version picked, remembered for this
-    /// user; `nil`, or the item's first file, forgets it (the default plays).
+    /// user; `nil`, or a movie's default, forgets it (the default plays).
     public func setVersion(itemId: Int, fileId: Int?) async throws {
         _ = try await client.send("PUT", "/api/items/\(itemId)/version", body: VersionChoice(fileId: fileId),
                                   as: NoContent.self)

@@ -752,12 +752,12 @@ internal class PlayRoutes(private val s: State) {
         return Reply.noContent()
     }
 
-    /** PUT /api/items/{id}/version: the version picked; `null`, or the first file (the default), forgets it. */
+    /** PUT /api/items/{id}/version: the version picked; `null` forgets it (no movie here has a default). */
     private fun version(call: Call, caller: Caller, id: String): MockResponse {
         val item = playable(id)?.takeIf { it.kind.playable } ?: return Reply.notFound("no such item")
         val choice = call.body(VersionChoice.serializer()) ?: return Reply.badRequest("the body isn't a version choice")
         val file = choice.fileId?.let { fileId -> item.files.firstOrNull { it.id == fileId } ?: return Reply.notFound("file not found") }
-        if (file == null || file.id == item.files.firstOrNull()?.id) caller.profile.versionPicks.remove(item.id) else caller.profile.versionPicks[item.id] = file.id
+        if (file == null) caller.profile.versionPicks.remove(item.id) else caller.profile.versionPicks[item.id] = file.id
         caller.profile.version++
         return Reply.noContent()
     }

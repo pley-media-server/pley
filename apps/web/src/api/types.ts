@@ -282,7 +282,7 @@ export interface ItemDetail extends ItemSummary {
   imdb_id: string | null;
   /** Its versions, the movie's default first, then the tallest first. */
   files: MediaFile[];
-  /** The version an administrator made the movie's default (always `files[0]`); absent when the tallest is. */
+  /** The version an administrator made the movie's default (always `files[0]`); absent without one (Automatic). */
   default_file_id?: Id;
   /** The version this user last picked, which their item page starts with; absent without one. */
   picked_file_id?: Id;

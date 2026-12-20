@@ -206,11 +206,11 @@ internal class ItemPatch(
             },
         )
 
-        /** The version of [itemId] the profile picked: none when it is the first file, the default, as the server says it. */
+        /** The version of [itemId] the profile picked: none when it is a movie's default, as the server says it. */
         fun version(itemId: Long, fileId: Long): ItemPatch = ItemPatch(
             summary = { it },
             detail = { d ->
-                val picked = fileId.takeIf { id -> d.files.firstOrNull()?.id != id && d.files.any { it.id == id } }
+                val picked = fileId.takeIf { id -> d.defaultFileId != id && d.files.any { it.id == id } }
                 if (d.id != itemId || d.pickedFileId == picked) d else d.copy(pickedFileId = picked)
             },
         )
