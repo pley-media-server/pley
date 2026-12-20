@@ -745,7 +745,9 @@ tell its own address from what a client sends (`Host`,
   (then `429`), and 1,000 in all (the oldest go to make room).
 - Passkeys are discoverable and user-verified, ES256 or RS256 (2048 bits
   or more), attestation `none`. Each is kept with the host it was made at
-  (`rp_id`) and works there only. A passkey signs in by itself: no
+  (`rp_id`) and works there only; there are none at an IP address such
+  as `http://127.0.0.1` (`400`), which browsers don't allow, so use
+  `http://localhost` or a name. A passkey signs in by itself: no
   username, password or second step. After a password, one of the
   account's passkeys is a second step, as a code is.
 - A passkey that doesn't work gets `403 passkey_refused`, whatever the

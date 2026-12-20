@@ -166,6 +166,13 @@ impl Passkeys {
     /// from `source`.
     fn challenge(&self, ceremony: Ceremony, origin: &str, source: Option<IpAddr>) -> Result<String, AppError> {
         let rp_id = super::host_of(origin).ok_or_else(|| AppError::forbidden(super::NOT_LISTED))?;
+        // A passkey belongs to a name: browsers make none for an address such
+        // as http://127.0.0.1, a sign-in address for the provider only.
+        if rp_id.parse::<IpAddr>().is_ok() {
+            return Err(AppError::bad_request(
+                "passkeys need the server's name, not its IP address: open it at http://localhost or its name",
+            ));
+        }
         let source = super::source_of(source);
         self.challenges.retain(|_, c| c.made.elapsed() < CHALLENGE_LIFETIME);
         if self.challenges.iter().filter(|c| c.source == source).count() >= MAX_PER_ADDRESS {

@@ -467,3 +467,15 @@ async fn the_last_passkey_stays_as_a_providers_second_step() {
     assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
     assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn an_ip_address_has_no_passkeys() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let here = "http://127.0.0.1:7539";
+    let saved = app.put("/api/settings", &admin, json!({"sign_in_addresses": [here]})).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    let refused = app.call(Method::POST, "/api/auth/passkey/options", None, None, &[("origin", here)]).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.text());
+    assert!(refused.text().contains("IP address"));
+}
