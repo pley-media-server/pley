@@ -838,7 +838,7 @@ impl LiveTv {
 
     pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.check()?;
-        self.check_recordings_libraries(&settings).await?;
+        self.check_recordings_libraries(&settings, &self.settings()).await?;
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
             "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

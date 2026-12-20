@@ -618,3 +618,21 @@ async fn a_recording_in_conflict_leaves_the_tuner_to_the_one_placed_before_it() 
     assert_eq!(find(&list, second)["reason"], "no_tuner", "{list:#}");
     d.recorder.cancel();
 }
+
+#[tokio::test]
+async fn live_tv_settings_save_while_the_recordings_library_is_away() {
+    let (d, _) = dvr(Vec::new(), 1).await;
+    let tv = d.app.media.path().join("tv");
+    std::fs::rename(&tv, d.app.media.path().join("tv-away")).unwrap();
+    let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
+    settings["recording"] = json!("everyone");
+    let saved = d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+    // A library chosen anew is looked at.
+    settings["recordings_tv_library"] = Value::Null;
+    d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
+    settings["recordings_tv_library"] = json!(d.library);
+    let refused = d.app.put("/api/live/settings", &d.admin, settings).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{:?}", refused.body);
+    d.recorder.cancel();
+}

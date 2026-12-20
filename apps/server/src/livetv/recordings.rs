@@ -329,13 +329,21 @@ impl LiveTv {
         Ok(may)
     }
 
-    /// The libraries chosen for recordings exist, are of their kind, and
-    /// their first folder takes files.
-    pub(crate) async fn check_recordings_libraries(&self, settings: &LiveSettings) -> Result<(), AppError> {
-        let chosen =
-            [(settings.recordings_tv_library, "shows", "TV"), (settings.recordings_movie_library, "movies", "movie")];
-        for (id, kind, named) in chosen {
-            let Some(id) = id else { continue };
+    /// The libraries newly chosen for recordings exist, are of their kind,
+    /// and their first folder takes files. Those chosen before aren't looked
+    /// at again: a disk away for a while doesn't keep Live TV's other
+    /// settings from being saved.
+    pub(crate) async fn check_recordings_libraries(
+        &self,
+        settings: &LiveSettings,
+        before: &LiveSettings,
+    ) -> Result<(), AppError> {
+        let chosen = [
+            (settings.recordings_tv_library, before.recordings_tv_library, "shows", "TV"),
+            (settings.recordings_movie_library, before.recordings_movie_library, "movies", "movie"),
+        ];
+        for (id, was, kind, named) in chosen {
+            let Some(id) = id.filter(|id| was != Some(*id)) else { continue };
             let library = crate::library::get_library(&self.db, id).await.map_err(internal)?;
             let Some(library) = library.filter(|l| l.kind == kind) else {
                 return Err(AppError::bad_request(format!("recordings' {named} library isn't a {named} library")));
