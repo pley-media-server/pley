@@ -91,7 +91,10 @@
       "ownFirst": "請先在 <a>帳戶</a> 中為自己的帳戶開啟兩步驗證。",
       "everyoneHasIt": "所有設定了密碼的使用者都已啟用。",
       "signsOut_other": "儲存後，尚未設定的 {{count, number}} 人將在所有裝置和應用上登出，直到完成設定。",
-      "noSecretKey": "伺服器無法使用其 secret.key，因此無法設定或驗證驗證器應用。在此之前，尚未設定兩步驗證的使用者無法登入，已設定的使用者可使用復原碼登入。記錄檔中說明了原因。"
+      "noSecretKey": "伺服器無法使用其 secret.key，因此無法設定或驗證驗證器應用。在此之前，尚未設定兩步驗證的使用者無法登入，已設定的使用者可使用復原碼登入。記錄檔中說明了原因。",
+      "addresses": "登入位址",
+      "addressesHint": "大家開啟 Pley 的位址，每行一個，例如 https://media.example.com。通行密鑰只在這些位址可用。",
+      "addThisAddress": "新增 {{address}}"
     },
     "apps": {
       "title": "應用",
@@ -504,7 +507,9 @@
       "turnOff": "關閉",
       "turnOffTitle": "適用於丟失手機和復原碼的使用者",
       "signedOut": "{{name}} 已登出，下次登入時需重新設定兩步驗證",
-      "off": "{{name}} 的兩步驗證已關閉"
+      "off": "{{name}} 的兩步驗證已關閉",
+      "passkeysToo": "關閉它也會移除其通行密鑰，並在所有地方登出。",
+      "passkeysRemoved": "{{name}} 已登出，其通行密鑰已移除"
     },
     "devices": {
       "title": "已登入的裝置",

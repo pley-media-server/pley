@@ -91,7 +91,10 @@
       "ownFirst": "请先在 <a>账户</a> 中为自己的账户开启两步验证。",
       "everyoneHasIt": "所有设置了密码的用户都已启用。",
       "signsOut_other": "保存后，尚未设置的 {{count, number}} 人将在所有设备和应用上退出登录，直到完成设置。",
-      "noSecretKey": "服务器无法使用其 secret.key，因此无法设置或验证验证器应用。在此之前，尚未设置两步验证的用户无法登录，已设置的用户可使用恢复码登录。日志中说明了原因。"
+      "noSecretKey": "服务器无法使用其 secret.key，因此无法设置或验证验证器应用。在此之前，尚未设置两步验证的用户无法登录，已设置的用户可使用恢复码登录。日志中说明了原因。",
+      "addresses": "登录地址",
+      "addressesHint": "大家打开 Pley 的地址，每行一个，例如 https://media.example.com。通行密钥只在这些地址可用。",
+      "addThisAddress": "添加 {{address}}"
     },
     "apps": {
       "title": "应用",
@@ -504,7 +507,9 @@
       "turnOff": "关闭",
       "turnOffTitle": "适用于丢失手机和恢复码的用户",
       "signedOut": "{{name}} 已退出登录，下次登录时需重新设置两步验证",
-      "off": "{{name}} 的两步验证已关闭"
+      "off": "{{name}} 的两步验证已关闭",
+      "passkeysToo": "关闭它还会移除其通行密钥，并在所有地方退出登录。",
+      "passkeysRemoved": "{{name}} 已退出登录，其通行密钥已移除"
     },
     "devices": {
       "title": "已登录的设备",

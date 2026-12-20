@@ -33,7 +33,11 @@
     "recoveryCode": "Kurtarma kodu",
     "useApp": "Doğrulama uygulamanızı kullanın",
     "useRecoveryCode": "Kurtarma kodu kullanın",
-    "otherServer": "Başka bir sunucu kullan"
+    "otherServer": "Başka bir sunucu kullan",
+    "withPasskey": "Geçiş anahtarıyla oturum aç",
+    "usePasskey": "Geçiş anahtarınızı kullanın",
+    "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan",
+    "passkeyStepHint": "Bu sunucu parolanızdan sonra ikinci bir adım istiyor: kimliğinizi geçiş anahtarınızla doğrulayın."
   },
   "setup": {
     "documentTitle": "Hoş geldiniz",
@@ -183,6 +187,34 @@
     "turnOn": "Aç",
     "turnOffHint": "Kapatmak için parolanız ve uygulamadaki kod ya da bir kurtarma kodu gerekir.",
     "offToast": "İki adımlı oturum açma kapalı"
+  },
+  "passkeys": {
+    "title": "Geçiş anahtarları",
+    "intro": "Geçiş anahtarı, parola yazmadan parmak iziniz, yüzünüz veya cihaz PIN'inizle oturum açmanızı sağlar. Parolanızdan sonra ikinci adım olarak da çalışır.",
+    "name": "Ad",
+    "defaultName": "Geçiş anahtarı",
+    "add": "Geçiş anahtarı ekle",
+    "added": "Geçiş anahtarı eklendi",
+    "removed": "Geçiş anahtarı kaldırıldı. Diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatıldı.",
+    "remove": "Kaldır",
+    "removeNamed": "Kaldır: {{name}}",
+    "removeTitle": "Bu geçiş anahtarı kaldırılsın mı?",
+    "removeHint": "Bu anahtar ({{name}}) artık oturum açamaz ve diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatılır.",
+    "synced": "Eşitlendi",
+    "usedAt": "{{host}} · son kullanım: {{when}}",
+    "addedAt": "{{host}} · eklenme: {{date}}",
+    "unsupported": "Bu tarayıcı geçiş anahtarlarını kullanamıyor.",
+    "notHere": "Geçiş anahtarları yalnızca bu sunucunun oturum açma adreslerinde çalışır; bunları bir yönetici Ayarlar → Sunucu → Oturum açma bölümünde listeler.",
+    "refused": "Bu geçiş anahtarı çalışmadı. Yeniden deneyin veya başka bir yolla oturum açın.",
+    "alreadyOnDevice": "Bu cihazda hesabınız için zaten bir geçiş anahtarı var.",
+    "browserRefused": "Tarayıcı burada geçiş anahtarı kullanamadı.",
+    "confirmTitle": "Siz olduğunuzu doğrulayın",
+    "confirmHint": "Oturum açma şeklinizi değiştirmek için önce parolanızı girin.",
+    "confirmWithPasskey": "Oturum açma şeklinizi değiştirmek için önce geçiş anahtarlarınızdan birini kullanın.",
+    "codeHint": "Kimlik doğrulama uygulamanızdan veya bir kurtarma kodu.",
+    "confirm": "Doğrula",
+    "usePasskey": "Geçiş anahtarı kullan",
+    "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan"
   },
   "account": {
     "title": "Hesap",

@@ -93,7 +93,10 @@
       "signsOut_one": "Enregistrer déconnecte {{count, number}} personne qui ne l’a pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elle la configure.",
       "signsOut_many": "Enregistrer déconnecte {{count, number}} de personnes qui ne l’ont pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elles la configurent.",
       "signsOut_other": "Enregistrer déconnecte {{count, number}} personnes qui ne l’ont pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elles la configurent.",
-      "noSecretKey": "Le serveur ne peut pas utiliser son fichier secret.key : les applications d’authentification ne peuvent être ni configurées ni vérifiées. En attendant, les personnes qui n’ont pas configuré la connexion en deux étapes ne peuvent pas se connecter, et celles qui l’ont configurée se connectent avec un code de secours. Son journal en donne la raison."
+      "noSecretKey": "Le serveur ne peut pas utiliser son fichier secret.key : les applications d’authentification ne peuvent être ni configurées ni vérifiées. En attendant, les personnes qui n’ont pas configuré la connexion en deux étapes ne peuvent pas se connecter, et celles qui l’ont configurée se connectent avec un code de secours. Son journal en donne la raison.",
+      "addresses": "Adresses de connexion",
+      "addressesHint": "Les adresses où l’on ouvre Pley, une par ligne, comme https://media.example.com. Les clés d’accès ne fonctionnent qu’à celles-ci.",
+      "addThisAddress": "Ajouter {{address}}"
     },
     "apps": {
       "title": "Applications",
@@ -514,7 +517,9 @@
       "turnOff": "Désactiver",
       "turnOffTitle": "Pour quelqu’un qui a perdu son téléphone et ses codes de secours",
       "signedOut": "Sessions de {{name}} fermées : la connexion en deux étapes sera à configurer à nouveau à la prochaine connexion",
-      "off": "La connexion en deux étapes est désactivée pour {{name}}"
+      "off": "La connexion en deux étapes est désactivée pour {{name}}",
+      "passkeysToo": "La désactiver retire aussi ses clés d’accès et le déconnecte partout.",
+      "passkeysRemoved": "{{name}} est déconnecté, et ses clés d’accès sont retirées"
     },
     "devices": {
       "title": "Appareils connectés",

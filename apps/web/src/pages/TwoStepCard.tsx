@@ -89,8 +89,10 @@ function Status({
   onTurnOff: () => void;
 }) {
   const { t } = useTranslation("pages");
-  // The server requires it: it stays on.
-  const required = !!useServer().data?.two_step_required;
+  // The server requires it: it stays on, unless a passkey is the account's second step.
+  const server = useServer();
+  const user = useAuth();
+  const required = !!server.data?.two_step_required && !user.passkeys;
   if (!status.enabled) {
     return (
       <>

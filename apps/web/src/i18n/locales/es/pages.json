@@ -33,7 +33,11 @@
     "recoveryCode": "Código de recuperación",
     "useApp": "Usar tu aplicación de autenticación",
     "useRecoveryCode": "Usar un código de recuperación",
-    "otherServer": "Usar otro servidor"
+    "otherServer": "Usar otro servidor",
+    "withPasskey": "Iniciar sesión con una llave de acceso",
+    "usePasskey": "Usar tu llave de acceso",
+    "usePasskeyInstead": "Usar una llave de acceso",
+    "passkeyStepHint": "Este servidor pide un segundo paso después de la contraseña: confirma que eres tú con tu llave de acceso."
   },
   "setup": {
     "documentTitle": "Bienvenida",
@@ -185,6 +189,34 @@
     "turnOn": "Activar",
     "turnOffHint": "Para desactivarlo hacen falta tu contraseña y un código de la aplicación, o un código de recuperación.",
     "offToast": "Inicio de sesión en dos pasos desactivado"
+  },
+  "passkeys": {
+    "title": "Llaves de acceso",
+    "intro": "Una llave de acceso inicia tu sesión con tu huella, tu cara o el PIN del dispositivo, sin escribir contraseña. Después de la contraseña, también sirve como segundo paso.",
+    "name": "Nombre",
+    "defaultName": "Llave de acceso",
+    "add": "Añadir una llave de acceso",
+    "added": "Llave de acceso añadida",
+    "removed": "Llave de acceso quitada. Se cerró tu sesión en tus otros dispositivos y aplicaciones.",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {{name}}",
+    "removeTitle": "¿Quitar esta llave de acceso?",
+    "removeHint": "{{name}} ya no podrá iniciar sesión, y se cerrará tu sesión en tus otros dispositivos y aplicaciones.",
+    "synced": "Sincronizada",
+    "usedAt": "{{host}} · último uso {{when}}",
+    "addedAt": "{{host}} · añadida el {{date}}",
+    "unsupported": "Este navegador no puede usar llaves de acceso.",
+    "notHere": "Las llaves de acceso solo funcionan en las direcciones de inicio de sesión de este servidor, que un administrador indica en Ajustes → Servidor → Inicio de sesión.",
+    "refused": "Esta llave de acceso no funcionó. Inténtalo de nuevo o inicia sesión de otra forma.",
+    "alreadyOnDevice": "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
+    "browserRefused": "El navegador no pudo usar una llave de acceso aquí.",
+    "confirmTitle": "Confirma que eres tú",
+    "confirmHint": "Para cambiar cómo inicias sesión, primero escribe tu contraseña.",
+    "confirmWithPasskey": "Para cambiar cómo inicias sesión, primero usa una de tus llaves de acceso.",
+    "codeHint": "De tu aplicación de autenticación, o un código de recuperación.",
+    "confirm": "Confirmar",
+    "usePasskey": "Usar una llave de acceso",
+    "usePasskeyInstead": "Usar una llave de acceso"
   },
   "account": {
     "title": "Cuenta",

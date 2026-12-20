@@ -45,6 +45,8 @@ export interface User {
   has_password: boolean;
   /** Signs in with a code from an authenticator app after the password. */
   two_step: boolean;
+  /** Has passkeys: they sign in by themselves, and are a second step after the password. Absent from servers before them. */
+  passkeys?: boolean;
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
 }
@@ -1133,6 +1135,12 @@ export interface Settings {
    * who sets it up at their next sign-in. Absent from servers before it.
    */
   require_two_step?: boolean;
+  /**
+   * The addresses people sign in at (`https://media.example.com`, or
+   * `http://localhost:port`): passkeys work only at these. Absent from
+   * servers before them.
+   */
+  sign_in_addresses?: string[];
   /**
    * Pley lists the Google Cast and AirPlay devices on its network in the
    * household's Play on… and casts to them; off, it doesn't look for any.

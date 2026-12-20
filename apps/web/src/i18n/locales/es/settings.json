@@ -93,7 +93,10 @@
       "signsOut_one": "Al guardar se cierra la sesión de {{count, number}} persona que no lo ha configurado, en todos los dispositivos y aplicaciones, hasta que lo configure.",
       "signsOut_many": "Al guardar se cierra la sesión de {{count, number}} de personas que no lo han configurado, en todos los dispositivos y aplicaciones, hasta que lo configuren.",
       "signsOut_other": "Al guardar se cierra la sesión de {{count, number}} personas que no lo han configurado, en todos los dispositivos y aplicaciones, hasta que lo configuren.",
-      "noSecretKey": "El servidor no puede usar su secret.key, así que las apps de autenticación no se pueden configurar ni comprobar. Mientras tanto, quienes no hayan configurado el inicio de sesión en dos pasos no pueden iniciar sesión, y quienes sí lo hayan hecho inician sesión con un código de recuperación. Su registro indica el motivo."
+      "noSecretKey": "El servidor no puede usar su secret.key, así que las apps de autenticación no se pueden configurar ni comprobar. Mientras tanto, quienes no hayan configurado el inicio de sesión en dos pasos no pueden iniciar sesión, y quienes sí lo hayan hecho inician sesión con un código de recuperación. Su registro indica el motivo.",
+      "addresses": "Direcciones de inicio de sesión",
+      "addressesHint": "Las direcciones donde se abre Pley, una por línea, como https://media.example.com. Las llaves de acceso solo funcionan en ellas.",
+      "addThisAddress": "Añadir {{address}}"
     },
     "apps": {
       "title": "Aplicaciones",
@@ -514,7 +517,9 @@
       "turnOff": "Desactivar",
       "turnOffTitle": "Para quien perdió su teléfono y sus códigos de recuperación",
       "signedOut": "Se cerró la sesión de {{name}}, que volverá a configurar el inicio de sesión en dos pasos en su próximo inicio de sesión",
-      "off": "El inicio de sesión en dos pasos está desactivado para {{name}}"
+      "off": "El inicio de sesión en dos pasos está desactivado para {{name}}",
+      "passkeysToo": "Desactivarlo también quita sus llaves de acceso y cierra su sesión en todas partes.",
+      "passkeysRemoved": "Se cerró la sesión de {{name}} y se quitaron sus llaves de acceso"
     },
     "devices": {
       "title": "Dispositivos con sesión iniciada",

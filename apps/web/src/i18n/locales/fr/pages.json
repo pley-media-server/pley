@@ -33,7 +33,11 @@
     "recoveryCode": "Code de secours",
     "useApp": "Utiliser votre application d’authentification",
     "useRecoveryCode": "Utiliser un code de secours",
-    "otherServer": "Utiliser un autre serveur"
+    "otherServer": "Utiliser un autre serveur",
+    "withPasskey": "Se connecter avec une clé d’accès",
+    "usePasskey": "Utiliser votre clé d’accès",
+    "usePasskeyInstead": "Utiliser plutôt une clé d’accès",
+    "passkeyStepHint": "Ce serveur demande une deuxième étape après votre mot de passe : confirmez que c’est vous avec votre clé d’accès."
   },
   "setup": {
     "documentTitle": "Bienvenue",
@@ -185,6 +189,34 @@
     "turnOn": "Activer",
     "turnOffHint": "Pour la désactiver, il faut votre mot de passe et un code de l’application, ou un code de secours.",
     "offToast": "Connexion en deux étapes désactivée"
+  },
+  "passkeys": {
+    "title": "Clés d’accès",
+    "intro": "Une clé d’accès vous connecte avec votre empreinte, votre visage ou le code de votre appareil, sans mot de passe à taper. Après votre mot de passe, elle sert aussi de deuxième étape.",
+    "name": "Nom",
+    "defaultName": "Clé d’accès",
+    "add": "Ajouter une clé d’accès",
+    "added": "Clé d’accès ajoutée",
+    "removed": "Clé d’accès retirée. Vous êtes déconnecté de vos autres appareils et applications.",
+    "remove": "Retirer",
+    "removeNamed": "Retirer {{name}}",
+    "removeTitle": "Retirer cette clé d’accès ?",
+    "removeHint": "{{name}} ne pourra plus se connecter, et vous serez déconnecté de vos autres appareils et applications.",
+    "synced": "Synchronisée",
+    "usedAt": "{{host}} · utilisée {{when}}",
+    "addedAt": "{{host}} · ajoutée le {{date}}",
+    "unsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
+    "notHere": "Les clés d’accès ne fonctionnent qu’aux adresses de connexion de ce serveur, qu’un administrateur indique dans Paramètres → Serveur → Connexion.",
+    "refused": "Cette clé d’accès n’a pas fonctionné. Réessayez, ou connectez-vous autrement.",
+    "alreadyOnDevice": "Cet appareil a déjà une clé d’accès pour votre compte.",
+    "browserRefused": "Le navigateur n’a pas pu utiliser de clé d’accès ici.",
+    "confirmTitle": "Confirmez que c’est vous",
+    "confirmHint": "Pour changer votre façon de vous connecter, entrez d’abord votre mot de passe.",
+    "confirmWithPasskey": "Pour changer votre façon de vous connecter, utilisez d’abord l’une de vos clés d’accès.",
+    "codeHint": "De votre application d’authentification, ou un code de secours.",
+    "confirm": "Confirmer",
+    "usePasskey": "Utiliser une clé d’accès",
+    "usePasskeyInstead": "Utiliser plutôt une clé d’accès"
   },
   "account": {
     "title": "Compte",

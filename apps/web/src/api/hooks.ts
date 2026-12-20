@@ -3,6 +3,7 @@ import { queryOptions, useInfiniteQuery, useMutation, useMutationState, useQuery
 import { api, errorMessage, isApiError, qs, request } from "./client";
 import { reordered } from "./lists";
 import { t } from "@/i18n";
+import type { PasskeyAnswer } from "@/lib/passkeys";
 import { received, type RemoteSession } from "@/lib/remote";
 import type {
   Activity,
@@ -133,7 +134,7 @@ export function useLogin() {
      * `code`: the second step, for accounts with two-step sign-in; with
      * `setup_id`, the first code of the secret it shows (see TwoStepSetup).
      */
-    mutationFn: (body: { username: string; password: string; code?: string; setup_id?: string }) =>
+    mutationFn: (body: { username: string; password: string; code?: string; setup_id?: string; passkey?: PasskeyAnswer }) =>
       api.post<LoginResponse>("/api/auth/login", body, { noAuthRedirect: true }),
     onSuccess: (res) => {
       qc.setQueryData(keys.me, res.user);

@@ -33,7 +33,11 @@
     "recoveryCode": "Kod odzyskiwania",
     "useApp": "Użyj aplikacji uwierzytelniającej",
     "useRecoveryCode": "Użyj kodu odzyskiwania",
-    "otherServer": "Użyj innego serwera"
+    "otherServer": "Użyj innego serwera",
+    "withPasskey": "Zaloguj się kluczem dostępu",
+    "usePasskey": "Użyj klucza dostępu",
+    "usePasskeyInstead": "Użyj zamiast tego klucza dostępu",
+    "passkeyStepHint": "Ten serwer wymaga drugiego kroku po haśle: potwierdź, że to Ty, kluczem dostępu."
   },
   "setup": {
     "documentTitle": "Witamy",
@@ -187,6 +191,34 @@
     "turnOn": "Włącz",
     "turnOffHint": "Aby je wyłączyć, potrzebne jest hasło i kod z aplikacji albo kod odzyskiwania.",
     "offToast": "Wyłączono logowanie dwuetapowe"
+  },
+  "passkeys": {
+    "title": "Klucze dostępu",
+    "intro": "Klucz dostępu loguje Cię odciskiem palca, twarzą lub kodem PIN urządzenia, bez wpisywania hasła. Po haśle służy też jako drugi krok.",
+    "name": "Nazwa",
+    "defaultName": "Klucz dostępu",
+    "add": "Dodaj klucz dostępu",
+    "added": "Dodano klucz dostępu",
+    "removed": "Usunięto klucz dostępu. Wylogowano Cię na innych urządzeniach i w aplikacjach.",
+    "remove": "Usuń",
+    "removeNamed": "Usuń {{name}}",
+    "removeTitle": "Usunąć ten klucz dostępu?",
+    "removeHint": "{{name}} nie zaloguje Cię już, a Ty zostaniesz wylogowany na innych urządzeniach i w aplikacjach.",
+    "synced": "Synchronizowany",
+    "usedAt": "{{host}} · ostatnio użyty {{when}}",
+    "addedAt": "{{host}} · dodany {{date}}",
+    "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu.",
+    "notHere": "Klucze dostępu działają tylko pod adresami logowania tego serwera, które administrator podaje w Ustawienia → Serwer → Logowanie.",
+    "refused": "Ten klucz dostępu nie zadziałał. Spróbuj ponownie lub zaloguj się inaczej.",
+    "alreadyOnDevice": "To urządzenie ma już klucz dostępu do Twojego konta.",
+    "browserRefused": "Przeglądarka nie mogła tu użyć klucza dostępu.",
+    "confirmTitle": "Potwierdź, że to Ty",
+    "confirmHint": "Aby zmienić sposób logowania, najpierw podaj hasło.",
+    "confirmWithPasskey": "Aby zmienić sposób logowania, najpierw użyj jednego ze swoich kluczy dostępu.",
+    "codeHint": "Z aplikacji uwierzytelniającej albo kod odzyskiwania.",
+    "confirm": "Potwierdź",
+    "usePasskey": "Użyj klucza dostępu",
+    "usePasskeyInstead": "Użyj zamiast tego klucza dostępu"
   },
   "account": {
     "title": "Konto",

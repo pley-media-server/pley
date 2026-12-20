@@ -1,7 +1,7 @@
 import { Route, Routes } from "react-router";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/api/types";
 import { rememberProfile } from "@/lib/lastProfile";
 import { apiError, LocationDisplay, mockApi, renderWithProviders, testSetup, testUser, twoStepSetupAnswer } from "@/test/render";
@@ -9,6 +9,8 @@ import { LoginPage } from "./LoginPage";
 
 interface Server {
   setupRequired?: boolean;
+  /** This page is at one of the server's sign-in addresses, where passkeys work. */
+  passkeys?: boolean;
   signedIn?: boolean;
   profiles?: User[];
   /** Who signing in signs in as. */
@@ -24,14 +26,22 @@ const NEW_SETUP = {
   id: "7RZCN3W2HLMQ5DKAXVBT6YPGEU",
 };
 
-function serve({ setupRequired = false, signedIn = false, profiles = [testUser], user = testUser }: Server = {}) {
+function serve({ setupRequired = false, signedIn = false, profiles = [testUser], user = testUser, passkeys = false }: Server = {}) {
   /** Wrong codes while setting up: the third starts over with a new secret. */
   let wrongSetupCodes = 0;
   return mockApi({
     "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: setupRequired }),
     "GET /api/auth/me": () => (signedIn ? testUser : apiError(401, "unauthorized", "not signed in")),
+    "POST /api/auth/passkey/options": () =>
+      passkeys
+        ? { challenge: "AQID", rpId: "pley.test", timeout: 300000, userVerification: "required", allowCredentials: [] }
+        : apiError(403, "not_a_sign_in_address", "passkeys work only at this server's sign-in addresses"),
+    "POST /api/auth/passkey": (req) =>
+      (req.body as { challenge: string }).challenge === "AQID" ? { user } : apiError(403, "passkey_refused", "this passkey didn't work"),
     "POST /api/auth/login": (req) => {
-      const { password, code } = req.body as { password: string; code?: string };
+      const { password, code, passkey } = req.body as { password: string; code?: string; passkey?: unknown };
+      // The server requires two-step sign-in, and this account's is its passkey.
+      if (password === "passkey-step") return passkey ? { user: testUser } : apiError(401, "two_step_passkey", "confirm it's you with your passkey");
       if (password === "too many") return apiError(429, "too_many_requests", "too many attempts, wait a minute");
       // The server requires two-step sign-in, and this account doesn't use it yet.
       if (password === "required") {
@@ -75,6 +85,37 @@ async function signIn(password: string) {
   await user.type(screen.getByLabelText("Password"), password);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
+
+/** A browser with a passkey for this site, which the person picks when asked. */
+function withPasskey() {
+  const credential = {
+    rawId: new Uint8Array([9, 9]).buffer,
+    type: "public-key",
+    response: {
+      clientDataJSON: new Uint8Array([1]).buffer,
+      authenticatorData: new Uint8Array([2]).buffer,
+      signature: new Uint8Array([3]).buffer,
+      userHandle: new Uint8Array([4]).buffer,
+    },
+  };
+  const get = vi.fn(async (options: CredentialRequestOptions) => {
+    // Waiting among the username field's suggestions until another ceremony starts.
+    if (options.mediation === "conditional") {
+      return new Promise((_, reject) =>
+        options.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))),
+      );
+    }
+    return credential;
+  });
+  vi.stubGlobal("PublicKeyCredential", Object.assign(function PublicKeyCredential() {}, { isConditionalMediationAvailable: () => Promise.resolve(true) }));
+  Object.defineProperty(navigator, "credentials", { value: { get }, configurable: true });
+  return get;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "credentials");
+});
 
 describe("LoginPage", () => {
   it("signs in and goes where the user was headed", async () => {
@@ -306,5 +347,65 @@ describe("LoginPage", () => {
 
     await signIn("open-sesame");
     expect((await screen.findByTestId("location")).textContent).toBe("/");
+  });
+
+  it("signs in with a passkey alone, where passkeys work", async () => {
+    const get = withPasskey();
+    const requests = serve({ passkeys: true });
+    renderLogin();
+
+    // Offered among the username's suggestions too.
+    expect(await screen.findByLabelText("Username")).toHaveAttribute("autocomplete", "username webauthn");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+    expect(await screen.findByTestId("location")).toHaveTextContent("/library/2");
+    expect(get.mock.lastCall?.[0].publicKey?.rpId).toBe("pley.test");
+    expect(requests.find((r) => r.path === "/api/auth/passkey")?.body).toEqual({
+      challenge: "AQID",
+      credential: {
+        id: "CQk",
+        rawId: "CQk",
+        type: "public-key",
+        response: { clientDataJSON: "AQ", authenticatorData: "Ag", signature: "Aw", userHandle: "BA" },
+      },
+    });
+  });
+
+  it("offers no passkey where they don't work", async () => {
+    withPasskey();
+    const requests = serve();
+    renderLogin();
+
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
+    await vi.waitFor(() => expect(requests.some((r) => r.path === "/api/auth/passkey/options")).toBe(true));
+    expect(screen.queryByRole("button", { name: "Sign in with a passkey" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toHaveAttribute("autocomplete", "username");
+  });
+
+  it("asks for the account's passkey as its second step", async () => {
+    withPasskey();
+    const requests = serve({ passkeys: true });
+    renderLogin();
+
+    await signIn("passkey-step");
+    expect(await screen.findByText(/confirm it's you with your passkey/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Use your passkey" }));
+    expect(await screen.findByTestId("location")).toHaveTextContent("/library/2");
+    expect(requests.filter((r) => r.path === "/api/auth/login").at(-1)?.body).toMatchObject({
+      username: "admin",
+      password: "passkey-step",
+      passkey: { challenge: "AQID" },
+    });
+  });
+
+  it("takes a passkey in place of the authenticator app's code", async () => {
+    withPasskey();
+    const requests = serve({ passkeys: true });
+    renderLogin();
+
+    await signIn("two-step");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Use a passkey instead" }));
+    await vi.waitFor(() =>
+      expect(requests.filter((r) => r.path === "/api/auth/login").at(-1)?.body).toMatchObject({ passkey: { challenge: "AQID" } }),
+    );
   });
 });

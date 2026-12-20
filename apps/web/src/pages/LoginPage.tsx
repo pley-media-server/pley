@@ -1,28 +1,35 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { Fingerprint } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
-import { fetchProfiles, useLogin, useMe, useServer } from "@/api/hooks";
+import { fetchProfiles, keys, useLogin, useMe, useServer } from "@/api/hooks";
 import type { TwoStepSetup, User } from "@/api/types";
 import { Splash } from "@/auth";
 import { Button, Field, TextInput } from "@/components/ui";
 import { useDocumentTitle } from "@/lib/hooks";
 import { asksWhoIsWatching, lastProfile } from "@/lib/lastProfile";
 import { appShell, SWITCH_SERVER_PATH } from "@/lib/shell";
-import { codeKind, isTwoStepError, twoStepSetupOf } from "@/lib/twoStep";
+import { autofillSupported, fetchSignInOptions, getPasskey, passkeysSupported, signInWithPasskey, type PasskeyAnswer } from "@/lib/passkeys";
+import { codeKind, isPasskeyStepError, isTwoStepError, twoStepSetupOf } from "@/lib/twoStep";
 import { AuthLayout } from "./AuthLayout";
+import { passkeyProblem } from "./PasskeysCard";
 import { safeNext } from "./ProfilesPage";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
 /**
- * After the password: a code from the authenticator app; or, when the server
- * requires two-step sign-in and the account doesn't use it yet, setting it up
- * (the secret came with the answer), then its recovery codes.
+ * After the password: a code from the authenticator app (or a passkey of the
+ * account); the account's passkey, when it is its only second step and the
+ * server requires one; or, when the server requires two-step sign-in and
+ * the account has none yet, setting it up (the secret came with the
+ * answer), then its recovery codes. A passkey alone signs in from the first
+ * step.
  */
 type Step =
   | { kind: "password" }
   | { kind: "code" }
+  | { kind: "passkey" }
   | { kind: "setup"; setup: TwoStepSetup }
   | { kind: "codes"; codes: string[]; user: User };
 
@@ -47,6 +54,44 @@ export function LoginPage() {
   const [code, setCode] = useState("");
   /** A recovery code instead of one from the app. */
   const [recovery, setRecovery] = useState(false);
+  /** Passkeys work at this address (one of the server's sign-in addresses), as the server answered. */
+  const [passkeyHere, setPasskeyHere] = useState(false);
+  /** The browser is asking for a passkey (its own dialog is open). */
+  const [askingPasskey, setAskingPasskey] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  /** Ends the passkey suggestions in the username field, before another ceremony starts. */
+  const autofill = useRef<AbortController | null>(null);
+  const setupRequired = !!server.data?.setup_required;
+  const signedIn = !!me.data;
+
+  // Whether passkeys work here, by asking for a challenge; where the browser
+  // offers them among the username field's suggestions, that challenge waits
+  // for one to be picked there.
+  useEffect(() => {
+    if (setupRequired || signedIn || !passkeysSupported()) return;
+    const abort = new AbortController();
+    autofill.current = abort;
+    void (async () => {
+      let options;
+      try {
+        options = await fetchSignInOptions();
+      } catch {
+        return;
+      }
+      if (abort.signal.aborted) return;
+      setPasskeyHere(true);
+      if (!(await autofillSupported()) || abort.signal.aborted) return;
+      try {
+        const answer = await getPasskey(options, { mediation: "conditional", signal: abort.signal });
+        if (answer) await finishWithPasskey(answer);
+      } catch (err) {
+        if (!abort.signal.aborted) setPasskeyError(passkeyProblem(err));
+      }
+    })();
+    return () => abort.abort();
+    // Once, as the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setupRequired, signedIn]);
 
   if (server.data?.setup_required) return <Navigate to="/setup" replace />;
   if (me.data && !signingIn) return <Navigate to={next} replace />;
@@ -64,10 +109,57 @@ export function LoginPage() {
       );
   };
 
-  const signIn = (withCode?: string, setupId?: string) => {
+  /** Signs in with a passkey's answer alone. */
+  async function finishWithPasskey(answer: PasskeyAnswer) {
     setSigningIn(true);
+    try {
+      const res = await signInWithPasskey(answer);
+      qc.setQueryData(keys.me, res.user);
+      goOn(res.user);
+    } catch (err) {
+      setSigningIn(false);
+      setPasskeyError(passkeyProblem(err));
+    }
+  }
+
+  /** Asks the browser for a passkey: `null` when the person closed its dialog. */
+  const askPasskey = async (): Promise<PasskeyAnswer | null> => {
+    autofill.current?.abort();
+    setPasskeyError(null);
+    login.reset();
+    setAskingPasskey(true);
+    try {
+      return await getPasskey();
+    } catch (err) {
+      setPasskeyError(passkeyProblem(err));
+      return null;
+    } finally {
+      setAskingPasskey(false);
+    }
+  };
+
+  const signInWithAPasskey = async () => {
+    const answer = await askPasskey();
+    if (answer) await finishWithPasskey(answer);
+  };
+
+  /** The password's second step answered with a passkey of the account. */
+  const secondStepWithPasskey = async () => {
+    const answer = await askPasskey();
+    if (answer) signIn(undefined, undefined, answer);
+  };
+
+  const signIn = (withCode?: string, setupId?: string, passkey?: PasskeyAnswer) => {
+    setSigningIn(true);
+    setPasskeyError(null);
     login.mutate(
-      { username: username.trim(), password, ...(withCode ? { code: withCode } : {}), ...(setupId ? { setup_id: setupId } : {}) },
+      {
+        username: username.trim(),
+        password,
+        ...(withCode ? { code: withCode } : {}),
+        ...(setupId ? { setup_id: setupId } : {}),
+        ...(passkey ? { passkey } : {}),
+      },
       {
         onSuccess: (res) => {
           // Set up on the way in: its recovery codes are shown once, first.
@@ -78,7 +170,8 @@ export function LoginPage() {
           setSigningIn(false);
           const setup = twoStepSetupOf(err);
           if (setup) setStep({ kind: "setup", setup });
-          else if (!withCode && isTwoStepError(err)) setStep({ kind: "code" });
+          else if (!withCode && !passkey && isTwoStepError(err)) setStep({ kind: "code" });
+          else if (isPasskeyStepError(err)) setStep({ kind: "passkey" });
         },
       },
     );
@@ -111,20 +204,56 @@ export function LoginPage() {
   const back = () => {
     setStep({ kind: "password" });
     setPassword("");
+    setPasskeyError(null);
     chooseRecovery(false);
   };
 
   // 403: disabled account, 429: too many attempts; the server explains both,
   // and a wrong code. Asking for the code, or to set it up, isn't an error.
-  const error = !login.error
-    ? null
-    : isTwoStepError(login.error) || twoStepSetupOf(login.error)
-      ? login.variables?.code
-        ? errorMessage(login.error)
-        : null
-      : isApiError(login.error, 401)
-        ? t("login.wrongPassword")
-        : errorMessage(login.error);
+  const error = passkeyError
+    ? passkeyError
+    : !login.error
+      ? null
+      : isTwoStepError(login.error) || twoStepSetupOf(login.error) || isPasskeyStepError(login.error)
+        ? login.variables?.code
+          ? errorMessage(login.error)
+          : null
+        : isApiError(login.error, 403) && login.error.code === "passkey_refused"
+          ? passkeyProblem(login.error)
+          : isApiError(login.error, 401)
+            ? t("login.wrongPassword")
+            : errorMessage(login.error);
+
+  const errorBox = error ? (
+    <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+      {error}
+    </p>
+  ) : null;
+
+  if (step.kind === "passkey") {
+    return (
+      <AuthLayout title={t("login.codeTitle")} subtitle={t("login.passkeyStepHint")}>
+        <div className="space-y-4">
+          {errorBox}
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            icon={<Fingerprint className="size-4" />}
+            loading={askingPasskey || login.isPending || (signingIn && !login.isError && !passkeyError)}
+            onClick={() => void secondStepWithPasskey()}
+          >
+            {t("login.usePasskey")}
+          </Button>
+          <div className="flex justify-end text-sm">
+            <button type="button" className="text-muted hover:text-fg" onClick={back}>
+              {t("common:actions.back")}
+            </button>
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   if (step.kind === "codes") {
     return (
@@ -186,21 +315,28 @@ export function LoginPage() {
               required
             />
           </Field>
-          {error ? (
-            <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-              {error}
-            </p>
-          ) : null}
+          {errorBox}
           <Button
             type="submit"
             variant="primary"
             size="lg"
             className="w-full"
-            loading={login.isPending || (signingIn && !login.isError)}
+            loading={login.isPending || (signingIn && !login.isError && !passkeyError)}
             disabled={!codeKind(code)}
           >
             {t("login.signIn")}
           </Button>
+          {passkeyHere ? (
+            <Button
+              variant="ghost"
+              className="w-full"
+              icon={<Fingerprint className="size-4" />}
+              loading={askingPasskey}
+              onClick={() => void secondStepWithPasskey()}
+            >
+              {t("login.usePasskeyInstead")}
+            </Button>
+          ) : null}
           <div className="flex items-center justify-between gap-3 text-sm">
             <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => chooseRecovery(!recovery)}>
               {recovery ? t("login.useApp") : t("login.useRecoveryCode")}
@@ -227,7 +363,7 @@ export function LoginPage() {
         <Field label={t("fields.username")} htmlFor="username">
           <TextInput
             id="username"
-            autoComplete="username"
+            autoComplete={passkeyHere ? "username webauthn" : "username"}
             autoFocus
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -244,14 +380,28 @@ export function LoginPage() {
             required
           />
         </Field>
-        {error ? (
-          <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={login.isPending || (signingIn && !login.isError)}>
+        {errorBox}
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          className="w-full"
+          loading={login.isPending || (signingIn && !login.isError && !passkeyError && !askingPasskey)}
+        >
           {t("login.signIn")}
         </Button>
+        {passkeyHere ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            icon={<Fingerprint className="size-4" />}
+            loading={askingPasskey}
+            onClick={() => void signInWithAPasskey()}
+          >
+            {t("login.withPasskey")}
+          </Button>
+        ) : null}
         {appShell() ? (
           <p className="text-center text-xs text-subtle">
             <a href={SWITCH_SERVER_PATH} className="font-medium text-accent hover:text-accent-hover">

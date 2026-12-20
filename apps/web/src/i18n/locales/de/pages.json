@@ -33,7 +33,11 @@
     "recoveryCode": "Wiederherstellungscode",
     "useApp": "Authenticator-App verwenden",
     "useRecoveryCode": "Wiederherstellungscode verwenden",
-    "otherServer": "Anderen Server verwenden"
+    "otherServer": "Anderen Server verwenden",
+    "withPasskey": "Mit einem Passkey anmelden",
+    "usePasskey": "Deinen Passkey verwenden",
+    "usePasskeyInstead": "Stattdessen einen Passkey verwenden",
+    "passkeyStepHint": "Dieser Server verlangt nach dem Passwort einen zweiten Schritt: Bestätige mit deinem Passkey, dass du es bist."
   },
   "setup": {
     "documentTitle": "Willkommen",
@@ -183,6 +187,34 @@
     "turnOn": "Einschalten",
     "turnOffHint": "Zum Ausschalten brauchst du dein Passwort und einen Code aus der App oder einen Wiederherstellungscode.",
     "offToast": "Zwei-Faktor-Anmeldung ist aus"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "intro": "Ein Passkey meldet dich mit Fingerabdruck, Gesicht oder Geräte-PIN an, ohne Passwort. Nach dem Passwort dient er auch als zweiter Schritt.",
+    "name": "Name",
+    "defaultName": "Passkey",
+    "add": "Passkey hinzufügen",
+    "added": "Passkey hinzugefügt",
+    "removed": "Passkey entfernt. Auf deinen anderen Geräten und Apps bist du abgemeldet.",
+    "remove": "Entfernen",
+    "removeNamed": "{{name}} entfernen",
+    "removeTitle": "Diesen Passkey entfernen?",
+    "removeHint": "{{name}} meldet dich nicht mehr an, und du wirst auf deinen anderen Geräten und Apps abgemeldet.",
+    "synced": "Synchronisiert",
+    "usedAt": "{{host}} · zuletzt verwendet {{when}}",
+    "addedAt": "{{host}} · hinzugefügt am {{date}}",
+    "unsupported": "Dieser Browser kann keine Passkeys verwenden.",
+    "notHere": "Passkeys funktionieren nur unter den Anmeldeadressen dieses Servers, die ein Administrator unter Einstellungen → Server → Anmeldung einträgt.",
+    "refused": "Dieser Passkey hat nicht funktioniert. Versuch es noch einmal oder melde dich anders an.",
+    "alreadyOnDevice": "Dieses Gerät hat schon einen Passkey für dein Konto.",
+    "browserRefused": "Der Browser konnte hier keinen Passkey verwenden.",
+    "confirmTitle": "Bestätige, dass du es bist",
+    "confirmHint": "Um zu ändern, wie du dich anmeldest, gib zuerst dein Passwort ein.",
+    "confirmWithPasskey": "Um zu ändern, wie du dich anmeldest, verwende zuerst einen deiner Passkeys.",
+    "codeHint": "Aus deiner Authenticator-App, oder ein Wiederherstellungscode.",
+    "confirm": "Bestätigen",
+    "usePasskey": "Passkey verwenden",
+    "usePasskeyInstead": "Stattdessen einen Passkey verwenden"
   },
   "account": {
     "title": "Konto",

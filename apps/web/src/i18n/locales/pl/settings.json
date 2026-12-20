@@ -94,7 +94,10 @@
       "signsOut_few": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
       "signsOut_many": "Zapisanie wyloguje {{count, number}} osób, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
       "signsOut_other": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
-      "noSecretKey": "Serwer nie może użyć swojego pliku secret.key, więc nie można konfigurować ani sprawdzać aplikacji uwierzytelniających. Do tego czasu osoby bez logowania dwuetapowego nie mogą się zalogować, a osoby, które je mają, logują się kodem odzyskiwania. Przyczyna jest w logu serwera."
+      "noSecretKey": "Serwer nie może użyć swojego pliku secret.key, więc nie można konfigurować ani sprawdzać aplikacji uwierzytelniających. Do tego czasu osoby bez logowania dwuetapowego nie mogą się zalogować, a osoby, które je mają, logują się kodem odzyskiwania. Przyczyna jest w logu serwera.",
+      "addresses": "Adresy logowania",
+      "addressesHint": "Adresy, pod którymi otwiera się Pley, po jednym w wierszu, np. https://media.example.com. Klucze dostępu działają tylko pod nimi.",
+      "addThisAddress": "Dodaj {{address}}"
     },
     "apps": {
       "title": "Aplikacje",
@@ -519,7 +522,9 @@
       "turnOff": "Wyłącz",
       "turnOffTitle": "Dla osoby, która straciła telefon i kody odzyskiwania",
       "signedOut": "Konto {{name}} zostało wylogowane; przy następnym logowaniu trzeba będzie ponownie skonfigurować logowanie dwuetapowe",
-      "off": "Logowanie dwuetapowe jest wyłączone dla konta {{name}}"
+      "off": "Logowanie dwuetapowe jest wyłączone dla konta {{name}}",
+      "passkeysToo": "Wyłączenie usuwa też klucze dostępu tej osoby i wylogowuje ją wszędzie.",
+      "passkeysRemoved": "Wylogowano i usunięto klucze dostępu: {{name}}"
     },
     "devices": {
       "title": "Zalogowane urządzenia",

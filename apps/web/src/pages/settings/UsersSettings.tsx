@@ -73,11 +73,16 @@ function TwoStepReset({ user }: { user: User }) {
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
   const required = !!server.data?.two_step_required;
+  // An account with a password loses its passkeys too, and is signed out.
+  const passkeys = !!user.passkeys && user.has_password;
   return (
     <section className="flex items-center justify-between gap-3">
       <div>
         <h3 className="text-sm font-medium">{t("users.twoStep.title")}</h3>
-        <p className="text-xs text-subtle">{required ? t("users.twoStep.hintRequired", { name: user.name }) : t("users.twoStep.hint")}</p>
+        <p className="text-xs text-subtle">
+          {required ? t("users.twoStep.hintRequired", { name: user.name }) : t("users.twoStep.hint")}
+          {passkeys ? ` ${t("users.twoStep.passkeysToo", { name: user.name })}` : null}
+        </p>
       </div>
       {confirming ? (
         <div className="flex shrink-0 gap-1">
@@ -91,7 +96,13 @@ function TwoStepReset({ user }: { user: User }) {
             onClick={() =>
               reset.mutate(user.id, {
                 onSuccess: () =>
-                  toast.success(required ? t("users.twoStep.signedOut", { name: user.name }) : t("users.twoStep.off", { name: user.name })),
+                  toast.success(
+                    passkeys
+                      ? t("users.twoStep.passkeysRemoved", { name: user.name })
+                      : required
+                        ? t("users.twoStep.signedOut", { name: user.name })
+                        : t("users.twoStep.off", { name: user.name }),
+                  ),
                 onError: (e) => toast.error(errorMessage(e)),
                 onSettled: () => setConfirming(false),
               })
@@ -623,7 +634,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
                 </div>
               </Field>
             )}
-            {!isNew && user?.two_step && !self ? <TwoStepReset user={user} /> : null}
+            {!isNew && user && (user.two_step || (user.passkeys && user.has_password)) && !self ? <TwoStepReset user={user} /> : null}
           </div>
         ) : null}
         {tab === "access" ? (

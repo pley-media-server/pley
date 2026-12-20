@@ -33,7 +33,11 @@
     "recoveryCode": "恢复代码",
     "useApp": "使用验证器应用",
     "useRecoveryCode": "使用恢复代码",
-    "otherServer": "使用其他服务器"
+    "otherServer": "使用其他服务器",
+    "withPasskey": "使用通行密钥登录",
+    "usePasskey": "使用你的通行密钥",
+    "usePasskeyInstead": "改用通行密钥",
+    "passkeyStepHint": "此服务器在密码之后还需要第二步：请用你的通行密钥确认是你本人。"
   },
   "setup": {
     "documentTitle": "欢迎",
@@ -181,6 +185,34 @@
     "turnOn": "开启",
     "turnOffHint": "关闭时需要你的密码和应用验证码，或恢复代码。",
     "offToast": "两步验证已关闭"
+  },
+  "passkeys": {
+    "title": "通行密钥",
+    "intro": "通行密钥让你用指纹、面容或设备 PIN 登录，无需输入密码。在密码之后，它也可以作为第二步。",
+    "name": "名称",
+    "defaultName": "通行密钥",
+    "add": "添加通行密钥",
+    "added": "已添加通行密钥",
+    "removed": "已移除通行密钥。你已在其他设备和应用上退出登录。",
+    "remove": "移除",
+    "removeNamed": "移除 {{name}}",
+    "removeTitle": "移除此通行密钥？",
+    "removeHint": "{{name}} 将无法再登录，你也会在其他设备和应用上退出登录。",
+    "synced": "已同步",
+    "usedAt": "{{host}} · 上次使用 {{when}}",
+    "addedAt": "{{host}} · 添加于 {{date}}",
+    "unsupported": "此浏览器无法使用通行密钥。",
+    "notHere": "通行密钥只在此服务器的登录地址可用，管理员在 设置 → 服务器 → 登录 中列出这些地址。",
+    "refused": "此通行密钥无效。请重试，或用其他方式登录。",
+    "alreadyOnDevice": "此设备上已有你账户的通行密钥。",
+    "browserRefused": "浏览器无法在此处使用通行密钥。",
+    "confirmTitle": "确认是你本人",
+    "confirmHint": "更改登录方式前，请先输入密码。",
+    "confirmWithPasskey": "更改登录方式前，请先使用你的一个通行密钥。",
+    "codeHint": "来自身份验证器应用，或一个恢复码。",
+    "confirm": "确认",
+    "usePasskey": "使用通行密钥",
+    "usePasskeyInstead": "改用通行密钥"
   },
   "account": {
     "title": "账户",

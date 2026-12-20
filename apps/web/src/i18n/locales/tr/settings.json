@@ -92,7 +92,10 @@
       "everyoneHasIt": "Parolası olan herkes bunu zaten kullanıyor.",
       "signsOut_one": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
       "signsOut_other": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
-      "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden doğrulama uygulamaları kurulamıyor veya kontrol edilemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar."
+      "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden doğrulama uygulamaları kurulamıyor veya kontrol edilemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar.",
+      "addresses": "Oturum açma adresleri",
+      "addressesHint": "Pley'in açıldığı adresler, her satıra bir tane, örneğin https://media.example.com. Geçiş anahtarları yalnızca bunlarda çalışır.",
+      "addThisAddress": "Ekle: {{address}}"
     },
     "apps": {
       "title": "Uygulamalar",
@@ -509,7 +512,9 @@
       "turnOff": "Kapat",
       "turnOffTitle": "Telefonunu ve kurtarma kodlarını kaybeden biri için",
       "signedOut": "{{name}} kullanıcısının oturumu kapatıldı; bir sonraki oturum açışta iki adımlı oturum açmayı yeniden kuracak",
-      "off": "İki adımlı oturum açma kapatıldı: {{name}}"
+      "off": "İki adımlı oturum açma kapatıldı: {{name}}",
+      "passkeysToo": "Kapatmak, geçiş anahtarlarını da kaldırır ve her yerde oturumu kapatır.",
+      "passkeysRemoved": "Oturumu kapatıldı ve geçiş anahtarları kaldırıldı: {{name}}"
     },
     "devices": {
       "title": "Oturum açık cihazlar",

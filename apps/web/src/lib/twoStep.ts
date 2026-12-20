@@ -8,6 +8,11 @@ export function isTwoStepError(err: unknown): boolean {
   return isApiError(err, 401) && err.code === "two_step";
 }
 
+/** The server's answer to a sign-in whose second step is the account's passkey (it requires one). */
+export function isPasskeyStepError(err: unknown): boolean {
+  return isApiError(err, 401) && err.code === "two_step_passkey";
+}
+
 /**
  * The secret to add to an authenticator app, when the server answered a
  * sign-in (or a switch, or an invitation) by asking to set up two-step
@@ -21,7 +26,7 @@ export function twoStepSetupOf(err: unknown): TwoStepSetup | null {
 
 /** Whether `user` has to set up two-step sign-in, which the server requires, at their next sign-in. */
 export function mustSetUpTwoStep(user: User, server: ServerStatus | undefined): boolean {
-  return !!server?.two_step_required && user.has_password && !user.managed && !user.two_step;
+  return !!server?.two_step_required && user.has_password && !user.managed && !user.two_step && !user.passkeys;
 }
 
 /** What a typed code is: one from the authenticator app (6 digits), a recovery code, or neither yet. */

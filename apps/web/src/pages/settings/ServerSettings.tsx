@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { appKeys } from "@/api/apps";
@@ -36,6 +37,7 @@ const KEYS = [
   "library_work_max_cpu",
   "third_party_apps",
   "require_two_step",
+  "sign_in_addresses",
 ] as const satisfies readonly (keyof Settings)[];
 
 export function ServerSettings() {
@@ -187,6 +189,9 @@ export function ServerSettings() {
                 onChange={(v) => set("require_two_step", v)}
                 known={form.require_two_step !== undefined}
               />
+              {form.sign_in_addresses !== undefined ? (
+                <SignInAddressesRow addresses={form.sign_in_addresses} onChange={(v) => set("sign_in_addresses", v)} />
+              ) : null}
             </Group>
 
             <Group title={t("server.apps.title")}>
@@ -320,5 +325,50 @@ function LibraryWorkRows({ form, set }: { form: Settings; set: <K extends keyof 
         </Select>
       </Row>
     </>
+  );
+}
+
+/**
+ * The addresses people sign in at, one a line: passkeys work only at these,
+ * as Pley can't tell its own address from what a browser sends. The page's
+ * own address is offered when it isn't listed yet.
+ */
+function SignInAddressesRow({ addresses, onChange }: { addresses: string[]; onChange: (addresses: string[]) => void }) {
+  const { t } = useTranslation("settings");
+  const [text, setText] = useState(addresses.join("\n"));
+  const here = window.location.origin;
+  const listed = addresses.some((address) => address.replace(/\/+$/, "").toLowerCase() === here.toLowerCase());
+  const usable = here.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(here);
+  const edit = (value: string) => {
+    setText(value);
+    onChange(
+      value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    );
+  };
+  return (
+    <Row label={t("server.signIn.addresses")} hint={t("server.signIn.addressesHint")} htmlFor="sign-in-addresses">
+      <textarea
+        id="sign-in-addresses"
+        rows={3}
+        spellCheck={false}
+        autoCapitalize="off"
+        placeholder="https://media.example.com"
+        value={text}
+        onChange={(e) => edit(e.target.value)}
+        className="w-full resize-y rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-sm text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none"
+      />
+      {!listed && usable ? (
+        <button
+          type="button"
+          className="mt-1 text-xs font-medium text-accent hover:text-accent-hover"
+          onClick={() => edit(text.trim() ? `${text.trim()}\n${here}` : here)}
+        >
+          {t("server.signIn.addThisAddress", { address: here })}
+        </button>
+      ) : null}
+    </Row>
   );
 }

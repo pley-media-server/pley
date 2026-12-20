@@ -33,7 +33,11 @@
     "recoveryCode": "복구 코드",
     "useApp": "인증 앱 사용",
     "useRecoveryCode": "복구 코드 사용",
-    "otherServer": "다른 서버 사용"
+    "otherServer": "다른 서버 사용",
+    "withPasskey": "패스키로 로그인",
+    "usePasskey": "패스키 사용",
+    "usePasskeyInstead": "대신 패스키 사용",
+    "passkeyStepHint": "이 서버는 비밀번호 다음에 두 번째 단계를 요구합니다. 패스키로 본인임을 확인하세요."
   },
   "setup": {
     "documentTitle": "환영합니다",
@@ -181,6 +185,34 @@
     "turnOn": "켜기",
     "turnOffHint": "끄려면 비밀번호와 앱의 코드 또는 복구 코드가 필요합니다.",
     "offToast": "2단계 로그인이 꺼졌습니다"
+  },
+  "passkeys": {
+    "title": "패스키",
+    "intro": "패스키를 사용하면 비밀번호를 입력하지 않고 지문, 얼굴 또는 기기 PIN으로 로그인할 수 있습니다. 비밀번호 다음의 두 번째 단계로도 쓸 수 있습니다.",
+    "name": "이름",
+    "defaultName": "패스키",
+    "add": "패스키 추가",
+    "added": "패스키를 추가했습니다",
+    "removed": "패스키를 삭제했습니다. 다른 기기와 앱에서 로그아웃되었습니다.",
+    "remove": "삭제",
+    "removeNamed": "삭제: {{name}}",
+    "removeTitle": "이 패스키를 삭제할까요?",
+    "removeHint": "이 패스키({{name}})로는 더 이상 로그인할 수 없으며, 다른 기기와 앱에서 로그아웃됩니다.",
+    "synced": "동기화됨",
+    "usedAt": "{{host}} · 마지막 사용 {{when}}",
+    "addedAt": "{{host}} · 추가일 {{date}}",
+    "unsupported": "이 브라우저에서는 패스키를 사용할 수 없습니다.",
+    "notHere": "패스키는 이 서버의 로그인 주소에서만 작동합니다. 관리자가 설정 → 서버 → 로그인에서 지정합니다.",
+    "refused": "이 패스키가 작동하지 않았습니다. 다시 시도하거나 다른 방법으로 로그인하세요.",
+    "alreadyOnDevice": "이 기기에 이미 내 계정의 패스키가 있습니다.",
+    "browserRefused": "브라우저가 여기서 패스키를 사용할 수 없었습니다.",
+    "confirmTitle": "본인 확인",
+    "confirmHint": "로그인 방법을 바꾸려면 먼저 비밀번호를 입력하세요.",
+    "confirmWithPasskey": "로그인 방법을 바꾸려면 먼저 패스키 중 하나를 사용하세요.",
+    "codeHint": "인증 앱의 코드 또는 복구 코드.",
+    "confirm": "확인",
+    "usePasskey": "패스키 사용",
+    "usePasskeyInstead": "대신 패스키 사용"
   },
   "account": {
     "title": "계정",

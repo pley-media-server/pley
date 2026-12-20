@@ -33,7 +33,11 @@
     "recoveryCode": "回復コード",
     "useApp": "認証アプリを使う",
     "useRecoveryCode": "回復コードを使う",
-    "otherServer": "別のサーバーを使う"
+    "otherServer": "別のサーバーを使う",
+    "withPasskey": "パスキーでサインイン",
+    "usePasskey": "パスキーを使う",
+    "usePasskeyInstead": "代わりにパスキーを使う",
+    "passkeyStepHint": "このサーバーはパスワードの後に2つ目のステップを求めています。パスキーで本人確認してください。"
   },
   "setup": {
     "documentTitle": "ようこそ",
@@ -181,6 +185,34 @@
     "turnOn": "オンにする",
     "turnOffHint": "オフにするには、パスワードとアプリのコード、または回復コードが必要です。",
     "offToast": "2段階サインインをオフにしました"
+  },
+  "passkeys": {
+    "title": "パスキー",
+    "intro": "パスキーを使うと、パスワードを入力せずに指紋や顔、デバイスのPINでサインインできます。パスワードの後の2つ目のステップにもなります。",
+    "name": "名前",
+    "defaultName": "パスキー",
+    "add": "パスキーを追加",
+    "added": "パスキーを追加しました",
+    "removed": "パスキーを削除しました。ほかのデバイスとアプリからサインアウトしました。",
+    "remove": "削除",
+    "removeNamed": "{{name}}を削除",
+    "removeTitle": "このパスキーを削除しますか？",
+    "removeHint": "{{name}}ではサインインできなくなり、ほかのデバイスとアプリからサインアウトします。",
+    "synced": "同期済み",
+    "usedAt": "{{host}} · 最終使用：{{when}}",
+    "addedAt": "{{host}} · 追加日：{{date}}",
+    "unsupported": "このブラウザではパスキーを使えません。",
+    "notHere": "パスキーはこのサーバーのサインイン用アドレスでのみ使えます。管理者が 設定 → サーバー → サインイン で指定します。",
+    "refused": "このパスキーは使えませんでした。もう一度試すか、別の方法でサインインしてください。",
+    "alreadyOnDevice": "このデバイスにはすでにあなたのアカウントのパスキーがあります。",
+    "browserRefused": "ブラウザがここでパスキーを使えませんでした。",
+    "confirmTitle": "本人確認",
+    "confirmHint": "サインイン方法を変更するには、まずパスワードを入力してください。",
+    "confirmWithPasskey": "サインイン方法を変更するには、まずパスキーのいずれかを使ってください。",
+    "codeHint": "認証アプリのコード、またはリカバリーコード。",
+    "confirm": "確認",
+    "usePasskey": "パスキーを使う",
+    "usePasskeyInstead": "代わりにパスキーを使う"
   },
   "account": {
     "title": "アカウント",

@@ -33,7 +33,11 @@
     "recoveryCode": "復原代碼",
     "useApp": "使用驗證器應用",
     "useRecoveryCode": "使用復原代碼",
-    "otherServer": "使用其他伺服器"
+    "otherServer": "使用其他伺服器",
+    "withPasskey": "使用通行密鑰登入",
+    "usePasskey": "使用你的通行密鑰",
+    "usePasskeyInstead": "改用通行密鑰",
+    "passkeyStepHint": "此伺服器在密碼之後還需要第二步：請用你的通行密鑰確認是你本人。"
   },
   "setup": {
     "documentTitle": "歡迎",
@@ -181,6 +185,34 @@
     "turnOn": "開啟",
     "turnOffHint": "關閉時需要你的密碼和應用驗證碼，或復原代碼。",
     "offToast": "兩步驗證已關閉"
+  },
+  "passkeys": {
+    "title": "通行密鑰",
+    "intro": "通行密鑰讓你用指紋、臉孔或裝置 PIN 碼登入，不必輸入密碼。在密碼之後，它也可以作為第二步。",
+    "name": "名稱",
+    "defaultName": "通行密鑰",
+    "add": "新增通行密鑰",
+    "added": "已新增通行密鑰",
+    "removed": "已移除通行密鑰。你已在其他裝置和應用程式上登出。",
+    "remove": "移除",
+    "removeNamed": "移除 {{name}}",
+    "removeTitle": "要移除此通行密鑰嗎？",
+    "removeHint": "{{name}} 將無法再登入，你也會在其他裝置和應用程式上登出。",
+    "synced": "已同步",
+    "usedAt": "{{host}} · 上次使用 {{when}}",
+    "addedAt": "{{host}} · 新增於 {{date}}",
+    "unsupported": "此瀏覽器無法使用通行密鑰。",
+    "notHere": "通行密鑰只在此伺服器的登入位址可用，管理員在 設定 → 伺服器 → 登入 中列出這些位址。",
+    "refused": "此通行密鑰無效。請再試一次，或用其他方式登入。",
+    "alreadyOnDevice": "此裝置上已有你帳戶的通行密鑰。",
+    "browserRefused": "瀏覽器無法在此處使用通行密鑰。",
+    "confirmTitle": "確認是你本人",
+    "confirmHint": "變更登入方式前，請先輸入密碼。",
+    "confirmWithPasskey": "變更登入方式前，請先使用你的一個通行密鑰。",
+    "codeHint": "來自驗證器應用程式，或一組復原碼。",
+    "confirm": "確認",
+    "usePasskey": "使用通行密鑰",
+    "usePasskeyInstead": "改用通行密鑰"
   },
   "account": {
     "title": "帳戶",

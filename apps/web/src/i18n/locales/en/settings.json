@@ -92,7 +92,10 @@
       "everyoneHasIt": "Everyone with a password uses it already.",
       "signsOut_one": "Saving signs out {{count, number}} person who hasn't set it up, on every device and app, until they set it up.",
       "signsOut_other": "Saving signs out {{count, number}} people who haven't set it up, on every device and app, until they set it up.",
-      "noSecretKey": "The server can't use its secret.key, so authenticator apps can't be set up or checked. Until it can, people who haven't set up two-step sign-in can't sign in, and people who have sign in with a recovery code. Its log says why."
+      "noSecretKey": "The server can't use its secret.key, so authenticator apps can't be set up or checked. Until it can, people who haven't set up two-step sign-in can't sign in, and people who have sign in with a recovery code. Its log says why.",
+      "addresses": "Sign-in addresses",
+      "addressesHint": "The addresses people open Pley at, one a line, such as https://media.example.com. Passkeys work only at these.",
+      "addThisAddress": "Add {{address}}"
     },
     "apps": {
       "title": "Apps",
@@ -509,7 +512,9 @@
       "turnOff": "Turn off",
       "turnOffTitle": "For someone who lost their phone and their recovery codes",
       "signedOut": "{{name}} is signed out, and sets up two-step sign-in again at the next sign-in",
-      "off": "Two-step sign-in is off for {{name}}"
+      "off": "Two-step sign-in is off for {{name}}",
+      "passkeysToo": "Turning it off also removes their passkeys and signs them out everywhere.",
+      "passkeysRemoved": "{{name}} is signed out, and their passkeys are removed"
     },
     "devices": {
       "title": "Signed-in devices",
