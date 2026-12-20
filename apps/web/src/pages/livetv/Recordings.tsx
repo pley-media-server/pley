@@ -132,6 +132,8 @@ const FAILING = ["disk_full", "over_limit", "no_library", "no_folder"] as const;
  */
 function Failing({ recordings, admin }: { recordings: Recording[]; admin: boolean }) {
   const { t } = useTranslation("livetv");
+  // Administrators see the folders: one back since is no longer said to be away.
+  const space = useRecordingsSpace(admin).data;
   const ended = recordings.filter((r) => r.state === "done" || r.state === "failed").sort((a, b) => b.stop - a.stop);
   const last = ended[0];
   const why = recordings.some((r) => r.state === "failed" && r.reason === "not_moved")
@@ -139,7 +141,7 @@ function Failing({ recordings, admin }: { recordings: Recording[]; admin: boolea
     : last?.state === "failed"
       ? FAILING.find((reason) => reason === last.reason)
       : undefined;
-  if (!why) return null;
+  if (!why || (why === "no_folder" && space && space.folders.every((f) => f.found))) return null;
   return (
     <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
       <TriangleAlert className="size-4 shrink-0 text-warning" />
