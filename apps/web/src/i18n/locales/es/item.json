@@ -127,7 +127,8 @@
       "poster": "Elegir póster…",
       "cover": "Elegir portada…",
       "backdrop": "Elegir fondo…",
-      "version": "Versión predeterminada…"
+      "version": "Versión predeterminada…",
+      "editions": "Ediciones…"
     },
     "details": {
       "title": "Editar detalles",
@@ -181,6 +182,15 @@
       "hint": "Se reproduce para quien no haya elegido una versión.",
       "automatic": "Automática",
       "automaticHint": "Cada dispositivo elige la versión que mejor reproduce"
+    },
+    "editions": {
+      "title": "Ediciones",
+      "hint": "Indica el montaje de cada versión, como Director's Cut o Extendida. Un nombre puesto aquí se conserva en cada análisis, en lugar del que da el nombre del archivo.",
+      "field": "Edición de {{version}}",
+      "fromName": "Según el nombre del archivo",
+      "setHere": "Puesta aquí",
+      "none": "Sin edición",
+      "useName": "Usar el nombre del archivo"
     },
     "artwork": {
       "titles": {

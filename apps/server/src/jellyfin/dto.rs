@@ -1146,8 +1146,7 @@ pub fn media_source(
     // their file, and so are copies of one edition (in two qualities, say):
     // a version is picked by its name.
     let path = std::path::Path::new(&file.path);
-    let edition =
-        |file: &FileRow| crate::library::parse::edition(std::path::Path::new(&file.path), row.kind == "movie");
+    let edition = |file: &FileRow| file.edition(row.kind == "movie");
     let name = edition(file)
         .filter(|name| !versions.iter().any(|other| other.id != file.id && edition(other).as_ref() == Some(name)))
         .or_else(|| path.file_stem().map(|n| n.to_string_lossy().into_owned()))

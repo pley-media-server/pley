@@ -114,7 +114,8 @@
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
       "backdrop": "Hintergrund auswählen…",
-      "version": "Standardversion…"
+      "version": "Standardversion…",
+      "editions": "Fassungen…"
     },
     "details": {
       "title": "Details bearbeiten",
@@ -168,6 +169,15 @@
       "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
       "automatic": "Automatisch",
       "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
+    },
+    "editions": {
+      "title": "Fassungen",
+      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended. Ein hier gesetzter Name bleibt bei jedem Scan erhalten, anstelle dessen aus dem Dateinamen.",
+      "field": "Fassung von {{version}}",
+      "fromName": "Aus dem Dateinamen",
+      "setHere": "Hier gesetzt",
+      "none": "Keine Fassung",
+      "useName": "Dateinamen verwenden"
     },
     "artwork": {
       "titles": {

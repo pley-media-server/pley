@@ -331,7 +331,8 @@ them.
   once it has been opened or played (`strm` and 0 before).
 - **Editions.** Movies whose versions are tagged with an edition
   (`{edition-Director's Cut}` in the file or folder name), or name one in
-  words (`Film (2010) - Director's Cut`), carry the default version's
+  words (`Film (2010) - Director's Cut`), or were given one by an
+  administrator ([Editing](#editing)), carry the default version's
   `editionTitle`. A title's versions are its `Media`, a movie's default
   version first ([API.md](API.md#versions)), and `mediaIndex` counts in
   that order.
@@ -438,9 +439,18 @@ does:
   rating, as `/:/rate` sets it. `thumb.locked` and `art.locked` keep the
   poster and background (`1`) or give them back to the metadata agent
   (`0`), and `genre.locked=1` keeps the genres as they are.
+- `editionTitle.value`, of movies only, names the cut the movie's
+  `editionTitle` shows: its first version's edition, on every version of
+  that edition, as the web app's Editions… sets it
+  ([API.md](API.md#versions)). An empty value gives those versions back
+  the edition their names give, and `editionTitle.locked` changes nothing,
+  since an edition set so is kept until it is set again. A request that
+  names an episode or another item that isn't a movie, or an edition Pley
+  doesn't keep (more than 100 characters, control characters or ones that
+  hide or turn text), is refused whole.
 - Anything else answers `400` naming it, and nothing of that request is
   applied: the critic and audience ratings (Pley shows TMDB's), cast and
-  crew, countries and other tags, added dates and editions.
+  crew, countries and other tags, and added dates.
 - Posters and backgrounds: `POST /library/metadata/{id}/posters` (or
   `/arts`) with the picture as the body, or `?url=` and
   `PUT /library/metadata/{id}/poster?url=` (or `/art`) with an HTTPS address

@@ -222,6 +222,34 @@ pub async fn set_default_version(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize)]
+pub struct EditionChoice {
+    /// `null`: the edition the file's name gives; `""`: none.
+    edition: Option<String>,
+}
+
+/// Set the edition of one of a movie's or an episode's versions, which
+/// takes the place of the one its name gives ([`crate::versions::set_edition`]).
+pub async fn set_edition(
+    State(state): State<AppState>,
+    AdminUser(user): AdminUser,
+    Path((id, file_id)): Path<(i64, i64)>,
+    Json(choice): Json<EditionChoice>,
+) -> ApiResult<StatusCode> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if !matches!(row.kind.as_str(), "movie" | "episode") {
+        return Err(AppError::bad_request("only a movie's or an episode's versions have editions"));
+    }
+    let edition =
+        choice.edition.as_deref().map(crate::versions::clean_edition).transpose().map_err(AppError::bad_request)?;
+    let movie = row.kind == "movie";
+    if !crate::versions::set_edition(&state.db, row.id, &[file_id], edition.as_deref(), movie).await? {
+        return Err(AppError::not_found("file not found"));
+    }
+    state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(Serialize)]
 pub struct ItemList {
     items: Vec<ItemSummary>,
