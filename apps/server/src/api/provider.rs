@@ -28,6 +28,32 @@ const PROVIDER_COOKIE: &str = "pley_provider";
 const PENDING_COOKIE: &str = "pley_pending";
 /// What accounts made with the provider have for a password: none.
 const NO_PASSWORD: &str = "!provider";
+const NOT_FOR_ADMINISTRATORS: &str =
+    "administrators can't sign in with a provider reached over plain HTTP: anyone on its network could answer for it";
+
+/// Whether `issuer` is reached over plain HTTP, where anyone on its network
+/// can answer for it: administrators don't sign in, link or confirm there.
+fn plain_http(issuer: &str) -> bool {
+    issuer.starts_with("http://")
+}
+
+/// Whether `user_id` is an administrator's account.
+async fn is_admin(state: &AppState, user_id: i64) -> Result<bool, &'static str> {
+    sqlx::query_scalar::<_, bool>("SELECT is_admin FROM users WHERE id = ?")
+        .bind(user_id)
+        .fetch_optional(&state.db.read)
+        .await
+        .map_err(|_| "unavailable")
+        .map(|admin| admin.unwrap_or(false))
+}
+
+/// Refuses an administrator's account at a plain-HTTP provider.
+async fn not_an_administrator_over_http(state: &AppState, user: &AuthUser) -> ApiResult<()> {
+    if user.account_admin && state.providers.get().await?.is_some_and(|p| plain_http(&p.issuer)) {
+        return Err(AppError::ForbiddenAs("not_for_administrators", NOT_FOR_ADMINISTRATORS.into()));
+    }
+    Ok(())
+}
 
 /// A cookie's name: with `__Host-` at an https address, which pins it to
 /// this host (no subdomain can set it) and to HTTPS.
@@ -364,11 +390,22 @@ pub async fn callback(
             return see_other(&failed_at(&pending, failure.code()), &cookies);
         }
     };
-    let issuer = match state.providers.active().await {
-        Ok(provider) => provider.issuer,
-        Err(failure) => return see_other(&failed_at(&pending, failure.code()), &cookies),
-    };
+    // The issuer the ID token was checked against, and the provider was at
+    // when the sign-in started.
+    let issuer = pending.issuer.clone();
     let link = NewLink { issuer: &issuer, subject: &claims.subject, shown_as: claims.shown_as.as_deref() };
+    let over_http = plain_http(&issuer);
+    let admin_over_http = match &pending.purpose {
+        Purpose::Link { user_id, .. } | Purpose::Confirm { user_id, .. } if over_http => {
+            is_admin(&state, *user_id).await
+        }
+        _ => Ok(false),
+    };
+    match admin_over_http {
+        Ok(false) => {}
+        Ok(true) => return see_other(&failed_at(&pending, "not_for_administrators"), &cookies),
+        Err(code) => return see_other(&failed_at(&pending, code), &cookies),
+    }
     let done = match &pending.purpose {
         Purpose::SignIn => signed_in(&state, &pending, link, &headers, ip.as_deref(), source).await,
         Purpose::Link { user_id, session } => linked(&state, *user_id, session, link).await,
@@ -429,8 +466,8 @@ async fn signed_in(
     ip: Option<&str>,
     source: Option<std::net::IpAddr>,
 ) -> Done {
-    let row: Option<(i64, String, bool)> = sqlx::query_as(
-        "SELECT u.id, u.username, u.disabled FROM provider_links l JOIN users u ON u.id = l.user_id
+    let row: Option<(i64, String, bool, bool)> = sqlx::query_as(
+        "SELECT u.id, u.username, u.disabled, u.is_admin FROM provider_links l JOIN users u ON u.id = l.user_id
          WHERE l.issuer = ? AND l.subject = ?",
     )
     .bind(link.issuer)
@@ -438,12 +475,16 @@ async fn signed_in(
     .fetch_optional(&state.db.read)
     .await
     .map_err(|_| "unavailable")?;
-    let Some((user_id, username, disabled)) = row else {
+    let Some((user_id, username, disabled, admin)) = row else {
         tracing::info!("someone signed in at the provider whose account isn't linked to one of Pley's");
         return Err("not_linked");
     };
     if disabled {
         return Err("disabled");
+    }
+    if admin && plain_http(link.issuer) {
+        tracing::info!("'{username}' was refused the sign-in provider: it is plain HTTP, and they're an administrator");
+        return Err("not_for_administrators");
     }
     let _ = sqlx::query("UPDATE provider_links SET last_used_at = ?, shown_as = ? WHERE issuer = ? AND subject = ?")
         .bind(crate::util::now())
@@ -631,6 +672,7 @@ pub async fn link(
 ) -> ApiResult<Response> {
     let session = session_of(&user, token.as_deref())?;
     signs_in_by_itself(&state, &user).await?;
+    not_an_administrator_over_http(&state, &user).await?;
     confirmed(&state, &user, &session).await?;
     let address = address_of(&state, &headers)?;
     let purpose = Purpose::Link { user_id: user.id, session };
@@ -658,6 +700,7 @@ pub async fn confirm(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
+    not_an_administrator_over_http(&state, &user).await?;
     let address = address_of(&state, &headers)?;
     let purpose = Purpose::Confirm { user_id: user.id, session };
     let begun = state.providers.start(&address, purpose, "/account".to_owned(), source).await?;
@@ -675,11 +718,15 @@ pub async fn unlink(
     let session = session_of(&user, token.as_deref())?;
     confirmed(&state, &user, &session).await?;
     let mut tx = state.db.write.begin().await?;
-    let ways = sign_in::ways_in(&mut tx, user.id).await?;
-    if !ways.provider {
+    let linked: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM provider_links WHERE user_id = ?)")
+        .bind(user.id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !linked {
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
-    if ways.count() <= 1 {
+    let ways = sign_in::ways_in(&mut tx, user.id).await?;
+    if ways.provider && ways.count() <= 1 {
         return Err(AppError::conflict(
             "the provider is the only way this account signs in: add a passkey first, or ask an administrator for a \
              password",

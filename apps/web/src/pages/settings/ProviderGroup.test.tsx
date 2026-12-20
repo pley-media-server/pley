@@ -38,7 +38,7 @@ describe("ProviderGroup", () => {
     expect(await screen.findByText(URI)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Name"), "Home ID");
     await user.type(screen.getByLabelText("Issuer"), "http://id.example.com");
-    expect(screen.getByText("Plain HTTP works only for a provider on your own network.")).toBeInTheDocument();
+    expect(screen.getByText(/Plain HTTP works only for a provider on your own network.*Administrators can't sign in with it/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Client ID"), "pley");
     await user.type(screen.getByLabelText("Client secret"), "s3cret");
     await user.click(screen.getByRole("button", { name: "Set up" }));

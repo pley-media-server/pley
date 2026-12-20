@@ -116,7 +116,7 @@
       "nameHint": "Shown on the sign-in button.",
       "issuer": "Issuer",
       "issuerHint": "The provider's address for Pley, exactly as it names itself.",
-      "plainHttp": "Plain HTTP works only for a provider on your own network.",
+      "plainHttp": "Plain HTTP works only for a provider on your own network, where anyone on that network could answer as it and sign in as the people linked here. Administrators can't sign in with it.",
       "clientId": "Client ID",
       "publicClient": "Public client",
       "publicClientHint": "The provider gave Pley no client secret.",

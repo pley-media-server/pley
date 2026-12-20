@@ -253,6 +253,7 @@
       "alreadyLinked": "Votre compte est déjà lié à quelqu’un d’autre chez le fournisseur. Déliez-le d’abord.",
       "taken": "Ce nom d’utilisateur est pris. Choisissez-en un autre.",
       "invite": "Cette invitation ne peut plus être utilisée.",
+      "notForAdministrators": "Les administrateurs ne peuvent pas se connecter avec ce fournisseur : il est joint en HTTP simple.",
       "refused": "Cette connexion n’a pas fonctionné. Réessayez."
     }
   },

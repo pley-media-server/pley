@@ -139,7 +139,9 @@ pub struct Pending {
     pub address: String,
     pub return_to: String,
     binding: [u8; 32],
-    issuer: String,
+    /// The provider's issuer when it started, which its ID token is held
+    /// to.
+    pub issuer: String,
     redirect_uri: String,
     nonce: String,
     verifier: String,

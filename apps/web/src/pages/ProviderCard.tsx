@@ -10,7 +10,7 @@ import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Button, Card, CardTitle } from "@/components/ui";
 import { formatAgo, formatDay } from "@/lib/format";
-import { ConfirmIdentity, useWithConfirmation } from "./PasskeysCard";
+import { ConfirmIdentity, providerCallProblem, useWithConfirmation } from "./PasskeysCard";
 
 /** What a sign-in at the provider that didn't work says, by the `provider_error` the server sent back. */
 export function providerProblem(code: string): string {
@@ -39,6 +39,8 @@ export function providerProblem(code: string): string {
       return t("pages:provider.errors.taken");
     case "invite":
       return t("pages:provider.errors.invite");
+    case "not_for_administrators":
+      return t("pages:provider.errors.notForAdministrators");
     default:
       return t("pages:provider.errors.refused");
   }
@@ -94,7 +96,7 @@ export function ProviderCard() {
           throw err;
         });
       },
-      (err) => setError(errorMessage(err)),
+      (err) => setError(providerCallProblem(err)),
     );
   };
 

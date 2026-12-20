@@ -116,7 +116,7 @@
       "nameHint": "Steht auf der Anmeldeschaltfläche.",
       "issuer": "Aussteller",
       "issuerHint": "Die Adresse des Anbieters für Pley, genau so, wie er sich selbst nennt.",
-      "plainHttp": "Einfaches HTTP funktioniert nur mit einem Anbieter in deinem eigenen Netzwerk.",
+      "plainHttp": "Einfaches HTTP funktioniert nur mit einem Anbieter in deinem eigenen Netzwerk, wo jeder in diesem Netzwerk an seiner Stelle antworten und sich als die hier verknüpften Personen anmelden könnte. Administratoren können sich damit nicht anmelden.",
       "clientId": "Client-ID",
       "publicClient": "Öffentlicher Client",
       "publicClientHint": "Der Anbieter hat Pley kein Client-Geheimnis gegeben.",

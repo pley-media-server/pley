@@ -22,6 +22,12 @@ export function passkeyProblem(err: unknown): string {
   return errorMessage(err);
 }
 
+/** What starting a link or a confirmation at the provider that didn't work says. */
+export function providerCallProblem(err: unknown): string {
+  if (isApiError(err) && err.code === "not_for_administrators") return t("pages:provider.errors.notForAdministrators");
+  return errorMessage(err);
+}
+
 /** What a confirmation's error says: a server that requires two-step sign-in asks an account whose second step is a passkey for it. */
 function confirmProblem(err: unknown): string {
   if (isApiError(err) && err.code === "passkey") return t("pages:passkeys.passkeyNeeded");
@@ -93,7 +99,7 @@ export function ConfirmIdentity({
     setLeaving(true);
     confirmWithProvider().catch((err: unknown) => {
       setLeaving(false);
-      setError(errorMessage(err));
+      setError(providerCallProblem(err));
     });
   };
 

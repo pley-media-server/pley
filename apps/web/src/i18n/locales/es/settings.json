@@ -118,7 +118,7 @@
       "nameHint": "Se muestra en el botón de inicio de sesión.",
       "issuer": "Emisor",
       "issuerHint": "La dirección del proveedor para Pley, exactamente como él la indica.",
-      "plainHttp": "HTTP sin cifrar solo funciona con un proveedor en tu propia red.",
+      "plainHttp": "HTTP sin cifrar solo funciona con un proveedor en tu propia red, donde cualquiera en esa red podría responder en su lugar e iniciar sesión como las personas vinculadas aquí. Los administradores no pueden usarlo para iniciar sesión.",
       "clientId": "ID de cliente",
       "publicClient": "Cliente público",
       "publicClientHint": "El proveedor no dio a Pley un secreto de cliente.",

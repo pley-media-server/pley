@@ -118,7 +118,7 @@
       "nameHint": "Affiché sur le bouton de connexion.",
       "issuer": "Émetteur",
       "issuerHint": "L’adresse du fournisseur pour Pley, exactement comme il la donne.",
-      "plainHttp": "Le HTTP simple ne fonctionne qu’avec un fournisseur sur votre propre réseau.",
+      "plainHttp": "Le HTTP simple ne fonctionne qu’avec un fournisseur sur votre propre réseau, où n’importe qui sur ce réseau pourrait répondre à sa place et se connecter comme les personnes liées ici. Les administrateurs ne peuvent pas l’utiliser pour se connecter.",
       "clientId": "ID client",
       "publicClient": "Client public",
       "publicClientHint": "Le fournisseur n’a pas donné de secret client à Pley.",

@@ -833,7 +833,10 @@ accepting an invitation with it.
   provider said no), `unavailable`, `off`, `busy` (5 refused answers from
   an address in 15 minutes), `not_linked`, `disabled`, `signed_out`,
   `linked_elsewhere` (that person is linked to another account),
-  `already_linked`, `taken` (the username), `invite`.
+  `already_linked`, `taken` (the username), `invite`,
+  `not_for_administrators` (an administrator, at a plain-HTTP issuer:
+  anyone on its network could answer for it; `link` and `confirm` are `403
+  not_for_administrators` there too).
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
   does, and the answer goes on to `/account?provider=confirmed`. The

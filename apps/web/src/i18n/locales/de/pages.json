@@ -251,6 +251,7 @@
       "alreadyLinked": "Dein Konto ist beim Anbieter schon mit jemand anderem verknüpft. Trenne es zuerst.",
       "taken": "Dieser Benutzername ist vergeben. Wähle einen anderen.",
       "invite": "Diese Einladung kann nicht mehr verwendet werden.",
+      "notForAdministrators": "Administratoren können sich mit diesem Anbieter nicht anmelden: Er wird über einfaches HTTP erreicht.",
       "refused": "Diese Anmeldung hat nicht geklappt. Versuche es noch einmal."
     }
   },

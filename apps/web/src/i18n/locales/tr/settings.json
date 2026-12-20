@@ -116,7 +116,7 @@
       "nameHint": "Oturum açma düğmesinde gösterilir.",
       "issuer": "Yayıncı",
       "issuerHint": "Sağlayıcının Pley için adresi; tam olarak kendini adlandırdığı gibi.",
-      "plainHttp": "Şifresiz HTTP yalnızca kendi ağınızdaki bir sağlayıcıyla çalışır.",
+      "plainHttp": "Şifresiz HTTP yalnızca kendi ağınızdaki bir sağlayıcıyla çalışır; o ağdaki herkes sağlayıcının yerine yanıt verip buraya bağlı kişiler olarak oturum açabilir. Yöneticiler onunla oturum açamaz.",
       "clientId": "İstemci kimliği",
       "publicClient": "Herkese açık istemci",
       "publicClientHint": "Sağlayıcı Pley'e istemci gizli anahtarı vermedi.",

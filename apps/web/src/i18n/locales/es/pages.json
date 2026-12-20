@@ -253,6 +253,7 @@
       "alreadyLinked": "Tu cuenta ya está vinculada a otra persona en el proveedor. Desvincúlala primero.",
       "taken": "Ese nombre de usuario está en uso. Elige otro.",
       "invite": "Esta invitación ya no se puede usar.",
+      "notForAdministrators": "Los administradores no pueden iniciar sesión con este proveedor: se accede a él por HTTP sin cifrar.",
       "refused": "Ese inicio de sesión no funcionó. Inténtalo de nuevo."
     }
   },

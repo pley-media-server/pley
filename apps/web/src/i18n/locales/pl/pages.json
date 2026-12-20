@@ -255,6 +255,7 @@
       "alreadyLinked": "Twoje konto jest już połączone z kimś innym u dostawcy. Najpierw je odłącz.",
       "taken": "Ta nazwa użytkownika jest zajęta. Wybierz inną.",
       "invite": "Tego zaproszenia nie można już użyć.",
+      "notForAdministrators": "Administratorzy nie mogą logować się przez tego dostawcę: łączy się z nim zwykły HTTP.",
       "refused": "To logowanie się nie udało. Spróbuj ponownie."
     }
   },

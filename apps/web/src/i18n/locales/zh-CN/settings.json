@@ -114,7 +114,7 @@
       "nameHint": "显示在登录按钮上。",
       "issuer": "颁发者",
       "issuerHint": "提供方为 Pley 提供的地址，须与其自称的完全一致。",
-      "plainHttp": "未加密的 HTTP 仅适用于你自己网络中的提供方。",
+      "plainHttp": "未加密的 HTTP 仅适用于你自己网络中的提供方，而该网络中的任何人都可以冒充它，以这里已关联的人的身份登录。管理员不能用它登录。",
       "clientId": "客户端 ID",
       "publicClient": "公共客户端",
       "publicClientHint": "提供方没有给 Pley 客户端密钥。",

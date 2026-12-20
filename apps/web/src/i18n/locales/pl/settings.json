@@ -120,7 +120,7 @@
       "nameHint": "Widoczna na przycisku logowania.",
       "issuer": "Wystawca",
       "issuerHint": "Adres dostawcy dla Pley, dokładnie taki, jak go podaje.",
-      "plainHttp": "Zwykły HTTP działa tylko z dostawcą w Twojej sieci lokalnej.",
+      "plainHttp": "Zwykły HTTP działa tylko z dostawcą w Twojej sieci lokalnej, gdzie każdy w tej sieci mógłby odpowiedzieć zamiast niego i zalogować się jako połączone tu osoby. Administratorzy nie mogą się przez niego logować.",
       "clientId": "Identyfikator klienta",
       "publicClient": "Klient publiczny",
       "publicClientHint": "Dostawca nie dał Pley sekretu klienta.",

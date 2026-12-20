@@ -419,16 +419,19 @@ pub async fn update_user(
     // gets here (see the checks above): an app gives and takes no one's role.
     if let Some(is_admin) = body.is_admin {
         if is_admin && !current.is_admin {
-            // Administrators don't sign in with Tailscale: the link goes, and
-            // with it the account's only way in, unless it has another.
-            let ways = crate::sign_in::ways_in(&mut tx, id).await?;
-            if ways.tailscale && ways.count() <= 1 {
+            // Administrators don't sign in with Tailscale (the link goes),
+            // nor with a provider over plain HTTP: not when that leaves the
+            // account no way in.
+            let before = crate::sign_in::ways_in(&mut tx, id).await?.count();
+            sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
+            sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
+            if before > 0 && crate::sign_in::ways_in(&mut tx, id).await?.count() == 0 {
                 return Err(AppError::conflict(format!(
-                    "{} signs in only with Tailscale, which administrators can't: give them a password first",
+                    "{} signs in only in ways administrators can't (Tailscale, or a provider over plain HTTP): give \
+                     them a password first",
                     current.username
                 )));
             }
-            sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
         }
         sqlx::query("UPDATE users SET is_admin = ? WHERE id = ?").bind(is_admin).bind(id).execute(&mut *tx).await?;
     }

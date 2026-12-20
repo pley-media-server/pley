@@ -251,6 +251,7 @@
       "alreadyLinked": "Your account is already linked to someone else there. Unlink it first.",
       "taken": "That username is taken. Choose another.",
       "invite": "This invitation can't be used anymore.",
+      "notForAdministrators": "Administrators can't sign in with this provider: it's reached over plain HTTP.",
       "refused": "That sign-in didn't work. Try again."
     }
   },

@@ -251,6 +251,7 @@
       "alreadyLinked": "Hesabınız sağlayıcıda zaten başka birine bağlı. Önce bağlantıyı kaldırın.",
       "taken": "Bu kullanıcı adı alınmış. Başka bir ad seçin.",
       "invite": "Bu davet artık kullanılamaz.",
+      "notForAdministrators": "Yöneticiler bu sağlayıcıyla oturum açamaz: sağlayıcıya şifresiz HTTP ile ulaşılıyor.",
       "refused": "Bu oturum açma işe yaramadı. Yeniden deneyin."
     }
   },

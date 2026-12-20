@@ -169,7 +169,8 @@ pub struct WaysIn {
     /// An authenticator app (a second step only).
     pub app: bool,
     pub passkeys: i64,
-    /// Linked to someone at the sign-in provider.
+    /// Linked to someone at the sign-in provider, for an account that may
+    /// sign in with it (an administrator's can't at a plain-HTTP one).
     pub provider: bool,
     /// Linked to someone on the server's tailnet, for an account that isn't
     /// an administrator's (they can't sign in with Tailscale).
@@ -191,7 +192,9 @@ pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::R
         "SELECT password_hash NOT LIKE '!%' AS password,
                 EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
                 (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) AS passkeys,
-                EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id) AS provider,
+                EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id)
+                    AND NOT (is_admin AND EXISTS (SELECT 1 FROM sign_in_provider WHERE issuer LIKE 'http://%'))
+                    AS provider,
                 NOT is_admin AND EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = users.id) AS tailscale
          FROM users WHERE id = ?",
     )

@@ -655,3 +655,36 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
     let codes = page(&app, Method::POST, "/api/me/two-step/recovery-codes", Some(&fresh), Some(json!({}))).await;
     assert_eq!(codes.body["code"], "two_step", "{}", codes.text());
 }
+
+#[tokio::test]
+async fn administrators_dont_use_a_plain_http_provider() {
+    // The test provider is plain HTTP, on this computer.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    confirm(&app, &admin, "secret-one").await;
+    let refused = page(&app, Method::POST, "/api/me/provider/link", Some(&admin), None).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
+    assert_eq!(refused.body["code"], "not_for_administrators");
+
+    // Someone linked before becoming one signs in with it no more.
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert!(location(&sign_in(&app, &provider, "bob-sub").await).contains("provider_error=not_for_administrators"));
+    let confirming = page(&app, Method::POST, "/api/me/provider/confirm", Some(&bob), None).await;
+    assert_eq!(confirming.body["code"], "not_for_administrators");
+
+    // One that signs in only with it isn't made one.
+    let invite = app.post("/api/invites", &admin, json!({})).await;
+    let code = invite.body["code"].as_str().unwrap().to_owned();
+    let begun = started(&try_start(&app, json!({"purpose": "invite", "invite": code, "username": "carol"})).await);
+    let answer = callback(&app, &provider.sign_in(&begun.url, "carol-sub"), Some(&begun.cookie)).await;
+    let carol = session(&answer);
+    let carol_id = app.get("/api/auth/me", &carol).await.body["id"].as_i64().unwrap();
+    let refused = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.text());
+    assert_eq!(app.get("/api/auth/me", &carol).await.body["is_admin"], false);
+}

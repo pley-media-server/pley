@@ -114,7 +114,7 @@
       "nameHint": "顯示在登入按鈕上。",
       "issuer": "簽發者",
       "issuerHint": "提供者給 Pley 的位址，須與其自稱的完全相同。",
-      "plainHttp": "未加密的 HTTP 僅適用於你自己網路中的提供者。",
+      "plainHttp": "未加密的 HTTP 僅適用於你自己網路中的提供者，而該網路中的任何人都可以冒充它，以這裡已連結的人的身分登入。管理員不能用它登入。",
       "clientId": "用戶端 ID",
       "publicClient": "公開用戶端",
       "publicClientHint": "提供者沒有給 Pley 用戶端密鑰。",

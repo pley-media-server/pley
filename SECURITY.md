@@ -181,6 +181,10 @@ protect your server.
   own host, which an administrator typed. Plain HTTP only for an issuer on
   the local network, and only to its private addresses. Keys are kept an
   hour; an unknown key id fetches them again at most once a minute.
+- Over plain HTTP, anyone on that network can answer as the provider and
+  sign in as the people linked to it, so administrators don't: their
+  accounts can't link or confirm there, sign-ins refuse them, and an
+  account that signs in only that way isn't made an administrator.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an e-mail address or name;
