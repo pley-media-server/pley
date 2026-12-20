@@ -273,6 +273,7 @@
       "notLinked": "Kein Konto hier ist mit dir bei Tailscale verknüpft. Melde dich anders an und verknüpfe es dann unter Konto.",
       "notHere": "Tailscale meldet nur unter der Tailnet-Adresse des Servers an, von einem Gerät im Tailnet.",
       "noPerson": "Dieses Gerät gehört niemandem im Tailnet (etwa ein Gerät mit Tag).",
+      "relays": "Dieses Gerät leitet im Tailnet für andere weiter (ein Subnet-Router oder Exit-Node), daher meldet es niemanden an.",
       "off": "Die Anmeldung mit Tailscale ist auf diesem Server ausgeschaltet.",
       "unavailable": "Der Server erreicht Tailscale gerade nicht. Versuche es später noch einmal.",
       "linkedElsewhere": "Du bist schon mit einem anderen Konto hier verknüpft.",

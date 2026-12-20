@@ -204,6 +204,18 @@ async fn tagged_devices_and_strangers_are_no_one() {
     // The same port from Sam's laptop but another address is someone else.
     assert_eq!(net.sign_in("100.101.0.2:51001", json!({})).await.body["code"], "tailscale_no_person");
     assert_eq!(net.sign_in(SAMS, json!({})).await.status, StatusCode::OK);
+
+    // Sam's own subnet router or exit node, whose owner is Sam too, speaks
+    // for whoever is behind it: refused, linked or not.
+    for (peer, routes) in
+        [("100.101.0.31:40000", &["192.168.1.0/24"][..]), ("100.101.0.32:40000", &["0.0.0.0/0", "::/0"])]
+    {
+        net.tailscaled.router(peer, 1001, "sam@example.com", routes);
+        let refused = net.sign_in(peer, json!({})).await;
+        assert_eq!(refused.body["code"], "tailscale_relays", "{peer}: {}", refused.text());
+        let here = net.over(peer, Method::GET, "/api/auth/tailscale", None, None).await;
+        assert_eq!(here.body["available"], false);
+    }
     let _ = sam;
 }
 

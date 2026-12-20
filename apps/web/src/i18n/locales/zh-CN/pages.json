@@ -271,6 +271,7 @@
       "notLinked": "这里没有账户关联到你的 Tailscale 身份。请用其他方式登录，然后在“账户”中关联。",
       "notHere": "Tailscale 只能在服务器的 tailnet 地址、从 tailnet 中的设备登录。",
       "noPerson": "此设备在 tailnet 中不属于任何人（例如带标签的设备）。",
+      "relays": "此设备在 tailnet 中为其他设备转发流量（子网路由器或出口节点），因此不能用它登录。",
       "off": "此服务器已关闭 Tailscale 登录。",
       "unavailable": "服务器暂时无法连接 Tailscale，请稍后重试。",
       "linkedElsewhere": "你已关联到这里的另一个账户。",

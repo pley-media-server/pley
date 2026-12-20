@@ -17,10 +17,12 @@
 //!   refused. An account is linked to a person by the numeric id of their
 //!   Tailscale user, never by a login name, and only by the account itself,
 //!   after it confirmed who it is.
-//! * **A subnet router** that translates its clients' addresses (SNAT, its
-//!   default) makes every device behind it look like the router itself, and
-//!   so its owner. Tailscale can't tell them apart, so neither can Pley: only
-//!   the person whose devices those are should link.
+//! * **Only a device that speaks for itself.** A device that routes others'
+//!   traffic into the tailnet (a subnet router, an exit node: routes beyond
+//!   its own addresses) makes whoever is behind it look like its owner, and
+//!   is refused. A proxy or port forward on a person's device does the same
+//!   and can't be seen from here: whoever reaches it signs in as that
+//!   person, which SECURITY.md says plainly.
 //! * **One factor.** Like a provider, Tailscale is one factor: an account
 //!   with two-step sign-in, or on a server that requires it, gives its code
 //!   or passkey too. Administrators can't sign in with Tailscale at all.
@@ -105,6 +107,9 @@ pub enum Refusal {
     NotHere,
     /// A tagged device, or one Tailscale doesn't know.
     NoPerson,
+    /// A device that routes for others (a subnet router, an exit node), so
+    /// that whoever is behind it would look like its owner.
+    Relays,
 }
 
 impl Refusal {
@@ -113,6 +118,10 @@ impl Refusal {
             Refusal::Unavailable => "this server can't ask Tailscale right now",
             Refusal::NotHere => "Tailscale signs in only on the server's own tailnet address, from a device on it",
             Refusal::NoPerson => "this device belongs to no person on the tailnet (a tagged device, say)",
+            Refusal::Relays => {
+                "this device routes for others on the tailnet (a subnet router or an exit node), so Tailscale can't \
+                 say who is behind it"
+            }
         }
     }
 }
@@ -273,10 +282,43 @@ struct Whois {
     user: Option<WhoisUser>,
 }
 
+/// What `whois` says of the device (Tailscale's `tailcfg.Node`).
 #[derive(Deserialize)]
 struct WhoisNode {
     #[serde(rename = "Tags", default)]
     tags: Option<Vec<String>>,
+    /// Its own tailnet addresses, as prefixes (`100.101.0.2/32`).
+    #[serde(rename = "Addresses", default)]
+    addresses: Option<Vec<String>>,
+    /// What the tailnet routes to it: its own addresses, and any subnet or
+    /// exit routes. Absent (or null) means its addresses alone.
+    #[serde(rename = "AllowedIPs", default)]
+    allowed: Option<Vec<String>>,
+    /// The subnets it is the router for now.
+    #[serde(rename = "PrimaryRoutes", default)]
+    primary_routes: Option<Vec<String>>,
+    /// A plain WireGuard peer, not a Tailscale device.
+    #[serde(rename = "IsWireGuardOnly", default)]
+    wireguard_only: bool,
+}
+
+impl WhoisNode {
+    /// Whether the tailnet routes others' addresses to this device: any
+    /// primary subnet route, or an allowed prefix that isn't one of its own
+    /// addresses. Prefixes are compared as written by Tailscale, after
+    /// parsing, so `100.101.0.2/32` and its canonical form agree.
+    fn relays(&self) -> bool {
+        if self.primary_routes.as_ref().is_some_and(|routes| !routes.is_empty()) {
+            return true;
+        }
+        let prefix = |value: &String| {
+            let (ip, bits) = value.split_once('/')?;
+            Some((ip.parse::<IpAddr>().ok()?.to_canonical(), bits.parse::<u8>().ok()?))
+        };
+        let own: Option<Vec<_>> = self.addresses.iter().flatten().map(prefix).collect();
+        let Some(own) = own else { return true };
+        self.allowed.iter().flatten().any(|value| prefix(value).is_none_or(|p| !own.contains(&p)))
+    }
 }
 
 #[derive(Deserialize)]
@@ -288,12 +330,16 @@ struct WhoisUser {
 }
 
 /// The person from `tailscaled`'s `whois`: refused for a tagged device,
-/// which belongs to no person, and for an answer without a user id.
+/// which belongs to no person, for one that routes for others, and for an
+/// answer without a user id.
 pub fn read_whois(body: &[u8]) -> Result<Person, Refusal> {
     let whois: Whois = serde_json::from_slice(body).map_err(|_| Refusal::Unavailable)?;
     let node = whois.node.ok_or(Refusal::NoPerson)?;
-    if node.tags.is_some_and(|tags| !tags.is_empty()) {
+    if node.wireguard_only || node.tags.as_ref().is_some_and(|tags| !tags.is_empty()) {
         return Err(Refusal::NoPerson);
+    }
+    if node.relays() {
+        return Err(Refusal::Relays);
     }
     let user = whois.user.ok_or(Refusal::NoPerson)?;
     if user.id <= 0 || user.login_name == "tagged-devices" {
@@ -493,6 +539,34 @@ mod tests {
             assert_eq!(read_whois(refused), Err(Refusal::NoPerson), "{}", String::from_utf8_lossy(refused));
         }
         assert_eq!(read_whois(b"not json"), Err(Refusal::Unavailable));
+    }
+
+    #[test]
+    fn whois_refuses_a_device_that_routes_for_others() {
+        let node = |node: &str| {
+            format!(r#"{{"Node":{node},"UserProfile":{{"ID":123456,"LoginName":"sam@example.com"}}}}"#).into_bytes()
+        };
+        // Its own addresses only, said or left implicit.
+        for own in [
+            r#"{"Addresses":["100.101.0.2/32","fd7a:115c:a1e0::2/128"],"AllowedIPs":["100.101.0.2/32","fd7a:115c:a1e0::2/128"]}"#,
+            r#"{"Addresses":["100.101.0.2/32"],"AllowedIPs":null}"#,
+            r#"{"Addresses":["100.101.0.2/32"],"PrimaryRoutes":[]}"#,
+        ] {
+            assert!(read_whois(&node(own)).is_ok(), "{own}");
+        }
+        // A subnet router, an exit node, routes it was given that aren't
+        // primary now, and nonsense.
+        for relays in [
+            r#"{"Addresses":["100.101.0.2/32"],"AllowedIPs":["100.101.0.2/32","192.168.1.0/24"],"PrimaryRoutes":["192.168.1.0/24"]}"#,
+            r#"{"Addresses":["100.101.0.2/32"],"PrimaryRoutes":["10.0.0.0/8"]}"#,
+            r#"{"Addresses":["100.101.0.2/32"],"AllowedIPs":["100.101.0.2/32","0.0.0.0/0","::/0"]}"#,
+            r#"{"Addresses":["100.101.0.2/32"],"AllowedIPs":["100.101.0.0/24"]}"#,
+            r#"{"AllowedIPs":["100.101.0.2/32"]}"#,
+            r#"{"Addresses":["nonsense"],"AllowedIPs":[]}"#,
+        ] {
+            assert_eq!(read_whois(&node(relays)), Err(Refusal::Relays), "{relays}");
+        }
+        assert_eq!(read_whois(&node(r#"{"IsWireGuardOnly":true}"#)), Err(Refusal::NoPerson));
     }
 
     #[cfg(unix)]

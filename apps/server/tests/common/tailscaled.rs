@@ -52,9 +52,24 @@ impl Tailscaled {
 
     /// A device of the person `id` (`login_name`) connecting from `peer`.
     pub fn person(&self, peer: &str, id: i64, login_name: &str) {
+        self.router(peer, id, login_name, &[]);
+    }
+
+    /// A device of the person `id` connecting from `peer` that the tailnet
+    /// also routes `routes` to (a subnet router's, an exit node's).
+    pub fn router(&self, peer: &str, id: i64, login_name: &str, routes: &[&str]) {
+        let ip: std::net::SocketAddr = peer.parse().unwrap();
+        let own = match ip.ip() {
+            std::net::IpAddr::V4(v4) => format!("{v4}/32"),
+            std::net::IpAddr::V6(v6) => format!("{v6}/128"),
+        };
+        let mut allowed = vec![own.clone()];
+        allowed.extend(routes.iter().map(|r| (*r).to_owned()));
+        let primary: Vec<&str> = routes.iter().copied().filter(|r| !r.ends_with("/0")).collect();
         self.devices.lock().known.insert(
             peer.to_owned(),
-            json!({"Node": {"ID": 7, "Name": "laptop.tail1234.ts.net.", "Tags": null},
+            json!({"Node": {"ID": 7, "Name": "laptop.tail1234.ts.net.", "Tags": null, "Addresses": [own],
+                            "AllowedIPs": allowed, "PrimaryRoutes": primary},
                    "UserProfile": {"ID": id, "LoginName": login_name, "DisplayName": login_name}}),
         );
     }

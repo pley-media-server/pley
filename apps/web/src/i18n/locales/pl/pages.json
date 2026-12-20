@@ -277,6 +277,7 @@
       "notLinked": "Żadne konto tutaj nie jest połączone z Tobą w Tailscale. Zaloguj się inaczej, a potem połącz je w sekcji Konto.",
       "notHere": "Tailscale loguje tylko pod adresem serwera w tailnecie, z urządzenia w tailnecie.",
       "noPerson": "To urządzenie nie należy do nikogo w tailnecie (np. urządzenie z tagiem).",
+      "relays": "To urządzenie przekazuje ruch innych w tailnecie (router podsieci lub węzeł wyjściowy), więc nie może nikogo zalogować.",
       "off": "Logowanie przez Tailscale jest na tym serwerze wyłączone.",
       "unavailable": "Serwer nie może teraz połączyć się z Tailscale. Spróbuj później.",
       "linkedElsewhere": "Jesteś już połączony z innym kontem tutaj.",

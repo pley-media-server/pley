@@ -273,6 +273,7 @@
       "notLinked": "No account here is linked to you on Tailscale. Sign in another way, then link it in Account.",
       "notHere": "Tailscale signs in only at the server's tailnet address, from a device on the tailnet.",
       "noPerson": "This device belongs to no one on the tailnet (a tagged device, say).",
+      "relays": "This device routes for others on the tailnet (a subnet router or an exit node), so it can't sign anyone in.",
       "off": "Signing in with Tailscale is off on this server.",
       "unavailable": "The server can't reach Tailscale right now. Try again later.",
       "linkedElsewhere": "You're already linked to another account here.",

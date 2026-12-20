@@ -275,6 +275,7 @@
       "notLinked": "Ninguna cuenta de aquí está vinculada a ti en Tailscale. Inicia sesión de otra forma y vincúlala en Cuenta.",
       "notHere": "Tailscale solo inicia sesión en la dirección tailnet del servidor, desde un dispositivo del tailnet.",
       "noPerson": "Este dispositivo no pertenece a nadie en el tailnet (por ejemplo, uno con etiqueta).",
+      "relays": "Este dispositivo enruta tráfico de otros en el tailnet (un enrutador de subred o un nodo de salida), así que no puede iniciar sesión de nadie.",
       "off": "Iniciar sesión con Tailscale está desactivado en este servidor.",
       "unavailable": "El servidor no puede contactar con Tailscale ahora. Inténtalo más tarde.",
       "linkedElsewhere": "Ya estás vinculado a otra cuenta de aquí.",

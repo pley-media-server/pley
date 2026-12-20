@@ -205,16 +205,24 @@ protect your server.
 - It asks only for a direct connection from another tailnet address to one
   of the node's own, with no forwarding header (`Forwarded`, `X-Forwarded-*`,
   `X-Real-IP`). A loopback or private peer is refused, so `tailscale serve`,
-  Funnel, userspace networking, Docker's bridge and reverse proxies never
-  sign anyone in. `Host` must be one of the node's tailnet addresses or its
+  Funnel, userspace networking, Docker's bridge and a reverse proxy on the
+  server never sign anyone in. `Host` must be one of the node's tailnet addresses or its
   MagicDNS name, at the port the connection came to (DNS rebinding).
 - Signing in is a `POST` from Pley's own page (the cross-site check), never
-  automatic. Tagged devices belong to no person and are refused.
+  automatic. Tagged devices belong to no person and are refused, and so
+  are devices the tailnet routes others' addresses to (a subnet router, an
+  exit node), which would make whoever is behind them look like their
+  owner.
+- **A proxy or port forward on a linked person's device signs in whoever
+  reaches it as that person.** A reverse proxy, `socat` or a forwarded
+  port on someone's own (untagged) device, pointed at Pley's tailnet
+  address with that `Host`, carries strangers' connections from that
+  device's address, and Tailscale can only say the device is theirs. Run
+  such things on tagged devices, or don't link the account of the person
+  whose device runs them.
 - An account is linked by the numeric id of the person's Tailscale user,
-  never a login name, from Account after confirming who one is; one person
-  per account. A subnet router that translates its clients' addresses
-  makes every device behind it look like the router, and so like its
-  owner: only the person whose devices those are should link.
+  never a login name, from Account after confirming who one is (being on
+  the linked device never confirms anything); one person per account.
 - Tailscale is one factor, as a provider is, and administrators can't use
   it: their accounts can't link, a link goes when an account becomes an
   administrator's, and signing in refuses them. Unlinking signs the account

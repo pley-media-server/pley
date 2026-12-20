@@ -40,6 +40,7 @@ fn refused(refusal: Refusal) -> AppError {
         Refusal::Unavailable => AppError::Unavailable(refusal.reason().into()),
         Refusal::NotHere => AppError::ForbiddenAs("tailscale_not_here", refusal.reason().into()),
         Refusal::NoPerson => AppError::ForbiddenAs("tailscale_no_person", refusal.reason().into()),
+        Refusal::Relays => AppError::ForbiddenAs("tailscale_relays", refusal.reason().into()),
     }
 }
 

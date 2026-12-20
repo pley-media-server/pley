@@ -344,5 +344,11 @@ on Docker's bridge network every connection comes from the bridge, and is
 refused. Tailscale's own Mac apps and Windows answer elsewhere than a Unix
 socket, which Pley doesn't use: there, Tailscale sign-in isn't available.
 
+Tailscale can only say whose device a connection comes from. A reverse
+proxy, a port forward or `socat` on a linked person's own device, pointed
+at Pley's tailnet address, signs in whoever reaches it as that person: run
+those on a tagged device, or don't link that person's account. Subnet
+routers and exit nodes are refused for the same reason.
+
 Docker-specific setups (a proxy in Docker, Traefik labels, a proxy on another
 computer) are in [docker/README.md](docker/README.md#behind-a-reverse-proxy).

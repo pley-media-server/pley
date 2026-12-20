@@ -22,6 +22,8 @@ export function tailscaleProblem(err: unknown): string {
         return t("pages:tailscale.errors.notHere");
       case "tailscale_no_person":
         return t("pages:tailscale.errors.noPerson");
+      case "tailscale_relays":
+        return t("pages:tailscale.errors.relays");
       case "off":
         return t("pages:tailscale.errors.off");
     }

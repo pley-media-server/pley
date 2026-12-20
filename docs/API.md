@@ -890,9 +890,11 @@ Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
 - `DELETE /api/me/tailscale` takes a confirmed session, and is `409` when
   Tailscale is the account's only way in. Removing someone from the
   tailnet doesn't end their sessions in Pley: disable the account.
-- A subnet router that translates its clients' addresses (its default)
-  makes every device behind it look like the router itself, and so its
-  owner: only the person whose devices those are should link.
+- A device the tailnet routes others' addresses to (a subnet router, an
+  exit node: `AllowedIPs` beyond its own `Addresses`, or `PrimaryRoutes`)
+  is `403 tailscale_relays`: whoever is behind it would look like its
+  owner. A proxy or port forward on a linked person's own device can't be
+  told apart from them: whoever reaches it signs in as that person.
 
 ## Your account
 

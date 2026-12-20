@@ -275,6 +275,7 @@
       "notLinked": "Aucun compte ici n’est lié à vous sur Tailscale. Connectez-vous autrement, puis liez-le dans Compte.",
       "notHere": "Tailscale ne connecte qu’à l’adresse tailnet du serveur, depuis un appareil du tailnet.",
       "noPerson": "Cet appareil n’appartient à personne sur le tailnet (un appareil avec un tag, par exemple).",
+      "relays": "Cet appareil achemine le trafic d’autres appareils sur le tailnet (routeur de sous-réseau ou nœud de sortie) : il ne peut connecter personne.",
       "off": "La connexion avec Tailscale est désactivée sur ce serveur.",
       "unavailable": "Le serveur ne peut pas joindre Tailscale pour le moment. Réessayez plus tard.",
       "linkedElsewhere": "Vous êtes déjà lié à un autre compte ici.",

@@ -273,6 +273,7 @@
       "notLinked": "Buradaki hiçbir hesap Tailscale'de size bağlı değil. Başka bir yolla oturum açın, sonra Hesap bölümünden bağlayın.",
       "notHere": "Tailscale yalnızca sunucunun tailnet adresinde, tailnet'teki bir cihazdan oturum açar.",
       "noPerson": "Bu cihaz tailnet'te kimseye ait değil (örneğin etiketli bir cihaz).",
+      "relays": "Bu cihaz tailnet'te başkaları için yönlendirme yapıyor (alt ağ yönlendiricisi veya çıkış düğümü), bu yüzden kimsenin oturumunu açamaz.",
       "off": "Bu sunucuda Tailscale ile oturum açma kapalı.",
       "unavailable": "Sunucu şu anda Tailscale'e ulaşamıyor. Daha sonra yeniden deneyin.",
       "linkedElsewhere": "Buradaki başka bir hesaba zaten bağlısınız.",
