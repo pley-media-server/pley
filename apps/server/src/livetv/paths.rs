@@ -74,20 +74,22 @@ pub fn sanitize(name: &str, max: usize) -> String {
     }
     let trimmed = out.trim_start_matches(['.', ' ']);
     let mut out = cut(trimmed, max).trim_end_matches(['.', ' ']).to_owned();
+    // After the stem: `CON.x_ - S01E02.ts` would still be `CON`'s.
     if reserved(&out) {
-        out.push('_');
+        let stem = out.find('.').unwrap_or(out.len());
+        out.insert(stem, '_');
     }
     out
 }
 
 /// Windows' reserved names, alone or before an extension (`CON`, `nul.txt`).
 fn reserved(name: &str) -> bool {
-    let stem = name.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
-    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.len() == 4
-            && stem.as_bytes()[3].is_ascii_digit()
-            && stem.as_bytes()[3] != b'0')
+    let stem = name.split('.').next().unwrap_or_default().trim_end().to_uppercase();
+    let numbered = |prefix: &str| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|n| matches!(n, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"))
+    };
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numbered("COM") || numbered("LPT")
 }
 
 /// `text` cut to at most `max` bytes, on a character's boundary.
@@ -178,7 +180,7 @@ pub fn open_temp(root: &Path, id: i64) -> io::Result<(PathBuf, File)> {
     let dir = make_folders(root, &[TEMP_DIR.to_owned()])?;
     let path = dir.join(format!("{id}.ts"));
     if let Ok(meta) = std::fs::symlink_metadata(&path)
-        && !meta.is_file()
+        && (!meta.is_file() || hard_linked(&meta))
     {
         return Err(refused("the recording's file is a link or a folder"));
     }
@@ -191,6 +193,19 @@ pub fn open_temp(root: &Path, id: i64) -> io::Result<(PathBuf, File)> {
     }
     let file = options.open(&path)?;
     Ok((path, file))
+}
+
+/// A file with another name elsewhere: what is added to it would be
+/// written there too.
+#[cfg(unix)]
+fn hard_linked(meta: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    meta.nlink() > 1
+}
+
+#[cfg(not(unix))]
+fn hard_linked(_meta: &std::fs::Metadata) -> bool {
+    false
 }
 
 /// The temporary file of recording `id` below `root`, when it is there.
@@ -295,8 +310,10 @@ mod tests {
         assert_eq!(sanitize("..\u{0}hidden\nname.. ", 120), "hidden name");
         assert_eq!(sanitize("..", 120), "");
         assert_eq!(sanitize("CON", 120), "CON_");
-        assert_eq!(sanitize("nul.txt", 120), "nul.txt_");
+        assert_eq!(sanitize("nul.txt", 120), "nul_.txt");
+        assert_eq!(sanitize("CON.x", 120), "CON_.x");
         assert_eq!(sanitize("com1", 120), "com1_");
+        assert_eq!(sanitize("COM¹", 120), "COM¹_");
         assert_eq!(sanitize("COM0", 120), "COM0");
         assert_eq!(sanitize("Console", 120), "Console");
         // Cut on a character's boundary, in bytes.
@@ -381,6 +398,10 @@ mod tests {
             std::os::unix::fs::symlink(outside.join("x.ts"), temp_of(&root, 2)).unwrap();
             assert!(open_temp(&root, 2).is_err());
             assert!(!outside.join("x.ts").exists());
+            // Nor a hard link to a file elsewhere.
+            std::fs::write(outside.join("z.ts"), b"").unwrap();
+            std::fs::hard_link(outside.join("z.ts"), temp_of(&root, 4)).unwrap();
+            assert!(open_temp(&root, 4).is_err());
             // A file where a name is taken is never written through.
             let target = root.join("Film");
             std::fs::create_dir(&target).unwrap();
