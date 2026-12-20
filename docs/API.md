@@ -1823,6 +1823,7 @@ user's watch state and their access are unchanged.
 | GET | `/api/items/{id}/children` | `library` | `{ items: ItemSummary[] }` by index: a show's seasons, a season's episodes, an artist's albums, an album's tracks |
 | GET | `/api/items/{id}/on-deck` | `library` | `{ item: ItemSummary \| null }`: the episode a show's or season's *Play* starts |
 | GET | `/api/items/{id}/next` | `library` | `{ item: ItemSummary \| null }`: the episode or track after this one (autoplay) |
+| GET | `/api/items/{id}/previous` | `library` | `{ item: ItemSummary \| null }`: the episode or track before this one, in the order `next` goes (a show's Specials last) |
 | GET | `/api/items/{id}/episodes?shuffle=` | `library` | `{ ids: Id[] }`: the episodes a show or a season plays, those the user may see with a file to play, in order or, with `shuffle=true`, in a random order (Shuffle). A show's leave out its Specials (season 0), as Plex's shuffle does; the Specials season's own are its episodes. `400` for anything else |
 | GET | `/api/items/{id}/related?limit=` | `library` | `{ items: ItemSummary[] }`: "More Like This" (default 20, max 60) |
 | GET | `/api/items/{id}/images/{poster\|backdrop\|thumb}` | `library` | `image/jpeg`; query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored) |
@@ -4240,9 +4241,10 @@ profile of the remote that sent it something.
   - `429` past 10 commands a second to one session.
 - **The player acts on it**, if `session_id` is the session it plays now:
   `seek` stops at the start and the end, `skip` counts from where it is,
-  `previous` on an episode plays the show's one before it (its queue's
-  entry before it, in a queue), and `next` with nothing next or `previous`
-  with nothing before does nothing;
+  `previous` more than a few seconds in starts the title over, and nearer
+  its start plays the one before it (a show's episode before it, or its
+  queue's entry before it, in a queue), and `next` with nothing next or
+  `previous` with nothing before does nothing;
   `audio` and `subtitles` change track, and `quality` the quality, as the
   player's own menus would (a new quality is kept as its pick, as when
   picked there).

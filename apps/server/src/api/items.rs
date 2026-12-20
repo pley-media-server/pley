@@ -280,6 +280,20 @@ pub async fn next(State(state): State<AppState>, user: AuthUser, Path(id): Path<
     Ok(Json(MaybeItem { item }))
 }
 
+/// The episode, track or audiobook part before this one: what Next came from.
+pub async fn previous(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<MaybeItem>> {
+    let row = item_or_404(&state, user.id, id).await?;
+    let item = match catalog::previous_item(&state.db, &row).await? {
+        Some(id) => catalog::item(&state.db, user.id, id).await?.map(|r| r.to_summary()),
+        None => None,
+    };
+    Ok(Json(MaybeItem { item }))
+}
+
 #[derive(Deserialize)]
 pub struct Progress {
     position_ms: i64,

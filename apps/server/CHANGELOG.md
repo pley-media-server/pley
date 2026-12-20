@@ -21,7 +21,8 @@ describes how they are made.
   with the next episodes in order.
 - The web player has an Episodes button that lists the season playing, or
   the whole queue for a shuffle, playlist or collection, to jump to any of
-  them, and a Previous button beside Next.
+  them, and a Previous button beside Next that, a few seconds in, starts
+  the episode over.
 
 ## [0.1.31] - 2026-12-20
 

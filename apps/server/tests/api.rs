@@ -403,6 +403,19 @@ async fn a_show_or_a_season_plays_its_episodes_shuffled() {
     let extra = app.get(&format!("/api/items/{specials}/episodes"), &token).await.body["ids"].clone();
     assert_eq!(item_titles(&app, &token, &extra).await, ["Behind the Scenes"]);
 
+    // Previous goes back the way Next goes, Specials last.
+    let title_of = |reply: &Value| reply["item"]["title"].as_str().map(str::to_owned);
+    let step = |dir: &'static str, id: i64| {
+        let (app, token) = (&app, &token);
+        async move { title_of(&app.get(&format!("/api/items/{id}/{dir}"), token).await.body) }
+    };
+    let id_at = |i: usize| ordered.body["ids"][i].as_i64().unwrap();
+    assert_eq!(step("previous", id_at(0)).await, None);
+    assert_eq!(step("previous", id_at(3)).await.as_deref(), Some("Third"));
+    assert_eq!(step("next", id_at(4)).await.as_deref(), Some("Behind the Scenes"));
+    let special = extra[0].as_i64().unwrap();
+    assert_eq!(step("previous", special).await.as_deref(), Some("Finale"));
+
     // Several by id, as a player's queue shows them: in the order asked,
     // those there are, at most 200 at once.
     let ids = &ordered.body["ids"];

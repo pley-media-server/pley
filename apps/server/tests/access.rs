@@ -66,6 +66,7 @@ fn item_requests(item: i64, file: i64) -> Vec<(Method, String, Option<Value>)> {
         (Method::GET, format!("/api/items/{item}/related"), None),
         (Method::GET, format!("/api/items/{item}/on-deck"), None),
         (Method::GET, format!("/api/items/{item}/next"), None),
+        (Method::GET, format!("/api/items/{item}/previous"), None),
         (Method::GET, format!("/api/items/{item}/episodes?shuffle=true"), None),
         (Method::GET, format!("/api/items/{item}/collections"), None),
         (Method::GET, format!("/api/items/{item}/images/backdrop?w=300"), None),
@@ -205,6 +206,9 @@ async fn seasons_and_episodes_go_by_their_show() {
     all_hidden(app, kid, pilot, app.file_of(pilot).await, "Pilot").await;
     let admin_next = app.get(&format!("/api/items/{pilot}/next"), &w.admin).await;
     assert_eq!(admin_next.body["item"]["title"], json!("Second"));
+    let admin_previous = app.get(&format!("/api/items/{second}/previous"), &w.admin).await;
+    assert_eq!(admin_previous.body["item"]["title"], json!("Pilot"));
+    assert_eq!(app.get(&format!("/api/items/{second}/previous"), kid).await.status, StatusCode::NOT_FOUND);
 
     // Search and the Jellyfin episode listing leave them out too, slips and
     // titles found alike included.

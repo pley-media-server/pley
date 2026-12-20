@@ -70,6 +70,7 @@ export const keys = {
   children: (id: Id) => ["item", id, "children"] as const,
   onDeck: (id: Id) => ["item", id, "on-deck"] as const,
   next: (id: Id) => ["item", id, "next"] as const,
+  previous: (id: Id) => ["item", id, "previous"] as const,
   search: (q: string, limit: number) => ["search", q, limit] as const,
   person: (id: Id) => ["person", id] as const,
   related: (id: Id) => ["item", id, "related"] as const,
@@ -722,6 +723,17 @@ export function fetchNext(qc: QueryClient, id: Id) {
     .fetchQuery({
       queryKey: keys.next(id),
       queryFn: () => api.get<{ item: ItemSummary | null }>(`/api/items/${id}/next`),
+      staleTime: 0,
+    })
+    .then((d) => d.item);
+}
+
+/** The episode or track before `id`, in the order Next goes. */
+export function fetchPrevious(qc: QueryClient, id: Id) {
+  return qc
+    .fetchQuery({
+      queryKey: keys.previous(id),
+      queryFn: () => api.get<{ item: ItemSummary | null }>(`/api/items/${id}/previous`),
       staleTime: 0,
     })
     .then((d) => d.item);

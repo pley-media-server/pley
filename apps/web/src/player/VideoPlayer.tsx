@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { api, errorMessage, isApiError } from "@/api/client";
 import { onServerEvent } from "@/api/events";
-import { fetchNext, invalidateWatchState, keys, useTrickplay } from "@/api/hooks";
+import { fetchNext, fetchPrevious, invalidateWatchState, keys, useTrickplay } from "@/api/hooks";
 import { deleteSubtitle, trackStream } from "@/api/subtitles";
 import type {
   Control,
@@ -60,7 +60,7 @@ import {
   type StoppedBy,
 } from "@/lib/progress";
 import { playUrl } from "@/lib/usePlayItem";
-import { nextInQueue, queuePlayUrl, shuffleShowFrom, type QueuePosition } from "@/lib/videoQueue";
+import { entryOf, nextInQueue, queuePlayUrl, shuffleShowFrom, type QueuePosition } from "@/lib/videoQueue";
 import { AutoQuality, ORIGINAL_ID, storedMemory, type AutoMemory, type AutoStep } from "./autoQuality";
 import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, qualityById, qualityLabel } from "./quality";
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
@@ -99,6 +99,8 @@ const PROGRESS_INTERVAL = 10_000;
 /** While paused: the server forgets players it hasn't heard from for 90 s. */
 const PAUSED_HEARTBEAT = 30_000;
 const HIDE_CONTROLS_AFTER = 3_000;
+/** Seconds into a title past which Previous starts it over, as the music player's does. */
+const RESTART_WITHIN = 3;
 /**
  * The remote's commands a video obeys: `next` and `previous` only where
  * something can come next (a show's episode, a queue's entry), `audio` where its own menu offers Audio (more than one track), and
@@ -1723,39 +1725,53 @@ export function VideoPlayer({
 
   /**
    * Plays `picked` (entry `index` of the queue, or an episode on its own)
-   * where it was left, as Next does.
+   * where it was left, as Next does: loaded fresh, since the list it was
+   * picked from may be older than its watch state.
    */
-  const playPicked = (picked: ItemSummary, index: number | null) => {
-    const at = picked.user_state.watched ? 0 : picked.user_state.position_ms;
-    const url = queue && index != null ? queuePlayUrl(queue.queue, index, picked.id, at) : playUrl(picked.id, { startMs: at });
-    void navigate(url, { replace: true });
+  const playPicked = async (picked: ItemSummary, index: number | null) => {
+    try {
+      const fresh = queue && index != null ? await entryOf(qc, queue.queue, index) : await fetchItem(picked.id);
+      if (!fresh) return;
+      const at = fresh.user_state.watched ? 0 : fresh.user_state.position_ms;
+      const url = queue && index != null ? queuePlayUrl(queue.queue, index, fresh.id, at) : playUrl(fresh.id, { startMs: at });
+      void navigate(url, { replace: true });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
   };
+  const fetchItem = (id: Id) =>
+    qc.fetchQuery({ queryKey: keys.item(id), queryFn: () => api.get<ItemDetail>(`/api/items/${id}`), staleTime: 0 });
 
-  /** The queue's entry before this one, or the show's episode before this one (in its order, Specials aside). */
+  /** The queue's entry before this one, or the show's episode before this one (in the order Next goes). */
   const findPrevious = async (): Promise<{ item: ItemSummary; index: number | null } | null> => {
     if (queue) {
-      const id = queue.queue.ids[queue.index - 1];
-      if (id == null) return null;
-      const item = await qc.fetchQuery({ queryKey: keys.item(id), queryFn: () => api.get<ItemDetail>(`/api/items/${id}`), staleTime: 0 });
-      return { item, index: queue.index - 1 };
+      const previous = await entryOf(qc, queue.queue, queue.index - 1);
+      return previous ? { item: previous, index: queue.index - 1 } : null;
     }
-    if (!isEpisode || item.grandparent_id == null) return null;
-    const { ids } = await api.get<{ ids: Id[] }>(`/api/items/${item.grandparent_id}/episodes`);
-    const id = ids[ids.indexOf(item.id) - 1];
-    if (id == null) return null;
-    const previous = await qc.fetchQuery({ queryKey: keys.item(id), queryFn: () => api.get<ItemDetail>(`/api/items/${id}`), staleTime: 0 });
-    return { item: previous, index: null };
+    if (!isEpisode) return null;
+    const previous = await fetchPrevious(qc, item.id);
+    return previous ? { item: previous, index: null } : null;
   };
 
-  /** `remote`: asked for from another device, which is told nothing here when nothing comes before. */
+  /**
+   * More than a few seconds in, this one from its start, as players and
+   * Pley's remotes take Previous; nearer its start, the one before it.
+   * `remote`: asked for from another device, which is told nothing here
+   * when nothing comes before.
+   */
   const playPrevious = async (remote = false) => {
+    if (livePosition() > RESTART_WITHIN) {
+      seekTo(0);
+      report(videoRef.current?.paused ? "paused" : "playing");
+      return;
+    }
     try {
       const previous = await findPrevious();
       if (!previous) {
         if (!remote) toast.info(queue ? t("video.firstInQueue") : t("video.firstEpisode"));
         return;
       }
-      playPicked(previous.item, previous.index);
+      await playPicked(previous.item, previous.index);
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -2306,7 +2322,7 @@ export function VideoPlayer({
             </button>
           ) : null}
           {hasNext ? (
-            <EpisodesMenu item={item} queue={queue ?? null} open={episodesOpen} setOpen={setEpisodesOpen} onPick={playPicked} />
+            <EpisodesMenu item={item} queue={queue ?? null} open={episodesOpen} setOpen={setEpisodesOpen} onPick={(picked, index) => void playPicked(picked, index)} />
           ) : null}
           {file && (file.chapters?.length ?? 0) > 1 ? (
             <ChaptersMenu

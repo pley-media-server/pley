@@ -1267,7 +1267,8 @@ describe("VideoPlayer obeying the remote", () => {
     const before = detail({ id: 6, kind: "episode", title: "Pilot", user_state: { position_ms: 40_000, watched: false, play_count: 0 } });
     await playing(0, episode);
     const requests = mockApi({
-      "GET /api/items/3/episodes": () => ({ ids: [6, 8] }),
+      // The list it came from may be older than its watch state: it is loaded again.
+      "GET /api/items/8/previous": () => ({ item: { ...before, user_state: { ...before.user_state, position_ms: 5_000 } } }),
       "GET /api/items/6": () => before,
       "POST /api/items/8/progress": () => undefined,
       "DELETE /api/playback/s1": () => undefined,
@@ -1275,15 +1276,25 @@ describe("VideoPlayer obeying the remote", () => {
     act(() => FakeEventSource.last?.send(command("previous")));
     // Where it was left, as Next plays it.
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/play\/.+\?t=40000$/));
-    // The show's own order, not a shuffle.
-    expect(requests.find((r) => r.path.startsWith("/api/items/3/episodes"))?.path).toBe("/api/items/3/episodes");
+    // The way Next goes, Specials last: the server's.
+    expect(requests.some((r) => r.path === "/api/items/8/previous")).toBe(true);
+  });
+
+  it("starts the episode over for Previous a few seconds in, as remotes show it", async () => {
+    const episode = detail({ id: 7, kind: "episode", title: "Second", grandparent_id: 3 });
+    const { requests, video } = await playing(60_000, episode);
+    act(() => FakeEventSource.last?.send(command("previous")));
+    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ position_ms: 0, state: "playing" }));
+    expect(video.currentTime).toBe(0);
+    expect(requests.some((r) => r.path === "/api/items/7/previous")).toBe(false);
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
   });
 
   it("says so when Previous has nothing before, but not to a remote", async () => {
     const user = userEvent.setup();
     const episode = detail({ id: 8, kind: "episode", title: "Pilot", grandparent_id: 3 });
     await playing(0, episode);
-    mockApi({ "GET /api/items/3/episodes": () => ({ ids: [8, 9] }), "POST /api/items/8/progress": () => undefined });
+    mockApi({ "GET /api/items/8/previous": () => ({ item: null }), "POST /api/items/8/progress": () => undefined });
     act(() => FakeEventSource.last?.send(command("previous")));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText("This is the first episode")).not.toBeInTheDocument();

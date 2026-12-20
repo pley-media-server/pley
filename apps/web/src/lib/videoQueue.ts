@@ -69,7 +69,12 @@ export function queuePlayUrl(queue: VideoQueue, index: number, id: Id, startMs?:
 
 /** The entry after `position`, loaded fresh (for its watch state). */
 export async function nextInQueue(qc: QueryClient, position: QueuePosition): Promise<ItemSummary | null> {
-  const id = position.queue.ids[position.index + 1];
+  return entryOf(qc, position.queue, position.index + 1);
+}
+
+/** The queue's entry at `index`, loaded fresh (for its watch state); null past either end. */
+export async function entryOf(qc: QueryClient, queue: VideoQueue, index: number): Promise<ItemSummary | null> {
+  const id = queue.ids[index];
   if (id == null) return null;
   return qc.fetchQuery({ queryKey: keys.item(id), queryFn: () => api.get<ItemDetail>(`/api/items/${id}`), staleTime: 0 });
 }
