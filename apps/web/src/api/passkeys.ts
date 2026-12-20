@@ -31,12 +31,13 @@ export function usePasskeys() {
 
 /**
  * Confirms who is using this session, for the next minutes: the password
- * (and a code, with two-step sign-in), or a passkey. Adding or removing a
- * way to sign in takes it.
+ * (and a code, with two-step sign-in), a passkey, or after the provider
+ * the second step's code alone. Adding or removing a way to sign in takes
+ * it.
  */
 export function useConfirmIdentity() {
   return useMutation({
-    mutationFn: (body: { password: string; code?: string } | { passkey: PasskeyAnswer }) =>
+    mutationFn: (body: { password: string; code?: string } | { code: string } | { passkey: PasskeyAnswer }) =>
       api.post<{ confirmed_until: Timestamp }>("/api/me/confirm", body, { noAuthRedirect: true }),
   });
 }
