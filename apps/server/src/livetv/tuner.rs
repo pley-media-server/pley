@@ -19,6 +19,11 @@
 //!   is watched.
 //! - Whether a channel played is told ([`Played`]): one the provider gives
 //!   nothing for is offline until it plays again.
+//! - A recording *holds* its channel's tuner ([`Tuners::record`]): a held
+//!   tuner is never let go for want of viewers, never given up for another
+//!   channel, and nobody takes its connection over. A recording takes a
+//!   connection only from viewers its owner could take it from, never from
+//!   another recording.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -291,9 +296,39 @@ pub struct BusyConnection {
     pub people: usize,
     /// Only the one asking watches it (on another device).
     pub yours: bool,
+    /// A recording holds it: nobody takes it over.
+    pub recording: bool,
     /// The one asking may take it over (`take_over`): it's theirs, or they
-    /// are an administrator and nobody watching it is.
+    /// are an administrator and nobody watching it is, and nothing records it.
     pub can_take_over: bool,
+}
+
+/// A recording asking for its channel's tuner ([`Tuners::record`]).
+pub struct RecordAs<'a> {
+    pub recording_id: i64,
+    /// Its owner, whose rights say whose connections it may take.
+    pub user_id: i64,
+    pub username: &'a str,
+    /// The owner's account is an administrator's.
+    pub admin: bool,
+    /// The tuner it read before ([`Held::serial`]), when it reads again.
+    pub after: Option<u64>,
+}
+
+/// A recording's hold on a tuner, until [`Tuners::unhold`].
+pub struct Held {
+    /// The channel whose tuner it holds: the one asked for, or a copy.
+    pub channel_id: i64,
+    /// Which tuner it is ([`RecordAs::after`]).
+    pub serial: u64,
+    /// What came lately, from its last keyframe: nothing when the same
+    /// tuner is read again.
+    pub backlog: Vec<Bytes>,
+    /// What comes from now on, its own receiver: a reader that falls
+    /// behind is told how much it missed.
+    pub rx: broadcast::Receiver<Bytes>,
+    /// Canceled when an administrator stops the channel or its source.
+    pub stopped: CancellationToken,
 }
 
 /// How many sessions ended from elsewhere are remembered, for their players
@@ -325,7 +360,9 @@ pub struct TunerStatus {
     /// What the provider sends, kbit/s (over the last seconds).
     pub kbps: u64,
     pub viewers: Vec<ViewerStatus>,
-    /// Nobody watches: it goes soon.
+    /// How many recordings hold it.
+    pub recordings: usize,
+    /// Nobody watches or records it: it goes soon.
     pub idle: bool,
     /// What the transcoder makes of it, for HLS viewers.
     pub plan: Option<LivePlan>,
@@ -403,6 +440,17 @@ impl Asked<'_> {
     }
 }
 
+/// Who asks for a connection: a viewer's account, or a recording's owner.
+struct Taker<'a> {
+    id: i64,
+    name: &'a str,
+    /// The account is an administrator's: whose connections it may take over.
+    admin: bool,
+}
+
+/// What a viewer whose connection a recording took is told.
+const TAKEN_FOR_RECORDING: &str = "A recording needed this channel's connection.";
+
 /// What a viewer whose connection `taker` took over to watch `channel` is
 /// told. The taker is named, with the channel, only to their own devices
 /// and to someone else in the home when they are in it too (`home`, as it
@@ -457,6 +505,9 @@ impl Default for TunerState {
 }
 
 struct Tuner {
+    /// Which tuner it is, of all made since the server started: a recording
+    /// that joins the one it read before isn't given its backlog again.
+    serial: u64,
     channel_id: i64,
     channel_name: String,
     source_id: i64,
@@ -550,6 +601,12 @@ pub struct Tuners {
     viewers: Mutex<HashMap<String, Viewer>>,
     /// Decisions to start a tuner, one at a time (they count connections).
     starting: tokio::sync::Mutex<()>,
+    /// Recordings holding channels' tuners, by the channel the tuner pulls
+    /// ([`Tuners::record`]), each with what an administrator stopping the
+    /// channel cancels.
+    holds: Mutex<HashMap<i64, HashMap<i64, CancellationToken>>>,
+    /// Counts the tuners made ([`Tuner::serial`]).
+    made: std::sync::atomic::AtomicU64,
     /// Sessions ended from elsewhere (taken over, or stopped): their
     /// players are told why.
     ended: Mutex<HashMap<String, Ended>>,
@@ -586,6 +643,8 @@ impl Tuners {
             tuners: Mutex::default(),
             viewers: Mutex::default(),
             starting: tokio::sync::Mutex::new(()),
+            holds: Mutex::default(),
+            made: std::sync::atomic::AtomicU64::new(0),
             ended: Mutex::default(),
             ended_keys: Mutex::default(),
             played,
@@ -627,10 +686,7 @@ impl Tuners {
                 self.events.sessions_changed(users);
             }
         }
-        let watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
-            *m.entry(v.channel_id).or_insert(0) += 1;
-            m
-        });
+        let watched = self.watched();
         let tuners: Vec<Arc<Tuner>> = self.tuners.lock().values().cloned().collect();
         for tuner in tuners {
             let watching = watched.get(&tuner.channel_id).copied().unwrap_or(0);
@@ -651,6 +707,35 @@ impl Tuners {
         }
         if changed {
             self.events.send(ServerEvent::LiveTunersChanged);
+        }
+    }
+
+    /// How many watch or record each channel whose tuner is pulled: a
+    /// recording's hold counts as one watching.
+    fn watched(&self) -> HashMap<i64, usize> {
+        let mut watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
+            *m.entry(v.channel_id).or_insert(0) += 1;
+            m
+        });
+        for (channel, holds) in self.holds.lock().iter() {
+            *watched.entry(*channel).or_insert(0) += holds.len();
+        }
+        watched
+    }
+
+    /// Whether a recording holds channel `channel_id`'s tuner.
+    fn held(&self, channel_id: i64) -> bool {
+        self.holds.lock().get(&channel_id).is_some_and(|h| !h.is_empty())
+    }
+
+    /// Stops the recordings holding channel `channel_id`'s tuner, as an
+    /// administrator stopping it does: their holds go, and each recording
+    /// is told by its token.
+    fn stop_holds(&self, channel_id: i64) {
+        if let Some(holds) = self.holds.lock().remove(&channel_id) {
+            for stopped in holds.into_values() {
+                stopped.cancel();
+            }
         }
     }
 
@@ -692,6 +777,7 @@ impl Tuners {
             self.tuners.lock().values().filter(|t| t.source_id == source_id).cloned().collect();
         for t in &tuners {
             self.end_viewers(|v| v.channel_id == t.channel_id);
+            self.stop_holds(t.channel_id);
             self.remove_tuner(t);
         }
         if !tuners.is_empty() {
@@ -703,6 +789,7 @@ impl Tuners {
         let tuner = self.tuners.lock().get(&channel_id).cloned();
         if let Some(t) = tuner {
             self.end_viewers(|v| v.channel_id == channel_id);
+            self.stop_holds(channel_id);
             self.remove_tuner(&t);
             self.events.send(ServerEvent::LiveTunersChanged);
         }
@@ -714,7 +801,8 @@ impl Tuners {
     pub fn hide_channel(&self, channel_id: i64) {
         let ended = self.end_viewers(|v| v.asked_id == channel_id);
         let tuner = self.tuners.lock().get(&channel_id).cloned();
-        let unwatched = tuner.filter(|_| !self.viewers.lock().values().any(|v| v.channel_id == channel_id));
+        let unwatched = tuner
+            .filter(|_| !self.held(channel_id) && !self.viewers.lock().values().any(|v| v.channel_id == channel_id));
         if let Some(t) = &unwatched {
             self.remove_tuner(t);
         }
@@ -787,9 +875,10 @@ impl Tuners {
                 let tuners = self.tuners.lock();
                 ids.iter().find_map(|id| tuners.get(id).filter(|t| t.is_live()).cloned())
             };
+            let taker = Taker { id: user.id, name: &user.username, admin };
             let tuner = match pulling {
                 Some(t) => t,
-                None => self.start_any_tuner(user, admin, home.as_ref(), tunes, take_over)?,
+                None => self.start_any_tuner(&taker, home.as_ref(), tunes, take_over)?,
             };
             // The copy that plays it: its tuner is the viewer's.
             let channel_id = tuner.channel_id;
@@ -831,6 +920,79 @@ impl Tuners {
         Ok(Watching { url, session_id, kind })
     }
 
+    /// Holds a tuner for recording `how.recording_id`: the one already
+    /// pulling the channel or one of its copies (`tunes`, as for
+    /// [`Self::watch`]), else a new one on a connection free, else on a
+    /// connection held only by viewers its owner could take it from (they
+    /// are told a recording needed it). Never another recording's: `409`
+    /// with the connections in use, as a viewer would be told. The hold is
+    /// made before the decision's lock goes, so nothing takes it between.
+    pub async fn record(self: &Arc<Self>, how: RecordAs<'_>, tunes: &[Tune<'_>]) -> Result<Held, AppError> {
+        let ids: Vec<i64> = tunes.iter().map(|t| t.channel.id).collect();
+        let taker = Taker { id: how.user_id, name: how.username, admin: how.admin };
+        let one = self.starting.lock().await;
+        let pulling = {
+            let tuners = self.tuners.lock();
+            ids.iter().find_map(|id| tuners.get(id).filter(|t| t.is_live()).cloned())
+        };
+        let tuner = match pulling {
+            Some(t) => t,
+            None => self.start_for_recording(&taker, tunes)?,
+        };
+        let (backlog, rx) = {
+            let feed = tuner.feed.lock();
+            let rx = feed.tx.as_ref().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?.subscribe();
+            // The same tuner read again: what came before was written already.
+            let backlog = if how.after == Some(tuner.serial) { Vec::new() } else { feed.start() };
+            (backlog, rx)
+        };
+        let stopped = CancellationToken::new();
+        self.holds.lock().entry(tuner.channel_id).or_default().insert(how.recording_id, stopped.clone());
+        drop(one);
+        tuner.state.lock().idle_since = None;
+        tracing::info!(channel = tuner.channel_id, recording = how.recording_id, "live channel held for a recording");
+        self.events.send(ServerEvent::LiveTunersChanged);
+        Ok(Held { channel_id: tuner.channel_id, serial: tuner.serial, backlog, rx, stopped })
+    }
+
+    /// A tuner for a recording, as [`Self::record`] says.
+    fn start_for_recording(self: &Arc<Self>, taker: &Taker<'_>, tunes: &[Tune<'_>]) -> Result<Arc<Tuner>, AppError> {
+        let Some(asked) = tunes.first() else {
+            return Err(AppError::not_found("no channel to tune"));
+        };
+        for tune in tunes {
+            match self.start_tuner(taker, None, tune, None) {
+                Err(AppError::ConflictWith(..)) => continue,
+                started => return started,
+            }
+        }
+        for tune in tunes {
+            let on_source = self.on_source(tune.channel.source_id);
+            if let Some(taken) = on_source.iter().find(|t| self.may_take_over(taker.id, taker.admin, t.channel_id)) {
+                self.take_over(taken, taker.name, Some("recording"), |_| TAKEN_FOR_RECORDING.to_owned());
+                return Ok(self.tune(tune));
+            }
+        }
+        Err(self.all_in_use(taker, asked, &self.on_source(asked.channel.source_id)))
+    }
+
+    /// Lets go of recording `recording_id`'s hold on channel `channel_id`'s
+    /// tuner ([`Held::channel_id`]): the tuner goes once nobody watches or
+    /// records it.
+    pub fn unhold(&self, channel_id: i64, recording_id: i64) {
+        let released = {
+            let mut holds = self.holds.lock();
+            let released = holds.get_mut(&channel_id).is_some_and(|h| h.remove(&recording_id).is_some());
+            if holds.get(&channel_id).is_some_and(HashMap::is_empty) {
+                holds.remove(&channel_id);
+            }
+            released
+        };
+        if released {
+            self.events.send(ServerEvent::LiveTunersChanged);
+        }
+    }
+
     /// Why the session a keyed address's `key` opened ended, when it was
     /// taken over or stopped (`Some(None)`: stopped without a word).
     pub fn ended_by_key(&self, key: &str) -> Option<Option<String>> {
@@ -852,8 +1014,7 @@ impl Tuners {
     /// would, taking `take_over`'s connection or saying who holds them.
     fn start_any_tuner(
         self: &Arc<Self>,
-        user: &AuthUser,
-        admin: bool,
+        taker: &Taker<'_>,
         home: Option<&InHome>,
         tunes: &[Tune<'_>],
         take_over: Option<i64>,
@@ -862,29 +1023,30 @@ impl Tuners {
             return Err(AppError::not_found("no channel to tune"));
         };
         if copies.is_empty() {
-            return self.start_tuner(user, admin, home, asked, take_over);
+            return self.start_tuner(taker, home, asked, take_over);
         }
         for tune in tunes {
-            match self.start_tuner(user, admin, home, tune, None) {
+            match self.start_tuner(taker, home, tune, None) {
                 Err(AppError::ConflictWith(..)) => continue,
                 started => return started,
             }
         }
-        self.start_tuner(user, admin, home, asked, take_over)
+        self.start_tuner(taker, home, asked, take_over)
+    }
+
+    /// The tuners of `source_id` pulling now.
+    fn on_source(&self, source_id: i64) -> Vec<Arc<Tuner>> {
+        self.tuners.lock().values().filter(|t| t.source_id == source_id && t.is_live()).cloned().collect()
     }
 
     fn start_tuner(
         self: &Arc<Self>,
-        user: &AuthUser,
-        admin: bool,
+        taker: &Taker<'_>,
         home: Option<&InHome>,
         tune: &Tune<'_>,
         take_over: Option<i64>,
     ) -> Result<Arc<Tuner>, AppError> {
-        let watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
-            *m.entry(v.channel_id).or_insert(0) += 1;
-            m
-        });
+        let watched = self.watched();
         let on_source: Vec<Arc<Tuner>> = self
             .tuners
             .lock()
@@ -897,19 +1059,29 @@ impl Tuners {
             match on_source.iter().find(|t| !watched.contains_key(&t.channel_id)) {
                 Some(idle) => self.remove_tuner(idle),
                 None => match take_over.and_then(|id| on_source.iter().find(|t| t.channel_id == id)) {
-                    Some(held) if self.may_take_over(user.id, admin, held.channel_id) => {
-                        self.take_over(user, home, held, tune.channel.display_name());
+                    Some(held) if self.held(held.channel_id) => {
+                        return Err(AppError::forbidden("that channel is being recorded: its connection stays"));
+                    }
+                    Some(held) if self.may_take_over(taker.id, taker.admin, held.channel_id) => {
+                        let channel = tune.channel.display_name();
+                        self.take_over(held, taker.name, None, |v| taken_over_why(v, taker.id, home, channel));
                     }
                     Some(_) => {
                         return Err(AppError::forbidden(
                             "someone else watches that channel: only an administrator takes it over, from those who aren't",
                         ));
                     }
-                    None => return Err(self.all_in_use(user, admin, tune, &on_source)),
+                    None => return Err(self.all_in_use(taker, tune, &on_source)),
                 },
             }
         }
+        Ok(self.tune(tune))
+    }
+
+    /// Makes a tuner for `tune` and starts pulling its channel.
+    fn tune(&self, tune: &Tune<'_>) -> Arc<Tuner> {
         let tuner = Arc::new(Tuner {
+            serial: self.made.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1,
             channel_id: tune.channel.id,
             channel_name: tune.channel.display_name().to_owned(),
             source_id: tune.channel.source_id,
@@ -929,39 +1101,37 @@ impl Tuners {
         let http = if tune.device { self.device_http.clone() } else { self.http.clone() };
         let t = tuner.clone();
         tokio::spawn(async move { pull(t, http).await });
-        Ok(tuner)
+        tuner
     }
 
-    /// Whether a user may take channel `channel_id`'s connection over: all
-    /// who watch it are them, or they are an administrator and none of
-    /// those watching it is.
+    /// Whether a user may take channel `channel_id`'s connection over: no
+    /// recording holds it, and all who watch it are them, or they are an
+    /// administrator and none of those watching it is.
     fn may_take_over(&self, user_id: i64, admin: bool, channel_id: i64) -> bool {
-        self.viewers
-            .lock()
-            .values()
-            .filter(|v| v.channel_id == channel_id)
-            .all(|v| v.user_id == user_id || (admin && !v.admin))
+        !self.held(channel_id)
+            && self
+                .viewers
+                .lock()
+                .values()
+                .filter(|v| v.channel_id == channel_id)
+                .all(|v| v.user_id == user_id || (admin && !v.admin))
     }
 
-    /// Ends everyone watching `held`, telling them why (their players at
-    /// once, through their event streams), and lets its connection go for
-    /// `user` to watch `channel_name` with. `home`: the home as it is now,
-    /// when `user` is in it.
-    fn take_over(&self, user: &AuthUser, home: Option<&InHome>, held: &Arc<Tuner>, channel_name: &str) {
+    /// Ends everyone watching `held`, telling them `why` (their players at
+    /// once, through their event streams, with `reason` for apps to word
+    /// it), and lets its connection go for `by` to use.
+    fn take_over(&self, held: &Arc<Tuner>, by: &str, reason: Option<&'static str>, why: impl Fn(&Viewer) -> String) {
         let told: Vec<(Viewer, String)> = {
             let mut viewers = self.viewers.lock();
-            let told: Vec<(Viewer, String)> = viewers
-                .values()
-                .filter(|v| v.channel_id == held.channel_id)
-                .map(|v| (v.clone(), taken_over_why(v, user.id, home, channel_name)))
-                .collect();
+            let told: Vec<(Viewer, String)> =
+                viewers.values().filter(|v| v.channel_id == held.channel_id).map(|v| (v.clone(), why(v))).collect();
             for (v, why) in &told {
                 self.remember_ended(v, Some(why.clone()));
             }
             viewers.retain(|_, v| v.channel_id != held.channel_id);
             told
         };
-        tracing::info!(channel = held.channel_id, by = %user.username, "live channel's connection taken over");
+        tracing::info!(channel = held.channel_id, by = %by, "live channel's connection taken over");
         let users: Vec<i64> = told.iter().map(|(v, _)| v.user_id).collect();
         // Told before the stream stops: a player whose stream breaks off
         // knows why instead of tuning again.
@@ -972,6 +1142,7 @@ impl Tuners {
                 session_id: v.id,
                 channel_id: v.asked_id,
                 message,
+                reason,
             });
         }
         self.remove_tuner(held);
@@ -996,7 +1167,9 @@ impl Tuners {
         }
     }
 
-    fn all_in_use(&self, user: &AuthUser, admin: bool, tune: &Tune<'_>, on_source: &[Arc<Tuner>]) -> AppError {
+    fn all_in_use(&self, taker: &Taker<'_>, tune: &Tune<'_>, on_source: &[Arc<Tuner>]) -> AppError {
+        let (user_id, admin) = (taker.id, taker.admin);
+        let held: HashSet<i64> = self.holds.lock().iter().filter(|(_, h)| !h.is_empty()).map(|(c, _)| *c).collect();
         let connections: Vec<BusyConnection> = {
             let viewers = self.viewers.lock();
             on_source
@@ -1007,13 +1180,16 @@ impl Tuners {
                     // One person on two devices is named once.
                     who.sort_unstable();
                     who.dedup();
+                    let recording = held.contains(&t.channel_id);
                     BusyConnection {
                         channel_id: t.channel_id,
                         channel_name: t.channel_name.clone(),
                         people: who.len(),
                         watchers: if admin { who } else { Vec::new() },
-                        yours: !watching.is_empty() && watching.iter().all(|v| v.user_id == user.id),
-                        can_take_over: watching.iter().all(|v| v.user_id == user.id || (admin && !v.admin)),
+                        yours: !watching.is_empty() && watching.iter().all(|v| v.user_id == user_id),
+                        recording,
+                        can_take_over: !recording
+                            && watching.iter().all(|v| v.user_id == user_id || (admin && !v.admin)),
                     }
                 })
                 .collect()
@@ -1438,6 +1614,7 @@ impl Tuners {
     pub async fn status(&self) -> Vec<TunerStatus> {
         let tuners: Vec<Arc<Tuner>> = self.tuners.lock().values().filter(|t| !t.stop.is_cancelled()).cloned().collect();
         let viewers: Vec<Viewer> = self.viewers.lock().values().cloned().collect();
+        let holds: HashMap<i64, usize> = self.holds.lock().iter().map(|(c, h)| (*c, h.len())).collect();
         let mut out: Vec<TunerStatus> = tuners
             .iter()
             .map(|t| {
@@ -1453,6 +1630,7 @@ impl Tuners {
                     })
                     .collect();
                 let kbps = t.kbps();
+                let recordings = holds.get(&t.channel_id).copied().unwrap_or(0);
                 let state = t.state.lock();
                 TunerStatus {
                     channel_id: t.channel_id,
@@ -1465,8 +1643,9 @@ impl Tuners {
                     error: state.error.clone().or_else(|| state.hls_failed.get(&None).map(|(why, _)| why.clone())),
                     bytes_in: state.bytes_in,
                     kbps,
-                    idle: watching.is_empty(),
+                    idle: watching.is_empty() && recordings == 0,
                     viewers: watching,
+                    recordings,
                     plan: state.plan.clone(),
                     transcoding: state.transcoding,
                 }
@@ -1992,6 +2171,178 @@ mod tests {
         assert!(session.ends(&of("tv", hls, 1, 100)));
         assert!(session.ends(&of("tv-stream", stream, 2, 100)));
         assert!(!session.ends(&of("tv-stream", stream, 1, 0)));
+    }
+
+    /// Tuners on a provider that answers nothing (a tuner made stays
+    /// pulling, never ending), with what they send.
+    async fn tuners() -> (Arc<Tuners>, tokio::sync::broadcast::Receiver<ServerEvent>, String) {
+        let dir = crate::testing::tempdir();
+        let transcoder = Transcoder::new(&crate::config::Config::for_data_dir(dir.path()));
+        let events = EventBus::new();
+        let heard = events.subscribe();
+        let http = reqwest::Client::builder().build().unwrap();
+        let (played, _) = mpsc::unbounded_channel();
+        let tuners = Tuners::new(transcoder, events, http.clone(), http, played);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                held.push(socket);
+            }
+        });
+        (tuners, heard, url)
+    }
+
+    fn channel(id: i64, source_id: i64, url: &str) -> ChannelRow {
+        ChannelRow {
+            id,
+            source_id,
+            name: format!("Channel {id}"),
+            number: None,
+            group_name: String::new(),
+            logo_url: String::new(),
+            guide_id: String::new(),
+            matched_guide_id: None,
+            stream_url: url.to_owned(),
+            user_agent: None,
+            position: id,
+            hidden: false,
+            custom_name: None,
+            custom_number: None,
+            custom_guide_id: None,
+            offline_since: None,
+        }
+    }
+
+    fn tune(channel: &ChannelRow, max_connections: i64) -> Tune<'_> {
+        Tune { channel, source_name: "Tuner".into(), max_connections, user_agent: String::new(), device: false }
+    }
+
+    fn account(id: i64, is_admin: bool) -> AuthUser {
+        AuthUser {
+            id,
+            username: format!("user{id}"),
+            is_admin,
+            account_admin: is_admin,
+            all_libraries: true,
+            max_age: None,
+            app: None,
+            compatibility: None,
+            shows_audiobooks: false,
+        }
+    }
+
+    fn watch_as(admin: bool, take_over: Option<i64>) -> WatchAs {
+        WatchAs {
+            client_id: None,
+            kind: ViewerKind::Hls,
+            keyed: false,
+            admin,
+            take_over,
+            home: None,
+            controls: Controls::new(),
+            device: None,
+            device_id: None,
+            device_kind: DeviceKind::Other,
+        }
+    }
+
+    fn recording(recording_id: i64, user_id: i64, admin: bool) -> RecordAs<'static> {
+        RecordAs { recording_id, user_id, username: "owner", admin, after: None }
+    }
+
+    #[tokio::test]
+    async fn a_held_tuner_is_never_reaped_nor_given_up_for_another_channel() {
+        let (tuners, _, url) = tuners().await;
+        let (one, two) = (channel(1, 1, &url), channel(2, 1, &url));
+        let held = tuners.record(recording(10, 1, true), &[tune(&one, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 1);
+        assert_eq!(tuners.status().await[0].recordings, 1);
+        // Long unwatched: kept while held.
+        let long_ago = Instant::now() - LINGER * 2;
+        tuners.tuners.lock()[&1].state.lock().idle_since = Some(long_ago);
+        tuners.reap();
+        assert_eq!(tuners.in_use().get(&1), Some(&1));
+        // Another channel finds the one connection in use, by a recording.
+        let refused = tuners.watch(&account(1, true), &[tune(&two, 1)], watch_as(true, Some(1))).await;
+        assert!(matches!(refused, Err(AppError::Forbidden(_))), "a recording's connection isn't taken over");
+        match tuners.watch(&account(1, true), &[tune(&two, 1)], watch_as(true, None)).await {
+            Err(AppError::ConflictWith(_, details)) => {
+                assert_eq!(details["connections"][0]["recording"], true);
+                assert_eq!(details["connections"][0]["can_take_over"], false);
+            }
+            Err(other) => panic!("{other}"),
+            Ok(_) => panic!("watched on a held connection"),
+        }
+        // Let go: it goes in time, as any.
+        tuners.unhold(1, 10);
+        tuners.reap();
+        tuners.tuners.lock()[&1].state.lock().idle_since = Some(long_ago);
+        tuners.reap();
+        assert!(tuners.in_use().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_recording_takes_only_the_connections_its_owner_could() {
+        let (tuners, mut heard, url) = tuners().await;
+        let (one, two) = (channel(1, 1, &url), channel(2, 1, &url));
+        // Account 2, not an administrator, watches channel 1 on a one-connection source.
+        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        // Another's recording, not an administrator's, takes nothing.
+        let refused = tuners.record(recording(10, 3, false), &[tune(&two, 1)]).await;
+        assert!(matches!(refused, Err(AppError::ConflictWith(..))));
+        // An administrator's does, and the viewer is told why.
+        let held = tuners.record(recording(11, 1, true), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 2);
+        let told = loop {
+            match heard.try_recv() {
+                Ok(ServerEvent::LiveTakenOver { user_id, reason, message, .. }) => break (user_id, reason, message),
+                Ok(_) => continue,
+                Err(err) => panic!("the viewer wasn't told: {err}"),
+            }
+        };
+        assert_eq!(told, (2, Some("recording"), TAKEN_FOR_RECORDING.to_owned()));
+        // Never another recording's, an administrator's or not.
+        let refused = tuners.record(recording(12, 1, true), &[tune(&one, 1)]).await;
+        assert!(matches!(refused, Err(AppError::ConflictWith(..))));
+        // A recording of the channel held joins its tuner.
+        let joined = tuners.record(recording(13, 3, false), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!((joined.channel_id, joined.serial), (2, held.serial));
+        assert_eq!(tuners.status().await[0].recordings, 2);
+    }
+
+    #[tokio::test]
+    async fn a_recording_takes_its_owners_own_viewers_connection_or_a_copys() {
+        let (tuners, _, url) = tuners().await;
+        let (one, two, copy) = (channel(1, 1, &url), channel(2, 1, &url), channel(3, 2, &url));
+        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        // A copy on a source with a connection free comes first.
+        let held = tuners.record(recording(10, 3, false), &[tune(&two, 1), tune(&copy, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 3);
+        // The viewer's own recording takes their connection.
+        let held = tuners.record(recording(11, 2, false), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 2);
+        assert!(tuners.playing(2).is_empty());
+    }
+
+    #[tokio::test]
+    async fn stopping_a_held_channel_stops_its_recordings() {
+        let (tuners, _, url) = tuners().await;
+        let one = channel(1, 1, &url);
+        let held = tuners.record(recording(10, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.stop_channel(1).await;
+        assert!(held.stopped.is_cancelled());
+        assert!(!tuners.held(1));
+        // Its source stopped, likewise.
+        let held = tuners.record(recording(11, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.stop_source(1).await;
+        assert!(held.stopped.is_cancelled());
+        // A rejoin of a tuner read before isn't given its backlog again.
+        let first = tuners.record(recording(12, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.tuners.lock()[&1].push(Bytes::from_static(&[0x47; 188]));
+        let again = RecordAs { after: Some(first.serial), ..recording(12, 1, true) };
+        assert!(tuners.record(again, &[tune(&one, 1)]).await.unwrap().backlog.is_empty());
     }
 
     #[test]

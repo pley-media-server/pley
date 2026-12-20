@@ -4768,7 +4768,7 @@ type ServerEvent =
                                                      // play (theirs only): see Casting
   | { type: "live_channels_changed" }                // Live TV's sources, channels or guide changed: refetch
   | { type: "live_tuners_changed" }                  // a channel was tuned or let go, or its viewers changed
-  | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string }
+  | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string; reason?: "recording" }
                                                      // someone took the connection of a channel watched in this
                                                      // Live TV session (theirs only): see Live TV, "Taken over"
   | { type: "requests_changed"; request_id: Id | null; kind: TitleKind | null; tmdb_id: number | null }
@@ -4926,7 +4926,8 @@ interface LiveTuner {                  // a connection in use
   bytes_in: number; kbps: number;      // what the provider sends
   viewers: { session_id: string; user_id: Id; username: string;
              kind: "hls" | "stream"; started_at: number }[];
-  idle: boolean;                       // nobody watches: it goes soon
+  recordings: number;                  // recordings holding it
+  idle: boolean;                       // nobody watches or records it: it goes soon
   plan: LivePlan | null;               // what the transcoder makes of it, for HLS viewers
   transcoding: boolean;                // an HLS player asked for it: the transcoder makes it now
 }
@@ -4940,13 +4941,15 @@ interface LiveTuner {                  // a connection in use
   player opens the stream twice as it starts and keeps either. A read
   replaced later ends. When every connection of its source is in
   use (and none is idle), it answers `409` with
-  `connections: { channel_id, channel_name, watchers: string[], people, yours, can_take_over }[]`
+  `connections: { channel_id, channel_name, watchers: string[], people, yours, recording, can_take_over }[]`
   besides `code` and `message`. `watchers` names who watches, for
-  administrators only; `yours`: only the asker watches it. Asking again
+  administrators only; `yours`: only the asker watches it; `recording`: a
+  recording holds it. Asking again
   with `take_over` set to a `channel_id` whose `can_take_over` is true (all
   its viewers are the asker, or the asker is an administrator and none of
-  them is) ends that channel's viewers and takes its connection. Taking
-  over another's connection otherwise: `403`. A viewer only joins a
+  them is, and nothing records it) ends that channel's viewers and takes
+  its connection. Taking over another's connection otherwise, or one a
+  recording holds: `403`. A viewer only joins a
   channel someone already watches; nobody is ended for it.
 - **The same channel on other sources.** When the channel's source and
   others have `failover`, the channels of those others with the same
@@ -4976,7 +4979,10 @@ interface LiveTuner {                  // a connection in use
   account in the home, as it is at the take-over, when the taker is in it
   too ("Sam is watching News now, on the connection this channel used.").
   Anyone else is told only that the connection was needed ("Someone else
-  needed this channel's connection to watch another channel.").
+  needed this channel's connection to watch another channel."). A
+  recording that takes a connection ([Recordings](#recordings)) tells its
+  viewers "A recording needed this channel's connection." with `reason:
+  "recording"`, which apps word in their own language.
 - **The stream.** H.264 is sent as it is; other video, and interlaced
   video while `deinterlace` is on, is made H.264 by the transcoder; audio
   that isn't AAC is made AAC stereo. Every player of a channel reads the

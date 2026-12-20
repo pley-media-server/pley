@@ -191,13 +191,16 @@ pub enum ServerEvent {
     /// Someone took the connection a Live TV session's channel used, to
     /// watch another channel: to its viewer's streams, whose player of
     /// `session_id` stops at once and shows `message` (why, and who only
-    /// when both are in the home).
+    /// when both are in the home). `reason` is `recording` when a
+    /// recording took it, which apps word in their own language.
     LiveTakenOver {
         #[serde(skip)]
         user_id: i64,
         session_id: String,
         channel_id: i64,
         message: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<&'static str>,
     },
     /// A request changed (made, followed, decided, sent, failed, ready,
     /// withdrawn, deleted, or its stage), to its maker, its followers and
@@ -435,6 +438,7 @@ mod tests {
             session_id: "abc".into(),
             channel_id: 7,
             message: "Someone else needed the connection.".into(),
+            reason: None,
         };
         assert_eq!(event.user_id(), Some(4));
         let json = serde_json::to_string(&event).unwrap();
