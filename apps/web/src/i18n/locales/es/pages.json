@@ -38,7 +38,8 @@
     "usePasskey": "Usar tu llave de acceso",
     "usePasskeyInstead": "Usar una llave de acceso",
     "passkeyStepHint": "Este servidor pide un segundo paso después de la contraseña: confirma que eres tú con tu llave de acceso.",
-    "withProvider": "Iniciar sesión con {{name}}"
+    "withProvider": "Iniciar sesión con {{name}}",
+    "withTailscale": "Iniciar sesión como {{name}} con Tailscale"
   },
   "setup": {
     "documentTitle": "Bienvenida",
@@ -218,7 +219,8 @@
     "codeHint": "De tu aplicación de autenticación, o un código de recuperación.",
     "confirm": "Confirmar",
     "usePasskey": "Usar una llave de acceso",
-    "usePasskeyInstead": "Usar una llave de acceso"
+    "usePasskeyInstead": "Usar una llave de acceso",
+    "confirmAnotherWay": "Tu cuenta no tiene contraseña: confirma que eres tú con otra forma de iniciar sesión."
   },
   "provider": {
     "title": "Inicio de sesión único",
@@ -235,7 +237,6 @@
     "justLinked": "Vinculada. Ya puedes iniciar sesión así.",
     "confirmed": "Confirmado. Durante los próximos 5 minutos puedes cambiar cómo inicias sesión.",
     "confirmWith": "Confirmar con {{name}}",
-    "confirmHint": "Tu cuenta no tiene contraseña: confirma que eres tú con una llave de acceso o con tu proveedor de inicio de sesión.",
     "errors": {
       "expired": "Ese inicio de sesión tardó demasiado. Inténtalo de nuevo.",
       "denied": "El inicio de sesión se canceló en el proveedor.",
@@ -250,6 +251,32 @@
       "taken": "Ese nombre de usuario está en uso. Elige otro.",
       "invite": "Esta invitación ya no se puede usar.",
       "refused": "Ese inicio de sesión no funcionó. Inténtalo de nuevo."
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "Vincula tu cuenta para iniciar sesión como {{who}} desde tus propios dispositivos del tailnet, sin contraseña.",
+    "link": "Vincular",
+    "linked": "Vinculada a Tailscale.",
+    "linkedAs": "Vinculada a {{who}} en Tailscale.",
+    "usedWhen": "Último uso {{when}}",
+    "linkedOn": "Vinculada el {{date}}",
+    "off": "Iniciar sesión con Tailscale está desactivado en este servidor.",
+    "notHere": "Para vincular tu cuenta, abre Pley en la dirección tailnet del servidor desde uno de tus dispositivos.",
+    "unlink": "Desvincular",
+    "unlinkTitle": "¿Desvincular Tailscale?",
+    "unlinkHint": "No podrás iniciar sesión con Tailscale hasta que lo vuelvas a vincular, y se cerrará tu sesión en tus otros dispositivos y aplicaciones.",
+    "unlinked": "Desvinculada. Se cerró tu sesión en tus otros dispositivos y aplicaciones.",
+    "justLinked": "Vinculada. Ya puedes iniciar sesión con Tailscale desde tus dispositivos.",
+    "confirmWith": "Confirmar con Tailscale",
+    "errors": {
+      "notLinked": "Ninguna cuenta de aquí está vinculada a ti en Tailscale. Inicia sesión de otra forma y vincúlala en Cuenta.",
+      "notHere": "Tailscale solo inicia sesión en la dirección tailnet del servidor, desde un dispositivo del tailnet.",
+      "noPerson": "Este dispositivo no pertenece a nadie en el tailnet (por ejemplo, uno con etiqueta).",
+      "off": "Iniciar sesión con Tailscale está desactivado en este servidor.",
+      "unavailable": "El servidor no puede contactar con Tailscale ahora. Inténtalo más tarde.",
+      "linkedElsewhere": "Ya estás vinculado a otra cuenta de aquí.",
+      "alreadyLinked": "Tu cuenta está vinculada a otra persona en Tailscale. Desvincúlala primero."
     }
   },
   "account": {

@@ -4,6 +4,7 @@ import { Fingerprint, Trash2 } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { useAddPasskey, usePasskeys, useRemovePasskey, useConfirmIdentity, type Passkey } from "@/api/passkeys";
 import { confirmWithProvider, useMyProvider } from "@/api/provider";
+import { useConfirmWithTailscale, useMyTailscale } from "@/api/tailscale";
 import { useAuth } from "@/auth";
 import { t } from "@/i18n";
 import { Modal } from "@/components/Modal";
@@ -39,6 +40,9 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
   const withPasskey = !!user.passkeys && passkeysSupported();
   /** The sign-in provider the account is linked to: signing in there again confirms too. */
   const provider = useMyProvider(open && !!user.provider).data?.provider;
+  /** This device is the person's on the tailnet the account is linked to: that confirms too. */
+  const tailscaleHere = !!useMyTailscale(open && !!user.tailscale).data?.link?.here;
+  const viaTailscale = useConfirmWithTailscale();
   const [leaving, setLeaving] = useState(false);
 
   const done = () => {
@@ -80,16 +84,30 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
     });
   };
 
-  const providerButton = provider ? (
-    <Button variant="ghost" onClick={confirmAtProvider} loading={leaving}>
-      {t("provider.confirmWith", { name: provider.name })}
-    </Button>
-  ) : null;
+  const confirmWithTailscale = () => {
+    setError(null);
+    viaTailscale.mutate(undefined, { onSuccess: done, onError: (err) => setError(errorMessage(err)) });
+  };
+
+  const providerButton = (
+    <>
+      {tailscaleHere ? (
+        <Button variant="ghost" onClick={confirmWithTailscale} loading={viaTailscale.isPending}>
+          {t("tailscale.confirmWith")}
+        </Button>
+      ) : null}
+      {provider ? (
+        <Button variant="ghost" onClick={confirmAtProvider} loading={leaving}>
+          {t("provider.confirmWith", { name: provider.name })}
+        </Button>
+      ) : null}
+    </>
+  );
 
   return (
-    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking || leaving}>
+    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking || leaving || viaTailscale.isPending}>
       <p className="mb-4 text-sm text-muted">
-        {withPassword ? t("passkeys.confirmHint") : withPasskey ? t("passkeys.confirmWithPasskey") : t("provider.confirmHint")}
+        {withPassword ? t("passkeys.confirmHint") : withPasskey ? t("passkeys.confirmWithPasskey") : t("passkeys.confirmAnotherWay")}
       </p>
       {withPassword ? (
         <form onSubmit={onSubmit} className="space-y-3">

@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/api/types";
@@ -475,4 +475,50 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("That sign-in took too long.");
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
+
+  it("signs in as the person this device is on the tailnet, with the account's second step", async () => {
+    const requests = mockApi({
+      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+      "GET /api/auth/tailscale": () => ({ available: true, login_name: "sam@example.com" }),
+      "POST /api/auth/tailscale": (req) => {
+        const { code } = req.body as { code?: string };
+        if (!code) return apiError(401, "two_step", "enter the 6-digit code from your authenticator app");
+        return { user: testUser };
+      },
+    });
+    renderLogin("/login?next=%2Flibrary%2F2");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sign in as sam@example.com with Tailscale" }));
+    expect(await screen.findByRole("heading", { name: "Two-step sign-in" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Code"), "123456");
+    expect(await screen.findByTestId("location")).toHaveTextContent("/library/2");
+    const tries = requests.filter((r) => r.path === "/api/auth/tailscale" && r.method === "POST").map((r) => r.body);
+    expect(tries).toEqual([{}, { code: "123456" }]);
+    expect(requests.some((r) => r.path === "/api/auth/login")).toBe(false);
+  });
+
+  it("says why Tailscale didn't sign this device in, and offers nothing where it can't", async () => {
+    mockApi({
+      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+      "GET /api/auth/tailscale": () => ({ available: true, login_name: "sam@example.com" }),
+      "POST /api/auth/tailscale": () => apiError(403, "not_linked", "no account here is linked to you on the tailnet"),
+    });
+    renderLogin();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Sign in as sam@example.com with Tailscale" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No account here is linked to you on Tailscale.");
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+
+    cleanup();
+    mockApi({
+      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+      "GET /api/auth/tailscale": () => ({ available: false, login_name: null }),
+    });
+    renderLogin();
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tailscale/ })).not.toBeInTheDocument();
+  });
 });
+

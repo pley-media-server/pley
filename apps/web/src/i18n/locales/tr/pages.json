@@ -38,7 +38,8 @@
     "usePasskey": "Geçiş anahtarınızı kullanın",
     "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan",
     "passkeyStepHint": "Bu sunucu parolanızdan sonra ikinci bir adım istiyor: kimliğinizi geçiş anahtarınızla doğrulayın.",
-    "withProvider": "{{name}} ile oturum aç"
+    "withProvider": "{{name}} ile oturum aç",
+    "withTailscale": "Tailscale ile oturum aç: {{name}}"
   },
   "setup": {
     "documentTitle": "Hoş geldiniz",
@@ -216,7 +217,8 @@
     "codeHint": "Kimlik doğrulama uygulamanızdan veya bir kurtarma kodu.",
     "confirm": "Doğrula",
     "usePasskey": "Geçiş anahtarı kullan",
-    "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan"
+    "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan",
+    "confirmAnotherWay": "Hesabınızın parolası yok: siz olduğunuzu oturum açtığınız başka bir yolla doğrulayın."
   },
   "provider": {
     "title": "Tek oturum açma",
@@ -233,7 +235,6 @@
     "justLinked": "Bağlandı. Artık bu yolla oturum açabilirsiniz.",
     "confirmed": "Doğrulandı. Sonraki 5 dakika boyunca oturum açma yöntemlerinizi değiştirebilirsiniz.",
     "confirmWith": "{{name}} ile doğrula",
-    "confirmHint": "Hesabınızın parolası yok: siz olduğunuzu bir geçiş anahtarıyla veya oturum açma sağlayıcınızla doğrulayın.",
     "errors": {
       "expired": "Bu oturum açma çok uzun sürdü. Yeniden deneyin.",
       "denied": "Oturum açma sağlayıcıda iptal edildi.",
@@ -248,6 +249,32 @@
       "taken": "Bu kullanıcı adı alınmış. Başka bir ad seçin.",
       "invite": "Bu davet artık kullanılamaz.",
       "refused": "Bu oturum açma işe yaramadı. Yeniden deneyin."
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "Tailnet'teki kendi cihazlarınızdan parolasız oturum açmak için hesabınızı bağlayın ({{who}}).",
+    "link": "Bağla",
+    "linked": "Tailscale'e bağlı.",
+    "linkedAs": "Tailscale'de bağlı: {{who}}",
+    "usedWhen": "Son kullanım: {{when}}",
+    "linkedOn": "Bağlanma: {{date}}",
+    "off": "Bu sunucuda Tailscale ile oturum açma kapalı.",
+    "notHere": "Hesabınızı bağlamak için Pley'i kendi cihazlarınızdan birinde sunucunun tailnet adresinde açın.",
+    "unlink": "Bağlantıyı kaldır",
+    "unlinkTitle": "Tailscale bağlantısı kaldırılsın mı?",
+    "unlinkHint": "Yeniden bağlayana kadar Tailscale ile oturum açamazsınız; diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatılır.",
+    "unlinked": "Bağlantı kaldırıldı. Diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatıldı.",
+    "justLinked": "Bağlandı. Artık cihazlarınızdan Tailscale ile oturum açabilirsiniz.",
+    "confirmWith": "Tailscale ile doğrula",
+    "errors": {
+      "notLinked": "Buradaki hiçbir hesap Tailscale'de size bağlı değil. Başka bir yolla oturum açın, sonra Hesap bölümünden bağlayın.",
+      "notHere": "Tailscale yalnızca sunucunun tailnet adresinde, tailnet'teki bir cihazdan oturum açar.",
+      "noPerson": "Bu cihaz tailnet'te kimseye ait değil (örneğin etiketli bir cihaz).",
+      "off": "Bu sunucuda Tailscale ile oturum açma kapalı.",
+      "unavailable": "Sunucu şu anda Tailscale'e ulaşamıyor. Daha sonra yeniden deneyin.",
+      "linkedElsewhere": "Buradaki başka bir hesaba zaten bağlısınız.",
+      "alreadyLinked": "Hesabınız Tailscale'de başka birine bağlı. Önce bağlantıyı kaldırın."
     }
   },
   "account": {

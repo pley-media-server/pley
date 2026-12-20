@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { appKeys } from "@/api/apps";
 import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
+import { useTailscaleStatus } from "@/api/tailscale";
 import type { LibraryWork, Settings } from "@/api/types";
 import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
@@ -39,6 +40,7 @@ const KEYS = [
   "third_party_apps",
   "require_two_step",
   "sign_in_addresses",
+  "tailscale_sign_in",
 ] as const satisfies readonly (keyof Settings)[];
 
 export function ServerSettings() {
@@ -193,6 +195,9 @@ export function ServerSettings() {
               {form.sign_in_addresses !== undefined ? (
                 <SignInAddressesRow addresses={form.sign_in_addresses} onChange={(v) => set("sign_in_addresses", v)} />
               ) : null}
+              {form.tailscale_sign_in !== undefined ? (
+                <TailscaleRow checked={form.tailscale_sign_in} onChange={(v) => set("tailscale_sign_in", v)} />
+              ) : null}
             </Group>
 
             {form.sign_in_addresses !== undefined ? <ProviderGroup addresses={form.sign_in_addresses.length} /> : null}
@@ -211,6 +216,28 @@ export function ServerSettings() {
         );
       }}
     </SettingsForm>
+  );
+}
+
+/**
+ * Signing in with Tailscale: on or off, and whether the server's tailscaled
+ * answers, at which names people sign in.
+ */
+function TailscaleRow({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useTranslation("settings");
+  const status = useTailscaleStatus(true).data;
+  const where = status?.name ?? status?.addresses[0];
+  return (
+    <Row label={t("server.signIn.tailscale")} hint={t("server.signIn.tailscaleHint")}>
+      <Toggle checked={checked} onChange={onChange} label={t("server.signIn.tailscale")} />
+      {status && !status.reachable ? (
+        <Note notice>
+          {status.socket ? t("server.signIn.tailscaleUnreachable", { socket: status.socket }) : t("server.signIn.tailscaleNoSocket")}
+        </Note>
+      ) : status && where ? (
+        <Note>{t("server.signIn.tailscaleAt", { address: where, count: status.linked })}</Note>
+      ) : null}
+    </Row>
   );
 }
 

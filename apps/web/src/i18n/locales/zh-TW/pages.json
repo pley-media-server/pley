@@ -38,7 +38,8 @@
     "usePasskey": "使用你的通行密鑰",
     "usePasskeyInstead": "改用通行密鑰",
     "passkeyStepHint": "此伺服器在密碼之後還需要第二步：請用你的通行密鑰確認是你本人。",
-    "withProvider": "使用 {{name}} 登入"
+    "withProvider": "使用 {{name}} 登入",
+    "withTailscale": "使用 Tailscale 以 {{name}} 登入"
   },
   "setup": {
     "documentTitle": "歡迎",
@@ -214,7 +215,8 @@
     "codeHint": "來自驗證器應用程式，或一組復原碼。",
     "confirm": "確認",
     "usePasskey": "使用通行密鑰",
-    "usePasskeyInstead": "改用通行密鑰"
+    "usePasskeyInstead": "改用通行密鑰",
+    "confirmAnotherWay": "你的帳號沒有密碼：請用你的其他登入方式確認是你本人。"
   },
   "provider": {
     "title": "單一登入",
@@ -231,7 +233,6 @@
     "justLinked": "已連結。現在可以這樣登入了。",
     "confirmed": "已確認。接下來 5 分鐘內，你可以變更登入方式。",
     "confirmWith": "使用 {{name}} 確認",
-    "confirmHint": "你的帳號沒有密碼：請使用通行密鑰或你的登入提供者確認是你本人。",
     "errors": {
       "expired": "這次登入花了太久時間，請再試一次。",
       "denied": "登入已在提供者處取消。",
@@ -246,6 +247,32 @@
       "taken": "這個使用者名稱已被使用，請換一個。",
       "invite": "此邀請已無法使用。",
       "refused": "這次登入沒有成功，請再試一次。"
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "連結你的帳號，即可在 tailnet 中你自己的裝置上以 {{who}} 登入，無需密碼。",
+    "link": "連結",
+    "linked": "已連結 Tailscale。",
+    "linkedAs": "已連結 Tailscale 上的 {{who}}。",
+    "usedWhen": "上次使用 {{when}}",
+    "linkedOn": "連結於 {{date}}",
+    "off": "此伺服器已關閉 Tailscale 登入。",
+    "notHere": "要連結帳號，請在你自己的裝置上透過伺服器的 tailnet 位址開啟 Pley。",
+    "unlink": "取消連結",
+    "unlinkTitle": "要取消連結 Tailscale 嗎？",
+    "unlinkHint": "重新連結之前，你將無法使用 Tailscale 登入，並會在其他裝置和應用程式上登出。",
+    "unlinked": "已取消連結。你已在其他裝置和應用程式上登出。",
+    "justLinked": "已連結。現在可以在你的裝置上使用 Tailscale 登入了。",
+    "confirmWith": "使用 Tailscale 確認",
+    "errors": {
+      "notLinked": "這裡沒有帳號連結到你的 Tailscale 身分。請用其他方式登入，然後在「帳號」中連結。",
+      "notHere": "Tailscale 只能在伺服器的 tailnet 位址、從 tailnet 中的裝置登入。",
+      "noPerson": "此裝置在 tailnet 中不屬於任何人（例如有標籤的裝置）。",
+      "off": "此伺服器已關閉 Tailscale 登入。",
+      "unavailable": "伺服器目前無法連線到 Tailscale，請稍後再試。",
+      "linkedElsewhere": "你已連結到這裡的另一個帳號。",
+      "alreadyLinked": "你的帳號已連結到 Tailscale 上的其他人。請先取消連結。"
     }
   },
   "account": {

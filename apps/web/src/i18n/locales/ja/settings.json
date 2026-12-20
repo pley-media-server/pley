@@ -94,7 +94,12 @@
       "noSecretKey": "サーバーが secret.key を使えないため、認証アプリの設定も確認もできません。使えるようになるまで、2段階サインインを設定していない人はサインインできず、設定している人は回復コードでサインインします。理由はサーバーのログに記録されています。",
       "addresses": "サインイン用アドレス",
       "addressesHint": "Pleyを開くアドレスを1行に1つずつ（例：https://media.example.com）。パスキーはこれらのアドレスでのみ使えます。",
-      "addThisAddress": "{{address}}を追加"
+      "addThisAddress": "{{address}}を追加",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "各自が「アカウント」でリンクすると、サーバーのtailnet上の自分のデバイスからサインインできます。管理者は除きます。",
+      "tailscaleUnreachable": "Pleyが{{socket}}のtailscaledに接続できません。",
+      "tailscaleNoSocket": "このシステムではPleyからTailscaleに問い合わせできません。",
+      "tailscaleAt_other": "サインイン先：{{address}}。{{count, number}}件のアカウントがリンク済みです。"
     },
     "apps": {
       "title": "アプリ",

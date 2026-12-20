@@ -94,7 +94,12 @@
       "noSecretKey": "伺服器無法使用其 secret.key，因此無法設定或驗證驗證器應用。在此之前，尚未設定兩步驗證的使用者無法登入，已設定的使用者可使用復原碼登入。記錄檔中說明了原因。",
       "addresses": "登入位址",
       "addressesHint": "大家開啟 Pley 的位址，每行一個，例如 https://media.example.com。通行密鑰只在這些位址可用。",
-      "addThisAddress": "新增 {{address}}"
+      "addThisAddress": "新增 {{address}}",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "大家在「帳號」中連結後，即可在伺服器 tailnet 中自己的裝置上登入。管理員除外。",
+      "tailscaleUnreachable": "Pley 無法連線到 {{socket}} 上的 tailscaled。",
+      "tailscaleNoSocket": "Pley 無法在此系統上詢問 Tailscale。",
+      "tailscaleAt_other": "登入位址：{{address}}。已連結 {{count, number}} 個帳號。"
     },
     "apps": {
       "title": "應用",

@@ -96,7 +96,14 @@
       "noSecretKey": "Le serveur ne peut pas utiliser son fichier secret.key : les applications d’authentification ne peuvent être ni configurées ni vérifiées. En attendant, les personnes qui n’ont pas configuré la connexion en deux étapes ne peuvent pas se connecter, et celles qui l’ont configurée se connectent avec un code de secours. Son journal en donne la raison.",
       "addresses": "Adresses de connexion",
       "addressesHint": "Les adresses où l’on ouvre Pley, une par ligne, comme https://media.example.com. Les clés d’accès ne fonctionnent qu’à celles-ci.",
-      "addThisAddress": "Ajouter {{address}}"
+      "addThisAddress": "Ajouter {{address}}",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "Chacun se connecte depuis ses propres appareils du tailnet du serveur, une fois son compte lié dans Compte. Pas les administrateurs.",
+      "tailscaleUnreachable": "Pley ne parvient pas à joindre tailscaled à {{socket}}.",
+      "tailscaleNoSocket": "Pley ne peut pas interroger Tailscale sur ce système.",
+      "tailscaleAt_one": "Connexion à {{address}}. {{count, number}} compte est lié.",
+      "tailscaleAt_many": "Connexion à {{address}}. {{count, number}} de comptes sont liés.",
+      "tailscaleAt_other": "Connexion à {{address}}. {{count, number}} comptes sont liés."
     },
     "apps": {
       "title": "Applications",

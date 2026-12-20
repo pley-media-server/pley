@@ -130,13 +130,16 @@ export function useMe(enabled = true) {
 /**
  * A sign-in: the password and, for accounts with two-step sign-in, its
  * second step; or, `via` the sign-in provider, the second step alone (the
- * server holds the rest, in this browser's cookie).
+ * server holds the rest, in this browser's cookie); or `via` Tailscale,
+ * which the server asks who this device is, with the second step after it.
  */
 export type LoginBody = {
   code?: string;
   setup_id?: string;
   passkey?: PasskeyAnswer;
-} & ({ username: string; password: string; via?: undefined } | { via: "provider" });
+} & ({ username: string; password: string; via?: undefined } | { via: "provider" | "tailscale" });
+
+const SIGN_IN_PATHS = { provider: "/api/auth/continue", tailscale: "/api/auth/tailscale" } as const;
 
 export function useLogin() {
   const qc = useQueryClient();
@@ -146,7 +149,7 @@ export function useLogin() {
      * `setup_id`, the first code of the secret it shows (see TwoStepSetup).
      */
     mutationFn: ({ via, ...body }: LoginBody) =>
-      api.post<LoginResponse>(via === "provider" ? "/api/auth/continue" : "/api/auth/login", body, { noAuthRedirect: true }),
+      api.post<LoginResponse>(via ? SIGN_IN_PATHS[via] : "/api/auth/login", body, { noAuthRedirect: true }),
     onSuccess: (res) => {
       qc.setQueryData(keys.me, res.user);
     },

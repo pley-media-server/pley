@@ -38,7 +38,8 @@
     "usePasskey": "パスキーを使う",
     "usePasskeyInstead": "代わりにパスキーを使う",
     "passkeyStepHint": "このサーバーはパスワードの後に2つ目のステップを求めています。パスキーで本人確認してください。",
-    "withProvider": "{{name}}でサインイン"
+    "withProvider": "{{name}}でサインイン",
+    "withTailscale": "Tailscaleで{{name}}としてサインイン"
   },
   "setup": {
     "documentTitle": "ようこそ",
@@ -214,7 +215,8 @@
     "codeHint": "認証アプリのコード、またはリカバリーコード。",
     "confirm": "確認",
     "usePasskey": "パスキーを使う",
-    "usePasskeyInstead": "代わりにパスキーを使う"
+    "usePasskeyInstead": "代わりにパスキーを使う",
+    "confirmAnotherWay": "このアカウントにはパスワードがありません。ほかのサインイン方法で本人確認してください。"
   },
   "provider": {
     "title": "シングルサインオン",
@@ -231,7 +233,6 @@
     "justLinked": "リンクしました。今後はこの方法でサインインできます。",
     "confirmed": "確認しました。これから5分間、サインイン方法を変更できます。",
     "confirmWith": "{{name}}で確認",
-    "confirmHint": "このアカウントにはパスワードがありません。パスキーかサインインプロバイダーで本人確認してください。",
     "errors": {
       "expired": "サインインに時間がかかりすぎました。もう一度お試しください。",
       "denied": "プロバイダーでサインインがキャンセルされました。",
@@ -246,6 +247,32 @@
       "taken": "そのユーザー名は使われています。別の名前を選んでください。",
       "invite": "この招待はもう使えません。",
       "refused": "サインインできませんでした。もう一度お試しください。"
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "アカウントをリンクすると、tailnet上の自分のデバイスから{{who}}としてパスワードなしでサインインできます。",
+    "link": "リンク",
+    "linked": "Tailscaleとリンク済み。",
+    "linkedAs": "Tailscaleの{{who}}とリンク済み。",
+    "usedWhen": "最終使用：{{when}}",
+    "linkedOn": "リンク日：{{date}}",
+    "off": "このサーバーではTailscaleでのサインインがオフです。",
+    "notHere": "アカウントをリンクするには、自分のデバイスでサーバーのtailnetアドレスからPleyを開いてください。",
+    "unlink": "リンク解除",
+    "unlinkTitle": "Tailscaleとのリンクを解除しますか？",
+    "unlinkHint": "もう一度リンクするまでTailscaleでサインインできなくなり、ほかのデバイスとアプリからサインアウトします。",
+    "unlinked": "リンクを解除しました。ほかのデバイスとアプリからサインアウトしました。",
+    "justLinked": "リンクしました。今後は自分のデバイスからTailscaleでサインインできます。",
+    "confirmWith": "Tailscaleで確認",
+    "errors": {
+      "notLinked": "Tailscaleのあなたとリンクしたアカウントはありません。別の方法でサインインしてから、「アカウント」でリンクしてください。",
+      "notHere": "Tailscaleでサインインできるのは、tailnet上のデバイスからサーバーのtailnetアドレスを開いたときだけです。",
+      "noPerson": "このデバイスはtailnet上の誰のものでもありません（タグ付きのデバイスなど）。",
+      "off": "このサーバーではTailscaleでのサインインがオフです。",
+      "unavailable": "サーバーがTailscaleに接続できません。しばらくしてからお試しください。",
+      "linkedElsewhere": "すでにこのサーバーの別のアカウントとリンクされています。",
+      "alreadyLinked": "このアカウントはTailscaleの別の人とリンクされています。先にリンクを解除してください。"
     }
   },
   "account": {

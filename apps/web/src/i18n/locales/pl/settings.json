@@ -97,7 +97,15 @@
       "noSecretKey": "Serwer nie może użyć swojego pliku secret.key, więc nie można konfigurować ani sprawdzać aplikacji uwierzytelniających. Do tego czasu osoby bez logowania dwuetapowego nie mogą się zalogować, a osoby, które je mają, logują się kodem odzyskiwania. Przyczyna jest w logu serwera.",
       "addresses": "Adresy logowania",
       "addressesHint": "Adresy, pod którymi otwiera się Pley, po jednym w wierszu, np. https://media.example.com. Klucze dostępu działają tylko pod nimi.",
-      "addThisAddress": "Dodaj {{address}}"
+      "addThisAddress": "Dodaj {{address}}",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "Każdy loguje się z własnych urządzeń w tailnecie serwera, gdy połączy konto w sekcji Konto. Nie dotyczy administratorów.",
+      "tailscaleUnreachable": "Pley nie może połączyć się z tailscaled pod {{socket}}.",
+      "tailscaleNoSocket": "Pley nie może zapytać Tailscale w tym systemie.",
+      "tailscaleAt_one": "Logowanie pod {{address}}. Połączono {{count, number}} konto.",
+      "tailscaleAt_few": "Logowanie pod {{address}}. Połączono {{count, number}} konta.",
+      "tailscaleAt_many": "Logowanie pod {{address}}. Połączono {{count, number}} kont.",
+      "tailscaleAt_other": "Logowanie pod {{address}}. Połączono {{count, number}} konta."
     },
     "apps": {
       "title": "Aplikacje",

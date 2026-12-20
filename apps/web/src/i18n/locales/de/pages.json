@@ -38,7 +38,8 @@
     "usePasskey": "Deinen Passkey verwenden",
     "usePasskeyInstead": "Stattdessen einen Passkey verwenden",
     "passkeyStepHint": "Dieser Server verlangt nach dem Passwort einen zweiten Schritt: Bestätige mit deinem Passkey, dass du es bist.",
-    "withProvider": "Mit {{name}} anmelden"
+    "withProvider": "Mit {{name}} anmelden",
+    "withTailscale": "Als {{name}} mit Tailscale anmelden"
   },
   "setup": {
     "documentTitle": "Willkommen",
@@ -216,7 +217,8 @@
     "codeHint": "Aus deiner Authenticator-App, oder ein Wiederherstellungscode.",
     "confirm": "Bestätigen",
     "usePasskey": "Passkey verwenden",
-    "usePasskeyInstead": "Stattdessen einen Passkey verwenden"
+    "usePasskeyInstead": "Stattdessen einen Passkey verwenden",
+    "confirmAnotherWay": "Dein Konto hat kein Passwort: Bestätige auf eine andere Art, mit der du dich anmeldest, dass du es bist."
   },
   "provider": {
     "title": "Single Sign-on",
@@ -233,7 +235,6 @@
     "justLinked": "Verknüpft. Du kannst dich jetzt so anmelden.",
     "confirmed": "Bestätigt. In den nächsten 5 Minuten kannst du ändern, wie du dich anmeldest.",
     "confirmWith": "Mit {{name}} bestätigen",
-    "confirmHint": "Dein Konto hat kein Passwort: Bestätige mit einem Passkey oder deinem Anmeldeanbieter, dass du es bist.",
     "errors": {
       "expired": "Diese Anmeldung hat zu lange gedauert. Versuche es noch einmal.",
       "denied": "Die Anmeldung wurde beim Anbieter abgebrochen.",
@@ -248,6 +249,32 @@
       "taken": "Dieser Benutzername ist vergeben. Wähle einen anderen.",
       "invite": "Diese Einladung kann nicht mehr verwendet werden.",
       "refused": "Diese Anmeldung hat nicht geklappt. Versuche es noch einmal."
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "Verknüpfe dein Konto, um dich ohne Passwort als {{who}} von deinen eigenen Geräten im Tailnet anzumelden.",
+    "link": "Verknüpfen",
+    "linked": "Mit Tailscale verknüpft.",
+    "linkedAs": "Mit {{who}} bei Tailscale verknüpft.",
+    "usedWhen": "Zuletzt verwendet {{when}}",
+    "linkedOn": "Verknüpft am {{date}}",
+    "off": "Die Anmeldung mit Tailscale ist auf diesem Server ausgeschaltet.",
+    "notHere": "Um dein Konto zu verknüpfen, öffne Pley unter der Tailnet-Adresse des Servers auf einem deiner eigenen Geräte.",
+    "unlink": "Trennen",
+    "unlinkTitle": "Tailscale trennen?",
+    "unlinkHint": "Bis du es wieder verknüpfst, meldest du dich nicht mehr mit Tailscale an, und auf deinen anderen Geräten und Apps wirst du abgemeldet.",
+    "unlinked": "Getrennt. Auf deinen anderen Geräten und Apps bist du abgemeldet.",
+    "justLinked": "Verknüpft. Du kannst dich jetzt von deinen Geräten mit Tailscale anmelden.",
+    "confirmWith": "Mit Tailscale bestätigen",
+    "errors": {
+      "notLinked": "Kein Konto hier ist mit dir bei Tailscale verknüpft. Melde dich anders an und verknüpfe es dann unter Konto.",
+      "notHere": "Tailscale meldet nur unter der Tailnet-Adresse des Servers an, von einem Gerät im Tailnet.",
+      "noPerson": "Dieses Gerät gehört niemandem im Tailnet (etwa ein Gerät mit Tag).",
+      "off": "Die Anmeldung mit Tailscale ist auf diesem Server ausgeschaltet.",
+      "unavailable": "Der Server erreicht Tailscale gerade nicht. Versuche es später noch einmal.",
+      "linkedElsewhere": "Du bist schon mit einem anderen Konto hier verknüpft.",
+      "alreadyLinked": "Dein Konto ist bei Tailscale mit jemand anderem verknüpft. Trenne es zuerst."
     }
   },
   "account": {

@@ -95,7 +95,13 @@
       "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden doğrulama uygulamaları kurulamıyor veya kontrol edilemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar.",
       "addresses": "Oturum açma adresleri",
       "addressesHint": "Pley'in açıldığı adresler, her satıra bir tane, örneğin https://media.example.com. Geçiş anahtarları yalnızca bunlarda çalışır.",
-      "addThisAddress": "Ekle: {{address}}"
+      "addThisAddress": "Ekle: {{address}}",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "Kişiler, hesaplarını Hesap bölümünden bağladıktan sonra sunucunun tailnet'indeki kendi cihazlarından oturum açar. Yöneticiler hariç.",
+      "tailscaleUnreachable": "Pley tailscaled'e ulaşamıyor: {{socket}}",
+      "tailscaleNoSocket": "Pley bu sistemde Tailscale'e soramıyor.",
+      "tailscaleAt_one": "Oturum açma adresi: {{address}}. {{count, number}} hesap bağlı.",
+      "tailscaleAt_other": "Oturum açma adresi: {{address}}. {{count, number}} hesap bağlı."
     },
     "apps": {
       "title": "Uygulamalar",

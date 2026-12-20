@@ -96,7 +96,14 @@
       "noSecretKey": "El servidor no puede usar su secret.key, así que las apps de autenticación no se pueden configurar ni comprobar. Mientras tanto, quienes no hayan configurado el inicio de sesión en dos pasos no pueden iniciar sesión, y quienes sí lo hayan hecho inician sesión con un código de recuperación. Su registro indica el motivo.",
       "addresses": "Direcciones de inicio de sesión",
       "addressesHint": "Las direcciones donde se abre Pley, una por línea, como https://media.example.com. Las llaves de acceso solo funcionan en ellas.",
-      "addThisAddress": "Añadir {{address}}"
+      "addThisAddress": "Añadir {{address}}",
+      "tailscale": "Tailscale",
+      "tailscaleHint": "Cada persona inicia sesión desde sus propios dispositivos del tailnet del servidor, una vez vinculada su cuenta en Cuenta. No los administradores.",
+      "tailscaleUnreachable": "Pley no puede contactar con tailscaled en {{socket}}.",
+      "tailscaleNoSocket": "Pley no puede consultar a Tailscale en este sistema.",
+      "tailscaleAt_one": "Se inicia sesión en {{address}}. {{count, number}} cuenta vinculada.",
+      "tailscaleAt_many": "Se inicia sesión en {{address}}. {{count, number}} de cuentas vinculadas.",
+      "tailscaleAt_other": "Se inicia sesión en {{address}}. {{count, number}} cuentas vinculadas."
     },
     "apps": {
       "title": "Aplicaciones",

@@ -38,7 +38,8 @@
     "usePasskey": "Użyj klucza dostępu",
     "usePasskeyInstead": "Użyj zamiast tego klucza dostępu",
     "passkeyStepHint": "Ten serwer wymaga drugiego kroku po haśle: potwierdź, że to Ty, kluczem dostępu.",
-    "withProvider": "Zaloguj się przez {{name}}"
+    "withProvider": "Zaloguj się przez {{name}}",
+    "withTailscale": "Zaloguj się jako {{name}} przez Tailscale"
   },
   "setup": {
     "documentTitle": "Witamy",
@@ -220,7 +221,8 @@
     "codeHint": "Z aplikacji uwierzytelniającej albo kod odzyskiwania.",
     "confirm": "Potwierdź",
     "usePasskey": "Użyj klucza dostępu",
-    "usePasskeyInstead": "Użyj zamiast tego klucza dostępu"
+    "usePasskeyInstead": "Użyj zamiast tego klucza dostępu",
+    "confirmAnotherWay": "Twoje konto nie ma hasła: potwierdź, że to Ty, innym sposobem logowania."
   },
   "provider": {
     "title": "Logowanie jednokrotne",
@@ -237,7 +239,6 @@
     "justLinked": "Połączono. Możesz już logować się w ten sposób.",
     "confirmed": "Potwierdzono. Przez następne 5 minut możesz zmieniać sposób logowania.",
     "confirmWith": "Potwierdź przez {{name}}",
-    "confirmHint": "Twoje konto nie ma hasła: potwierdź, że to Ty, kluczem dostępu lub u dostawcy logowania.",
     "errors": {
       "expired": "To logowanie trwało zbyt długo. Spróbuj ponownie.",
       "denied": "Logowanie zostało anulowane u dostawcy.",
@@ -252,6 +253,32 @@
       "taken": "Ta nazwa użytkownika jest zajęta. Wybierz inną.",
       "invite": "Tego zaproszenia nie można już użyć.",
       "refused": "To logowanie się nie udało. Spróbuj ponownie."
+    }
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "intro": "Połącz konto, aby logować się bez hasła jako {{who}} z własnych urządzeń w tailnecie.",
+    "link": "Połącz",
+    "linked": "Połączono z Tailscale.",
+    "linkedAs": "Połączono z kontem {{who}} w Tailscale.",
+    "usedWhen": "Ostatnio użyto {{when}}",
+    "linkedOn": "Połączono {{date}}",
+    "off": "Logowanie przez Tailscale jest na tym serwerze wyłączone.",
+    "notHere": "Aby połączyć konto, otwórz Pley pod adresem serwera w tailnecie na jednym ze swoich urządzeń.",
+    "unlink": "Odłącz",
+    "unlinkTitle": "Odłączyć Tailscale?",
+    "unlinkHint": "Nie zalogujesz się przez Tailscale, dopóki nie połączysz konta ponownie, a na innych urządzeniach i w aplikacjach nastąpi wylogowanie.",
+    "unlinked": "Odłączono. Wylogowano Cię na innych urządzeniach i w aplikacjach.",
+    "justLinked": "Połączono. Możesz już logować się przez Tailscale ze swoich urządzeń.",
+    "confirmWith": "Potwierdź przez Tailscale",
+    "errors": {
+      "notLinked": "Żadne konto tutaj nie jest połączone z Tobą w Tailscale. Zaloguj się inaczej, a potem połącz je w sekcji Konto.",
+      "notHere": "Tailscale loguje tylko pod adresem serwera w tailnecie, z urządzenia w tailnecie.",
+      "noPerson": "To urządzenie nie należy do nikogo w tailnecie (np. urządzenie z tagiem).",
+      "off": "Logowanie przez Tailscale jest na tym serwerze wyłączone.",
+      "unavailable": "Serwer nie może teraz połączyć się z Tailscale. Spróbuj później.",
+      "linkedElsewhere": "Jesteś już połączony z innym kontem tutaj.",
+      "alreadyLinked": "Twoje konto jest połączone z kimś innym w Tailscale. Najpierw je odłącz."
     }
   },
   "account": {

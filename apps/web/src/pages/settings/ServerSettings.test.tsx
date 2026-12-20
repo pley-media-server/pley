@@ -40,6 +40,34 @@ const SETTINGS = {
 } satisfies Settings;
 
 describe("ServerSettings", () => {
+  it("turns Tailscale sign-in on, saying where people sign in or that tailscaled doesn't answer", async () => {
+    const user = userEvent.setup();
+    let reachable = true;
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, tailscale_sign_in: false }),
+      "GET /api/system": () => ({}),
+      "GET /api/sign-in-tailscale": () => ({
+        socket: "/var/run/tailscale/tailscaled.sock",
+        reachable,
+        name: reachable ? "media.tail1234.ts.net" : null,
+        addresses: reachable ? ["100.101.0.1"] : [],
+        linked: 2,
+      }),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    const { client, unmount } = renderWithProviders(<ServerSettings />);
+    expect(await screen.findByText("People sign in at media.tail1234.ts.net. 2 accounts are linked.")).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Tailscale" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ tailscale_sign_in: true }));
+
+    unmount();
+    reachable = false;
+    client.clear();
+    renderWithProviders(<ServerSettings />);
+    expect(await screen.findByText("Pley can't reach tailscaled at /var/run/tailscale/tailscaled.sock.")).toBeInTheDocument();
+  });
+
   it("opens again with the settings it has, without a spinner that stays", async () => {
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     const first = renderWithProviders(<ServerSettings />);

@@ -49,6 +49,8 @@ export interface User {
   passkeys?: boolean;
   /** Linked to someone at the sign-in provider. */
   provider?: boolean;
+  /** Linked to someone on the server's tailnet. */
+  tailscale?: boolean;
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
 }
@@ -1145,6 +1147,11 @@ export interface Settings {
    * servers before them.
    */
   sign_in_addresses?: string[];
+  /**
+   * People sign in from their own devices on the server's tailnet, once
+   * linked. Absent from servers before it.
+   */
+  tailscale_sign_in?: boolean;
   /**
    * Pley lists the Google Cast and AirPlay devices on its network in the
    * household's Play on… and casts to them; off, it doesn't look for any.

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Fingerprint, KeyRound } from "lucide-react";
+import { Fingerprint, KeyRound, Network } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { fetchProfiles, keys, useLogin, useMe, useServer } from "@/api/hooks";
 import { startProviderSignIn } from "@/api/provider";
+import { useTailscaleHere } from "@/api/tailscale";
 import type { TwoStepSetup, User } from "@/api/types";
 import { Splash } from "@/auth";
 import { Button, Field, TextInput } from "@/components/ui";
@@ -25,6 +26,7 @@ import { codeKind, isPasskeyStepError, isTwoStepError, twoStepSetupOf } from "@/
 import { AuthLayout } from "./AuthLayout";
 import { passkeyProblem } from "./PasskeysCard";
 import { providerProblem } from "./ProviderCard";
+import { tailscaleProblem } from "./TailscaleCard";
 import { safeNext } from "./ProfilesPage";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
@@ -36,7 +38,8 @@ import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
  * answer), then its recovery codes. A passkey alone signs in from the first
  * step. The sign-in provider is a first step too: back from its page with
  * `?continue=provider`, the second step goes to the server with the ticket
- * in this browser's cookie.
+ * in this browser's cookie. So is Tailscale, which the server asks again
+ * with each try.
  */
 type Step =
   | { kind: "password" }
@@ -73,8 +76,11 @@ export function LoginPage() {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   /** The page isn't at one of the server's sign-in addresses: no provider either. */
   const [elsewhere, setElsewhere] = useState(false);
-  /** Signing in after the provider's page: its second step. */
-  const [viaProvider, setViaProvider] = useState(params.get("continue") === "provider");
+  /**
+   * Signing in after the provider's page (its second step), or with
+   * Tailscale, instead of a password.
+   */
+  const [via, setVia] = useState<"provider" | "tailscale" | null>(params.get("continue") === "provider" ? "provider" : null);
   /** Going to the provider's page. */
   const [toProvider, setToProvider] = useState(false);
   const [providerError, setProviderError] = useState<string | null>(() => {
@@ -82,10 +88,13 @@ export function LoginPage() {
     return code ? providerProblem(code) : null;
   });
   const providerName = server.data?.sign_in_provider;
+  const [tailscaleError, setTailscaleError] = useState<string | null>(null);
   /** Ends the passkey suggestions in the username field, before another ceremony starts. */
   const autofill = useRef<AbortController | null>(null);
   const setupRequired = !!server.data?.setup_required;
   const signedIn = !!me.data;
+  /** This device is someone's on the server's tailnet, and Tailscale sign-in is on. */
+  const tailscale = useTailscaleHere(!!server.data && !setupRequired && !signedIn).data;
 
   // Whether passkeys work here, by asking for a challenge; where the browser
   // offers them among the username field's suggestions, that challenge waits
@@ -122,7 +131,7 @@ export function LoginPage() {
   const continued = useRef(false);
   const ready = !!server.data && !setupRequired && !signedIn && !(me.isPending && me.fetchStatus === "fetching");
   useEffect(() => {
-    if (!viaProvider || !ready || continued.current) return;
+    if (via !== "provider" || !ready || continued.current) return;
     continued.current = true;
     signIn();
     setParams(
@@ -190,17 +199,18 @@ export function LoginPage() {
     if (answer) signIn(undefined, undefined, answer);
   };
 
-  const signIn = (withCode?: string, setupId?: string, passkey?: PasskeyAnswer) => {
+  const signIn = (withCode?: string, setupId?: string, passkey?: PasskeyAnswer, through = via) => {
     setSigningIn(true);
     setPasskeyError(null);
     setProviderError(null);
+    setTailscaleError(null);
     const step = {
       ...(withCode ? { code: withCode } : {}),
       ...(setupId ? { setup_id: setupId } : {}),
       ...(passkey ? { passkey } : {}),
     };
     login.mutate(
-      viaProvider ? { via: "provider", ...step } : { username: username.trim(), password, ...step },
+      through ? { via: through, ...step } : { username: username.trim(), password, ...step },
       {
         onSuccess: (res) => {
           // Set up on the way in: its recovery codes are shown once, first.
@@ -210,10 +220,18 @@ export function LoginPage() {
         onError: (err) => {
           setSigningIn(false);
           // The ticket from the provider took too long, or was used: from the start.
-          if (viaProvider && isApiError(err, 403) && err.code === "expired") {
-            setViaProvider(false);
+          if (through === "provider" && isApiError(err, 403) && err.code === "expired") {
+            setVia(null);
             setStep({ kind: "password" });
             setProviderError(providerProblem("expired"));
+            login.reset();
+            return;
+          }
+          // Tailscale doesn't sign this device in: from the start, saying why.
+          if (through === "tailscale" && !withCode && !passkey && !isTwoStepError(err) && !twoStepSetupOf(err) && !isPasskeyStepError(err)) {
+            setVia(null);
+            setStep({ kind: "password" });
+            setTailscaleError(tailscaleProblem(err));
             login.reset();
             return;
           }
@@ -250,6 +268,14 @@ export function LoginPage() {
     login.reset();
   };
 
+  /** Signs in as the person this device is on the tailnet. */
+  const signInWithTailscale = () => {
+    autofill.current?.abort();
+    login.reset();
+    setVia("tailscale");
+    signIn(undefined, undefined, undefined, "tailscale");
+  };
+
   /** Goes to the provider's page to sign in there. */
   const signInWithProvider = () => {
     autofill.current?.abort();
@@ -264,7 +290,7 @@ export function LoginPage() {
   };
 
   const back = () => {
-    setViaProvider(false);
+    setVia(null);
     setStep({ kind: "password" });
     setPassword("");
     setPasskeyError(null);
@@ -281,6 +307,8 @@ export function LoginPage() {
     ? passkeyError
     : providerError
       ? providerError
+      : tailscaleError
+      ? tailscaleError
       : !login.error
       ? null
       : isTwoStepError(login.error) || twoStepSetupOf(login.error) || isPasskeyStepError(login.error)
@@ -455,7 +483,7 @@ export function LoginPage() {
           variant="primary"
           size="lg"
           className="w-full"
-          loading={login.isPending || (signingIn && !login.isError && !passkeyError && !askingPasskey)}
+          loading={via !== "tailscale" && (login.isPending || (signingIn && !login.isError && !passkeyError && !askingPasskey))}
         >
           {t("login.signIn")}
         </Button>
@@ -469,6 +497,18 @@ export function LoginPage() {
             onClick={() => void signInWithAPasskey()}
           >
             {t("login.withPasskey")}
+          </Button>
+        ) : null}
+        {tailscale?.available && tailscale.login_name ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            icon={<Network className="size-4" />}
+            loading={via === "tailscale" && step.kind === "password" && (login.isPending || signingIn)}
+            onClick={signInWithTailscale}
+          >
+            {t("login.withTailscale", { name: tailscale.login_name })}
           </Button>
         ) : null}
         {providerName && !elsewhere ? (
