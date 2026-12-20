@@ -597,3 +597,24 @@ async fn recordings_of_someone_who_may_no_longer_record_dont_take_a_tuner() {
     assert_eq!(provider.open.load(Ordering::SeqCst), 0, "no tuner was held for it");
     d.recorder.cancel();
 }
+
+#[tokio::test]
+async fn a_recording_in_conflict_leaves_the_tuner_to_the_one_placed_before_it() {
+    let programs = vec![
+        Prog { channel: "one", start: 8, stop: 16, title: "First", ..Prog::default() },
+        // Sooner, but asked for after: over before the first is.
+        Prog { channel: "two", start: 5, stop: 12, title: "Second", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 1).await;
+    let first = record(&d, &d.admin, d.channels[0], start_of(&d, d.channels[0], "First").await).await;
+    // Asked for a second later (times are in seconds).
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let second = record(&d, &d.admin, d.channels[1], start_of(&d, d.channels[1], "Second").await).await;
+    let (first, second) = (first["id"].as_i64().unwrap(), second["id"].as_i64().unwrap());
+    wait_for(&d.app, &d.admin, 10, |l| find(l, second)["conflict"] == true).await;
+    let list =
+        wait_for(&d.app, &d.admin, 25, |l| state_of(l, first) == "done" && state_of(l, second) == "failed").await;
+    assert_eq!(find(&list, first)["reason"], Value::Null, "recorded whole: {list:#}");
+    assert_eq!(find(&list, second)["reason"], "no_tuner", "{list:#}");
+    d.recorder.cancel();
+}

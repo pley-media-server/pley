@@ -50,6 +50,8 @@ const TICK: Duration = Duration::from_secs(30);
 const LEAD: i64 = 90;
 /// A recording is never longer than this.
 pub const MAX_LENGTH: i64 = 12 * 3600;
+/// How late a recording may start before it counts as cut short.
+const LATE: i64 = 60;
 /// A tuner lost is held again this often.
 const RETRY_EVERY: Duration = Duration::from_secs(10);
 /// What is written is made safe on disk this often.
@@ -647,25 +649,27 @@ impl LiveTv {
                 continue;
             }
             let owners = self.owners(row.id).await.map_err(internal)?;
-            if !owners.iter().any(|o| !o.canceled) {
-                continue;
-            }
-            if row.window().1 <= at {
-                // Its time passed while the server was stopped.
-                match row.state() {
-                    State::Recording => {
-                        let outcome = Outcome { gap: true, ..Outcome::default() };
-                        self.finish(&row, outcome).await;
-                    }
-                    _ => self.fail(&row, reason::INTERRUPTED).await,
-                }
-                continue;
-            }
-            // Recording when the server stopped, for nobody who may record
-            // now: what was written is kept.
-            if row.state() == State::Recording && self.taker(row.id).await.is_none() {
-                let outcome = Outcome { gap: true, why: Some(reason::STOPPED), ..Outcome::default() };
+            let wanted = owners.iter().any(|o| !o.canceled);
+            let passed = row.window().1 <= at;
+            if row.state() == State::Recording && (passed || !wanted || self.taker(row.id).await.is_none()) {
+                // Recording when the server stopped, and over since, let go,
+                // or for nobody who may record now: what was written is kept.
+                let outcome = Outcome { gap: true, why: (!passed).then_some(reason::STOPPED), ..Outcome::default() };
                 self.finish(&row, outcome).await;
+                continue;
+            }
+            if !wanted {
+                // Canceled by the plan's clean-up.
+                continue;
+            }
+            if passed {
+                // Its time passed while the server was stopped, or the tuners were others'.
+                self.fail(&row, if row.conflict { reason::NO_TUNER } else { reason::INTERRUPTED }).await;
+                continue;
+            }
+            // In conflict, it waits: the tuners are for the recordings placed
+            // before it, until the plan finds it room.
+            if row.conflict && row.state() == State::Scheduled {
                 continue;
             }
             if self.recorder.running.lock().len() >= plan::AT_ONCE {
@@ -774,19 +778,35 @@ impl LiveTv {
     }
 
     /// Records `row` from its start to its stop, then finishes it.
-    async fn record(self: &Arc<Self>, row: RecordingRow, running: Running) {
+    async fn record(self: &Arc<Self>, mut row: RecordingRow, running: Running) {
         let stopping = self.recorder.stopping.lock().clone();
-        let (from, until) = row.window();
-        let wait = Duration::from_secs(u64::try_from(from - now()).unwrap_or(0));
-        tokio::select! {
-            () = tokio::time::sleep(wait) => {}
-            () = running.stop.cancelled() => {
-                // Canceled before it started: its owners' doing, nothing to finish.
+        let id = row.id;
+        // Until its start, as its row says then: the guide may move it, or
+        // another's padding start it sooner, while this waits.
+        loop {
+            let wait = Duration::from_secs(u64::try_from(row.window().0 - now()).unwrap_or(0));
+            tokio::select! {
+                () = tokio::time::sleep(wait) => {}
+                () = running.stop.cancelled() => {
+                    // Canceled before it started: its owners' doing, nothing to finish.
+                    return;
+                }
+                () = stopping.cancelled() => return,
+            }
+            match self.recording_row(id).await {
+                Ok(Some(now_row)) => row = now_row,
+                _ => return,
+            }
+            // Canceled, or in conflict now: the recorder starts it again if it fits later.
+            let waiting = row.state() == State::Scheduled && row.conflict;
+            if !matches!(row.state(), State::Scheduled | State::Recording) || waiting {
                 return;
             }
-            () = stopping.cancelled() => return,
+            if row.window().0 <= now() {
+                break;
+            }
         }
-        let id = row.id;
+        let (from, until) = row.window();
         // Nobody who may record wants it any more.
         if self.taker(id).await.is_none() {
             return self.fail(&row, reason::STOPPED).await;
@@ -816,23 +836,35 @@ impl LiveTv {
                 return self.fail(&row, reason::WRITE_FAILED).await;
             }
         };
-        // Recording already when the server stopped: what follows comes after a gap.
+        // Recording already when the server stopped, or due before the
+        // server started (not asked for once on): what it records comes
+        // after a gap.
         let resumed = row.state() == State::Recording;
-        let _ = sqlx::query(
+        let late = row.started_at.is_none() && row.created_at <= from && now() > from + LATE;
+        let started = sqlx::query(
             "UPDATE live_recordings SET state = 'recording', conflict = 0, library_id = ?, \
-             started_at = COALESCE(started_at, ?) WHERE id = ?",
+             started_at = COALESCE(started_at, ?) WHERE id = ? AND state IN ('scheduled', 'recording')",
         )
         .bind(library_id)
         .bind(now())
         .bind(id)
         .execute(&self.db.write)
         .await;
+        if !matches!(started, Ok(done) if done.rows_affected() == 1) {
+            // Canceled in the meantime.
+            drop(file);
+            let temp = paths::temp_of(&root, id);
+            if tokio::fs::symlink_metadata(&temp).await.is_ok_and(|m| m.is_file() && m.len() == 0) {
+                let _ = tokio::fs::remove_file(&temp).await;
+            }
+            return;
+        }
         self.tell_owners(&[id]).await;
         tracing::info!(recording = id, channel = ?row.channel_id, "recording started{}", if resumed { " again" } else { "" });
 
         let (tx, rx) = mpsc::channel::<Bytes>(WRITER_CHUNKS);
         let writer = tokio::spawn(write(file, rx));
-        let mut outcome = Outcome { gap: resumed, ..Outcome::default() };
+        let mut outcome = Outcome { gap: resumed || late, ..Outcome::default() };
         let ended = async {
             tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0))).await;
         };
@@ -949,9 +981,9 @@ impl LiveTv {
                         outcome.why = Some(why);
                         break 'recording;
                     }
-                    if had_tuner {
-                        outcome.gap = true;
-                    } else {
+                    // Missed while it waits, from the start or after a while.
+                    outcome.gap = true;
+                    if !had_tuner {
                         outcome.never = Some(why);
                     }
                     tracing::info!(recording = id, "a recording has no tuner now: {err}");
