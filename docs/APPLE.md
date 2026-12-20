@@ -623,6 +623,8 @@ behind it.
   Watch now while it is on. A star shows at once and goes back, with a
   toast saying why, when the server refuses it. A profile without Live
   TV, or a server without channels, says so, as the web app does.
+  Recording is the web app's for now: these apps play what was
+  recorded from its library, but don't schedule recordings.
 - **The live player**: full screen on iPhone and iPad, a window of its own
   on the Mac. It asks the server for the channel with this install's
   client id (which ends what it watched before, so changing channel never

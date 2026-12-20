@@ -20,6 +20,8 @@ export interface LiveSummary {
   recent: Id[];
   /** This account may record, and a library takes recordings. */
   can_record: boolean;
+  /** This account has recordings, even with recording off (administrators: anyone's). */
+  has_recordings: boolean;
 }
 
 export interface Program {
@@ -127,9 +129,22 @@ export interface Watching {
 
 // ---------------------------------------------------------------- recordings
 
-export type RecordingState = "scheduled" | "recording" | "done" | "failed";
+/** `deleted`: its file is gone, `reason` says why; `missing`: its file isn't where it was. */
+export type RecordingState = "scheduled" | "recording" | "done" | "failed" | "deleted" | "missing";
 
-export type RecordingReason = "no_tuner" | "channel_gone" | "disk_full" | "no_library" | "write_failed" | "interrupted" | "stopped";
+export type RecordingReason =
+  | "no_tuner"
+  | "channel_gone"
+  | "disk_full"
+  | "over_limit"
+  | "no_library"
+  | "write_failed"
+  | "interrupted"
+  | "stopped"
+  | "recording_off"
+  | "expired"
+  | "made_room"
+  | "removed";
 
 export interface Recording {
   id: Id;
@@ -158,8 +173,12 @@ export interface Recording {
   mine: boolean;
   /** One of this account's series did. */
   series: boolean;
+  /** This account keeps it: it isn't deleted for its age or for room. */
+  keep: boolean;
+  /** When it is deleted for its age, unless someone keeps it. */
+  expires_at: Timestamp | null;
   /** Who asked for it: administrators only. */
-  owners?: { user_id: Id; username: string; series: boolean }[];
+  owners?: { user_id: Id; username: string; series: boolean; keep: boolean }[];
 }
 
 /**
@@ -179,7 +198,19 @@ export function recordingError(err: unknown): string {
 }
 
 /** The codes of the server's answers about recordings that the app says in its own words. */
-const RECORDING_ERRORS = ["no_recording_access", "no_recordings_library", "too_many_recordings", "too_many_series", "no_file", "not_deleted"] as const;
+const RECORDING_ERRORS = [
+  "no_recording_access",
+  "no_recordings_library",
+  "recording_off",
+  "too_many_recordings",
+  "too_many_scheduled",
+  "too_many_series",
+  "no_file",
+  "not_deleted",
+  "playing",
+  "not_yours",
+  "recordings_folder",
+] as const;
 
 /** This account's recording of a program, to come or under way. */
 export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): Recording | undefined {
@@ -231,6 +262,64 @@ export interface LiveSettings {
   recordings_movie_library: Id | null;
   /** A recording doesn't start, and stops, with less free on its disk (GB). */
   recordings_min_free_gb: number;
+  /** Recording is on (a beta: off until an administrator turns it on). */
+  recording_enabled: boolean;
+  /** A folder of recordings' own (its "TV Shows" and "Movies" join the libraries); null: each library's first folder. */
+  recordings_folder: string | null;
+  /** The most recordings take, in GB; 0: no limit. */
+  recordings_max_gb: number;
+  /** Recordings are deleted this many days after they're recorded, unless kept; 0: never. */
+  recordings_keep_days: number;
+  /** The oldest recordings, not kept, are deleted to make room for new ones. */
+  recordings_make_room: boolean;
+}
+
+/** Whether a folder takes recordings: `POST /api/live/settings/recordings/check`. */
+export interface FolderCheck {
+  path: string;
+  exists: boolean;
+  /** Not there yet: it is made when saved. */
+  will_create: boolean;
+  writable: boolean;
+  free_bytes: number | null;
+  total_bytes: number | null;
+  problem: FolderProblem | null;
+  /** How the server runs, for a problem its setup decides. */
+  hint: "docker" | "unraid" | "systemd" | "synology" | "windows" | null;
+}
+
+export type FolderProblem =
+  | "not_absolute"
+  | "too_long"
+  | "missing"
+  | "not_a_folder"
+  | "system_folder"
+  | "in_data_folder"
+  | "not_mounted"
+  | "other_library"
+  | "link"
+  | "read_only"
+  | "denied"
+  | "no_space"
+  | "write_failed";
+
+export interface FolderChecks {
+  /** The recordings folder asked about. */
+  folder: FolderCheck | null;
+  /** Without one: each library's first folder. */
+  libraries: (FolderCheck & { library_id: Id })[];
+}
+
+/** The space recordings take and have: `GET /api/live/recordings/space`. */
+export interface RecordingsSpace {
+  used_bytes: number;
+  recordings: number;
+  max_bytes: number | null;
+  min_free_bytes: number;
+  keep_days: number;
+  make_room: boolean;
+  /** Where recordings go now; free and total null when the disk can't say. */
+  folders: { path: string; free_bytes: number | null; total_bytes: number | null }[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";
@@ -438,6 +527,7 @@ export const liveKeys = {
   lineupGroups: ["live", "admin", "lineup", "groups"] as const,
   lineupPage: (filter: LineupFilter, page: number) => ["live", "admin", "lineup", "page", JSON.stringify(filter), page] as const,
   tuners: ["live", "admin", "tuners"] as const,
+  space: ["live", "admin", "space"] as const,
 };
 
 export const liveQueries = {
@@ -551,6 +641,33 @@ export function useRecordings(enabled = true) {
   return useQuery({ ...liveQueries.recordings(), enabled });
 }
 
+/** The space recordings take and have: administrators only. */
+export function useRecordingsSpace(enabled = true) {
+  return useQuery({
+    queryKey: liveKeys.space,
+    queryFn: () => api.get<RecordingsSpace>("/api/live/recordings/space"),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Whether recordings can be written in `path`, or in the libraries' first folders when it's null. */
+export function useCheckRecordingsFolder() {
+  return useMutation({
+    mutationFn: (body: { path: string | null; tv_library: Id | null; movie_library: Id | null }) =>
+      api.post<FolderChecks>("/api/live/settings/recordings/check", body),
+  });
+}
+
+/** Keeps a recording, or lets it go. */
+export function useKeepRecording() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, keep }: { id: Id; keep: boolean }) => api.put<Recording>(`/api/live/recordings/${id}`, { keep }),
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
 export function useRecordingRules(enabled = true) {
   return useQuery({ ...liveQueries.rules(), enabled });
 }
@@ -563,6 +680,7 @@ export function invalidateRecordings(qc: ReturnType<typeof useQueryClient>) {
     qc.invalidateQueries({ queryKey: ["live", "guide"] }),
     qc.invalidateQueries({ queryKey: liveKeys.browse }),
     qc.invalidateQueries({ queryKey: liveKeys.channels }),
+    qc.invalidateQueries({ queryKey: liveKeys.space }),
   ]);
 }
 
@@ -622,6 +740,9 @@ export function useSaveLiveSettings() {
     onSuccess: (data) => {
       qc.setQueryData(liveKeys.settings, data);
       void qc.invalidateQueries({ queryKey: liveKeys.summary });
+      void qc.invalidateQueries({ queryKey: liveKeys.space });
+      // A recordings folder joins the libraries' folders.
+      void qc.invalidateQueries({ queryKey: ["libraries"] });
     },
   });
 }

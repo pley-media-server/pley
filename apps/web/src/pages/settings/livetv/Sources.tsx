@@ -274,8 +274,12 @@ function Connections({ sources }: { sources: LiveSource[] }) {
   const tuners = useTuners(sources.length > 0);
   const stop = useStopTuner();
   const toast = useToast();
+  // A connection a recording holds is stopped only once asked.
+  const [confirming, setConfirming] = useState<TunerStatus | null>(null);
   if (!sources.length) return null;
   const list = tuners.data ?? [];
+  const stopNow = (channelId: TunerStatus["channel_id"]) =>
+    stop.mutate(channelId, { onSuccess: () => setConfirming(null), onError: (e) => toast.error(errorMessage(e)) });
   return (
     <Card>
       <CardTitle icon={<Radio />}>{t("settings.sources.watchingNow")}</CardTitle>
@@ -288,11 +292,21 @@ function Connections({ sources }: { sources: LiveSource[] }) {
               key={t.channel_id}
               tuner={t}
               stopping={stop.isPending && stop.variables === t.channel_id}
-              onStop={() => stop.mutate(t.channel_id, { onError: (e) => toast.error(errorMessage(e)) })}
+              onStop={() => (t.recordings ? setConfirming(t) : stopNow(t.channel_id))}
             />
           ))}
         </ul>
       )}
+      <ConfirmModal
+        open={confirming != null}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => confirming && stopNow(confirming.channel_id)}
+        title={t("settings.sources.stopRecordingTitle")}
+        message={t("settings.sources.stopRecordingMessage", { channel: confirming?.channel_name ?? "" })}
+        confirmLabel={t("settings.sources.stop")}
+        danger
+        loading={stop.isPending}
+      />
     </Card>
   );
 }

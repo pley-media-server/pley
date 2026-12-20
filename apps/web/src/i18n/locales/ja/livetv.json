@@ -182,7 +182,12 @@
       "unsaved": "未保存の変更",
       "recording": "録画",
       "recordingHint": "録画はライブラリに保存され、そのライブラリを開ける全員が見られます。",
+      "recordLiveTv": "ライブTVを録画",
+      "beta": "ベータ",
+      "recordLiveTvHint": "録画はベータ版で、オンにするまではオフです。",
+      "recordingOffNote": "オフの間は何も録画されません。録画済みのものは残ります。",
       "whoRecords": "録画できる人",
+      "whoRecordsAllowedNote": "視聴できるのは管理者と個別に許可された人だけです。ここではそのうち誰が録画できるかを決めます。",
       "everyoneWhoWatches": "視聴できる全員",
       "tvLibrary": "テレビ番組のライブラリ",
       "tvLibraryHint": "エピソードと、映画以外のすべて。",
@@ -190,10 +195,54 @@
       "movieLibraryHint": "番組表で映画とされている番組。",
       "noLibrary": "なし",
       "noLibraryNote": "ライブTVで録画するにはライブラリを選んでください。",
+      "folder": "録画フォルダ",
+      "folderHint": "省略できます。指定しないと、録画は各ライブラリの最初のフォルダに保存されます。指定すると、その中の「TV Shows」と「Movies」フォルダに保存され、これらのフォルダがライブラリに加わります。",
+      "folderNone": "各ライブラリの最初のフォルダ",
+      "browse": "参照",
+      "checkFolder": "確認",
+      "useLibraryFolders": "ライブラリのフォルダを使う",
+      "folderWritable": "ここに録画を書き込めます",
+      "folderMade": "保存時に作成されます",
+      "freeOf": "空き{{free}}（全{{total}}）",
+      "freeOnly": "空き{{free}}",
+      "freeUnknown": "空き容量は不明",
+      "folderProblems": {
+        "not_absolute": "ルートからの完全なパスを入力してください。",
+        "too_long": "このパスは長すぎます。",
+        "missing": "このフォルダはありません。ディスクが外れているのかもしれません。",
+        "not_a_folder": "これはフォルダではなくファイルです。",
+        "system_folder": "これはシステムフォルダです。",
+        "in_data_folder": "これはPley自身のデータフォルダか、その中にあるか、それを含んでいます。",
+        "not_mounted": "このフォルダはマウントされたフォルダではなく、コンテナの中にあります。録画はコンテナとともに失われます。",
+        "other_library": "ほかのライブラリのフォルダの中にあるか、それを含んでいます。",
+        "link": "その中の「TV Shows」または「Movies」フォルダがリンクです。",
+        "read_only": "このフォルダは読み取り専用です。",
+        "denied": "Pleyにはこのフォルダへの書き込みが許可されていません。",
+        "no_space": "このディスクはいっぱいです。",
+        "write_failed": "ここにテストファイルを書き込めませんでした。"
+      },
+      "folderHints": {
+        "docker": "書き込み可能でマウントしてください。compose.yamlでそのボリュームから:roまたはread_onlyを外し、コンテナを作り直します。",
+        "unraid": "コンテナのテンプレートで、このパスのAccess ModeをRead/Writeにしてください。",
+        "systemd": "Pleyのサービスはデータフォルダにしか書き込みません。ドキュメントのとおり、ドロップインファイルでReadWritePathsを使ってこのフォルダを許可してください。",
+        "synology": "「コントロールパネル › 共有フォルダ」で、pleyユーザーにこの共有フォルダの「読み取り/書き込み」権限を与えてください。",
+        "windows": "ドキュメントのとおり、「セキュリティ」タブかicaclsで、Pleyのサービスにこのフォルダの「変更」権限を与えてください。"
+      },
       "keepFree": "空けておく容量",
       "keepFreeHint": "ディスクの空きがこれより少ないと、録画は始まらず、録画中なら停止します。",
       "anyFree": "なし",
-      "gigabytes_other": "{{count, number}} GB"
+      "gigabytes_other": "{{count, number}} GB",
+      "mostSpace": "録画に使う最大容量",
+      "mostSpaceHint": "録画がこの容量に達すると、録画は始まらず、録画中なら停止します。",
+      "noLimit": "制限なし",
+      "keepFor": "録画を削除するまでの期間",
+      "keepForHint": "誰も保護していない録画は、録画してからこの期間が過ぎると削除されます。",
+      "keepAlways": "削除しない",
+      "makeRoom": "新しい録画のために空きを作る",
+      "makeRoomHint": "容量が足りなくなると、誰も保護も再生もしていない古い録画から削除されます。",
+      "space": "容量",
+      "used": "録画の使用量：{{used}}",
+      "usedOf": "録画の使用量：{{used}}／{{most}}"
     },
     "sources": {
       "couldntLoad": "ソースを読み込めませんでした",
@@ -232,7 +281,9 @@
       "nobodyWatching": "誰も視聴していません。視聴中のチャンネルはそれぞれ、ソースの接続を1件使います。",
       "lettingGo": "解放中",
       "nobody": "なし",
-      "stop": "停止"
+      "stop": "停止",
+      "stopRecordingTitle": "この接続を停止しますか？",
+      "stopRecordingMessage": "録画が{{channel}}を使っています。録画も停止し、録画済みの部分は残ります。"
     },
     "source": {
       "saved": "ソースを保存しました",
@@ -391,6 +442,18 @@
     "conflictHint": "この時間はそれより前の録画がすべての接続を使っています。接続が空いたときだけ録画されます。",
     "failed": "失敗",
     "seriesBadge": "シリーズ",
+    "deleted": "削除済み",
+    "missing": "見つかりません",
+    "missingHint": "ファイルが録画した場所にありません。ディスクが外れている場合は、ディスクが戻れば元に戻ります。",
+    "kept": "保護中",
+    "keep": "保護",
+    "letGo": "保護を解除",
+    "keepHint": "保護した録画は、古くなっても、空きを作るためにも削除されません。",
+    "letGoHint": "古くなったときや空きを作るときに、また削除されることがあります。",
+    "letGoForEveryoneHint": "誰も保護していない状態になり、古くなったときや空きを作るときに削除されることがあります。",
+    "expires": "保護しなければ{{date}}に削除",
+    "keptDays_other": "録画の保存期間は{{count, number}}日",
+    "count_other": "録画{{count, number}}件",
     "reasons": {
       "no_tuner": "録画に使える接続が空いていませんでした。",
       "channel_gone": "チャンネルがなくなりました。",
@@ -398,7 +461,12 @@
       "no_library": "録画を保存するライブラリが選ばれていません。",
       "write_failed": "ファイルを書き込めませんでした。",
       "interrupted": "一部が欠けています。接続が切れたか、サーバーが再起動しました。",
-      "stopped": "終了前に停止されました。"
+      "stopped": "終了前に停止されました。",
+      "over_limit": "録画が割り当てられた容量をすべて使っていました。",
+      "recording_off": "録画がオフにされました。",
+      "expired": "削除済み：保存期間を過ぎていました。",
+      "made_room": "新しい録画の空きを作るために削除されました。",
+      "removed": "ファイルが管理者によって削除されました。"
     },
     "askedBy": "予約した人：{{names}}",
     "play": "再生",
@@ -408,6 +476,9 @@
     "deleteFile": "ファイルを削除",
     "deleteFileTitle": "この録画を削除しますか？",
     "deleteFileMessage": "「{{title}}」はライブラリから全員分削除されます。元に戻せません。",
+    "stopForEveryoneTitle": "この録画を全員分停止しますか？",
+    "cancelForEveryoneTitle": "この録画を全員分キャンセルしますか？",
+    "forEveryoneMessage": "「{{title}}」は{{names}}が予約しています。全員分が停止します。",
     "anyChannel": "すべてのチャンネル",
     "toCome_other": "予定{{count, number}}件",
     "newOnly": "新しいエピソードのみ",
@@ -421,15 +492,20 @@
     "marks": {
       "scheduled": "録画予定",
       "recording": "録画中",
-      "conflict": "録画できません：すべての接続が使用中です"
+      "conflict": "接続が空いたときだけ録画されます"
     },
     "errors": {
       "no_recording_access": "このアカウントでは録画できません。",
       "no_recordings_library": "録画を保存するライブラリがまだ選ばれていません。管理者がライブTVの設定で選びます。",
-      "too_many_recordings": "予約された録画が多すぎます。先にいくつか取り消してください。",
+      "too_many_recordings": "このアカウントで予約できる録画の数に達しています。先にいくつか取り消してください。",
       "too_many_series": "このアカウントで録画できるシリーズの数に達しています。先にどれかをやめてください。",
       "no_file": "この録画にはファイルがありません。",
-      "not_deleted": "録画のファイルを削除できませんでした。"
+      "not_deleted": "録画のファイルを削除できませんでした。",
+      "recording_off": "ライブTVの録画はオフになっています。",
+      "too_many_scheduled": "サーバーで予約できる録画の数に達しています。先にいくつか取り消してください。",
+      "playing": "その録画は再生中です。停止してからもう一度お試しください。",
+      "not_yours": "録画を保護できるのは、予約した人だけです。",
+      "recordings_folder": "そこには録画を書き込めません。ライブTVの設定で録画フォルダを確認してください。"
     }
   }
 }

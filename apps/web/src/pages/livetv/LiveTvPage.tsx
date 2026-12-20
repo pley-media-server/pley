@@ -52,8 +52,9 @@ export function LiveTvPage() {
   const groups = useLiveGroups(summary.data?.available ?? false);
   const now = useNow();
   const [storedView, setView] = useLocalStorage<View>("pley.live.view", "guide");
-  // Recordings for those who may record, and administrators, who see everyone's.
-  const records = (summary.data?.can_record ?? false) || user.is_admin;
+  // Recordings for those who may record, and for those who have some, even
+  // with recording off (administrators see everyone's).
+  const records = (summary.data?.can_record ?? false) || (summary.data?.has_recordings ?? false);
   const view: View = storedView === "recordings" && !records ? "guide" : storedView;
   const [stored, setStored] = useLocalStorage("pley.live.category", "all");
   // The categories down the side, put away for a wider guide on large

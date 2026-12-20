@@ -1194,7 +1194,11 @@ function RecordOn({ channel, program, className }: { channel: Channel; program: 
   const cancel = useDeleteRecording();
   if (!canRecord || !program) return null;
   const recording = recordingOf(recordings.data, channel.id, program.start);
-  const label = recording ? t("recordings.stopRecording") : t("player.recordThis", { title: program.title });
+  const label = !recording
+    ? t("player.recordThis", { title: program.title })
+    : recording.state === "recording"
+      ? t("recordings.stopRecording")
+      : t("recordings.cancelRecording");
   return (
     <button
       type="button"

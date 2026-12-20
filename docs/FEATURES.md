@@ -113,8 +113,13 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
   or every new episode of a series, each episode once, into a TV or movie
   library where it plays like any other title. Recordings keep their
   connection, conflicts are shown before they happen, and one under way
-  when the server restarts records the rest. Administrators choose who
-  may record; the web app records, other apps play what was recorded.
+  when the server restarts records the rest. A beta, off until an
+  administrator turns it on. Administrators choose who may record, an
+  optional folder of recordings' own (checked for writing), the most space
+  recordings take, the free space they leave, the days they're kept, and
+  whether the oldest are deleted to make room; each person keeps the
+  recordings they want. The web app records, other apps play what was
+  recorded.
 
 ## Watching
 

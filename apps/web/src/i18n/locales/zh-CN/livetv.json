@@ -182,7 +182,12 @@
       "unsaved": "未保存的更改",
       "recording": "录制",
       "recordingHint": "录制内容会存入一个媒体库，供所有能打开它的人观看。",
+      "recordLiveTv": "录制直播电视",
+      "beta": "测试版",
+      "recordLiveTvHint": "录制功能尚在测试阶段，开启后才能使用。",
+      "recordingOffNote": "关闭期间不会录制任何内容；已录制的内容会保留。",
       "whoRecords": "谁可以录制",
+      "whoRecordsAllowedNote": "只有管理员和被单独允许的用户可以观看：这里设置其中哪些人可以录制。",
       "everyoneWhoWatches": "所有观看者",
       "tvLibrary": "剧集媒体库",
       "tvLibraryHint": "剧集，以及所有不是电影的内容。",
@@ -190,10 +195,54 @@
       "movieLibraryHint": "节目指南标为电影的节目。",
       "noLibrary": "无",
       "noLibraryNote": "选择一个媒体库，直播电视才能录制。",
+      "folder": "录制文件夹",
+      "folderHint": "可选。不设置时，录制内容存入每个媒体库的第一个文件夹；设置后，存入其中的“TV Shows”和“Movies”文件夹，这两个文件夹会加入媒体库。",
+      "folderNone": "每个媒体库的第一个文件夹",
+      "browse": "浏览",
+      "checkFolder": "检查",
+      "useLibraryFolders": "使用媒体库的文件夹",
+      "folderWritable": "可以在此写入录制内容",
+      "folderMade": "保存时创建",
+      "freeOf": "可用 {{free}}，共 {{total}}",
+      "freeOnly": "可用 {{free}}",
+      "freeUnknown": "可用空间未知",
+      "folderProblems": {
+        "not_absolute": "请输入从根目录开始的完整路径。",
+        "too_long": "此路径太长。",
+        "missing": "此文件夹不存在：它所在的磁盘可能未连接。",
+        "not_a_folder": "这是一个文件，不是文件夹。",
+        "system_folder": "这是系统文件夹。",
+        "in_data_folder": "这是 Pley 自己的数据文件夹，或位于其中，或包含它。",
+        "not_mounted": "此文件夹位于容器内部，不在挂载的文件夹中：录制内容会随容器一起丢失。",
+        "other_library": "它位于另一个媒体库的文件夹中，或包含这样的文件夹。",
+        "link": "其中的“TV Shows”或“Movies”文件夹是一个链接。",
+        "read_only": "此文件夹是只读的。",
+        "denied": "Pley 无权在此文件夹中写入。",
+        "no_space": "此磁盘已满。",
+        "write_failed": "无法在此写入测试文件。"
+      },
+      "folderHints": {
+        "docker": "以可写方式挂载：在 compose.yaml 中去掉其卷的 :ro 或 read_only，然后重新创建容器。",
+        "unraid": "在容器的模板中，将此路径的 Access Mode 设为 Read/Write。",
+        "systemd": "Pley 的服务只在其数据文件夹中写入：请按文档所示，在 drop-in 文件中用 ReadWritePaths 允许此文件夹。",
+        "synology": "在“控制面板 › 共享文件夹”中，给 pley 用户此共享文件夹的“可读写”权限。",
+        "windows": "请按文档所示，在“安全”选项卡中或用 icacls，给 Pley 的服务此文件夹的“修改”权限。"
+      },
       "keepFree": "保留可用空间",
       "keepFreeHint": "磁盘可用空间少于此值时，录制不会开始，进行中的录制也会停止。",
       "anyFree": "不保留",
-      "gigabytes_other": "{{count, number}} GB"
+      "gigabytes_other": "{{count, number}} GB",
+      "mostSpace": "录制内容最多占用的空间",
+      "mostSpaceHint": "录制内容占用达到此值后，录制不会开始，进行中的录制也会停止。",
+      "noLimit": "无限制",
+      "keepFor": "多久后删除录制内容",
+      "keepForHint": "无人保留的录制内容会在录制后经过这段时间被删除。",
+      "keepAlways": "从不",
+      "makeRoom": "为新录制腾出空间",
+      "makeRoomHint": "空间不足时，会删除无人保留、也无人播放的最早的录制内容。",
+      "space": "空间",
+      "used": "录制内容占用 {{used}}",
+      "usedOf": "录制内容占用 {{used}}，上限 {{most}}"
     },
     "sources": {
       "couldntLoad": "加载来源失败",
@@ -232,7 +281,9 @@
       "nobodyWatching": "无人观看。每有一个频道被观看，就会占用其来源的一个连接。",
       "lettingGo": "释放中",
       "nobody": "无人",
-      "stop": "停止"
+      "stop": "停止",
+      "stopRecordingTitle": "停止此连接？",
+      "stopRecordingMessage": "有录制正在使用 {{channel}}：它也会停止，并保留已录制的内容。"
     },
     "source": {
       "saved": "来源已保存",
@@ -391,6 +442,18 @@
     "conflictHint": "更早的录制占用了该时段的所有连接：只有连接空出时才会录制。",
     "failed": "失败",
     "seriesBadge": "系列",
+    "deleted": "已删除",
+    "missing": "文件丢失",
+    "missingHint": "它的文件不在录制时的位置。如果是磁盘未连接，磁盘连接后它就会回来。",
+    "kept": "已保留",
+    "keep": "保留",
+    "letGo": "不再保留",
+    "keepHint": "保留的录制内容不会因过期或为腾出空间而被删除。",
+    "letGoHint": "它会再次可能因过期或为腾出空间而被删除。",
+    "letGoForEveryoneHint": "之后将无人保留它：它可能因过期或为腾出空间而被删除。",
+    "expires": "如不保留，将于 {{date}} 删除",
+    "keptDays_other": "录制内容保留 {{count, number}} 天",
+    "count_other": "{{count, number}} 个录制",
     "reasons": {
       "no_tuner": "没有空闲的连接来录制它。",
       "channel_gone": "它的频道已不存在。",
@@ -398,7 +461,12 @@
       "no_library": "尚未选择存放录制内容的媒体库。",
       "write_failed": "无法写入它的文件。",
       "interrupted": "部分内容缺失：连接中断，或服务器重新启动过。",
-      "stopped": "它在结束前被停止。"
+      "stopped": "它在结束前被停止。",
+      "over_limit": "录制内容已占满分配给它们的空间。",
+      "recording_off": "录制已被关闭。",
+      "expired": "已删除：超过了录制内容的保留时长。",
+      "made_room": "已删除，为新的录制腾出空间。",
+      "removed": "它的文件已被管理员删除。"
     },
     "askedBy": "请求者：{{names}}",
     "play": "播放",
@@ -408,6 +476,9 @@
     "deleteFile": "删除文件",
     "deleteFileTitle": "删除此录制内容？",
     "deleteFileMessage": "“{{title}}”将从媒体库中删除，所有人都无法再看到。此操作无法撤销。",
+    "stopForEveryoneTitle": "为所有人停止此录制？",
+    "cancelForEveryoneTitle": "为所有人取消此录制？",
+    "forEveryoneMessage": "“{{title}}”由 {{names}} 请求录制。录制会为其中每个人停止。",
     "anyChannel": "所有频道",
     "toCome_other": "即将录制 {{count, number}} 个",
     "newOnly": "仅新剧集",
@@ -421,15 +492,20 @@
     "marks": {
       "scheduled": "将被录制",
       "recording": "正在录制",
-      "conflict": "无法录制：所有连接都已占用"
+      "conflict": "只有连接空出时才会录制"
     },
     "errors": {
       "no_recording_access": "你的账户无法录制。",
       "no_recordings_library": "尚未选择存放录制内容的媒体库：管理员可在直播电视设置中选择。",
-      "too_many_recordings": "已安排的录制太多：请先取消一些。",
+      "too_many_recordings": "你的账户即将录制的数量已达上限：请先取消一些。",
       "too_many_series": "你的账户录制的系列已达上限：请先停止一个。",
       "no_file": "此录制没有文件。",
-      "not_deleted": "无法删除此录制的文件。"
+      "not_deleted": "无法删除此录制的文件。",
+      "recording_off": "直播电视录制已关闭。",
+      "too_many_scheduled": "服务器即将录制的数量已达上限：请先取消一些。",
+      "playing": "该录制正在播放：请在播放停止后重试。",
+      "not_yours": "只有请求录制的人才能保留它。",
+      "recordings_folder": "无法在那里写入录制内容：请检查直播电视设置中的录制文件夹。"
     }
   }
 }

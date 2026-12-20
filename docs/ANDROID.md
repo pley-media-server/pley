@@ -928,6 +928,11 @@ are added or removed (`live_channels_changed`). Sources, the lineup and
 connections are set up in the web app's Settings → Live TV
 ([API.md](API.md#live-tv)).
 
+Recording is the web app's for now ([API.md](API.md#recordings)): the
+TV and phone apps play what was recorded from its library, as any other
+title, but don't schedule recordings or show the Recordings tab, and their
+guides don't mark programs to be recorded.
+
 - **Categories:** Favorites, Recently watched, All channels, then the
   regions in alphabetical order, each opening to its groups ("UK| Sport"),
   then More groups in the provider's order. The category, the view (guide

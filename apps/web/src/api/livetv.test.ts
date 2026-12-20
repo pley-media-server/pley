@@ -121,6 +121,8 @@ describe("recordings", () => {
     item_id: null,
     mine: true,
     series: false,
+    keep: false,
+    expires_at: null,
     ...over,
   });
 

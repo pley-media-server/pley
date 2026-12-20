@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { CircleDot, Clapperboard, ListVideo, Play, RefreshCw, Repeat, Trash2, TriangleAlert, X } from "lucide-react";
+import { CircleDot, Clapperboard, HardDrive, ListVideo, Pin, PinOff, Play, RefreshCw, Repeat, Trash2, TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { currentLocale } from "@/i18n";
@@ -8,8 +8,10 @@ import {
   recordingError,
   useDeleteRecording,
   useDeleteRule,
+  useKeepRecording,
   useRecordingRules,
   useRecordings,
+  useRecordingsSpace,
   useUpdateRule,
   type Recording,
   type RecordingRule,
@@ -18,13 +20,15 @@ import { useAuth } from "@/auth";
 import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, buttonClass, EmptyState, Skeleton, Toggle } from "@/components/ui";
-import { formatBytes } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { formatBytes, formatDay } from "@/lib/format";
 import { itemUrl } from "@/lib/urls";
 import { formatGuideDay, formatSpan, useNow } from "./common";
 
 /** Live TV's recordings: under way, to come (conflicts said), series, and those done or failed. */
 export function Recordings() {
   const { t } = useTranslation(["livetv", "common"]);
+  const user = useAuth();
   const recordings = useRecordings();
   const rules = useRecordingRules();
   if (recordings.isError || rules.isError) {
@@ -46,12 +50,13 @@ export function Recordings() {
   const list = recordings.data;
   const now = list.filter((r) => r.state === "recording");
   const coming = list.filter((r) => r.state === "scheduled");
-  const done = list.filter((r) => r.state === "done" || r.state === "failed");
+  const done = list.filter((r) => r.state !== "recording" && r.state !== "scheduled");
   if (!list.length && !rules.data.length) {
     return <EmptyState icon={<CircleDot />} title={t("recordings.emptyTitle")} description={t("recordings.emptyHint")} />;
   }
   return (
     <div className="space-y-8">
+      {user.is_admin ? <Space /> : null}
       {now.length ? (
         <Section title={t("recordings.now")}>
           {now.map((r) => (
@@ -82,6 +87,34 @@ export function Recordings() {
   );
 }
 
+/** For administrators: what recordings take, against the most they may, and the free space where they go. */
+function Space() {
+  const { t } = useTranslation("livetv");
+  const space = useRecordingsSpace().data;
+  if (!space || (!space.recordings && !space.folders.length)) return null;
+  const free = space.folders.map((f) => f.free_bytes);
+  const known = free.filter((f): f is number => f != null);
+  const least = known.length ? Math.min(...known) : null;
+  const low = least != null && least < space.min_free_bytes + 10e9;
+  const full = space.max_bytes != null && space.used_bytes >= space.max_bytes * 0.9;
+  return (
+    <p className={cn("flex items-start gap-2 text-xs tabular-nums", low || full ? "text-warning" : "text-muted")}>
+      <HardDrive className="mt-px size-3.5 shrink-0" />
+      <span>
+        {[
+          space.max_bytes
+            ? t("settings.options.usedOf", { used: formatBytes(space.used_bytes), most: formatBytes(space.max_bytes) })
+            : t("settings.options.used", { used: formatBytes(space.used_bytes) }),
+          space.folders.length ? (least != null ? t("settings.options.freeOnly", { free: formatBytes(least) }) : t("settings.options.freeUnknown")) : null,
+          space.keep_days ? t("recordings.keptDays", { count: space.keep_days }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    </p>
+  );
+}
+
 function Section({ title, empty, children }: { title: string; empty?: string; children: React.ReactNode[] }) {
   return (
     <section>
@@ -101,7 +134,9 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
   const now = useNow(30_000);
   const toast = useToast();
   const remove = useDeleteRecording();
+  const keep = useKeepRecording();
   const [deleting, setDeleting] = useState(false);
+  const [canceling, setCanceling] = useState(false);
   const episode =
     r.season != null && r.episode != null
       ? t("program.episode", { season: r.season, episode: r.episode })
@@ -110,6 +145,12 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         : null;
   const owners = r.owners?.filter((o) => o.username).map((o) => o.username) ?? [];
   const failed = r.state === "failed";
+  const under = r.state === "recording" || r.state === "scheduled";
+  // An administrator who didn't ask for it cancels it for everyone who did.
+  const forEveryone = under && user.is_admin && !r.mine && owners.length > 0;
+  const kept = r.keep || (r.owners?.some((o) => o.keep) ?? false);
+  // Kept or let go by the asker; an administrator lets go for everyone what others keep.
+  const keepTo = r.state !== "done" ? null : r.mine ? !r.keep : user.is_admin && kept ? false : null;
   const onDone = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const removeLabel =
     r.state === "recording" ? t("recordings.stop") : r.state === "scheduled" ? t("recordings.cancel") : t("recordings.remove");
@@ -128,6 +169,13 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
             </Badge>
           ) : null}
           {failed ? <Badge tone="danger">{t("recordings.failed")}</Badge> : null}
+          {r.state === "deleted" ? <Badge>{t("recordings.deleted")}</Badge> : null}
+          {r.state === "missing" ? <Badge tone="warning">{t("recordings.missing")}</Badge> : null}
+          {kept && r.state === "done" ? (
+            <Badge tone="accent">
+              <Pin className="size-3" /> {t("recordings.kept")}
+            </Badge>
+          ) : null}
           {r.series ? (
             <Badge>
               <Repeat className="size-3" /> {t("recordings.seriesBadge")}
@@ -146,7 +194,14 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         </div>
         {r.conflict && r.state === "scheduled" ? <p className="mt-1 text-xs text-subtle">{t("recordings.conflictHint")}</p> : null}
         {r.reason ? <p className="mt-1 text-xs text-subtle">{t(`recordings.reasons.${r.reason}`)}</p> : null}
-        {r.state === "done" && r.bytes ? <p className="mt-1 text-xs tabular-nums text-subtle">{formatBytes(r.bytes)}</p> : null}
+        {r.state === "missing" ? <p className="mt-1 text-xs text-subtle">{t("recordings.missingHint")}</p> : null}
+        {r.state === "done" && (r.bytes || r.expires_at) ? (
+          <p className="mt-1 text-xs tabular-nums text-subtle">
+            {[r.bytes ? formatBytes(r.bytes) : null, r.expires_at ? t("recordings.expires", { date: formatDay(r.expires_at) }) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        ) : null}
         {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners) })}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -155,12 +210,24 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
             <Play className="size-4 fill-current" /> {t("recordings.play")}
           </Link>
         ) : null}
+        {keepTo != null ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={keepTo ? <Pin className="size-4" /> : <PinOff className="size-4" />}
+            loading={keep.isPending}
+            onClick={() => keep.mutate({ id: r.id, keep: keepTo }, onDone)}
+            title={keepTo ? t("recordings.keepHint") : r.mine ? t("recordings.letGoHint") : t("recordings.letGoForEveryoneHint")}
+          >
+            {keepTo ? t("recordings.keep") : t("recordings.letGo")}
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="sm"
           icon={<X className="size-4" />}
           loading={remove.isPending && !remove.variables?.file}
-          onClick={() => remove.mutate({ id: r.id }, onDone)}
+          onClick={() => (forEveryone ? setCanceling(true) : remove.mutate({ id: r.id }, onDone))}
         >
           {removeLabel}
         </Button>
@@ -183,6 +250,19 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         title={t("recordings.deleteFileTitle")}
         message={t("recordings.deleteFileMessage", { title: r.title })}
         confirmLabel={t("recordings.deleteFile")}
+        danger
+        loading={remove.isPending}
+      />
+      <ConfirmModal
+        open={canceling}
+        onClose={() => setCanceling(false)}
+        onConfirm={() => remove.mutate({ id: r.id }, { onSuccess: () => setCanceling(false), onError: (err) => toast.error(recordingError(err)) })}
+        title={r.state === "recording" ? t("recordings.stopForEveryoneTitle") : t("recordings.cancelForEveryoneTitle")}
+        message={t("recordings.forEveryoneMessage", {
+          title: r.title,
+          names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners),
+        })}
+        confirmLabel={removeLabel}
         danger
         loading={remove.isPending}
       />
@@ -210,7 +290,10 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <Toggle checked={rule.new_only} onChange={(v) => update.mutate({ id: rule.id, new_only: v }, onError)} label={t("recordings.newOnly")} />
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <Toggle checked={rule.new_only} onChange={(v) => update.mutate({ id: rule.id, new_only: v }, onError)} label={t("recordings.newOnly")} />
+          <span aria-hidden>{t("recordings.newOnly")}</span>
+        </label>
         <Button variant="ghost" size="sm" icon={<X className="size-4" />} loading={remove.isPending} onClick={() => remove.mutate(rule.id, onError)}>
           {t("recordings.stopSeries")}
         </Button>

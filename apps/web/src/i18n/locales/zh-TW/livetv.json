@@ -182,7 +182,12 @@
       "unsaved": "未儲存的更改",
       "recording": "錄影",
       "recordingHint": "錄影會存入一個媒體庫，供所有能開啟它的人觀看。",
+      "recordLiveTv": "錄下直播電視",
+      "beta": "測試版",
+      "recordLiveTvHint": "錄影功能仍在測試階段，開啟後才能使用。",
+      "recordingOffNote": "關閉期間不會錄影；已錄好的內容會保留。",
       "whoRecords": "誰可以錄影",
+      "whoRecordsAllowedNote": "只有管理員和個別獲准的使用者可以觀看：這裡設定其中哪些人可以錄影。",
       "everyoneWhoWatches": "所有觀看者",
       "tvLibrary": "影集媒體庫",
       "tvLibraryHint": "集數，以及所有不是電影的內容。",
@@ -190,10 +195,54 @@
       "movieLibraryHint": "節目表標為電影的節目。",
       "noLibrary": "無",
       "noLibraryNote": "選擇一個媒體庫，直播電視才能錄影。",
+      "folder": "錄影資料夾",
+      "folderHint": "選填。未設定時，錄影會存入每個媒體庫的第一個資料夾；設定後，存入其中的「TV Shows」和「Movies」資料夾，這兩個資料夾會加入媒體庫。",
+      "folderNone": "每個媒體庫的第一個資料夾",
+      "browse": "瀏覽",
+      "checkFolder": "檢查",
+      "useLibraryFolders": "使用媒體庫的資料夾",
+      "folderWritable": "可以在此寫入錄影",
+      "folderMade": "儲存時建立",
+      "freeOf": "可用 {{free}}，共 {{total}}",
+      "freeOnly": "可用 {{free}}",
+      "freeUnknown": "可用空間未知",
+      "folderProblems": {
+        "not_absolute": "請輸入從根目錄開始的完整路徑。",
+        "too_long": "此路徑太長。",
+        "missing": "此資料夾不存在：它所在的磁碟可能未連接。",
+        "not_a_folder": "這是一個檔案，不是資料夾。",
+        "system_folder": "這是系統資料夾。",
+        "in_data_folder": "這是 Pley 自己的資料資料夾，或位於其中，或包含它。",
+        "not_mounted": "此資料夾位於容器內部，不在掛載的資料夾中：錄影會隨容器一起遺失。",
+        "other_library": "它位於另一個媒體庫的資料夾中，或包含這樣的資料夾。",
+        "link": "其中的「TV Shows」或「Movies」資料夾是一個連結。",
+        "read_only": "此資料夾是唯讀的。",
+        "denied": "Pley 無權在此資料夾中寫入。",
+        "no_space": "此磁碟已滿。",
+        "write_failed": "無法在此寫入測試檔案。"
+      },
+      "folderHints": {
+        "docker": "以可寫入方式掛載：在 compose.yaml 中拿掉其磁碟區的 :ro 或 read_only，然後重新建立容器。",
+        "unraid": "在容器的範本中，將此路徑的 Access Mode 設為 Read/Write。",
+        "systemd": "Pley 的服務只會寫入其資料資料夾：請依照說明文件，在 drop-in 檔案中用 ReadWritePaths 允許此資料夾。",
+        "synology": "在「控制台 › 共用資料夾」中，給予 pley 使用者此共用資料夾的「可讀寫」權限。",
+        "windows": "請依照說明文件，在「安全性」索引標籤中或用 icacls，給予 Pley 的服務此資料夾的「修改」權限。"
+      },
       "keepFree": "保留可用空間",
       "keepFreeHint": "磁碟可用空間少於此值時，錄影不會開始，進行中的錄影也會停止。",
       "anyFree": "不保留",
-      "gigabytes_other": "{{count, number}} GB"
+      "gigabytes_other": "{{count, number}} GB",
+      "mostSpace": "錄影最多佔用的空間",
+      "mostSpaceHint": "錄影佔用達到此值後，錄影不會開始，進行中的錄影也會停止。",
+      "noLimit": "無限制",
+      "keepFor": "多久後刪除錄影",
+      "keepForHint": "無人保留的錄影會在錄好後經過這段時間被刪除。",
+      "keepAlways": "從不",
+      "makeRoom": "為新錄影騰出空間",
+      "makeRoomHint": "空間不足時，會刪除無人保留、也無人播放的最舊錄影。",
+      "space": "空間",
+      "used": "錄影佔用 {{used}}",
+      "usedOf": "錄影佔用 {{used}}，上限 {{most}}"
     },
     "sources": {
       "couldntLoad": "載入來源失敗",
@@ -232,7 +281,9 @@
       "nobodyWatching": "無人觀看。每有一個頻道被觀看，就會佔用其來源的一個連線。",
       "lettingGo": "釋放中",
       "nobody": "無人",
-      "stop": "停止"
+      "stop": "停止",
+      "stopRecordingTitle": "停止此連線？",
+      "stopRecordingMessage": "有錄影正在使用 {{channel}}：它也會停止，並保留已錄好的內容。"
     },
     "source": {
       "saved": "來源已儲存",
@@ -391,6 +442,18 @@
     "conflictHint": "更早的錄影佔用了該時段的所有連線：只有連線空出時才會錄影。",
     "failed": "失敗",
     "seriesBadge": "系列",
+    "deleted": "已刪除",
+    "missing": "檔案遺失",
+    "missingHint": "它的檔案不在錄影時的位置。如果是磁碟未連接，磁碟連接後它就會回來。",
+    "kept": "已保留",
+    "keep": "保留",
+    "letGo": "不再保留",
+    "keepHint": "保留的錄影不會因過期或為騰出空間而被刪除。",
+    "letGoHint": "它會再次可能因過期或為騰出空間而被刪除。",
+    "letGoForEveryoneHint": "之後將無人保留它：它可能因過期或為騰出空間而被刪除。",
+    "expires": "如不保留，將於 {{date}} 刪除",
+    "keptDays_other": "錄影保留 {{count, number}} 天",
+    "count_other": "{{count, number}} 個錄影",
     "reasons": {
       "no_tuner": "沒有空閒的連線來錄影。",
       "channel_gone": "它的頻道已不存在。",
@@ -398,7 +461,12 @@
       "no_library": "尚未選擇存放錄影的媒體庫。",
       "write_failed": "無法寫入它的檔案。",
       "interrupted": "部分內容缺失：連線中斷，或伺服器重新啟動過。",
-      "stopped": "它在結束前被停止。"
+      "stopped": "它在結束前被停止。",
+      "over_limit": "錄影已佔滿分配給它們的空間。",
+      "recording_off": "錄影已被關閉。",
+      "expired": "已刪除：超過了錄影的保留時間。",
+      "made_room": "已刪除，為新的錄影騰出空間。",
+      "removed": "它的檔案已被管理員刪除。"
     },
     "askedBy": "請求者：{{names}}",
     "play": "播放",
@@ -408,6 +476,9 @@
     "deleteFile": "刪除檔案",
     "deleteFileTitle": "刪除此錄影？",
     "deleteFileMessage": "「{{title}}」將從媒體庫中刪除，所有人都無法再看到。此操作無法復原。",
+    "stopForEveryoneTitle": "為所有人停止此錄影？",
+    "cancelForEveryoneTitle": "為所有人取消此錄影？",
+    "forEveryoneMessage": "「{{title}}」由 {{names}} 請求錄影。錄影會為其中每個人停止。",
     "anyChannel": "所有頻道",
     "toCome_other": "即將錄影 {{count, number}} 個",
     "newOnly": "僅新集數",
@@ -421,15 +492,20 @@
     "marks": {
       "scheduled": "將會錄影",
       "recording": "正在錄影",
-      "conflict": "無法錄影：所有連線都已佔用"
+      "conflict": "只有連線空出時才會錄影"
     },
     "errors": {
       "no_recording_access": "你的帳號無法錄影。",
       "no_recordings_library": "尚未選擇存放錄影的媒體庫：管理員可在直播電視設定中選擇。",
-      "too_many_recordings": "已排定的錄影太多：請先取消一些。",
+      "too_many_recordings": "你的帳號即將錄影的數量已達上限：請先取消一些。",
       "too_many_series": "你的帳號錄影的系列已達上限：請先停止一個。",
       "no_file": "此錄影沒有檔案。",
-      "not_deleted": "無法刪除此錄影的檔案。"
+      "not_deleted": "無法刪除此錄影的檔案。",
+      "recording_off": "直播電視錄影已關閉。",
+      "too_many_scheduled": "伺服器即將錄影的數量已達上限：請先取消一些。",
+      "playing": "該錄影正在播放：請在播放停止後重試。",
+      "not_yours": "只有請求錄影的人才能保留它。",
+      "recordings_folder": "無法在那裡寫入錄影：請檢查直播電視設定中的錄影資料夾。"
     }
   }
 }

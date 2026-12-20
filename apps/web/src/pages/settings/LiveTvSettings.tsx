@@ -1,12 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { FolderTree, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
+import { CircleCheck, FolderOpen, FolderTree, HardDriveDownload, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useLibraries, useUsers } from "@/api/hooks";
-import { useLiveSettings, useLiveSources, useSaveLiveSettings, type LiveSettings } from "@/api/livetv";
+import {
+  recordingError,
+  useCheckRecordingsFolder,
+  useLiveSettings,
+  useLiveSources,
+  useRecordingsSpace,
+  useSaveLiveSettings,
+  type FolderCheck,
+  type LiveSettings,
+} from "@/api/livetv";
+import { FolderPicker } from "@/components/FolderPicker";
 import { useToast } from "@/components/Toast";
-import { Button, buttonClass, EmptyState, PageSpinner, Select, Toggle } from "@/components/ui";
+import { Badge, Button, buttonClass, EmptyState, PageSpinner, Select, TextInput, Toggle } from "@/components/ui";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
 import { Groups } from "./livetv/Groups";
@@ -107,7 +118,7 @@ function OptionsForm({ saved }: { saved: LiveSettings }) {
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(form, { onSuccess: () => toast.success(t("settings.options.saved")), onError: (err) => toast.error(errorMessage(err)) });
+        save.mutate(form, { onSuccess: () => toast.success(t("settings.options.saved")), onError: (err) => toast.error(recordingError(err)) });
       }}
     >
       <Group title={t("settings.options.whoWatches")} description={t("settings.options.whoWatchesHint")}>
@@ -151,7 +162,7 @@ function OptionsForm({ saved }: { saved: LiveSettings }) {
         </Row>
       </Group>
 
-      <RecordingOptions form={form} set={set} />
+      <RecordingOptions form={form} saved={saved} set={set} />
 
       <Group title={t("settings.options.channelsAndGuide")}>
         <Row label={t("settings.options.readEvery")} htmlFor="live-refresh">
@@ -238,35 +249,57 @@ function People({
 
 /** Free space kept on a recording's disk, in GB. */
 const FREE_GB = [0, 5, 10, 20, 50, 100, 200, 500];
+/** The most recordings take, in GB; 0: no limit. */
+const MAX_GB = [0, 50, 100, 250, 500, 1000, 2000, 4000];
+/** Days recordings are kept; 0: always. */
+const KEEP_DAYS = [0, 7, 14, 30, 60, 90, 180, 365];
 
-/** Who records, the libraries recordings go into, and the free space they leave. */
+/** `list`, with `value` among it when it isn't. */
+const withValue = (list: number[], value: number) => (list.includes(value) ? list : [...list, value].sort((a, b) => a - b));
+
+/** Recording on or off, who records, where recordings go, and the space and days they're given. */
 function RecordingOptions({
   form,
+  saved,
   set,
 }: {
   form: LiveSettings;
+  saved: LiveSettings;
   set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
 }) {
   const { t } = useTranslation("livetv");
   const libraries = useLibraries().data ?? [];
   const shows = libraries.filter((l) => l.kind === "shows");
   const movies = libraries.filter((l) => l.kind === "movies");
-  const free = FREE_GB.includes(form.recordings_min_free_gb) ? FREE_GB : [...FREE_GB, form.recordings_min_free_gb].sort((a, b) => a - b);
   const library = (value: string) => (value ? Number(value) : null);
+  const on = form.recording_enabled;
   return (
     <Group title={t("settings.options.recording")} description={t("settings.options.recordingHint")}>
+      <Row
+        label={
+          <span className="inline-flex items-center gap-2">
+            {t("settings.options.recordLiveTv")} <Badge tone="info">{t("settings.options.beta")}</Badge>
+          </span>
+        }
+        hint={t("settings.options.recordLiveTvHint")}
+        htmlFor="live-recording-on"
+      >
+        <Toggle id="live-recording-on" checked={on} onChange={(v) => set("recording_enabled", v)} label={t("settings.options.recordLiveTv")} />
+        {!on && saved.recording_enabled ? <Note>{t("settings.options.recordingOffNote")}</Note> : null}
+      </Row>
       <Row label={t("settings.options.whoRecords")} htmlFor="live-recording">
         <Select
           id="live-recording"
           value={form.recording}
           onChange={(e) => set("recording", e.target.value as LiveSettings["recording"])}
           className="w-full"
-          disabled={form.access === "admins"}
+          disabled={!on || (form.access === "admins" && form.allowed_users.length === 0)}
         >
           <option value="everyone">{t("settings.options.everyoneWhoWatches")}</option>
           <option value="home">{t("settings.options.homeUsers")}</option>
           <option value="admins">{t("settings.options.adminsOnly")}</option>
         </Select>
+        {on && form.access === "admins" && form.allowed_users.length > 0 ? <Note>{t("settings.options.whoRecordsAllowedNote")}</Note> : null}
       </Row>
       <Row label={t("settings.options.tvLibrary")} hint={t("settings.options.tvLibraryHint")} htmlFor="live-tv-library">
         <Select
@@ -297,17 +330,173 @@ function RecordingOptions({
             </option>
           ))}
         </Select>
-        {form.recordings_tv_library == null && form.recordings_movie_library == null ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+        {on && form.recordings_tv_library == null && form.recordings_movie_library == null ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
       </Row>
+      <RecordingsFolder form={form} set={set} />
       <Row label={t("settings.options.keepFree")} hint={t("settings.options.keepFreeHint")} htmlFor="live-free">
         <Select id="live-free" value={form.recordings_min_free_gb} onChange={(e) => set("recordings_min_free_gb", Number(e.target.value))} className="w-full">
-          {free.map((gb) => (
+          {withValue(FREE_GB, form.recordings_min_free_gb).map((gb) => (
             <option key={gb} value={gb}>
               {gb === 0 ? t("settings.options.anyFree") : t("settings.options.gigabytes", { count: gb })}
             </option>
           ))}
         </Select>
       </Row>
+      <Row label={t("settings.options.mostSpace")} hint={t("settings.options.mostSpaceHint")} htmlFor="live-max">
+        <Select id="live-max" value={form.recordings_max_gb} onChange={(e) => set("recordings_max_gb", Number(e.target.value))} className="w-full">
+          {withValue(MAX_GB, form.recordings_max_gb).map((gb) => (
+            <option key={gb} value={gb}>
+              {gb === 0 ? t("settings.options.noLimit") : t("settings.options.gigabytes", { count: gb })}
+            </option>
+          ))}
+        </Select>
+      </Row>
+      <Row label={t("settings.options.keepFor")} hint={t("settings.options.keepForHint")} htmlFor="live-keep">
+        <Select id="live-keep" value={form.recordings_keep_days} onChange={(e) => set("recordings_keep_days", Number(e.target.value))} className="w-full">
+          {withValue(KEEP_DAYS, form.recordings_keep_days).map((d) => (
+            <option key={d} value={d}>
+              {d === 0 ? t("settings.options.keepAlways") : t("settings.options.days", { count: d })}
+            </option>
+          ))}
+        </Select>
+      </Row>
+      <Row label={t("settings.options.makeRoom")} hint={t("settings.options.makeRoomHint")} htmlFor="live-make-room">
+        <Toggle id="live-make-room" checked={form.recordings_make_room} onChange={(v) => set("recordings_make_room", v)} label={t("settings.options.makeRoom")} />
+      </Row>
+      {saved.recording_enabled || saved.recordings_tv_library != null || saved.recordings_movie_library != null ? <SpaceRow /> : null}
     </Group>
+  );
+}
+
+/** Where recordings go: each library's first folder, or a folder of their own, checked for writing. */
+function RecordingsFolder({
+  form,
+  set,
+}: {
+  form: LiveSettings;
+  set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
+}) {
+  const { t } = useTranslation("livetv");
+  const [picking, setPicking] = useState(false);
+  const check = useCheckRecordingsFolder();
+  const folder = form.recordings_folder;
+  const run = (path: string | null) =>
+    check.mutate({ path, tv_library: form.recordings_tv_library, movie_library: form.recordings_movie_library });
+  const choose = (path: string | null) => {
+    set("recordings_folder", path);
+    check.reset();
+    if (path) run(path);
+  };
+  // What was checked is shown while it is what the form says.
+  const found = check.data && check.variables?.path === folder ? check.data : null;
+  const results = found ? (found.folder ? [found.folder] : found.libraries) : [];
+  return (
+    <Row label={t("settings.options.folder")} hint={t("settings.options.folderHint")} htmlFor="live-folder">
+      <div className="space-y-2">
+        <TextInput
+          id="live-folder"
+          value={folder ?? ""}
+          placeholder={t("settings.options.folderNone")}
+          onChange={(e) => {
+            set("recordings_folder", e.target.value.trim() ? e.target.value : null);
+            check.reset();
+          }}
+          className="font-mono text-xs"
+          spellCheck={false}
+          autoCapitalize="off"
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" icon={<FolderOpen className="size-4" />} onClick={() => setPicking(true)}>
+            {t("settings.options.browse")}
+          </Button>
+          <Button size="sm" variant="ghost" icon={<HardDriveDownload className="size-4" />} loading={check.isPending} onClick={() => run(folder)}>
+            {t("settings.options.checkFolder")}
+          </Button>
+          {folder ? (
+            <Button size="sm" variant="ghost" onClick={() => choose(null)}>
+              {t("settings.options.useLibraryFolders")}
+            </Button>
+          ) : null}
+        </div>
+        {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
+        {found && results.length === 0 ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+        {results.map((r) => (
+          <FolderResult key={r.path} result={r} />
+        ))}
+      </div>
+      <FolderPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        initialPath={folder}
+        onSelect={(path) => {
+          setPicking(false);
+          choose(path);
+        }}
+      />
+    </Row>
+  );
+}
+
+/** What a folder check found: writable and its space, or why not and what to change. */
+function FolderResult({ result: r }: { result: FolderCheck }) {
+  const { t } = useTranslation("livetv");
+  const space =
+    r.free_bytes != null
+      ? r.total_bytes
+        ? t("settings.options.freeOf", { free: formatBytes(r.free_bytes), total: formatBytes(r.total_bytes) })
+        : t("settings.options.freeOnly", { free: formatBytes(r.free_bytes) })
+      : t("settings.options.freeUnknown");
+  if (r.writable && !r.problem) {
+    return (
+      <p className="flex items-start gap-1.5 text-xs text-fg/80">
+        <CircleCheck className="mt-px size-3.5 shrink-0 text-success" />
+        <span>
+          <span className="break-all font-mono">{r.path}</span> · {r.will_create ? t("settings.options.folderMade") : t("settings.options.folderWritable")} · {space}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <Note notice>
+        <span className="break-all font-mono">{r.path}</span> · {t(`settings.options.folderProblems.${r.problem ?? "write_failed"}`)}
+      </Note>
+      {r.hint ? <p className="pl-5 text-xs text-subtle">{t(`settings.options.folderHints.${r.hint}`)}</p> : null}
+    </div>
+  );
+}
+
+/** The space recordings take, against the most they may, and what each disk has free. */
+function SpaceRow() {
+  const { t } = useTranslation("livetv");
+  const space = useRecordingsSpace().data;
+  if (!space) return null;
+  const share = space.max_bytes ? Math.min(1, space.used_bytes / space.max_bytes) : null;
+  return (
+    <Row label={t("settings.options.space")}>
+      <div className="space-y-1.5 text-xs text-muted">
+        <p className="tabular-nums text-fg/80">
+          {space.max_bytes
+            ? t("settings.options.usedOf", { used: formatBytes(space.used_bytes), most: formatBytes(space.max_bytes) })
+            : t("settings.options.used", { used: formatBytes(space.used_bytes) })}{" "}
+          · {t("recordings.count", { count: space.recordings })}
+        </p>
+        {share != null ? (
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-3" role="presentation">
+            <div className={cn("h-full rounded-full", share >= 0.9 ? "bg-warning" : "bg-accent")} style={{ width: `${share * 100}%` }} />
+          </div>
+        ) : null}
+        {space.folders.map((f) => (
+          <p key={f.path} className="tabular-nums">
+            <span className="break-all font-mono">{f.path}</span> ·{" "}
+            {f.free_bytes != null
+              ? f.total_bytes
+                ? t("settings.options.freeOf", { free: formatBytes(f.free_bytes), total: formatBytes(f.total_bytes) })
+                : t("settings.options.freeOnly", { free: formatBytes(f.free_bytes) })
+              : t("settings.options.freeUnknown")}
+          </p>
+        ))}
+      </div>
+    </Row>
   );
 }
