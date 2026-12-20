@@ -84,7 +84,7 @@
   "episodes": {
     "title": "Épisodes",
     "queue": "File d’attente",
-    "position": "{{n}} sur {{count}}",
+    "position": "{{n, number}} sur {{count, number}}",
     "season": "Saison",
     "loading": "Chargement…",
     "playing": "En cours de lecture",

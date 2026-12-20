@@ -84,7 +84,7 @@
   "episodes": {
     "title": "單集",
     "queue": "播放佇列",
-    "position": "第 {{n}} 個，共 {{count}} 個",
+    "position": "第 {{n, number}} 個，共 {{count, number}} 個",
     "season": "季",
     "loading": "正在載入…",
     "playing": "正在播放",

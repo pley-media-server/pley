@@ -9,6 +9,11 @@
   },
   "video": {
     "nextEpisode": "다음 에피소드",
+    "shuffle": "셔플 재생",
+    "shuffleOn": "셔플 재생 켜짐: 프로그램의 에피소드를 무작위 순서로 재생",
+    "shuffleOff": "셔플 재생 꺼짐: 다음 에피소드부터 순서대로 재생",
+    "nothingToShuffle": "이 프로그램에는 셔플할 다른 에피소드가 없습니다.",
+    "previousEpisode": "이전 에피소드",
     "fullscreen": "전체 화면",
     "exitFullscreen": "전체 화면 종료",
     "fullscreenShortcut": "전체 화면(f)",
@@ -21,6 +26,8 @@
     "subtitlesNotLoaded": "이 자막을 불러올 수 없습니다.",
     "lastInQueue": "마지막 항목입니다",
     "lastEpisode": "마지막 에피소드입니다",
+    "firstInQueue": "첫 번째 항목입니다",
+    "firstEpisode": "첫 번째 에피소드입니다",
     "qualityLowered": "화질을 낮췄습니다: {{quality}}",
     "remotePlaying": "재생 중",
     "remotePaused": "일시정지됨",
@@ -73,6 +80,15 @@
   "chapters": {
     "title": "챕터",
     "numbered": "챕터 {{number}}"
+  },
+  "episodes": {
+    "title": "에피소드",
+    "queue": "재생 대기열",
+    "position": "{{n, number}} / {{count, number}}",
+    "season": "시즌",
+    "loading": "불러오는 중…",
+    "playing": "재생 중",
+    "watched": "시청함"
   },
   "details": {
     "method": {

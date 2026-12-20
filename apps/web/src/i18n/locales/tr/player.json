@@ -9,6 +9,11 @@
   },
   "video": {
     "nextEpisode": "Sonraki bölüm",
+    "shuffle": "Karıştır",
+    "shuffleOn": "Karıştırma açık: dizinin bölümleri rastgele sırayla",
+    "shuffleOff": "Karıştırma kapalı: sonraki bölümler sırayla",
+    "nothingToShuffle": "Bu dizide karıştırılacak başka bölüm yok.",
+    "previousEpisode": "Önceki bölüm",
     "fullscreen": "Tam ekran",
     "exitFullscreen": "Tam ekrandan çık",
     "fullscreenShortcut": "Tam ekran (f)",
@@ -21,6 +26,8 @@
     "subtitlesNotLoaded": "Bu altyazı yüklenemedi.",
     "lastInQueue": "Bu sonuncusu",
     "lastEpisode": "Bu son bölüm",
+    "firstInQueue": "Bu ilki",
+    "firstEpisode": "Bu ilk bölüm",
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "remotePlaying": "Oynatılıyor",
     "remotePaused": "Duraklatıldı",
@@ -73,6 +80,15 @@
   "chapters": {
     "title": "Bölümler",
     "numbered": "Bölüm {{number}}"
+  },
+  "episodes": {
+    "title": "Bölüm listesi",
+    "queue": "Sıra",
+    "position": "{{n, number}} / {{count, number}}",
+    "season": "Sezon",
+    "loading": "Yükleniyor…",
+    "playing": "Şimdi oynatılıyor",
+    "watched": "İzlendi"
   },
   "details": {
     "method": {

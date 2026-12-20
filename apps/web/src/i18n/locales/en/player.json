@@ -84,7 +84,7 @@
   "episodes": {
     "title": "Episodes",
     "queue": "Queue",
-    "position": "{{n}} of {{count}}",
+    "position": "{{n, number}} of {{count, number}}",
     "season": "Season",
     "loading": "Loading…",
     "playing": "Playing now",

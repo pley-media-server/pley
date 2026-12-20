@@ -84,7 +84,7 @@
   "episodes": {
     "title": "Episodios",
     "queue": "Cola",
-    "position": "{{n}} de {{count}}",
+    "position": "{{n, number}} de {{count, number}}",
     "season": "Temporada",
     "loading": "Cargando…",
     "playing": "Reproduciendo ahora",
