@@ -131,6 +131,9 @@ async fn an_account_linked_to_the_provider_signs_in_with_it() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
     let admin = with_provider(&app, &provider).await;
+    // Saved, before anyone signs in, the desktop app knows its sign-in page.
+    let server = app.call(Method::GET, "/api/server", None, None, &[]).await;
+    assert_eq!(server.body["sign_in_provider_origin"].as_str(), Some(provider.issuer.trim_end_matches('/')));
     let (bob, _) = app.user(&admin, "bob", json!({})).await;
 
     // The button's name, for anyone.

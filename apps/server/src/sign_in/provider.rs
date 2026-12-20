@@ -257,6 +257,9 @@ pub struct Providers {
     /// provider to confirm who they are, and still owe their account's
     /// second step: the account's id, and when.
     halves: DashMap<String, (i64, Instant)>,
+    /// When the provider's discovery was last fetched for
+    /// [`Providers::sign_in_page_origin`] (see [`Providers::warm`]).
+    warmed: Mutex<Option<Instant>>,
 }
 
 impl Providers {
@@ -274,6 +277,7 @@ impl Providers {
             pending: DashMap::new(),
             tickets: DashMap::new(),
             halves: DashMap::new(),
+            warmed: Mutex::new(None),
         }
     }
 
@@ -323,6 +327,24 @@ impl Providers {
         let kept = self.kept.lock();
         let (discovery, _) = kept.as_ref()?.discovery.as_ref()?;
         Some(discovery.authorization_endpoint.origin().ascii_serialization())
+    }
+
+    /// Fetches the active provider's discovery, which saving it and the
+    /// first sign-in also do, so [`Providers::sign_in_page_origin`] knows
+    /// it before anyone signs in: at most once a minute unless `now`.
+    pub async fn warm(&self, now: bool) {
+        {
+            let mut warmed = self.warmed.lock();
+            if !now && warmed.is_some_and(|at| at.elapsed() < Duration::from_secs(60)) {
+                return;
+            }
+            *warmed = Some(Instant::now());
+        }
+        if let Ok(provider) = self.active().await
+            && let Err(failure) = self.discovery(&provider.issuer).await
+        {
+            tracing::debug!("the sign-in provider's discovery: {failure}");
+        }
     }
 
     /// Saves `provider` (its secret sealed), after checking that its issuer

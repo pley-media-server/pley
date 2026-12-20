@@ -238,6 +238,7 @@ pub async fn save_provider(
     state.providers.save(&mut tx, &provider).await?;
     tx.commit().await?;
     state.providers.forget();
+    state.providers.warm(true).await;
     tracing::info!("'{}' set up the sign-in provider {}", admin.username, provider.issuer);
     Ok(Json(settings_of(&state).await?))
 }

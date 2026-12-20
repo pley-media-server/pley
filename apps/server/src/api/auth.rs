@@ -96,6 +96,11 @@ pub async fn server_status(
     }
     let provider = state.providers.shown_name().await;
     let provider_origin = provider.as_ref().and_then(|_| state.providers.sign_in_page_origin());
+    if provider.is_some() && provider_origin.is_none() {
+        // Not fetched since the server started: the next answer has it.
+        let state = state.clone();
+        tokio::spawn(async move { state.providers.warm(false).await });
+    }
     let settings = state.settings.get();
     let mut body = serde_json::json!({
         "id": state.identity.id,
