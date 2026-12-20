@@ -66,13 +66,23 @@ pub async fn default_choice(db: &Db, item_id: i64) -> sqlx::Result<Option<Choice
 
 /// The defaults of those of `ids` that have one.
 pub async fn default_choices(db: &Db, ids: &[i64]) -> sqlx::Result<Vec<(i64, Choice)>> {
+    choices(db, "version_defaults", None, ids).await
+}
+
+/// The choices of those of `ids` that have one in `table`, `user_id`'s
+/// when it is a user's.
+async fn choices(db: &Db, table: &str, user_id: Option<i64>, ids: &[i64]) -> sqlx::Result<Vec<(i64, Choice)>> {
     let mut out = Vec::new();
     for chunk in ids.chunks(500) {
         let sql = format!(
-            "SELECT item_id, file_id, edition, height FROM version_defaults WHERE item_id IN ({})",
+            "SELECT item_id, file_id, edition, height FROM {table} WHERE {}item_id IN ({})",
+            if user_id.is_some() { "user_id = ? AND " } else { "" },
             vec!["?"; chunk.len()].join(",")
         );
         let mut query = sqlx::query_as::<_, (i64, i64, Option<String>, Option<i64>)>(sqlx::AssertSqlSafe(sql));
+        if let Some(user_id) = user_id {
+            query = query.bind(user_id);
+        }
         for id in chunk {
             query = query.bind(id);
         }
@@ -109,10 +119,10 @@ pub async fn set_default(db: &Db, item_id: i64, file: Option<&FileRow>) -> sqlx:
     Ok(())
 }
 
-/// Puts the default version of a movie first among its `files` (tallest
-/// first otherwise).
-pub fn put_first(files: &mut [FileRow], default: Option<&Choice>) {
-    if let Some(id) = default.and_then(|d| d.find(files, true))
+/// Puts the version `choice` names first among `files`, the rest in their
+/// order: a movie's default (tallest first otherwise), or a user's pick.
+pub fn put_first(files: &mut [FileRow], choice: Option<&Choice>, movie: bool) {
+    if let Some(id) = choice.and_then(|c| c.find(files, movie))
         && let Some(at) = files.iter().position(|f| f.id == id)
     {
         files[..=at].rotate_right(1);
@@ -126,6 +136,29 @@ pub async fn picked(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<Option<
         .bind(item_id)
         .fetch_optional(&db.read)
         .await
+}
+
+/// The versions `user_id` last picked of those of `ids` they picked one of.
+pub async fn picks(db: &Db, user_id: i64, ids: &[i64]) -> sqlx::Result<Vec<(i64, Choice)>> {
+    choices(db, "version_picks", Some(user_id), ids).await
+}
+
+/// Puts the version `user_id` picked last of the item first among its
+/// `files` (in [`crate::catalog::files_for_item`]'s order, the default
+/// first), for an API that names versions by their ids, as Jellyfin's does,
+/// and whose players play the first. Plex's apps count versions by their
+/// place (`mediaIndex`), so its API keeps the order everyone shares.
+pub async fn put_pick_first(
+    db: &Db,
+    user_id: i64,
+    item_id: i64,
+    files: &mut [FileRow],
+    movie: bool,
+) -> sqlx::Result<()> {
+    if files.len() > 1 {
+        put_first(files, picked(db, user_id, item_id).await?.as_ref(), movie);
+    }
+    Ok(())
 }
 
 /// Remember that `user_id` picked `file` of the item, whose `files` are in
@@ -315,11 +348,11 @@ mod tests {
     #[test]
     fn the_default_goes_first_and_the_rest_keep_their_order() {
         let mut files = cuts();
-        put_first(&mut files, Some(&Choice::of(&cuts()[2], true)));
+        put_first(&mut files, Some(&Choice::of(&cuts()[2], true)), true);
         assert_eq!(files.iter().map(|f| f.id).collect::<Vec<_>>(), [3, 1, 2, 4]);
         let mut files = cuts();
-        put_first(&mut files, None);
-        put_first(&mut files, Some(&Choice { file_id: 99, edition: None, height: Some(480) }));
+        put_first(&mut files, None, true);
+        put_first(&mut files, Some(&Choice { file_id: 99, edition: None, height: Some(480) }), true);
         assert_eq!(files.iter().map(|f| f.id).collect::<Vec<_>>(), [1, 2, 3, 4]);
     }
 
@@ -340,6 +373,11 @@ mod tests {
         pick(&db, 1, 1, &files, Some(&files[3]), true).await.unwrap();
         assert_eq!(playing(&db, 1, 1, &files, true).await.unwrap(), Some(4));
         assert_eq!(playing(&db, 2, 1, &files, true).await.unwrap(), Some(1), "another user's isn't");
+        assert_eq!(picks(&db, 1, &[1, 2]).await.unwrap(), [(1, Choice::of(&files[3], true))]);
+        assert!(picks(&db, 2, &[1]).await.unwrap().is_empty());
+        let mut shown = files.clone();
+        put_pick_first(&db, 1, 1, &mut shown, true).await.unwrap();
+        assert_eq!(shown.iter().map(|f| f.id).collect::<Vec<_>>(), [4, 1, 2, 3]);
         pick(&db, 1, 1, &files, Some(&files[0]), true).await.unwrap();
         assert_eq!(picked(&db, 1, 1).await.unwrap(), None, "the default, picked again, is followed");
     }

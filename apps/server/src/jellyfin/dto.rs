@@ -440,7 +440,16 @@ impl Batch {
         let extras = load_extras(db, &ids).await?;
         let leaves: Vec<i64> = rows.iter().filter(|r| is_playable(&r.kind)).map(|r| r.id).collect();
         // Runtimes and sizes come from the files, so lists load them too.
-        let files = catalog::files_for_items(db, &leaves).await?;
+        let mut files = catalog::files_for_items(db, &leaves).await?;
+        // The version the user picked last first, else the movie's default,
+        // as players play the first (`crate::versions::put_pick_first`).
+        let several: Vec<i64> = files.iter().filter(|(_, f)| f.len() > 1).map(|(id, _)| *id).collect();
+        for (item_id, pick) in crate::versions::picks(db, user_id, &several).await? {
+            let movie = rows.iter().any(|r| r.id == item_id && r.kind == "movie");
+            if let Some(files) = files.get_mut(&item_id) {
+                crate::versions::put_first(files, Some(&pick), movie);
+            }
+        }
         let people = if fields.people { crate::people::for_items(db, &ids).await? } else { HashMap::new() };
         let favorites = favorites(db, user_id, &ids).await?;
         let titles: Vec<i64> =

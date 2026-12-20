@@ -2747,7 +2747,9 @@ one converted; of those, one no taller than the screen, then the tallest,
 then the highest bitrate, then the first listed. A play request without
 `file_id` is decided so from its `caps` (the screen from `display`); the
 apps decide so themselves, to show the version on the item's page, and
-name it.
+name it. The Plex-compatible API lists the default first, and the
+Jellyfin-compatible API the user's pick, else the default
+([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ### The audio track
 

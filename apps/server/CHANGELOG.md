@@ -14,7 +14,8 @@ describes how they are made.
 - An administrator can choose which version of a movie plays by default,
   in its page's More menu → Default version…, and the version of a movie
   or an episode you pick is remembered. Without either, each device plays
-  the version it plays best.
+  the version it plays best. Jellyfin apps play the version you picked,
+  else the default.
 
 ## [0.1.31] - 2026-12-20
 

@@ -332,7 +332,9 @@ them.
 - **Editions.** Movies whose versions are tagged with an edition
   (`{edition-Director's Cut}` in the file or folder name), or name one in
   words (`Film (2010) - Director's Cut`), carry the default version's
-  `editionTitle`.
+  `editionTitle`. A title's versions are its `Media`, a movie's default
+  version first ([API.md](API.md#versions)), and `mediaIndex` counts in
+  that order.
 - **Watch state.** `viewCount` is the play count of watched items and 0 once
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
@@ -886,7 +888,7 @@ closes once it ends.
 | Library | View (`CollectionFolder`, `CollectionType` `movies`, `tvshows` or `music`) |
 | Movie, show, season, episode | `Movie`, `Series`, `Season`, `Episode` |
 | Artist, album, track | `MusicArtist`, `MusicAlbum`, `Audio` |
-| A title's versions | its `MediaSources`, named by their edition |
+| A title's versions | its `MediaSources`, named by their edition: the version the user picked last first, else a movie's default ([API.md](API.md#versions)), which players play |
 | Trailers, bonus material | `LocalTrailers`, `SpecialFeatures` |
 | Collection | `BoxSet` |
 | Playlist | `Playlist`, each entry with a `PlaylistItemId` of its own |

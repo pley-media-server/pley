@@ -1176,7 +1176,7 @@ pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>>
     .fetch_all(&db.read)
     .await?;
     if files.len() > 1 {
-        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref());
+        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref(), true);
     }
     Ok(files)
 }
@@ -1201,7 +1201,7 @@ pub async fn files_for_items(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, 
     let several: Vec<i64> = out.iter().filter(|(_, files)| files.len() > 1).map(|(id, _)| *id).collect();
     for (item_id, default) in crate::versions::default_choices(db, &several).await? {
         if let Some(files) = out.get_mut(&item_id) {
-            crate::versions::put_first(files, Some(&default));
+            crate::versions::put_first(files, Some(&default), true);
         }
     }
     Ok(out)
