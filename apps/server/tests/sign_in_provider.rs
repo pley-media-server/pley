@@ -89,6 +89,8 @@ fn location(reply: &Reply) -> &str {
 /// `subject` signs in at the provider: the callback's reply.
 async fn sign_in(app: &TestApp, provider: &Provider, subject: &str) -> Reply {
     let started = start(app, "/library/2").await;
+    // Signing in goes on as whoever the browser is at the provider.
+    assert!(!started.url.contains("prompt="), "{}", started.url);
     callback(app, &provider.sign_in(&started.url, subject), Some(&started.cookie)).await
 }
 
@@ -118,6 +120,8 @@ async fn confirm(app: &TestApp, token: &str, password: &str) {
 async fn link(app: &TestApp, provider: &Provider, token: &str, subject: &str) -> String {
     let linking = page(app, Method::POST, "/api/me/provider/link", Some(token), None).await;
     let linking = started(&linking);
+    // Linking, the provider asks which of its accounts.
+    assert!(linking.url.contains("prompt=select_account"), "{}", linking.url);
     let answer = callback(app, &provider.sign_in(&linking.url, subject), Some(&linking.cookie)).await;
     location(&answer).to_owned()
 }

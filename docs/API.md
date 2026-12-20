@@ -787,6 +787,10 @@ accepting an invitation with it.
 | POST | `/api/me/provider/confirm` | `user` | → `{ url }`: confirms who is using this session at the provider |
 | DELETE | `/api/me/provider` | `user` | `204`: unlinks the account, and signs it out everywhere else |
 
+- Linking and confirming send `prompt=select_account`, so the provider asks
+  which of its accounts rather than going on as whoever the browser is
+  signed in as there.
+
 - `redirect_uris` are what to register at the provider: each sign-in
   address followed by `/api/auth/provider/callback`. The provider gives
   Pley a client ID, and a client secret unless it is a public client.

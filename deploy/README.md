@@ -341,7 +341,9 @@ server's tailnet address or MagicDNS name, never through a reverse proxy,
 needs the host's network (`--network host`) and `tailscaled`'s socket
 (`-v /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock`);
 on Docker's bridge network every connection comes from the bridge, and is
-refused. Tailscale's own Mac apps and Windows answer elsewhere than a Unix
+refused. Keep Pley's user (`PUID`) other than root with the socket mounted:
+Pley only asks it who is connecting, which any user may, while root could
+change the host's Tailscale settings through it. Tailscale's own Mac apps and Windows answer elsewhere than a Unix
 socket, which Pley doesn't use: there, Tailscale sign-in isn't available.
 
 Tailscale can only say whose device a connection comes from. A reverse

@@ -404,6 +404,11 @@ impl Providers {
             .append_pair("code_challenge", &challenge)
             .append_pair("code_challenge_method", "S256")
             .append_pair("response_mode", "query");
+        // Linking or confirming, the provider asks which of its accounts,
+        // rather than going on as whoever the browser is signed in as there.
+        if matches!(purpose, Purpose::Link { .. } | Purpose::Confirm { .. }) {
+            url.query_pairs_mut().append_pair("prompt", "select_account");
+        }
         self.pending.insert(
             state,
             Pending {
