@@ -407,6 +407,8 @@ export interface TunerStatus {
   bytes_in: number;
   kbps: number;
   viewers: { session_id: string; user_id: Id; username: string; kind: "hls" | "stream"; started_at: Timestamp }[];
+  /** Recordings holding it: stopping it stops them. */
+  recordings?: number;
   idle: boolean;
   plan: LivePlan | null;
   /** An HLS player asked for it: the transcoder makes it now. Until then players read it as the provider sends it. */

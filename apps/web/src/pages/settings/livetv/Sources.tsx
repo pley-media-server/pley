@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Antenna, CalendarClock, CircleAlert, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Satellite, Square, Trash2, Users } from "lucide-react";
+import { Antenna, CalendarClock, CircleAlert, CircleDot, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Satellite, Square, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import {
@@ -306,6 +306,11 @@ function TunerRow({ tuner, stopping, onStop }: { tuner: TunerStatus; stopping: b
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="truncate font-medium">{tuner.channel_name}</span>
           <span className="text-xs text-subtle">{tuner.source_name}</span>
+          {tuner.recordings ? (
+            <Badge tone="danger">
+              <CircleDot className="size-3" /> {t("recordings.marks.recording")}
+            </Badge>
+          ) : null}
           {tuner.idle ? <Badge>{t("settings.sources.lettingGo")}</Badge> : null}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
