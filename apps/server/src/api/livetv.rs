@@ -40,6 +40,11 @@ pub struct Summary {
     /// This account has recordings to list (anyone's, for administrators),
     /// whether or not it may record now.
     has_recordings: bool,
+    /// Why it can't record, when it could be told: `off` (administrators:
+    /// recording is turned off), `no_library` (no library takes recordings)
+    /// or `not_allowed` (recording isn't open to this account). None while
+    /// it can, or, for others, while recording is off.
+    why_not_record: Option<&'static str>,
 }
 
 pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Summary>> {
@@ -47,8 +52,19 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let channels = if allowed { state.live.channel_count().await? } else { 0 };
     let sources = if user.is_admin { state.live.source_count().await? } else { 0 };
     let recent = if allowed { state.live.recent(&user, 12).await? } else { Vec::new() };
-    let can_record = allowed && state.live.recordings_ready() && state.live.may_record(&user).await;
+    let may_record = state.live.may_record(&user).await;
+    let can_record = allowed && state.live.recordings_ready() && may_record;
     let has_recordings = allowed && state.live.has_recordings(&user).await;
+    let settings = state.live.settings();
+    let why_not_record = if can_record || !allowed || !(settings.recording_enabled || user.is_admin) {
+        None
+    } else if !settings.recording_enabled {
+        Some("off")
+    } else if !may_record {
+        Some("not_allowed")
+    } else {
+        Some("no_library")
+    };
     Ok(Json(Summary {
         available: allowed && channels > 0,
         allowed,
@@ -57,6 +73,7 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
         recent,
         can_record,
         has_recordings,
+        why_not_record,
     }))
 }
 
@@ -463,10 +480,9 @@ pub async fn put_settings(
     _admin: AdminUser,
     Json(settings): Json<LiveSettings>,
 ) -> ApiResult<Json<LiveSettings>> {
-    let saved = state.live.save_settings(settings).await?;
     // The recordings folder's folders go into the libraries chosen, which
     // are scanned there.
-    let changed = state.live.attach_recordings_folder().await?;
+    let (saved, changed) = state.live.save_settings(settings).await?;
     if !changed.is_empty() {
         for id in changed {
             state.scanner.enqueue(id, false);

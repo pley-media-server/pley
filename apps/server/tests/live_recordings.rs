@@ -169,6 +169,7 @@ async fn dvr(programs: Vec<Prog>, connections: i64) -> (Dvr, Arc<Provider>) {
     assert_eq!(settings["recording_enabled"], false, "recording is off until turned on");
     settings["recording_enabled"] = json!(true);
     settings["recordings_tv_library"] = json!(library);
+    settings["recordings_min_free_auto"] = json!(false);
     settings["recordings_min_free_gb"] = json!(0);
     let saved = app.put("/api/live/settings", &admin, settings).await;
     assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
@@ -268,7 +269,8 @@ async fn a_scheduled_recording_records_and_lands_in_the_library() {
     let file = d.app.media.path().join("tv/The Show/Season 01/The Show - S01E02 - Pilot Part 1.ts");
     let bytes = std::fs::read(&file).unwrap_or_else(|e| panic!("{file:?}: {e}"));
     assert!(bytes.len() as i64 == done["bytes"].as_i64().unwrap() && bytes[0] == 0x47);
-    assert!(!d.app.media.path().join("tv/.pley-recordings/1.ts").exists());
+    let work = d.app.media.path().join("tv/.pley-recordings");
+    assert_eq!(std::fs::read_dir(&work).map_or(0, |d| d.count()), 0, "nothing is left in the work folder");
     // Scanned: it plays from the library.
     let list = wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
     assert!(find(&list, id)["item_id"].is_i64());
@@ -439,7 +441,13 @@ async fn a_restart_mid_recording_records_the_rest() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     // The server stops: the recording keeps its file and its state.
     d.app.state.live.stop_recordings().await;
-    let temp = d.app.media.path().join(format!("tv/.pley-recordings/{id}.ts"));
+    // Named for its recording and the name made as it started.
+    let token: String = sqlx::query_scalar("SELECT work_name FROM live_recordings WHERE id = ?")
+        .bind(id)
+        .fetch_one(&d.app.state.db.read)
+        .await
+        .unwrap();
+    let temp = d.app.media.path().join(format!("tv/.pley-recordings/{id}-{token}.ts"));
     let before = std::fs::metadata(&temp).unwrap().len();
     assert!(before > 0);
     let row: String = sqlx::query_scalar("SELECT state FROM live_recordings WHERE id = ?")
@@ -462,6 +470,7 @@ async fn a_recording_with_too_little_free_space_fails() {
     let programs = vec![Prog { channel: "one", start: -5, stop: 60, title: "Big", ..Prog::default() }];
     let (d, _) = dvr(programs, 2).await;
     let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
+    settings["recordings_min_free_auto"] = json!(false);
     settings["recordings_min_free_gb"] = json!(100_000);
     assert_eq!(d.app.put("/api/live/settings", &d.admin, settings).await.status, StatusCode::OK);
     let now = d.app.post("/api/live/recordings", &d.admin, json!({"channel_id": d.channels[0], "now": true})).await;
@@ -706,6 +715,17 @@ async fn recording_is_off_until_an_administrator_turns_it_on() {
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
     let live = d.app.get("/api/live", &d.admin).await.body;
     assert_eq!((live["can_record"].as_bool(), live["has_recordings"].as_bool()), (Some(false), Some(false)));
+    // Administrators are told it's off; others aren't told what they can't change.
+    assert_eq!(live["why_not_record"], "off");
+    set(&d, json!({"access": "everyone", "recording": "admins"})).await;
+    let (viewer, _) = d.app.user(&d.admin, "viewer", json!({})).await;
+    assert_eq!(d.app.get("/api/live", &viewer).await.body["why_not_record"], Value::Null);
+
+    // On, but not for everyone: they're told so.
+    set(&d, json!({"recording_enabled": true})).await;
+    assert_eq!(d.app.get("/api/live", &viewer).await.body["why_not_record"], "not_allowed");
+    assert_eq!(d.app.get("/api/live", &d.admin).await.body["why_not_record"], Value::Null);
+    set(&d, json!({"recording_enabled": false})).await;
 
     // Turned on, then off with one scheduled: it is kept, not recorded.
     set(&d, json!({"recording_enabled": true})).await;

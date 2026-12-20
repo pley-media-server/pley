@@ -198,16 +198,19 @@ pub fn make_folders(root: &Path, parts: &[String]) -> io::Result<PathBuf> {
 /// begun again (a file left by a recording of the same id, as a restored
 /// database gives ids again, isn't added to). Never through a link, nor
 /// into a file with another name elsewhere, as the file opened says.
-pub fn open_temp(root: &Path, id: i64, resume: bool) -> io::Result<(PathBuf, File)> {
+pub fn open_temp(root: &Path, id: i64, token: Option<&str>, resume: bool) -> io::Result<(PathBuf, File)> {
     let dir = make_folders(root, &[TEMP_DIR.to_owned()])?;
-    let path = dir.join(format!("{id}.ts"));
+    let path = dir.join(work_name(id, token));
     if let Ok(meta) = std::fs::symlink_metadata(&path)
         && (!meta.is_file() || hard_linked(&meta))
     {
         return Err(refused("the recording's file is a link or a folder"));
     }
+    // Opened to write, not to add to: Windows doesn't cut back a file
+    // opened to be added to. Cut back, or written from its end, once what
+    // was opened is known to be its own.
     let mut options = OpenOptions::new();
-    options.create(true).append(true);
+    options.create(true).write(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -220,7 +223,10 @@ pub fn open_temp(root: &Path, id: i64, resume: bool) -> io::Result<(PathBuf, Fil
     if !meta.is_file() || hard_linked(&meta) {
         return Err(refused("the recording's file is a link or a folder"));
     }
-    if !resume {
+    if resume {
+        use std::io::Seek;
+        (&file).seek(io::SeekFrom::End(0))?;
+    } else {
         file.set_len(0)?;
     }
     same_access(&file, &dir);
@@ -266,6 +272,35 @@ fn hard_linked(meta: &std::fs::Metadata) -> bool {
 #[cfg(not(unix))]
 fn hard_linked(_meta: &std::fs::Metadata) -> bool {
     false
+}
+
+/// The name of recording `id`'s work file: its id, and the name made for it
+/// when it started (none: its id alone, as recordings had before).
+pub fn work_name(id: i64, token: Option<&str>) -> String {
+    match token {
+        Some(token) => format!("{id}-{token}.ts"),
+        None => format!("{id}.ts"),
+    }
+}
+
+/// A token made for a recording's work file as it starts.
+pub fn new_token() -> String {
+    uuid::Uuid::new_v4().simple().to_string()[..TOKEN_LEN].to_owned()
+}
+
+const TOKEN_LEN: usize = 12;
+
+/// The recording a work file's name says, and its token: none for a name
+/// that isn't one.
+pub fn parse_work_name(name: &str) -> Option<(i64, Option<String>)> {
+    let stem = name.strip_suffix(".ts")?;
+    if let Some((id, token)) = stem.split_once('-')
+        && token.len() == TOKEN_LEN
+        && token.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Some((id.parse().ok().filter(|id: &i64| *id > 0)?, Some(token.to_owned())));
+    }
+    Some((stem.parse().ok().filter(|id: &i64| *id > 0)?, None))
 }
 
 /// Whether `a` and `b` are on one disk: deleting below one frees space for
@@ -319,26 +354,48 @@ pub fn work_folder(root: &Path) -> io::Result<Option<PathBuf>> {
 
 /// The file recording `id` is written in, in work folder `dir`, when it is
 /// a file of its own (not a link, nor linked elsewhere).
-pub fn work_file(dir: &Path, id: i64) -> Option<PathBuf> {
-    let path = dir.join(format!("{id}.ts"));
+pub fn work_file(dir: &Path, id: i64, token: Option<&str>) -> Option<PathBuf> {
+    let path = dir.join(work_name(id, token));
     let meta = std::fs::symlink_metadata(&path).ok()?;
     (meta.is_file() && !hard_linked(&meta)).then_some(path)
 }
 
 /// The temporary file of recording `id` below `root`, when it is there.
-pub fn temp_of(root: &Path, id: i64) -> PathBuf {
-    root.join(TEMP_DIR).join(format!("{id}.ts"))
+pub fn temp_of(root: &Path, id: i64, token: Option<&str>) -> PathBuf {
+    root.join(TEMP_DIR).join(work_name(id, token))
 }
 
 /// Moves recording `temp` into `root` as `rel` says: the path it has now.
-pub fn place(temp: &Path, root: &Path, rel: &Relative) -> io::Result<PathBuf> {
-    place_with(temp, root, rel, |from, to| std::fs::rename(from, to))
+/// `chosen` is told the path first, before anything is moved, so that a
+/// stop between is found again. When a folder of its path can't be made or
+/// written in (a show's folder of another app's), it goes into `root`
+/// itself.
+pub fn place(
+    temp: &Path,
+    root: &Path,
+    rel: &Relative,
+    mut chosen: impl FnMut(&Path) -> io::Result<()>,
+) -> io::Result<PathBuf> {
+    let rename = |from: &Path, to: &Path| std::fs::rename(from, to);
+    match place_with(temp, root, rel, &mut chosen, rename) {
+        // The system's refusal, not ours (a link, a folder outside).
+        Err(err)
+            if err.kind() == io::ErrorKind::PermissionDenied
+                && err.raw_os_error().is_some()
+                && !rel.folders.is_empty() =>
+        {
+            let here = Relative { folders: Vec::new(), ..rel.clone() };
+            place_with(temp, root, &here, &mut chosen, rename)
+        }
+        placed => placed,
+    }
 }
 
 fn place_with(
     temp: &Path,
     root: &Path,
     rel: &Relative,
+    chosen: &mut impl FnMut(&Path) -> io::Result<()>,
     rename: impl Fn(&Path, &Path) -> io::Result<()>,
 ) -> io::Result<PathBuf> {
     let dir = make_folders(root, &rel.folders)?;
@@ -362,6 +419,10 @@ fn place_with(
             }
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(err) => return Err(err),
+        }
+        if let Err(err) = chosen(&shown.join(&name)) {
+            let _ = std::fs::remove_file(&target);
+            return Err(err);
         }
         match rename(temp, &target) {
             Ok(()) => {}
@@ -503,6 +564,47 @@ mod tests {
         assert!(rel.file.ends_with(".ts"));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_show_folder_pley_cant_write_in_leaves_it_in_the_library_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("tv");
+        let theirs = root.join("News").join("Season 01");
+        std::fs::create_dir_all(&theirs).unwrap();
+        std::fs::set_permissions(root.join("News"), std::fs::Permissions::from_mode(0o555)).unwrap();
+        std::fs::set_permissions(&theirs, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let (temp, _) = open_temp(&root, 1, None, false).unwrap();
+        std::fs::write(&temp, b"ts").unwrap();
+        let mut told = Vec::new();
+        let rel = relative(&Named { season: Some(1), episode: Some(2), ..named("News") });
+        let placed = place(&temp, &root, &rel, |p| {
+            told.push(p.to_path_buf());
+            Ok(())
+        });
+        std::fs::set_permissions(&theirs, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(root.join("News"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Nothing is refused to root: nothing to show.
+        // SAFETY: geteuid has no preconditions.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let placed = placed.unwrap();
+        assert_eq!(placed.parent(), Some(root.as_path()));
+        assert_eq!(told, vec![placed.clone()], "told before it moved");
+        assert_eq!(std::fs::read(&placed).unwrap(), b"ts");
+    }
+
+    #[test]
+    fn work_files_are_named_for_their_recording() {
+        let token = new_token();
+        assert_eq!(parse_work_name(&work_name(7, Some(&token))), Some((7, Some(token.clone()))));
+        assert_eq!(parse_work_name(&work_name(7, None)), Some((7, None)));
+        for not_one in ["7", "x.ts", "-7.ts", "0.ts", "7-short.ts", "7-ABCDEF123456.ts", ".ts"] {
+            assert_eq!(parse_work_name(not_one), None, "{not_one}");
+        }
+    }
+
     #[test]
     fn a_recording_lands_below_its_library_under_a_name_of_its_own() {
         let dir = crate::testing::tempdir();
@@ -510,25 +612,25 @@ mod tests {
         std::fs::create_dir(&root).unwrap();
         let rel = relative(&Named { subtitle: Some("Tonight".into()), ..named("News") });
         let write = |id: i64| {
-            let (path, mut file) = open_temp(&root, id, true).unwrap();
+            let (path, mut file) = open_temp(&root, id, None, true).unwrap();
             io::Write::write_all(&mut file, b"ts").unwrap();
             path
         };
-        let first = place(&write(1), &root, &rel).unwrap();
+        let first = place(&write(1), &root, &rel, |_| Ok(())).unwrap();
         assert_eq!(first, root.join("News/News - 2026-12-20 - Tonight.ts"));
         assert_eq!(std::fs::read(&first).unwrap(), b"ts");
         // Taken: with its time, then numbered.
-        let second = place(&write(2), &root, &rel).unwrap();
+        let second = place(&write(2), &root, &rel, |_| Ok(())).unwrap();
         assert!(second.ends_with("News/News - 2026-12-20 (20.30) - Tonight.ts"), "{second:?}");
-        let third = place(&write(3), &root, &rel).unwrap();
+        let third = place(&write(3), &root, &rel, |_| Ok(())).unwrap();
         assert!(third.ends_with("News/News - 2026-12-20 (20.30) - Tonight (2).ts"), "{third:?}");
-        assert!(!temp_of(&root, 1).exists());
+        assert!(!temp_of(&root, 1, None).exists());
         // Added to after a restart, not begun again.
         let path = write(4);
         write(4);
         assert_eq!(std::fs::read(&path).unwrap(), b"tsts");
         // A recording begun anew over a file of the same id left behind.
-        let (_, file) = open_temp(&root, 4, false).unwrap();
+        let (_, file) = open_temp(&root, 4, None, false).unwrap();
         assert_eq!(file.metadata().unwrap().len(), 0);
     }
 
@@ -546,28 +648,28 @@ mod tests {
         {
             std::os::unix::fs::symlink(&outside, root.join("News")).unwrap();
             let rel = relative(&named("News"));
-            let (temp, _) = open_temp(&root, 1, false).unwrap();
-            assert!(place(&temp, &root, &rel).is_err());
+            let (temp, _) = open_temp(&root, 1, None, false).unwrap();
+            assert!(place(&temp, &root, &rel, |_| Ok(())).is_err());
             assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0, "nothing was written through the link");
             // The temporary folder or file a link: refused too.
             let other = dir.path().join("other");
             std::fs::create_dir_all(&other).unwrap();
             std::os::unix::fs::symlink(&outside, other.join(TEMP_DIR)).unwrap();
-            assert!(open_temp(&other, 1, false).is_err());
-            std::fs::remove_file(temp_of(&root, 2)).ok();
-            std::os::unix::fs::symlink(outside.join("x.ts"), temp_of(&root, 2)).unwrap();
-            assert!(open_temp(&root, 2, false).is_err());
+            assert!(open_temp(&other, 1, None, false).is_err());
+            std::fs::remove_file(temp_of(&root, 2, None)).ok();
+            std::os::unix::fs::symlink(outside.join("x.ts"), temp_of(&root, 2, None)).unwrap();
+            assert!(open_temp(&root, 2, None, false).is_err());
             assert!(!outside.join("x.ts").exists());
             // Nor a hard link to a file elsewhere.
             std::fs::write(outside.join("z.ts"), b"").unwrap();
-            std::fs::hard_link(outside.join("z.ts"), temp_of(&root, 4)).unwrap();
-            assert!(open_temp(&root, 4, true).is_err());
+            std::fs::hard_link(outside.join("z.ts"), temp_of(&root, 4, None)).unwrap();
+            assert!(open_temp(&root, 4, None, true).is_err());
             // A file where a name is taken is never written through.
             let target = root.join("Film");
             std::fs::create_dir(&target).unwrap();
             std::os::unix::fs::symlink(outside.join("y.ts"), target.join("Film.ts")).unwrap();
-            let (temp, _) = open_temp(&root, 3, false).unwrap();
-            let placed = place(&temp, &root, &relative(&Named { film: true, ..named("Film") })).unwrap();
+            let (temp, _) = open_temp(&root, 3, None, false).unwrap();
+            let placed = place(&temp, &root, &relative(&Named { film: true, ..named("Film") }), |_| Ok(())).unwrap();
             assert!(placed.ends_with("Film/Film (2).ts"), "{placed:?}");
             assert!(!outside.join("y.ts").exists());
         }
@@ -578,16 +680,21 @@ mod tests {
         let dir = crate::testing::tempdir();
         let root = dir.path().join("TV");
         std::fs::create_dir(&root).unwrap();
-        let (temp, mut file) = open_temp(&root, 1, false).unwrap();
+        let (temp, mut file) = open_temp(&root, 1, None, false).unwrap();
         io::Write::write_all(&mut file, b"packets").unwrap();
         let across = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::CrossesDevices));
-        let placed = place_with(&temp, &root, &relative(&Named { film: true, ..named("Heat") }), across).unwrap();
+        let placed =
+            place_with(&temp, &root, &relative(&Named { film: true, ..named("Heat") }), &mut |_| Ok(()), across)
+                .unwrap();
         assert_eq!(std::fs::read(placed).unwrap(), b"packets");
         assert!(!temp.exists());
         // Any other failure leaves the recording where it was, and no empty file.
-        let (temp, _) = open_temp(&root, 2, false).unwrap();
+        let (temp, _) = open_temp(&root, 2, None, false).unwrap();
         let broken = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::PermissionDenied));
-        assert!(place_with(&temp, &root, &relative(&Named { film: true, ..named("Ronin") }), broken).is_err());
+        assert!(
+            place_with(&temp, &root, &relative(&Named { film: true, ..named("Ronin") }), &mut |_| Ok(()), broken)
+                .is_err()
+        );
         assert!(temp.exists() && !root.join("Ronin/Ronin.ts").exists());
         // Nor a half-copied file in the library.
         let leftovers = std::fs::read_dir(root.join("Heat")).unwrap().count();
@@ -602,8 +709,8 @@ mod tests {
         let root = dir.path().join("TV");
         std::fs::create_dir(&root).unwrap();
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o775)).unwrap();
-        let (temp, _) = open_temp(&root, 1, false).unwrap();
-        let placed = place(&temp, &root, &relative(&named("News"))).unwrap();
+        let (temp, _) = open_temp(&root, 1, None, false).unwrap();
+        let placed = place(&temp, &root, &relative(&named("News")), |_| Ok(())).unwrap();
         let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&root.join("News")), 0o775);
         assert_eq!(mode(&placed), 0o664);

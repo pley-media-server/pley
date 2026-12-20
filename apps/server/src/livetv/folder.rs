@@ -340,9 +340,9 @@ mod tests {
         assert_eq!(problem(&data.join("not yet")), Some("in_data_folder"));
         assert_eq!(problem(dir.path()), Some("in_data_folder"), "above it");
         assert!(!data.join("inside").join(TEMP_DIR).exists());
-        assert_eq!(problem(Path::new("/")), Some("system_folder"));
         #[cfg(unix)]
         {
+            assert_eq!(problem(Path::new("/")), Some("system_folder"));
             // A link to it is it.
             let link = dir.path().join("link");
             std::os::unix::fs::symlink(&data, &link).unwrap();

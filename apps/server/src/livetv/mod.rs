@@ -144,14 +144,51 @@ pub struct LiveSettings {
     /// which are added to the libraries' folders. `None`: below each
     /// library's first folder.
     pub recordings_folder: Option<String>,
-    /// A recording doesn't start, and stops, with less free on its disk, in GB.
+    /// What a recording leaves free on its disk worked out from the disk:
+    /// [`AUTO_FREE_SHARE`] of it, within [`AUTO_FREE_LEAST`] and
+    /// [`AUTO_FREE_MOST`]. Otherwise `recordings_min_free_gb`.
+    pub recordings_min_free_auto: bool,
+    /// A recording doesn't start, and stops, with less free on its disk, in
+    /// GB, unless that is worked out from the disk.
     pub recordings_min_free_gb: u32,
-    /// The most space all recordings take, in GB; 0: no limit.
+    /// The most space all recordings take, in GB; 0: as much as the disks
+    /// have, leaving what they keep free (Automatic).
     pub recordings_max_gb: u32,
     /// Recordings are deleted this many days after they end; 0: kept.
     pub recordings_keep_days: u32,
     /// The oldest recordings are deleted when a recording needs their room.
     pub recordings_make_room: bool,
+}
+
+/// The share of its disk a recording leaves free when that is automatic.
+pub const AUTO_FREE_SHARE: u64 = 20; // 1/20th: 5 %
+/// The least and the most an automatic free space is, in bytes.
+pub const AUTO_FREE_LEAST: u64 = 10 << 30;
+pub const AUTO_FREE_MOST: u64 = 100 << 30;
+
+impl LiveSettings {
+    /// The bytes a recording leaves free on a disk of `total` bytes (none:
+    /// its size unknown).
+    pub fn min_free_bytes(&self, total: Option<u64>) -> u64 {
+        if self.recordings_min_free_auto {
+            total.map_or(AUTO_FREE_LEAST, |total| (total / AUTO_FREE_SHARE).clamp(AUTO_FREE_LEAST, AUTO_FREE_MOST))
+        } else {
+            u64::from(self.recordings_min_free_gb) << 30
+        }
+    }
+
+    /// Settings stored before free space could be automatic: automatic when
+    /// they kept the default, as chosen otherwise.
+    fn from_stored(json: &str) -> Option<Self> {
+        let mut settings: Self = serde_json::from_str(json).ok()?;
+        let has_auto = serde_json::from_str::<serde_json::Value>(json)
+            .ok()
+            .is_some_and(|v| v.get("recordings_min_free_auto").is_some());
+        if !has_auto {
+            settings.recordings_min_free_auto = settings.recordings_min_free_gb == 10;
+        }
+        Some(settings)
+    }
 }
 
 impl Default for LiveSettings {
@@ -172,6 +209,7 @@ impl Default for LiveSettings {
             recordings_tv_library: None,
             recordings_movie_library: None,
             recordings_folder: None,
+            recordings_min_free_auto: true,
             recordings_min_free_gb: 10,
             recordings_max_gb: 0,
             recordings_keep_days: 0,
@@ -796,7 +834,7 @@ impl LiveTv {
             .bind(SETTINGS_KEY)
             .fetch_optional(&db.read)
             .await?;
-        let settings: LiveSettings = stored.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let settings = stored.as_deref().and_then(LiveSettings::from_stored).unwrap_or_default();
         let http = reqwest::Client::builder()
             .user_agent(concat!("pley/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
@@ -862,11 +900,15 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    /// Checks and keeps `settings`: with the libraries whose folders the
+    /// recordings folder joined, to be scanned.
+    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<(Arc<LiveSettings>, Vec<i64>), AppError> {
         settings.recordings_folder = settings.recordings_folder.map(|f| f.trim().to_owned()).filter(|f| !f.is_empty());
         settings.check()?;
-        self.check_recordings_libraries(&settings, &self.settings()).await?;
-        self.store_settings(settings).await
+        let checked = self.check_recordings_libraries(&settings, &self.settings()).await?;
+        // Made and joined before they're kept: nothing is kept that didn't.
+        let joined = if checked { self.attach_recordings_folder(&settings).await? } else { Vec::new() };
+        Ok((self.store_settings(settings).await?, joined))
     }
 
     /// Keeps `settings`, checked already, and goes by them.
@@ -3722,6 +3764,33 @@ fn beside_in(ids: &[i64], id: i64, forward: bool) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn free_space_is_automatic_unless_chosen() {
+        use super::LiveSettings;
+        const GB: u64 = 1 << 30;
+        let auto = LiveSettings::default();
+        assert!(auto.recordings_min_free_auto);
+        // 5 % of the disk, within 10 and 100 GB; 10 GB on a disk of no known size.
+        assert_eq!(auto.min_free_bytes(Some(1_000 * GB)), 50 * GB);
+        assert_eq!(auto.min_free_bytes(Some(100 * GB)), 10 * GB);
+        assert_eq!(auto.min_free_bytes(Some(16_000 * GB)), 100 * GB);
+        assert_eq!(auto.min_free_bytes(None), 10 * GB);
+        let fixed = LiveSettings { recordings_min_free_auto: false, recordings_min_free_gb: 0, ..auto };
+        assert_eq!(fixed.min_free_bytes(Some(1_000 * GB)), 0);
+        // Stored before it could be automatic: the default kept is
+        // automatic, a value chosen stays.
+        let stored = |gb: u32| {
+            let mut v = serde_json::to_value(LiveSettings::default()).unwrap();
+            v.as_object_mut().unwrap().remove("recordings_min_free_auto");
+            v["recordings_min_free_gb"] = gb.into();
+            LiveSettings::from_stored(&v.to_string()).unwrap()
+        };
+        assert!(stored(10).recordings_min_free_auto);
+        assert!(!stored(20).recordings_min_free_auto);
+        let chosen = LiveSettings { recordings_min_free_auto: false, ..LiveSettings::default() };
+        assert!(!LiveSettings::from_stored(&serde_json::to_string(&chosen).unwrap()).unwrap().recordings_min_free_auto);
+    }
+
     #[test]
     fn guide_addresses_name_their_channel_after_a_hash() {
         use super::split_guide_address as split;

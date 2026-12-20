@@ -75,6 +75,8 @@ const SWEEP_EVERY: Duration = Duration::from_secs(600);
 const ORPHAN_AFTER: Duration = Duration::from_secs(86_400);
 /// Recordings deleted at most at once to make room, then the space is
 /// looked at again.
+/// How many pages of 100 recordings making room looks through.
+const ROOM_PAGES: usize = 20;
 const ROOM_AT_ONCE: usize = 5;
 /// Room made ahead: what a recording writes in this long at its rate.
 const ROOM_AHEAD: u64 = 300;
@@ -104,6 +106,9 @@ pub mod reason {
     pub const REMOVED: &str = "removed";
     /// Recordings take the most space the settings let them.
     pub const OVER_LIMIT: &str = "over_limit";
+    /// Recorded, but not yet put into its library (a folder it couldn't
+    /// write in): it stays in its work folder, tried again in a while.
+    pub const NOT_MOVED: &str = "not_moved";
 }
 
 pub struct Recorder {
@@ -205,6 +210,7 @@ pub struct RecordingRow {
     pub root: Option<String>,
     pub file_size: Option<i64>,
     pub file_print: Option<String>,
+    pub work_name: Option<String>,
 }
 
 impl RecordingRow {
@@ -421,11 +427,15 @@ impl LiveTv {
     /// itself changes), else each library's first folder. What was chosen
     /// before isn't looked at again: a disk away for a while doesn't keep
     /// Live TV's other settings from being saved.
+    /// `true` when the recordings folder was checked, and takes them: its
+    /// folders may be made then ([`Self::attach_recordings_folder`]), not
+    /// otherwise, so a disk away isn't stood in for by a folder made where
+    /// it was.
     pub(crate) async fn check_recordings_libraries(
         &self,
         settings: &LiveSettings,
         before: &LiveSettings,
-    ) -> Result<(), AppError> {
+    ) -> Result<bool, AppError> {
         let chosen = [
             (settings.recordings_tv_library, before.recordings_tv_library, "shows", "TV"),
             (settings.recordings_movie_library, before.recordings_movie_library, "movies", "movie"),
@@ -453,7 +463,7 @@ impl LiveTv {
                     ));
                 }
             }
-            return Ok(());
+            return Ok(changed);
         }
         for (id, was, _, named) in chosen {
             let Some(id) = id.filter(|id| was != Some(*id)) else { continue };
@@ -465,7 +475,7 @@ impl LiveTv {
                 ));
             }
         }
-        Ok(())
+        Ok(false)
     }
 
     /// Whether folder `path` takes recordings, as the recordings folder for
@@ -524,8 +534,7 @@ impl LiveTv {
     /// The recordings folder's folders for the libraries chosen, made, and
     /// added to those libraries' folders unless one of them holds it: the
     /// libraries whose folders changed, to be scanned.
-    pub async fn attach_recordings_folder(&self) -> Result<Vec<i64>, AppError> {
-        let settings = self.settings();
+    pub(crate) async fn attach_recordings_folder(&self, settings: &LiveSettings) -> Result<Vec<i64>, AppError> {
         let Some(folder) = settings.recordings_folder.clone() else { return Ok(Vec::new()) };
         let chosen =
             [(settings.recordings_tv_library, SHOWS_FOLDER), (settings.recordings_movie_library, MOVIES_FOLDER)];
@@ -905,9 +914,10 @@ impl LiveTv {
         // Done ones stay without owners: their file is still there, still
         // counts, and still expires; administrators see them.
         sqlx::query(
-            "DELETE FROM live_recordings WHERE (state IN ('failed', 'canceled', 'deleted') AND NOT EXISTS \
+            "DELETE FROM live_recordings WHERE COALESCE(reason, '') <> 'not_moved' AND \
+             ((state IN ('failed', 'canceled', 'deleted') AND NOT EXISTS \
              (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = live_recordings.id)) \
-             OR (state IN ('failed', 'canceled', 'deleted') AND stop < ?)",
+             OR (state IN ('failed', 'canceled', 'deleted') AND stop < ?))",
         )
         .bind(at - KEPT)
         .execute(&self.db.write)
@@ -1129,20 +1139,20 @@ impl LiveTv {
     /// so, and what was recorded is kept.
     async fn room(&self, root: &Path, ahead: u64, recording: i64) -> Result<(), &'static str> {
         let settings = self.settings();
-        let min_free = u64::from(settings.recordings_min_free_gb) * GB;
         let max = u64::from(settings.recordings_max_gb) * GB;
         for pass in 0..2 {
-            let free = {
+            let space = {
                 let root = root.to_path_buf();
-                crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::free_bytes(&root)?)).await
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::disk_space(&root)?)).await
             };
-            let free = match free {
-                Ok(free) => Some(free),
+            let (free, total) = match space {
+                Ok((free, total)) => (Some(free), (total > 0).then_some(total)),
                 Err(err) => {
                     tracing::debug!("the free space of a recordings folder can't be read: {err:#}");
-                    None
+                    (None, None)
                 }
             };
+            let min_free = settings.min_free_bytes(total);
             let used = self.used_bytes().await;
             let short_free = free.map_or(0, |free| (min_free + ahead).saturating_sub(free));
             let short_max = if max > 0 { (used + ahead).saturating_sub(max) } else { 0 };
@@ -1161,7 +1171,7 @@ impl LiveTv {
     async fn used_bytes(&self) -> u64 {
         sqlx::query_scalar::<_, i64>(
             "SELECT COALESCE(SUM(COALESCE(file_size, bytes)), 0) FROM live_recordings \
-             WHERE state IN ('done', 'recording')",
+             WHERE state IN ('done', 'recording') OR (state = 'failed' AND reason = 'not_moved')",
         )
         .fetch_one(&self.db.read)
         .await
@@ -1172,54 +1182,68 @@ impl LiveTv {
     /// few at a time: `free` bytes on the disk of `root` (only those there
     /// free any), and `under_max` bytes anywhere.
     async fn make_room(&self, root: &Path, free: u64, under_max: u64, recording: i64) {
-        let candidates: Vec<RecordingRow> = match sqlx::query_as(
-            "SELECT * FROM live_recordings r WHERE state = 'done' AND path IS NOT NULL AND NOT EXISTS \
-             (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
-             ORDER BY COALESCE(ended_at, stop), id LIMIT 100",
-        )
-        .fetch_all(&self.db.read)
-        .await
-        {
-            Ok(rows) => rows,
-            Err(err) => {
-                tracing::warn!("recordings to make room with weren't read: {err}");
-                return;
-            }
-        };
         let (mut free, mut under_max) = (free, under_max);
         let mut deleted = 0;
-        for row in candidates {
+        // Oldest first, a page at a time: those on another disk, played or
+        // that can't be deleted are passed over, and the next page looked at.
+        let mut after = (i64::MIN, i64::MIN);
+        for _ in 0..ROOM_PAGES {
             if (free == 0 && under_max == 0) || deleted >= ROOM_AT_ONCE {
                 break;
             }
-            // On the disk written on: its file's, or its folder's.
-            let here = {
-                let root = root.to_path_buf();
-                let of = row.path.clone().or_else(|| row.root.clone()).map(PathBuf::from);
-                crate::util::blocking(move || Ok::<_, anyhow::Error>(of.is_some_and(|of| paths::same_disk(&of, &root))))
+            let candidates: Vec<RecordingRow> = match sqlx::query_as(
+                "SELECT * FROM live_recordings r WHERE state = 'done' AND path IS NOT NULL AND NOT EXISTS \
+                 (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
+                 AND (COALESCE(ended_at, stop), id) > (?, ?) ORDER BY COALESCE(ended_at, stop), id LIMIT 100",
+            )
+            .bind(after.0)
+            .bind(after.1)
+            .fetch_all(&self.db.read)
+            .await
+            {
+                Ok(rows) => rows,
+                Err(err) => {
+                    tracing::warn!("recordings to make room with weren't read: {err}");
+                    return;
+                }
+            };
+            let Some(last) = candidates.last() else { break };
+            after = (last.ended_at.unwrap_or(last.stop), last.id);
+            for row in candidates {
+                if (free == 0 && under_max == 0) || deleted >= ROOM_AT_ONCE {
+                    break;
+                }
+                // On the disk written on: its file's, or its folder's.
+                let here = {
+                    let root = root.to_path_buf();
+                    let of = row.path.clone().or_else(|| row.root.clone()).map(PathBuf::from);
+                    crate::util::blocking(move || {
+                        Ok::<_, anyhow::Error>(of.is_some_and(|of| paths::same_disk(&of, &root)))
+                    })
                     .await
                     .unwrap_or(false)
-            };
-            // Elsewhere, it frees nothing on this disk.
-            if under_max == 0 && !here {
-                continue;
-            }
-            let size = u64::try_from(row.file_size.unwrap_or(row.bytes)).unwrap_or(0);
-            match self.delete_file_of(&row, reason::MADE_ROOM).await {
-                Ok(true) => {
-                    tracing::info!(
-                        recording = row.id,
-                        for_recording = recording,
-                        "a recording was deleted to make room"
-                    );
-                    deleted += 1;
-                    under_max = under_max.saturating_sub(size);
-                    if here {
-                        free = free.saturating_sub(size);
-                    }
+                };
+                // Elsewhere, it frees nothing on this disk.
+                if under_max == 0 && !here {
+                    continue;
                 }
-                Ok(false) => {}
-                Err(err) => tracing::warn!(recording = row.id, "a recording wasn't deleted to make room: {err:#}"),
+                let size = u64::try_from(row.file_size.unwrap_or(row.bytes)).unwrap_or(0);
+                match self.delete_file_of(&row, reason::MADE_ROOM).await {
+                    Ok(true) => {
+                        tracing::info!(
+                            recording = row.id,
+                            for_recording = recording,
+                            "a recording was deleted to make room"
+                        );
+                        deleted += 1;
+                        under_max = under_max.saturating_sub(size);
+                        if here {
+                            free = free.saturating_sub(size);
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(err) => tracing::warn!(recording = row.id, "a recording wasn't deleted to make room: {err:#}"),
+                }
             }
         }
     }
@@ -1316,13 +1340,15 @@ impl LiveTv {
                 .map_err(internal)?;
             changed.push(row.id);
         }
-        // Past the days kept: deleted, unless kept or played.
+        // Past the days kept: deleted, unless kept or played; twenty at a
+        // time, so a clock set far ahead takes hours to, not one sweep.
         let settings = self.settings();
         if settings.recording_enabled && settings.recordings_keep_days > 0 {
             let before = now() - i64::from(settings.recordings_keep_days) * 86_400;
             let old: Vec<RecordingRow> = sqlx::query_as(
                 "SELECT * FROM live_recordings r WHERE state = 'done' AND COALESCE(ended_at, stop) < ? AND NOT EXISTS \
-                 (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled)",
+                 (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND o.keep AND NOT o.canceled) \
+                 ORDER BY COALESCE(ended_at, stop) LIMIT 20",
             )
             .bind(before)
             .fetch_all(&self.db.read)
@@ -1351,21 +1377,22 @@ impl LiveTv {
                 let root = root.clone();
                 crate::util::blocking(move || Ok::<_, anyhow::Error>(work_files(&root))).await.unwrap_or_default()
             };
-            for (id, path, age) in listed {
+            for (id, token, path, age) in listed {
                 let row = self.recording_row(id).await.map_err(internal)?;
-                match row {
-                    // Its own recording: under way, or to come.
-                    Some(r) if matches!(r.state(), State::Scheduled | State::Recording) => {}
-                    // Failed after it recorded something: put into its
-                    // library, once each time the server runs; kept, if
-                    // that fails too, as the only copy of the recording.
-                    Some(r)
-                        if r.state() == State::Failed && r.root.as_deref().is_some_and(|rr| Path::new(rr) == root) =>
-                    {
-                        if !self.recorder.salvaged.lock().insert(id) {
-                            continue;
+                // Only a work file of this server's own recording, named as
+                // it was when it started: another server's (one folder for
+                // two), or one of an id given again, is left alone.
+                let Some(r) = row.filter(|r| r.work_name == token) else { continue };
+                match r.state() {
+                    // Under way, or to come.
+                    State::Scheduled | State::Recording => {}
+                    // Recorded but not put into its library, or cut short
+                    // with no time to: put there now, and tried again each
+                    // time until it is, as the only copy of the recording.
+                    State::Failed if r.root.as_deref().is_some_and(|rr| Path::new(rr) == root) => {
+                        if self.recorder.salvaged.lock().insert(id) {
+                            tracing::info!(recording = id, "a recording left in its work folder goes into its library");
                         }
-                        tracing::info!(recording = id, "a recording left in its work folder goes into its library");
                         self.finish(&r, Outcome { gap: true, why: Some(reason::INTERRUPTED), ..Outcome::default() })
                             .await;
                     }
@@ -1374,7 +1401,8 @@ impl LiveTv {
                         // and a file of its own there.
                         let (root, path) = (root.clone(), path.clone());
                         let removed = crate::util::blocking(move || {
-                            let again = paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id));
+                            let again =
+                                paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id, token.as_deref()));
                             if again.as_deref() != Some(path.as_path()) {
                                 return Ok::<_, anyhow::Error>(false);
                             }
@@ -1449,9 +1477,15 @@ impl LiveTv {
         if let Err(why) = self.space_left(root.clone(), id).await {
             return if resumed { self.finish(&row, cut_short(why)).await } else { self.fail(&row, why).await };
         }
+        // Its work file's own name: begun again with a new one, as another
+        // server's recording of the same id may write in the same folder.
+        let token = if resumed { row.work_name.clone() } else { Some(paths::new_token()) };
         let opened = {
-            let root = root.clone();
-            crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::open_temp(&root, id, resumed)?)).await
+            let (root, token) = (root.clone(), token.clone());
+            crate::util::blocking(move || {
+                Ok::<_, anyhow::Error>(paths::open_temp(&root, id, token.as_deref(), resumed)?)
+            })
+            .await
         };
         let (_, file) = match opened {
             Ok(opened) => opened,
@@ -1468,11 +1502,12 @@ impl LiveTv {
         // records comes after a gap.
         let late = row.started_at.is_none() && row.created_at <= from && now() > from + LATE;
         let started = sqlx::query(
-            "UPDATE live_recordings SET state = 'recording', conflict = 0, library_id = ?, root = ?, \
+            "UPDATE live_recordings SET state = 'recording', conflict = 0, library_id = ?, root = ?, work_name = ?, \
              started_at = COALESCE(started_at, ?) WHERE id = ? AND state IN ('scheduled', 'recording')",
         )
         .bind(library_id)
         .bind(root.to_string_lossy())
+        .bind(&token)
         .bind(now())
         .bind(id)
         .execute(&self.db.write)
@@ -1480,7 +1515,7 @@ impl LiveTv {
         if !matches!(started, Ok(done) if done.rows_affected() == 1) {
             // Canceled in the meantime.
             drop(file);
-            let temp = paths::temp_of(&root, id);
+            let temp = paths::temp_of(&root, id, token.as_deref());
             if tokio::fs::symlink_metadata(&temp).await.is_ok_and(|m| m.is_file() && m.len() == 0) {
                 let _ = tokio::fs::remove_file(&temp).await;
             }
@@ -1488,6 +1523,7 @@ impl LiveTv {
         }
         row.root = Some(root.to_string_lossy().into_owned());
         row.library_id = Some(library_id);
+        row.work_name = token;
         self.tell_owners(&[id]).await;
         tracing::info!(recording = id, channel = ?row.channel_id, "recording started{}", if resumed { " again" } else { "" });
 
@@ -1604,6 +1640,11 @@ impl LiveTv {
                                                 + Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)),
                                         );
                                     }
+                                    // By the clock too: a computer that slept,
+                                    // or a clock set, doesn't record on.
+                                    if now() >= until {
+                                        break 'held true;
+                                    }
                                     continue;
                                 }
                                 got = held.rx.recv() => got,
@@ -1706,34 +1747,38 @@ impl LiveTv {
     }
 
     /// Moves a recording into its library, or fails it when nothing came.
-    /// One that can't be moved stays in its work folder, failed, for the
-    /// sweep to try again ([`Self::sweep`]).
+    /// One that can't be moved stays in its work folder, failed as not
+    /// moved, for the sweep to try again ([`Self::sweep`]).
     async fn finish(&self, row: &RecordingRow, outcome: Outcome) {
         let id = row.id;
-        let Some(library_id) = row.library_id else {
-            return self.fail(row, outcome.never.unwrap_or(reason::NO_TUNER)).await;
-        };
-        let root = match row.root.as_deref() {
-            Some(root) => PathBuf::from(root),
-            None => match self.root_of(library_id).await {
+        // The folder it was written below: kept once it started, else its
+        // library's as the settings say now (none: it never started). Its
+        // library deleted since, it still goes there.
+        let root = match (row.root.as_deref(), row.library_id) {
+            (Some(root), _) => PathBuf::from(root),
+            (None, Some(library_id)) => match self.root_of(library_id).await {
                 Some(root) => root,
                 None => {
                     tracing::warn!(recording = id, "a recording's library is gone: its file stays in its folder");
                     return self.fail(row, reason::NO_LIBRARY).await;
                 }
             },
+            (None, None) => return self.fail(row, outcome.never.unwrap_or(reason::NO_TUNER)).await,
         };
+        let library_id = row.library_id;
         // Only a file of its own in a work folder that is no link.
         let temp = {
-            let root = root.clone();
+            let (root, token) = (root.clone(), row.work_name.clone());
             crate::util::blocking(move || {
-                Ok::<_, anyhow::Error>(paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id)))
+                Ok::<_, anyhow::Error>(
+                    paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id, token.as_deref())),
+                )
             })
             .await
         };
         let temp = match temp {
             Ok(Some(temp)) => temp,
-            Ok(None) => paths::temp_of(&root, id),
+            Ok(None) => paths::temp_of(&root, id, row.work_name.as_deref()),
             Err(err) => {
                 tracing::warn!(recording = id, "a recording's work folder isn't one: {err:#}");
                 return self.fail(row, reason::WRITE_FAILED).await;
@@ -1741,7 +1786,25 @@ impl LiveTv {
         };
         let bytes =
             tokio::fs::symlink_metadata(&temp).await.map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0);
+        // Where it was being moved to when the server stopped, or the
+        // database couldn't be written: there, or an empty file left there.
+        let chosen = row.path.as_deref().map(PathBuf::from);
+        let at_chosen = match &chosen {
+            Some(path) => tokio::fs::symlink_metadata(path).await.ok().filter(|m| m.is_file()).map(|m| m.len()),
+            None => None,
+        };
         if bytes == 0 {
+            if let (Some(path), Some(size)) = (chosen, at_chosen.filter(|s| *s > 0)) {
+                tracing::info!(recording = id, "a recording moved before the server stopped is done");
+                let print = {
+                    let path = path.clone();
+                    crate::util::blocking(move || Ok::<_, anyhow::Error>(crate::store::fingerprint(&path).ok()))
+                        .await
+                        .ok()
+                        .flatten()
+                };
+                return self.done(row, library_id, path, size, print, &outcome).await;
+            }
             let _ = tokio::fs::remove_file(&temp).await;
             let why = match outcome.why {
                 Some(
@@ -1755,6 +1818,9 @@ impl LiveTv {
             };
             return self.fail(row, why).await;
         }
+        if let (Some(path), Some(0)) = (&chosen, at_chosen) {
+            let _ = tokio::fs::remove_file(path).await;
+        }
         let local: Option<String> =
             sqlx::query_scalar("SELECT strftime('%Y-%m-%d|%H.%M', ?, 'unixepoch', 'localtime')")
                 .bind(row.start)
@@ -1762,13 +1828,17 @@ impl LiveTv {
                 .await
                 .ok();
         let (date, time) = local.as_deref().and_then(|l| l.split_once('|')).unwrap_or(("0000-00-00", "00.00"));
-        let film = destination(&self.settings(), &row.categories())
-            .is_some_and(|d| d.library_id == library_id && d.film)
-            || crate::library::get_library(&self.db, library_id)
-                .await
-                .ok()
-                .flatten()
-                .is_some_and(|l| l.kind == "movies");
+        let film = match library_id {
+            Some(library_id) => {
+                destination(&self.settings(), &row.categories()).is_some_and(|d| d.library_id == library_id && d.film)
+                    || crate::library::get_library(&self.db, library_id)
+                        .await
+                        .ok()
+                        .flatten()
+                        .is_some_and(|l| l.kind == "movies")
+            }
+            None => false,
+        };
         let named = paths::Named {
             title: row.title.clone(),
             subtitle: row.subtitle.clone(),
@@ -1781,8 +1851,20 @@ impl LiveTv {
         let rel = paths::relative(&named);
         let placed = {
             let (temp, root) = (temp.clone(), root.clone());
+            let (db, handle) = (self.db.write.clone(), tokio::runtime::Handle::current());
             crate::util::blocking(move || {
-                let path = paths::place(&temp, &root, &rel)?;
+                // Its path said before it moves: a stop between finds it.
+                let path = paths::place(&temp, &root, &rel, |chosen| {
+                    handle
+                        .block_on(
+                            sqlx::query("UPDATE live_recordings SET path = ? WHERE id = ?")
+                                .bind(chosen.to_string_lossy())
+                                .bind(id)
+                                .execute(&db),
+                        )
+                        .map(|_| ())
+                        .map_err(std::io::Error::other)
+                })?;
                 // What tells this file from one put in its place later.
                 let print = crate::store::fingerprint(&path).ok();
                 Ok::<_, anyhow::Error>((path, print))
@@ -1796,9 +1878,23 @@ impl LiveTv {
                     recording = id,
                     "a recording couldn't be put into its library, and stays in its folder: {err:#}"
                 );
-                return self.fail(row, reason::WRITE_FAILED).await;
+                return self.fail(row, reason::NOT_MOVED).await;
             }
         };
+        self.done(row, library_id, path, bytes, print, &outcome).await;
+    }
+
+    /// Recording `row` is done, its file at `path`.
+    async fn done(
+        &self,
+        row: &RecordingRow,
+        library_id: Option<i64>,
+        path: PathBuf,
+        bytes: u64,
+        print: Option<String>,
+        outcome: &Outcome,
+    ) {
+        let id = row.id;
         let why = outcome.why.or(outcome.gap.then_some(reason::INTERRUPTED));
         let result = sqlx::query(
             "UPDATE live_recordings SET state = 'done', reason = ?, path = ?, bytes = ?, file_size = ?, \
@@ -1817,7 +1913,9 @@ impl LiveTv {
             tracing::warn!(recording = id, "a recording's state wasn't saved: {err}");
         }
         tracing::info!(recording = id, bytes, "recording done");
-        self.recorder.scanner.enqueue_changes(library_id, vec![path]);
+        if let Some(library_id) = library_id {
+            self.recorder.scanner.enqueue_changes(library_id, vec![path]);
+        }
         self.tell_owners(&[id]).await;
     }
 }
@@ -1948,9 +2046,15 @@ pub struct SpaceOut {
     pub used_bytes: u64,
     /// Recordings done.
     pub recordings: i64,
-    /// The most they may take; none: no limit.
+    /// The most they may take; none: Automatic, as much as the disks have.
     pub max_bytes: Option<u64>,
-    /// What recordings leave free on each disk.
+    /// What recordings may take now when that is automatic: what they take,
+    /// and what each disk has free beyond what it keeps (none: unknown).
+    pub could_take_bytes: Option<u64>,
+    /// What recordings leave free is worked out from each disk.
+    pub min_free_auto: bool,
+    /// What recordings leave free on a disk whose size is unknown, or on
+    /// each when that isn't automatic.
     pub min_free_bytes: u64,
     pub keep_days: u32,
     pub make_room: bool,
@@ -1963,6 +2067,8 @@ pub struct SpaceFolder {
     pub path: String,
     pub free_bytes: Option<u64>,
     pub total_bytes: Option<u64>,
+    /// What recordings leave free on its disk.
+    pub min_free_bytes: u64,
 }
 
 /// A series to record, as apps get it.
@@ -2485,28 +2591,53 @@ impl LiveTv {
             }
         }
         let mut folders = Vec::with_capacity(roots.len());
+        // What each disk could take more, once: two folders on one disk
+        // share its free space.
+        let mut could_take = Some(used);
+        let mut disks: Vec<PathBuf> = Vec::new();
         for root in roots {
             let measured = {
                 let root = root.clone();
                 crate::util::blocking(move || {
                     // Not made yet: the disk of the folder it goes in.
                     let there = root.ancestors().find(|a| a.exists()).map(Path::to_path_buf).unwrap_or(root);
-                    Ok::<_, anyhow::Error>(paths::disk_space(&there)?)
+                    let space = paths::disk_space(&there)?;
+                    Ok::<_, anyhow::Error>((there, space))
                 })
                 .await
                 .ok()
             };
+            let total = measured.as_ref().map(|(_, (_, total))| *total).filter(|t| *t > 0);
+            let min_free = settings.min_free_bytes(total);
+            match &measured {
+                Some((there, (free, _))) => {
+                    let (this, known) = (there.clone(), disks.clone());
+                    let seen = crate::util::blocking(move || {
+                        Ok::<_, anyhow::Error>(known.iter().any(|d| paths::same_disk(d, &this)))
+                    })
+                    .await
+                    .unwrap_or(false);
+                    if !seen {
+                        disks.push(there.clone());
+                        could_take = could_take.map(|c| c + free.saturating_sub(min_free));
+                    }
+                }
+                None => could_take = None,
+            }
             folders.push(SpaceFolder {
                 path: root.to_string_lossy().into_owned(),
-                free_bytes: measured.map(|(free, _)| free),
-                total_bytes: measured.map(|(_, total)| total).filter(|t| *t > 0),
+                free_bytes: measured.as_ref().map(|(_, (free, _))| *free),
+                total_bytes: total,
+                min_free_bytes: min_free,
             });
         }
         Ok(SpaceOut {
             used_bytes: used,
             recordings: count,
             max_bytes: (settings.recordings_max_gb > 0).then(|| u64::from(settings.recordings_max_gb) * GB),
-            min_free_bytes: u64::from(settings.recordings_min_free_gb) * GB,
+            could_take_bytes: could_take.filter(|_| !folders.is_empty()),
+            min_free_auto: settings.recordings_min_free_auto,
+            min_free_bytes: settings.min_free_bytes(None),
             keep_days: settings.recordings_keep_days,
             make_room: settings.recordings_make_room,
             folders,
@@ -2848,9 +2979,10 @@ fn file_seen(path: &Path, root: Option<&Path>, size: Option<u64>) -> Seen {
     Seen::Unknown
 }
 
-/// The work files below `root`: each recording's id, path and age. None
-/// when its work folder isn't one ([`paths::work_folder`]).
-fn work_files(root: &Path) -> Vec<(i64, PathBuf, Duration)> {
+/// The work files below `root`: each recording's id, the token of its
+/// name, its path and age. None when its work folder isn't one
+/// ([`paths::work_folder`]).
+fn work_files(root: &Path) -> Vec<(i64, Option<String>, PathBuf, Duration)> {
     let dir = match paths::work_folder(root) {
         Ok(Some(dir)) => dir,
         Ok(None) => return Vec::new(),
@@ -2863,10 +2995,10 @@ fn work_files(root: &Path) -> Vec<(i64, PathBuf, Duration)> {
     read.flatten()
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
-            let id: i64 = name.strip_suffix(".ts")?.parse().ok()?;
-            let path = paths::work_file(&dir, id)?;
+            let (id, token) = paths::parse_work_name(&name)?;
+            let path = paths::work_file(&dir, id, token.as_deref())?;
             let age = std::fs::symlink_metadata(&path).ok()?.modified().ok()?.elapsed().unwrap_or_default();
-            Some((id, path, age))
+            Some((id, token, path, age))
         })
         .collect()
 }
@@ -2922,7 +3054,7 @@ mod tests {
         std::fs::create_dir(&work).unwrap();
         std::fs::write(work.join("3.ts"), b"x").unwrap();
         std::os::unix::fs::symlink(elsewhere.join("7.ts"), work.join("7.ts")).unwrap();
-        let ids: Vec<i64> = work_files(&root).into_iter().map(|(id, _, _)| id).collect();
+        let ids: Vec<i64> = work_files(&root).into_iter().map(|(id, _, _, _)| id).collect();
         assert_eq!(ids, vec![3]);
     }
 
@@ -2996,6 +3128,7 @@ mod tests {
             root: None,
             file_size: None,
             file_print: None,
+            work_name: None,
         };
         assert_eq!(row.window(), (940, 940 + MAX_LENGTH));
         assert_eq!(RecordingRow { stop: 2000, ..row.clone() }.window(), (940, 2180));

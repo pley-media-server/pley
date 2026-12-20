@@ -324,25 +324,26 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
     }
 
     // Each person's recordings, to tell the episodes they have apart.
-    let mut theirs: HashMap<i64, Vec<&Recording>> = HashMap::new();
+    // Each recording's episode, folded once rather than for each airing.
+    let mut theirs: HashMap<i64, Vec<(&Recording, Episode<'_>)>> = HashMap::new();
     for r in world.recordings {
         if matches!(r.state, State::Failed | State::Canceled) {
             continue;
         }
         for o in r.active_owners() {
-            theirs.entry(o.user_id).or_default().push(r);
+            theirs.entry(o.user_id).or_default().push((r, Episode::of_recording(r)));
         }
     }
-    let mut declined: HashMap<i64, Vec<&Recording>> = HashMap::new();
+    let mut declined: HashMap<i64, Vec<Episode<'_>>> = HashMap::new();
     for r in world.recordings {
         for o in r.owners.iter().filter(|o| o.canceled) {
-            declined.entry(o.user_id).or_default().push(r);
+            declined.entry(o.user_id).or_default().push(Episode::of_recording(r));
         }
     }
     let to_come = |r: &Recording| matches!(r.state, State::Scheduled | State::Recording);
     let mut scheduled_by: HashMap<i64, usize> = HashMap::new();
     for (user, list) in &theirs {
-        scheduled_by.insert(*user, list.iter().filter(|r| r.state == State::Scheduled).count());
+        scheduled_by.insert(*user, list.iter().filter(|(r, _)| r.state == State::Scheduled).count());
     }
     let mut scheduled =
         world.recordings.iter().filter(|r| r.state == State::Scheduled && r.active_owners().next().is_some()).count();
@@ -375,11 +376,10 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             let episode = Episode::of_airing(a);
             let copies = &world.channels[&a.channel_id].on;
             // An episode they canceled isn't scheduled again at another time either.
-            let declined =
-                declined.get(&rule.user_id).into_iter().flatten().any(|r| Episode::of_recording(r).same(&episode));
+            let declined = declined.get(&rule.user_id).into_iter().flatten().any(|e| e.same(&episode));
             let have = declined
-                || theirs.get(&rule.user_id).into_iter().flatten().any(|r| {
-                    Episode::of_recording(r).same(&episode)
+                || theirs.get(&rule.user_id).into_iter().flatten().any(|(r, e)| {
+                    e.same(&episode)
                         || (to_come(r)
                             && r.start == a.start
                             && r.channel_id.is_some_and(|c| copies.iter().any(|(id, _)| *id == c)))
