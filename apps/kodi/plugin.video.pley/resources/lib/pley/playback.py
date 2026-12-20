@@ -99,13 +99,9 @@ def prepare(
     }
     request.update(remote.device())
     if (given or {}).get("audio") is not None:
-        # A cast's audio is a track of the version picked last, else the
-        # first (tracks.file_of): that version plays, rather than the one
-        # the server would choose for Kodi.
+        # A cast's audio, which the server names only when it is the same
+        # track in every version: the server still chooses the version.
         request["audio_index"] = given["audio"]
-        file = tracks.file_of(detail)
-        if file is not None:
-            request["file_id"] = file["id"]
     # The account's subtitles (or a cast's), when they are pictures Kodi
     # can't be given as a file (VobSub, DVB): drawn onto the video if the
     # file is converted (the server draws nothing when Kodi shows them
