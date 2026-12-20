@@ -70,8 +70,10 @@ pub struct Context<'a> {
 pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
     let raw = raw.trim();
     let mut out = FolderCheck { path: raw.to_owned(), ..FolderCheck::default() };
+    // A folder refused says no more than why.
     let refuse = |mut out: FolderCheck, problem| {
         out.problem = Some(problem);
+        out.exists = false;
         out
     };
     let path = Path::new(raw);

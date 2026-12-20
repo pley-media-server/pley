@@ -233,7 +233,8 @@ pub fn open_temp(root: &Path, id: i64, resume: bool) -> io::Result<(PathBuf, Fil
 fn same_access(file: &File, dir: &Path) {
     use std::os::unix::fs::PermissionsExt;
     if let Ok(meta) = std::fs::metadata(dir) {
-        let mode = meta.permissions().mode() & 0o666;
+        // Never writable by everyone, even in a folder that is.
+        let mode = meta.permissions().mode() & 0o664;
         let _ = file.set_permissions(std::fs::Permissions::from_mode(mode));
     }
 }
@@ -265,6 +266,63 @@ fn hard_linked(meta: &std::fs::Metadata) -> bool {
 #[cfg(not(unix))]
 fn hard_linked(_meta: &std::fs::Metadata) -> bool {
     false
+}
+
+/// Whether `a` and `b` are on one disk: deleting below one frees space for
+/// the other.
+#[cfg(unix)]
+pub fn same_disk(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::metadata(a), std::fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev(),
+        _ => false,
+    }
+}
+
+/// Whether `a` and `b` are on one disk: their drive, or their share.
+#[cfg(windows)]
+pub fn same_disk(a: &Path, b: &Path) -> bool {
+    let volume = |p: &Path| {
+        let real = p.canonicalize().ok()?;
+        match real.components().next()? {
+            std::path::Component::Prefix(prefix) => Some(prefix.as_os_str().to_string_lossy().to_lowercase()),
+            _ => None,
+        }
+    };
+    matches!((volume(a), volume(b)), (Some(a), Some(b)) if a == b)
+}
+
+#[cfg(not(any(unix, windows)))]
+pub fn same_disk(_a: &Path, _b: &Path) -> bool {
+    false
+}
+
+/// The work folder below `root`, when it is there: a folder, not a link,
+/// inside `root` as it really is. What is read, moved or deleted in it goes
+/// through this, so a link put in its place leads nowhere else.
+pub fn work_folder(root: &Path) -> io::Result<Option<PathBuf>> {
+    let dir = root.join(TEMP_DIR);
+    match std::fs::symlink_metadata(&dir) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+        Ok(meta) if meta.file_type().is_symlink() || !meta.is_dir() => {
+            return Err(refused("the work folder is a link or a file"));
+        }
+        Ok(_) => {}
+    }
+    let real = dir.canonicalize()?;
+    if real.parent() != Some(root.canonicalize()?.as_path()) {
+        return Err(refused("the work folder isn't in its folder"));
+    }
+    Ok(Some(real))
+}
+
+/// The file recording `id` is written in, in work folder `dir`, when it is
+/// a file of its own (not a link, nor linked elsewhere).
+pub fn work_file(dir: &Path, id: i64) -> Option<PathBuf> {
+    let path = dir.join(format!("{id}.ts"));
+    let meta = std::fs::symlink_metadata(&path).ok()?;
+    (meta.is_file() && !hard_linked(&meta)).then_some(path)
 }
 
 /// The temporary file of recording `id` below `root`, when it is there.

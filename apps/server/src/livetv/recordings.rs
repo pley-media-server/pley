@@ -58,6 +58,8 @@ const RETRY_EVERY: Duration = Duration::from_secs(10);
 const SYNC_EVERY: Duration = Duration::from_secs(10);
 /// Free space is looked at this often while recording.
 const SPACE_EVERY: Duration = Duration::from_secs(60);
+/// How often a recording under way looks again at when it ends.
+const WINDOW_EVERY: Duration = Duration::from_secs(10);
 /// Bytes waiting for the writer, at most: a disk slower than the tuner
 /// (or one that stopped answering) has what comes past it dropped, which
 /// is said, rather than hold the recording up.
@@ -136,11 +138,15 @@ struct Running {
     held: Arc<Mutex<Option<(i64, i64)>>>,
     /// It holds the tuner now.
     holding: Arc<std::sync::atomic::AtomicBool>,
+    /// When its program ends: after, in its padding, it isn't counted
+    /// among the [`plan::AT_ONCE`], as the plan counts programs alone.
+    program_until: i64,
 }
 
 impl Running {
-    fn new(channel_id: Option<i64>) -> Self {
+    fn new(channel_id: Option<i64>, program_until: i64) -> Self {
         Self {
+            program_until,
             stop: CancellationToken::new(),
             why: Arc::default(),
             channel_id,
@@ -976,10 +982,10 @@ impl LiveTv {
             if row.conflict && row.state() == State::Scheduled {
                 continue;
             }
-            if self.recorder.running.lock().len() >= plan::AT_ONCE {
+            if self.recorder.running.lock().values().filter(|r| r.program_until > at).count() >= plan::AT_ONCE {
                 break;
             }
-            let running = Running::new(row.channel_id);
+            let running = Running::new(row.channel_id, row.stop);
             self.recorder.running.lock().insert(row.id, running.clone());
             let this = self.clone();
             self.recorder.tasks.spawn(async move {
@@ -1180,17 +1186,20 @@ impl LiveTv {
                 return;
             }
         };
-        let real_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
         let (mut free, mut under_max) = (free, under_max);
         let mut deleted = 0;
         for row in candidates {
             if (free == 0 && under_max == 0) || deleted >= ROOM_AT_ONCE {
                 break;
             }
-            let here = row.root.as_deref().is_some_and(|r| {
-                let r = Path::new(r);
-                r.canonicalize().unwrap_or_else(|_| r.to_path_buf()) == real_root
-            });
+            // On the disk written on: its file's, or its folder's.
+            let here = {
+                let root = root.to_path_buf();
+                let of = row.path.clone().or_else(|| row.root.clone()).map(PathBuf::from);
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(of.is_some_and(|of| paths::same_disk(&of, &root))))
+                    .await
+                    .unwrap_or(false)
+            };
             // Elsewhere, it frees nothing on this disk.
             if under_max == 0 && !here {
                 continue;
@@ -1291,7 +1300,9 @@ impl LiveTv {
             };
             let Some(root) = root else { continue };
             let root = Some(root);
-            let seen = crate::util::blocking(move || Ok::<_, anyhow::Error>(file_seen(&path, root.as_deref()))).await;
+            let size = row.file_size.and_then(|s| u64::try_from(s).ok());
+            let seen =
+                crate::util::blocking(move || Ok::<_, anyhow::Error>(file_seen(&path, root.as_deref(), size))).await;
             let next = match (seen.unwrap_or(Seen::Unknown), row.state()) {
                 (Seen::Gone, State::Done) => "missing",
                 (Seen::There, State::Missing) => "done",
@@ -1346,19 +1357,34 @@ impl LiveTv {
                     // Its own recording: under way, or to come.
                     Some(r) if matches!(r.state(), State::Scheduled | State::Recording) => {}
                     // Failed after it recorded something: put into its
-                    // library, once each time the server runs.
+                    // library, once each time the server runs; kept, if
+                    // that fails too, as the only copy of the recording.
                     Some(r)
-                        if r.state() == State::Failed
-                            && r.root.as_deref().is_some_and(|rr| Path::new(rr) == root)
-                            && self.recorder.salvaged.lock().insert(id) =>
+                        if r.state() == State::Failed && r.root.as_deref().is_some_and(|rr| Path::new(rr) == root) =>
                     {
+                        if !self.recorder.salvaged.lock().insert(id) {
+                            continue;
+                        }
                         tracing::info!(recording = id, "a recording left in its work folder goes into its library");
                         self.finish(&r, Outcome { gap: true, why: Some(reason::INTERRUPTED), ..Outcome::default() })
                             .await;
                     }
                     _ if age >= ORPHAN_AFTER => {
-                        tracing::info!(recording = id, "a file no recording has was deleted from a work folder");
-                        let _ = tokio::fs::remove_file(&path).await;
+                        // Looked at again just before: the same work folder,
+                        // and a file of its own there.
+                        let (root, path) = (root.clone(), path.clone());
+                        let removed = crate::util::blocking(move || {
+                            let again = paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id));
+                            if again.as_deref() != Some(path.as_path()) {
+                                return Ok::<_, anyhow::Error>(false);
+                            }
+                            std::fs::remove_file(&path)?;
+                            Ok(true)
+                        })
+                        .await;
+                        if matches!(removed, Ok(true)) {
+                            tracing::info!(recording = id, "a file no recording has was deleted from a work folder");
+                        }
                     }
                     _ => {}
                 }
@@ -1471,7 +1497,8 @@ impl LiveTv {
         let ended = tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)));
         tokio::pin!(ended);
         let mut space_checked = Instant::now();
-        let mut written_before = 0u64;
+        // What the file held before (a recording resumed): not this run's.
+        let mut written_before = writer.written();
         let mut after = None;
         let mut had_tuner = false;
         'recording: loop {
@@ -1523,6 +1550,7 @@ impl LiveTv {
                         tokio::time::Instant::now() + SPACE_EVERY.saturating_sub(space_checked.elapsed()),
                         SPACE_EVERY,
                     );
+                    let mut window = tokio::time::interval(WINDOW_EVERY);
                     let stop = 'held: loop {
                         let chunk = if let Some(chunk) = chunks.next() {
                             Ok(chunk)
@@ -1560,8 +1588,13 @@ impl LiveTv {
                                         outcome.why = Some(why);
                                         break 'held true;
                                     }
+                                    continue;
+                                }
+                                _ = window.tick() => {
                                     // The plan may have moved its end (its
-                                    // padding given way to another's, or back).
+                                    // padding given way to another's, or back):
+                                    // looked at often, as the next recording
+                                    // on this connection waits for it.
                                     if let Ok(Some(now_row)) = self.recording_row(id).await
                                         && now_row.window().1 != until
                                     {
@@ -1630,7 +1663,16 @@ impl LiveTv {
                     tracing::info!(recording = id, "a recording has no tuner now: {err}");
                 }
             }
-            // Again in a while, unless its time is up or it is stopped.
+            // Again in a while, unless its time is up or it is stopped. Its
+            // end as the plan has it now: its padding may have given way.
+            if let Ok(Some(now_row)) = self.recording_row(id).await
+                && now_row.window().1 != until
+            {
+                until = now_row.window().1;
+                ended.as_mut().reset(
+                    tokio::time::Instant::now() + Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)),
+                );
+            }
             tokio::select! {
                 () = tokio::time::sleep(RETRY_EVERY) => {}
                 () = &mut ended => break,
@@ -1681,7 +1723,22 @@ impl LiveTv {
                 }
             },
         };
-        let temp = paths::temp_of(&root, id);
+        // Only a file of its own in a work folder that is no link.
+        let temp = {
+            let root = root.clone();
+            crate::util::blocking(move || {
+                Ok::<_, anyhow::Error>(paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id)))
+            })
+            .await
+        };
+        let temp = match temp {
+            Ok(Some(temp)) => temp,
+            Ok(None) => paths::temp_of(&root, id),
+            Err(err) => {
+                tracing::warn!(recording = id, "a recording's work folder isn't one: {err:#}");
+                return self.fail(row, reason::WRITE_FAILED).await;
+            }
+        };
         let bytes =
             tokio::fs::symlink_metadata(&temp).await.map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0);
         if bytes == 0 {
@@ -2746,6 +2803,13 @@ fn remove_own_file(file: &Path, roots: &[PathBuf], size: Option<i64>, print: Opt
     {
         return Ok(Removed::NotOurs);
     }
+    // Where it is, looked at again just before: a folder swapped for a link
+    // meanwhile leads somewhere else.
+    if file.canonicalize().ok().as_deref() != Some(real.as_path())
+        || !std::fs::symlink_metadata(&real).is_ok_and(|m| m.is_file())
+    {
+        return Ok(Removed::NotOurs);
+    }
     std::fs::remove_file(&real)?;
     Ok(Removed::Deleted)
 }
@@ -2761,9 +2825,10 @@ enum Seen {
 
 /// Whether `path` is there, told only when its folder (and `root`) can be
 /// read.
-fn file_seen(path: &Path, root: Option<&Path>) -> Seen {
-    if std::fs::symlink_metadata(path).is_ok() {
-        return Seen::There;
+fn file_seen(path: &Path, root: Option<&Path>, size: Option<u64>) -> Seen {
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        // Another file in its place (of another size) isn't the recording.
+        return if size.is_none_or(|size| meta.len() == size) { Seen::There } else { Seen::Gone };
     }
     let readable = |dir: &Path| std::fs::read_dir(dir).is_ok();
     if root.is_some_and(|r| !readable(r)) {
@@ -2783,16 +2848,25 @@ fn file_seen(path: &Path, root: Option<&Path>) -> Seen {
     Seen::Unknown
 }
 
-/// The work files below `root`: each recording's id, path and age.
+/// The work files below `root`: each recording's id, path and age. None
+/// when its work folder isn't one ([`paths::work_folder`]).
 fn work_files(root: &Path) -> Vec<(i64, PathBuf, Duration)> {
-    let Ok(read) = std::fs::read_dir(root.join(paths::TEMP_DIR)) else { return Vec::new() };
+    let dir = match paths::work_folder(root) {
+        Ok(Some(dir)) => dir,
+        Ok(None) => return Vec::new(),
+        Err(err) => {
+            tracing::warn!("a recordings work folder isn't looked in: {err:#}");
+            return Vec::new();
+        }
+    };
+    let Ok(read) = std::fs::read_dir(&dir) else { return Vec::new() };
     read.flatten()
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
             let id: i64 = name.strip_suffix(".ts")?.parse().ok()?;
-            let meta = entry.metadata().ok()?;
-            let age = meta.modified().ok()?.elapsed().unwrap_or_default();
-            meta.is_file().then(|| (id, entry.path(), age))
+            let path = paths::work_file(&dir, id)?;
+            let age = std::fs::symlink_metadata(&path).ok()?.modified().ok()?.elapsed().unwrap_or_default();
+            Some((id, path, age))
         })
         .collect()
 }
@@ -2830,21 +2904,46 @@ mod tests {
         assert!(!file.exists());
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn work_files_are_only_looked_for_in_a_work_folder_of_its_own() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("tv");
+        let elsewhere = dir.path().join("elsewhere");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::write(elsewhere.join("7.ts"), b"x").unwrap();
+        // A link in the work folder's place: nothing there is listed.
+        std::os::unix::fs::symlink(&elsewhere, root.join(paths::TEMP_DIR)).unwrap();
+        assert!(work_files(&root).is_empty());
+        std::fs::remove_file(root.join(paths::TEMP_DIR)).unwrap();
+        // A work folder of its own: its files, but not a link among them.
+        let work = root.join(paths::TEMP_DIR);
+        std::fs::create_dir(&work).unwrap();
+        std::fs::write(work.join("3.ts"), b"x").unwrap();
+        std::os::unix::fs::symlink(elsewhere.join("7.ts"), work.join("7.ts")).unwrap();
+        let ids: Vec<i64> = work_files(&root).into_iter().map(|(id, _, _)| id).collect();
+        assert_eq!(ids, vec![3]);
+    }
+
     #[test]
     fn a_file_is_missing_only_when_its_folder_can_be_read() {
         let dir = crate::testing::tempdir();
         let root = dir.path().join("tv");
         std::fs::create_dir_all(root.join("Show")).unwrap();
         let file = root.join("Show/a.ts");
-        assert_eq!(file_seen(&file, Some(&root)), Seen::Gone);
+        assert_eq!(file_seen(&file, Some(&root), None), Seen::Gone);
         std::fs::write(&file, b"x").unwrap();
-        assert_eq!(file_seen(&file, Some(&root)), Seen::There);
+        assert_eq!(file_seen(&file, Some(&root), None), Seen::There);
+        assert_eq!(file_seen(&file, Some(&root), Some(1)), Seen::There);
+        // Another file in its place.
+        assert_eq!(file_seen(&file, Some(&root), Some(2)), Seen::Gone);
         // Its show's folder gone, the root there: gone.
         std::fs::remove_dir_all(root.join("Show")).unwrap();
-        assert_eq!(file_seen(&file, Some(&root)), Seen::Gone);
+        assert_eq!(file_seen(&file, Some(&root), None), Seen::Gone);
         // The disk away: not known.
         std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(file_seen(&file, Some(&root)), Seen::Unknown);
+        assert_eq!(file_seen(&file, Some(&root), None), Seen::Unknown);
     }
 
     #[test]
