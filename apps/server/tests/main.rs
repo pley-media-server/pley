@@ -61,6 +61,8 @@ mod scan_changes;
 mod settings_caps;
 mod sign_in;
 mod sign_in_provider;
+#[cfg(unix)]
+mod sign_in_tailscale;
 mod smart_collections;
 mod stop_session;
 mod strm;

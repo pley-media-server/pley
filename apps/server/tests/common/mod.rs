@@ -18,6 +18,8 @@ use pley::{AppState, Config};
 
 pub mod oidc;
 pub mod passkey;
+#[cfg(unix)]
+pub mod tailscaled;
 #[path = "../../src/testing.rs"]
 mod testing;
 pub use testing::tempdir;
@@ -161,6 +163,35 @@ impl TestApp {
         }
         let req = req.extension(axum::extract::ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()));
         reply(self.api.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap()).await
+    }
+
+    /// A call over a connection from `peer` to the server's `local`
+    /// address (both an IP address and a port), as the listener sees it,
+    /// with `extra` headers.
+    pub async fn call_over(
+        &self,
+        (peer, local): (&str, &str),
+        method: Method,
+        uri: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+        extra: &[(&str, &str)],
+    ) -> Reply {
+        let mut req = Request::builder().method(method).uri(uri);
+        if let Some(token) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        for (k, v) in extra {
+            req = req.header(*k, *v);
+        }
+        let req = req
+            .extension(axum::extract::ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()))
+            .extension(pley::http::LocalAddr(local.parse().unwrap()));
+        let req = match body {
+            Some(b) => req.header(header::CONTENT_TYPE, "application/json").body(Body::from(b.to_string())).unwrap(),
+            None => req.body(Body::empty()).unwrap(),
+        };
+        reply(self.api.clone().oneshot(req).await.unwrap()).await
     }
 
     pub async fn get(&self, uri: &str, token: &str) -> Reply {

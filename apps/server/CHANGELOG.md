@@ -18,6 +18,9 @@ describes how they are made.
 - Sign in with an OpenID Connect provider such as Authentik, Keycloak or
   Pocket ID, set up in Settings → Server → Sign-in. People link their
   account to it in Account, or accept an invitation with it.
+- Sign in with Tailscale from your own device on the server's tailnet,
+  once an administrator turns it on in Settings → Server → Sign-in and you
+  link your account in Account. It isn't offered to administrators.
 
 ## [0.1.31] - 2026-12-20
 

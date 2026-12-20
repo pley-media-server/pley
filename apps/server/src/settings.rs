@@ -167,6 +167,10 @@ pub struct Settings {
     /// localhost. Pley offers neither anywhere else, since it can't tell
     /// its own address from what a client sends.
     pub sign_in_addresses: Vec<String>,
+    /// People sign in from their devices on the server's tailnet, once they
+    /// linked their account (see [`crate::sign_in::tailscale`]). Off by
+    /// default.
+    pub tailscale_sign_in: bool,
     /// OpenSubtitles.com's API key, which each server's administrator gets
     /// from opensubtitles.com (pley can't ship one): subtitle search is off
     /// without it.
@@ -296,6 +300,7 @@ impl Default for Settings {
             cast_devices: false,
             proxy_addresses: Vec::new(),
             sign_in_addresses: Vec::new(),
+            tailscale_sign_in: false,
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
             opensubtitles_password: String::new(),
@@ -748,6 +753,7 @@ pub struct SettingsPatch {
     pub cast_devices: Option<bool>,
     pub proxy_addresses: Option<Vec<String>>,
     pub sign_in_addresses: Option<Vec<String>>,
+    pub tailscale_sign_in: Option<bool>,
     pub opensubtitles_api_key: Option<String>,
     pub opensubtitles_username: Option<String>,
     /// Left out: the saved one stays; empty: none.
@@ -1014,6 +1020,9 @@ impl SettingsStore {
                 )));
             }
             next.sign_in_addresses = addresses;
+        }
+        if let Some(v) = patch.tailscale_sign_in {
+            next.tailscale_sign_in = v;
         }
         if let Some(v) = patch.opensubtitles_api_key {
             next.opensubtitles_api_key = v.trim().to_owned();

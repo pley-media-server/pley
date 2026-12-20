@@ -70,3 +70,8 @@
 # such as the output of `openssl rand -hex 32`.
 # transcoder_url = "http://gpu-box:7540"
 # transcoder_token = "<the token>"
+
+# tailscaled's socket, asked who is signing in with Tailscale once it is
+# turned on in Settings → Server → Sign-in (default: the one on Linux, or the
+# open-source daemon's on macOS).
+# tailscale_socket = "/var/run/tailscale/tailscaled.sock"

@@ -193,6 +193,31 @@ protect your server.
 - Refused answers are limited to 5 every 15 minutes from each address,
   and sign-ins waiting to 20 from each address and 1,000 in all.
 
+### Tailscale
+
+- Off until an administrator turns it on. Pley asks the server's own
+  `tailscaled` (its LocalAPI, over the Unix socket) who is at the other
+  end of the connection, by the connection's own address and port, never
+  by `X-Forwarded-For` or anything else a client sends.
+- It asks only for a direct connection from another tailnet address to one
+  of the node's own, with no forwarding header (`Forwarded`, `X-Forwarded-*`,
+  `X-Real-IP`). A loopback or private peer is refused, so `tailscale serve`,
+  Funnel, userspace networking, Docker's bridge and reverse proxies never
+  sign anyone in. `Host` must be one of the node's tailnet addresses or its
+  MagicDNS name, at the port the connection came to (DNS rebinding).
+- Signing in is a `POST` from Pley's own page (the cross-site check), never
+  automatic. Tagged devices belong to no person and are refused.
+- An account is linked by the numeric id of the person's Tailscale user,
+  never a login name, from Account after confirming who one is; one person
+  per account. A subnet router that translates its clients' addresses
+  makes every device behind it look like the router, and so like its
+  owner: only the person whose devices those are should link.
+- Tailscale is one factor, as a provider is, and administrators can't use
+  it: their accounts can't link, a link goes when an account becomes an
+  administrator's, and signing in refuses them. Unlinking signs the account
+  out everywhere else. Accounts nobody linked are limited to 5 tries every
+  15 minutes from each address.
+
 ### Sessions
 
 - Session tokens are random 256-bit values, stored hashed.

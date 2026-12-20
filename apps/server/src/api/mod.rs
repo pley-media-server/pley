@@ -23,6 +23,7 @@ pub(crate) mod remote;
 mod requests;
 mod sign_in;
 mod subtitles;
+mod tailscale;
 mod two_step;
 mod watchlist;
 
@@ -55,6 +56,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/provider/start", post(provider::start))
         .route("/auth/provider/callback", get(provider::callback))
         .route("/auth/continue", post(provider::continue_sign_in))
+        .route("/auth/tailscale", get(tailscale::here).post(tailscale::sign_in))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
         .route("/auth/password", put(auth::change_password))
@@ -70,6 +72,9 @@ pub fn router(state: AppState) -> Router {
         .route("/me/provider", get(provider::my_provider).delete(provider::unlink))
         .route("/me/provider/link", post(provider::link))
         .route("/me/provider/confirm", post(provider::confirm))
+        .route("/me/tailscale", get(tailscale::mine).post(tailscale::link).delete(tailscale::unlink))
+        .route("/me/tailscale/confirm", post(tailscale::confirm))
+        .route("/sign-in-tailscale", get(tailscale::status))
         .route(
             "/sign-in-provider",
             get(provider::provider_settings).put(provider::save_provider).delete(provider::remove_provider),

@@ -20,6 +20,7 @@ pub mod cbor;
 pub mod jws;
 pub mod passkeys;
 pub mod provider;
+pub mod tailscale;
 pub mod webauthn;
 
 use axum::http::{HeaderMap, header};
@@ -143,6 +144,9 @@ pub struct WaysIn {
     pub passkeys: i64,
     /// Linked to someone at the sign-in provider.
     pub provider: bool,
+    /// Linked to someone on the server's tailnet, for an account that isn't
+    /// an administrator's (they can't sign in with Tailscale).
+    pub tailscale: bool,
 }
 
 impl WaysIn {
@@ -150,7 +154,7 @@ impl WaysIn {
     /// is refused, so nobody locks themselves out (`pley reset-password`
     /// stays the way back for whoever runs the server).
     pub fn count(&self) -> i64 {
-        i64::from(self.password) + self.passkeys + i64::from(self.provider)
+        i64::from(self.password) + self.passkeys + i64::from(self.provider) + i64::from(self.tailscale)
     }
 }
 
@@ -160,7 +164,8 @@ pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::R
         "SELECT password_hash NOT LIKE '!%' AS password,
                 EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
                 (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) AS passkeys,
-                EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id) AS provider
+                EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id) AS provider,
+                NOT is_admin AND EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = users.id) AS tailscale
          FROM users WHERE id = ?",
     )
     .bind(user_id)

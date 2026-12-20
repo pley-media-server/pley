@@ -59,6 +59,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--no-tray` | | Never show the tray icon |
 | `--no-discovery` | | Don't answer apps looking for servers on the local network, nor announce Pley there by Bonjour |
 | `--no-bonjour` | | Keep Bonjour off, whatever Settings → Network says: Apple's apps need the server's address typed in |
+| `--tailscale-socket` | `/var/run/tailscale/tailscaled.sock` on Linux, `/var/run/tailscaled.socket` on macOS | `tailscaled`'s socket, for signing in with Tailscale ([API.md](API.md#tailscale)) |
 
 Everything else is set in the web app:
 

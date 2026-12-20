@@ -236,6 +236,7 @@ interface User {
   two_step: boolean;                // two-step sign-in is on
   passkeys: boolean;                // the account has passkeys
   provider: boolean;                // linked to someone at the sign-in provider
+  tailscale: boolean;               // linked to someone on the server's tailnet
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
                                     // made. Administrators: "auto" (in /api/auth/me, "ask" for an app by
                                     // another publisher: what asking from there does). Left out when made,
@@ -830,6 +831,60 @@ accepting an invitation with it.
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their
   sessions here: disable the account in Pley.
+
+#### Tailscale
+
+People sign in from their own devices on the server's tailnet, as the
+person Tailscale says the device belongs to, once their account is linked
+to that person. Off until an administrator turns on `tailscale_sign_in`
+([Settings](#settings)). Pley asks its own `tailscaled` over the LocalAPI's
+Unix socket (`--tailscale-socket`, `PLEY_TAILSCALE_SOCKET` or
+`tailscale_socket` in `pley.toml`; by default
+`/var/run/tailscale/tailscaled.sock` on Linux and
+`/var/run/tailscaled.socket` on macOS, the open-source daemon's).
+Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/auth/tailscale` | anyone | `{ available, login_name }`: whether the sign-in page offers Tailscale here, and as whom |
+| POST | `/api/auth/tailscale` | anyone | `{ code?, setup_id?, passkey? }` → as `/api/auth/login` |
+| GET | `/api/me/tailscale` | `user` | `{ enabled, here, link: { login_name, created_at, last_used_at, here } \| null }` |
+| POST | `/api/me/tailscale` | `user` | `204`: links the account to the person this connection comes from |
+| POST | `/api/me/tailscale/confirm` | `user` | `204`: confirms who is using this session, as the person the account is linked to |
+| DELETE | `/api/me/tailscale` | `user` | `204`: unlinks the account, and signs it out everywhere else |
+| GET | `/api/sign-in-tailscale` | admin | `{ socket, reachable, name, addresses, linked }`: the server's `tailscaled` as Pley sees it |
+
+- Only a direct connection counts: from another tailnet address
+  (100.64.0.0/10, fd7a:115c:a1e0::/48) to one of the node's own, with
+  `Host` one of the node's tailnet addresses or its MagicDNS name at the
+  port the connection came to, and no forwarding header. Anything else is
+  `403 tailscale_not_here`, without asking `tailscaled`: through a reverse
+  proxy, `tailscale serve` or Funnel, or from a container on Docker's
+  bridge network, the other end is the proxy, not the person. In Docker,
+  Pley needs the host's network and `tailscaled`'s socket mounted.
+- Pley asks `whois` for the connection's address and port. A tagged
+  device, or one Tailscale doesn't know, is `403 tailscale_no_person`;
+  without `tailscaled`, `503`. An account is linked by the numeric id of
+  the person's Tailscale user; `login_name` is only shown.
+- `POST /api/auth/tailscale` comes from Pley's own page (`403` from
+  another site's); `here` (`GET`) never signs in. Tailscale is one factor:
+  an account with two-step sign-in, or on a server that requires it,
+  answers the same `401`s as after a password, sending its code with the
+  next try. `403 not_linked` when nobody linked that person (5 every 15
+  minutes from an address, then `429`), `403 off` while it is off.
+- Administrators can't sign in with Tailscale: their accounts can't link
+  (`403`), and an account's link goes when it becomes an administrator's
+  (`409` when Tailscale is its only way in).
+- Linking takes a confirmed session, as adding a passkey does; one person
+  per account (`409 linked_elsewhere`, `409 already_linked`). `here` in
+  `/api/me/tailscale` is who this connection comes from, when Tailscale
+  sign-in is on and the account isn't an administrator's.
+- `DELETE /api/me/tailscale` takes a confirmed session, and is `409` when
+  Tailscale is the account's only way in. Removing someone from the
+  tailnet doesn't end their sessions in Pley: disable the account.
+- A subnet router that translates its clients' addresses (its default)
+  makes every device behind it look like the router itself, and so its
+  owner: only the person whose devices those are should link.
 
 ## Your account
 
@@ -5438,6 +5493,8 @@ interface Settings {
                                     // provider ("https://media.example.com"): https origins, or plain HTTP
                                     // at localhost; no IP address over https, no path; 16 at most. Neither
                                     // is offered at any other address ([Ways to sign in](#ways-to-sign-in))
+  tailscale_sign_in: boolean;       // people sign in from their devices on the server's tailnet once
+                                    // linked ([Tailscale](#tailscale)); off by default
   opensubtitles_api_key: string;    // OpenSubtitles.com API key; "" = subtitle search is off. Each server's
                                     // administrator gets one from opensubtitles.com (Consumers)
   opensubtitles_username: string;   // an opensubtitles.com account, for its daily download quota; "" = the

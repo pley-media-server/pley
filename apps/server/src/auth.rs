@@ -21,7 +21,7 @@ use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use axum::extract::{FromRequestParts, MatchedPath};
 use axum::http::request::Parts;
-use axum::http::{Method, header};
+use axum::http::{HeaderMap, Method, header};
 use base64::Engine;
 use dashmap::DashMap;
 use sha2::{Digest, Sha256};
@@ -1182,14 +1182,15 @@ pub async fn sign_out_within(
 }
 
 /// SQL that is true when the account of the `users` row `alias` signs in
-/// with a password or a sign-in provider (one factor each) and has no
-/// second step, neither an authenticator app nor a passkey: what a server
-/// that requires two-step sign-in doesn't let in
+/// with a password, a sign-in provider or Tailscale (one factor each) and
+/// has no second step, neither an authenticator app nor a passkey: what a
+/// server that requires two-step sign-in doesn't let in
 /// ([`AuthService::require_two_step`]).
 pub(crate) fn without_two_step(alias: &str) -> String {
     format!(
         "(({alias}.password_hash NOT LIKE '!%' OR EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = \
-         {alias}.id)) AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
+         {alias}.id) OR EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = {alias}.id)) \
+         AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
          AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = {alias}.id))"
     )
 }
@@ -1456,7 +1457,7 @@ async fn authenticate(parts: &Parts, state: &AppState) -> Result<AuthUser, AppEr
     if signed_in_by_cookie(parts) {
         let elsewhere = match parts.method {
             Method::GET | Method::HEAD | Method::OPTIONS => from_another_sites_page(parts),
-            _ => from_another_site(parts),
+            _ => from_another_site(&parts.headers),
         };
         if elsewhere {
             return Err(AppError::forbidden("this request didn't come from Pley's page"));
@@ -1483,22 +1484,26 @@ fn from_another_sites_page(parts: &Parts) -> bool {
 /// `Sec-Fetch-Site`, or, without it (older browsers, and plain HTTP to an
 /// address other than localhost), by an `Origin` other than the server it
 /// went to. A request saying neither isn't a page's.
-fn from_another_site(parts: &Parts) -> bool {
-    if let Some(site) = parts.headers.get("sec-fetch-site") {
+pub(crate) fn from_another_site(headers: &HeaderMap) -> bool {
+    if let Some(site) = headers.get("sec-fetch-site") {
         return site.as_bytes() != b"same-origin";
     }
-    parts.headers.contains_key(header::ORIGIN) && !origin_is_host(parts)
+    headers.contains_key(header::ORIGIN) && !origin_is_host_of(headers)
 }
 
 /// Whether the request's `Origin` is the server it was sent to (its
 /// `Host`): scheme-less hosts and ports compared, nothing else in `Host`.
 pub(crate) fn origin_is_host(parts: &Parts) -> bool {
-    let Some(origin) = parts.headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else { return false };
+    origin_is_host_of(&parts.headers)
+}
+
+fn origin_is_host_of(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else { return false };
     let Ok(origin) = url::Url::parse(origin) else { return false };
     if !matches!(origin.scheme(), "http" | "https") {
         return false;
     }
-    let Some(host) = parts.headers.get(header::HOST).and_then(|v| v.to_str().ok()) else { return false };
+    let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) else { return false };
     if host.contains(['/', '\\', '?', '#', '@']) {
         return false;
     }

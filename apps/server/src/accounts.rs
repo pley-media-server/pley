@@ -43,6 +43,7 @@ struct UserRow {
     two_step: bool,
     passkeys: bool,
     provider: bool,
+    tailscale: bool,
     request_access: String,
 }
 
@@ -101,6 +102,9 @@ pub struct UserDto {
     pub passkeys: bool,
     /// Linked to someone at the sign-in provider (`crate::sign_in::provider`).
     pub provider: bool,
+    /// Linked to someone on the server's tailnet
+    /// (`crate::sign_in::tailscale`).
+    pub tailscale: bool,
     /// Whether it may ask for movies and shows (`crate::requests`):
     /// administrators always are approved as they ask.
     pub request_access: RequestAccess,
@@ -111,7 +115,8 @@ const USER_COLUMNS: &str = "id, username, display_name, is_admin, managed, home,
     subtitle_mode, language, password_hash NOT LIKE '!%' AS has_password,
     EXISTS (SELECT 1 FROM two_step t WHERE t.user_id = users.id) AS two_step,
     EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = users.id) AS passkeys,
-    EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id) AS provider, request_access";
+    EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id) AS provider,
+    EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = users.id) AS tailscale, request_access";
 
 impl UserRow {
     fn into_dto(self, library_ids: Vec<i64>) -> UserDto {
@@ -143,6 +148,7 @@ impl UserRow {
             two_step: self.two_step,
             passkeys: self.passkeys,
             provider: self.provider,
+            tailscale: self.tailscale,
             request_access: if self.is_admin {
                 RequestAccess::Auto
             } else {
@@ -970,6 +976,7 @@ mod tests {
             two_step: false,
             passkeys: false,
             provider: false,
+            tailscale: false,
             request_access: "off".into(),
         }
     }
