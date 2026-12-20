@@ -1476,10 +1476,16 @@ impl LiveTv {
             .fetch_one(&self.db.read)
             .await
             .map_err(internal)?;
-        if mine >= plan::PER_USER as i64 || all >= plan::SCHEDULED as i64 {
+        if mine >= plan::PER_USER as i64 {
             return Err(AppError::ConflictAs(
                 "too_many_recordings",
                 format!("an account has at most {} recordings to come", plan::PER_USER),
+            ));
+        }
+        if all >= plan::SCHEDULED as i64 {
+            return Err(AppError::ConflictAs(
+                "too_many_recordings",
+                format!("the server has at most {} recordings to come", plan::SCHEDULED),
             ));
         }
         let airing = plan::Airing {
