@@ -1,0 +1,418 @@
+//! Where a recording's file goes, and getting it there safely.
+//!
+//! A recording is written to `<root>/.pley-recordings/<id>.ts` (a dot
+//! folder, which scans leave out), then moved into the library under a
+//! name its scan reads ([`relative`]):
+//!
+//! - an episode with its numbers: `Show/Season 01/Show - S01E02 - Subtitle.ts`
+//! - one without: `Show/Show - 2026-12-20 - Subtitle.ts`, in the server's time
+//! - a film: `Title/Title.ts`
+//!
+//! Names come from the guide, which comes from outside: characters no file
+//! system takes are replaced, leading dots and trailing dots and spaces go,
+//! Windows' reserved names get a `_`, each folder is at most
+//! [`MAX_COMPONENT`] bytes and the file name [`MAX_FILE_NAME`]. Folders are
+//! made one at a time below the library's folder, each checked to be a
+//! folder and not a link, and the last checked to be inside it; the file is
+//! made new (`create_new`), never opened where something is. A name taken
+//! gets ` (2)`, ` (3)`.
+
+use std::fs::{File, OpenOptions};
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// The folder below a library's own that recordings are written in.
+pub const TEMP_DIR: &str = ".pley-recordings";
+/// The most bytes of a folder's name.
+pub const MAX_COMPONENT: usize = 120;
+/// The most bytes of a file's name, its extension and any ` (2)` included.
+pub const MAX_FILE_NAME: usize = 255;
+/// How many names with ` (n)` are tried before giving up.
+const TRIES: usize = 100;
+
+/// What a recording is, for its name.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Named {
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub season: Option<i64>,
+    pub episode: Option<i64>,
+    /// A film, named as one.
+    pub film: bool,
+    /// When it aired in the server's time: `2026-12-20` and `20.30`.
+    pub date: String,
+    pub time: String,
+}
+
+/// Where a recording goes below a library's folder: its folders, its
+/// file's name, and that name with the time it aired, for a second
+/// episode of the same day without numbers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Relative {
+    pub folders: Vec<String>,
+    pub file: String,
+    pub with_time: Option<String>,
+}
+
+/// `name` as a file system takes it: see the module.
+pub fn sanitize(name: &str, max: usize) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut space = false;
+    for c in name.chars() {
+        let c =
+            if c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { ' ' } else { c };
+        // Spaces in a row are one.
+        if c.is_whitespace() {
+            space = true;
+            continue;
+        }
+        if space && !out.is_empty() {
+            out.push(' ');
+        }
+        space = false;
+        out.push(c);
+    }
+    let trimmed = out.trim_start_matches(['.', ' ']);
+    let mut out = cut(trimmed, max).trim_end_matches(['.', ' ']).to_owned();
+    if reserved(&out) {
+        out.push('_');
+    }
+    out
+}
+
+/// Windows' reserved names, alone or before an extension (`CON`, `nul.txt`).
+fn reserved(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit()
+            && stem.as_bytes()[3] != b'0')
+}
+
+/// `text` cut to at most `max` bytes, on a character's boundary.
+fn cut(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+/// A file's name of `stem` and `.ts`, room left for ` (nnn)`.
+fn file_name(stem: &str) -> String {
+    let stem = cut(stem, MAX_FILE_NAME - ".ts".len() - " (100)".len()).trim_end_matches(['.', ' ']);
+    format!("{stem}.ts")
+}
+
+/// Where recording `named` goes below a library's folder.
+pub fn relative(named: &Named) -> Relative {
+    let title = match sanitize(&named.title, MAX_COMPONENT) {
+        t if t.is_empty() => "Untitled".to_owned(),
+        t => t,
+    };
+    let subtitle = named.subtitle.as_deref().map(|s| sanitize(s, MAX_COMPONENT)).filter(|s| !s.is_empty());
+    let with = |stem: String| match &subtitle {
+        Some(sub) => format!("{stem} - {sub}"),
+        None => stem,
+    };
+    if named.film {
+        return Relative { folders: vec![title.clone()], file: file_name(&title), with_time: None };
+    }
+    match (named.season, named.episode) {
+        (Some(season), Some(episode)) if (0..=9999).contains(&season) && (0..=99_999).contains(&episode) => Relative {
+            folders: vec![title.clone(), format!("Season {season:02}")],
+            file: file_name(&with(format!("{title} - S{season:02}E{episode:02}"))),
+            with_time: None,
+        },
+        _ => {
+            let dated = format!("{title} - {}", named.date);
+            Relative {
+                folders: vec![title.clone()],
+                file: file_name(&with(dated.clone())),
+                with_time: Some(file_name(&with(format!("{dated} ({})", named.time)))),
+            }
+        }
+    }
+}
+
+fn refused(what: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::PermissionDenied, what.to_owned())
+}
+
+/// Makes `parts` below `root`, one folder at a time: each must be a folder
+/// and not a link, and the last inside `root`. The folder made, as its
+/// real path is.
+pub fn make_folders(root: &Path, parts: &[String]) -> io::Result<PathBuf> {
+    let root = root.canonicalize()?;
+    let mut dir = root.clone();
+    for part in parts {
+        if part.is_empty() || part == "." || part == ".." || part.contains(['/', '\\']) {
+            return Err(refused("a folder's name isn't one"));
+        }
+        dir.push(part);
+        match std::fs::create_dir(&dir) {
+            Ok(()) => {}
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(err) => return Err(err),
+        }
+        let meta = std::fs::symlink_metadata(&dir)?;
+        if meta.file_type().is_symlink() || !meta.is_dir() {
+            return Err(refused("a folder of the recording's path is a link or a file"));
+        }
+    }
+    let real = dir.canonicalize()?;
+    if !real.starts_with(&root) {
+        return Err(refused("the recording's folder isn't in the library's"));
+    }
+    Ok(real)
+}
+
+/// The file recording `id` is written in, below library folder `root`,
+/// opened to add to (after a restart, what was written stays): never
+/// through a link.
+pub fn open_temp(root: &Path, id: i64) -> io::Result<(PathBuf, File)> {
+    let dir = make_folders(root, &[TEMP_DIR.to_owned()])?;
+    let path = dir.join(format!("{id}.ts"));
+    if let Ok(meta) = std::fs::symlink_metadata(&path)
+        && !meta.is_file()
+    {
+        return Err(refused("the recording's file is a link or a folder"));
+    }
+    let mut options = OpenOptions::new();
+    options.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(&path)?;
+    Ok((path, file))
+}
+
+/// The temporary file of recording `id` below `root`, when it is there.
+pub fn temp_of(root: &Path, id: i64) -> PathBuf {
+    root.join(TEMP_DIR).join(format!("{id}.ts"))
+}
+
+/// Moves recording `temp` into `root` as `rel` says: the path it has now.
+pub fn place(temp: &Path, root: &Path, rel: &Relative) -> io::Result<PathBuf> {
+    place_with(temp, root, rel, |from, to| std::fs::rename(from, to))
+}
+
+fn place_with(
+    temp: &Path,
+    root: &Path,
+    rel: &Relative,
+    rename: impl Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<PathBuf> {
+    let dir = make_folders(root, &rel.folders)?;
+    // Said below the library's folder as its settings name it (not as its
+    // real path is), as scans find it.
+    let shown = rel.folders.iter().fold(root.to_path_buf(), |path, folder| path.join(folder));
+    let names = std::iter::once(rel.file.clone()).chain(rel.with_time.clone());
+    let numbered = (2..TRIES).map(|n| {
+        let base = rel.with_time.as_ref().unwrap_or(&rel.file);
+        format!("{} ({n}).ts", base.trim_end_matches(".ts"))
+    });
+    for name in names.chain(numbered) {
+        let target = dir.join(&name);
+        // Made new: the name is ours, and nothing that was there is written through.
+        let reserved = match OpenOptions::new().write(true).create_new(true).open(&target) {
+            Ok(file) => file,
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err),
+        };
+        match rename(temp, &target) {
+            Ok(()) => {}
+            // Another file system below the same folder (a pool of disks,
+            // a share): copied, made safe on disk, then the first goes.
+            Err(err) if other_disk(&err) => {
+                let mut to = reserved;
+                io::copy(&mut File::open(temp)?, &mut to)?;
+                to.sync_all()?;
+                std::fs::remove_file(temp)?;
+            }
+            Err(err) => {
+                let _ = std::fs::remove_file(&target);
+                return Err(err);
+            }
+        }
+        return Ok(shown.join(name));
+    }
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, "every name for the recording is taken"))
+}
+
+/// Whether a rename failed for being across file systems (`EXDEV`, or
+/// Windows' `ERROR_NOT_SAME_DEVICE`).
+fn other_disk(err: &io::Error) -> bool {
+    err.kind() == io::ErrorKind::CrossesDevices || (cfg!(windows) && err.raw_os_error() == Some(17))
+}
+
+/// Bytes free for this server's use on the disk of `path`.
+#[cfg(unix)]
+pub fn free_bytes(path: &Path) -> io::Result<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|_| refused("a path with a NUL in it"))?;
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `c` is a NUL-terminated path and `stat` a place for the answer.
+    if unsafe { libc::statvfs(c.as_ptr(), &mut stat) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    #[allow(clippy::unnecessary_cast)]
+    Ok(stat.f_bavail as u64 * stat.f_frsize as u64)
+}
+
+/// Bytes free for this server's use on the disk of `path`.
+#[cfg(windows)]
+pub fn free_bytes(path: &Path) -> io::Result<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let mut free = 0u64;
+    // SAFETY: `wide` is a NUL-terminated path; the other answers aren't asked for.
+    if unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(free)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(title: &str) -> Named {
+        Named { title: title.into(), date: "2026-12-20".into(), time: "20.30".into(), ..Default::default() }
+    }
+
+    #[test]
+    fn names_are_what_file_systems_take() {
+        assert_eq!(sanitize("Law & Order: SVU", 120), "Law & Order SVU");
+        assert_eq!(sanitize("a/b\\c*d?e\"f<g>h|i", 120), "a b c d e f g h i");
+        assert_eq!(sanitize("..\u{0}hidden\nname.. ", 120), "hidden name");
+        assert_eq!(sanitize("..", 120), "");
+        assert_eq!(sanitize("CON", 120), "CON_");
+        assert_eq!(sanitize("nul.txt", 120), "nul.txt_");
+        assert_eq!(sanitize("com1", 120), "com1_");
+        assert_eq!(sanitize("COM0", 120), "COM0");
+        assert_eq!(sanitize("Console", 120), "Console");
+        // Cut on a character's boundary, in bytes.
+        let long = "é".repeat(100);
+        let cut = sanitize(&long, MAX_COMPONENT);
+        assert!(cut.len() <= MAX_COMPONENT && cut.chars().all(|c| c == 'é'));
+        assert_eq!(cut.len(), 120);
+    }
+
+    #[test]
+    fn episodes_go_by_their_numbers_or_the_day_and_films_by_their_title() {
+        let ep = Named { season: Some(1), episode: Some(2), subtitle: Some("Pilot".into()), ..named("The Show") };
+        let rel = relative(&ep);
+        assert_eq!(rel.folders, ["The Show", "Season 01"]);
+        assert_eq!(rel.file, "The Show - S01E02 - Pilot.ts");
+        assert_eq!(rel.with_time, None);
+        let dated = relative(&Named { subtitle: Some("Tonight".into()), ..named("News") });
+        assert_eq!((dated.folders, dated.file.as_str()), (vec!["News".to_owned()], "News - 2026-12-20 - Tonight.ts"));
+        assert_eq!(dated.with_time.as_deref(), Some("News - 2026-12-20 (20.30) - Tonight.ts"));
+        let film = relative(&Named { film: true, ..named("Heat") });
+        assert_eq!((film.folders, film.file.as_str()), (vec!["Heat".to_owned()], "Heat.ts"));
+        // An empty title, and one only of what's taken out.
+        assert_eq!(relative(&named(" ?? ")).folders, ["Untitled"]);
+        // Long names: each folder and the whole file name within bounds.
+        let long =
+            Named { subtitle: Some("ü".repeat(300)), season: Some(1), episode: Some(1), ..named(&"x".repeat(500)) };
+        let rel = relative(&long);
+        assert!(rel.folders.iter().all(|f| f.len() <= MAX_COMPONENT));
+        assert!(rel.file.len() + " (99)".len() <= MAX_FILE_NAME, "{}", rel.file.len());
+        assert!(rel.file.ends_with(".ts"));
+    }
+
+    #[test]
+    fn a_recording_lands_below_its_library_under_a_name_of_its_own() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("TV");
+        std::fs::create_dir(&root).unwrap();
+        let rel = relative(&Named { subtitle: Some("Tonight".into()), ..named("News") });
+        let write = |id: i64| {
+            let (path, mut file) = open_temp(&root, id).unwrap();
+            io::Write::write_all(&mut file, b"ts").unwrap();
+            path
+        };
+        let first = place(&write(1), &root, &rel).unwrap();
+        assert_eq!(first, root.join("News/News - 2026-12-20 - Tonight.ts"));
+        assert_eq!(std::fs::read(&first).unwrap(), b"ts");
+        // Taken: with its time, then numbered.
+        let second = place(&write(2), &root, &rel).unwrap();
+        assert!(second.ends_with("News/News - 2026-12-20 (20.30) - Tonight.ts"), "{second:?}");
+        let third = place(&write(3), &root, &rel).unwrap();
+        assert!(third.ends_with("News/News - 2026-12-20 (20.30) - Tonight (2).ts"), "{third:?}");
+        assert!(!temp_of(&root, 1).exists());
+        // Added to after a restart, not begun again.
+        let path = write(4);
+        write(4);
+        assert_eq!(std::fs::read(path).unwrap(), b"tsts");
+    }
+
+    #[test]
+    fn a_folder_that_is_a_link_or_leads_out_is_refused() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("TV");
+        let outside = dir.path().join("elsewhere");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        for bad in ["..", ".", "", "a/b", "a\\b"] {
+            assert!(make_folders(&root, &[bad.to_owned()]).is_err(), "{bad}");
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&outside, root.join("News")).unwrap();
+            let rel = relative(&named("News"));
+            let (temp, _) = open_temp(&root, 1).unwrap();
+            assert!(place(&temp, &root, &rel).is_err());
+            assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0, "nothing was written through the link");
+            // The temporary folder or file a link: refused too.
+            let other = dir.path().join("other");
+            std::fs::create_dir_all(&other).unwrap();
+            std::os::unix::fs::symlink(&outside, other.join(TEMP_DIR)).unwrap();
+            assert!(open_temp(&other, 1).is_err());
+            std::fs::remove_file(temp_of(&root, 2)).ok();
+            std::os::unix::fs::symlink(outside.join("x.ts"), temp_of(&root, 2)).unwrap();
+            assert!(open_temp(&root, 2).is_err());
+            assert!(!outside.join("x.ts").exists());
+            // A file where a name is taken is never written through.
+            let target = root.join("Film");
+            std::fs::create_dir(&target).unwrap();
+            std::os::unix::fs::symlink(outside.join("y.ts"), target.join("Film.ts")).unwrap();
+            let (temp, _) = open_temp(&root, 3).unwrap();
+            let placed = place(&temp, &root, &relative(&Named { film: true, ..named("Film") })).unwrap();
+            assert!(placed.ends_with("Film/Film (2).ts"), "{placed:?}");
+            assert!(!outside.join("y.ts").exists());
+        }
+    }
+
+    #[test]
+    fn a_move_across_file_systems_copies() {
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("TV");
+        std::fs::create_dir(&root).unwrap();
+        let (temp, mut file) = open_temp(&root, 1).unwrap();
+        io::Write::write_all(&mut file, b"packets").unwrap();
+        let across = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::CrossesDevices));
+        let placed = place_with(&temp, &root, &relative(&Named { film: true, ..named("Heat") }), across).unwrap();
+        assert_eq!(std::fs::read(placed).unwrap(), b"packets");
+        assert!(!temp.exists());
+        // Any other failure leaves the recording where it was, and no empty file.
+        let (temp, _) = open_temp(&root, 2).unwrap();
+        let broken = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::PermissionDenied));
+        assert!(place_with(&temp, &root, &relative(&Named { film: true, ..named("Ronin") }), broken).is_err());
+        assert!(temp.exists() && !root.join("Ronin/Ronin.ts").exists());
+    }
+
+    #[test]
+    fn free_space_is_read() {
+        let dir = crate::testing::tempdir();
+        assert!(free_bytes(dir.path()).unwrap() > 0);
+    }
+}

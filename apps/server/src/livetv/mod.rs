@@ -11,7 +11,9 @@
 
 pub mod hdhomerun;
 pub mod m3u;
+pub mod paths;
 pub mod plan;
+pub mod recordings;
 pub mod tuner;
 pub mod xmltv;
 pub mod xtream;
@@ -127,6 +129,14 @@ pub struct LiveSettings {
     /// don't (administrators always do).
     pub allowed_users: Vec<i64>,
     pub denied_users: Vec<i64>,
+    /// Who may record, of those who may watch (administrators always do).
+    pub recording: Access,
+    /// The libraries recordings go into: a TV library's first folder for
+    /// episodes, a movie library's for films. Without either, nothing records.
+    pub recordings_tv_library: Option<i64>,
+    pub recordings_movie_library: Option<i64>,
+    /// A recording doesn't start, and stops, with less free on its disk, in GB.
+    pub recordings_min_free_gb: u32,
 }
 
 impl Default for LiveSettings {
@@ -142,6 +152,10 @@ impl Default for LiveSettings {
             hide_offline: true,
             allowed_users: Vec::new(),
             denied_users: Vec::new(),
+            recording: Access::Admins,
+            recordings_tv_library: None,
+            recordings_movie_library: None,
+            recordings_min_free_gb: 10,
         }
     }
 }
@@ -159,6 +173,9 @@ impl LiveSettings {
         }
         if self.max_height.is_some_and(|h| !(240..=2160).contains(&h)) {
             return Err(AppError::bad_request("max_height must be between 240 and 2160"));
+        }
+        if self.recordings_min_free_gb > 100_000 {
+            return Err(AppError::bad_request("recordings_min_free_gb must be between 0 and 100,000"));
         }
         Ok(())
     }
@@ -560,6 +577,8 @@ pub struct LiveTv {
     /// What's on, as search finds it, read again a minute later or after a
     /// change (see [`LiveTv::airing_titled`]).
     airing: Mutex<Option<Arc<Airing>>>,
+    /// What records, and what is recording ([`recordings`]).
+    recorder: recordings::Recorder,
 }
 
 /// The programs on (and starting within the minute) when read, their
@@ -617,6 +636,22 @@ impl Lineup {
 impl Lineup {
     fn shown(&self) -> impl Iterator<Item = &ChannelRow> {
         self.rows.iter().zip(&self.shown).filter(|(_, shown)| **shown).map(|(c, _)| c)
+    }
+
+    /// The same channel on the other sources ([`LiveTv::twins`]).
+    fn twins(&self, channel: &ChannelRow) -> Vec<&ChannelRow> {
+        let Some(key) = channel.guide_key() else { return Vec::new() };
+        if !self.failover.contains(&channel.source_id) {
+            return Vec::new();
+        }
+        let mut twins: Vec<&ChannelRow> = self
+            .rows
+            .iter()
+            .filter(|c| c.source_id != channel.source_id && self.failover.contains(&c.source_id))
+            .filter(|c| c.offline_since.is_none() && c.guide_key() == Some(key))
+            .collect();
+        twins.sort_by_key(|c| (c.source_id, c.position));
+        twins
     }
 }
 
@@ -723,6 +758,7 @@ impl LiveTv {
         transcoder: Arc<Transcoder>,
         cache_dir: PathBuf,
         silicondust: Option<String>,
+        scanner: Arc<crate::library::scanner::Scanner>,
     ) -> anyhow::Result<Arc<Self>> {
         let stored: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = ?")
             .bind(SETTINGS_KEY)
@@ -768,6 +804,7 @@ impl LiveTv {
             generation: AtomicU64::new(0),
             logos_ahead: Mutex::default(),
             airing: Mutex::default(),
+            recorder: recordings::Recorder::new(scanner),
         });
         // Whether channels played, as the tuners find out (until Live TV goes).
         let weak = Arc::downgrade(&live);
@@ -795,6 +832,7 @@ impl LiveTv {
 
     pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.check()?;
+        self.check_recordings_libraries(&settings).await?;
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
             "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -807,6 +845,7 @@ impl LiveTv {
         let settings = Arc::new(settings);
         *self.settings.write() = settings.clone();
         self.changed();
+        self.recordings_changed();
         Ok(settings)
     }
 
@@ -877,6 +916,7 @@ impl LiveTv {
     /// Reads sources that are due, every minute, until `stopping`.
     pub fn start(self: &Arc<Self>, stopping: CancellationToken) {
         self.tuners.start(stopping.clone());
+        self.start_recordings(stopping.clone());
         let this = self.clone();
         tokio::spawn(async move {
             // Leave start-up to the libraries first.
@@ -2123,20 +2163,7 @@ impl LiveTv {
     /// hides the copies to list a channel once), but not offline ones. A
     /// channel without a guide channel has none. From the lineup kept.
     pub(crate) async fn twins(&self, channel: &ChannelRow) -> Result<Vec<ChannelRow>, AppError> {
-        let Some(key) = channel.guide_key() else { return Ok(Vec::new()) };
-        let lineup = self.lineup().await?;
-        if !lineup.failover.contains(&channel.source_id) {
-            return Ok(Vec::new());
-        }
-        let mut twins: Vec<ChannelRow> = lineup
-            .rows
-            .iter()
-            .filter(|c| c.source_id != channel.source_id && lineup.failover.contains(&c.source_id))
-            .filter(|c| c.offline_since.is_none() && c.guide_key() == Some(key))
-            .cloned()
-            .collect();
-        twins.sort_by_key(|c| (c.source_id, c.position));
-        Ok(twins)
+        Ok(self.lineup().await?.twins(channel).into_iter().cloned().collect())
     }
 
     /// The channel's source: its connection limit and user agent.

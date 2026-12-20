@@ -198,6 +198,7 @@ impl AppState {
             transcoder.clone(),
             config.cache_dir(),
             config.silicondust.clone(),
+            scanner.clone(),
         )
         .await?;
         let auth = AuthService::new(db.clone());
@@ -356,6 +357,8 @@ impl AppState {
 
     pub async fn shutdown(&self) {
         self.stopping.cancel();
+        // Recordings close their files before the database does.
+        self.live.stop_recordings().await;
         // External transcoders keep running: delete our jobs there. A managed
         // one stops all of its jobs itself when it shuts down.
         if !self.transcoder.is_managed() {

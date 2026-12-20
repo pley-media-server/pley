@@ -4824,7 +4824,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/media/{key}/{file}` | `public` (the key) | the same, for a session watched with `keyed_urls` |
 | DELETE | `/api/live/sessions/{session}` | `play` | `204`: stops watching; `404` when not yours (administrators: any) or already gone |
 | GET | `/api/live/settings` | `admin` | `LiveSettings` |
-| PUT | `/api/live/settings` | `admin` | `LiveSettings` → `LiveSettings`; `400` outside the ranges below |
+| PUT | `/api/live/settings` | `admin` | `LiveSettings` → `LiveSettings`; `400` outside the ranges below, or when a recordings library isn't of its kind or its first folder can't be written in |
 | GET | `/api/live/sources` | `admin` | `LiveSource[]` |
 | POST | `/api/live/sources` | `admin` | `LiveSourceInput` → `201 LiveSource`; its channels and guide are read in the background |
 | POST | `/api/live/sources/test` | `admin` | `LiveSourceInput & { source_id? }` → `{ channels, groups, guide_url, account }` without saving; `source_id` lends a saved source's password |
@@ -4891,6 +4891,10 @@ interface LiveSettings {                // defaults in /* */
   refresh_hours: number;               // /* 24 */ channels and guide read again this often, 1-168
   guide_days: number;                  // /* 7 */ days of guide kept ahead, 1-14
   hide_offline: boolean;               // /* true */ channels that don't play, and divider rows, left out
+  recording: "everyone" | "home" | "admins"; /* "admins" */ // who may record, of those who may watch (administrators always)
+  recordings_tv_library: Id | null;    // /* null */ a TV library: recordings go into its first folder
+  recordings_movie_library: Id | null; // /* null */ a movie library: films go into its first folder (without a TV library, everything)
+  recordings_min_free_gb: number;      // /* 10 */ a recording doesn't start, and stops, with less free on its disk, 0-100000
 }
 interface LiveLineupChannel {          // a channel as administrators see it
   id: Id; source_id: Id; source_name: string;

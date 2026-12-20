@@ -56,6 +56,8 @@ pub struct Airing {
     pub title: String,
     pub title_key: String,
     pub subtitle: Option<String>,
+    pub description: Option<String>,
+    pub categories: Vec<String>,
     pub season: Option<i64>,
     pub episode: Option<i64>,
     pub program_key: Option<String>,

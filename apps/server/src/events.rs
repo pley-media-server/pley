@@ -202,6 +202,13 @@ pub enum ServerEvent {
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<&'static str>,
     },
+    /// The user's Live TV recordings or series changed (scheduled, started,
+    /// done, failed, canceled, a conflict found or gone): to the user's
+    /// streams and administrators', who fetch them again.
+    LiveRecordingsChanged {
+        #[serde(skip)]
+        user_id: i64,
+    },
     /// A request changed (made, followed, decided, sent, failed, ready,
     /// withdrawn, deleted, or its stage), to its maker, its followers and
     /// managers; or many did (`request_id`, `kind` and `tmdb_id` all
@@ -324,6 +331,7 @@ impl ServerEvent {
             | ServerEvent::RequestCreated { .. }
             | ServerEvent::RequestFailed { .. }
             | ServerEvent::RequestsSettingsChanged { .. }
+            | ServerEvent::LiveRecordingsChanged { .. }
             | ServerEvent::ImportChanged { .. } => None,
         }
     }
@@ -340,6 +348,7 @@ impl ServerEvent {
             | ServerEvent::PlayerCommand { user_id, .. }
             | ServerEvent::Cast { user_id, .. }
             | ServerEvent::LiveTakenOver { user_id, .. }
+            | ServerEvent::LiveRecordingsChanged { user_id }
             | ServerEvent::ImportChanged { user_id } => Some(*user_id),
             ServerEvent::RequestsSettingsChanged { user_id } => *user_id,
             _ => None,
@@ -360,7 +369,12 @@ impl ServerEvent {
     /// Whether administrators' streams get the event too, whoever's it is:
     /// their dashboard lists everyone's sessions.
     pub fn to_administrators(&self) -> bool {
-        matches!(self, ServerEvent::SessionsChanged { .. } | ServerEvent::ImportChanged { .. })
+        matches!(
+            self,
+            ServerEvent::SessionsChanged { .. }
+                | ServerEvent::ImportChanged { .. }
+                | ServerEvent::LiveRecordingsChanged { .. }
+        )
     }
 
     /// Whom a request's event is for.
