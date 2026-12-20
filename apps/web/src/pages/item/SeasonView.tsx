@@ -115,7 +115,7 @@ export function SeasonView({ item }: { item: ItemDetail }) {
                 <Button size="lg" icon={<Shuffle className="size-4" />} onClick={() => void shuffle(item)}>
                   {t("shuffle")}
                 </Button>
-                <PlayOn kind="item" label={t("shuffleOn")} icon={<Shuffle className="size-4" />} cast={() => ({ item_id: item.id, shuffle: true })} />
+                <PlayOn kind="shuffle" label={t("shuffleOn")} icon={<Shuffle className="size-4" />} cast={() => ({ item_id: item.id, shuffle: true })} />
               </>
             ) : null}
             <WatchedButton item={item} />

@@ -111,7 +111,8 @@ export function otherDevices(receivers: RemoteDevice[], sessions: RemoteSession[
 /**
  * The devices that take `kind` when cast to, in the list's order. Devices the
  * server plays on itself (Google Cast and AirPlay) take movies, episodes and
- * channels alone: titles only with `video`, channels when they list `live`.
+ * channels alone: titles only with `video`, channels when they list `live`;
+ * none shuffles a show.
  */
 export function castTargets(devices: OtherDevice[], kind: CastKind, video = false): OtherDevice[] {
   return devices.filter((d) => d.receiver?.casts.includes(kind) && (video || kind === "live" || !d.protocol));

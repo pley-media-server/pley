@@ -4281,7 +4281,8 @@ would.
   `device_name` and `device_kind` are what a play request's are, and
   without them the server names the device and tells its kind the same
   way. `casts` says what it plays: `item` (titles and playlists), `live`
-  (channels), comma-separated; others are left out. With `switch` too, the
+  (channels) and `shuffle` (a show or a season shuffled, below),
+  comma-separated; others are left out. With `switch` too, the
   app switches to the profile of a remote of another profile that casts to
   it ([below](#casting)); only such receivers are offered across profiles,
   since an app that doesn't would play the cast as the profile it is on.
@@ -4313,9 +4314,10 @@ would.
 - **`POST /api/remote/devices/{id}/cast`**, `{id}` being a `receiver_id`,
   names exactly one of `item_id`, `playlist_id` and `channel_id`;
   `start_ms` (from 0 to a day) is where a title starts, and `shuffle`
-  plays a playlist, an album, an artist, a show or a season shuffled. With a movie or an
-  episode, `audio_index` and `subtitle_index` (`-1`: none) are the tracks
-  the remote had picked on its page, by stream index of one of its files.
+  plays a playlist, an album, an artist, a show or a season shuffled. With
+  a movie or an episode, `audio_index` and `subtitle_index` (`-1`: none)
+  are the tracks the remote had picked on its page, by stream index of one
+  of its files.
   The receiver chooses the version it plays, so of a title with several
   versions it gets a track only where that index is the same track
   (language, title, forced) in each; otherwise it starts with the tracks
@@ -4372,7 +4374,9 @@ would.
   episode (On Deck), or with `shuffle` its episodes in a random order
   (`GET /api/items/{id}/episodes?shuffle=true`), an album, an artist or a
   playlist what it holds in order (shuffled with `shuffle`), a channel
-  live. An app that can't shuffle a show yet plays its next episode. The tracks given are
+  live. A receiver whose `casts` doesn't name `shuffle` plays a show's or
+  a season's next episode instead, so remotes offer it only to those that
+  do. The tracks given are
   what it plays, in place of the user's saved choices for that play (a
   track its file doesn't have, of another version, leaves the choice to
   them). Its player then starts
