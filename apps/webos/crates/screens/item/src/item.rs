@@ -915,6 +915,13 @@ impl ItemScreen {
     fn pick_version(&mut self, file: i64, cx: &mut AppCx) {
         let Some(item) = self.shown().map(|d| d.id) else { return };
         self.picks.file = Some(file);
+        // The detail kept for Play from elsewhere names it at once, as the server will: a movie's
+        // default, picked again, is no pick.
+        if let Some(d) = self.shown_mut() {
+            d.picked_file_id = (d.default_file_id != Some(file)).then_some(file);
+        }
+        let kept = self.shown().cloned();
+        cx.state.tracks_changed(kept);
         self.dirty = true;
         let promise = cx.spawn(move |api| api.set_version(item, Some(file)));
         self.changes.push(Pending { promise, undo: Undo::Nothing, reload: false, marks: None });
