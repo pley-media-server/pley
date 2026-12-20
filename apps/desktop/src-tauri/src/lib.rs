@@ -65,6 +65,10 @@ struct Places {
     /// The address of this computer the server was reached from when it
     /// opened (see [`network_changed`]).
     route: Option<std::net::IpAddr>,
+    /// When the server's page went to its sign-in provider's (see
+    /// [`provider_sign_in`]): until the window is back at the server, the
+    /// provider's pages show in it.
+    signing_in: Option<std::time::Instant>,
 }
 
 #[derive(Default)]
@@ -72,6 +76,35 @@ struct Pages(Mutex<Places>);
 
 fn same_origin(a: &Url, b: &Url) -> bool {
     a.origin() == b.origin()
+}
+
+/// Where the server's sign-in provider sends people back to it.
+const PROVIDER_CALLBACK: &str = "/api/auth/provider/callback";
+/// How long the provider's pages may show in the window (the server waits
+/// as long for its answer).
+const SIGN_IN_TIME: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Whether `url` starts a sign-in at `server`'s OpenID Connect provider: its
+/// authorization request, which sends the answer back to the server's own
+/// callback. Its pages then show in the window, as a browser shows them,
+/// until the provider sends the window back.
+fn provider_sign_in(url: &Url, server: &Url) -> bool {
+    if !matches!(url.scheme(), "https" | "http") {
+        return false;
+    }
+    let mut code = false;
+    let mut back_here = false;
+    for (name, value) in url.query_pairs() {
+        match name.as_ref() {
+            "response_type" => code = value == "code",
+            "redirect_uri" => {
+                back_here =
+                    Url::parse(&value).is_ok_and(|to| same_origin(&to, server) && to.path() == PROVIDER_CALLBACK)
+            }
+            _ => {}
+        }
+    }
+    code && back_here
 }
 
 /// What the window does with a navigation to `url`.
@@ -110,10 +143,21 @@ fn navigation(url: &Url, places: &mut Places) -> Navigation {
         return Navigation::Allow;
     }
     if places.server.as_ref().is_some_and(|server| same_origin(server, url)) {
+        // Back from the provider, or never left.
+        places.signing_in = None;
         if url.path().starts_with(SWITCH_SERVER) {
             return Navigation::Picker;
         }
         return Navigation::Allow;
+    }
+    if matches!(url.scheme(), "http" | "https") {
+        if places.signing_in.is_some_and(|since| since.elapsed() < SIGN_IN_TIME) {
+            return Navigation::Allow;
+        }
+        if places.server.as_ref().is_some_and(|server| provider_sign_in(url, server)) {
+            places.signing_in = Some(std::time::Instant::now());
+            return Navigation::Allow;
+        }
     }
     match url.scheme() {
         "http" | "https" | "mailto" => Navigation::Browser,
@@ -199,7 +243,12 @@ async fn route_to(server: Url) -> Option<std::net::IpAddr> {
 }
 
 fn leave_for<R: Runtime>(window: &WebviewWindow<R>, picker: Option<Url>) {
-    window.state::<Pages>().0.lock().unwrap().server = None;
+    {
+        let pages = window.state::<Pages>();
+        let mut places = pages.0.lock().unwrap();
+        places.server = None;
+        places.signing_in = None;
+    }
     window.state::<notices::Notices>().follow(None);
     // The picker is outside any profile: Midnight, whatever the server's pages showed.
     show(window, theme::Pick::default());
@@ -284,6 +333,7 @@ async fn open_server(window: WebviewWindow, url: String, languages: Vec<String>)
         let mut places = pages.0.lock().unwrap();
         places.server = Some(origin.clone());
         places.route = route;
+        places.signing_in = None;
     }
     window.state::<notices::Notices>().follow(Some(origin.clone()));
     window.navigate(origin).map_err(|e| e.to_string().into())
@@ -398,7 +448,7 @@ mod tests {
     }
 
     fn at_server(picker: &str, server: &str) -> Places {
-        Places { picker: Some(url(picker)), server: Some(url(server)), route: None }
+        Places { picker: Some(url(picker)), server: Some(url(server)), ..Places::default() }
     }
 
     #[test]
@@ -467,5 +517,40 @@ mod tests {
             }
         }
         assert_eq!(places.server.as_ref().map(Url::as_str), Some("http://192.168.1.20:7539/"));
+    }
+
+    #[test]
+    fn the_providers_pages_show_in_the_window_during_a_sign_in_it_started() {
+        let server = "https://pley.example.com";
+        let mut places = at_server("http://tauri.localhost/index.html", server);
+        let start = "https://id.example.com/authorize?response_type=code&client_id=pley&redirect_uri=\
+                     https%3A%2F%2Fpley.example.com%2Fapi%2Fauth%2Fprovider%2Fcallback&state=s";
+        assert_eq!(navigation(&url("https://pley.example.com/login"), &mut places), Navigation::Allow);
+        assert_eq!(navigation(&url(start), &mut places), Navigation::Allow);
+        // The provider's own pages, and those it sends to (another sign-in, a second step).
+        assert_eq!(navigation(&url("https://id.example.com/login?next=x"), &mut places), Navigation::Allow);
+        assert_eq!(navigation(&url("https://accounts.example.net/mfa"), &mut places), Navigation::Allow);
+        // Back at the server: other sites open in the browser again.
+        let back = "https://pley.example.com/api/auth/provider/callback?state=s&code=c";
+        assert_eq!(navigation(&url(back), &mut places), Navigation::Allow);
+        assert_eq!(places.signing_in, None);
+        assert_eq!(navigation(&url("https://id.example.com/account"), &mut places), Navigation::Browser);
+        assert_eq!(navigation(&url("https://www.themoviedb.org/movie/603"), &mut places), Navigation::Browser);
+
+        // Not a sign-in that comes back to this server: the browser.
+        for other in [
+            "https://id.example.com/authorize?response_type=code&redirect_uri=https%3A%2F%2Fevil.example%2Fapi%2Fauth%2Fprovider%2Fcallback",
+            "https://id.example.com/authorize?response_type=code&redirect_uri=https%3A%2F%2Fpley.example.com%2Fsomewhere",
+            "https://id.example.com/authorize?response_type=token&redirect_uri=https%3A%2F%2Fpley.example.com%2Fapi%2Fauth%2Fprovider%2Fcallback",
+            "https://id.example.com/authorize?redirect_uri=http%3A%2F%2Fpley.example.com%2Fapi%2Fauth%2Fprovider%2Fcallback&response_type=code",
+        ] {
+            assert_eq!(navigation(&url(other), &mut places), Navigation::Browser, "{other}");
+        }
+        // Not other kinds of addresses, even during one.
+        assert_eq!(navigation(&url(start), &mut places), Navigation::Allow);
+        assert_eq!(navigation(&url("file:///etc/passwd"), &mut places), Navigation::Deny);
+        // Nor once it took too long.
+        places.signing_in = Some(std::time::Instant::now() - SIGN_IN_TIME);
+        assert_eq!(navigation(&url("https://id.example.com/login"), &mut places), Navigation::Browser);
     }
 }
