@@ -479,3 +479,26 @@ async fn an_ip_address_has_no_passkeys() {
     assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.text());
     assert!(refused.text().contains("IP address"));
 }
+
+#[tokio::test]
+async fn another_sites_page_gets_no_session_from_a_passkey() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    at_address(&app, &admin).await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let mut phone = Passkey::new();
+    add(&app, &bob, "test-pass-1", &mut phone).await;
+    let answer = phone.assert(&options(&app).await, ORIGIN);
+    let posted = app
+        .call(
+            Method::POST,
+            "/api/auth/passkey",
+            None,
+            Some(answer.clone()),
+            &[("origin", ORIGIN), ("sec-fetch-site", "cross-site")],
+        )
+        .await;
+    assert_eq!(posted.status, StatusCode::FORBIDDEN, "{}", posted.text());
+    let signed_in = page(&app, Method::POST, "/api/auth/passkey", None, Some(answer)).await;
+    assert_eq!(signed_in.status, StatusCode::OK, "the answer wasn't spent: {}", signed_in.text());
+}

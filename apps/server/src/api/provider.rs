@@ -605,6 +605,9 @@ pub async fn continue_sign_in(
     SourceIp(source): SourceIp,
     Json(body): Json<Continue>,
 ) -> ApiResult<Response> {
+    if !sign_in::from_a_listed_page(&headers, &state.settings.get().sign_in_addresses) {
+        return Err(AppError::forbidden("this request didn't come from Pley's page"));
+    }
     let expired = || AppError::ForbiddenAs("expired", "this sign-in took too long: sign in again".into());
     let (value, secure) = [true, false]
         .into_iter()

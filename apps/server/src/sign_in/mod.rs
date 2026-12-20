@@ -86,6 +86,18 @@ fn is_loopback_host(url: &url::Url) -> bool {
     }
 }
 
+/// Whether a request that would get a session comes from Pley's own page
+/// at one of the `listed` sign-in addresses, or from no page at all (a
+/// script, which sends no `Origin`): never another site's page, whose
+/// browser says `Sec-Fetch-Site` or an `Origin` that isn't listed. `Host`
+/// isn't compared: a reverse proxy may change it.
+pub fn from_a_listed_page(headers: &HeaderMap, listed: &[String]) -> bool {
+    if headers.get("sec-fetch-site").is_some_and(|site| site.as_bytes() != b"same-origin") {
+        return false;
+    }
+    !headers.contains_key(header::ORIGIN) || listed_origin(headers, listed).is_some()
+}
+
 /// The sign-in address the browser's page is at: its `Origin`, when it is
 /// exactly one of `listed`. A page can't choose its `Origin`, and anything
 /// else (`Host`, `X-Forwarded-Proto`) is whatever the client sent.
@@ -229,6 +241,24 @@ mod tests {
         ] {
             assert!(sign_in_address(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn only_a_listed_page_or_none_gets_a_session() {
+        let listed = vec!["https://media.example.com".to_owned()];
+        let with = |pairs: &[(&'static str, &str)]| {
+            let mut headers = HeaderMap::new();
+            for (name, value) in pairs {
+                headers.insert(*name, value.parse().unwrap());
+            }
+            from_a_listed_page(&headers, &listed)
+        };
+        assert!(with(&[]));
+        assert!(with(&[("origin", "https://media.example.com"), ("host", "127.0.0.1:7539")]));
+        assert!(with(&[("origin", "https://media.example.com"), ("sec-fetch-site", "same-origin")]));
+        assert!(!with(&[("origin", "https://media.example.com"), ("sec-fetch-site", "cross-site")]));
+        assert!(!with(&[("origin", "https://evil.example"), ("host", "evil.example")]));
+        assert!(!with(&[("sec-fetch-site", "same-site")]));
     }
 
     #[test]

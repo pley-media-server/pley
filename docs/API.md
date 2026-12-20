@@ -750,6 +750,10 @@ tell its own address from what a client sends (`Host`,
   `http://localhost` or a name. A passkey signs in by itself: no
   username, password or second step. After a password, one of the
   account's passkeys is a second step, as a code is.
+- `/api/auth/passkey` and `/api/auth/continue` hand a session only to
+  Pley's own page at a sign-in address, or to a script that sends no
+  `Origin`: `403` when the browser says `Sec-Fetch-Site` other than
+  `same-origin`, or an `Origin` that isn't listed.
 - A passkey that doesn't work gets `403 passkey_refused`, whatever the
   reason: another page's origin, another host, a challenge used or
   expired, a counter that didn't go up (a copied passkey), a user handle

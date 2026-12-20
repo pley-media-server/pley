@@ -147,6 +147,11 @@ pub async fn passkey_sign_in(
     SourceIp(source): SourceIp,
     Json(body): Json<Assertion>,
 ) -> ApiResult<Response> {
+    // The assertion is bound to a sign-in address already; a session is
+    // still only handed to Pley's own page, never another site's.
+    if !sign_in::from_a_listed_page(&headers, &state.settings.get().sign_in_addresses) {
+        return Err(AppError::forbidden("this request didn't come from Pley's page"));
+    }
     let asserted = state.passkeys.assert(&state.auth.throttle, &body, None, source).await?;
     let (username, disabled): (String, bool) = sqlx::query_as("SELECT username, disabled FROM users WHERE id = ?")
         .bind(asserted.user_id)
