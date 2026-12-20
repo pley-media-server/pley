@@ -16,8 +16,7 @@ import { cn } from "@/lib/cn";
 import { systemName, writtenCountry } from "@/lib/access";
 import { sameLabels } from "@/lib/labels";
 import { itemUrl } from "@/lib/urls";
-import { codecLabel, formatBytes, resolutionLabel } from "@/lib/format";
-import { versionLabel } from "@/lib/versions";
+import { versionDetails, versionLabel } from "@/lib/versions";
 
 type ArtworkKind = "poster" | "backdrop" | "thumb";
 
@@ -167,12 +166,6 @@ interface EditionState {
 
 const editionState = (f: MediaFile): EditionState =>
   f.edition_edited ? { edited: true, text: f.edition ?? "" } : { edited: false, text: "" };
-
-/** What a version is besides its edition: "4K · HEVC · MKV · 58.2 GB". */
-const versionDetails = (f: MediaFile) =>
-  [resolutionLabel(f.width, f.height), codecLabel(f.video_codec), f.container?.toUpperCase(), f.size ? formatBytes(f.size) : ""]
-    .filter(Boolean)
-    .join(" · ");
 
 const fileName = (f: MediaFile) => f.path.split(/[\\/]/).pop() ?? f.path;
 

@@ -64,9 +64,16 @@ export function startingFile(item: ItemDetail, caps: ClientCaps = videoCaps(), s
   return ranked[0]?.file;
 }
 
+/** What a version is besides its edition: "4K · HEVC · MKV · 58.2 GB"; empty when nothing is known. */
+export function versionDetails(f: MediaFile): string {
+  return [resolutionLabel(f.width, f.height), codecLabel(f.video_codec), f.container?.toUpperCase(), f.size ? formatBytes(f.size) : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** A version's label: "Final Cut · 4K · HEVC · MKV · 58.2 GB", else "Version N" for the `i`th. */
 export function versionLabel(f: MediaFile, i: number): string {
-  const parts = [f.edition, resolutionLabel(f.width, f.height), codecLabel(f.video_codec), f.container?.toUpperCase(), f.size ? formatBytes(f.size) : ""].filter(Boolean);
+  const parts = [f.edition, versionDetails(f)].filter(Boolean);
   return parts.length ? parts.join(" · ") : t("versionNumber", { ns: "item", number: i + 1 });
 }
 
