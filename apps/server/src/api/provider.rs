@@ -335,7 +335,7 @@ pub async fn callback(
     answer: Result<Query<Answer>, QueryRejection>,
 ) -> Response {
     let answer = answer.map(|Query(a)| a).unwrap_or_default();
-    let key = format!("provider@{}", source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default());
+    let key = format!("provider@{}", sign_in::source_of(source));
     let Ok(attempt) = state.auth.throttle.begin(&key) else {
         return see_other("/login?provider_error=busy", &[]);
     };

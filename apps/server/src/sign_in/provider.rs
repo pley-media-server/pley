@@ -10,8 +10,9 @@
 //!   verifier (32 random bytes each), and is bound to the browser that
 //!   started it by a cookie of its own (`__Host-pley_provider`, one use,
 //!   10 minutes). The state is taken out before anything else is checked,
-//!   so it answers once whatever happens. At most [`MAX_PENDING`] wait, and
-//!   [`MAX_PER_ADDRESS`] from one address.
+//!   so it answers once whatever happens. At most [`MAX_PER_ADDRESS`] wait
+//!   from one address (an IPv6 /64), and [`MAX_PENDING`] in all, the oldest
+//!   going to make room.
 //! * **Fetching.** Discovery, the JWK set and the token request go out as
 //!   `oauth/fetch.rs` fetches client documents: no proxy, no redirects, no
 //!   compression, timeouts, bounded answers (64 KiB, the JWK set 256 KiB),
@@ -378,14 +379,12 @@ impl Providers {
             tracing::warn!("signing in with the provider: {failure}");
             AppError::Unavailable("the sign-in provider can't be reached: try again later".into())
         })?;
-        let source = source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default();
+        let source = super::source_of(source);
         self.pending.retain(|_, p| p.made.elapsed() < STATE_LIFETIME);
-        let busy = || AppError::TooManyRequests("too many sign-ins waiting, try again in a few minutes".into());
-        if self.pending.len() >= MAX_PENDING
-            || self.pending.iter().filter(|p| p.source == source).count() >= MAX_PER_ADDRESS
-        {
-            return Err(busy());
+        if self.pending.iter().filter(|p| p.source == source).count() >= MAX_PER_ADDRESS {
+            return Err(AppError::TooManyRequests("too many sign-ins waiting, try again in a few minutes".into()));
         }
+        super::make_room(&self.pending, MAX_PENDING, |p| p.made);
         let state = random();
         let nonce = random();
         let verifier = random();
@@ -605,13 +604,12 @@ impl Providers {
         secure: bool,
         source: Option<IpAddr>,
     ) -> Result<String, AppError> {
-        let source = source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default();
+        let source = super::source_of(source);
         self.tickets.retain(|_, t| t.made.elapsed() < TICKET_LIFETIME);
-        if self.tickets.len() >= MAX_PENDING
-            || self.tickets.iter().filter(|t| t.source == source).count() >= MAX_PER_ADDRESS
-        {
+        if self.tickets.iter().filter(|t| t.source == source).count() >= MAX_PER_ADDRESS {
             return Err(AppError::TooManyRequests("too many sign-ins waiting, try again in a few minutes".into()));
         }
+        super::make_room(&self.tickets, MAX_PENDING, |t| t.made);
         let value = random();
         let ticket = Ticket {
             user_id,
@@ -650,11 +648,7 @@ impl Providers {
     /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]).
     pub fn half_confirm(&self, session: &str, user_id: i64) {
         self.halves.retain(|_, (_, at)| at.elapsed() < TICKET_LIFETIME);
-        if self.halves.len() >= MAX_PENDING
-            && let Some(oldest) = self.halves.iter().min_by_key(|half| half.1).map(|half| half.key().clone())
-        {
-            self.halves.remove(&oldest);
-        }
+        super::make_room(&self.halves, MAX_PENDING, |(_, at)| *at);
         self.halves.insert(session.to_owned(), (user_id, Instant::now()));
     }
 
@@ -1183,6 +1177,24 @@ mod tests {
         }
         assert!(providers.ticket(1, "sam", "/".into(), true, source).is_err());
         assert!(providers.ticket(1, "sam", "/".into(), true, Some("192.0.2.2".parse().unwrap())).is_ok());
+        // An IPv6 /64 is one address.
+        for n in 0..MAX_PER_ADDRESS {
+            let ip = format!("2001:db8:1:2::{:x}", n + 1).parse().unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
+        }
+        assert!(providers.ticket(1, "sam", "/".into(), true, Some("2001:db8:1:2:ffff::1".parse().unwrap())).is_err());
+
+        // A flood from many addresses makes the oldest go, never refusing
+        // someone new.
+        let first = providers.ticket(3, "joe", "/".into(), true, Some("198.51.100.1".parse().unwrap())).unwrap();
+        for n in 0..MAX_PENDING {
+            let ip = IpAddr::V4(std::net::Ipv4Addr::from(0x0a00_0000 + n as u32));
+            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
+        }
+        assert!(providers.ticket_of(&first).is_none());
+        assert!(providers.tickets.len() <= MAX_PENDING);
+        let late = providers.ticket(4, "kim", "/".into(), true, Some("198.51.100.2".parse().unwrap())).unwrap();
+        assert_eq!(providers.ticket_of(&late).map(|t| t.user_id), Some(4));
         let spent = providers.ticket(2, "ann", "/".into(), true, None).unwrap();
         providers.spend(&spent);
         assert!(providers.ticket_of(&spent).is_none());

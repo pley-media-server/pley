@@ -7,8 +7,9 @@
 //! * A challenge is 32 random bytes, used once, for 5 minutes, at the
 //!   sign-in address it was made for. One to add a passkey belongs to the
 //!   account and the browser session that asked; one to sign in belongs to
-//!   nobody until it is answered. There are at most [`MAX_CHALLENGES`], and
-//!   [`MAX_PER_ADDRESS`] from one address.
+//!   nobody until it is answered. At most [`MAX_PER_ADDRESS`] wait from one
+//!   address (an IPv6 /64), and [`MAX_CHALLENGES`] in all, the oldest going
+//!   to make room.
 //! * Credentials are kept with their RP ID (the sign-in address's host
 //!   they were made at), their public key as COSE, their counter and their
 //!   backup flags. A credential id is unique across the server, and the
@@ -165,15 +166,12 @@ impl Passkeys {
     /// from `source`.
     fn challenge(&self, ceremony: Ceremony, origin: &str, source: Option<IpAddr>) -> Result<String, AppError> {
         let rp_id = super::host_of(origin).ok_or_else(|| AppError::forbidden(super::NOT_LISTED))?;
-        let source = source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default();
+        let source = super::source_of(source);
         self.challenges.retain(|_, c| c.made.elapsed() < CHALLENGE_LIFETIME);
-        let busy = || AppError::TooManyRequests("too many passkey requests, try again in a few minutes".into());
-        if self.challenges.len() >= MAX_CHALLENGES {
-            return Err(busy());
-        }
         if self.challenges.iter().filter(|c| c.source == source).count() >= MAX_PER_ADDRESS {
-            return Err(busy());
+            return Err(AppError::TooManyRequests("too many passkey requests, try again in a few minutes".into()));
         }
+        super::make_room(&self.challenges, MAX_CHALLENGES, |c| c.made);
         let mut bytes = [0u8; 32];
         getrandom::fill(&mut bytes).expect("the system's random numbers");
         let key = URL_SAFE_NO_PAD.encode(bytes);
@@ -341,8 +339,7 @@ impl Passkeys {
         user_id: Option<i64>,
         source: Option<IpAddr>,
     ) -> Result<Asserted, AppError> {
-        let source = source.map(|ip| ip.to_canonical().to_string()).unwrap_or_default();
-        let attempt = throttle.begin(&format!("passkey@{source}"))?;
+        let attempt = throttle.begin(&format!("passkey@{}", super::source_of(source)))?;
         match self.check_assertion(answer, user_id).await {
             Ok(asserted) => {
                 attempt.succeeded();

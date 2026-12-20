@@ -23,6 +23,8 @@ pub mod provider;
 pub mod tailscale;
 pub mod webauthn;
 
+use std::net::{IpAddr, Ipv6Addr};
+
 use axum::http::{HeaderMap, header};
 
 use crate::db::Db;
@@ -37,8 +39,9 @@ pub const NOT_LISTED: &str =
 pub const CONFIRM_SECS: i64 = 5 * 60;
 /// The most sign-in addresses.
 pub const MAX_ADDRESSES: usize = 16;
-/// The longest return path kept (an app's sign-in carries its whole query).
-const RETURN_PATH_MAX: usize = 8 * 1024;
+/// The longest return path kept (an app's sign-in carries its whole query,
+/// well under this), small enough that a thousand waiting stay small.
+const RETURN_PATH_MAX: usize = 2 * 1024;
 
 /// A sign-in address as kept, or why it can't be one: an https origin
 /// (`https://media.example.com`, a port if any), or plain HTTP on this
@@ -98,7 +101,7 @@ pub fn host_of(address: &str) -> Option<String> {
 
 /// `value` as a path of this server's to go to once signed in: one `/`
 /// first (not `//` or `/\`, which browsers take for another host), no
-/// scheme, backslash, control character or space, at most 8 KiB. `None`
+/// scheme, backslash, control character or space, at most 2 KiB. `None`
 /// for anything else, which callers take as `/`.
 pub fn return_path(value: &str) -> Option<String> {
     let ok = value.len() <= RETURN_PATH_MAX
@@ -111,6 +114,30 @@ pub fn return_path(value: &str) -> Option<String> {
         && !value.to_ascii_lowercase().starts_with("/%2f")
         && !value.to_ascii_lowercase().starts_with("/%5c");
     ok.then(|| value.to_owned())
+}
+
+/// What sign-ins waiting from `ip` count against: the address, or for IPv6
+/// its /64 network, all of which one host may be given.
+pub fn source_of(ip: Option<IpAddr>) -> String {
+    match ip.map(|ip| ip.to_canonical()) {
+        Some(IpAddr::V6(v6)) => format!("{}/64", Ipv6Addr::from(u128::from(v6) & (u128::MAX << 64))),
+        Some(v4) => v4.to_string(),
+        None => String::new(),
+    }
+}
+
+/// Makes room in `waiting` for one more, which `made` says the age of:
+/// what has run out goes, and at `max` the oldest, so that a flood of
+/// sign-ins started and never finished delays the oldest rather than
+/// refusing everyone's.
+pub fn make_room<V>(waiting: &dashmap::DashMap<String, V>, max: usize, made: impl Fn(&V) -> std::time::Instant) {
+    while waiting.len() >= max {
+        let Some(oldest) = waiting.iter().min_by_key(|entry| made(entry.value())).map(|entry| entry.key().clone())
+        else {
+            return;
+        };
+        waiting.remove(&oldest);
+    }
 }
 
 /// Marks the session `session_hash` as confirmed now.
@@ -216,6 +243,28 @@ mod tests {
         assert_eq!(listed_origin(&HeaderMap::new(), &listed), None);
         assert_eq!(host_of("https://media.example.com:8443").as_deref(), Some("media.example.com"));
         assert_eq!(host_of("http://[::1]:7539").as_deref(), Some("::1"));
+    }
+
+    #[test]
+    fn an_ipv6_network_counts_as_one_source() {
+        let at = |ip: &str| source_of(Some(ip.parse().unwrap()));
+        assert_eq!(at("2001:db8:1:2:aaaa::1"), at("2001:db8:1:2:ffff::9"));
+        assert_ne!(at("2001:db8:1:2::1"), at("2001:db8:1:3::1"));
+        assert_eq!(at("::ffff:192.0.2.7"), "192.0.2.7");
+        assert_ne!(at("192.0.2.7"), at("192.0.2.8"));
+        assert_eq!(source_of(None), "");
+    }
+
+    #[test]
+    fn the_oldest_waiting_makes_room() {
+        let waiting = dashmap::DashMap::new();
+        let now = std::time::Instant::now();
+        for n in 0..3u64 {
+            waiting.insert(n.to_string(), now - std::time::Duration::from_secs(10 - n));
+        }
+        make_room(&waiting, 3, |made| *made);
+        assert_eq!(waiting.len(), 2);
+        assert!(!waiting.contains_key("0"));
     }
 
     #[test]

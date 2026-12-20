@@ -738,7 +738,8 @@ tell its own address from what a client sends (`Host`,
 - `credential` is what the browser's `PublicKeyCredential.toJSON()` gives
   (bytes in base64url), and `challenge` the options' challenge it answers.
   A challenge works once, for 5 minutes, at the address it was asked
-  from; 20 at most wait from one address (then `429`).
+  from; 20 at most wait from one address, an IPv6 /64 counting as one
+  (then `429`), and 1,000 in all (the oldest go to make room).
 - Passkeys are discoverable and user-verified, ES256 or RS256 (2048 bits
   or more), attestation `none`. Each is kept with the host it was made at
   (`rp_id`) and works there only. A passkey signs in by itself: no

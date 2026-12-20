@@ -154,8 +154,10 @@ protect your server.
   everywhere else, its apps too. The last way an account signs in can't
   be removed; `pley reset-password` stays the way back, and removes the
   account's passkeys with its two-step sign-in.
-- Failed passkeys are limited to 5 every 15 minutes from each address,
-  and challenges waiting to 20 from each address and 1,000 in all.
+- Failed passkeys are limited to 5 every 15 minutes from each address
+  (an IPv6 /64 counts as one), and challenges waiting to 20 from each
+  address and 1,000 in all, the oldest going to make room, so a flood
+  delays nobody's new sign-in.
 
 ### The sign-in provider
 
@@ -193,8 +195,9 @@ protect your server.
 - The client secret is sealed with a key derived from `secret.key`, never
   shown again and never logged. The log names the account and that the
   provider was used, never claims, subjects, codes or tokens.
-- Refused answers are limited to 5 every 15 minutes from each address,
-  and sign-ins waiting to 20 from each address and 1,000 in all.
+- Refused answers are limited to 5 every 15 minutes from each address
+  (an IPv6 /64 counts as one), and sign-ins waiting to 20 from each
+  address and 1,000 in all, the oldest going to make room.
 
 ### Tailscale
 
