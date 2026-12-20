@@ -18,6 +18,7 @@ mod oauth;
 pub(crate) mod people;
 pub(crate) mod playback;
 mod playlists;
+mod provider;
 pub(crate) mod remote;
 mod requests;
 mod sign_in;
@@ -51,6 +52,9 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/login", post(auth::login))
         .route("/auth/passkey", post(sign_in::passkey_sign_in))
         .route("/auth/passkey/options", post(sign_in::passkey_options))
+        .route("/auth/provider/start", post(provider::start))
+        .route("/auth/provider/callback", get(provider::callback))
+        .route("/auth/continue", post(provider::continue_sign_in))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
         .route("/auth/password", put(auth::change_password))
@@ -63,6 +67,13 @@ pub fn router(state: AppState) -> Router {
         .route("/me/passkeys", get(sign_in::passkeys).post(sign_in::add_passkey))
         .route("/me/passkeys/options", post(sign_in::passkey_registration_options))
         .route("/me/passkeys/{id}", delete(sign_in::remove_passkey))
+        .route("/me/provider", get(provider::my_provider).delete(provider::unlink))
+        .route("/me/provider/link", post(provider::link))
+        .route("/me/provider/confirm", post(provider::confirm))
+        .route(
+            "/sign-in-provider",
+            get(provider::provider_settings).put(provider::save_provider).delete(provider::remove_provider),
+        )
         .route("/me", patch(accounts::update_me))
         .route("/me/pin", put(accounts::set_my_pin))
         .route("/me/track-defaults", put(accounts::set_track_defaults))

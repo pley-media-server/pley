@@ -1069,7 +1069,7 @@ pub async fn delete_invite(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn valid_invite(state: &AppState, code: &str) -> ApiResult<InviteDto> {
+pub(crate) async fn valid_invite(state: &AppState, code: &str) -> ApiResult<InviteDto> {
     let invite: Option<InviteRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {INVITE_COLUMNS} FROM invites WHERE code = ? AND uses_left > 0 AND (expires_at IS NULL OR expires_at > ?)"
     )))
@@ -1111,19 +1111,41 @@ pub async fn accept_invite(
     let username = body.username.trim().to_owned();
     validate_username(&username)?;
     validate_password(&body.password, &username)?;
-    let invite = valid_invite(&state, &code).await?;
+    valid_invite(&state, &code).await?;
     if state.auth.two_step_required() {
         // No account that couldn't sign in: the invitation stays for later.
         can_set_up_two_step(&state)?;
     }
     let hash = hash_password(body.password).await?;
+    let display_name = body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
+    let id = create_invited(&state, &code, &username, display_name.as_deref(), &hash, None).await?;
+    tracing::info!("'{username}' joined with an invitation");
+    // A server that requires two-step sign-in answers as a sign-in that sets
+    // it up does: the account is made, and the person goes on signing in to
+    // it with its first code.
+    second_step(&state, id, &username, None, None, None).await?;
+    login_response(&state, id, &headers, ip.as_deref(), None).await
+}
+
+/// Makes the account `username` with the invitation `code`, spending one of
+/// its uses: with a password (its hash), or none (`!provider`) and a link to
+/// someone at the sign-in provider.
+pub(crate) async fn create_invited(
+    state: &AppState,
+    code: &str,
+    username: &str,
+    display_name: Option<&str>,
+    password_hash: &str,
+    link: Option<crate::sign_in::provider::NewLink<'_>>,
+) -> ApiResult<i64> {
+    let invite = valid_invite(state, code).await?;
     let mut tx = state.db.write.begin().await?;
     // Claim a use first so concurrent sign-ups can't overdraw the invitation.
     let claimed = sqlx::query(
         "UPDATE invites SET uses_left = uses_left - 1
          WHERE code = ? AND uses_left > 0 AND (expires_at IS NULL OR expires_at > ?)",
     )
-    .bind(&code)
+    .bind(code)
     .bind(now())
     .execute(&mut *tx)
     .await?;
@@ -1131,7 +1153,7 @@ pub async fn accept_invite(
         return Err(AppError::not_found("this invitation is invalid or has expired"));
     }
     let taken: Option<i64> =
-        sqlx::query_scalar("SELECT id FROM users WHERE username = ?").bind(&username).fetch_optional(&mut *tx).await?;
+        sqlx::query_scalar("SELECT id FROM users WHERE username = ?").bind(username).fetch_optional(&mut *tx).await?;
     if taken.is_some() {
         return Err(AppError::conflict(format!("the username '{username}' is taken")));
     }
@@ -1144,9 +1166,9 @@ pub async fn accept_invite(
                             request_access, created_at)
          VALUES ((SELECT last + 1 FROM user_ids), ?, ?, ?, 0, ?, ?, ?, ?, ?) RETURNING id",
     )
-    .bind(&username)
-    .bind(hash)
-    .bind(body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty()))
+    .bind(username)
+    .bind(password_hash)
+    .bind(display_name)
     .bind(invite.all_libraries)
     .bind(invite.max_age)
     .bind(&invite.max_age_system)
@@ -1157,14 +1179,12 @@ pub async fn accept_invite(
     // Made with the account: it never signs in without them.
     accounts::add_label_rules(&mut tx, id, "show", &invite.show_labels).await?;
     accounts::add_label_rules(&mut tx, id, "hide", &invite.hide_labels).await?;
+    if let Some(link) = link {
+        crate::sign_in::provider::add_link(&mut tx, id, link).await?;
+    }
     tx.commit().await?;
     if !invite.all_libraries {
         accounts::set_libraries(&state.db, id, &invite.library_ids).await?;
     }
-    tracing::info!("'{username}' joined with an invitation");
-    // A server that requires two-step sign-in answers as a sign-in that sets
-    // it up does: the account is made, and the person goes on signing in to
-    // it with its first code.
-    second_step(&state, id, &username, None, None, None).await?;
-    login_response(&state, id, &headers, ip.as_deref(), None).await
+    Ok(id)
 }

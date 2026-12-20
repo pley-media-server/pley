@@ -60,6 +60,7 @@ mod requests;
 mod scan_changes;
 mod settings_caps;
 mod sign_in;
+mod sign_in_provider;
 mod smart_collections;
 mod stop_session;
 mod strm;

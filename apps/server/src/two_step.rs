@@ -212,12 +212,13 @@ impl TwoStep {
             .await
     }
 
-    /// The accounts that sign in with a password and have no second step
-    /// (an authenticator app or a passkey): the ones that set it up when the
-    /// server requires it.
+    /// The accounts that sign in with a password or a sign-in provider and
+    /// have no second step (an authenticator app or a passkey): the ones
+    /// that set it up when the server requires it.
     pub async fn accounts_without(&self) -> sqlx::Result<Vec<i64>> {
         sqlx::query_scalar(
-            "SELECT id FROM users WHERE password_hash NOT LIKE '!%'
+            "SELECT id FROM users
+             WHERE (password_hash NOT LIKE '!%' OR EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id))
              AND NOT EXISTS (SELECT 1 FROM two_step t WHERE t.user_id = users.id)
              AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = users.id)",
         )

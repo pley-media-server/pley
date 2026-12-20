@@ -16,6 +16,7 @@ use tower::ServiceExt;
 
 use pley::{AppState, Config};
 
+pub mod oidc;
 pub mod passkey;
 #[path = "../../src/testing.rs"]
 mod testing;

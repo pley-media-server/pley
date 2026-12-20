@@ -111,6 +111,8 @@ pub async fn server_status(
         "setup_code_required": users == 0,
         // Signing in may take setting it up first (see second_step).
         "two_step_required": state.auth.two_step_required(),
+        // The sign-in provider's name, for its button, when one is on.
+        "sign_in_provider": state.providers.shown_name().await,
     });
     let Some((proof, address)) = proof else { return Ok(Json(body).into_response()) };
     body["proof"] = serde_json::json!(proof);

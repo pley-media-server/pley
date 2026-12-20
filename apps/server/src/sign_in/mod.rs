@@ -17,7 +17,9 @@
 //!   server's ([`return_path`]), never an address.
 
 pub mod cbor;
+pub mod jws;
 pub mod passkeys;
+pub mod provider;
 pub mod webauthn;
 
 use axum::http::{HeaderMap, header};
@@ -139,6 +141,8 @@ pub struct WaysIn {
     /// An authenticator app (a second step only).
     pub app: bool,
     pub passkeys: i64,
+    /// Linked to someone at the sign-in provider.
+    pub provider: bool,
 }
 
 impl WaysIn {
@@ -146,7 +150,7 @@ impl WaysIn {
     /// is refused, so nobody locks themselves out (`pley reset-password`
     /// stays the way back for whoever runs the server).
     pub fn count(&self) -> i64 {
-        i64::from(self.password) + self.passkeys
+        i64::from(self.password) + self.passkeys + i64::from(self.provider)
     }
 }
 
@@ -155,7 +159,8 @@ pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64) -> sqlx::R
     sqlx::query_as(
         "SELECT password_hash NOT LIKE '!%' AS password,
                 EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
-                (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) AS passkeys
+                (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) AS passkeys,
+                EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id) AS provider
          FROM users WHERE id = ?",
     )
     .bind(user_id)

@@ -28,6 +28,12 @@ const PUBLIC: &[(&str, &str)] = &[
     // Passkeys answer a challenge from a sign-in address's page.
     ("POST", "/api/auth/passkey/options"),
     ("POST", "/api/auth/passkey"),
+    // The sign-in provider: starting at a sign-in address's page, its
+    // answer (a navigation from its site), and the second step after it,
+    // with the ticket in this browser's cookie.
+    ("POST", "/api/auth/provider/start"),
+    ("GET", "/api/auth/provider/callback"),
+    ("POST", "/api/auth/continue"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/invites/{code}"),
     ("POST", "/api/invites/{code}/accept"),
@@ -64,6 +70,10 @@ const FIRST_PARTY: &[(&str, &str)] = &[
     ("POST", "/api/me/passkeys"),
     ("POST", "/api/me/passkeys/options"),
     ("DELETE", "/api/me/passkeys/{id}"),
+    ("GET", "/api/me/provider"),
+    ("DELETE", "/api/me/provider"),
+    ("POST", "/api/me/provider/link"),
+    ("POST", "/api/me/provider/confirm"),
     ("PATCH", "/api/me"),
     ("PUT", "/api/me/pin"),
     ("PUT", "/api/me/avatar"),
@@ -126,6 +136,9 @@ const ADMIN: &[(&str, &str)] = &[
     ("POST", "/api/import/plex/start"),
     ("PUT", "/api/system/transcode-dir"),
     ("GET", "/api/settings"),
+    ("GET", "/api/sign-in-provider"),
+    ("PUT", "/api/sign-in-provider"),
+    ("DELETE", "/api/sign-in-provider"),
     ("PUT", "/api/settings"),
     ("POST", "/api/settings/test"),
     ("POST", "/api/settings/arr"),

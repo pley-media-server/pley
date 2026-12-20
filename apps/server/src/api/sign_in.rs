@@ -57,7 +57,9 @@ pub async fn confirm(
         state.passkeys.assert(&state.auth.throttle, answer, Some(user.id), source).await?;
     } else {
         if hash.starts_with('!') {
-            return Err(AppError::forbidden("this account has no password: confirm it's you with a passkey"));
+            return Err(AppError::forbidden(
+                "this account has no password: confirm it's you with a passkey or the sign-in provider",
+            ));
         }
         let attempt = state.auth.throttle.begin(&format!("confirm:{}", user.id))?;
         if !verify_password(body.password.unwrap_or_default(), hash).await? {
@@ -81,7 +83,7 @@ pub(crate) fn session_of(user: &AuthUser, token: Option<&str>) -> ApiResult<Stri
 }
 
 /// Refuses what takes a recent confirmation ([`confirm`]) without one.
-async fn confirmed(state: &AppState, user: &AuthUser, session: &str) -> ApiResult<()> {
+pub(crate) async fn confirmed(state: &AppState, user: &AuthUser, session: &str) -> ApiResult<()> {
     if sign_in::confirmed(&state.db, user.id, session).await? {
         return Ok(());
     }
@@ -89,7 +91,7 @@ async fn confirmed(state: &AppState, user: &AuthUser, session: &str) -> ApiResul
 }
 
 /// The sign-in address the page that sent this is at, or why not.
-fn address_of(state: &AppState, headers: &HeaderMap) -> ApiResult<String> {
+pub(crate) fn address_of(state: &AppState, headers: &HeaderMap) -> ApiResult<String> {
     sign_in::listed_origin(headers, &state.settings.get().sign_in_addresses)
         .ok_or_else(|| AppError::ForbiddenAs("not_a_sign_in_address", NOT_LISTED.into()))
 }
@@ -231,7 +233,7 @@ pub async fn remove_passkey(
 }
 
 /// Refuses managed profiles, which sign in through their household only.
-async fn signs_in_by_itself(state: &AppState, user: &AuthUser) -> ApiResult<()> {
+pub(crate) async fn signs_in_by_itself(state: &AppState, user: &AuthUser) -> ApiResult<()> {
     let managed: bool =
         sqlx::query_scalar("SELECT managed FROM users WHERE id = ?").bind(user.id).fetch_one(&state.db.read).await?;
     if managed {

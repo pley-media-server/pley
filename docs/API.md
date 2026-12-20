@@ -235,6 +235,7 @@ interface User {
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   passkeys: boolean;                // the account has passkeys
+  provider: boolean;                // linked to someone at the sign-in provider
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
                                     // made. Administrators: "auto" (in /api/auth/me, "ask" for an app by
                                     // another publisher: what asking from there does). Left out when made,
@@ -558,7 +559,7 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, sign_in_provider, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
@@ -703,7 +704,8 @@ it of every account with a password (`require_two_step` in the
 
 ### Ways to sign in
 
-Besides a password, people sign in with a passkey. Both work only at
+Besides a password, people sign in with a passkey or the server's
+sign-in provider (OpenID Connect). Both work only at
 the server's sign-in addresses (`sign_in_addresses` in the
 [settings](#system-admin), Settings → Server → Sign-in): Pley can't
 tell its own address from what a client sends (`Host`,
@@ -753,6 +755,81 @@ tell its own address from what a client sends (`Host`,
 - An administrator turning two-step sign-in off for someone
   ([Users](#users-admin)) also removes the passkeys of an account with a
   password, and signs it out; `pley reset-password` removes them too.
+
+#### The sign-in provider
+
+One OpenID Connect provider (Authentik, Keycloak, Authelia, Pocket ID
+and the like), which an administrator sets up. People sign in with it
+once their account is linked to someone there: from Account, or by
+accepting an invitation with it.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/sign-in-provider` | admin | `{ provider: { name, issuer, client_id, client_secret_set, enabled, linked } \| null, redirect_uris }` |
+| PUT | `/api/sign-in-provider` | admin | `{ name, issuer, client_id, client_secret?, enabled? }` → as `GET` |
+| DELETE | `/api/sign-in-provider` | admin | `204`: removes it and every link to it |
+| POST | `/api/auth/provider/start` | anyone | `{ purpose: "sign_in", return_to? }` or `{ purpose: "invite", invite, username, display_name? }` → `{ url }` |
+| GET | `/api/auth/provider/callback` | anyone | the provider's answer → `303` |
+| POST | `/api/auth/continue` | anyone | `{ code?, setup_id?, passkey? }` → as `/api/auth/login` |
+| GET | `/api/me/provider` | `user` | `{ provider: { name } \| null, link: { shown_as, created_at, last_used_at } \| null }` |
+| POST | `/api/me/provider/link` | `user` | → `{ url }` |
+| POST | `/api/me/provider/confirm` | `user` | → `{ url }`: confirms who is using this session at the provider |
+| DELETE | `/api/me/provider` | `user` | `204`: unlinks the account, and signs it out everywhere else |
+
+- `redirect_uris` are what to register at the provider: each sign-in
+  address followed by `/api/auth/provider/callback`. The provider gives
+  Pley a client ID, and a client secret unless it is a public client.
+- `PUT` checks the issuer first: it must answer
+  `<issuer>/.well-known/openid-configuration`, naming itself exactly as
+  typed (a slash at the end counts), with the authorization code flow and
+  PKCE (`S256`). `400` says what is wrong. The issuer is `https`; plain
+  `http` only on this computer or the local network. Without
+  `client_secret` the secret kept stays; `""` removes it. The secret never
+  comes back in an answer, and is kept sealed with a key derived from
+  `secret.key`. The issuer doesn't change while accounts are linked to it
+  (`409`). `/api/server` names the provider (`sign_in_provider`) while it
+  is on, for the sign-in page's button.
+- `DELETE` signs out every linked account (its sessions may have come
+  from the provider). It is `409` while an account signs in only with it.
+- `start` and `link` are called from Pley's page at a sign-in address
+  (`403 not_a_sign_in_address` elsewhere), and answer the provider's page
+  to go to, with a cookie (`__Host-pley_provider`, `SameSite=Lax`) that
+  binds the sign-in to this browser. It is good for 10 minutes and once;
+  20 wait at most from one address. `return_to` is a path of this server's
+  (anything else goes to `/`). `link` takes a confirmed session, as adding
+  a passkey does.
+- Pley asks the provider for `openid profile email`, with PKCE, a state and
+  a nonce, and checks the answer: the state is this browser's and unused;
+  `iss`, when the provider sends it (or says it does), is the issuer; the
+  ID token is signed with `RS256` or `ES256` by one of the provider's keys,
+  for this client, with this sign-in's nonce, and current. An account is
+  found by the provider's issuer and subject (`sub`) only, never by an
+  e-mail address or name; `shown_as` (a username, an e-mail address or a
+  name, whichever the provider gives) is only shown to its owner.
+- `callback` goes on to `return_to` with a session, or, for an account
+  with two-step sign-in or on a server that requires it, to
+  `/login?continue=provider` with a ticket (`__Host-pley_pending`, 5
+  minutes); the sign-in page finishes with `POST /api/auth/continue`,
+  which takes what `/api/auth/login` takes after a password and answers
+  the same `401`s (`two_step`, `two_step_setup`, `two_step_passkey`), or
+  `403 expired`. A provider is one factor: it never satisfies the
+  requirement by itself. Linking goes on to `/account?provider=linked`, an
+  invitation to `/` signed in.
+- What didn't work goes back with `provider_error`: to `/login`,
+  `/account` or `/invite/<code>`. `expired` (no such sign-in waits),
+  `refused` (the answer didn't check out), `denied` (the person or the
+  provider said no), `unavailable`, `off`, `busy` (5 refused answers from
+  an address in 15 minutes), `not_linked`, `disabled`, `signed_out`,
+  `linked_elsewhere` (that person is linked to another account),
+  `already_linked`, `taken` (the username), `invite`.
+- `confirm` signs in again at the provider: when it is the person the
+  account is linked to, the session is confirmed as `/api/me/confirm`
+  does, and the answer goes on to `/account?provider=confirmed`. An
+  account without a password confirms so, or with a passkey.
+- `DELETE /api/me/provider` takes a confirmed session, and is `409` when
+  the provider is the account's only way in. Signing out at the provider
+  doesn't sign out of Pley, and removing someone there doesn't end their
+  sessions here: disable the account in Pley.
 
 ## Your account
 

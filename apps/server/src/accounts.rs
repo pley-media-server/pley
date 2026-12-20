@@ -42,6 +42,7 @@ struct UserRow {
     has_password: bool,
     two_step: bool,
     passkeys: bool,
+    provider: bool,
     request_access: String,
 }
 
@@ -98,6 +99,8 @@ pub struct UserDto {
     /// Has passkeys (`crate::sign_in::passkeys`): they sign in by
     /// themselves, and are a second step after the password.
     pub passkeys: bool,
+    /// Linked to someone at the sign-in provider (`crate::sign_in::provider`).
+    pub provider: bool,
     /// Whether it may ask for movies and shows (`crate::requests`):
     /// administrators always are approved as they ask.
     pub request_access: RequestAccess,
@@ -107,7 +110,8 @@ const USER_COLUMNS: &str = "id, username, display_name, is_admin, managed, home,
     avatar, avatar_color, all_libraries, max_age, max_age_system, disabled, created_at, audio_language, subtitle_language,
     subtitle_mode, language, password_hash NOT LIKE '!%' AS has_password,
     EXISTS (SELECT 1 FROM two_step t WHERE t.user_id = users.id) AS two_step,
-    EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = users.id) AS passkeys, request_access";
+    EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = users.id) AS passkeys,
+    EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id) AS provider, request_access";
 
 impl UserRow {
     fn into_dto(self, library_ids: Vec<i64>) -> UserDto {
@@ -138,6 +142,7 @@ impl UserRow {
             has_password: self.has_password,
             two_step: self.two_step,
             passkeys: self.passkeys,
+            provider: self.provider,
             request_access: if self.is_admin {
                 RequestAccess::Auto
             } else {
@@ -964,6 +969,7 @@ mod tests {
             has_password: true,
             two_step: false,
             passkeys: false,
+            provider: false,
             request_access: "off".into(),
         }
     }

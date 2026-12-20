@@ -155,6 +155,44 @@ protect your server.
 - Failed passkeys are limited to 5 every 15 minutes from each address,
   and challenges waiting to 20 from each address and 1,000 in all.
 
+### The sign-in provider
+
+- An administrator sets up one OpenID Connect provider. Pley runs the
+  authorization code flow with PKCE (`S256`), a state and a nonce of 256
+  random bits each, the answer in the query, and checks `iss` (RFC 9207)
+  when the provider sends it or says it does. The return address is a
+  sign-in address's, never one made from `Host`.
+- A sign-in is bound to the browser that started it by a `__Host-` cookie;
+  its state answers once, and is taken out before anything else is
+  checked, so a code can't be fed to another browser.
+- ID tokens: `RS256` or `ES256` only (never `none` or `HS*`), with no
+  extension (`crit`) and no keys of their own (`jku`, `x5u`, `jwk`,
+  `x5c`); the provider's key agrees with the algorithm, RSA keys have
+  2048 bits or more; strict base64url and JSON without repeated members;
+  the issuer exactly, the client in `aud` (and `azp` with several), times
+  within a minute, the nonce compared in constant time.
+- Pley fetches the provider's discovery document, keys and tokens with no
+  proxy, redirects or compression, with timeouts and size limits (64 KiB,
+  the keys 256 KiB), from public addresses only, apart from the issuer's
+  own host, which an administrator typed. Plain HTTP only for an issuer on
+  the local network, and only to its private addresses. Keys are kept an
+  hour; an unknown key id fetches them again at most once a minute.
+- An account is linked to someone at the provider by the issuer and
+  subject only, from Account after confirming who one is, or by accepting
+  an invitation with the provider. Never by an e-mail address or name;
+  Pley doesn't check that an e-mail address is verified, since it doesn't
+  use one.
+- A provider is one factor: an account with two-step sign-in, or on a
+  server that requires it, answers its second step after it. Removing
+  the link signs the account out everywhere else; the provider's own
+  sign-out and its access tokens aren't used, and removing someone there
+  doesn't end their sessions in Pley.
+- The client secret is sealed with a key derived from `secret.key`, never
+  shown again and never logged. The log names the account and that the
+  provider was used, never claims, subjects, codes or tokens.
+- Refused answers are limited to 5 every 15 minutes from each address,
+  and sign-ins waiting to 20 from each address and 1,000 in all.
+
 ### Sessions
 
 - Session tokens are random 256-bit values, stored hashed.

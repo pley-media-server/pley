@@ -1182,12 +1182,14 @@ pub async fn sign_out_within(
 }
 
 /// SQL that is true when the account of the `users` row `alias` signs in
-/// with a password and has no second step, neither an authenticator app
-/// nor a passkey: what a server that requires two-step sign-in doesn't let
-/// in ([`AuthService::require_two_step`]).
+/// with a password or a sign-in provider (one factor each) and has no
+/// second step, neither an authenticator app nor a passkey: what a server
+/// that requires two-step sign-in doesn't let in
+/// ([`AuthService::require_two_step`]).
 pub(crate) fn without_two_step(alias: &str) -> String {
     format!(
-        "({alias}.password_hash NOT LIKE '!%' AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
+        "(({alias}.password_hash NOT LIKE '!%' OR EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = \
+         {alias}.id)) AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
          AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = {alias}.id))"
     )
 }
