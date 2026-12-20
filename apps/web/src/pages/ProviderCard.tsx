@@ -10,7 +10,7 @@ import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Button, Card, CardTitle } from "@/components/ui";
 import { formatAgo, formatDay } from "@/lib/format";
-import { useWithConfirmation } from "./PasskeysCard";
+import { ConfirmIdentity, useWithConfirmation } from "./PasskeysCard";
 
 /** What a sign-in at the provider that didn't work says, by the `provider_error` the server sent back. */
 export function providerProblem(code: string): string {
@@ -61,6 +61,8 @@ export function ProviderCard() {
   const [asking, setAsking] = useState(false);
   // Back from the provider's page: what it was for, said once.
   const outcome = params.get("provider");
+  /** Back from confirming at the provider, with the account's second step still to give. */
+  const [finishing, setFinishing] = useState(() => outcome === "second_step");
   const failure = params.get("provider_error");
   const [error, setError] = useState<string | null>(() => (failure ? providerProblem(failure) : null));
   const name = mine.data?.provider?.name ?? "";
@@ -156,6 +158,15 @@ export function ProviderCard() {
         <p className="text-sm text-muted">{t("provider.unlinkHint", { name })}</p>
       </Modal>
       {dialog}
+      <ConfirmIdentity
+        open={finishing}
+        afterProvider
+        onClose={() => setFinishing(false)}
+        onConfirmed={() => {
+          setFinishing(false);
+          toast.success(t("provider.confirmed"));
+        }}
+      />
     </Card>
   );
 }

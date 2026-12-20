@@ -250,6 +250,10 @@ pub struct Providers {
     kept: Mutex<Option<Kept>>,
     pending: DashMap<String, Pending>,
     tickets: DashMap<String, Ticket>,
+    /// Sessions (by their hash) whose person signed in again at the
+    /// provider to confirm who they are, and still owe their account's
+    /// second step: the account's id, and when.
+    halves: DashMap<String, (i64, Instant)>,
 }
 
 impl Providers {
@@ -260,7 +264,14 @@ impl Providers {
             let derived = hmac::sign(&hmac::Key::new(hmac::HMAC_SHA256, secret), SECRET_PURPOSE);
             LessSafeKey::new(UnboundKey::new(&aead::CHACHA20_POLY1305, derived.as_ref()).expect("a 32-byte key"))
         });
-        Providers { db, key, kept: Mutex::new(None), pending: DashMap::new(), tickets: DashMap::new() }
+        Providers {
+            db,
+            key,
+            kept: Mutex::new(None),
+            pending: DashMap::new(),
+            tickets: DashMap::new(),
+            halves: DashMap::new(),
+        }
     }
 
     /// The provider as set up, its secret opened (`Ok(None)`: none is).
@@ -327,6 +338,7 @@ impl Providers {
         *self.kept.lock() = None;
         self.pending.clear();
         self.tickets.clear();
+        self.halves.clear();
     }
 
     /// Whether `issuer` answers discovery as a provider should: what an
@@ -622,9 +634,35 @@ impl Providers {
         self.tickets.remove(&ticket_key(value));
     }
 
+    /// Remembers that the person using the session `session` of `user_id`
+    /// signed in again at the provider as the one the account is linked to:
+    /// half a confirmation, which the account's second step finishes within
+    /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]).
+    pub fn half_confirm(&self, session: &str, user_id: i64) {
+        self.halves.retain(|_, (_, at)| at.elapsed() < TICKET_LIFETIME);
+        if self.halves.len() >= MAX_PENDING
+            && let Some(oldest) = self.halves.iter().min_by_key(|half| half.1).map(|half| half.key().clone())
+        {
+            self.halves.remove(&oldest);
+        }
+        self.halves.insert(session.to_owned(), (user_id, Instant::now()));
+    }
+
+    /// Whether the session `session` of `user_id` is half confirmed by the
+    /// provider, waiting for its second step.
+    pub fn half_confirmed(&self, session: &str, user_id: i64) -> bool {
+        self.halves.get(session).is_some_and(|half| half.0 == user_id && half.1.elapsed() < TICKET_LIFETIME)
+    }
+
+    /// Forgets the half confirmation of `session`: it was finished.
+    pub fn finish_half(&self, session: &str) {
+        self.halves.remove(session);
+    }
+
     /// Forgets the tickets of `user_id`: it was signed out everywhere.
     pub fn forget_user(&self, user_id: i64) {
         self.tickets.retain(|_, t| t.user_id != user_id);
+        self.halves.retain(|_, (id, _)| *id != user_id);
         self.pending.retain(|_, p| {
             !matches!(p.purpose, Purpose::Link { user_id: id, .. } | Purpose::Confirm { user_id: id, .. } if id == user_id)
         });

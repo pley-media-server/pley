@@ -241,34 +241,6 @@ pub async fn link(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// `POST /api/me/tailscale/confirm`: confirms who is using this session, as
-/// `POST /api/me/confirm` does, when the connection comes from the person
-/// the account is linked to on the tailnet.
-pub async fn confirm(
-    State(state): State<AppState>,
-    user: AuthUser,
-    CurrentToken(token): CurrentToken,
-    over: Over,
-    headers: HeaderMap,
-) -> ApiResult<StatusCode> {
-    let session = session_of(&user, token.as_deref())?;
-    if user.account_admin {
-        return Err(AppError::forbidden(NOT_FOR_ADMINISTRATORS));
-    }
-    let person = person(&state, over, &headers).await?;
-    let linked: bool =
-        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = ? AND tailscale_user = ?)")
-            .bind(user.id)
-            .bind(person.id)
-            .fetch_one(&state.db.read)
-            .await?;
-    if !linked {
-        return Err(AppError::ForbiddenAs("not_linked", "this account isn't linked to you on the tailnet".into()));
-    }
-    sign_in::confirm(&state.db, &session).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
 /// `DELETE /api/me/tailscale`: unlinks the account from Tailscale, and signs
 /// it out everywhere but here. Not when it is the only way the account
 /// signs in.

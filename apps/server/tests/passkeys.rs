@@ -341,9 +341,26 @@ async fn a_passkey_meets_a_required_second_step() {
         .await;
     assert_eq!(jf.status, StatusCode::UNAUTHORIZED, "{}", jf.text());
 
-    // His last passkey stays while it is his only second step.
+    // Confirming who he is takes what signing in does: his password alone
+    // doesn't, nor does it set up an authenticator app.
     let session = session(&with);
-    confirm(&app, &session, "test-pass-1").await;
+    let alone =
+        page(&app, Method::POST, "/api/me/confirm", Some(&session), Some(json!({"password": "test-pass-1"}))).await;
+    assert_eq!(alone.status, StatusCode::FORBIDDEN, "{}", alone.text());
+    assert_eq!(alone.body["code"], "passkey");
+    let setup =
+        page(&app, Method::POST, "/api/me/two-step/setup", Some(&session), Some(json!({"password": "test-pass-1"})))
+            .await;
+    assert_eq!(setup.body["code"], "confirm", "{}", setup.text());
+    let answer = passkey.assert(&options(&app).await, ORIGIN);
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&session), Some(json!({"passkey": answer}))).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    let setup =
+        page(&app, Method::POST, "/api/me/two-step/setup", Some(&session), Some(json!({"password": "test-pass-1"})))
+            .await;
+    assert_eq!(setup.status, StatusCode::OK, "{}", setup.text());
+
+    // His last passkey stays while it is his only second step.
     let id = page(&app, Method::GET, "/api/me/passkeys", Some(&session), None).await.body["passkeys"][0]["id"]
         .as_i64()
         .unwrap();

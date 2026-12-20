@@ -656,7 +656,7 @@ passwords; after 100 in a row only a recovery code signs in.
 | POST | `/api/me/two-step/setup` | `user` | `{ password, code? }` → `{ secret, uri, qr: { size, path }, expires_at, id }` |
 | POST | `/api/me/two-step` | `user` | `{ code }` → `{ recovery_codes: string[] }`: turns it on, or moves it to the new secret |
 | DELETE | `/api/me/two-step` | `user` | `{ password, code }` → `204`: turns it off; `403` while the server requires it, unless the account has a passkey |
-| POST | `/api/me/two-step/recovery-codes` | `user` | `{ password }` → `{ recovery_codes }`: new codes; the old ones stop working |
+| POST | `/api/me/two-step/recovery-codes` | `user` | `{ password }` (without a password: a confirmed session and `{ code }`) → `{ recovery_codes }`: new codes; the old ones stop working |
 
 - `setup` makes a new secret: `secret` is base32, `uri` its `otpauth://`
   URI (on a phone, a link to an authenticator app on it), and `qr` a QR
@@ -714,7 +714,7 @@ tell its own address from what a client sends (`Host`,
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| POST | `/api/me/confirm` | `user` | `{ password, code? }` or `{ passkey }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
+| POST | `/api/me/confirm` | `user` | `{ password, code? }`, `{ passkey }` or, after the provider, `{ code }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
 | POST | `/api/auth/passkey/options` | anyone | → `PublicKeyCredentialRequestOptions` (JSON): a challenge to sign in, or to answer a second step or a confirmation |
 | POST | `/api/auth/passkey` | anyone | `{ challenge, credential }` → as `/api/auth/login` |
 | GET | `/api/me/passkeys` | `user` | `{ passkeys: Passkey[] }`: `{ id, name, rp_id, backed_up, created_at, last_used_at }` |
@@ -722,13 +722,18 @@ tell its own address from what a client sends (`Host`,
 | POST | `/api/me/passkeys` | `user` | `{ name, challenge, credential }` → `201 Passkey` |
 | DELETE | `/api/me/passkeys/{id}` | `user` | `204`, and signs the account out everywhere else |
 
-- `confirm` takes the password, and the second step of an account with
-  two-step sign-in (`401 two_step` without it), or one of the account's
-  passkeys. Wrong passwords count as when changing it (5 in 15 minutes,
-  then `429`). Only a person's session is confirmed: never an app's token.
-- An account without a password confirms with a passkey. Confirmed, it
-  may do what takes a `password` elsewhere (a PIN, two-step sign-in)
-  without one.
+- `confirm` takes what signing in takes: the password and the second step
+  of an account with two-step sign-in (`401 two_step` without it), or one
+  of the account's passkeys. An account whose second step is a passkey,
+  on a server that requires two-step sign-in, confirms with it (`403
+  passkey` for the password alone), and so before it sets up an
+  authenticator app (`403 confirm`). Wrong passwords count as when
+  changing it (5 in 15 minutes, then `429`). Only a person's session is
+  confirmed: never an app's token.
+- An account without a password confirms with a passkey, or at the
+  provider. Confirmed, it may do what takes a `password` elsewhere (a PIN,
+  two-step sign-in) without one (`403 confirm` until then); new recovery
+  codes take a `code` as well.
 - `credential` is what the browser's `PublicKeyCredential.toJSON()` gives
   (bytes in base64url), and `challenge` the options' challenge it answers.
   A challenge works once, for 5 minutes, at the address it was asked
@@ -825,8 +830,11 @@ accepting an invitation with it.
   `already_linked`, `taken` (the username), `invite`.
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
-  does, and the answer goes on to `/account?provider=confirmed`. An
-  account without a password confirms so, or with a passkey.
+  does, and the answer goes on to `/account?provider=confirmed`. The
+  provider is one factor: an account with two-step sign-in, or on a
+  server that requires it, goes on to `/account?provider=second_step`
+  instead, and sends `/api/me/confirm` its `{ code }` (or a passkey)
+  within 5 minutes.
 - `DELETE /api/me/provider` takes a confirmed session, and is `409` when
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their
@@ -850,7 +858,6 @@ Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
 | POST | `/api/auth/tailscale` | anyone | `{ code?, setup_id?, passkey? }` → as `/api/auth/login` |
 | GET | `/api/me/tailscale` | `user` | `{ enabled, here, link: { login_name, created_at, last_used_at, here } \| null }` |
 | POST | `/api/me/tailscale` | `user` | `204`: links the account to the person this connection comes from |
-| POST | `/api/me/tailscale/confirm` | `user` | `204`: confirms who is using this session, as the person the account is linked to |
 | DELETE | `/api/me/tailscale` | `user` | `204`: unlinks the account, and signs it out everywhere else |
 | GET | `/api/sign-in-tailscale` | admin | `{ socket, reachable, name, addresses, linked }`: the server's `tailscaled` as Pley sees it |
 
@@ -875,8 +882,9 @@ Tailscale's Mac apps and Windows answer elsewhere, which Pley doesn't use.
 - Administrators can't sign in with Tailscale: their accounts can't link
   (`403`), and an account's link goes when it becomes an administrator's
   (`409` when Tailscale is its only way in).
-- Linking takes a confirmed session, as adding a passkey does; one person
-  per account (`409 linked_elsewhere`, `409 already_linked`). `here` in
+- Linking takes a confirmed session, as adding a passkey does; being on
+  the linked device never confirms one (it is no act of the person's).
+  One person per account (`409 linked_elsewhere`, `409 already_linked`). `here` in
   `/api/me/tailscale` is who this connection comes from, when Tailscale
   sign-in is on and the account isn't an administrator's.
 - `DELETE /api/me/tailscale` takes a confirmed session, and is `409` when

@@ -606,3 +606,49 @@ async fn refused_answers_are_throttled() {
     }
     assert!(location(&callback(&app, "state=guess&code=x", None).await).contains("provider_error=busy"));
 }
+
+#[tokio::test]
+async fn confirming_at_the_provider_still_takes_the_second_step() {
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    let other = app.login("bob", "test-pass-1").await;
+    let (secret, _) = app.turn_on_two_step(&bob, "test-pass-1").await;
+    let fresh = bob;
+    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
+
+    // A code alone confirms nothing.
+    let alone = page(&app, Method::POST, "/api/me/confirm", Some(&fresh), Some(json!({"code": "123456"}))).await;
+    assert_eq!(alone.status, StatusCode::FORBIDDEN, "{}", alone.text());
+
+    // Signed in again at the provider, the session is half confirmed: it
+    // can't add a passkey yet.
+    let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(&fresh), None).await);
+    let back = callback(&app, &provider.sign_in(&confirming.url, "bob-sub"), Some(&confirming.cookie)).await;
+    assert_eq!(location(&back), "/account?provider=second_step");
+    let early = page(&app, Method::POST, "/api/me/passkeys/options", Some(&fresh), None).await;
+    assert_eq!(early.body["code"], "confirm", "{}", early.text());
+    // Another session's code doesn't finish it.
+    let code = pley::two_step::code_at(&secret, pley::util::now() + 30);
+    let elsewhere = page(&app, Method::POST, "/api/me/confirm", Some(&other), Some(json!({"code": code}))).await;
+    assert_eq!(elsewhere.status, StatusCode::FORBIDDEN, "{}", elsewhere.text());
+    // The code finishes it.
+    let wrong = page(&app, Method::POST, "/api/me/confirm", Some(&fresh), Some(json!({"code": "000000"}))).await;
+    assert_eq!(wrong.status, StatusCode::UNAUTHORIZED, "{}", wrong.text());
+    let done = page(&app, Method::POST, "/api/me/confirm", Some(&fresh), Some(json!({"code": code}))).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.text());
+    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&fresh), None).await;
+    assert_eq!(options.status, StatusCode::OK, "{}", options.text());
+
+    // Without a password, new recovery codes take a code too.
+    sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let codes = page(&app, Method::POST, "/api/me/two-step/recovery-codes", Some(&fresh), Some(json!({}))).await;
+    assert_eq!(codes.body["code"], "two_step", "{}", codes.text());
+}

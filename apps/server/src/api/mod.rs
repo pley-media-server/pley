@@ -73,7 +73,6 @@ pub fn router(state: AppState) -> Router {
         .route("/me/provider/link", post(provider::link))
         .route("/me/provider/confirm", post(provider::confirm))
         .route("/me/tailscale", get(tailscale::mine).post(tailscale::link).delete(tailscale::unlink))
-        .route("/me/tailscale/confirm", post(tailscale::confirm))
         .route("/sign-in-tailscale", get(tailscale::status))
         .route(
             "/sign-in-provider",

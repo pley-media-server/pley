@@ -351,7 +351,9 @@ pub(crate) async fn check_password(
 /// not a managed profile, and with its password (a session alone isn't
 /// enough). An account without a password confirms who they are first
 /// instead, with a passkey ([`crate::sign_in`]): `session`, the request's
-/// token, must have done so within the last minutes.
+/// token, must have done so within the last minutes. So does an account
+/// whose second step is a passkey, the password alone being less than its
+/// sign-in takes.
 pub(crate) async fn confirm_password(
     state: &AppState,
     user: &AuthUser,
@@ -365,17 +367,22 @@ pub(crate) async fn confirm_password(
     if managed {
         return Err(AppError::forbidden("managed profiles are signed in to through their household"));
     }
-    if hash.starts_with('!') {
-        let confirmed = match session {
-            Some(token) if user.app.is_none() => {
-                crate::sign_in::confirmed(&state.db, user.id, &hash_token(token)).await?
+    let confirmed = async {
+        match session {
+            Some(token) if user.app.is_none() && user.compatibility.is_none() => {
+                crate::sign_in::confirmed(&state.db, user.id, &hash_token(token)).await
             }
-            _ => false,
-        };
-        if confirmed {
+            _ => Ok(false),
+        }
+    };
+    if hash.starts_with('!') {
+        if confirmed.await? {
             return Ok(());
         }
-        return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
+        return Err(AppError::ForbiddenAs(
+            "confirm",
+            "this account has no password: confirm it's you first, or an administrator can give it one".into(),
+        ));
     }
     // Counted apart from sign-ins, which anyone can fail on purpose.
     let attempt = state.auth.throttle.begin(&format!("confirm:{}", user.id))?;
@@ -384,6 +391,12 @@ pub(crate) async fn confirm_password(
         return Err(AppError::forbidden("the password is wrong"));
     }
     attempt.succeeded();
+    if !state.two_step.is_on(user.id).await?
+        && super::sign_in::second_step_is_a_passkey(state, user.id).await?
+        && !confirmed.await?
+    {
+        return Err(AppError::ForbiddenAs("confirm", "confirm it's you with a passkey first".into()));
+    }
     Ok(())
 }
 

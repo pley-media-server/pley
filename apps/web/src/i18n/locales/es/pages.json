@@ -220,7 +220,10 @@
     "confirm": "Confirmar",
     "usePasskey": "Usar una llave de acceso",
     "usePasskeyInstead": "Usar una llave de acceso",
-    "confirmAnotherWay": "Tu cuenta no tiene contraseña: confirma que eres tú con otra forma de iniciar sesión."
+    "confirmAnotherWay": "Tu cuenta no tiene contraseña: confirma que eres tú con otra forma de iniciar sesión.",
+    "secondStepCode": "Volviste a iniciar sesión en el proveedor. Para terminar, escribe un código de tu aplicación de autenticación o usa una llave de acceso.",
+    "secondStepPasskey": "Volviste a iniciar sesión en el proveedor. Para terminar, usa una de tus llaves de acceso.",
+    "passkeyNeeded": "Este servidor exige el inicio de sesión en dos pasos, y el tuyo es una llave de acceso: confirma con ella."
   },
   "provider": {
     "title": "Inicio de sesión único",
@@ -268,7 +271,6 @@
     "unlinkHint": "No podrás iniciar sesión con Tailscale hasta que lo vuelvas a vincular, y se cerrará tu sesión en tus otros dispositivos y aplicaciones.",
     "unlinked": "Desvinculada. Se cerró tu sesión en tus otros dispositivos y aplicaciones.",
     "justLinked": "Vinculada. Ya puedes iniciar sesión con Tailscale desde tus dispositivos.",
-    "confirmWith": "Confirmar con Tailscale",
     "errors": {
       "notLinked": "Ninguna cuenta de aquí está vinculada a ti en Tailscale. Inicia sesión de otra forma y vincúlala en Cuenta.",
       "notHere": "Tailscale solo inicia sesión en la dirección tailnet del servidor, desde un dispositivo del tailnet.",

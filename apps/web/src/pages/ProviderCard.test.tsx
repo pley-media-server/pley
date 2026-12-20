@@ -15,7 +15,12 @@ function serve(initial: MyProvider["link"] = null) {
   return mockApi({
     "GET /api/me/provider": () => ({ provider: { name: "Home ID" }, link }),
     "POST /api/me/confirm": (req) => {
-      if ((req.body as { password?: string }).password !== "hunter22") return apiError(403, "forbidden", "the password is wrong");
+      const body = req.body as { password?: string; code?: string };
+      if (body.code === "123456" && body.password === undefined) {
+        confirmed = true;
+        return { confirmed_until: 0 };
+      }
+      if (body.password !== "hunter22") return apiError(403, "forbidden", "the password is wrong");
       confirmed = true;
       return { confirmed_until: 0 };
     },
@@ -44,6 +49,21 @@ afterEach(() => {
 });
 
 describe("ProviderCard", () => {
+  it("asks for the second step after confirming at the provider", async () => {
+    const user = userEvent.setup();
+    const requests = serve(LINK);
+    renderCard("/account?provider=second_step", { ...testUser, has_password: false, provider: true, two_step: true });
+
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" });
+    expect(within(dialog).getByText(/enter a code from your authenticator app/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Your password")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Confirm with Home ID" })).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Code"), "123456");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/For the next 5 minutes, you can change how you sign in/)).toBeInTheDocument();
+    expect(requests.find((r) => r.path === "/api/me/confirm")?.body).toEqual({ code: "123456" });
+  });
+
   it("links the account at the provider's page once the person confirmed who they are", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });

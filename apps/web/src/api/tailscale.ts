@@ -88,10 +88,3 @@ export function useUnlinkTailscale() {
     },
   });
 }
-
-/** Confirms who is using this session, from the linked person's device. */
-export function useConfirmWithTailscale() {
-  return useMutation({
-    mutationFn: () => api.post<void>("/api/me/tailscale/confirm", undefined, { noAuthRedirect: true }),
-  });
-}

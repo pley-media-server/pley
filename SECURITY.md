@@ -147,8 +147,10 @@ protect your server.
   counter that goes up once it isn't 0 (a copied passkey shows as one
   that doesn't); a user handle that is the owner's random one, never the
   account's id or name. Attestation isn't asked for.
-- Adding or removing one takes the password and code, or a passkey,
-  given within the last 5 minutes. Removing one signs the account out
+- Adding or removing one takes what signing in takes, given within the
+  last 5 minutes: the password and code, a passkey, or the provider and
+  the account's second step. Being on a linked Tailscale device confirms
+  nothing. Removing one signs the account out
   everywhere else, its apps too. The last way an account signs in can't
   be removed; `pley reset-password` stays the way back, and removes the
   account's passkeys with its two-step sign-in.
@@ -183,7 +185,8 @@ protect your server.
   Pley doesn't check that an e-mail address is verified, since it doesn't
   use one.
 - A provider is one factor: an account with two-step sign-in, or on a
-  server that requires it, answers its second step after it. Removing
+  server that requires it, answers its second step after it, whether it
+  signs in or confirms who it is before a change to how it signs in. Removing
   the link signs the account out everywhere else; the provider's own
   sign-out and its access tokens aren't used, and removing someone there
   doesn't end their sessions in Pley.

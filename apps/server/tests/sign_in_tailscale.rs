@@ -355,17 +355,21 @@ async fn unlinking_signs_out_elsewhere_and_keeps_a_way_in() {
     let unconfirmed = net.over(SAMS, Method::DELETE, "/api/me/tailscale", Some(&elsewhere), None).await;
     assert_eq!(unconfirmed.body["code"], "confirm");
 
-    // An account with no password confirms with Tailscale, and keeps it as
-    // its last way in.
+    // Being on the linked device confirms nothing: it is no act of the
+    // person's, and no second step.
+    let gone = net.over(SAMS, Method::POST, "/api/me/tailscale/confirm", Some(&elsewhere), None).await;
+    assert!(gone.status == StatusCode::NOT_FOUND || gone.status == StatusCode::METHOD_NOT_ALLOWED, "{}", gone.text());
+    let still = net.over(SAMS, Method::DELETE, "/api/me/tailscale", Some(&elsewhere), None).await;
+    assert_eq!(still.body["code"], "confirm");
+
+    // An account with no password, confirmed (with a passkey, say), keeps
+    // Tailscale as its last way in.
     sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
         .bind(sam_id)
         .execute(&net.app.state.db.write)
         .await
         .unwrap();
-    let not_sam = net.over(ALEXS, Method::POST, "/api/me/tailscale/confirm", Some(&elsewhere), None).await;
-    assert_eq!(not_sam.body["code"], "not_linked");
-    let confirmed = net.over(SAMS, Method::POST, "/api/me/tailscale/confirm", Some(&elsewhere), None).await;
-    assert_eq!(confirmed.status, StatusCode::NO_CONTENT, "{}", confirmed.text());
+    pley::sign_in::confirm(&net.app.state.db, &pley::auth::hash_token(&elsewhere)).await.unwrap();
     let last = net.over(SAMS, Method::DELETE, "/api/me/tailscale", Some(&elsewhere), None).await;
     assert_eq!(last.status, StatusCode::CONFLICT, "{}", last.text());
 

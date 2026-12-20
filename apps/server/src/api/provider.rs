@@ -502,7 +502,10 @@ async fn linked(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>
 }
 
 /// Confirms the session `session` of `user_id`, when `link`'s person is
-/// the one the account is linked to.
+/// the one the account is linked to. The provider is one factor, as at
+/// sign-in: an account with a second step (or on a server that requires
+/// one) is only half confirmed, and gives its code or a passkey to
+/// `POST /api/me/confirm` next, from Account.
 async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>) -> Done {
     let linked: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM provider_links l JOIN sessions s ON s.user_id = l.user_id
@@ -517,6 +520,11 @@ async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLi
     .map_err(|_| "unavailable")?;
     if !linked {
         return Err("not_linked");
+    }
+    let app = state.two_step.is_on(user_id).await.map_err(|_| "unavailable")?;
+    if app || state.auth.two_step_required() {
+        state.providers.half_confirm(session, user_id);
+        return Ok(("/account?provider=second_step".to_owned(), Vec::new()));
     }
     sign_in::confirm(&state.db, session).await.map_err(|_| "unavailable")?;
     Ok(("/account?provider=confirmed".to_owned(), Vec::new()))
@@ -633,7 +641,8 @@ pub async fn link(
 /// `POST /api/me/provider/confirm`: confirms who is using this session by
 /// signing in again at the provider as the person the account is linked
 /// to, from a sign-in address. The provider's answer comes back to Account,
-/// and the session is confirmed as `POST /api/me/confirm` does.
+/// and the session is confirmed as `POST /api/me/confirm` does, or half
+/// confirmed until the account's second step (see [`confirmed_as`]).
 pub async fn confirm(
     State(state): State<AppState>,
     user: AuthUser,

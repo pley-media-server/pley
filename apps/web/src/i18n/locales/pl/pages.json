@@ -222,7 +222,10 @@
     "confirm": "Potwierdź",
     "usePasskey": "Użyj klucza dostępu",
     "usePasskeyInstead": "Użyj zamiast tego klucza dostępu",
-    "confirmAnotherWay": "Twoje konto nie ma hasła: potwierdź, że to Ty, innym sposobem logowania."
+    "confirmAnotherWay": "Twoje konto nie ma hasła: potwierdź, że to Ty, innym sposobem logowania.",
+    "secondStepCode": "Zalogowano ponownie u dostawcy. Aby dokończyć, wpisz kod z aplikacji uwierzytelniającej albo użyj klucza dostępu.",
+    "secondStepPasskey": "Zalogowano ponownie u dostawcy. Aby dokończyć, użyj jednego ze swoich kluczy dostępu.",
+    "passkeyNeeded": "Ten serwer wymaga logowania dwuetapowego, a Twoim drugim krokiem jest klucz dostępu: potwierdź nim."
   },
   "provider": {
     "title": "Logowanie jednokrotne",
@@ -270,7 +273,6 @@
     "unlinkHint": "Nie zalogujesz się przez Tailscale, dopóki nie połączysz konta ponownie, a na innych urządzeniach i w aplikacjach nastąpi wylogowanie.",
     "unlinked": "Odłączono. Wylogowano Cię na innych urządzeniach i w aplikacjach.",
     "justLinked": "Połączono. Możesz już logować się przez Tailscale ze swoich urządzeń.",
-    "confirmWith": "Potwierdź przez Tailscale",
     "errors": {
       "notLinked": "Żadne konto tutaj nie jest połączone z Tobą w Tailscale. Zaloguj się inaczej, a potem połącz je w sekcji Konto.",
       "notHere": "Tailscale loguje tylko pod adresem serwera w tailnecie, z urządzenia w tailnecie.",

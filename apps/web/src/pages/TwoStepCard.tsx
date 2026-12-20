@@ -10,6 +10,7 @@ import { Button, Card, CardTitle, Field, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/format";
 import { codeKind } from "@/lib/twoStep";
+import { useWithConfirmation } from "./PasskeysCard";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
 /**
@@ -180,56 +181,62 @@ function PasswordStep({
   const [error, setError] = useState<string | null>(null);
   const busy = start.isPending || codes.isPending;
   const moving = next === "move";
+  // An account whose second step is a passkey confirms with it too, when
+  // the server requires two-step sign-in.
+  const { run, dialog } = useWithConfirmation();
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const onError = (err: unknown) => setError(errorMessage(err));
-    if (next === "codes") codes.mutate(password, { onSuccess: (res) => onCodes(res.recovery_codes), onError });
-    else start.mutate(moving ? { password, code: code.trim() } : { password }, { onSuccess: onSetup, onError });
+    if (next === "codes") run(() => codes.mutateAsync(password).then((res) => onCodes(res.recovery_codes)), onError);
+    else run(() => start.mutateAsync(moving ? { password, code: code.trim() } : { password }).then(onSetup), onError);
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
-      <p className="text-sm text-muted">
-        {next === "setup" ? t("twoStep.needApp") : moving ? t("twoStep.moveHint") : t("twoStep.newCodesHint")}
-      </p>
-      <div className={cn("grid gap-3", moving && "sm:grid-cols-2")}>
-        <Field label={t("fields.yourPassword")} htmlFor="two-step-password">
-          <TextInput
-            id="two-step-password"
-            type="password"
-            autoComplete="current-password"
-            autoFocus
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </Field>
-        {moving ? (
-          <Field label={t("twoStep.currentCode")} htmlFor="two-step-current-code" hint={t("twoStep.currentCodeHint")}>
+    <>
+      <form onSubmit={onSubmit} className="space-y-3">
+        <p className="text-sm text-muted">
+          {next === "setup" ? t("twoStep.needApp") : moving ? t("twoStep.moveHint") : t("twoStep.newCodesHint")}
+        </p>
+        <div className={cn("grid gap-3", moving && "sm:grid-cols-2")}>
+          <Field label={t("fields.yourPassword")} htmlFor="two-step-password">
             <TextInput
-              id="two-step-current-code"
-              autoComplete="one-time-code"
-              autoCapitalize="off"
-              spellCheck={false}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
+              id="two-step-password"
+              type="password"
+              autoComplete="current-password"
+              autoFocus
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
             />
           </Field>
-        ) : null}
-      </div>
-      <Problem>{error}</Problem>
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
-          {t("common:actions.cancel")}
-        </Button>
-        <Button type="submit" variant="primary" loading={busy} disabled={!password || (moving && !codeKind(code))}>
-          {next === "codes" ? t("twoStep.makeNewCodes") : t("common:actions.continue")}
-        </Button>
-      </div>
-    </form>
+          {moving ? (
+            <Field label={t("twoStep.currentCode")} htmlFor="two-step-current-code" hint={t("twoStep.currentCodeHint")}>
+              <TextInput
+                id="two-step-current-code"
+                autoComplete="one-time-code"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+              />
+            </Field>
+          ) : null}
+        </div>
+        <Problem>{error}</Problem>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" loading={busy} disabled={!password || (moving && !codeKind(code))}>
+            {next === "codes" ? t("twoStep.makeNewCodes") : t("common:actions.continue")}
+          </Button>
+        </div>
+      </form>
+      {dialog}
+    </>
   );
 }
 

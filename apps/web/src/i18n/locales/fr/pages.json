@@ -220,7 +220,10 @@
     "confirm": "Confirmer",
     "usePasskey": "Utiliser une clé d’accès",
     "usePasskeyInstead": "Utiliser plutôt une clé d’accès",
-    "confirmAnotherWay": "Votre compte n’a pas de mot de passe : confirmez que c’est vous avec un autre moyen de connexion."
+    "confirmAnotherWay": "Votre compte n’a pas de mot de passe : confirmez que c’est vous avec un autre moyen de connexion.",
+    "secondStepCode": "Vous vous êtes reconnecté chez le fournisseur. Pour terminer, entrez un code de votre application d’authentification, ou utilisez une clé d’accès.",
+    "secondStepPasskey": "Vous vous êtes reconnecté chez le fournisseur. Pour terminer, utilisez l’une de vos clés d’accès.",
+    "passkeyNeeded": "Ce serveur exige la connexion en deux étapes, et la vôtre est une clé d’accès : confirmez avec elle."
   },
   "provider": {
     "title": "Authentification unique",
@@ -268,7 +271,6 @@
     "unlinkHint": "Vous ne pourrez plus vous connecter avec Tailscale avant de le lier à nouveau, et vous serez déconnecté de vos autres appareils et applications.",
     "unlinked": "Délié. Vous êtes déconnecté de vos autres appareils et applications.",
     "justLinked": "Lié. Vous pouvez maintenant vous connecter avec Tailscale depuis vos appareils.",
-    "confirmWith": "Confirmer avec Tailscale",
     "errors": {
       "notLinked": "Aucun compte ici n’est lié à vous sur Tailscale. Connectez-vous autrement, puis liez-le dans Compte.",
       "notHere": "Tailscale ne connecte qu’à l’adresse tailnet du serveur, depuis un appareil du tailnet.",

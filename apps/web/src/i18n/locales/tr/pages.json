@@ -218,7 +218,10 @@
     "confirm": "Doğrula",
     "usePasskey": "Geçiş anahtarı kullan",
     "usePasskeyInstead": "Bunun yerine geçiş anahtarı kullan",
-    "confirmAnotherWay": "Hesabınızın parolası yok: siz olduğunuzu oturum açtığınız başka bir yolla doğrulayın."
+    "confirmAnotherWay": "Hesabınızın parolası yok: siz olduğunuzu oturum açtığınız başka bir yolla doğrulayın.",
+    "secondStepCode": "Sağlayıcıda yeniden oturum açtınız. Bitirmek için kimlik doğrulama uygulamanızdan bir kod girin veya bir geçiş anahtarı kullanın.",
+    "secondStepPasskey": "Sağlayıcıda yeniden oturum açtınız. Bitirmek için geçiş anahtarlarınızdan birini kullanın.",
+    "passkeyNeeded": "Bu sunucu iki adımlı oturum açmayı zorunlu tutuyor ve sizin ikinci adımınız bir geçiş anahtarı: onunla doğrulayın."
   },
   "provider": {
     "title": "Tek oturum açma",
@@ -266,7 +269,6 @@
     "unlinkHint": "Yeniden bağlayana kadar Tailscale ile oturum açamazsınız; diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatılır.",
     "unlinked": "Bağlantı kaldırıldı. Diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatıldı.",
     "justLinked": "Bağlandı. Artık cihazlarınızdan Tailscale ile oturum açabilirsiniz.",
-    "confirmWith": "Tailscale ile doğrula",
     "errors": {
       "notLinked": "Buradaki hiçbir hesap Tailscale'de size bağlı değil. Başka bir yolla oturum açın, sonra Hesap bölümünden bağlayın.",
       "notHere": "Tailscale yalnızca sunucunun tailnet adresinde, tailnet'teki bir cihazdan oturum açar.",

@@ -99,7 +99,8 @@ pub async fn disable(
 }
 
 /// `POST /api/me/two-step/recovery-codes {password}`: new recovery codes;
-/// the old ones stop working.
+/// the old ones stop working. An account without a password sends a code
+/// (`{code}`) after confirming who it is.
 pub async fn recovery_codes(
     State(state): State<AppState>,
     user: AuthUser,
@@ -107,6 +108,15 @@ pub async fn recovery_codes(
     Json(body): Json<Confirm>,
 ) -> ApiResult<Json<RecoveryCodes>> {
     confirm_password(&state, &user, body.password, token.as_deref()).await?;
+    // Without a password, the confirmation stood in for it: a code of the
+    // app's goes with it, as it does at sign-in.
+    let no_password: bool = sqlx::query_scalar("SELECT password_hash LIKE '!%' FROM users WHERE id = ?")
+        .bind(user.id)
+        .fetch_one(&state.db.read)
+        .await?;
+    if no_password {
+        state.two_step.check(&state.auth.throttle, user.id, body.code.as_deref()).await?;
+    }
     Ok(Json(RecoveryCodes { recovery_codes: state.two_step.new_recovery_codes(user.id).await? }))
 }
 

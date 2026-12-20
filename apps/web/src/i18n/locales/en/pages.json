@@ -218,7 +218,10 @@
     "confirm": "Confirm",
     "usePasskey": "Use a passkey",
     "usePasskeyInstead": "Use a passkey instead",
-    "confirmAnotherWay": "Your account has no password: confirm it's you another way you sign in."
+    "confirmAnotherWay": "Your account has no password: confirm it's you another way you sign in.",
+    "secondStepCode": "Signed in again at the provider. To finish, enter a code from your authenticator app, or use a passkey.",
+    "secondStepPasskey": "Signed in again at the provider. To finish, use one of your passkeys.",
+    "passkeyNeeded": "This server requires two-step sign-in, and yours is a passkey: confirm with it."
   },
   "provider": {
     "title": "Single sign-on",
@@ -266,7 +269,6 @@
     "unlinkHint": "You won't sign in with Tailscale until you link it again, and you'll be signed out on your other devices and apps.",
     "unlinked": "Unlinked. You're signed out on your other devices and apps.",
     "justLinked": "Linked. You can sign in with Tailscale from your devices now.",
-    "confirmWith": "Confirm with Tailscale",
     "errors": {
       "notLinked": "No account here is linked to you on Tailscale. Sign in another way, then link it in Account.",
       "notHere": "Tailscale signs in only at the server's tailnet address, from a device on the tailnet.",

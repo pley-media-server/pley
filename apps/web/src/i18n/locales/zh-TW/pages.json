@@ -216,7 +216,10 @@
     "confirm": "確認",
     "usePasskey": "使用通行密鑰",
     "usePasskeyInstead": "改用通行密鑰",
-    "confirmAnotherWay": "你的帳號沒有密碼：請用你的其他登入方式確認是你本人。"
+    "confirmAnotherWay": "你的帳號沒有密碼：請用你的其他登入方式確認是你本人。",
+    "secondStepCode": "已在提供者重新登入。最後一步：輸入驗證器應用程式中的驗證碼，或使用通行密鑰。",
+    "secondStepPasskey": "已在提供者重新登入。最後一步：使用你的一個通行密鑰。",
+    "passkeyNeeded": "此伺服器要求兩步驗證，而你的第二步是通行密鑰：請用它確認。"
   },
   "provider": {
     "title": "單一登入",
@@ -264,7 +267,6 @@
     "unlinkHint": "重新連結之前，你將無法使用 Tailscale 登入，並會在其他裝置和應用程式上登出。",
     "unlinked": "已取消連結。你已在其他裝置和應用程式上登出。",
     "justLinked": "已連結。現在可以在你的裝置上使用 Tailscale 登入了。",
-    "confirmWith": "使用 Tailscale 確認",
     "errors": {
       "notLinked": "這裡沒有帳號連結到你的 Tailscale 身分。請用其他方式登入，然後在「帳號」中連結。",
       "notHere": "Tailscale 只能在伺服器的 tailnet 位址、從 tailnet 中的裝置登入。",

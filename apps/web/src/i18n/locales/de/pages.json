@@ -218,7 +218,10 @@
     "confirm": "Bestätigen",
     "usePasskey": "Passkey verwenden",
     "usePasskeyInstead": "Stattdessen einen Passkey verwenden",
-    "confirmAnotherWay": "Dein Konto hat kein Passwort: Bestätige auf eine andere Art, mit der du dich anmeldest, dass du es bist."
+    "confirmAnotherWay": "Dein Konto hat kein Passwort: Bestätige auf eine andere Art, mit der du dich anmeldest, dass du es bist.",
+    "secondStepCode": "Du hast dich beim Anbieter erneut angemeldet. Gib zum Abschluss einen Code aus deiner Authenticator-App ein, oder verwende einen Passkey.",
+    "secondStepPasskey": "Du hast dich beim Anbieter erneut angemeldet. Verwende zum Abschluss einen deiner Passkeys.",
+    "passkeyNeeded": "Dieser Server verlangt die Zwei-Faktor-Anmeldung, und dein zweiter Schritt ist ein Passkey: Bestätige damit."
   },
   "provider": {
     "title": "Single Sign-on",
@@ -266,7 +269,6 @@
     "unlinkHint": "Bis du es wieder verknüpfst, meldest du dich nicht mehr mit Tailscale an, und auf deinen anderen Geräten und Apps wirst du abgemeldet.",
     "unlinked": "Getrennt. Auf deinen anderen Geräten und Apps bist du abgemeldet.",
     "justLinked": "Verknüpft. Du kannst dich jetzt von deinen Geräten mit Tailscale anmelden.",
-    "confirmWith": "Mit Tailscale bestätigen",
     "errors": {
       "notLinked": "Kein Konto hier ist mit dir bei Tailscale verknüpft. Melde dich anders an und verknüpfe es dann unter Konto.",
       "notHere": "Tailscale meldet nur unter der Tailnet-Adresse des Servers an, von einem Gerät im Tailnet.",

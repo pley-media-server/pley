@@ -8,7 +8,7 @@ import { TailscaleCard } from "./TailscaleCard";
 
 const LINK = { login_name: "sam@example.com", created_at: 1_700_000_000, last_used_at: null, here: true };
 
-/** The server: changes take a confirmation, with the password "hunter22" or from the linked device. */
+/** The server: changes take a confirmation, with the password "hunter22". */
 function serve(initial: Partial<MyTailscale> = {}) {
   let mine: MyTailscale = { enabled: true, here: "sam@example.com", link: null, ...initial };
   let confirmed = false;
@@ -18,10 +18,6 @@ function serve(initial: Partial<MyTailscale> = {}) {
       if ((req.body as { password?: string }).password !== "hunter22") return apiError(403, "forbidden", "the password is wrong");
       confirmed = true;
       return { confirmed_until: 0 };
-    },
-    "POST /api/me/tailscale/confirm": () => {
-      confirmed = true;
-      return undefined;
     },
     "POST /api/me/tailscale": () => {
       if (!confirmed) return apiError(403, "confirm", "confirm it's you first");
@@ -66,16 +62,17 @@ describe("TailscaleCard", () => {
     expect(screen.queryByRole("button", { name: "Link" })).not.toBeInTheDocument();
   });
 
-  it("confirms from the linked device and unlinks", async () => {
+  it("unlinks once confirmed, never by being on the linked device alone", async () => {
     const user = userEvent.setup();
     serve({ link: LINK });
-    renderCard({ ...testUser, has_password: false, tailscale: true });
+    renderCard({ ...testUser, tailscale: true });
 
     await user.click(await screen.findByRole("button", { name: "Unlink" }));
     await user.click(within(await screen.findByRole("dialog", { name: "Unlink Tailscale?" })).getByRole("button", { name: "Unlink" }));
     const confirm = await screen.findByRole("dialog", { name: "Confirm it's you" });
-    expect(within(confirm).getByText(/confirm it's you another way you sign in/)).toBeInTheDocument();
-    await user.click(within(confirm).getByRole("button", { name: "Confirm with Tailscale" }));
+    expect(within(confirm).queryByRole("button", { name: /Tailscale/ })).not.toBeInTheDocument();
+    await user.type(within(confirm).getByLabelText("Your password"), "hunter22");
+    await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText("Unlinked. You're signed out on your other devices and apps.")).toBeInTheDocument();
   });
 

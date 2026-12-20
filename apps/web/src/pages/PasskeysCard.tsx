@@ -4,7 +4,6 @@ import { Fingerprint, Trash2 } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { useAddPasskey, usePasskeys, useRemovePasskey, useConfirmIdentity, type Passkey } from "@/api/passkeys";
 import { confirmWithProvider, useMyProvider } from "@/api/provider";
-import { useConfirmWithTailscale, useMyTailscale } from "@/api/tailscale";
 import { useAuth } from "@/auth";
 import { t } from "@/i18n";
 import { Modal } from "@/components/Modal";
@@ -23,12 +22,30 @@ export function passkeyProblem(err: unknown): string {
   return errorMessage(err);
 }
 
+/** What a confirmation's error says: a server that requires two-step sign-in asks an account whose second step is a passkey for it. */
+function confirmProblem(err: unknown): string {
+  if (isApiError(err) && err.code === "passkey") return t("pages:passkeys.passkeyNeeded");
+  return errorMessage(err);
+}
+
 /**
  * Asks who is using this session before a change to how the account signs
  * in: its password (and a code, with two-step sign-in), or one of its
- * passkeys. An account without a password has only its passkeys.
+ * passkeys. An account without a password has only its passkeys. After
+ * signing in again at the provider (`afterProvider`), only the second step
+ * is left: a code, or a passkey.
  */
-export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean; onClose: () => void; onConfirmed: () => void }) {
+export function ConfirmIdentity({
+  open,
+  onClose,
+  onConfirmed,
+  afterProvider = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirmed: () => void;
+  afterProvider?: boolean;
+}) {
   const { t } = useTranslation(["pages", "common"]);
   const user = useAuth();
   const confirm = useConfirmIdentity();
@@ -36,13 +53,11 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const withPassword = user.has_password;
+  const withPassword = user.has_password && !afterProvider;
   const withPasskey = !!user.passkeys && passkeysSupported();
-  /** The sign-in provider the account is linked to: signing in there again confirms too. */
-  const provider = useMyProvider(open && !!user.provider).data?.provider;
-  /** This device is the person's on the tailnet the account is linked to: that confirms too. */
-  const tailscaleHere = !!useMyTailscale(open && !!user.tailscale).data?.link?.here;
-  const viaTailscale = useConfirmWithTailscale();
+  /** The sign-in provider the account is linked to: signing in there again confirms too (once). */
+  const linkedProvider = useMyProvider(open && !!user.provider && !afterProvider).data?.provider;
+  const provider = afterProvider ? undefined : linkedProvider;
   const [leaving, setLeaving] = useState(false);
 
   const done = () => {
@@ -55,10 +70,8 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    confirm.mutate(user.two_step ? { password, code: code.trim() } : { password }, {
-      onSuccess: done,
-      onError: (err) => setError(errorMessage(err)),
-    });
+    const body = afterProvider ? { code: code.trim() } : user.two_step ? { password, code: code.trim() } : { password };
+    confirm.mutate(body, { onSuccess: done, onError: (err) => setError(confirmProblem(err)) });
   };
 
   const confirmWithPasskey = async () => {
@@ -84,44 +97,42 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
     });
   };
 
-  const confirmWithTailscale = () => {
-    setError(null);
-    viaTailscale.mutate(undefined, { onSuccess: done, onError: (err) => setError(errorMessage(err)) });
-  };
-
-  const providerButton = (
-    <>
-      {tailscaleHere ? (
-        <Button variant="ghost" onClick={confirmWithTailscale} loading={viaTailscale.isPending}>
-          {t("tailscale.confirmWith")}
-        </Button>
-      ) : null}
-      {provider ? (
-        <Button variant="ghost" onClick={confirmAtProvider} loading={leaving}>
-          {t("provider.confirmWith", { name: provider.name })}
-        </Button>
-      ) : null}
-    </>
-  );
+  const providerButton = provider ? (
+    <Button variant="ghost" onClick={confirmAtProvider} loading={leaving}>
+      {t("provider.confirmWith", { name: provider.name })}
+    </Button>
+  ) : null;
+  /** After the provider, an account with an authenticator app gives its code; one without, a passkey. */
+  const withCode = afterProvider && !!user.two_step;
 
   return (
-    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking || leaving || viaTailscale.isPending}>
+    <Modal open={open} onClose={onClose} title={t("passkeys.confirmTitle")} size="sm" locked={confirm.isPending || asking || leaving}>
       <p className="mb-4 text-sm text-muted">
-        {withPassword ? t("passkeys.confirmHint") : withPasskey ? t("passkeys.confirmWithPasskey") : t("passkeys.confirmAnotherWay")}
+        {withCode
+          ? t("passkeys.secondStepCode")
+          : afterProvider
+            ? t("passkeys.secondStepPasskey")
+            : withPassword
+              ? t("passkeys.confirmHint")
+              : withPasskey
+                ? t("passkeys.confirmWithPasskey")
+                : t("passkeys.confirmAnotherWay")}
       </p>
-      {withPassword ? (
+      {withPassword || withCode ? (
         <form onSubmit={onSubmit} className="space-y-3">
-          <Field label={t("fields.yourPassword")} htmlFor="confirm-password">
-            <TextInput
-              id="confirm-password"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </Field>
+          {withPassword ? (
+            <Field label={t("fields.yourPassword")} htmlFor="confirm-password">
+              <TextInput
+                id="confirm-password"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </Field>
+          ) : null}
           {user.two_step ? (
             <Field label={t("fields.code")} htmlFor="confirm-code" hint={t("passkeys.codeHint")}>
               <TextInput
@@ -147,7 +158,7 @@ export function ConfirmIdentity({ open, onClose, onConfirmed }: { open: boolean;
               type="submit"
               variant="primary"
               loading={confirm.isPending && !asking}
-              disabled={!password || (user.two_step && !codeKind(code))}
+              disabled={(withPassword && !password) || (user.two_step && !codeKind(code))}
             >
               {t("passkeys.confirm")}
             </Button>

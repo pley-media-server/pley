@@ -216,7 +216,10 @@
     "confirm": "확인",
     "usePasskey": "패스키 사용",
     "usePasskeyInstead": "대신 패스키 사용",
-    "confirmAnotherWay": "이 계정에는 비밀번호가 없습니다. 다른 로그인 방법으로 본인임을 확인하세요."
+    "confirmAnotherWay": "이 계정에는 비밀번호가 없습니다. 다른 로그인 방법으로 본인임을 확인하세요.",
+    "secondStepCode": "제공자에서 다시 로그인했습니다. 마지막으로 인증 앱의 코드를 입력하거나 패스키를 사용하세요.",
+    "secondStepPasskey": "제공자에서 다시 로그인했습니다. 마지막으로 패스키 중 하나를 사용하세요.",
+    "passkeyNeeded": "이 서버는 2단계 로그인이 필수이며, 두 번째 단계가 패스키입니다. 패스키로 확인하세요."
   },
   "provider": {
     "title": "통합 로그인",
@@ -264,7 +267,6 @@
     "unlinkHint": "다시 연결할 때까지 Tailscale로 로그인할 수 없으며, 다른 기기와 앱에서 로그아웃됩니다.",
     "unlinked": "연결을 해제했습니다. 다른 기기와 앱에서 로그아웃되었습니다.",
     "justLinked": "연결했습니다. 이제 내 기기에서 Tailscale로 로그인할 수 있습니다.",
-    "confirmWith": "Tailscale로 확인",
     "errors": {
       "notLinked": "Tailscale의 내 계정에 연결된 계정이 없습니다. 다른 방법으로 로그인한 뒤 계정 메뉴에서 연결하세요.",
       "notHere": "Tailscale 로그인은 tailnet에 있는 기기에서 서버의 tailnet 주소로 접속할 때만 됩니다.",

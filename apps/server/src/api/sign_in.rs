@@ -34,10 +34,12 @@ pub struct Confirmed {
     confirmed_until: i64,
 }
 
-/// `POST /api/me/confirm {password, code?} | {passkey}`: confirms who is
-/// using this session, for the next minutes: the account's password and
-/// its second step when it has one, or one of its passkeys. Only a session
-/// can be confirmed.
+/// `POST /api/me/confirm {password, code?} | {passkey} | {code}`: confirms
+/// who is using this session, for the next minutes: the account's password
+/// and its second step when it has one, or one of its passkeys, or, after
+/// signing in again at the provider ([`super::provider::confirm`]), the
+/// account's code. Never less than signing in takes. Only a session can be
+/// confirmed.
 pub async fn confirm(
     State(state): State<AppState>,
     user: AuthUser,
@@ -55,6 +57,15 @@ pub async fn confirm(
     }
     if let Some(answer) = &body.passkey {
         state.passkeys.assert(&state.auth.throttle, answer, Some(user.id), source).await?;
+        state.providers.finish_half(&session);
+    } else if body.password.is_none() && state.providers.half_confirmed(&session, user.id) {
+        // The provider answered for the person: its second step now, a code
+        // (a passkey alone confirms, above).
+        if !state.two_step.is_on(user.id).await? {
+            return Err(passkey_needed());
+        }
+        state.two_step.check(&state.auth.throttle, user.id, body.code.as_deref()).await?;
+        state.providers.finish_half(&session);
     } else {
         if hash.starts_with('!') {
             return Err(AppError::forbidden(
@@ -67,10 +78,25 @@ pub async fn confirm(
             return Err(AppError::forbidden("the password is wrong"));
         }
         attempt.succeeded();
-        state.two_step.check(&state.auth.throttle, user.id, body.code.as_deref()).await?;
+        if state.two_step.is_on(user.id).await? {
+            state.two_step.check(&state.auth.throttle, user.id, body.code.as_deref()).await?;
+        } else if second_step_is_a_passkey(&state, user.id).await? {
+            return Err(passkey_needed());
+        }
     }
     sign_in::confirm(&state.db, &session).await?;
     Ok(Json(Confirmed { confirmed_until: now() + CONFIRM_SECS }))
+}
+
+/// Whether `user_id`, which has no authenticator app, signs in with a
+/// passkey after its password: the server requires a second step, and that
+/// is the account's.
+pub(crate) async fn second_step_is_a_passkey(state: &AppState, user_id: i64) -> ApiResult<bool> {
+    Ok(state.auth.two_step_required() && state.passkeys.any(user_id).await?)
+}
+
+fn passkey_needed() -> AppError {
+    AppError::ForbiddenAs("passkey", "this server requires two-step sign-in: confirm it's you with a passkey".into())
 }
 
 /// The hash of the session `user` came with: confirmations are a person's,
