@@ -47,7 +47,14 @@ impl Choice {
             .find(|f| f.height == self.height)
             // An edition of its own is worth keeping at another height; an
             // untagged copy at another height may be any cut.
-            .or_else(|| files.iter().filter(same_edition).find(|_| self.edition.is_some()))
+            // `files` may list the default first: the tallest is looked for.
+            .or_else(|| {
+                files
+                    .iter()
+                    .filter(same_edition)
+                    .filter(|_| self.edition.is_some())
+                    .min_by_key(|f| std::cmp::Reverse(f.height.unwrap_or(0)))
+            })
             .map(|f| f.id)
     }
 }
@@ -320,6 +327,9 @@ mod tests {
         assert_eq!(replaced.find(&files, true), Some(3), "the Final Cut at 1080p");
         let upgraded = Choice { file_id: 99, height: Some(720), ..Choice::of(&files[2], true) };
         assert_eq!(upgraded.find(&files, true), Some(1), "the tallest Final Cut");
+        let mut default_first = cuts();
+        put_first(&mut default_first, Some(&Choice::of(&files[2], true)), true);
+        assert_eq!(upgraded.find(&default_first, true), Some(1), "the tallest, not the first listed");
         let untagged = Choice { file_id: 99, height: Some(720), ..Choice::of(&files[1], true) };
         assert_eq!(untagged.find(&files, true), None, "an untagged copy at another height may be any cut");
         let gone = Choice { file_id: 99, edition: Some("Director's Cut".into()), height: Some(1080) };
