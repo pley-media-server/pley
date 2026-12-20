@@ -479,6 +479,8 @@
     "stopForEveryoneTitle": "为所有人停止此录制？",
     "cancelForEveryoneTitle": "为所有人取消此录制？",
     "forEveryoneMessage": "“{{title}}”由 {{names}} 请求录制。录制会为其中每个人停止。",
+    "removeForEveryoneTitle": "为所有人移除此录制？",
+    "removeForEveryoneMessage": "“{{title}}”由{{names}}请求。它会从每个人的列表中移除，也不再有人保留它。",
     "anyChannel": "所有频道",
     "toCome_other": "即将录制 {{count, number}} 个",
     "newOnly": "仅新剧集",

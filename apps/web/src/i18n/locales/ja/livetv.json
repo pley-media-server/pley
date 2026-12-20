@@ -479,6 +479,8 @@
     "stopForEveryoneTitle": "この録画を全員分停止しますか？",
     "cancelForEveryoneTitle": "この録画を全員分キャンセルしますか？",
     "forEveryoneMessage": "「{{title}}」は{{names}}が予約しています。全員分が停止します。",
+    "removeForEveryoneTitle": "この録画をすべての人から削除しますか？",
+    "removeForEveryoneMessage": "「{{title}}」は{{names}}が予約しました。それぞれのリストから消え、誰も保護しなくなります。",
     "anyChannel": "すべてのチャンネル",
     "toCome_other": "予定{{count, number}}件",
     "newOnly": "新しいエピソードのみ",

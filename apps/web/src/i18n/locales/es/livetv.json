@@ -539,6 +539,8 @@
     "stopForEveryoneTitle": "¿Detener esta grabación para todos?",
     "cancelForEveryoneTitle": "¿Cancelar esta grabación para todos?",
     "forEveryoneMessage": "«{{title}}»: pedida por {{names}}. Se detiene para cada uno de ellos.",
+    "removeForEveryoneTitle": "¿Quitar esta grabación para todos?",
+    "removeForEveryoneMessage": "«{{title}}»: pedida por {{names}}. Sale de la lista de cada uno y nadie la conserva.",
     "anyChannel": "Cualquier canal",
     "toCome_one": "{{count, number}} próxima",
     "toCome_many": "{{count, number}} próximas",

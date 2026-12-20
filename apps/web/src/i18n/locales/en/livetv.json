@@ -509,6 +509,8 @@
     "stopForEveryoneTitle": "Stop this recording for everyone?",
     "cancelForEveryoneTitle": "Cancel this recording for everyone?",
     "forEveryoneMessage": "“{{title}}” was asked for by {{names}}. It stops for each of them.",
+    "removeForEveryoneTitle": "Remove this recording for everyone?",
+    "removeForEveryoneMessage": "“{{title}}” was asked for by {{names}}. It leaves each of their lists, and nobody keeps it.",
     "anyChannel": "Any channel",
     "toCome_one": "{{count, number}} to come",
     "toCome_other": "{{count, number}} to come",

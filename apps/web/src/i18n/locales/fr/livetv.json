@@ -539,6 +539,8 @@
     "stopForEveryoneTitle": "Arrêter cet enregistrement pour tout le monde ?",
     "cancelForEveryoneTitle": "Annuler cet enregistrement pour tout le monde ?",
     "forEveryoneMessage": "« {{title}} » a été demandé par {{names}}. Il s'arrête pour chacun d'eux.",
+    "removeForEveryoneTitle": "Retirer cet enregistrement pour tout le monde ?",
+    "removeForEveryoneMessage": "« {{title}} » a été demandé par {{names}}. Il quitte la liste de chacun, et plus personne ne le garde.",
     "anyChannel": "Toutes les chaînes",
     "toCome_one": "{{count, number}} à venir",
     "toCome_many": "{{count, number}} à venir",

@@ -146,8 +146,9 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
   const owners = r.owners?.filter((o) => o.username).map((o) => o.username) ?? [];
   const failed = r.state === "failed";
   const under = r.state === "recording" || r.state === "scheduled";
-  // An administrator who didn't ask for it cancels it for everyone who did.
-  const forEveryone = under && user.is_admin && !r.mine && owners.length > 0;
+  // An administrator who didn't ask for it cancels, stops or removes it for
+  // everyone who did.
+  const forEveryone = user.is_admin && !r.mine && owners.length > 0;
   const kept = r.keep || (r.owners?.some((o) => o.keep) ?? false);
   // Kept or let go by the asker; an administrator lets go for everyone what others keep.
   const keepTo = r.state !== "done" ? null : r.mine ? !r.keep : user.is_admin && kept ? false : null;
@@ -217,7 +218,15 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
             icon={keepTo ? <Pin className="size-4" /> : <PinOff className="size-4" />}
             loading={keep.isPending}
             onClick={() => keep.mutate({ id: r.id, keep: keepTo }, onDone)}
-            title={keepTo ? t("recordings.keepHint") : r.mine ? t("recordings.letGoHint") : t("recordings.letGoForEveryoneHint")}
+            title={
+              keepTo
+                ? t("recordings.keepHint")
+                : !r.mine
+                  ? t("recordings.letGoForEveryoneHint")
+                  : (r.owners?.some((o) => o.keep && o.user_id !== user.id) ?? false)
+                    ? undefined
+                    : t("recordings.letGoHint")
+            }
           >
             {keepTo ? t("recordings.keep") : t("recordings.letGo")}
           </Button>
@@ -257,12 +266,20 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         open={canceling}
         onClose={() => setCanceling(false)}
         onConfirm={() => remove.mutate({ id: r.id }, { onSuccess: () => setCanceling(false), onError: (err) => toast.error(recordingError(err)) })}
-        title={r.state === "recording" ? t("recordings.stopForEveryoneTitle") : t("recordings.cancelForEveryoneTitle")}
-        message={t("recordings.forEveryoneMessage", {
+        title={
+          r.state === "recording"
+            ? t("recordings.stopForEveryoneTitle")
+            : r.state === "scheduled"
+              ? t("recordings.cancelForEveryoneTitle")
+              : t("recordings.removeForEveryoneTitle")
+        }
+        message={t(under ? "recordings.forEveryoneMessage" : "recordings.removeForEveryoneMessage", {
           title: r.title,
           names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners),
         })}
-        confirmLabel={removeLabel}
+        confirmLabel={
+          r.state === "recording" ? t("recordings.stopRecording") : r.state === "scheduled" ? t("recordings.cancelRecording") : t("recordings.remove")
+        }
         danger
         loading={remove.isPending}
       />

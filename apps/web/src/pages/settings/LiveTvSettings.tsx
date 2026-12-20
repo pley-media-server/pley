@@ -388,7 +388,14 @@ function RecordingsFolder({
     if (path) run(path);
   };
   // What was checked is shown while it is what the form says.
-  const found = check.data && check.variables?.path === folder ? check.data : null;
+  const asked = check.variables;
+  const found =
+    check.data &&
+    asked?.path === folder &&
+    asked.tv_library === form.recordings_tv_library &&
+    asked.movie_library === form.recordings_movie_library
+      ? check.data
+      : null;
   const results = found ? (found.folder ? [found.folder] : found.libraries) : [];
   return (
     <Row label={t("settings.options.folder")} hint={t("settings.options.folderHint")} htmlFor="live-folder">
@@ -418,11 +425,13 @@ function RecordingsFolder({
             </Button>
           ) : null}
         </div>
-        {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
-        {found && results.length === 0 ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
-        {results.map((r) => (
-          <FolderResult key={r.path} result={r} />
-        ))}
+        <div role="status" aria-live="polite" className="space-y-2">
+          {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
+          {found && results.length === 0 ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+          {results.map((r) => (
+            <FolderResult key={r.path} result={r} />
+          ))}
+        </div>
       </div>
       <FolderPicker
         open={picking}

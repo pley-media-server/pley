@@ -569,6 +569,8 @@
     "stopForEveryoneTitle": "Zatrzymać to nagranie dla wszystkich?",
     "cancelForEveryoneTitle": "Anulować to nagranie dla wszystkich?",
     "forEveryoneMessage": "„{{title}}” – zamówione przez: {{names}}. Zatrzyma się dla każdej z tych osób.",
+    "removeForEveryoneTitle": "Usunąć to nagranie dla wszystkich?",
+    "removeForEveryoneMessage": "„{{title}}”: zamówione przez: {{names}}. Zniknie z ich list i nikt go już nie zachowuje.",
     "anyChannel": "Dowolny kanał",
     "toCome_one": "{{count, number}} zaplanowane",
     "toCome_few": "{{count, number}} zaplanowane",

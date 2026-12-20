@@ -479,6 +479,8 @@
     "stopForEveryoneTitle": "為所有人停止此錄影？",
     "cancelForEveryoneTitle": "為所有人取消此錄影？",
     "forEveryoneMessage": "「{{title}}」由 {{names}} 請求錄影。錄影會為其中每個人停止。",
+    "removeForEveryoneTitle": "要為所有人移除這個錄影嗎？",
+    "removeForEveryoneMessage": "「{{title}}」由{{names}}要求。它會從每個人的清單中移除，也不再有人保留它。",
     "anyChannel": "所有頻道",
     "toCome_other": "即將錄影 {{count, number}} 個",
     "newOnly": "僅新集數",
