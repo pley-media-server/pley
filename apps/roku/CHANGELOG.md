@@ -11,9 +11,7 @@ describes how they are made.
 ### Changed
 
 - The version of a movie or an episode you pick is remembered, and a
-  movie's default version is marked in the Version list. The page shows,
-  and Play plays, the copy that plays best on this Roku of the cut you
-  picked, else of the default, else of all versions.
+  movie's default version is marked in the Version list.
 
 ## [0.1.24] - 2026-12-19
 

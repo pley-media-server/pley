@@ -11,7 +11,7 @@ describes how they are made.
 ### Added
 
 - The version of a movie or an episode you pick is remembered, and a movie's
-  default version is marked in the Version list and plays first.
+  default version is marked in the Version list.
 
 ## [0.1.26] - 2026-12-19
 
