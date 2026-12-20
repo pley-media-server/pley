@@ -15,8 +15,14 @@
 //! - Each source records no more channels at once than its connections,
 //!   and the server no more than [`AT_ONCE`] recordings: those under way
 //!   first, then the oldest asked for, one asked for alone before a
-//!   series'. The ones that don't fit are conflicts, still scheduled,
-//!   looked at again each time.
+//!   series'. What must fit is the program itself; its padding is had where
+//!   a connection is free for it, trimmed where another recording needs
+//!   the connection (two programs back to back on one tuner both record).
+//!   The ones that don't fit are conflicts, still scheduled, looked at again
+//!   each time.
+//! - Each recording is placed on a channel: its own or a copy on another
+//!   source, the one it holds when under way. The recorder asks for that
+//!   one first, so what records is what the plan fitted.
 
 use std::collections::{HashMap, HashSet};
 
@@ -27,6 +33,8 @@ pub const PER_USER: usize = 200;
 pub const SCHEDULED: usize = 2000;
 /// How far an airing the guide moved is followed.
 pub const MOVED_WITHIN: i64 = 2 * 3600;
+/// A recording is never longer than this.
+pub const MAX_LENGTH: i64 = 12 * 3600;
 
 /// `title` folded as series match it: lower case, letters and digits.
 pub fn fold(title: &str) -> String {
@@ -71,6 +79,10 @@ pub enum State {
     Done,
     Failed,
     Canceled,
+    /// Done, then its file was deleted: still an episode had.
+    Deleted,
+    /// Done, and its file isn't where it was: still an episode had.
+    Missing,
 }
 
 /// Someone a recording is for.
@@ -103,17 +115,28 @@ pub struct Recording {
     pub episode: Option<i64>,
     pub program_key: Option<String>,
     pub owners: Vec<Owner>,
+    /// The channel the last plan placed it on.
+    pub tune_channel_id: Option<i64>,
+    /// When the last plan had it record, its padding trimmed.
+    pub rec: Option<(i64, i64)>,
 }
 
 impl Recording {
     fn active_owners(&self) -> impl Iterator<Item = &Owner> {
         self.owners.iter().filter(|o| !o.canceled)
     }
+}
 
-    /// When it starts and stops recording, padding and all.
-    fn window(&self) -> (i64, i64) {
-        (self.start - self.padding_before, self.stop + self.padding_after)
-    }
+/// When a program of `start` to `stop` records with its padding: no longer
+/// than [`MAX_LENGTH`].
+pub fn padded(start: i64, stop: i64, padding_before: i64, padding_after: i64) -> (i64, i64) {
+    let from = start - padding_before;
+    (from, (stop + padding_after).min(from + MAX_LENGTH))
+}
+
+/// The program itself, no longer than [`MAX_LENGTH`].
+fn core(start: i64, stop: i64) -> (i64, i64) {
+    (start, stop.min(start + MAX_LENGTH).max(start))
 }
 
 /// Where a channel can be recorded: its source, then its copies on others
@@ -136,18 +159,32 @@ pub struct World<'a> {
     pub channels: &'a HashMap<i64, Placement>,
     /// Each source's connections (0: no limit).
     pub sources: &'a HashMap<i64, i64>,
+    /// The channel each recording under way holds the tuner of, by recording.
+    pub holding: &'a HashMap<i64, i64>,
 }
 
 /// What to do.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
     /// Record `airing` for `user_id` (by series `rule_id`): a new
-    /// recording, or the one of that airing with another owner.
-    Schedule { airing: Airing, user_id: i64, rule_id: i64, padding_before: i64, padding_after: i64, conflict: bool },
+    /// recording, or the one of that airing with another owner. Placed on
+    /// `place` (its channel and when it records) unless in conflict.
+    Schedule {
+        airing: Airing,
+        user_id: i64,
+        rule_id: i64,
+        padding_before: i64,
+        padding_after: i64,
+        conflict: bool,
+        place: Option<(i64, (i64, i64))>,
+    },
     /// The guide moved recording `id`'s airing to `to`.
     Move { id: i64, to: Airing },
     /// Recording `id` doesn't fit the tuners at its time, or fits again.
     Conflict { id: i64, conflict: bool },
+    /// Recording `id` records from `channel_id` (its own or a copy), over
+    /// `window`: its padding as the connections leave room for it.
+    Place { id: i64, channel_id: i64, window: (i64, i64) },
 }
 
 /// What tells an episode apart, for a series to record it once.
@@ -191,6 +228,21 @@ impl<'a> Episode<'a> {
         }
         matches!((&self.subtitle, &other.subtitle), (Some(a), Some(b)) if a == b)
     }
+
+    /// Another episode, as far as can be told: what tells them apart (the
+    /// guide's id, else the numbers, else the subtitle) differs.
+    fn other(&self, other: &Episode<'_>) -> bool {
+        if self.title_key != other.title_key {
+            return true;
+        }
+        if let (Some(a), Some(b)) = (self.program_key, other.program_key) {
+            return a != b;
+        }
+        if let (Some(a), Some(b)) = (self.numbers, other.numbers) {
+            return a != b;
+        }
+        matches!((&self.subtitle, &other.subtitle), (Some(a), Some(b)) if a != b)
+    }
 }
 
 /// A recording to place on the tuners: one there, or one to schedule.
@@ -199,11 +251,18 @@ struct Wanted {
     id: Option<i64>,
     schedule: Option<usize>,
     channel_id: Option<i64>,
-    window: (i64, i64),
+    /// The program itself, which must fit.
+    core: (i64, i64),
+    /// With all of its padding, had where it fits.
+    padded: (i64, i64),
+    /// The channel it is on now (held, or placed before): tried first.
+    prefer: Option<i64>,
     under_way: bool,
     since: i64,
     alone: bool,
     conflict: bool,
+    /// Where the last plan placed it, to say only what changed.
+    placed_before: Option<(i64, (i64, i64))>,
 }
 
 pub fn plan(world: &World<'_>) -> Vec<Change> {
@@ -219,30 +278,48 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         on_channel.entry(a.channel_id).or_default().push(a);
     }
 
-    // Airings the guide moved, followed while it has programs there.
+    // Airings the guide moved, followed while it has programs there. Each
+    // move frees the time it left, which another may move to: again until
+    // none moves.
     let mut moved: HashMap<i64, &Airing> = HashMap::new();
-    for r in world.recordings {
-        let Some(channel) = r.channel_id else { continue };
-        let series_only = r.active_owners().next().is_some() && r.active_owners().all(|o| o.rule_id.is_some());
-        if r.state != State::Scheduled || !series_only || r.start - r.padding_before <= now {
-            continue;
+    loop {
+        let mut any = false;
+        for r in world.recordings {
+            let Some(channel) = r.channel_id else { continue };
+            let series_only = r.active_owners().next().is_some() && r.active_owners().all(|o| o.rule_id.is_some());
+            if moved.contains_key(&r.id)
+                || r.state != State::Scheduled
+                || !series_only
+                || r.start - r.padding_before <= now
+            {
+                continue;
+            }
+            let airings = on_channel.get(&channel).map(Vec::as_slice).unwrap_or_default();
+            let around = |a: &&&Airing| a.stop > r.start - MOVED_WITHIN && a.start < r.stop + MOVED_WITHIN;
+            // Still there: the same title at its time, not another episode of
+            // it (the guide shifted the series' airings along).
+            let episode = Episode::of_recording(r);
+            if !airings.iter().any(|a| around(&a))
+                || airings.iter().any(|a| a.start == r.start && !Episode::of_airing(a).other(&episode))
+            {
+                continue;
+            }
+            let nearest = airings
+                .iter()
+                .filter(|a| a.title_key == r.title_key && a.start > now && (a.start - r.start).abs() <= MOVED_WITHIN)
+                .filter(|a| !Episode::of_airing(a).other(&episode))
+                .filter(|a| !taken.contains(&(channel, a.start)))
+                .min_by_key(|a| ((a.start - r.start).abs(), a.start));
+            if let Some(to) = nearest {
+                taken.remove(&(channel, r.start));
+                taken.insert((channel, to.start));
+                moved.insert(r.id, to);
+                changes.push(Change::Move { id: r.id, to: (*to).clone() });
+                any = true;
+            }
         }
-        let airings = on_channel.get(&channel).map(Vec::as_slice).unwrap_or_default();
-        let around = |a: &&&Airing| a.stop > r.start - MOVED_WITHIN && a.start < r.stop + MOVED_WITHIN;
-        if !airings.iter().any(|a| around(&a))
-            || airings.iter().any(|a| a.start == r.start && a.title_key == r.title_key)
-        {
-            continue;
-        }
-        let nearest = airings
-            .iter()
-            .filter(|a| a.title_key == r.title_key && a.start > now && (a.start - r.start).abs() <= MOVED_WITHIN)
-            .filter(|a| !taken.contains(&(channel, a.start)))
-            .min_by_key(|a| ((a.start - r.start).abs(), a.start));
-        if let Some(to) = nearest {
-            taken.insert((channel, to.start));
-            moved.insert(r.id, to);
-            changes.push(Change::Move { id: r.id, to: (*to).clone() });
+        if !any {
+            break;
         }
     }
 
@@ -286,10 +363,12 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             {
                 continue;
             }
-            // The airing has a recording already: theirs, canceled by them, or one done or failed.
+            // The airing has a recording already: theirs, canceled by them,
+            // one done or failed, or another program's (asked for alone
+            // before the guide changed): not joined.
             if let Some(r) = by_airing.get(&(a.channel_id, a.start)) {
                 let mine = r.owners.iter().any(|o| o.user_id == rule.user_id);
-                if mine || !matches!(r.state, State::Scheduled | State::Canceled) {
+                if mine || !matches!(r.state, State::Scheduled | State::Canceled) || r.title_key != a.title_key {
                     continue;
                 }
             }
@@ -335,10 +414,11 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             continue;
         }
         let (start, stop) = match moved.get(&r.id) {
-            Some(to) => (to.start - r.padding_before, to.stop + r.padding_after),
-            None => r.window(),
+            Some(to) => (to.start, to.stop),
+            None => (r.start, r.stop),
         };
-        if stop <= now {
+        let padded = padded(start, stop, r.padding_before, r.padding_after);
+        if padded.1 <= now {
             continue;
         }
         let first = r.active_owners().min_by_key(|o| (o.since, o.rule_id.is_some()));
@@ -346,59 +426,140 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             id: Some(r.id),
             schedule: None,
             channel_id: r.channel_id,
-            window: (start, stop),
+            core: core(start, stop),
+            padded,
+            prefer: world.holding.get(&r.id).copied().or(r.tune_channel_id),
             under_way: r.state == State::Recording,
             since: first.map_or(i64::MAX, |o| o.since),
             alone: first.is_some_and(|o| o.rule_id.is_none()),
             conflict: r.conflict,
+            placed_before: r.tune_channel_id.zip(r.rec),
         });
     }
-    let mut schedules: Vec<(Airing, i64, &Rule, bool)> = Vec::new();
+    let mut schedules: Vec<Scheduling<'_>> = Vec::new();
     for (user, a, rule) in &planned {
         let existing = by_airing.get(&(a.channel_id, a.start)).filter(|r| r.state == State::Scheduled);
-        if existing.is_some_and(|r| r.active_owners().next().is_some()) {
+        if let Some(r) = existing.filter(|r| r.active_owners().next().is_some()) {
             // Placed as the recording it joins.
-            schedules.push(((*a).clone(), *user, rule, existing.unwrap().conflict));
+            schedules.push(((*a).clone(), *user, rule, r.conflict, None));
             continue;
         }
         wanted.push(Wanted {
             id: existing.map(|r| r.id),
             schedule: Some(schedules.len()),
             channel_id: Some(a.channel_id),
-            window: (a.start - rule.padding_before, a.stop + rule.padding_after),
+            core: core(a.start, a.stop),
+            padded: padded(a.start, a.stop, rule.padding_before, rule.padding_after),
+            prefer: existing.and_then(|r| r.tune_channel_id),
             under_way: false,
             since: rule.created_at,
             alone: false,
             conflict: false,
+            placed_before: None,
         });
-        schedules.push(((*a).clone(), *user, rule, false));
+        schedules.push(((*a).clone(), *user, rule, false, None));
     }
-    wanted.sort_by_key(|w| (!w.under_way, w.since, !w.alone, w.window.0));
-    let mut placed: HashMap<i64, Vec<Placed>> = HashMap::new();
-    let mut all: Vec<(i64, i64)> = Vec::new();
-    for w in &wanted {
-        let fits = w.channel_id.and_then(|c| world.channels.get(&c)).is_none_or(|placement| {
-            overlapping(&all, w.window) < AT_ONCE
-                && placement.on.iter().any(|(channel, source)| {
-                    let max = world.sources.get(source).copied().unwrap_or(1);
-                    let ok = max <= 0 || channels_at_once(placed.get(source), *channel, w.window) <= max as usize;
-                    if ok {
-                        placed.entry(*source).or_default().push((*channel, w.window));
-                    }
-                    ok
-                })
-        });
-        if fits && w.channel_id.is_some() {
-            all.push(w.window);
+    wanted.sort_by_key(|w| (!w.under_way, w.since, !w.alone, w.padded.0));
+
+    // The programs first: each on the first of its channels with a
+    // connection for it, the one it is on now first.
+    let mut on_source: HashMap<i64, Vec<Placed>> = HashMap::new();
+    let mut cores: Vec<(i64, i64)> = Vec::new();
+    // For each wanted, where it went: its channel and source.
+    let mut went: Vec<Option<(i64, i64)>> = vec![None; wanted.len()];
+    for (i, w) in wanted.iter().enumerate() {
+        let Some(placement) = w.channel_id.and_then(|c| world.channels.get(&c)) else {
+            // The channel is gone: nothing to place, nor a conflict.
+            continue;
+        };
+        if overlapping(&cores, w.core) >= AT_ONCE {
+            continue;
         }
-        let conflict = !fits;
+        let mut on: Vec<(i64, i64)> = placement.on.clone();
+        if let Some(at) = w.prefer.and_then(|p| on.iter().position(|(c, _)| *c == p)) {
+            let first = on.remove(at);
+            on.insert(0, first);
+        }
+        for (channel, source) in on {
+            let max = world.sources.get(&source).copied().unwrap_or(1);
+            let windows: Vec<Placed> = on_source.get(&source).cloned().unwrap_or_default();
+            if max <= 0 || channels_at_once(&windows, channel, w.core) <= max as usize {
+                on_source.entry(source).or_default().push((channel, w.core));
+                cores.push(w.core);
+                went[i] = Some((channel, source));
+                break;
+            }
+        }
+    }
+
+    // Then the padding, in the same order: each has its own where a
+    // connection is free then, and gives way where it isn't.
+    let mut windows: Vec<Option<(i64, i64)>> = wanted.iter().map(|w| Some(w.core)).collect();
+    for (i, w) in wanted.iter().enumerate() {
+        let Some((channel, source)) = went[i] else {
+            windows[i] = None;
+            continue;
+        };
+        let max = world.sources.get(&source).copied().unwrap_or(1);
+        // The others on this source as they record now: the ones before
+        // with their padding, the ones after with their program alone.
+        let others: Vec<Placed> = (0..wanted.len())
+            .filter(|j| *j != i)
+            .filter_map(|j| match (went[j], windows[j]) {
+                (Some((c, s)), Some(win)) if s == source => Some((c, win)),
+                _ => None,
+            })
+            .collect();
+        let fits = |window: (i64, i64)| {
+            window.0 >= window.1 || max <= 0 || channels_at_once(&others, channel, window) <= max as usize
+        };
+        let mut from = w.padded.0;
+        if !fits((from, w.core.0)) {
+            // Up to the end of what is in the way, before the program starts.
+            from = others
+                .iter()
+                .filter(|(c, win)| *c != channel && win.0 < w.core.0 && win.1 > from)
+                .map(|(_, win)| win.1)
+                .max()
+                .unwrap_or(w.core.0)
+                .min(w.core.0);
+        }
+        let mut until = w.padded.1;
+        if !fits((w.core.1, until)) {
+            until = others
+                .iter()
+                .filter(|(c, win)| *c != channel && win.1 > w.core.1 && win.0 < until)
+                .map(|(_, win)| win.0)
+                .min()
+                .unwrap_or(w.core.1)
+                .max(w.core.1);
+        }
+        windows[i] = Some((from, until));
+    }
+
+    for (i, w) in wanted.iter().enumerate() {
+        let gone = w.channel_id.and_then(|c| world.channels.get(&c)).is_none();
+        let conflict = !gone && went[i].is_none();
+        let place = went[i].zip(windows[i]).map(|((channel, _), window)| (channel, window));
         match (w.schedule, w.id) {
-            (Some(n), _) => schedules[n].3 = conflict,
-            (None, Some(id)) if conflict != w.conflict => changes.push(Change::Conflict { id, conflict }),
+            (Some(n), _) => {
+                schedules[n].3 = conflict;
+                schedules[n].4 = place;
+            }
+            (None, Some(id)) => {
+                if conflict != w.conflict {
+                    changes.push(Change::Conflict { id, conflict });
+                }
+                if let Some((channel_id, window)) = place
+                    && w.placed_before != place
+                {
+                    changes.push(Change::Place { id, channel_id, window });
+                }
+            }
             _ => {}
         }
     }
-    for (airing, user_id, rule, conflict) in schedules {
+    for (airing, user_id, rule, conflict, place) in schedules {
         changes.push(Change::Schedule {
             airing,
             user_id,
@@ -406,10 +567,15 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             padding_before: rule.padding_before,
             padding_after: rule.padding_after,
             conflict,
+            place,
         });
     }
     changes
 }
+
+/// A schedule being made: the airing, whose, by which series, whether it
+/// is in conflict, and where it is placed.
+type Scheduling<'a> = (Airing, i64, &'a Rule, bool, Option<(i64, (i64, i64))>);
 
 /// A recording placed on a source: its channel, and when it records.
 type Placed = (i64, (i64, i64));
@@ -426,8 +592,7 @@ fn overlapping(windows: &[(i64, i64)], window: (i64, i64)) -> usize {
 /// How many channels a source would pull at once, at the busiest moment of
 /// `window`, with `channel` recorded then: recordings of one channel share
 /// its tuner.
-fn channels_at_once(placed: Option<&Vec<Placed>>, channel: i64, window: (i64, i64)) -> usize {
-    let placed = placed.map(Vec::as_slice).unwrap_or_default();
+fn channels_at_once(placed: &[Placed], channel: i64, window: (i64, i64)) -> usize {
     let starts = std::iter::once(window.0).chain(placed.iter().map(|(_, w)| w.0));
     let mut busiest = 0;
     for at in starts.filter(|t| *t >= window.0 && *t < window.1) {
@@ -488,6 +653,8 @@ mod tests {
                 .iter()
                 .map(|(user_id, rule_id)| Owner { user_id: *user_id, rule_id: *rule_id, canceled: false, since: id })
                 .collect(),
+            tune_channel_id: None,
+            rec: None,
         }
     }
 
@@ -505,7 +672,13 @@ mod tests {
 
     fn run(rules: &[Rule], airings: &[Airing], recordings: &[Recording], sources: &HashMap<i64, i64>) -> Vec<Change> {
         let channels = channels();
-        plan(&World { now: NOW, rules, airings, recordings, channels: &channels, sources })
+        let holding = HashMap::new();
+        plan(&World { now: NOW, rules, airings, recordings, channels: &channels, sources, holding: &holding })
+    }
+
+    /// What the plan says but where it places each recording ([`placed`]).
+    fn unplaced(changes: Vec<Change>) -> Vec<Change> {
+        changes.into_iter().filter(|c| !matches!(c, Change::Place { .. })).collect()
     }
 
     /// `(channel_id, start - NOW, user_id, conflict)` of each schedule.
@@ -592,8 +765,15 @@ mod tests {
         let airings = [airing(1, 600, "Show"), airing(11, 600, "Show")];
         let rules = [rule(1, 7, "Show")];
         let srcs = sources(1, 1);
-        let world =
-            World { now: NOW, rules: &rules, airings: &airings, recordings: &[], channels: &channels, sources: &srcs };
+        let world = World {
+            now: NOW,
+            rules: &rules,
+            airings: &airings,
+            recordings: &[],
+            channels: &channels,
+            sources: &srcs,
+            holding: &HashMap::new(),
+        };
         assert_eq!(scheduled(&plan(&world)), [(1, 600, 7, false)]);
     }
 
@@ -638,12 +818,12 @@ mod tests {
         alone.owners[0].since = 1;
         let mut series = recording(11, &airings[0], State::Scheduled, &[(7, Some(3))]);
         series.owners[0].since = 1;
-        let changes = run(&[], &[], &[series, alone], &sources(1, 1));
+        let changes = unplaced(run(&[], &[], &[series, alone], &sources(1, 1)));
         assert_eq!(changes, [Change::Conflict { id: 11, conflict: true }]);
         // No limit: everything fits; a conflict that fits again says so.
         let mut was = recording(12, &airings[0], State::Scheduled, &[(7, None)]);
         was.conflict = true;
-        assert_eq!(run(&[], &[], &[was], &sources(0, 0)), [Change::Conflict { id: 12, conflict: false }]);
+        assert_eq!(unplaced(run(&[], &[], &[was], &sources(0, 0))), [Change::Conflict { id: 12, conflict: false }]);
     }
 
     #[test]
@@ -653,8 +833,15 @@ mod tests {
         let airings = [airing(1, 600, "A"), airing(2, 600, "B")];
         let rules = [rule(1, 7, "A"), rule(2, 7, "B")];
         let srcs = sources(1, 1);
-        let world =
-            World { now: NOW, rules: &rules, airings: &airings, recordings: &[], channels: &channels, sources: &srcs };
+        let world = World {
+            now: NOW,
+            rules: &rules,
+            airings: &airings,
+            recordings: &[],
+            channels: &channels,
+            sources: &srcs,
+            holding: &HashMap::new(),
+        };
         assert_eq!(scheduled(&plan(&world)), [(1, 600, 7, false), (2, 600, 7, false)]);
     }
 
@@ -672,15 +859,17 @@ mod tests {
         let r = recording(5, &a, State::Scheduled, &[(7, Some(1))]);
         let later = airing(1, 5400, "Show");
         let changes = run(&[], &[airing(1, 3600, "Other"), later.clone()], std::slice::from_ref(&r), &sources(1, 1));
-        assert_eq!(changes, [Change::Move { id: 5, to: later.clone() }]);
+        assert_eq!(unplaced(changes), [Change::Move { id: 5, to: later.clone() }]);
         // Nothing there (a guide failed or stale): kept as it is.
-        assert!(run(&[], &[], std::slice::from_ref(&r), &sources(1, 1)).is_empty());
+        assert!(unplaced(run(&[], &[], std::slice::from_ref(&r), &sources(1, 1))).is_empty());
         // Too far: kept.
         let far = airing(1, 3600 + MOVED_WITHIN + 60, "Show");
-        assert!(run(&[], &[airing(1, 3600, "Other"), far], std::slice::from_ref(&r), &sources(1, 1)).is_empty());
+        assert!(
+            unplaced(run(&[], &[airing(1, 3600, "Other"), far], std::slice::from_ref(&r), &sources(1, 1))).is_empty()
+        );
         // One asked for alone keeps its times.
         let alone = recording(5, &a, State::Scheduled, &[(7, None)]);
-        assert!(run(&[], &[airing(1, 3600, "Other"), later], &[alone], &sources(1, 1)).is_empty());
+        assert!(unplaced(run(&[], &[airing(1, 3600, "Other"), later], &[alone], &sources(1, 1))).is_empty());
     }
 
     #[test]
@@ -688,5 +877,103 @@ mod tests {
         let airings: Vec<Airing> = (0..PER_USER as i64 + 5).map(|n| airing(1, 600 + n * 1800, "Daily")).collect();
         let changes = run(&[rule(1, 7, "Daily")], &airings, &[], &sources(0, 0));
         assert_eq!(scheduled(&changes).len(), PER_USER);
+    }
+
+    /// `(id, channel_id, window - NOW)` of each placement said.
+    fn placed(changes: &[Change]) -> Vec<(i64, i64, (i64, i64))> {
+        changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::Place { id, channel_id, window } => Some((*id, *channel_id, (window.0 - NOW, window.1 - NOW))),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn programs_back_to_back_on_one_connection_both_record_their_padding_trimmed() {
+        // 20:00-20:30 on channel 1, then 20:30-21:00 on channel 2, one connection.
+        let first = recording(1, &airing(1, 600, "A"), State::Scheduled, &[(7, None)]);
+        let second = recording(2, &airing(2, 2400, "B"), State::Scheduled, &[(7, None)]);
+        let changes = run(&[], &[], &[first, second], &sources(1, 1));
+        assert!(!changes.iter().any(|c| matches!(c, Change::Conflict { conflict: true, .. })), "{changes:?}");
+        // The first keeps its padding before, the second its padding after;
+        // between them, neither takes the other's time.
+        assert_eq!(placed(&changes), [(1, 1, (540, 2400)), (2, 2, (2400, 4380))]);
+    }
+
+    #[test]
+    fn padding_on_the_same_channel_shares_its_tuner() {
+        let first = recording(1, &airing(1, 600, "A"), State::Scheduled, &[(7, None)]);
+        let second = recording(2, &airing(1, 2400, "B"), State::Scheduled, &[(7, None)]);
+        let changes = run(&[], &[], &[first, second], &sources(1, 1));
+        assert_eq!(placed(&changes), [(1, 1, (540, 2580)), (2, 1, (2340, 4380))]);
+    }
+
+    #[test]
+    fn a_recording_is_placed_on_the_channel_the_plan_fitted_it_on() {
+        // Channel 1 has a copy, 11, on source 2; channel 2 is on source 1
+        // alone, one connection each. The one asked for first (on 2) needs
+        // source 1, so the other records from the copy, though its own
+        // source is free when it starts.
+        let channels =
+            HashMap::from([(1, Placement { on: vec![(1, 1), (11, 2)] }), (2, Placement { on: vec![(2, 1)] })]);
+        let x = recording(1, &airing(2, 1800, "X"), State::Scheduled, &[(7, None)]);
+        let mut y = recording(2, &Airing { stop: NOW + 3600, ..airing(1, 0, "Y") }, State::Scheduled, &[(7, None)]);
+        y.owners[0].since = 9;
+        let srcs = sources(1, 1);
+        let holding = HashMap::new();
+        let recordings = [x, y];
+        let world = World {
+            now: NOW - 600,
+            rules: &[],
+            airings: &[],
+            recordings: &recordings,
+            channels: &channels,
+            sources: &srcs,
+            holding: &holding,
+        };
+        let changes = plan(&world);
+        assert_eq!(placed(&changes).iter().map(|(id, c, _)| (*id, *c)).collect::<Vec<_>>(), [(1, 2), (2, 11)]);
+        // Under way on its own channel, it stays there, and the other gives way.
+        let holding = HashMap::from([(2, 1)]);
+        let mut under_way = recordings.clone();
+        under_way[1].state = State::Recording;
+        let changes = plan(&World { holding: &holding, recordings: &under_way, ..world });
+        assert!(changes.contains(&Change::Conflict { id: 1, conflict: true }), "{changes:?}");
+    }
+
+    #[test]
+    fn a_series_doesnt_join_another_programs_recording() {
+        let alone = recording(1, &airing(1, 600, "Movie"), State::Scheduled, &[(7, None)]);
+        let changes = run(&[rule(1, 8, "Show")], &[airing(1, 600, "Show")], &[alone], &sources(1, 1));
+        assert!(scheduled(&changes).is_empty(), "{changes:?}");
+    }
+
+    #[test]
+    fn a_shifted_guide_moves_each_episode_to_its_own_airing() {
+        let ep = |start, key: &str| Airing { program_key: Some(key.into()), ..airing(1, start, "Show") };
+        let a = recording(1, &ep(3600, "EP1"), State::Scheduled, &[(7, Some(1))]);
+        let b = recording(2, &ep(5400, "EP2"), State::Scheduled, &[(7, Some(1))]);
+        // Everything 30 minutes later.
+        let airings = [airing(1, 3600, "Other"), ep(5400, "EP1"), ep(7200, "EP2")];
+        let changes = run(&[rule(1, 7, "Show")], &airings, &[a, b], &sources(1, 1));
+        let moves: Vec<(i64, i64, Option<String>)> = changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::Move { id, to } => Some((*id, to.start - NOW, to.program_key.clone())),
+                _ => None,
+            })
+            .collect();
+        // The second first: the first moves to the time it left.
+        assert_eq!(moves, [(2, 7200, Some("EP2".into())), (1, 5400, Some("EP1".into()))]);
+    }
+
+    #[test]
+    fn a_whole_day_in_the_guide_holds_a_connection_twelve_hours() {
+        let long = recording(1, &Airing { stop: NOW + 86_400, ..airing(1, 0, "24/7") }, State::Scheduled, &[(7, None)]);
+        let later = recording(2, &airing(2, 13 * 3600, "Later"), State::Scheduled, &[(7, None)]);
+        let changes = run(&[], &[], &[long, later], &sources(1, 1));
+        assert!(!changes.iter().any(|c| matches!(c, Change::Conflict { conflict: true, .. })), "{changes:?}");
     }
 }

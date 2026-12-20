@@ -35,8 +35,11 @@ pub struct Summary {
     sources: usize,
     /// The channels watched last, newest first.
     recent: Vec<i64>,
-    /// This account may record, and a library takes recordings.
+    /// Recording is on, this account may record, and a library takes recordings.
     can_record: bool,
+    /// This account has recordings to list (anyone's, for administrators),
+    /// whether or not it may record now.
+    has_recordings: bool,
 }
 
 pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Summary>> {
@@ -45,7 +48,16 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let sources = if user.is_admin { state.live.source_count().await? } else { 0 };
     let recent = if allowed { state.live.recent(&user, 12).await? } else { Vec::new() };
     let can_record = allowed && state.live.recordings_ready() && state.live.may_record(&user).await;
-    Ok(Json(Summary { available: allowed && channels > 0, allowed, channels, sources, recent, can_record }))
+    let has_recordings = allowed && state.live.has_recordings(&user).await;
+    Ok(Json(Summary {
+        available: allowed && channels > 0,
+        allowed,
+        channels,
+        sources,
+        recent,
+        can_record,
+        has_recordings,
+    }))
 }
 
 pub async fn channels(State(state): State<AppState>, user: AuthUser) -> ApiResult<Json<Vec<Channel>>> {
@@ -607,8 +619,10 @@ pub async fn tuners(State(state): State<AppState>, _admin: AdminUser) -> Json<Ve
     Json(state.live.tuners.status().await)
 }
 
-/// Stops a channel being pulled, and everyone watching it.
+/// Stops a channel being pulled, everyone watching it, and its recordings
+/// (those waiting to hold it again too).
 pub async fn stop_tuner(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> StatusCode {
+    state.live.stop_recordings_of(Some(id), None);
     state.live.tuners.stop_channel(id).await;
     StatusCode::NO_CONTENT
 }

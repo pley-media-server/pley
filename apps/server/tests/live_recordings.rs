@@ -164,6 +164,8 @@ async fn dvr(programs: Vec<Prog>, connections: i64) -> (Dvr, Arc<Provider>) {
     wait_until_read(&app, &admin).await;
     let library = app.library(&admin, "TV", "shows", "tv").await;
     let mut settings = app.get("/api/live/settings", &admin).await.body;
+    assert_eq!(settings["recording_enabled"], false, "recording is off until turned on");
+    settings["recording_enabled"] = json!(true);
     settings["recordings_tv_library"] = json!(library);
     settings["recordings_min_free_gb"] = json!(0);
     let saved = app.put("/api/live/settings", &admin, settings).await;

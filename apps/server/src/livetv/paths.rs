@@ -10,12 +10,19 @@
 //!
 //! Names come from the guide, which comes from outside: characters no file
 //! system takes are replaced, leading dots and trailing dots and spaces go,
-//! Windows' reserved names get a `_`, each folder is at most
-//! [`MAX_COMPONENT`] bytes and the file name [`MAX_FILE_NAME`]. Folders are
+//! Windows' reserved names and folders scans leave out (`Sample`) get a
+//! `_`, each folder is at most [`MAX_COMPONENT`] bytes and the file name
+//! [`MAX_FILE_NAME`] (an encrypted Synology share takes 143). Folders are
 //! made one at a time below the library's folder, each checked to be a
-//! folder and not a link, and the last checked to be inside it; the file is
-//! made new (`create_new`), never opened where something is. A name taken
-//! gets ` (2)`, ` (3)`.
+//! folder and not a link, and the last checked to be inside it; the file's
+//! name is taken with a new empty file (`create_new`), never opened where
+//! something is, and the recording renamed over it, which replaces the name
+//! and writes through nothing. A name taken gets ` (2)`, ` (3)`.
+//!
+//! Files and folders made take their permissions from the folder they go
+//! in, not from the server's umask: a service that keeps its own files to
+//! itself (`UMask=0077`) still makes recordings the library's other readers
+//! can read.
 
 use std::fs::{File, OpenOptions};
 use std::io;
@@ -25,10 +32,12 @@ use std::path::{Path, PathBuf};
 pub const TEMP_DIR: &str = ".pley-recordings";
 /// The most bytes of a folder's name.
 pub const MAX_COMPONENT: usize = 120;
-/// The most bytes of a file's name, its extension and any ` (2)` included.
-pub const MAX_FILE_NAME: usize = 255;
-/// How many names with ` (n)` are tried before giving up.
-const TRIES: usize = 100;
+/// The most bytes of a file's name, its extension and any ` (2)` included:
+/// within an encrypted Synology share's 143.
+pub const MAX_FILE_NAME: usize = 140;
+/// How many names with ` (n)` are tried before giving up: a film's name has
+/// no date, and a program recorded daily into a movie library is one.
+const TRIES: usize = 1000;
 
 /// What a recording is, for its name.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -104,17 +113,27 @@ fn cut(text: &str, max: usize) -> &str {
     &text[..end]
 }
 
-/// A file's name of `stem` and `.ts`, room left for ` (nnn)`.
+/// A file's name of `stem` and `.ts`, room left for ` (nnnn)`.
 fn file_name(stem: &str) -> String {
-    let stem = cut(stem, MAX_FILE_NAME - ".ts".len() - " (100)".len()).trim_end_matches(['.', ' ']);
+    let stem = cut(stem, MAX_FILE_NAME - ".ts".len() - " (1000)".len()).trim_end_matches(['.', ' ']);
     format!("{stem}.ts")
+}
+
+/// A folder's name that scans don't leave out: `Sample`, `@eaDir` and the
+/// like get a `_`.
+fn folder_name(name: String) -> String {
+    if crate::library::walk::left_out_folder(&name, crate::library::LibraryKind::Shows) {
+        format!("{name}_")
+    } else {
+        name
+    }
 }
 
 /// Where recording `named` goes below a library's folder.
 pub fn relative(named: &Named) -> Relative {
     let title = match sanitize(&named.title, MAX_COMPONENT) {
         t if t.is_empty() => "Untitled".to_owned(),
-        t => t,
+        t => folder_name(t),
     };
     let subtitle = named.subtitle.as_deref().map(|s| sanitize(s, MAX_COMPONENT)).filter(|s| !s.is_empty());
     let with = |stem: String| match &subtitle {
@@ -155,9 +174,10 @@ pub fn make_folders(root: &Path, parts: &[String]) -> io::Result<PathBuf> {
         if part.is_empty() || part == "." || part == ".." || part.contains(['/', '\\']) {
             return Err(refused("a folder's name isn't one"));
         }
+        let parent = dir.clone();
         dir.push(part);
         match std::fs::create_dir(&dir) {
-            Ok(()) => {}
+            Ok(()) => same_folder_access(&dir, &parent),
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
             Err(err) => return Err(err),
         }
@@ -173,10 +193,12 @@ pub fn make_folders(root: &Path, parts: &[String]) -> io::Result<PathBuf> {
     Ok(real)
 }
 
-/// The file recording `id` is written in, below library folder `root`,
-/// opened to add to (after a restart, what was written stays): never
-/// through a link.
-pub fn open_temp(root: &Path, id: i64) -> io::Result<(PathBuf, File)> {
+/// The file recording `id` is written in, below library folder `root`:
+/// added to when `resume` (after a restart, what was written stays), else
+/// begun again (a file left by a recording of the same id, as a restored
+/// database gives ids again, isn't added to). Never through a link, nor
+/// into a file with another name elsewhere, as the file opened says.
+pub fn open_temp(root: &Path, id: i64, resume: bool) -> io::Result<(PathBuf, File)> {
     let dir = make_folders(root, &[TEMP_DIR.to_owned()])?;
     let path = dir.join(format!("{id}.ts"));
     if let Ok(meta) = std::fs::symlink_metadata(&path)
@@ -192,8 +214,45 @@ pub fn open_temp(root: &Path, id: i64) -> io::Result<(PathBuf, File)> {
         options.custom_flags(libc::O_NOFOLLOW);
     }
     let file = options.open(&path)?;
+    // What was opened, not what was looked at before: the name may have
+    // changed between.
+    let meta = file.metadata()?;
+    if !meta.is_file() || hard_linked(&meta) {
+        return Err(refused("the recording's file is a link or a folder"));
+    }
+    if !resume {
+        file.set_len(0)?;
+    }
+    same_access(&file, &dir);
     Ok((path, file))
 }
+
+/// Gives `file` the permissions the files of folder `dir` have: its own,
+/// less running them. Unix only; elsewhere files take their folder's.
+#[cfg(unix)]
+fn same_access(file: &File, dir: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = std::fs::metadata(dir) {
+        let mode = meta.permissions().mode() & 0o666;
+        let _ = file.set_permissions(std::fs::Permissions::from_mode(mode));
+    }
+}
+
+#[cfg(not(unix))]
+fn same_access(_file: &File, _dir: &Path) {}
+
+/// Gives folder `dir`, just made, the permissions of `parent`.
+#[cfg(unix)]
+fn same_folder_access(dir: &Path, parent: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = std::fs::metadata(parent) {
+        let mode = meta.permissions().mode() & 0o7777;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode));
+    }
+}
+
+#[cfg(not(unix))]
+fn same_folder_access(_dir: &Path, _parent: &Path) {}
 
 /// A file with another name elsewhere: what is added to it would be
 /// written there too.
@@ -235,20 +294,27 @@ fn place_with(
     });
     for name in names.chain(numbered) {
         let target = dir.join(&name);
-        // Made new: the name is ours, and nothing that was there is written through.
-        let reserved = match OpenOptions::new().write(true).create_new(true).open(&target) {
-            Ok(file) => file,
+        // The name is ours: made new, and closed before the recording is
+        // renamed over it (Windows doesn't replace a file open elsewhere on
+        // a share or a FAT disk).
+        match OpenOptions::new().write(true).create_new(true).open(&target) {
+            Ok(file) => {
+                same_access(&file, &dir);
+                drop(file);
+            }
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(err) => return Err(err),
-        };
+        }
         match rename(temp, &target) {
             Ok(()) => {}
             // Another file system below the same folder (a pool of disks,
-            // a share): copied, made safe on disk, then the first goes.
+            // a share): copied beside it under a hidden name, which scans
+            // leave out until it is whole, then renamed over the name.
             Err(err) if other_disk(&err) => {
-                let mut to = reserved;
-                io::copy(&mut File::open(temp)?, &mut to)?;
-                to.sync_all()?;
+                if let Err(err) = copy_into(temp, &dir, &target) {
+                    let _ = std::fs::remove_file(&target);
+                    return Err(err);
+                }
                 std::fs::remove_file(temp)?;
             }
             Err(err) => {
@@ -259,6 +325,24 @@ fn place_with(
         return Ok(shown.join(name));
     }
     Err(io::Error::new(io::ErrorKind::AlreadyExists, "every name for the recording is taken"))
+}
+
+/// Copies `temp` into folder `dir` as `target`, through a hidden file that
+/// goes if the copy fails.
+fn copy_into(temp: &Path, dir: &Path, target: &Path) -> io::Result<()> {
+    let part = dir.join(format!(".pley-copy-{}.part", uuid::Uuid::new_v4().simple()));
+    let copied = (|| {
+        let mut to = OpenOptions::new().write(true).create_new(true).open(&part)?;
+        same_access(&to, dir);
+        io::copy(&mut File::open(temp)?, &mut to)?;
+        to.sync_all()?;
+        drop(to);
+        std::fs::rename(&part, target)
+    })();
+    if copied.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    copied
 }
 
 /// Whether a rename failed for being across file systems (`EXDEV`, or
@@ -337,6 +421,9 @@ mod tests {
         assert_eq!((film.folders, film.file.as_str()), (vec!["Heat".to_owned()], "Heat.ts"));
         // An empty title, and one only of what's taken out.
         assert_eq!(relative(&named(" ?? ")).folders, ["Untitled"]);
+        // A folder scans leave out isn't one.
+        assert_eq!(relative(&named("Sample")).folders, ["Sample_"]);
+        assert_eq!(relative(&named("@eaDir")).folders, ["@eaDir_"]);
         // Long names: each folder and the whole file name within bounds.
         let long =
             Named { subtitle: Some("ü".repeat(300)), season: Some(1), episode: Some(1), ..named(&"x".repeat(500)) };
@@ -353,7 +440,7 @@ mod tests {
         std::fs::create_dir(&root).unwrap();
         let rel = relative(&Named { subtitle: Some("Tonight".into()), ..named("News") });
         let write = |id: i64| {
-            let (path, mut file) = open_temp(&root, id).unwrap();
+            let (path, mut file) = open_temp(&root, id, true).unwrap();
             io::Write::write_all(&mut file, b"ts").unwrap();
             path
         };
@@ -369,7 +456,10 @@ mod tests {
         // Added to after a restart, not begun again.
         let path = write(4);
         write(4);
-        assert_eq!(std::fs::read(path).unwrap(), b"tsts");
+        assert_eq!(std::fs::read(&path).unwrap(), b"tsts");
+        // A recording begun anew over a file of the same id left behind.
+        let (_, file) = open_temp(&root, 4, false).unwrap();
+        assert_eq!(file.metadata().unwrap().len(), 0);
     }
 
     #[test]
@@ -386,27 +476,27 @@ mod tests {
         {
             std::os::unix::fs::symlink(&outside, root.join("News")).unwrap();
             let rel = relative(&named("News"));
-            let (temp, _) = open_temp(&root, 1).unwrap();
+            let (temp, _) = open_temp(&root, 1, false).unwrap();
             assert!(place(&temp, &root, &rel).is_err());
             assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0, "nothing was written through the link");
             // The temporary folder or file a link: refused too.
             let other = dir.path().join("other");
             std::fs::create_dir_all(&other).unwrap();
             std::os::unix::fs::symlink(&outside, other.join(TEMP_DIR)).unwrap();
-            assert!(open_temp(&other, 1).is_err());
+            assert!(open_temp(&other, 1, false).is_err());
             std::fs::remove_file(temp_of(&root, 2)).ok();
             std::os::unix::fs::symlink(outside.join("x.ts"), temp_of(&root, 2)).unwrap();
-            assert!(open_temp(&root, 2).is_err());
+            assert!(open_temp(&root, 2, false).is_err());
             assert!(!outside.join("x.ts").exists());
             // Nor a hard link to a file elsewhere.
             std::fs::write(outside.join("z.ts"), b"").unwrap();
             std::fs::hard_link(outside.join("z.ts"), temp_of(&root, 4)).unwrap();
-            assert!(open_temp(&root, 4).is_err());
+            assert!(open_temp(&root, 4, true).is_err());
             // A file where a name is taken is never written through.
             let target = root.join("Film");
             std::fs::create_dir(&target).unwrap();
             std::os::unix::fs::symlink(outside.join("y.ts"), target.join("Film.ts")).unwrap();
-            let (temp, _) = open_temp(&root, 3).unwrap();
+            let (temp, _) = open_temp(&root, 3, false).unwrap();
             let placed = place(&temp, &root, &relative(&Named { film: true, ..named("Film") })).unwrap();
             assert!(placed.ends_with("Film/Film (2).ts"), "{placed:?}");
             assert!(!outside.join("y.ts").exists());
@@ -418,17 +508,35 @@ mod tests {
         let dir = crate::testing::tempdir();
         let root = dir.path().join("TV");
         std::fs::create_dir(&root).unwrap();
-        let (temp, mut file) = open_temp(&root, 1).unwrap();
+        let (temp, mut file) = open_temp(&root, 1, false).unwrap();
         io::Write::write_all(&mut file, b"packets").unwrap();
         let across = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::CrossesDevices));
         let placed = place_with(&temp, &root, &relative(&Named { film: true, ..named("Heat") }), across).unwrap();
         assert_eq!(std::fs::read(placed).unwrap(), b"packets");
         assert!(!temp.exists());
         // Any other failure leaves the recording where it was, and no empty file.
-        let (temp, _) = open_temp(&root, 2).unwrap();
+        let (temp, _) = open_temp(&root, 2, false).unwrap();
         let broken = |_: &Path, _: &Path| Err(io::Error::from(io::ErrorKind::PermissionDenied));
         assert!(place_with(&temp, &root, &relative(&Named { film: true, ..named("Ronin") }), broken).is_err());
         assert!(temp.exists() && !root.join("Ronin/Ronin.ts").exists());
+        // Nor a half-copied file in the library.
+        let leftovers = std::fs::read_dir(root.join("Heat")).unwrap().count();
+        assert_eq!(leftovers, 1, "only the film, no hidden copy");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn files_and_folders_made_read_as_their_folder_does() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::testing::tempdir();
+        let root = dir.path().join("TV");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o775)).unwrap();
+        let (temp, _) = open_temp(&root, 1, false).unwrap();
+        let placed = place(&temp, &root, &relative(&named("News"))).unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&root.join("News")), 0o775);
+        assert_eq!(mode(&placed), 0o664);
     }
 
     #[test]

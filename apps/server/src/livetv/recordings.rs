@@ -49,7 +49,7 @@ const TICK: Duration = Duration::from_secs(30);
 /// until then): ticks may be [`TICK`] apart.
 const LEAD: i64 = 90;
 /// A recording is never longer than this.
-pub const MAX_LENGTH: i64 = 12 * 3600;
+pub const MAX_LENGTH: i64 = plan::MAX_LENGTH;
 /// How late a recording may start before it counts as cut short.
 const LATE: i64 = 60;
 /// A tuner lost is held again this often.
@@ -58,9 +58,10 @@ const RETRY_EVERY: Duration = Duration::from_secs(10);
 const SYNC_EVERY: Duration = Duration::from_secs(10);
 /// Free space is looked at this often while recording.
 const SPACE_EVERY: Duration = Duration::from_secs(60);
-/// Chunks waiting for the writer, at most: a disk slower than the tuner
-/// makes the recording fall behind the tuner's own buffer, which is said.
-const WRITER_CHUNKS: usize = 512;
+/// Bytes waiting for the writer, at most: a disk slower than the tuner
+/// (or one that stopped answering) has what comes past it dropped, which
+/// is said, rather than hold the recording up.
+const WRITER_BYTES: usize = 64 << 20;
 /// Recordings canceled or failed are kept this long.
 const KEPT: i64 = 30 * 86_400;
 /// Padding, in seconds, at most and by default.
@@ -77,6 +78,7 @@ pub mod reason {
     pub const WRITE_FAILED: &str = "write_failed";
     pub const INTERRUPTED: &str = "interrupted";
     pub const STOPPED: &str = "stopped";
+    pub const RECORDING_OFF: &str = "recording_off";
 }
 
 pub struct Recorder {
@@ -96,6 +98,25 @@ struct Running {
     stop: CancellationToken,
     /// Why it was stopped ([`reason::STOPPED`] by its owners).
     why: Arc<Mutex<Option<&'static str>>>,
+    /// The channel it records.
+    channel_id: Option<i64>,
+    /// The channel and source whose tuner it holds, or held last while it
+    /// waits to hold one again: an administrator stopping either stops it.
+    held: Arc<Mutex<Option<(i64, i64)>>>,
+    /// It holds the tuner now.
+    holding: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Running {
+    fn new(channel_id: Option<i64>) -> Self {
+        Self {
+            stop: CancellationToken::new(),
+            why: Arc::default(),
+            channel_id,
+            held: Arc::default(),
+            holding: Arc::default(),
+        }
+    }
 }
 
 impl Recorder {
@@ -137,6 +158,12 @@ pub struct RecordingRow {
     pub started_at: Option<i64>,
     pub ended_at: Option<i64>,
     pub created_at: i64,
+    pub tune_channel_id: Option<i64>,
+    pub rec_start: Option<i64>,
+    pub rec_stop: Option<i64>,
+    pub root: Option<String>,
+    pub file_size: Option<i64>,
+    pub file_print: Option<String>,
 }
 
 impl RecordingRow {
@@ -146,6 +173,8 @@ impl RecordingRow {
             "done" => State::Done,
             "failed" => State::Failed,
             "canceled" => State::Canceled,
+            "deleted" => State::Deleted,
+            "missing" => State::Missing,
             _ => State::Scheduled,
         }
     }
@@ -154,11 +183,14 @@ impl RecordingRow {
         self.categories.as_deref().and_then(|c| serde_json::from_str(c).ok()).unwrap_or_default()
     }
 
-    /// When it starts and stops recording: padding and all, and no longer
-    /// than [`MAX_LENGTH`].
+    /// When it starts and stops recording: as the plan placed it (its
+    /// padding trimmed where a connection was needed), else padding and
+    /// all; no longer than [`MAX_LENGTH`].
     pub fn window(&self) -> (i64, i64) {
-        let from = self.start - self.padding_before;
-        (from, (self.stop + self.padding_after).min(from + MAX_LENGTH))
+        match (self.rec_start, self.rec_stop) {
+            (Some(from), Some(until)) if from < until => (from, until.min(from + MAX_LENGTH)),
+            _ => plan::padded(self.start, self.stop, self.padding_before, self.padding_after),
+        }
     }
 }
 
@@ -248,11 +280,15 @@ impl LiveTv {
         tokio::spawn(async move {
             this.fold_titles().await;
             loop {
-                if let Err(err) = this.plan_recordings().await {
-                    tracing::warn!("planning Live TV recordings failed: {err}");
-                }
-                if let Err(err) = this.start_due().await {
-                    tracing::warn!("starting Live TV recordings failed: {err}");
+                if this.settings().recording_enabled {
+                    if let Err(err) = this.plan_recordings().await {
+                        tracing::warn!("planning Live TV recordings failed: {err}");
+                    }
+                    if let Err(err) = this.start_due().await {
+                        tracing::warn!("starting Live TV recordings failed: {err}");
+                    }
+                } else if let Err(err) = this.while_off().await {
+                    tracing::warn!("stopping Live TV recordings failed: {err}");
                 }
                 tokio::select! {
                     () = stopping.cancelled() => break,
@@ -469,6 +505,8 @@ impl LiveTv {
                 episode: r.episode,
                 program_key: r.program_key.clone(),
                 owners: owners.remove(&r.id).unwrap_or_default(),
+                tune_channel_id: r.tune_channel_id,
+                rec: r.rec_start.zip(r.rec_stop),
             })
             .collect();
         // The guide: the series' titles from now on, and around the series'
@@ -553,6 +591,15 @@ impl LiveTv {
             .filter(|s| s.enabled)
             .map(|s| (s.id, s.max_connections))
             .collect();
+        // The channel each recording under way holds the tuner of.
+        let holding: HashMap<i64, i64> = self
+            .recorder
+            .running
+            .lock()
+            .iter()
+            .filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed))
+            .filter_map(|(id, r)| r.held.lock().map(|(channel, _)| (*id, channel)))
+            .collect();
         let changes = plan::plan(&plan::World {
             now: at,
             rules: &rules,
@@ -560,6 +607,7 @@ impl LiveTv {
             recordings: &recordings,
             channels: &channels,
             sources: &sources,
+            holding: &holding,
         });
         let changed = self.apply(&changes, &by_id).await?;
         let cleaned = self.clean_up(at).await?;
@@ -593,7 +641,8 @@ impl LiveTv {
                     tracing::info!(recording = id, "a recording's airing moved in the guide: following it");
                     sqlx::query(
                         "UPDATE OR IGNORE live_recordings SET start = ?, stop = ?, title = ?, subtitle = ?, description = ?, \
-                         season = ?, episode = ?, program_key = ? WHERE id = ? AND state = 'scheduled'",
+                         season = ?, episode = ?, program_key = ?, rec_start = NULL, rec_stop = NULL \
+                         WHERE id = ? AND state = 'scheduled'",
                     )
                     .bind(to.start)
                     .bind(to.stop)
@@ -609,10 +658,24 @@ impl LiveTv {
                     .map_err(internal)?;
                     changed.push(*id);
                 }
-                Change::Schedule { airing, user_id, rule_id, padding_before, padding_after, conflict } => {
+                Change::Place { id, channel_id, window } => {
+                    sqlx::query(
+                        "UPDATE live_recordings SET tune_channel_id = ?, rec_start = ?, rec_stop = ? \
+                         WHERE id = ? AND state IN ('scheduled', 'recording')",
+                    )
+                    .bind(channel_id)
+                    .bind(window.0)
+                    .bind(window.1)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(internal)?;
+                }
+                Change::Schedule { airing, user_id, rule_id, padding_before, padding_after, conflict, place } => {
                     let name =
                         channels.get(&airing.channel_id).map(|c| c.display_name().to_owned()).unwrap_or_default();
-                    let id = upsert(&mut tx, airing, &name, *padding_before, *padding_after, *conflict, at).await?;
+                    let padding = (*padding_before, *padding_after);
+                    let id = upsert(&mut tx, airing, &name, padding, *conflict, *place, at).await?;
                     sqlx::query(
                         "INSERT INTO live_recording_owners (recording_id, user_id, rule_id, canceled, created_at) \
                          VALUES (?, ?, ?, 0, ?) ON CONFLICT DO NOTHING",
@@ -654,6 +717,32 @@ impl LiveTv {
         .await
         .map_err(internal)?;
         Ok(canceled)
+    }
+
+    /// Recording is turned off: those under way stop (what they recorded goes
+    /// into the library), and those whose time passes meanwhile fail.
+    async fn while_off(&self) -> Result<(), AppError> {
+        let ids: Vec<i64> = self.recorder.running.lock().keys().copied().collect();
+        for id in ids {
+            self.stop_recording(id, reason::RECORDING_OFF);
+        }
+        let at = now();
+        let missed: Vec<i64> = sqlx::query_scalar(
+            "UPDATE live_recordings SET state = 'failed', reason = ?, ended_at = ? \
+             WHERE state = 'scheduled' AND COALESCE(rec_stop, stop + padding_after) <= ? RETURNING id",
+        )
+        .bind(reason::RECORDING_OFF)
+        .bind(at)
+        .bind(at)
+        .fetch_all(&self.db.write)
+        .await
+        .map_err(internal)?;
+        let cleaned = self.clean_up(at).await?;
+        let told: Vec<i64> = missed.into_iter().chain(cleaned).collect();
+        if !told.is_empty() {
+            self.tell_owners(&told).await;
+        }
+        Ok(())
     }
 
     /// Starts the task of each recording due soon whose task isn't running,
@@ -699,17 +788,44 @@ impl LiveTv {
             if self.recorder.running.lock().len() >= plan::AT_ONCE {
                 break;
             }
-            let running = Running { stop: CancellationToken::new(), why: Arc::default() };
+            let running = Running::new(row.channel_id);
             self.recorder.running.lock().insert(row.id, running.clone());
             let this = self.clone();
             self.recorder.tasks.spawn(async move {
-                let id = row.id;
+                // Gone from those running however the task ends, a panic too.
+                struct Ran(Arc<LiveTv>, i64);
+                impl Drop for Ran {
+                    fn drop(&mut self) {
+                        self.0.recorder.running.lock().remove(&self.1);
+                        self.0.recordings_changed();
+                    }
+                }
+                let _ran = Ran(this.clone(), row.id);
                 this.record(row, running).await;
-                this.recorder.running.lock().remove(&id);
-                this.recordings_changed();
             });
         }
         Ok(())
+    }
+
+    /// An administrator stopped channel `channel_id`, or every channel of
+    /// source `source_id`: the recordings of it, or holding its tuner, or
+    /// that held it last and wait to hold it again, stop.
+    pub fn stop_recordings_of(&self, channel_id: Option<i64>, source_id: Option<i64>) {
+        let ids: Vec<i64> = self
+            .recorder
+            .running
+            .lock()
+            .iter()
+            .filter(|(_, r)| {
+                let held = *r.held.lock();
+                channel_id.is_some_and(|c| r.channel_id == Some(c) || held.is_some_and(|(h, _)| h == c))
+                    || source_id.is_some_and(|s| held.is_some_and(|(_, hs)| hs == s))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for id in ids {
+            self.stop_recording(id, reason::STOPPED);
+        }
     }
 
     /// Stops recording `id` if it is recording: `why` is said of it.
@@ -784,9 +900,28 @@ impl LiveTv {
         first
     }
 
-    /// The folder of library `library_id` recordings are written below.
+    /// The folder of library `library_id` recordings are written below:
+    /// the recordings folder's own for its kind when there is one, else the
+    /// library's first folder.
     async fn root_of(&self, library_id: i64) -> Option<PathBuf> {
-        crate::library::get_library(&self.db, library_id).await.ok().flatten()?.paths().into_iter().next()
+        let library = crate::library::get_library(&self.db, library_id).await.ok().flatten()?;
+        if let Some(folder) = self.settings().recordings_folder.as_deref() {
+            return Some(PathBuf::from(folder).join(folder_of_kind(&library.kind)));
+        }
+        library.paths().into_iter().next()
+    }
+
+    /// Where recording `row` is written: below the folder it began in, once
+    /// it began, else below its library's as the settings say now.
+    async fn root_for(&self, row: &RecordingRow) -> Option<(i64, PathBuf)> {
+        let library_id = match row.library_id {
+            Some(library_id) => library_id,
+            None => destination(&self.settings(), &row.categories())?.library_id,
+        };
+        match row.root.as_deref() {
+            Some(root) => Some((library_id, PathBuf::from(root))),
+            None => Some((library_id, self.root_of(library_id).await?)),
+        }
     }
 
     /// Whether the disk of `root` has the free space the settings ask for.
@@ -830,46 +965,53 @@ impl LiveTv {
                 break;
             }
         }
-        let (from, until) = row.window();
+        let from = row.window().0;
+        // Recording already when the server stopped: what was written is
+        // there, and is finished rather than lost if it can't go on.
+        let resumed = row.state() == State::Recording;
+        let cut_short = |why: &'static str| Outcome { gap: true, why: Some(why), ..Outcome::default() };
         // Nobody who may record wants it any more.
         if self.taker(id).await.is_none() {
-            return self.fail(&row, reason::STOPPED).await;
+            return if resumed {
+                self.finish(&row, cut_short(reason::STOPPED)).await
+            } else {
+                self.fail(&row, reason::STOPPED).await
+            };
         }
-        // Where it goes, as the settings say now; kept once it started.
-        let destination = match row.library_id {
-            Some(library_id) => Some(library_id),
-            None => destination(&self.settings(), &row.categories()).map(|d| d.library_id),
-        };
-        let Some((library_id, root)) = (match destination {
-            Some(library_id) => self.root_of(library_id).await.map(|root| (library_id, root)),
-            None => None,
-        }) else {
+        let Some((library_id, root)) = self.root_for(&row).await else {
             return self.fail(&row, reason::NO_LIBRARY).await;
         };
         if !self.space_left(root.clone()).await {
-            return self.fail(&row, reason::DISK_FULL).await;
+            return if resumed {
+                self.finish(&row, cut_short(reason::DISK_FULL)).await
+            } else {
+                self.fail(&row, reason::DISK_FULL).await
+            };
         }
         let opened = {
             let root = root.clone();
-            crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::open_temp(&root, id)?)).await
+            crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::open_temp(&root, id, resumed)?)).await
         };
         let (_, file) = match opened {
             Ok(opened) => opened,
             Err(err) => {
                 tracing::warn!(recording = id, "a recording's file can't be made: {err:#}");
-                return self.fail(&row, reason::WRITE_FAILED).await;
+                return if resumed {
+                    self.finish(&row, cut_short(reason::WRITE_FAILED)).await
+                } else {
+                    self.fail(&row, reason::WRITE_FAILED).await
+                };
             }
         };
-        // Recording already when the server stopped, or due before the
-        // server started (not asked for once on): what it records comes
-        // after a gap.
-        let resumed = row.state() == State::Recording;
+        // Due before the server started (not asked for once on): what it
+        // records comes after a gap.
         let late = row.started_at.is_none() && row.created_at <= from && now() > from + LATE;
         let started = sqlx::query(
-            "UPDATE live_recordings SET state = 'recording', conflict = 0, library_id = ?, \
+            "UPDATE live_recordings SET state = 'recording', conflict = 0, library_id = ?, root = ?, \
              started_at = COALESCE(started_at, ?) WHERE id = ? AND state IN ('scheduled', 'recording')",
         )
         .bind(library_id)
+        .bind(root.to_string_lossy())
         .bind(now())
         .bind(id)
         .execute(&self.db.write)
@@ -883,15 +1025,15 @@ impl LiveTv {
             }
             return;
         }
+        row.root = Some(root.to_string_lossy().into_owned());
+        row.library_id = Some(library_id);
         self.tell_owners(&[id]).await;
         tracing::info!(recording = id, channel = ?row.channel_id, "recording started{}", if resumed { " again" } else { "" });
 
-        let (tx, rx) = mpsc::channel::<Bytes>(WRITER_CHUNKS);
-        let writer = tokio::spawn(write(file, rx));
+        let writer = Writer::new(file);
         let mut outcome = Outcome { gap: resumed || late, ..Outcome::default() };
-        let ended = async {
-            tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0))).await;
-        };
+        let mut until = row.window().1;
+        let ended = tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)));
         tokio::pin!(ended);
         let mut space_checked = Instant::now();
         let mut after = None;
@@ -903,7 +1045,7 @@ impl LiveTv {
             };
             let held = match &tunes {
                 Ok(tunes) => {
-                    let tune: Vec<Tune<'_>> = tunes
+                    let mut tune: Vec<Tune<'_>> = tunes
                         .iter()
                         .map(|(channel, source)| Tune {
                             channel,
@@ -913,10 +1055,22 @@ impl LiveTv {
                             device: source.device,
                         })
                         .collect();
+                    // The channel the plan placed it on first: what records
+                    // is what the plan fitted.
+                    if let Some(at) = row.tune_channel_id.and_then(|c| tune.iter().position(|t| t.channel.id == c)) {
+                        let first = tune.remove(at);
+                        tune.insert(0, first);
+                    }
                     match self.taker(id).await {
                         Some((user_id, username, admin)) => {
                             let how = RecordAs { recording_id: id, user_id, username: &username, admin, after };
-                            self.tuners.record(how, &tune).await.map_err(|err| (reason::NO_TUNER, err))
+                            let held = self.tuners.record(how, &tune).await.map_err(|err| (reason::NO_TUNER, err));
+                            if let Ok(h) = &held
+                                && let Some(t) = tune.iter().find(|t| t.channel.id == h.channel_id)
+                            {
+                                *running.held.lock() = Some((h.channel_id, t.channel.source_id));
+                            }
+                            held
                         }
                         None => Err((reason::STOPPED, AppError::not_found("nobody wants it"))),
                     }
@@ -927,12 +1081,13 @@ impl LiveTv {
                 Ok(mut held) => {
                     had_tuner = true;
                     after = Some(held.serial);
+                    running.holding.store(true, std::sync::atomic::Ordering::Relaxed);
                     let mut chunks = std::mem::take(&mut held.backlog).into_iter();
                     let mut space = tokio::time::interval_at(
                         tokio::time::Instant::now() + SPACE_EVERY.saturating_sub(space_checked.elapsed()),
                         SPACE_EVERY,
                     );
-                    loop {
+                    let stop = 'held: loop {
                         let chunk = if let Some(chunk) = chunks.next() {
                             Ok(chunk)
                         } else {
@@ -941,30 +1096,34 @@ impl LiveTv {
                                 biased;
                                 () = held.stopped.cancelled() => {
                                     outcome.why = Some(reason::STOPPED);
-                                    self.tuners.unhold(held.channel_id, id);
-                                    break 'recording;
+                                    break 'held true;
                                 }
                                 () = running.stop.cancelled() => {
                                     outcome.why = running.why.lock().or(Some(reason::STOPPED));
-                                    self.tuners.unhold(held.channel_id, id);
-                                    break 'recording;
+                                    break 'held true;
                                 }
                                 () = stopping.cancelled() => {
                                     outcome.shutdown = true;
-                                    self.tuners.unhold(held.channel_id, id);
-                                    break 'recording;
+                                    break 'held true;
                                 }
-                                () = &mut ended => {
-                                    self.tuners.unhold(held.channel_id, id);
-                                    break 'recording;
-                                }
+                                () = &mut ended => break 'held true,
                                 _ = space.tick() => {
                                     space_checked = Instant::now();
                                     if !self.space_left(root.clone()).await {
                                         tracing::warn!(recording = id, "a recording stopped: its disk is full");
                                         outcome.why = Some(reason::DISK_FULL);
-                                        self.tuners.unhold(held.channel_id, id);
-                                        break 'recording;
+                                        break 'held true;
+                                    }
+                                    // The plan may have moved its end (its
+                                    // padding given way to another's, or back).
+                                    if let Ok(Some(now_row)) = self.recording_row(id).await
+                                        && now_row.window().1 != until
+                                    {
+                                        until = now_row.window().1;
+                                        ended.as_mut().reset(
+                                            tokio::time::Instant::now()
+                                                + Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)),
+                                        );
                                     }
                                     continue;
                                 }
@@ -972,13 +1131,22 @@ impl LiveTv {
                             }
                         };
                         match chunk {
-                            Ok(chunk) => {
-                                if tx.send(chunk).await.is_err() {
-                                    outcome.why = Some(reason::WRITE_FAILED);
-                                    self.tuners.unhold(held.channel_id, id);
-                                    break 'recording;
+                            Ok(chunk) => match writer.send(chunk) {
+                                Sent::Queued => {}
+                                Sent::Dropped => {
+                                    if !outcome.gap {
+                                        tracing::warn!(
+                                            recording = id,
+                                            "a recording's disk can't keep up: data was lost"
+                                        );
+                                    }
+                                    outcome.gap = true;
                                 }
-                            }
+                                Sent::Failed => {
+                                    outcome.why = Some(reason::WRITE_FAILED);
+                                    break 'held true;
+                                }
+                            },
                             Err(broadcast::error::RecvError::Lagged(missed)) => {
                                 tracing::warn!(
                                     recording = id,
@@ -988,16 +1156,19 @@ impl LiveTv {
                             }
                             Err(broadcast::error::RecvError::Closed) if held.stopped.is_cancelled() => {
                                 outcome.why = Some(reason::STOPPED);
-                                self.tuners.unhold(held.channel_id, id);
-                                break 'recording;
+                                break 'held true;
                             }
                             Err(broadcast::error::RecvError::Closed) => {
                                 tracing::info!(recording = id, "a recording's tuner stopped: holding it again");
                                 outcome.gap = true;
-                                self.tuners.unhold(held.channel_id, id);
-                                break;
+                                break 'held false;
                             }
                         }
+                    };
+                    running.holding.store(false, std::sync::atomic::Ordering::Relaxed);
+                    self.tuners.unhold(held.channel_id, id);
+                    if stop {
+                        break 'recording;
                     }
                 }
                 Err((why, err)) => {
@@ -1027,14 +1198,16 @@ impl LiveTv {
                 }
             }
         }
-        drop(tx);
-        match writer.await {
-            Ok(Ok(_)) => {}
-            Ok(Err(err)) => {
+        match writer.close().await {
+            Ok(()) => {}
+            Err(err) if is_full(&err) => {
+                tracing::warn!(recording = id, "a recording stopped: its disk is full ({err})");
+                outcome.why = Some(reason::DISK_FULL);
+            }
+            Err(err) => {
                 tracing::warn!(recording = id, "writing a recording failed: {err}");
                 outcome.why = outcome.why.or(Some(reason::WRITE_FAILED));
             }
-            Err(err) => tracing::warn!(recording = id, "a recording's writer failed: {err}"),
         }
         if outcome.shutdown {
             tracing::info!(recording = id, "recording paused as the server stops");
@@ -1045,14 +1218,22 @@ impl LiveTv {
     }
 
     /// Moves a recording into its library, or fails it when nothing came.
+    /// One that can't be moved stays in its work folder, failed, for the
+    /// sweep to try again ([`Self::sweep`]).
     async fn finish(&self, row: &RecordingRow, outcome: Outcome) {
         let id = row.id;
         let Some(library_id) = row.library_id else {
             return self.fail(row, outcome.never.unwrap_or(reason::NO_TUNER)).await;
         };
-        let Some(root) = self.root_of(library_id).await else {
-            tracing::warn!(recording = id, "a recording's library is gone: its file stays in its folder");
-            return self.fail(row, reason::NO_LIBRARY).await;
+        let root = match row.root.as_deref() {
+            Some(root) => PathBuf::from(root),
+            None => match self.root_of(library_id).await {
+                Some(root) => root,
+                None => {
+                    tracing::warn!(recording = id, "a recording's library is gone: its file stays in its folder");
+                    return self.fail(row, reason::NO_LIBRARY).await;
+                }
+            },
         };
         let temp = paths::temp_of(&root, id);
         let bytes =
@@ -1060,7 +1241,7 @@ impl LiveTv {
         if bytes == 0 {
             let _ = tokio::fs::remove_file(&temp).await;
             let why = match outcome.why {
-                Some(why @ (reason::DISK_FULL | reason::WRITE_FAILED | reason::STOPPED)) => why,
+                Some(why @ (reason::DISK_FULL | reason::WRITE_FAILED | reason::STOPPED | reason::RECORDING_OFF)) => why,
                 _ => outcome.never.unwrap_or(reason::NO_TUNER),
             };
             return self.fail(row, why).await;
@@ -1091,10 +1272,16 @@ impl LiveTv {
         let rel = paths::relative(&named);
         let placed = {
             let (temp, root) = (temp.clone(), root.clone());
-            crate::util::blocking(move || Ok::<_, anyhow::Error>(paths::place(&temp, &root, &rel)?)).await
+            crate::util::blocking(move || {
+                let path = paths::place(&temp, &root, &rel)?;
+                // What tells this file from one put in its place later.
+                let print = crate::store::fingerprint(&path).ok();
+                Ok::<_, anyhow::Error>((path, print))
+            })
+            .await
         };
-        let path = match placed {
-            Ok(path) => path,
+        let (path, print) = match placed {
+            Ok(placed) => placed,
             Err(err) => {
                 tracing::warn!(
                     recording = id,
@@ -1105,11 +1292,14 @@ impl LiveTv {
         };
         let why = outcome.why.or(outcome.gap.then_some(reason::INTERRUPTED));
         let result = sqlx::query(
-            "UPDATE live_recordings SET state = 'done', reason = ?, path = ?, bytes = ?, ended_at = ? WHERE id = ?",
+            "UPDATE live_recordings SET state = 'done', reason = ?, path = ?, bytes = ?, file_size = ?, \
+             file_print = ?, ended_at = ? WHERE id = ?",
         )
         .bind(why)
         .bind(path.to_string_lossy())
         .bind(bytes as i64)
+        .bind(bytes as i64)
+        .bind(print)
         .bind(now())
         .bind(id)
         .execute(&self.db.write)
@@ -1120,6 +1310,69 @@ impl LiveTv {
         tracing::info!(recording = id, bytes, "recording done");
         self.recorder.scanner.enqueue_changes(library_id, vec![path]);
         self.tell_owners(&[id]).await;
+    }
+}
+
+/// The folder of the recordings folder that recordings into a library of
+/// `kind` go in.
+pub(crate) fn folder_of_kind(kind: &str) -> &'static str {
+    if kind == "movies" { MOVIES_FOLDER } else { SHOWS_FOLDER }
+}
+
+/// The recordings folder's folders, added to the libraries chosen.
+pub const SHOWS_FOLDER: &str = "TV Shows";
+pub const MOVIES_FOLDER: &str = "Movies";
+
+/// Whether `err` says the disk (or the quota on it) is full.
+fn is_full(err: &std::io::Error) -> bool {
+    matches!(err.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded)
+}
+
+/// What [`Writer::send`] did with a chunk.
+enum Sent {
+    Queued,
+    /// More than [`WRITER_BYTES`] wait: this one is lost.
+    Dropped,
+    /// The writer stopped: it failed.
+    Failed,
+}
+
+/// Writes a recording's file on a task of its own, so that a slow disk
+/// never holds up what reads the tuner: what doesn't fit in
+/// [`WRITER_BYTES`] is dropped.
+struct Writer {
+    tx: mpsc::UnboundedSender<Bytes>,
+    queued: Arc<std::sync::atomic::AtomicUsize>,
+    task: tokio::task::JoinHandle<std::io::Result<u64>>,
+}
+
+impl Writer {
+    fn new(file: std::fs::File) -> Self {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let queued = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let task = tokio::spawn(write(file, rx, queued.clone()));
+        Self { tx, queued, task }
+    }
+
+    fn send(&self, chunk: Bytes) -> Sent {
+        use std::sync::atomic::Ordering;
+        if self.tx.is_closed() {
+            return Sent::Failed;
+        }
+        if self.queued.load(Ordering::Relaxed) + chunk.len() > WRITER_BYTES {
+            return Sent::Dropped;
+        }
+        self.queued.fetch_add(chunk.len(), Ordering::Relaxed);
+        if self.tx.send(chunk).is_err() { Sent::Failed } else { Sent::Queued }
+    }
+
+    /// Writes what waits, and closes the file.
+    async fn close(self) -> std::io::Result<()> {
+        drop(self.tx);
+        match self.task.await {
+            Ok(result) => result.map(|_| ()),
+            Err(err) => Err(std::io::Error::other(err)),
+        }
     }
 }
 
@@ -1242,19 +1495,39 @@ fn state_name(state: State) -> &'static str {
         State::Done => "done",
         State::Failed => "failed",
         State::Canceled => "canceled",
+        State::Deleted => "deleted",
+        State::Missing => "missing",
     }
 }
 
 impl LiveTv {
-    /// A library is chosen for recordings.
+    /// Recording is on, and a library is chosen for recordings.
     pub fn recordings_ready(&self) -> bool {
         let settings = self.settings();
-        settings.recordings_tv_library.is_some() || settings.recordings_movie_library.is_some()
+        settings.recording_enabled
+            && (settings.recordings_tv_library.is_some() || settings.recordings_movie_library.is_some())
     }
 
-    /// Refuses those who may not record.
+    /// Whether `user` has recordings to list: theirs, or anyone's for
+    /// administrators.
+    pub async fn has_recordings(&self, user: &AuthUser) -> bool {
+        sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM live_recordings r JOIN live_recording_owners o ON o.recording_id = r.id \
+             WHERE r.state <> 'canceled' AND o.canceled = 0 AND (? OR o.user_id = ?))",
+        )
+        .bind(user.is_admin)
+        .bind(user.id)
+        .fetch_one(&self.db.read)
+        .await
+        .unwrap_or(false)
+    }
+
+    /// Refuses those who may not record, and everyone while recording is off.
     pub async fn check_record(&self, user: &AuthUser) -> Result<(), AppError> {
         self.check_access(user).await?;
+        if !self.settings().recording_enabled {
+            return Err(AppError::ForbiddenAs("recording_off", "recording Live TV is turned off".into()));
+        }
         if self.may_record(user).await {
             Ok(())
         } else {
@@ -1268,7 +1541,8 @@ impl LiveTv {
         user_id: i64,
         programs: &mut HashMap<i64, Vec<super::Program>>,
     ) -> Result<(), AppError> {
-        if programs.is_empty() {
+        // Nothing records while recording is off.
+        if programs.is_empty() || !self.settings().recording_enabled {
             return Ok(());
         }
         let theirs: Vec<(i64, i64, String, bool)> = sqlx::query_as(
@@ -1503,7 +1777,7 @@ impl LiveTv {
             is_new: p.is_new,
         };
         let mut tx = self.db.write.begin().await.map_err(internal)?;
-        let id = upsert(&mut tx, &airing, row.display_name(), padding_before, padding_after, false, at).await?;
+        let id = upsert(&mut tx, &airing, row.display_name(), (padding_before, padding_after), false, None, at).await?;
         // A failed one whose time hasn't passed is tried again.
         sqlx::query(
             "UPDATE live_recordings SET state = 'scheduled', reason = NULL WHERE id = ? AND state = 'failed' AND stop > ?",
@@ -1824,18 +2098,25 @@ async fn upsert(
     tx: &mut sqlx::SqliteConnection,
     airing: &plan::Airing,
     channel_name: &str,
-    padding_before: i64,
-    padding_after: i64,
+    (padding_before, padding_after): (i64, i64),
     conflict: bool,
+    place: Option<(i64, (i64, i64))>,
     at: i64,
 ) -> Result<i64, AppError> {
+    // A canceled one taken up again is as the plan says now, its conflict
+    // and its place; one there already keeps its own until the next plan.
     sqlx::query_scalar(
         "INSERT INTO live_recordings (channel_id, channel_name, title, title_key, subtitle, description, categories, \
-         season, episode, program_key, start, stop, padding_before, padding_after, state, conflict, created_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?) \
+         season, episode, program_key, start, stop, padding_before, padding_after, state, conflict, created_at, \
+         tune_channel_id, rec_start, rec_stop) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?) \
          ON CONFLICT (channel_id, start) DO UPDATE SET \
-         state = CASE WHEN state = 'canceled' THEN 'scheduled' ELSE state END, \
+         conflict = CASE WHEN state = 'canceled' THEN excluded.conflict ELSE conflict END, \
+         tune_channel_id = CASE WHEN state = 'canceled' THEN excluded.tune_channel_id ELSE tune_channel_id END, \
+         rec_start = CASE WHEN state = 'canceled' THEN excluded.rec_start ELSE rec_start END, \
+         rec_stop = CASE WHEN state = 'canceled' THEN excluded.rec_stop ELSE rec_stop END, \
          reason = CASE WHEN state = 'canceled' THEN NULL ELSE reason END, \
+         state = CASE WHEN state = 'canceled' THEN 'scheduled' ELSE state END, \
          padding_before = MAX(padding_before, excluded.padding_before), \
          padding_after = MAX(padding_after, excluded.padding_after) \
          RETURNING id",
@@ -1856,17 +2137,25 @@ async fn upsert(
     .bind(padding_after)
     .bind(conflict)
     .bind(at)
+    .bind(place.map(|(channel, _)| channel))
+    .bind(place.map(|(_, w)| w.0))
+    .bind(place.map(|(_, w)| w.1))
     .fetch_one(&mut *tx)
     .await
     .map_err(internal)
 }
 
 /// Writes what comes to `file` until the sender goes: the bytes written.
-async fn write(file: std::fs::File, mut rx: mpsc::Receiver<Bytes>) -> std::io::Result<u64> {
+async fn write(
+    file: std::fs::File,
+    mut rx: mpsc::UnboundedReceiver<Bytes>,
+    queued: Arc<std::sync::atomic::AtomicUsize>,
+) -> std::io::Result<u64> {
     let mut out = tokio::io::BufWriter::with_capacity(1 << 20, tokio::fs::File::from_std(file));
     let mut written = 0u64;
     let mut synced = Instant::now();
     while let Some(chunk) = rx.recv().await {
+        queued.fetch_sub(chunk.len(), std::sync::atomic::Ordering::Relaxed);
         out.write_all(&chunk).await?;
         written += chunk.len() as u64;
         if synced.elapsed() >= SYNC_EVERY {
@@ -1928,8 +2217,19 @@ mod tests {
             started_at: None,
             ended_at: None,
             created_at: 0,
+            tune_channel_id: None,
+            rec_start: None,
+            rec_stop: None,
+            root: None,
+            file_size: None,
+            file_print: None,
         };
         assert_eq!(row.window(), (940, 940 + MAX_LENGTH));
-        assert_eq!(RecordingRow { stop: 2000, ..row }.window(), (940, 2180));
+        assert_eq!(RecordingRow { stop: 2000, ..row.clone() }.window(), (940, 2180));
+        // As the plan placed it, its padding trimmed.
+        assert_eq!(
+            RecordingRow { stop: 2000, rec_start: Some(1000), rec_stop: Some(2000), ..row }.window(),
+            (1000, 2000)
+        );
     }
 }

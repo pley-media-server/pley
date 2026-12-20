@@ -129,14 +129,28 @@ pub struct LiveSettings {
     /// don't (administrators always do).
     pub allowed_users: Vec<i64>,
     pub denied_users: Vec<i64>,
+    /// Recording Live TV is on: a feature in beta, off until an
+    /// administrator turns it on.
+    pub recording_enabled: bool,
     /// Who may record, of those who may watch (administrators always do).
     pub recording: Access,
     /// The libraries recordings go into: a TV library's first folder for
     /// episodes, a movie library's for films. Without either, nothing records.
     pub recordings_tv_library: Option<i64>,
     pub recordings_movie_library: Option<i64>,
+    /// A folder of its own for recordings, apart from the libraries' (an
+    /// absolute path): episodes go in its `TV Shows`, films in its `Movies`,
+    /// which are added to the libraries' folders. `None`: below each
+    /// library's first folder.
+    pub recordings_folder: Option<String>,
     /// A recording doesn't start, and stops, with less free on its disk, in GB.
     pub recordings_min_free_gb: u32,
+    /// The most space all recordings take, in GB; 0: no limit.
+    pub recordings_max_gb: u32,
+    /// Recordings are deleted this many days after they end; 0: kept.
+    pub recordings_keep_days: u32,
+    /// The oldest recordings are deleted when a recording needs their room.
+    pub recordings_make_room: bool,
 }
 
 impl Default for LiveSettings {
@@ -152,10 +166,15 @@ impl Default for LiveSettings {
             hide_offline: true,
             allowed_users: Vec::new(),
             denied_users: Vec::new(),
+            recording_enabled: false,
             recording: Access::Admins,
             recordings_tv_library: None,
             recordings_movie_library: None,
+            recordings_folder: None,
             recordings_min_free_gb: 10,
+            recordings_max_gb: 0,
+            recordings_keep_days: 0,
+            recordings_make_room: false,
         }
     }
 }
@@ -176,6 +195,12 @@ impl LiveSettings {
         }
         if self.recordings_min_free_gb > 100_000 {
             return Err(AppError::bad_request("recordings_min_free_gb must be between 0 and 100,000"));
+        }
+        if self.recordings_max_gb > 1_000_000 {
+            return Err(AppError::bad_request("recordings_max_gb must be between 0 and 1,000,000"));
+        }
+        if self.recordings_keep_days > 3650 {
+            return Err(AppError::bad_request("recordings_keep_days must be between 0 and 3,650"));
         }
         Ok(())
     }
@@ -1304,6 +1329,7 @@ impl LiveTv {
         // Before its tuners stop: a channel asked for meanwhile finds no copy on it.
         self.changed();
         if !input.enabled {
+            self.stop_recordings_of(None, Some(id));
             self.tuners.stop_source(id).await;
         }
         if reread {
@@ -1313,6 +1339,7 @@ impl LiveTv {
     }
 
     pub async fn delete_source(&self, id: i64) -> Result<(), AppError> {
+        self.stop_recordings_of(None, Some(id));
         self.tuners.stop_source(id).await;
         let _ = tokio::fs::remove_file(self.kept_guides.join(format!("{id}.xml"))).await;
         let done = sqlx::query("DELETE FROM live_sources WHERE id = ?")

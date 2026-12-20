@@ -336,12 +336,12 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// A `dd_progid` (`EP012345670012`, `EP01234567.0012`) as the key of one
-/// episode or film: not a show's alone (`SH…`, or an episode numbered
-/// `0000`), which every episode of it shares.
+/// A `dd_progid` (`EP012345670012`, `EP01234567.0012`, a film's
+/// `MV012345670000`) as the key of one episode or film: not a show's alone
+/// (`SH…`, or an episode numbered `0000`), which every episode of it shares.
 fn program_key(text: &str) -> Option<String> {
     let key: String = text.trim().chars().filter(|c| *c != '.').collect();
-    let generic = key.starts_with("SH") || key.ends_with("0000");
+    let generic = key.starts_with("SH") || (key.starts_with("EP") && key.ends_with("0000"));
     (!generic && (8..=64).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric())).then_some(key)
 }
 
@@ -530,7 +530,9 @@ line two</desc></programme></tv>"#;
     #[test]
     fn an_episodes_guide_id_is_its_key_but_a_shows_isnt() {
         assert_eq!(program_key("EP00123456.0007").as_deref(), Some("EP001234560007"));
-        assert_eq!(program_key("MV00654321.0000"), None);
+        // A film's is its own, though numbered 0000.
+        assert_eq!(program_key("MV00654321.0000").as_deref(), Some("MV006543210000"));
+        assert_eq!(program_key("EP00123456.0000"), None);
         assert_eq!(program_key("SH00123456.0000"), None);
         assert_eq!(program_key("SH001234560012"), None);
         assert_eq!(program_key("EP0012"), None);
