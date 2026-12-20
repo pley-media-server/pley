@@ -279,7 +279,7 @@ pub struct MediaFile {
     /// then subtitles added on the server (9000–9999).
     #[serde(default, deserialize_with = "nd")]
     pub streams: Vec<MediaStream>,
-    /// From `{edition-…}` in the file's name.
+    /// The version's edition: one an administrator set, else from `{edition-…}` in the file's name.
     pub edition: Option<String>,
     /// The audio track to start with for this profile; none: the file's default.
     pub selected_audio: Option<i64>,

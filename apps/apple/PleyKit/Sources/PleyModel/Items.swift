@@ -184,7 +184,7 @@ public struct MediaFile: Codable, Hashable, Sendable, Identifiable {
     /// The default audio stream's codec.
     public var audioCodec: String?
     public var streams: [MediaStream]
-    /// From `{edition-Final Cut}` in the file's or its folder's name.
+    /// The version's edition: one an administrator set, else from `{edition-Final Cut}` in the file's or its folder's name.
     public var edition: String?
     /// The audio track to start with for this profile: its choice, else its defaults.
     public var selectedAudio: Int?
