@@ -92,7 +92,7 @@ function useItemRefresh(id: number) {
 
 // ---------------------------------------------------------------- version
 
-/** The version of a movie that plays for everyone who hasn't picked one: one of them, or Automatic (the tallest). */
+/** The version of a movie that plays for everyone who hasn't picked one: one of them, or Automatic (each device its best). */
 function DefaultVersionDialog({ item, onClose }: { item: ItemDetail; onClose: () => void }) {
   const { t } = useTranslation(["item", "common"]);
   const toast = useToast();

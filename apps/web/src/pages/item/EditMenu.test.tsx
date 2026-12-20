@@ -285,7 +285,7 @@ describe("a movie's default version", () => {
     expect(editActions(movie({ files: [theatrical] })).map((a) => a.dialog)).not.toContain("version");
   });
 
-  it("is chosen among them, and Automatic lets the tallest be", async () => {
+  it("is chosen among them, and Automatic leaves it to each device", async () => {
     const user = userEvent.setup();
     const requests = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });
     const { unmount } = renderWithProviders(<EditDialogs item={movie({ files })} dialog="version" onClose={() => {}} />);
