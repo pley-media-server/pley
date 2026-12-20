@@ -138,7 +138,8 @@
       "sources": "ソース",
       "groups": "グループ",
       "channels": "チャンネル",
-      "options": "オプション"
+      "options": "オプション",
+      "recording": "録画"
     },
     "options": {
       "couldntLoad": "設定を読み込めませんでした",

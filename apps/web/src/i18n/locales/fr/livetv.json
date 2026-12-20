@@ -148,7 +148,8 @@
       "sources": "Sources",
       "groups": "Groupes",
       "channels": "Chaînes",
-      "options": "Options"
+      "options": "Options",
+      "recording": "Enregistrement"
     },
     "options": {
       "couldntLoad": "Impossible de charger les paramètres",

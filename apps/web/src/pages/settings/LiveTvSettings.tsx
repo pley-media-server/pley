@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { CircleCheck, FolderOpen, FolderTree, HardDriveDownload, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
+import { CircleCheck, CircleDot, FolderOpen, FolderTree, HardDriveDownload, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useLibraries, useUsers } from "@/api/hooks";
@@ -25,14 +25,18 @@ import { Lineup } from "./livetv/Lineup";
 import { Sources } from "./livetv/Sources";
 import { Group, Note, Row } from "./SettingsForm";
 
-type Tab = "sources" | "groups" | "channels" | "options";
+type Tab = "sources" | "groups" | "channels" | "options" | "recording";
 
 const TABS: { key: Tab; icon: typeof Tv2 }[] = [
   { key: "sources", icon: Waypoints },
   { key: "groups", icon: FolderTree },
   { key: "channels", icon: ListVideo },
   { key: "options", icon: SlidersHorizontal },
+  { key: "recording", icon: CircleDot },
 ];
+
+/** The tabs open before there's a source: the settings themselves. */
+const WITHOUT_SOURCES: Tab[] = ["sources", "options", "recording"];
 
 /** Settings → Live TV: where channels come from, which show, and how they play. */
 export function LiveTvSettings() {
@@ -61,7 +65,7 @@ export function LiveTvSettings() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            disabled={key !== "sources" && key !== "options" && !hasSources}
+            disabled={!WITHOUT_SOURCES.includes(key) && !hasSources}
             className={cn(
               "-mb-px flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors disabled:opacity-40",
               tab === key ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
@@ -69,18 +73,19 @@ export function LiveTvSettings() {
           >
             <Icon className={cn("size-4", tab === key ? "text-accent" : "text-subtle")} />
             {t(`settings.tabs.${key}`)}
+            {key === "recording" ? <Badge tone="info">{t("settings.options.beta")}</Badge> : null}
           </button>
         ))}
       </div>
       <div role="tabpanel">
-        {tab === "sources" || (tab !== "options" && !hasSources) ? (
+        {tab === "sources" || (!WITHOUT_SOURCES.includes(tab) && !hasSources) ? (
           <Sources />
         ) : tab === "groups" ? (
           <Groups />
         ) : tab === "channels" ? (
           <Lineup />
         ) : (
-          <Options />
+          <Options part={tab === "recording" ? "recording" : "options"} />
         )}
       </div>
     </div>
@@ -90,7 +95,8 @@ export function LiveTvSettings() {
 /** The most lines a transcoded channel has; null: as many as it's sent with. */
 const HEIGHTS: (number | null)[] = [null, 1080, 720, 480];
 
-function Options() {
+/** The Options and Recording tabs: two parts of one form, saved alike. */
+function Options({ part }: { part: "options" | "recording" }) {
   const { t } = useTranslation(["livetv", "common"]);
   const settings = useLiveSettings();
   if (settings.isPending) return <PageSpinner />;
@@ -103,10 +109,10 @@ function Options() {
       />
     );
   }
-  return <OptionsForm key={JSON.stringify(settings.data)} saved={settings.data} />;
+  return <OptionsForm key={`${part}:${JSON.stringify(settings.data)}`} part={part} saved={settings.data} />;
 }
 
-function OptionsForm({ saved }: { saved: LiveSettings }) {
+function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: LiveSettings }) {
   const { t } = useTranslation(["livetv", "common"]);
   const save = useSaveLiveSettings();
   const toast = useToast();
@@ -121,78 +127,82 @@ function OptionsForm({ saved }: { saved: LiveSettings }) {
         save.mutate(form, { onSuccess: () => toast.success(t("settings.options.saved")), onError: (err) => toast.error(recordingError(err)) });
       }}
     >
-      <Group title={t("settings.options.whoWatches")} description={t("settings.options.whoWatchesHint")}>
-        <Row label={t("settings.options.openTo")} htmlFor="live-access">
-          <Select id="live-access" value={form.access} onChange={(e) => set("access", e.target.value as LiveSettings["access"])} className="w-full">
-            <option value="everyone">{t("settings.options.everyone")}</option>
-            <option value="home">{t("settings.options.homeUsers")}</option>
-            <option value="admins">{t("settings.options.adminsOnly")}</option>
-          </Select>
-          {form.access === "home" ? <Note>{t("settings.options.homeNote")}</Note> : null}
-        </Row>
-        <Row label={t("settings.options.ageLimited")} hint={t("settings.options.ageLimitedHint")}>
-          <Toggle
-            checked={form.age_limited}
-            onChange={(v) => set("age_limited", v)}
-            label={t("settings.options.ageLimitedToggle")}
-            disabled={form.access === "admins"}
-          />
-        </Row>
-        <People form={form} set={set} />
-      </Group>
+      {part === "recording" ? <RecordingOptions form={form} saved={saved} set={set} /> : null}
 
-      <Group title={t("settings.options.playing")} description={t("settings.options.playingHint")}>
-        <Row label={t("settings.options.deinterlace")} hint={t("settings.options.deinterlaceHint")}>
-          <Toggle checked={form.deinterlace} onChange={(v) => set("deinterlace", v)} label={t("settings.options.deinterlaceToggle")} />
-        </Row>
-        <Row label={t("settings.options.transcoded")} hint={t("settings.options.transcodedHint")} htmlFor="live-height">
-          <Select
-            id="live-height"
-            value={String(form.max_height ?? "")}
-            onChange={(e) => set("max_height", e.target.value ? Number(e.target.value) : null)}
-            className="w-full"
-          >
-            {HEIGHTS.map((h) => (
-              <option key={h ?? "source"} value={h ?? ""}>
-                {h ? `${h}p` : t("settings.options.asSent")}
-              </option>
-            ))}
-          </Select>
-          <Note>{t("settings.options.h264Note")}</Note>
-        </Row>
-      </Group>
+      {part === "options" ? (
+        <>
+          <Group title={t("settings.options.whoWatches")} description={t("settings.options.whoWatchesHint")}>
+            <Row label={t("settings.options.openTo")} htmlFor="live-access">
+              <Select id="live-access" value={form.access} onChange={(e) => set("access", e.target.value as LiveSettings["access"])} className="w-full">
+                <option value="everyone">{t("settings.options.everyone")}</option>
+                <option value="home">{t("settings.options.homeUsers")}</option>
+                <option value="admins">{t("settings.options.adminsOnly")}</option>
+              </Select>
+              {form.access === "home" ? <Note>{t("settings.options.homeNote")}</Note> : null}
+            </Row>
+            <Row label={t("settings.options.ageLimited")} hint={t("settings.options.ageLimitedHint")}>
+              <Toggle
+                checked={form.age_limited}
+                onChange={(v) => set("age_limited", v)}
+                label={t("settings.options.ageLimitedToggle")}
+                disabled={form.access === "admins"}
+              />
+            </Row>
+            <People form={form} set={set} />
+          </Group>
 
-      <RecordingOptions form={form} saved={saved} set={set} />
+          <Group title={t("settings.options.playing")} description={t("settings.options.playingHint")}>
+            <Row label={t("settings.options.deinterlace")} hint={t("settings.options.deinterlaceHint")}>
+              <Toggle checked={form.deinterlace} onChange={(v) => set("deinterlace", v)} label={t("settings.options.deinterlaceToggle")} />
+            </Row>
+            <Row label={t("settings.options.transcoded")} hint={t("settings.options.transcodedHint")} htmlFor="live-height">
+              <Select
+                id="live-height"
+                value={String(form.max_height ?? "")}
+                onChange={(e) => set("max_height", e.target.value ? Number(e.target.value) : null)}
+                className="w-full"
+              >
+                {HEIGHTS.map((h) => (
+                  <option key={h ?? "source"} value={h ?? ""}>
+                    {h ? `${h}p` : t("settings.options.asSent")}
+                  </option>
+                ))}
+              </Select>
+              <Note>{t("settings.options.h264Note")}</Note>
+            </Row>
+          </Group>
 
-      <Group title={t("settings.options.channelsAndGuide")}>
-        <Row label={t("settings.options.readEvery")} htmlFor="live-refresh">
-          <Select id="live-refresh" value={form.refresh_hours} onChange={(e) => set("refresh_hours", Number(e.target.value))} className="w-full">
-            {[3, 6, 12, 24, 48, 168].map((h) => (
-              <option key={h} value={h}>
-                {h === 168
-                  ? t("settings.options.everyWeek")
-                  : h === 24
-                    ? t("settings.options.everyDay")
-                    : h === 48
-                      ? t("settings.options.everyTwoDays")
-                      : t("settings.options.everyHours", { count: h })}
-              </option>
-            ))}
-          </Select>
-        </Row>
-        <Row label={t("settings.options.hideOffline")} hint={t("settings.options.hideOfflineHint")}>
-          <Toggle checked={form.hide_offline} onChange={(v) => set("hide_offline", v)} label={t("settings.options.hideOffline")} />
-        </Row>
-        <Row label={t("settings.options.guideDays")} htmlFor="live-days">
-          <Select id="live-days" value={form.guide_days} onChange={(e) => set("guide_days", Number(e.target.value))} className="w-full">
-            {[1, 2, 3, 5, 7, 10, 14].map((d) => (
-              <option key={d} value={d}>
-                {t("settings.options.days", { count: d })}
-              </option>
-            ))}
-          </Select>
-        </Row>
-      </Group>
+          <Group title={t("settings.options.channelsAndGuide")}>
+            <Row label={t("settings.options.readEvery")} htmlFor="live-refresh">
+              <Select id="live-refresh" value={form.refresh_hours} onChange={(e) => set("refresh_hours", Number(e.target.value))} className="w-full">
+                {[3, 6, 12, 24, 48, 168].map((h) => (
+                  <option key={h} value={h}>
+                    {h === 168
+                      ? t("settings.options.everyWeek")
+                      : h === 24
+                        ? t("settings.options.everyDay")
+                        : h === 48
+                          ? t("settings.options.everyTwoDays")
+                          : t("settings.options.everyHours", { count: h })}
+                  </option>
+                ))}
+              </Select>
+            </Row>
+            <Row label={t("settings.options.hideOffline")} hint={t("settings.options.hideOfflineHint")}>
+              <Toggle checked={form.hide_offline} onChange={(v) => set("hide_offline", v)} label={t("settings.options.hideOffline")} />
+            </Row>
+            <Row label={t("settings.options.guideDays")} htmlFor="live-days">
+              <Select id="live-days" value={form.guide_days} onChange={(e) => set("guide_days", Number(e.target.value))} className="w-full">
+                {[1, 2, 3, 5, 7, 10, 14].map((d) => (
+                  <option key={d} value={d}>
+                    {t("settings.options.days", { count: d })}
+                  </option>
+                ))}
+              </Select>
+            </Row>
+          </Group>
+        </>
+      ) : null}
 
       <div className={cn("flex justify-end", (dirty || save.isPending) && "sticky bottom-4 z-10")}>
         <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur">
@@ -276,11 +286,7 @@ function RecordingOptions({
   return (
     <Group title={t("settings.options.recording")} description={t("settings.options.recordingHint")}>
       <Row
-        label={
-          <span className="inline-flex items-center gap-2">
-            {t("settings.options.recordLiveTv")} <Badge tone="info">{t("settings.options.beta")}</Badge>
-          </span>
-        }
+        label={t("settings.options.recordLiveTv")}
         hint={t("settings.options.recordLiveTvHint")}
         htmlFor="live-recording-on"
       >

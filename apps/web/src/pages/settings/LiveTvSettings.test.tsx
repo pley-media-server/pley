@@ -42,7 +42,7 @@ const check = (path: string, more: object) => ({
 describe("Live TV's recording options", () => {
   it("turns recording on, checks a recordings folder, and saves the limits", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("pley.settings.live.tab", JSON.stringify("options"));
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
     const requests = mockApi({
       "GET /api/live": () => ({ allowed: true, available: true }),
       "GET /api/live/sources": () => [],
@@ -59,7 +59,8 @@ describe("Live TV's recording options", () => {
     });
     renderWithProviders(<LiveTvSettings />);
     const on = await screen.findByRole("switch", { name: "Record Live TV" });
-    expect(screen.getByText("Beta")).toBeInTheDocument();
+    // The tab says it's a beta.
+    expect(screen.getByRole("tab", { name: /Recording/ })).toHaveTextContent("Beta");
     expect(on).not.toBeChecked();
     expect(screen.getByLabelText("Who may record")).toBeDisabled();
     await user.click(on);

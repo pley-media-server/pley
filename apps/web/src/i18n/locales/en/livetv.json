@@ -143,7 +143,8 @@
       "sources": "Sources",
       "groups": "Groups",
       "channels": "Channels",
-      "options": "Options"
+      "options": "Options",
+      "recording": "Recording"
     },
     "options": {
       "couldntLoad": "Couldn't load the settings",

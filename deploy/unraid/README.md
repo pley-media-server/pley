@@ -112,7 +112,7 @@ you pick one; *Automatic* takes the GPU's.
 - **Recording Live TV:** the media share is read-only, so recordings need
   a writable path. Set the template's **Recordings** to a folder on a
   share, such as `/mnt/user/media/Recordings`, apply, then in Pley's
-  **Settings → Live TV → Options** turn on **Record Live TV** and set
+  **Settings → Live TV → Recording** turn on **Record Live TV** and set
   **Recordings folder** to `/recordings`. **Check** says whether Pley can
   write there. Its `TV Shows` and `Movies` folders join the libraries you
   chose.

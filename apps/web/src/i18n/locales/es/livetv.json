@@ -148,7 +148,8 @@
       "sources": "Fuentes",
       "groups": "Grupos",
       "channels": "Canales",
-      "options": "Opciones"
+      "options": "Opciones",
+      "recording": "Grabación"
     },
     "options": {
       "couldntLoad": "No se pudieron cargar los ajustes",

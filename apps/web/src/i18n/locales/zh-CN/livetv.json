@@ -138,7 +138,8 @@
       "sources": "来源",
       "groups": "分组",
       "channels": "频道",
-      "options": "选项"
+      "options": "选项",
+      "recording": "录制"
     },
     "options": {
       "couldntLoad": "加载设置失败",

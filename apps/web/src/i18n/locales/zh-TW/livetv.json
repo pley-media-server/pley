@@ -138,7 +138,8 @@
       "sources": "來源",
       "groups": "分組",
       "channels": "頻道",
-      "options": "選項"
+      "options": "選項",
+      "recording": "錄影"
     },
     "options": {
       "couldntLoad": "載入設定失敗",

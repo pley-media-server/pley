@@ -138,7 +138,8 @@
       "sources": "소스",
       "groups": "그룹",
       "channels": "채널",
-      "options": "옵션"
+      "options": "옵션",
+      "recording": "녹화"
     },
     "options": {
       "couldntLoad": "설정을 불러올 수 없습니다",

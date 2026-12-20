@@ -15,7 +15,7 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
-- Live TV records, as a beta you turn on in Settings > Live TV: a
+- Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
   program from the guide, or every new episode of a series, into a TV or
   movie library, or into a recordings folder of its own, which Settings
   checks Pley can write in. Settings also say who may record
