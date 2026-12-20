@@ -572,3 +572,22 @@ async fn recording_is_for_administrators_unless_opened_and_only_they_delete_file
     assert!(find(&d.app.get("/api/live/recordings", &bob).await.body, short).is_null());
     d.recorder.cancel();
 }
+
+#[tokio::test]
+async fn recordings_of_someone_who_may_no_longer_record_dont_take_a_tuner() {
+    let programs = vec![Prog { channel: "one", start: 6, stop: 30, title: "Revoked", ..Prog::default() }];
+    let (d, provider) = dvr(programs, 1).await;
+    let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
+    let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
+    settings["recording"] = json!("everyone");
+    d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
+    let made = record(&d, &bob, d.channels[0], start_of(&d, d.channels[0], "Revoked").await).await;
+    let id = made["id"].as_i64().unwrap();
+    // Recording is for administrators again before it starts.
+    settings["recording"] = json!("admins");
+    d.app.put("/api/live/settings", &d.admin, settings).await;
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "failed").await;
+    assert_eq!(find(&list, id)["reason"], "stopped", "{list:#}");
+    assert_eq!(provider.open.load(Ordering::SeqCst), 0, "no tuner was held for it");
+    d.recorder.cancel();
+}

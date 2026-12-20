@@ -313,6 +313,20 @@ impl LiveTv {
         }
     }
 
+    /// Whether account `user_id` may record (not when it is disabled or
+    /// gone), each asked once in `known`.
+    async fn may_record_cached(&self, known: &mut HashMap<i64, bool>, user_id: i64) -> Result<bool, AppError> {
+        if let Some(may) = known.get(&user_id) {
+            return Ok(*may);
+        }
+        let may = match AuthUser::load(&self.db, user_id).await.map_err(internal)? {
+            Some(user) => self.may_record(&user).await,
+            None => false,
+        };
+        known.insert(user_id, may);
+        Ok(may)
+    }
+
     /// The libraries chosen for recordings exist, are of their kind, and
     /// their first folder takes files.
     pub(crate) async fn check_recordings_libraries(&self, settings: &LiveSettings) -> Result<(), AppError> {
@@ -374,19 +388,7 @@ impl LiveTv {
         let mut allowed: HashMap<i64, bool> = HashMap::new();
         let mut rules = Vec::new();
         for r in &all_rules {
-            let may = match allowed.get(&r.user_id) {
-                Some(may) => *may,
-                None => {
-                    let user = AuthUser::load(&self.db, r.user_id).await.map_err(internal)?;
-                    let may = match &user {
-                        Some(user) => self.may_record(user).await,
-                        None => false,
-                    };
-                    allowed.insert(r.user_id, may);
-                    may
-                }
-            };
-            if may {
+            if self.may_record_cached(&mut allowed, r.user_id).await? {
                 rules.push(plan::Rule {
                     id: r.id,
                     user_id: r.user_id,
@@ -413,10 +415,14 @@ impl LiveTv {
         let owner_rows: Vec<OwnerRow> =
             sqlx::query_as("SELECT * FROM live_recording_owners").fetch_all(&self.db.read).await.map_err(internal)?;
         for o in owner_rows.into_iter().filter(|o| ids.contains(&o.recording_id)) {
+            // Someone who may no longer record has none placed on the tuners
+            // (the recorder doesn't start theirs): as if they had let it go,
+            // for this plan only.
+            let may = o.canceled || self.may_record_cached(&mut allowed, o.user_id).await?;
             owners.entry(o.recording_id).or_default().push(plan::Owner {
                 user_id: o.user_id,
                 rule_id: o.rule_id,
-                canceled: o.canceled,
+                canceled: o.canceled || !may,
                 since: o.created_at,
             });
         }
@@ -655,6 +661,13 @@ impl LiveTv {
                 }
                 continue;
             }
+            // Recording when the server stopped, for nobody who may record
+            // now: what was written is kept.
+            if row.state() == State::Recording && self.taker(row.id).await.is_none() {
+                let outcome = Outcome { gap: true, why: Some(reason::STOPPED), ..Outcome::default() };
+                self.finish(&row, outcome).await;
+                continue;
+            }
             if self.recorder.running.lock().len() >= plan::AT_ONCE {
                 break;
             }
@@ -706,6 +719,10 @@ impl LiveTv {
     /// The channel and its copies, with their sources, as watching tunes them.
     async fn tunes_of(&self, id: i64) -> Result<Vec<(ChannelRow, SourceOf)>, AppError> {
         let row = self.channel_row(id).await?;
+        // Hidden since it was scheduled: nobody may watch it, nor record it.
+        if row.hidden {
+            return Err(AppError::not_found(format!("channel {id} is hidden")));
+        }
         let twins = self.twins(&row).await?;
         let mut out = Vec::with_capacity(1 + twins.len());
         for channel in std::iter::once(row).chain(twins) {
@@ -719,12 +736,17 @@ impl LiveTv {
     }
 
     /// The owner whose rights the recording takes a connection with: an
-    /// administrator among them, else the first to ask for it.
+    /// administrator among them, else the first to ask for it. Only those
+    /// who may record now count: taking it away (or disabling the account)
+    /// stops what they scheduled from holding a tuner.
     async fn taker(&self, id: i64) -> Option<(i64, String, bool)> {
         let owners = self.owners(id).await.ok()?;
         let mut first = None;
         for o in owners.iter().filter(|o| !o.canceled) {
-            let user = AuthUser::load(&self.db, o.user_id).await.ok().flatten()?;
+            let Some(user) = AuthUser::load(&self.db, o.user_id).await.ok().flatten() else { continue };
+            if !self.may_record(&user).await {
+                continue;
+            }
             let admin = user.is_admin;
             if admin {
                 return Some((user.id, user.username, true));
@@ -765,6 +787,10 @@ impl LiveTv {
             () = stopping.cancelled() => return,
         }
         let id = row.id;
+        // Nobody who may record wants it any more.
+        if self.taker(id).await.is_none() {
+            return self.fail(&row, reason::STOPPED).await;
+        }
         // Where it goes, as the settings say now; kept once it started.
         let destination = match row.library_id {
             Some(library_id) => Some(library_id),
