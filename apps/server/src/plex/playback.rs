@@ -219,8 +219,6 @@ async fn playable(state: &AppState, user: &AuthUser, id: i64) -> PlexResult<Item
     Ok(row)
 }
 
-/// Records progress like pley's own player does, and keeps a pley session
-/// for the Plex client so it shows up as "now playing" everywhere.
 /// The version a report is of: Plex's reports name no part, but give the
 /// length of what plays, which tells cuts apart; of equals, the first listed.
 fn played_file(files: &[FileRow], duration_ms: Option<i64>) -> Option<&FileRow> {
@@ -230,6 +228,8 @@ fn played_file(files: &[FileRow], duration_ms: Option<i64>) -> Option<&FileRow> 
     }
 }
 
+/// Records progress like pley's own player does, and keeps a pley session
+/// for the Plex client so it shows up as "now playing" everywhere.
 async fn report(
     state: &AppState,
     user: &AuthUser,
