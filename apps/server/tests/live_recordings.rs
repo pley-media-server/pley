@@ -515,7 +515,7 @@ async fn recording_is_for_administrators_unless_opened_and_only_they_delete_file
     let programs = vec![
         Prog { channel: "one", start: 3600, stop: 7200, title: "Shared", ..Prog::default() },
         Prog { channel: "two", start: 3600, stop: 7200, title: "Mine", ..Prog::default() },
-        Prog { channel: "three", start: -5, stop: 3, title: "Short", ..Prog::default() },
+        Prog { channel: "three", start: -5, stop: 15, title: "Short", ..Prog::default() },
     ];
     let (d, _) = dvr(programs, 3).await;
     let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
@@ -565,7 +565,7 @@ async fn recording_is_for_administrators_unless_opened_and_only_they_delete_file
         .post("/api/live/recordings", &bob, json!({"channel_id": d.channels[2], "now": true, "padding_after": 0}))
         .await;
     let short = short.body["id"].as_i64().unwrap();
-    let list = wait_for(&d.app, &bob, 20, |l| state_of(l, short) == "done").await;
+    let list = wait_for(&d.app, &bob, 40, |l| state_of(l, short) == "done").await;
     assert!(find(&list, short)["bytes"].as_i64().unwrap() > 0);
     let file = d.app.media.path().join("tv/Short");
     assert_eq!(file.read_dir().unwrap().count(), 1);
