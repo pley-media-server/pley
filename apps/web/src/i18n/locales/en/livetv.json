@@ -193,7 +193,7 @@
       "recordLiveTv": "Record Live TV",
       "beta": "Beta",
       "recordLiveTvHint": "Recording is in beta, and off until it's turned on.",
-      "recordingOffNote": "While it's off, nothing records; what was recorded stays.",
+      "recordingOffNote": "Recordings under way stop when this is saved; series and scheduled recordings wait until it’s on again. What was recorded stays.",
       "whoRecords": "Who may record",
       "whoRecordsAllowedNote": "Only administrators and the people let in by name watch: this says which of them record.",
       "everyoneWhoWatches": "Everyone who watches",
@@ -204,7 +204,7 @@
       "noLibrary": "None",
       "noLibraryNote": "Choose a library for Live TV to record.",
       "folder": "Recordings folder",
-      "folderHint": "Optional. Without one, recordings go into each library's first folder; with one, into its TV Shows and Movies folders, which join the libraries.",
+      "folderHint": "Without one, recordings go into each library’s first folder; with one, into its TV Shows and Movies folders, which join the libraries. Where media is read-only (Docker, Unraid, Synology), choose a folder Pley can write in, such as /recordings.",
       "folderNone": "Each library's first folder",
       "browse": "Browse",
       "checkFolder": "Check",
@@ -248,10 +248,22 @@
       "keepForHint": "Recordings nobody keeps are deleted this long after they're recorded.",
       "keepAlways": "Never",
       "makeRoom": "Make room for new recordings",
-      "makeRoomHint": "When space runs short, the oldest recordings nobody keeps or plays are deleted.",
+      "makeRoomHint": "When space runs short, the oldest recordings nobody keeps or is playing are deleted.",
       "space": "Space",
       "used": "Recordings take {{used}}",
-      "usedOf": "Recordings take {{used}} of {{most}}"
+      "usedOf": "Recordings take {{used}} of {{most}}",
+      "autoChoice": "Automatic",
+      "autoFreeIs": "Automatic ({{free}} on this disk)",
+      "autoMostIs": "Automatic (up to {{most}} now)",
+      "keepFreeAutoNote": "Automatic keeps 5% of each disk free, between 10 and 100 GB.",
+      "mostSpaceAutoNote": "Automatic: as much as the disks have, leaving what they keep free.",
+      "folderStaysNote": "What’s already recorded stays where it is.",
+      "expireTitle": "Delete old recordings now?",
+      "expireConfirm": "Save and delete",
+      "roomTitle": "Make room for new recordings?",
+      "roomMessage": "Recordings take more than the most space set: when the next one starts, the oldest nobody keeps or is playing are deleted until they fit.",
+      "expireMessage_one": "{{count}} recording nobody keeps ({{size}}) is older than this and is deleted once you save. Keep the ones you want first, under Recordings.",
+      "expireMessage_other": "{{count}} recordings nobody keeps ({{size}}) are older than this and are deleted once you save. Keep the ones you want first, under Recordings."
     },
     "sources": {
       "couldntLoad": "Couldn't load the sources",
@@ -497,7 +509,8 @@
       "recording_off": "Recording was turned off.",
       "expired": "Deleted: it was older than recordings are kept.",
       "made_room": "Deleted to make room for a new recording.",
-      "removed": "Its file was deleted by an administrator."
+      "removed": "Its file was deleted by an administrator.",
+      "not_moved": "Recorded, but not yet put into its library: Pley tries again."
     },
     "askedBy": "Asked for by {{names}}",
     "play": "Play",
@@ -540,6 +553,21 @@
       "playing": "That recording is being played: try again once it stops.",
       "not_yours": "Only those who asked for a recording keep it.",
       "recordings_folder": "Recordings can't be written there: check the recordings folder in Live TV's settings."
+    },
+    "removeFromList": "Remove from my list",
+    "settingsLink": "Recording settings",
+    "ask": "Ask an administrator.",
+    "banner": {
+      "disk_full": "New recordings are failing: their disk is too full.",
+      "over_limit": "New recordings are failing: recordings take the most space they’re given.",
+      "no_library": "New recordings are failing: no library is chosen for them.",
+      "not_moved": "A recording couldn’t be put into its library yet."
+    },
+    "whyNot": {
+      "off": "Recording is turned off.",
+      "noLibraryAdmin": "Recording needs a library to put recordings in.",
+      "noLibrary": "Recording isn’t set up yet. Ask an administrator.",
+      "notAllowed": "Recording isn’t open to your account."
     }
   }
 }

@@ -19,6 +19,7 @@ const SETTINGS = {
   recording: "admins",
   recordings_tv_library: 3,
   recordings_movie_library: null,
+  recordings_min_free_auto: true,
   recordings_min_free_gb: 10,
   recording_enabled: false,
   recordings_folder: null,
@@ -88,6 +89,66 @@ describe("Live TV's recording options", () => {
         recordings_max_gb: 500,
         recordings_keep_days: 30,
         recordings_make_room: true,
+      }),
+    );
+  });
+
+  it("keeps free space automatic until a size is chosen, and warns before old recordings go", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
+    const day = 86_400;
+    const ended = (days: number) => Math.floor(Date.now() / 1000) - days * day;
+    const done = (id: number, days: number, more: object = {}) => ({
+      id,
+      title: `Show ${id}`,
+      state: "done",
+      stop: ended(days),
+      padding_after: 0,
+      bytes: 2 * 2 ** 30,
+      keep: false,
+      expires_at: null,
+      ...more,
+    });
+    const requests = mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => ({ ...SETTINGS, recording_enabled: true }),
+      "GET /api/libraries": () => [{ id: 3, name: "TV", kind: "shows", paths: ["/media/TV"] }],
+      "GET /api/users": () => [],
+      // Two recordings are older than a week; one of them is kept.
+      "GET /api/live/recordings": () => [done(1, 20), done(2, 10, { keep: true }), done(3, 2)],
+      "GET /api/live/recordings/space": () => ({
+        used_bytes: 6 * 2 ** 30,
+        recordings: 3,
+        max_bytes: null,
+        could_take_bytes: 300 * 2 ** 30,
+        min_free_auto: true,
+        min_free_bytes: 10 * 2 ** 30,
+        keep_days: 0,
+        make_room: false,
+        folders: [{ path: "/media/TV", free_bytes: 400 * 2 ** 30, total_bytes: 1000 * 2 ** 30, min_free_bytes: 50 * 2 ** 30 }],
+      }),
+      "PUT /api/live/settings": (req) => req.body,
+    });
+    renderWithProviders(<LiveTvSettings />);
+    // Automatic says what it keeps on this disk (5% of 1,000 GB) and what recordings could take.
+    const free = await screen.findByLabelText("Keep free");
+    expect(await screen.findByRole("option", { name: /^Automatic \(50(\.0)?\sGB on this disk\)$/ })).toBeInTheDocument();
+    expect(free).toHaveValue("auto");
+    expect(screen.getByRole("option", { name: /^Automatic \(up to 300\sGB now\)$/ })).toBeInTheDocument();
+    await user.selectOptions(free, "20");
+
+    await user.selectOptions(screen.getByLabelText("Delete recordings after"), "7");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    // One recording nobody keeps is older than a week: it's said before saving.
+    expect(await screen.findByText(/1 recording nobody keeps \(2(\.0)?\sGB\) is older than this/)).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Save and delete" }));
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
+        recordings_min_free_auto: false,
+        recordings_min_free_gb: 20,
+        recordings_keep_days: 7,
       }),
     );
   });

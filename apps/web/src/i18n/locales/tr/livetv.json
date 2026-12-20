@@ -193,7 +193,7 @@
       "recordLiveTv": "Canlı TV kaydı",
       "beta": "Beta",
       "recordLiveTvHint": "Kayıt beta aşamasındadır ve açılana kadar kapalıdır.",
-      "recordingOffNote": "Kapalıyken hiçbir şey kaydedilmez; kaydedilenler kalır.",
+      "recordingOffNote": "Süren kayıtlar kaydettiğinizde durur; diziler ve planlanan kayıtlar yeniden açılana kadar bekler. Kaydedilenler kalır.",
       "whoRecords": "Kimler kaydedebilir",
       "whoRecordsAllowedNote": "Yalnızca yöneticiler ve adıyla izin verilen kişiler izler: burada bunlardan kimlerin kaydedeceği seçilir.",
       "everyoneWhoWatches": "İzleyen herkes",
@@ -204,7 +204,7 @@
       "noLibrary": "Yok",
       "noLibraryNote": "Canlı TV'nin kaydedebilmesi için bir kitaplık seçin.",
       "folder": "Kayıt klasörü",
-      "folderHint": "İsteğe bağlı. Seçilmezse kayıtlar her kitaplığın ilk klasörüne gider; seçilirse içindeki “TV Shows” ve “Movies” klasörlerine gider ve bu klasörler kitaplıklara eklenir.",
+      "folderHint": "Seçilmezse kayıtlar her kitaplığın ilk klasörüne gider; seçilirse içindeki “TV Shows” ve “Movies” klasörlerine gider ve bu klasörler kitaplıklara eklenir. Medyanın salt okunur olduğu yerlerde (Docker, Unraid, Synology) Pley’in yazabildiği bir klasör seçin, örneğin /recordings.",
       "folderNone": "Her kitaplığın ilk klasörü",
       "browse": "Göz at",
       "checkFolder": "Kontrol et",
@@ -251,7 +251,19 @@
       "makeRoomHint": "Yer azaldığında, kimsenin saklamadığı ya da oynatmadığı en eski kayıtlar silinir.",
       "space": "Alan",
       "used": "Kayıtların kapladığı alan: {{used}}",
-      "usedOf": "Kayıtların kapladığı alan: {{used}} / {{most}}"
+      "usedOf": "Kayıtların kapladığı alan: {{used}} / {{most}}",
+      "autoChoice": "Otomatik",
+      "autoFreeIs": "Otomatik (bu diskte {{free}})",
+      "autoMostIs": "Otomatik (şu an en fazla {{most}})",
+      "keepFreeAutoNote": "Otomatik, her diskin %5’ini boş bırakır; en az 10, en fazla 100 GB.",
+      "mostSpaceAutoNote": "Otomatik: boş bırakılan alan dışında disklerde ne kadar yer varsa.",
+      "folderStaysNote": "Önceden kaydedilenler oldukları yerde kalır.",
+      "expireTitle": "Eski kayıtlar şimdi silinsin mi?",
+      "expireConfirm": "Kaydet ve sil",
+      "roomTitle": "Yeni kayıtlara yer açılsın mı?",
+      "roomMessage": "Kayıtlar ayarlanan en fazla alandan çok yer kaplıyor: bir sonraki kayıt başladığında, kimsenin saklamadığı ya da oynatmadığı en eski kayıtlar sığana kadar silinir.",
+      "expireMessage_one": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın.",
+      "expireMessage_other": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın."
     },
     "sources": {
       "couldntLoad": "Kaynaklar yüklenemedi",
@@ -497,7 +509,8 @@
       "recording_off": "Kayıt kapatıldı.",
       "expired": "Silindi: kayıtların saklandığı süreden daha eskiydi.",
       "made_room": "Yeni bir kayda yer açmak için silindi.",
-      "removed": "Dosyası bir yönetici tarafından silindi."
+      "removed": "Dosyası bir yönetici tarafından silindi.",
+      "not_moved": "Kaydedildi ama henüz kitaplığına taşınamadı: Pley yeniden deneyecek."
     },
     "askedBy": "İsteyenler: {{names}}",
     "play": "Oynat",
@@ -540,6 +553,21 @@
       "playing": "Bu kayıt oynatılıyor: durduğunda yeniden deneyin.",
       "not_yours": "Bir kaydı yalnızca onu isteyenler saklayabilir.",
       "recordings_folder": "Kayıtlar oraya yazılamıyor: Canlı TV ayarlarındaki kayıt klasörünü kontrol edin."
+    },
+    "removeFromList": "Listemden kaldır",
+    "settingsLink": "Kayıt ayarları",
+    "ask": "Bir yöneticiye sorun.",
+    "banner": {
+      "disk_full": "Yeni kayıtlar başarısız oluyor: disk çok dolu.",
+      "over_limit": "Yeni kayıtlar başarısız oluyor: kayıtlar kendilerine ayrılan alanın tamamını kaplıyor.",
+      "no_library": "Yeni kayıtlar başarısız oluyor: onlar için bir kitaplık seçilmemiş.",
+      "not_moved": "Bir kayıt henüz kitaplığına taşınamadı."
+    },
+    "whyNot": {
+      "off": "Kayıt kapalı.",
+      "noLibraryAdmin": "Kayıt için kayıtların konacağı bir kitaplık gerekir.",
+      "noLibrary": "Kayıt henüz ayarlanmadı. Bir yöneticiye sorun.",
+      "notAllowed": "Kayıt hesabınıza açık değil."
     }
   }
 }

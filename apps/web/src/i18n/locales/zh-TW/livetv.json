@@ -186,7 +186,7 @@
       "recordLiveTv": "錄下直播電視",
       "beta": "測試版",
       "recordLiveTvHint": "錄影功能仍在測試階段，開啟後才能使用。",
-      "recordingOffNote": "關閉期間不會錄影；已錄好的內容會保留。",
+      "recordingOffNote": "儲存後，進行中的錄影會停止；系列和已排定的錄影會等到重新開啟。已錄好的內容會保留。",
       "whoRecords": "誰可以錄影",
       "whoRecordsAllowedNote": "只有管理員和個別獲准的使用者可以觀看：這裡設定其中哪些人可以錄影。",
       "everyoneWhoWatches": "所有觀看者",
@@ -197,7 +197,7 @@
       "noLibrary": "無",
       "noLibraryNote": "選擇一個媒體庫，直播電視才能錄影。",
       "folder": "錄影資料夾",
-      "folderHint": "選填。未設定時，錄影會存入每個媒體庫的第一個資料夾；設定後，存入其中的「TV Shows」和「Movies」資料夾，這兩個資料夾會加入媒體庫。",
+      "folderHint": "未設定時，錄影會存入每個媒體庫的第一個資料夾；設定後，存入其中的「TV Shows」和「Movies」資料夾，這兩個資料夾會加入媒體庫。若媒體為唯讀（Docker、Unraid、Synology），請選擇 Pley 可以寫入的資料夾，例如 /recordings。",
       "folderNone": "每個媒體庫的第一個資料夾",
       "browse": "瀏覽",
       "checkFolder": "檢查",
@@ -243,7 +243,18 @@
       "makeRoomHint": "空間不足時，會刪除無人保留、也無人播放的最舊錄影。",
       "space": "空間",
       "used": "錄影佔用 {{used}}",
-      "usedOf": "錄影佔用 {{used}}，上限 {{most}}"
+      "usedOf": "錄影佔用 {{used}}，上限 {{most}}",
+      "autoChoice": "自動",
+      "autoFreeIs": "自動（此磁碟上 {{free}}）",
+      "autoMostIs": "自動（目前最多 {{most}}）",
+      "keepFreeAutoNote": "自動會在每個磁碟上保留 5% 的可用空間，介於 10 GB 到 100 GB 之間。",
+      "mostSpaceAutoNote": "自動：使用磁碟上的全部空間，但保留應留出的可用空間。",
+      "folderStaysNote": "已錄好的內容會留在原處。",
+      "expireTitle": "立即刪除舊錄影？",
+      "expireConfirm": "儲存並刪除",
+      "roomTitle": "為新錄影騰出空間？",
+      "roomMessage": "錄影佔用的空間超過了設定的上限：下次錄影開始時，會刪除無人保留、也無人播放的最舊錄影，直到不再超出。",
+      "expireMessage_other": "有 {{count}} 項無人保留的錄影（{{size}}）早於此期限，儲存後即會刪除。請先在「錄影」中保留你想要的內容。"
     },
     "sources": {
       "couldntLoad": "載入來源失敗",
@@ -467,7 +478,8 @@
       "recording_off": "錄影已被關閉。",
       "expired": "已刪除：超過了錄影的保留時間。",
       "made_room": "已刪除，為新的錄影騰出空間。",
-      "removed": "它的檔案已被管理員刪除。"
+      "removed": "它的檔案已被管理員刪除。",
+      "not_moved": "已錄好，但尚未放入媒體庫：Pley 會再試。"
     },
     "askedBy": "請求者：{{names}}",
     "play": "播放",
@@ -509,6 +521,21 @@
       "playing": "該錄影正在播放：請在播放停止後重試。",
       "not_yours": "只有請求錄影的人才能保留它。",
       "recordings_folder": "無法在那裡寫入錄影：請檢查直播電視設定中的錄影資料夾。"
+    },
+    "removeFromList": "從我的清單中移除",
+    "settingsLink": "錄影設定",
+    "ask": "請聯絡管理員。",
+    "banner": {
+      "disk_full": "新的錄影失敗了：磁碟空間不足。",
+      "over_limit": "新的錄影失敗了：錄影已用滿分配給它們的空間。",
+      "no_library": "新的錄影失敗了：沒有為它們選擇媒體庫。",
+      "not_moved": "有一項錄影尚未能放入媒體庫。"
+    },
+    "whyNot": {
+      "off": "錄影已關閉。",
+      "noLibraryAdmin": "錄影需要一個存放錄影的媒體庫。",
+      "noLibrary": "錄影尚未設定。請聯絡管理員。",
+      "notAllowed": "你的帳號無法錄影。"
     }
   }
 }

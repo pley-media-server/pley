@@ -200,7 +200,7 @@
       "recordLiveTv": "Grabar TV en vivo",
       "beta": "Beta",
       "recordLiveTvHint": "La grabación está en beta, y desactivada hasta que se active.",
-      "recordingOffNote": "Mientras está desactivada, no se graba nada; lo ya grabado se queda.",
+      "recordingOffNote": "Las grabaciones en curso se detienen al guardar; las series y las grabaciones programadas esperan hasta que se vuelva a activar. Lo ya grabado se queda.",
       "whoRecords": "Quién puede grabar",
       "whoRecordsAllowedNote": "Solo ven los administradores y las personas autorizadas una a una: esto indica cuáles de ellos graban.",
       "everyoneWhoWatches": "Todos los que ven",
@@ -211,7 +211,7 @@
       "noLibrary": "Ninguna",
       "noLibraryNote": "Elige una biblioteca para que la TV en vivo pueda grabar.",
       "folder": "Carpeta de grabaciones",
-      "folderHint": "Opcional. Sin ella, las grabaciones van a la primera carpeta de cada biblioteca; con ella, a sus carpetas «TV Shows» y «Movies», que se suman a las bibliotecas.",
+      "folderHint": "Sin ella, las grabaciones van a la primera carpeta de cada biblioteca; con ella, a sus carpetas «TV Shows» y «Movies», que se suman a las bibliotecas. Donde los medios son de solo lectura (Docker, Unraid, Synology), elige una carpeta en la que Pley pueda escribir, como /recordings.",
       "folderNone": "Primera carpeta de cada biblioteca",
       "browse": "Examinar",
       "checkFolder": "Comprobar",
@@ -259,7 +259,20 @@
       "makeRoomHint": "Cuando falta espacio, se eliminan las grabaciones más antiguas que nadie conserva ni reproduce.",
       "space": "Espacio",
       "used": "Las grabaciones ocupan {{used}}",
-      "usedOf": "Las grabaciones ocupan {{used}} de {{most}}"
+      "usedOf": "Las grabaciones ocupan {{used}} de {{most}}",
+      "autoChoice": "Automático",
+      "autoFreeIs": "Automático ({{free}} en este disco)",
+      "autoMostIs": "Automático (hasta {{most}} ahora)",
+      "keepFreeAutoNote": "Automático deja libre el 5 % de cada disco, entre 10 y 100 GB.",
+      "mostSpaceAutoNote": "Automático: todo lo que tengan los discos, salvo el espacio que dejan libre.",
+      "folderStaysNote": "Lo ya grabado se queda donde está.",
+      "expireTitle": "¿Eliminar ahora las grabaciones antiguas?",
+      "expireConfirm": "Guardar y eliminar",
+      "roomTitle": "¿Hacer sitio para nuevas grabaciones?",
+      "roomMessage": "Las grabaciones ocupan más que el espacio máximo elegido: cuando empiece la próxima, se eliminan las más antiguas que nadie conserva ni reproduce hasta que quepan.",
+      "expireMessage_one": "{{count}} grabación que nadie conserva ({{size}}) es más antigua y se eliminará al guardar. Conserva antes las que quieras, en Grabaciones.",
+      "expireMessage_many": "{{count}} de grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones.",
+      "expireMessage_other": "{{count}} grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones."
     },
     "sources": {
       "couldntLoad": "No se pudieron cargar las fuentes",
@@ -527,7 +540,8 @@
       "recording_off": "La grabación se desactivó.",
       "expired": "Eliminada: era más antigua de lo que se conservan las grabaciones.",
       "made_room": "Eliminada para hacer espacio a una grabación nueva.",
-      "removed": "Un administrador eliminó su archivo."
+      "removed": "Un administrador eliminó su archivo.",
+      "not_moved": "Grabada, pero aún no está en su biblioteca: Pley lo vuelve a intentar."
     },
     "askedBy": "Pedida por {{names}}",
     "play": "Reproducir",
@@ -571,6 +585,21 @@
       "playing": "Esa grabación se está reproduciendo: vuelve a intentarlo cuando se detenga.",
       "not_yours": "Solo quienes pidieron una grabación pueden conservarla.",
       "recordings_folder": "No se pueden escribir grabaciones ahí: revisa la carpeta de grabaciones en los ajustes de la TV en vivo."
+    },
+    "removeFromList": "Quitar de mi lista",
+    "settingsLink": "Ajustes de grabación",
+    "ask": "Pídeselo a un administrador.",
+    "banner": {
+      "disk_full": "Las nuevas grabaciones fallan: su disco está demasiado lleno.",
+      "over_limit": "Las nuevas grabaciones fallan: las grabaciones ocupan todo el espacio que tienen asignado.",
+      "no_library": "Las nuevas grabaciones fallan: no hay ninguna biblioteca elegida para ellas.",
+      "not_moved": "Una grabación aún no se ha podido poner en su biblioteca."
+    },
+    "whyNot": {
+      "off": "La grabación está desactivada.",
+      "noLibraryAdmin": "La grabación necesita una biblioteca donde guardar las grabaciones.",
+      "noLibrary": "La grabación aún no está configurada. Pídeselo a un administrador.",
+      "notAllowed": "La grabación no está disponible para tu cuenta."
     }
   }
 }

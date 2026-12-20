@@ -200,7 +200,7 @@
       "recordLiveTv": "Enregistrer la TV en direct",
       "beta": "Bêta",
       "recordLiveTvHint": "L'enregistrement est en bêta, et désactivé tant qu'on ne l'active pas.",
-      "recordingOffNote": "Tant qu'il est désactivé, rien ne s'enregistre ; ce qui a été enregistré reste.",
+      "recordingOffNote": "Les enregistrements en cours s’arrêtent dès que ce réglage est appliqué ; les séries et les enregistrements prévus attendent qu’il soit réactivé. Ce qui a été enregistré reste.",
       "whoRecords": "Qui peut enregistrer",
       "whoRecordsAllowedNote": "Seuls les administrateurs et les personnes autorisées une à une regardent : ce réglage dit lesquels d'entre eux enregistrent.",
       "everyoneWhoWatches": "Tous ceux qui regardent",
@@ -211,7 +211,7 @@
       "noLibrary": "Aucune",
       "noLibraryNote": "Choisissez une bibliothèque pour que la TV en direct puisse enregistrer.",
       "folder": "Dossier des enregistrements",
-      "folderHint": "Facultatif. Sans lui, les enregistrements vont dans le premier dossier de chaque bibliothèque ; avec lui, dans ses dossiers « TV Shows » et « Movies », qui rejoignent les bibliothèques.",
+      "folderHint": "Sans lui, les enregistrements vont dans le premier dossier de chaque bibliothèque ; avec lui, dans ses dossiers « TV Shows » et « Movies », qui rejoignent les bibliothèques. Là où les médias sont en lecture seule (Docker, Unraid, Synology), choisissez un dossier où Pley peut écrire, comme /recordings.",
       "folderNone": "Premier dossier de chaque bibliothèque",
       "browse": "Parcourir",
       "checkFolder": "Vérifier",
@@ -259,7 +259,20 @@
       "makeRoomHint": "Quand l'espace manque, les plus anciens enregistrements que personne ne garde ni ne regarde sont supprimés.",
       "space": "Espace",
       "used": "Les enregistrements occupent {{used}}",
-      "usedOf": "Les enregistrements occupent {{used}} sur {{most}}"
+      "usedOf": "Les enregistrements occupent {{used}} sur {{most}}",
+      "autoChoice": "Automatique",
+      "autoFreeIs": "Automatique ({{free}} sur ce disque)",
+      "autoMostIs": "Automatique (jusqu’à {{most}} actuellement)",
+      "keepFreeAutoNote": "Automatique garde 5 % de chaque disque libre, entre 10 et 100 Go.",
+      "mostSpaceAutoNote": "Automatique : autant que les disques en ont, moins l’espace gardé libre.",
+      "folderStaysNote": "Ce qui est déjà enregistré reste où il est.",
+      "expireTitle": "Supprimer les anciens enregistrements maintenant ?",
+      "expireConfirm": "Appliquer et supprimer",
+      "roomTitle": "Faire de la place aux nouveaux enregistrements ?",
+      "roomMessage": "Les enregistrements occupent plus que l’espace maximal choisi : au prochain enregistrement, les plus anciens que personne ne garde ni ne regarde sont supprimés jusqu’à ce qu’ils tiennent.",
+      "expireMessage_one": "{{count}} enregistrement que personne ne garde ({{size}}) est plus ancien et sera supprimé dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
+      "expireMessage_many": "{{count}} d’enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
+      "expireMessage_other": "{{count}} enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements."
     },
     "sources": {
       "couldntLoad": "Impossible de charger les sources",
@@ -527,7 +540,8 @@
       "recording_off": "L'enregistrement a été désactivé.",
       "expired": "Supprimé : il était plus ancien que la durée de conservation des enregistrements.",
       "made_room": "Supprimé pour faire de la place à un nouvel enregistrement.",
-      "removed": "Son fichier a été supprimé par un administrateur."
+      "removed": "Son fichier a été supprimé par un administrateur.",
+      "not_moved": "Enregistré, mais pas encore placé dans sa bibliothèque : Pley réessaie."
     },
     "askedBy": "Demandé par {{names}}",
     "play": "Lire",
@@ -571,6 +585,21 @@
       "playing": "Cet enregistrement est en cours de lecture : réessayez une fois qu'il s'est arrêté.",
       "not_yours": "Seuls ceux qui ont demandé un enregistrement peuvent le garder.",
       "recordings_folder": "Les enregistrements ne peuvent pas être écrits à cet endroit : vérifiez le dossier des enregistrements dans les réglages de la TV en direct."
+    },
+    "removeFromList": "Retirer de ma liste",
+    "settingsLink": "Réglages d’enregistrement",
+    "ask": "Demandez à un administrateur.",
+    "banner": {
+      "disk_full": "Les nouveaux enregistrements échouent : leur disque est trop plein.",
+      "over_limit": "Les nouveaux enregistrements échouent : les enregistrements occupent tout l’espace qui leur est accordé.",
+      "no_library": "Les nouveaux enregistrements échouent : aucune bibliothèque n’est choisie pour eux.",
+      "not_moved": "Un enregistrement n’a pas encore pu être placé dans sa bibliothèque."
+    },
+    "whyNot": {
+      "off": "L’enregistrement est désactivé.",
+      "noLibraryAdmin": "L’enregistrement a besoin d’une bibliothèque où placer les enregistrements.",
+      "noLibrary": "L’enregistrement n’est pas encore configuré. Demandez à un administrateur.",
+      "notAllowed": "L’enregistrement n’est pas ouvert à votre compte."
     }
   }
 }

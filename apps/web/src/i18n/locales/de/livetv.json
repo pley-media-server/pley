@@ -193,7 +193,7 @@
       "recordLiveTv": "Live-TV aufnehmen",
       "beta": "Beta",
       "recordLiveTvHint": "Aufnehmen ist in der Beta und aus, bis es eingeschaltet wird.",
-      "recordingOffNote": "Solange es aus ist, wird nichts aufgenommen; Aufgenommenes bleibt.",
+      "recordingOffNote": "Laufende Aufnahmen enden beim Speichern; Serien und geplante Aufnahmen warten, bis es wieder an ist. Aufgenommenes bleibt.",
       "whoRecords": "Wer aufnehmen darf",
       "whoRecordsAllowedNote": "Nur Administratoren und namentlich freigegebene Personen schauen: Hier steht, wer von ihnen aufnimmt.",
       "everyoneWhoWatches": "Alle, die fernsehen",
@@ -204,7 +204,7 @@
       "noLibrary": "Keine",
       "noLibraryNote": "Wähle eine Mediathek, damit Live-TV aufnehmen kann.",
       "folder": "Aufnahmeordner",
-      "folderHint": "Optional. Ohne ihn landen Aufnahmen im ersten Ordner jeder Mediathek; mit ihm in seinen Ordnern „TV Shows“ und „Movies“, die zu den Mediatheken hinzukommen.",
+      "folderHint": "Ohne ihn landen Aufnahmen im ersten Ordner jeder Mediathek; mit ihm in seinen Ordnern „TV Shows“ und „Movies“, die zu den Mediatheken hinzukommen. Wo Medien schreibgeschützt sind (Docker, Unraid, Synology), wähle einen Ordner, in den Pley schreiben kann, etwa /recordings.",
       "folderNone": "Erster Ordner jeder Mediathek",
       "browse": "Durchsuchen",
       "checkFolder": "Prüfen",
@@ -251,7 +251,19 @@
       "makeRoomHint": "Wird der Platz knapp, werden die ältesten Aufnahmen gelöscht, die niemand behält oder abspielt.",
       "space": "Speicherplatz",
       "used": "Aufnahmen belegen {{used}}",
-      "usedOf": "Aufnahmen belegen {{used}} von {{most}}"
+      "usedOf": "Aufnahmen belegen {{used}} von {{most}}",
+      "autoChoice": "Automatisch",
+      "autoFreeIs": "Automatisch ({{free}} auf diesem Datenträger)",
+      "autoMostIs": "Automatisch (derzeit bis {{most}})",
+      "keepFreeAutoNote": "Automatisch hält 5 % jedes Datenträgers frei, zwischen 10 und 100 GB.",
+      "mostSpaceAutoNote": "Automatisch: so viel die Datenträger haben, abzüglich des frei gehaltenen Platzes.",
+      "folderStaysNote": "Bereits Aufgenommenes bleibt, wo es ist.",
+      "expireTitle": "Alte Aufnahmen jetzt löschen?",
+      "expireConfirm": "Speichern und löschen",
+      "roomTitle": "Platz für neue Aufnahmen schaffen?",
+      "roomMessage": "Aufnahmen belegen mehr als den höchsten eingestellten Platz: Beginnt die nächste, werden die ältesten, die niemand behält oder abspielt, gelöscht, bis sie passen.",
+      "expireMessage_one": "{{count}} Aufnahme, die niemand behält ({{size}}), ist älter und wird beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen.",
+      "expireMessage_other": "{{count}} Aufnahmen, die niemand behält ({{size}}), sind älter und werden beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen."
     },
     "sources": {
       "couldntLoad": "Die Quellen konnten nicht geladen werden",
@@ -497,7 +509,8 @@
       "recording_off": "Aufnehmen wurde ausgeschaltet.",
       "expired": "Gelöscht: Sie war älter, als Aufnahmen behalten werden.",
       "made_room": "Gelöscht, um Platz für eine neue Aufnahme zu schaffen.",
-      "removed": "Ein Administrator hat die Datei gelöscht."
+      "removed": "Ein Administrator hat die Datei gelöscht.",
+      "not_moved": "Aufgenommen, aber noch nicht in ihre Mediathek gelegt: Pley versucht es erneut."
     },
     "askedBy": "Gewünscht von {{names}}",
     "play": "Abspielen",
@@ -540,6 +553,21 @@
       "playing": "Diese Aufnahme wird gerade abgespielt: Versuch es noch einmal, wenn sie stoppt.",
       "not_yours": "Nur wer eine Aufnahme gewünscht hat, kann sie behalten.",
       "recordings_folder": "Aufnahmen können dort nicht geschrieben werden: Prüfe den Aufnahmeordner in den Live-TV-Einstellungen."
+    },
+    "removeFromList": "Aus meiner Liste entfernen",
+    "settingsLink": "Aufnahme-Einstellungen",
+    "ask": "Wende dich an einen Admin.",
+    "banner": {
+      "disk_full": "Neue Aufnahmen schlagen fehl: Der Datenträger ist zu voll.",
+      "over_limit": "Neue Aufnahmen schlagen fehl: Aufnahmen belegen bereits den ganzen ihnen zugeteilten Platz.",
+      "no_library": "Neue Aufnahmen schlagen fehl: Für sie ist keine Mediathek gewählt.",
+      "not_moved": "Eine Aufnahme konnte noch nicht in ihre Mediathek gelegt werden."
+    },
+    "whyNot": {
+      "off": "Aufnehmen ist ausgeschaltet.",
+      "noLibraryAdmin": "Zum Aufnehmen braucht es eine Mediathek für die Aufnahmen.",
+      "noLibrary": "Aufnehmen ist noch nicht eingerichtet. Wende dich an einen Admin.",
+      "notAllowed": "Aufnehmen ist für dein Konto nicht freigegeben."
     }
   }
 }

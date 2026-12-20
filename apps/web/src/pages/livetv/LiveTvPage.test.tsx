@@ -125,6 +125,7 @@ describe("LiveTvPage", () => {
       "GET /api/live/groups": () => ({ favorites: 0, recent: 0, total: 0, groups: [] }),
       "GET /api/live/browse": () => ({ channels: [], total: 0, offset: 0 }),
       "GET /api/live/recordings": () => [
+        recording(4, "Late Show", "failed", { reason: "disk_full", stop: 2_100_000_000 }),
         recording(1, "Big Match", "done", { expires_at: 2_000_000_000 }),
         recording(2, "Old Film", "deleted", { reason: "made_room" }),
         recording(3, "Far Away", "missing"),
@@ -134,10 +135,12 @@ describe("LiveTvPage", () => {
         used_bytes: 400e9,
         recordings: 3,
         max_bytes: 500e9,
+        could_take_bytes: null,
+        min_free_auto: true,
         min_free_bytes: 10e9,
         keep_days: 30,
         make_room: true,
-        folders: [{ path: "/recordings/TV Shows", free_bytes: null, total_bytes: null }],
+        folders: [{ path: "/recordings/TV Shows", free_bytes: null, total_bytes: null, min_free_bytes: 10e9 }],
       }),
       "PUT /api/live/recordings/1": (req) => recording(1, "Big Match", "done", { keep: (req.body as { keep: boolean }).keep }),
     });
@@ -148,6 +151,9 @@ describe("LiveTvPage", () => {
     expect(screen.getByText("Deleted")).toBeInTheDocument();
     expect(screen.getByText("Deleted to make room for a new recording.")).toBeInTheDocument();
     expect(screen.getByText("Missing")).toBeInTheDocument();
+    // The last recording failed for want of room: administrators get to the settings.
+    expect(screen.getByRole("alert")).toHaveTextContent("New recordings are failing: their disk is too full.");
+    expect(screen.getByRole("link", { name: "Recording settings" })).toHaveAttribute("href", "/settings/livetv?tab=recording");
     // Administrators see the space: the most recordings take, and a disk that doesn't say.
     expect(await screen.findByText(/Recordings take .* of /)).toBeInTheDocument();
     expect(screen.getByText(/Free space unknown/)).toBeInTheDocument();

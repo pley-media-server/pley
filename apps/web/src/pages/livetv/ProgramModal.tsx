@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { CircleDot, Play, Radio, Repeat, Star, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,6 +18,7 @@ import {
   type LiveCategory,
   type Program,
 } from "@/api/livetv";
+import { useAuth } from "@/auth";
 import { Modal } from "@/components/Modal";
 import { PlayOn } from "@/components/PlayOn";
 import { useToast } from "@/components/Toast";
@@ -142,18 +143,19 @@ export function ProgramModal({
   );
 }
 
-/** Recording the program, or its series, for those who may record. */
+/** Recording the program, or its series, for those who may record; why not, for those who can't. */
 function RecordButtons({ channel, program }: { channel: Channel; program: Program }) {
   const { t } = useTranslation("livetv");
   const toast = useToast();
-  const canRecord = useLiveSummary().data?.can_record ?? false;
+  const summary = useLiveSummary().data;
+  const canRecord = summary?.can_record ?? false;
   const recordings = useRecordings(canRecord);
   const rules = useRecordingRules(canRecord);
   const record = useRecord();
   const cancel = useDeleteRecording();
   const addRule = useAddRule();
   const deleteRule = useDeleteRule();
-  if (!canRecord) return null;
+  if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} />;
   const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
@@ -200,5 +202,23 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
       </div>
       {rule ? <p className="text-xs text-subtle">{rule.new_only ? t("recordings.seriesNewOnly") : t("recordings.seriesAll")}</p> : null}
     </div>
+  );
+}
+
+/** Why recording isn't offered: administrators get to the settings that change it. */
+function WhyNotRecord({ why }: { why: "off" | "no_library" | "not_allowed" | null }) {
+  const { t } = useTranslation("livetv");
+  const admin = useAuth().is_admin;
+  if (!why) return null;
+  const words = why === "off" ? "off" : why === "not_allowed" ? "notAllowed" : admin ? "noLibraryAdmin" : "noLibrary";
+  return (
+    <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
+      <span>{t(`recordings.whyNot.${words}`)}</span>
+      {admin && why !== "not_allowed" ? (
+        <Link to="/settings/livetv?tab=recording" className="font-medium text-accent hover:underline">
+          {t("recordings.settingsLink")}
+        </Link>
+      ) : null}
+    </p>
   );
 }

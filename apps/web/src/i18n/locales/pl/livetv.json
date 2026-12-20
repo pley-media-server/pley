@@ -207,7 +207,7 @@
       "recordLiveTv": "Nagrywanie telewizji na żywo",
       "beta": "Beta",
       "recordLiveTvHint": "Nagrywanie jest w wersji beta i pozostaje wyłączone, dopóki się go nie włączy.",
-      "recordingOffNote": "Gdy jest wyłączone, nic się nie nagrywa; to, co już nagrano, zostaje.",
+      "recordingOffNote": "Trwające nagrania kończą się po zapisaniu; seriale i zaplanowane nagrania czekają, aż znów zostanie włączone. To, co już nagrano, zostaje.",
       "whoRecords": "Kto może nagrywać",
       "whoRecordsAllowedNote": "Oglądają tylko administratorzy i osoby dopuszczone imiennie: tu ustawiasz, kto z nich nagrywa.",
       "everyoneWhoWatches": "Wszyscy oglądający",
@@ -218,7 +218,7 @@
       "noLibrary": "Brak",
       "noLibraryNote": "Wybierz bibliotekę, aby telewizja na żywo mogła nagrywać.",
       "folder": "Folder nagrań",
-      "folderHint": "Opcjonalny. Bez niego nagrania trafiają do pierwszego folderu każdej biblioteki; z nim do jego folderów „TV Shows” i „Movies”, które dołączają do bibliotek.",
+      "folderHint": "Bez niego nagrania trafiają do pierwszego folderu każdej biblioteki; z nim do jego folderów „TV Shows” i „Movies”, które dołączają do bibliotek. Tam, gdzie multimedia są tylko do odczytu (Docker, Unraid, Synology), wybierz folder, w którym Pley może zapisywać, na przykład /recordings.",
       "folderNone": "Pierwszy folder każdej biblioteki",
       "browse": "Przeglądaj",
       "checkFolder": "Sprawdź",
@@ -267,7 +267,21 @@
       "makeRoomHint": "Gdy brakuje miejsca, usuwane są najstarsze nagrania, których nikt nie zachowuje ani nie odtwarza.",
       "space": "Miejsce",
       "used": "Nagrania zajmują {{used}}",
-      "usedOf": "Nagrania zajmują {{used}} z {{most}}"
+      "usedOf": "Nagrania zajmują {{used}} z {{most}}",
+      "autoChoice": "Automatycznie",
+      "autoFreeIs": "Automatycznie ({{free}} na tym dysku)",
+      "autoMostIs": "Automatycznie (obecnie do {{most}})",
+      "keepFreeAutoNote": "Automatycznie zostawia wolne 5% każdego dysku, od 10 do 100 GB.",
+      "mostSpaceAutoNote": "Automatycznie: tyle, ile mają dyski, poza miejscem zachowanym jako wolne.",
+      "folderStaysNote": "To, co już nagrano, zostaje tam, gdzie jest.",
+      "expireTitle": "Usunąć teraz stare nagrania?",
+      "expireConfirm": "Zapisz i usuń",
+      "roomTitle": "Zrobić miejsce na nowe nagrania?",
+      "roomMessage": "Nagrania zajmują więcej niż ustawione maksimum: gdy zacznie się następne, najstarsze, których nikt nie zachowuje ani nie odtwarza, są usuwane, aż się zmieszczą.",
+      "expireMessage_one": "{{count}} nagranie, którego nikt nie zachowuje ({{size}}), jest starsze i zostanie usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
+      "expireMessage_few": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), są starsze i zostaną usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
+      "expireMessage_many": "{{count}} nagrań, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
+      "expireMessage_other": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach."
     },
     "sources": {
       "couldntLoad": "Nie udało się wczytać źródeł",
@@ -557,7 +571,8 @@
       "recording_off": "Nagrywanie zostało wyłączone.",
       "expired": "Usunięte: było starsze, niż przechowuje się nagrania.",
       "made_room": "Usunięte, by zwolnić miejsce na nowe nagranie.",
-      "removed": "Administrator usunął jego plik."
+      "removed": "Administrator usunął jego plik.",
+      "not_moved": "Nagrane, ale jeszcze nie trafiło do biblioteki: Pley spróbuje ponownie."
     },
     "askedBy": "Zamówione przez: {{names}}",
     "play": "Odtwórz",
@@ -602,6 +617,21 @@
       "playing": "To nagranie jest odtwarzane: spróbuj ponownie, gdy się zatrzyma.",
       "not_yours": "Nagranie mogą zachować tylko ci, którzy je zamówili.",
       "recordings_folder": "Nie można tam zapisywać nagrań: sprawdź folder nagrań w ustawieniach telewizji na żywo."
+    },
+    "removeFromList": "Usuń z mojej listy",
+    "settingsLink": "Ustawienia nagrywania",
+    "ask": "Poproś administratora.",
+    "banner": {
+      "disk_full": "Nowe nagrania się nie udają: dysk jest zbyt pełny.",
+      "over_limit": "Nowe nagrania się nie udają: nagrania zajmują już całe przydzielone im miejsce.",
+      "no_library": "Nowe nagrania się nie udają: nie wybrano dla nich biblioteki.",
+      "not_moved": "Jednego nagrania nie udało się jeszcze przenieść do biblioteki."
+    },
+    "whyNot": {
+      "off": "Nagrywanie jest wyłączone.",
+      "noLibraryAdmin": "Nagrywanie wymaga biblioteki na nagrania.",
+      "noLibrary": "Nagrywanie nie jest jeszcze skonfigurowane. Poproś administratora.",
+      "notAllowed": "Nagrywanie nie jest dostępne dla Twojego konta."
     }
   }
 }

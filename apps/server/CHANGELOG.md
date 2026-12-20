@@ -19,9 +19,10 @@ describes how they are made.
   program from the guide, or every new episode of a series, into a TV or
   movie library, or into a recordings folder of its own, which Settings
   checks Pley can write in. Settings also say who may record
-  (administrators by default), the free space to keep, the most space
-  recordings take, how many days they're kept, and whether the oldest are
-  deleted to make room; anyone can keep the recordings they want.
+  (administrators by default), the free space to keep and the most space
+  recordings take (both Automatic unless you choose a size), how many days
+  they're kept, and whether the oldest are deleted to make room; anyone can
+  keep the recordings they want.
 
 ## [0.1.31] - 2026-12-20
 

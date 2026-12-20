@@ -22,6 +22,8 @@ export interface LiveSummary {
   can_record: boolean;
   /** This account has recordings, even with recording off (administrators: anyone's). */
   has_recordings: boolean;
+  /** Why it can't record, to say so: recording is off (administrators only), no library takes recordings, or it isn't open to this account. */
+  why_not_record: "off" | "no_library" | "not_allowed" | null;
 }
 
 export interface Program {
@@ -139,6 +141,7 @@ export type RecordingReason =
   | "over_limit"
   | "no_library"
   | "write_failed"
+  | "not_moved"
   | "interrupted"
   | "stopped"
   | "recording_off"
@@ -260,13 +263,15 @@ export interface LiveSettings {
   /** The libraries recordings go into: episodes and the rest, and films. */
   recordings_tv_library: Id | null;
   recordings_movie_library: Id | null;
-  /** A recording doesn't start, and stops, with less free on its disk (GB). */
+  /** What a recording leaves free on its disk is 5% of it, between 10 and 100 GB. */
+  recordings_min_free_auto: boolean;
+  /** Otherwise, a recording doesn't start, and stops, with less free on its disk (GB). */
   recordings_min_free_gb: number;
   /** Recording is on (a beta: off until an administrator turns it on). */
   recording_enabled: boolean;
   /** A folder of recordings' own (its "TV Shows" and "Movies" join the libraries); null: each library's first folder. */
   recordings_folder: string | null;
-  /** The most recordings take, in GB; 0: no limit. */
+  /** The most recordings take, in GB; 0: Automatic, as much as the disks have beyond what they keep free. */
   recordings_max_gb: number;
   /** Recordings are deleted this many days after they're recorded, unless kept; 0: never. */
   recordings_keep_days: number;
@@ -314,12 +319,18 @@ export interface FolderChecks {
 export interface RecordingsSpace {
   used_bytes: number;
   recordings: number;
+  /** The most recordings may take; null: Automatic. */
   max_bytes: number | null;
+  /** What they could take now, when that's Automatic; null when a disk can't say. */
+  could_take_bytes: number | null;
+  /** Free space is Automatic. */
+  min_free_auto: boolean;
+  /** What a disk of no known size keeps free. */
   min_free_bytes: number;
   keep_days: number;
   make_room: boolean;
-  /** Where recordings go now; free and total null when the disk can't say. */
-  folders: { path: string; free_bytes: number | null; total_bytes: number | null }[];
+  /** Where recordings go now, and what each disk keeps free; free and total null when the disk can't say. */
+  folders: { path: string; free_bytes: number | null; total_bytes: number | null; min_free_bytes: number }[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";

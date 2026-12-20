@@ -56,6 +56,7 @@ export function Recordings() {
   }
   return (
     <div className="space-y-8">
+      <Failing recordings={list} admin={user.is_admin} />
       {user.is_admin ? <Space /> : null}
       {now.length ? (
         <Section title={t("recordings.now")}>
@@ -92,10 +93,10 @@ function Space() {
   const { t } = useTranslation("livetv");
   const space = useRecordingsSpace().data;
   if (!space || (!space.recordings && !space.folders.length)) return null;
-  const free = space.folders.map((f) => f.free_bytes);
-  const known = free.filter((f): f is number => f != null);
-  const least = known.length ? Math.min(...known) : null;
-  const low = least != null && least < space.min_free_bytes + 10e9;
+  const known = space.folders.filter((f): f is typeof f & { free_bytes: number } => f.free_bytes != null);
+  const least = known.length ? Math.min(...known.map((f) => f.free_bytes)) : null;
+  // Within 10 GB of what a disk keeps free, recordings are about to stop.
+  const low = known.some((f) => f.free_bytes < f.min_free_bytes + 10 * 2 ** 30);
   const full = space.max_bytes != null && space.used_bytes >= space.max_bytes * 0.9;
   return (
     <p className={cn("flex items-start gap-2 text-xs tabular-nums", low || full ? "text-warning" : "text-muted")}>
@@ -112,6 +113,39 @@ function Space() {
           .join(" · ")}
       </span>
     </p>
+  );
+}
+
+/** The reasons new recordings keep failing for until someone changes something. */
+const FAILING = ["disk_full", "over_limit", "no_library"] as const;
+
+/**
+ * Says so when the last recording to end failed for want of room or a
+ * library, or one couldn't be put into its library: administrators get to
+ * the settings, others are told whom to ask.
+ */
+function Failing({ recordings, admin }: { recordings: Recording[]; admin: boolean }) {
+  const { t } = useTranslation("livetv");
+  const ended = recordings.filter((r) => r.state === "done" || r.state === "failed").sort((a, b) => b.stop - a.stop);
+  const last = ended[0];
+  const why = recordings.some((r) => r.state === "failed" && r.reason === "not_moved")
+    ? "not_moved"
+    : last?.state === "failed"
+      ? FAILING.find((reason) => reason === last.reason)
+      : undefined;
+  if (!why) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+      <TriangleAlert className="size-4 shrink-0 text-warning" />
+      <span className="min-w-0 flex-1">{t(`recordings.banner.${why}`)}</span>
+      {admin ? (
+        <Link to="/settings/livetv?tab=recording" className={buttonClass("outline", "sm")}>
+          {t("recordings.settingsLink")}
+        </Link>
+      ) : (
+        <span className="text-muted">{t("recordings.ask")}</span>
+      )}
+    </div>
   );
 }
 
@@ -154,7 +188,13 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
   const keepTo = r.state !== "done" ? null : r.mine ? !r.keep : user.is_admin && kept ? false : null;
   const onDone = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const removeLabel =
-    r.state === "recording" ? t("recordings.stop") : r.state === "scheduled" ? t("recordings.cancel") : t("recordings.remove");
+    r.state === "recording"
+      ? t("recordings.stop")
+      : r.state === "scheduled"
+        ? t("recordings.cancel")
+        : r.mine
+          ? t("recordings.removeFromList")
+          : t("recordings.remove");
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">

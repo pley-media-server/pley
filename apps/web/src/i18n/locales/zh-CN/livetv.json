@@ -186,7 +186,7 @@
       "recordLiveTv": "录制直播电视",
       "beta": "测试版",
       "recordLiveTvHint": "录制功能尚在测试阶段，开启后才能使用。",
-      "recordingOffNote": "关闭期间不会录制任何内容；已录制的内容会保留。",
+      "recordingOffNote": "保存后，正在进行的录制会停止；系列和已计划的录制会等到重新开启。已录制的内容会保留。",
       "whoRecords": "谁可以录制",
       "whoRecordsAllowedNote": "只有管理员和被单独允许的用户可以观看：这里设置其中哪些人可以录制。",
       "everyoneWhoWatches": "所有观看者",
@@ -197,7 +197,7 @@
       "noLibrary": "无",
       "noLibraryNote": "选择一个媒体库，直播电视才能录制。",
       "folder": "录制文件夹",
-      "folderHint": "可选。不设置时，录制内容存入每个媒体库的第一个文件夹；设置后，存入其中的“TV Shows”和“Movies”文件夹，这两个文件夹会加入媒体库。",
+      "folderHint": "不设置时，录制内容存入每个媒体库的第一个文件夹；设置后，存入其中的“TV Shows”和“Movies”文件夹，这两个文件夹会加入媒体库。如果媒体是只读的（Docker、Unraid、Synology），请选择 Pley 可以写入的文件夹，例如 /recordings。",
       "folderNone": "每个媒体库的第一个文件夹",
       "browse": "浏览",
       "checkFolder": "检查",
@@ -243,7 +243,18 @@
       "makeRoomHint": "空间不足时，会删除无人保留、也无人播放的最早的录制内容。",
       "space": "空间",
       "used": "录制内容占用 {{used}}",
-      "usedOf": "录制内容占用 {{used}}，上限 {{most}}"
+      "usedOf": "录制内容占用 {{used}}，上限 {{most}}",
+      "autoChoice": "自动",
+      "autoFreeIs": "自动（此磁盘上 {{free}}）",
+      "autoMostIs": "自动（目前最多 {{most}}）",
+      "keepFreeAutoNote": "自动会在每个磁盘上保留 5% 的可用空间，介于 10 GB 到 100 GB 之间。",
+      "mostSpaceAutoNote": "自动：使用磁盘上的全部空间，但保留应留出的可用空间。",
+      "folderStaysNote": "已录制的内容会留在原处。",
+      "expireTitle": "立即删除旧录制内容？",
+      "expireConfirm": "保存并删除",
+      "roomTitle": "为新录制腾出空间？",
+      "roomMessage": "录制内容占用的空间超过了设定的上限：下一次录制开始时，会删除无人保留、也无人播放的最早的录制内容，直到不再超出。",
+      "expireMessage_other": "有 {{count}} 项无人保留的录制内容（{{size}}）早于此期限，保存后即会删除。请先在“录制”中保留你想要的内容。"
     },
     "sources": {
       "couldntLoad": "加载来源失败",
@@ -467,7 +478,8 @@
       "recording_off": "录制已被关闭。",
       "expired": "已删除：超过了录制内容的保留时长。",
       "made_room": "已删除，为新的录制腾出空间。",
-      "removed": "它的文件已被管理员删除。"
+      "removed": "它的文件已被管理员删除。",
+      "not_moved": "已录制，但尚未放入媒体库：Pley 会再试。"
     },
     "askedBy": "请求者：{{names}}",
     "play": "播放",
@@ -509,6 +521,21 @@
       "playing": "该录制正在播放：请在播放停止后重试。",
       "not_yours": "只有请求录制的人才能保留它。",
       "recordings_folder": "无法在那里写入录制内容：请检查直播电视设置中的录制文件夹。"
+    },
+    "removeFromList": "从我的列表中移除",
+    "settingsLink": "录制设置",
+    "ask": "请联系管理员。",
+    "banner": {
+      "disk_full": "新的录制失败了：磁盘空间不足。",
+      "over_limit": "新的录制失败了：录制内容已用满分配给它们的空间。",
+      "no_library": "新的录制失败了：没有为它们选择媒体库。",
+      "not_moved": "有一项录制内容尚未能放入媒体库。"
+    },
+    "whyNot": {
+      "off": "录制已关闭。",
+      "noLibraryAdmin": "录制需要一个存放录制内容的媒体库。",
+      "noLibrary": "录制尚未设置。请联系管理员。",
+      "notAllowed": "你的账户无法录制。"
     }
   }
 }

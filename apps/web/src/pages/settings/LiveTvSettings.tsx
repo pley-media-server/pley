@@ -1,20 +1,25 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { CircleCheck, CircleDot, FolderOpen, FolderTree, HardDriveDownload, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { errorMessage } from "@/api/client";
+import type { TFunction } from "i18next";
+import { errorMessage, isApiError } from "@/api/client";
 import { useLibraries, useUsers } from "@/api/hooks";
 import {
   recordingError,
   useCheckRecordingsFolder,
   useLiveSettings,
   useLiveSources,
+  useRecordings,
   useRecordingsSpace,
   useSaveLiveSettings,
   type FolderCheck,
   type LiveSettings,
+  type Recording,
+  type RecordingsSpace,
 } from "@/api/livetv";
 import { FolderPicker } from "@/components/FolderPicker";
+import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, buttonClass, EmptyState, PageSpinner, Select, TextInput, Toggle } from "@/components/ui";
 import { formatBytes } from "@/lib/format";
@@ -43,6 +48,15 @@ export function LiveTvSettings() {
   const { t } = useTranslation("livetv");
   useDocumentTitle(t("settingsTitle"));
   const [tab, setTab] = useLocalStorage<Tab>("pley.settings.live.tab", "sources");
+  // A link may open a tab: `?tab=recording`.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  useEffect(() => {
+    if (!asked) return;
+    const known = TABS.find((x) => x.key === asked);
+    if (known) setTab(known.key);
+    setParams({}, { replace: true });
+  }, [asked, setTab, setParams]);
   const sources = useLiveSources();
   const hasSources = (sources.data?.length ?? 0) > 0;
   return (
@@ -119,15 +133,58 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
   const [form, setForm] = useState(saved);
   const set = <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => setForm((f) => ({ ...f, [key]: value }));
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+  // Asks the folder check to run again: where recordings would go changed, or saving found it can't be written.
+  const [recheck, setRecheck] = useState(0);
+  const [asking, setAsking] = useState<"expire" | "room" | null>(null);
+  const recording = part === "recording";
+  const recordings = useRecordings(recording && saved.recording_enabled).data;
+  const space = useRecordingsSpace(recording).data;
+  const expiring = recording ? expiringNow(form, saved, recordings) : null;
+  const overNow =
+    recording &&
+    form.recordings_make_room &&
+    form.recordings_max_gb > 0 &&
+    (!saved.recordings_make_room || form.recordings_max_gb !== saved.recordings_max_gb) &&
+    space != null &&
+    space.used_bytes > form.recordings_max_gb * GB;
+  const store = () => {
+    setAsking(null);
+    save.mutate(form, {
+      onSuccess: () => toast.success(t("settings.options.saved")),
+      onError: (err) => {
+        toast.error(recordingError(err));
+        if (isApiError(err) && err.code === "recordings_folder") setRecheck((n) => n + 1);
+      },
+    });
+  };
+  const fromExpire = () => (overNow ? setAsking("room") : store());
   return (
     <form
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(form, { onSuccess: () => toast.success(t("settings.options.saved")), onError: (err) => toast.error(recordingError(err)) });
+        if (expiring) setAsking("expire");
+        else fromExpire();
       }}
     >
-      {part === "recording" ? <RecordingOptions form={form} saved={saved} set={set} /> : null}
+      {recording ? <RecordingOptions form={form} saved={saved} set={set} recheck={recheck} onLibrary={() => setRecheck((n) => n + 1)} /> : null}
+      <ConfirmModal
+        open={asking === "expire"}
+        onClose={() => setAsking(null)}
+        onConfirm={fromExpire}
+        title={t("settings.options.expireTitle")}
+        message={expiring ? t("settings.options.expireMessage", { count: expiring.count, size: formatBytes(expiring.bytes) }) : ""}
+        confirmLabel={t("settings.options.expireConfirm")}
+        danger
+      />
+      <ConfirmModal
+        open={asking === "room"}
+        onClose={() => setAsking(null)}
+        onConfirm={store}
+        title={t("settings.options.roomTitle")}
+        message={t("settings.options.roomMessage")}
+        danger
+      />
 
       {part === "options" ? (
         <>
@@ -259,6 +316,31 @@ function People({
 
 /** Free space kept on a recording's disk, in GB. */
 const FREE_GB = [0, 5, 10, 20, 50, 100, 200, 500];
+/** GB as the server counts them, 1,024³ bytes. */
+const GB = 2 ** 30;
+
+/** What Automatic keeps free on a disk this size, as the server works it out. */
+function autoFree(total: number | null): number {
+  return total == null ? 10 * GB : Math.min(100 * GB, Math.max(10 * GB, Math.floor(total / 20)));
+}
+
+/**
+ * The recordings a shorter "Delete after" deletes as soon as it's saved:
+ * done, kept by nobody, and ended before then. Null when there are none.
+ */
+function expiringNow(form: LiveSettings, saved: LiveSettings, recordings: Recording[] | undefined) {
+  const days = form.recordings_keep_days;
+  if (!form.recording_enabled || !days || !recordings) return null;
+  if (saved.recording_enabled && saved.recordings_keep_days && saved.recordings_keep_days <= days) return null;
+  const before = Date.now() / 1000 - days * 86_400;
+  const gone = recordings.filter((r) => {
+    if (r.state !== "done" || r.keep || r.owners?.some((o) => o.keep)) return false;
+    // When it ended: what its expiry says, under the days saved, or its stop.
+    const ended = r.expires_at != null && saved.recordings_keep_days ? r.expires_at - saved.recordings_keep_days * 86_400 : r.stop + r.padding_after;
+    return ended < before;
+  });
+  return gone.length ? { count: gone.length, bytes: gone.reduce((n, r) => n + r.bytes, 0) } : null;
+}
 /** The most recordings take, in GB; 0: no limit. */
 const MAX_GB = [0, 50, 100, 250, 500, 1000, 2000, 4000];
 /** Days recordings are kept; 0: always. */
@@ -272,12 +354,17 @@ function RecordingOptions({
   form,
   saved,
   set,
+  recheck,
+  onLibrary,
 }: {
   form: LiveSettings;
   saved: LiveSettings;
   set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
+  recheck: number;
+  onLibrary: () => void;
 }) {
   const { t } = useTranslation("livetv");
+  const space = useRecordingsSpace().data;
   const libraries = useLibraries().data ?? [];
   const shows = libraries.filter((l) => l.kind === "shows");
   const movies = libraries.filter((l) => l.kind === "movies");
@@ -311,7 +398,10 @@ function RecordingOptions({
         <Select
           id="live-tv-library"
           value={String(form.recordings_tv_library ?? "")}
-          onChange={(e) => set("recordings_tv_library", library(e.target.value))}
+          onChange={(e) => {
+            set("recordings_tv_library", library(e.target.value));
+            onLibrary();
+          }}
           className="w-full"
         >
           <option value="">{t("settings.options.noLibrary")}</option>
@@ -326,7 +416,10 @@ function RecordingOptions({
         <Select
           id="live-movie-library"
           value={String(form.recordings_movie_library ?? "")}
-          onChange={(e) => set("recordings_movie_library", library(e.target.value))}
+          onChange={(e) => {
+            set("recordings_movie_library", library(e.target.value));
+            onLibrary();
+          }}
           className="w-full"
         >
           <option value="">{t("settings.options.noLibrary")}</option>
@@ -338,24 +431,40 @@ function RecordingOptions({
         </Select>
         {on && form.recordings_tv_library == null && form.recordings_movie_library == null ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
       </Row>
-      <RecordingsFolder form={form} set={set} />
+      <RecordingsFolder form={form} saved={saved} set={set} recheck={recheck} />
       <Row label={t("settings.options.keepFree")} hint={t("settings.options.keepFreeHint")} htmlFor="live-free">
-        <Select id="live-free" value={form.recordings_min_free_gb} onChange={(e) => set("recordings_min_free_gb", Number(e.target.value))} className="w-full">
+        <Select
+          id="live-free"
+          value={form.recordings_min_free_auto ? "auto" : String(form.recordings_min_free_gb)}
+          onChange={(e) => {
+            const auto = e.target.value === "auto";
+            set("recordings_min_free_auto", auto);
+            if (!auto) set("recordings_min_free_gb", Number(e.target.value));
+          }}
+          className="w-full"
+        >
+          <option value="auto">{autoFreeLabel(space, t)}</option>
           {withValue(FREE_GB, form.recordings_min_free_gb).map((gb) => (
             <option key={gb} value={gb}>
               {gb === 0 ? t("settings.options.anyFree") : t("settings.options.gigabytes", { count: gb })}
             </option>
           ))}
         </Select>
+        {form.recordings_min_free_auto ? <Note>{t("settings.options.keepFreeAutoNote")}</Note> : null}
       </Row>
       <Row label={t("settings.options.mostSpace")} hint={t("settings.options.mostSpaceHint")} htmlFor="live-max">
         <Select id="live-max" value={form.recordings_max_gb} onChange={(e) => set("recordings_max_gb", Number(e.target.value))} className="w-full">
           {withValue(MAX_GB, form.recordings_max_gb).map((gb) => (
             <option key={gb} value={gb}>
-              {gb === 0 ? t("settings.options.noLimit") : t("settings.options.gigabytes", { count: gb })}
+              {gb === 0
+                ? space?.could_take_bytes != null && !saved.recordings_max_gb
+                  ? t("settings.options.autoMostIs", { most: formatBytes(space.could_take_bytes) })
+                  : t("settings.options.autoChoice")
+                : t("settings.options.gigabytes", { count: gb })}
             </option>
           ))}
         </Select>
+        {form.recordings_max_gb === 0 ? <Note>{t("settings.options.mostSpaceAutoNote")}</Note> : null}
       </Row>
       <Row label={t("settings.options.keepFor")} hint={t("settings.options.keepForHint")} htmlFor="live-keep">
         <Select id="live-keep" value={form.recordings_keep_days} onChange={(e) => set("recordings_keep_days", Number(e.target.value))} className="w-full">
@@ -374,13 +483,23 @@ function RecordingOptions({
   );
 }
 
+/** "Automatic", with what it keeps free when every disk recordings go to keeps the same. */
+function autoFreeLabel(space: RecordingsSpace | undefined, t: TFunction<"livetv">): string {
+  const each = [...new Set(space?.folders.map((f) => autoFree(f.total_bytes)) ?? [])];
+  return each.length === 1 ? t("settings.options.autoFreeIs", { free: formatBytes(each[0]) }) : t("settings.options.autoChoice");
+}
+
 /** Where recordings go: each library's first folder, or a folder of their own, checked for writing. */
 function RecordingsFolder({
   form,
+  saved,
   set,
+  recheck,
 }: {
   form: LiveSettings;
+  saved: LiveSettings;
   set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
+  recheck: number;
 }) {
   const { t } = useTranslation("livetv");
   const [picking, setPicking] = useState(false);
@@ -388,6 +507,15 @@ function RecordingsFolder({
   const folder = form.recordings_folder;
   const run = (path: string | null) =>
     check.mutate({ path, tv_library: form.recordings_tv_library, movie_library: form.recordings_movie_library });
+  // Checked again when a library is chosen, or saving found it can't be written.
+  const { mutate } = check;
+  const tv = form.recordings_tv_library;
+  const movie = form.recordings_movie_library;
+  useEffect(() => {
+    if (recheck && (folder || tv != null || movie != null)) mutate({ path: folder, tv_library: tv, movie_library: movie });
+    // Only a new request runs it: typing in the folder doesn't.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recheck]);
   const choose = (path: string | null) => {
     set("recordings_folder", path);
     check.reset();
@@ -434,6 +562,7 @@ function RecordingsFolder({
         <div role="status" aria-live="polite" className="space-y-2">
           {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
           {found && results.length === 0 ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+          {(folder ?? null) !== (saved.recordings_folder ?? null) && saved.recording_enabled ? <Note>{t("settings.options.folderStaysNote")}</Note> : null}
           {results.map((r) => (
             <FolderResult key={r.path} result={r} />
           ))}
