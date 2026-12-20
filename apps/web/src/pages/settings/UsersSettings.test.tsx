@@ -29,6 +29,8 @@ const lee: User = {
   name: "Lee",
   is_admin: false,
   has_password: false,
+  provider: true,
+  tailscale: true,
   // Without an age limit, labels always shown don't count.
   show_labels: ["Kids OK"],
   hide_labels: ["Scary", "Loud"],
@@ -102,6 +104,7 @@ function serve(extra: Parameters<typeof mockApi>[0] = {}) {
     "DELETE /api/users/2": () => undefined,
     "GET /api/users/3/devices": () => [],
     "DELETE /api/users/3/two-step": () => undefined,
+    "DELETE /api/users/4/sign-in-links": () => undefined,
     "GET /api/users/4/devices": () => [],
     ...extra,
   });
@@ -152,6 +155,19 @@ describe("UsersSettings", () => {
     expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/3/two-step");
   });
 
+  it("unlinks someone's sign-ins, after asking", async () => {
+    const user = userEvent.setup();
+    const requests = renderUsers();
+    await user.click(await screen.findByRole("button", { name: /Lee/ }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Lee" });
+    expect(within(dialog).getByText(/Single sign-on, Tailscale\. Unlinking signs Lee out everywhere/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Unlink" }));
+    expect(requests.some((r) => r.method === "DELETE")).toBe(false);
+    await user.click(within(dialog).getByRole("button", { name: "Unlink" }));
+    expect(await screen.findByText("Lee is unlinked and signed out")).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/4/sign-in-links");
+  });
+
   it("shows who hasn't set up the two-step sign-in the server requires, and resets it for a new phone", async () => {
     const user = userEvent.setup();
     const bob: User = { ...testUser, id: 5, username: "bob", name: "Bob", is_admin: false };
@@ -162,6 +178,7 @@ describe("UsersSettings", () => {
       "GET /api/users/3/devices": () => [],
       "GET /api/users/3/apps": () => [],
       "DELETE /api/users/3/two-step": () => undefined,
+    "DELETE /api/users/4/sign-in-links": () => undefined,
     });
     renderWithProviders(<UsersSettings />, { user: admin });
 

@@ -9,6 +9,7 @@ import {
   useDeleteUser,
   useLibraries,
   useRatingSystems,
+  useRemoveUserSignInLinks,
   useResetUserTwoStep,
   useServer,
   useSignOutEverywhere,
@@ -114,6 +115,55 @@ function TwoStepReset({ user }: { user: User }) {
       ) : (
         <Button size="sm" variant="ghost" onClick={() => setConfirming(true)} title={t("users.twoStep.turnOffTitle")}>
           {t("users.twoStep.turnOff")}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The account's links to the sign-in provider and the tailnet, which an
+ * administrator can remove, say after a link its owner didn't make: they
+ * are signed out everywhere, and keep their password and passkeys.
+ */
+function SignInLinks({ user }: { user: User }) {
+  const { t } = useTranslation("settings");
+  const remove = useRemoveUserSignInLinks();
+  const toast = useToast();
+  const server = useServer();
+  const [confirming, setConfirming] = useState(false);
+  const linked = [user.provider ? (server.data?.sign_in_provider ?? t("users.links.provider")) : null, user.tailscale ? "Tailscale" : null].filter(Boolean).join(", ");
+  return (
+    <section className="flex items-center justify-between gap-3">
+      <div>
+        <h3 className="text-sm font-medium">{t("users.links.title")}</h3>
+        <p className="text-xs text-subtle">
+          {linked}. {t("users.links.hint", { name: user.name })}
+        </p>
+      </div>
+      {confirming ? (
+        <div className="flex shrink-0 gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={remove.isPending}>
+            {t("users.links.keep")}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={remove.isPending}
+            onClick={() =>
+              remove.mutate(user.id, {
+                onSuccess: () => toast.success(t("users.links.removed", { name: user.name })),
+                onError: (e) => toast.error(errorMessage(e)),
+                onSettled: () => setConfirming(false),
+              })
+            }
+          >
+            {t("users.links.unlink")}
+          </Button>
+        </div>
+      ) : (
+        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+          {t("users.links.unlink")}
         </Button>
       )}
     </section>
@@ -635,6 +685,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
               </Field>
             )}
             {!isNew && user && (user.two_step || (user.passkeys && user.has_password)) && !self ? <TwoStepReset user={user} /> : null}
+            {!isNew && user && (user.provider || user.tailscale) && !self ? <SignInLinks user={user} /> : null}
           </div>
         ) : null}
         {tab === "access" ? (

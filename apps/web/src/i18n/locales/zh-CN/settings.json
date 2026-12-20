@@ -610,6 +610,14 @@
         "devices": "设备"
       },
       "tabNeedsLook": "此处有内容需要查看"
+    },
+    "links": {
+      "title": "已关联的登录方式",
+      "provider": "单点登录",
+      "hint": "取消关联会让 {{name}} 在所有地方退出登录；其密码和通行密钥会保留。",
+      "keep": "保留",
+      "unlink": "取消关联",
+      "removed": "已取消关联 {{name}} 并使其退出登录"
     }
   },
   "invites": {

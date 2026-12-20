@@ -371,6 +371,7 @@ function PinCard() {
 
 function PasswordCard() {
   const { t } = useTranslation("pages");
+  const user = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const change = useChangePassword();
@@ -406,6 +407,9 @@ function PasswordCard() {
   return (
     <Card>
       <CardTitle icon={<KeyRound />}>{t("account.password.title")}</CardTitle>
+      {user.passkeys || user.provider || user.tailscale ? (
+        <p className="mb-4 text-sm text-subtle">{t("account.password.othersStay")}</p>
+      ) : null}
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label={t("account.password.current")} htmlFor="pw-current">
           <TextInput

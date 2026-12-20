@@ -610,6 +610,14 @@
         "devices": "裝置"
       },
       "tabNeedsLook": "此處有內容需要檢視"
+    },
+    "links": {
+      "title": "已連結的登入方式",
+      "provider": "單一登入",
+      "hint": "取消連結會讓 {{name}} 在所有地方登出；其密碼和通行密鑰會保留。",
+      "keep": "保留",
+      "unlink": "取消連結",
+      "removed": "已取消連結 {{name}} 並使其登出"
     }
   },
   "invites": {

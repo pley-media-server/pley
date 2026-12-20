@@ -617,6 +617,14 @@
         "devices": "Cihazlar"
       },
       "tabNeedsLook": "Buradaki bir şeye göz atmak gerekiyor"
+    },
+    "links": {
+      "title": "Bağlı oturum açma yöntemleri",
+      "provider": "Tek oturum açma",
+      "hint": "Bağlantıyı kaldırmak şu hesabın her yerdeki oturumunu kapatır: {{name}}. Parolası ve geçiş anahtarları kalır.",
+      "keep": "Koru",
+      "unlink": "Bağlantıyı kaldır",
+      "removed": "Bağlantısı kaldırıldı ve oturumu kapatıldı: {{name}}"
     }
   },
   "invites": {

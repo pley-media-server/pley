@@ -624,6 +624,14 @@
         "devices": "Dispositivos"
       },
       "tabNeedsLook": "Algo aquí necesita revisión"
+    },
+    "links": {
+      "title": "Inicios de sesión vinculados",
+      "provider": "Inicio de sesión único",
+      "hint": "Desvincular cierra la sesión de {{name}} en todas partes; su contraseña y sus llaves de acceso se mantienen.",
+      "keep": "Mantenerlos",
+      "unlink": "Desvincular",
+      "removed": "{{name}} quedó desvinculado y con la sesión cerrada"
     }
   },
   "invites": {

@@ -239,6 +239,15 @@ export function useResetUserTwoStep() {
   });
 }
 
+/** An administrator unlinks someone from the sign-in provider and the tailnet, and signs them out. */
+export function useRemoveUserSignInLinks() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => api.del<void>(`/api/users/${id}/sign-in-links`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
+  });
+}
+
 export function useChangePassword() {
   return useMutation({
     // A wrong current password must not trigger the global "session expired" redirect.

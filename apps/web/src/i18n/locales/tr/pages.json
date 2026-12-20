@@ -397,6 +397,7 @@
       "noMatch": "Parolalar eşleşmiyor.",
       "changed": "Parola değiştirildi",
       "title": "Parolayı değiştir",
+      "othersStay": "Yeni bir parola sizi diğer her yerde oturumdan çıkarır, ancak geçiş anahtarlarınız ve bağlı oturum açma yöntemleriniz kalır. Başka biri bunlardan birini eklemiş olabilirse aşağıdan kaldırın.",
       "current": "Mevcut parola",
       "new": "Yeni parola",
       "confirm": "Yeni parolayı onaylayın",

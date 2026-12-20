@@ -631,6 +631,14 @@
         "devices": "Urządzenia"
       },
       "tabNeedsLook": "Coś tutaj wymaga uwagi"
+    },
+    "links": {
+      "title": "Połączone logowania",
+      "provider": "Logowanie jednokrotne",
+      "hint": "Odłączenie wyloguje {{name}} wszędzie; hasło i klucze dostępu zostaną.",
+      "keep": "Zachowaj",
+      "unlink": "Odłącz",
+      "removed": "Odłączono i wylogowano: {{name}}"
     }
   },
   "invites": {

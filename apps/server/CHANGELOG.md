@@ -21,6 +21,8 @@ describes how they are made.
 - Sign in with Tailscale from your own device on the server's tailnet,
   once an administrator turns it on in Settings → Server → Sign-in and you
   link your account in Account. It isn't offered to administrators.
+- An administrator can remove someone's provider and Tailscale links in
+  Users, which signs them out everywhere.
 
 ## [0.1.31] - 2026-12-20
 

@@ -492,3 +492,24 @@ async fn a_tailscale_session_doesnt_switch_to_an_administrator() {
     assert_eq!(net.app.get("/api/auth/me", &sam_again).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(net.app.get("/api/auth/me", &password_sam).await.status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn an_administrator_removes_someones_links() {
+    let net = tailnet(true).await;
+    let (sam, sam_id) = net.linked_sam().await;
+    let (bob, _) = net.app.user(&net.admin, "bob", json!({})).await;
+    let path = format!("/api/users/{sam_id}/sign-in-links");
+    assert_eq!(net.app.delete(&path, &bob).await.status, StatusCode::FORBIDDEN);
+    let own = net.app.get("/api/auth/me", &net.admin).await.body["id"].as_i64().unwrap();
+    let mine = net.app.delete(&format!("/api/users/{own}/sign-in-links"), &net.admin).await;
+    assert_eq!(mine.status, StatusCode::BAD_REQUEST);
+
+    let removed = net.app.delete(&path, &net.admin).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT, "{}", removed.text());
+    assert_eq!(net.app.get("/api/auth/me", &sam).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(net.sign_in(SAMS, json!({})).await.body["code"], "not_linked");
+    // His password stays.
+    let again = net.app.login("sam", "test-pass-1").await;
+    assert_eq!(net.app.get("/api/auth/me", &again).await.body["tailscale"], false);
+    assert_eq!(net.app.delete(&path, &net.admin).await.status, StatusCode::NOT_FOUND);
+}

@@ -5253,6 +5253,7 @@ interface LiveTuner {                  // a connection in use
 | GET | `/api/users/{id}/apps` | `admin` | `AppGrant[]` ([Signed-in apps](#signed-in-apps)) |
 | DELETE | `/api/users/{id}/apps/{grant}` | `admin` | `204`: signs that app out; `404` unless it acts as that user or they allowed it |
 | DELETE | `/api/users/{id}/two-step` | `admin` | `204`: turns two-step sign-in off (for someone who lost their phone and recovery codes, or their passkeys), and removes the passkeys of an account with a password. Removing passkeys signs them out everywhere; so does turning it off while the server requires it, and they set it up again at their next sign-in |
+| DELETE | `/api/users/{id}/sign-in-links` | `admin` | `204`: unlinks them from the sign-in provider and the tailnet, and signs them out everywhere; their password and passkeys stay. `404` with neither link, `400` for one's own (Account unlinks it). Not for apps' tokens |
 
 `PATCH /api/users/{id}`:
 

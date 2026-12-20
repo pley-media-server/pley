@@ -235,7 +235,9 @@ protect your server.
   administrator's, along with the sessions Tailscale began, and signing
   in refuses them. A session begun with Tailscale, and one switched to
   from it, never switches to an administrator's profile, PIN or not.
-  Unlinking signs the account out everywhere else. Accounts nobody linked are limited to 5 tries every
+  Unlinking signs the account out everywhere else. An administrator can
+  remove someone's provider and Tailscale links from Users, which signs
+  them out; a new password leaves passkeys and links, as Account says. Accounts nobody linked are limited to 5 tries every
   15 minutes from each address.
 
 ### Sessions

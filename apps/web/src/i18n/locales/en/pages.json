@@ -397,6 +397,7 @@
       "noMatch": "Passwords don't match.",
       "changed": "Password changed",
       "title": "Change password",
+      "othersStay": "A new password signs you out everywhere else, but your passkeys and sign-in links stay. If someone else may have added one, remove it below.",
       "current": "Current password",
       "new": "New password",
       "confirm": "Confirm new password",

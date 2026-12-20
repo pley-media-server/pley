@@ -262,6 +262,12 @@ describe("AccountPage", () => {
     renderAccount(testUser, "profile");
     expect(screen.getByRole("heading", { name: "Change password" })).toBeInTheDocument();
     expect(screen.queryByText(NO_PASSWORD)).not.toBeInTheDocument();
+    expect(screen.queryByText(/passkeys and sign-in links stay/)).not.toBeInTheDocument();
+  });
+
+  it("says a new password leaves passkeys and sign-in links in place", () => {
+    renderAccount({ ...testUser, passkeys: true }, "profile");
+    expect(screen.getByText(/passkeys and sign-in links stay/)).toBeInTheDocument();
   });
 
   it("says nothing about passwords to a managed profile", () => {

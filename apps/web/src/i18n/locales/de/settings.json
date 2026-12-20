@@ -617,6 +617,14 @@
         "devices": "Geräte"
       },
       "tabNeedsLook": "Hier ist etwas zu prüfen"
+    },
+    "links": {
+      "title": "Verknüpfte Anmeldungen",
+      "provider": "Single Sign-on",
+      "hint": "Das Trennen meldet {{name}} überall ab; Passwort und Passkeys bleiben.",
+      "keep": "Behalten",
+      "unlink": "Trennen",
+      "removed": "{{name}} ist getrennt und abgemeldet"
     }
   },
   "invites": {

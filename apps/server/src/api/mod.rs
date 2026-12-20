@@ -255,6 +255,7 @@ pub fn router(state: AppState) -> Router {
         .route("/users/{id}/apps", get(oauth::user_apps))
         .route("/users/{id}/apps/{grant}", delete(oauth::sign_out_user_app))
         .route("/users/{id}/two-step", delete(two_step::reset_user))
+        .route("/users/{id}/sign-in-links", delete(accounts::remove_sign_in_links))
         .route("/invites", get(accounts::list_invites).post(accounts::create_invite))
         .route("/invites/{code}", get(accounts::check_invite).delete(accounts::delete_invite))
         .route("/invites/{code}/accept", post(accounts::accept_invite))

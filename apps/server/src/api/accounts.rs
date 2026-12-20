@@ -703,6 +703,44 @@ pub async fn sign_out_everywhere(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `DELETE /api/users/{id}/sign-in-links`: an administrator unlinks someone
+/// from the sign-in provider and from the tailnet, say after a link they
+/// didn't make, and signs them out everywhere. Their passkeys and password
+/// stay (an administrator can give them a new password); one's own links
+/// are unlinked in Account. Only in Pley's web and desktop apps, never an
+/// app's token (it isn't in `APP_ROUTES`).
+pub async fn remove_sign_in_links(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path(id): Path<i64>,
+) -> ApiResult<StatusCode> {
+    if id == admin.id {
+        return Err(AppError::bad_request("unlink your own account in Account"));
+    }
+    let mut tx = state.db.write.begin().await?;
+    not_another_administrator(&mut tx, &admin, id).await?;
+    let removed =
+        sqlx::query("DELETE FROM provider_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?.rows_affected()
+            + sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?
+                .rows_affected();
+    if removed == 0 {
+        return Err(AppError::not_found("this user isn't linked to the sign-in provider or the tailnet"));
+    }
+    state.oauth.forget_user(id);
+    crate::auth::sign_out_within(&mut tx, id, None).await?;
+    tx.commit().await?;
+    state.auth.forget_user(id);
+    state.providers.forget_user(id);
+    tracing::info!(
+        "'{}' unlinked user {id} from the sign-in provider and the tailnet, and signed them out",
+        admin.username
+    );
+    Ok(StatusCode::NO_CONTENT)
+}
+
 // ------------------------------------------------------------------ own profile
 
 #[derive(Deserialize)]

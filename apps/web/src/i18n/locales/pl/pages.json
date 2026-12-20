@@ -401,6 +401,7 @@
       "noMatch": "Hasła się nie zgadzają.",
       "changed": "Zmieniono hasło",
       "title": "Zmień hasło",
+      "othersStay": "Nowe hasło wyloguje Cię wszędzie indziej, ale Twoje klucze dostępu i połączone logowania zostaną. Jeśli ktoś inny mógł któreś dodać, usuń je poniżej.",
       "current": "Obecne hasło",
       "new": "Nowe hasło",
       "confirm": "Potwierdź nowe hasło",

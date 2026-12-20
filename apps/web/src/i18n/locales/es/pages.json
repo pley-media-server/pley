@@ -399,6 +399,7 @@
       "noMatch": "Las contraseñas no coinciden.",
       "changed": "Contraseña cambiada",
       "title": "Cambiar contraseña",
+      "othersStay": "Una contraseña nueva cierra tu sesión en todos los demás sitios, pero tus llaves de acceso y tus inicios de sesión vinculados se mantienen. Si otra persona pudo añadir alguno, quítalo abajo.",
       "current": "Contraseña actual",
       "new": "Nueva contraseña",
       "confirm": "Confirmar nueva contraseña",

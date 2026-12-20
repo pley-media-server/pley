@@ -490,6 +490,11 @@ mod tests {
         assert_eq!(required(&Method::PATCH, "/api/live/lineup"), None, "the lineup stays in the web app");
         assert_eq!(required(&Method::DELETE, "/api/live/tuners/{channel}"), None, "and the tuners");
         assert_eq!(required(&Method::DELETE, "/api/users/{id}/two-step"), Some(Need::Scope(Scope::Server)));
+        assert_eq!(
+            required(&Method::DELETE, "/api/users/{id}/sign-in-links"),
+            None,
+            "someone's sign-in links stay in the web app"
+        );
         assert_eq!(required(&Method::PUT, "/api/auth/password"), None, "one's own password stays in Account");
         assert_eq!(required(&Method::PUT, "/api/me/pin"), None, "one's own PIN too");
         assert_eq!(required(&Method::GET, "/api/me/devices"), None, "and one's own devices");

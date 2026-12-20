@@ -617,6 +617,14 @@
         "devices": "Devices"
       },
       "tabNeedsLook": "Something here needs a look"
+    },
+    "links": {
+      "title": "Linked sign-ins",
+      "provider": "Single sign-on",
+      "hint": "Unlinking signs {{name}} out everywhere; their password and passkeys stay.",
+      "keep": "Keep them",
+      "unlink": "Unlink",
+      "removed": "{{name}} is unlinked and signed out"
     }
   },
   "invites": {
