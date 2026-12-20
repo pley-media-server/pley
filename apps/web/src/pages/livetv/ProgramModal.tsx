@@ -1,9 +1,26 @@
 import { useNavigate } from "react-router";
-import { Play, Radio, Star } from "lucide-react";
+import { CircleDot, Play, Radio, Repeat, Star, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { programProgress, useSetFavorite, type Channel, type LiveCategory, type Program } from "@/api/livetv";
+import { errorMessage } from "@/api/client";
+import {
+  programProgress,
+  recordingOf,
+  ruleOf,
+  useAddRule,
+  useDeleteRecording,
+  useDeleteRule,
+  useLiveSummary,
+  useRecord,
+  useRecordingRules,
+  useRecordings,
+  useSetFavorite,
+  type Channel,
+  type LiveCategory,
+  type Program,
+} from "@/api/livetv";
 import { Modal } from "@/components/Modal";
 import { PlayOn } from "@/components/PlayOn";
+import { useToast } from "@/components/Toast";
 import { Badge, Button, ProgressBar } from "@/components/ui";
 import { sizedImage } from "@/lib/images";
 import { ChannelLogo, formatGuideDay, formatSpan, liveUrl, timeLeft, useNow } from "./common";
@@ -118,9 +135,70 @@ export function ProgramModal({
               ))}
             </div>
           ) : null}
-          {ended ? <p className="mt-4 text-xs text-subtle">{t("program.ended")}</p> : null}
+          {ended ? <p className="mt-4 text-xs text-subtle">{t("program.ended")}</p> : <RecordButtons channel={channel} program={program} />}
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Recording the program, or its series, for those who may record. */
+function RecordButtons({ channel, program }: { channel: Channel; program: Program }) {
+  const { t } = useTranslation("livetv");
+  const toast = useToast();
+  const canRecord = useLiveSummary().data?.can_record ?? false;
+  const recordings = useRecordings(canRecord);
+  const rules = useRecordingRules(canRecord);
+  const record = useRecord();
+  const cancel = useDeleteRecording();
+  const addRule = useAddRule();
+  const deleteRule = useDeleteRule();
+  if (!canRecord) return null;
+  const onError = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+  const recording = recordingOf(recordings.data, channel.id, program.start);
+  const rule = ruleOf(rules.data, program.title, channel.id);
+  const state = recording ? (recording.state === "recording" ? "recording" : recording.conflict ? "conflict" : "scheduled") : program.recording;
+  return (
+    <div className="mt-5 space-y-2">
+      {state ? (
+        <p className="flex items-center gap-1.5 text-sm">
+          {state === "conflict" ? <TriangleAlert className="size-4 text-warning" /> : <CircleDot className="size-4 text-danger" />}
+          <span className={state === "conflict" ? "text-warning" : "text-fg"}>{t(`recordings.marks.${state}`)}</span>
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {recording ? (
+          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id }, onError)}>
+            {recording.state === "recording" ? t("recordings.stopRecording") : t("recordings.cancelRecording")}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<CircleDot className="size-4 text-danger" />}
+            loading={record.isPending}
+            onClick={() => record.mutate({ channel_id: channel.id, start: program.start }, onError)}
+          >
+            {t("recordings.record")}
+          </Button>
+        )}
+        {rule ? (
+          <Button variant="outline" size="sm" icon={<Repeat className="size-4" />} loading={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id, onError)}>
+            {t("recordings.stopSeries")}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<Repeat className="size-4" />}
+            loading={addRule.isPending}
+            onClick={() => addRule.mutate({ title: program.title, channel_id: channel.id }, onError)}
+          >
+            {t("recordings.recordSeries")}
+          </Button>
+        )}
+      </div>
+      {rule ? <p className="text-xs text-subtle">{rule.new_only ? t("recordings.seriesNewOnly") : t("recordings.seriesAll")}</p> : null}
+    </div>
   );
 }

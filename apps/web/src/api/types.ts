@@ -992,7 +992,9 @@ export type ServerEvent =
    * Someone took the connection of a channel this account watched, to watch
    * another: every player of `channel_id` stops and shows `message`.
    */
-  | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string }
+  | { type: "live_taken_over"; session_id: string; channel_id: Id; message: string; reason?: "recording" }
+  /** This account's Live TV recordings or series changed (everyone's, to administrators). */
+  | { type: "live_recordings_changed" }
   /**
    * A request changed (made, decided, followed, its stage, withdrawn,
    * deleted), to its maker, its followers and managers; all three `null`

@@ -128,7 +128,10 @@
       "noVideo": "Cet appareil ne lit pas la vidéo {{codec}}.",
       "noAudio": "Cet appareil ne lit pas l’audio {{codec}}.",
       "interlaced": "entrelacé"
-    }
+    },
+    "takenForRecording": "Un enregistrement avait besoin de la connexion de cette chaîne.",
+    "recording": "Enregistrement",
+    "recordThis": "Enregistrer « {{title}} »"
   },
   "panel": {
     "changeGroup": "Changer de groupe",
@@ -190,7 +193,23 @@
       "days_one": "{{count}} jour",
       "days_many": "{{count}} de jours",
       "days_other": "{{count}} jours",
-      "unsaved": "Modifications non enregistrées"
+      "unsaved": "Modifications non enregistrées",
+      "recording": "Enregistrement",
+      "recordingHint": "Les enregistrements vont dans une bibliothèque, pour tous ceux qui peuvent l'ouvrir.",
+      "whoRecords": "Qui peut enregistrer",
+      "everyoneWhoWatches": "Tous ceux qui regardent",
+      "tvLibrary": "Bibliothèque de séries",
+      "tvLibraryHint": "Les épisodes, et tout ce qui n'est pas un film.",
+      "movieLibrary": "Bibliothèque de films",
+      "movieLibraryHint": "Les films, comme le guide les appelle.",
+      "noLibrary": "Aucune",
+      "noLibraryNote": "Choisissez une bibliothèque pour que la TV en direct puisse enregistrer.",
+      "keepFree": "Espace à garder libre",
+      "keepFreeHint": "Un enregistrement ne commence pas, et s'arrête, quand son disque a moins d'espace libre que cela.",
+      "anyFree": "Aucun",
+      "gigabytes_one": "{{count, number}} Go",
+      "gigabytes_many": "{{count, number}} Go",
+      "gigabytes_other": "{{count, number}} Go"
     },
     "sources": {
       "couldntLoad": "Impossible de charger les sources",
@@ -411,6 +430,56 @@
       "tuners_one": "{{count}} tuner",
       "tuners_many": "{{count}} de tuners",
       "tuners_other": "{{count}} tuners"
+    }
+  },
+  "recordings": {
+    "tab": "Enregistrements",
+    "didntLoad": "Les enregistrements ne se sont pas chargés",
+    "emptyTitle": "Rien d'enregistré pour l'instant",
+    "emptyHint": "Ouvrez un programme du guide pour l'enregistrer, ou chaque nouvel épisode de sa série.",
+    "now": "En cours d'enregistrement",
+    "coming": "À venir",
+    "nothingComing": "Aucun enregistrement n'est prévu.",
+    "series": "Séries",
+    "recorded": "Enregistrés",
+    "recordingNow": "Enregistrement",
+    "conflict": "Conflit",
+    "conflictHint": "Des enregistrements prévus avant lui prennent toutes les connexions à ce moment : il ne sera enregistré que si l'une se libère.",
+    "failed": "Échec",
+    "seriesBadge": "Série",
+    "reasons": {
+      "no_tuner": "Aucune connexion n'était libre pour l'enregistrer.",
+      "channel_gone": "Sa chaîne n'existe plus.",
+      "disk_full": "Son disque était trop plein.",
+      "no_library": "Aucune bibliothèque n'est choisie pour les enregistrements.",
+      "write_failed": "Son fichier n'a pas pu être écrit.",
+      "interrupted": "Des passages manquent : la connexion a été perdue, ou le serveur a redémarré.",
+      "stopped": "Il a été arrêté avant la fin."
+    },
+    "askedBy": "Demandé par {{names}}",
+    "play": "Lire",
+    "stop": "Arrêter",
+    "cancel": "Annuler",
+    "remove": "Retirer",
+    "deleteFile": "Supprimer le fichier",
+    "deleteFileTitle": "Supprimer cet enregistrement ?",
+    "deleteFileMessage": "« {{title}} » est supprimé de sa bibliothèque, pour tout le monde. C'est irréversible.",
+    "anyChannel": "Toutes les chaînes",
+    "toCome_one": "{{count, number}} à venir",
+    "toCome_many": "{{count, number}} à venir",
+    "toCome_other": "{{count, number}} à venir",
+    "newOnly": "Nouveaux épisodes uniquement",
+    "stopSeries": "Arrêter la série",
+    "record": "Enregistrer",
+    "recordSeries": "Enregistrer la série",
+    "cancelRecording": "Annuler l'enregistrement",
+    "stopRecording": "Arrêter l'enregistrement",
+    "seriesNewOnly": "Sa série est enregistrée : nouveaux épisodes uniquement.",
+    "seriesAll": "Sa série est enregistrée : tous les épisodes.",
+    "marks": {
+      "scheduled": "Sera enregistré",
+      "recording": "En cours d'enregistrement",
+      "conflict": "Ne peut pas être enregistré : toutes les connexions sont prises"
     }
   }
 }

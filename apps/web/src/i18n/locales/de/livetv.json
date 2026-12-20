@@ -123,7 +123,10 @@
       "noVideo": "Dieses Gerät spielt kein Video im Format {{codec}} ab.",
       "noAudio": "Dieses Gerät spielt kein Audio im Format {{codec}} ab.",
       "interlaced": "interlaced"
-    }
+    },
+    "takenForRecording": "Eine Aufnahme brauchte die Verbindung dieses Senders.",
+    "recording": "Aufnahme",
+    "recordThis": "„{{title}}“ aufnehmen"
   },
   "panel": {
     "changeGroup": "Gruppe wechseln",
@@ -183,7 +186,22 @@
       "guideDays": "TV-Programm im Voraus",
       "days_one": "{{count}} Tag",
       "days_other": "{{count}} Tage",
-      "unsaved": "Ungespeicherte Änderungen"
+      "unsaved": "Ungespeicherte Änderungen",
+      "recording": "Aufnahme",
+      "recordingHint": "Aufnahmen landen in einer Mediathek, für alle, die sie öffnen dürfen.",
+      "whoRecords": "Wer aufnehmen darf",
+      "everyoneWhoWatches": "Alle, die fernsehen",
+      "tvLibrary": "Serien-Mediathek",
+      "tvLibraryHint": "Folgen und alles, was kein Film ist.",
+      "movieLibrary": "Film-Mediathek",
+      "movieLibraryHint": "Filme, wie das Programm sie nennt.",
+      "noLibrary": "Keine",
+      "noLibraryNote": "Wähle eine Mediathek, damit Live-TV aufnehmen kann.",
+      "keepFree": "Frei halten",
+      "keepFreeHint": "Eine Aufnahme startet nicht und stoppt, wenn ihr Datenträger weniger frei hat.",
+      "anyFree": "Nichts",
+      "gigabytes_one": "{{count, number}} GB",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "Die Quellen konnten nicht geladen werden",
@@ -384,6 +402,55 @@
     "device": {
       "tuners_one": "{{count}} Tuner",
       "tuners_other": "{{count}} Tuner"
+    }
+  },
+  "recordings": {
+    "tab": "Aufnahmen",
+    "didntLoad": "Die Aufnahmen wurden nicht geladen",
+    "emptyTitle": "Noch nichts aufgenommen",
+    "emptyHint": "Öffne eine Sendung im Programm, um sie aufzunehmen, oder jede neue Folge ihrer Serie.",
+    "now": "Wird aufgenommen",
+    "coming": "Demnächst",
+    "nothingComing": "Keine Aufnahme geplant.",
+    "series": "Serien",
+    "recorded": "Aufgenommen",
+    "recordingNow": "Aufnahme",
+    "conflict": "Konflikt",
+    "conflictHint": "Frühere Aufnahmen belegen zu dieser Zeit alle Verbindungen: Sie wird nur aufgenommen, wenn eine frei wird.",
+    "failed": "Fehlgeschlagen",
+    "seriesBadge": "Serie",
+    "reasons": {
+      "no_tuner": "Keine Verbindung war für die Aufnahme frei.",
+      "channel_gone": "Der Sender ist nicht mehr da.",
+      "disk_full": "Der Datenträger war zu voll.",
+      "no_library": "Für Aufnahmen ist keine Mediathek gewählt.",
+      "write_failed": "Die Datei konnte nicht geschrieben werden.",
+      "interrupted": "Teile fehlen: Die Verbindung ging verloren oder der Server wurde neu gestartet.",
+      "stopped": "Sie wurde vor dem Ende gestoppt."
+    },
+    "askedBy": "Gewünscht von {{names}}",
+    "play": "Abspielen",
+    "stop": "Stoppen",
+    "cancel": "Abbrechen",
+    "remove": "Entfernen",
+    "deleteFile": "Datei löschen",
+    "deleteFileTitle": "Diese Aufnahme löschen?",
+    "deleteFileMessage": "„{{title}}“ wird für alle aus der Mediathek gelöscht. Das lässt sich nicht rückgängig machen.",
+    "anyChannel": "Jeder Sender",
+    "toCome_one": "{{count, number}} geplant",
+    "toCome_other": "{{count, number}} geplant",
+    "newOnly": "Nur neue Folgen",
+    "stopSeries": "Serie beenden",
+    "record": "Aufnehmen",
+    "recordSeries": "Serie aufnehmen",
+    "cancelRecording": "Aufnahme abbrechen",
+    "stopRecording": "Aufnahme stoppen",
+    "seriesNewOnly": "Die Serie wird aufgenommen: nur neue Folgen.",
+    "seriesAll": "Die Serie wird aufgenommen: alle Folgen.",
+    "marks": {
+      "scheduled": "Wird aufgenommen",
+      "recording": "Wird gerade aufgenommen",
+      "conflict": "Kann nicht aufgenommen werden: Alle Verbindungen sind belegt"
     }
   }
 }

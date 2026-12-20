@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StreamCaps } from "@/lib/caps";
-import { notAsSent, playsAsSent, type SessionPlan } from "./livetv";
+import { foldTitle, notAsSent, playsAsSent, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
 
 /** A 1080p HEVC channel with AAC sound, as the server plans it: its video transcoded. */
 const hevc = (plan: Partial<SessionPlan> = {}): SessionPlan => ({
@@ -95,5 +95,57 @@ describe("playsAsSent", () => {
 
   it("doesn't play video the server couldn't name", () => {
     expect(notAsSent(hevc({ video_codec: null }), decodesHevc(10))).toEqual({ why: "video", codec: null });
+  });
+});
+
+describe("recordings", () => {
+  const rec = (over: Partial<Recording>): Recording => ({
+    id: 1,
+    channel_id: 3,
+    channel_name: "News",
+    title: "Quiz Night",
+    subtitle: null,
+    description: null,
+    categories: [],
+    season: null,
+    episode: null,
+    start: 1000,
+    stop: 2800,
+    padding_before: 60,
+    padding_after: 180,
+    state: "scheduled",
+    reason: null,
+    conflict: false,
+    bytes: 0,
+    item_id: null,
+    mine: true,
+    series: false,
+    ...over,
+  });
+
+  it("folds titles as the server matches series", () => {
+    expect(foldTitle("Law & Order: SVU")).toBe("lawordersvu");
+    expect(foldTitle("Ça, c'est Paris!")).toBe("çacestparis");
+    expect(foldTitle("?!")).toBe("");
+  });
+
+  it("finds this account's recording of a program, and its series", () => {
+    const list = [rec({ id: 1, state: "done" }), rec({ id: 2, mine: false }), rec({ id: 3, start: 1000 })];
+    expect(recordingOf(list, 3, 1000)?.id).toBe(3);
+    expect(recordingOf(list, 4, 1000)).toBeUndefined();
+    const rule = (id: number, title: string, channel_id: number | null): RecordingRule => ({
+      id,
+      title,
+      channel_id,
+      channel_name: null,
+      new_only: true,
+      padding_before: 60,
+      padding_after: 180,
+      scheduled: 0,
+    });
+    const rules = [rule(1, "quiz night", 9), rule(2, "QUIZ NIGHT!", null)];
+    expect(ruleOf(rules, "Quiz Night", 3)?.id).toBe(2);
+    expect(ruleOf(rules, "Quiz Night", 9)?.id).toBe(1);
+    expect(ruleOf(rules, "Other", 9)).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronDown, LayoutGrid, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, Tv2, X } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleDot, LayoutGrid, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, Tv2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import {
@@ -26,8 +26,9 @@ import { ChannelGrid } from "./ChannelGrid";
 import { useNow } from "./common";
 import { GuideGrid } from "./GuideGrid";
 import { ProgramModal } from "./ProgramModal";
+import { Recordings } from "./Recordings";
 
-type View = "guide" | "channels";
+type View = "guide" | "channels" | "recordings";
 
 /** Whether `category` still has channels to show. */
 function stillThere(c: LiveCategory, groups: LiveGroups): boolean {
@@ -50,7 +51,10 @@ export function LiveTvPage() {
   const summary = useLiveSummary();
   const groups = useLiveGroups(summary.data?.available ?? false);
   const now = useNow();
-  const [view, setView] = useLocalStorage<View>("pley.live.view", "guide");
+  const [storedView, setView] = useLocalStorage<View>("pley.live.view", "guide");
+  // Recordings for those who may record, and administrators, who see everyone's.
+  const records = (summary.data?.can_record ?? false) || user.is_admin;
+  const view: View = storedView === "recordings" && !records ? "guide" : storedView;
   const [stored, setStored] = useLocalStorage("pley.live.category", "all");
   // The categories down the side, put away for a wider guide on large
   // screens; the category is then picked as on small ones.
@@ -151,6 +155,7 @@ export function LiveTvPage() {
               [
                 ["guide", t("page.guide"), CalendarDays],
                 ["channels", t("channels"), LayoutGrid],
+                ...(records ? ([["recordings", t("recordings.tab"), CircleDot]] as const) : []),
               ] as const
             ).map(([key, label, Icon]) => (
               <button
@@ -177,7 +182,8 @@ export function LiveTvPage() {
         </div>
       }
     >
-      <div className="flex gap-4 lg:gap-5">
+      {view === "recordings" ? <Recordings /> : null}
+      <div className={cn("flex gap-4 lg:gap-5", view === "recordings" && "hidden")}>
         <aside
           id="live-categories"
           className={cn(
@@ -256,7 +262,9 @@ export function LiveTvPage() {
             </div>
           ) : null}
           {/* Search looks among every channel, whatever group is open. */}
-          <Results category={searching ? { kind: "all" } : category} search={search} view={view} now={now} onDetails={onDetails} />
+          {view === "recordings" ? null : (
+            <Results category={searching ? { kind: "all" } : category} search={search} view={view} now={now} onDetails={onDetails} />
+          )}
         </div>
       </div>
 
@@ -278,7 +286,7 @@ function Results({
 }: {
   category: LiveCategory;
   search: string;
-  view: View;
+  view: Exclude<View, "recordings">;
   now: number;
   onDetails: (channel: Channel, program: Program) => void;
 }) {

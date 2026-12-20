@@ -118,7 +118,10 @@
       "noVideo": "此设备无法播放 {{codec}} 视频。",
       "noAudio": "此设备无法播放 {{codec}} 音频。",
       "interlaced": "隔行扫描"
-    }
+    },
+    "takenForRecording": "一个录制任务需要此频道的连接。",
+    "recording": "录制中",
+    "recordThis": "录制“{{title}}”"
   },
   "panel": {
     "changeGroup": "切换分组",
@@ -176,7 +179,21 @@
       "hideOfflineHint": "指服务商不提供内容的频道，以及“##### UK #####”这类分隔行。无人观看时，会不定时重试离线频道。",
       "guideDays": "节目指南保留时长",
       "days_other": "{{count}} 天",
-      "unsaved": "未保存的更改"
+      "unsaved": "未保存的更改",
+      "recording": "录制",
+      "recordingHint": "录制内容会存入一个媒体库，供所有能打开它的人观看。",
+      "whoRecords": "谁可以录制",
+      "everyoneWhoWatches": "所有观看者",
+      "tvLibrary": "剧集媒体库",
+      "tvLibraryHint": "剧集，以及所有不是电影的内容。",
+      "movieLibrary": "电影媒体库",
+      "movieLibraryHint": "节目指南标为电影的节目。",
+      "noLibrary": "无",
+      "noLibraryNote": "选择一个媒体库，直播电视才能录制。",
+      "keepFree": "保留可用空间",
+      "keepFreeHint": "磁盘可用空间少于此值时，录制不会开始，进行中的录制也会停止。",
+      "anyFree": "不保留",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "加载来源失败",
@@ -357,6 +374,54 @@
     },
     "device": {
       "tuners_other": "{{count}} 个调谐器"
+    }
+  },
+  "recordings": {
+    "tab": "录制",
+    "didntLoad": "录制内容未能加载",
+    "emptyTitle": "还没有录制内容",
+    "emptyHint": "在节目指南中打开一个节目即可录制它，或录制其系列的每一集新内容。",
+    "now": "正在录制",
+    "coming": "即将录制",
+    "nothingComing": "没有安排录制。",
+    "series": "系列",
+    "recorded": "已录制",
+    "recordingNow": "录制中",
+    "conflict": "冲突",
+    "conflictHint": "更早的录制占用了该时段的所有连接：只有连接空出时才会录制。",
+    "failed": "失败",
+    "seriesBadge": "系列",
+    "reasons": {
+      "no_tuner": "没有空闲的连接来录制它。",
+      "channel_gone": "它的频道已不存在。",
+      "disk_full": "磁盘空间不足。",
+      "no_library": "尚未选择存放录制内容的媒体库。",
+      "write_failed": "无法写入它的文件。",
+      "interrupted": "部分内容缺失：连接中断，或服务器重新启动过。",
+      "stopped": "它在结束前被停止。"
+    },
+    "askedBy": "请求者：{{names}}",
+    "play": "播放",
+    "stop": "停止",
+    "cancel": "取消",
+    "remove": "移除",
+    "deleteFile": "删除文件",
+    "deleteFileTitle": "删除此录制内容？",
+    "deleteFileMessage": "“{{title}}”将从媒体库中删除，所有人都无法再看到。此操作无法撤销。",
+    "anyChannel": "所有频道",
+    "toCome_other": "即将录制 {{count, number}} 个",
+    "newOnly": "仅新剧集",
+    "stopSeries": "停止录制系列",
+    "record": "录制",
+    "recordSeries": "录制系列",
+    "cancelRecording": "取消录制",
+    "stopRecording": "停止录制",
+    "seriesNewOnly": "正在录制其系列：仅新剧集。",
+    "seriesAll": "正在录制其系列：所有剧集。",
+    "marks": {
+      "scheduled": "将被录制",
+      "recording": "正在录制",
+      "conflict": "无法录制：所有连接都已占用"
     }
   }
 }

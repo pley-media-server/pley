@@ -17,6 +17,8 @@ export interface LiveSummary {
   sources: number;
   /** The channels watched last, newest first. */
   recent: Id[];
+  /** This account may record, and a library takes recordings. */
+  can_record: boolean;
 }
 
 export interface Program {
@@ -34,6 +36,10 @@ export interface Program {
   is_new: boolean;
   is_live: boolean;
   rating: string | null;
+  /** This account's recording of it. */
+  recording: "scheduled" | "recording" | "conflict" | null;
+  /** One of this account's series records its title on this channel. */
+  series_rule: boolean;
 }
 
 export interface Channel {
@@ -118,6 +124,72 @@ export interface Watching {
   channel: Channel;
 }
 
+// ---------------------------------------------------------------- recordings
+
+export type RecordingState = "scheduled" | "recording" | "done" | "failed";
+
+export type RecordingReason = "no_tuner" | "channel_gone" | "disk_full" | "no_library" | "write_failed" | "interrupted" | "stopped";
+
+export interface Recording {
+  id: Id;
+  /** Null once the channel is gone. */
+  channel_id: Id | null;
+  channel_name: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  categories: string[];
+  season: number | null;
+  episode: number | null;
+  start: Timestamp;
+  stop: Timestamp;
+  padding_before: number;
+  padding_after: number;
+  state: RecordingState;
+  /** Why it failed, or was cut short. */
+  reason: RecordingReason | null;
+  /** The connections are taken by recordings before it. */
+  conflict: boolean;
+  bytes: number;
+  /** The library's item, once scanned. */
+  item_id: Id | null;
+  /** This account asked for it (administrators see everyone's). */
+  mine: boolean;
+  /** One of this account's series did. */
+  series: boolean;
+  /** Who asked for it: administrators only. */
+  owners?: { user_id: Id; username: string; series: boolean }[];
+}
+
+/** A title as the server matches series by: its letters and digits, lowercase. */
+export function foldTitle(title: string): string {
+  return Array.from(title.toLowerCase().matchAll(/[\p{L}\p{N}]/gu), (m) => m[0]).join("");
+}
+
+/** This account's recording of a program, to come or under way. */
+export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): Recording | undefined {
+  return recordings?.find((r) => r.mine && r.channel_id === channelId && r.start === start && (r.state === "scheduled" || r.state === "recording"));
+}
+
+/** This account's series that records `title` on channel `channelId`. */
+export function ruleOf(rules: RecordingRule[] | undefined, title: string, channelId: Id): RecordingRule | undefined {
+  const key = foldTitle(title);
+  return rules?.find((r) => foldTitle(r.title) === key && (r.channel_id == null || r.channel_id === channelId));
+}
+
+export interface RecordingRule {
+  id: Id;
+  title: string;
+  /** Null: every channel. */
+  channel_id: Id | null;
+  channel_name: string | null;
+  new_only: boolean;
+  padding_before: number;
+  padding_after: number;
+  /** Its recordings to come. */
+  scheduled: number;
+}
+
 // ---------------------------------------------------------------- admin
 
 export type LiveAccess = "everyone" | "home" | "admins";
@@ -137,6 +209,13 @@ export interface LiveSettings {
   /** People who watch Live TV whatever `access` says, and people who don't (administrators always do). */
   allowed_users: Id[];
   denied_users: Id[];
+  /** Who may record, of those who watch (administrators always do). */
+  recording: LiveAccess;
+  /** The libraries recordings go into: episodes and the rest, and films. */
+  recordings_tv_library: Id | null;
+  recordings_movie_library: Id | null;
+  /** A recording doesn't start, and stops, with less free on its disk (GB). */
+  recordings_min_free_gb: number;
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";
@@ -333,6 +412,8 @@ export const liveKeys = {
     ["live", "browse", categoryKey(category), search.trim(), page] as const,
   around: (category: LiveCategory, id: Id) => ["live", "browse", categoryKey(category), "", "around", id] as const,
   guide: (from: Timestamp, to: Timestamp, ids?: string) => ["live", "guide", from, to, ids ?? "all"] as const,
+  recordings: ["live", "recordings"] as const,
+  rules: ["live", "rules"] as const,
   // Administrators'.
   settings: ["live", "admin", "settings"] as const,
   sources: ["live", "admin", "sources"] as const,
@@ -388,6 +469,14 @@ export const liveQueries = {
       queryFn: ({ signal }) => api.get<Guide>(`/api/live/guide${qs({ from, to, ids })}`, { signal }),
       staleTime: 5 * 60_000,
     }),
+  recordings: () =>
+    queryOptions({
+      queryKey: liveKeys.recordings,
+      queryFn: ({ signal }) => api.get<Recording[]>("/api/live/recordings", { signal }),
+      staleTime: 30_000,
+    }),
+  rules: () =>
+    queryOptions({ queryKey: liveKeys.rules, queryFn: ({ signal }) => api.get<RecordingRule[]>("/api/live/rules", { signal }) }),
   settings: () => queryOptions({ queryKey: liveKeys.settings, queryFn: () => api.get<LiveSettings>("/api/live/settings") }),
   sources: () => queryOptions({ queryKey: liveKeys.sources, queryFn: () => api.get<LiveSource[]>("/api/live/sources") }),
   lineupGroups: () =>
@@ -436,6 +525,70 @@ export function useSetFavorite() {
         qc.invalidateQueries({ queryKey: liveKeys.browse }),
         qc.invalidateQueries({ queryKey: liveKeys.groups }),
       ]),
+  });
+}
+
+// ---------------------------------------------------------------- recording hooks
+
+export function useRecordings(enabled = true) {
+  return useQuery({ ...liveQueries.recordings(), enabled });
+}
+
+export function useRecordingRules(enabled = true) {
+  return useQuery({ ...liveQueries.rules(), enabled });
+}
+
+/** Recordings changed: they, the series and the guide's marks are fetched again. */
+export function invalidateRecordings(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: liveKeys.recordings }),
+    qc.invalidateQueries({ queryKey: liveKeys.rules }),
+    qc.invalidateQueries({ queryKey: ["live", "guide"] }),
+    qc.invalidateQueries({ queryKey: liveKeys.browse }),
+    qc.invalidateQueries({ queryKey: liveKeys.channels }),
+  ]);
+}
+
+/** Records a program of the guide (`start`), or what's on now (`now`). */
+export function useRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { channel_id: Id; start?: Timestamp; now?: boolean }) => api.post<Recording>("/api/live/recordings", body),
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+/** Cancels or stops a recording, or takes it off the list; `file`: deletes its file too (administrators). */
+export function useDeleteRecording() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: Id; file?: boolean }) => api.del<void>(`/api/live/recordings/${id}${qs({ file: file || undefined })}`),
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useAddRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; channel_id?: Id | null; new_only?: boolean }) => api.post<RecordingRule>("/api/live/rules", body),
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useUpdateRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: Id; new_only?: boolean; padding_before?: number; padding_after?: number }) =>
+      api.put<RecordingRule>(`/api/live/rules/${id}`, body),
+    onSettled: () => invalidateRecordings(qc),
+  });
+}
+
+export function useDeleteRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Id) => api.del<void>(`/api/live/rules/${id}`),
+    onSettled: () => invalidateRecordings(qc),
   });
 }
 
@@ -543,6 +696,8 @@ export interface BusyConnection {
   yours: boolean;
   /** You may take it over: it's yours, or you're an administrator and nobody watching it is. */
   can_take_over: boolean;
+  /** A recording holds it: nobody takes it over. */
+  recording?: boolean;
 }
 
 /** The connections a `409` from watching says are in use. */

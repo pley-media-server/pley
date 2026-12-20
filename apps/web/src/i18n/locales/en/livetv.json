@@ -123,7 +123,10 @@
       "noVideo": "This device doesn't play {{codec}} video.",
       "noAudio": "This device doesn't play {{codec}} audio.",
       "interlaced": "interlaced"
-    }
+    },
+    "takenForRecording": "A recording needed this channel's connection.",
+    "recording": "Recording",
+    "recordThis": "Record “{{title}}”"
   },
   "panel": {
     "changeGroup": "Change group",
@@ -183,7 +186,22 @@
       "guideDays": "Guide kept ahead",
       "days_one": "{{count}} day",
       "days_other": "{{count}} days",
-      "unsaved": "Unsaved changes"
+      "unsaved": "Unsaved changes",
+      "recording": "Recording",
+      "recordingHint": "Recordings go into a library, for everyone who may open it.",
+      "whoRecords": "Who may record",
+      "everyoneWhoWatches": "Everyone who watches",
+      "tvLibrary": "TV library",
+      "tvLibraryHint": "Episodes, and everything that isn't a film.",
+      "movieLibrary": "Movie library",
+      "movieLibraryHint": "Films, as the guide calls them.",
+      "noLibrary": "None",
+      "noLibraryNote": "Choose a library for Live TV to record.",
+      "keepFree": "Keep free",
+      "keepFreeHint": "A recording doesn't start, and stops, when its disk has less free than this.",
+      "anyFree": "Nothing",
+      "gigabytes_one": "{{count, number}} GB",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "Couldn't load the sources",
@@ -384,6 +402,55 @@
     "device": {
       "tuners_one": "{{count}} tuner",
       "tuners_other": "{{count}} tuners"
+    }
+  },
+  "recordings": {
+    "tab": "Recordings",
+    "didntLoad": "The recordings didn't load",
+    "emptyTitle": "Nothing recorded yet",
+    "emptyHint": "Open a program in the guide to record it, or every new episode of its series.",
+    "now": "Recording now",
+    "coming": "Coming up",
+    "nothingComing": "Nothing is scheduled to record.",
+    "series": "Series",
+    "recorded": "Recorded",
+    "recordingNow": "Recording",
+    "conflict": "Conflict",
+    "conflictHint": "Recordings before it take every connection at that time: it records only if one comes free.",
+    "failed": "Failed",
+    "seriesBadge": "Series",
+    "reasons": {
+      "no_tuner": "No connection was free to record it.",
+      "channel_gone": "Its channel is gone.",
+      "disk_full": "Its disk was too full.",
+      "no_library": "No library is chosen for recordings.",
+      "write_failed": "Its file couldn't be written.",
+      "interrupted": "Parts are missing: the connection was lost, or the server restarted.",
+      "stopped": "It was stopped before its end."
+    },
+    "askedBy": "Asked for by {{names}}",
+    "play": "Play",
+    "stop": "Stop",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "deleteFile": "Delete file",
+    "deleteFileTitle": "Delete this recording?",
+    "deleteFileMessage": "“{{title}}” is deleted from its library, for everyone. This can't be undone.",
+    "anyChannel": "Any channel",
+    "toCome_one": "{{count, number}} to come",
+    "toCome_other": "{{count, number}} to come",
+    "newOnly": "New episodes only",
+    "stopSeries": "Stop series",
+    "record": "Record",
+    "recordSeries": "Record series",
+    "cancelRecording": "Cancel recording",
+    "stopRecording": "Stop recording",
+    "seriesNewOnly": "Its series is recorded: new episodes only.",
+    "seriesAll": "Its series is recorded: every episode.",
+    "marks": {
+      "scheduled": "Will be recorded",
+      "recording": "Recording now",
+      "conflict": "Can't be recorded: every connection is taken"
     }
   }
 }

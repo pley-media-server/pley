@@ -128,7 +128,10 @@
       "noVideo": "Este dispositivo no reproduce el video {{codec}}.",
       "noAudio": "Este dispositivo no reproduce el audio {{codec}}.",
       "interlaced": "entrelazado"
-    }
+    },
+    "takenForRecording": "Una grabación necesitaba la conexión de este canal.",
+    "recording": "Grabando",
+    "recordThis": "Grabar «{{title}}»"
   },
   "panel": {
     "changeGroup": "Cambiar de grupo",
@@ -190,7 +193,23 @@
       "days_one": "{{count}} día",
       "days_many": "{{count}} días",
       "days_other": "{{count}} días",
-      "unsaved": "Cambios sin guardar"
+      "unsaved": "Cambios sin guardar",
+      "recording": "Grabación",
+      "recordingHint": "Las grabaciones van a una biblioteca, para todos los que pueden abrirla.",
+      "whoRecords": "Quién puede grabar",
+      "everyoneWhoWatches": "Todos los que ven",
+      "tvLibrary": "Biblioteca de series",
+      "tvLibraryHint": "Los episodios, y todo lo que no sea una película.",
+      "movieLibrary": "Biblioteca de películas",
+      "movieLibraryHint": "Las películas, como las llama la guía.",
+      "noLibrary": "Ninguna",
+      "noLibraryNote": "Elige una biblioteca para que la TV en vivo pueda grabar.",
+      "keepFree": "Espacio libre que mantener",
+      "keepFreeHint": "Una grabación no empieza, y se detiene, cuando su disco tiene menos espacio libre que esto.",
+      "anyFree": "Nada",
+      "gigabytes_one": "{{count, number}} GB",
+      "gigabytes_many": "{{count, number}} GB",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "No se pudieron cargar las fuentes",
@@ -411,6 +430,56 @@
       "tuners_one": "{{count}} sintonizador",
       "tuners_many": "{{count}} sintonizadores",
       "tuners_other": "{{count}} sintonizadores"
+    }
+  },
+  "recordings": {
+    "tab": "Grabaciones",
+    "didntLoad": "Las grabaciones no se cargaron",
+    "emptyTitle": "Aún no hay nada grabado",
+    "emptyHint": "Abre un programa en la guía para grabarlo, o cada episodio nuevo de su serie.",
+    "now": "Grabando ahora",
+    "coming": "Próximas",
+    "nothingComing": "No hay nada programado para grabar.",
+    "series": "Series",
+    "recorded": "Grabadas",
+    "recordingNow": "Grabando",
+    "conflict": "Conflicto",
+    "conflictHint": "Las grabaciones anteriores ocupan todas las conexiones a esa hora: solo se grabará si alguna queda libre.",
+    "failed": "Falló",
+    "seriesBadge": "Serie",
+    "reasons": {
+      "no_tuner": "No había ninguna conexión libre para grabarlo.",
+      "channel_gone": "Su canal ya no existe.",
+      "disk_full": "Su disco estaba demasiado lleno.",
+      "no_library": "No se ha elegido ninguna biblioteca para las grabaciones.",
+      "write_failed": "No se pudo escribir su archivo.",
+      "interrupted": "Faltan partes: se perdió la conexión o el servidor se reinició.",
+      "stopped": "Se detuvo antes de terminar."
+    },
+    "askedBy": "Pedida por {{names}}",
+    "play": "Reproducir",
+    "stop": "Detener",
+    "cancel": "Cancelar",
+    "remove": "Quitar",
+    "deleteFile": "Eliminar archivo",
+    "deleteFileTitle": "¿Eliminar esta grabación?",
+    "deleteFileMessage": "«{{title}}» se elimina de su biblioteca, para todos. No se puede deshacer.",
+    "anyChannel": "Cualquier canal",
+    "toCome_one": "{{count, number}} próxima",
+    "toCome_many": "{{count, number}} próximas",
+    "toCome_other": "{{count, number}} próximas",
+    "newOnly": "Solo episodios nuevos",
+    "stopSeries": "Dejar de grabar la serie",
+    "record": "Grabar",
+    "recordSeries": "Grabar la serie",
+    "cancelRecording": "Cancelar la grabación",
+    "stopRecording": "Detener la grabación",
+    "seriesNewOnly": "Su serie se graba: solo episodios nuevos.",
+    "seriesAll": "Su serie se graba: todos los episodios.",
+    "marks": {
+      "scheduled": "Se grabará",
+      "recording": "Grabando ahora",
+      "conflict": "No se puede grabar: todas las conexiones están ocupadas"
     }
   }
 }

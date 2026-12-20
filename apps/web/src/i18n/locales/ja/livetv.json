@@ -118,7 +118,10 @@
       "noVideo": "このデバイスは{{codec}}の映像を再生できません。",
       "noAudio": "このデバイスは{{codec}}の音声を再生できません。",
       "interlaced": "インターレース"
-    }
+    },
+    "takenForRecording": "録画のためにこのチャンネルの接続が必要になりました。",
+    "recording": "録画中",
+    "recordThis": "「{{title}}」を録画"
   },
   "panel": {
     "changeGroup": "グループを変更",
@@ -176,7 +179,21 @@
       "hideOfflineHint": "プロバイダーが何も送らないチャンネルや、「##### UK #####」のような区切り行です。オフラインのチャンネルは、誰も視聴していないときにときどき再確認されます。",
       "guideDays": "番組表の先読み期間",
       "days_other": "{{count}}日",
-      "unsaved": "未保存の変更"
+      "unsaved": "未保存の変更",
+      "recording": "録画",
+      "recordingHint": "録画はライブラリに保存され、そのライブラリを開ける全員が見られます。",
+      "whoRecords": "録画できる人",
+      "everyoneWhoWatches": "視聴できる全員",
+      "tvLibrary": "テレビ番組のライブラリ",
+      "tvLibraryHint": "エピソードと、映画以外のすべて。",
+      "movieLibrary": "映画のライブラリ",
+      "movieLibraryHint": "番組表で映画とされている番組。",
+      "noLibrary": "なし",
+      "noLibraryNote": "ライブTVで録画するにはライブラリを選んでください。",
+      "keepFree": "空けておく容量",
+      "keepFreeHint": "ディスクの空きがこれより少ないと、録画は始まらず、録画中なら停止します。",
+      "anyFree": "なし",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "ソースを読み込めませんでした",
@@ -357,6 +374,54 @@
     },
     "device": {
       "tuners_other": "チューナー{{count}}基"
+    }
+  },
+  "recordings": {
+    "tab": "録画",
+    "didntLoad": "録画を読み込めませんでした",
+    "emptyTitle": "まだ録画はありません",
+    "emptyHint": "番組表で番組を開くと、その番組やシリーズの新しいエピソードをすべて録画できます。",
+    "now": "録画中",
+    "coming": "予定",
+    "nothingComing": "録画の予定はありません。",
+    "series": "シリーズ",
+    "recorded": "録画済み",
+    "recordingNow": "録画中",
+    "conflict": "重複",
+    "conflictHint": "この時間はそれより前の録画がすべての接続を使っています。接続が空いたときだけ録画されます。",
+    "failed": "失敗",
+    "seriesBadge": "シリーズ",
+    "reasons": {
+      "no_tuner": "録画に使える接続が空いていませんでした。",
+      "channel_gone": "チャンネルがなくなりました。",
+      "disk_full": "ディスクの空きが足りませんでした。",
+      "no_library": "録画を保存するライブラリが選ばれていません。",
+      "write_failed": "ファイルを書き込めませんでした。",
+      "interrupted": "一部が欠けています。接続が切れたか、サーバーが再起動しました。",
+      "stopped": "終了前に停止されました。"
+    },
+    "askedBy": "予約した人：{{names}}",
+    "play": "再生",
+    "stop": "停止",
+    "cancel": "キャンセル",
+    "remove": "削除",
+    "deleteFile": "ファイルを削除",
+    "deleteFileTitle": "この録画を削除しますか？",
+    "deleteFileMessage": "「{{title}}」はライブラリから全員分削除されます。元に戻せません。",
+    "anyChannel": "すべてのチャンネル",
+    "toCome_other": "予定{{count, number}}件",
+    "newOnly": "新しいエピソードのみ",
+    "stopSeries": "シリーズ録画をやめる",
+    "record": "録画",
+    "recordSeries": "シリーズを録画",
+    "cancelRecording": "録画をキャンセル",
+    "stopRecording": "録画を停止",
+    "seriesNewOnly": "シリーズを録画中：新しいエピソードのみ。",
+    "seriesAll": "シリーズを録画中：すべてのエピソード。",
+    "marks": {
+      "scheduled": "録画予定",
+      "recording": "録画中",
+      "conflict": "録画できません：すべての接続が使用中です"
     }
   }
 }

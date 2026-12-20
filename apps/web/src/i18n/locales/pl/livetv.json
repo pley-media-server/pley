@@ -133,7 +133,10 @@
       "noVideo": "To urządzenie nie odtwarza obrazu {{codec}}.",
       "noAudio": "To urządzenie nie odtwarza dźwięku {{codec}}.",
       "interlaced": "z przeplotem"
-    }
+    },
+    "takenForRecording": "Nagranie potrzebowało połączenia tego kanału.",
+    "recording": "Nagrywanie",
+    "recordThis": "Nagraj „{{title}}”"
   },
   "panel": {
     "changeGroup": "Zmień grupę",
@@ -197,7 +200,24 @@
       "days_few": "{{count}} dni",
       "days_many": "{{count}} dni",
       "days_other": "{{count}} dnia",
-      "unsaved": "Niezapisane zmiany"
+      "unsaved": "Niezapisane zmiany",
+      "recording": "Nagrywanie",
+      "recordingHint": "Nagrania trafiają do biblioteki, dla wszystkich, którzy mogą ją otworzyć.",
+      "whoRecords": "Kto może nagrywać",
+      "everyoneWhoWatches": "Wszyscy oglądający",
+      "tvLibrary": "Biblioteka seriali",
+      "tvLibraryHint": "Odcinki i wszystko, co nie jest filmem.",
+      "movieLibrary": "Biblioteka filmów",
+      "movieLibraryHint": "Filmy, tak jak nazywa je przewodnik.",
+      "noLibrary": "Brak",
+      "noLibraryNote": "Wybierz bibliotekę, aby telewizja na żywo mogła nagrywać.",
+      "keepFree": "Zachowaj wolne",
+      "keepFreeHint": "Nagranie nie zaczyna się i zatrzymuje, gdy na dysku jest mniej wolnego miejsca.",
+      "anyFree": "Nic",
+      "gigabytes_one": "{{count, number}} GB",
+      "gigabytes_few": "{{count, number}} GB",
+      "gigabytes_many": "{{count, number}} GB",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "Nie udało się wczytać źródeł",
@@ -438,6 +458,57 @@
       "tuners_few": "{{count}} tunery",
       "tuners_many": "{{count}} tunerów",
       "tuners_other": "{{count}} tunera"
+    }
+  },
+  "recordings": {
+    "tab": "Nagrania",
+    "didntLoad": "Nie udało się wczytać nagrań",
+    "emptyTitle": "Nic jeszcze nie nagrano",
+    "emptyHint": "Otwórz program w przewodniku, aby go nagrać, albo każdy nowy odcinek jego serialu.",
+    "now": "Nagrywane teraz",
+    "coming": "Zaplanowane",
+    "nothingComing": "Nic nie jest zaplanowane do nagrania.",
+    "series": "Seriale",
+    "recorded": "Nagrane",
+    "recordingNow": "Nagrywanie",
+    "conflict": "Konflikt",
+    "conflictHint": "Wcześniejsze nagrania zajmują o tej porze wszystkie połączenia: nagra się tylko, jeśli któreś się zwolni.",
+    "failed": "Nieudane",
+    "seriesBadge": "Serial",
+    "reasons": {
+      "no_tuner": "Żadne połączenie nie było wolne, by je nagrać.",
+      "channel_gone": "Jego kanału już nie ma.",
+      "disk_full": "Dysk był zbyt pełny.",
+      "no_library": "Nie wybrano biblioteki na nagrania.",
+      "write_failed": "Nie udało się zapisać pliku.",
+      "interrupted": "Brakuje fragmentów: połączenie zostało zerwane albo serwer uruchomił się ponownie.",
+      "stopped": "Zatrzymano je przed końcem."
+    },
+    "askedBy": "Zamówione przez: {{names}}",
+    "play": "Odtwórz",
+    "stop": "Zatrzymaj",
+    "cancel": "Anuluj",
+    "remove": "Usuń z listy",
+    "deleteFile": "Usuń plik",
+    "deleteFileTitle": "Usunąć to nagranie?",
+    "deleteFileMessage": "„{{title}}” zostanie usunięte z biblioteki dla wszystkich. Tego nie można cofnąć.",
+    "anyChannel": "Dowolny kanał",
+    "toCome_one": "{{count, number}} zaplanowane",
+    "toCome_few": "{{count, number}} zaplanowane",
+    "toCome_many": "{{count, number}} zaplanowanych",
+    "toCome_other": "{{count, number}} zaplanowanego",
+    "newOnly": "Tylko nowe odcinki",
+    "stopSeries": "Przestań nagrywać serial",
+    "record": "Nagraj",
+    "recordSeries": "Nagrywaj serial",
+    "cancelRecording": "Anuluj nagranie",
+    "stopRecording": "Zatrzymaj nagrywanie",
+    "seriesNewOnly": "Serial jest nagrywany: tylko nowe odcinki.",
+    "seriesAll": "Serial jest nagrywany: wszystkie odcinki.",
+    "marks": {
+      "scheduled": "Zostanie nagrane",
+      "recording": "Nagrywane teraz",
+      "conflict": "Nie można nagrać: wszystkie połączenia są zajęte"
     }
   }
 }

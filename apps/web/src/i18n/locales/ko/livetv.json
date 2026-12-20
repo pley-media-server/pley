@@ -118,7 +118,10 @@
       "noVideo": "이 기기는 {{codec}} 비디오를 재생하지 않습니다.",
       "noAudio": "이 기기는 {{codec}} 오디오를 재생하지 않습니다.",
       "interlaced": "인터레이스"
-    }
+    },
+    "takenForRecording": "녹화에 이 채널의 연결이 필요했습니다.",
+    "recording": "녹화 중",
+    "recordThis": "녹화: {{title}}"
   },
   "panel": {
     "changeGroup": "그룹 변경",
@@ -176,7 +179,21 @@
       "hideOfflineHint": "제공업체가 아무것도 보내지 않는 채널과 “##### UK #####” 같은 구분 줄입니다. 오프라인 채널은 아무도 시청하지 않을 때 가끔 다시 시도합니다.",
       "guideDays": "미리 가져올 편성표 기간",
       "days_other": "{{count}}일",
-      "unsaved": "저장하지 않은 변경 사항"
+      "unsaved": "저장하지 않은 변경 사항",
+      "recording": "녹화",
+      "recordingHint": "녹화는 라이브러리에 저장되어, 그 라이브러리를 열 수 있는 모든 사람이 볼 수 있습니다.",
+      "whoRecords": "녹화할 수 있는 사람",
+      "everyoneWhoWatches": "시청하는 모든 사람",
+      "tvLibrary": "TV 프로그램 라이브러리",
+      "tvLibraryHint": "에피소드와 영화가 아닌 모든 것.",
+      "movieLibrary": "영화 라이브러리",
+      "movieLibraryHint": "편성표에서 영화로 표시된 프로그램.",
+      "noLibrary": "없음",
+      "noLibraryNote": "라이브 TV로 녹화하려면 라이브러리를 선택하세요.",
+      "keepFree": "남겨 둘 공간",
+      "keepFreeHint": "디스크 여유 공간이 이보다 적으면 녹화가 시작되지 않고, 녹화 중이면 중지됩니다.",
+      "anyFree": "없음",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "소스를 불러올 수 없습니다",
@@ -357,6 +374,54 @@
     },
     "device": {
       "tuners_other": "튜너 {{count}}개"
+    }
+  },
+  "recordings": {
+    "tab": "녹화",
+    "didntLoad": "녹화 목록을 불러오지 못했습니다",
+    "emptyTitle": "아직 녹화한 것이 없습니다",
+    "emptyHint": "편성표에서 프로그램을 열어 녹화하거나, 해당 시리즈의 새 에피소드를 모두 녹화하세요.",
+    "now": "지금 녹화 중",
+    "coming": "예정",
+    "nothingComing": "예정된 녹화가 없습니다.",
+    "series": "시리즈",
+    "recorded": "녹화됨",
+    "recordingNow": "녹화 중",
+    "conflict": "충돌",
+    "conflictHint": "이전 녹화가 이 시간의 모든 연결을 사용합니다. 연결이 비면 녹화됩니다.",
+    "failed": "실패",
+    "seriesBadge": "시리즈",
+    "reasons": {
+      "no_tuner": "녹화할 수 있는 빈 연결이 없었습니다.",
+      "channel_gone": "채널이 더 이상 없습니다.",
+      "disk_full": "디스크 공간이 부족했습니다.",
+      "no_library": "녹화를 저장할 라이브러리가 선택되지 않았습니다.",
+      "write_failed": "파일을 쓸 수 없었습니다.",
+      "interrupted": "일부가 빠져 있습니다. 연결이 끊겼거나 서버가 다시 시작되었습니다.",
+      "stopped": "끝나기 전에 중지되었습니다."
+    },
+    "askedBy": "요청한 사람: {{names}}",
+    "play": "재생",
+    "stop": "중지",
+    "cancel": "취소",
+    "remove": "목록에서 제거",
+    "deleteFile": "파일 삭제",
+    "deleteFileTitle": "이 녹화를 삭제할까요?",
+    "deleteFileMessage": "라이브러리에서 모든 사람에게 삭제됩니다: {{title}}. 되돌릴 수 없습니다.",
+    "anyChannel": "모든 채널",
+    "toCome_other": "예정 {{count, number}}개",
+    "newOnly": "새 에피소드만",
+    "stopSeries": "시리즈 녹화 중지",
+    "record": "녹화",
+    "recordSeries": "시리즈 녹화",
+    "cancelRecording": "녹화 취소",
+    "stopRecording": "녹화 중지",
+    "seriesNewOnly": "시리즈 녹화 중: 새 에피소드만.",
+    "seriesAll": "시리즈 녹화 중: 모든 에피소드.",
+    "marks": {
+      "scheduled": "녹화 예정",
+      "recording": "지금 녹화 중",
+      "conflict": "녹화할 수 없음: 모든 연결이 사용 중"
     }
   }
 }

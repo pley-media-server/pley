@@ -4,7 +4,7 @@ import { connectionLost, eventsLive, serverAnswers, setConnectionLost, setEvents
 import { isApiError } from "./client";
 import { ACTIVITY_POLL_MS, keys } from "./hooks";
 import { listKeys } from "./lists";
-import { liveKeys } from "./livetv";
+import { invalidateRecordings, liveKeys } from "./livetv";
 import { patchBadges, patchTitles, refetchBadges, requestKeys, requestQueries, titleShown, type TitleKind } from "./requests";
 import type { Activity, Id, Library, ServerEvent } from "./types";
 
@@ -409,6 +409,9 @@ export function useServerEvents(userId: Id | null) {
           break;
         case "live_channels_changed":
           void qc.invalidateQueries({ queryKey: liveKeys.all });
+          break;
+        case "live_recordings_changed":
+          void invalidateRecordings(qc);
           break;
         case "live_tuners_changed":
           void qc.invalidateQueries({ queryKey: liveKeys.tuners });

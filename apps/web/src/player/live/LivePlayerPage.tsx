@@ -7,6 +7,7 @@ import {
   Cast,
   ChevronDown,
   ChevronUp,
+  CircleDot,
   List,
   LoaderCircle,
   Maximize,
@@ -30,16 +31,23 @@ import {
   parseCategory,
   playsAsSent,
   programProgress,
+  recordingOf,
   streamUrl,
+  useDeleteRecording,
+  useLiveSummary,
+  useRecord,
+  useRecordings,
   useSessionPlan,
   useSetFavorite,
   watchChannel,
   type Channel,
   type LiveCategory,
+  type Program,
 } from "@/api/livetv";
 import { useOptionalAudioPlayer } from "@/audio/AudioPlayer";
 import { PlayOn } from "@/components/PlayOn";
 import { Slider } from "@/components/Slider";
+import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/cn";
 import { canPlayNativeHls, streamCaps } from "@/lib/caps";
 import { loadHls } from "@/lib/hls";
@@ -668,7 +676,8 @@ function LivePlayer({
     switch (ev.type) {
       // Someone else took the channel's connection.
       case "live_taken_over":
-        if (ev.channel_id === channel.id) endHere(stopped(ev.message));
+        // A recording's take-over is said in this app's language.
+        if (ev.channel_id === channel.id) endHere(stopped(ev.reason === "recording" ? t("player.takenForRecording") : ev.message));
         break;
       case "session_stopped":
         if (ev.session_id === sessionRef.current?.id) {
@@ -993,6 +1002,7 @@ function LivePlayer({
           >
             <Star className={cn("size-5", channel.favorite && "fill-accent text-accent")} />
           </button>
+          <RecordOn channel={channel} program={on} className={button} />
           {/* The channel moves to the device: this one leaves it, for the remote on the device to show. */}
           <PlayOn
             kind="live"
@@ -1171,4 +1181,34 @@ function keepPicture(video: HTMLVideoElement) {
   } catch {
     // No picture to keep: black while it tunes.
   }
+}
+
+/** Records what's on now, or stops its recording: for those who may record. */
+function RecordOn({ channel, program, className }: { channel: Channel; program: Program | null | undefined; className: string }) {
+  const { t } = useTranslation("livetv");
+  const toast = useToast();
+  const canRecord = useLiveSummary().data?.can_record ?? false;
+  const recordings = useRecordings(canRecord);
+  const record = useRecord();
+  const cancel = useDeleteRecording();
+  if (!canRecord || !program) return null;
+  const recording = recordingOf(recordings.data, channel.id, program.start);
+  const label = recording ? t("recordings.stopRecording") : t("player.recordThis", { title: program.title });
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={recording != null}
+      disabled={record.isPending || cancel.isPending}
+      onClick={() => {
+        const onError = { onError: (err: unknown) => toast.error(errorMessage(err)) };
+        if (recording) cancel.mutate({ id: recording.id }, onError);
+        else record.mutate({ channel_id: channel.id, now: true }, onError);
+      }}
+      className={className}
+    >
+      <CircleDot className={cn("size-5", recording && "fill-danger text-danger")} />
+    </button>
+  );
 }

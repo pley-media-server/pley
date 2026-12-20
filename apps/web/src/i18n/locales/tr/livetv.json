@@ -123,7 +123,10 @@
       "noVideo": "Bu cihaz şu video biçimini oynatamıyor: {{codec}}.",
       "noAudio": "Bu cihaz şu ses biçimini oynatamıyor: {{codec}}.",
       "interlaced": "geçmeli"
-    }
+    },
+    "takenForRecording": "Bir kaydın bu kanalın bağlantısına ihtiyacı vardı.",
+    "recording": "Kaydediliyor",
+    "recordThis": "Kaydet: “{{title}}”"
   },
   "panel": {
     "changeGroup": "Grubu değiştir",
@@ -183,7 +186,22 @@
       "guideDays": "Önceden tutulan yayın akışı",
       "days_one": "{{count}} gün",
       "days_other": "{{count}} gün",
-      "unsaved": "Kaydedilmemiş değişiklikler"
+      "unsaved": "Kaydedilmemiş değişiklikler",
+      "recording": "Kayıt",
+      "recordingHint": "Kayıtlar, açabilen herkes için bir kitaplığa gider.",
+      "whoRecords": "Kimler kaydedebilir",
+      "everyoneWhoWatches": "İzleyen herkes",
+      "tvLibrary": "Dizi kitaplığı",
+      "tvLibraryHint": "Bölümler ve film olmayan her şey.",
+      "movieLibrary": "Film kitaplığı",
+      "movieLibraryHint": "Rehberin film dediği programlar.",
+      "noLibrary": "Yok",
+      "noLibraryNote": "Canlı TV'nin kaydedebilmesi için bir kitaplık seçin.",
+      "keepFree": "Boş bırakılacak alan",
+      "keepFreeHint": "Diskinde bundan az boş alan varken kayıt başlamaz, başladıysa durur.",
+      "anyFree": "Hiç",
+      "gigabytes_one": "{{count, number}} GB",
+      "gigabytes_other": "{{count, number}} GB"
     },
     "sources": {
       "couldntLoad": "Kaynaklar yüklenemedi",
@@ -384,6 +402,55 @@
     "device": {
       "tuners_one": "{{count}} alıcı",
       "tuners_other": "{{count}} alıcı"
+    }
+  },
+  "recordings": {
+    "tab": "Kayıtlar",
+    "didntLoad": "Kayıtlar yüklenmedi",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Kaydetmek için rehberde bir programı açın ya da dizisinin her yeni bölümünü kaydedin.",
+    "now": "Şimdi kaydediliyor",
+    "coming": "Sıradakiler",
+    "nothingComing": "Kaydedilecek bir şey planlanmadı.",
+    "series": "Diziler",
+    "recorded": "Kaydedilenler",
+    "recordingNow": "Kaydediliyor",
+    "conflict": "Çakışma",
+    "conflictHint": "Ondan önceki kayıtlar o saatte tüm bağlantıları kullanıyor: yalnızca biri boşalırsa kaydedilir.",
+    "failed": "Başarısız",
+    "seriesBadge": "Dizi",
+    "reasons": {
+      "no_tuner": "Kaydetmek için boş bağlantı yoktu.",
+      "channel_gone": "Kanalı artık yok.",
+      "disk_full": "Diski çok doluydu.",
+      "no_library": "Kayıtlar için bir kitaplık seçilmedi.",
+      "write_failed": "Dosyası yazılamadı.",
+      "interrupted": "Bazı kısımlar eksik: bağlantı koptu ya da sunucu yeniden başladı.",
+      "stopped": "Bitmeden durduruldu."
+    },
+    "askedBy": "İsteyenler: {{names}}",
+    "play": "Oynat",
+    "stop": "Durdur",
+    "cancel": "İptal et",
+    "remove": "Kaldır",
+    "deleteFile": "Dosyayı sil",
+    "deleteFileTitle": "Bu kayıt silinsin mi?",
+    "deleteFileMessage": "“{{title}}” herkes için kitaplığından silinir. Bu geri alınamaz.",
+    "anyChannel": "Tüm kanallar",
+    "toCome_one": "{{count, number}} sırada",
+    "toCome_other": "{{count, number}} sırada",
+    "newOnly": "Yalnızca yeni bölümler",
+    "stopSeries": "Diziyi durdur",
+    "record": "Kaydet",
+    "recordSeries": "Diziyi kaydet",
+    "cancelRecording": "Kaydı iptal et",
+    "stopRecording": "Kaydı durdur",
+    "seriesNewOnly": "Dizisi kaydediliyor: yalnızca yeni bölümler.",
+    "seriesAll": "Dizisi kaydediliyor: tüm bölümler.",
+    "marks": {
+      "scheduled": "Kaydedilecek",
+      "recording": "Şimdi kaydediliyor",
+      "conflict": "Kaydedilemiyor: tüm bağlantılar kullanımda"
     }
   }
 }

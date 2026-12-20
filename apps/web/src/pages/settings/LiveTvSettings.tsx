@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { FolderTree, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
-import { useUsers } from "@/api/hooks";
+import { useLibraries, useUsers } from "@/api/hooks";
 import { useLiveSettings, useLiveSources, useSaveLiveSettings, type LiveSettings } from "@/api/livetv";
 import { useToast } from "@/components/Toast";
 import { Button, buttonClass, EmptyState, PageSpinner, Select, Toggle } from "@/components/ui";
@@ -151,6 +151,8 @@ function OptionsForm({ saved }: { saved: LiveSettings }) {
         </Row>
       </Group>
 
+      <RecordingOptions form={form} set={set} />
+
       <Group title={t("settings.options.channelsAndGuide")}>
         <Row label={t("settings.options.readEvery")} htmlFor="live-refresh">
           <Select id="live-refresh" value={form.refresh_hours} onChange={(e) => set("refresh_hours", Number(e.target.value))} className="w-full">
@@ -231,5 +233,81 @@ function People({
         ))}
       </ul>
     </Row>
+  );
+}
+
+/** Free space kept on a recording's disk, in GB. */
+const FREE_GB = [0, 5, 10, 20, 50, 100, 200, 500];
+
+/** Who records, the libraries recordings go into, and the free space they leave. */
+function RecordingOptions({
+  form,
+  set,
+}: {
+  form: LiveSettings;
+  set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
+}) {
+  const { t } = useTranslation("livetv");
+  const libraries = useLibraries().data ?? [];
+  const shows = libraries.filter((l) => l.kind === "shows");
+  const movies = libraries.filter((l) => l.kind === "movies");
+  const free = FREE_GB.includes(form.recordings_min_free_gb) ? FREE_GB : [...FREE_GB, form.recordings_min_free_gb].sort((a, b) => a - b);
+  const library = (value: string) => (value ? Number(value) : null);
+  return (
+    <Group title={t("settings.options.recording")} description={t("settings.options.recordingHint")}>
+      <Row label={t("settings.options.whoRecords")} htmlFor="live-recording">
+        <Select
+          id="live-recording"
+          value={form.recording}
+          onChange={(e) => set("recording", e.target.value as LiveSettings["recording"])}
+          className="w-full"
+          disabled={form.access === "admins"}
+        >
+          <option value="everyone">{t("settings.options.everyoneWhoWatches")}</option>
+          <option value="home">{t("settings.options.homeUsers")}</option>
+          <option value="admins">{t("settings.options.adminsOnly")}</option>
+        </Select>
+      </Row>
+      <Row label={t("settings.options.tvLibrary")} hint={t("settings.options.tvLibraryHint")} htmlFor="live-tv-library">
+        <Select
+          id="live-tv-library"
+          value={String(form.recordings_tv_library ?? "")}
+          onChange={(e) => set("recordings_tv_library", library(e.target.value))}
+          className="w-full"
+        >
+          <option value="">{t("settings.options.noLibrary")}</option>
+          {shows.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </Select>
+      </Row>
+      <Row label={t("settings.options.movieLibrary")} hint={t("settings.options.movieLibraryHint")} htmlFor="live-movie-library">
+        <Select
+          id="live-movie-library"
+          value={String(form.recordings_movie_library ?? "")}
+          onChange={(e) => set("recordings_movie_library", library(e.target.value))}
+          className="w-full"
+        >
+          <option value="">{t("settings.options.noLibrary")}</option>
+          {movies.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </Select>
+        {form.recordings_tv_library == null && form.recordings_movie_library == null ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+      </Row>
+      <Row label={t("settings.options.keepFree")} hint={t("settings.options.keepFreeHint")} htmlFor="live-free">
+        <Select id="live-free" value={form.recordings_min_free_gb} onChange={(e) => set("recordings_min_free_gb", Number(e.target.value))} className="w-full">
+          {free.map((gb) => (
+            <option key={gb} value={gb}>
+              {gb === 0 ? t("settings.options.anyFree") : t("settings.options.gigabytes", { count: gb })}
+            </option>
+          ))}
+        </Select>
+      </Row>
+    </Group>
   );
 }
