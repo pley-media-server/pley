@@ -16,6 +16,8 @@ describes how they are made.
   streams and guides a playlist names on other machines of your network no
   longer play.
 - A person's page counts and lists only the episodes the profile may see.
+- The server's log no longer holds the ids that open a stream on the
+  Jellyfin- and Plex-compatible APIs.
 
 ## [0.1.32] - 2026-12-21
 
