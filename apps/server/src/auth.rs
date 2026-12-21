@@ -70,8 +70,9 @@ pub struct AuthUser {
 /// someone else can answer it: such a session never switches to an
 /// administrator's profile, nor does one switched to from it, nor an app
 /// allowed from it, and they end when the profile they are on is made an
-/// administrator (`by_tailscale` and `by_plain_provider`, of `sessions` and
-/// `app_grants`).
+/// administrator, with the tokens for other apps made in them
+/// (`by_tailscale` and `by_plain_provider`, of `sessions`, `app_grants`
+/// and `compatibility_tokens`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Began {
     /// Another way: nothing is held back.
@@ -1121,13 +1122,15 @@ impl AuthService {
     }
 
     /// Makes a compatibility token for `user_id` (see [`compatibility::create`]):
-    /// the token, shown once, and its row.
+    /// the token, shown once, and its row. `began`: how the session it is
+    /// made in began.
     pub async fn create_compatibility_token(
         &self,
         user_id: i64,
         asked: &compatibility::Asked,
+        began: Began,
     ) -> Result<(String, compatibility::TokenRow), AppError> {
-        let (token, row, dropped) = compatibility::create(&self.db, user_id, asked).await?;
+        let (token, row, dropped) = compatibility::create(&self.db, user_id, asked, began).await?;
         if !dropped.is_empty() {
             self.forget_compatibility_tokens(&dropped);
         }
@@ -2194,7 +2197,7 @@ mod tests {
     async fn limited_token(auth: &AuthService, user_id: i64, scope: &str, origins: &[&str]) -> String {
         let origins: Vec<String> = origins.iter().map(|o| (*o).to_owned()).collect();
         let asked = compatibility::asked("A tool", Some(scope), &origins).unwrap();
-        auth.create_compatibility_token(user_id, &asked).await.unwrap().0
+        auth.create_compatibility_token(user_id, &asked, Began::Otherwise).await.unwrap().0
     }
 
     #[tokio::test]

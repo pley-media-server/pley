@@ -220,11 +220,11 @@ protect your server.
   from such a session, a TV at `/link` included, carries how it began
   through every refresh and switch: it never acts as an administrator's
   profile either, by a PIN or by a cast, and ends when the profile it is
-  on, or whoever allowed it, is made an administrator. Such a provider's
-  word, with the account's code or not, adds no passkey either: one
-  would sign in by itself from then on, and as an administrator once the
-  account is made one. The account's password, or a passkey it has,
-  confirms it for that.
+  on, or whoever allowed it, is made an administrator, as do the tokens
+  for other apps made in such a session. Such a provider's word, with the
+  account's code or not, adds no passkey either: one would sign in by
+  itself from then on, and as an administrator once the account is made
+  one. The account's password, or a passkey it has, confirms it for that.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:
@@ -278,9 +278,10 @@ protect your server.
   administrator's, along with the sessions Tailscale began, and signing in
   refuses them. A session begun with Tailscale, and one switched to from
   it, never switches to an administrator's profile, PIN or not, and is
-  never written for an administrator's account; an app allowed from one
-  is held to the same, as with a provider over plain HTTP. Unlinking
-  signs the account out everywhere else. An administrator can remove
+  never written for an administrator's account; an app allowed from one,
+  and a token for other apps made in one, are held to what they are with
+  a provider over plain HTTP. Unlinking signs the account out everywhere
+  else. An administrator can remove
   someone's provider and Tailscale links from Users, which signs them out;
   a new password leaves passkeys and links, as Account says. Accounts
   nobody linked are limited to 5 tries every 15 minutes from each address.

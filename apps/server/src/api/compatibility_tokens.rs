@@ -9,8 +9,8 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
-use crate::auth::AuthUser;
 use crate::auth::compatibility::{self, TokenRow};
+use crate::auth::{AuthUser, Began, CurrentToken};
 use crate::error::{ApiResult, AppError};
 use crate::state::AppState;
 
@@ -82,11 +82,18 @@ pub async fn list(State(state): State<AppState>, user: AuthUser) -> ApiResult<Js
 pub async fn create(
     State(state): State<AppState>,
     user: AuthUser,
+    CurrentToken(session): CurrentToken,
     Json(body): Json<NewToken>,
 ) -> ApiResult<(StatusCode, Json<Created>)> {
     let asked = compatibility::asked(&body.name, body.scope.as_deref(), &body.allowed_from)?;
     compatibility::may_have(asked.scopes, user.is_admin)?;
-    let (token, row) = state.auth.create_compatibility_token(user.id, &asked).await?;
+    // A token is no more than the session it is made in: one begun a way
+    // administrators don't sign in with ends when the account is made one.
+    let began = match session.as_deref() {
+        Some(session) => state.auth.began(session).await?,
+        None => Began::Otherwise,
+    };
+    let (token, row) = state.auth.create_compatibility_token(user.id, &asked, began).await?;
     let from = if asked.origins.anywhere() { "anywhere".to_owned() } else { asked.origins.names().join(", ") };
     tracing::info!(
         "'{}' made a token for other apps named '{}' ({}, from {from})",

@@ -435,8 +435,9 @@ pub async fn update_user(
                 .execute(&mut *tx)
                 .await?;
             // And the apps allowed from such sessions, on this profile or
-            // allowed by it.
+            // allowed by it, with the tokens for other apps made in them.
             crate::auth::grants::delete_begun_for_within(&mut tx, id).await?;
+            crate::auth::compatibility::delete_begun_for_within(&mut tx, id).await?;
             // A provider over plain HTTP, which anyone on its network can
             // answer for, may have begun or confirmed any of its sessions,
             // and those allowed its apps: the account is signed out

@@ -18,7 +18,7 @@
 use std::fmt;
 use std::net::IpAddr;
 
-use super::{SESSION_TTL_SECS, hash_token, new_token};
+use super::{Began, SESSION_TTL_SECS, hash_token, new_token};
 use crate::db::Db;
 use crate::error::AppError;
 use crate::util::now;
@@ -318,14 +318,28 @@ const COLUMNS: &str = "id, name, scope, allowed_from, created_at, last_used_at, 
 
 /// Stores a new token for `user_id` and hands it out, with its row. The
 /// account's tokens past [`MAX_PER_USER`] end (the least recently used):
-/// their ids come third.
-pub async fn create(db: &Db, user_id: i64, asked: &Asked) -> Result<(String, TokenRow, Vec<i64>), AppError> {
+/// their ids come third. It carries how the session it was made in began
+/// (`began`): one from a session administrators don't sign in with ends
+/// when the account is made an administrator
+/// ([`delete_begun_for_within`]).
+pub async fn create(
+    db: &Db,
+    user_id: i64,
+    asked: &Asked,
+    began: Began,
+) -> Result<(String, TokenRow, Vec<i64>), AppError> {
     let token = format!("{PREFIX}{}", new_token());
     let now = now();
     let mut tx = db.write.begin().await?;
-    let row: TokenRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO compatibility_tokens (user_id, name, scope, allowed_from, token_hash, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING {COLUMNS}"
+    // One from such a session is never an administrator's. That is checked
+    // as it is written: the account may have been made one, which ended its
+    // session, since whoever asked was checked.
+    let row: Option<TokenRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO compatibility_tokens (user_id, name, scope, allowed_from, token_hash, created_at, expires_at,
+                                           by_tailscale, by_plain_provider)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE NOT (? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))
+         RETURNING {COLUMNS}"
     )))
     .bind(user_id)
     .bind(&asked.name)
@@ -334,8 +348,15 @@ pub async fn create(db: &Db, user_id: i64, asked: &Asked) -> Result<(String, Tok
     .bind(hash_token(&token))
     .bind(now)
     .bind(now + IDLE_SECS)
-    .fetch_one(&mut *tx)
+    .bind(began == Began::Tailscale)
+    .bind(began == Began::PlainProvider)
+    .bind(began != Began::Otherwise)
+    .bind(user_id)
+    .fetch_optional(&mut *tx)
     .await?;
+    let Some(row) = row else {
+        return Err(AppError::forbidden("administrators don't sign in this way"));
+    };
     let dropped: Vec<i64> = sqlx::query_scalar(
         "DELETE FROM compatibility_tokens WHERE user_id = ? AND id NOT IN
            (SELECT id FROM compatibility_tokens WHERE user_id = ?
@@ -392,6 +413,18 @@ pub async fn delete_for_within(conn: &mut sqlx::SqliteConnection, user_id: i64) 
         .bind(user_id)
         .fetch_all(conn)
         .await?)
+}
+
+/// Ends the tokens of `user_id` made in a session that began a way
+/// administrators don't sign in with ([`Began`]), within `conn`'s
+/// transaction, as the account is made an administrator. Whoever commits it
+/// has the cache forget them ([`super::AuthService::forget_user`]).
+pub async fn delete_begun_for_within(conn: &mut sqlx::SqliteConnection, user_id: i64) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM compatibility_tokens WHERE user_id = ? AND (by_tailscale OR by_plain_provider)")
+        .bind(user_id)
+        .execute(conn)
+        .await?;
+    Ok(())
 }
 
 /// Forgets tokens unused for [`IDLE_SECS`].
@@ -489,11 +522,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_token_from_a_session_administrators_dont_sign_in_with_is_never_an_administrators() {
+        let dir = crate::testing::tempdir();
+        let db = database(dir.path()).await;
+        for began in [Began::Tailscale, Began::PlainProvider] {
+            // Ann is an administrator, Bob isn't.
+            assert!(matches!(create(&db, 1, &tool("play"), began).await, Err(AppError::Forbidden(_))));
+            create(&db, 2, &tool("play"), began).await.unwrap();
+        }
+        create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
+        let kept: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM compatibility_tokens ORDER BY id")
+            .fetch_all(&db.read)
+            .await
+            .unwrap();
+        assert_eq!(kept, [2, 2, 1]);
+        // Bob is made one: those end, and Ann's stays.
+        let mut conn = db.write.acquire().await.unwrap();
+        delete_begun_for_within(&mut conn, 2).await.unwrap();
+        delete_begun_for_within(&mut conn, 1).await.unwrap();
+        drop(conn);
+        let kept: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM compatibility_tokens ORDER BY id")
+            .fetch_all(&db.read)
+            .await
+            .unwrap();
+        assert_eq!(kept, [1]);
+    }
+
+    #[tokio::test]
     async fn tokens_are_prefixed_and_stored_hashed() {
         let dir = crate::testing::tempdir();
         let db = database(dir.path()).await;
         let limited = asked("A tool", Some("activity"), &["10.0.0.0/24".into()]).unwrap();
-        let (token, row, dropped) = create(&db, 1, &limited).await.unwrap();
+        let (token, row, dropped) = create(&db, 1, &limited, Began::Otherwise).await.unwrap();
         assert!(dropped.is_empty());
         assert!(token.starts_with(PREFIX) && token.len() == PREFIX.len() + 43, "{token}");
         assert_eq!((row.name.as_str(), row.scope.as_str(), row.last_used_at), ("A tool", "play activity", None));
@@ -508,7 +568,7 @@ mod tests {
         assert!(!dump[0].contains(&token[PREFIX.len()..]), "never the token itself");
         assert_eq!(list(&db, 1).await.unwrap(), [row]);
         assert!(list(&db, 2).await.unwrap().is_empty());
-        let (_, anywhere, _) = create(&db, 2, &tool("play")).await.unwrap();
+        let (_, anywhere, _) = create(&db, 2, &tool("play"), Began::Otherwise).await.unwrap();
         assert!(anywhere.allowed_from.is_none() && anywhere.origins().anywhere());
     }
 
@@ -516,20 +576,20 @@ mod tests {
     async fn tokens_are_listed_ended_and_capped() {
         let dir = crate::testing::tempdir();
         let db = database(dir.path()).await;
-        let (_, oldest, _) = create(&db, 1, &tool("play")).await.unwrap();
-        let (used, used_row, _) = create(&db, 1, &tool("play")).await.unwrap();
+        let (_, oldest, _) = create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
+        let (used, used_row, _) = create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
         // The second is used later than every other: it stays, and comes first.
         sqlx::query("UPDATE compatibility_tokens SET last_used_at = created_at + 1000 WHERE id = ?")
             .bind(used_row.id)
             .execute(&db.write)
             .await
             .unwrap();
-        let (_, bobs, _) = create(&db, 2, &tool("play")).await.unwrap();
+        let (_, bobs, _) = create(&db, 2, &tool("play"), Began::Otherwise).await.unwrap();
         for _ in 2..MAX_PER_USER {
-            let (_, _, dropped) = create(&db, 1, &tool("play")).await.unwrap();
+            let (_, _, dropped) = create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
             assert!(dropped.is_empty());
         }
-        let (_, _, dropped) = create(&db, 1, &tool("play")).await.unwrap();
+        let (_, _, dropped) = create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
         assert_eq!(dropped, [oldest.id], "the least recently used one ends");
         let anns = list(&db, 1).await.unwrap();
         assert_eq!(anns.len() as i64, MAX_PER_USER);
@@ -545,7 +605,7 @@ mod tests {
         drop(conn);
 
         // 90 days unused: no longer listed, then purged.
-        let (token, row, _) = create(&db, 2, &tool("play")).await.unwrap();
+        let (token, row, _) = create(&db, 2, &tool("play"), Began::Otherwise).await.unwrap();
         sqlx::query("UPDATE compatibility_tokens SET expires_at = ? WHERE id = ?")
             .bind(now() - 1)
             .bind(row.id)
@@ -559,7 +619,7 @@ mod tests {
             sqlx::query_scalar("SELECT COUNT(*) FROM compatibility_tokens").fetch_one(&db.read).await.unwrap();
         assert_eq!(left, 0);
 
-        let (token, row, _) = create(&db, 2, &tool("play")).await.unwrap();
+        let (token, row, _) = create(&db, 2, &tool("play"), Began::Otherwise).await.unwrap();
         assert_eq!(delete_token(&db, "pley_at_x").await.unwrap(), None);
         assert_eq!(delete_token(&db, &token).await.unwrap(), Some(row.id));
     }
