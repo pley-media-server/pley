@@ -286,7 +286,22 @@ async fn open_server(window: WebviewWindow, url: String, languages: Vec<String>)
         places.route = route;
     }
     window.state::<notices::Notices>().follow(Some(origin.clone()));
-    window.navigate(origin).map_err(|e| e.to_string().into())
+    window.navigate(origin.clone()).map_err(|e| said::Said::from(e.to_string()))?;
+    tauri::async_runtime::spawn(learn_addresses(window.app_handle().clone(), origin));
+    Ok(())
+}
+
+/// Learns the other addresses of `server`, shown in the window, once the
+/// window is signed in there: tried again a while, as a sign-in may come
+/// later, for as long as the window shows that server.
+async fn learn_addresses(app: tauri::AppHandle, server: url::Url) {
+    for wait in [2, 10, 30, 60, 120, 300] {
+        tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+        let shown = app.state::<Pages>().0.lock().unwrap().server.clone();
+        if shown.as_ref() != Some(&server) || servers::learn_addresses(&app, &server).await {
+            return;
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -308,6 +323,7 @@ pub fn run() {
             servers::save_server,
             servers::forget_server,
             servers::check_server,
+            servers::reach_server,
             discovery::discover,
             open_server,
             downloads::downloads,

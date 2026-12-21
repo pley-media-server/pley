@@ -10,6 +10,8 @@ export interface SavedServer {
   id: string | null;
   /** When it was last opened (Unix ms). */
   last_used: number;
+  /** Its other addresses, on the home network and the tailnet, as it told them. */
+  addresses?: string[];
 }
 
 /** A server that answered on the local network. */
@@ -88,8 +90,9 @@ export function unencrypted(url: string): boolean {
 
 /**
  * The addresses to try, in turn, for what someone typed: a name on the
- * internet typed without `http://` is tried with https first (pley behind a
- * proxy with a certificate), then with plain http on pley's port.
+ * internet or the tailnet typed without `http://` is tried with https first
+ * (pley behind a proxy with a certificate, or Tailscale Serve), then with
+ * plain http on pley's port.
  */
 export function candidates(input: string): string[] {
   const url = normalizeUrl(input);
@@ -98,7 +101,10 @@ export function candidates(input: string): string[] {
   const typedScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text);
   const typedPort = /^[^/]*:\d+$/.test(text.split("/")[0] ?? "");
   const host = new URL(url).hostname;
-  if (typedScheme || typedPort || isLocalHost(host)) return [url];
+  if (typedScheme || typedPort) return [url];
+  // A tailnet name: Tailscale Serve gives the server https on its own port.
+  if (host.endsWith(".ts.net")) return [`https://${host}`, url];
+  if (isLocalHost(host)) return [url];
   return [`https://${host.includes(":") ? `[${host}]` : host}`, url];
 }
 

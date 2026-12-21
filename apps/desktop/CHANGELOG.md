@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- When a saved server stops answering, the app opens it at another of its
+  addresses, on the home network or the tailnet.
+- A typed tailnet name (`nas.tail1234.ts.net`) is tried over HTTPS first.
+
 ## [0.1.17] - 2026-12-16
 
 ### Fixed
