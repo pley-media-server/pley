@@ -24,6 +24,10 @@ describes how they are made.
   them, and a Previous button beside Next that, a few seconds in, starts
   the episode over.
 
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
+
 ## [0.1.31] - 2026-12-20
 
 ### Changed
