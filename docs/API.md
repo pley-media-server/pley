@@ -930,7 +930,9 @@ or by accepting an invitation with it.
   `already_linked`, `taken` (the username), `invite`,
   `not_for_administrators` (an administrator, at a plain-HTTP issuer:
   anyone on its network could answer for it; `link` and `confirm` are `403
-  not_for_administrators` there too).
+  not_for_administrators` there too). An account linked there that is
+  made an administrator is signed out everywhere, its apps too: its
+  sessions may have come from the provider.
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
   does, and the answer goes on to `/account/security?provider=confirmed`.

@@ -205,7 +205,13 @@ protect your server.
 - Over plain HTTP, anyone on that network can answer as the provider and
   sign in as the people linked to it, so administrators don't: their
   accounts can't link or confirm there, sign-ins refuse them, and an
-  account that signs in only that way isn't made an administrator.
+  account that signs in only that way isn't made an administrator. One
+  linked there that is made an administrator is signed out everywhere,
+  browsers and apps, since any of its sessions may have come from the
+  provider, and a sign-in there still waiting for its second step ends.
+  A session such a provider began is a household member's like any
+  other: it switches to an administrator's profile with what that takes,
+  the profile's PIN, or its password and code.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:

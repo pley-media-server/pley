@@ -559,7 +559,6 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     assert_eq!(taken.status, StatusCode::CONFLICT);
     let bad = try_start(&app, json!({"purpose": "invite", "invite": "nope", "username": "carol"})).await;
     assert_eq!(bad.status, StatusCode::NOT_FOUND);
-
     let begun = started(
         &try_start(&app, json!({"purpose": "invite", "invite": code, "username": "carol", "display_name": "Carol"}))
             .await,
@@ -836,6 +835,9 @@ async fn administrators_dont_use_a_plain_http_provider() {
     let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
     assert_eq!(made.status, StatusCode::OK, "{}", made.text());
     assert!(location(&sign_in(&app, &provider, "bob-sub").await).contains("provider_error=not_for_administrators"));
+    // Becoming one signed him out: his sessions may have come from it.
+    assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::UNAUTHORIZED);
+    let bob = app.login("bob", "test-pass-1").await;
     let confirming = page(&app, Method::POST, "/api/me/provider/confirm", Some(&bob), None).await;
     assert_eq!(confirming.body["code"], "not_for_administrators");
     assert_eq!(mine(&app, &bob).await, Value::Null, "nor does Account show it");
@@ -850,4 +852,57 @@ async fn administrators_dont_use_a_plain_http_provider() {
     let refused = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
     assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.text());
     assert_eq!(app.get("/api/auth/me", &carol).await.body["is_admin"], false);
+}
+
+#[tokio::test]
+async fn becoming_an_administrator_ends_what_a_plain_http_provider_signed_in() {
+    // The test provider is plain HTTP: whoever is on its network answers
+    // for it, and signed in as Bob and Carol before they were administrators.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
+    assert_eq!(app.get("/api/auth/me", &theirs).await.body["username"], "bob");
+    let (their_app, their_refresh) = app.app_token(bob_id, "library play").await;
+
+    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    // Which sessions the provider began isn't kept: they all end, with the
+    // apps they allowed.
+    for token in [&theirs, &bob, &their_app] {
+        assert_eq!(app.get("/api/auth/me", token).await.status, StatusCode::UNAUTHORIZED);
+    }
+    let refresh = format!(
+        "grant_type=refresh_token&refresh_token={}&client_id={}",
+        common::encode(&their_refresh),
+        common::encode(common::ANDROID_APP)
+    );
+    assert_eq!(app.form_post("/api/oauth/token", &refresh, &[]).await.status, StatusCode::BAD_REQUEST);
+    let again = app.login("bob", "test-pass-1").await;
+    assert_eq!(app.get("/api/auth/me", &again).await.body["is_admin"], true);
+
+    // A sign-in waiting for its second step isn't finished as an
+    // administrator's.
+    let (carol, carol_id) = app.user(&admin, "carol", json!({})).await;
+    let (_, recovery) = app.turn_on_two_step(&carol, "test-pass-1").await;
+    let code = json!({"password": "test-pass-1", "code": recovery[0]});
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&carol), Some(code)).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    link(&app, &provider, &carol, "carol-sub").await;
+    let waiting = sign_in(&app, &provider, "carol-sub").await;
+    let ticket = format!("__Host-pley_pending={}", cookies(&waiting)["__Host-pley_pending"]);
+    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    let late = go_on(&app, &ticket, json!({"code": recovery[1]})).await;
+    assert_eq!((late.status, late.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("expired")), "{}", late.text());
+    assert!(!cookies(&late).contains_key("pley_token"));
+
+    // An account that isn't linked keeps its sessions when it becomes one.
+    let (dave, dave_id) = app.user(&admin, "dave", json!({})).await;
+    let made = app.patch(&format!("/api/users/{dave_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(app.get("/api/auth/me", &dave).await.body["is_admin"], true);
 }

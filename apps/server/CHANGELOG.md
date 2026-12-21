@@ -18,7 +18,9 @@ describes how they are made.
   now are too. People add passkeys and link their account in Account →
   Sign-in and security, or accept an invitation with single sign-on.
   Passkeys and single sign-on work at the public addresses listed in
-  Settings → Network, and Tailscale isn't offered to administrators.
+  Settings → Network, and Tailscale isn't offered to administrators. An
+  account linked to a provider over plain HTTP is signed out everywhere
+  when it is made an administrator.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in

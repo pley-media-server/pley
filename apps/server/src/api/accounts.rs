@@ -429,6 +429,20 @@ pub async fn update_user(
             // So do its sessions that Tailscale began, which whoever reached
             // a linked device may have.
             sqlx::query("DELETE FROM sessions WHERE user_id = ? AND by_tailscale").bind(id).execute(&mut *tx).await?;
+            // A provider over plain HTTP, which anyone on its network can
+            // answer for, may have begun or confirmed any of its sessions,
+            // and those allowed its apps: the account is signed out
+            // everywhere.
+            let over_http: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM provider_links WHERE user_id = ? AND issuer LIKE 'http://%')",
+            )
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+            if over_http {
+                crate::auth::sign_out_within(&mut tx, id, None).await?;
+                state.oauth.forget_user(id);
+            }
             sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
             if before > 0 && crate::sign_in::ways_in(&mut tx, id, &settings).await?.count() == 0 {
                 return Err(AppError::conflict(format!(
@@ -498,6 +512,12 @@ pub async fn update_user(
     // Its sessions, and every app and compatibility token acting as it or
     // allowed by it: what a new password ended, and what a new role changes.
     state.auth.forget_user(id);
+    if body.is_admin == Some(true) && !current.is_admin {
+        // A sign-in with the provider still waiting for its second step
+        // began before the account was an administrator's, maybe over
+        // plain HTTP: it ends.
+        state.providers.forget_user(id);
+    }
     if sees_otherwise {
         state.events.send(ServerEvent::OwnLibrariesChanged { user_id: id });
     }
