@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { NetworkError, type Transport } from "../net/transport";
-import { candidates, DEFAULT_PORT, displayAddress, isLocalHost, origin, tryOrder } from "./addresses";
+import { candidates, DEFAULT_PORT, displayAddress, hostOf, isLocalHost, mayMove, origin, tryOrder } from "./addresses";
 import { fetchMetadata, type ServerMetadata } from "./metadata";
 import { proveServer, type StoredTokens } from "./tokens";
 
@@ -201,17 +201,23 @@ export const OTHER_ADDRESS_WAIT_MS = 3_000;
  * another in `tryOrder`, each asked only for a proof of `tokens`' key, and
  * the first that proves it, with where it signs apps in (its issuer the
  * address itself). `null` when none does, or the sign-in has no key to
- * check one with.
+ * check one with. Nothing is sent to an address the server may not move to
+ * (`mayMove`), nor to one on the host of a server in `elsewhere`, the TV's
+ * other servers and sign-ins: the move would put this sign-in over theirs.
  */
 export async function otherAddress(
   http: Transport,
   failed: string,
   kept: string[],
   tokens: StoredTokens,
+  elsewhere: string[] = [],
   random?: (n: number) => Uint8Array,
 ): Promise<{ url: string; metadata: ServerMetadata } | null> {
   if (!tokens.proofKey) return null;
+  const theirs = elsewhere.map(hostOf).filter((h) => h !== null);
   for (const url of tryOrder(failed, kept)) {
+    const host = hostOf(url);
+    if (!host || !mayMove(url) || theirs.indexOf(host) >= 0) continue;
     try {
       await proveServer(http, url, tokens, random, OTHER_ADDRESS_WAIT_MS);
       return { url, metadata: await fetchMetadata(http, url, OTHER_ADDRESS_WAIT_MS) };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atHome, candidates, displayAddress, isLocalHost, keep, normalizeServer, onTailnet, origin, tryOrder, unencrypted } from "../src/auth/addresses";
+import { atHome, candidates, displayAddress, isLocalHost, keep, mayMove, normalizeServer, onTailnet, origin, tryOrder, unencrypted } from "../src/auth/addresses";
 // Shared with the native Samsung app's tests, which must answer the same.
 import fixture from "./fixtures/addresses.json";
 import others from "./fixtures/other-addresses.json";
@@ -25,5 +25,9 @@ describe("the server's other addresses, as the shared fixture has them", () => {
 
   it("tryOrder", () => {
     for (const c of others.tryOrder) expect([c.failed, tryOrder(c.failed, c.kept)]).toEqual([c.failed, c.out]);
+  });
+
+  it("mayMove", () => {
+    for (const c of others.mayMove) expect([c.to, mayMove(c.to)]).toEqual([c.to, c.out]);
   });
 });

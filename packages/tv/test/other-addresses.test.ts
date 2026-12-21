@@ -43,11 +43,11 @@ function metadata(issuer: string): string {
 }
 
 /**
- * The server, out of reach at SAVED and proving itself at TAILNET, and
- * another device at IMPOSTOR that answers without a proof. Everything asked
- * is kept.
+ * The server, out of reach at SAVED and proving itself at TAILNET (or
+ * `proving`), and another device at IMPOSTOR that answers without a proof.
+ * Everything asked is kept.
  */
-function network() {
+function network(proving = TAILNET) {
   const asked: HttpRequest[] = [];
   const http = async (req: HttpRequest): Promise<HttpResponse> => {
     asked.push(req);
@@ -55,12 +55,12 @@ function network() {
     const at = url.origin;
     if (at === SAVED) throw new NetworkError("Can't reach the server");
     if (at === IMPOSTOR) return response(200, { name: "router", version: "1" });
-    if (at !== TAILNET) throw new NetworkError("Can't reach the server");
+    if (at !== proving) throw new NetworkError("Can't reach the server");
     if (url.pathname === "/api/server") {
       const challenge = url.searchParams.get("challenge");
-      return response(200, challenge ? { id: ID, proof: proofOf(TAILNET, challenge) } : { name: "Pley", version: "1" });
+      return response(200, challenge ? { id: ID, proof: proofOf(proving, challenge) } : { name: "Pley", version: "1" });
     }
-    if (url.pathname === "/.well-known/oauth-authorization-server") return response(200, metadata(TAILNET));
+    if (url.pathname === "/.well-known/oauth-authorization-server") return response(200, metadata(proving));
     return response(404, { code: "not_found" });
   };
   return { http, asked };
@@ -110,10 +110,23 @@ describe("another address of the server", () => {
       req.url.indexOf("/.well-known/") >= 0 ? response(200, metadata("https://pley.example.com")) : inner(req);
     expect(await otherAddress(http, SAVED, [TAILNET], signIn)).toBeNull();
   });
+
+  it("is never plain http beyond the home network, which is sent nothing", async () => {
+    const plain = "http://203.0.113.7:7539";
+    const { http, asked } = network(plain);
+    expect(await otherAddress(http, SAVED, [plain], signIn)).toBeNull();
+    expect(asked.filter((r) => new URL(r.url).origin === plain)).toEqual([]);
+  });
+
+  it("is never on the host of another of the TV's servers, which is sent nothing", async () => {
+    const { http, asked } = network();
+    expect(await otherAddress(http, SAVED, [TAILNET], signIn, ["http://nas.tail1234.ts.net:7539"])).toBeNull();
+    expect(asked.filter((r) => new URL(r.url).origin === TAILNET)).toEqual([]);
+  });
 });
 
 describe("an app whose saved address stops answering", () => {
-  function setup() {
+  function setup(before?: (store: KeyValue) => void) {
     const store = memoryStore();
     const saved: SavedServer[] = [{ url: SAVED, name: "Pley", lastUsed: 1, addresses: [IMPOSTOR, TAILNET] }];
     store.set("pley.servers", JSON.stringify(saved));
@@ -123,6 +136,7 @@ describe("an app whose saved address stops answering", () => {
     store.set(`pley.theme.${SAVED}.5`, "daylight");
     store.set(`pley.library.${SAVED}.5.3`, "{}");
     store.set("pley.subtitleOffsets", JSON.stringify([[`${SAVED}/api/files/9#u5`, 500]]));
+    before?.(store);
     const { http, asked } = network();
     const platform = { name: "tizen", clientId: "test", storage: store } as unknown as Platform;
     return { app: new AppState(platform, http), store, asked };
@@ -153,6 +167,24 @@ describe("an app whose saved address stops answering", () => {
     expect(app.householdSize()).toBe(2);
     // The address that answered without a proof got nothing but the challenge.
     expect(beyondChallenge(asked, IMPOSTOR)).toEqual([]);
+  });
+
+  it("never moves onto the host of another server it keeps, or another sign-in", async () => {
+    const theirs = JSON.stringify({ ...signIn, issuer: TAILNET, serverId: "another", accessToken: "pley_at_theirs" });
+    const another: SavedServer = { url: "http://nas.tail1234.ts.net:7539", name: "Den", lastUsed: 2 };
+    const list = [{ url: SAVED, name: "Pley", lastUsed: 1, addresses: [IMPOSTOR, TAILNET] }, another];
+    for (const before of [
+      (store: KeyValue) => store.set(`pley.tokens.${TAILNET}`, theirs),
+      (store: KeyValue) => store.set("pley.servers", JSON.stringify(list)),
+    ]) {
+      const { app, store, asked } = setup(before);
+      const kept = Array.from(store.all.entries());
+      expect(await app.lookElsewhere(true)).toBe(false);
+      expect(app.server.value).toBe(SAVED);
+      // Nothing was asked of that host, and nothing the TV keeps changed: neither sign-in, nor the list.
+      expect(asked.filter((r) => new URL(r.url).origin === TAILNET)).toEqual([]);
+      expect(Array.from(store.all.entries())).toEqual(kept);
+    }
   });
 
   it("stays when the saved address answers, even with an error", async () => {

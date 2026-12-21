@@ -72,8 +72,10 @@ server list. When the saved address doesn't answer at all (at start, while
 from another app or standby), it tries those addresses one after another,
 3 seconds each, the ones on the other network first: a home address that
 doesn't answer usually means the TV is away, a tailnet one that Tailscale
-is off. Each is sent only the proof's challenge; the first that proves it
-holds the sign-in's key becomes the server's address, with the same
+is off. An address on plain http beyond the home network and the tailnet,
+or on the host of another server or sign-in the TV keeps, is skipped and
+sent nothing. The rest are sent only the proof's challenge; the first that
+proves it holds the sign-in's key becomes the server's address, with the same
 sign-in and the endpoints read there, and the address it left joins the
 others. What the TV keeps by the server's address (the household, Always
 start as, each profile's theme, searches and library views, subtitle

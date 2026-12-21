@@ -545,10 +545,19 @@ export class AppState {
     if (!kept.length) return false;
     // Any answer, an error too, is the server's or a proxy's before it: the app stays.
     if (!known && (await answers(this.http, server))) return false;
-    const found = await otherAddress(this.http, server, kept, signIn);
+    const found = await otherAddress(this.http, server, kept, signIn, this.otherServers(server));
     // Another server, sign-in or playback since: this search is over.
     if (!found || this.server.value !== server || this.tokens !== tokens || this.holds > 0) return false;
     return this.moveTo(found.url, found.metadata);
+  }
+
+  /** The addresses of the TV's servers and sign-ins other than `server`, whose hosts it never moves to. */
+  private otherServers(server: string): string[] {
+    const signIns = (this.store.keys?.() ?? []).filter((k) => k.indexOf("pley.tokens.") === 0).map((k) => k.slice("pley.tokens.".length));
+    return this.savedServers()
+      .map((s) => s.url)
+      .concat(signIns)
+      .filter((url) => url !== server);
   }
 
   /**

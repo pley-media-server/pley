@@ -211,3 +211,17 @@ export function tryOrder(failed: string, kept: string[]): string[] {
   const tailnet = onTailnet(failed);
   return rest.filter((k) => onTailnet(k) !== tailnet).concat(rest.filter((k) => onTailnet(k) === tailnet));
 }
+
+/**
+ * Whether a server may move to `url`, one of the other addresses it named:
+ * never plain http beyond the home network or the tailnet, where sign-in
+ * itself refuses to go (`unencrypted`).
+ */
+export function mayMove(url: string): boolean {
+  return !!parse(url) && !unencrypted(url);
+}
+
+/** The host of an http(s) address, in lower case (`192.168.1.20`, `[fd7a:115c:a1e0::1]`); `null` otherwise. */
+export function hostOf(url: string): string | null {
+  return parse(url)?.host ?? null;
+}
