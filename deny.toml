@@ -38,4 +38,9 @@ ignore = true
 # on them directly: for the others there is nothing to do but wait for the
 # crate that uses them to move on.
 unmaintained = "workspace"
+ignore = [
+    # The LG app shapes its text with rustybuzz, which is no longer
+    # maintained (no vulnerability is known); harfrust is its successor.
+    { id = "RUSTSEC-2026-0206", reason = "rustybuzz is unmaintained, with no known vulnerability" },
+]
 yanked = "warn"

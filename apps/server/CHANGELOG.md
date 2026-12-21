@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
+
 ## [0.1.32] - 2026-12-21
 
 ### Added
