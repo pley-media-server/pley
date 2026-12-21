@@ -172,10 +172,10 @@ private func castPlayer(_ app: AppModel) async throws -> PlaybackController {
         #expect(asked.query["device_kind"] == DeviceName.kind)
         // The fixture's profile may watch Live TV: channels too, said once the stream opens.
         #expect(app.shell.showsLiveTv)
-        #expect(asked.query["casts"] == "item,live")
+        #expect(asked.query["casts"] == "item,live,shuffle")
         #expect(server.eventConnects == 1)
         #expect(app.receiver == EventReceiver(id: "apple-test", deviceName: "Living room",
-                                              deviceKind: DeviceKind(rawValue: DeviceName.kind), casts: [.item, .live]))
+                                              deviceKind: DeviceKind(rawValue: DeviceName.kind), casts: [.item, .live, .shuffle]))
     }
 
     @Test func withoutLiveTvItTakesTitlesAloneAndSaysSoAgainWhenItComes() async throws {
@@ -183,11 +183,11 @@ private func castPlayer(_ app: AppModel) async throws -> PlaybackController {
         defer { server.stop() }
         server.setLiveAllowed(false)
         let app = try await signedIn(server)
-        #expect(server.requests("/api/events").last?.query["casts"] == "item")
+        #expect(server.requests("/api/events").last?.query["casts"] == "item,shuffle")
         // Live TV opened to the profile: the stream says it again.
         server.setLiveAllowed(true)
         app.serverEvents.heard(.liveChannelsChanged)
-        #expect(await eventually { server.requests("/api/events").last?.query["casts"] == "item,live" })
+        #expect(await eventually { server.requests("/api/events").last?.query["casts"] == "item,live,shuffle" })
         #expect(await eventually { app.serverEvents.connected })
     }
 

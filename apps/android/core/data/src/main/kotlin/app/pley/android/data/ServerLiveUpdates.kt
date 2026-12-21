@@ -142,7 +142,7 @@ internal class ServerLiveUpdates(
             val signedIn = session.state.map { (it as? SessionState.SignedIn)?.session?.issuer }.distinctUntilChanged()
             val anyPlaying = players.map { it.isNotEmpty() }.distinctUntilChanged()
             combine(foreground.distinctUntilChanged(), anyPlaying, signedIn, liveTvOpen()) { inFront, playing, issuer, live ->
-                val casts = listOf(CastKind.Item) + (if (live) listOf(CastKind.Live) else emptyList()) + CastKind.Switch
+                val casts = listOf(CastKind.Item) + (if (live) listOf(CastKind.Live) else emptyList()) + CastKind.Shuffle + CastKind.Switch
                 issuer?.takeIf { inFront || playing }?.let { Stream(it, id?.takeIf { inFront }?.let { r -> EventReceiver(r, casts) }) }
             }
                 .distinctUntilChanged()

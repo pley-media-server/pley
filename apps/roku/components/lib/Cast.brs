@@ -14,10 +14,11 @@ function castReceiverQuery(id as string, name as string, live as boolean) as str
     if id = "" then return ""
     query = "receiver=" + urlEncode(id)
     if name <> "" then query = query + "&device_name=" + urlEncode(name)
-    ' switch: it switches to the profile of a remote of another profile
-    ' that casts to it (docs/API.md, "Casting").
-    casts = "item,switch"
-    if live then casts = "item,live,switch"
+    ' shuffle: a show or a season cast shuffled plays shuffled, so remotes
+    ' offer it Shuffle on…. switch: it switches to the profile of a remote
+    ' of another profile that casts to it (docs/API.md, "Casting").
+    casts = "item,shuffle,switch"
+    if live then casts = "item,live,shuffle,switch"
     return query + "&device_kind=" + remoteDeviceKind() + "&casts=" + casts
 end function
 

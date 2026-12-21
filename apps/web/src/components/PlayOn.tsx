@@ -35,6 +35,11 @@ export interface PlayOnProps {
    * the menu has a Shuffle switch, which makes it Shuffle on… and sends `shuffle`.
    */
   shuffles?: boolean;
+  /**
+   * What shuffles is a show's or a season's episodes: shuffled, it goes only to the devices that shuffle them
+   * (`shuffle`), for the others would play them in order.
+   */
+  shufflesEpisodes?: boolean;
   /** "Play on…", "Watch on…". */
   label?: string;
   icon?: ReactNode;
@@ -81,6 +86,7 @@ export function PlayOn({
   video,
   cast,
   shuffles,
+  shufflesEpisodes,
   label: given,
   icon,
   size = "lg",
@@ -93,6 +99,8 @@ export function PlayOn({
 }: PlayOnProps) {
   const { t } = useTranslation(["components", "common"]);
   const targets = useCastTargets(kind, video);
+  // With its Shuffle switch on, a show or a season goes only to the devices that shuffle it.
+  const shufflers = useCastTargets(shufflesEpisodes ? "shuffle" : kind, video);
   const label = given ?? t("playOn.label");
   const shownIcon = icon ?? <Cast className={iconOnly ? "size-5" : "size-4"} />;
   const send = useCast();
@@ -339,7 +347,7 @@ export function PlayOn({
             <div aria-hidden className="px-3.5 pb-1 pt-1.5 text-xs font-medium text-subtle">
               {shuffles && shuffle ? shuffleLabel : label}
             </div>
-            {targets.map((d) => (
+            {(shuffles && shuffle ? shufflers : targets).map((d) => (
               <DeviceItem
                 key={d.id}
                 device={d}

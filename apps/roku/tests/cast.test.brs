@@ -11,9 +11,9 @@ function castTestEvent(fields as object) as object
 end function
 
 sub test_cast_receiver_query()
-    tkEqual(castReceiverQuery("8f2c-41", "Living room Roku", false), "receiver=8f2c-41&device_name=Living%20room%20Roku&device_kind=tv&casts=item,switch")
-    tkEqual(castReceiverQuery("8f2c-41", "Den", true), "receiver=8f2c-41&device_name=Den&device_kind=tv&casts=item,live,switch", "channels where the profile has Live TV")
-    tkEqual(castReceiverQuery("8f2c-41", "", false), "receiver=8f2c-41&device_kind=tv&casts=item,switch", "no name: the server names it")
+    tkEqual(castReceiverQuery("8f2c-41", "Living room Roku", false), "receiver=8f2c-41&device_name=Living%20room%20Roku&device_kind=tv&casts=item,shuffle,switch")
+    tkEqual(castReceiverQuery("8f2c-41", "Den", true), "receiver=8f2c-41&device_name=Den&device_kind=tv&casts=item,live,shuffle,switch", "channels where the profile has Live TV")
+    tkEqual(castReceiverQuery("8f2c-41", "", false), "receiver=8f2c-41&device_kind=tv&casts=item,shuffle,switch", "no name: the server names it")
     tkEqual(castReceiverQuery("", "Den", true), "", "no id yet")
 end sub
 

@@ -35,14 +35,15 @@ describes how they are made.
   title's come in this order: from the beginning, My List, Watched,
   Shuffle, then Play on…. Play on… has a Shuffle switch where the page
   has Shuffle, in place of a Shuffle on… button of its own, as on
-  Android.
+  Android; switched on for a show or a season, it lists the devices
+  that shuffle it.
 - The web player shows how a video plays at the top right, as the other
   apps do. Its details color the way as the badge does and add this
   device's side: the picture, dropped frames and the display.
 - The web player's controls are laid out as YouTube's: Play/Pause, the
-  volume, the time and the chapter playing on the left; Next, Play from
-  the beginning, Shuffle, Chapters, Settings and Fullscreen on the right,
-  each named in a tip. Next plays what comes next, or goes to the next
+  volume, the time and the chapter playing on the left; Previous, Next,
+  Play from the beginning, Shuffle, Episodes, Chapters, Settings and
+  Fullscreen on the right, each named in a tip. Next plays what comes next, or goes to the next
   chapter, and is off at the end. Play from the beginning plays, paused
   or not. While Shuffle is on, Up Next says so.
 - The web player says what changes as it plays (Shuffle, the speed,

@@ -30,8 +30,9 @@ export const CAST_SWITCH_WAIT_MS = 5_000;
  * shows. The server names the TV, as it does its players.
  */
 export function receiverQuery(id: string, live: boolean): string {
+  // shuffle: a show or a season cast shuffled plays shuffled, so remotes offer it Shuffle on….
   // switch: it switches to the profile of a remote of another profile that casts to it.
-  return `receiver=${encodeURIComponent(id)}&device_kind=tv&casts=${live ? "item,live,switch" : "item,switch"}`;
+  return `receiver=${encodeURIComponent(id)}&device_kind=tv&casts=${live ? "item,live,shuffle,switch" : "item,shuffle,switch"}`;
 }
 
 /** The remote's profile, another of the household's, that this TV switches to before it plays a cast, with the cast's ticket. */

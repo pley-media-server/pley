@@ -90,7 +90,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * [audioIndex] and [subtitleIndex] ([PlayingSession.SUBTITLES_OFF]: none)
  * the tracks a movie's or an episode's page picked, which the device plays
  * with. What can be shuffled ([shuffles]: an album, an artist, a playlist,
- * a show or a season of more than one episode) is offered shuffled too. A movie or an episode ([video]) can go to a
+ * a show or a season of more than one episode) is offered shuffled too; a show or a season shuffled
+ * ([shufflesEpisodes]) only to the devices that shuffle it. A movie or an episode ([video]) can go to a
  * Google Cast or an AirPlay device too, which the server plays on itself.
  */
 @Immutable
@@ -100,6 +101,7 @@ internal data class CastTarget(
     val channelId: Long? = null,
     val startMs: Long? = null,
     val shuffles: Boolean = false,
+    val shufflesEpisodes: Boolean = false,
     val audioIndex: Int? = null,
     val subtitleIndex: Int? = null,
     val video: Boolean = false,
@@ -109,6 +111,10 @@ internal data class CastTarget(
 
     /** Whether [device] is offered: it takes [kind], and a device the server plays on itself takes a movie, an episode or a channel alone. */
     fun goesTo(device: OtherDevice): Boolean = device.takes(kind) && (video || kind == CastKind.Live || device.protocol == null)
+
+    /** Whether [device] is offered [shuffle]d: a show or a season only to one that shuffles it, which others play in order. */
+    fun goesTo(device: OtherDevice, shuffle: Boolean): Boolean =
+        goesTo(device) && (!shuffle || !shufflesEpisodes || device.takes(CastKind.Shuffle))
 
     /** The body of the cast, [shuffle]d when asked. */
     fun request(shuffle: Boolean): CastRequest = CastRequest(
@@ -139,6 +145,7 @@ internal data class CastTarget(
                 itemId = item.id,
                 startMs = item.userState.positionMs.takeIf { resumes },
                 shuffles = item.kind == ItemKind.Album || item.kind == ItemKind.Artist || shufflesEpisodes(item),
+                shufflesEpisodes = shufflesEpisodes(item),
                 video = video,
             )
         }
@@ -316,8 +323,10 @@ internal fun PlayOnSheet(
     val pin = remember(target) { PinEntry() }
     var digits by remember(target) { mutableIntStateOf(0) }
     val names = deviceNames(devices)
-    val choices = devices.filter { target.goesTo(it) && it.receiver != null }
-    LaunchedEffect(choices.isEmpty()) { if (choices.isEmpty()) onDismiss() }
+    val reachable = devices.filter { target.goesTo(it) && it.receiver != null }
+    LaunchedEffect(reachable.isEmpty()) { if (reachable.isEmpty()) onDismiss() }
+    // Shuffle on: a show or a season goes only to the devices that shuffle it.
+    val choices = reachable.filter { target.goesTo(it, shuffle) }
 
     fun ask(next: PinAsk?) {
         pin.clear()
@@ -390,7 +399,7 @@ internal fun PlayOnSheet(
         casts.showCodeAgain(remote, device.deviceId, receiver.receiverId, name)
     }
     // The device the pad is for, while it is still there to cast to.
-    val padFor = asking?.let { pad -> choices.firstOrNull { it.deviceId == pad.deviceId } }
+    val padFor = asking?.let { pad -> reachable.firstOrNull { it.deviceId == pad.deviceId } }
     LaunchedEffect(asking != null, padFor == null) { if (asking != null && padFor == null) ask(null) }
     PleySheet(onDismiss = onDismiss, modifier = Modifier.testTag(PLAY_ON_SHEET)) {
         val shown = asking

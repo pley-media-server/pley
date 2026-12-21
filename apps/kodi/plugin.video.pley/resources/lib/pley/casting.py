@@ -55,9 +55,10 @@ def receiver_query(receiver: str, live: bool) -> dict:
     has Live TV."""
     found = {"receiver": receiver}
     found.update(remote.device())
-    # switch: it switches to the profile of a remote of another profile
-    # that casts to it (docs/API.md, "Casting").
-    found["casts"] = "item,live,switch" if live else "item,switch"
+    # shuffle: a show or a season cast shuffled plays shuffled, so remotes
+    # offer it Shuffle on…. switch: it switches to the profile of a remote
+    # of another profile that casts to it (docs/API.md, "Casting").
+    found["casts"] = "item,live,shuffle,switch" if live else "item,shuffle,switch"
     return found
 
 

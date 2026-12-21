@@ -96,7 +96,13 @@ export function ShowView({ item }: { item: ItemDetail }) {
             ) : null}
             {/* The device plays the episode its own Play would, or with Shuffle, as Shuffle does. */}
             {item.leaf_count || ep ? (
-              <PlayOn kind="item" iconOnly shuffles={(item.leaf_count ?? 0) > 1} cast={() => ({ item_id: item.id })} />
+              <PlayOn
+                kind="item"
+                iconOnly
+                shuffles={(item.leaf_count ?? 0) > 1}
+                shufflesEpisodes
+                cast={() => ({ item_id: item.id })}
+              />
             ) : null}
             <MoreActions item={item} />
           </div>

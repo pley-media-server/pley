@@ -47,6 +47,7 @@ import app.pley.android.ui.phone.shell.TestGraph
 import app.pley.android.ui.phone.theme.PhoneTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -629,13 +630,27 @@ class PlayOnUiTest {
         // A show plays its next episode there, where that one was left.
         assertEquals(CastTarget(itemId = 201), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", userState = UserState(positionMs = 5_000))))
         // One of more than one episode can go shuffled, as its page's Shuffle.
-        assertEquals(CastTarget(itemId = 201, shuffles = true), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", leafCount = 8)))
+        assertEquals(CastTarget(itemId = 201, shuffles = true, shufflesEpisodes = true), CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", leafCount = 8)))
         assertEquals(CastTarget(itemId = 202), CastTarget.of(ItemSummary(202, 2, ItemKind.Season, "Season 1", leafCount = 1)))
         assertEquals(CastTarget(itemId = 500, shuffles = true), CastTarget.of(ItemSummary(500, 3, ItemKind.Album, "An Album")))
         assertEquals(CastTarget(itemId = 303), CastTarget.of(ItemSummary(303, 3, ItemKind.Track, "A Track")))
         assertNull(CastTarget.of(ItemSummary(9, 1, ItemKind.Extra, "A Trailer")))
         assertEquals(CastRequest(itemId = 500), CastTarget(itemId = 500, shuffles = true).request(shuffle = false))
         assertEquals(CastRequest(itemId = 500, shuffle = true), CastTarget(itemId = 500, shuffles = true).request(shuffle = true))
+    }
+
+    @Test
+    fun aShowShuffledGoesOnlyToADeviceThatShufflesIt() {
+        val show = CastTarget.of(ItemSummary(201, 2, ItemKind.Show, "A Show", leafCount = 8))!!
+        val album = CastTarget(itemId = 500, shuffles = true)
+        // An older app plays a show cast shuffled in order: not offered it shuffled, but in order still.
+        val older = livingRoom(listOf(CastKind.Item))
+        val newer = livingRoom(listOf(CastKind.Item, CastKind.Shuffle))
+        assertTrue(show.goesTo(older, shuffle = false))
+        assertFalse(show.goesTo(older, shuffle = true))
+        assertTrue(show.goesTo(newer, shuffle = true))
+        // An album shuffles on any device.
+        assertTrue(album.goesTo(older, shuffle = true))
     }
 
     @Test

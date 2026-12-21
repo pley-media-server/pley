@@ -173,7 +173,7 @@ class LiveUpdatesTest {
         val live = data.graph.liveUpdates
         live.start()
         testScheduler.runCurrent()
-        assertEquals(listOf(EventReceiver(id, listOf(CastKind.Item, CastKind.Live, CastKind.Switch))), data.events.receivers)
+        assertEquals(listOf(EventReceiver(id, listOf(CastKind.Item, CastKind.Live, CastKind.Shuffle, CastKind.Switch))), data.events.receivers)
         // Casts are this device's once it is connected as one.
         assertEquals(null, live.receiver.value)
         data.events.send(LiveEvent.Reconnected)
@@ -190,7 +190,7 @@ class LiveUpdatesTest {
         val data = signedIn(folder.newFolder()) { api.answer("liveSummary", LiveSummary(available = false, allowed = false)) }
         data.graph.liveUpdates.start()
         testScheduler.runCurrent()
-        assertEquals(listOf(CastKind.Item, CastKind.Switch), data.events.receivers.single()?.casts)
+        assertEquals(listOf(CastKind.Item, CastKind.Shuffle, CastKind.Switch), data.events.receivers.single()?.casts)
     }
 
     @Test
@@ -198,7 +198,7 @@ class LiveUpdatesTest {
         val data = signedIn(folder.newFolder()) { api.fail("liveSummary", OfflineException(java.io.IOException("away"))) }
         data.graph.liveUpdates.start()
         testScheduler.runCurrent()
-        assertEquals(listOf(CastKind.Item, CastKind.Switch), data.events.receivers.single()?.casts)
+        assertEquals(listOf(CastKind.Item, CastKind.Shuffle, CastKind.Switch), data.events.receivers.single()?.casts)
     }
 
     @Test
@@ -209,7 +209,7 @@ class LiveUpdatesTest {
         testScheduler.runCurrent()
         assertEquals(0, data.events.connections)
         time(ServerLiveUpdates.LIVE_WAIT_MS)
-        assertEquals(listOf(CastKind.Item, CastKind.Switch), data.events.receivers.single()?.casts)
+        assertEquals(listOf(CastKind.Item, CastKind.Shuffle, CastKind.Switch), data.events.receivers.single()?.casts)
         data.api.release()
     }
 

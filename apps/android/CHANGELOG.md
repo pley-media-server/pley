@@ -13,7 +13,8 @@ describes how they are made.
 - Shuffle on a show's or a season's page plays its episodes in a random
   order, each once, and Shuffle in the player plays the rest of the show
   in a random order after the episode playing. Play on… can send a show
-  or a season shuffled, and one sent here shuffled plays shuffled.
+  or a season shuffled, to the devices that shuffle it, and one sent here
+  shuffled plays shuffled.
 
 ### Fixed
 

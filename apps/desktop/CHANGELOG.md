@@ -14,6 +14,10 @@ describes how they are made.
   random order, each once; a show's leaves out its Specials. The player's
   Shuffle does the same from the episode playing, and turned off goes on
   with the next episodes in order.
+- The player has an Episodes button that lists the season playing, or
+  the whole queue for a shuffle, playlist or collection, to jump to any of
+  them, and a Previous button beside Next that, a few seconds in, starts
+  the episode over.
 - A show's and a season's page have Play from the beginning, which
   plays their first episode from its start, and an episode's page always
   has it too.
@@ -25,14 +29,15 @@ describes how they are made.
   title's come in this order: from the beginning, My List, Watched,
   Shuffle, then Play on…. Play on… has a Shuffle switch where the page
   has Shuffle, in place of a Shuffle on… button of its own, as on
-  Android.
+  Android; switched on for a show or a season, it lists the devices
+  that shuffle it.
 - The player shows how a video plays at the top right, as the other
   apps do. Its details color the way as the badge does and add this
   device's side: the picture, dropped frames and the display.
 - The player's controls are laid out as YouTube's: Play/Pause, the
-  volume, the time and the chapter playing on the left; Next, Play from
-  the beginning, Shuffle, Chapters, Settings and Fullscreen on the right,
-  each named in a tip. Next plays what comes next, or goes to the next
+  volume, the time and the chapter playing on the left; Previous, Next,
+  Play from the beginning, Shuffle, Episodes, Chapters, Settings and
+  Fullscreen on the right, each named in a tip. Next plays what comes next, or goes to the next
   chapter, and is off at the end. Play from the beginning plays, paused
   or not. While Shuffle is on, Up Next says so.
 - The player says what changes as it plays (Shuffle, the speed,
