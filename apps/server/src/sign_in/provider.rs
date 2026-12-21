@@ -866,6 +866,12 @@ pub fn issuer(value: &str) -> Result<String, String> {
     if !plain {
         return Err(wrong());
     }
+    // The scheme as typed is what tells a plain-HTTP issuer apart from
+    // then on, so it is written the one way everything writes it: a parser
+    // also reads `HTTP://` and a scheme with a tab in it as `http`.
+    if !value.starts_with(&format!("{}://", url.scheme())) {
+        return Err(wrong());
+    }
     match url.scheme() {
         "https" => Ok(value.to_owned()),
         "http" if private_host(&url) => Ok(value.to_owned()),
@@ -1106,6 +1112,14 @@ mod tests {
             "ftp://id.example.com",
             "id.example.com",
             "",
+            // A scheme a parser reads as http or https, written another way.
+            "HTTP://192.168.1.20:9000",
+            "Http://localhost:8080",
+            "ht\ttp://192.168.1.20:9000",
+            "http:/\n/192.168.1.20:9000",
+            "http:\\\\192.168.1.20:9000",
+            "http:192.168.1.20:9000",
+            "HTTPS://id.example.com",
         ] {
             assert!(issuer(bad).is_err(), "{bad}");
         }

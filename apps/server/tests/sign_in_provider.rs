@@ -915,3 +915,27 @@ async fn becoming_an_administrator_ends_what_a_plain_http_provider_signed_in() {
     assert_eq!(made.status, StatusCode::OK, "{}", made.text());
     assert_eq!(app.get("/api/auth/me", &dave).await.body["is_admin"], true);
 }
+
+#[tokio::test]
+async fn a_plain_http_issuer_doesnt_pass_for_another_by_how_its_scheme_is_written() {
+    // What tells a plain-HTTP issuer apart reads the issuer as kept, and a
+    // provider may call itself anything: one that writes its scheme as a
+    // parser still reads it isn't saved, so administrators stay refused.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    for scheme in ["HTTP://", "Http://", "ht\ttp://", "http:/\n/"] {
+        let typed = provider.issuer.replace("http://", scheme);
+        let says = typed.clone();
+        provider.behave(|b| b.discovery = Some(Box::new(move |d| d["issuer"] = json!(says))));
+        let more = json!({"issuer": typed, "client_secret": oidc::CLIENT_SECRET});
+        let saved = set_up(&app, &admin, &provider, more).await;
+        assert_eq!(saved.status, StatusCode::BAD_REQUEST, "{scheme:?}: {}", saved.text());
+    }
+    provider.behave(|b| b.discovery = None);
+    let kept = provider_of(&app.get("/api/sign-in", &admin).await.body);
+    assert_eq!(kept["provider"]["issuer"], provider.issuer);
+    confirm(&app, &admin, "secret-one").await;
+    let refused = page(&app, Method::POST, "/api/me/provider/link", Some(&admin), None).await;
+    assert_eq!(refused.body["code"], "not_for_administrators", "{}", refused.text());
+}

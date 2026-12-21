@@ -882,7 +882,8 @@ or by accepting an invitation with it.
   `<issuer>/.well-known/openid-configuration`, naming itself exactly as
   typed (a slash at the end counts), with the authorization code flow and
   PKCE (`S256`). `400` says what is wrong. The issuer is `https`; plain
-  `http` only on this computer or the local network. Without
+  `http` only on this computer or the local network, and either scheme
+  is written so, in lower case. Without
   `client_secret` the secret kept stays; `""` removes it. The secret never
   comes back in an answer, and is kept sealed with a key derived from
   `secret.key`. The issuer doesn't change while accounts are linked to it
