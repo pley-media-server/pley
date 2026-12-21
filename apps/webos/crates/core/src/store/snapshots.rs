@@ -279,6 +279,25 @@ impl Snapshots {
         drop_dir(&mut index, &dir);
     }
 
+    /// What was saved for the server at `from` is its own at `to`, where the
+    /// TV moved it ([`crate::relocate`]); anything saved for `to` before goes.
+    pub fn move_server(&self, from: &str, to: &str) {
+        let (old, new) = (self.server_dir(from), self.server_dir(to));
+        let mut index = self.lock();
+        drop_dir(&mut index, &new);
+        if fs::rename(&old, &new).is_err() {
+            // What can't move is saved again as the server answers.
+            drop_dir(&mut index, &old);
+            return;
+        }
+        let moved: Vec<PathBuf> = index.files.keys().filter(|p| p.starts_with(&old)).cloned().collect();
+        for path in moved {
+            if let (Some(f), Ok(rest)) = (index.files.remove(&path), path.strip_prefix(&old)) {
+                index.files.insert(new.join(rest), f);
+            }
+        }
+    }
+
     /// Forgets every saved answer.
     pub fn clear(&self) {
         let mut index = self.lock();

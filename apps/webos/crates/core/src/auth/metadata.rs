@@ -37,10 +37,18 @@ impl ServerMetadata {
 
 /// Asks `server` for its metadata (8 s) and checks it.
 pub fn fetch_metadata(http: &Http, server: &str) -> Result<ServerMetadata, AuthError> {
+    fetch_with(http, server, |req| req.timeout(Duration::from_secs(8)))
+}
+
+/// [`fetch_metadata`], with `timeout` for connecting and for the whole answer
+/// (another of the server's addresses, [`crate::relocate`]).
+pub fn fetch_metadata_within(http: &Http, server: &str, timeout: Duration) -> Result<ServerMetadata, AuthError> {
+    fetch_with(http, server, |req| req.timeout(timeout).connect_timeout(timeout))
+}
+
+fn fetch_with(http: &Http, server: &str, limits: impl FnOnce(Request) -> Request) -> Result<ServerMetadata, AuthError> {
     let home = origin(server).ok_or_else(|| AuthError::Failed(t!("errors.signIn.notAddress").into()))?;
-    let req = Request::get(format!("{home}{METADATA_PATH}"))
-        .header("Accept", "application/json")
-        .timeout(Duration::from_secs(8));
+    let req = limits(Request::get(format!("{home}{METADATA_PATH}")).header("Accept", "application/json"));
     let answer = http.send(req).map_err(AuthError::Unreachable)?;
     if answer.status == 404 {
         return Err(AuthError::Failed(super::too_old().into()));

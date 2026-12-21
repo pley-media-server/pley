@@ -14,7 +14,7 @@ use pley_i18n::t;
 use serde::{Deserialize, Serialize};
 
 use super::proof::{self, ServerProof};
-use super::{AuthError, CLIENT_ID, SWITCH_PROFILE_GRANT, SignOutReason, post_form};
+use super::{AuthError, CLIENT_ID, SWITCH_PROFILE_GRANT, ServerMetadata, SignOutReason, post_form};
 use crate::http::{ApiError, Http, NetError, TokenSource, sentence};
 use crate::model::TokenAnswer;
 use crate::store::{Store, keys};
@@ -569,6 +569,32 @@ impl Tokens {
         {
             revoke(&self.http, &self.client_id, &previous);
         }
+        Ok(())
+    }
+
+    /// Moves the sign-in to `to`, the same server at another of its addresses,
+    /// which proved it holds the sign-in's key there: the tokens and the key
+    /// stay, the issuer and endpoints become `metadata`'s, read and checked at
+    /// that address. Nothing is kept here after, and nothing revoked: the
+    /// sign-in goes on there. A sign-in `to` held before is ended as
+    /// [`Tokens::install`] ends one.
+    pub fn move_to(&self, to: &Tokens, metadata: &ServerMetadata) -> Result<(), AuthError> {
+        if metadata.issuer != to.issuer || to.issuer == self.issuer {
+            return Err(AuthError::Failed(t!("errors.signIn.otherServer").into()));
+        }
+        let _one = lock(&self.serial);
+        let tokens = self.load().ok_or(AuthError::SignedOut(SignOutReason::Ended))?;
+        let moved = StoredTokens {
+            issuer: to.issuer.clone(),
+            token_endpoint: metadata.token_endpoint.clone(),
+            revocation_endpoint: metadata.revocation_endpoint.clone(),
+            ..tokens.clone()
+        };
+        to.install(moved, &tokens.scope)?;
+        *lock(&self.cache) = Some(None);
+        let _ = self.store.remove(&keys::tokens(&self.issuer));
+        lock(&self.proofs).proved_at = None;
+        *lock(&self.last_issued) = None;
         Ok(())
     }
 

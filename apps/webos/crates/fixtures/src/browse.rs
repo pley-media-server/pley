@@ -50,6 +50,9 @@ pub(crate) fn routes() -> Vec<Route> {
             // An answer to one challenge only.
             Ok(json(200, &body).with_header("Cache-Control", "no-store"))
         }),
+        locked("GET", "/api/server/addresses", Need::AnyApp, |_, state| {
+            Ok(json(200, &json!({ "server_id": ids::SERVER_ID, "addresses": state.other_addresses })))
+        }),
         locked("GET", "/api/auth/me", Need::AnyApp, |cx, state| {
             Ok(json(200, &views::me(state.profile(cx.caller().profile), cx.caller().scope())))
         }),

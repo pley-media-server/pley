@@ -5,9 +5,9 @@
 //!
 //! - signing in a TV with a code (approved at once, or after a delay), token
 //!   refresh with rotation and reuse detection, revocation, the server's
-//!   proofs of who it is (docs/API.md, "Telling servers apart"), the
-//!   household's profiles and switching between them (Sam's PIN is
-//!   [`ids::PIN`]);
+//!   proofs of who it is (docs/API.md, "Telling servers apart") and its
+//!   other addresses, the household's profiles and switching between them
+//!   (Sam's PIN is [`ids::PIN`]);
 //! - the catalog of [`ids`]: libraries with sorting, filters and paging,
 //!   Home's and libraries' hubs, items with files, streams, chapters, markers
 //!   and people, collections, playlists, My List, history and search;
@@ -293,6 +293,7 @@ impl FixtureServer {
             cast_tickets: Default::default(),
             hidden_collections: Vec::new(),
             before_categories: false,
+            other_addresses: Vec::new(),
         };
         let libraries: Vec<(i64, i64)> = catalog.libraries.iter().map(|l| (l.id, l.item_count)).collect();
         let shared = Arc::new(Shared {
@@ -431,6 +432,12 @@ impl FixtureServer {
     /// The server language (`language` in `GET /api/server`).
     pub fn set_server_language(&self, language: &str) {
         lock(&self.shared.state).server_language = Some(language.to_string());
+    }
+
+    /// The server's other addresses, `(url, network)`, as `GET /api/server/addresses` lists them.
+    pub fn set_other_addresses(&self, addresses: &[(&str, &str)]) {
+        lock(&self.shared.state).other_addresses =
+            addresses.iter().map(|(url, network)| serde_json::json!({ "url": url, "network": network })).collect();
     }
 
     /// The default date and time formats an administrator set (`date_format` and `time_format` in

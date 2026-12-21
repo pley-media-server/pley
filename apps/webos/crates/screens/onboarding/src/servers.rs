@@ -15,6 +15,7 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use pley_base::{Icon, Key, Point, Rect, TextOpts, Waker};
 use pley_core::addresses::{DEFAULT_PORT, candidates, host_port, origin, unencrypted};
 use pley_core::discovery::{self, ConnectProblem, FoundServer, SWEEP_TOTAL, SearchNews};
+use pley_core::relocate;
 use pley_core::store::SavedServer;
 use pley_core::{Cancel, Http, Promise};
 use pley_i18n::t;
@@ -423,6 +424,11 @@ impl ServersScreen {
             let (url, id) = (url.clone(), id.clone());
             self.choosing = None;
             match answer {
+                // Found at another of its addresses, it moved there with its sign-in.
+                Ok(info) if info.url != url => {
+                    cx.state.server_moved(&url, &info.url);
+                    go(cx, &info.url, &info.name, id.as_deref());
+                }
                 Ok(info) => go(cx, &url, &info.name, id.as_deref()),
                 Err(problem) => {
                     if matches!(problem, ConnectProblem::Unreachable { .. }) {
@@ -465,14 +471,16 @@ impl ServersScreen {
     }
 
     /// OK on a row: the server is checked and, when it answers as Pley, opened. A row's "Not
-    /// encrypted" tag is its only warning (`ServersViewModel.choose`).
+    /// encrypted" tag is its only warning (`ServersViewModel.choose`). A saved server that doesn't
+    /// answer at its address is looked for at its other addresses ([`relocate::check_saved`]).
     fn choose(&mut self, cx: &mut AppCx, row: &ServerRow) {
         if self.choosing.is_some() {
             return;
         }
         self.problem = None;
         let (http, url) = (cx.state.http().clone(), row.url.clone());
-        let promise = cx.tasks().spawn(move || discovery::check(&http, &url));
+        let (store, snapshots) = (cx.state.store().clone(), cx.state.snapshots().clone());
+        let promise = cx.tasks().spawn(move || relocate::check_saved(&http, &store, &snapshots, &url));
         self.choosing = Some((row.url.clone(), row.id.clone(), promise));
     }
 
@@ -900,7 +908,7 @@ mod tests {
     const CHECKING: &str = "Checking…";
 
     fn saved(url: &str, name: &str, id: Option<&str>) -> SavedServer {
-        SavedServer { url: url.into(), name: name.into(), id: id.map(Into::into), last_used: 0 }
+        SavedServer { url: url.into(), name: name.into(), id: id.map(Into::into), ..SavedServer::default() }
     }
 
     fn found(url: &str, name: &str, id: Option<&str>) -> FoundServer {
@@ -1250,6 +1258,45 @@ mod tests {
         assert_eq!(rig.state.server(), Some(server.url()));
         assert!(rig.state.listening(), "the events never started");
         assert!(rig.until(&mut s, |rig| rig.state.home_fresh() && rig.state.me().is_some()), "nothing was asked");
+    }
+
+    #[test]
+    fn a_saved_server_that_doesnt_answer_opens_at_another_of_its_addresses() {
+        use pley_core::auth::{ServerProof, StoredTokens, TokenAnswerParsed, Tokens};
+
+        let server = fixtures();
+        let mut rig = Rig::new();
+        // Signed in at an address where nothing answers now; the server named its own as another.
+        let gone = "http://127.0.0.1:9";
+        let (store, http) = rig.cx(|cx| (cx.store().clone(), cx.state.http().clone()));
+        let t = server.sign_in(pley_fixtures::ids::ALEX);
+        let proof = ServerProof {
+            server_id: pley_fixtures::ids::SERVER_ID.into(),
+            proof_id: t.proof_id,
+            proof_key: t.proof_key,
+        };
+        let parsed = TokenAnswerParsed {
+            access_token: t.access_token,
+            refresh_token: Some(t.refresh_token),
+            expires_in: t.expires_in as u64,
+            scope: t.scope,
+            proof: Some(proof),
+        };
+        let token = format!("{gone}/api/oauth/token");
+        let stored = StoredTokens::new(&parsed, gone, &token, &format!("{gone}/api/oauth/revoke"), now_ms());
+        Tokens::shared(gone, &store, &http).install(stored, &parsed.scope).unwrap();
+        store.remember_server(gone, "Den", None, now_ms()).unwrap();
+        store.set_other_addresses(gone, vec![server.url().to_string()]).unwrap();
+        let mut s = screen(&mut rig, &[(gone, "Den")]);
+        rig.frame(&mut s, Vec::new());
+        rig.press(&mut s, Key::Ok);
+        assert!(rig.until(&mut s, |rig| rig.reset_to(&Route::Home)), "Home never opened");
+        // The same sign-in, the server in use and on the list at the address that proved it.
+        assert_eq!(rig.state.server(), Some(server.url()));
+        assert!(rig.state.signed_in());
+        let saved = rig.state.saved_servers();
+        assert_eq!(saved.iter().map(|s| s.url.as_str()).collect::<Vec<_>>(), [server.url()]);
+        assert_eq!(saved[0].other_addresses, [gone]);
     }
 
     #[test]

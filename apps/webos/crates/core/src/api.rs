@@ -139,6 +139,12 @@ impl Api {
         self.send(self.request(method, path)).map(drop)
     }
 
+    /// The server's other addresses as it answers them (`GET /api/server/addresses`), read with
+    /// [`crate::addresses::keep`]; an older server answers 404.
+    pub fn other_addresses(&self) -> Result<serde_json::Value, ApiError> {
+        self.get("/api/server/addresses")
+    }
+
     // Account.
 
     /// Who the app acts as: `GET /api/auth/me`.

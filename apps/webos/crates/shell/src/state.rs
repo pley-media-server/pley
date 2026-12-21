@@ -25,6 +25,7 @@ use pley_core::model::{
     AppProfile, Hub, Hubs, ItemDetail, Library, LiveCategory, LiveChannel, LiveSummary, Me, ServerInfo,
 };
 use pley_core::model::{RequestList, RequestQuery, RequestSummary, ScanPhase, ServerEvent, SwitchTicket, TitleKind};
+use pley_core::relocate::{self, Reach};
 use pley_core::requests::title_key;
 use pley_core::store::{SavedServer, Snapshots, ThemePick, keys, snapshot_keys};
 use pley_core::{Api, ApiError, CapsOverrides, CapsReport, CastReceiver, Device, EventStream, Http, Promise, Settings};
@@ -215,7 +216,11 @@ pub struct AppState {
     requests_task: Option<Pending<Result<RequestSummary, ApiError>>>,
     catch_up_task: Option<Pending<Result<RequestList, ApiError>>>,
     profiles_task: Option<Pending<Result<Vec<AppProfile>, ApiError>>>,
-    reach_task: Option<Pending<Result<(), ApiError>>>,
+    /// The server in use checked while out of reach, from its address then: when it doesn't
+    /// answer there, the TV looks for it at its other addresses ([`relocate::reach`]).
+    reach_task: Option<(String, Pending<Result<Reach, ApiError>>)>,
+    /// The server whose other addresses were asked for in this launch, at its address then.
+    learned: Option<String>,
     caps_task: Option<Promise<CapsReport>>,
     events: Option<Listening>,
     out: Vec<AppEvent>,
@@ -315,6 +320,7 @@ impl AppState {
             catch_up_task: None,
             profiles_task: None,
             reach_task: None,
+            learned: None,
             caps_task: None,
             events: None,
             out: Vec::new(),
@@ -532,21 +538,9 @@ impl AppState {
         if let Err(e) = self.store.set_active_server(Some(&home)) {
             log::warn!("the server in use not saved: {e}");
         }
-        let tokens = Tokens::shared(&home, &self.store, &self.http);
-        let ended = self.ended.clone();
-        let (issuer, waker) = (home.clone(), self.waker.clone());
-        tokens.listen(move |_| {
-            *ended.lock().unwrap_or_else(|e| e.into_inner()) = Some(issuer.clone());
-            waker.wake();
-        });
-        let api = Api::new(self.http.clone(), &home, tokens.clone());
-        self.kept = tokens.signed_in();
-        self.fetch.set(Some(api.clone()));
-        self.api = Some(api);
-        self.tokens = Some(tokens);
+        self.attach(&home);
         // The formats this server named last, until it answers.
         let formats = self.store.server_formats(&home);
-        self.server = Some(home);
         self.signed_out = false;
         self.generation += 1;
         self.read_saved();
@@ -554,6 +548,50 @@ impl AppState {
         self.server_language = None;
         self.server_language_task = None;
         self.ask_server_language();
+    }
+
+    /// Makes `home` the server requests go to, with its sign-in.
+    fn attach(&mut self, home: &str) {
+        let tokens = Tokens::shared(home, &self.store, &self.http);
+        let ended = self.ended.clone();
+        let (issuer, waker) = (home.to_string(), self.waker.clone());
+        tokens.listen(move |_| {
+            *ended.lock().unwrap_or_else(|e| e.into_inner()) = Some(issuer.clone());
+            waker.wake();
+        });
+        let api = Api::new(self.http.clone(), home, tokens.clone());
+        self.kept = tokens.signed_in();
+        self.fetch.set(Some(api.clone()));
+        self.api = Some(api);
+        self.tokens = Some(tokens);
+        self.server = Some(home.to_string());
+    }
+
+    /// The server at `from` moved to `to`, another of its addresses, where it proved it is the one
+    /// signed in to ([`relocate::move_server`] moved its sign-in and what the TV kept for it): the
+    /// settings kept for it follow and, when it is the server in use, requests go there from now
+    /// on. It is the same server, so who is watching and what shows stay; it is asked again.
+    pub fn server_moved(&mut self, from: &str, to: &str) {
+        self.update_settings(|s| s.move_server(from, to));
+        if self.server.as_deref() != Some(from) {
+            return;
+        }
+        log::info!("the server answers at another of its addresses: the TV moved there");
+        self.stop_events();
+        self.attach(to);
+        self.generation += 1;
+        self.learned = None;
+        self.no_language_route.remove(from);
+        self.server_language = None;
+        self.server_language_task = None;
+        self.ask_server_language();
+        if self.offline {
+            self.server_answered();
+        }
+        self.items.clear();
+        self.last_sync = self.now;
+        self.refresh();
+        self.listen(self.visible);
     }
 
     /// Reads what was saved for the server's last profile: who, the libraries, Live TV's summary
@@ -584,6 +622,7 @@ impl AppState {
     /// libraries are asked for, and the events start.
     pub fn signed_in_now(&mut self) {
         self.kept = self.tokens.as_ref().is_some_and(|t| t.signed_in());
+        self.learned = None;
         self.signed_out = false;
         self.profile_gate_passed = true;
         self.generation += 1;
@@ -1281,6 +1320,8 @@ impl AppState {
     /// A load got no answer: the notice shows for 6 s (again each time the server goes), then the
     /// avatar's mark; meanwhile the server is asked every 5 s. Pley's client gives home-network
     /// servers 3 s to connect (`pley_core::http::HOME_CONNECT_TIMEOUT`), the TV app's watchdog.
+    /// A server with other addresses is asked at once, so that the TV finds it at one of them
+    /// without waiting.
     pub fn server_away(&mut self) {
         if self.offline {
             return;
@@ -1288,7 +1329,8 @@ impl AppState {
         log::info!("the server is out of reach");
         self.offline = true;
         self.notice_until = Some(self.now + OFFLINE_NOTICE);
-        self.ask_at = Some(self.now + OFFLINE_ASK);
+        let elsewhere = self.server.as_deref().is_some_and(|s| !self.store.other_addresses(s).is_empty());
+        self.ask_at = Some(if elsewhere { self.now } else { self.now + OFFLINE_ASK });
     }
 
     /// The server answers again: its events connected, or a load that had failed got a fresh answer.
@@ -1670,10 +1712,11 @@ impl AppState {
         if self.offline && self.visible && self.reach_task.is_none() && self.ask_at.is_some_and(|t| now >= t) {
             self.ask_at = None;
             let timeout = Duration::from_secs_f64(OFFLINE_ASK);
-            self.reach_task = Some(Pending {
-                generation: self.generation,
-                promise: self.spawn(move |api| api.reachable(timeout).map(drop)),
-            });
+            let (store, snapshots) = (self.store.clone(), self.snapshots.clone());
+            if let (Some(server), Some(tokens)) = (self.server.clone(), self.tokens.clone()) {
+                let promise = self.spawn(move |api| relocate::reach(api, &tokens, &store, &snapshots, timeout));
+                self.reach_task = Some((server, Pending { generation: self.generation, promise }));
+            }
         }
         if self.library_due.is_some_and(|t| now >= t) {
             self.library_due = None;
@@ -1754,6 +1797,7 @@ impl AppState {
                 if self.tokens.as_ref().is_some_and(|t| t.allows("profiles")) {
                     self.profiles_task = Some(Pending { generation, promise: self.spawn(|api| api.profiles()) });
                 }
+                self.learn_addresses();
                 self.load_live();
             }
             (Err(e), _) | (_, Err(e)) => {
@@ -1765,6 +1809,21 @@ impl AppState {
         if again {
             self.load_account();
         }
+    }
+
+    /// Asks the server, once in a launch, for its other addresses, kept with it for when its
+    /// address stops answering ([`relocate::learn`]): once it answered with the sign-in, at a
+    /// start, after signing in and at an address the TV moved to.
+    fn learn_addresses(&mut self) {
+        let Some(server) = self.server.clone().filter(|s| self.learned.as_ref() != Some(s)) else { return };
+        let Some(api) = self.api.clone() else { return };
+        self.learned = Some(server);
+        let store = self.store.clone();
+        self.tasks.detach(move || {
+            if let Err(e) = relocate::learn(&api, &store) {
+                log::info!("the server's other addresses not asked for: {e}");
+            }
+        });
     }
 
     fn collect_home(&mut self) {
@@ -1851,7 +1910,7 @@ impl AppState {
     }
 
     fn collect_reach(&mut self) {
-        let Some(task) = self.reach_task.as_mut() else { return };
+        let Some((from, task)) = self.reach_task.as_mut() else { return };
         let Some(answer) = task.take() else {
             if task.promise.failed() {
                 self.reach_task = None;
@@ -1859,12 +1918,18 @@ impl AppState {
             }
             return;
         };
+        let from = from.clone();
         self.reach_task = None;
+        // Moved, the sign-in is at the new address now, whatever happened here meanwhile.
+        if let Ok(Reach::Moved(to)) = &answer {
+            self.server_moved(&from, to);
+            return;
+        }
         if !self.offline {
             return;
         }
         match answer {
-            Ok(()) => {
+            Ok(_) => {
                 // A stream waiting out its back-off connects now; the app asks again itself, in
                 // case the stream stayed connected through a short blip.
                 if let Some(listening) = &self.events {
