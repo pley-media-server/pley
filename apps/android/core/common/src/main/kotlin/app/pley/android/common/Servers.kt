@@ -6,8 +6,18 @@ import java.net.URISyntaxException
 /** pley's web port, for addresses typed without one. */
 const val DEFAULT_PORT = 7539
 
-/** A server opened before. */
-data class SavedServer(val url: String, val name: String, val id: String?, val lastUsed: Long)
+/**
+ * A server opened before. [addresses]: its other addresses (on the home
+ * network, on a tailnet) to try when [url] doesn't answer, as the server
+ * last listed them, and the addresses the app moved it from.
+ */
+data class SavedServer(
+    val url: String,
+    val name: String,
+    val id: String?,
+    val lastUsed: Long,
+    val addresses: List<String> = emptyList(),
+)
 
 /** A server that answered on the local network. */
 data class FoundServer(val url: String, val name: String, val id: String?, val version: String)
@@ -85,7 +95,9 @@ object Servers {
     /**
      * The addresses to try, in turn, for what someone typed: a name on the
      * internet typed without `http://` is tried with https first (pley behind
-     * a proxy with a certificate), then with plain http on pley's port.
+     * a proxy with a certificate), then with plain http on pley's port. So
+     * is a Tailscale name (`nas.tail1234.ts.net`): https is the address
+     * Tailscale Serve gives the server.
      */
     fun candidates(input: String): List<String> {
         val url = normalizeUrl(input) ?: return emptyList()
@@ -93,7 +105,8 @@ object Servers {
         val typedScheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(text)
         val typedPort = Regex("""^[^/]*:\d+$""").matches(text.substringBefore('/'))
         val host = URI(url).host ?: return listOf(url)
-        if (typedScheme || typedPort || isLocalHost(host)) return listOf(url)
+        if (typedScheme || typedPort) return listOf(url)
+        if (isLocalHost(host) && !host.endsWith(".ts.net")) return listOf(url)
         return listOf("https://$host", url)
     }
 

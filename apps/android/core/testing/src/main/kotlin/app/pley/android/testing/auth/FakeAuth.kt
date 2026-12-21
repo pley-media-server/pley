@@ -103,6 +103,25 @@ class FakeAuthGraph(private val http: OkHttpClient = OkHttpClient()) : AuthGraph
 
     override fun hasTokens(issuer: String): Boolean = issuer in signedInTo || store.has(issuer)
 
+    /** The addresses where the server proves it is the one signed in to: [moveSignIn] moves there. */
+    val proving: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** The addresses [moveSignIn] was asked to move to, in order: each got the challenge, nothing more unless it proved. */
+    val challenged: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /** Moves the tokens of [issuer] to [address] when it is one of [proving], as the sign-in module does once a proof holds. */
+    override suspend fun moveSignIn(issuer: String, address: String): Boolean {
+        challenged += address
+        if (address !in proving) return false
+        val held = store.load(issuer) ?: return false
+        store.save(held.copy(issuer = address, tokenEndpoint = "$address/oauth/token", revocationEndpoint = "$address/oauth/revoke"))
+        store.wipe(issuer)
+        tokens.remove(issuer)
+        tokens.remove(address)
+        if (signedInTo.remove(issuer)) signedInTo += address
+        return true
+    }
+
     override fun profiles(issuer: String, api: OkHttpClient): Profiles = Profiles(api, tokens(issuer))
 
     override val deviceSignIn = FakeDeviceSignIn()

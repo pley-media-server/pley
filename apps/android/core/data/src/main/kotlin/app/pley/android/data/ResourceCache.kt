@@ -4,6 +4,7 @@ package app.pley.android.data
 
 import app.pley.android.auth.SignedOutException
 import app.pley.android.model.PleyJson
+import app.pley.android.network.OfflineException
 import app.pley.android.network.PleyApi
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -98,6 +99,8 @@ internal interface CacheNode {
  * - Switching profiles ([reset]) drops everything held in memory.
  *
  * [clock] is monotonic, in ms (the test's virtual time in tests).
+ * [unanswered] hears of a request the server didn't answer: the session
+ * then looks for it at its other addresses.
  */
 internal class ResourceCache(
     val scopes: StateFlow<ScopeState>,
@@ -106,6 +109,7 @@ internal class ResourceCache(
     val app: CoroutineScope,
     val clock: () -> Long,
     val compute: CoroutineDispatcher = Dispatchers.Default,
+    val unanswered: () -> Unit = {},
 ) {
     private val lock = Any()
     private var owner: ProfileScope? = null
@@ -341,6 +345,7 @@ internal class Entry<T>(
                 throw e
             } catch (e: Exception) {
                 state.update { Loadable.Failed(e, it.valueOrNull) }
+                if (e is OfflineException && !e.blocked) cache.unanswered()
                 Result.failure(e)
             }
         }.also { inFlight = it }

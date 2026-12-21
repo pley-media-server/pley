@@ -1,5 +1,6 @@
 package app.pley.android.network
 
+import app.pley.android.common.Addresses
 import app.pley.android.model.AddSubtitle
 import app.pley.android.model.Approval
 import app.pley.android.model.CastRequest
@@ -67,6 +68,7 @@ class HttpPleyApiTest {
         /** docs/API.md's examples. */
         const val NETWORK = """{"local":false,"ceiling_kbps":8000,"source":"playback","since":1761600000000,"probe":false}"""
         const val SEARCH = """{"results":[{"id":"opensubtitles:1234567","provider":"opensubtitles","language":"en","name":"Movie.2019.1080p.BluRay.x264-GRP","format":"srt","hearing_impaired":false,"forced":false,"downloads":1234,"matched":"hash"}]}"""
+        const val ADDRESSES = """{"server_id":"3f2a","addresses":[{"url":"https://nas.tail1234.ts.net","network":"tailscale"}]}"""
         const val ADDED = """{"index":5000,"codec":"subrip","language":"eng","title":"English","external":true,"text_based":true,"url":"/api/files/601/subtitles/5000.vtt","added":true}"""
     }
 
@@ -116,6 +118,7 @@ class HttpPleyApiTest {
         val order = request<EntryIds>("playlists/order_request.json")
         return listOf(
             Golden("health", json("server/health.json"), "GET /api/health") { health() },
+            Golden("serverAddresses", jsonAnswer(ADDRESSES), "GET /api/server/addresses") { serverAddresses() },
             Golden("server", json("server/info.json"), "GET /api/server") { server() },
             Golden("me", json("me/app_token.json"), "GET /api/auth/me") { me() },
             Golden("setLanguage", json("me/app_token.json"), "PUT /api/me/language", body = """{"language":"fr"}""") { setLanguage("fr") },
@@ -529,6 +532,20 @@ class HttpPleyApiTest {
         assertFalse(api.server().twoStepRequired)
         server.enqueue(jsonAnswer("""{"name":"Living Room","version":"0.42.0","two_step_required":true}"""))
         assertTrue(api.server().twoStepRequired)
+    }
+
+    @Test
+    fun theServersOtherAddressesAreItsAnswer() = runTest {
+        server.enqueue(jsonAnswer(ADDRESSES))
+        assertEquals(Json.parseToJsonElement(ADDRESSES), api.serverAddresses())
+        // A server before them.
+        server.enqueue(jsonAnswer("""{"error":"not_found"}""", code = 404))
+        assertNull(api.serverAddresses())
+        // Something else: an answer, with nothing to keep.
+        server.enqueue(MockResponse.Builder().code(200).body("<html>").build())
+        assertEquals(emptyList<String>(), Addresses.keep(issuer, api.serverAddresses()))
+        server.enqueue(jsonAnswer("{\"addresses\": ["))
+        assertEquals(JsonNull, api.serverAddresses())
     }
 
     @Test

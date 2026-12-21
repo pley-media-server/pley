@@ -159,6 +159,37 @@ internal class DownloadStore(private val root: File) {
         return result
     }
 
+    /**
+     * The downloads of the server at [from] are the same server's at [to]
+     * now (it moved): their folder and their entries follow. Nothing to do
+     * once they did.
+     */
+    @Synchronized
+    fun moveServer(from: String, to: String) {
+        if (from == to || state.value.none { it.server == from }) return
+        val source = File(root, hash(from))
+        val target = File(root, hash(to))
+        if (source.isDirectory) {
+            if (!target.exists()) {
+                source.renameTo(target)
+            } else {
+                // Some downloads there already: the folders of each profile and item.
+                source.walkBottomUp().filter { it.isFile }.forEach { file ->
+                    val moved = File(target, file.relativeTo(source).path)
+                    moved.parentFile?.mkdirs()
+                    if (!moved.exists()) file.renameTo(moved)
+                }
+                source.deleteRecursively()
+            }
+        }
+        state.update { list ->
+            val there = list.filter { it.server == to }.map { it.key.copy(server = from) }.toSet()
+            // The same item downloaded at both addresses: the one already there stays.
+            list.filterNot { it.server == from && it.key in there }.map { if (it.server == from) it.copy(server = to) else it }
+        }
+        save()
+    }
+
     /** Removes the download of [key] and its folder (first: on a full device that is what frees room). */
     @Synchronized
     fun remove(key: Key) {

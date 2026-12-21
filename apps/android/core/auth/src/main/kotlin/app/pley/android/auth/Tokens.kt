@@ -1,5 +1,6 @@
 package app.pley.android.auth
 
+import app.pley.android.common.Addresses
 import app.pley.android.common.UiText
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -150,6 +151,10 @@ class Tokens(
     /** The access token the last refresh or profile switch gave, and when (guarded by [mutex]). */
     private var lastIssued: Pair<String, Long>? = null
 
+    /** The sign-in went to another address of the server ([moveTo]): its end isn't this address's to tell. */
+    @Volatile
+    private var moved = false
+
     // Without the Keystore, so the tokens can be made on any thread: the
     // first request opens them.
     private val _signedIn = MutableStateFlow(store.has(issuer))
@@ -276,6 +281,46 @@ class Tokens(
     }
 
     /**
+     * Moves this sign-in to [address], another address of the same server
+     * (docs/API.md, "The server's other addresses"), once the server there
+     * has proved it holds this sign-in's key: nothing but the challenge
+     * goes there before. The tokens stay as they are; the issuer and the
+     * token and revocation endpoints are read again from the address's
+     * metadata, checked as at sign-in. True when the sign-in moved, and
+     * then it is [address]'s: this object holds no tokens any more, and
+     * says nothing of it ([signedIn] stays as it was), so whoever follows
+     * it isn't told the app signed out. A sign-in without a proof key has
+     * nothing to prove itself with, and stays. [http] follows no redirects
+     * and gives up in time.
+     */
+    internal suspend fun moveTo(address: String, http: OkHttpClient = this.http): Boolean {
+        val to = Addresses.origin(address) ?: return false
+        if (to == issuer) return false
+        try {
+            Transport.checkAddress(to)
+        } catch (_: AuthException) {
+            return false
+        }
+        val proof = load()?.proof ?: return false
+        val metadata = try {
+            ServerProofs.prove(http, to, proof, random)
+            ServerMetadata.fetch(http, to)
+        } catch (_: IOException) {
+            return false
+        }
+        return mutex.withLock {
+            // Signed out or signed in again meanwhile: not the sign-in that proved itself.
+            val tokens = store.load(issuer)?.takeIf { it.proof == proof } ?: return@withLock false
+            store.save(tokens.copy(issuer = metadata.issuer, tokenEndpoint = metadata.tokenEndpoint, revocationEndpoint = metadata.revocationEndpoint))
+            moved = true
+            store.wipe(issuer)
+            provedAt = null
+            lastIssued = null
+            true
+        }
+    }
+
+    /**
      * Returns once the server at this address has proved it is the one
      * signed in to, within the last half hour and on this network: no
      * token leaves before. A
@@ -321,6 +366,7 @@ class Tokens(
         store.save(fresh)
         // A new sign-in, a new key: the next token waits for its proof.
         provedAt = null
+        moved = false
         _signedIn.value = true
         previous
     }
@@ -330,7 +376,7 @@ class Tokens(
      * the Keystore's key went) means signed out, which [signedIn] says at
      * once, whoever read them first; unless a sign-in kept new ones since.
      */
-    private fun load(): StoredTokens? = store.load(issuer).also { if (it == null && !store.has(issuer)) _signedIn.value = false }
+    private fun load(): StoredTokens? = store.load(issuer).also { if (it == null && !moved && !store.has(issuer)) _signedIn.value = false }
 
     private fun signedOut(): Nothing {
         end(SignOutReason.ENDED)

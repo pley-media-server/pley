@@ -8,6 +8,13 @@ import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.pley.android.auth.AuthGraph
@@ -16,8 +23,10 @@ import app.pley.android.common.DeviceProfile
 import app.pley.android.common.Tier
 import app.pley.android.network.NetworkGraph
 import app.pley.android.network.PleyApi
+import app.pley.android.network.ProbeResult
 import app.pley.android.network.ServerEvents
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +101,12 @@ interface DataGraph {
                     auth = auth,
                     api = network::api,
                     forgetApis = network::forget,
+                    answers = { origin ->
+                        when (network.probe.probe(origin)) {
+                            is ProbeResult.Unreachable, ProbeResult.Blocked -> false
+                            else -> true
+                        }
+                    },
                     events = network::events,
                     trackDefaults = HttpTrackDefaults { issuer -> network.media(issuer) },
                     profile = profile,
@@ -126,6 +141,12 @@ class DataEnvironment(
     val api: (issuer: String, userId: Long?) -> PleyApi,
     /** Lets go of a server's APIs once its HTTP caches are deleted (NetworkGraph.forget). */
     val forgetApis: (issuer: String) -> Unit = {},
+    /**
+     * Whether anything answers at a server's address, an HTTP answer of any
+     * kind (GET /api/server, without a token): when nothing does, the app
+     * tries the server's other addresses.
+     */
+    val answers: suspend (origin: String) -> Boolean = { true },
     val events: (issuer: String) -> ServerEvents,
     val trackDefaults: TrackDefaultsRoute,
     val profile: DeviceProfile,
@@ -176,12 +197,16 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
             io = env.io,
             wallClock = env.wallClock,
             startupServer = { File(env.filesDir(), StartupFiles.SERVER) },
+            answers = env.answers,
+            moveData = ::moveData,
         )
     }
     override val servers: ServersRepository get() = serversImpl
 
     private val cacheLazy = lazy {
-        ResourceCache(sessionImpl.scopes, { env.api(it.issuer, it.userId) }, snapshotStore, env.scope, env.clock, env.compute)
+        ResourceCache(sessionImpl.scopes, { env.api(it.issuer, it.userId) }, snapshotStore, env.scope, env.clock, env.compute) {
+            sessionImpl.unanswered()
+        }
     }
     private val cache by cacheLazy
 
@@ -232,7 +257,7 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
     override val admin: ServerAdmin by lazy { if (env.profile.isTv) ServerAdmin.None else SessionServerAdmin(sessionImpl, cache) }
     override val requests: RequestsRepository by lazy {
         ServerRequests(
-            cache, live, env.foreground, sessionImpl.session.map { it?.scopes }, preferences(ServerRequests.FILE), env.scope, tv = env.profile.isTv,
+            cache, live, env.foreground, sessionImpl.session.map { it?.scopes }, requestsStore, env.scope, tv = env.profile.isTv,
         )
     }
 
@@ -245,12 +270,17 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
     }
 
     override val libraryViews: LibraryViews by lazy {
-        DataStoreLibraryViews(preferences(DataStoreLibraryViews.FILE), sessionImpl.scopes)
+        DataStoreLibraryViews(libraryViewsStore, sessionImpl.scopes)
     }
 
     override val liveTvViews: LiveTvViews by lazy {
-        DataStoreLiveTvViews(preferences(DataStoreLiveTvViews.FILE), sessionImpl.scopes)
+        DataStoreLiveTvViews(liveTvViewsStore, sessionImpl.scopes)
     }
+
+    // What is kept per server and profile, by the server's folder name (ProfileScope.server).
+    private val requestsStore by lazy { preferences(ServerRequests.FILE) }
+    private val libraryViewsStore by lazy { preferences(DataStoreLibraryViews.FILE) }
+    private val liveTvViewsStore by lazy { preferences(DataStoreLiveTvViews.FILE) }
 
     /** Deletes what was saved from [issuer]: its snapshots, its HTTP caches, and what is held in memory of it. */
     private suspend fun forgetData(issuer: String) {
@@ -266,6 +296,27 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
     }
 
     /**
+     * The server at [from] is at [to] now (ServersRepository.reach): what
+     * is kept by its address follows it, its snapshots and how its screens
+     * were left; its HTTP caches, whose answers are those of the old
+     * address, go.
+     */
+    private suspend fun moveData(from: String, to: String) {
+        val old = ProfileScope.serverKey(from)
+        val new = ProfileScope.serverKey(to)
+        snapshotStore.move(from, to)
+        for (store in listOf(requestsStore, libraryViewsStore, liveTvViewsStore)) {
+            try {
+                store.moveServer(old, new)
+            } catch (_: IOException) {
+                // Not moved: those screens open as they are.
+            }
+        }
+        withContext(env.io) { File(env.cacheDir(), "http/$old").deleteRecursively() }
+        env.forgetApis(from)
+    }
+
+    /**
      * A DataStore of preferences in filesDir/[file], on [DataEnvironment.io]
      * and ending with the graph's scope (a file has one DataStore at a
      * time). Written through Okio, which replaces the file in one move on
@@ -277,4 +328,24 @@ class AppDataGraph(private val env: DataEnvironment) : DataGraph {
             migrations = migrations,
             scope = CoroutineScope(env.scope.coroutineContext + env.io + SupervisorJob(env.scope.coroutineContext[Job])),
         )
+}
+
+/** Moves every value kept under `[from]/…` to `[to]/…`: a server's folder name (ProfileScope.server) when it moved. */
+internal suspend fun DataStore<Preferences>.moveServer(from: String, to: String) {
+    edit { p ->
+        for ((key, value) in p.asMap().entries.toList()) {
+            if (!key.name.startsWith("$from/")) continue
+            val name = to + key.name.removePrefix(from)
+            when (value) {
+                is String -> p[stringPreferencesKey(name)] = value
+                is Long -> p[longPreferencesKey(name)] = value
+                is Int -> p[intPreferencesKey(name)] = value
+                is Boolean -> p[booleanPreferencesKey(name)] = value
+                is Float -> p[floatPreferencesKey(name)] = value
+                is Double -> p[doublePreferencesKey(name)] = value
+                else -> continue
+            }
+            p.remove(key)
+        }
+    }
 }

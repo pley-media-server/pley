@@ -73,6 +73,7 @@ import app.pley.android.model.SortOrder
 import app.pley.android.model.StreamChoice
 import app.pley.android.model.TrickplayInfo
 import app.pley.android.model.WatchRequest
+import kotlinx.serialization.json.JsonElement
 
 /**
  * A subtitle track as WebVTT (GET /api/files/{id}/subtitles/{index}.vtt).
@@ -114,6 +115,15 @@ interface PleyApi {
 
     /** GET /api/server: the server's name, version and language. No token needed. */
     suspend fun server(): ServerInfo
+
+    /**
+     * GET /api/server/addresses: the server's other addresses, on the home
+     * network and on a tailnet, as it answered them (docs/API.md, "The
+     * server's other addresses"), for Addresses.keep, which keeps nothing
+     * of an answer that isn't as it should be; `null` from a server before
+     * them (404). Any app token.
+     */
+    suspend fun serverAddresses(): JsonElement?
 
     /** GET /api/auth/me: the profile the app acts as, and what it was allowed. Any app token. */
     suspend fun me(): Me

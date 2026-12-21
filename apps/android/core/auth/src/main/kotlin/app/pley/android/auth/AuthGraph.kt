@@ -24,6 +24,16 @@ interface AuthGraph {
      */
     fun hasTokens(issuer: String): Boolean
 
+    /**
+     * Moves the sign-in of [issuer] to [address], another address of the
+     * same server, once the server there proves it holds the sign-in's key
+     * (docs/API.md, "The server's other addresses"): nothing else goes to
+     * [address] before. The tokens stay, under [address]'s issuer, with its
+     * endpoints read again from its metadata. Each request there is given
+     * [MOVE_SECONDS] at most. True when it moved.
+     */
+    suspend fun moveSignIn(issuer: String, address: String): Boolean
+
     /** The profiles of [issuer]'s household, over [api] (a client with its tokens). */
     fun profiles(issuer: String, api: OkHttpClient): Profiles
 
@@ -44,6 +54,9 @@ interface AuthGraph {
     val events: SharedFlow<AuthEvent>
 
     companion object {
+        /** How long an address that may be the server's has to answer, each request, before the next is tried. */
+        const val MOVE_SECONDS = 3L
+
         /**
          * The sign-in module over the app's [root] client (its clients
          * derive from it, sharing its connections), introducing itself as
@@ -62,6 +75,8 @@ private class AppAuthGraph(private val context: Context) : AuthGraph {
     override fun tokens(issuer: String): Tokens = Auth.tokens(context, issuer)
 
     override fun hasTokens(issuer: String): Boolean = Auth.hasTokens(context, issuer)
+
+    override suspend fun moveSignIn(issuer: String, address: String): Boolean = Auth.move(context, issuer, address)
 
     override fun profiles(issuer: String, api: OkHttpClient): Profiles = Profiles(api, tokens(issuer))
 

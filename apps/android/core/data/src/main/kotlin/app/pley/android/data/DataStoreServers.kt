@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.pley.android.auth.AuthGraph
+import app.pley.android.common.Addresses
 import app.pley.android.common.SavedServer
 import app.pley.android.common.Servers
 import java.io.File
@@ -26,7 +27,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -72,7 +76,11 @@ interface LegacyPreferences {
     }
 }
 
-/** Saved servers as JSON, as the web view app's ServerStore writes them: `[{url, name, id, last_used}]`. */
+/**
+ * Saved servers as JSON, as the web view app's ServerStore writes them:
+ * `[{url, name, id, last_used}]`, with the server's other `addresses`
+ * when it has some, which the web view app leaves alone.
+ */
 object SavedServersJson {
     fun encode(servers: List<SavedServer>): String = buildJsonArray {
         for (s in servers) {
@@ -82,6 +90,7 @@ object SavedServersJson {
                     put("name", s.name)
                     put("id", s.id)
                     put("last_used", s.lastUsed)
+                    if (s.addresses.isNotEmpty()) put("addresses", JsonArray(s.addresses.map(::JsonPrimitive)))
                 },
             )
         }
@@ -106,6 +115,9 @@ object SavedServersJson {
                 name = (o["name"] as? JsonPrimitive)?.contentOrNull ?: url,
                 id = id,
                 lastUsed = (o["last_used"] as? JsonPrimitive)?.longOrNull ?: 0,
+                addresses = (o["addresses"] as? JsonArray).orEmpty()
+                    .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                    .take(Addresses.MAX_KEPT),
             )
         }
     }
@@ -117,6 +129,9 @@ internal object ServerKeys {
     val ACTIVE = stringPreferencesKey("active")
     val CLIENT_ID = stringPreferencesKey("client_id")
     val MIGRATED = booleanPreferencesKey("migrated_from_web_view")
+
+    /** The addresses servers moved from, and where to: `{from: to}` (ServersRepository.moved). */
+    val MOVED = stringPreferencesKey("moved")
 
     /** The profile last used on a server (an origin). */
     fun profile(origin: String) = longPreferencesKey("profile:$origin")
@@ -152,12 +167,15 @@ internal class WebViewMigration(private val legacy: LegacyPreferences) : DataMig
 }
 
 /**
- * The servers in a DataStore: saved ones, the active one, the profile
- * last used on each, and the install id.
+ * The servers in a DataStore: saved ones (with their other addresses), the
+ * active one, the profile last used on each, and the install id.
  *
  * [forgetData] deletes what was saved from a server (snapshots and HTTP
  * caches). [startupServer] is where the active origin is written for the
- * app's startup read, beside Home's copy.
+ * app's startup read, beside Home's copy. [answers] says whether anything
+ * answers at an address, and [moveData] moves what the device keeps by a
+ * server's address to another (snapshots, how screens were left), for
+ * [reach].
  */
 internal class DataStoreServers(
     private val store: DataStore<Preferences>,
@@ -168,6 +186,8 @@ internal class DataStoreServers(
     private val io: CoroutineDispatcher,
     private val wallClock: () -> Long,
     private val startupServer: (() -> File)?,
+    private val answers: suspend (origin: String) -> Boolean = { true },
+    private val moveData: suspend (from: String, to: String) -> Unit = { _, _ -> },
 ) : ServersRepository {
     /** Everything stored; `null` until read. */
     val prefs: StateFlow<Preferences?> = store.data
@@ -184,15 +204,110 @@ internal class DataStoreServers(
     /** The active server once read: `null` until then, then the origin or "" for none. */
     val activeRead: Flow<String?> = prefs.map { p -> if (p == null) null else p[ServerKeys.ACTIVE].orEmpty() }.distinctUntilChanged()
 
+    override val moved: Flow<Map<String, String>> = prefs.filterNotNull().map { movesOf(it) }.distinctUntilChanged()
+
     override suspend fun use(server: SavedServer) {
         val origin = ProfileScope.originOf(server.url)
         val now = wallClock()
         store.edit { p ->
             val list = SavedServersJson.decode(p[ServerKeys.SAVED])
-            p[ServerKeys.SAVED] = SavedServersJson.encode(Servers.withServer(list, server.copy(url = origin, lastUsed = now)))
+            // The server's other addresses stay, unless it comes with its own.
+            val before = list.firstOrNull { it.url == origin } ?: list.firstOrNull { server.id != null && it.id == server.id }
+            val addresses = server.addresses.ifEmpty {
+                before?.let { (if (it.url == origin) it.addresses else listOf(it.url) + it.addresses) }.orEmpty()
+            }.filter { it != origin }.distinct().take(Addresses.MAX_KEPT)
+            p[ServerKeys.SAVED] = SavedServersJson.encode(
+                Servers.withServer(list, server.copy(url = origin, lastUsed = now, addresses = addresses)),
+            )
             p[ServerKeys.ACTIVE] = origin
+            // A server's address again: what is kept by it stays its own.
+            val moves = movesOf(p)
+            if (origin in moves) p[ServerKeys.MOVED] = movesJson(moves - origin)
         }
         mirror()
+    }
+
+    /** The other addresses kept for the saved server [origin]. */
+    suspend fun addressesOf(origin: String): List<String> {
+        val o = ProfileScope.originOf(origin)
+        return SavedServersJson.decode(prefs.filterNotNull().first()[ServerKeys.SAVED]).firstOrNull { it.url == o }?.addresses.orEmpty()
+    }
+
+    /** Keeps [addresses] as the other addresses of the saved server [origin] (Addresses.keep made them). */
+    suspend fun setAddresses(origin: String, addresses: List<String>) {
+        val o = ProfileScope.originOf(origin)
+        if (addressesOf(o) == addresses) return
+        store.edit { p ->
+            val list = SavedServersJson.decode(p[ServerKeys.SAVED])
+            if (list.none { it.url == o }) return@edit
+            p[ServerKeys.SAVED] = SavedServersJson.encode(list.map { if (it.url == o) it.copy(addresses = addresses) else it })
+        }
+        mirror()
+    }
+
+    /** One look for a server at a time: two would each move it. */
+    private val reaching = Mutex()
+
+    /**
+     * Whether the saved server [origin] answers, and when it doesn't, its
+     * other addresses one after another (Addresses.tryOrder), each given
+     * [MOVE_MS] at most: the first where the server proves it holds the
+     * sign-in's key becomes its address, with its sign-in, what the device
+     * keeps by its address, the profile last used and, when it is the one
+     * in use, the server in use; the address it moved from joins the
+     * others, first. An address that is another saved server's is left to
+     * it. Where the server answers now; `null` when nothing does.
+     */
+    override suspend fun reach(origin: String): String? = reaching.withLock {
+        val from = ProfileScope.originOf(origin)
+        val saved = SavedServersJson.decode(prefs.filterNotNull().first()[ServerKeys.SAVED])
+        // Moved by another caller meanwhile: it answers there.
+        val server = saved.firstOrNull { it.url == from } ?: return@withLock movesOf(prefs.value)[from]
+        if (answers(from)) return@withLock from
+        for (address in Addresses.tryOrder(from, server.addresses)) {
+            if (saved.any { it.url == address }) continue
+            if (withTimeoutOrNull(MOVE_MS) { auth.moveSignIn(from, address) } != true) continue
+            moveData(from, address)
+            move(from, address)
+            return@withLock address
+        }
+        null
+    }
+
+    /**
+     * The saved server [from] is at [to] now: its entry, its profile, and
+     * the server in use when it is; [from] first among its other addresses,
+     * and among the moves ([moved]).
+     */
+    private suspend fun move(from: String, to: String) {
+        store.edit { p ->
+            val list = SavedServersJson.decode(p[ServerKeys.SAVED])
+            p[ServerKeys.SAVED] = SavedServersJson.encode(
+                list.map { s ->
+                    if (s.url != from) return@map s
+                    s.copy(url = to, addresses = (listOf(from) + s.addresses).filter { it != to }.distinct().take(Addresses.MAX_KEPT))
+                },
+            )
+            if (p[ServerKeys.ACTIVE] == from) p[ServerKeys.ACTIVE] = to
+            p[ServerKeys.profile(from)]?.let { p[ServerKeys.profile(to)] = it }
+            p.remove(ServerKeys.profile(from))
+            // Every move ends where the server is now: none leads on to another, or back.
+            val moves = movesOf(p).filterKeys { it != to }.mapValues { (_, at) -> if (at == from) to else at } + (from to to)
+            p[ServerKeys.MOVED] = movesJson(moves.entries.toList().takeLast(MAX_MOVES).associate { it.key to it.value })
+        }
+        mirror()
+    }
+
+    private fun movesJson(moves: Map<String, String>): String = JsonObject(moves.mapValues { JsonPrimitive(it.value) }).toString()
+
+    private fun movesOf(p: Preferences?): Map<String, String> {
+        val text = p?.get(ServerKeys.MOVED) ?: return emptyMap()
+        val o = try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        } ?: return emptyMap()
+        return o.mapNotNull { (from, to) -> (to as? JsonPrimitive)?.takeIf { it.isString }?.let { from to it.content } }.toMap()
     }
 
     override suspend fun forget(origin: String) {
@@ -247,5 +362,11 @@ internal class DataStoreServers(
     companion object {
         /** The DataStore's file, in filesDir. */
         const val FILE = "datastore/servers.preferences_pb"
+
+        /** How long another address has to prove it is the server (AuthGraph.MOVE_SECONDS). */
+        const val MOVE_MS = AuthGraph.MOVE_SECONDS * 1000
+
+        /** The moves kept ([moved]): those that came last. */
+        private const val MAX_MOVES = 32
     }
 }

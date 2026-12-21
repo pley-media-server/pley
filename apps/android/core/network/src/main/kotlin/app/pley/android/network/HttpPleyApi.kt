@@ -91,6 +91,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
@@ -140,6 +141,19 @@ class HttpPleyApi(
     override suspend fun health(): Health = get(Health.serializer(), "api", "health")
 
     override suspend fun server(): ServerInfo = get(ServerInfo.serializer(), "api", "server")
+
+    override suspend fun serverAddresses(): JsonElement? =
+        http().fetch(jsonRequest(address(listOf("api", "server", "addresses"))).get().build()) { response ->
+            if (response.code == 404) return@fetch null
+            if (!response.isSuccessful) throw ApiException.from(response)
+            // A few hundred bytes: a longer answer, cut short, reads as none.
+            val text = response.peekBody(MAX_ADDRESSES_BODY).string()
+            try {
+                PleyJson.parseToJsonElement(text)
+            } catch (_: SerializationException) {
+                JsonNull
+            }
+        }
 
     override suspend fun me(): Me = get(Me.serializer(), "api", "auth", "me")
 
@@ -628,6 +642,9 @@ class HttpPleyApi(
         private val JSON = "application/json".toMediaType()
         private val EMPTY = ByteArray(0).toRequestBody(null)
         private const val MAX_ERROR_BODY = 16L * 1024
+
+        /** The longest answer of GET /api/server/addresses read: 16 addresses take a few hundred bytes. */
+        private const val MAX_ADDRESSES_BODY = 64L * 1024
 
         /**
          * The header of a subtitle track still being read out of its file:
