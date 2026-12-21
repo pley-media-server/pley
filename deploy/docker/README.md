@@ -226,9 +226,13 @@ Tailscale then serves Pley over HTTPS at the host's tailnet name
 certificates turned on in Tailscale's admin console.
 
 Add `compose.tailscale.yaml` so Pley can ask the host's Tailscale what it
-serves, and tell the apps. On Docker's own network the container has no
-tailnet address of its own: Pley tells the apps the Serve address, or the
-address given in **Settings → Network → Tailscale**.
+serves, and tell the apps. Pley only reads, but the container can do
+through the socket whatever Tailscale lets `PLEY_UID` do: `PLEY_UID` must
+not be Tailscale's operator (`tailscale set --operator`), who may change
+its settings. Without the add-on, give the Serve address in
+**Settings → Network → Tailscale** instead. On Docker's own network the
+container has no tailnet address of its own: Pley tells the apps the Serve
+address, or the one given there.
 
 ## Everyday use
 
