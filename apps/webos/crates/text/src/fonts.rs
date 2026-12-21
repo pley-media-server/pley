@@ -73,8 +73,8 @@ impl Slot {
     }
 }
 
-/// A face in use: parsed, with the metrics layout needs. Its shaping tables
-/// are read the first time it shapes, and its shaping plans are kept.
+/// A face in use: parsed, with the metrics layout needs. Its shaping plans
+/// are kept.
 pub(crate) struct Face {
     pub(crate) font: Font,
     plans: Mutex<Vec<(PlanKey, Arc<Plan>)>>,
