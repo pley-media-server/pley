@@ -12,6 +12,11 @@ describes how they are made.
 
 - Libraries the app is built with are updated for their security fixes.
 
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+
 ## [0.1.26] - 2026-12-19
 
 ### Changed
