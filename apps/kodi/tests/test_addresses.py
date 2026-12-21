@@ -35,6 +35,17 @@ class RulesTest(unittest.TestCase):
         for case in fixture("other-addresses.json")["tryOrder"]:
             self.assertEqual(addresses.try_order(case["failed"], case["kept"]), case["out"], case["failed"])
 
+    def test_where_a_server_may_move(self):
+        cases = fixture("other-addresses.json")["mayMove"]
+        self.assertTrue(cases)
+        for case in cases:
+            self.assertEqual(addresses.may_move(case["to"]), case["out"], case["to"])
+        # This computer, as the tests' servers are, is home too; what isn't
+        # an address goes nowhere.
+        self.assertTrue(addresses.may_move("http://127.0.0.1:7539"))
+        self.assertFalse(addresses.may_move("ftp://192.168.1.20"))
+        self.assertFalse(addresses.may_move(None))
+
     def test_a_tailnets_name_is_tried_at_its_https_address_first(self):
         cases = [c for c in fixture("addresses.json")["candidates"] if "ts.net" in c["in"].lower()]
         self.assertEqual(len(cases), 4)
@@ -183,6 +194,18 @@ class MoveTest(unittest.TestCase):
             self.tokens.session()
         self.assertEqual(len(another.asked()), 2)
         self.assertEqual({path for path, _ in another.asked()}, {"/api/server"})
+
+    def test_plain_http_beyond_home_is_never_asked(self):
+        # Not even for a proof: the challenge would go in the clear.
+        dead = dead_address()
+        home = self.server()
+        asked = []
+        real = auth.prove
+        self.addCleanup(setattr, auth, "prove", real)
+        auth.prove = lambda address, *args, **kwargs: (asked.append(address), real(address, *args, **kwargs))[1]
+        self.sign_in(dead, ["http://203.0.113.7:7539", "http://pley.example.com", home.url])
+        self.assertEqual(self.tokens.session(), (home.url, "at-1"))
+        self.assertEqual(asked, [dead, home.url])
 
     def test_an_address_whose_metadata_names_another_server_is_passed_over(self):
         dead = dead_address()

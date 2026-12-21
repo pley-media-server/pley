@@ -10,7 +10,7 @@ import ipaddress
 import re
 import urllib.parse
 
-from .api import DEFAULT_PORT, normalize
+from .api import DEFAULT_PORT, is_private_address, normalize
 
 # The most kept, in the server's order.
 MOST = 16
@@ -72,6 +72,22 @@ def on_tailnet(url) -> bool:
     except ValueError:
         return host.endswith(TAILNET_NAME)
     return any(ip.version == net.version and ip in net for net in TAILNET)
+
+
+def may_move(url) -> bool:
+    """Whether a move may try `url`, checked before anything, the challenge
+    included, is sent there: https anywhere, plain http only to an address
+    on the home network (those api.check_unencrypted lets through) or on a
+    tailnet. The addresses come from the server, and the move's tokens
+    never go over plain http beyond them. The socket's own check still
+    follows, but a name off the tailnet over plain http is refused before
+    it is looked up: what it resolves to doesn't make it home."""
+    found = _host(url)
+    if found is None:
+        return False
+    if found[0] == "https":
+        return True
+    return is_private_address(found[1]) or on_tailnet(url)
 
 
 def keep(saved: str, answer) -> list:

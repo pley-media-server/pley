@@ -369,7 +369,8 @@ class Tokens:
 
     def _move(self, data: dict, keys: dict) -> bool:
         """The sign-in's address doesn't answer: the server's other
-        addresses are tried in turn (addresses.try_order), and the first
+        addresses are tried in turn (addresses.try_order; plain http only at
+        home or on the tailnet, addresses.may_move), and the first
         where the server proves itself takes the saved one's place, with the
         endpoints its metadata gives there, checked as at sign-in. The
         tokens stay as they are, and the address left joins the others. An
@@ -383,6 +384,10 @@ class Tokens:
                 return False
         kept = [a for a in data.get("addresses") or [] if isinstance(a, str)]
         for address in addresses.try_order(failed, kept):
+            if not addresses.may_move(address):
+                # Plain http beyond home or the tailnet: not even the
+                # challenge goes there.
+                continue
             try:
                 prove(address, keys, self.user_agent, self.random, timeout=MOVE_TIMEOUT)
                 meta = metadata(address, self.user_agent, timeout=MOVE_TIMEOUT)

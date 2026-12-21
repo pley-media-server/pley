@@ -77,11 +77,12 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   server's address:
   the sign-in moves there with its tokens, reading the server's endpoints
   there as at sign-in, and the address left joins the others. An address
-  that can't prove itself gets nothing else. This happens wherever the
-  add-on checks its server: as Kodi starts, at Try again, and after Kodi
-  wakes or changes networks. What Kodi keeps for a server typed in by its
-  address (a profile's theme, a library's tab) is kept by the server's id
-  from then on.
+  that can't prove itself gets nothing else, and one over plain http
+  beyond the home network or the tailnet isn't tried at all. This happens
+  wherever the add-on checks its server: as Kodi starts, at Try again, and
+  after Kodi wakes or changes networks. What Kodi keeps for a server typed
+  in by its address (a profile's theme, a library's tab) is kept by the
+  server's id from then on.
 - A name on a tailnet typed without a scheme or port
   (`nas.tail1234.ts.net`) is tried at its https address first, which
   `tailscale serve` gives it, then at Pley's port over http.
