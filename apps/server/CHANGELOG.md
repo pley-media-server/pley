@@ -20,7 +20,8 @@ describes how they are made.
   Passkeys and single sign-on work at the public addresses listed in
   Settings → Network, and Tailscale isn't offered to administrators. An
   account linked to a provider over plain HTTP is signed out everywhere
-  when it is made an administrator.
+  when it is made an administrator, and a device that signed in with
+  Tailscale or such a provider can't switch to an administrator's profile.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in

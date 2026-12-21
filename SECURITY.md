@@ -211,9 +211,11 @@ protect your server.
   linked there that is made an administrator is signed out everywhere,
   browsers and apps, since any of its sessions may have come from the
   provider, and a sign-in there still waiting for its second step ends.
-  A session such a provider began is a household member's like any
-  other: it switches to an administrator's profile with what that takes,
-  the profile's PIN, or its password and code.
+  A session such a provider began, with a second step after it or not,
+  and one switched to from it, never switches to an administrator's
+  profile, PIN or not, and ends when the profile it is on is made an
+  administrator. No session that began so is ever written for an
+  administrator's account, whatever was checked before.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:
@@ -266,7 +268,8 @@ protect your server.
   it: their accounts can't link, a link goes when an account becomes an
   administrator's, along with the sessions Tailscale began, and signing in
   refuses them. A session begun with Tailscale, and one switched to from
-  it, never switches to an administrator's profile, PIN or not. Unlinking
+  it, never switches to an administrator's profile, PIN or not, and is
+  never written for an administrator's account. Unlinking
   signs the account out everywhere else. An administrator can remove
   someone's provider and Tailscale links from Users, which signs them out;
   a new password leaves passkeys and links, as Account says. Accounts

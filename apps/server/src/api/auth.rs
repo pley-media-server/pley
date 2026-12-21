@@ -8,7 +8,7 @@ use super::remote;
 use crate::accounts::{self, UserDto};
 use crate::auth::grants::APP_TOKEN_PREFIX;
 use crate::auth::{
-    AuthUser, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
+    AuthUser, Began, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
     forwarded_https, hash_password, hash_token, session_cookie, token_from_parts, validate_password, validate_username,
     verify_password,
 };
@@ -166,21 +166,22 @@ pub(crate) async fn login_response(
     ip: Option<&str>,
     recovery_codes: Option<Vec<String>>,
 ) -> ApiResult<Response> {
-    login_response_by(state, user_id, headers, ip, recovery_codes, false).await
+    login_response_by(state, user_id, headers, ip, recovery_codes, Began::Otherwise).await
 }
 
-/// [`login_response`], for a session begun with Tailscale, or switched to
-/// from one (`by_tailscale`, see [`check_switch`]).
+/// [`login_response`], for a session that began a way administrators don't
+/// sign in with, or was switched to from one (`began`, see
+/// [`check_switch`]).
 pub(crate) async fn login_response_by(
     state: &AppState,
     user_id: i64,
     headers: &HeaderMap,
     ip: Option<&str>,
     recovery_codes: Option<Vec<String>>,
-    by_tailscale: bool,
+    began: Began,
 ) -> ApiResult<Response> {
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
-    let token = state.auth.create_session_by(user_id, agent, ip, by_tailscale).await?;
+    let token = state.auth.create_session_by(user_id, agent, ip, began).await?;
     let user = accounts::user(&state.db, user_id).await?.ok_or(AppError::Unauthorized)?;
     // A page at an https public address is reached over HTTPS whatever the
     // proxy in front says of the request: its cookie stays off plain HTTP.
@@ -727,6 +728,9 @@ pub(crate) enum SwitchError {
     NoWayIn,
     /// An administrator's profile, from a session begun with Tailscale.
     NotFromTailscale,
+    /// An administrator's profile, from a session begun with a sign-in
+    /// provider over plain HTTP.
+    NotFromProvider,
     /// A freer profile without a PIN, and no password was given.
     PasswordNeeded,
     /// A profile that has to set up two-step sign-in, which the server
@@ -766,6 +770,7 @@ impl From<SwitchError> for AppError {
             SwitchError::WrongPin => AppError::ForbiddenAs("wrong_pin", "wrong PIN".to_owned()),
             SwitchError::NoWayIn => AppError::forbidden(NO_WAY_IN),
             SwitchError::NotFromTailscale => AppError::ForbiddenAs("not_from_tailscale", NOT_FROM_TAILSCALE.to_owned()),
+            SwitchError::NotFromProvider => AppError::ForbiddenAs("not_from_provider", NOT_FROM_PROVIDER.to_owned()),
             SwitchError::PasswordNeeded => {
                 AppError::forbidden("this profile can see more than yours: it needs its password")
             }
@@ -785,6 +790,8 @@ pub(crate) const NO_WAY_IN: &str =
     "this profile can see more than yours: an administrator can give it a PIN to switch to it";
 pub(crate) const NOT_FROM_TAILSCALE: &str = "this device signed in with Tailscale, which administrators don't: \
     sign out, then sign in to the administrator's account";
+pub(crate) const NOT_FROM_PROVIDER: &str = "this device signed in with a provider over plain HTTP, which \
+    administrators don't: sign out, then sign in to the administrator's account";
 pub(crate) const TICKET_SPENT: &str = "this cast's switch has expired or was used: cast again";
 pub(crate) const CAST_NEEDS_PIN: &str =
     "this device's profile can see less than yours: give your profile a PIN to cast to it";
@@ -802,9 +809,10 @@ pub(crate) const SET_UP_FIRST: &str =
 /// a profile at least as free, until it gets a PIN. Attempts are throttled
 /// per profile (`profile:{id}`) and wrong PINs counted in a row
 /// (`users.pin_failures`), for the web app and apps alike. A session begun
-/// with Tailscale (`by_tailscale`), which whoever reached a linked device
-/// has, doesn't switch to an administrator's profile at all: they sign in
-/// to it.
+/// with Tailscale, which whoever reached a linked device has, or with a
+/// sign-in provider over plain HTTP, which anyone on its network can answer
+/// for (`began`), doesn't switch to an administrator's profile at all: they
+/// sign in to it.
 ///
 /// While the server requires two-step sign-in, a profile that has to set it
 /// up takes its password whatever else it has, administrators' switches
@@ -814,7 +822,7 @@ pub(crate) const SET_UP_FIRST: &str =
 pub(crate) async fn check_switch(
     state: &AppState,
     from: &AuthUser,
-    by_tailscale: bool,
+    began: Began,
     target: i64,
     pin: Option<&str>,
     password: Option<&str>,
@@ -830,8 +838,12 @@ pub(crate) async fn check_switch(
     if target == from.id {
         return Ok(None);
     }
-    if by_tailscale && profile.is_admin {
-        return Err(SwitchError::NotFromTailscale);
+    if profile.is_admin {
+        match began {
+            Began::Tailscale => return Err(SwitchError::NotFromTailscale),
+            Began::PlainProvider => return Err(SwitchError::NotFromProvider),
+            Began::Otherwise => {}
+        }
     }
     let freer = is_freer(from, &profile);
     let attempt = state.auth.throttle.begin(&format!("profile:{target}")).map_err(SwitchError::Throttled)?;
@@ -959,9 +971,9 @@ pub async fn switch(
     CurrentToken(token): CurrentToken,
     Json(body): Json<Switch>,
 ) -> ApiResult<Response> {
-    let by_tailscale = match token.as_deref() {
-        Some(token) => state.auth.by_tailscale(token).await?,
-        None => false,
+    let began = match token.as_deref() {
+        Some(token) => state.auth.began(token).await?,
+        None => Began::Otherwise,
     };
     let recovery_codes = match body.ticket.as_deref() {
         Some(ticket) => {
@@ -973,7 +985,7 @@ pub async fn switch(
             check_switch(
                 &state,
                 &user,
-                by_tailscale,
+                began,
                 body.user_id,
                 body.pin.as_deref(),
                 body.password.as_deref(),
@@ -986,6 +998,6 @@ pub async fn switch(
     if let Some(token) = token {
         state.auth.revoke(&token).await;
     }
-    // Switched, a session begun with Tailscale is still one.
-    login_response_by(&state, body.user_id, &headers, ip.as_deref(), recovery_codes, by_tailscale).await
+    // Switched, a session is still one that began as the one it came from.
+    login_response_by(&state, body.user_id, &headers, ip.as_deref(), recovery_codes, began).await
 }

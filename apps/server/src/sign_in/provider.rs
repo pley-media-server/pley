@@ -55,6 +55,7 @@ use sha2::{Digest, Sha256};
 use url::Url;
 
 use super::jws::{self, Claims, Expected, Jwk};
+use crate::auth::Began;
 use crate::db::Db;
 use crate::error::AppError;
 use crate::oauth::fetch::is_public;
@@ -165,6 +166,8 @@ pub struct Ticket {
     pub return_to: String,
     /// Whether its cookie is `__Host-`, at an https address.
     pub secure: bool,
+    /// How its session begins: at a provider over plain HTTP, or not.
+    pub began: Began,
     source: String,
     made: Instant,
     tries: u32,
@@ -650,6 +653,7 @@ impl Providers {
         username: &str,
         return_to: String,
         secure: bool,
+        began: Began,
         source: Option<IpAddr>,
     ) -> Result<String, AppError> {
         let source = super::source_of(source);
@@ -664,6 +668,7 @@ impl Providers {
             username: username.to_owned(),
             return_to,
             secure,
+            began,
             source,
             made: Instant::now(),
             tries: 0,
@@ -1229,36 +1234,46 @@ mod tests {
         let settings = Arc::new(SettingsStore::load(&db).await.unwrap());
         let providers = Providers::new(db, settings, None);
         let source: Option<IpAddr> = Some("192.0.2.1".parse().unwrap());
-        let value = providers.ticket(1, "sam", "/".into(), true, source).unwrap();
+        let value = providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).unwrap();
         for _ in 0..MAX_TICKET_TRIES {
             assert_eq!(providers.ticket_of(&value).map(|t| t.user_id), Some(1));
         }
         assert!(providers.ticket_of(&value).is_none());
         assert!(providers.ticket_of("another").is_none());
         for _ in 0..MAX_PER_ADDRESS {
-            providers.ticket(1, "sam", "/".into(), true, source).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).unwrap();
         }
-        assert!(providers.ticket(1, "sam", "/".into(), true, source).is_err());
-        assert!(providers.ticket(1, "sam", "/".into(), true, Some("192.0.2.2".parse().unwrap())).is_ok());
+        assert!(providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).is_err());
+        assert!(
+            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some("192.0.2.2".parse().unwrap())).is_ok()
+        );
         // An IPv6 /64 is one address.
         for n in 0..MAX_PER_ADDRESS {
             let ip = format!("2001:db8:1:2::{:x}", n + 1).parse().unwrap();
-            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some(ip)).unwrap();
         }
-        assert!(providers.ticket(1, "sam", "/".into(), true, Some("2001:db8:1:2:ffff::1".parse().unwrap())).is_err());
+        assert!(
+            providers
+                .ticket(1, "sam", "/".into(), true, Began::Otherwise, Some("2001:db8:1:2:ffff::1".parse().unwrap()))
+                .is_err()
+        );
 
         // A flood from many addresses makes the oldest go, never refusing
         // someone new.
-        let first = providers.ticket(3, "joe", "/".into(), true, Some("198.51.100.1".parse().unwrap())).unwrap();
+        let first = providers
+            .ticket(3, "joe", "/".into(), true, Began::Otherwise, Some("198.51.100.1".parse().unwrap()))
+            .unwrap();
         for n in 0..MAX_PENDING {
             let ip = IpAddr::V4(std::net::Ipv4Addr::from(0x0a00_0000 + n as u32));
-            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some(ip)).unwrap();
         }
         assert!(providers.ticket_of(&first).is_none());
         assert!(providers.tickets.len() <= MAX_PENDING);
-        let late = providers.ticket(4, "kim", "/".into(), true, Some("198.51.100.2".parse().unwrap())).unwrap();
+        let late = providers
+            .ticket(4, "kim", "/".into(), true, Began::Otherwise, Some("198.51.100.2".parse().unwrap()))
+            .unwrap();
         assert_eq!(providers.ticket_of(&late).map(|t| t.user_id), Some(4));
-        let spent = providers.ticket(2, "ann", "/".into(), true, None).unwrap();
+        let spent = providers.ticket(2, "ann", "/".into(), true, Began::Otherwise, None).unwrap();
         providers.spend(&spent);
         assert!(providers.ticket_of(&spent).is_none());
     }

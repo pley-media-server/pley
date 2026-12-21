@@ -674,6 +674,7 @@
     "turnOnAndSwitch": "Aç ve geç",
     "cantLoad": "Profiller yüklenemedi",
     "locked": "{{name}} profilinizden daha fazlasını görebilir: bu profile geçebilmeniz için bir yönetici ona PIN verebilir.",
+    "notFromProvider": "Bu cihaz, yöneticilerin burada kullanamadığı tek oturum açma ile oturum açtı. Oturumu kapatın, ardından şu hesapla oturum açın: {{name}}.",
     "notFromTailscale": "Bu cihaz, yöneticilerin kullanamadığı Tailscale ile oturum açtı. Oturumu kapatın, ardından şu hesapla oturum açın: {{name}}.",
     "continueAs": "Devam et: {{name}}"
   },

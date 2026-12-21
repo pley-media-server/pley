@@ -426,9 +426,14 @@ pub async fn update_user(
             let settings = state.settings.get();
             let before = crate::sign_in::ways_in(&mut tx, id, &settings).await?.count();
             sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
-            // So do its sessions that Tailscale began, which whoever reached
-            // a linked device may have.
-            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND by_tailscale").bind(id).execute(&mut *tx).await?;
+            // So do the sessions on it that Tailscale began, which whoever
+            // reached a linked device may have, or a provider over plain
+            // HTTP did: its own, and those switched to it from another
+            // profile.
+            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND (by_tailscale OR by_plain_provider)")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
             // A provider over plain HTTP, which anyone on its network can
             // answer for, may have begun or confirmed any of its sessions,
             // and those allowed its apps: the account is signed out

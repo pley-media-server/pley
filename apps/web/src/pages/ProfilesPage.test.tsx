@@ -17,10 +17,12 @@ const stuck: User = { ...testUser, id: 6, name: "Robin", is_admin: false, has_pi
 const lately: User = { ...testUser, id: 7, name: "Jo", is_admin: false };
 /** An administrator with a PIN, which this device signed in with Tailscale can't switch to. */
 const keeper: User = { ...testUser, id: 8, name: "Keeper", is_admin: true, has_pin: true };
+/** Another, which this device signed in with a provider over plain HTTP can't switch to. */
+const warden: User = { ...testUser, id: 9, name: "Warden", is_admin: true, has_pin: true };
 
 function serve() {
   return mockApi({
-    "GET /api/auth/profiles": () => [me, kid, locked, admin, guarded, stuck, lately, keeper],
+    "GET /api/auth/profiles": () => [me, kid, locked, admin, guarded, stuck, lately, keeper, warden],
     "POST /api/auth/switch": (req) => {
       const body = req.body as { user_id: number; pin?: string; password?: string; code?: string };
       if (body.user_id === guarded.id) {
@@ -30,6 +32,7 @@ function serve() {
       }
       if (body.user_id === locked.id && body.pin !== "2468") return apiError(403, "wrong_pin", "wrong PIN");
       if (body.user_id === keeper.id) return apiError(403, "not_from_tailscale", "this device signed in with Tailscale");
+      if (body.user_id === warden.id) return apiError(403, "not_from_provider", "this device signed in with a provider over plain HTTP");
       if (body.user_id === stuck.id) return apiError(403, "pin_locked", "this profile's PIN is locked after too many wrong tries");
       if (body.user_id === lately.id && body.pin !== "1357") return apiError(403, "wrong_pin", body.pin ? "wrong PIN" : "this profile is protected by a PIN");
       if (body.user_id === admin.id && body.password !== "secret") return apiError(403, "forbidden", "wrong password");
@@ -128,6 +131,17 @@ describe("ProfilesPage", () => {
     await user.click(await screen.findByRole("button", { name: "Keeper" }));
     await user.keyboard("1234{Enter}");
     expect(await screen.findByText(/signed in with Tailscale.*sign in as Keeper/)).toBeInTheDocument();
+    expect(screen.queryByText("Enter the profile PIN")).not.toBeInTheDocument();
+  });
+
+  it("says an administrator signs in, from a device that signed in with a provider over plain HTTP", async () => {
+    const user = userEvent.setup();
+    serve();
+    renderProfiles();
+
+    await user.click(await screen.findByRole("button", { name: "Warden" }));
+    await user.keyboard("1234{Enter}");
+    expect(await screen.findByText(/signed in with single sign-on.*sign in as Warden/)).toBeInTheDocument();
     expect(screen.queryByText("Enter the profile PIN")).not.toBeInTheDocument();
   });
 

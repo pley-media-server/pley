@@ -66,6 +66,33 @@ pub struct AuthUser {
     pub shows_audiobooks: bool,
 }
 
+/// A way a session began that administrators don't sign in with, since
+/// someone else can answer it: such a session never switches to an
+/// administrator's profile, nor does one switched to from it, and it ends
+/// when its account is made an administrator (`sessions.by_tailscale` and
+/// `by_plain_provider`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Began {
+    /// Another way: nothing is held back.
+    #[default]
+    Otherwise,
+    /// With Tailscale, which whoever reached a linked device has.
+    Tailscale,
+    /// With a sign-in provider reached over plain HTTP, which anyone on its
+    /// network can answer for.
+    PlainProvider,
+}
+
+impl Began {
+    fn of(by_tailscale: bool, by_plain_provider: bool) -> Began {
+        match (by_tailscale, by_plain_provider) {
+            (true, _) => Began::Tailscale,
+            (false, true) => Began::PlainProvider,
+            (false, false) => Began::Otherwise,
+        }
+    }
+}
+
 /// What a compatibility token allows (see [`compatibility`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CompatibilityAccess {
@@ -643,29 +670,30 @@ impl AuthService {
         user_agent: Option<&str>,
         ip: Option<&str>,
     ) -> Result<String, AppError> {
-        self.create_session_drawing(new_token, user_id, user_agent, ip, false).await
+        self.create_session_drawing(new_token, user_id, user_agent, ip, Began::Otherwise).await
     }
 
-    /// [`AuthService::create_session`], for a session begun with Tailscale,
-    /// or switched to from one (`by_tailscale`).
+    /// [`AuthService::create_session`], for a session that began a way
+    /// administrators don't sign in with, or was switched to from one
+    /// (`began`). It is refused for an administrator's account.
     pub async fn create_session_by(
         &self,
         user_id: i64,
         user_agent: Option<&str>,
         ip: Option<&str>,
-        by_tailscale: bool,
+        began: Began,
     ) -> Result<String, AppError> {
-        self.create_session_drawing(new_token, user_id, user_agent, ip, by_tailscale).await
+        self.create_session_drawing(new_token, user_id, user_agent, ip, began).await
     }
 
-    /// Whether session `token` began with Tailscale, or was switched to
-    /// from one that did.
-    pub async fn by_tailscale(&self, token: &str) -> Result<bool, AppError> {
-        let by: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM sessions WHERE token_hash = ?")
-            .bind(hash_token(token))
-            .fetch_optional(&self.db.read)
-            .await?;
-        Ok(by.unwrap_or(false))
+    /// How session `token` began, or the one it was switched to from.
+    pub async fn began(&self, token: &str) -> Result<Began, AppError> {
+        let by: Option<(bool, bool)> =
+            sqlx::query_as("SELECT by_tailscale, by_plain_provider FROM sessions WHERE token_hash = ?")
+                .bind(hash_token(token))
+                .fetch_optional(&self.db.read)
+                .await?;
+        Ok(by.map(|(tailscale, provider)| Began::of(tailscale, provider)).unwrap_or_default())
     }
 
     /// [`AuthService::create_session`], with tokens from `draw`.
@@ -675,14 +703,18 @@ impl AuthService {
         user_id: i64,
         user_agent: Option<&str>,
         ip: Option<&str>,
-        by_tailscale: bool,
+        began: Began,
     ) -> Result<String, AppError> {
         let token = session_token(draw);
         let now = now();
-        sqlx::query(
+        // One that began a way administrators don't sign in with is never an
+        // administrator's. That is checked as it is written: the account
+        // may have been made one since whoever asked for it looked.
+        let made = sqlx::query(
             "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip,
-                                   by_tailscale)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                   by_tailscale, by_plain_provider)
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+             WHERE NOT (? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))",
         )
         .bind(hash_token(&token))
         .bind(user_id)
@@ -691,9 +723,15 @@ impl AuthService {
         .bind(now + SESSION_TTL_SECS)
         .bind(user_agent.map(|ua| ua.chars().take(200).collect::<String>()))
         .bind(ip)
-        .bind(by_tailscale)
+        .bind(began == Began::Tailscale)
+        .bind(began == Began::PlainProvider)
+        .bind(began != Began::Otherwise)
+        .bind(user_id)
         .execute(&self.db.write)
         .await?;
+        if made.rows_affected() == 0 {
+            return Err(AppError::forbidden("administrators don't sign in this way"));
+        }
         Ok(token)
     }
 
@@ -1830,6 +1868,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_session_begun_a_way_administrators_dont_sign_in_is_never_an_administrators() {
+        let dir = crate::testing::tempdir();
+        let (db, auth) = service_with_user(dir.path()).await;
+        for began in [Began::Tailscale, Began::PlainProvider] {
+            let kid = auth.create_session_by(1, None, None, began).await.unwrap();
+            assert_eq!(auth.began(&kid).await.unwrap(), began);
+            // Whatever whoever asked for it checked before.
+            assert!(matches!(auth.create_session_by(2, None, None, began).await, Err(AppError::Forbidden(_))));
+        }
+        let sessions: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM sessions").fetch_all(&db.read).await.unwrap();
+        assert_eq!(sessions, [1, 1]);
+        let usual = auth.create_session_by(2, None, None, Began::Otherwise).await.unwrap();
+        assert_eq!(auth.began(&usual).await.unwrap(), Began::Otherwise);
+        assert_eq!(auth.began("pley_no_such_session").await.unwrap(), Began::Otherwise);
+    }
+
+    #[tokio::test]
     async fn expired_and_disabled_sessions_stop_working() {
         let dir = crate::testing::tempdir();
         let (db, auth) = service_with_user(dir.path()).await;
@@ -2123,7 +2178,8 @@ mod tests {
         let dir = crate::testing::tempdir();
         let (_db, auth) = service_with_user(dir.path()).await;
         let mut draws = ["pley_at_x", "pley_rt_y", "pleyfine"].into_iter().map(str::to_owned);
-        let token = auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None, false).await.unwrap();
+        let token =
+            auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None, Began::Otherwise).await.unwrap();
         assert_eq!(token, "pleyfine");
         assert!(auth.validate(&token).await.is_some());
     }

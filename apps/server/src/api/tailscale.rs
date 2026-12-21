@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use super::auth::{login_response_by, second_step};
 use super::sign_in::{confirmed, session_of, signs_in_by_itself};
-use crate::auth::{AuthUser, ClientIp, CurrentToken, from_another_site};
+use crate::auth::{AuthUser, Began, ClientIp, CurrentToken, from_another_site};
 use crate::error::{ApiResult, AppError};
 use crate::sign_in::tailscale::{Connection, Person, Refusal};
 use crate::sign_in::{self, Strength};
@@ -138,7 +138,7 @@ pub async fn sign_in(
         .execute(&state.db.write)
         .await;
     tracing::info!("'{username}' signed in with Tailscale");
-    login_response_by(&state, user_id, &headers, ip.as_deref(), codes, true).await
+    login_response_by(&state, user_id, &headers, ip.as_deref(), codes, Began::Tailscale).await
 }
 
 // ------------------------------------------------------------------ an account's link

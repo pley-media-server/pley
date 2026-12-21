@@ -10,9 +10,9 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
 use super::accounts::{create_invited, valid_invite};
-use super::auth::{can_set_up_two_step, login_response, owes_second_step, second_step};
+use super::auth::{can_set_up_two_step, login_response_by, owes_second_step, second_step};
 use super::sign_in::{SignInStatus, confirm_kinds, confirmed, reached, session_of, signs_in_by_itself, status_of};
-use crate::auth::{AdminUser, AuthUser, ClientIp, CurrentToken, SourceIp, forwarded_https, validate_username};
+use crate::auth::{AdminUser, AuthUser, Began, ClientIp, CurrentToken, SourceIp, forwarded_https, validate_username};
 use crate::error::{ApiResult, AppError};
 use crate::settings::SettingsPatch;
 use crate::sign_in::provider::{
@@ -41,6 +41,12 @@ const NOT_FOR_ADMINISTRATORS: &str =
 /// can answer for it: administrators don't sign in, link or confirm there.
 fn plain_http(issuer: &str) -> bool {
     issuer.starts_with("http://")
+}
+
+/// How a session the provider at `issuer` signs in began: one from a
+/// provider over plain HTTP stays out of administrators' profiles.
+fn began_at(issuer: &str) -> Began {
+    if plain_http(issuer) { Began::PlainProvider } else { Began::Otherwise }
 }
 
 /// Whether `user_id` is an administrator's account.
@@ -519,15 +525,22 @@ async fn go_on(
     let secure = is_https(&pending.address);
     // The provider is one factor, whatever it says of how the person
     // signed in there.
+    let began = began_at(&pending.issuer);
     if owes_second_step(state, user_id, Strength::One).await.map_err(|_| "unavailable")? {
-        let ticket =
-            state.providers.ticket(user_id, username, pending.return_to.clone(), secure, source).map_err(|_| "busy")?;
+        let ticket = state
+            .providers
+            .ticket(user_id, username, pending.return_to.clone(), secure, began, source)
+            .map_err(|_| "busy")?;
         let cookie = cookie(PENDING_COOKIE, &ticket, secure, "Strict", TICKET_LIFETIME);
         let location = format!("/login?continue=provider&next={}", encoded(&pending.return_to));
         return Ok((location, vec![cookie]));
     }
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
-    let token = state.auth.create_session(user_id, agent, ip).await.map_err(|_| "unavailable")?;
+    let token = state.auth.create_session_by(user_id, agent, ip, began).await.map_err(|err| match err {
+        // Made an administrator since the provider answered.
+        AppError::Forbidden(_) if began != Began::Otherwise => "not_for_administrators",
+        _ => "unavailable",
+    })?;
     tracing::info!("'{username}' signed in with the sign-in provider");
     let session = crate::auth::session_cookie(&token, secure || forwarded_https(headers));
     Ok((pending.return_to.clone(), vec![session]))
@@ -624,7 +637,8 @@ pub async fn continue_sign_in(
     .await?;
     state.providers.spend(&value);
     tracing::info!("'{}' signed in with the sign-in provider and a second step", ticket.username);
-    let mut response = login_response(&state, ticket.user_id, &headers, ip.as_deref(), codes).await?;
+    // The second step doesn't change how the sign-in began.
+    let mut response = login_response_by(&state, ticket.user_id, &headers, ip.as_deref(), codes, ticket.began).await?;
     if let Ok(clear) = HeaderValue::from_str(&clear(PENDING_COOKIE, secure)) {
         response.headers_mut().append(header::SET_COOKIE, clear);
     }

@@ -38,12 +38,12 @@ use serde_json::{Value, json};
 use url::Url;
 
 use super::auth::{
-    NO_WAY_IN, NOT_ALLOWED, NOT_FROM_TAILSCALE, PIN_LOCKED, PIN_NEEDED, SwitchError, SwitchTarget, TICKET_SPENT,
-    check_own_pin, check_switch, check_ticket_switch, switch_needs, switch_targets,
+    NO_WAY_IN, NOT_ALLOWED, NOT_FROM_PROVIDER, NOT_FROM_TAILSCALE, PIN_LOCKED, PIN_NEEDED, SwitchError, SwitchTarget,
+    TICKET_SPENT, check_own_pin, check_switch, check_ticket_switch, switch_needs, switch_targets,
 };
 use crate::auth::grants::{self, GrantRow, IssueError, Issued, NewGrant, RefreshError, RefreshInput, SwitchInput};
 use crate::auth::scopes::{Scope, Scopes};
-use crate::auth::{AdminUser, AuthUser, ClientIp, SourceIp, cookie_token, forwarded_https, hash_token};
+use crate::auth::{AdminUser, AuthUser, Began, ClientIp, SourceIp, cookie_token, forwarded_https, hash_token};
 use crate::error::{ApiResult, AppError};
 use crate::oauth::AppSnapshot;
 use crate::oauth::clients::{self, ClientError, RedirectKind};
@@ -1260,7 +1260,7 @@ async fn switch_profile(
             return Err(OAuthError::invalid_request(SAME_PROFILE));
         }
     } else {
-        check_switch(state, &holder.user, false, profile, form.get("pin"), None, None, None)
+        check_switch(state, &holder.user, Began::Otherwise, profile, form.get("pin"), None, None, None)
             .await
             .map_err(refused_switch)?;
     }
@@ -1326,6 +1326,7 @@ fn refused_switch(err: SwitchError) -> OAuthError {
         // Apps pass no Tailscale session here, but the answer stays one
         // they know.
         SwitchError::NotFromTailscale => ("not_allowed", NOT_FROM_TAILSCALE.to_owned()),
+        SwitchError::NotFromProvider => ("not_allowed", NOT_FROM_PROVIDER.to_owned()),
         SwitchError::Throttled(err) => ("throttled", err.to_string()),
         SwitchError::PinLocked => ("pin_locked", PIN_LOCKED.to_owned()),
         SwitchError::PinNeeded => ("wrong_pin", PIN_NEEDED.to_owned()),

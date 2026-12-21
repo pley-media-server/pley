@@ -184,10 +184,15 @@ export function ProfilesPage() {
             if (secret.code) setError(errorMessage(err));
             return;
           }
-          // This device signed in with Tailscale: an administrator signs in.
-          if (isApiError(err) && err.code === "not_from_tailscale") {
+          // This device signed in with Tailscale, or with a provider over
+          // plain HTTP: an administrator signs in.
+          if (isApiError(err) && (err.code === "not_from_tailscale" || err.code === "not_from_provider")) {
             setTarget(null);
-            setError(t("profiles.notFromTailscale", { name: user.name }));
+            setError(
+              err.code === "not_from_tailscale"
+                ? t("profiles.notFromTailscale", { name: user.name })
+                : t("profiles.notFromProvider", { name: user.name }),
+            );
             return;
           }
           // A profile that has a PIN since the list was loaded: its pad.

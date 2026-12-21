@@ -639,7 +639,9 @@ information page shows only what lists carry (Kodi).
   - a managed profile without a PIN can't be switched to;
   - from a session begun with Tailscale, or switched to from one, an
     administrator's profile can't be switched to at all (`403
-    not_from_tailscale`): administrators don't sign in with Tailscale;
+    not_from_tailscale`): administrators don't sign in with Tailscale.
+    Nor from one begun with a sign-in provider over plain HTTP (`403
+    not_from_provider`);
   - while the server requires two-step sign-in, a profile with a password
     that doesn't use it yet: its password, whatever else it has and
     whoever switches (`403` without one). Then it sets two-step sign-in up
@@ -933,7 +935,9 @@ or by accepting an invitation with it.
   anyone on its network could answer for it; `link` and `confirm` are `403
   not_for_administrators` there too). An account linked there that is
   made an administrator is signed out everywhere, its apps too: its
-  sessions may have come from the provider.
+  sessions may have come from the provider. A session begun there doesn't
+  switch to an administrator's profile (`POST /api/auth/switch`: `403
+  not_from_provider`).
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
   does, and the answer goes on to `/account/security?provider=confirmed`.

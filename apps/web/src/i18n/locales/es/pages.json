@@ -689,6 +689,7 @@
     "turnOnAndSwitch": "Activar y cambiar de perfil",
     "cantLoad": "No se pudieron cargar los perfiles",
     "locked": "{{name}} puede ver más que tu perfil: un administrador puede ponerle un PIN para que puedas cambiar a él.",
+    "notFromProvider": "Este dispositivo inició sesión con el inicio de sesión único, que los administradores no pueden usar aquí. Cierra sesión y luego inicia sesión como {{name}}.",
     "notFromTailscale": "Este dispositivo inició sesión con Tailscale, que los administradores no pueden usar. Cierra sesión y luego inicia sesión como {{name}}.",
     "continueAs": "Continuar como {{name}}"
   },

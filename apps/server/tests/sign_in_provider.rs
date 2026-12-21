@@ -917,6 +917,67 @@ async fn becoming_an_administrator_ends_what_a_plain_http_provider_signed_in() {
 }
 
 #[tokio::test]
+async fn a_session_a_plain_http_provider_began_stays_out_of_administrators_profiles() {
+    // The test provider is plain HTTP: whoever is on its network answers
+    // for it, as Bob and Dave here, and knows the administrator's PIN.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let admin_id = app.get("/api/auth/me", &admin).await.body["id"].as_i64().unwrap();
+    let pin = app.put("/api/me/pin", &admin, json!({"pin": "4321", "password": "secret-one"})).await;
+    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let (_, carol_id) = app.user(&admin, "carol", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
+
+    let refused = async |token: &str, pin: &str| {
+        let switch = app.post("/api/auth/switch", token, json!({"user_id": admin_id, "pin": pin})).await;
+        assert_eq!(switch.status, StatusCode::FORBIDDEN, "{}", switch.text());
+        // The same answer to a wrong PIN: nothing to guess it by.
+        assert_eq!(switch.body["code"], "not_from_provider", "{}", switch.text());
+        assert!(switch.headers.get("set-cookie").is_none() && switch.body.get("token").is_none());
+    };
+    refused(&theirs, "4321").await;
+    refused(&theirs, "0000").await;
+    // Nor from a profile it switched to: the session is still the one the
+    // provider began.
+    let switched = app.post("/api/auth/switch", &theirs, json!({"user_id": carol_id})).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+    let as_carol = switched.body["token"].as_str().unwrap().to_owned();
+    assert_eq!(app.get("/api/auth/me", &as_carol).await.body["username"], "carol");
+    refused(&as_carol, "4321").await;
+
+    // The second step after the provider doesn't change how it began.
+    let (dave, _) = app.user(&admin, "dave", json!({})).await;
+    let (_, recovery) = app.turn_on_two_step(&dave, "test-pass-1").await;
+    let code = json!({"password": "test-pass-1", "code": recovery[0]});
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code)).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    link(&app, &provider, &dave, "dave-sub").await;
+    let waiting = sign_in(&app, &provider, "dave-sub").await;
+    let ticket = format!("__Host-pley_pending={}", cookies(&waiting)["__Host-pley_pending"]);
+    let done = go_on(&app, &ticket, json!({"code": recovery[1]})).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.text());
+    refused(&session(&done), "4321").await;
+
+    // Carol, who isn't linked to the provider, is made an administrator:
+    // the session it began that switched to her profile ends, and the one
+    // her password began stays.
+    let hers = app.login("carol", "test-pass-1").await;
+    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(app.get("/api/auth/me", &as_carol).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.get("/api/auth/me", &hers).await.body["is_admin"], true);
+
+    // A session Bob's password began switches there with the PIN.
+    let switched = app.post("/api/auth/switch", &bob, json!({"user_id": admin_id, "pin": "4321"})).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+    assert_eq!(switched.body["user"]["is_admin"], true);
+}
+
+#[tokio::test]
 async fn a_plain_http_issuer_doesnt_pass_for_another_by_how_its_scheme_is_written() {
     // What tells a plain-HTTP issuer apart reads the issuer as kept, and a
     // provider may call itself anything: one that writes its scheme as a
