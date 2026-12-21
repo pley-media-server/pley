@@ -168,14 +168,30 @@ pub fn make_room<V>(waiting: &dashmap::DashMap<String, V>, max: usize, made: imp
     }
 }
 
-/// Marks the session `session_hash` as confirmed now.
-pub async fn confirm(db: &Db, session_hash: &str) -> sqlx::Result<()> {
-    sqlx::query("UPDATE sessions SET confirmed_at = ? WHERE token_hash = ?")
+/// Marks the session `session_hash` as confirmed now: `by_plain_provider`
+/// when the word of a provider reached over plain HTTP is what confirmed
+/// it, with the account's code or not ([`confirmed_by_plain_provider`]).
+pub async fn confirm(db: &Db, session_hash: &str, by_plain_provider: bool) -> sqlx::Result<()> {
+    sqlx::query("UPDATE sessions SET confirmed_at = ?, confirmed_by_plain_provider = ? WHERE token_hash = ?")
         .bind(now())
+        .bind(by_plain_provider)
         .bind(session_hash)
         .execute(&db.write)
         .await?;
     Ok(())
+}
+
+/// Whether the last confirmation of the session `session_hash` was a
+/// plain-HTTP provider's word, which anyone on its network can give: it
+/// adds no passkey, which would sign in long after, and as an administrator
+/// once the account is made one.
+pub async fn confirmed_by_plain_provider(db: &Db, session_hash: &str) -> sqlx::Result<bool> {
+    let by: Option<bool> = sqlx::query_scalar("SELECT confirmed_by_plain_provider FROM sessions WHERE token_hash = ?")
+        .bind(session_hash)
+        .fetch_optional(&db.read)
+        .await?;
+    // No session is confirmed by nothing.
+    Ok(by.unwrap_or(true))
 }
 
 /// Whether the session `session_hash` of `user_id` was confirmed within

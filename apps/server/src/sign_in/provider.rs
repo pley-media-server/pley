@@ -158,6 +158,16 @@ pub struct Started {
     pub binding: String,
 }
 
+/// Half a confirmation: the provider said who uses a session, and the
+/// account's second step is still to come.
+#[derive(Debug, Clone, Copy)]
+struct Half {
+    user_id: i64,
+    /// The provider was reached over plain HTTP.
+    plain_http: bool,
+    at: Instant,
+}
+
 /// A sign-in waiting for its second step.
 #[derive(Debug, Clone)]
 pub struct Ticket {
@@ -260,8 +270,8 @@ pub struct Providers {
     tickets: DashMap<String, Ticket>,
     /// Sessions (by their hash) whose person signed in again at the
     /// provider to confirm who they are, and still owe their account's
-    /// second step: the account's id, and when.
-    halves: DashMap<String, (i64, Instant)>,
+    /// second step.
+    halves: DashMap<String, Half>,
     /// When the provider's discovery was last fetched for
     /// [`Providers::sign_in_page_origin`] (see [`Providers::warm`]).
     warmed: Mutex<Option<Instant>>,
@@ -698,17 +708,20 @@ impl Providers {
     /// Remembers that the person using the session `session` of `user_id`
     /// signed in again at the provider as the one the account is linked to:
     /// half a confirmation, which the account's second step finishes within
-    /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]).
-    pub fn half_confirm(&self, session: &str, user_id: i64) {
-        self.halves.retain(|_, (_, at)| at.elapsed() < TICKET_LIFETIME);
-        super::make_room(&self.halves, MAX_PENDING, |(_, at)| *at);
-        self.halves.insert(session.to_owned(), (user_id, Instant::now()));
+    /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]). `plain_http`: the
+    /// provider was reached over plain HTTP.
+    pub fn half_confirm(&self, session: &str, user_id: i64, plain_http: bool) {
+        self.halves.retain(|_, half| half.at.elapsed() < TICKET_LIFETIME);
+        super::make_room(&self.halves, MAX_PENDING, |half| half.at);
+        self.halves.insert(session.to_owned(), Half { user_id, plain_http, at: Instant::now() });
     }
 
     /// Whether the session `session` of `user_id` is half confirmed by the
-    /// provider, waiting for its second step.
-    pub fn half_confirmed(&self, session: &str, user_id: i64) -> bool {
-        self.halves.get(session).is_some_and(|half| half.0 == user_id && half.1.elapsed() < TICKET_LIFETIME)
+    /// provider, waiting for its second step: `Some`, with whether the
+    /// provider was reached over plain HTTP.
+    pub fn half_confirmed(&self, session: &str, user_id: i64) -> Option<bool> {
+        let half = self.halves.get(session)?;
+        (half.user_id == user_id && half.at.elapsed() < TICKET_LIFETIME).then_some(half.plain_http)
     }
 
     /// Forgets the half confirmation of `session`: it was finished.
@@ -719,7 +732,7 @@ impl Providers {
     /// Forgets the tickets of `user_id`: it was signed out everywhere.
     pub fn forget_user(&self, user_id: i64) {
         self.tickets.retain(|_, t| t.user_id != user_id);
-        self.halves.retain(|_, (id, _)| *id != user_id);
+        self.halves.retain(|_, half| half.user_id != user_id);
         self.pending.retain(|_, p| {
             !matches!(p.purpose, Purpose::Link { user_id: id, .. } | Purpose::Confirm { user_id: id, .. } if id == user_id)
         });

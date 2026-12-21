@@ -847,7 +847,10 @@ type Status =
 - Adding and removing a passkey take a session confirmed within 5 minutes
   (`403 confirm` without); adding, Pley's page at a public address; never
   an app's token or a managed profile. An account keeps 20 at most; one
-  already added anywhere is `409`.
+  already added anywhere is `409`. A provider over plain HTTP confirms no
+  one for adding a passkey, with the account's code or not: `403 confirm`
+  again, with why, for an account with a password or a passkey to confirm
+  with, and `403 confirm_another_way` for one with neither.
 - Removing a passkey signs the account out everywhere but this session,
   its apps too, as a new password does. The last way an account signs in
   isn't removed (`409`); nor, while the server requires two-step sign-in,
@@ -943,7 +946,8 @@ or by accepting an invitation with it.
   does, and the answer goes on to `/account/security?provider=confirmed`.
   An account with two-step sign-in goes on to
   `/account/security?provider=second_step` instead, and sends
-  `/api/me/confirm` its `{ code }` within 5 minutes.
+  `/api/me/confirm` its `{ code }` within 5 minutes. At a plain-HTTP
+  issuer, what it confirms adds no [passkey](#passkeys).
 - `DELETE /api/me/provider` takes a confirmed session, and is `409` when
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their

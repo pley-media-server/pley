@@ -21,6 +21,11 @@ use crate::sign_in::{self, CONFIRM_SECS, NOT_LISTED, Strength};
 use crate::state::AppState;
 use crate::util::now;
 
+const NO_PASSKEY_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey: \
+    confirm with your password or a passkey you have";
+const NO_PASSKEY_ONLY_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey: \
+    an administrator can give this account a password";
+
 // ------------------------------------------------------------------ what a page is offered
 
 /// A way to sign in that a page is offered. Apps skip the kinds they don't
@@ -222,11 +227,15 @@ pub async fn confirm(
     if managed {
         return Err(AppError::forbidden("managed profiles are signed in to through their household"));
     }
+    let mut by_plain_provider = false;
     if let Some(answer) = &body.passkey {
         state.passkeys.assert(&state.auth.throttle, answer, Some(user.id), source).await?;
         state.providers.finish_half(&session);
-    } else if body.password.is_none() && state.providers.half_confirmed(&session, user.id) {
+    } else if let Some(plain_http) =
+        state.providers.half_confirmed(&session, user.id).filter(|_| body.password.is_none())
+    {
         // The provider answered for the person: the account's code now.
+        by_plain_provider = plain_http;
         if !state.two_step.is_on(user.id).await? {
             return Err(use_passkey());
         }
@@ -248,7 +257,7 @@ pub async fn confirm(
             return Err(use_passkey());
         }
     }
-    sign_in::confirm(&state.db, &session).await?;
+    sign_in::confirm(&state.db, &session, by_plain_provider).await?;
     Ok(Json(Confirmed { confirmed_until: now() + CONFIRM_SECS }))
 }
 
@@ -274,6 +283,25 @@ pub(crate) async fn confirmed(state: &AppState, user: &AuthUser, session: &str) 
         return Ok(());
     }
     Err(AppError::ForbiddenAs("confirm", "confirm it's you first".into()))
+}
+
+/// [`confirmed`], for adding a passkey: not on the word of a provider
+/// reached over plain HTTP, which anyone on its network can give. A passkey
+/// signs in long after, by itself, and as an administrator once the account
+/// is made one. The account's password or a passkey it has confirms it
+/// instead, asked for as a first confirmation is (`confirm`); an account
+/// with neither is told it has no way to (`confirm_another_way`).
+async fn confirmed_for_a_passkey(state: &AppState, user: &AuthUser, session: &str) -> ApiResult<()> {
+    confirmed(state, user, session).await?;
+    if sign_in::confirmed_by_plain_provider(&state.db, session).await? {
+        let another = confirm_kinds(state, user).await?.iter().any(|kind| *kind != "provider");
+        return Err(if another {
+            AppError::ForbiddenAs("confirm", NO_PASSKEY_OVER_HTTP.into())
+        } else {
+            AppError::ForbiddenAs("confirm_another_way", NO_PASSKEY_ONLY_OVER_HTTP.into())
+        });
+    }
+    Ok(())
 }
 
 /// The public address the page that sent this is at
@@ -336,7 +364,7 @@ pub async fn passkey_registration_options(
 ) -> ApiResult<Json<Value>> {
     let session = session_of(&user, token.as_deref())?;
     signs_in_by_itself(&state, &user).await?;
-    confirmed(&state, &user, &session).await?;
+    confirmed_for_a_passkey(&state, &user, &session).await?;
     let origin = reached(&state, &headers)?;
     let server_name = state.settings.get().server_name.clone();
     Ok(Json(state.passkeys.registration_options(user.id, &session, &origin, &server_name, source).await?))
@@ -353,7 +381,7 @@ pub async fn add_passkey(
 ) -> ApiResult<(StatusCode, Json<PasskeyDto>)> {
     let session = session_of(&user, token.as_deref())?;
     signs_in_by_itself(&state, &user).await?;
-    confirmed(&state, &user, &session).await?;
+    confirmed_for_a_passkey(&state, &user, &session).await?;
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
     let passkey = state.passkeys.register(user.id, &session, &body, agent).await?;
     tracing::info!("'{}' added a passkey", user.username);

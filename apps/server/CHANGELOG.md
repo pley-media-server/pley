@@ -22,7 +22,8 @@ describes how they are made.
   account linked to a provider over plain HTTP is signed out everywhere
   when it is made an administrator, and a device that signed in with
   Tailscale or such a provider can't switch to an administrator's profile,
-  nor can an app allowed from it.
+  nor can an app allowed from it. Adding a passkey takes your password or
+  a passkey you have after confirming at such a provider.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in

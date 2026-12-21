@@ -172,7 +172,8 @@ protect your server.
 - Adding or removing one takes what signing in takes, given within the
   last 5 minutes: the password and code, a passkey, or the provider and
   the account's code. Being on a linked Tailscale device confirms
-  nothing. Removing one signs the account out
+  nothing, and a provider over plain HTTP confirms no one for adding
+  one. Removing one signs the account out
   everywhere else, its apps too. The last way an account signs in can't
   be removed; `pley reset-password` stays the way back, and removes the
   account's passkeys with its two-step sign-in.
@@ -219,7 +220,11 @@ protect your server.
   from such a session, a TV at `/link` included, carries how it began
   through every refresh and switch: it never acts as an administrator's
   profile either, by a PIN or by a cast, and ends when the profile it is
-  on, or whoever allowed it, is made an administrator.
+  on, or whoever allowed it, is made an administrator. Such a provider's
+  word, with the account's code or not, adds no passkey either: one
+  would sign in by itself from then on, and as an administrator once the
+  account is made one. The account's password, or a passkey it has,
+  confirms it for that.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:

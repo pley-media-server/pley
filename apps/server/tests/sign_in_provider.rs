@@ -608,6 +608,13 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     assert_eq!(unlinked.status, StatusCode::CONFLICT, "{}", unlinked.text());
     let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
     assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+    // The test provider is plain HTTP, whose word adds no passkey
+    // (a_plain_http_providers_word_adds_no_passkey), and she has no other
+    // way to confirm. From here on the session stands for one a provider
+    // over HTTPS confirmed.
+    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&carol), None).await;
+    assert_eq!(options.body["code"], "confirm_another_way", "{}", options.text());
+    sqlx::query("UPDATE sessions SET confirmed_by_plain_provider = 0").execute(&app.state.db.write).await.unwrap();
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&carol), None).await;
     assert_eq!(options.status, StatusCode::OK, "{}", options.text());
     let mut passkey = Passkey::new();
@@ -813,8 +820,17 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
     assert_eq!(wrong.status, StatusCode::UNAUTHORIZED, "{}", wrong.text());
     let done = page(&app, Method::POST, "/api/me/confirm", Some(&fresh), Some(json!({"code": code}))).await;
     assert_eq!(done.status, StatusCode::OK, "{}", done.text());
+    // The session is confirmed. The test provider is plain HTTP, whose
+    // word adds no passkey: his password is asked for, with why.
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&fresh), None).await;
-    assert_eq!(options.status, StatusCode::OK, "{}", options.text());
+    assert_eq!(options.body["code"], "confirm", "{}", options.text());
+    assert!(options.body["message"].as_str().unwrap().contains("plain HTTP"), "{}", options.text());
+    let confirmed: bool = sqlx::query_scalar("SELECT confirmed_at IS NOT NULL FROM sessions WHERE token_hash = ?")
+        .bind(pley::auth::hash_token(&fresh))
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert!(confirmed);
 
     // Without a password, new recovery codes take a code too.
     sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
@@ -1035,6 +1051,98 @@ async fn an_app_allowed_from_a_session_a_plain_http_provider_began_stays_out_of_
     let (_, own) = app.tv_allowed_by(&bob).await;
     let switched = app.app_switch(&own, admin_id, Some("4321")).await;
     assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+}
+
+#[tokio::test]
+async fn a_plain_http_providers_word_adds_no_passkey() {
+    // The test provider is plain HTTP. Whoever answers for it signs in as
+    // Bob and confirms there, to add a passkey of their own: it would sign
+    // in by itself from then on, as an administrator once Bob is made one.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let at_the_provider = async |token: &str, subject: &str| {
+        let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(token), None).await);
+        let back = callback(&app, &provider.sign_in(&confirming.url, subject), Some(&confirming.cookie)).await;
+        location(&back).to_owned()
+    };
+    let options = async |token: &str| page(&app, Method::POST, "/api/me/passkeys/options", Some(token), None).await;
+    let refused = async |token: &str| {
+        // Asked to confirm again, with the password this time.
+        let asked = options(token).await;
+        assert_eq!(asked.status, StatusCode::FORBIDDEN, "{}", asked.text());
+        assert_eq!(asked.body["code"], "confirm", "{}", asked.text());
+        assert!(asked.body["message"].as_str().unwrap().contains("plain HTTP"), "{}", asked.text());
+        // Nor is one added without asking first.
+        let made_up = json!({"challenge": "made-up", "credential": {}});
+        let added = page(&app, Method::POST, "/api/me/passkeys", Some(token), Some(made_up)).await;
+        assert!(added.status.is_client_error(), "{}", added.text());
+        assert_ne!(added.status, StatusCode::CREATED);
+    };
+
+    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
+    assert_eq!(options(&theirs).await.body["message"], "confirm it's you first");
+    assert_eq!(at_the_provider(&theirs, "bob-sub").await, "/account/security?provider=confirmed");
+    refused(&theirs).await;
+    // In a session Bob's password began too: it is the confirmation that
+    // counts.
+    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
+    assert_eq!(at_the_provider(&bob, "bob-sub").await, "/account/security?provider=confirmed");
+    refused(&bob).await;
+    // His password confirms him for one, in the session the provider began
+    // as well.
+    let mut passkey = Passkey::new();
+    for token in [&bob, &theirs] {
+        confirm(&app, token, "test-pass-1").await;
+        let asked = options(token).await;
+        assert_eq!(asked.status, StatusCode::OK, "{}", asked.text());
+    }
+    let asked = options(&bob).await;
+    let added =
+        page(&app, Method::POST, "/api/me/passkeys", Some(&bob), Some(passkey.register(&asked.body, ORIGIN))).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
+    // And the passkey he has: the provider's word after it changes that
+    // back.
+    let asked = page(&app, Method::POST, "/api/auth/passkey/options", None, None).await;
+    let with_it = json!({"passkey": passkey.assert(&asked.body, ORIGIN)});
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&theirs), Some(with_it)).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    assert_eq!(options(&theirs).await.status, StatusCode::OK);
+    assert_eq!(at_the_provider(&theirs, "bob-sub").await, "/account/security?provider=confirmed");
+    refused(&theirs).await;
+
+    // With two-step sign-in, the provider and the account's code are still
+    // the provider's word: whoever answers for it may have set the
+    // authenticator app up, on a server that requires one.
+    let (dave, _) = app.user(&admin, "dave", json!({})).await;
+    let (_, recovery) = app.turn_on_two_step(&dave, "test-pass-1").await;
+    let code = |n: usize| json!({"password": "test-pass-1", "code": recovery[n]});
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code(0))).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    link(&app, &provider, &dave, "dave-sub").await;
+    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
+    assert_eq!(at_the_provider(&dave, "dave-sub").await, "/account/security?provider=second_step");
+    let finished = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(json!({"code": recovery[1]}))).await;
+    assert_eq!(finished.status, StatusCode::OK, "{}", finished.text());
+    refused(&dave).await;
+    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code(2))).await;
+    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+    assert_eq!(options(&dave).await.status, StatusCode::OK);
+
+    // Bob is made an administrator: the only passkey on his account is his.
+    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    let passkeys: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM passkeys WHERE user_id = ?")
+        .bind(bob_id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(passkeys, 1);
 }
 
 #[tokio::test]
