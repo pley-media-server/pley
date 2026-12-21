@@ -752,8 +752,23 @@ async fn libraries_and_the_recordings_folder_stay_apart() {
     let changed =
         d.app.patch(&format!("/api/libraries/{library}"), &d.admin, json!({"paths": [dvr.join("Films")]})).await;
     assert_eq!((changed.status, changed.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    // A folder recordings were written in before the setting changed still
+    // holds them: a library isn't made over it either.
+    sqlx::query(
+        "INSERT INTO live_recordings (channel_name, title, title_key, start, stop, padding_before, padding_after, \
+         state, root, path, created_at) VALUES ('One', 'Old', 'old', 0, 60, 0, 0, 'done', ?, 'Old/Old.ts', 0)",
+    )
+    .bind(dvr.to_string_lossy().into_owned())
+    .execute(&d.app.state.db.write)
+    .await
+    .unwrap();
+    let elsewhere = media.join("dvr2");
+    set(&d, json!({"recordings_folder": elsewhere})).await;
+    let over_old =
+        d.app.post("/api/libraries", &d.admin, json!({"name": "Old", "kind": "movies", "paths": [dvr]})).await;
+    assert_eq!((over_old.status, over_old.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
     // Its disk away later: the other settings still save.
-    std::fs::rename(&dvr, media.join("dvr-away")).unwrap();
+    std::fs::rename(&elsewhere, media.join("dvr-away")).unwrap();
     set(&d, json!({"recording": "everyone"})).await;
     d.recorder.cancel();
 }

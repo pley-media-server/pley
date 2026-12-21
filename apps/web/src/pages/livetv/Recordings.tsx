@@ -296,9 +296,9 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
   // An administrator who doesn't own it acts for everyone who does.
   const forEveryone = user.is_admin && !r.mine;
   const kept = keptBy(r);
-  // Kept or let go by an owner; kept by someone who may record, to make it
-  // theirs; let go of for everyone by an administrator, of what others keep.
-  const keepTo = !done ? null : r.mine ? !r.keep : canRecord ? true : user.is_admin && kept ? false : null;
+  // Kept or let go by an owner; let go of for everyone by an administrator,
+  // of what others keep; kept by someone who may record, to make it theirs.
+  const keepTo = !done ? null : r.mine ? !r.keep : user.is_admin && kept ? false : canRecord ? true : null;
   const onDone = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const names = (list: string[]) => new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(list);
   // Nothing to do here for someone who sees another's recording and isn't an administrator.

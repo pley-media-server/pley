@@ -521,10 +521,22 @@ impl LiveTv {
     }
 
     /// Whether a library's folder `path` would hold the recordings folder,
-    /// or be in it: refused, as the library would show recordings.
+    /// or one recordings were written in before it changed, or be in it:
+    /// refused, as the library would show recordings.
     pub async fn holds_recordings(&self, path: &Path) -> bool {
-        let (path, dir) = (path.to_path_buf(), self.recordings_dir());
-        crate::util::blocking(move || Ok::<_, anyhow::Error>(folder::overlap(&path, &dir))).await.unwrap_or(false)
+        let earlier: Vec<String> = sqlx::query_scalar(
+            "SELECT DISTINCT root FROM live_recordings WHERE root IS NOT NULL \
+             AND state IN ('scheduled', 'recording', 'done', 'missing', 'failed')",
+        )
+        .fetch_all(&self.db.read)
+        .await
+        .unwrap_or_default();
+        let mut dirs = vec![self.recordings_dir()];
+        dirs.extend(earlier.into_iter().map(|root| self.recorder.data_dir.join(root)));
+        let path = path.to_path_buf();
+        crate::util::blocking(move || Ok::<_, anyhow::Error>(dirs.iter().any(|dir| folder::overlap(&path, dir))))
+            .await
+            .unwrap_or(false)
     }
 
     /// The settings changed: the files are looked over again soon, as the

@@ -82,6 +82,7 @@ describe("LiveTvPage", () => {
         recording(2, "Old Film", "done", { bytes: 2_000_000, item_id: 7, reason: "interrupted" }),
         recording(3, "Half Watched", "done", { bytes: 2_000_000, item_id: 8, position_ms: 600_000 }),
         recording(4, "Late Night", "recording", { waiting: true }),
+        recording(5, "Kept Film", "done", { mine: false, keep: false, owners: [{ user_id: 77, username: "sam", series: false, keep: true }] }),
       ],
       "GET /api/live/rules": () => [
         { id: 4, title: "Quiz Night", channel_id: null, channel_name: null, new_only: true, padding_before: 60, padding_after: 180, keep_latest: 0, scheduled: 3 },
@@ -101,6 +102,8 @@ describe("LiveTvPage", () => {
     // Recordings play in the player, from where this account stopped.
     expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", expect.stringMatching(/^\/play\/[^?]+$/));
     expect(screen.getByRole("link", { name: "Resume" })).toHaveAttribute("href", expect.stringMatching(/^\/play\/.+\?t=600000$/));
+    // An administrator lets go, for everyone, of what others keep.
+    expect(screen.getByRole("button", { name: "Don't keep" })).toBeInTheDocument();
     // A series keeps its latest few.
     await user.click(screen.getByRole("button", { name: "Options" }));
     await user.selectOptions(screen.getByLabelText("Keep"), "3");
