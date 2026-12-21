@@ -188,6 +188,10 @@ export interface Recording {
   keep: boolean;
   /** When it is deleted for its age, unless someone keeps it. */
   expires_at: Timestamp | null;
+  /** The guide names it a film. */
+  film: boolean;
+  /** Recordings of one show share it: its title, folded. */
+  group: string;
   /** Who asked for it: administrators only. */
   owners?: { user_id: Id; username: string; series: boolean; keep: boolean }[];
 }

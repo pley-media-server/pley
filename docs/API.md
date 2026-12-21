@@ -4888,13 +4888,16 @@ interface LiveRecording {
   conflict: boolean;                   // the connections are taken by recordings before it
   waiting: boolean;                    // under way, but waiting for a connection (Connections, in Recordings)
   bytes: number;                       // its file's size, once done
-  item_id: Id | null;                  // its item once done: it plays through /api/items/{id} and /api/playback
+  item_id: Id | null;                  // its item once done: it plays through /api/items/{id} and /api/playback;
+                                       // /api/items/{id}/images/thumb is the guide's picture of it, or a frame of it
   position_ms: number; watched: boolean; // where the asker stopped watching it, and whether they watched it
   duration_ms: number | null;          // how long it plays, once done
   mine: boolean;                       // the asker owns it: asked for it, or keeps it
   series: boolean;                     // one of the asker's series did
   keep: boolean;                       // the asker keeps it: it isn't deleted for its age or for room
   expires_at: number | null;           // when it is deleted for its age, unless someone keeps it
+  film: boolean;                       // the guide names it a film
+  group: string;                       // recordings of one show share it (its title, folded)
   owners?: { user_id: Id; username: string; series: boolean; keep: boolean }[]; // administrators only
 }
 interface FolderCheck {

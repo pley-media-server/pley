@@ -122,6 +122,8 @@ pub struct Recorder {
     /// Reads a recording's file when it's done.
     transcoder: Arc<Transcoder>,
     trickplay: Arc<TrickplayService>,
+    /// Where a recording's picture is kept as its item's.
+    store: Arc<crate::store::Store>,
     /// Pley's data folder: recordings' folders in it are kept relative to it,
     /// so they move with it.
     data_dir: PathBuf,
@@ -183,12 +185,14 @@ impl Recorder {
     pub fn new(
         transcoder: Arc<Transcoder>,
         trickplay: Arc<TrickplayService>,
+        store: Arc<crate::store::Store>,
         (data_dir, own_dir, protected): (PathBuf, PathBuf, Vec<PathBuf>),
         sessions: Arc<crate::playback::Sessions>,
     ) -> Self {
         Self {
             transcoder,
             trickplay,
+            store,
             data_dir,
             own_dir,
             sessions,
@@ -240,6 +244,8 @@ pub struct RecordingRow {
     pub work_name: Option<String>,
     /// Its item in the recordings library, once done.
     pub item_id: Option<i64>,
+    /// The guide's picture of its program, kept when it was scheduled.
+    pub image: Option<String>,
 }
 
 impl RecordingRow {
@@ -311,6 +317,7 @@ struct ProgramFound {
     episode: Option<i64>,
     program_key: Option<String>,
     is_new: bool,
+    image: Option<String>,
 }
 
 /// Where a recording goes: the library, its folder, and whether it is
@@ -713,6 +720,7 @@ impl LiveTv {
                     episode: p.episode,
                     program_key: p.program_key.clone(),
                     is_new: p.is_new,
+                    image: p.image.clone(),
                 });
             }
         }
@@ -2026,6 +2034,7 @@ impl LiveTv {
                 .bind(&shown)
                 .execute(&self.db.write)
                 .await?;
+            self.keep_picture(row, item_id).await;
             return Ok(());
         }
         let info = self.recorder.transcoder.probe(&shown).await.ok();
@@ -2112,7 +2121,43 @@ impl LiveTv {
         if let Some(file) = crate::catalog::files_for_item(&self.db, item_id).await?.into_iter().next() {
             self.recorder.trickplay.request(&file);
         }
+        self.keep_picture(row, item_id).await;
         Ok(())
+    }
+
+    /// The guide's picture of recording `row`'s program, stored as its
+    /// item's: the apps show it. Tried again at each look over the files
+    /// until it's there (Live TV's pictures aren't fetched again for a
+    /// while once they failed); a recording without one shows a frame of
+    /// itself.
+    async fn keep_picture(&self, row: &RecordingRow, item_id: i64) {
+        let Some(url) = row.image.as_deref() else {
+            return;
+        };
+        let has: Option<Option<String>> = sqlx::query_scalar("SELECT thumb FROM items WHERE id = ?")
+            .bind(item_id)
+            .fetch_optional(&self.db.read)
+            .await
+            .ok()
+            .flatten();
+        if !matches!(has, Some(None)) {
+            return;
+        }
+        let kept = async {
+            let path = self.picture(url, false).await.map_err(|e| anyhow::anyhow!("{e}"))?;
+            let bytes = tokio::fs::read(&path).await?;
+            let ext = crate::store::picture_ext(&bytes).ok_or_else(|| anyhow::anyhow!("not a picture"))?;
+            let reference = self.recorder.store.put(&bytes, ext).await?;
+            sqlx::query("UPDATE items SET thumb = ? WHERE id = ? AND thumb IS NULL")
+                .bind(&reference)
+                .bind(item_id)
+                .execute(&self.db.write)
+                .await?;
+            anyhow::Ok(())
+        };
+        if let Err(err) = kept.await {
+            tracing::debug!(recording = row.id, "a recording's picture wasn't kept: {err:#}");
+        }
     }
 }
 
@@ -2266,6 +2311,10 @@ pub struct RecordingOut {
     pub keep: bool,
     /// When it is deleted for its age, unless someone keeps it.
     pub expires_at: Option<i64>,
+    /// The guide names it a film.
+    pub film: bool,
+    /// Recordings of one show share it: its title, folded.
+    pub group: String,
     /// Who asked for it: for administrators only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owners: Option<Vec<OwnerOut>>,
@@ -2655,6 +2704,8 @@ impl LiveTv {
                 keep: own.is_some_and(|o| o.keep),
                 expires_at: (row.state() == State::Done && keep_days > 0 && !owners.iter().any(|o| o.keep))
                     .then(|| row.ended_at.unwrap_or(row.stop) + i64::from(keep_days) * 86_400),
+                film: is_film(&row.categories()),
+                group: row.title_key.clone(),
                 owners: listed,
             });
         }
@@ -2765,6 +2816,7 @@ impl LiveTv {
             episode: p.episode,
             program_key: p.program_key,
             is_new: p.is_new,
+            image: p.image,
         };
         let mut tx = self.db.write.begin().await.map_err(internal)?;
         let id = upsert(&mut tx, &airing, row.display_name(), (padding_before, padding_after), false, None, at).await?;
@@ -3176,9 +3228,10 @@ async fn upsert(
     sqlx::query_scalar(
         "INSERT INTO live_recordings (channel_id, channel_name, title, title_key, subtitle, description, categories, \
          season, episode, program_key, start, stop, padding_before, padding_after, state, conflict, created_at, \
-         tune_channel_id, rec_start, rec_stop) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?) \
+         tune_channel_id, rec_start, rec_stop, image) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?) \
          ON CONFLICT (channel_id, start) DO UPDATE SET \
+         image = COALESCE(excluded.image, image), \
          conflict = CASE WHEN state = 'canceled' THEN excluded.conflict ELSE conflict END, \
          tune_channel_id = CASE WHEN state = 'canceled' THEN excluded.tune_channel_id ELSE tune_channel_id END, \
          rec_start = CASE WHEN state = 'canceled' THEN excluded.rec_start ELSE rec_start END, \
@@ -3208,6 +3261,7 @@ async fn upsert(
     .bind(place.map(|(channel, _)| channel))
     .bind(place.map(|(_, w)| w.0))
     .bind(place.map(|(_, w)| w.1))
+    .bind(&airing.image)
     .fetch_one(&mut *tx)
     .await
     .map_err(internal)
@@ -3448,6 +3502,7 @@ mod tests {
             rec_start: None,
             rec_stop: None,
             root: None,
+            image: None,
             file_size: None,
             file_print: None,
             work_name: None,

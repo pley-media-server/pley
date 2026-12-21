@@ -118,6 +118,8 @@ describe("recordings", () => {
     reason: null,
     conflict: false,
     waiting: false,
+    film: false,
+    group: "quiznight",
     bytes: 0,
     item_id: null,
     position_ms: 0,

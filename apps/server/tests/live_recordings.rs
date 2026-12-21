@@ -38,6 +38,8 @@ struct Prog {
     numbers: Option<&'static str>,
     key: Option<&'static str>,
     new: bool,
+    /// The guide has a picture of it.
+    picture: bool,
 }
 
 #[derive(Default)]
@@ -130,6 +132,9 @@ fn guide_named(programs: &[Prog], at: i64, names: [&str; 3]) -> String {
         if p.new {
             xml.push_str("<new/>");
         }
+        if p.picture {
+            xml.push_str("<icon src=\"BASE/picture.png\"/>");
+        }
         xml.push_str("</programme>\n");
     }
     xml.push_str("</tv>");
@@ -148,8 +153,9 @@ async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
          #EXTINF:-1 tvg-id=\"two\" tvg-chno=\"2\",Two\n{base}/live/2.ts\n\
          #EXTINF:-1 tvg-id=\"three\" tvg-chno=\"3\",Three\n{base}/live/3.ts\n"
     );
-    let xml = guide(&programs, pley::util::now());
+    let xml = guide(&programs, pley::util::now()).replace("BASE", &base);
     let app = Router::new()
+        .route("/picture.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], crate::live_tv::PNG) }))
         .route("/list.m3u", get(move || async move { playlist }))
         .route("/guide.xml", get(move || async move { ([(header::CONTENT_TYPE, "application/xml")], xml) }))
         .route(
@@ -282,6 +288,7 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
         title: "The Show",
         subtitle: Some("Pilot: Part 1"),
         numbers: Some("0.1."),
+        picture: true,
         ..Prog::default()
     };
     let (d, _) = dvr(vec![soon], 2).await;
@@ -320,6 +327,10 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
     let opened = d.app.get(&format!("/api/items/{item}"), &d.admin).await;
     assert_eq!(opened.status, StatusCode::OK, "{:?}", opened.body);
     assert_eq!(opened.body["title"], "The Show – Pilot: Part 1");
+    // Apps group it with its show, and show the guide's picture of it.
+    assert_eq!((find(&list, id)["film"].as_bool(), find(&list, id)["group"].as_str()), (Some(false), Some("theshow")));
+    let picture = d.app.get(&format!("/api/items/{item}/images/thumb"), &d.admin).await;
+    assert_eq!((picture.status, picture.bytes.as_slice()), (StatusCode::OK, crate::live_tv::PNG));
     let watched = d.app.post(&format!("/api/items/{item}/watched"), &d.admin, json!({})).await;
     assert_eq!(watched.status, StatusCode::NO_CONTENT, "{:?}", watched.body);
     assert_eq!(find(&d.app.get("/api/live/recordings", &d.admin).await.body, id)["watched"], true);

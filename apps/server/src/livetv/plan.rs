@@ -70,6 +70,8 @@ pub struct Airing {
     pub episode: Option<i64>,
     pub program_key: Option<String>,
     pub is_new: bool,
+    /// The guide's picture of the program, if it has one.
+    pub image: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

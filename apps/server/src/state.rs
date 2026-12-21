@@ -201,6 +201,7 @@ impl AppState {
             crate::livetv::recordings::Recorder::new(
                 transcoder.clone(),
                 trickplay.clone(),
+                store.clone(),
                 (
                     config.data_dir.clone(),
                     config.recordings_dir.clone(),
