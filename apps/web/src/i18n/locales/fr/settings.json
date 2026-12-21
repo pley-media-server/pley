@@ -112,7 +112,7 @@
       "setUpNamed": "Configurer l’authentification unique",
       "editNamed": "Modifier {{name}}",
       "name": "Nom",
-      "nameHint": "Affiché sur le bouton.",
+      "nameHint": "Affiché sur le bouton de connexion.",
       "issuer": "Émetteur",
       "plainHttp": "HTTP simple : n’importe qui sur le réseau peut se faire passer pour le fournisseur. Les administrateurs ne peuvent pas se connecter avec lui.",
       "clientId": "ID client",
@@ -121,6 +121,7 @@
       "clientSecretKept": "Vide, le secret enregistré est gardé.",
       "redirectUris": "URI de redirection",
       "redirectUrisHint": "Enregistrez-les chez le fournisseur.",
+      "notCopied": "Impossible de copier l’adresse",
       "removed": "Authentification unique retirée",
       "removeTitle": "Retirer {{name}} ?",
       "removeHint": "Les comptes liés sont déliés et déconnectés."
@@ -434,7 +435,7 @@
   },
   "publicAddresses": {
     "title": "Adresses publiques",
-    "description": "Là où l’on ouvre Pley, comme https://media.example.com. Les clés d’accès et l’authentification unique ne fonctionnent qu’à celles-ci.",
+    "description": "Là où l’on ouvre Pley. Les clés d’accès et l’authentification unique ne fonctionnent qu’à ces adresses.",
     "addHere": "Ajouter {{address}}",
     "remove": "Retirer {{address}}",
     "address": "Adresse"
@@ -567,7 +568,7 @@
       "off": "La connexion en deux étapes est désactivée pour {{name}}",
       "passkeysToo": "Retire aussi ses clés d’accès.",
       "passkeysRemoved": "{{name}} est déconnecté, et ses clés d’accès sont retirées",
-      "lost": "Pour un téléphone et des codes de secours perdus.",
+      "lost": "Si la personne a perdu son téléphone et ses codes de secours.",
       "turnOffNamed": "Désactiver la connexion en deux étapes"
     },
     "signIn": {

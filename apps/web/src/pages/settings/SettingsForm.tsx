@@ -28,10 +28,23 @@ export function Group({ title, description, children }: { title: string; descrip
   );
 }
 
-export function Row({ label, hint, children, htmlFor }: { label: ReactNode; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
+export function Row({
+  label,
+  hint,
+  children,
+  htmlFor,
+  align = "center",
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+  htmlFor?: string;
+  /** "start" where notes come and go under a 2rem control: the label stays level with the control. */
+  align?: "center" | "start";
+}) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-center sm:gap-6">
-      <div>
+    <div className={cn("grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-6", align === "start" ? "sm:items-start" : "sm:items-center")}>
+      <div className={align === "start" ? "sm:pt-1" : undefined}>
         <label htmlFor={htmlFor} className="text-sm font-medium">
           {label}
         </label>

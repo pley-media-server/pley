@@ -292,8 +292,17 @@ describe("AccountPage", () => {
     // Done, the dialog is gone.
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+    // Opened again, it starts empty, with nothing to send yet.
     await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(screen.getByText("Signs you out everywhere else.")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Change password" });
+    expect(within(dialog).getByText("You'll be signed out on your other devices and apps.")).toBeInTheDocument();
+    const change = within(dialog).getByRole("button", { name: "Change password" });
+    expect(change).toBeDisabled();
+    await user.type(within(dialog).getByLabelText("Current password"), "old-password-1");
+    await user.type(within(dialog).getByLabelText("New password"), "new-password-2");
+    expect(change).toBeDisabled();
+    await user.type(within(dialog).getByLabelText("Confirm new password"), "n");
+    expect(change).toBeEnabled();
   });
 
   it("says nothing about signing in to a managed profile", async () => {

@@ -4,11 +4,15 @@ import { Copy, Download, Smartphone } from "lucide-react";
 import type { TwoStepSetup } from "@/api/types";
 import { QrCode } from "@/components/QrCode";
 import { useToast } from "@/components/Toast";
-import { Button, buttonClass, Field, IconButton, TextInput } from "@/components/ui";
+import { Button, buttonClass, Field, IconButton, TextInput, touchTargetText } from "@/components/ui";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { appShell } from "@/lib/shell";
 import { downloadText, groupSecret, recoveryCodesText } from "@/lib/twoStep";
+import { AuthError } from "./AuthLayout";
+
+/** A field for the app's 6 digits on the sign-in card: large, spaced and centered. */
+export const CODE_FIELD = "indent-[0.4em] text-center text-2xl font-semibold tracking-[0.4em] tabular-nums";
 
 /** A phone or tablet, whose own screen its camera can't scan. */
 function isTouchDevice(): boolean {
@@ -40,7 +44,7 @@ export function ScanSetup({
   onCancel?: () => void;
   /** "Cancel" by default. */
   cancelLabel?: string;
-  /** One column, for a narrow card: the QR code above the steps. */
+  /** One column, for the sign-in card: the QR code above the steps, and the card's own field and button. */
   stacked?: boolean;
   /** Name a few apps, for someone who wasn't asked whether they have one. */
   appsHint?: boolean;
@@ -107,7 +111,7 @@ export function ScanSetup({
           {touch ? qr : null}
         </div>
       </div>
-      <form onSubmit={submit} className="space-y-3">
+      <form onSubmit={submit} className={stacked ? "space-y-4" : "space-y-3"}>
         <Field label={t("twoStepSetup.codeFromApp")} htmlFor="two-step-code">
           <TextInput
             id="two-step-code"
@@ -118,24 +122,43 @@ export function ScanSetup({
             // No maxLength: a code pasted as "123 456" keeps its 6 digits.
             value={code}
             onChange={(e) => type(e.target.value)}
-            className="max-w-40 tracking-[0.3em] tabular-nums"
+            className={stacked ? CODE_FIELD : "max-w-40 tracking-[0.3em] tabular-nums"}
           />
         </Field>
-        {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          {onCancel ? (
-            <Button variant="ghost" onClick={onCancel} disabled={busy}>
-              {cancelLabel ?? t("common:actions.cancel")}
+        {stacked ? (
+          // As the sign-in card's other steps: one wide button, and the way back under it.
+          <>
+            <AuthError>{error}</AuthError>
+            <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} disabled={code.length !== 6}>
+              {submitLabel}
             </Button>
-          ) : null}
-          <Button type="submit" variant="primary" loading={busy} disabled={code.length !== 6}>
-            {submitLabel}
-          </Button>
-        </div>
+            {onCancel ? (
+              <div className="flex justify-center text-sm">
+                <button type="button" className={cn("text-muted hover:text-fg disabled:opacity-50", touchTargetText)} onClick={onCancel} disabled={busy}>
+                  {cancelLabel ?? t("common:actions.cancel")}
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {error ? (
+              <p role="alert" className="text-sm text-danger">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              {onCancel ? (
+                <Button variant="ghost" onClick={onCancel} disabled={busy}>
+                  {cancelLabel ?? t("common:actions.cancel")}
+                </Button>
+              ) : null}
+              <Button type="submit" variant="primary" loading={busy} disabled={code.length !== 6}>
+                {submitLabel}
+              </Button>
+            </div>
+          </>
+        )}
       </form>
     </div>
   );
@@ -149,6 +172,7 @@ export function RecoveryCodesView({
   note,
   doneLabel,
   onDone,
+  stacked = false,
 }: {
   codes: string[];
   username: string;
@@ -158,10 +182,14 @@ export function RecoveryCodesView({
   /** "I've saved them" by default. */
   doneLabel?: string;
   onDone: () => void;
+  /** For the sign-in card: one wide button, as its other steps have. */
+  stacked?: boolean;
 }) {
   const { t } = useTranslation(["pages", "common"]);
   const toast = useToast();
   const text = recoveryCodesText(codes, username, serverName);
+  // The apps' web views don't save files.
+  const canDownload = !appShell();
 
   return (
     <div className="space-y-3">
@@ -169,7 +197,10 @@ export function RecoveryCodesView({
       {/* Two whole codes to a row where they fit, else one: a code split over two lines gets copied wrong. */}
       <ul
         aria-label={t("twoStepSetup.codesLabel")}
-        className="grid grid-cols-[repeat(auto-fill,minmax(max(20ch,40%),1fr))] gap-x-8 gap-y-1 rounded-md border border-border bg-surface-2 px-4 py-3 font-mono text-sm text-fg"
+        className={cn(
+          "grid grid-cols-[repeat(auto-fill,minmax(max(20ch,40%),1fr))] gap-x-8 gap-y-1 rounded-md border border-border bg-surface-2 px-4 py-3 font-mono text-sm text-fg",
+          stacked && "text-center",
+        )}
       >
         {codes.map((c) => (
           <li key={c} className="whitespace-nowrap">
@@ -178,9 +209,11 @@ export function RecoveryCodesView({
         ))}
       </ul>
       {note ? <p className="text-xs text-subtle">{note}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      {/* Narrow, the two ways to keep them share a row above the button; wide, the three are one row. */}
+      <div className={cn("grid grid-cols-2 gap-2", stacked ? "pt-1" : "sm:flex sm:justify-end")}>
         <Button
-          variant="ghost"
+          variant="outline"
+          className={canDownload ? undefined : "col-span-2"}
           icon={<Copy className="size-4" />}
           onClick={() =>
             void copyText(text).then((ok) =>
@@ -190,13 +223,12 @@ export function RecoveryCodesView({
         >
           {t("common:actions.copy")}
         </Button>
-        {/* The apps' web views don't save files. */}
-        {appShell() ? null : (
-          <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => downloadText("pley-recovery-codes.txt", text)}>
+        {canDownload ? (
+          <Button variant="outline" icon={<Download className="size-4" />} onClick={() => downloadText("pley-recovery-codes.txt", text)}>
             {t("common:actions.download")}
           </Button>
-        )}
-        <Button variant="primary" onClick={onDone}>
+        ) : null}
+        <Button variant="primary" size={stacked ? "lg" : "md"} className="col-span-2" onClick={onDone}>
           {doneLabel ?? t("twoStepSetup.savedThem")}
         </Button>
       </div>

@@ -206,8 +206,7 @@
     "password": {
       "set": "已设置",
       "none": "没有密码。管理员可以设置。",
-      "title": "更改密码",
-      "signsOut": "会让你在其他所有地方退出登录。"
+      "title": "更改密码"
     },
     "twoStep": {
       "on_other": "已开启 · 还剩 {{count}} 个恢复代码",

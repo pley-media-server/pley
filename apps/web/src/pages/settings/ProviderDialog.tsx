@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Copy, Trash2 } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { useRemoveProvider, useSaveProvider, type MethodStatus } from "@/api/signIn";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useToast } from "@/components/Toast";
-import { Button, Field, TextInput } from "@/components/ui";
+import { Button, Field, IconButton, TextInput } from "@/components/ui";
+import { copyText } from "@/lib/clipboard";
 import { Note } from "./SettingsForm";
 
 type ProviderStatus = Extract<MethodStatus, { kind: "provider" }>;
@@ -110,22 +112,26 @@ function ProviderForm({ status, onClose }: { status: ProviderStatus; onClose: ()
       >
         <PasswordInput id="provider-client-secret" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />
       </Field>
-      <div>
+      {/* Laid out as a field is: what to copy to the provider, each with its button. */}
+      <div className="space-y-1.5">
         <div className="text-sm font-medium">{t("signIn.provider.redirectUris")}</div>
         {status.redirect_uris.length ? (
-          <>
-            <ul className="mt-1.5 space-y-1">
-              {status.redirect_uris.map((uri) => (
-                <li key={uri} className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-xs select-all">
-                  {uri}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-xs text-subtle">{t("signIn.provider.redirectUrisHint")}</p>
-          </>
-        ) : (
-          <p className="mt-0.5 text-xs text-subtle">{t("signIn.needsAddress")}</p>
-        )}
+          <ul className="space-y-1.5">
+            {status.redirect_uris.map((uri) => (
+              <li key={uri} className="flex items-center gap-1 rounded-md border border-border bg-surface-2 py-1 pl-3 pr-1">
+                <code className="min-w-0 flex-1 break-all font-mono text-xs select-all">{uri}</code>
+                <IconButton
+                  size="sm"
+                  label={t("common:actions.copy")}
+                  onClick={() => void copyText(uri).then((ok) => (ok ? toast.success(t("common:actions.copied")) : toast.error(t("signIn.provider.notCopied"))))}
+                >
+                  <Copy className="size-4" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="text-xs text-subtle">{status.redirect_uris.length ? t("signIn.provider.redirectUrisHint") : t("signIn.needsAddress")}</p>
       </div>
       {error ? (
         <p role="alert" className="text-sm text-danger">
@@ -134,8 +140,9 @@ function ProviderForm({ status, onClose }: { status: ProviderStatus; onClose: ()
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {provider ? (
-          <Button variant="ghost" className="text-danger" onClick={() => setRemoving(true)} loading={remove.isPending} disabled={busy}>
-            {t("common:actions.remove")}
+          // As a person's Delete: quiet, and red.
+          <Button variant="ghost" icon={<Trash2 className="size-4 text-danger" />} onClick={() => setRemoving(true)} loading={remove.isPending} disabled={busy}>
+            <span className="text-danger">{t("common:actions.remove")}</span>
           </Button>
         ) : null}
         <span className="flex-1" />

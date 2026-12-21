@@ -152,7 +152,7 @@ describe("UsersSettings", () => {
     await user.click(screen.getByRole("button", { name: /Ann/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit Ann" });
     expect(within(dialog).getByRole("heading", { name: "Sign-in" })).toBeInTheDocument();
-    expect(within(dialog).getByText("For a lost phone and recovery codes.")).toBeInTheDocument();
+    expect(within(dialog).getByText("If they lost their phone and recovery codes.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(requests.some((r) => r.method === "DELETE")).toBe(false);
     await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
@@ -194,7 +194,7 @@ describe("UsersSettings", () => {
 
     await user.click(await screen.findByRole("button", { name: /Pat/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit Pat" });
-    expect(within(dialog).getByText("For a lost phone and recovery codes. Also removes their passkeys.")).toBeInTheDocument();
+    expect(within(dialog).getByText("If they lost their phone and recovery codes. Also removes their passkeys.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(await screen.findByText("Pat is signed out, and their passkeys are removed")).toBeInTheDocument();

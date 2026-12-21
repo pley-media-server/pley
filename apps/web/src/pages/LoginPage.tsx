@@ -7,7 +7,8 @@ import { fetchProfiles, useMe, useServer } from "@/api/hooks";
 import { methodOf, useOffered, type OfferedMethod } from "@/api/signIn";
 import type { User } from "@/api/types";
 import { Splash } from "@/auth";
-import { Button, Field, TextInput } from "@/components/ui";
+import { Button, Field, TextInput, touchTargetText } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { useDocumentTitle } from "@/lib/hooks";
 import { asksWhoIsWatching, lastProfile } from "@/lib/lastProfile";
 import { autofillSupported, fetchSignInOptions, getPasskey, passkeysSupported } from "@/lib/passkeys";
@@ -16,7 +17,7 @@ import { signInProblem, useSignIn, type Answer, type SignInState } from "@/lib/s
 import { codeKind } from "@/lib/twoStep";
 import { AuthDivider, AuthError, AuthLayout } from "./AuthLayout";
 import { safeNext } from "./ProfilesPage";
-import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
+import { CODE_FIELD, RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
 /** What a server that says nothing of its ways to sign in has. */
 const PASSWORD_ONLY: OfferedMethod[] = [{ kind: "password" }];
@@ -127,6 +128,7 @@ export function LoginPage() {
     return (
       <AuthLayout title={t("twoStepSetup.saveYourCodes")} subtitle={t("login.codesSubtitle")}>
         <RecoveryCodesView
+          stacked
           codes={stage.codes}
           username={stage.user.username}
           serverName={server.data?.name}
@@ -264,7 +266,7 @@ export function LoginPage() {
         ) : null}
         {appShell() ? (
           <p className="text-center text-xs text-subtle">
-            <a href={SWITCH_SERVER_PATH} className="font-medium text-accent hover:text-accent-hover">
+            <a href={SWITCH_SERVER_PATH} className={cn("font-medium text-accent hover:text-accent-hover", touchTargetText)}>
               {t("login.otherServer")}
             </a>
           </p>
@@ -312,7 +314,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
             placeholder={recovery ? "xxxx-xxxx-xxxx-xxxx" : undefined}
             value={code}
             onChange={(e) => type(e.target.value)}
-            className={recovery ? "font-mono" : "indent-[0.4em] text-center text-2xl font-semibold tracking-[0.4em] tabular-nums"}
+            className={recovery ? "font-mono" : CODE_FIELD}
             required
           />
         </Field>
@@ -323,7 +325,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
         <div className="flex items-center justify-between gap-3 text-sm">
           <button
             type="button"
-            className="font-medium text-accent hover:text-accent-hover"
+            className={cn("font-medium text-accent hover:text-accent-hover", touchTargetText)}
             onClick={() => {
               setRecovery(!recovery);
               setCode("");
@@ -331,7 +333,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
           >
             {recovery ? t("login.useApp") : t("login.useRecoveryCode")}
           </button>
-          <button type="button" className="text-muted hover:text-fg" onClick={onBack}>
+          <button type="button" className={cn("text-muted hover:text-fg", touchTargetText)} onClick={onBack}>
             {t("common:actions.back")}
           </button>
         </div>

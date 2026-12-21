@@ -110,7 +110,7 @@
       "setUpNamed": "シングルサインオンを設定",
       "editNamed": "{{name}}を編集",
       "name": "名前",
-      "nameHint": "ボタンに表示されます。",
+      "nameHint": "サインインボタンに表示されます。",
       "issuer": "発行者",
       "plainHttp": "暗号化しないHTTP：ネットワーク上の誰でもプロバイダーになりすませます。管理者はこのプロバイダーでサインインできません。",
       "clientId": "クライアントID",
@@ -119,6 +119,7 @@
       "clientSecretKept": "空欄なら保存済みのものを使います。",
       "redirectUris": "リダイレクトURI",
       "redirectUrisHint": "これらをプロバイダーに登録してください。",
+      "notCopied": "アドレスをコピーできませんでした",
       "removed": "シングルサインオンを削除しました",
       "removeTitle": "{{name}}を削除しますか？",
       "removeHint": "リンク済みのアカウントはリンクが解除され、サインアウトされます。"
@@ -430,7 +431,7 @@
   },
   "publicAddresses": {
     "title": "公開アドレス",
-    "description": "Pleyを開くアドレス（例：https://media.example.com）。パスキーとシングルサインオンはこれらのアドレスでのみ使えます。",
+    "description": "Pleyを開くアドレスです。パスキーとシングルサインオンはこれらのアドレスでのみ使えます。",
     "addHere": "{{address}}を追加",
     "remove": "{{address}}を削除",
     "address": "アドレス"

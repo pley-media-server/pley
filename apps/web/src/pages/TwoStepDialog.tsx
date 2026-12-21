@@ -127,18 +127,19 @@ function Status({
             ? t("twoStep.fewCodesLeft", { count: left })
             : t("twoStep.codesLeft", { count: left })}
       </p>
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
+      {/* One under the other, the likeliest first: in a row, the longer languages' three break in two. */}
+      <div className="mt-4 flex flex-col gap-2">
+        <Button variant="outline" onClick={onNewCodes}>
+          {t("twoStep.newCodes")}
+        </Button>
+        <Button variant="ghost" onClick={onMove} title={t("twoStep.useAnotherAppHint")}>
+          {t("twoStep.useAnotherApp")}
+        </Button>
         {required ? null : (
           <Button variant="ghost" onClick={onTurnOff}>
             {t("twoStep.turnOff")}
           </Button>
         )}
-        <Button variant="ghost" onClick={onMove} title={t("twoStep.useAnotherAppHint")}>
-          {t("twoStep.useAnotherApp")}
-        </Button>
-        <Button variant="outline" onClick={onNewCodes}>
-          {t("twoStep.newCodes")}
-        </Button>
       </div>
     </>
   );

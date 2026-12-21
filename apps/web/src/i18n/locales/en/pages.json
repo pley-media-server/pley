@@ -208,8 +208,7 @@
     "password": {
       "set": "Set",
       "none": "No password. An administrator can set one.",
-      "title": "Change password",
-      "signsOut": "Signs you out everywhere else."
+      "title": "Change password"
     },
     "twoStep": {
       "on_one": "On · {{count}} recovery code left",

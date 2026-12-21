@@ -110,7 +110,7 @@
       "setUpNamed": "设置单点登录",
       "editNamed": "编辑 {{name}}",
       "name": "名称",
-      "nameHint": "显示在按钮上。",
+      "nameHint": "显示在登录按钮上。",
       "issuer": "颁发者",
       "plainHttp": "未加密的 HTTP：网络中的任何人都可以冒充提供方。管理员不能用它登录。",
       "clientId": "客户端 ID",
@@ -119,6 +119,7 @@
       "clientSecretKept": "留空即保留已保存的密钥。",
       "redirectUris": "重定向 URI",
       "redirectUrisHint": "请在提供方处登记这些地址。",
+      "notCopied": "无法复制地址",
       "removed": "单点登录已移除",
       "removeTitle": "移除 {{name}}？",
       "removeHint": "已关联的账户会取消关联并退出登录。"
@@ -430,7 +431,7 @@
   },
   "publicAddresses": {
     "title": "公开地址",
-    "description": "大家打开 Pley 的地址，例如 https://media.example.com。通行密钥和单点登录只在这些地址可用。",
+    "description": "大家打开 Pley 的地址。通行密钥和单点登录只在这些地址可用。",
     "addHere": "添加 {{address}}",
     "remove": "移除 {{address}}",
     "address": "地址"

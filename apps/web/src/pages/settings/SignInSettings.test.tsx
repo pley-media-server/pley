@@ -210,6 +210,10 @@ describe("SignInSettings", () => {
     expect(within(dialog).getByLabelText("Issuer")).toHaveValue("https://id.example.com");
     expect(within(dialog).getByLabelText("Client secret")).toHaveValue("");
     expect(within(dialog).getByText("Empty keeps the saved one.")).toBeInTheDocument();
+    // What to register at the provider, with a button that copies it.
+    await user.click(within(dialog).getByRole("button", { name: "Copy" }));
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(`${HERE}/api/auth/provider/callback`);
 
     await user.clear(within(dialog).getByLabelText("Name"));
     await user.type(within(dialog).getByLabelText("Name"), "House ID");

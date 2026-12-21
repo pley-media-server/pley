@@ -25,7 +25,7 @@ import { AccessFields, type AccessValue } from "@/components/AccessFields";
 import { Avatar } from "@/components/Avatar";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, EmptyState, Field, PageSpinner, Select, TextInput, Toggle } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, PageSpinner, Select, TextInput, Toggle, touchTarget } from "@/components/ui";
 import { ageBadge, librariesLabel } from "@/lib/access";
 import { inBoth, sameLabels } from "@/lib/labels";
 import { cn } from "@/lib/cn";
@@ -92,15 +92,15 @@ function SignInRow({
       </div>
       {confirming ? (
         <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={loading}>
+          <Button size="sm" variant="ghost" className={touchTarget} onClick={() => setConfirming(false)} disabled={loading}>
             {t("actions.cancel")}
           </Button>
-          <Button size="sm" variant="danger" loading={loading} aria-label={label} onClick={() => onConfirm(() => setConfirming(false))}>
+          <Button size="sm" variant="danger" className={touchTarget} loading={loading} aria-label={label} onClick={() => onConfirm(() => setConfirming(false))}>
             {action}
           </Button>
         </div>
       ) : (
-        <Button size="sm" variant="ghost" className="shrink-0" aria-label={label} onClick={() => setConfirming(true)}>
+        <Button size="sm" variant="ghost" className={cn("shrink-0", touchTarget)} aria-label={label} onClick={() => setConfirming(true)}>
           {action}
         </Button>
       )}
@@ -129,7 +129,8 @@ function SignInSection({ user }: { user: User }) {
   return (
     <section>
       <h3 className="text-sm font-medium">{t("users.signIn.title")}</h3>
-      <ul className="mt-2 divide-y divide-fg/[0.05] rounded-md border border-border">
+      {/* On the tab's own tone, as the switches above it. */}
+      <ul className="mt-1.5 divide-y divide-border rounded-md border border-border bg-surface-2">
         {user.two_step || passkeys ? (
           <SignInRow
             title={t("users.twoStep.title")}

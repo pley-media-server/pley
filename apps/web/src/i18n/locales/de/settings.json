@@ -111,7 +111,7 @@
       "setUpNamed": "Single Sign-on einrichten",
       "editNamed": "{{name}} bearbeiten",
       "name": "Name",
-      "nameHint": "Steht auf der Schaltfläche.",
+      "nameHint": "Steht auf der Schaltfläche zum Anmelden.",
       "issuer": "Aussteller",
       "plainHttp": "Einfaches HTTP: Jeder im Netzwerk kann sich als Anbieter ausgeben. Administratoren können sich damit nicht anmelden.",
       "clientId": "Client-ID",
@@ -120,6 +120,7 @@
       "clientSecretKept": "Leer behält das gespeicherte.",
       "redirectUris": "Weiterleitungs-URIs",
       "redirectUrisHint": "Trage sie beim Anbieter ein.",
+      "notCopied": "Adresse konnte nicht kopiert werden",
       "removed": "Single Sign-on entfernt",
       "removeTitle": "{{name}} entfernen?",
       "removeHint": "Verknüpfte Konten werden getrennt und abgemeldet."
@@ -432,7 +433,7 @@
   },
   "publicAddresses": {
     "title": "Öffentliche Adressen",
-    "description": "Wo Pley geöffnet wird, etwa https://media.example.com. Passkeys und Single Sign-on funktionieren nur dort.",
+    "description": "Wo Pley geöffnet wird. Passkeys und Single Sign-on funktionieren nur dort.",
     "addHere": "{{address}} hinzufügen",
     "remove": "{{address}} entfernen",
     "address": "Adresse"
@@ -561,7 +562,7 @@
       "off": "Zwei-Faktor-Anmeldung ist für {{name}} aus",
       "passkeysToo": "Entfernt auch die Passkeys.",
       "passkeysRemoved": "{{name}} ist abgemeldet, und die Passkeys sind entfernt",
-      "lost": "Für ein verlorenes Handy samt Wiederherstellungscodes.",
+      "lost": "Wenn Handy und Wiederherstellungscodes verloren sind.",
       "turnOffNamed": "Zwei-Faktor-Anmeldung ausschalten"
     },
     "signIn": {

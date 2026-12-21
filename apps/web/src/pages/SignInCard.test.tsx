@@ -305,6 +305,12 @@ describe("SignInCard", () => {
     renderCard({ ...testUser, two_step: true });
 
     await user.click(await screen.findByRole("button", { name: "Add a passkey" }));
+    // Canceled, nothing is asked of the server, and the dialog comes back when asked again.
+    await user.click(within(await screen.findByRole("dialog", { name: "Confirm it's you" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(requests.some((r) => r.path === "/api/me/confirm")).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Add a passkey" }));
     const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" });
     const confirm = within(dialog).getByRole("button", { name: "Confirm" });
     await user.type(within(dialog).getByLabelText("Your password"), "hunter22");
@@ -336,6 +342,7 @@ describe("SignInCard", () => {
     const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" });
     expect(within(dialog).queryByLabelText("Your password")).not.toBeInTheDocument();
     expect(await within(dialog).findByRole("button", { name: "Confirm with Home ID" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Use a passkey" }));
 
     expect(await screen.findByText("Unlinked")).toBeInTheDocument();

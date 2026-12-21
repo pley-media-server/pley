@@ -212,8 +212,7 @@
     "password": {
       "set": "Ustawione",
       "none": "Brak hasła. Administrator może je nadać.",
-      "title": "Zmień hasło",
-      "signsOut": "Wylogowuje Cię wszędzie indziej."
+      "title": "Zmień hasło"
     },
     "twoStep": {
       "on_one": "Włączone · został {{count}} kod odzyskiwania",

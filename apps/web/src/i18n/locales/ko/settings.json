@@ -110,7 +110,7 @@
       "setUpNamed": "통합 로그인 설정",
       "editNamed": "편집: {{name}}",
       "name": "이름",
-      "nameHint": "버튼에 표시됩니다.",
+      "nameHint": "로그인 버튼에 표시됩니다.",
       "issuer": "발급자",
       "plainHttp": "암호화되지 않은 HTTP: 네트워크의 누구나 제공자인 척할 수 있습니다. 관리자는 이 제공자로 로그인할 수 없습니다.",
       "clientId": "클라이언트 ID",
@@ -119,6 +119,7 @@
       "clientSecretKept": "비워 두면 저장된 시크릿을 유지합니다.",
       "redirectUris": "리디렉션 URI",
       "redirectUrisHint": "이 주소들을 제공자에 등록하세요.",
+      "notCopied": "주소를 복사하지 못했습니다",
       "removed": "통합 로그인을 삭제했습니다",
       "removeTitle": "{{name}} 항목을 삭제할까요?",
       "removeHint": "연결된 계정은 연결이 해제되고 로그아웃됩니다."
@@ -430,7 +431,7 @@
   },
   "publicAddresses": {
     "title": "공개 주소",
-    "description": "Pley를 여는 주소입니다(예: https://media.example.com). 패스키와 통합 로그인은 이 주소에서만 작동합니다.",
+    "description": "Pley를 여는 주소입니다. 패스키와 통합 로그인은 이 주소에서만 작동합니다.",
     "addHere": "{{address}} 추가",
     "remove": "{{address}} 제거",
     "address": "주소"

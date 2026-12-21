@@ -22,7 +22,7 @@ import {
 import { useAuth } from "@/auth";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, Card, CardTitle, Field, Skeleton, TextInput } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, Field, Skeleton, TextInput, touchTarget } from "@/components/ui";
 import { formatAgo } from "@/lib/format";
 import { passkeysSupported } from "@/lib/passkeys";
 import { passwordProblem } from "@/lib/passwords";
@@ -46,7 +46,7 @@ function MethodRow({
   children?: ReactNode;
 }) {
   return (
-    <li className="px-3 py-3">
+    <li className="px-3 py-2.5">
       <div className="flex items-center gap-3">
         <Icon className="size-5 shrink-0 text-subtle" aria-hidden />
         <div className="min-w-0 flex-1">
@@ -56,6 +56,20 @@ function MethodRow({
         {action}
       </div>
       {children}
+    </li>
+  );
+}
+
+/** A row while the list loads, as tall as the rows that take its place. */
+function LoadingRow() {
+  return (
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      <Skeleton className="size-5 shrink-0" />
+      <div className="flex-1 space-y-1.5 py-0.5">
+        <Skeleton className="h-3.5 w-28" />
+        <Skeleton className="h-3 w-16" />
+      </div>
+      <Skeleton className="h-8 w-20" />
     </li>
   );
 }
@@ -134,7 +148,7 @@ export function SignInCard() {
             status={method.set ? t("signIn.password.set") : t("signIn.password.none")}
             action={
               method.set ? (
-                <Button size="sm" variant="outline" aria-label={t("signIn.password.title")} onClick={() => setDialogOpen("password")}>
+                <Button size="sm" variant="outline" className={touchTarget} aria-label={t("signIn.password.title")} onClick={() => setDialogOpen("password")}>
                   {t("signIn.change")}
                 </Button>
               ) : null
@@ -162,10 +176,13 @@ export function SignInCard() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className={touchTarget}
+                  // A word, as the other rows' buttons: the row says what it adds, and stays whole on a phone.
+                  aria-label={t("signIn.passkeys.add")}
                   loading={addPasskey.isPending}
                   onClick={() => change(() => addPasskey.mutateAsync().then((added) => added && toast.success(t("signIn.passkeys.added"))))}
                 >
-                  {t("signIn.passkeys.add")}
+                  {t("common:actions.add")}
                 </Button>
               ) : null
             }
@@ -186,6 +203,7 @@ export function SignInCard() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      className={touchTarget}
                       aria-label={t("signIn.passkeys.removeNamed", { name: passkey.name })}
                       loading={removePasskey.isPending && removePasskey.variables === passkey.id}
                       onClick={() => setAsking({ kind: "passkey", passkey })}
@@ -220,6 +238,7 @@ export function SignInCard() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className={touchTarget}
                   aria-label={t("signIn.unlinkNamed", { name })}
                   loading={unlinkProvider.isPending}
                   onClick={() => setAsking({ kind: "provider", name })}
@@ -230,6 +249,7 @@ export function SignInCard() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className={touchTarget}
                   aria-label={t("signIn.linkNamed", { name })}
                   loading={leaving}
                   onClick={() =>
@@ -274,6 +294,7 @@ export function SignInCard() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className={touchTarget}
                   aria-label={t("signIn.unlinkNamed", { name: "Tailscale" })}
                   loading={unlinkTailscale.isPending}
                   onClick={() => setAsking({ kind: "tailscale" })}
@@ -284,6 +305,7 @@ export function SignInCard() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className={touchTarget}
                   aria-label={t("signIn.linkNamed", { name: "Tailscale" })}
                   loading={linkTailscale.isPending}
                   onClick={() => change(() => linkTailscale.mutateAsync().then(() => toast.success(t("signIn.justLinked"))), "Tailscale")}
@@ -305,12 +327,20 @@ export function SignInCard() {
       icon={ShieldCheck}
       title={t("twoStep.title")}
       status={
-        twoStep.isPending ? "" : on ? t("signIn.twoStep.on", { count: twoStep.data?.recovery_codes_left ?? 0 }) : t("signIn.twoStep.off")
+        // As tall as the words that take its place.
+        twoStep.isPending ? (
+          <Skeleton className="my-0.5 h-3 w-16" />
+        ) : on ? (
+          t("signIn.twoStep.on", { count: twoStep.data?.recovery_codes_left ?? 0 })
+        ) : (
+          t("signIn.twoStep.off")
+        )
       }
       action={
         <Button
           size="sm"
           variant="outline"
+          className={touchTarget}
           aria-label={on ? t("signIn.twoStep.manage") : t("twoStepSetup.setUpTitle")}
           onClick={() => setDialogOpen(on ? "two-step" : "two-step-setup")}
         >
@@ -351,10 +381,11 @@ export function SignInCard() {
     <Card>
       <CardTitle icon={<KeyRound />}>{t("signIn.title")}</CardTitle>
       {mine.isPending ? (
-        <div className="space-y-2" aria-busy="true" aria-label={t("common:states.loading")}>
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-        </div>
+        // The password and two-step sign-in, which every account has rows for.
+        <ul className="divide-y divide-fg/[0.05] rounded-md border border-border" aria-busy="true" aria-label={t("common:states.loading")}>
+          <LoadingRow />
+          <LoadingRow />
+        </ul>
       ) : mine.isError ? (
         <p className="text-sm text-danger">{errorMessage(mine.error)}</p>
       ) : (
@@ -455,7 +486,7 @@ function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void 
         <Field label={t("account.password.new")} htmlFor="pw-new">
           <TextInput id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
         </Field>
-        <Field label={t("account.password.confirm")} htmlFor="pw-confirm" hint={t("signIn.password.signsOut")}>
+        <Field label={t("account.password.confirm")} htmlFor="pw-confirm">
           <TextInput
             id="pw-confirm"
             type="password"
@@ -465,6 +496,8 @@ function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void 
             required
           />
         </Field>
+        {/* What changing it does, by the button that does it. */}
+        <p className="text-xs text-subtle">{t("signIn.signsOutElsewhere")}</p>
         {error ? (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -474,7 +507,7 @@ function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void 
           <Button variant="ghost" onClick={close} disabled={change.isPending}>
             {t("common:actions.cancel")}
           </Button>
-          <Button type="submit" variant="primary" loading={change.isPending}>
+          <Button type="submit" variant="primary" loading={change.isPending} disabled={!current || !next || !confirm}>
             {t("signIn.password.title")}
           </Button>
         </div>

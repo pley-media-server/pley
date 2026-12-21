@@ -113,7 +113,7 @@
       "setUpNamed": "Skonfiguruj logowanie jednokrotne",
       "editNamed": "Edytuj {{name}}",
       "name": "Nazwa",
-      "nameHint": "Widoczna na przycisku.",
+      "nameHint": "Widoczna na przycisku logowania.",
       "issuer": "Wystawca",
       "plainHttp": "Zwykły HTTP: każdy w sieci może podszyć się pod dostawcę. Administratorzy nie mogą się przez niego logować.",
       "clientId": "Identyfikator klienta",
@@ -122,6 +122,7 @@
       "clientSecretKept": "Puste zachowuje zapisany.",
       "redirectUris": "Adresy URI przekierowania",
       "redirectUrisHint": "Zarejestruj je u dostawcy.",
+      "notCopied": "Nie udało się skopiować adresu",
       "removed": "Usunięto logowanie jednokrotne",
       "removeTitle": "Usunąć {{name}}?",
       "removeHint": "Połączone konta zostaną odłączone i wylogowane."
@@ -436,7 +437,7 @@
   },
   "publicAddresses": {
     "title": "Adresy publiczne",
-    "description": "Adresy, pod którymi otwiera się Pley, np. https://media.example.com. Klucze dostępu i logowanie jednokrotne działają tylko pod nimi.",
+    "description": "Adresy, pod którymi otwiera się Pley. Klucze dostępu i logowanie jednokrotne działają tylko pod nimi.",
     "addHere": "Dodaj {{address}}",
     "remove": "Usuń {{address}}",
     "address": "Adres"

@@ -208,8 +208,7 @@
     "password": {
       "set": "Festgelegt",
       "none": "Kein Passwort. Ein Administrator kann eines festlegen.",
-      "title": "Passwort ändern",
-      "signsOut": "Meldet dich überall sonst ab."
+      "title": "Passwort ändern"
     },
     "twoStep": {
       "on_one": "An · noch {{count}} Wiederherstellungscode",

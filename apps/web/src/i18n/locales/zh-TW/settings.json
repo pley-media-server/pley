@@ -110,7 +110,7 @@
       "setUpNamed": "設定單一登入",
       "editNamed": "編輯 {{name}}",
       "name": "名稱",
-      "nameHint": "顯示在按鈕上。",
+      "nameHint": "顯示在登入按鈕上。",
       "issuer": "簽發者",
       "plainHttp": "未加密的 HTTP：網路中的任何人都可以冒充提供者。管理員不能用它登入。",
       "clientId": "用戶端 ID",
@@ -119,6 +119,7 @@
       "clientSecretKept": "留空即保留已儲存的密鑰。",
       "redirectUris": "重新導向 URI",
       "redirectUrisHint": "請在提供者處登記這些位址。",
+      "notCopied": "無法複製位址",
       "removed": "單一登入已移除",
       "removeTitle": "要移除 {{name}} 嗎？",
       "removeHint": "已連結的帳戶會取消連結並登出。"
@@ -430,7 +431,7 @@
   },
   "publicAddresses": {
     "title": "公開位址",
-    "description": "大家開啟 Pley 的位址，例如 https://media.example.com。通行密鑰和單一登入只在這些位址可用。",
+    "description": "大家開啟 Pley 的位址。通行密鑰和單一登入只在這些位址可用。",
     "addHere": "新增 {{address}}",
     "remove": "移除 {{address}}",
     "address": "位址"

@@ -6,7 +6,8 @@ import { errorMessage } from "@/api/client";
 import { useSaveSettings, useSettings } from "@/api/hooks";
 import { canBePublic, signInKeys } from "@/api/signIn";
 import { useToast } from "@/components/Toast";
-import { Button, Card, IconButton, TextInput } from "@/components/ui";
+import { Button, Card, IconButton, TextInput, touchTargetAround, touchTargetText } from "@/components/ui";
+import { cn } from "@/lib/cn";
 
 /**
  * The addresses people open Pley at (Settings → Network). Passkeys and the
@@ -58,6 +59,7 @@ export function PublicAddresses() {
               <span className="truncate font-mono text-xs">{address}</span>
               <IconButton
                 size="sm"
+                className={touchTargetAround}
                 label={t("publicAddresses.remove", { address })}
                 disabled={save.isPending}
                 onClick={() => saveAddresses(addresses.filter((a) => a !== address))}
@@ -85,14 +87,14 @@ export function PublicAddresses() {
           }}
           className="min-w-0 flex-1 font-mono text-xs"
         />
-        <Button size="sm" icon={<Plus className="size-4" />} disabled={!draft.trim() || save.isPending} onClick={add}>
+        <Button icon={<Plus className="size-4" />} disabled={!draft.trim() || save.isPending} onClick={add}>
           {t("common:actions.add")}
         </Button>
       </div>
       {!addresses.includes(here) && canBePublic(here) ? (
         <button
           type="button"
-          className="text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-50"
+          className={cn("text-xs font-medium text-accent hover:text-accent-hover disabled:opacity-50", touchTargetText)}
           disabled={save.isPending}
           onClick={() => saveAddresses([...addresses, here])}
         >

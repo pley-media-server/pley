@@ -208,8 +208,7 @@
     "password": {
       "set": "Ayarlı",
       "none": "Parola yok. Bir yönetici parola verebilir.",
-      "title": "Parolayı değiştir",
-      "signsOut": "Diğer her yerde oturumunuzu kapatır."
+      "title": "Parolayı değiştir"
     },
     "twoStep": {
       "on_one": "Açık · {{count}} kurtarma kodu kaldı",

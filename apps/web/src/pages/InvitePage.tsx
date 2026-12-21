@@ -8,7 +8,8 @@ import { methodOf, startProviderSignIn, useOffered } from "@/api/signIn";
 import type { TwoStepSetup } from "@/api/types";
 import { Splash } from "@/auth";
 import { PasswordInput } from "@/components/PasswordInput";
-import { Button, buttonClass, Field, TextInput } from "@/components/ui";
+import { Button, buttonClass, Field, TextInput, touchTargetText } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
 import { MIN_PASSWORD_LENGTH, passwordProblem } from "@/lib/passwords";
@@ -53,6 +54,7 @@ export function InvitePage() {
     return (
       <AuthLayout title={t("twoStepSetup.saveYourCodes")} subtitle={t("invite.codesSubtitle")}>
         <RecoveryCodesView
+          stacked
           codes={joining.codes}
           username={joining.username}
           serverName={check.data?.server_name}
@@ -227,7 +229,7 @@ export function InvitePage() {
         ) : null}
         <p className="text-center text-xs text-subtle">
           {t("invite.haveAccount")}{" "}
-          <Link to="/login" className="font-medium text-accent hover:text-accent-hover">
+          <Link to="/login" className={cn("font-medium text-accent hover:text-accent-hover", touchTargetText)}>
             {t("login.signIn")}
           </Link>
         </p>

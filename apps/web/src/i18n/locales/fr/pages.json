@@ -210,8 +210,7 @@
     "password": {
       "set": "Défini",
       "none": "Pas de mot de passe. Un administrateur peut en définir un.",
-      "title": "Changer de mot de passe",
-      "signsOut": "Vous déconnecte partout ailleurs."
+      "title": "Changer de mot de passe"
     },
     "twoStep": {
       "on_one": "Activée · {{count}} code de secours restant",

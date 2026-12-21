@@ -210,8 +210,7 @@
     "password": {
       "set": "Establecida",
       "none": "Sin contraseña. Un administrador puede ponerle una.",
-      "title": "Cambiar contraseña",
-      "signsOut": "Cierra tu sesión en todos los demás sitios."
+      "title": "Cambiar contraseña"
     },
     "twoStep": {
       "on_one": "Activado · queda {{count}} código de recuperación",

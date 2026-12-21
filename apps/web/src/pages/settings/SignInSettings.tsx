@@ -7,7 +7,7 @@ import { keys, useSettings, useSystemInfo, useUsers } from "@/api/hooks";
 import { canBePublic, methodOf, signInKeys, useSignInStatus } from "@/api/signIn";
 import type { Settings } from "@/api/types";
 import { useAuth } from "@/auth";
-import { Button, Toggle } from "@/components/ui";
+import { Button, PageSpinner, Toggle } from "@/components/ui";
 import { useDocumentTitle } from "@/lib/hooks";
 import { ProviderDialog } from "./ProviderDialog";
 import { Group, Note, Row, SettingsForm, useSettingsForm } from "./SettingsForm";
@@ -23,6 +23,11 @@ const KEYS = [
 ] as const satisfies readonly (keyof Settings)[];
 
 const linkClass = "font-medium text-accent hover:text-accent-hover";
+
+/** A row's switch, and what stands beside it, 2rem tall in every row: each label is level with its switch. */
+function Control({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-8 items-center gap-3">{children}</div>;
+}
 
 /**
  * Settings → Sign-in: the ways people sign in, each with its switch and
@@ -50,6 +55,9 @@ export function SignInSettings() {
     // Turning apps by other publishers off signed them out.
     if (changes.third_party_apps === false) void qc.invalidateQueries({ queryKey: appKeys.mine });
   };
+
+  // The rows wait for what the server has of each way, so that none comes in under the others.
+  if (status.isPending && !draft.settings.isError) return <PageSpinner />;
 
   return (
     <>
@@ -96,18 +104,22 @@ export function SignInSettings() {
                     </span>
                   </Note>
                 ) : null}
-                <Row label={t("signIn.password.label")} hint={t("signIn.password.hint")}>
-                  <Toggle checked onChange={() => {}} label={t("signIn.password.label")} disabled />
+                <Row align="start" label={t("signIn.password.label")} hint={t("signIn.password.hint")}>
+                  <Control>
+                    <Toggle checked onChange={() => {}} label={t("signIn.password.label")} disabled />
+                  </Control>
                 </Row>
                 {form.passkey_sign_in !== undefined ? (
-                  <Row label={t("signIn.passkeys.label")} hint={t("signIn.passkeys.hint")}>
-                    <Toggle checked={form.passkey_sign_in} onChange={(v) => set("passkey_sign_in", v)} label={t("signIn.passkeys.label")} />
+                  <Row align="start" label={t("signIn.passkeys.label")} hint={t("signIn.passkeys.hint")}>
+                    <Control>
+                      <Toggle checked={form.passkey_sign_in} onChange={(v) => set("passkey_sign_in", v)} label={t("signIn.passkeys.label")} />
+                    </Control>
                     {addresses.length ? <Note>{t("signIn.worksAt", { addresses: addresses.join(", ") })}</Note> : needsAddress(form.passkey_sign_in)}
                   </Row>
                 ) : null}
                 {form.provider_sign_in !== undefined && provider ? (
-                  <Row label={providerName ?? t("signIn.provider.label")} hint={t("signIn.provider.hint")}>
-                    <div className="flex items-center gap-3">
+                  <Row align="start" label={providerName ?? t("signIn.provider.label")} hint={t("signIn.provider.hint")}>
+                    <Control>
                       <Toggle
                         checked={form.provider_sign_in}
                         onChange={(v) => set("provider_sign_in", v)}
@@ -125,7 +137,7 @@ export function SignInSettings() {
                       >
                         {provider.provider ? t("common:actions.edit") : t("signIn.provider.setUp")}
                       </Button>
-                    </div>
+                    </Control>
                     {!provider.provider ? null : !addresses.length ? (
                       needsAddress(form.provider_sign_in)
                     ) : provider.linked > 0 ? (
@@ -134,8 +146,10 @@ export function SignInSettings() {
                   </Row>
                 ) : null}
                 {form.tailscale_sign_in !== undefined ? (
-                  <Row label="Tailscale" hint={t("signIn.tailscale.hint")}>
-                    <Toggle checked={form.tailscale_sign_in} onChange={(v) => set("tailscale_sign_in", v)} label="Tailscale" />
+                  <Row align="start" label="Tailscale" hint={t("signIn.tailscale.hint")}>
+                    <Control>
+                      <Toggle checked={form.tailscale_sign_in} onChange={(v) => set("tailscale_sign_in", v)} label="Tailscale" />
+                    </Control>
                     {tailscale && !tailscale.reachable ? (
                       <Note notice={form.tailscale_sign_in}>
                         {tailscale.socket ? t("signIn.tailscale.unreachable", { socket: tailscale.socket }) : t("signIn.tailscale.noSocket")}
@@ -160,13 +174,15 @@ export function SignInSettings() {
               </Group>
 
               <Group title={t("signIn.apps.title")}>
-                <Row label={t("signIn.apps.thirdParty")} hint={t("signIn.apps.thirdPartyHint")}>
+                <Row align="start" label={t("signIn.apps.thirdParty")} hint={t("signIn.apps.thirdPartyHint")}>
                   {/* Off until a server that knows the setting sends it. */}
-                  <Toggle
-                    checked={form.third_party_apps ?? false}
-                    onChange={(v) => set("third_party_apps", v)}
-                    label={t("signIn.apps.thirdParty")}
-                  />
+                  <Control>
+                    <Toggle
+                      checked={form.third_party_apps ?? false}
+                      onChange={(v) => set("third_party_apps", v)}
+                      label={t("signIn.apps.thirdParty")}
+                    />
+                  </Control>
                 </Row>
               </Group>
             </>
@@ -197,9 +213,11 @@ function RequireTwoStepRow({ checked, onChange, known }: { checked: boolean; onC
   const blocked = !checked && !me.two_step;
 
   return (
-    <Row label={t("signIn.twoStep.require")} hint={t("signIn.twoStep.hint")}>
+    <Row align="start" label={t("signIn.twoStep.require")} hint={t("signIn.twoStep.hint")}>
       {/* Off until a server that knows the setting sends it. */}
-      <Toggle checked={checked} onChange={onChange} label={t("signIn.twoStep.require")} disabled={!known || blocked} />
+      <Control>
+        <Toggle checked={checked} onChange={onChange} label={t("signIn.twoStep.require")} disabled={!known || blocked} />
+      </Control>
       {blocked ? (
         <Note>
           <Trans t={t} i18nKey="signIn.twoStep.ownFirst" components={{ account: <RouterLink to="/account/security" className={linkClass} /> }} />

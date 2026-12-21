@@ -111,7 +111,7 @@
       "setUpNamed": "Set up single sign-on",
       "editNamed": "Edit {{name}}",
       "name": "Name",
-      "nameHint": "Shown on the button.",
+      "nameHint": "Shown on the sign-in button.",
       "issuer": "Issuer",
       "plainHttp": "Plain HTTP: anyone on the network can pose as the provider. Administrators can't sign in with it.",
       "clientId": "Client ID",
@@ -120,6 +120,7 @@
       "clientSecretKept": "Empty keeps the saved one.",
       "redirectUris": "Redirect URIs",
       "redirectUrisHint": "Register these at the provider.",
+      "notCopied": "Couldn't copy the address",
       "removed": "Single sign-on removed",
       "removeTitle": "Remove {{name}}?",
       "removeHint": "Linked accounts are unlinked and signed out."
@@ -432,7 +433,7 @@
   },
   "publicAddresses": {
     "title": "Public addresses",
-    "description": "Where people open Pley, such as https://media.example.com. Passkeys and single sign-on work only at these.",
+    "description": "Where people open Pley. Passkeys and single sign-on work only at these.",
     "addHere": "Add {{address}}",
     "remove": "Remove {{address}}",
     "address": "Address"
@@ -561,7 +562,7 @@
       "off": "Two-step sign-in is off for {{name}}",
       "passkeysToo": "Also removes their passkeys.",
       "passkeysRemoved": "{{name}} is signed out, and their passkeys are removed",
-      "lost": "For a lost phone and recovery codes.",
+      "lost": "If they lost their phone and recovery codes.",
       "turnOffNamed": "Turn off two-step sign-in"
     },
     "signIn": {

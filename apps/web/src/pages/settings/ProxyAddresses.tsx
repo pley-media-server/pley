@@ -122,7 +122,7 @@ export function ProxyAddresses() {
           }}
           className="min-w-0 flex-1 font-mono text-xs"
         />
-        <Button size="sm" icon={<Plus className="size-4" />} disabled={!draft.trim() || save.isPending} onClick={add}>
+        <Button icon={<Plus className="size-4" />} disabled={!draft.trim() || save.isPending} onClick={add}>
           {t("common:actions.add")}
         </Button>
       </div>

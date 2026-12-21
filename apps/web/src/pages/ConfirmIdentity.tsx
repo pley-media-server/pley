@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Fingerprint, KeyRound } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
 import { atPublicAddress, confirmWithProvider, methodOf, useConfirmIdentity, useMySignIn } from "@/api/signIn";
 import { useAuth } from "@/auth";
@@ -8,6 +9,7 @@ import { Button, Field, Spinner, TextInput } from "@/components/ui";
 import { getPasskey, passkeysSupported } from "@/lib/passkeys";
 import { signInProblem } from "@/lib/signIn";
 import { codeKind } from "@/lib/twoStep";
+import { AuthDivider } from "./AuthLayout";
 
 /**
  * Asks who is using this session before a change to how the account signs
@@ -87,21 +89,40 @@ export function ConfirmIdentity({
   };
 
   const busy = confirm.isPending || asking !== null;
-  /** With a form, the other ways are quiet beside its button; without one, the first of them is the filled button. */
+  /** With a form, the other ways follow it, quiet, as on the sign-in page; without one, the first of them is the filled button. */
   const form = withPassword || afterProvider;
   const others = (
     <>
-      {withProvider ? (
-        <Button variant={form || withPasskey ? "ghost" : "primary"} onClick={confirmAtProvider} loading={asking === "provider"} disabled={busy}>
-          {t("signIn.confirm.withProvider", { name })}
-        </Button>
-      ) : null}
       {withPasskey ? (
-        <Button variant={form ? "ghost" : "primary"} onClick={() => void confirmWithPasskey()} loading={asking === "passkey"} disabled={busy}>
+        <Button
+          variant={form ? "outline" : "primary"}
+          className="w-full"
+          icon={<Fingerprint className="size-4" />}
+          onClick={() => void confirmWithPasskey()}
+          loading={asking === "passkey"}
+          disabled={busy}
+        >
           {t("signIn.confirm.withPasskey")}
         </Button>
       ) : null}
+      {withProvider ? (
+        <Button
+          variant={form || withPasskey ? "outline" : "primary"}
+          className="w-full"
+          icon={<KeyRound className="size-4" />}
+          onClick={confirmAtProvider}
+          loading={asking === "provider"}
+          disabled={busy}
+        >
+          <span className="truncate">{t("signIn.confirm.withProvider", { name })}</span>
+        </Button>
+      ) : null}
     </>
+  );
+  const cancel = (
+    <Button variant="ghost" onClick={onClose} disabled={busy}>
+      {t("common:actions.cancel")}
+    </Button>
   );
 
   return (
@@ -141,8 +162,8 @@ export function ConfirmIdentity({
             </Field>
           ) : null}
           <Problem>{error}</Problem>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {others}
+          <div className="flex justify-end gap-2">
+            {cancel}
             <Button
               type="submit"
               variant="primary"
@@ -152,14 +173,26 @@ export function ConfirmIdentity({
               {t("signIn.confirm.confirm")}
             </Button>
           </div>
+          {withPasskey || withProvider ? (
+            <>
+              <AuthDivider>{t("login.or")}</AuthDivider>
+              <div className="space-y-2">{others}</div>
+            </>
+          ) : null}
         </form>
       ) : withPasskey || withProvider ? (
         <div className="space-y-4">
           <Problem>{error}</Problem>
-          <div className="flex flex-wrap justify-end gap-2">{others}</div>
+          <div className="space-y-2">{others}</div>
+          <div className="flex justify-end">{cancel}</div>
         </div>
       ) : (
-        <p className="text-sm text-muted">{elsewhere ? t("signIn.confirm.openAt", { address: elsewhere }) : t("signIn.confirm.noWay")}</p>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">{elsewhere ? t("signIn.confirm.openAt", { address: elsewhere }) : t("signIn.confirm.noWay")}</p>
+          <div className="flex justify-end">
+            <Button onClick={onClose}>{t("common:actions.close")}</Button>
+          </div>
+        </div>
       )}
     </Modal>
   );

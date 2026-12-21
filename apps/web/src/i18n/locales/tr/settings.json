@@ -111,7 +111,7 @@
       "setUpNamed": "Tek oturum açmayı kur",
       "editNamed": "Düzenle: {{name}}",
       "name": "Ad",
-      "nameHint": "Düğmede gösterilir.",
+      "nameHint": "Oturum açma düğmesinde gösterilir.",
       "issuer": "Yayıncı",
       "plainHttp": "Şifresiz HTTP: ağdaki herkes sağlayıcı gibi davranabilir. Yöneticiler onunla oturum açamaz.",
       "clientId": "İstemci kimliği",
@@ -120,6 +120,7 @@
       "clientSecretKept": "Boş bırakmak kayıtlı olanı korur.",
       "redirectUris": "Yönlendirme URI'leri",
       "redirectUrisHint": "Bunları sağlayıcıya kaydedin.",
+      "notCopied": "Adres kopyalanamadı",
       "removed": "Tek oturum açma kaldırıldı",
       "removeTitle": "Kaldırılsın mı: {{name}}?",
       "removeHint": "Bağlı hesapların bağlantısı kaldırılır ve oturumları kapatılır."
@@ -432,7 +433,7 @@
   },
   "publicAddresses": {
     "title": "Genel adresler",
-    "description": "Pley'in açıldığı adresler, örneğin https://media.example.com. Geçiş anahtarları ve tek oturum açma yalnızca bunlarda çalışır.",
+    "description": "Pley'in açıldığı adresler. Geçiş anahtarları ve tek oturum açma yalnızca bunlarda çalışır.",
     "addHere": "{{address}} adresini ekle",
     "remove": "{{address}} adresini kaldır",
     "address": "Adres"
