@@ -391,6 +391,40 @@
     "remove": "移除 {{address}}",
     "address": "带端口的地址"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "已保存的地址无法连接时，应用会改用这些地址。",
+    "state": {
+      "running": "Tailscale 已开启，名称为 <code>{{name}}</code>。",
+      "noName": "Tailscale 已开启。",
+      "needsLogin": "Tailscale 正在等待登录或批准。",
+      "stopped": "Tailscale 已关闭。",
+      "unavailable": "<code>{{socket}}</code> 上的 Tailscale 没有响应。正在使用这台电脑的 tailnet 地址。",
+      "nowhere": "正在使用这台电脑的 tailnet 地址。"
+    },
+    "tell": {
+      "label": "把 tailnet 地址告诉应用",
+      "hint": "只有已登录的应用会收到。"
+    },
+    "told": {
+      "title": "告诉应用的地址",
+      "none": "无。",
+      "noTailnet": "没有 tailnet 地址。请在下方添加。"
+    },
+    "network": {
+      "local": "家庭网络",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "tailnet 上的 HTTPS：<address>{{url}}</address>",
+      "command": "要使用 HTTPS，请运行 <code>tailscale serve --bg {{port}}</code>。",
+      "certificates": "要使用 HTTPS，请开启 tailnet 的 HTTPS 证书，然后运行 <code>tailscale serve --bg {{port}}</code>。"
+    },
+    "address": {
+      "label": "tailnet 地址",
+      "hint": "Pley 自己找不到的地址，例如 Docker 主机上的 Serve。"
+    }
+  },
   "scanPhases": {
     "queued": "排队中",
     "walking": "正在查找文件",

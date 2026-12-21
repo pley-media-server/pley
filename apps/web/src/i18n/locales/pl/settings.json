@@ -394,6 +394,40 @@
     "remove": "Usuń {{address}}",
     "address": "Adres z portem"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Aplikacje przechodzą na te adresy, gdy zapisany przestaje odpowiadać.",
+    "state": {
+      "running": "Tailscale jest włączony jako <code>{{name}}</code>.",
+      "noName": "Tailscale jest włączony.",
+      "needsLogin": "Tailscale czeka na zalogowanie lub zatwierdzenie.",
+      "stopped": "Tailscale jest wyłączony.",
+      "unavailable": "Tailscale nie odpowiada pod <code>{{socket}}</code>. Pley używa adresów tego komputera w tailnecie.",
+      "nowhere": "Pley używa adresów tego komputera w tailnecie."
+    },
+    "tell": {
+      "label": "Podawaj aplikacjom adresy w tailnecie",
+      "hint": "Dostają je tylko zalogowane aplikacje."
+    },
+    "told": {
+      "title": "Adresy podawane aplikacjom",
+      "none": "Brak.",
+      "noTailnet": "Brak adresu w tailnecie. Dodaj go poniżej."
+    },
+    "network": {
+      "local": "Sieć domowa",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "HTTPS w tailnecie: <address>{{url}}</address>",
+      "command": "Aby mieć HTTPS, uruchom <code>tailscale serve --bg {{port}}</code>.",
+      "certificates": "Aby mieć HTTPS, włącz certyfikaty HTTPS tailnetu, a potem uruchom <code>tailscale serve --bg {{port}}</code>."
+    },
+    "address": {
+      "label": "Adres w tailnecie",
+      "hint": "Taki, którego Pley nie znajdzie, np. Serve na hoście Dockera."
+    }
+  },
   "scanPhases": {
     "queued": "W kolejce",
     "walking": "Wyszukiwanie plików",

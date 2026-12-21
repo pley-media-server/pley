@@ -392,6 +392,40 @@
     "remove": "{{address}} entfernen",
     "address": "Adresse mit Port"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Apps wechseln zu diesen Adressen, wenn die gespeicherte nicht mehr antwortet.",
+    "state": {
+      "running": "Tailscale ist an, als <code>{{name}}</code>.",
+      "noName": "Tailscale ist an.",
+      "needsLogin": "Tailscale wartet auf Anmeldung oder Freigabe.",
+      "stopped": "Tailscale ist aus.",
+      "unavailable": "Keine Antwort von Tailscale unter <code>{{socket}}</code>. Pley nimmt die Tailnet-Adressen dieses Computers.",
+      "nowhere": "Pley nimmt die Tailnet-Adressen dieses Computers."
+    },
+    "tell": {
+      "label": "Apps die Tailnet-Adressen nennen",
+      "hint": "Nur angemeldete Apps erfahren sie."
+    },
+    "told": {
+      "title": "Adressen, die Apps erfahren",
+      "none": "Keine.",
+      "noTailnet": "Keine Tailnet-Adresse. Unten eine hinzufügen."
+    },
+    "network": {
+      "local": "Heimnetz",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "HTTPS im Tailnet: <address>{{url}}</address>",
+      "command": "Für HTTPS <code>tailscale serve --bg {{port}}</code> ausführen.",
+      "certificates": "Für HTTPS die HTTPS-Zertifikate des Tailnets einschalten, dann <code>tailscale serve --bg {{port}}</code> ausführen."
+    },
+    "address": {
+      "label": "Tailnet-Adresse",
+      "hint": "Eine, die Pley nicht findet, etwa Serve auf einem Docker-Host."
+    }
+  },
   "scanPhases": {
     "queued": "In der Warteschlange",
     "walking": "Dateien werden gesucht",

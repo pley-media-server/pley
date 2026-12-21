@@ -46,6 +46,7 @@ import type {
   Settings,
   StorageUsage,
   SystemInfo,
+  TailscaleStatus,
   TranscodeDir,
   TranscoderStatus,
   Trickplay,
@@ -88,6 +89,7 @@ export const keys = {
   settings: ["settings"] as const,
   network: ["network"] as const,
   airplayPairings: ["network", "airplay"] as const,
+  tailscale: ["network", "tailscale"] as const,
   twoStep: ["me", "two-step"] as const,
   system: ["system"] as const,
   storage: ["system", "storage"] as const,
@@ -1300,6 +1302,15 @@ export function useNetwork() {
 /** The AirPlay devices the server paired with (administrators). */
 export function useAirPlayPairings() {
   return useQuery({ queryKey: keys.airplayPairings, queryFn: () => api.get<AirPlayPairing[]>("/api/network/airplay") });
+}
+
+/** The server on the tailnet (administrators); again every 30 s, as the server asks Tailscale. */
+export function useTailscale() {
+  return useQuery({
+    queryKey: keys.tailscale,
+    queryFn: () => api.get<TailscaleStatus>("/api/network/tailscale"),
+    refetchInterval: 30_000,
+  });
 }
 
 /** Forgets a pairing: the device asks for its code again at the next cast. */

@@ -391,6 +391,40 @@
     "remove": "{{address}} 제거",
     "address": "포트 포함 주소"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "저장된 주소가 응답하지 않으면 앱이 이 주소로 바꿉니다.",
+    "state": {
+      "running": "Tailscale 켜짐: <code>{{name}}</code>",
+      "noName": "Tailscale이 켜져 있습니다.",
+      "needsLogin": "Tailscale이 로그인이나 승인을 기다리고 있습니다.",
+      "stopped": "Tailscale이 꺼져 있습니다.",
+      "unavailable": "Tailscale 응답 없음: <code>{{socket}}</code>. 이 컴퓨터의 tailnet 주소를 씁니다.",
+      "nowhere": "이 컴퓨터의 tailnet 주소를 씁니다."
+    },
+    "tell": {
+      "label": "앱에 tailnet 주소 알리기",
+      "hint": "로그인한 앱만 받습니다."
+    },
+    "told": {
+      "title": "앱에 알리는 주소",
+      "none": "없음.",
+      "noTailnet": "tailnet 주소가 없습니다. 아래에서 추가하세요."
+    },
+    "network": {
+      "local": "홈 네트워크",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "tailnet의 HTTPS: <address>{{url}}</address>",
+      "command": "HTTPS를 쓰려면 다음을 실행하세요: <code>tailscale serve --bg {{port}}</code>",
+      "certificates": "HTTPS를 쓰려면 tailnet의 HTTPS 인증서를 켠 뒤 다음을 실행하세요: <code>tailscale serve --bg {{port}}</code>"
+    },
+    "address": {
+      "label": "tailnet 주소",
+      "hint": "Pley가 찾지 못하는 주소(예: Docker 호스트의 Serve)."
+    }
+  },
   "scanPhases": {
     "queued": "대기 중",
     "walking": "파일 찾는 중",

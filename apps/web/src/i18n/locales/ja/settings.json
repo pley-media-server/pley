@@ -391,6 +391,40 @@
     "remove": "{{address}}を削除",
     "address": "ポート付きのアドレス"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "保存したアドレスが応答しなくなると、アプリはこれらのアドレスに切り替えます。",
+    "state": {
+      "running": "Tailscale はオンです（<code>{{name}}</code>）。",
+      "noName": "Tailscale はオンです。",
+      "needsLogin": "Tailscale はサインインか承認を待っています。",
+      "stopped": "Tailscale はオフです。",
+      "unavailable": "<code>{{socket}}</code> の Tailscale が応答しません。このコンピューターの tailnet アドレスを使います。",
+      "nowhere": "このコンピューターの tailnet アドレスを使います。"
+    },
+    "tell": {
+      "label": "アプリに tailnet アドレスを伝える",
+      "hint": "サインインしたアプリにだけ伝えます。"
+    },
+    "told": {
+      "title": "アプリに伝えるアドレス",
+      "none": "なし。",
+      "noTailnet": "tailnet アドレスがありません。下で追加してください。"
+    },
+    "network": {
+      "local": "ホームネットワーク",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "tailnet の HTTPS：<address>{{url}}</address>",
+      "command": "HTTPS を使うには、次を実行します：<code>tailscale serve --bg {{port}}</code>",
+      "certificates": "HTTPS を使うには、tailnet の HTTPS 証明書をオンにしてから、次を実行します：<code>tailscale serve --bg {{port}}</code>"
+    },
+    "address": {
+      "label": "tailnet アドレス",
+      "hint": "Pley が見つけられないアドレス（Docker ホストの Serve など）。"
+    }
+  },
   "scanPhases": {
     "queued": "待機中",
     "walking": "ファイルを検索中",

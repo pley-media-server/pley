@@ -392,6 +392,40 @@
     "remove": "{{address}} adresini kaldır",
     "address": "Portlu adres"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Kayıtlı adres yanıt vermediğinde uygulamalar bu adreslere geçer.",
+    "state": {
+      "running": "Tailscale açık, adı: <code>{{name}}</code>.",
+      "noName": "Tailscale açık.",
+      "needsLogin": "Tailscale oturum açılmasını veya onay bekliyor.",
+      "stopped": "Tailscale kapalı.",
+      "unavailable": "Tailscale yanıt vermiyor: <code>{{socket}}</code>. Bu bilgisayarın tailnet adresleri kullanılıyor.",
+      "nowhere": "Bu bilgisayarın tailnet adresleri kullanılıyor."
+    },
+    "tell": {
+      "label": "Tailnet adreslerini uygulamalara bildir",
+      "hint": "Yalnızca oturum açmış uygulamalar alır."
+    },
+    "told": {
+      "title": "Uygulamalara bildirilen adresler",
+      "none": "Yok.",
+      "noTailnet": "Tailnet adresi yok. Aşağıdan ekleyin."
+    },
+    "network": {
+      "local": "Ev ağı",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "Tailnet'te HTTPS: <address>{{url}}</address>",
+      "command": "HTTPS için şunu çalıştırın: <code>tailscale serve --bg {{port}}</code>",
+      "certificates": "HTTPS için tailnet'in HTTPS sertifikalarını açın, sonra şunu çalıştırın: <code>tailscale serve --bg {{port}}</code>"
+    },
+    "address": {
+      "label": "Tailnet adresi",
+      "hint": "Pley'in bulamadığı bir adres, örneğin Docker sunucusundaki Serve."
+    }
+  },
   "scanPhases": {
     "queued": "Sırada",
     "walking": "Dosyalar bulunuyor",
