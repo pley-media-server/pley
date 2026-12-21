@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A Live TV provider's playlists can't send the server to other machines on
+  your network. A source on your network still reaches the machine it's on;
+  streams and guides a playlist names on other machines of your network no
+  longer play.
+
 ## [0.1.32] - 2026-12-21
 
 ### Added

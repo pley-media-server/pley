@@ -32,6 +32,7 @@ use serde::Serialize;
 use tokio::sync::{broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
 
+use super::reach::Http;
 use super::{ChannelRow, LiveSettings};
 use crate::auth::AuthUser;
 use crate::error::AppError;
@@ -543,9 +544,9 @@ impl Tuner {
 pub struct Tuners {
     transcoder: Arc<Transcoder>,
     events: EventBus,
-    http: reqwest::Client,
+    http: Http,
     /// HDHomeRuns' streams: redirects elsewhere aren't followed.
-    device_http: reqwest::Client,
+    device_http: Http,
     tuners: Mutex<HashMap<i64, Arc<Tuner>>>,
     viewers: Mutex<HashMap<String, Viewer>>,
     /// Decisions to start a tuner, one at a time (they count connections).
@@ -574,8 +575,8 @@ impl Tuners {
     pub fn new(
         transcoder: Arc<Transcoder>,
         events: EventBus,
-        http: reqwest::Client,
-        device_http: reqwest::Client,
+        http: Http,
+        device_http: Http,
         played: mpsc::UnboundedSender<Played>,
     ) -> Arc<Self> {
         Arc::new(Self {
@@ -1519,7 +1520,7 @@ fn tagged(playlist: &str, job: &str) -> String {
 }
 
 /// Pulls the channel while the tuner lives, connecting again when it breaks.
-async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
+async fn pull(tuner: Arc<Tuner>, http: Http) {
     let mut failures = 0u32;
     let mut refused = false;
     while !tuner.stop.is_cancelled() {
@@ -1537,7 +1538,9 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             Ok(()) => "the provider ended the stream".to_owned(),
             Err(why) => why,
         };
-        refused = why.starts_with(REFUSED);
+        // An address Pley won't ask won't become one it will: not tried again.
+        let unreachable = why.starts_with(super::reach::REFUSED);
+        refused = why.starts_with(REFUSED) || unreachable;
         // A device with no tuner free says so: trying again soon won't change it.
         let no_tuner = why.starts_with(NO_TUNER);
         tracing::info!(channel = tuner.channel_id, attempt = failures, "live channel's connection broke: {why}");
@@ -1546,7 +1549,7 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             state.error = Some(why);
             state.connected = false;
         }
-        if failures >= ATTEMPTS || no_tuner {
+        if failures >= ATTEMPTS || no_tuner || unreachable {
             refused |= no_tuner;
             break;
         }
@@ -1569,8 +1572,8 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
 }
 
 /// One connection to the provider, until it ends: `Err` says how it failed.
-async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> {
-    let mut req = http.get(&tuner.url);
+async fn pull_once(tuner: &Tuner, http: &Http) -> Result<(), String> {
+    let mut req = http.get(&tuner.url)?;
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
     }
@@ -1646,8 +1649,8 @@ async fn read_text(mut resp: reqwest::Response) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: Duration) -> Result<String, String> {
-    let mut req = http.get(url.clone()).timeout(wait);
+async fn get_text(tuner: &Tuner, http: &Http, url: &url::Url, wait: Duration) -> Result<String, String> {
+    let mut req = http.get(url.as_str())?.timeout(wait);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
     }
@@ -1662,7 +1665,7 @@ async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: D
 /// each new segment handed on as it comes. A variant whose audio is a
 /// rendition of its own has that rendition's segments put in its own, read
 /// alongside them.
-async fn pull_hls(tuner: &Tuner, http: &reqwest::Client, mut url: url::Url, mut text: String) -> Result<(), String> {
+async fn pull_hls(tuner: &Tuner, http: &Http, mut url: url::Url, mut text: String) -> Result<(), String> {
     let mut sound = None;
     if let Some(variant) = best_variant(&text) {
         if let Some(uri) = variant.audio.and_then(|group| audio::rendition(&text, &group)) {
@@ -1726,7 +1729,7 @@ async fn pull_hls(tuner: &Tuner, http: &reqwest::Client, mut url: url::Url, mut 
 }
 
 /// Reads an audio rendition's playlist again, if there is one.
-async fn refresh(sound: &mut Option<audio::Rendition>, tuner: &Tuner, http: &reqwest::Client) {
+async fn refresh(sound: &mut Option<audio::Rendition>, tuner: &Tuner, http: &Http) {
     if let Some(rendition) = sound {
         rendition.refresh(tuner, http, Instant::now() + audio::PLAYLIST_WAIT).await;
     }
@@ -1742,13 +1745,8 @@ fn push_whole(tuner: &Tuner, data: Vec<u8>) {
 
 const BAD_ADDRESS: &str = "the provider's playlist names a bad address";
 
-async fn get_segment(
-    tuner: &Tuner,
-    http: &reqwest::Client,
-    url: url::Url,
-    wait: Duration,
-) -> Result<reqwest::Response, String> {
-    let mut req = http.get(url).timeout(wait);
+async fn get_segment(tuner: &Tuner, http: &Http, url: url::Url, wait: Duration) -> Result<reqwest::Response, String> {
+    let mut req = http.get(url.as_str())?.timeout(wait);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
     }

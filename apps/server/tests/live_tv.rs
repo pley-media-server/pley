@@ -1175,6 +1175,61 @@ async fn a_source_can_list_its_groups_a_to_z() {
     assert_eq!(groups(&app.get("/api/live/lineup/groups", &admin).await.body), a_to_z, "the lineup's too");
 }
 
+/// The first source, once its channels are read (within 10 s).
+async fn channels_read(app: &TestApp, admin: &str) -> Value {
+    for _ in 0..100 {
+        let source = app.get("/api/live/sources", admin).await.body[0].clone();
+        if source["channels_at"].is_i64() && source["refreshing"] == false {
+            return source;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the source wasn't read");
+}
+
+#[tokio::test]
+async fn a_playlist_cant_name_another_host_of_this_network_into_reach() {
+    // A service of this computer no source was typed with, by a name.
+    let inner = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let inside = format!("http://localhost:{}", inner.local_addr().unwrap().port());
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = asked.clone();
+    let service = Router::new().fallback(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        async { "secret" }
+    });
+    tokio::spawn(async move { axum::serve(inner, service).await.unwrap() });
+    // A provider typed by its address, whose playlist names that service as
+    // its guide and its channel.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let playlist =
+        format!("#EXTM3U url-tvg=\"{inside}/guide.xml\"\n#EXTINF:-1 tvg-chno=\"1\",Inside\n{inside}/live.ts\n");
+    let provider = Router::new().route("/list.m3u", get(move || async move { playlist }));
+    tokio::spawn(async move { axum::serve(listener, provider).await.unwrap() });
+
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 0});
+    let id = app.post("/api/live/sources", &admin, input.clone()).await.body["id"].as_i64().unwrap();
+    let source = channels_read(&app, &admin).await;
+    assert_eq!(source["guide_url"], format!("{inside}/guide.xml"), "the playlist's guide is kept");
+    // Saved again as the form sends it back, the guide the playlist filled
+    // in with it, and read again: the service is still out of reach.
+    let mut again = input;
+    again["guide_url"] = source["guide_url"].clone();
+    again["name"] = json!("Provider");
+    assert_eq!(app.put(&format!("/api/live/sources/{id}"), &admin, again).await.status, StatusCode::OK);
+    app.post(&format!("/api/live/sources/{id}/refresh"), &admin, json!({})).await;
+    channels_read(&app, &admin).await;
+    // Nor is its channel, if it's still listed.
+    if let Some(channel) = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64() {
+        let (_, body) = open_stream(&app, &admin, channel, "tv").await;
+        let _ = tokio::time::timeout(Duration::from_secs(3), axum::body::to_bytes(body, 1 << 20)).await;
+    }
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "nothing was asked of the service");
+}
+
 #[tokio::test]
 async fn channels_that_dont_play_and_divider_rows_are_left_out() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
