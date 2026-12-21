@@ -428,10 +428,12 @@ public sealed class AppState
         if (those?.Load()?.Proof is not { } proof) return false;
         var kept = OtherAddresses(from);
         if (kept.Count == 0) return false;
-        var found = await Servers.Elsewhere(http, from, kept, proof, ServerProofs.RandomBytes);
+        var found = await Servers.Elsewhere(http, from, kept, OtherServers(from), proof, ServerProofs.RandomBytes);
         // Another server, or a sign-out, since.
         if (found == null || Server.Value != from || tokens != those || !those.Kept) return false;
         var to = found.Issuer;
+        // Another server saved or signed in to there since: its sign-in and data stay its own.
+        if (OtherServers(from).Any(a => Addresses.Host(a) == Addresses.Host(to))) return false;
         var there = TokensInUse(to);
         try
         {
@@ -445,6 +447,16 @@ public sealed class AppState
         Moved(from, to, there);
         return true;
     }
+
+    /// <summary>
+    /// The addresses of the servers the TV keeps but the one at <paramref name="server"/>: those
+    /// saved, and those it has a sign-in for. The server never moves onto their hosts.
+    /// </summary>
+    IEnumerable<string> OtherServers(string server) =>
+        SavedServers().Select(s => s.Url)
+            .Concat(store.Keys().Where(k => k.StartsWith(Tokens.KeyPrefix, StringComparison.Ordinal)).Select(k => k.Substring(Tokens.KeyPrefix.Length)))
+            .Where(a => a != server)
+            .ToList();
 
     /// <summary>The server in use is at <paramref name="to"/> from now on, signed in with <paramref name="there"/>.</summary>
     void Moved(string from, string to, Tokens there)

@@ -234,14 +234,18 @@ public static class Servers
     /// saved one, doesn't answer (docs/API.md, "The server's other addresses"): each of
     /// <paramref name="kept"/> in turn (<see cref="Addresses.TryOrder"/>), asked for nothing but a
     /// proof of <paramref name="proof"/>'s key, for 3 s at most. The first that proves it, with
-    /// where it signs apps in there, checked as at sign-in; null when none does. Plain http beyond
-    /// the home network is passed over, as at sign-in.
+    /// where it signs apps in there, checked as at sign-in; null when none does. Passed over before
+    /// anything is sent: plain http beyond the home network and the tailnet
+    /// (<see cref="Addresses.MayMove"/>), and the host of any of <paramref name="theirs"/>, the
+    /// addresses of the other servers the TV keeps, whose sign-in and data the move would overwrite.
     /// </summary>
-    public static async Task<ServerMetadata?> Elsewhere(Transport http, string failed, IReadOnlyList<string> kept, ServerProof proof, Func<int, byte[]> random)
+    public static async Task<ServerMetadata?> Elsewhere(Transport http, string failed, IReadOnlyList<string> kept, IEnumerable<string> theirs, ServerProof proof,
+        Func<int, byte[]> random)
     {
+        var taken = new HashSet<string>(theirs.Select(Addresses.Host).OfType<string>());
         foreach (var url in Addresses.TryOrder(failed, kept))
         {
-            if (Addresses.IsUnencrypted(url)) continue;
+            if (!Addresses.MayMove(url) || taken.Contains(Addresses.Host(url)!)) continue;
             try
             {
                 await ServerProofs.Prove(http, url, proof, random, ElsewhereMs).ConfigureAwait(false);

@@ -27,6 +27,14 @@ public class OtherAddressesTests
         Fixtures.Load("other-addresses").GetProperty("tryOrder").EnumerateArray()
             .Select(c => new object[] { c.GetProperty("failed").GetString()!, c.GetProperty("kept").GetRawText(), c.GetProperty("out").GetRawText() });
 
+    public static IEnumerable<object[]> MayMoveCases =>
+        Fixtures.Load("other-addresses").GetProperty("mayMove").EnumerateArray()
+            .Select(c => new object[] { c.GetProperty("to").GetString()!, c.GetProperty("out").GetRawText() });
+
+    [Theory, MemberData(nameof(MayMoveCases))]
+    public void MayMove(string to, string expected) =>
+        Assert.Equal(Fixtures.Normalize(expected), Fixtures.Json(Addresses.MayMove(to)));
+
     [Theory, MemberData(nameof(OnTailnetCases))]
     public void OnTailnet(string input, string expected) =>
         Assert.Equal(Fixtures.Normalize(expected), Fixtures.Json(Addresses.OnTailnet(input)));
@@ -199,6 +207,44 @@ public class OtherAddressesTests
         Assert.Equal(Home, rig.State.TokenStore!.Load()!.Issuer);
         Assert.Equal(new[] { Serve, Tailnet }, rig.State.OtherAddresses(Home));
         Assert.All(rig.At(Serve), r => Assert.False(r.Headers?.ContainsKey("Authorization") ?? false));
+    }
+
+    [Fact]
+    public async Task Asks_nothing_of_plain_http_beyond_home_or_another_servers_host()
+    {
+        var asked = new List<string>();
+        Task<HttpResponse> Nothing(HttpRequest req)
+        {
+            asked.Add(Addresses.Origin(req.Url)!);
+            throw new NetworkException(NetworkFailure.NothingAnswers);
+        }
+        var kept = new[] { "http://203.0.113.7:7539", "http://pley.example.com", "https://pley.example.com", Serve, "http://100.101.102.103:8000", Tailnet };
+        // Another saved server on the tailnet address's host, at another port.
+        var found = await Servers.Elsewhere(Nothing, Home, kept, new[] { "http://100.101.102.103:7540" }, Proof, n => new byte[n]);
+        Assert.Null(found);
+        Assert.Equal(new[] { Serve, "https://pley.example.com" }, asked);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Never_moves_onto_another_servers_host(bool saved)
+    {
+        var rig = new Rig();
+        await rig.State.LoadServer();
+        // Another server at the tailnet address: saved on the list, or signed in to.
+        if (saved) rig.State.RememberServer(Tailnet, "Attic");
+        else rig.Store.Set($"pley.tokens.{Tailnet}", "theirs");
+        var before = rig.Asked.Count;
+        rig.HomeDown = true;
+        rig.State.TokenStore!.DoubtServer();
+        await rig.State.LoadServer();
+
+        Assert.Equal(Home, rig.State.Server.Value);
+        Assert.Equal(Home, rig.State.TokenStore!.Load()!.Issuer);
+        Assert.Equal(saved ? null : "theirs", rig.Store.Get($"pley.tokens.{Tailnet}"));
+        Assert.Equal(saved, rig.State.SavedServers().Any(s => (s.Url, s.Name) == (Tailnet, "Attic")));
+        Assert.DoesNotContain(rig.Asked.Skip(before), r => Addresses.Origin(r.Url) == Tailnet);
     }
 
     [Fact]

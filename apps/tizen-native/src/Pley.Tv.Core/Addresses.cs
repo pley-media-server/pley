@@ -144,6 +144,16 @@ public static class Addresses
         return p != null && p.Scheme == "http" && !IsLocalHost(p.Host);
     }
 
+    /// <summary>
+    /// Whether the server may move to <paramref name="url"/>, one of the addresses it told: an
+    /// http or https address, never plain http beyond the home network or the tailnet, where
+    /// sign-in itself wouldn't go (<see cref="IsUnencrypted"/>).
+    /// </summary>
+    public static bool MayMove(string url) => Parse(url) != null && !IsUnencrypted(url);
+
+    /// <summary>The host of an http or https address, in lower case ("nas", "[fd7a::1]"); null otherwise.</summary>
+    public static string? Host(string url) => Parse(url)?.Host;
+
     /// <summary>The address to show for a server: its host and, unless it's Pley's, its port.</summary>
     public static string DisplayAddress(string url)
     {

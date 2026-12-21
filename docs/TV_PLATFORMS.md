@@ -1201,11 +1201,14 @@ address) and what the TV keeps for the server (the household, each
 profile's saved Home, theme, searches and views, subtitle offsets). The
 address it moved from joins the others, and the app stays at the new one
 until that stops answering in turn. A plain-http address beyond the home
-network isn't tried, as at sign-in, and a sign-in from a server before
-proofs stays where it is. A tailnet name typed on the servers' screen
-without a scheme (`nas.tail1234.ts.net`) is tried as `https://` first, the
-address Tailscale Serve gives the server, then as plain http on Pley's
-port. The rules are `Addresses.OnTailnet`, `Keep` and `TryOrder`, pinned by
+network and the tailnet isn't tried, as at sign-in, and a sign-in from a
+server before proofs stays where it is. Nor is an address on the host of
+another server the TV keeps, saved or signed in to: a move there would
+overwrite that server's sign-in and what the TV keeps for it. A tailnet
+name typed on the servers' screen without a scheme (`nas.tail1234.ts.net`)
+is tried as `https://` first, the address Tailscale Serve gives the server,
+then as plain http on Pley's port. The rules are `Addresses.OnTailnet`,
+`Keep`, `TryOrder` and `MayMove`, pinned by
 `packages/tv/test/fixtures/other-addresses.json`.
 
 Samsung TVs have no Tailscale app: the TV reaches a tailnet address only
