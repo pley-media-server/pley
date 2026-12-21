@@ -5,8 +5,8 @@
   "pauseTitle": "{{title}} pausieren",
   "playEpisode": "{{episode}} abspielen",
   "resumeEpisode": "{{episode}} fortsetzen",
+  "fromBeginning": "Von vorn abspielen",
   "shuffle": "Zufallswiedergabe",
-  "shuffleOn": "Zufallswiedergabe auf…",
   "smart": "Intelligent",
   "moveUp": "Nach oben",
   "moveDown": "Nach unten",
@@ -46,19 +46,15 @@
   },
   "watched": {
     "markWatched": "Als gesehen markieren",
-    "markUnwatched": "Als nicht gesehen markieren",
-    "watched": "Gesehen",
-    "unwatched": "Nicht gesehen"
+    "markUnwatched": "Als nicht gesehen markieren"
   },
   "myList": {
     "add": "Zu „Meine Liste“ hinzufügen",
-    "remove": "Aus „Meine Liste“ entfernen",
-    "inList": "In „Meine Liste“"
+    "remove": "Aus „Meine Liste“ entfernen"
   },
   "video": {
     "episodeNumber": "Folge {{number}}",
     "unavailable": "Nicht verfügbar",
-    "fromStart": "Von vorn",
     "version": "Version",
     "audio": "Audio",
     "subtitles": "Untertitel",
@@ -401,15 +397,12 @@
     "pause": "Pause",
     "resume": "Fortsetzen",
     "listenAgain": "Noch mal hören",
-    "fromStart": "Von vorn",
     "upTo": "Du bist bei {{part}}",
     "parts": "Teile",
     "chapters": "Kapitel",
     "heard": "Fertig gehört",
     "markListened": "Als gehört markieren",
     "markUnlistened": "Als nicht gehört markieren",
-    "listened": "Gehört",
-    "unlistened": "Nicht gehört",
     "percentListened": "{{percent}} gehört"
   },
   "categories": {

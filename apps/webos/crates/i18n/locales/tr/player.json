@@ -10,6 +10,8 @@
     "audio": "Ses",
     "quality": "Kalite",
     "info": "Bilgi",
+    "shuffleOn": "Karıştırmayı aç",
+    "shuffleOff": "Karıştırmayı kapat",
     "intro": "Giriş",
     "credits": "Jenerik"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "Bu altyazılar yüklenemedi.",
     "qualityLowered": "Kalite düşürüldü: {{quality}}",
     "lastEpisode": "Bu son bölüm",
-    "lastInQueue": "Bu sonuncusu"
+    "lastInQueue": "Bu sonuncusu",
+    "shuffleNowOn": "Karıştırma açık. Bölümler rastgele sırayla oynatılacak.",
+    "shuffleNowOff": "Karıştırma kapalı. Bölümler sırayla oynatılacak.",
+    "nothingToShuffle": "Bu dizide karıştırılacak başka bölüm yok."
   },
   "upNext": {
     "title": "Sıradaki",

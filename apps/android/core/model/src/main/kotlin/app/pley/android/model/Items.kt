@@ -285,3 +285,14 @@ data class ItemList(
 data class MaybeItem(
     val item: ItemSummary? = null,
 )
+
+/**
+ * `{ ids }`: GET /api/items/{id}/episodes, the episodes a show or a season
+ * plays (those the profile may see with a file to play; a show's without
+ * its Specials), in order, or with `shuffle=true` in a random order, each
+ * once.
+ */
+@Serializable
+data class EpisodeIds(
+    val ids: List<Long> = emptyList(),
+)

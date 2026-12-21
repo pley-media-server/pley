@@ -256,6 +256,14 @@ fn up_next_and_on_deck_may_be_none() {
 }
 
 #[test]
+fn a_shows_episodes_are_asked_for_shuffled_or_in_order() {
+    let (api, fake) = api(|_| Ok(Response::json(200, &json!({"ids": [20_003, 20_001, 20_002]}))));
+    assert_eq!(api.episodes(10_001, true).unwrap(), [20_003, 20_001, 20_002]);
+    assert_eq!(api.episodes(11_001, false).unwrap(), [20_003, 20_001, 20_002]);
+    assert_eq!(fake.asked(), ["GET /api/items/10001/episodes?shuffle=true", "GET /api/items/11001/episodes"]);
+}
+
+#[test]
 fn a_channel_s_stream_ts_is_read_with_the_token_under_its_own_client_id_on_a_tv() {
     let (api, fake) = api(|r| {
         assert!(r.url.contains("/stream.ts"));

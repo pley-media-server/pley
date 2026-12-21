@@ -4,6 +4,7 @@
     "chapters": "챕터",
     "speed": "속도",
     "speedAt": "속도 {{speed}}",
+    "shuffleOn": "셔플 재생 켜짐",
     "previous": "이전",
     "pause": "일시정지",
     "next": "다음",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "이 자막을 불러오지 못했습니다.",
     "qualityLowered": "화질을 낮췄습니다: {{quality}}",
     "lastEpisode": "마지막 에피소드입니다",
-    "lastInQueue": "마지막 항목입니다"
+    "lastInQueue": "마지막 항목입니다",
+    "shuffleOn": "셔플 재생이 켜졌습니다. 에피소드가 무작위 순서로 재생됩니다.",
+    "shuffleOff": "셔플 재생이 꺼졌습니다. 에피소드가 순서대로 재생됩니다.",
+    "nothingToShuffle": "이 프로그램에는 셔플 재생할 다른 에피소드가 없습니다."
   },
   "upNext": {
     "title": "다음 재생",

@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { episodeLabel, progressFraction, seasonTitle } from "@/lib/format";
 import { thumbCandidates } from "@/lib/images";
 import type { QueuePosition } from "@/lib/videoQueue";
+import { ControlButton } from "./ControlButton";
 
 /** The most items `GET /api/items?ids=` gives at once. */
 const PAGE = 200;
@@ -62,6 +63,8 @@ export function EpisodesMenu({
   open,
   setOpen,
   onPick,
+  tipContainer,
+  noTip,
 }: {
   item: ItemSummary;
   queue: QueuePosition | null;
@@ -69,6 +72,10 @@ export function EpisodesMenu({
   setOpen: (open: boolean) => void;
   /** `index`: its place in the queue, null for a season's episode. */
   onPick: (picked: ItemSummary, index: number | null) => void;
+  /** Where its button's tip is drawn: the player, so it shows in fullscreen too. */
+  tipContainer?: () => HTMLElement | null;
+  /** No tip, while the controls are hidden. */
+  noTip?: boolean;
 }) {
   const { t } = useTranslation("player");
   const ref = useRef<HTMLDivElement>(null);
@@ -111,10 +118,11 @@ export function EpisodesMenu({
   const label = queue ? t("episodes.queue") : t("episodes.title");
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
+      <ControlButton
         aria-label={label}
-        title={label}
+        // None while its list shows.
+        tip={open || noTip ? undefined : label}
+        container={tipContainer}
         aria-expanded={open}
         onClick={() => {
           // It opens on the season playing.
@@ -124,7 +132,7 @@ export function EpisodesMenu({
         className={cn("flex size-10 items-center justify-center rounded-full transition hover:bg-white/15", open && "bg-white/15")}
       >
         <ListVideo className="size-5" />
-      </button>
+      </ControlButton>
       {open ? (
         <div
           role="dialog"

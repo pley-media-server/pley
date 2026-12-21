@@ -696,6 +696,8 @@ sub onButton(event as object)
         if m.onDeck = invalid then return
         tile = contentTile(m.onDeck, m.global.session.server, true)
         uiNavigate({ to: "player", params: { itemId: tile.itemId, startMs: playerStartOf(tile.positionMs, tile.durationMs) } })
+    else if action = "shuffle"
+        uiShuffleEpisodes(m.detail.itemId)
     else if action = "episodes"
         uiNavigate({ to: "show", params: { showId: m.detail.itemId, seasonId: 0 } })
     else if action = "trailer"

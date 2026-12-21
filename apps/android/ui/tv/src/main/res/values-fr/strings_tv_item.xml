@@ -6,6 +6,7 @@
     <string name="tv_item_resume_episode">Reprendre %1$s</string>
     <string name="tv_item_unavailable">Indisponible</string>
     <string name="tv_item_from_start">Depuis le début</string>
+    <string name="tv_item_shuffle">Aléatoire</string>
     <string name="tv_item_mark_watched">Marquer comme vu</string>
     <string name="tv_item_mark_unwatched">Marquer comme non vu</string>
     <string name="tv_item_tracks">Audio et sous-titres</string>

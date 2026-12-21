@@ -27,6 +27,8 @@
     <string name="player_lock">ロック</string>
     <string name="player_unlock">ロック解除</string>
     <string name="player_next_episode">次のエピソード</string>
+    <string name="player_shuffle">シャッフル再生</string>
+    <string name="player_shuffle_off">シャッフルをオフ</string>
     <string name="player_fit">全体表示</string>
     <string name="player_fill">画面いっぱい</string>
     <string name="player_zoom">ズーム</string>

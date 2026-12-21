@@ -170,6 +170,8 @@
   },
   "playOn": {
     "label": "在其他裝置上播放…",
+    "shuffle": "隨機播放",
+    "shuffleLabel": "隨機播放到…",
     "playingOn": "正在 {{device}} 上播放",
     "starting": "正在 {{device}} 上啟動…",
     "otherProfile": "{{device}} 目前使用 {{profile}} 的設定檔：會先切換到你的設定檔。",

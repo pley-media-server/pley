@@ -4,9 +4,9 @@
      clock at the top; the scrubber with its times, the chapters' gaps and
      the intro's or credits' name under it; the seek preview over it while
      a seek is coming; the row of buttons (chapters at the left, previous,
-     play or pause and next in the middle, subtitles, audio, quality and
-     info at the right), whose focused one fills with the accent and says
-     its name. With the controls hidden: the seek badge ("+30 s") and the
+     play or pause and next in the middle, shuffle for an episode,
+     subtitles, audio, quality and info at the right), whose focused one
+     fills with the accent and says its name. With the controls hidden: the seek badge ("+30 s") and the
      loading ring. The player keeps the remote and says what has the focus
      (focusKey); this only draws. -->
 <component name="PlayerControls" extends="Group">
@@ -28,8 +28,9 @@
         <field id="markers" type="array" onChange="onTrack" />
         <!-- Whether it plays (Play/Pause shows Pause). -->
         <field id="playing" type="boolean" onChange="onPlaying" />
-        <!-- The row's buttons, in order: [{ id, icon, label, group }], the
-             group "left", "center" or "right". -->
+        <!-- The row's buttons, in order: [{ id, icon, label, group, on }], the
+             group "left", "center" or "right"; on (optional) for a toggle
+             that is on, its icon in the accent. -->
         <field id="buttons" type="array" onChange="onButtons" />
         <!-- What has the focus: "scrubber", a button's id, or "". -->
         <field id="focusKey" type="string" onChange="onFocusKey" />

@@ -40,7 +40,10 @@
     "qualityLowered": "Quality lowered to {{quality}}",
     "slowServer": "The server can't keep up with this video. Try a lower quality: Down, then the Quality button.",
     "notSaved": "Couldn't save that choice for next time.",
-    "subtitlesAdded": "Subtitles added: {{track}}"
+    "subtitlesAdded": "Subtitles added: {{track}}",
+    "shuffleOn": "Shuffle is now on. Episodes will play in a random order.",
+    "shuffleOff": "Shuffle is now off. Episodes will play in order.",
+    "nothingToShuffle": "This show has no other episodes to shuffle."
   },
   "errors": {
     "cantPlay": "Can't play this item",
@@ -218,6 +221,8 @@
     "seekForward": "+{{seconds}} s",
     "chapter": "Chapter {{number}}",
     "chapterNamed": "Chapter {{number}} · {{name}}",
-    "chapterWord": "Chapter"
+    "chapterWord": "Chapter",
+    "turnShuffleOn": "Turn shuffle on",
+    "turnShuffleOff": "Turn shuffle off"
   }
 }

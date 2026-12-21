@@ -9,7 +9,9 @@
     "quality": "Qualität",
     "chapters": "Kapitel",
     "info": "Info",
-    "speed": "Tempo"
+    "speed": "Tempo",
+    "shuffle": "Zufällig",
+    "shuffleOn": "Zufallswiedergabe an"
   },
   "status": {
     "loading": "Wird geladen",
@@ -30,6 +32,11 @@
     "nextIn": "Weiter in {{seconds}} s",
     "lastEpisode": "Das ist die letzte Folge",
     "lastInQueue": "Das ist der letzte Titel"
+  },
+  "shuffle": {
+    "nowOn": "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge.",
+    "nowOff": "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach.",
+    "nothing": "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
   },
   "subtitles": {
     "off": "Aus",

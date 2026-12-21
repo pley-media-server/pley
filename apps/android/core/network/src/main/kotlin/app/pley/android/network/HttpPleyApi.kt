@@ -25,6 +25,7 @@ import app.pley.android.model.RequestSummary
 import app.pley.android.model.TitleKind
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
+import app.pley.android.model.EpisodeIds
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -235,6 +236,9 @@ class HttpPleyApi(
     override suspend fun onDeck(id: Long): MaybeItem = get(MaybeItem.serializer(), "api", "items", id, "on-deck")
 
     override suspend fun next(id: Long): MaybeItem = get(MaybeItem.serializer(), "api", "items", id, "next")
+
+    override suspend fun episodes(id: Long, shuffle: Boolean): EpisodeIds =
+        get(EpisodeIds.serializer(), "api", "items", id, "episodes", query = listOf("shuffle" to if (shuffle) "true" else null))
 
     override suspend fun related(id: Long, limit: Int): ItemList =
         get(ItemList.serializer(), "api", "items", id, "related", query = listOf("limit" to limit.toString()))

@@ -83,6 +83,9 @@ class PiecesTest {
         assertEquals(PlayQueue.Collection(2), SavedPlaybackState.fromBundle(saved.copy(queue = PlayQueue.Collection(2)).toBundle())!!.queue)
         val merged = PlayQueue.MergedCollection(listOf(2, 7))
         assertEquals(merged, SavedPlaybackState.fromBundle(saved.copy(queue = merged).toBundle())!!.queue)
+        // A shuffled show comes back in the order it was playing in.
+        val shuffled = PlayQueue.Shuffled(10_001, listOf(20_003, 20_001, 20_002))
+        assertEquals(shuffled, SavedPlaybackState.fromBundle(saved.copy(queue = shuffled).toBundle())!!.queue)
         assertNull(SavedPlaybackState.fromBundle(null))
         assertNull(SavedPlaybackState.fromBundle(android.os.Bundle()))
     }

@@ -306,6 +306,52 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.xbmc.PlayList.shuffled[window.xbmc.PLAYLIST_MUSIC])
         self.assertEqual(window.xbmc.played[-1][2], 0)
 
+    def test_a_show_or_a_season_shuffles_its_episodes(self):
+        requests_off(self)
+        show = {"id": 3, "kind": "show", "title": "Driftline", "leaf_count": 3, "user_state": {}}
+        season = {"id": 4, "kind": "season", "index": 1, "title": "Season 1", "parent_id": 3}
+        episodes = [dict(EPISODE, id=n, index=n, parent_index=1, parent_id=4, title="Episode %d" % n) for n in (5, 6, 7)]
+        answers = {
+            "/api/items/3": show,
+            "/api/items/3/children": {"items": [season]},
+            "/api/items/3/on-deck": {"item": episodes[0]},
+            "/api/items/3/related": {"items": []},
+            "/api/items/4/children": {"items": episodes},
+            "/api/items/3/episodes": {"ids": [7, 5, 6]},
+        }
+        win = FakeWindow()
+        win.session.client = Client(answers)
+        win.session.get = win.session.client.get
+        win.session.details, win.session.lock = {}, window.threading.Lock()
+        page = window.Item(win, 3, {"id": 3, "kind": "show"})
+        page.load()
+        page.show(False)
+        self.assertTrue(win.made[L.button_box(L.ITEM_SHUFFLE)].visible)
+        # The server's order, each once, in Kodi's video queue: Kodi's own
+        # next goes through them.
+        del window.xbmc.played[:]
+        page.click(L.ITEM_SHUFFLE)
+        queue = window.xbmc.PlayList.entries[window.xbmc.PLAYLIST_VIDEO]
+        self.assertEqual([url for url, _ in queue], ["plugin://plugin.video.pley/?route=play&id=%d" % n for n in (7, 5, 6)])
+        self.assertEqual([li.label for _, li in queue], ["7. Episode 7", "5. Episode 5", "6. Episode 6"])
+        self.assertEqual(window.xbmc.played[-1][2], 0)
+        self.assertFalse(window.xbmc.PlayList.shuffled[window.xbmc.PLAYLIST_VIDEO])
+        # Nothing to play: said.
+        answers["/api/items/3/episodes"] = {"ids": []}
+        page.click(L.ITEM_SHUFFLE)
+        self.assertEqual((win.toasts, len(window.xbmc.played)), ([window.T("nothing_to_play")], 1))
+        # One episode, or a movie: no Shuffle.
+        page.detail = dict(show, leaf_count=1)
+        page.draw()
+        self.assertFalse(win.made[L.button_box(L.ITEM_SHUFFLE)].visible)
+        page.detail = {"id": 9, "kind": "movie", "title": "Saltwind", "user_state": {}}
+        page.draw()
+        self.assertFalse(win.made[L.button_box(L.ITEM_SHUFFLE)].visible)
+        # A season's.
+        page.detail = {"id": 4, "kind": "season", "index": 1, "leaf_count": 3, "user_state": {}}
+        page.draw()
+        self.assertTrue(win.made[L.button_box(L.ITEM_SHUFFLE)].visible)
+
     def test_your_rating(self):
         self.assertEqual([window.words.stars(v) for v in (1, 2, 3, 7, 10)], ["½ star", "1 star", "1½ stars", "3½ stars", "5 stars"])
 

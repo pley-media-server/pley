@@ -109,6 +109,10 @@ class Plugin(asking.Asking):
 
     def menu(self, item: dict) -> list:
         entries = []
+        # Shuffle, where a show or a season has more than one episode (or
+        # its listing doesn't say).
+        if item["kind"] in ("show", "season") and (item.get("leaf_count") is None or item["leaf_count"] > 1):
+            entries.append((kodi.text("shuffle"), "RunPlugin(%s)" % self.url(route="shuffle", id=item["id"])))
         if item["kind"] not in listing.AUDIO or item["kind"] == "audiobook":
             watched = (item.get("user_state") or {}).get("watched")
             name, value = ("mark_unwatched", "0") if watched else ("mark_watched", "1")
@@ -702,6 +706,13 @@ class Plugin(asking.Asking):
 
     # ---------------------------------------------------------------- actions
 
+    def route_shuffle(self) -> None:
+        """A show's or a season's Shuffle: its episodes in a random order,
+        each once, in Kodi's video queue."""
+        client = self.client()
+        if not playback.play_shuffled(client, self.proxy_base, int(self.params["id"]), xbmc.Player()):
+            kodi.notify(kodi.text("nothing_to_play"))
+
     def route_watched(self) -> None:
         verb = "watched" if self.params.get("value") == "1" else "unwatched"
         self.client().post("/api/items/%s/%s" % (self.params["id"], verb))
@@ -1050,6 +1061,7 @@ ACTIONS = (
     "live_play",
     "live_favourite",
     "live_info",
+    "shuffle",
     "watched",
     "my_list",
     "settings",

@@ -4,6 +4,8 @@
     <string name="tv_player_pause">Duraklat</string>
     <string name="tv_player_previous">Önceki</string>
     <string name="tv_player_next">Sonraki</string>
+    <string name="tv_player_shuffle">Karıştır</string>
+    <string name="tv_player_shuffle_off">Karıştırmayı durdur</string>
     <string name="tv_player_subtitles">Altyazılar</string>
     <string name="tv_player_audio">Ses</string>
     <string name="tv_player_quality">Kalite</string>

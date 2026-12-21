@@ -26,6 +26,7 @@ pub enum Call {
     Skip,
     PlayNext,
     CancelUpNext,
+    Shuffle,
     PlayOriginal,
     Details(bool),
     Retry,
@@ -245,6 +246,11 @@ impl Playback for Fake {
     fn cancel_up_next(&mut self) {
         self.state.up_next = None;
         self.record(Call::CancelUpNext);
+    }
+
+    fn toggle_shuffle(&mut self) {
+        self.state.shuffle = self.state.shuffle.map(|on| !on);
+        self.record(Call::Shuffle);
     }
 
     fn play_original(&mut self) {

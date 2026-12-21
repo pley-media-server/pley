@@ -10,6 +10,8 @@
     "audio": "Audio",
     "quality": "Qualité",
     "info": "Infos",
+    "shuffleOn": "Activer la lecture aléatoire",
+    "shuffleOff": "Désactiver la lecture aléatoire",
     "intro": "Intro",
     "credits": "Générique"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "Impossible de charger ces sous-titres.",
     "qualityLowered": "Qualité réduite à {{quality}}",
     "lastEpisode": "C’est le dernier épisode",
-    "lastInQueue": "C’est le dernier de la liste"
+    "lastInQueue": "C’est le dernier de la liste",
+    "shuffleNowOn": "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre.",
+    "shuffleNowOff": "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre.",
+    "nothingToShuffle": "Cette série n’a pas d’autre épisode à mélanger."
   },
   "upNext": {
     "title": "À suivre",

@@ -24,6 +24,8 @@
     <string name="player_lock">Sperren</string>
     <string name="player_unlock">Entsperren</string>
     <string name="player_next_episode">Nächste Folge</string>
+    <string name="player_shuffle">Zufällig</string>
+    <string name="player_shuffle_off">Zufallswiedergabe beenden</string>
     <string name="player_fit">Einpassen</string>
     <string name="player_fill">Füllen</string>
     <string name="player_zoom">Zoomen</string>

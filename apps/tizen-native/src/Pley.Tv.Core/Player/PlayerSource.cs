@@ -76,6 +76,9 @@ public interface IPlayerSource
     /// <summary>A playlist's or collection's items, in their order.</summary>
     Task<IReadOnlyList<ItemSummary>> Queue(PlayQueue queue);
 
+    /// <summary>The episodes a show plays (without its Specials), in order or, <paramref name="shuffle"/>d, in a random order.</summary>
+    Task<IReadOnlyList<long>> Episodes(long id, bool shuffle);
+
     /// <summary>
     /// Keeps the tracks picked for <paramref name="itemId"/> (PUT /api/items/{id}/streams): the
     /// audio left out (null) keeps the one chosen before, as subtitles alone were picked.
@@ -148,6 +151,8 @@ public sealed class AppPlayerSource : IPlayerSource
     public string TrickplaySheetUrl(long fileId, int sheet, string version) => Api.TrickplaySheetUrl(fileId, sheet, version);
 
     public async Task<ItemSummary?> Next(long itemId) => (await Api.Next(itemId).ConfigureAwait(false)).Item;
+
+    public async Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => (await Api.Episodes(id, shuffle).ConfigureAwait(false)).Ids;
 
     public async Task<IReadOnlyList<ItemSummary>> Queue(PlayQueue queue)
     {

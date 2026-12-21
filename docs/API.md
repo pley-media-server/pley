@@ -1829,7 +1829,7 @@ user's watch state and their access are unchanged.
 | GET | `/api/items/{id}/on-deck` | `library` | `{ item: ItemSummary \| null }`: the episode a show's or season's *Play* starts |
 | GET | `/api/items/{id}/next` | `library` | `{ item: ItemSummary \| null }`: the episode or track after this one (autoplay) |
 | GET | `/api/items/{id}/previous` | `library` | `{ item: ItemSummary \| null }`: the episode or track before this one, in the order `next` goes (a show's Specials last) |
-| GET | `/api/items/{id}/episodes?shuffle=` | `library` | `{ ids: Id[] }`: the episodes a show or a season plays, those the user may see with a file to play, in order or, with `shuffle=true`, in a random order (Shuffle). A show's leave out its Specials (season 0), as Plex's shuffle does; the Specials season's own are its episodes. `400` for anything else |
+| GET | `/api/items/{id}/episodes?shuffle=` | `library` | `{ ids: Id[] }`: the episodes a show or a season plays, those the user may see with a file to play, in order or, with `shuffle=true`, in a random order (Shuffle); in order, the web app's *Play from the beginning* plays the first. A show's leave out its Specials (season 0), as Plex's shuffle does; the Specials season's own are its episodes. `400` for anything else |
 | GET | `/api/items/{id}/related?limit=` | `library` | `{ items: ItemSummary[] }`: "More Like This" (default 20, max 60) |
 | GET | `/api/items/{id}/images/{poster\|backdrop\|thumb}` | `library` | `image/jpeg`; query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored) |
 | POST | `/api/items/{id}/prefetch` | `play` | `202` at once: read ahead what *Play* reads first |

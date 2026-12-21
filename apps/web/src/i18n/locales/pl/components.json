@@ -194,6 +194,8 @@
   },
   "playOn": {
     "label": "Odtwórz na urządzeniu…",
+    "shuffle": "Odtwarzaj losowo",
+    "shuffleLabel": "Odtwarzaj losowo na…",
     "playingOn": "Odtwarzanie na urządzeniu {{device}}",
     "starting": "Uruchamianie na urządzeniu {{device}}…",
     "otherProfile": "Urządzenie {{device}} używa profilu {{profile}}: najpierw przełączy się na twój.",

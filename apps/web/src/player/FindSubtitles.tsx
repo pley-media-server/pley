@@ -5,7 +5,6 @@ import { LoaderCircle } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { addFoundSubtitle, searchSubtitles, searchUnavailable, uploadSubtitle } from "@/api/subtitles";
 import type { Id, SubtitleResult, SubtitleTrack } from "@/api/types";
-import { useToast } from "@/components/Toast";
 import { languageName, LANGUAGES, twoLetterCode } from "@/lib/languages";
 
 /** What the player knows to find and add subtitles for what it plays. */
@@ -17,6 +16,8 @@ export interface SubtitleSources {
   isAdmin: boolean;
   /** A track was added: the player lists it and shows it. */
   onAdded: (track: SubtitleTrack) => void;
+  /** Says why one couldn't be added, over the picture. */
+  onError: (message: string) => void;
 }
 
 /** Subtitle search on this server, as last heard: not set up, or a server older than it. */
@@ -65,7 +66,6 @@ type Outcome =
  */
 export function FindSubtitles({ sources, onDone }: { sources: SubtitleSources; onDone: () => void }) {
   const { t } = useTranslation("player");
-  const toast = useToast();
   const [language, setLanguage] = useState(sources.language || "eng");
   const [answer, setAnswer] = useState<{ language: string; outcome: Outcome } | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export function FindSubtitles({ sources, onDone }: { sources: SubtitleSources; o
       },
       (err: unknown) => {
         setAdding(null);
-        toast.error(t("find.addFailed", { error: errorMessage(err) }));
+        sources.onError(t("find.addFailed", { error: errorMessage(err) }));
       },
     );
   };
@@ -176,7 +176,6 @@ export function FindSubtitles({ sources, onDone }: { sources: SubtitleSources; o
  */
 export function AddSubtitleFile({ sources, file, onDone }: { sources: SubtitleSources; file: File; onDone: () => void }) {
   const { t } = useTranslation(["player", "common"]);
-  const toast = useToast();
   const [language, setLanguage] = useState(sources.language || "eng");
   const [sending, setSending] = useState(false);
   const send = () => {
@@ -189,7 +188,7 @@ export function AddSubtitleFile({ sources, file, onDone }: { sources: SubtitleSo
       },
       (err: unknown) => {
         setSending(false);
-        toast.error(
+        sources.onError(
           searchUnavailable(err) === "older"
             ? t("find.uploadNeedsUpdate")
             : t("find.addFailed", { error: errorMessage(err) }),

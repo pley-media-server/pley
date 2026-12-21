@@ -6,6 +6,7 @@
     <string name="item_resume_episode">Devam et: %1$s</string>
     <string name="item_unavailable">Kullanılamıyor</string>
     <string name="item_from_start">Baştan</string>
+    <string name="item_shuffle">Karıştır</string>
     <string name="item_watched">İzlendi</string>
     <string name="item_mark_watched">İzlendi olarak işaretle</string>
     <string name="item_mark_unwatched">İzlenmedi olarak işaretle</string>

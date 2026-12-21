@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
-import { LONG_DELAY_MS, useTooltip } from "./Tooltip";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LONG_DELAY_MS, useTooltip, withTrigger } from "./Tooltip";
 
 /** The tip on screen, if any: hidden from screen readers, which have the names already. */
 const tip = () => screen.queryByRole("tooltip", { hidden: true });
@@ -122,5 +122,19 @@ describe("Tooltip", () => {
     await waitFor(() => expect(tip()).toHaveTextContent("Collapse"));
     await user.click(screen.getByRole("button", { name: "Collapse" }));
     expect(tip()).toBeNull();
+  });
+});
+
+describe("withTrigger", () => {
+  it("runs the tip's handler and the element's own, neither replacing the other", () => {
+    const tipHandler = vi.fn();
+    const own = vi.fn();
+    const merged = withTrigger({ onFocus: tipHandler, onBlur: tipHandler }, { onFocus: own, title: "x" });
+    const e = { currentTarget: document.body };
+    merged.onFocus(e);
+    expect(tipHandler).toHaveBeenCalledTimes(1);
+    expect(own).toHaveBeenCalledTimes(1);
+    expect((merged as { onBlur?: unknown }).onBlur).toBe(tipHandler);
+    expect(merged.title).toBe("x");
   });
 });

@@ -55,6 +55,8 @@ pub trait Playback {
     fn play_next(&mut self);
     /// Hides the Up Next card (at the end: the player leaves).
     fn cancel_up_next(&mut self);
+    /// Turns Shuffle on (the episode's show follows it in a random order) or off.
+    fn toggle_shuffle(&mut self);
     /// Tries the original again after the player chose a conversion by itself.
     fn play_original(&mut self);
     /// Playback details show (Info or the readout): their answers are asked for.
@@ -160,6 +162,10 @@ impl Playback for PlaybackController {
 
     fn cancel_up_next(&mut self) {
         PlaybackController::cancel_up_next(self)
+    }
+
+    fn toggle_shuffle(&mut self) {
+        PlaybackController::toggle_shuffle(self)
     }
 
     fn play_original(&mut self) {

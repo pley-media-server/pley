@@ -17,6 +17,7 @@
     "resumeEpisode": "{{episode}} 이어서 재생",
     "audioAndSubtitles": "오디오 및 자막",
     "shuffle": "셔플 재생",
+    "shuffleSeason": "시즌 셔플 재생",
     "nowPlaying": "지금 재생 중",
     "rename": "이름 바꾸기",
     "move": "이동",

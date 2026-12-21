@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,15 +6,21 @@ import type HlsType from "hls.js";
 import type { ErrorData, FragLoadedData, FragParsedData, InitPTSFoundData, LevelSwitchedData, ManifestParsedData } from "hls.js";
 import {
   ArrowLeft,
+  AudioLines,
+  Captions,
   CircleStop,
+  FastForward,
+  Gauge,
   LoaderCircle,
   Maximize,
   Minimize,
   Pause,
   Play,
+  RotateCcw,
   Shuffle,
   SkipBack,
   SkipForward,
+  Smartphone,
   TriangleAlert,
   Volume1,
   Volume2,
@@ -22,7 +28,7 @@ import {
 } from "lucide-react";
 import { api, errorMessage, isApiError } from "@/api/client";
 import { onServerEvent } from "@/api/events";
-import { fetchNext, fetchPrevious, invalidateWatchState, keys, useTrickplay } from "@/api/hooks";
+import { fetchNext, fetchPrevious, invalidateWatchState, keys, useNextEpisode, useTrickplay } from "@/api/hooks";
 import { deleteSubtitle, trackStream } from "@/api/subtitles";
 import type {
   Control,
@@ -41,7 +47,6 @@ import { useOptionalAudioPlayer } from "@/audio/AudioPlayer";
 import { useAuth } from "@/auth";
 import { OfflineMark } from "@/components/Offline";
 import { Slider } from "@/components/Slider";
-import { useToast } from "@/components/Toast";
 import { canPlayNativeHls, videoCaps, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
@@ -64,7 +69,7 @@ import { entryOf, nextInQueue, queuePlayUrl, shuffleShowFrom, type QueuePosition
 import { AutoQuality, ORIGINAL_ID, storedMemory, type AutoMemory, type AutoStep } from "./autoQuality";
 import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, qualityById, qualityLabel } from "./quality";
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
-import { ChaptersMenu } from "./ChaptersMenu";
+import { chapterIndexAt, ChaptersMenu, chapterTitle } from "./ChaptersMenu";
 import { EpisodesMenu } from "./EpisodesMenu";
 import { enterFullscreen, videoOnlyFullscreen } from "./fullscreen";
 import type { SubtitleSources } from "./FindSubtitles";
@@ -91,7 +96,8 @@ import {
   type SubtitleCue,
   type SubtitleStyle,
 } from "./subtitles";
-import { QualityNotice, type QualityNoticeText } from "./QualityNotice";
+import { ControlButton } from "./ControlButton";
+import { PlayerNotice, type PlayerNoticeText } from "./PlayerNotice";
 import { UpNext } from "./UpNext";
 import { itemUrl } from "@/lib/urls";
 
@@ -101,6 +107,8 @@ const PAUSED_HEARTBEAT = 30_000;
 const HIDE_CONTROLS_AFTER = 3_000;
 /** Seconds into a title past which Previous starts it over, as the music player's does. */
 const RESTART_WITHIN = 3;
+/** Next skips a chapter that starts this close ahead, so it doesn't land on the one it's at. */
+const CHAPTER_SLACK_MS = 1_000;
 /**
  * The remote's commands a video obeys: `next` and `previous` only where
  * something can come next (a show's episode, a queue's entry), `audio` where its own menu offers Audio (more than one track), and
@@ -303,11 +311,13 @@ export function VideoPlayer({
   const { t } = useTranslation(["player", "common"]);
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const toast = useToast();
   const audioPlayer = useOptionalAudioPlayer();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // The element, for Playback details to read what this device does with it.
+  const getVideo = useCallback(() => videoRef.current, []);
+  const getContainer = useCallback(() => containerRef.current, []);
   const hlsRef = useRef<HlsType | null>(null);
   const sessionRef = useRef<PlaybackInfo | null>(null);
   const startMsRef = useRef(startMs);
@@ -332,9 +342,11 @@ export function VideoPlayer({
   const pendingStartRef = useRef<Promise<void>>(Promise.resolve());
   /** A new session or a seek: waits for data don't count for Automatic until it plays again. */
   const autoSettling = useRef(true);
-  /** What Automatic last said over the picture. */
-  const [qualityNotice, setQualityNotice] = useState<QualityNoticeText | null>(null);
-  const say = (text: string) => setQualityNotice((old) => ({ text, n: (old?.n ?? 0) + 1 }));
+  /** What the player last said over the picture: Automatic, Shuffle, the speed, subtitles, a remote, what failed. */
+  const [notice, setNotice] = useState<PlayerNoticeText | null>(null);
+  // What changes as it plays is said over the picture, not in a toast, which would cover the controls.
+  const say = (text: string, icon?: ReactNode) => setNotice((old) => ({ text, icon, n: (old?.n ?? 0) + 1 }));
+  const sayError = (text: string) => setNotice((old) => ({ text, error: true, n: (old?.n ?? 0) + 1 }));
   /** "Quality lowered to 8 Mbps 1080p". */
   const smootherText = (label: string) => t("video.qualityLowered", { quality: label });
   /** A remote's skip, by the offset it asked for: "+30 s", "−10 s". */
@@ -530,12 +542,17 @@ export function VideoPlayer({
   const isEpisode = item.kind === "episode";
   // Shuffle in the player swaps the queue as it plays (`undefined`: the one it opened with).
   const [shuffledHere, setShuffledHere] = useState<QueuePosition | null | undefined>(undefined);
+  // Each turn of Shuffle; an answer for an earlier one is dropped.
+  const shuffleTurn = useRef(0);
   const queue = shuffledHere === undefined ? openedWith : shuffledHere;
   // An episode can be shuffled with its show, unless it plays in a playlist or collection.
   const canShuffle = isEpisode && item.grandparent_id != null && (!queue || queue.queue.shuffled != null);
   const shuffling = !!queue?.queue.shuffled;
   // The next episode, or the queue's next entry.
   const hasNext = isEpisode || !!queue;
+  const nextEpisode = useNextEpisode(item.id, isEpisode && !queue);
+  // Known to be the last: Next is off, with no tip.
+  const atEnd = queue ? queue.index + 1 >= queue.queue.ids.length : isEpisode && nextEpisode.data === null;
   const findNext = () => (queue ? nextInQueue(qc, queue) : fetchNext(qc, item.id));
   const nextUrl = (next: ItemSummary) => {
     const at = next.user_state.position_ms;
@@ -1410,7 +1427,7 @@ export function VideoPlayer({
   const stepPlaybackSpeed = (by: 1 | -1) => {
     const next = stepSpeed(speed, by);
     setSpeed(next);
-    toast.info(t("video.speed", { speed: speedLabel(next) }));
+    say(t("video.speed", { speed: speedLabel(next) }), <FastForward />);
   };
 
   // Volume.
@@ -1429,7 +1446,7 @@ export function VideoPlayer({
   const shownTextUrl =
     [...addedTracks, ...(info?.subtitles ?? [])].find((s) => s.index === shownTextIndex && s.text_based)?.url ?? null;
   const [loadedCues, setLoadedCues] = useState<{ url: string; cues: VTTCue[] } | null>(null);
-  const subtitlesFailed = useEffectEvent(() => toast.error(t("video.subtitlesNotLoaded")));
+  const subtitlesFailed = useEffectEvent(() => sayError(t("video.subtitlesNotLoaded")));
   // Subtitles show up by themselves once loaded (nothing is said meanwhile).
   // Embedded ones come as far as the server has read them out of the file
   // (`X-Pley-Complete: 0`); the player asks again until it has them all.
@@ -1610,6 +1627,13 @@ export function VideoPlayer({
     return t;
   };
   const seekBy = (delta: number) => seekTo((videoRef.current?.currentTime ?? current) + delta);
+  /** Back to the start, and playing, paused or not. */
+  const playFromStart = () => {
+    const v = videoRef.current;
+    if (!v || error || stopped) return;
+    seekTo(0);
+    if (v.paused || v.ended) void v.play().catch(() => setNeedsGesture(true));
+  };
 
   const changeVolume = (delta: number) => {
     const next = Math.max(0, Math.min(1, (muted ? 0 : volume) + delta));
@@ -1690,7 +1714,7 @@ export function VideoPlayer({
     setDeletedTracks((list) => list.filter((i) => i !== track.index));
     setAddedHere((list) => [...list, track.index]);
     changeSubtitle(track.index);
-    toast.success(t("video.subtitlesAdded", { track: streamLabel(trackStream(track)) }));
+    say(t("video.subtitlesAdded", { track: streamLabel(trackStream(track)) }), <Captions />);
     // The item's page lists it the next time it shows.
     void qc.invalidateQueries({ queryKey: keys.item(item.id), refetchType: "none" });
   };
@@ -1704,14 +1728,14 @@ export function VideoPlayer({
         setDeletedTracks((list) => [...list, index]);
         setAddedTracks((list) => list.filter((t) => t.index !== index));
         if (subIndex === index) changeSubtitle(null);
-        toast.info(t("video.subtitlesDeleted"));
+        say(t("video.subtitlesDeleted"), <Captions />);
         void qc.invalidateQueries({ queryKey: keys.item(item.id), refetchType: "none" });
       },
-      (err: unknown) => toast.error(t("video.subtitlesNotDeleted", { error: errorMessage(err) })),
+      (err: unknown) => sayError(t("video.subtitlesNotDeleted", { error: errorMessage(err) })),
     );
   };
   const subtitleSources: SubtitleSources | null = file
-    ? { itemId: item.id, fileId: file.id, language: me.subtitle_language, isAdmin: me.is_admin, onAdded: subtitleAdded }
+    ? { itemId: item.id, fileId: file.id, language: me.subtitle_language, isAdmin: me.is_admin, onAdded: subtitleAdded, onError: sayError }
     : null;
 
   const cycleSubtitles = () => {
@@ -1720,7 +1744,7 @@ export function VideoPlayer({
     const pos = texts.findIndex((s) => s.index === shownTextIndex);
     const next = pos + 1 < texts.length ? texts[pos + 1] : null;
     changeSubtitle(next ? next.index : null);
-    toast.info(subtitlesText(next ?? null));
+    say(subtitlesText(next ?? null), <Captions />);
   };
 
   /**
@@ -1736,7 +1760,7 @@ export function VideoPlayer({
       const url = queue && index != null ? queuePlayUrl(queue.queue, index, fresh.id, at) : playUrl(fresh.id, { startMs: at });
       void navigate(url, { replace: true });
     } catch (err) {
-      toast.error(errorMessage(err));
+      sayError(errorMessage(err));
     }
   };
   const fetchItem = (id: Id) =>
@@ -1768,26 +1792,23 @@ export function VideoPlayer({
     try {
       const previous = await findPrevious();
       if (!previous) {
-        if (!remote) toast.info(queue ? t("video.firstInQueue") : t("video.firstEpisode"));
+        if (!remote) say(queue ? t("video.firstInQueue") : t("video.firstEpisode"), <SkipBack />);
         return;
       }
       await playPicked(previous.item, previous.index);
     } catch (err) {
-      toast.error(errorMessage(err));
+      sayError(errorMessage(err));
     }
   };
 
-  /** `remote`: asked for from another device, which is told nothing here when nothing comes next. */
-  const playNext = async (remote = false) => {
+  const playNext = async () => {
     try {
       const next = upNext ?? (await findNext());
-      if (!next) {
-        if (!remote) toast.info(queue ? t("video.lastInQueue") : t("video.lastEpisode"));
-        return;
-      }
+      // Nothing after it: Next is off here, and a remote is told nothing.
+      if (!next) return;
       void navigate(nextUrl(next), { replace: true });
     } catch (err) {
-      toast.error(errorMessage(err));
+      sayError(errorMessage(err));
     }
   };
 
@@ -1806,7 +1827,7 @@ export function VideoPlayer({
           void v.play().then(
             () => {
               report("playing");
-              toast.info(t("video.remotePlaying"));
+              say(t("video.remotePlaying"), <Smartphone />);
             },
             // A browser that wants a click first: its Play shows, as it must.
             () => setNeedsGesture(true),
@@ -1821,7 +1842,7 @@ export function VideoPlayer({
         if (!v.paused) {
           setRemotePaused(true);
           v.pause();
-          toast.info(t("video.remotePaused"));
+          say(t("video.remotePaused"), <Smartphone />);
         } else {
           report("paused");
         }
@@ -1833,12 +1854,12 @@ export function VideoPlayer({
         const at = seekTo(ev.command === "seek" ? ms / 1000 : livePosition() + ms / 1000);
         // Not when the seek lands, which a conversion starting there can take a while to.
         report(v.paused ? "paused" : "playing");
-        if (ev.command === "seek") toast.info(t("video.jumpedTo", { time: formatClock(at) }));
-        else if (ms !== 0) toast.info(skipText(ms));
+        if (ev.command === "seek") say(t("video.jumpedTo", { time: formatClock(at) }), <Smartphone />);
+        else if (ms !== 0) say(skipText(ms), <Smartphone />);
         break;
       }
       case "next":
-        if (hasNext) void playNext(true);
+        if (hasNext) void playNext();
         break;
       case "previous":
         if (hasNext) void playPrevious(true);
@@ -1854,7 +1875,7 @@ export function VideoPlayer({
           break;
         }
         const track = audioStreams.find((x) => x.index === index);
-        if (track) toast.info(t("video.audioShown", { track: streamLabel(track) }));
+        if (track) say(t("video.audioShown", { track: streamLabel(track) }), <AudioLines />);
         break;
       }
       case "subtitles": {
@@ -1867,7 +1888,7 @@ export function VideoPlayer({
         changeSubtitle(index);
         // A track it doesn't list shows none: "Subtitles off", where some showed.
         const track = subStreams.find((x) => x.index === index) ?? null;
-        if (track || selectedSub) toast.info(subtitlesText(track));
+        if (track || selectedSub) say(subtitlesText(track), <Captions />);
         break;
       }
       // As its Quality menu picks it: the stream starts again at that
@@ -1880,7 +1901,7 @@ export function VideoPlayer({
           break;
         }
         changeQuality(picked.id);
-        toast.info(t("video.qualityShown", { quality: qualityLabel(picked) }));
+        say(t("video.qualityShown", { quality: qualityLabel(picked) }), <Gauge />);
         break;
       }
     }
@@ -1905,32 +1926,64 @@ export function VideoPlayer({
    * an Up Next already shown (the credits, the end) is the new order's.
    */
   const toggleShuffle = async () => {
-    const atMs = currentMs();
-    let position: QueuePosition | null = null;
-    if (!shuffling) {
-      try {
-        const shuffled = await shuffleShowFrom(item);
-        if (!shuffled) {
-          toast.info(t("video.nothingToShuffle"));
-          return;
-        }
-        position = { queue: shuffled, index: 0 };
-      } catch (err) {
-        toast.error(errorMessage(err));
+    const atMs = (videoRef.current?.currentTime ?? current) * 1000;
+    const turn = ++shuffleTurn.current;
+    // Up Next showing, or the end reached: what comes next in the new order takes the card,
+    // as on the other apps, and with nothing after it the player leaves as at any end.
+    const again = !!upNext || ended;
+    const showNext = (find: () => Promise<ItemSummary | null>, end: string) => {
+      if (!again) return;
+      find()
+        .then((next) => {
+          if (turn !== shuffleTurn.current) return;
+          if (next) setUpNext(next);
+          else if (ended) void navigate(end, { replace: true });
+        })
+        .catch(() => undefined);
+    };
+    if (shuffling) {
+      setShuffledHere(null);
+      setUpNext(null);
+      replaceQueueInAddress(null, atMs);
+      say(t("video.shuffleNowOff"), <Shuffle />);
+      showNext(() => fetchNext(qc, item.id), home);
+      return;
+    }
+    try {
+      const shuffled = await shuffleShowFrom(item);
+      if (turn !== shuffleTurn.current) return;
+      if (!shuffled) {
+        say(t("video.nothingToShuffle"), <Shuffle />);
         return;
       }
+      const position = { queue: shuffled, index: 0 };
+      setShuffledHere(position);
+      setUpNext(null);
+      replaceQueueInAddress(position, atMs);
+      say(t("video.shuffleNowOn"), <Shuffle />);
+      showNext(() => nextInQueue(qc, position), shuffled.returnTo ?? home);
+    } catch (err) {
+      sayError(errorMessage(err));
     }
-    setShuffledHere(position);
-    replaceQueueInAddress(position, atMs);
-    toast.info(position ? t("video.shuffleOn") : t("video.shuffleOff"));
-    if (!upNext && !ended) return;
-    setUpNext(null);
-    (position ? nextInQueue(qc, position) : fetchNext(qc, item.id))
-      .then((next) => {
-        if (next) setUpNext(next);
-        else if (ended) void navigate(endUrl, { replace: true });
-      })
-      .catch(() => undefined);
+  };
+  const chapters = file?.chapters ?? [];
+  const skipsAhead = hasNext || chapters.length > 1;
+  const nextChapter = chapters.find((c) => c.start_ms > current * 1000 + CHAPTER_SLACK_MS);
+  // The chapter playing, named as the Chapters menu names it.
+  const chapterAt = chapters.length > 1 ? chapterIndexAt(chapters, current * 1000) : -1;
+  const chapterName = chapterAt >= 0 && chapters[chapterAt] ? chapterTitle(chapters[chapterAt], chapterAt) : null;
+  const nextOff = hasNext ? atEnd : !nextChapter;
+  const nextLabel = hasNext ? (queue ? t("common:actions.next") : t("video.nextEpisode")) : t("video.nextChapter");
+  const previousLabel = queue ? t("common:actions.previous") : t("video.previousEpisode");
+  // A tip goes with the controls: a button keeping the focus doesn't keep its tip over the picture.
+  const tipIf = (text: string | undefined) => (showControls ? text : undefined);
+  /**
+   * Next plays what comes next (the next episode, or the queue's next entry)
+   * or, with nothing that can come next, goes to the next chapter.
+   */
+  const next = () => {
+    if (hasNext) void playNext();
+    else if (nextChapter) seekTo(nextChapter.start_ms / 1000);
   };
   const marker = useSkipMarkers({
     markers,
@@ -2178,7 +2231,7 @@ export function VideoPlayer({
       {/* Top bar */}
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-10 flex items-start gap-3 bg-linear-to-b from-black/80 via-black/40 to-transparent px-3 pb-16 pt-3 transition-opacity duration-300 sm:px-6 sm:pt-5",
+          "absolute inset-x-0 top-0 z-10 flex items-start gap-3 px-3 pb-16 pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%+3rem)] before:content-[''] before:player-scrim-top transition-opacity duration-300 sm:px-6 sm:pt-5",
           showControls ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onMouseEnter={() => setHoveringControls(true)}
@@ -2196,12 +2249,51 @@ export function VideoPlayer({
           <div className="truncate text-lg font-semibold drop-shadow sm:text-xl">{title}</div>
           {subtitle ? <div className="truncate text-sm text-white/75">{subtitle}</div> : null}
         </div>
+        {info ? (
+          // How it plays, top right as in the other apps. Hovering (or focusing) it shows the menu's Playback details.
+          <div
+            className="relative ml-auto shrink-0 pt-2.5"
+            onMouseEnter={() => setMethodHover(true)}
+            onMouseLeave={() => setMethodHover(false)}
+            onFocus={() => setMethodHover(true)}
+            onBlur={() => setMethodHover(false)}
+          >
+            <span
+              tabIndex={0}
+              aria-label={[methodLabel(info), note ?? info.reason].filter(Boolean).join(". ")}
+              className={cn(
+                "cursor-default rounded px-2 py-0.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                info.method === "direct" ? "bg-success/20 text-success" : info.method === "remux" ? "bg-info/20 text-info" : "bg-accent/20 text-accent",
+              )}
+            >
+              {methodLabel(info)}
+            </span>
+            {methodHover && !settingsOpen ? (
+              <div
+                role="tooltip"
+                className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-white/10 bg-black/90 py-2 text-white shadow-2xl"
+              >
+                <PlaybackDetails
+                  info={info}
+                  file={file}
+                  audioIndex={audioIndex}
+                  note={note}
+                  positionMs={current * 1000}
+                  open
+                  element={getVideo}
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* Bottom bar */}
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-black/90 via-black/55 to-transparent px-3 pb-3 pt-20 transition-opacity duration-300 sm:px-6 sm:pb-5",
+          "absolute inset-x-0 bottom-0 px-3 pb-3 pt-20 transition-opacity before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:-z-10 before:h-[calc(100%+4rem)] before:content-[''] before:player-scrim-bottom duration-300 sm:px-6 sm:pb-5",
+          // Its menus open over Up Next and Skip.
+          settingsOpen || chaptersOpen ? "z-40" : "z-10",
           showControls ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onMouseEnter={() => setHoveringControls(true)}
@@ -2215,17 +2307,18 @@ export function VideoPlayer({
           previews={file && trickplay.data ? { fileId: file.id, trickplay: trickplay.data } : null}
           chapters={file?.chapters ?? []}
         />
-        <div className="mt-1 flex items-center gap-0.5 sm:gap-1.5">
+        {/* Play/Pause on the left with the volume and the time, as YouTube has them; what plays next, and how, on the right. */}
+        <div className="mt-1 flex items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             aria-label={playing ? t("controls.pause") : t("common:actions.play")}
             onClick={togglePlay}
-            className="flex size-11 items-center justify-center rounded-full transition hover:bg-white/15"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15"
           >
             {playing ? <Pause className="size-6 fill-current" /> : <Play className="ml-0.5 size-6 fill-current" />}
           </button>
           {/* A phone's own buttons set the volume: the row keeps its room for the rest. */}
-          <div className="group/vol hidden items-center sm:flex">
+          <div className="group/vol hidden shrink-0 items-center sm:flex">
             <button
               type="button"
               aria-label={muted ? t("controls.unmute") : t("controls.mute")}
@@ -2234,7 +2327,7 @@ export function VideoPlayer({
             >
               <VolumeIcon className="size-5" />
             </button>
-            <div className="hidden w-0 overflow-hidden transition-[width] duration-200 group-hover/vol:w-24 group-focus-within/vol:w-24 sm:block">
+            <div className="w-0 overflow-hidden transition-[width] duration-200 group-hover/vol:w-24 group-focus-within/vol:w-24">
               <Slider
                 label={t("controls.volume")}
                 value={muted ? 0 : volume}
@@ -2247,150 +2340,156 @@ export function VideoPlayer({
               />
             </div>
           </div>
-          <div className="ml-1 shrink-0 whitespace-nowrap text-sm tabular-nums text-white/85 sm:ml-2">
-            {formatClock(current)} <span className="hidden text-white/45 sm:inline">/ {formatClock(duration)}</span>
+          <div className="ml-1.5 flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-sm sm:ml-2">
+            <span className="shrink-0 tabular-nums text-white/90">
+              {formatClock(current)} <span className="hidden text-white/50 sm:inline">/ {formatClock(duration)}</span>
+            </span>
+            {/* The chapter playing, as YouTube names it beside the time. */}
+            {chapterName ? (
+              <span className="hidden min-w-0 truncate text-white/70 sm:inline">
+                <span aria-hidden className="mr-1.5 text-white/40">
+                  ·
+                </span>
+                {chapterName}
+              </span>
+            ) : null}
           </div>
 
-          <div className="flex-1" />
-
-          {info ? (
-            // Hovering (or focusing) the badge shows how it plays, as the menu's Playback details do.
-            <div
-              className="relative mr-1 hidden md:block"
-              onMouseEnter={() => setMethodHover(true)}
-              onMouseLeave={() => setMethodHover(false)}
-              onFocus={() => setMethodHover(true)}
-              onBlur={() => setMethodHover(false)}
-            >
-              <span
-                tabIndex={0}
-                aria-label={[methodLabel(info), note ?? info.reason].filter(Boolean).join(". ")}
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+            {/* At the first, it still starts the title over, a few seconds in. */}
+            {hasNext ? (
+              <ControlButton
+                aria-label={previousLabel}
+                tip={tipIf(previousLabel)}
+                container={getContainer}
+                onClick={() => void playPrevious()}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15"
+              >
+                <SkipBack className="size-5 fill-current" />
+              </ControlButton>
+            ) : null}
+            {skipsAhead ? (
+              // Off after the last, with no tip there.
+              <ControlButton
+                aria-label={nextLabel}
+                aria-disabled={nextOff || undefined}
+                tip={tipIf(nextOff ? undefined : nextLabel)}
+                container={getContainer}
+                onClick={nextOff ? undefined : next}
                 className={cn(
-                  "cursor-default rounded px-2 py-0.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                  info.method === "direct" ? "bg-success/20 text-success" : info.method === "remux" ? "bg-info/20 text-info" : "bg-accent/20 text-accent",
+                  "flex size-10 shrink-0 items-center justify-center rounded-full transition",
+                  nextOff ? "cursor-default opacity-40" : "hover:bg-white/15",
                 )}
               >
-                {methodLabel(info)}
-              </span>
-              {methodHover && !settingsOpen ? (
-                <div
-                  role="tooltip"
-                  className="absolute bottom-full right-0 mb-3 w-80 animate-pop-in rounded-xl border border-white/10 bg-black/90 py-2 text-white shadow-2xl"
-                >
+                <SkipForward className="size-5 fill-current" />
+              </ControlButton>
+            ) : null}
+            <ControlButton
+              aria-label={t("video.fromBeginning")}
+              tip={tipIf(t("video.fromBeginning"))}
+              container={getContainer}
+              onClick={playFromStart}
+              // On a phone, whose row has no room, Previous starts an episode over instead.
+              className={cn(
+                "size-10 items-center justify-center rounded-full transition hover:bg-white/15",
+                hasNext ? "hidden sm:flex" : "flex",
+              )}
+            >
+              <RotateCcw className="size-5" />
+            </ControlButton>
+            {canShuffle ? (
+              <ControlButton
+                aria-label={t("video.shuffle")}
+                aria-pressed={shuffling}
+                tip={tipIf(shuffling ? t("video.turnShuffleOff") : t("video.turnShuffleOn"))}
+                container={getContainer}
+                onClick={() => void toggleShuffle()}
+                // Not on a phone either: the show's page shuffles it.
+                className={cn(
+                  "hidden size-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex",
+                  shuffling && "text-accent",
+                )}
+              >
+                <Shuffle className="size-5" />
+              </ControlButton>
+            ) : null}
+            {hasNext ? (
+              <EpisodesMenu
+                tipContainer={getContainer}
+                noTip={!showControls}
+                item={item}
+                queue={queue ?? null}
+                open={episodesOpen}
+                setOpen={setEpisodesOpen}
+                onPick={(picked, index) => void playPicked(picked, index)}
+              />
+            ) : null}
+            {file && (file.chapters?.length ?? 0) > 1 ? (
+              <ChaptersMenu
+                tipContainer={getContainer}
+                noTip={!showControls}
+                chapters={file.chapters}
+                current={current}
+                open={chaptersOpen}
+                setOpen={setChaptersOpen}
+                onSeek={seekTo}
+              />
+            ) : null}
+            <SettingsPopover
+              open={settingsOpen}
+              setOpen={setSettingsOpen}
+              tipContainer={getContainer}
+              noTip={!showControls}
+              details={
+                info ? (
                   <PlaybackDetails
                     info={info}
                     file={file}
                     audioIndex={audioIndex}
                     note={note}
                     positionMs={current * 1000}
-                    open
+                    open={settingsOpen}
+                    element={getVideo}
                   />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          {canShuffle ? (
-            <button
-              type="button"
-              aria-label={t("video.shuffle")}
-              aria-pressed={shuffling}
-              title={shuffling ? t("video.shuffleOn") : t("video.shuffleOff")}
-              onClick={() => void toggleShuffle()}
-              // Not on a phone, whose row has no room: the show's page shuffles it.
-              className={cn(
-                "hidden size-10 items-center justify-center rounded-full transition hover:bg-white/15 sm:flex",
-                shuffling && "text-accent",
-              )}
-            >
-              <Shuffle className="size-5" />
-            </button>
-          ) : null}
-          {/* At the first, it still starts the title over, as Next stays at the last. */}
-          {hasNext ? (
-            <button
-              type="button"
-              aria-label={queue ? t("common:actions.previous") : t("video.previousEpisode")}
-              title={queue ? t("common:actions.previous") : t("video.previousEpisode")}
-              onClick={() => void playPrevious()}
-              className="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15"
-            >
-              <SkipBack className="size-5 fill-current" />
-            </button>
-          ) : null}
-          {hasNext ? (
-            <button
-              type="button"
-              aria-label={queue ? t("common:actions.next") : t("video.nextEpisode")}
-              title={queue ? t("common:actions.next") : t("video.nextEpisode")}
-              onClick={() => void playNext()}
-              className="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15"
-            >
-              <SkipForward className="size-5 fill-current" />
-            </button>
-          ) : null}
-          {hasNext ? (
-            <EpisodesMenu item={item} queue={queue ?? null} open={episodesOpen} setOpen={setEpisodesOpen} onPick={(picked, index) => void playPicked(picked, index)} />
-          ) : null}
-          {file && (file.chapters?.length ?? 0) > 1 ? (
-            <ChaptersMenu
-              chapters={file.chapters}
-              current={current}
-              open={chaptersOpen}
-              setOpen={setChaptersOpen}
-              onSeek={seekTo}
-            />
-          ) : null}
-          <SettingsPopover
-            open={settingsOpen}
-            setOpen={setSettingsOpen}
-            details={
-              info ? (
-                <PlaybackDetails
-                  info={info}
-                  file={file}
-                  audioIndex={audioIndex}
-                  note={note}
-                  positionMs={current * 1000}
-                  open={settingsOpen}
-                />
-              ) : undefined
-            }
-            qualities={qualities}
-            quality={selectedQuality.id}
-            originalHint={[fileResolution(file), formatBitrate(file?.bitrate)].filter(Boolean).join(" · ") || null}
-            autoNow={autoNow}
-            autoWhy={autoWhy}
+                ) : undefined
+              }
+              qualities={qualities}
+              quality={selectedQuality.id}
+              originalHint={[fileResolution(file), formatBitrate(file?.bitrate)].filter(Boolean).join(" · ") || null}
+              autoNow={autoNow}
+              autoWhy={autoWhy}
 
-            onQuality={changeQuality}
-            audioStreams={audioStreams}
-            audioIndex={audioIndex ?? info?.audio_index ?? null}
-            onAudio={changeAudio}
-            subtitleStreams={subStreams}
-            subtitleIndex={subIndex}
-            onSubtitle={changeSubtitle}
-            subtitleStyle={subStyle}
-            onSubtitleStyle={setSubtitleStyle}
-            subtitleOffset={subtitleOffset}
-            onSubtitleOffset={changeSubtitleOffset}
-            picturesMovable={drawnPictureIndex !== null}
-            subtitleSources={subtitleSources}
-            canDeleteSubtitle={canDeleteSubtitle}
-            onDeleteSubtitle={removeSubtitle}
-            onSubtitleFileRefused={(message) => toast.error(message)}
-            speed={speed}
-            onSpeed={setSpeed}
-          />
-          {fullscreenOffered || fullscreen ? (
-            <button
-              type="button"
-              aria-label={fullscreen ? t("video.exitFullscreen") : t("video.fullscreen")}
-              title={t("video.fullscreenShortcut")}
-              onClick={toggleFullscreen}
-              className="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15"
-            >
-              {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
-            </button>
-          ) : null}
+              onQuality={changeQuality}
+              audioStreams={audioStreams}
+              audioIndex={audioIndex ?? info?.audio_index ?? null}
+              onAudio={changeAudio}
+              subtitleStreams={subStreams}
+              subtitleIndex={subIndex}
+              onSubtitle={changeSubtitle}
+              subtitleStyle={subStyle}
+              onSubtitleStyle={setSubtitleStyle}
+              subtitleOffset={subtitleOffset}
+              onSubtitleOffset={changeSubtitleOffset}
+              picturesMovable={drawnPictureIndex !== null}
+              subtitleSources={subtitleSources}
+              canDeleteSubtitle={canDeleteSubtitle}
+              onDeleteSubtitle={removeSubtitle}
+              onSubtitleFileRefused={sayError}
+              speed={speed}
+              onSpeed={setSpeed}
+            />
+            {fullscreenOffered || fullscreen ? (
+              <ControlButton
+                aria-label={fullscreen ? t("video.exitFullscreen") : t("video.fullscreen")}
+                tip={tipIf(fullscreen ? t("video.exitFullscreen") : t("video.fullscreenShortcut"))}
+                container={getContainer}
+                onClick={toggleFullscreen}
+                className="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15"
+              >
+                {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+              </ControlButton>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -2399,13 +2498,15 @@ export function VideoPlayer({
         <SkipButton marker={marker} onSkip={skipMarker} lifted={showControls} onHover={setHoveringControls} />
       ) : null}
 
-      {!stopped && !error ? <QualityNotice notice={qualityNotice} /> : null}
+      {/* Always there, so a notice said before an error or a stop doesn't come back after it. */}
+      <PlayerNotice notice={notice} hidden={!!stopped || !!error} />
 
       {upNext ? (
         <UpNext
 
           next={upNext}
           paused={!playing && !ended}
+          shuffled={shuffling}
           onPlay={() => void playNext()}
           onCancel={() => {
             setUpNext(null);

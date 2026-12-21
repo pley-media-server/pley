@@ -9,9 +9,13 @@
   },
   "video": {
     "nextEpisode": "Next episode",
+    "nextChapter": "Next chapter",
+    "fromBeginning": "Play from the beginning",
     "shuffle": "Shuffle",
-    "shuffleOn": "Shuffle on: the show's episodes in a random order",
-    "shuffleOff": "Shuffle off: the next episodes in order",
+    "turnShuffleOn": "Turn shuffle on",
+    "turnShuffleOff": "Turn shuffle off",
+    "shuffleNowOn": "Shuffle is now on. Episodes will play in a random order.",
+    "shuffleNowOff": "Shuffle is now off. Episodes will play in order.",
     "nothingToShuffle": "This show has no other episodes to shuffle.",
     "previousEpisode": "Previous episode",
     "fullscreen": "Fullscreen",
@@ -24,8 +28,6 @@
     "subtitlesDeleted": "Subtitles deleted",
     "subtitlesNotDeleted": "These subtitles couldn't be deleted. {{error}}",
     "subtitlesNotLoaded": "These subtitles couldn't be loaded.",
-    "lastInQueue": "This is the last one",
-    "lastEpisode": "This is the last episode",
     "firstInQueue": "This is the first one",
     "firstEpisode": "This is the first episode",
     "qualityLowered": "Quality lowered to {{quality}}",
@@ -75,6 +77,7 @@
     "title": "Up next",
     "episode": "Up next · {{episode}}",
     "playNow": "Play now",
+    "shuffleOn": "Shuffle on",
     "cancel": "Cancel autoplay"
   },
   "chapters": {
@@ -113,7 +116,12 @@
     "burnedIn": "Burned in",
     "speed": "Speed",
     "realTime": "{{speed}}× real time",
-    "ready": "{{seconds}} s ready"
+    "ready": "{{seconds}} s ready",
+    "device": "This device",
+    "picture": "Picture",
+    "display": "Display",
+    "dropped": "Dropped frames",
+    "droppedOf": "{{dropped}} of {{total}}"
   },
   "settings": {
     "label": "Playback settings",

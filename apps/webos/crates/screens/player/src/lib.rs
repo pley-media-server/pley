@@ -62,6 +62,7 @@ pub fn player_request(r: &PlayRequest) -> pley_player::PlayRequest {
             PlayQueue::Playlist(id) => pley_player::Queue::Playlist(*id),
             PlayQueue::Collection(id) => pley_player::Queue::Collection(*id),
             PlayQueue::Collections(ids) => pley_player::Queue::Collections(ids.clone()),
+            PlayQueue::Shuffled { of, ids } => pley_player::Queue::Shuffled { of: *of, ids: ids.clone() },
         }),
     }
 }

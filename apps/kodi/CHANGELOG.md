@@ -8,6 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Shuffle on a show's or a season's page, and in its context menu in
+  Kodi's lists, plays its episodes in a random order, each once, and so
+  does a show or a season cast to Kodi shuffled.
+
+### Changed
+
+- An episode in a playlist cast to Kodi goes on to the playlist's next
+  title, without Up Next offering the show's next episode.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
+
 ## [0.1.21] - 2026-12-19
 
 ### Changed

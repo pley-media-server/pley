@@ -9,10 +9,14 @@
   },
   "video": {
     "nextEpisode": "Następny odcinek",
-    "shuffle": "Odtwarzanie losowe",
-    "shuffleOn": "Odtwarzanie losowe włączone: odcinki serialu w losowej kolejności",
-    "shuffleOff": "Odtwarzanie losowe wyłączone: kolejne odcinki po kolei",
-    "nothingToShuffle": "Ten serial nie ma innych odcinków do odtworzenia losowo.",
+    "nextChapter": "Następny rozdział",
+    "fromBeginning": "Odtwórz od początku",
+    "shuffle": "Odtwarzaj losowo",
+    "turnShuffleOn": "Włącz odtwarzanie losowe",
+    "turnShuffleOff": "Wyłącz odtwarzanie losowe",
+    "shuffleNowOn": "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności.",
+    "shuffleNowOff": "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei.",
+    "nothingToShuffle": "Ten serial nie ma innych odcinków do odtwarzania losowego.",
     "previousEpisode": "Poprzedni odcinek",
     "fullscreen": "Pełny ekran",
     "exitFullscreen": "Zamknij pełny ekran",
@@ -24,8 +28,6 @@
     "subtitlesDeleted": "Usunięto napisy",
     "subtitlesNotDeleted": "Nie udało się usunąć tych napisów. {{error}}",
     "subtitlesNotLoaded": "Nie udało się wczytać tych napisów.",
-    "lastInQueue": "To już ostatnia pozycja",
-    "lastEpisode": "To ostatni odcinek",
     "firstInQueue": "To pierwsza pozycja",
     "firstEpisode": "To pierwszy odcinek",
     "qualityLowered": "Obniżono jakość do {{quality}}",
@@ -75,6 +77,7 @@
     "title": "Następne",
     "episode": "Następne · {{episode}}",
     "playNow": "Odtwórz teraz",
+    "shuffleOn": "Odtwarzanie losowe włączone",
     "cancel": "Anuluj autoodtwarzanie"
   },
   "chapters": {
@@ -113,7 +116,12 @@
     "burnedIn": "Wypalone",
     "speed": "Szybkość",
     "realTime": "{{speed}}× czasu rzeczywistego",
-    "ready": "{{seconds}} s w zapasie"
+    "ready": "{{seconds}} s w zapasie",
+    "device": "To urządzenie",
+    "picture": "Obraz",
+    "display": "Ekran",
+    "dropped": "Utracone klatki",
+    "droppedOf": "{{dropped}} z {{total}}"
   },
   "settings": {
     "label": "Ustawienia odtwarzania",

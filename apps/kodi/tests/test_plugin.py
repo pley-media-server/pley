@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import support
+import xbmc
 import xbmcaddon
 import xbmcgui
 from pley import api, kodi, plugin, profiles, signin
@@ -133,6 +134,49 @@ class PlayRouteTest(unittest.TestCase):
         self.play("route=play&id=5&kind=movie&start=0&audio=two&subtitle=-2")
         self.play("route=play&id=5&kind=movie&start=0")
         self.assertEqual(self.given, [{"audio": 2, "subtitle": 3}, {"audio": None, "subtitle": -1}, None, None, None])
+
+
+class ShuffleTest(unittest.TestCase):
+    """A show's or a season's Shuffle, from its menu in Kodi's lists."""
+
+    BASE = "plugin://plugin.video.pley/"
+
+    def setUp(self):
+        self.answers = {"/api/items/3/episodes": {"ids": [12, 8]}, "/api/items/3/children": {"items": []}}
+        self.queries = []
+
+        class Client:
+            def get(client, path, **query):
+                self.queries.append((path, query))
+                return self.answers[path]
+
+        patch = mock.patch.object(plugin.Plugin, "client", return_value=Client())
+        patch.start()
+        self.addCleanup(patch.stop)
+        for clean in (xbmc.PlayList.entries.clear, xbmc.played.clear, xbmcgui.notified.clear):
+            clean()
+            self.addCleanup(clean)
+
+    def test_a_show_or_a_season_offers_it(self):
+        lister = plugin.Plugin([self.BASE, "3", "?route=library&id=1"])
+        show = {"id": 3, "kind": "show", "title": "Driftline", "leaf_count": 8, "user_state": {}}
+        self.assertEqual(lister.menu(show)[0], ("Shuffle", "RunPlugin(%s?route=shuffle&id=3)" % self.BASE))
+        self.assertEqual(lister.menu(dict(show, kind="season"))[0][0], "Shuffle")
+        self.assertEqual(lister.menu(dict(show, leaf_count=None))[0][0], "Shuffle", "a listing that doesn't say")
+        self.assertNotIn("Shuffle", [label for label, _ in lister.menu(dict(show, leaf_count=1))], "one episode")
+        self.assertNotIn("Shuffle", [label for label, _ in lister.menu(dict(show, kind="movie"))])
+
+    def test_it_plays_the_servers_order_in_kodis_video_queue(self):
+        plugin.Plugin([self.BASE, "-1", "?route=shuffle&id=3"]).run()
+        self.assertEqual(self.queries[0], ("/api/items/3/episodes", {"shuffle": "true"}))
+        entries = xbmc.PlayList.entries[xbmc.PLAYLIST_VIDEO]
+        self.assertEqual([url for url, _ in entries], ["plugin://plugin.video.pley/?route=play&id=12", "plugin://plugin.video.pley/?route=play&id=8"])
+        self.assertEqual(xbmc.played[-1][2], 0)
+        # Nothing to play: said.
+        self.answers["/api/items/3/episodes"] = {"ids": []}
+        plugin.Plugin([self.BASE, "-1", "?route=shuffle&id=3"]).run()
+        self.assertEqual(len(xbmc.played), 1)
+        self.assertEqual(xbmcgui.notified, [("Pley", "Nothing to play")])
 
 
 class TwoStepTest(unittest.TestCase):

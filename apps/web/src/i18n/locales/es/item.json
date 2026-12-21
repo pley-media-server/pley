@@ -5,8 +5,8 @@
   "pauseTitle": "Pausar {{title}}",
   "playEpisode": "Reproducir {{episode}}",
   "resumeEpisode": "Reanudar {{episode}}",
+  "fromBeginning": "Reproducir desde el principio",
   "shuffle": "Aleatorio",
-  "shuffleOn": "Aleatorio en…",
   "smart": "Inteligente",
   "moveUp": "Subir",
   "moveDown": "Bajar",
@@ -55,19 +55,15 @@
   },
   "watched": {
     "markWatched": "Marcar como visto",
-    "markUnwatched": "Marcar como no visto",
-    "watched": "Visto",
-    "unwatched": "No visto"
+    "markUnwatched": "Marcar como no visto"
   },
   "myList": {
     "add": "Añadir a Mi lista",
-    "remove": "Quitar de Mi lista",
-    "inList": "En Mi lista"
+    "remove": "Quitar de Mi lista"
   },
   "video": {
     "episodeNumber": "Episodio {{number}}",
     "unavailable": "No disponible",
-    "fromStart": "Desde el principio",
     "version": "Versión",
     "audio": "Audio",
     "subtitles": "Subtítulos",
@@ -415,15 +411,12 @@
     "pause": "Pausar",
     "resume": "Reanudar",
     "listenAgain": "Volver a escuchar",
-    "fromStart": "Desde el principio",
     "upTo": "Vas por {{part}}",
     "parts": "Partes",
     "chapters": "Capítulos",
     "heard": "Terminado",
     "markListened": "Marcar como escuchado",
     "markUnlistened": "Marcar como no escuchado",
-    "listened": "Escuchado",
-    "unlistened": "No escuchado",
     "percentListened": "{{percent}} escuchado"
   },
   "categories": {

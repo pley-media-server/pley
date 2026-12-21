@@ -414,6 +414,9 @@ sealed class ItemScreen : ShellPage
             case HeroButtonKind.FromStart:
                 model.Play(true);
                 break;
+            case HeroButtonKind.Shuffle:
+                model.Shuffle();
+                break;
             case HeroButtonKind.Watched:
                 model.ToggleWatched();
                 break;

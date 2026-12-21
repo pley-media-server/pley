@@ -6,6 +6,7 @@
     <string name="item_resume_episode">%1$s 이어서 재생</string>
     <string name="item_unavailable">사용할 수 없음</string>
     <string name="item_from_start">처음부터</string>
+    <string name="item_shuffle">셔플 재생</string>
     <string name="item_watched">시청함</string>
     <string name="item_mark_watched">시청함으로 표시</string>
     <string name="item_mark_unwatched">시청 안 함으로 표시</string>

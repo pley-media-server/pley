@@ -7,6 +7,7 @@
     <string name="tv_item_resume_episode">繼續播放 %1$s</string>
     <string name="tv_item_unavailable">不可用</string>
     <string name="tv_item_from_start">從頭播放</string>
+    <string name="tv_item_shuffle">隨機播放</string>
     <string name="tv_item_mark_watched">標為已觀看</string>
     <string name="tv_item_mark_unwatched">標為未觀看</string>
     <string name="tv_item_tracks">音訊和字幕</string>

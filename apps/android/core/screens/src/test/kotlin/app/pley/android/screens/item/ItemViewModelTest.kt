@@ -18,6 +18,7 @@ import app.pley.android.model.PersonRole
 import app.pley.android.model.PleyJson
 import app.pley.android.model.StreamKind
 import app.pley.android.network.ApiException
+import app.pley.android.player.PlayQueue
 import app.pley.android.player.PlayRequest
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.R
@@ -345,6 +346,40 @@ class ItemViewModelTest {
         val events = mutableListOf<ItemEvent>()
         backgroundScope.launch(dispatcher) { model.events.collect { events += it } }
         model.play()
+        assertEquals(listOf(ItemEvent.NothingToPlay), events)
+        assertTrue(launcher.played.isEmpty())
+    }
+
+    @Test
+    fun `Shuffle plays a show's episodes in the server's random order, as a queue`() = runTest(dispatcher) {
+        val model = model(10)
+        data.set(ItemDetail(id = 10, libraryId = 2, kind = ItemKind.Show, title = "Driftline", leafCount = 3))
+        data.setOnDeck(10, null)
+        data.shuffled[10] = listOf(33, 31, 32)
+        assertTrue(model.page.shuffle)
+        model.shuffle()
+        // The first starts where it was left, as Play would; the others follow in that order.
+        assertEquals(PlayRequest(itemId = 33, queue = PlayQueue.Shuffled(10, listOf(33, 31, 32))), launcher.played.single())
+    }
+
+    @Test
+    fun `Shuffle is offered for more than one episode, and says when none plays`() = runTest(dispatcher) {
+        val model = model(10)
+        data.set(ItemDetail(id = 10, libraryId = 2, kind = ItemKind.Show, title = "Driftline", leafCount = 1))
+        data.setOnDeck(10, null)
+        assertFalse(model.page.shuffle)
+        // A season counts its own episodes once listed.
+        val season = model(30)
+        data.set(ItemDetail(id = 30, libraryId = 2, kind = ItemKind.Season, title = "Season 1", index = 1, parentId = 10, leafCount = 1))
+        data.setOnDeck(30, null)
+        data.setChildren(10, listOf(summary(30, ItemKind.Season, index = 1)))
+        data.setChildren(30, listOf(summary(31, ItemKind.Episode, parentId = 30), summary(32, ItemKind.Episode, parentId = 30)))
+        assertTrue(season.page.shuffle)
+        assertFalse("a movie has no episodes", model(1).also { data.set(movie()) }.page.shuffle)
+
+        val events = mutableListOf<ItemEvent>()
+        backgroundScope.launch(dispatcher) { season.events.collect { events += it } }
+        season.shuffle()
         assertEquals(listOf(ItemEvent.NothingToPlay), events)
         assertTrue(launcher.played.isEmpty())
     }

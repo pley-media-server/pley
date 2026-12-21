@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
-import { Cast } from "lucide-react";
+import { Cast, Shuffle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isApiError } from "@/api/client";
 import { castError, pairingError, useCast, usePairDevice } from "@/api/hooks";
@@ -9,11 +9,11 @@ import { useAuth } from "@/auth";
 import { cn } from "@/lib/cn";
 import { useDismiss } from "@/lib/hooks";
 import { castTargets, openRemoteOn, type OtherDevice } from "@/lib/remote";
-import { fitBeside, Menu } from "./Menu";
+import { fitBeside, Menu, MenuSeparator } from "./Menu";
 import { PinPad, pinError } from "./PinPad";
 import { DeviceSummary, useOtherDevices } from "./Remote";
 import { useToast } from "./Toast";
-import { Button } from "./ui";
+import { ActionButton, Button } from "./ui";
 
 /**
  * The devices "Play on…" offers for `kind`: the user's other devices that take it, their household's too, and
@@ -30,13 +30,18 @@ export interface PlayOnProps {
   video?: boolean;
   /** What it sends, as the page's own Play would play it now. */
   cast: () => CastRequest;
-  /** "Play on…", "Shuffle on…", "Watch on…". */
+  /**
+   * What it sends can be shuffled (a show's or a season's episodes, an album, an artist, a playlist):
+   * the menu has a Shuffle switch, which makes it Shuffle on… and sends `shuffle`.
+   */
+  shuffles?: boolean;
+  /** "Play on…", "Watch on…". */
   label?: string;
   icon?: ReactNode;
   /** As the page's own Play: a page's header has large buttons, a dialog's footer others. */
   size?: "md" | "lg";
-  /** Its words hidden on a phone, where the row it sits in has room for icons only. */
-  compact?: boolean;
+  /** A square icon with its name in a tip, as the other buttons beside a title's Play are. */
+  iconOnly?: boolean;
   /** Another button than the page's secondary one (the live player's). */
   trigger?: (props: { open: boolean; toggle: () => void; label: string }) => ReactNode;
   align?: "left" | "right";
@@ -75,10 +80,11 @@ export function PlayOn({
   kind,
   video,
   cast,
+  shuffles,
   label: given,
-  icon = <Cast className="size-4" />,
+  icon,
   size = "lg",
-  compact,
+  iconOnly,
   trigger,
   align = "left",
   placement = "below",
@@ -88,12 +94,15 @@ export function PlayOn({
   const { t } = useTranslation(["components", "common"]);
   const targets = useCastTargets(kind, video);
   const label = given ?? t("playOn.label");
+  const shownIcon = icon ?? <Cast className={iconOnly ? "size-5" : "size-4"} />;
   const send = useCast();
   const pair = usePairDevice();
   const toast = useToast();
   const me = useAuth();
   const audio = useOptionalAudioPlayer();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The menu's Shuffle switch, off each time it closes.
+  const [shuffle, setShuffle] = useState(false);
   // The device a cast is starting on: a Cast device takes seconds to answer.
   const [starting, setStarting] = useState<string | null>(null);
   const [asking, setAsking] = useState<PinAsk | null>(null);
@@ -264,18 +273,19 @@ export function PlayOn({
   };
 
   const pick = (device: OtherDevice) => {
-    const request = cast();
+    const request = shuffles && shuffle ? { ...cast(), shuffle: true } : cast();
     if (device.profile && me.has_pin) ask(device, request);
     else sendTo(device, request);
   };
 
   if (!targets.length && !asking) return null;
 
+  const shuffleLabel = t("playOn.shuffleLabel");
   const title = !asking
     ? ""
     : asking.pairing
       ? t("playOn.pairWith", { device: asking.device.name })
-      : `${label.replace(/…$/, "")} ${asking.device.name}`;
+      : `${(shuffles && asking.request.shuffle ? shuffleLabel : label).replace(/…$/, "")} ${asking.device.name}`;
   // One cast at a time: the button says where it is starting meanwhile.
   const busy = starting !== null && !asking;
   const shownLabel = busy ? t("playOn.starting", { device: starting }) : label;
@@ -287,6 +297,8 @@ export function PlayOn({
         placement={placement}
         onOpenChange={(open) => {
           setMenuOpen(open);
+          // Off again for next time: a device picked has read it already.
+          if (!open) setShuffle(false);
           // Opened again, the menu takes the PIN's place.
           if (open && asking) stopAsking(false);
         }}
@@ -294,20 +306,30 @@ export function PlayOn({
         trigger={({ open, toggle }) =>
           trigger ? (
             trigger({ open, toggle: busy ? () => {} : toggle, label: shownLabel })
+          ) : iconOnly ? (
+            <ActionButton
+              label={shownLabel}
+              icon={shownIcon}
+              loading={busy}
+              noTip={open}
+              active={open}
+              onClick={toggle}
+              aria-haspopup="menu"
+              aria-expanded={open}
+            />
           ) : (
             <Button
               variant="secondary"
               size={size}
-              icon={icon}
+              icon={shownIcon}
               loading={busy}
               onClick={toggle}
               aria-label={shownLabel}
               aria-haspopup="menu"
               aria-expanded={open}
               title={shownLabel}
-              className={compact ? "max-sm:w-11 max-sm:px-0" : undefined}
             >
-              <span className={compact ? "hidden sm:inline" : undefined}>{label}</span>
+              {label}
             </Button>
           )
         }
@@ -315,7 +337,7 @@ export function PlayOn({
         {(close) => (
           <>
             <div aria-hidden className="px-3.5 pb-1 pt-1.5 text-xs font-medium text-subtle">
-              {label}
+              {shuffles && shuffle ? shuffleLabel : label}
             </div>
             {targets.map((d) => (
               <DeviceItem
@@ -327,6 +349,13 @@ export function PlayOn({
                 }}
               />
             ))}
+            {/* After the devices, so the first device has the focus the menu opens with. */}
+            {shuffles ? (
+              <>
+                <MenuSeparator />
+                <ShuffleSwitch on={shuffle} onClick={() => setShuffle((s) => !s)} label={t("playOn.shuffle")} />
+              </>
+            ) : null}
           </>
         )}
       </Menu>
@@ -391,6 +420,25 @@ export function PlayOn({
 function refusesPin(err: unknown): boolean {
   if (isApiError(err, 429)) return true;
   return isApiError(err, 403) && (err.code === "pin_needed" || err.code === "wrong_pin" || err.code === "pin_locked");
+}
+
+/** The menu's Shuffle switch: it stays open, and the devices then play it shuffled. */
+function ShuffleSwitch({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-fg outline-none transition-colors hover:bg-fg/5 focus-visible:bg-fg/10"
+    >
+      <Shuffle aria-hidden className={cn("size-4", on ? "text-accent" : "text-muted")} />
+      <span className="flex-1">{label}</span>
+      <span aria-hidden className={cn("inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150", on ? "bg-accent" : "bg-surface-3")}>
+        <span className={cn("inline-block size-4 rounded-full bg-white shadow transition-transform duration-150", on ? "translate-x-4.5" : "translate-x-0.5")} />
+      </span>
+    </button>
+  );
 }
 
 /** A device in the menu, as the remote lists it. */

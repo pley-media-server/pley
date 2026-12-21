@@ -10,6 +10,8 @@
     "audio": "音訊",
     "quality": "畫質",
     "info": "資訊",
+    "shuffleOn": "開啟隨機播放",
+    "shuffleOff": "關閉隨機播放",
     "intro": "片頭",
     "credits": "片尾"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "無法載入這些字幕。",
     "qualityLowered": "畫質已降為 {{quality}}",
     "lastEpisode": "這是最後一集",
-    "lastInQueue": "這是最後一個"
+    "lastInQueue": "這是最後一個",
+    "shuffleNowOn": "隨機播放已開啟。集數將以隨機順序播放。",
+    "shuffleNowOff": "隨機播放已關閉。集數將依序播放。",
+    "nothingToShuffle": "這部劇沒有其他集數可隨機播放。"
   },
   "upNext": {
     "title": "接下來播放",

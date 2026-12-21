@@ -284,7 +284,7 @@ export function App(p: ShellProps) {
       server: () => {
         const api = state.api.value;
         if (!api) return null;
-        return { item: (id) => state.item(id), onDeck: (id) => api.onDeck(id), children: (id) => api.children(id), playlist: (id) => api.playlist(id) };
+        return { item: (id) => state.item(id), onDeck: (id) => api.onDeck(id), episodes: (id, shuffle) => api.episodes(id, shuffle), children: (id) => api.children(id), playlist: (id) => api.playlist(id) };
       },
       video: (request) => show({ name: "player", request, pressedAt: pressed() }),
       music: (tracks, at, shuffle, fromMs) => {

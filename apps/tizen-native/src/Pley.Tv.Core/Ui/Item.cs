@@ -67,6 +67,8 @@ public sealed record ItemPage
     public PrimaryAction Primary { get; init; } = new PrimaryAction(PrimaryKind.Play);
     /// <summary>"From start" plays from the beginning what Play would resume.</summary>
     public bool FromStart { get; init; }
+    /// <summary>Shuffle plays a show's or a season's episodes in a random order: with more than one.</summary>
+    public bool Shuffle { get; init; }
     /// <summary>Watched: movies and episodes, or every episode of a show or season.</summary>
     public bool Watched { get; init; }
     /// <summary>In My List; null where My List doesn't take the item (seasons, episodes).</summary>
@@ -326,6 +328,9 @@ public static class ItemPages
     /// <summary>Movies and shows, which My List takes.</summary>
     public static bool Listable(string kind) => kind is "movie" or "show";
 
+    /// <summary>Whether a page offers Shuffle: a show's or a season's, with more than one episode.</summary>
+    public static bool OffersShuffle(string kind, int? leafCount) => (kind is "show" or "season") && (leafCount ?? 0) > 1;
+
     /// <summary>
     /// The version and tracks <paramref name="pick"/> comes to on <paramref name="detail"/>: the
     /// version picked, else <paramref name="bestFile"/>, else the first; its tracks as the web works
@@ -384,6 +389,7 @@ public static class ItemPages
             PartOf = input.PartOf,
             Primary = primary,
             FromStart = primary.Kind == PrimaryKind.Resume,
+            Shuffle = OffersShuffle(kind, d.LeafCount),
             Watched = watched,
             MyList = Listable(kind) ? d.InWatchlist ?? false : null,
             UserRating = rating > 0 ? rating : null,
