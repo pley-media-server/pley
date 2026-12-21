@@ -37,6 +37,9 @@ pub struct FolderCheck {
     pub writable: bool,
     pub free_bytes: Option<u64>,
     pub total_bytes: Option<u64>,
+    /// It's in Pley's data folder (Pley's own recordings folder, unless the
+    /// configuration puts that elsewhere): backups of the data folder take it.
+    pub in_data_folder: bool,
     /// Why it doesn't take recordings: `not_absolute`, `too_long`,
     /// `missing`, `not_a_folder`, `system_folder`, `in_data_folder`,
     /// `not_mounted`, `library_folder`, `read_only`, `denied`, `no_space` or

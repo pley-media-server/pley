@@ -573,7 +573,7 @@ function RecordingsFolder({
           {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
           {(folder ?? null) !== (saved.recordings_folder ?? null) && saved.recording_enabled ? <Note>{t("settings.options.folderStaysNote")}</Note> : null}
           {shown ? <FolderResult result={shown} /> : null}
-          {!folder && shown?.problem == null ? <Note>{t("settings.options.folderOwnNote")}</Note> : null}
+          {!folder && shown?.problem == null && shown?.in_data_folder ? <Note>{t("settings.options.folderOwnNote")}</Note> : null}
         </div>
       </div>
       <FolderPicker

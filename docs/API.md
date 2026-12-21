@@ -4902,6 +4902,7 @@ interface FolderCheck {
   will_create: boolean;                // not there yet: made when saved
   writable: boolean;
   free_bytes: number | null; total_bytes: number | null;
+  in_data_folder: boolean;             // in Pley's data folder: backups of it take recordings too
   problem: "not_absolute" | "too_long" | "missing" | "not_a_folder" | "system_folder" | "in_data_folder"
          | "not_mounted" | "library_folder" | "read_only" | "denied" | "no_space" | "write_failed" | null;
   hint: "docker" | "unraid" | "systemd" | "synology" | "windows" | null; // how the server runs, for a problem its setup decides

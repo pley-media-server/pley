@@ -302,6 +302,8 @@ export interface FolderCheck {
   writable: boolean;
   free_bytes: number | null;
   total_bytes: number | null;
+  /** In Pley's data folder: backups of it take recordings too. */
+  in_data_folder: boolean;
   problem: FolderProblem | null;
   /** How the server runs, for a problem its setup decides. */
   hint: "docker" | "unraid" | "systemd" | "synology" | "windows" | null;

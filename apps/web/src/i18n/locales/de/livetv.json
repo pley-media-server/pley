@@ -198,7 +198,7 @@
       "whoRecordsAllowedNote": "Nur Administratoren und namentlich freigegebene Personen schauen: Hier steht, wer von ihnen aufnimmt.",
       "everyoneWhoWatches": "Alle, die fernsehen",
       "folder": "Aufnahmeordner",
-      "folderHint": "Bleibt er leer, landen Aufnahmen im Datenordner von Pley. Eine Stunde in HD belegt etwa 8 GB: Ist dieser Datenträger klein, wähle einen Ordner auf einem größeren, etwa /recordings.",
+      "folderHint": "Bleibt er leer, landen Aufnahmen in Pleys eigenem Ordner, der unten steht (im Datenordner, sofern nicht anders eingerichtet). Eine Stunde in HD belegt etwa 8 GB: Ist dieser Datenträger klein, wähle einen Ordner auf einem größeren, etwa /recordings.",
       "browse": "Durchsuchen",
       "checkFolder": "Prüfen",
       "folderWritable": "Aufnahmen können hier geschrieben werden",

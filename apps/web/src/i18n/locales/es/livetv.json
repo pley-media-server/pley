@@ -205,7 +205,7 @@
       "whoRecordsAllowedNote": "Solo ven los administradores y las personas autorizadas una a una: esto indica cuáles de ellos graban.",
       "everyoneWhoWatches": "Todos los que ven",
       "folder": "Carpeta de grabaciones",
-      "folderHint": "Déjala vacía y las grabaciones van a la carpeta de datos de Pley. Una hora en HD ocupa unos 8 GB, así que si ese disco es pequeño, elige una carpeta en uno más grande, como /recordings.",
+      "folderHint": "Déjala vacía y las grabaciones van a la carpeta propia de Pley, que se muestra abajo (en su carpeta de datos, salvo que se configure otra). Una hora en HD ocupa unos 8 GB, así que si ese disco es pequeño, elige una carpeta en uno más grande, como /recordings.",
       "browse": "Examinar",
       "checkFolder": "Comprobar",
       "folderWritable": "Aquí se pueden escribir grabaciones",

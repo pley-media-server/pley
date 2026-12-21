@@ -880,10 +880,11 @@ async fn a_recordings_folder_is_checked_then_recordings_go_there() {
     // data folder never.
     let own = check(json!("")).await.body;
     assert_eq!((own["path"].as_str(), own["problem"].as_str()), (recordings(d).to_str(), None), "{own}");
+    assert_eq!(own["in_data_folder"], true, "backups of the data folder take it");
     assert_eq!(check(json!(d.app.state.config.data_dir)).await.body["problem"], "in_data_folder");
     let folder = d.app.media.path().join("dvr");
     let found = check(json!(folder)).await.body;
-    assert_eq!(found["problem"], Value::Null, "{found}");
+    assert_eq!((found["problem"].clone(), found["in_data_folder"].clone()), (Value::Null, json!(false)), "{found}");
     assert_eq!((found["writable"].as_bool(), found["will_create"].as_bool()), (Some(true), Some(true)));
     assert!(found["free_bytes"].as_u64().is_some_and(|f| f > 0), "{found}");
     assert!(!folder.exists(), "a check makes nothing");

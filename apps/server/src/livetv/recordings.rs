@@ -511,6 +511,7 @@ impl LiveTv {
                 mounts: mounts.as_deref(),
             };
             let mut found = folder::check(&path, &cx);
+            found.in_data_folder = folder::real_path(Path::new(&path)).starts_with(folder::real_path(&data_dir));
             if matches!(found.problem, Some("read_only" | "denied" | "not_mounted" | "write_failed")) {
                 found.hint = folder::hint(Path::new(&path));
             }

@@ -36,6 +36,7 @@ const check = (path: string, more: object) => ({
   writable: false,
   free_bytes: null,
   total_bytes: null,
+  in_data_folder: false,
   problem: null,
   hint: null,
   ...more,
@@ -54,7 +55,7 @@ describe("Live TV's recording options", () => {
         const path = (req.body as { path: string }).path;
         // An empty path asks about Pley's own folder.
         return path === ""
-          ? check("/data/recordings", { writable: true, free_bytes: 80 * 2 ** 30, total_bytes: 200 * 2 ** 30 })
+          ? check("/data/recordings", { writable: true, in_data_folder: true, free_bytes: 80 * 2 ** 30, total_bytes: 200 * 2 ** 30 })
           : path === "/media/rec"
             ? check(path, { problem: "read_only", hint: "docker" })
             : check(path, { writable: true, will_create: true, free_bytes: 2e12, total_bytes: 4e12 });

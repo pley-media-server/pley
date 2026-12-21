@@ -191,7 +191,7 @@
       "whoRecordsAllowedNote": "只有管理員和個別獲准的使用者可以觀看：這裡設定其中哪些人可以錄影。",
       "everyoneWhoWatches": "所有觀看者",
       "folder": "錄影資料夾",
-      "folderHint": "留空時，錄影會存入 Pley 的資料資料夾。一小時高畫質約佔 8 GB，若該磁碟較小，請在較大的磁碟上選擇資料夾，例如 /recordings。",
+      "folderHint": "留空時，錄影會存入下方顯示的 Pley 自己的資料夾（除非另行設定，否則位於其資料資料夾中）。一小時高畫質約佔 8 GB，若該磁碟較小，請在較大的磁碟上選擇資料夾，例如 /recordings。",
       "browse": "瀏覽",
       "checkFolder": "檢查",
       "folderWritable": "可以在此寫入錄影",

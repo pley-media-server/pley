@@ -212,7 +212,7 @@
       "whoRecordsAllowedNote": "Oglądają tylko administratorzy i osoby dopuszczone imiennie: tu ustawiasz, kto z nich nagrywa.",
       "everyoneWhoWatches": "Wszyscy oglądający",
       "folder": "Folder nagrań",
-      "folderHint": "Zostaw puste, a nagrania trafią do folderu danych Pley. Godzina w HD zajmuje około 8 GB, więc jeśli ten dysk jest mały, wybierz folder na większym, na przykład /recordings.",
+      "folderHint": "Zostaw puste, a nagrania trafią do własnego folderu Pley, widocznego poniżej (w folderze danych, chyba że ustawiono inaczej). Godzina w HD zajmuje około 8 GB, więc jeśli ten dysk jest mały, wybierz folder na większym, na przykład /recordings.",
       "browse": "Przeglądaj",
       "checkFolder": "Sprawdź",
       "folderWritable": "Można tu zapisywać nagrania",
