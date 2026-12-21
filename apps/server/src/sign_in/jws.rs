@@ -230,14 +230,14 @@ fn claims(claims: &Value, expected: &Expected<'_>) -> Result<Claims, Refused> {
         _ => {}
     }
     let exp = number("exp")?.ok_or(Refused("no expiry"))?;
-    if exp + LEEWAY <= expected.now {
+    if exp.saturating_add(LEEWAY) <= expected.now {
         return Err(Refused("expired"));
     }
     let iat = number("iat")?.ok_or(Refused("no issue time"))?;
-    if iat - LEEWAY > expected.now {
+    if iat.saturating_sub(LEEWAY) > expected.now {
         return Err(Refused("issued in the future"));
     }
-    if number("nbf")?.is_some_and(|nbf| nbf - LEEWAY > expected.now) {
+    if number("nbf")?.is_some_and(|nbf| nbf.saturating_sub(LEEWAY) > expected.now) {
         return Err(Refused("not valid yet"));
     }
     let nonce = text("nonce").ok_or(Refused("no nonce"))?;
@@ -419,6 +419,15 @@ pub(crate) mod tests {
         claims["exp"] = json!(NOW - 30);
         claims["aud"] = json!([CLIENT, "other"]);
         claims["azp"] = json!(CLIENT);
+        assert!(check(&signer.token(&claims), &keys).is_ok());
+        // Times no clock reaches are far away, on their side of now.
+        assert_eq!(with(&|c| c["exp"] = json!(-1e300)), Refused("expired"));
+        assert_eq!(with(&|c| c["iat"] = json!(1e300)), Refused("issued in the future"));
+        assert_eq!(with(&|c| c["nbf"] = json!(1e300)), Refused("not valid yet"));
+        let mut claims = good_claims();
+        claims["exp"] = json!(1e300);
+        claims["iat"] = json!(-1e300);
+        claims["nbf"] = json!(-1e300);
         assert!(check(&signer.token(&claims), &keys).is_ok());
     }
 

@@ -133,7 +133,7 @@ impl PublicKey {
 pub fn rsa_key(n: &[u8], e: &[u8]) -> Result<PublicKey, Refused> {
     let strip = |b: &[u8]| b.iter().position(|&x| x != 0).map_or_else(Vec::new, |i| b[i..].to_vec());
     let (n, e) = (strip(n), strip(e));
-    let bits = n.len() * 8 - n.first().map_or(8, |b| b.leading_zeros() as usize);
+    let bits = n.first().map_or(0, |b| n.len() * 8 - b.leading_zeros() as usize);
     if !(2048..=8192).contains(&bits) {
         return Err(Refused("an RSA key must have 2048 to 8192 bits"));
     }
@@ -626,6 +626,11 @@ pub(crate) mod tests {
         assert_eq!(PublicKey::from_cose(&rsa(&n[..128])), Err(Refused("an RSA key must have 2048 to 8192 bits")));
         assert!(rsa_key(&n, &[2]).is_err(), "an even exponent");
         assert!(rsa_key(&n, &[1]).is_err(), "an exponent of 1");
+        assert!(rsa_key(&n, &[]).is_err(), "no exponent");
+        assert!(rsa_key(&n, &[1, 0, 0, 0, 0, 1]).is_err(), "an exponent over 2^33");
+        for nothing in [&[][..], &[0], &[0; 256]] {
+            assert_eq!(rsa_key(nothing, &[1, 0, 1]), Err(Refused("an RSA key must have 2048 to 8192 bits")));
+        }
     }
 
     /// RFC 7515, Appendix A.2: the RSA key's modulus.
