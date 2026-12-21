@@ -978,6 +978,66 @@ async fn a_session_a_plain_http_provider_began_stays_out_of_administrators_profi
 }
 
 #[tokio::test]
+async fn an_app_allowed_from_a_session_a_plain_http_provider_began_stays_out_of_administrators_profiles() {
+    // Whoever answers for the plain-HTTP provider signs in as Bob, allows a
+    // TV from that session, and knows the administrator's PIN.
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let admin_id = app.get("/api/auth/me", &admin).await.body["id"].as_i64().unwrap();
+    let pin = app.put("/api/me/pin", &admin, json!({"pin": "4321", "password": "secret-one"})).await;
+    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let (_, carol_id) = app.user(&admin, "carol", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
+    let (_, refresh) = app.tv_allowed_by(&theirs).await;
+
+    let refused = async |refresh: &str, pin: &str| {
+        let switch = app.app_switch(refresh, admin_id, Some(pin)).await;
+        assert_eq!(switch.status, StatusCode::BAD_REQUEST, "{}", switch.text());
+        assert_eq!((&switch.body["error"], &switch.body["reason"]), (&json!("invalid_grant"), &json!("not_allowed")));
+        assert!(switch.body["error_description"].as_str().unwrap().contains("plain HTTP"), "{}", switch.text());
+        assert!(switch.body.get("access_token").is_none());
+    };
+    refused(&refresh, "4321").await;
+    refused(&refresh, "0000").await;
+    // Its refreshed tokens are the same grant's, and so is the grant on
+    // another profile.
+    let refreshed = app.app_refresh(&refresh).await;
+    assert_eq!(refreshed.status, StatusCode::OK, "{}", refreshed.text());
+    let refresh = refreshed.body["refresh_token"].as_str().unwrap().to_owned();
+    refused(&refresh, "4321").await;
+    let switched = app.app_switch(&refresh, carol_id, None).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+    let (as_carol, refresh) =
+        (switched.body["access_token"].as_str().unwrap(), switched.body["refresh_token"].as_str().unwrap());
+    refused(refresh, "4321").await;
+
+    // An app allowed from the session the provider began and switched to
+    // Carol's profile carries it too.
+    let switched = app.post("/api/auth/switch", &theirs, json!({"user_id": carol_id})).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+    let (_, from_hers) = app.tv_allowed_by(switched.body["token"].as_str().unwrap()).await;
+    refused(&from_hers, "4321").await;
+
+    // Carol, who isn't linked to the provider, is made an administrator:
+    // the apps on her profile that the provider's sessions allowed end.
+    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(app.get("/api/auth/me", as_carol).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.app_refresh(refresh).await.status, StatusCode::BAD_REQUEST);
+    assert_eq!(app.app_refresh(&from_hers).await.status, StatusCode::BAD_REQUEST);
+
+    // The TV a session Bob's password began allows switches there with
+    // the PIN.
+    let (_, own) = app.tv_allowed_by(&bob).await;
+    let switched = app.app_switch(&own, admin_id, Some("4321")).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+}
+
+#[tokio::test]
 async fn a_plain_http_issuer_doesnt_pass_for_another_by_how_its_scheme_is_written() {
     // What tells a plain-HTTP issuer apart reads the issuer as kept, and a
     // provider may call itself anything: one that writes its scheme as a

@@ -1512,7 +1512,10 @@ apps allowed `profiles` move to another profile of the household. Send
   and who allowed it; its old tokens stop at once. A refusal spends
   nothing.
 - The rules are the web app's [switch](#auth), from the rights of the
-  profile the app acts as, without the administrators' exemption.
+  profile the app acts as, without the administrators' exemption. An app
+  allowed from a session begun with Tailscale, or with a sign-in provider
+  over plain HTTP, is held to that session's rule: it never switches to an
+  administrator's profile, with a PIN or a cast's `ticket`.
 - Switching to the current profile with its `pin` checks that PIN (a TV
   asking "Who's watching?" at start). It follows a switch's rules (the
   same wrong-PIN answers, throttle and lock, counted with switches to it);
@@ -1536,7 +1539,7 @@ apps allowed `profiles` move to another profile of the household. Send
 | `invalid_grant`, `"reason": "pin_locked"` | its PIN stopped working after 100 wrong ones in a row |
 | `invalid_grant`, `"reason": "throttled"` | too many wrong PINs for it lately (5 in 15 minutes) |
 | `invalid_grant`, `"reason": "browser"` | it can see more than the app's profile and has no PIN: sign in to the app again and pick it in the browser (apps never see passwords) |
-| `invalid_grant`, `"reason": "not_allowed"` | not a household profile, disabled, or can see more with neither PIN nor password |
+| `invalid_grant`, `"reason": "not_allowed"` | not a household profile, disabled, or can see more with neither PIN nor password; or an administrator's, for an app allowed from a session begun with Tailscale or a provider over plain HTTP |
 | `invalid_grant`, `"reason": "ticket_spent"` | a cast's `ticket` that expired, was spent, or isn't this app's for this switch |
 | `invalid_grant` | the refresh token doesn't work, as for a refresh (a spent one ends the grant) |
 | `503 temporarily_unavailable` | Pley is too busy to check the PIN now: nothing is counted, try again |
@@ -4667,10 +4670,13 @@ would.
     sign-in, which the server requires, or is an administrator's and the
     receiver isn't an app (`device_id` `app-…`): a browser's or the desktop
     app's sign-in would stay one with administrator rights, where an app's
-    tokens never have them; then, when the caller's profile has
-    a PIN, `403` `{ code: "pin_needed" }` without `pin`, `wrong_pin` for a
-    wrong one, `pin_locked` once it is locked, `429` after too many wrong
-    ones, counted and throttled with the switches to the caller's profile;
+    tokens never have them; or is an administrator's and the receiver is
+    an app allowed from a session begun with Tailscale or a provider over
+    plain HTTP, which never acts as an administrator; then, when the
+    caller's profile has a PIN, `403` `{ code: "pin_needed" }` without
+    `pin`, `wrong_pin` for a wrong one, `pin_locked` once it is locked,
+    `429` after too many wrong ones, counted and throttled with the
+    switches to the caller's profile;
   - `429` past 10 casts a second to one receiver.
 - **The receiver plays it**, if `receiver_id` is its own, as its own
   *Play* on that page would: a movie, an episode or a track where *Play*

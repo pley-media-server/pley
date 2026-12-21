@@ -68,9 +68,10 @@ pub struct AuthUser {
 
 /// A way a session began that administrators don't sign in with, since
 /// someone else can answer it: such a session never switches to an
-/// administrator's profile, nor does one switched to from it, and it ends
-/// when its account is made an administrator (`sessions.by_tailscale` and
-/// `by_plain_provider`).
+/// administrator's profile, nor does one switched to from it, nor an app
+/// allowed from it, and they end when the profile they are on is made an
+/// administrator (`by_tailscale` and `by_plain_provider`, of `sessions` and
+/// `app_grants`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Began {
     /// Another way: nothing is held back.

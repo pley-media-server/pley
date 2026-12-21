@@ -43,7 +43,7 @@ use super::auth::{
 };
 use crate::auth::grants::{self, GrantRow, IssueError, Issued, NewGrant, RefreshError, RefreshInput, SwitchInput};
 use crate::auth::scopes::{Scope, Scopes};
-use crate::auth::{AdminUser, AuthUser, Began, ClientIp, SourceIp, cookie_token, forwarded_https, hash_token};
+use crate::auth::{AdminUser, AuthUser, ClientIp, SourceIp, cookie_token, forwarded_https, hash_token};
 use crate::error::{ApiResult, AppError};
 use crate::oauth::AppSnapshot;
 use crate::oauth::clients::{self, ClientError, RedirectKind};
@@ -1248,7 +1248,9 @@ async fn switch_profile(
     if let Some(ticket) = form.get("ticket") {
         // A cast from another profile's remote: this device switches to it.
         let device = format!("app-{}", holder.grant_id);
-        check_ticket_switch(state, &holder.user, Some(&device), profile, ticket, true).await.map_err(refused_switch)?;
+        check_ticket_switch(state, &holder.user, Some(&device), profile, ticket, true, holder.began)
+            .await
+            .map_err(refused_switch)?;
     } else if profile == holder.user.id {
         // "Who's watching?" as a TV starts: the profile's own PIN, checked
         // and answered as a switch to it would be. Without a PIN to check,
@@ -1260,7 +1262,7 @@ async fn switch_profile(
             return Err(OAuthError::invalid_request(SAME_PROFILE));
         }
     } else {
-        check_switch(state, &holder.user, Began::Otherwise, profile, form.get("pin"), None, None, None)
+        check_switch(state, &holder.user, holder.began, profile, form.get("pin"), None, None, None)
             .await
             .map_err(refused_switch)?;
     }
@@ -1323,8 +1325,8 @@ fn refused_switch(err: SwitchError) -> OAuthError {
     let (reason, description) = match err {
         SwitchError::NotFound | SwitchError::NotAllowed => ("not_allowed", NOT_ALLOWED.to_owned()),
         SwitchError::NoWayIn => ("not_allowed", NO_WAY_IN.to_owned()),
-        // Apps pass no Tailscale session here, but the answer stays one
-        // they know.
+        // An app allowed from a session that began a way administrators
+        // don't sign in with: the answer stays one apps know.
         SwitchError::NotFromTailscale => ("not_allowed", NOT_FROM_TAILSCALE.to_owned()),
         SwitchError::NotFromProvider => ("not_allowed", NOT_FROM_PROVIDER.to_owned()),
         SwitchError::Throttled(err) => ("throttled", err.to_string()),

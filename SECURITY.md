@@ -215,7 +215,11 @@ protect your server.
   and one switched to from it, never switches to an administrator's
   profile, PIN or not, and ends when the profile it is on is made an
   administrator. No session that began so is ever written for an
-  administrator's account, whatever was checked before.
+  administrator's account, whatever was checked before. An app allowed
+  from such a session, a TV at `/link` included, carries how it began
+  through every refresh and switch: it never acts as an administrator's
+  profile either, by a PIN or by a cast, and ends when the profile it is
+  on, or whoever allowed it, is made an administrator.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:
@@ -269,7 +273,8 @@ protect your server.
   administrator's, along with the sessions Tailscale began, and signing in
   refuses them. A session begun with Tailscale, and one switched to from
   it, never switches to an administrator's profile, PIN or not, and is
-  never written for an administrator's account. Unlinking
+  never written for an administrator's account; an app allowed from one
+  is held to the same, as with a provider over plain HTTP. Unlinking
   signs the account out everywhere else. An administrator can remove
   someone's provider and Tailscale links from Users, which signs them out;
   a new password leaves passkeys and links, as Account says. Accounts

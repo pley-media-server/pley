@@ -26,10 +26,13 @@ use parking_lot::Mutex;
 use pley_transcoder_api::{MediaStream, StreamKind};
 use serde::{Deserialize, Serialize};
 
-use super::auth::{CAST_ADMIN_TO_BROWSER, CAST_NEEDS_PIN, PIN_NEEDED, SET_UP_FIRST, check_own_pin, switch_target};
+use super::auth::{
+    CAST_ADMIN_TO_BROWSER, CAST_ADMIN_TO_PROVIDER, CAST_ADMIN_TO_TAILSCALE, CAST_NEEDS_PIN, PIN_NEEDED, SET_UP_FIRST,
+    check_own_pin, switch_target,
+};
 use super::items::item_or_404;
 use crate::auth::scopes::Scope;
-use crate::auth::{AuthUser, CurrentToken, hash_token, new_token};
+use crate::auth::{AuthUser, Began, CurrentToken, grants, hash_token, new_token};
 use crate::catalog::{self, ItemSummary};
 use crate::error::{ApiResult, AppError};
 use crate::events::{EventBus, ServerEvent, SwitchTicket};
@@ -1366,7 +1369,9 @@ async fn has_pin(state: &AppState, id: i64) -> ApiResult<bool> {
 /// (`device_id`), whose tokens never have administrator rights, nor, once
 /// a cast switched it, that role's rights over others, whoever allowed the
 /// app ([`AuthUser::role_holds`]): a browser's or the desktop app's sign-in
-/// would stay one with them. The PIN itself is checked next.
+/// would stay one with them, and never to an app whose session began a way
+/// administrators don't sign in with ([`Began`]), which doesn't switch to
+/// one with a PIN either. The PIN itself is checked next.
 async fn check_cast_switch(state: &AppState, owner: i64, caster: i64, device_id: &str) -> ApiResult<()> {
     let (Some(device), Some(to)) =
         (switch_target(state, owner, owner).await?, switch_target(state, owner, caster).await?)
@@ -1378,6 +1383,20 @@ async fn check_cast_switch(state: &AppState, owner: i64, caster: i64, device_id:
     }
     if to.is_admin && !device_id.starts_with("app-") {
         return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_BROWSER.to_owned()));
+    }
+    if to.is_admin {
+        let grant = device_id.strip_prefix("app-").and_then(|id| id.parse().ok());
+        let began = match grant {
+            Some(grant) => grants::began(&state.db, grant).await?,
+            None => None,
+        };
+        match began.unwrap_or_default() {
+            Began::Tailscale => return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_TAILSCALE.to_owned())),
+            Began::PlainProvider => {
+                return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_PROVIDER.to_owned()));
+            }
+            Began::Otherwise => {}
+        }
     }
     let max_age = if device.is_admin { None } else { device.max_age };
     let all_libraries = device.all_libraries || device.is_admin;

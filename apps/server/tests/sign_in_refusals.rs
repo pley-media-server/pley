@@ -888,3 +888,102 @@ async fn a_session_tailscale_began_stays_out_of_administrators_profiles() {
     assert_eq!(app.get("/api/auth/me", &by_tailscale).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(app.get("/api/auth/me", &by_password).await.body["is_admin"], true);
 }
+
+#[tokio::test]
+async fn an_app_allowed_from_a_session_tailscale_began_stays_out_of_administrators_profiles() {
+    // Whoever reached Sam's linked device has his session, allows a TV from
+    // it, and knows the administrator's PIN.
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let admin_id = app.get("/api/auth/me", &admin).await.body["id"].as_i64().unwrap();
+    let pin = app.put("/api/me/pin", &admin, json!({"pin": "4321", "password": "secret-one"})).await;
+    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
+    let (by_password, sam_id) = app.user(&admin, "sam", json!({})).await;
+    let (_, kim_id) = app.user(&admin, "kim", json!({})).await;
+    let by_tailscale = app.login("sam", "test-pass-1").await;
+    sqlx::query("UPDATE sessions SET by_tailscale = 1 WHERE token_hash = ?")
+        .bind(pley::auth::hash_token(&by_tailscale))
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    app.state.auth.forget_user(sam_id);
+    let (_, refresh) = app.tv_allowed_by(&by_tailscale).await;
+    let (own_access, own_refresh) = app.tv_allowed_by(&by_password).await;
+    let begun: Vec<(bool, bool)> = sqlx::query_as("SELECT by_tailscale, by_plain_provider FROM app_grants ORDER BY id")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(begun, [(true, false), (false, false)]);
+
+    let refused = async |refresh: &str, pin: Option<&str>| {
+        let switch = app.app_switch(refresh, admin_id, pin).await;
+        assert_eq!(switch.status, StatusCode::BAD_REQUEST, "{}", switch.text());
+        // The same answer with a wrong PIN or none: nothing to guess it by.
+        assert_eq!((&switch.body["error"], &switch.body["reason"]), (&json!("invalid_grant"), &json!("not_allowed")));
+        assert!(switch.body["error_description"].as_str().unwrap().contains("Tailscale"), "{}", switch.text());
+        assert!(switch.body.get("access_token").is_none());
+    };
+    refused(&refresh, Some("4321")).await;
+    refused(&refresh, Some("0000")).await;
+    refused(&refresh, None).await;
+    let failures: i64 = sqlx::query_scalar("SELECT pin_failures FROM users WHERE id = ?")
+        .bind(admin_id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(failures, 0, "no PIN was checked");
+    // Its refreshed tokens are the same grant's.
+    let refreshed = app.app_refresh(&refresh).await;
+    assert_eq!(refreshed.status, StatusCode::OK, "{}", refreshed.text());
+    let refresh = refreshed.body["refresh_token"].as_str().unwrap().to_owned();
+    refused(&refresh, Some("4321")).await;
+    // So is the grant on another profile it switched to.
+    let switched = app.app_switch(&refresh, kim_id, None).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+    let (as_kim, refresh) =
+        (switched.body["access_token"].as_str().unwrap(), switched.body["refresh_token"].as_str().unwrap());
+    assert_eq!(app.get("/api/auth/me", as_kim).await.body["username"], "kim");
+    refused(refresh, Some("4321")).await;
+
+    // A grant can't be moved to an administrator's profile whatever was
+    // checked before: Kim may have been made one in between.
+    let grant_id: i64 =
+        sqlx::query_scalar("SELECT id FROM app_grants WHERE by_tailscale").fetch_one(&app.state.db.read).await.unwrap();
+    let moving = pley::auth::grants::SwitchInput {
+        token: refresh.to_owned(),
+        grant_id,
+        user_id: admin_id,
+        by_cast: false,
+        user_agent: None,
+        ip: None,
+    };
+    assert!(pley::auth::grants::switch_profile(&app.state.db, moving).await.is_err());
+    assert_eq!(app.get("/api/auth/me", as_kim).await.body["username"], "kim");
+
+    // Kim is made an administrator: the app on her profile, which Sam's
+    // Tailscale session allowed, ends. The TV Sam's password allowed
+    // switches to the administrator with the PIN, as ever.
+    let made = app.patch(&format!("/api/users/{kim_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(app.get("/api/auth/me", as_kim).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.app_refresh(refresh).await.status, StatusCode::BAD_REQUEST);
+    assert_eq!(app.get("/api/auth/me", &own_access).await.body["username"], "sam");
+    let switched = app.app_switch(&own_refresh, admin_id, Some("4321")).await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
+
+    // Sam is made one: an app his Tailscale session allowed ends, on his
+    // profile or another's.
+    let (mine, _) = app.tv_allowed_by(&by_tailscale).await;
+    let (_, moved) = app.tv_allowed_by(&by_tailscale).await;
+    let (_, bo_id) = app.user(&admin, "bo", json!({})).await;
+    let moved = app.app_switch(&moved, bo_id, None).await;
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.text());
+    let as_bo = moved.body["access_token"].as_str().unwrap();
+    assert_eq!(app.get("/api/auth/me", as_bo).await.body["username"], "bo");
+    let made = app.patch(&format!("/api/users/{sam_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    for token in [mine.as_str(), as_bo, by_tailscale.as_str()] {
+        assert_eq!(app.get("/api/auth/me", token).await.status, StatusCode::UNAUTHORIZED);
+    }
+    assert_eq!(app.get("/api/auth/me", &by_password).await.body["is_admin"], true);
+}

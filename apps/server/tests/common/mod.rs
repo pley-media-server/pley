@@ -448,6 +448,54 @@ impl TestApp {
         (issued.access_token, issued.refresh_token.unwrap())
     }
 
+    /// A TV of pley's Android app signs in with a code (tests/device.rs),
+    /// which the person signed in to the browser session `session` allows:
+    /// `(access token, refresh token)`.
+    pub async fn tv_allowed_by(&self, session: &str) -> (String, String) {
+        let form =
+            |pairs: &[(&str, &str)]| url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish();
+        let asked = form(&[("client_id", ANDROID_APP), ("scope", "library play profiles")]);
+        let started = self.form_post("/api/oauth/device", &asked, &[]).await;
+        assert_eq!(started.status, StatusCode::OK, "{}", started.text());
+        let typed = json!({"user_code": started.body["user_code"]});
+        let shown = self.browser_call(Method::POST, "/api/oauth/device/verify", session, Some(typed), &[]).await;
+        assert_eq!(shown.body["status"], "consent", "{}", shown.text());
+        let decide = format!("/api/oauth/requests/{}", shown.body["id"].as_str().unwrap());
+        let decided = self.browser_call(Method::POST, &decide, session, Some(json!({"allow": true})), &[]).await;
+        assert_eq!(decided.status, StatusCode::OK, "{}", decided.text());
+        let answer = form(&[
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+            ("device_code", started.body["device_code"].as_str().unwrap()),
+            ("client_id", ANDROID_APP),
+        ]);
+        let tokens = self.form_post("/api/oauth/token", &answer, &[]).await;
+        assert_eq!(tokens.status, StatusCode::OK, "{}", tokens.text());
+        let token = |name: &str| tokens.body[name].as_str().unwrap().to_owned();
+        (token("access_token"), token("refresh_token"))
+    }
+
+    /// pley's Android app showing `refresh` asks to act as `profile`, with
+    /// `pin` (its switch-profile grant, tests/app_profiles.rs).
+    pub async fn app_switch(&self, refresh: &str, profile: i64, pin: Option<&str>) -> Reply {
+        let profile = profile.to_string();
+        let mut pairs = vec![
+            ("grant_type", "urn:pley:params:oauth:grant-type:switch-profile"),
+            ("client_id", ANDROID_APP),
+            ("refresh_token", refresh),
+            ("profile", profile.as_str()),
+        ];
+        pairs.extend(pin.map(|pin| ("pin", pin)));
+        let form = url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish();
+        self.form_post("/api/oauth/token", &form, &[]).await
+    }
+
+    /// pley's Android app refreshes its tokens with `refresh`.
+    pub async fn app_refresh(&self, refresh: &str) -> Reply {
+        let pairs = [("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", ANDROID_APP)];
+        let form = url::form_urlencoded::Serializer::new(String::new()).extend_pairs(pairs).finish();
+        self.form_post("/api/oauth/token", &form, &[]).await
+    }
+
     /// A pley API request as apps make it: the token in `Authorization:
     /// Bearer`, JSON bodies.
     pub async fn app_call(&self, method: Method, uri: &str, token: &str, body: Option<Value>) -> Reply {

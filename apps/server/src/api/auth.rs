@@ -795,6 +795,10 @@ pub(crate) const NOT_FROM_PROVIDER: &str = "this device signed in with a provide
 pub(crate) const TICKET_SPENT: &str = "this cast's switch has expired or was used: cast again";
 pub(crate) const CAST_NEEDS_PIN: &str =
     "this device's profile can see less than yours: give your profile a PIN to cast to it";
+pub(crate) const CAST_ADMIN_TO_TAILSCALE: &str = "an administrator's profile isn't cast to a device that signed in \
+    with Tailscale, which administrators don't: sign in to the administrator's account there";
+pub(crate) const CAST_ADMIN_TO_PROVIDER: &str = "an administrator's profile isn't cast to a device that signed in \
+    with a provider over plain HTTP, which administrators don't: sign in to the administrator's account there";
 pub(crate) const CAST_ADMIN_TO_BROWSER: &str = "an administrator's profile isn't cast to a browser or the desktop app, \
     which would stay signed in with its administrator rights: switch to it there";
 pub(crate) const SET_UP_FIRST: &str =
@@ -811,8 +815,8 @@ pub(crate) const SET_UP_FIRST: &str =
 /// (`users.pin_failures`), for the web app and apps alike. A session begun
 /// with Tailscale, which whoever reached a linked device has, or with a
 /// sign-in provider over plain HTTP, which anyone on its network can answer
-/// for (`began`), doesn't switch to an administrator's profile at all: they
-/// sign in to it.
+/// for (`began`), doesn't switch to an administrator's profile at all, nor
+/// does an app allowed from one: they sign in to it.
 ///
 /// While the server requires two-step sign-in, a profile that has to set it
 /// up takes its password whatever else it has, administrators' switches
@@ -839,11 +843,7 @@ pub(crate) async fn check_switch(
         return Ok(None);
     }
     if profile.is_admin {
-        match began {
-            Began::Tailscale => return Err(SwitchError::NotFromTailscale),
-            Began::PlainProvider => return Err(SwitchError::NotFromProvider),
-            Began::Otherwise => {}
-        }
+        not_held_back(began)?;
     }
     let freer = is_freer(from, &profile);
     let attempt = state.auth.throttle.begin(&format!("profile:{target}")).map_err(SwitchError::Throttled)?;
@@ -884,6 +884,16 @@ pub(crate) async fn check_switch(
     Ok(None)
 }
 
+/// Refuses an administrator's profile to a session that began a way
+/// administrators don't sign in with, and to an app allowed from one.
+fn not_held_back(began: Began) -> Result<(), SwitchError> {
+    match began {
+        Began::Tailscale => Err(SwitchError::NotFromTailscale),
+        Began::PlainProvider => Err(SwitchError::NotFromProvider),
+        Began::Otherwise => Ok(()),
+    }
+}
+
 /// Checks a switch a cast asked for ([`crate::api::remote::cast`]):
 /// `ticket`, issued for device `device_id` on `from`'s profile to switch to
 /// `target`, is spent here; both are still home members, and the target
@@ -895,7 +905,9 @@ pub(crate) async fn check_switch(
 /// hold only where the administrator allowed the app and picked their
 /// profile on its device ([`AuthUser::role_holds`]). A browser's or the
 /// desktop app's sign-in would keep them (casts there aren't sent; this
-/// holds whatever a ticket says).
+/// holds whatever a ticket says). Nor does an app whose session began a way
+/// administrators don't sign in with (`began`): a ticket gets it there no
+/// more than a PIN does.
 pub(crate) async fn check_ticket_switch(
     state: &AppState,
     from: &AuthUser,
@@ -903,6 +915,7 @@ pub(crate) async fn check_ticket_switch(
     target: i64,
     ticket: &str,
     app: bool,
+    began: Began,
 ) -> Result<(), SwitchError> {
     if !device_id.is_some_and(|device| state.receivers.redeem(ticket, device, from.id, target)) {
         return Err(SwitchError::TicketSpent);
@@ -912,6 +925,9 @@ pub(crate) async fn check_ticket_switch(
     };
     if !profile.both_home || profile.disabled || (profile.is_admin && !app) {
         return Err(SwitchError::NotAllowed);
+    }
+    if profile.is_admin {
+        not_held_back(began)?;
     }
     match switch_needs(from, &profile, state.auth.two_step_required()) {
         Needs::None | Needs::Pin => Ok(()),
@@ -978,7 +994,7 @@ pub async fn switch(
     let recovery_codes = match body.ticket.as_deref() {
         Some(ticket) => {
             let device = remote::device_id_of(&user, token.as_deref());
-            check_ticket_switch(&state, &user, device.as_deref(), body.user_id, ticket, false).await?;
+            check_ticket_switch(&state, &user, device.as_deref(), body.user_id, ticket, false, began).await?;
             None
         }
         None => {
