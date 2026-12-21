@@ -1,6 +1,8 @@
 import { t } from "../i18n";
 import { NetworkError, type Transport } from "../net/transport";
-import { candidates, DEFAULT_PORT, displayAddress, isLocalHost, origin } from "./addresses";
+import { candidates, DEFAULT_PORT, displayAddress, isLocalHost, origin, tryOrder } from "./addresses";
+import { fetchMetadata, type ServerMetadata } from "./metadata";
+import { proveServer, type StoredTokens } from "./tokens";
 
 /** A pley server that answered at `url`. */
 export interface ServerInfo {
@@ -173,4 +175,49 @@ export async function sweep(http: Transport, subnet: string, onFound: (s: Server
 /** Whether two addresses are the same server. */
 export function sameServer(a: string, b: string): boolean {
   return origin(a) === origin(b);
+}
+
+/**
+ * Whether anything answers at `url` (GET /api/server, no token): any HTTP
+ * answer, an error too, is the server's or a proxy's before it, and only a
+ * connection that fails or times out isn't.
+ */
+export async function answers(http: Transport, url: string, timeoutMs = timeoutFor(url)): Promise<boolean> {
+  try {
+    await http({ method: "GET", url: `${url}/api/server`, headers: { Accept: "application/json" }, responseType: "json", timeoutMs });
+    return true;
+  } catch (e) {
+    if (e instanceof NetworkError && !e.cancelled) return false;
+    throw e;
+  }
+}
+
+/** How long each of the server's other addresses has to prove itself, and then to say where it signs apps in. */
+export const OTHER_ADDRESS_WAIT_MS = 3_000;
+
+/**
+ * The server's other address to go on at, now that `failed` doesn't answer
+ * (docs/API.md, The server's other addresses): the kept addresses one after
+ * another in `tryOrder`, each asked only for a proof of `tokens`' key, and
+ * the first that proves it, with where it signs apps in (its issuer the
+ * address itself). `null` when none does, or the sign-in has no key to
+ * check one with.
+ */
+export async function otherAddress(
+  http: Transport,
+  failed: string,
+  kept: string[],
+  tokens: StoredTokens,
+  random?: (n: number) => Uint8Array,
+): Promise<{ url: string; metadata: ServerMetadata } | null> {
+  if (!tokens.proofKey) return null;
+  for (const url of tryOrder(failed, kept)) {
+    try {
+      await proveServer(http, url, tokens, random, OTHER_ADDRESS_WAIT_MS);
+      return { url, metadata: await fetchMetadata(http, url, OTHER_ADDRESS_WAIT_MS) };
+    } catch {
+      // Not answering, or not the server signed in to: the next one.
+    }
+  }
+  return null;
 }

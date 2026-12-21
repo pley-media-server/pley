@@ -2,12 +2,13 @@ import { computed, signal } from "@preact/signals";
 import { Api, ApiError, isApiError, unreachable } from "./api/client";
 import { EventStream } from "./api/events";
 import type { Hub, HouseholdProfile, ItemDetail, Library, LiveChannel, LiveSummary, MediaRequest, RequestSummary, ServerEvent, TitleKind, TitleStatus, User } from "./api/types";
-import { origin } from "./auth/addresses";
-import { probe } from "./auth/servers";
+import { displayAddress, keep, MAX_OTHER_ADDRESSES, origin } from "./auth/addresses";
+import type { ServerMetadata } from "./auth/metadata";
+import { answers, otherAddress, probe } from "./auth/servers";
 import { SignedOutError, Tokens, type KeyValue } from "./auth/tokens";
 import { dateFormatOf, setDateTimeFormats, setRegion, setServerFormats, timeFormatOf, uses24Hours, type DateFormat, type TimeFormat } from "./i18n/dates";
 import { deviceLanguage, language, navigatorLanguages, pickLanguage, setDeviceLanguages, setLanguage, supportedLanguage, type Language } from "./i18n";
-import { xhrTransport, type Transport } from "./net/transport";
+import { NetworkError, xhrTransport, type Transport } from "./net/transport";
 import type { Platform, PlayerChoice, Probe } from "./platform";
 import { CAST_SWITCH_WAIT_MS, receiverQuery } from "./player/cast";
 import { Reporter } from "./player/reporter";
@@ -102,6 +103,45 @@ const LANGUAGE_KEY = "pley.language";
 const DEVICE_LANGUAGE_KEY = "pley.deviceLanguage";
 /** The server's default date and time formats, as it last said them, with its address: the next start writes in them before it answers. */
 const SERVER_FORMATS_KEY = "pley.serverFormats";
+/** The profile "Always start as" names, per server (`pley.alwaysStartAs.<server>`). */
+const ALWAYS_START_KEY = "pley.alwaysStartAs";
+
+/** What the TV keeps by the server's address beside its sign-in (`<key>.<server>`): it moves with the server to another of its addresses. */
+const SERVER_KEYS = [HOUSEHOLD_KEY, PROFILES_KEY, SERVER_FORMATS_KEY, ALWAYS_START_KEY, SEEK_MEMORY_SERVER_KEY];
+/**
+ * …and by the server's address and a profile (`<key>.<server>.<profile>`,
+ * then `.<library>` for the libraries' views and tabs): themes, accents,
+ * searches, the news announced. What follows the address is checked too, so
+ * a key of another address that begins with this one stays. Automatic's
+ * memory (`pley.autoQuality.<server>`) stays with the address: it is of the
+ * way to it.
+ */
+const PROFILE_KEYS: [string, RegExp][] = [
+  ["pley.theme", /^\d+$/],
+  ["pley.accent", /^\d+$/],
+  ["pley.searches", /^\d+$/],
+  [NEWS_KEY, /^\d+$/],
+  ["pley.library", /^\d+\.\d+$/],
+  ["pley.libraryTab", /^\d+\.\d+$/],
+];
+
+/** Moves what the TV keeps by the server's address `from` to `to`, another address of the same server. */
+export function moveServerKeys(store: KeyValue, from: string, to: string): void {
+  const move = (a: string, b: string) => {
+    const v = store.get(a);
+    if (v === null) return;
+    store.set(b, v);
+    store.remove(a);
+  };
+  for (const key of SERVER_KEYS) move(`${key}.${from}`, `${key}.${to}`);
+  // A store that can't list its keys keeps these under the old address: the profiles' picks start over.
+  for (const key of store.keys?.() ?? []) {
+    for (const [name, rest] of PROFILE_KEYS) {
+      const head = `${name}.${from}.`;
+      if (key.indexOf(head) === 0 && rest.test(key.slice(head.length))) move(key, `${name}.${to}.${key.slice(head.length)}`);
+    }
+  }
+}
 
 /** News of requests popped up over the pages: on TVs, only what is ready to watch. */
 export interface RequestNotice {
@@ -131,6 +171,8 @@ export interface SavedServer {
   url: string;
   name: string;
   lastUsed: number;
+  /** The server's other addresses, on the home network and the tailnet, as it last named them (`keep`); tried when `url` doesn't answer. */
+  addresses?: string[];
 }
 
 function readJson<T>(store: KeyValue, key: string): T | null {
@@ -385,6 +427,11 @@ export class AppState {
     this.events?.stop();
     this.events = null;
     if (this.server.value && this.server.value !== home) this.leaveServer();
+    this.open(home);
+  }
+
+  /** The server at `home` from now on: its sign-in, its API, and its language and formats as it last said them. */
+  private open(home: string): void {
     this.server.value = home;
     this.store.set(SERVER_KEY, home);
     this.tokens = new Tokens(home, this.platform.clientId, this.store, this.http, () => {
@@ -421,9 +468,114 @@ export class AppState {
   rememberServer(url: string, name: string): void {
     const home = origin(url);
     if (!home) return;
+    const addresses = this.otherAddresses(home);
     const list = this.savedServers().filter((s) => s.url !== home);
-    list.unshift({ url: home, name, lastUsed: Date.now() });
+    list.unshift(addresses.length ? { url: home, name, lastUsed: Date.now(), addresses } : { url: home, name, lastUsed: Date.now() });
     this.store.set(SERVERS_KEY, JSON.stringify(list.slice(0, 20)));
+  }
+
+  /** The other addresses kept for the server at `url`. */
+  otherAddresses(url: string): string[] {
+    const s = this.savedServers().filter((x) => x.url === url)[0];
+    if (!s || !Array.isArray(s.addresses)) return [];
+    return s.addresses.filter((a): a is string => typeof a === "string" && origin(a) === a && a !== url).slice(0, MAX_OTHER_ADDRESSES);
+  }
+
+  /** Keeps `addresses` as the other addresses of the server at `url`, which joins the list if it isn't on it. */
+  private keepAddresses(url: string, addresses: string[]): void {
+    const list = this.savedServers();
+    const s = list.filter((x) => x.url === url)[0];
+    if (s) s.addresses = addresses;
+    else if (addresses.length) list.unshift({ url, name: displayAddress(url), lastUsed: Date.now(), addresses });
+    else return;
+    this.store.set(SERVERS_KEY, JSON.stringify(list.slice(0, 20)));
+  }
+
+  /**
+   * The server's other addresses (`GET /api/server/addresses`), kept with
+   * it, once it has answered who is watching. An older server answers 404:
+   * it names none.
+   */
+  private async learnAddresses(api: Api): Promise<void> {
+    const server = this.server.value;
+    if (!server) return;
+    let answer: unknown = null;
+    try {
+      answer = await api.serverAddresses();
+    } catch (e) {
+      if (!isApiError(e, 404)) return;
+    }
+    // Another server, or another address of it, since: the answer was the one before's.
+    if (this.api.value !== api || this.server.value !== server) return;
+    this.keepAddresses(server, keep(server, answer));
+  }
+
+  private looking: Promise<boolean> | null = null;
+
+  /**
+   * The saved address may not answer: when it doesn't (`known`: the caller
+   * saw it fail to connect; otherwise it is asked), the server's other
+   * addresses are tried, and the first that proves it is the server signed
+   * in to becomes its address (`otherAddress`). True when the app moved.
+   * One search at a time, and none while a playback is on top: it stays at
+   * its address until it ends.
+   */
+  lookElsewhere(known = false): Promise<boolean> {
+    if (!this.looking) {
+      const done = (moved: boolean) => {
+        this.looking = null;
+        return moved;
+      };
+      this.looking = this.searchElsewhere(known).then(done, () => done(false));
+    }
+    return this.looking;
+  }
+
+  /** Back from the TV's other apps or standby, maybe on another network: the saved address is asked whether it answers. */
+  cameBack(): void {
+    if (this.signedIn) void this.lookElsewhere();
+  }
+
+  private async searchElsewhere(known: boolean): Promise<boolean> {
+    const server = this.server.value;
+    const tokens = this.tokens;
+    const signIn = tokens?.load();
+    if (!server || !tokens || !signIn?.proofKey || this.holds > 0) return false;
+    const kept = this.otherAddresses(server);
+    if (!kept.length) return false;
+    // Any answer, an error too, is the server's or a proxy's before it: the app stays.
+    if (!known && (await answers(this.http, server))) return false;
+    const found = await otherAddress(this.http, server, kept, signIn);
+    // Another server, sign-in or playback since: this search is over.
+    if (!found || this.server.value !== server || this.tokens !== tokens || this.holds > 0) return false;
+    return this.moveTo(found.url, found.metadata);
+  }
+
+  /**
+   * Moves the app to `to`, another address of the server signed in to,
+   * which has just proved it: the sign-in, with the endpoints read there,
+   * what the TV keeps by the server's address, and its place on the server
+   * list, whose other addresses the one it left joins, first. What was shown
+   * stays: it is the same server, asked again.
+   */
+  private async moveTo(to: string, metadata: ServerMetadata): Promise<boolean> {
+    const from = this.server.value;
+    const tokens = this.tokens;
+    if (!from || !tokens || !(await tokens.moveTo(to, metadata.tokenEndpoint, metadata.revocationEndpoint))) return false;
+    moveServerKeys(this.store, from, to);
+    this.offsets.moveServer(from, to);
+    const kept = [from].concat(this.otherAddresses(from).filter((a) => a !== to)).slice(0, MAX_OTHER_ADDRESSES);
+    const list = this.savedServers()
+      .filter((s) => s.url !== to)
+      .map((s) => (s.url === from ? { ...s, url: to, addresses: kept } : s));
+    this.store.set(SERVERS_KEY, JSON.stringify(list));
+    this.events?.stop();
+    this.events = null;
+    this.open(to);
+    this.serverAnswered();
+    this.items.clear();
+    this.refresh();
+    return true;
   }
 
   /** Whether the TV has a sign-in for `url`. */
@@ -454,12 +606,12 @@ export class AppState {
 
   /** The profile "Always start as" names for this server; `null` asks who's watching. */
   alwaysStartAs(): number | null {
-    const v = this.store.get(`pley.alwaysStartAs.${this.server.value ?? ""}`);
+    const v = this.store.get(`${ALWAYS_START_KEY}.${this.server.value ?? ""}`);
     return v ? Number(v) : null;
   }
 
   setAlwaysStartAs(id: number | null): void {
-    const key = `pley.alwaysStartAs.${this.server.value ?? ""}`;
+    const key = `${ALWAYS_START_KEY}.${this.server.value ?? ""}`;
     if (id === null) this.store.remove(key);
     else this.store.set(key, String(id));
   }
@@ -683,7 +835,9 @@ export class AppState {
     let info;
     try {
       info = await probe(this.http, server);
-    } catch {
+    } catch (e) {
+      // Nothing answers at the saved address: another of the server's may.
+      if (e instanceof NetworkError && !e.cancelled && this.server.value === server) void this.lookElsewhere(true);
       return;
     }
     if (!info || this.server.value !== server) return;
@@ -838,6 +992,7 @@ export class AppState {
       () => undefined,
     );
     void this.loadLive();
+    void this.learnAddresses(api);
     // The news waited to know whose it is.
     if (this.catchUpWaiting) void this.catchUp();
   }
@@ -973,7 +1128,11 @@ export class AppState {
           this.items.clear();
           this.refresh();
         },
-        () => this.askWhileAway(),
+        // Nothing answers: another of the server's addresses may, else it is asked again in 5 s.
+        () =>
+          void this.lookElsewhere().then((moved) => {
+            if (!moved) this.askWhileAway();
+          }),
       );
     }, OFFLINE_ASK_MS);
   }

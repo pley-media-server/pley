@@ -62,6 +62,28 @@ goes on as one with a PIN without it, with Always start as too: the TV
 keeps the profile it was left on (`GET /api/auth/me`, with `has_pin`), and
 until it has, asks "Who's watching?". What differs:
 
+### The server's other addresses
+
+Signed in, the app reads the server's addresses on the home network and
+on its tailnet ([The server's other addresses](API.md#the-servers-other-addresses))
+each time it hears who is watching, and keeps them with the server on the
+server list. When the saved address doesn't answer at all (at start, while
+"Pley is offline" asks again every 5 seconds, and when the TV comes back
+from another app or standby), it tries those addresses one after another,
+3 seconds each, the ones on the other network first: a home address that
+doesn't answer usually means the TV is away, a tailnet one that Tailscale
+is off. Each is sent only the proof's challenge; the first that proves it
+holds the sign-in's key becomes the server's address, with the same
+sign-in and the endpoints read there, and the address it left joins the
+others. What the TV keeps by the server's address (the household, Always
+start as, each profile's theme, searches and library views, subtitle
+offsets) goes with it; Automatic's memory of the way to the server starts
+again at the new address. While something plays, the app stays where it
+is until it ends. A name under `ts.net` typed without `http://` or a port
+is tried as `https://` first, then on Pley's port. Tailscale has no app
+for Samsung TVs: the TV reaches a tailnet address only through a router or
+another device on the home network that routes to the tailnet.
+
 ### Remote keys
 
 - Next and Previous move between a film's chapters (Next plays a playlist's
@@ -659,7 +681,7 @@ its packages into the SDK by hand and it runs on WHPX.
 
 | Path | What |
 |---|---|
-| `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
+| `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)), the server's other addresses |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
 | `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |

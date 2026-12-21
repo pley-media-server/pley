@@ -525,6 +525,11 @@ export class Api {
     return this.get("/api/server", { timeoutMs });
   }
 
+  /** The server's addresses on the home network and the tailnet, as it answers them (`keep` reads them); older servers answer 404. */
+  serverAddresses(): Promise<unknown> {
+    return this.get("/api/server/addresses", { timeoutMs: 10_000 });
+  }
+
   /** What the server knows of the network this TV plays on, for Automatic's start (docs/QUALITY.md). */
   network(clientId: string, timeoutMs: number, cancel?: Cancel): Promise<NetworkAnswer> {
     return this.get("/api/playback/network", { query: { client_id: clientId }, timeoutMs, cancel });

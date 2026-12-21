@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- When the server's saved address stops answering, the app moves to its
+  address on the home network or the tailnet (Tailscale), once the server
+  there proves it is the same one. A `ts.net` name typed without `https://`
+  is tried with it first.
+
 ## [0.1.26] - 2026-12-19
 
 ### Changed

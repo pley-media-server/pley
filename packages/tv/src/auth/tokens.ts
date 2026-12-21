@@ -8,6 +8,8 @@ export interface KeyValue {
   get(key: string): string | null;
   set(key: string, value: string): void;
   remove(key: string): void;
+  /** Every key kept, for what moves with a server to another address; a store without it moves only what it can name. */
+  keys?(): string[];
 }
 
 export const localStore: KeyValue = {
@@ -31,6 +33,19 @@ export const localStore: KeyValue = {
     } catch {
       // Nothing to forget.
     }
+  },
+  keys: () => {
+    const out: string[] = [];
+    try {
+      const s = window.localStorage;
+      for (let i = 0; i < s.length; i++) {
+        const key = s.key(i);
+        if (key !== null) out.push(key);
+      }
+    } catch {
+      // Nothing kept that can be read.
+    }
+    return out;
   },
 };
 
@@ -254,7 +269,13 @@ function randomBytes(n: number): Uint8Array {
  * (docs/API.md, Telling servers apart). Throws a [NetworkError] when
  * nothing answers, or [NOT_YOUR_SERVER] when what answers can't.
  */
-export async function proveServer(http: Transport, issuer: string, tokens: StoredTokens, random: (n: number) => Uint8Array = randomBytes): Promise<void> {
+export async function proveServer(
+  http: Transport,
+  issuer: string,
+  tokens: StoredTokens,
+  random: (n: number) => Uint8Array = randomBytes,
+  timeoutMs = 10_000,
+): Promise<void> {
   const challenge = base64url(random(16));
   // The address as the server reads it from the request: lower-case host, no default port.
   const address = new URL(issuer).origin;
@@ -265,7 +286,7 @@ export async function proveServer(http: Transport, issuer: string, tokens: Store
     headers: { Accept: "application/json" },
     body: null,
     responseType: "json",
-    timeoutMs: 10_000,
+    timeoutMs,
   });
   // The server, or a proxy before it, out of reach for now.
   if (res.status >= 500) throw new NetworkError("Can't reach the server");
@@ -548,6 +569,22 @@ export class Tokens {
       // The sign-in before goes only to the server that proves it holds its key.
       const proven = !previous.proofKey || (await proveServer(this.http, this.issuer, previous, this.random).then(() => true, () => false));
       if (proven) await revoke(this.http, this.clientId, previous);
+    });
+  }
+
+  /**
+   * Moves this sign-in to `issuer`, the same server at another address,
+   * which has just proved it holds the sign-in's key: the tokens and the key
+   * stay, the endpoints are the ones read there. False when the TV was
+   * signed out meanwhile.
+   */
+  moveTo(issuer: string, tokenEndpoint: string, revocationEndpoint: string): Promise<boolean> {
+    return this.serial(async () => {
+      const tokens = this.load();
+      if (!tokens) return false;
+      this.store.set(`pley.tokens.${issuer}`, JSON.stringify({ ...tokens, issuer, tokenEndpoint, revocationEndpoint }));
+      this.wipe();
+      return true;
     });
   }
 
