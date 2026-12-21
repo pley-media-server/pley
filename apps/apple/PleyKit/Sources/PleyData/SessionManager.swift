@@ -259,16 +259,20 @@ public actor SessionManager {
     /// The saved server at `failed` doesn't answer: tries its other
     /// addresses, 3 s each, those on the same network as `failed` last
     /// (`Servers.tryOrder`), sending each nothing but a proof's challenge.
+    /// Never one with plain http beyond the home network and the tailnet,
+    /// nor one on the host of another saved server (`Servers.moveOrder`).
     /// The first where the server proves it holds the sign-in's key becomes
     /// its address: the sign-in moves there with its issuer and endpoints
     /// read again, the list keeps the server there with `failed` first among
     /// its others, and `moved` is told. `nil` when none proves it, or when
     /// the sign-in has no key to check it with.
     private func moveToOther(from failed: String) async -> (address: String, metadata: ServerMetadata)? {
-        guard let saved = await servers.saved().first(where: { $0.origin == failed }), !saved.others.isEmpty,
+        let all = await servers.saved()
+        guard let saved = all.first(where: { $0.origin == failed }), !saved.others.isEmpty,
               let kept = (try? await tokenStore.load(issuer: failed)) ?? nil, let proof = kept.proof
         else { return nil }
-        let order = Servers.tryOrder(failed: failed, kept: saved.others)
+        let elsewhere = all.filter { $0.origin != failed }.map(\.origin)
+        let order = Servers.moveOrder(failed: failed, kept: saved.others, elsewhere: elsewhere)
         guard let address = await AddressMove.firstProving(order, proof: proof, endpoints: endpoints) else {
             return nil
         }

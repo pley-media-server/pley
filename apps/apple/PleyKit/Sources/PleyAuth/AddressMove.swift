@@ -31,11 +31,16 @@ public enum AddressMove {
     /// proved itself: the same tokens and key, with the issuer and the
     /// endpoints read from `new`'s metadata, checked as at sign-in (its
     /// issuer is `new` itself). Throws, and keeps the sign-in where it was,
-    /// when they can't be read.
+    /// when they can't be read, or when a sign-in to another server is kept
+    /// for `new`: that one is never overwritten.
     public static func moveSignIn(from old: String, to new: String, store: any TokenStore,
                                   endpoints: EndpointClient) async throws -> ServerMetadata {
         guard let kept = try await store.load(issuer: old) else { throw PleyError.signedOut }
         let metadata = try await ServerMetadata.fetch(new, endpoints: endpoints)
+        if metadata.issuer != old, let there = try await store.load(issuer: metadata.issuer),
+           there.proof == nil || there.proof?.serverId != kept.proof?.serverId {
+            throw AuthError.otherServer
+        }
         var moved = kept
         moved.issuer = metadata.issuer
         moved.tokenEndpoint = metadata.tokenEndpoint.absoluteString

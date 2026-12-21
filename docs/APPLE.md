@@ -812,8 +812,11 @@ servers' list opens it, and when the app tries again while offline, the app
 tries the kept addresses one after another, 3 seconds each. Those on the
 same network as the address that failed go last: a home address that
 doesn't answer usually means the device is away, and a tailnet address
-that Tailscale is off on the device. Each is sent nothing but a proof's
-challenge ([Telling servers apart](#telling-servers-apart)), and the first
+that Tailscale is off on the device. None is tried that sign-in would
+refuse, plain http beyond the home network and the tailnet, nor one on the
+host of another saved server, whose sign-in a move there would take over.
+Each is sent nothing but a proof's challenge
+([Telling servers apart](#telling-servers-apart)), and the first
 where the server proves itself becomes the saved address. The sign-in
 moves there with the same tokens, its issuer and endpoints read again from
 that address's metadata, and the address it left joins the kept ones.

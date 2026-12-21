@@ -1611,7 +1611,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// server's other addresses"): what the app keeps by the server's
     /// address follows it. This device's settings for it, its saved
     /// screens, downloads, waiting reports, subtitle offsets and
-    /// Automatic's ceiling.
+    /// Automatic's ceiling. `new` is never on another saved server's host
+    /// (`Servers.moveOrder`), so nothing kept for another saved server gives way.
     private func serverMoved(from old: String, to new: String) async {
         let household = settings.household(origin: old).map(\.id)
         let profiles = Set(household + [settings.lastProfile(origin: old)].compactMap { $0 })

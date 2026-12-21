@@ -48,6 +48,29 @@ import Testing
         }
     }
 
+    @Test func aServerNeverMovesToPlainHttpBeyondHomeOrTheTailnet() throws {
+        for c in try Self.cases("other-addresses.json", "mayMove") {
+            let to = try #require(c["to"] as? String)
+            let out = try #require(c["out"] as? Bool)
+            #expect(Servers.mayMove(to: to) == out, "\(to)")
+        }
+    }
+
+    @Test func aServerNeverMovesOntoAnotherServersHost() {
+        let failed = "http://192.168.1.20:7539"
+        let kept = ["http://10.0.0.5:7539", "http://pley.example.com", "https://nas.tail1234.ts.net",
+                    "http://100.101.102.103:7539", "http://[fd7a:115c:a1e0::1]:7539"]
+        #expect(Servers.moveOrder(failed: failed, kept: kept, elsewhere: []) == [
+            "https://nas.tail1234.ts.net", "http://100.101.102.103:7539", "http://[fd7a:115c:a1e0::1]:7539",
+            "http://10.0.0.5:7539",
+        ])
+        // Other servers on the same name with another port and scheme, and
+        // on the same IPv6 address written out in full.
+        let elsewhere = ["http://NAS.tail1234.ts.net:8096", "http://[fd7a:115c:a1e0:0:0:0:0:1]:7539"]
+        #expect(Servers.moveOrder(failed: failed, kept: kept, elsewhere: elsewhere)
+            == ["http://100.101.102.103:7539", "http://10.0.0.5:7539"])
+    }
+
     @Test func typedAddressesAreTriedAsEveryAppTriesThem() throws {
         for c in try Self.cases("addresses.json", "candidates") {
             let input = try #require(c["in"] as? String)

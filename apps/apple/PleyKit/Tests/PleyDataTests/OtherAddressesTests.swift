@@ -46,6 +46,14 @@ import Testing
         return (given, proof)
     }
 
+    /// A sign-in to another server, kept for `issuer`.
+    private func anotherServersSignIn(at issuer: String) -> StoredTokens {
+        StoredTokens(issuer: issuer, clientID: AppClient.ios.clientID, tokenEndpoint: issuer + "/api/oauth/token",
+                     revocationEndpoint: issuer + "/api/oauth/revoke", accessToken: "theirs",
+                     accessExpiresAt: Date().addingTimeInterval(3600), refreshToken: nil,
+                     scope: FixtureServer.allScopes)
+    }
+
     @Test func aServerThatDoesntAnswerOpensAtTheFirstOtherAddressThatProvesIt() async throws {
         let impostor = try await started()
         defer { impostor.stop() }
@@ -110,6 +118,49 @@ import Testing
         #expect(try await store.load(issuer: saved) != nil)
         #expect(await servers.saved().first?.origin == saved)
         #expect(impostor.journal.allSatisfy { $0.headers["authorization"] == nil })
+    }
+
+    @Test func aServerNeverMovesOntoAnotherSavedServersHost() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let saved = try await nothingAnswers()
+        let store = MemoryTokenStore()
+        _ = try await signIn(from: server, keptFor: saved, in: store)
+        // Another saved server answers at the address the first would move
+        // to, and its sign-in is kept there.
+        let theirs = anotherServersSignIn(at: server.origin)
+        try await store.save(theirs)
+        let servers = ServerRepository(store: MemoryServerListStore([
+            SavedServer(origin: saved, name: "Living Room", lastUsed: Date(), others: [server.origin]),
+            SavedServer(origin: server.origin, name: "Den", lastUsed: Date()),
+        ]))
+        do {
+            _ = try await session(store, servers: servers).open(origin: saved)
+            Issue.record("moved onto another saved server's address")
+        } catch let error as PleyError {
+            #expect(error.noAnswer)
+        }
+        #expect(try await store.load(issuer: server.origin) == theirs)
+        #expect(try await store.load(issuer: saved) != nil)
+        #expect(await servers.saved().map(\.origin) == [saved, server.origin])
+        // Not even a challenge went there.
+        #expect(server.proofRequests.isEmpty)
+    }
+
+    @Test func aSignInMovesOverNoOtherServersSignIn() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let saved = try await nothingAnswers()
+        let store = MemoryTokenStore()
+        _ = try await signIn(from: server, keptFor: saved, in: store)
+        let theirs = anotherServersSignIn(at: server.origin)
+        try await store.save(theirs)
+        let endpoints = EndpointClient(transport: HTTPTransport(userAgent: "pleyApple/9.9.9 (iOS 18.1; iPhone)"))
+        await #expect(throws: AuthError.otherServer) {
+            _ = try await AddressMove.moveSignIn(from: saved, to: server.origin, store: store, endpoints: endpoints)
+        }
+        #expect(try await store.load(issuer: server.origin) == theirs)
+        #expect(try await store.load(issuer: saved) != nil)
     }
 
     @Test func aServerOpenedWithoutTheNetworkMovesWhenItsAddressDoesntAnswer() async throws {

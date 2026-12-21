@@ -64,6 +64,27 @@ extension Servers {
         return rest.filter { onTailnet($0) != tailnet } + rest.filter { onTailnet($0) == tailnet }
     }
 
+    /// Whether a server may move to `address`: never to plain http beyond
+    /// the home network and the tailnet, which sign-in refuses too
+    /// (`unencrypted`). The address comes from the server, and the move
+    /// would send it the sign-in's tokens.
+    public static func mayMove(to address: String) -> Bool {
+        URLParts(address) != nil && !unencrypted(address)
+    }
+
+    /// The addresses to try when `failed` didn't answer, in `tryOrder`'s
+    /// order: only those a server may move to (`mayMove`), and none on the
+    /// host of another server the app keeps (`elsewhere`, their addresses):
+    /// a move there would take over that server's sign-in and what the app
+    /// keeps for it.
+    public static func moveOrder(failed: String, kept: [String], elsewhere: [String]) -> [String] {
+        let taken = Set(elsewhere.compactMap { hostKey($0) })
+        return tryOrder(failed: failed, kept: kept).filter { address in
+            guard mayMove(to: address), let host = hostKey(address) else { return false }
+            return !taken.contains(host)
+        }
+    }
+
     /// `others` once the server moved from `old` to `new`: `old` first.
     public static func othersAfterMove(_ others: [String], from old: String, to new: String) -> [String] {
         var moved = [old]
@@ -75,6 +96,13 @@ extension Servers {
     static func tailnetName(_ host: String) -> Bool {
         let name = host.lowercased()
         return name.hasSuffix(".ts.net") && name.count > ".ts.net".count
+    }
+
+    /// The host of `url`, the same however it is written: an IPv6 address by its bytes.
+    private static func hostKey(_ url: String) -> String? {
+        guard let host = URLParts(url)?.bareHost else { return nil }
+        guard host.contains(":"), let v6 = IPv6Address(host) else { return host }
+        return [UInt8](v6.rawValue).map { String(format: "%02x", $0) }.joined()
     }
 
     /// The origin of `url`, an http or https address without a user.
