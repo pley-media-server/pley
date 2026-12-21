@@ -371,6 +371,10 @@ mod tests {
             let out: Vec<String> = serde_json::from_value(case["out"].clone()).unwrap();
             assert_eq!(try_order(failed, &kept), out, "tryOrder {failed}");
         }
+        for case in fixture["mayMove"].as_array().unwrap() {
+            let to = case["to"].as_str().unwrap();
+            assert_eq!(!unencrypted(&Url::parse(to).unwrap()), case["out"].as_bool().unwrap(), "mayMove {to}");
+        }
     }
 
     #[test]

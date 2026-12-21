@@ -359,5 +359,59 @@
       "kept": [],
       "out": []
     }
+  ],
+  "mayMove": [
+    {
+      "to": "http://192.168.1.20:7539",
+      "out": true
+    },
+    {
+      "to": "http://10.0.0.5:7539",
+      "out": true
+    },
+    {
+      "to": "http://172.16.4.2:7539",
+      "out": true
+    },
+    {
+      "to": "http://100.101.102.103:7539",
+      "out": true
+    },
+    {
+      "to": "http://[fd7a:115c:a1e0::1]:7539",
+      "out": true
+    },
+    {
+      "to": "http://nas.tail1234.ts.net:7539",
+      "out": true
+    },
+    {
+      "to": "https://nas.tail1234.ts.net",
+      "out": true
+    },
+    {
+      "to": "https://pley.example.com",
+      "out": true
+    },
+    {
+      "to": "https://203.0.113.7:7539",
+      "out": true
+    },
+    {
+      "to": "http://pley.example.com",
+      "out": false
+    },
+    {
+      "to": "http://203.0.113.7:7539",
+      "out": false
+    },
+    {
+      "to": "http://[2001:db8::1]:7539",
+      "out": false
+    },
+    {
+      "to": "http://100.128.0.1:7539",
+      "out": false
+    }
   ]
 }
