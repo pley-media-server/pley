@@ -49,9 +49,48 @@ sub test_addresses_ipv6_heads()
     tkFalse(urlOnTailnet("http://[fd7a:115c::a1e0]:7539"), "a1e0 isn't the third group")
 end sub
 
+sub test_addresses_moved_to_as_the_fixture_allows()
+    fixture = addrTestFixture("other-addresses.json")
+    if fixture = invalid then return
+    for each c in fixture.mayMove
+        tkEqual(addrMayMove(c.to), c.out, c.to)
+        ' Nothing at all is sent to an address it may not move to.
+        tkEqual(addrFallback("https://gone.example.com", [c.to], []).order.Count() = 1, c.out, c.to)
+    end for
+    tkFalse(addrMayMove("ftp://192.168.1.20"))
+    tkFalse(addrMayMove("not an address"))
+end sub
+
 sub test_addresses_plain_http_beyond_the_home_network_is_never_tried()
-    fallback = addrFallback("http://192.168.1.20:7539", ["http://203.0.113.9:7539", "http://100.101.102.103:7539", "https://pley.example.com"])
+    fallback = addrFallback("http://192.168.1.20:7539", ["http://203.0.113.9:7539", "http://100.101.102.103:7539", "https://pley.example.com"], [])
     tkEqual(fallback.order, ["http://100.101.102.103:7539", "https://pley.example.com"])
+end sub
+
+sub test_addresses_other_servers_kept_on_the_roku()
+    tokens = tkRegistrySection()
+    tokens.Write(tokensKey("http://192.168.1.20:7539"), "{}")
+    tokens.Write(tokensKey("http://10.0.0.9:8096"), "{}")
+    servers = [{ url: "http://192.168.1.20:7539", name: "Den", id: "", lastUsed: 100, addresses: [] }, { url: "http://box:7539", name: "Box", id: "", lastUsed: 50, addresses: [] }]
+    elsewhere = addrElsewhere("http://192.168.1.20:7539", servers, tokens)
+    elsewhere.Sort()
+    tkEqual(elsewhere, ["http://10.0.0.9:8096", "http://box:7539"], "the saved servers' and the sign-ins', not the one in use")
+end sub
+
+sub test_addresses_never_onto_another_servers_host()
+    elsewhere = ["http://box:7539", "https://other.tail1234.ts.net"]
+    kept = ["http://box:8096", "https://other.tail1234.ts.net", "http://100.101.102.103:7539", "http://BOX:7540"]
+    fallback = addrFallback("http://192.168.1.20:7539", kept, elsewhere)
+    tkEqual(fallback.order, ["http://100.101.102.103:7539"], "another port on its host is still its host")
+    ' The server in use on its own host is no other server's.
+    fallback = addrFallback("http://nas.tail1234.ts.net:7539", ["https://nas.tail1234.ts.net"], ["http://box:7539"])
+    tkEqual(fallback.order, ["https://nas.tail1234.ts.net"])
+
+    ' The challenge never reaches it, even where the server would prove itself.
+    keys = authTestProofKeys()
+    tried = addrTestFallBack("http://192.168.1.20:7539", ["http://10.0.0.5:7539", "https://nas.tail1234.ts.net"], keys, ["https://nas.tail1234.ts.net"])
+    tkEqual(tried.action.kind, "none")
+    tkEqual(tried.asked.Count(), 1)
+    tkEqual(Left(tried.asked[0], 20), "http://10.0.0.5:7539")
 end sub
 
 ' --- The fall back, with a stand-in for the network ---
@@ -85,10 +124,12 @@ function addrTestNetwork(url as string, keys as object) as object
     return { status: -6, body: "" }
 end function
 
-' Runs a fall back from failed through kept: the last action, and the
+' Runs a fall back from failed through kept, with elsewhere the other
+' servers' addresses (none when invalid): the last action, and the
 ' addresses asked in turn.
-function addrTestFallBack(failed as string, kept as object, keys as object) as object
-    fallback = addrFallback(failed, kept)
+function addrTestFallBack(failed as string, kept as object, keys as object, elsewhere = invalid as dynamic) as object
+    if elsewhere = invalid then elsewhere = []
+    fallback = addrFallback(failed, kept, elsewhere)
     asked = []
     action = addrFallbackNext(fallback, "AAECAwQFBgcICQoLDA0ODw", keys.proofId)
     n = 0
@@ -129,7 +170,7 @@ end sub
 
 sub test_addresses_metadata_of_another_address_moves_nothing()
     keys = authTestProofKeys()
-    fallback = addrFallback("http://192.168.1.20:7539", ["https://nas.tail1234.ts.net"])
+    fallback = addrFallback("http://192.168.1.20:7539", ["https://nas.tail1234.ts.net"], [])
     action = addrFallbackNext(fallback, "AAECAwQFBgcICQoLDA0ODw", keys.proofId)
     answer = addrTestNetwork(action.url, keys)
     action = addrFallbackAnswered(fallback, answer.status, answer.body, keys, "AAECAwQFBgcICQoLDA0OEA")
@@ -140,8 +181,8 @@ end sub
 
 sub test_addresses_nothing_to_try()
     keys = authTestProofKeys()
-    tkEqual(addrFallbackNext(addrFallback("http://192.168.1.20:7539", []), "AAECAwQFBgcICQoLDA0ODw", keys.proofId).kind, "none")
-    tkEqual(addrFallbackNext(addrFallback("http://192.168.1.20:7539", ["http://192.168.1.20:7539"]), "AAECAwQFBgcICQoLDA0ODw", keys.proofId).kind, "none")
+    tkEqual(addrFallbackNext(addrFallback("http://192.168.1.20:7539", [], []), "AAECAwQFBgcICQoLDA0ODw", keys.proofId).kind, "none")
+    tkEqual(addrFallbackNext(addrFallback("http://192.168.1.20:7539", ["http://192.168.1.20:7539"], []), "AAECAwQFBgcICQoLDA0ODw", keys.proofId).kind, "none")
 end sub
 
 sub test_addresses_the_sign_in_and_the_server_move_together()

@@ -55,7 +55,9 @@ say), at a start, at Try again or when a request goes unanswered, the app
 tries them in turn, 3 seconds each, and moves to the first where the server
 proves it is the one signed in to, with what the Roku keeps for it (its
 sign-in, the profiles' themes and views, recent searches). It stays there
-until that address stops answering in turn. An address typed under
+until that address stops answering in turn. It never tries plain `http://`
+beyond the home network and the tailnet, nor the host of another server it
+keeps, whose sign-in would be overwritten. An address typed under
 `ts.net` is tried with `https://` first, then on Pley's port. Roku has no
 Tailscale app: the server's tailnet addresses answer only where the home
 network reaches the tailnet (Tailscale on the router).

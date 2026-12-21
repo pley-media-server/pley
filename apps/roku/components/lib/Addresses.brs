@@ -64,13 +64,50 @@ end function
 
 ' --- Falling back ---
 
+' Whether a server may move to url: https anywhere, plain http only on the
+' home network or the tailnet, as sign-in has it (urlUnencrypted). The
+' addresses come from the server, and the sign-in's tokens would go there.
+function addrMayMove(url as string) as boolean
+    if urlOrigin(url) = invalid then return false
+    return not urlUnencrypted(url)
+end function
+
+' The addresses of the servers this Roku keeps besides the one at current:
+' the saved servers (serversParse) and the sign-ins kept in tokens (the
+' registry section tokensKey names them in).
+function addrElsewhere(current as string, servers as object, tokens as object) as object
+    elsewhere = []
+    for each server in servers
+        if server.url <> current then elsewhere.Push(server.url)
+    end for
+    prefix = tokensKey("")
+    for each key in tokens.GetKeyList()
+        issuer = Mid(key, Len(prefix) + 1)
+        if Left(key, Len(prefix)) = prefix and issuer <> current then elsewhere.Push(issuer)
+    end for
+    return elsewhere
+end function
+
+' Whether url is on the host of one of elsewhere's addresses.
+function addrOnHostOf(url as string, elsewhere as object) as boolean
+    parts = urlParse(url)
+    if parts = invalid then return false
+    for each other in elsewhere
+        theirs = urlParse(other)
+        if theirs <> invalid and theirs.host = parts.host then return true
+    end for
+    return false
+end function
+
 ' A fall back from failed to the kept addresses: { order, index, url, action,
-' challenge }. Plain http beyond the home network isn't tried: the app
-' never uses it.
-function addrFallback(failed as string, kept as object) as object
+' challenge }. Nothing is sent to an address the server may not move to
+' (addrMayMove), nor to the host of another server this Roku keeps
+' (elsewhere, from addrElsewhere): the move would overwrite that server's
+' sign-in and what the Roku keeps for it.
+function addrFallback(failed as string, kept as object, elsewhere as object) as object
     order = []
     for each url in addrTryOrder(failed, kept)
-        if not urlUnencrypted(url) then order.Push(url)
+        if addrMayMove(url) and not addrOnHostOf(url, elsewhere) then order.Push(url)
     end for
     return { order: order, index: -1, url: "", stage: "", challenge: "" }
 end function

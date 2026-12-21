@@ -1622,7 +1622,7 @@ function apiFallBack(tokens as object, after as dynamic, failure as object) as b
     else if after.purpose <> "refresh" and after.purpose <> "switch"
         return false
     end if
-    fallback = addrFallback(m.server, apiKeptAddresses())
+    fallback = addrFallback(m.server, apiKeptAddresses(), addrElsewhere(m.server, apiSavedServers(), m.tokensSection))
     action = addrFallbackNext(fallback, apiChallenge(), tokens.proof.proofId)
     if action.kind = "none" then return false
     m.fallbacks = m.fallbacks + 1
@@ -1680,8 +1680,9 @@ sub apiMoveServer(fallback as object, address as string, meta as object)
     end if
     old = m.server
     moved = addrMovedTokens(tokens, meta)
-    ' A sign-in saved for the address before (the same server saved twice)
-    ' gives way, and ends where the server proves it holds its key.
+    ' The fall back skips the hosts of other sign-ins, so none should be
+    ' saved for the address; one that is gives way, and ends where the
+    ' server proves it holds its key.
     previous = tokensLoad(m.tokensSection, address)
     tokensSave(m.tokensSection, moved)
     tokensWipe(m.tokensSection, old)
