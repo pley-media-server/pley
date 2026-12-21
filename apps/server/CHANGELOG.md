@@ -15,6 +15,7 @@ describes how they are made.
   your network. A source on your network still reaches the machine it's on;
   streams and guides a playlist names on other machines of your network no
   longer play.
+- A person's page counts and lists only the episodes the profile may see.
 
 ## [0.1.32] - 2026-12-21
 
