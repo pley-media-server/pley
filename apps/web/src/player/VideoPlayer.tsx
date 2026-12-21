@@ -1926,7 +1926,7 @@ export function VideoPlayer({
    * an Up Next already shown (the credits, the end) is the new order's.
    */
   const toggleShuffle = async () => {
-    const atMs = (videoRef.current?.currentTime ?? current) * 1000;
+    const atMs = currentMs();
     const turn = ++shuffleTurn.current;
     // Up Next showing, or the end reached: what comes next in the new order takes the card,
     // as on the other apps, and with nothing after it the player leaves as at any end.
