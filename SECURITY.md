@@ -603,9 +603,10 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - Pictures come only from the metadata services' hosts over HTTPS,
   redirects included, and are read up to 25 MB whatever their headers say.
   Live TV's channel logos and program pictures are the exception: they
-  come from wherever the provider's lists say that Live TV may reach (below),
-  plain HTTP included, as its streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
-  only when they are JPEG, PNG, WebP or GIF.
+  come from wherever the provider's lists say that Live TV may reach
+  (below), plain HTTP included, as its streams do, up to 1 MB for a logo
+  and 4 MB for a picture, and are kept only when they are JPEG, PNG, WebP
+  or GIF.
 - What a Live TV provider's lists and answers name (streams, HLS playlists
   and segments, logos, guides, redirects) reaches the internet, and of this
   network or computer only the hosts an administrator typed as a source's
