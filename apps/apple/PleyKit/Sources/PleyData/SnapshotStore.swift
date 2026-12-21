@@ -147,6 +147,19 @@ public actor SnapshotStore {
         forgetFolder(dir.path)
     }
 
+    /// The server at `old` moved to `new`, another of its addresses: its
+    /// snapshots go with it, replacing any kept for `new` before.
+    public func move(from old: String, to new: String) {
+        let from = root.appendingPathComponent(Self.serverKey(old), isDirectory: true)
+        let to = root.appendingPathComponent(Self.serverKey(new), isDirectory: true)
+        let fm = FileManager.default
+        guard old != new, fm.fileExists(atPath: from.path) else { return }
+        try? fm.removeItem(at: to)
+        try? fm.moveItem(at: from, to: to)
+        // The index names files by their paths: read from disk again when next needed.
+        index = nil
+    }
+
     /// What the store holds, in bytes.
     public func size() -> Int { loadIndex().reduce(0) { $0 + $1.size } }
 

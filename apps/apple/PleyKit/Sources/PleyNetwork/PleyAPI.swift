@@ -17,6 +17,13 @@ public struct PleyAPI: Sendable {
         try await client.get("/api/server", maxBytes: BodyLimit.small, as: ServerInfo.self)
     }
 
+    /// `GET /api/server/addresses`: the server's other addresses, on the
+    /// home network and the tailnet, as it sent them (`Servers.keep` reads
+    /// them). A server from before them answers `404`.
+    public func serverAddresses() async throws -> Data {
+        try await client.data("/api/server/addresses", maxBytes: BodyLimit.small, accept: ["application/json"]).0
+    }
+
     /// `GET /api/auth/me`: who the app acts as, and what it was allowed.
     public func me() async throws -> User {
         try await client.get("/api/auth/me", as: User.self)

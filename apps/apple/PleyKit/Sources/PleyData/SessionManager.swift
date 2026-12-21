@@ -43,6 +43,8 @@ public actor SessionManager {
     public private(set) var api: PleyAPI?
     public private(set) var profiles: ProfileSwitcher?
     private var listener: Task<Void, Never>?
+    /// Told when a server moved to another of its addresses (`whenMoved`).
+    private var moved: (@Sendable (_ from: String, _ to: String) async -> Void)?
 
     public init(transport: HTTPTransport, tokenStore: any TokenStore = KeychainTokenStore(),
                 servers: ServerRepository, client: AppClient = .current,
@@ -66,11 +68,30 @@ public actor SessionManager {
     /// Opens the server at `origin` (found on the network with `id`, or
     /// typed): checks it is Pley, reads where it signs apps in, and uses
     /// the sign-in kept for it, if any and the server still accepts it.
+    /// A saved server that doesn't answer there is opened at the first of
+    /// its other addresses where it proves itself (`moveToOther`).
     public func open(origin: String, id: String? = nil) async throws -> SessionState {
+        try await open(origin: origin, id: id, fallBack: true)
+    }
+
+    /// `handler` is told, before anything uses the new address, when a
+    /// server moved to another of its addresses: what the app keeps by the
+    /// server's address follows it.
+    public func whenMoved(_ handler: @escaping @Sendable (_ from: String, _ to: String) async -> Void) {
+        moved = handler
+    }
+
+    private func open(origin: String, id: String?, fallBack: Bool) async throws -> SessionState {
         guard let home = Addresses.origin(origin) else { throw AuthError.notAnAddress }
         close()
         let plainAPI = PleyAPI(client: APIClient(origin: home, tokens: nil, transport: transport))
-        let info = try await Self.check(plainAPI, origin: home)
+        let info: ServerInfo
+        do {
+            info = try await Self.check(plainAPI, origin: home)
+        } catch let error as PleyError where error.noAnswer && fallBack {
+            guard let other = await moveToOther(from: home) else { throw error }
+            return try await open(origin: other.address, id: id, fallBack: false)
+        }
         let metadata = try await ServerMetadata.fetch(home, endpoints: endpoints)
         self.origin = home
         serverID = id
@@ -114,6 +135,37 @@ public actor SessionManager {
         try await tokens?.proveServer()
         serverInfo = info
         if metadata == nil { metadata = try? await ServerMetadata.fetch(origin, endpoints: endpoints) }
+        await learnAddresses()
+    }
+
+    /// The open server doesn't answer at its address: moves it, and its
+    /// sign-in, to the first of its other addresses where it proves itself.
+    /// `true` when it moved; `reconnected()` then reads the rest there.
+    public func moveToAnotherAddress() async -> Bool {
+        guard let origin, tokens != nil, let other = await moveToOther(from: origin) else { return false }
+        // Another server opened meanwhile stays open; this one is kept at its new address all the same.
+        guard self.origin == origin else { return false }
+        self.origin = other.address
+        metadata = other.metadata
+        attach(issuer: other.metadata.issuer, origin: other.address)
+        return true
+    }
+
+    /// Reads the open server's other addresses and keeps them with it
+    /// (`Servers.keep`): after signing in, and each time the app reaches
+    /// the server at start. A server from before them answers `404`, and
+    /// so has none; one that doesn't answer keeps those it had.
+    public func learnAddresses() async {
+        guard let origin, let api, tokens != nil else { return }
+        let answer: Data
+        do {
+            answer = try await api.serverAddresses()
+        } catch PleyError.unreadable, PleyError.api, PleyError.redirected, PleyError.tooLarge {
+            answer = Data()
+        } catch {
+            return
+        }
+        try? await servers.keepOthers(Servers.keep(saved: origin, answer: answer), origin: origin)
     }
 
     /// `GET /api/server`, 3 s at most for a home address.
@@ -200,7 +252,38 @@ public actor SessionManager {
         let user = try await api.me()
         try? await servers.remember(SavedServer(origin: home, name: serverInfo?.name ?? home, id: serverID,
                                                 lastUsed: clock()))
+        await learnAddresses()
         return user
+    }
+
+    /// The saved server at `failed` doesn't answer: tries its other
+    /// addresses, 3 s each, those on the same network as `failed` last
+    /// (`Servers.tryOrder`), sending each nothing but a proof's challenge.
+    /// The first where the server proves it holds the sign-in's key becomes
+    /// its address: the sign-in moves there with its issuer and endpoints
+    /// read again, the list keeps the server there with `failed` first among
+    /// its others, and `moved` is told. `nil` when none proves it, or when
+    /// the sign-in has no key to check it with.
+    private func moveToOther(from failed: String) async -> (address: String, metadata: ServerMetadata)? {
+        guard let saved = await servers.saved().first(where: { $0.origin == failed }), !saved.others.isEmpty,
+              let kept = (try? await tokenStore.load(issuer: failed)) ?? nil, let proof = kept.proof
+        else { return nil }
+        let order = Servers.tryOrder(failed: failed, kept: saved.others)
+        guard let address = await AddressMove.firstProving(order, proof: proof, endpoints: endpoints) else {
+            return nil
+        }
+        let metadata: ServerMetadata
+        do {
+            metadata = try await AddressMove.moveSignIn(from: failed, to: address, store: tokenStore,
+                                                        endpoints: endpoints)
+        } catch {
+            Log.auth.error("the sign-in couldn't move to the server's other address")
+            return nil
+        }
+        try? await servers.move(from: failed, to: address)
+        Log.auth.info("the server answers at another of its addresses: moved there")
+        await moved?(failed, address)
+        return (address, metadata)
     }
 
     private func attach(issuer: String, origin: String) {

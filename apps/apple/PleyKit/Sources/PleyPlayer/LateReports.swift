@@ -37,10 +37,25 @@ public actor LateReports {
     /// The reports of `origin` and `profileId`, in `directory` (the app's
     /// `Application Support/Pley` by default).
     public init(origin: String, profileId: Int?, directory: URL? = nil, clock: any PlayerClock = SystemPlayerClock()) {
+        file = Self.file(origin: origin, profileId: profileId, directory: directory)
+        self.clock = clock
+    }
+
+    /// The server at `old` moved to `new`, another of its addresses: the
+    /// reports of `profileId` kept for it wait for it there, unless some
+    /// are kept there already.
+    public static func move(from old: String, to new: String, profileId: Int?, directory: URL? = nil) {
+        let from = file(origin: old, profileId: profileId, directory: directory)
+        let to = file(origin: new, profileId: profileId, directory: directory)
+        let fm = FileManager.default
+        guard old != new, fm.fileExists(atPath: from.path), !fm.fileExists(atPath: to.path) else { return }
+        try? fm.moveItem(at: from, to: to)
+    }
+
+    private static func file(origin: String, profileId: Int?, directory: URL?) -> URL {
         let base = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pley", isDirectory: true)
-        file = base.appendingPathComponent("late-reports-\(Self.key(origin: origin, profileId: profileId)).json")
-        self.clock = clock
+        return base.appendingPathComponent("late-reports-\(key(origin: origin, profileId: profileId)).json")
     }
 
     /// The SHA-256 of the server and profile, in hex: the file's name, and

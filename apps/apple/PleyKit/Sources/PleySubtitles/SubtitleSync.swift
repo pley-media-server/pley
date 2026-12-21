@@ -47,6 +47,14 @@ public protocol SubtitleOffsets: Sendable {
     func offset(_ key: String) -> Int
     /// Remembers `offsetMs` for `key`; 0 forgets it.
     func remember(_ key: String, offsetMs: Int)
+    /// The server at `old` moved to `new`, another of its addresses: its
+    /// files' offsets go with it.
+    func moveServer(from old: String, to new: String)
+}
+
+extension SubtitleOffsets {
+    /// Offsets that don't outlive the app have nothing to move.
+    public func moveServer(from old: String, to new: String) {}
 }
 
 /// Kept while the app runs: for tests and previews.
@@ -96,6 +104,20 @@ public final class DefaultsSubtitleOffsets: SubtitleOffsets, @unchecked Sendable
                     }
                     if let oldest { all[oldest.key] = nil }
                 }
+            }
+            defaults.set(all, forKey: Self.key)
+        }
+    }
+
+    public func moveServer(from old: String, to new: String) {
+        lock.withLock {
+            // A file's key is its address on the server (`SubtitleSync.key`).
+            guard old != new, var all = defaults.dictionary(forKey: Self.key) else { return }
+            let theirs = all.keys.filter { $0.hasPrefix(old + "/") }
+            guard !theirs.isEmpty else { return }
+            for key in theirs {
+                let offset = all.removeValue(forKey: key)
+                all[new + String(key.dropFirst(old.count))] = offset
             }
             defaults.set(all, forKey: Self.key)
         }

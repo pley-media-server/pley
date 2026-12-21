@@ -195,6 +195,42 @@ final class DownloadStore {
         onChange?()
     }
 
+    /// The server at `old` moved to `new`, another of its addresses: its
+    /// downloads and their folders go with it. One stopped on its way
+    /// waits its turn again, from its partial file; one made at `new` too
+    /// stays, and the other goes.
+    func moveServer(from old: String, to new: String) {
+        guard old != new, all.contains(where: { $0.origin == old }) else { return }
+        let fm = FileManager.default
+        let there = Set(all.filter { $0.origin == new }.map(\.key))
+        var after: [DownloadRecord] = []
+        for r in all {
+            guard r.origin == old else {
+                after.append(r)
+                continue
+            }
+            var moved = r
+            moved.origin = new
+            guard !there.contains(moved.key) else {
+                try? fm.removeItem(at: dir(r))
+                continue
+            }
+            try? fm.createDirectory(at: dir(moved).deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? fm.removeItem(at: dir(moved))
+            try? fm.moveItem(at: dir(r), to: dir(moved))
+            if moved.state == .downloading {
+                moved.state = .queued
+                moved.piece = nil
+                moved.downloadedBytes = partialBytes(moved)
+            }
+            after.append(moved)
+        }
+        try? fm.removeItem(at: root.appendingPathComponent(Self.serverKey(old), isDirectory: true))
+        all = after
+        save()
+        onChange?()
+    }
+
     /// Removes every download, and every file under the folder.
     func clear() {
         all = []

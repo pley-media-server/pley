@@ -8,6 +8,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- When the server's saved address stops answering, the app moves to its address on the home
+  network or the tailnet (Tailscale), once the server there proves it is the same one; a
+  tailnet name typed as the server's address is tried over https first.
 - Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
   plays, with Stop, the server's load and network, the transcoder, everyone's plays and
   storage), the libraries, accounts and profiles, and invitations.

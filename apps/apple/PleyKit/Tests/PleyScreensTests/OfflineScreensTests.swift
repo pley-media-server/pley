@@ -21,6 +21,7 @@ final class FakeDownloads: DownloadsService {
     private(set) var asked: [[Int]] = []
     private(set) var removed: [Int] = []
     private(set) var forgotten: [String] = []
+    private(set) var moved: [String] = []
     private(set) var resumed = 0
     var refusal: (any Error)?
     func signedIn(_ scope: DownloadScope?) { self.scope = scope }
@@ -33,6 +34,7 @@ final class FakeDownloads: DownloadsService {
     func retry(_ itemId: Int) {}
     func removeAll() { entries = [] }
     func forgetServer(_ origin: String) { forgotten.append(origin) }
+    func moveServer(from old: String, to new: String) { moved.append(new) }
     func resume() { resumed += 1 }
 }
 
@@ -371,5 +373,42 @@ private func snapshotFolder() -> URL {
         #expect(app.settings.downloadQuality == .hd720)
         model.removeAll()
         #expect(await eventually { model.rows.isEmpty })
+    }
+}
+
+/// A server whose saved address stops answering, met again at another of its own.
+@MainActor
+@Suite struct OtherAddressScreensTests {
+    @Test func atStartTheAppOpensTheServerAtAnotherOfItsAddressesAndItsThingsFollow() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let gone = FixtureServer()
+        let saved = try await gone.start()
+        gone.stop()
+        let store = MemoryTokenStore()
+        let given = server.issueTokens()
+        let key = FixtureServer.proofKey(grant: given.grant)
+        try await store.save(StoredTokens(
+            issuer: saved, clientID: AppClient.ios.clientID, tokenEndpoint: saved + "/api/oauth/token",
+            revocationEndpoint: saved + "/api/oauth/revoke", accessToken: given.accessToken,
+            accessExpiresAt: Date().addingTimeInterval(3600), refreshToken: given.refreshToken,
+            scope: FixtureServer.allScopes,
+            proof: try #require(ServerProof(serverId: FixtureServer.serverId, proofId: key.id, proofKey: key.key))))
+        let settings = freshSettings()
+        settings.setLastProfile(2, origin: saved)
+        settings.rememberSearch("arrival", origin: saved, profileId: 2)
+        let downloads = FakeDownloads()
+        let app = app(store, servers: [
+            SavedServer(origin: saved, name: "Living Room", lastUsed: Date(), others: [server.origin]),
+        ], settings: settings, downloads: downloads)
+        await app.start()
+        #expect(app.root == .signedIn && !app.offline)
+        #expect(app.user?.name == "Alex")
+        #expect(app.server?.origin == server.origin)
+        #expect(await app.servers.saved().first?.origin == server.origin)
+        // What the app kept by the server's address followed it.
+        #expect(settings.recentSearches(origin: server.origin, profileId: 2) == ["arrival"])
+        #expect(settings.recentSearches(origin: saved, profileId: 2).isEmpty)
+        #expect(downloads.moved == [server.origin])
     }
 }
