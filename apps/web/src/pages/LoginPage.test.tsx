@@ -244,6 +244,23 @@ describe("LoginPage", () => {
     expect(await screen.findByTestId("location")).toHaveTextContent("/library/2");
   });
 
+  it("stops saying an app's code was wrong once a recovery code is asked for instead", async () => {
+    serve();
+    renderLogin();
+
+    await signIn("two-step");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Code"), "999999");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong code. Try again.");
+    await user.click(screen.getByRole("button", { name: "Use a recovery code" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // A wrong recovery code says so in its turn.
+    await user.type(screen.getByLabelText("Recovery code"), "0000-0000-0000-0000");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong code. Try again.");
+  });
+
   it("takes an app's code pasted with a space in it", async () => {
     serve();
     renderLogin();

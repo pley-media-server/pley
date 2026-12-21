@@ -282,11 +282,18 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
   const [code, setCode] = useState("");
   /** A recovery code instead of one from the app. */
   const [recovery, setRecovery] = useState(false);
+  /** What the last code got is about the other kind of code: not said once the field changed kind. */
+  const [stale, setStale] = useState(false);
   const busy = state.busy !== null;
+
+  const send = (value: string) => {
+    setStale(false);
+    onCode({ code: value });
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (codeKind(code) && !busy) onCode({ code: code.trim() });
+    if (codeKind(code) && !busy) send(code.trim());
   };
 
   const type = (value: string) => {
@@ -294,7 +301,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
     const digits = value.replace(/\D/g, "").slice(0, 6);
     setCode(digits);
     // A whole code from the app goes right away.
-    if (digits.length === 6 && !busy) onCode({ code: digits });
+    if (digits.length === 6 && !busy) send(digits);
   };
 
   return (
@@ -318,7 +325,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
             required
           />
         </Field>
-        <AuthError>{state.error}</AuthError>
+        <AuthError>{stale ? null : state.error}</AuthError>
         <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy} disabled={!codeKind(code)}>
           {t("login.signIn")}
         </Button>
@@ -329,6 +336,7 @@ function CodeView({ state, onCode, onBack }: { state: SignInState; onCode: (answ
             onClick={() => {
               setRecovery(!recovery);
               setCode("");
+              setStale(true);
             }}
           >
             {recovery ? t("login.useApp") : t("login.useRecoveryCode")}
