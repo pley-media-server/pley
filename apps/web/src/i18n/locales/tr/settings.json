@@ -7,6 +7,7 @@
       "livetv": "Canlı TV",
       "users": "Kullanıcılar",
       "invitations": "Davetler",
+      "signIn": "Oturum açma",
       "requests": "İstekler",
       "server": "Sunucu",
       "metadata": "Meta veriler",
@@ -83,59 +84,66 @@
       "waitForOthersHint": "Diğer programlar işlemcileri bundan daha fazla meşgul ettiğinde kütüphane işleri bekler.",
       "never": "Hiçbir zaman",
       "over": "%{{percent}} üzerinde kullandıklarında"
+    }
+  },
+  "signIn": {
+    "title": "Oturum açma",
+    "ways": "Oturum açma yolları",
+    "needsAddress": "Genel bir adres gerekir.",
+    "addHere": "{{address}} adresini ekle",
+    "addInNetwork": "Ağ bölümünden ekleyin",
+    "worksAt": "Çalıştığı adresler: {{addresses}}.",
+    "notHere": "Şu adrestesiniz: {{here}}. Geçiş anahtarları ve tek oturum açma burada sunulmaz.",
+    "linked_one": "{{count, number}} hesap bağlı.",
+    "linked_other": "{{count, number}} hesap bağlı.",
+    "password": {
+      "label": "Parola",
+      "hint": "Her zaman açık."
     },
-    "signIn": {
-      "title": "Oturum açma",
-      "requireTwoStep": "İki adımlı oturum açmayı zorunlu kıl",
-      "requireTwoStepHint": "Parolası olan herkes bir doğrulama uygulamasından gelen kodla oturum açar. Bunu kurmamış olanlar bir sonraki oturum açışlarında tarayıcıda kurar (bir TV için, oturum açtıkları telefonda).",
-      "ownFirst": "Önce kendi hesabınız için <a>Hesap</a> sayfasında iki adımlı oturum açmayı etkinleştirin.",
-      "everyoneHasIt": "Parolası olan herkes bunu zaten kullanıyor.",
-      "signsOut_one": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
-      "signsOut_other": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu, kurana kadar her cihazda ve uygulamada kapatır.",
-      "noSecretKey": "Sunucu secret.key dosyasını kullanamıyor, bu yüzden doğrulama uygulamaları kurulamıyor veya kontrol edilemiyor. Bu düzelene kadar iki adımlı oturum açmayı kurmamış olanlar oturum açamaz, kurmuş olanlar ise bir kurtarma koduyla oturum açar. Nedeni sunucunun günlüğünde yazar.",
-      "addresses": "Oturum açma adresleri",
-      "addressesHint": "Pley'in açıldığı adresler, her satıra bir tane, örneğin https://media.example.com. Geçiş anahtarları yalnızca bunlarda çalışır.",
-      "addThisAddress": "Ekle: {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "Kişiler, hesaplarını Hesap bölümünden bağladıktan sonra sunucunun tailnet'indeki kendi cihazlarından oturum açar. Yöneticiler bunu yapamaz.",
-      "tailscaleUnreachable": "Pley tailscaled'e ulaşamıyor: {{socket}}",
-      "tailscaleNoSocket": "Pley bu sistemde Tailscale'e soramıyor.",
-      "tailscaleAt_one": "Oturum açma adresi: {{address}}. {{count, number}} hesap bağlı.",
-      "tailscaleAt_other": "Oturum açma adresi: {{address}}. {{count, number}} hesap bağlı."
+    "passkeys": {
+      "label": "Geçiş anahtarları",
+      "hint": "Parmak izi, yüz veya cihaz PIN'i."
+    },
+    "provider": {
+      "label": "Tek oturum açma",
+      "hint": "Bir OpenID Connect sağlayıcısı.",
+      "setUp": "Kur",
+      "setUpNamed": "Tek oturum açmayı kur",
+      "editNamed": "Düzenle: {{name}}",
+      "name": "Ad",
+      "nameHint": "Düğmede gösterilir.",
+      "issuer": "Yayıncı",
+      "plainHttp": "Şifresiz HTTP: ağdaki herkes sağlayıcı gibi davranabilir. Yöneticiler onunla oturum açamaz.",
+      "clientId": "İstemci kimliği",
+      "clientSecret": "İstemci gizli anahtarı",
+      "clientSecretHint": "Genel bir istemci için boş bırakın.",
+      "clientSecretKept": "Boş bırakmak kayıtlı olanı korur.",
+      "redirectUris": "Yönlendirme URI'leri",
+      "redirectUrisHint": "Bunları sağlayıcıya kaydedin.",
+      "removed": "Tek oturum açma kaldırıldı",
+      "removeTitle": "Kaldırılsın mı: {{name}}?",
+      "removeHint": "Bağlı hesapların bağlantısı kaldırılır ve oturumları kapatılır."
+    },
+    "tailscale": {
+      "hint": "Kişilerin tailnet'teki kendi cihazlarından. Yöneticiler için değil.",
+      "at": "Adres: {{address}}.",
+      "unreachable": "tailscaled'e ulaşılamıyor: {{socket}}",
+      "noSocket": "Tailscale bu sistemde kullanılamıyor."
+    },
+    "twoStep": {
+      "title": "İki adımlı oturum açma",
+      "require": "İki adımlı oturum açmayı zorunlu kıl",
+      "hint": "Herkes bir sonraki oturum açışında kurar.",
+      "ownFirst": "Önce kendi hesabınız için <account>Hesap</account> sayfasında açın.",
+      "everyoneHasIt": "Herkes zaten kullanıyor.",
+      "signsOut_one": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu kapatır.",
+      "signsOut_other": "Kaydetmek, bunu kurmamış {{count, number}} kişinin oturumunu kapatır.",
+      "noSecretKey": "Sunucu secret.key dosyasını okuyamıyor, bu yüzden kodlar kurulamıyor veya kontrol edilemiyor. Nedeni günlükte yazar."
     },
     "apps": {
       "title": "Uygulamalar",
       "thirdParty": "Diğer yayıncıların uygulamaları",
-      "thirdPartyHint": "Pley’in kendi uygulamaları her zaman oturum açabilir. Kişilerin diğer yayıncıların uygulamalarına izin verebilmesi için bunu açın; kapatmak bu uygulamaların oturumunu kapatır."
-    },
-    "provider": {
-      "title": "Tek oturum açma",
-      "description": "Kişilerin Authentik, Keycloak veya Pocket ID gibi OpenID Connect sağlayıcınızla oturum açmasına izin verin. Herkes hesabını Hesap bölümünden bağlar ya da bir davetle katılır.",
-      "addressFirst": "Önce bir oturum açma adresi ekleyin: sağlayıcı kişileri bunlardan birine geri gönderir.",
-      "name": "Ad",
-      "nameHint": "Oturum açma düğmesinde gösterilir.",
-      "issuer": "Yayıncı",
-      "issuerHint": "Sağlayıcının Pley için adresi; tam olarak kendini adlandırdığı gibi.",
-      "plainHttp": "Şifresiz HTTP yalnızca kendi ağınızdaki bir sağlayıcıyla çalışır; o ağdaki herkes sağlayıcının yerine yanıt verip buraya bağlı kişiler olarak oturum açabilir. Yöneticiler onunla oturum açamaz.",
-      "clientId": "İstemci kimliği",
-      "publicClient": "Herkese açık istemci",
-      "publicClientHint": "Sağlayıcı Pley'e istemci gizli anahtarı vermedi.",
-      "clientSecret": "İstemci gizli anahtarı",
-      "clientSecretHint": "Sağlayıcıdan alınır. Kaydedildikten sonra bir daha gösterilmez.",
-      "clientSecretKept": "Bir gizli anahtar kayıtlı. Korumak için bunu boş bırakın.",
-      "redirectUris": "Yönlendirme URI'leri",
-      "redirectUrisHint": "Bunları sağlayıcıya kaydedin.",
-      "noRedirectUris": "Oturum açma adresi ekleyene kadar yok.",
-      "enabled": "Açık",
-      "linked_one": "{{count, number}} hesap bağlı.",
-      "linked_other": "{{count, number}} hesap bağlı.",
-      "save": "Kaydet",
-      "setUp": "Kur",
-      "saved": "Tek oturum açma kaydedildi.",
-      "remove": "Kaldır",
-      "removed": "Tek oturum açma kaldırıldı.",
-      "removeTitle": "Tek oturum açma kaldırılsın mı?",
-      "removeHint": "Tüm hesapların bağlantısı kaldırılır ve oturumları kapatılır. Yalnızca sağlayıcıyla oturum açan hesapların önce bir parolası veya geçiş anahtarı olmalı."
+      "thirdPartyHint": "Pley’in kendi uygulamaları her zaman açabilir. Kapatmak diğerlerinin oturumunu kapatır."
     }
   },
   "metadata": {
@@ -422,6 +430,13 @@
     "wouldStop": "Pley bu sayfanın bulunduğu yerde dinlemeyi bırakır: burası çalışmayı durdurur.",
     "pageMoves": "Bu sayfa yeni porta taşınır."
   },
+  "publicAddresses": {
+    "title": "Genel adresler",
+    "description": "Pley'in açıldığı adresler, örneğin https://media.example.com. Geçiş anahtarları ve tek oturum açma yalnızca bunlarda çalışır.",
+    "addHere": "{{address}} adresini ekle",
+    "remove": "{{address}} adresini kaldır",
+    "address": "Adres"
+  },
   "proxy": {
     "title": "Ters proxy üzerinden erişiliyor",
     "description": "Bazı proxy’ler adresi portu olmadan iletir (nginx’in <code>$host</code> değeri, Nginx Proxy Manager). Bu durumda Pley kendini portsuz adlandırır ve uygulamalar bunu reddeder. Pley’e bu şekilde ulaşılan adresleri portuyla ekleyin ya da proxy’nin portu iletmesini sağlayın (<code>proxy_set_header Host $http_host;</code>).",
@@ -541,15 +556,16 @@
     "deleted": "Silindi: {{name}}",
     "twoStep": {
       "title": "İki adımlı oturum açma",
-      "hint": "Paroladan sonra bir doğrulama uygulamasından gelen kodla oturum açar.",
-      "hintRequired": "Paroladan sonra bir doğrulama uygulamasından gelen kodla oturum açar. Kapatmak, bir sonraki oturum açışta yeniden kurmak üzere {{name}} kullanıcısının her yerdeki oturumunu kapatır.",
-      "keep": "Açık kalsın",
       "turnOff": "Kapat",
-      "turnOffTitle": "Telefonunu ve kurtarma kodlarını kaybeden biri için",
       "signedOut": "{{name}} kullanıcısının oturumu kapatıldı; bir sonraki oturum açışta iki adımlı oturum açmayı yeniden kuracak",
       "off": "İki adımlı oturum açma kapatıldı: {{name}}",
-      "passkeysToo": "Kapatmak, geçiş anahtarlarını da kaldırır ve her yerde oturumu kapatır.",
-      "passkeysRemoved": "Oturumu kapatıldı ve geçiş anahtarları kaldırıldı: {{name}}"
+      "passkeysToo": "Geçiş anahtarlarını da kaldırır.",
+      "passkeysRemoved": "Oturumu kapatıldı ve geçiş anahtarları kaldırıldı: {{name}}",
+      "lost": "Telefonunu ve kurtarma kodlarını kaybeden biri için.",
+      "turnOffNamed": "İki adımlı oturum açmayı kapat"
+    },
+    "signIn": {
+      "title": "Oturum açma"
     },
     "devices": {
       "title": "Oturum açık cihazlar",
@@ -619,12 +635,10 @@
       "tabNeedsLook": "Buradaki bir şeye göz atmak gerekiyor"
     },
     "links": {
-      "title": "Bağlı oturum açma yöntemleri",
-      "provider": "Tek oturum açma",
-      "hint": "Bağlantıyı kaldırmak şu hesabın her yerdeki oturumunu kapatır: {{name}}. Parolası ve geçiş anahtarları kalır.",
-      "keep": "Koru",
+      "hint": "Şu hesabın her yerdeki oturumunu kapatır: {{name}}.",
       "unlink": "Bağlantıyı kaldır",
-      "removed": "Bağlantısı kaldırıldı ve oturumu kapatıldı: {{name}}"
+      "removed": "Bağlantısı kaldırıldı ve oturumu kapatıldı: {{name}}",
+      "unlinkNamed": "Bağlantıyı kaldır: {{name}}"
     }
   },
   "invites": {

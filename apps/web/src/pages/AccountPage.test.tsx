@@ -89,6 +89,11 @@ function renderAccount(user: User, section: string, apps: AppGrant[] = [], token
   const requests = mockApi({
     "GET /api/server": () => ({ name: "Home", version: "1.2.3", source: SOURCE, setup_required: false }),
     "GET /api/me/two-step": () => ({ enabled: false, since: null, recovery_codes_left: 0 }),
+    "GET /api/me/sign-in": () => ({
+      methods: [{ kind: "password", set: user.has_password !== false }],
+      public_addresses: [],
+      confirm_with: user.has_password === false ? [] : ["password"],
+    }),
     "GET /api/history": () => ({ total: 0, entries: [] }),
     "GET /api/me/devices": () => [],
     "GET /api/me/apps": () => list,
@@ -200,7 +205,18 @@ const tool: CompatibilityToken = {
   ip: null,
 };
 
-const NO_PASSWORD = "This account has no password: an administrator can give it one.";
+const NO_PASSWORD = "No password. An administrator can set one.";
+
+/** Changes the password from the Sign-in card's dialog. */
+async function changePassword(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Change password" }));
+  const dialog = screen.getByRole("dialog", { name: "Change password" });
+  await user.type(within(dialog).getByLabelText("Current password"), "old-password-1");
+  await user.type(within(dialog).getByLabelText("New password"), "new-password-2");
+  await user.type(within(dialog).getByLabelText("Confirm new password"), "new-password-2");
+  await user.click(within(dialog).getByRole("button", { name: "Change password" }));
+  expect(await screen.findByText("Password changed")).toBeInTheDocument();
+}
 
 describe("AccountPage", () => {
   it("shows one section at a time, the others a click away in its sidebar", async () => {
@@ -208,13 +224,19 @@ describe("AccountPage", () => {
     renderAccount(testUser, "profile");
     const nav = screen.getByRole("navigation", { name: "Account" });
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Profile and Security",
+      "Profile",
+      "Sign-in and security",
       "Appearance",
       "Language",
       "Watch history",
     ]);
-    expect(within(nav).getByRole("link", { name: "Profile and Security" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("heading", { name: "Theme" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sign-in" })).not.toBeInTheDocument();
+
+    await user.click(within(nav).getByRole("link", { name: "Sign-in and security" }));
+    expect(screen.getByRole("heading", { name: "Sign-in" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tokens for other apps" })).toBeInTheDocument();
 
     await user.click(within(nav).getByRole("link", { name: "Appearance" }));
     expect(screen.getByRole("heading", { name: "Theme" })).toBeInTheDocument();
@@ -235,16 +257,16 @@ describe("AccountPage", () => {
   it("opens Profile for a section it doesn't have", () => {
     renderAccount(testUser, "?section=nothing");
     const nav = screen.getByRole("navigation", { name: "Account" });
-    expect(within(nav).getByRole("link", { name: "Profile and Security" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   });
 
   it("picks a section from one menu in a narrow window", async () => {
     const user = userEvent.setup();
     renderAccount(testUser, "profile");
-    await user.click(screen.getByRole("button", { name: "Account: Profile and Security" }));
+    await user.click(screen.getByRole("button", { name: "Account: Profile" }));
     const menu = screen.getByRole("menu", { name: "Account" });
-    expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
-    expect(within(menu).getByRole("menuitem", { name: "Profile and Security" })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(5);
+    expect(within(menu).getByRole("menuitem", { name: "Profile" })).toHaveAttribute("aria-current", "page");
 
     await user.click(within(menu).getByRole("menuitem", { name: "Watch history" }));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -252,32 +274,37 @@ describe("AccountPage", () => {
     expect(screen.getByRole("heading", { name: "Watch history" })).toBeInTheDocument();
   });
 
-  it("tells an account without a password that an administrator can give it one", () => {
-    renderAccount({ ...testUser, is_admin: false, has_password: false }, "profile");
-    expect(screen.getByText(NO_PASSWORD)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Change password" })).not.toBeInTheDocument();
+  it("tells an account without a password that an administrator can set one", async () => {
+    renderAccount({ ...testUser, is_admin: false, has_password: false }, "security");
+    expect(await screen.findByText(NO_PASSWORD)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change password" })).not.toBeInTheDocument();
   });
 
-  it("lets an account with a password change it", () => {
-    renderAccount(testUser, "profile");
-    expect(screen.getByRole("heading", { name: "Change password" })).toBeInTheDocument();
+  it("lets an account with a password change it, saying it signs out everywhere else", async () => {
+    const user = userEvent.setup();
+    const requests = renderAccount(testUser, "security");
+    await changePassword(user);
     expect(screen.queryByText(NO_PASSWORD)).not.toBeInTheDocument();
-    expect(screen.queryByText(/passkeys and sign-in links stay/)).not.toBeInTheDocument();
+    expect(requests.find((r) => r.path === "/api/auth/password")?.body).toEqual({
+      current_password: "old-password-1",
+      new_password: "new-password-2",
+    });
+    // Done, the dialog is gone.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    expect(screen.getByText("Signs you out everywhere else.")).toBeInTheDocument();
   });
 
-  it("says a new password leaves passkeys and sign-in links in place", () => {
-    renderAccount({ ...testUser, passkeys: true }, "profile");
-    expect(screen.getByText(/passkeys and sign-in links stay/)).toBeInTheDocument();
-  });
-
-  it("says nothing about passwords to a managed profile", () => {
-    renderAccount({ ...testUser, is_admin: false, managed: true, has_password: false }, "profile");
-    expect(screen.queryByRole("heading", { name: "Change password" })).not.toBeInTheDocument();
+  it("says nothing about signing in to a managed profile", async () => {
+    renderAccount({ ...testUser, is_admin: false, managed: true, has_password: false }, "security");
+    expect(await screen.findByRole("heading", { name: "Tokens for other apps" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sign-in" })).not.toBeInTheDocument();
     expect(screen.queryByText(NO_PASSWORD)).not.toBeInTheDocument();
   });
 
   it("lists the apps that use the account, and what they may do", async () => {
-    renderAccount(testUser, "profile", [android, other]);
+    renderAccount(testUser, "security", [android, other]);
     const card = (await screen.findByText("Pley for Android")).closest("ul");
     if (!card) throw new Error("no list of apps");
     const [own, theirs] = within(card).getAllByRole("listitem");
@@ -296,7 +323,7 @@ describe("AccountPage", () => {
 
   it("says who allowed an app that uses the profile", async () => {
     const kiddo: User = { ...testUser, id: 2, name: "Kiddo", is_admin: false, managed: true, has_password: false };
-    renderAccount(kiddo, "profile", [other]);
+    renderAccount(kiddo, "security", [other]);
     expect(await screen.findByText("apps.example.com")).toBeInTheDocument();
     expect(screen.getByText(/Allowed by Admin/)).toBeInTheDocument();
     expect(screen.queryByText(/Using Kiddo/)).not.toBeInTheDocument();
@@ -304,7 +331,7 @@ describe("AccountPage", () => {
 
   it("signs an app out", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile", [android, other]);
+    const requests = renderAccount(testUser, "security", [android, other]);
     await user.click(await screen.findByRole("button", { name: "Sign out Pley for Android" }));
 
     expect(await screen.findByText("Signed out Pley for Android")).toBeInTheDocument();
@@ -314,20 +341,16 @@ describe("AccountPage", () => {
   });
 
   it("leads to the page where a TV's code is typed", async () => {
-    renderAccount(testUser, "profile", [android]);
+    renderAccount(testUser, "security", [android]);
     await screen.findByText("Pley for Android");
     expect(screen.getByRole("link", { name: "Sign in on a TV" })).toHaveAttribute("href", "/link");
   });
 
   it("lists the apps again once a new password signed them out", async () => {
     const user = userEvent.setup();
-    renderAccount(testUser, "profile", [android]);
+    renderAccount(testUser, "security", [android]);
     await screen.findByText("Pley for Android");
-    await user.type(screen.getByLabelText("Current password"), "old-password-1");
-    await user.type(screen.getByLabelText("New password"), "new-password-2");
-    await user.type(screen.getByLabelText("Confirm new password"), "new-password-2");
-    await user.click(screen.getByRole("button", { name: "Update password" }));
-    expect(await screen.findByText("Password changed")).toBeInTheDocument();
+    await changePassword(user);
     expect(
       await screen.findByText("No apps use your account. Apps ask on a Pley page before they get access."),
     ).toBeInTheDocument();
@@ -335,21 +358,21 @@ describe("AccountPage", () => {
 
   it("never says an app was used in the future when this device's clock is behind", async () => {
     const ahead = Math.floor(Date.now() / 1000) + 5;
-    renderAccount(testUser, "profile", [{ ...android, created_at: ahead, last_used_at: ahead }]);
+    renderAccount(testUser, "security", [{ ...android, created_at: ahead, last_used_at: ahead }]);
     const row = (await screen.findByText("Pley for Android")).closest("li");
     expect(row).toHaveTextContent(/last active now · allowed now/);
     expect(row).not.toHaveTextContent(/\bin \d+ seconds?/);
   });
 
   it("says how apps get access when none has it", async () => {
-    renderAccount(testUser, "profile");
+    renderAccount(testUser, "security");
     expect(
       await screen.findByText("No apps use your account. Apps ask on a Pley page before they get access."),
     ).toBeInTheDocument();
   });
 
   it("lists the apps signed in and the tokens made, with what they may do, from where, and their last use", async () => {
-    renderAccount(testUser, "profile", [], [findroid, tool]);
+    renderAccount(testUser, "security", [], [findroid, tool]);
     const used = (await screen.findByText("Findroid on Phone")).closest("li");
     expect(used).toHaveTextContent(/Findroid\/0\.16 · 192\.0\.2\.9 · last used 2 minutes ago · made 2 days ago/);
     expect(used).toHaveTextContent("Watch");
@@ -361,7 +384,7 @@ describe("AccountPage", () => {
 
   it("makes a token and shows it once", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
+    const requests = renderAccount(testUser, "security");
     await user.click(await screen.findByRole("button", { name: "New token" }));
     await user.click(screen.getByRole("button", { name: "Make token" }));
     expect(screen.getByText("Give the token a name.")).toBeInTheDocument();
@@ -386,7 +409,7 @@ describe("AccountPage", () => {
 
   it("makes a token that may manage libraries, only from the home network and the addresses given", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
+    const requests = renderAccount(testUser, "security");
     await user.click(await screen.findByRole("button", { name: "New token" }));
     // Every token may watch.
     expect(screen.getByLabelText(/^Watch/)).toBeChecked();
@@ -413,7 +436,7 @@ describe("AccountPage", () => {
 
   it("lets an account that isn't an administrator make tokens that only watch", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount({ ...testUser, is_admin: false }, "profile");
+    const requests = renderAccount({ ...testUser, is_admin: false }, "security");
     await user.click(await screen.findByRole("button", { name: "New token" }));
     expect(screen.getByLabelText(/^Watch/)).toBeChecked();
     expect(screen.queryByLabelText(/^See everyone's activity/)).not.toBeInTheDocument();
@@ -427,7 +450,7 @@ describe("AccountPage", () => {
 
   it("says which entry of where a token may be used from the server refuses, and how many it takes", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
+    const requests = renderAccount(testUser, "security");
     await user.click(await screen.findByRole("button", { name: "New token" }));
     await user.type(screen.getByLabelText("Name"), "Stats");
     const from = screen.getByLabelText("Only from");
@@ -449,7 +472,7 @@ describe("AccountPage", () => {
 
   it("revokes an app's sign-in", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile", [], [findroid, tool]);
+    const requests = renderAccount(testUser, "security", [], [findroid, tool]);
     await user.click(await screen.findByRole("button", { name: "Revoke Findroid on Phone" }));
     expect(await screen.findByText("Revoked Findroid on Phone")).toBeInTheDocument();
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/me/compatibility-tokens/3")).toBe(true);
@@ -461,13 +484,9 @@ describe("AccountPage", () => {
 
   it("lists the tokens again once a new password ended them", async () => {
     const user = userEvent.setup();
-    renderAccount(testUser, "profile", [], [findroid]);
+    renderAccount(testUser, "security", [], [findroid]);
     await screen.findByText("Findroid on Phone");
-    await user.type(screen.getByLabelText("Current password"), "old-password-1");
-    await user.type(screen.getByLabelText("New password"), "new-password-2");
-    await user.type(screen.getByLabelText("Confirm new password"), "new-password-2");
-    await user.click(screen.getByRole("button", { name: "Update password" }));
-    expect(await screen.findByText("Password changed")).toBeInTheDocument();
+    await changePassword(user);
     expect(await screen.findByText("No tokens yet.")).toBeInTheDocument();
   });
 

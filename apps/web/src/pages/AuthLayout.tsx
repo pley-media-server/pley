@@ -6,6 +6,26 @@ import { Logo } from "@/components/Logo";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { useOutsideProfile } from "@/theme";
 
+/** What went wrong, above the button that tries again; nothing without a message. */
+export function AuthError({ children }: { children: ReactNode }) {
+  return children ? (
+    <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+      {children}
+    </p>
+  ) : null;
+}
+
+/** A hairline with a word in it ("or"), between a form and the other ways to do the same. */
+export function AuthDivider({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 text-xs text-subtle">
+      <span className="h-px flex-1 bg-border" aria-hidden />
+      {children}
+      <span className="h-px flex-1 bg-border" aria-hidden />
+    </div>
+  );
+}
+
 /**
  * Centered card used by the login and setup screens. Without an account
  * signed in, a small globe under the card picks this device's

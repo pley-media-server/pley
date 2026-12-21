@@ -3,7 +3,6 @@ import { queryOptions, useInfiniteQuery, useMutation, useMutationState, useQuery
 import { api, errorMessage, isApiError, qs, request } from "./client";
 import { reordered } from "./lists";
 import { t } from "@/i18n";
-import type { PasskeyAnswer } from "@/lib/passkeys";
 import { received, type RemoteSession } from "@/lib/remote";
 import type {
   Activity,
@@ -128,28 +127,21 @@ export function useMe(enabled = true) {
 }
 
 /**
- * A sign-in: the password and, for accounts with two-step sign-in, its
- * second step; or, `via` the sign-in provider, the second step alone (the
- * server holds the rest, in this browser's cookie); or `via` Tailscale,
- * which the server asks who this device is, with the second step after it.
+ * A sign-in with a password and, for accounts with two-step sign-in, its
+ * code: with `setup_id`, the first code of the secret the server showed
+ * (see TwoStepSetup). The sign-in page's other ways are in `lib/signIn`.
  */
-export type LoginBody = {
+export interface LoginBody {
+  username: string;
+  password: string;
   code?: string;
   setup_id?: string;
-  passkey?: PasskeyAnswer;
-} & ({ username: string; password: string; via?: undefined } | { via: "provider" | "tailscale" });
-
-const SIGN_IN_PATHS = { provider: "/api/auth/continue", tailscale: "/api/auth/tailscale" } as const;
+}
 
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    /**
-     * `code`: the second step, for accounts with two-step sign-in; with
-     * `setup_id`, the first code of the secret it shows (see TwoStepSetup).
-     */
-    mutationFn: ({ via, ...body }: LoginBody) =>
-      api.post<LoginResponse>(via ? SIGN_IN_PATHS[via] : "/api/auth/login", body, { noAuthRedirect: true }),
+    mutationFn: (body: LoginBody) => api.post<LoginResponse>("/api/auth/login", body, { noAuthRedirect: true }),
     onSuccess: (res) => {
       qc.setQueryData(keys.me, res.user);
     },
@@ -190,7 +182,7 @@ export function useTwoStep(enabled = true) {
  */
 export function useStartTwoStep() {
   return useMutation({
-    mutationFn: (body: { password: string; code?: string }) =>
+    mutationFn: (body: { password?: string; code?: string }) =>
       api.post<TwoStepSetup>("/api/me/two-step/setup", body, { noAuthRedirect: true }),
   });
 }
@@ -210,22 +202,25 @@ export function useEnableTwoStep() {
   });
 }
 
-/** Turns it off: takes the password and a code (or a recovery code). */
+/**
+ * Turns it off: takes the password and a code (or a recovery code). An
+ * account without a password confirms who it is first instead.
+ */
 export function useDisableTwoStep() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { password: string; code: string }) =>
+    mutationFn: (body: { password?: string; code: string }) =>
       request<void>("/api/me/two-step", { method: "DELETE", body, noAuthRedirect: true }),
     onSuccess: () => twoStepChanged(qc, false),
   });
 }
 
-/** New recovery codes; the old ones stop working. */
+/** New recovery codes, with the password, or a code for an account without one; the old ones stop working. */
 export function useNewRecoveryCodes() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (password: string) =>
-      api.post<RecoveryCodes>("/api/me/two-step/recovery-codes", { password }, { noAuthRedirect: true }),
+    mutationFn: (body: { password?: string; code?: string }) =>
+      api.post<RecoveryCodes>("/api/me/two-step/recovery-codes", body, { noAuthRedirect: true }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.twoStep }),
   });
 }
@@ -235,15 +230,6 @@ export function useResetUserTwoStep() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: Id) => api.del<void>(`/api/users/${id}/two-step`),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
-  });
-}
-
-/** An administrator unlinks someone from the sign-in provider and the tailnet, and signs them out. */
-export function useRemoveUserSignInLinks() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: Id) => api.del<void>(`/api/users/${id}/sign-in-links`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
   });
 }

@@ -83,7 +83,7 @@ describe("InvitePage", () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
     const requests = mockApi({
-      "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false, sign_in_provider: "Home ID" }),
+      "POST /api/auth/options": () => ({ methods: [{ kind: "password" }, { kind: "provider", name: "Home ID" }] }),
       "GET /api/invites/abc123": () => ({ server_name: "Living Room", expires_at: null }),
       "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
       "POST /api/auth/provider/start": () => ({ url: "https://id.example.com/authorize?state=s" }),
@@ -95,6 +95,28 @@ describe("InvitePage", () => {
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://id.example.com/authorize?state=s"));
     expect(requests.find((r) => r.path === "/api/auth/provider/start")?.body).toEqual({ purpose: "invite", invite: "abc123", username: "dana" });
     vi.unstubAllGlobals();
+  });
+
+  it("offers the provider only where the server does, and says why joining with it didn't work", async () => {
+    serve();
+    const first = renderInvite();
+    expect(await screen.findByRole("button", { name: "Create account" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Join with/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("or")).not.toBeInTheDocument();
+    first.unmount();
+
+    mockApi({
+      "POST /api/auth/options": () => ({ methods: [{ kind: "password" }, { kind: "provider", name: "Home ID" }] }),
+      "GET /api/invites/abc123": () => ({ server_name: "Living Room", expires_at: null }),
+      "GET /api/auth/me": () => apiError(401, "unauthorized", "not signed in"),
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/invite/:code" element={<InvitePage />} />
+      </Routes>,
+      { route: "/invite/abc123?provider_error=linked_elsewhere" },
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("That Home ID sign-in is linked to another account.");
   });
 });
 

@@ -1,11 +1,10 @@
-import { api, isApiError } from "@/api/client";
-import type { LoginResponse } from "@/api/types";
+import { api } from "@/api/client";
 
 /**
  * Passkeys in the browser (WebAuthn): the server's options arrive as JSON,
  * with bytes in base64url, and the browser's answers go back the same way
  * (`PublicKeyCredential.toJSON()`'s shape). Every ceremony starts with a
- * challenge from the server, which works once, at the sign-in address it
+ * challenge from the server, which works once, at the public address it
  * was asked from.
  */
 
@@ -132,7 +131,7 @@ export function registrationJSON(challenge: string, credential: PublicKeyCredent
   };
 }
 
-/** A challenge to sign in, or to answer a second step or a confirmation. */
+/** A challenge to sign in, or to confirm who one is. */
 export function fetchSignInOptions(): Promise<RequestOptionsJSON> {
   return api.post<RequestOptionsJSON>("/api/auth/passkey/options", undefined, { noAuthRedirect: true });
 }
@@ -176,14 +175,4 @@ function canceled(err: unknown): boolean {
 /** Whether the browser refused to make a passkey because this account already has one on that device. */
 export function alreadyOnDevice(err: unknown): boolean {
   return err instanceof DOMException && err.name === "InvalidStateError";
-}
-
-/** Signs in with a passkey's answer. */
-export function signInWithPasskey(answer: PasskeyAnswer): Promise<LoginResponse> {
-  return api.post<LoginResponse>("/api/auth/passkey", answer, { noAuthRedirect: true });
-}
-
-/** Whether passkeys can't be used at this address (not one of the server's sign-in addresses). */
-export function notASignInAddress(err: unknown): boolean {
-  return isApiError(err, 403) && err.code === "not_a_sign_in_address";
 }

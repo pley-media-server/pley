@@ -45,12 +45,14 @@ export interface User {
   has_password: boolean;
   /** Signs in with a code from an authenticator app after the password. */
   two_step: boolean;
-  /** Has passkeys: they sign in by themselves, and are a second step after the password. Absent from servers before them. */
+  /** Has passkeys, while the server has them on: they sign in by themselves. Absent from servers before them. */
   passkeys?: boolean;
-  /** Linked to someone at the sign-in provider. */
-  provider?: boolean;
-  /** Linked to someone on the server's tailnet. */
-  tailscale?: boolean;
+  /**
+   * What the account is linked to for signing in: by `kind` (`provider`,
+   * `tailscale`, or one a newer server knows), with the name to show.
+   * Absent from servers before them.
+   */
+  links?: { kind: string; name: string }[];
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
 }
@@ -151,8 +153,6 @@ export interface ServerStatus {
    * without it sets it up as it signs in. Absent from servers before it.
    */
   two_step_required?: boolean;
-  /** The sign-in provider's name, for its button, while one is on. */
-  sign_in_provider?: string | null;
 }
 
 /** `GET /api/me/two-step`: two-step sign-in for the signed-in user. */
@@ -1142,11 +1142,15 @@ export interface Settings {
    */
   require_two_step?: boolean;
   /**
-   * The addresses people sign in at (`https://media.example.com`, or
-   * `http://localhost:port`): passkeys work only at these. Absent from
-   * servers before them.
+   * The addresses people open Pley at (`https://media.example.com`, or
+   * `http://localhost:port`): passkeys and the sign-in provider work only
+   * at these. Absent from servers before them.
    */
-  sign_in_addresses?: string[];
+  public_addresses?: string[];
+  /** People sign in with passkeys. Absent from servers before it. */
+  passkey_sign_in?: boolean;
+  /** People sign in with the sign-in provider set up. Absent from servers before it. */
+  provider_sign_in?: boolean;
   /**
    * People sign in from their own devices on the server's tailnet, once
    * linked. Absent from servers before it.

@@ -7,6 +7,7 @@
       "livetv": "실시간 TV",
       "users": "사용자",
       "invitations": "초대",
+      "signIn": "로그인",
       "requests": "요청",
       "server": "서버",
       "metadata": "메타데이터",
@@ -83,56 +84,64 @@
       "waitForOthersHint": "다른 프로그램이 프로세서를 이보다 많이 사용하는 동안 라이브러리 작업이 기다립니다.",
       "never": "기다리지 않음",
       "over": "{{percent}}% 넘게 사용할 때"
+    }
+  },
+  "signIn": {
+    "title": "로그인",
+    "ways": "로그인 방법",
+    "needsAddress": "공개 주소가 필요합니다.",
+    "addHere": "{{address}} 추가",
+    "addInNetwork": "네트워크에서 추가",
+    "worksAt": "사용 가능한 주소: {{addresses}}",
+    "notHere": "현재 주소: {{here}}. 여기서는 패스키와 통합 로그인이 제공되지 않습니다.",
+    "linked_other": "연결된 계정 {{count, number}}개",
+    "password": {
+      "label": "비밀번호",
+      "hint": "항상 켜져 있습니다."
     },
-    "signIn": {
-      "title": "로그인",
-      "requireTwoStep": "2단계 로그인 필수",
-      "requireTwoStepHint": "비밀번호가 있는 모든 사용자가 인증 앱의 코드로 로그인합니다. 아직 설정하지 않은 사용자는 다음 로그인 때 브라우저에서 설정합니다(TV는 로그인에 쓰는 휴대폰에서).",
-      "ownFirst": "먼저 <a>계정</a>에서 내 계정의 2단계 로그인을 켜세요.",
-      "everyoneHasIt": "비밀번호가 있는 모든 사용자가 이미 사용하고 있습니다.",
-      "signsOut_other": "저장하면 아직 설정하지 않은 {{count, number}}명이 설정할 때까지 모든 기기와 앱에서 로그아웃됩니다.",
-      "noSecretKey": "서버에서 secret.key를 사용할 수 없으므로 인증 앱을 설정하거나 확인할 수 없습니다. 사용할 수 있을 때까지 2단계 로그인을 설정하지 않은 사용자는 로그인할 수 없고, 설정한 사용자는 복구 코드로 로그인합니다. 원인은 로그에 있습니다.",
-      "addresses": "로그인 주소",
-      "addressesHint": "Pley를 여는 주소를 한 줄에 하나씩 적습니다(예: https://media.example.com). 패스키는 이 주소에서만 작동합니다.",
-      "addThisAddress": "추가: {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "각자 계정 메뉴에서 연결하면 서버의 tailnet에 있는 자기 기기에서 로그인합니다. 관리자는 이 방법으로 로그인할 수 없습니다.",
-      "tailscaleUnreachable": "Pley가 tailscaled에 연결할 수 없습니다: {{socket}}",
-      "tailscaleNoSocket": "이 시스템에서는 Pley가 Tailscale에 물어볼 수 없습니다.",
-      "tailscaleAt_other": "로그인 주소: {{address}}. 연결된 계정 {{count, number}}개"
+    "passkeys": {
+      "label": "패스키",
+      "hint": "지문, 얼굴 또는 기기 PIN."
+    },
+    "provider": {
+      "label": "통합 로그인",
+      "hint": "OpenID Connect 제공자.",
+      "setUp": "설정",
+      "setUpNamed": "통합 로그인 설정",
+      "editNamed": "편집: {{name}}",
+      "name": "이름",
+      "nameHint": "버튼에 표시됩니다.",
+      "issuer": "발급자",
+      "plainHttp": "암호화되지 않은 HTTP: 네트워크의 누구나 제공자인 척할 수 있습니다. 관리자는 이 제공자로 로그인할 수 없습니다.",
+      "clientId": "클라이언트 ID",
+      "clientSecret": "클라이언트 시크릿",
+      "clientSecretHint": "공개 클라이언트는 비워 두세요.",
+      "clientSecretKept": "비워 두면 저장된 시크릿을 유지합니다.",
+      "redirectUris": "리디렉션 URI",
+      "redirectUrisHint": "이 주소들을 제공자에 등록하세요.",
+      "removed": "통합 로그인을 삭제했습니다",
+      "removeTitle": "{{name}} 항목을 삭제할까요?",
+      "removeHint": "연결된 계정은 연결이 해제되고 로그아웃됩니다."
+    },
+    "tailscale": {
+      "hint": "각자의 tailnet 기기에서. 관리자는 제외.",
+      "at": "주소: {{address}}.",
+      "unreachable": "tailscaled에 연결할 수 없습니다: {{socket}}",
+      "noSocket": "이 시스템에서는 Tailscale을 사용할 수 없습니다."
+    },
+    "twoStep": {
+      "title": "2단계 로그인",
+      "require": "2단계 로그인 필수",
+      "hint": "모두 다음 로그인 때 설정합니다.",
+      "ownFirst": "먼저 <account>계정</account>에서 내 계정에 켜세요.",
+      "everyoneHasIt": "모두 이미 사용하고 있습니다.",
+      "signsOut_other": "저장하면 아직 설정하지 않은 {{count, number}}명이 로그아웃됩니다.",
+      "noSecretKey": "서버가 secret.key를 읽을 수 없어 코드를 설정하거나 확인할 수 없습니다. 원인은 로그에 있습니다."
     },
     "apps": {
       "title": "앱",
       "thirdParty": "다른 개발사의 앱",
-      "thirdPartyHint": "Pley 공식 앱은 항상 로그인할 수 있습니다. 이 옵션을 켜면 사용자가 다른 개발사의 앱을 허용할 수 있으며, 끄면 그런 앱이 로그아웃됩니다."
-    },
-    "provider": {
-      "title": "통합 로그인",
-      "description": "Authentik, Keycloak, Pocket ID 같은 OpenID Connect 제공자로 로그인할 수 있게 합니다. 각자 계정 메뉴에서 계정을 연결하거나 초대로 가입합니다.",
-      "addressFirst": "먼저 로그인 주소를 추가하세요. 제공자는 그중 한 곳으로 사용자를 돌려보냅니다.",
-      "name": "이름",
-      "nameHint": "로그인 버튼에 표시됩니다.",
-      "issuer": "발급자",
-      "issuerHint": "Pley용 제공자 주소입니다. 제공자가 스스로 밝히는 그대로 입력하세요.",
-      "plainHttp": "암호화되지 않은 HTTP는 내 네트워크 안의 제공자에서만 작동합니다. 그 네트워크의 누구나 제공자인 척 응답해 여기에 연결된 사람으로 로그인할 수 있습니다. 관리자는 이 제공자로 로그인할 수 없습니다.",
-      "clientId": "클라이언트 ID",
-      "publicClient": "공개 클라이언트",
-      "publicClientHint": "제공자가 Pley에 클라이언트 시크릿을 발급하지 않았습니다.",
-      "clientSecret": "클라이언트 시크릿",
-      "clientSecretHint": "제공자에서 발급합니다. 저장한 뒤에는 다시 표시되지 않습니다.",
-      "clientSecretKept": "시크릿이 저장되어 있습니다. 그대로 두려면 비워 두세요.",
-      "redirectUris": "리디렉션 URI",
-      "redirectUrisHint": "이 주소들을 제공자에 등록하세요.",
-      "noRedirectUris": "로그인 주소를 추가하면 표시됩니다.",
-      "enabled": "켜짐",
-      "linked_other": "연결된 계정 {{count, number}}개",
-      "save": "저장",
-      "setUp": "설정",
-      "saved": "통합 로그인을 저장했습니다.",
-      "remove": "삭제",
-      "removed": "통합 로그인을 삭제했습니다.",
-      "removeTitle": "통합 로그인을 삭제할까요?",
-      "removeHint": "모든 계정의 연결이 해제되고 로그아웃됩니다. 제공자로만 로그인하는 계정은 먼저 비밀번호나 패스키가 있어야 합니다."
+      "thirdPartyHint": "Pley 공식 앱은 항상 로그인할 수 있습니다. 끄면 다른 앱은 로그아웃됩니다."
     }
   },
   "metadata": {
@@ -419,6 +428,13 @@
     "wouldStop": "Pley가 이 페이지를 연 곳에서 연결 받기를 멈추게 되어, 여기서 더 이상 작동하지 않습니다.",
     "pageMoves": "이 페이지는 새 포트로 이동합니다."
   },
+  "publicAddresses": {
+    "title": "공개 주소",
+    "description": "Pley를 여는 주소입니다(예: https://media.example.com). 패스키와 통합 로그인은 이 주소에서만 작동합니다.",
+    "addHere": "{{address}} 추가",
+    "remove": "{{address}} 제거",
+    "address": "주소"
+  },
   "proxy": {
     "title": "리버스 프록시를 통한 연결",
     "description": "일부 프록시는 주소를 포트 없이 전달합니다(nginx의 <code>$host</code>, Nginx Proxy Manager). 그러면 Pley가 포트 없는 이름을 쓰게 되어 앱이 연결을 거부합니다. 이런 방식으로 Pley에 연결하는 포트 포함 주소를 추가하거나, 프록시가 포트를 전달하도록 하세요(<code>proxy_set_header Host $http_host;</code>).",
@@ -534,15 +550,16 @@
     "deleted": "{{name}} 님을 삭제했습니다",
     "twoStep": {
       "title": "2단계 로그인",
-      "hint": "비밀번호 다음에 인증 앱의 코드로 로그인합니다.",
-      "hintRequired": "비밀번호 다음에 인증 앱의 코드로 로그인합니다. 끄면 {{name}} 님이 모든 곳에서 로그아웃되며, 다음 로그인 때 다시 설정합니다.",
-      "keep": "유지",
       "turnOff": "끄기",
-      "turnOffTitle": "휴대폰과 복구 코드를 모두 잃어버린 사용자용",
       "signedOut": "{{name}} 님이 로그아웃되었으며, 다음 로그인 때 2단계 로그인을 다시 설정합니다",
       "off": "{{name}} 님의 2단계 로그인이 꺼졌습니다",
-      "passkeysToo": "끄면 패스키도 삭제되고 모든 곳에서 로그아웃됩니다.",
-      "passkeysRemoved": "로그아웃되고 패스키가 삭제됨: {{name}}"
+      "passkeysToo": "패스키도 삭제됩니다.",
+      "passkeysRemoved": "로그아웃되고 패스키가 삭제됨: {{name}}",
+      "lost": "휴대폰과 복구 코드를 잃어버린 경우.",
+      "turnOffNamed": "2단계 로그인 끄기"
+    },
+    "signIn": {
+      "title": "로그인"
     },
     "devices": {
       "title": "로그인된 기기",
@@ -612,12 +629,10 @@
       "tabNeedsLook": "확인이 필요한 항목이 있습니다"
     },
     "links": {
-      "title": "연결된 로그인 방법",
-      "provider": "통합 로그인",
-      "hint": "연결을 해제하면 다음 사람이 모든 곳에서 로그아웃됩니다: {{name}}. 비밀번호와 패스키는 그대로 남습니다.",
-      "keep": "유지",
+      "hint": "다음 사람이 모든 곳에서 로그아웃됩니다: {{name}}",
       "unlink": "연결 해제",
-      "removed": "연결 해제 및 로그아웃됨: {{name}}"
+      "removed": "연결 해제 및 로그아웃됨: {{name}}",
+      "unlinkNamed": "연결 해제: {{name}}"
     }
   },
   "invites": {

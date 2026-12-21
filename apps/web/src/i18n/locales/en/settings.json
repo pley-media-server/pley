@@ -7,6 +7,7 @@
       "livetv": "Live TV",
       "users": "Users",
       "invitations": "Invitations",
+      "signIn": "Sign-in",
       "requests": "Requests",
       "server": "Server",
       "metadata": "Metadata",
@@ -83,59 +84,66 @@
       "waitForOthersHint": "Library work waits while other programs keep more of the processors busy than this.",
       "never": "Never",
       "over": "When they use over {{percent}}%"
+    }
+  },
+  "signIn": {
+    "title": "Sign-in",
+    "ways": "Ways to sign in",
+    "needsAddress": "Needs a public address.",
+    "addHere": "Add {{address}}",
+    "addInNetwork": "Add one in Network",
+    "worksAt": "Works at {{addresses}}.",
+    "notHere": "You're at {{here}}. Passkeys and single sign-on aren't offered here.",
+    "linked_one": "{{count, number}} account linked.",
+    "linked_other": "{{count, number}} accounts linked.",
+    "password": {
+      "label": "Password",
+      "hint": "Always on."
     },
-    "signIn": {
-      "title": "Sign-in",
-      "requireTwoStep": "Require two-step sign-in",
-      "requireTwoStepHint": "Everyone with a password signs in with a code from an authenticator app. Whoever hasn't set it up does so at their next sign-in, in the browser (for a TV, on the phone they sign in with).",
-      "ownFirst": "Turn on two-step sign-in for your own account first, in <a>Account</a>.",
-      "everyoneHasIt": "Everyone with a password uses it already.",
-      "signsOut_one": "Saving signs out {{count, number}} person who hasn't set it up, on every device and app, until they set it up.",
-      "signsOut_other": "Saving signs out {{count, number}} people who haven't set it up, on every device and app, until they set it up.",
-      "noSecretKey": "The server can't use its secret.key, so authenticator apps can't be set up or checked. Until it can, people who haven't set up two-step sign-in can't sign in, and people who have sign in with a recovery code. Its log says why.",
-      "addresses": "Sign-in addresses",
-      "addressesHint": "The addresses people open Pley at, one per line, such as https://media.example.com. Passkeys work only at these.",
-      "addThisAddress": "Add {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "People sign in from their own devices on the server's tailnet, once they link their account in Account. Administrators can't.",
-      "tailscaleUnreachable": "Pley can't reach tailscaled at {{socket}}.",
-      "tailscaleNoSocket": "Pley can't ask Tailscale on this system.",
-      "tailscaleAt_one": "People sign in at {{address}}. {{count, number}} account is linked.",
-      "tailscaleAt_other": "People sign in at {{address}}. {{count, number}} accounts are linked."
+    "passkeys": {
+      "label": "Passkeys",
+      "hint": "Fingerprint, face or device PIN."
+    },
+    "provider": {
+      "label": "Single sign-on",
+      "hint": "An OpenID Connect provider.",
+      "setUp": "Set up",
+      "setUpNamed": "Set up single sign-on",
+      "editNamed": "Edit {{name}}",
+      "name": "Name",
+      "nameHint": "Shown on the button.",
+      "issuer": "Issuer",
+      "plainHttp": "Plain HTTP: anyone on the network can pose as the provider. Administrators can't sign in with it.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "clientSecretHint": "Empty for a public client.",
+      "clientSecretKept": "Empty keeps the saved one.",
+      "redirectUris": "Redirect URIs",
+      "redirectUrisHint": "Register these at the provider.",
+      "removed": "Single sign-on removed",
+      "removeTitle": "Remove {{name}}?",
+      "removeHint": "Linked accounts are unlinked and signed out."
+    },
+    "tailscale": {
+      "hint": "From people's own tailnet devices. Not for administrators.",
+      "at": "At {{address}}.",
+      "unreachable": "Can't reach tailscaled at {{socket}}.",
+      "noSocket": "Tailscale isn't available on this system."
+    },
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "require": "Require two-step sign-in",
+      "hint": "Everyone sets it up at their next sign-in.",
+      "ownFirst": "Turn it on for your own account first, in <account>Account</account>.",
+      "everyoneHasIt": "Everyone uses it already.",
+      "signsOut_one": "Saving signs out {{count, number}} person who hasn't set it up.",
+      "signsOut_other": "Saving signs out {{count, number}} people who haven't set it up.",
+      "noSecretKey": "The server can't read its secret.key, so codes can't be set up or checked. The log says why."
     },
     "apps": {
       "title": "Apps",
       "thirdParty": "Apps by other publishers",
-      "thirdPartyHint": "Pley's own apps can always sign in. Turn this on to let people allow other publishers' apps; turning it off signs them out."
-    },
-    "provider": {
-      "title": "Single sign-on",
-      "description": "Let people sign in with your OpenID Connect provider, such as Authentik, Keycloak or Pocket ID. Each person links their account in Account, or joins with an invitation.",
-      "addressFirst": "Add a sign-in address first: the provider sends people back to one.",
-      "name": "Name",
-      "nameHint": "Shown on the sign-in button.",
-      "issuer": "Issuer",
-      "issuerHint": "The provider's address for Pley, exactly as it names itself.",
-      "plainHttp": "Plain HTTP works only for a provider on your own network, where anyone on that network could answer as it and sign in as the people linked here. Administrators can't sign in with it.",
-      "clientId": "Client ID",
-      "publicClient": "Public client",
-      "publicClientHint": "The provider gave Pley no client secret.",
-      "clientSecret": "Client secret",
-      "clientSecretHint": "From the provider. It's never shown again once saved.",
-      "clientSecretKept": "A secret is saved. Leave this empty to keep it.",
-      "redirectUris": "Redirect URIs",
-      "redirectUrisHint": "Register these at the provider.",
-      "noRedirectUris": "None until you add a sign-in address.",
-      "enabled": "On",
-      "linked_one": "{{count, number}} account is linked.",
-      "linked_other": "{{count, number}} accounts are linked.",
-      "save": "Save",
-      "setUp": "Set up",
-      "saved": "Single sign-on saved.",
-      "remove": "Remove",
-      "removed": "Single sign-on removed.",
-      "removeTitle": "Remove single sign-on?",
-      "removeHint": "Every account is unlinked and signed out. Accounts that sign in only with the provider need a password or a passkey first."
+      "thirdPartyHint": "Pley's own apps always can. Turning this off signs the others out."
     }
   },
   "metadata": {
@@ -422,6 +430,13 @@
     "wouldStop": "Pley would stop listening where this page is: it would stop working here.",
     "pageMoves": "This page moves to the new port."
   },
+  "publicAddresses": {
+    "title": "Public addresses",
+    "description": "Where people open Pley, such as https://media.example.com. Passkeys and single sign-on work only at these.",
+    "addHere": "Add {{address}}",
+    "remove": "Remove {{address}}",
+    "address": "Address"
+  },
   "proxy": {
     "title": "Reached through a reverse proxy",
     "description": "Some proxies pass the address on without its port (nginx's <code>$host</code>, Nginx Proxy Manager). Pley then names itself without the port, and apps refuse it. Add the addresses with a port Pley is reached at that way, or have the proxy pass the port (<code>proxy_set_header Host $http_host;</code>).",
@@ -541,15 +556,16 @@
     "deleted": "Deleted {{name}}",
     "twoStep": {
       "title": "Two-step sign-in",
-      "hint": "Signs in with a code from an authenticator app after the password.",
-      "hintRequired": "Signs in with a code from an authenticator app after the password. Turning it off signs {{name}} out everywhere, to set it up again at the next sign-in.",
-      "keep": "Keep it",
       "turnOff": "Turn off",
-      "turnOffTitle": "For someone who lost their phone and their recovery codes",
       "signedOut": "{{name}} is signed out, and sets up two-step sign-in again at the next sign-in",
       "off": "Two-step sign-in is off for {{name}}",
-      "passkeysToo": "Turning it off also removes their passkeys and signs them out everywhere.",
-      "passkeysRemoved": "{{name}} is signed out, and their passkeys are removed"
+      "passkeysToo": "Also removes their passkeys.",
+      "passkeysRemoved": "{{name}} is signed out, and their passkeys are removed",
+      "lost": "For a lost phone and recovery codes.",
+      "turnOffNamed": "Turn off two-step sign-in"
+    },
+    "signIn": {
+      "title": "Sign-in"
     },
     "devices": {
       "title": "Signed-in devices",
@@ -619,12 +635,10 @@
       "tabNeedsLook": "Something here needs a look"
     },
     "links": {
-      "title": "Linked sign-ins",
-      "provider": "Single sign-on",
-      "hint": "Unlinking signs {{name}} out everywhere; their password and passkeys stay.",
-      "keep": "Keep them",
+      "hint": "Signs {{name}} out everywhere.",
       "unlink": "Unlink",
-      "removed": "{{name}} is unlinked and signed out"
+      "removed": "{{name}} is unlinked and signed out",
+      "unlinkNamed": "Unlink {{name}}"
     }
   },
   "invites": {

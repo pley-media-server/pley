@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ServiceTestResult, Settings } from "@/api/types";
-import { mockApi, renderWithProviders, testQueryClient, testUser } from "@/test/render";
+import { mockApi, renderWithProviders } from "@/test/render";
 import { ServerSettings } from "./ServerSettings";
 import { TestButton } from "./SettingsForm";
 
@@ -40,54 +40,6 @@ const SETTINGS = {
 } satisfies Settings;
 
 describe("ServerSettings", () => {
-  it("turns Tailscale sign-in on, saying where people sign in or that tailscaled doesn't answer", async () => {
-    const user = userEvent.setup();
-    let reachable = true;
-    const requests = mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, tailscale_sign_in: false }),
-      "GET /api/system": () => ({}),
-      "GET /api/sign-in-tailscale": () => ({
-        socket: "/var/run/tailscale/tailscaled.sock",
-        reachable,
-        name: reachable ? "media.tail1234.ts.net" : null,
-        addresses: reachable ? ["100.101.0.1"] : [],
-        linked: 2,
-      }),
-      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
-    });
-    const { client, unmount } = renderWithProviders(<ServerSettings />);
-    expect(await screen.findByText("People sign in at media.tail1234.ts.net. 2 accounts are linked.")).toBeInTheDocument();
-    await user.click(screen.getByRole("switch", { name: "Tailscale" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ tailscale_sign_in: true }));
-
-    unmount();
-    reachable = false;
-    client.clear();
-    renderWithProviders(<ServerSettings />);
-    expect(await screen.findByText("Pley can't reach tailscaled at /var/run/tailscale/tailscaled.sock.")).toBeInTheDocument();
-  });
-
-  it("puts the sign-in addresses back on Reset, and has the redirect URIs read again once saved", async () => {
-    const user = userEvent.setup();
-    mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, sign_in_addresses: ["https://media.example.com"] }),
-      "GET /api/system": () => ({}),
-      "GET /api/sign-in-provider": () => ({ provider: null, redirect_uris: [], linked: 0 }),
-      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
-    });
-    const { client } = renderWithProviders(<ServerSettings />);
-    const field = await screen.findByLabelText("Sign-in addresses");
-    await user.type(field, "\nhttps://other.example.com");
-    await user.click(screen.getByRole("button", { name: "Reset" }));
-    expect(field).toHaveValue("https://media.example.com");
-
-    await user.type(field, "\nhttps://other.example.com");
-    await waitFor(() => expect(client.getQueryState(["sign-in-provider"])?.isInvalidated).toBe(false));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(client.getQueryState(["sign-in-provider"])?.dataUpdateCount).toBeGreaterThan(1));
-  });
-
   it("opens again with the settings it has, without a spinner that stays", async () => {
     mockApi({ "GET /api/settings": () => SETTINGS, "GET /api/system": () => ({}) });
     const first = renderWithProviders(<ServerSettings />);
@@ -96,25 +48,6 @@ describe("ServerSettings", () => {
     // The second time the settings come from the cache straight away.
     renderWithProviders(<ServerSettings />, { client: first.client });
     expect(await screen.findByLabelText("Server name")).toHaveValue("Den");
-  });
-
-  it("lets apps by other publishers sign in", async () => {
-    const user = userEvent.setup();
-    const requests = mockApi({
-      "GET /api/settings": () => SETTINGS,
-      "GET /api/system": () => ({}),
-      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
-    });
-    renderWithProviders(<ServerSettings />);
-    const toggle = await screen.findByRole("switch", { name: "Apps by other publishers" });
-    expect(toggle).not.toBeChecked();
-    expect(screen.getByText(/turning it off signs them out\./)).toBeInTheDocument();
-
-    await user.click(toggle);
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
-    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ third_party_apps: true }));
-    expect(screen.getByRole("switch", { name: "Apps by other publishers" })).toBeChecked();
   });
 
   it("shows the metadata language's country until one is chosen, and saves the one chosen", async () => {
@@ -189,92 +122,6 @@ describe("ServerSettings", () => {
     expect(screen.queryByRole("switch", { name: "Preload media info from .strm files" })).not.toBeInTheDocument();
     await user.click(reading);
     expect(await screen.findByRole("switch", { name: "Preload media info from .strm files" })).not.toBeChecked();
-  });
-
-  it("requires two-step sign-in only from an administrator who uses it", async () => {
-    mockApi({ "GET /api/settings": () => ({ ...SETTINGS, require_two_step: false }), "GET /api/system": () => ({}), "GET /api/users": () => [] });
-    renderWithProviders(<ServerSettings />, { user: { ...testUser, two_step: false } });
-    expect(await screen.findByRole("switch", { name: "Require two-step sign-in" })).toBeDisabled();
-    expect(screen.getByText(/Turn on two-step sign-in for your own account first/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
-  });
-
-  it("says who gets signed out, requires two-step sign-in, and has the server's status read again", async () => {
-    const user = userEvent.setup();
-    let required = false;
-    const requests = mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, require_two_step: required }),
-      "GET /api/system": () => ({}),
-      "GET /api/users": () => [
-        { ...testUser, two_step: true },
-        { ...testUser, id: 2, name: "Bob" },
-        { ...testUser, id: 3, name: "Cy" },
-        { ...testUser, id: 4, name: "Kid", managed: true, has_password: false },
-        { ...testUser, id: 5, name: "Old", disabled: true },
-      ],
-      "PUT /api/settings": (req) => {
-        required = !!(req.body as Partial<Settings>).require_two_step;
-        return { ...SETTINGS, ...(req.body as Partial<Settings>) };
-      },
-    });
-    const client = testQueryClient();
-    // What the sign-in pages and the account page read before.
-    client.setQueryData(["server"], { name: "Den", version: "1.0.0", setup_required: false, two_step_required: false });
-    renderWithProviders(<ServerSettings />, { user: { ...testUser, two_step: true }, client });
-
-    const toggle = await screen.findByRole("switch", { name: "Require two-step sign-in" });
-    expect(toggle).toBeEnabled();
-    expect(toggle).not.toBeChecked();
-    await user.click(toggle);
-    expect(await screen.findByText(/Saving signs out 2 people who haven't set it up/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
-    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ require_two_step: true }));
-    await waitFor(() => expect(client.getQueryState(["server"])?.isInvalidated).toBe(true));
-    expect(screen.queryByText(/Saving signs out/)).not.toBeInTheDocument();
-  });
-
-  it("says who can't sign in while the server can't use its key", async () => {
-    mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, require_two_step: true }),
-      "GET /api/system": () => ({ secret_key_ok: false }),
-      "GET /api/users": () => [],
-    });
-    renderWithProviders(<ServerSettings />, { user: { ...testUser, two_step: false } });
-    const toggle = await screen.findByRole("switch", { name: "Require two-step sign-in" });
-    expect(toggle).toBeChecked();
-    expect(toggle).toBeEnabled();
-    expect(await screen.findByText(/can't use its secret.key/)).toBeInTheDocument();
-    expect(screen.getByText(/haven't set up two-step sign-in can't sign in/)).toBeInTheDocument();
-  });
-
-  it("lists apps again once turning other publishers off signed them out", async () => {
-    const user = userEvent.setup();
-    mockApi({
-      "GET /api/settings": () => ({ ...SETTINGS, third_party_apps: true }),
-      "GET /api/system": () => ({}),
-      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
-    });
-    const client = testQueryClient();
-    // What the account page and the users dialog showed before.
-    client.setQueryData(["me", "apps"], []);
-    client.setQueryData(["users", 2, "apps"], []);
-    renderWithProviders(<ServerSettings />, { client });
-
-    await user.click(await screen.findByRole("switch", { name: "Apps by other publishers" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
-    await waitFor(() => expect(client.getQueryState(["me", "apps"])?.isInvalidated).toBe(true));
-    expect(client.getQueryState(["users", 2, "apps"])?.isInvalidated).toBe(true);
-  });
-
-  it("keeps apps by other publishers off when the server doesn't say", async () => {
-    const older: Partial<Settings> = { ...SETTINGS };
-    delete older.third_party_apps;
-    mockApi({ "GET /api/settings": () => older, "GET /api/system": () => ({}) });
-    renderWithProviders(<ServerSettings />);
-    expect(await screen.findByRole("switch", { name: "Apps by other publishers" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("grays out previews for whole libraries without seek previews", async () => {
@@ -391,6 +238,14 @@ describe("ServerSettings", () => {
     expect(mode).toBeDisabled();
     expect(screen.getByLabelText("Wait for other programs")).toBeDisabled();
     expect(screen.getByText("Needs Detect intros and credits, or Previews for whole libraries.")).toBeInTheDocument();
+  });
+
+  it("leaves signing in to its own page", async () => {
+    mockApi({ "GET /api/settings": () => ({ ...SETTINGS, require_two_step: false }), "GET /api/system": () => ({}) });
+    renderWithProviders(<ServerSettings />);
+    expect(await screen.findByLabelText("Server name")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Require two-step sign-in" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Apps by other publishers" })).not.toBeInTheDocument();
   });
 
   it("leaves the transcoder to its own page", async () => {

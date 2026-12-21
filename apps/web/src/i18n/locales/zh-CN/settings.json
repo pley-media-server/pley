@@ -7,6 +7,7 @@
       "livetv": "直播电视",
       "users": "用户",
       "invitations": "邀请",
+      "signIn": "登录",
       "requests": "请求",
       "server": "服务器",
       "metadata": "元数据",
@@ -83,56 +84,64 @@
       "waitForOthersHint": "当其他程序占用的处理器资源更多时，媒体库任务会等待。",
       "never": "从不",
       "over": "当它们占用超过 {{percent}}% 时"
+    }
+  },
+  "signIn": {
+    "title": "登录",
+    "ways": "登录方式",
+    "needsAddress": "需要一个公开地址。",
+    "addHere": "添加 {{address}}",
+    "addInNetwork": "在“网络”中添加",
+    "worksAt": "可在 {{addresses}} 使用。",
+    "notHere": "你当前在 {{here}}。这里不提供通行密钥和单点登录。",
+    "linked_other": "已关联 {{count, number}} 个账户。",
+    "password": {
+      "label": "密码",
+      "hint": "始终开启。"
     },
-    "signIn": {
-      "title": "登录",
-      "requireTwoStep": "要求两步验证",
-      "requireTwoStepHint": "所有设置了密码的用户都需使用验证器应用生成的验证码登录。尚未设置的用户将在下次登录时在浏览器中设置（电视端则使用其登录所用的手机设置）。",
-      "ownFirst": "请先在 <a>账户</a> 中为自己的账户开启两步验证。",
-      "everyoneHasIt": "所有设置了密码的用户都已启用。",
-      "signsOut_other": "保存后，尚未设置的 {{count, number}} 人将在所有设备和应用上退出登录，直到完成设置。",
-      "noSecretKey": "服务器无法使用其 secret.key，因此无法设置或验证验证器应用。在此之前，尚未设置两步验证的用户无法登录，已设置的用户可使用恢复码登录。日志中说明了原因。",
-      "addresses": "登录地址",
-      "addressesHint": "大家打开 Pley 的地址，每行一个，例如 https://media.example.com。通行密钥只在这些地址可用。",
-      "addThisAddress": "添加 {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "大家在“账户”中关联后，即可在服务器 tailnet 中自己的设备上登录。管理员不能这样登录。",
-      "tailscaleUnreachable": "Pley 无法连接 {{socket}} 上的 tailscaled。",
-      "tailscaleNoSocket": "Pley 无法在此系统上询问 Tailscale。",
-      "tailscaleAt_other": "登录地址：{{address}}。已关联 {{count, number}} 个账户。"
+    "passkeys": {
+      "label": "通行密钥",
+      "hint": "指纹、面容或设备 PIN。"
+    },
+    "provider": {
+      "label": "单点登录",
+      "hint": "一个 OpenID Connect 提供方。",
+      "setUp": "设置",
+      "setUpNamed": "设置单点登录",
+      "editNamed": "编辑 {{name}}",
+      "name": "名称",
+      "nameHint": "显示在按钮上。",
+      "issuer": "颁发者",
+      "plainHttp": "未加密的 HTTP：网络中的任何人都可以冒充提供方。管理员不能用它登录。",
+      "clientId": "客户端 ID",
+      "clientSecret": "客户端密钥",
+      "clientSecretHint": "公共客户端请留空。",
+      "clientSecretKept": "留空即保留已保存的密钥。",
+      "redirectUris": "重定向 URI",
+      "redirectUrisHint": "请在提供方处登记这些地址。",
+      "removed": "单点登录已移除",
+      "removeTitle": "移除 {{name}}？",
+      "removeHint": "已关联的账户会取消关联并退出登录。"
+    },
+    "tailscale": {
+      "hint": "从各人自己的 tailnet 设备登录。不适用于管理员。",
+      "at": "地址：{{address}}。",
+      "unreachable": "无法连接 {{socket}} 上的 tailscaled。",
+      "noSocket": "此系统上无法使用 Tailscale。"
+    },
+    "twoStep": {
+      "title": "两步验证",
+      "require": "要求两步验证",
+      "hint": "所有人在下次登录时设置。",
+      "ownFirst": "请先在 <account>账户</account> 中为自己的账户开启。",
+      "everyoneHasIt": "所有人都已启用。",
+      "signsOut_other": "保存后，尚未设置的 {{count, number}} 人将退出登录。",
+      "noSecretKey": "服务器无法读取其 secret.key，因此无法设置或验证验证码。日志中说明了原因。"
     },
     "apps": {
       "title": "应用",
       "thirdParty": "其他发行商的应用",
-      "thirdPartyHint": "Pley 自家的应用始终可以登录。开启此项可允许用户授权其他发行商的应用；关闭后这些应用将退出登录。"
-    },
-    "provider": {
-      "title": "单点登录",
-      "description": "让大家使用你的 OpenID Connect 提供方登录，例如 Authentik、Keycloak 或 Pocket ID。每个人在“账户”中关联自己的账户，或通过邀请加入。",
-      "addressFirst": "请先添加登录地址：提供方会把用户送回其中一个地址。",
-      "name": "名称",
-      "nameHint": "显示在登录按钮上。",
-      "issuer": "颁发者",
-      "issuerHint": "提供方为 Pley 提供的地址，须与其自称的完全一致。",
-      "plainHttp": "未加密的 HTTP 仅适用于你自己网络中的提供方，而该网络中的任何人都可以冒充它，以这里已关联的人的身份登录。管理员不能用它登录。",
-      "clientId": "客户端 ID",
-      "publicClient": "公共客户端",
-      "publicClientHint": "提供方没有给 Pley 客户端密钥。",
-      "clientSecret": "客户端密钥",
-      "clientSecretHint": "来自提供方。保存后不会再次显示。",
-      "clientSecretKept": "已保存密钥。留空即可保留。",
-      "redirectUris": "重定向 URI",
-      "redirectUrisHint": "请在提供方处登记这些地址。",
-      "noRedirectUris": "添加登录地址后才会有。",
-      "enabled": "开启",
-      "linked_other": "已关联 {{count, number}} 个账户。",
-      "save": "保存",
-      "setUp": "设置",
-      "saved": "单点登录已保存。",
-      "remove": "移除",
-      "removed": "单点登录已移除。",
-      "removeTitle": "移除单点登录？",
-      "removeHint": "所有账户都会取消关联并退出登录。只用提供方登录的账户需要先有密码或通行密钥。"
+      "thirdPartyHint": "Pley 自家的应用始终可以登录。关闭后其他应用将退出登录。"
     }
   },
   "metadata": {
@@ -419,6 +428,13 @@
     "wouldStop": "Pley 将停止在此页面所在的地址监听：此页面将无法继续工作。",
     "pageMoves": "此页面将跳转到新端口。"
   },
+  "publicAddresses": {
+    "title": "公开地址",
+    "description": "大家打开 Pley 的地址，例如 https://media.example.com。通行密钥和单点登录只在这些地址可用。",
+    "addHere": "添加 {{address}}",
+    "remove": "移除 {{address}}",
+    "address": "地址"
+  },
   "proxy": {
     "title": "通过反向代理访问",
     "description": "某些代理转发的地址不带端口（如 nginx 的 <code>$host</code>、Nginx Proxy Manager）。此时 Pley 会报告不含端口的自身地址，应用将拒绝该地址。请添加通过这些方式访问 Pley 时带端口的地址，或让代理转发端口（<code>proxy_set_header Host $http_host;</code>）。",
@@ -534,15 +550,16 @@
     "deleted": "已删除 {{name}}",
     "twoStep": {
       "title": "两步验证",
-      "hint": "在密码之后使用验证器应用生成的验证码登录。",
-      "hintRequired": "在密码之后使用验证器应用生成的验证码登录。关闭后 {{name}} 将在所有设备上退出登录，需在下次登录时重新设置。",
-      "keep": "保持开启",
       "turnOff": "关闭",
-      "turnOffTitle": "适用于丢失手机和恢复码的用户",
       "signedOut": "{{name}} 已退出登录，下次登录时需重新设置两步验证",
       "off": "{{name}} 的两步验证已关闭",
-      "passkeysToo": "关闭它还会移除其通行密钥，并在所有地方退出登录。",
-      "passkeysRemoved": "{{name}} 已退出登录，其通行密钥已移除"
+      "passkeysToo": "还会移除其通行密钥。",
+      "passkeysRemoved": "{{name}} 已退出登录，其通行密钥已移除",
+      "lost": "适用于丢失手机和恢复代码的用户。",
+      "turnOffNamed": "关闭两步验证"
+    },
+    "signIn": {
+      "title": "登录"
     },
     "devices": {
       "title": "已登录的设备",
@@ -612,12 +629,10 @@
       "tabNeedsLook": "此处有内容需要查看"
     },
     "links": {
-      "title": "已关联的登录方式",
-      "provider": "单点登录",
-      "hint": "取消关联会让 {{name}} 在所有地方退出登录；其密码和通行密钥会保留。",
-      "keep": "保留",
+      "hint": "会让 {{name}} 在所有地方退出登录。",
       "unlink": "取消关联",
-      "removed": "已取消关联 {{name}} 并使其退出登录"
+      "removed": "已取消关联 {{name}} 并使其退出登录",
+      "unlinkNamed": "取消关联 {{name}}"
     }
   },
   "invites": {

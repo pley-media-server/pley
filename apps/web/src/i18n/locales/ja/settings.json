@@ -7,6 +7,7 @@
       "livetv": "ライブTV",
       "users": "ユーザー",
       "invitations": "招待",
+      "signIn": "サインイン",
       "requests": "リクエスト",
       "server": "サーバー",
       "metadata": "メタデータ",
@@ -83,56 +84,64 @@
       "waitForOthersHint": "他のプログラムがこれ以上にプロセッサーを使っている間、ライブラリの処理は待機します。",
       "never": "待たない",
       "over": "使用率が{{percent}}%を超えたとき"
+    }
+  },
+  "signIn": {
+    "title": "サインイン",
+    "ways": "サインイン方法",
+    "needsAddress": "公開アドレスが必要です。",
+    "addHere": "{{address}}を追加",
+    "addInNetwork": "「ネットワーク」で追加",
+    "worksAt": "{{addresses}}で使えます。",
+    "notHere": "現在のアドレスは{{here}}です。ここではパスキーとシングルサインオンは表示されません。",
+    "linked_other": "{{count, number}}件のアカウントがリンク済み。",
+    "password": {
+      "label": "パスワード",
+      "hint": "常にオン。"
     },
-    "signIn": {
-      "title": "サインイン",
-      "requireTwoStep": "2段階サインインを必須にする",
-      "requireTwoStepHint": "パスワードを持つ全員が、認証アプリのコードでサインインします。まだ設定していない人は、次回のサインイン時にブラウザーで設定します（テレビの場合は、サインインに使うスマートフォンで）。",
-      "ownFirst": "まず、<a>アカウント</a>で自分のアカウントの2段階サインインをオンにしてください。",
-      "everyoneHasIt": "パスワードを持つ全員がすでに使っています。",
-      "signsOut_other": "保存すると、まだ設定していない{{count, number}}人は、設定するまですべてのデバイスとアプリからサインアウトされます。",
-      "noSecretKey": "サーバーが secret.key を使えないため、認証アプリの設定も確認もできません。使えるようになるまで、2段階サインインを設定していない人はサインインできず、設定している人は回復コードでサインインします。理由はサーバーのログに記録されています。",
-      "addresses": "サインイン用アドレス",
-      "addressesHint": "Pleyを開くアドレスを1行に1つずつ（例：https://media.example.com）。パスキーはこれらのアドレスでのみ使えます。",
-      "addThisAddress": "{{address}}を追加",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "各自が「アカウント」でリンクすると、サーバーのtailnet上の自分のデバイスからサインインできます。管理者はこの方法でサインインできません。",
-      "tailscaleUnreachable": "Pleyが{{socket}}のtailscaledに接続できません。",
-      "tailscaleNoSocket": "このシステムではPleyからTailscaleに問い合わせできません。",
-      "tailscaleAt_other": "サインイン先：{{address}}。{{count, number}}件のアカウントがリンク済みです。"
+    "passkeys": {
+      "label": "パスキー",
+      "hint": "指紋、顔、またはデバイスのPIN。"
+    },
+    "provider": {
+      "label": "シングルサインオン",
+      "hint": "OpenID Connectプロバイダー。",
+      "setUp": "設定する",
+      "setUpNamed": "シングルサインオンを設定",
+      "editNamed": "{{name}}を編集",
+      "name": "名前",
+      "nameHint": "ボタンに表示されます。",
+      "issuer": "発行者",
+      "plainHttp": "暗号化しないHTTP：ネットワーク上の誰でもプロバイダーになりすませます。管理者はこのプロバイダーでサインインできません。",
+      "clientId": "クライアントID",
+      "clientSecret": "クライアントシークレット",
+      "clientSecretHint": "パブリッククライアントの場合は空欄。",
+      "clientSecretKept": "空欄なら保存済みのものを使います。",
+      "redirectUris": "リダイレクトURI",
+      "redirectUrisHint": "これらをプロバイダーに登録してください。",
+      "removed": "シングルサインオンを削除しました",
+      "removeTitle": "{{name}}を削除しますか？",
+      "removeHint": "リンク済みのアカウントはリンクが解除され、サインアウトされます。"
+    },
+    "tailscale": {
+      "hint": "各自のtailnet上のデバイスから。管理者は対象外。",
+      "at": "アドレス：{{address}}。",
+      "unreachable": "{{socket}}のtailscaledに接続できません。",
+      "noSocket": "このシステムではTailscaleを使えません。"
+    },
+    "twoStep": {
+      "title": "2段階サインイン",
+      "require": "2段階サインインを必須にする",
+      "hint": "全員が次回のサインイン時に設定します。",
+      "ownFirst": "まず<account>アカウント</account>で自分のアカウントのものをオンにしてください。",
+      "everyoneHasIt": "全員がすでに使っています。",
+      "signsOut_other": "保存すると、まだ設定していない{{count, number}}人がサインアウトされます。",
+      "noSecretKey": "サーバーが secret.key を読めないため、コードの設定も確認もできません。理由はログにあります。"
     },
     "apps": {
       "title": "アプリ",
       "thirdParty": "他の発行元のアプリ",
-      "thirdPartyHint": "Pleyの公式アプリは常にサインインできます。オンにすると、他の発行元のアプリを許可できるようになります。オフにすると、それらのアプリはサインアウトされます。"
-    },
-    "provider": {
-      "title": "シングルサインオン",
-      "description": "Authentik、Keycloak、Pocket IDなどのOpenID Connectプロバイダーでサインインできるようにします。各自が「アカウント」でリンクするか、招待から参加します。",
-      "addressFirst": "先にサインイン用アドレスを追加してください。プロバイダーはそのいずれかに戻します。",
-      "name": "名前",
-      "nameHint": "サインインボタンに表示されます。",
-      "issuer": "発行者",
-      "issuerHint": "プロバイダーのPley用アドレス。プロバイダー自身が名乗るとおりに入力します。",
-      "plainHttp": "暗号化しないHTTPは、自分のネットワーク内のプロバイダーでのみ使えます。そのネットワークにいる人なら誰でもプロバイダーになりすまし、ここでリンクされた人としてサインインできてしまいます。管理者はこのプロバイダーでサインインできません。",
-      "clientId": "クライアントID",
-      "publicClient": "パブリッククライアント",
-      "publicClientHint": "プロバイダーからクライアントシークレットが発行されていません。",
-      "clientSecret": "クライアントシークレット",
-      "clientSecretHint": "プロバイダーから発行されます。保存後は二度と表示されません。",
-      "clientSecretKept": "シークレットは保存済みです。そのままにするには空欄にしてください。",
-      "redirectUris": "リダイレクトURI",
-      "redirectUrisHint": "これらをプロバイダーに登録してください。",
-      "noRedirectUris": "サインイン用アドレスを追加すると表示されます。",
-      "enabled": "オン",
-      "linked_other": "{{count, number}}件のアカウントがリンク済みです。",
-      "save": "保存",
-      "setUp": "設定",
-      "saved": "シングルサインオンを保存しました。",
-      "remove": "削除",
-      "removed": "シングルサインオンを削除しました。",
-      "removeTitle": "シングルサインオンを削除しますか？",
-      "removeHint": "すべてのアカウントのリンクが解除され、サインアウトされます。プロバイダーでしかサインインしないアカウントには、先にパスワードかパスキーが必要です。"
+      "thirdPartyHint": "Pleyの公式アプリは常にサインインできます。オフにすると、ほかのアプリはサインアウトされます。"
     }
   },
   "metadata": {
@@ -419,6 +428,13 @@
     "wouldStop": "このページを開いている場所での待ち受けが止まり、ここでは使えなくなります。",
     "pageMoves": "このページは新しいポートに移動します。"
   },
+  "publicAddresses": {
+    "title": "公開アドレス",
+    "description": "Pleyを開くアドレス（例：https://media.example.com）。パスキーとシングルサインオンはこれらのアドレスでのみ使えます。",
+    "addHere": "{{address}}を追加",
+    "remove": "{{address}}を削除",
+    "address": "アドレス"
+  },
   "proxy": {
     "title": "リバースプロキシー経由で接続",
     "description": "一部のプロキシーは、ポートを付けずにアドレスを渡します（nginxの <code>$host</code>、Nginx Proxy Manager）。その場合Pleyはポートなしで名乗るため、アプリが接続を拒否します。そのようにPleyに接続するときのポート付きのアドレスを追加するか、プロキシーがポートを渡すように設定してください（<code>proxy_set_header Host $http_host;</code>）。",
@@ -534,15 +550,16 @@
     "deleted": "{{name}}を削除しました",
     "twoStep": {
       "title": "2段階サインイン",
-      "hint": "パスワードの後に、認証アプリのコードでサインインします。",
-      "hintRequired": "パスワードの後に、認証アプリのコードでサインインします。オフにすると、{{name}}はすべての場所からサインアウトされ、次回のサインイン時にもう一度設定します。",
-      "keep": "そのままにする",
       "turnOff": "オフにする",
-      "turnOffTitle": "スマートフォンと回復コードをなくした人のために",
       "signedOut": "{{name}}をサインアウトしました。次回のサインイン時に2段階サインインを設定し直します",
       "off": "{{name}}の2段階サインインをオフにしました",
-      "passkeysToo": "オフにすると、パスキーも削除され、すべての場所からサインアウトします。",
-      "passkeysRemoved": "{{name}}をサインアウトし、パスキーを削除しました"
+      "passkeysToo": "パスキーも削除されます。",
+      "passkeysRemoved": "{{name}}をサインアウトし、パスキーを削除しました",
+      "lost": "スマートフォンと回復コードをなくした場合に。",
+      "turnOffNamed": "2段階サインインをオフにする"
+    },
+    "signIn": {
+      "title": "サインイン"
     },
     "devices": {
       "title": "サインイン中のデバイス",
@@ -612,12 +629,10 @@
       "tabNeedsLook": "確認が必要な項目があります"
     },
     "links": {
-      "title": "リンクしたサインイン方法",
-      "provider": "シングルサインオン",
-      "hint": "リンクを解除すると、{{name}}はすべての場所からサインアウトします。パスワードとパスキーは残ります。",
-      "keep": "残す",
+      "hint": "{{name}}はすべての場所からサインアウトします。",
       "unlink": "リンクを解除",
-      "removed": "{{name}}のリンクを解除し、サインアウトしました"
+      "removed": "{{name}}のリンクを解除し、サインアウトしました",
+      "unlinkNamed": "{{name}}のリンクを解除"
     }
   },
   "invites": {

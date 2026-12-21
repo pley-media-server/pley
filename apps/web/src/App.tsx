@@ -279,6 +279,14 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "sign-in",
+                ...onDemand(
+                  () => import("@/pages/settings/SignInSettings"),
+                  (m) => m.SignInSettings,
+                  (prefetch) => [prefetch(queries.settings()), prefetch(queries.system())],
+                ),
+              },
+              {
                 path: "requests",
                 ...onDemand(
                   () => import("@/pages/settings/RequestsSettings"),

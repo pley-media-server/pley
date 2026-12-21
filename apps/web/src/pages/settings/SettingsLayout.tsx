@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tags, Tv2, Users } from "lucide-react";
+import { Cpu, Inbox, KeyRound, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Tags, Tv2, Users } from "lucide-react";
 import { RequireAdmin } from "@/auth";
 import { SectionedPage } from "@/components/SideNav";
 import { PageSpinner } from "@/components/ui";
@@ -14,6 +14,7 @@ const NAV = [
   { to: "/settings/livetv", label: "livetv", icon: Tv2 },
   { to: "/settings/users", label: "users", icon: Users },
   { to: "/settings/invitations", label: "invitations", icon: MailPlus },
+  { to: "/settings/sign-in", label: "signIn", icon: KeyRound },
   { to: "/settings/requests", label: "requests", icon: Inbox },
   { to: "/settings/server", label: "server", icon: Server },
   { to: "/settings/metadata", label: "metadata", icon: Tags },

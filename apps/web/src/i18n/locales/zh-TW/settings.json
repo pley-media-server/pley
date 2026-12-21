@@ -7,6 +7,7 @@
       "livetv": "直播電視",
       "users": "使用者",
       "invitations": "邀請",
+      "signIn": "登入",
       "requests": "請求",
       "server": "伺服器",
       "metadata": "中介資料",
@@ -83,56 +84,64 @@
       "waitForOthersHint": "當其他程式佔用的處理器資源更多時，媒體庫任務會等待。",
       "never": "從不",
       "over": "當它們佔用超過 {{percent}}% 時"
+    }
+  },
+  "signIn": {
+    "title": "登入",
+    "ways": "登入方式",
+    "needsAddress": "需要一個公開位址。",
+    "addHere": "新增 {{address}}",
+    "addInNetwork": "在「網路」中新增",
+    "worksAt": "可在 {{addresses}} 使用。",
+    "notHere": "你目前在 {{here}}。這裡不提供通行密鑰和單一登入。",
+    "linked_other": "已連結 {{count, number}} 個帳戶。",
+    "password": {
+      "label": "密碼",
+      "hint": "一律開啟。"
     },
-    "signIn": {
-      "title": "登入",
-      "requireTwoStep": "要求兩步驗證",
-      "requireTwoStepHint": "所有設定了密碼的使用者都需使用驗證器應用產生的驗證碼登入。尚未設定的使用者將在下次登入時在瀏覽器中設定（電視端則使用其登入所用的手機設定）。",
-      "ownFirst": "請先在 <a>帳戶</a> 中為自己的帳戶開啟兩步驗證。",
-      "everyoneHasIt": "所有設定了密碼的使用者都已啟用。",
-      "signsOut_other": "儲存後，尚未設定的 {{count, number}} 人將在所有裝置和應用上登出，直到完成設定。",
-      "noSecretKey": "伺服器無法使用其 secret.key，因此無法設定或驗證驗證器應用。在此之前，尚未設定兩步驗證的使用者無法登入，已設定的使用者可使用復原碼登入。記錄檔中說明了原因。",
-      "addresses": "登入位址",
-      "addressesHint": "大家開啟 Pley 的位址，每行一個，例如 https://media.example.com。通行密鑰只在這些位址可用。",
-      "addThisAddress": "新增 {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "大家在「帳戶」中連結後，即可在伺服器 tailnet 中自己的裝置上登入。管理員不能這樣登入。",
-      "tailscaleUnreachable": "Pley 無法連線到 {{socket}} 上的 tailscaled。",
-      "tailscaleNoSocket": "Pley 無法在此系統上詢問 Tailscale。",
-      "tailscaleAt_other": "登入位址：{{address}}。已連結 {{count, number}} 個帳戶。"
+    "passkeys": {
+      "label": "通行密鑰",
+      "hint": "指紋、臉部或裝置 PIN。"
+    },
+    "provider": {
+      "label": "單一登入",
+      "hint": "一個 OpenID Connect 提供者。",
+      "setUp": "設定",
+      "setUpNamed": "設定單一登入",
+      "editNamed": "編輯 {{name}}",
+      "name": "名稱",
+      "nameHint": "顯示在按鈕上。",
+      "issuer": "簽發者",
+      "plainHttp": "未加密的 HTTP：網路中的任何人都可以冒充提供者。管理員不能用它登入。",
+      "clientId": "用戶端 ID",
+      "clientSecret": "用戶端密鑰",
+      "clientSecretHint": "公開用戶端請留空。",
+      "clientSecretKept": "留空即保留已儲存的密鑰。",
+      "redirectUris": "重新導向 URI",
+      "redirectUrisHint": "請在提供者處登記這些位址。",
+      "removed": "單一登入已移除",
+      "removeTitle": "要移除 {{name}} 嗎？",
+      "removeHint": "已連結的帳戶會取消連結並登出。"
+    },
+    "tailscale": {
+      "hint": "從各人自己的 tailnet 裝置登入。不適用於管理員。",
+      "at": "位址：{{address}}。",
+      "unreachable": "無法連線到 {{socket}} 上的 tailscaled。",
+      "noSocket": "此系統上無法使用 Tailscale。"
+    },
+    "twoStep": {
+      "title": "兩步驗證",
+      "require": "要求兩步驗證",
+      "hint": "所有人在下次登入時設定。",
+      "ownFirst": "請先在 <account>帳戶</account> 中為自己的帳戶開啟。",
+      "everyoneHasIt": "所有人都已啟用。",
+      "signsOut_other": "儲存後，尚未設定的 {{count, number}} 人將登出。",
+      "noSecretKey": "伺服器無法讀取其 secret.key，因此無法設定或驗證驗證碼。記錄檔中說明了原因。"
     },
     "apps": {
       "title": "應用",
       "thirdParty": "其他發行商的應用",
-      "thirdPartyHint": "Pley 自家的應用始終可以登入。開啟此項可允許使用者授權其他發行商的應用；關閉後這些應用將登出。"
-    },
-    "provider": {
-      "title": "單一登入",
-      "description": "讓大家使用你的 OpenID Connect 提供者登入，例如 Authentik、Keycloak 或 Pocket ID。每個人在「帳戶」中連結自己的帳戶，或透過邀請加入。",
-      "addressFirst": "請先新增登入位址：提供者會把使用者送回其中一個位址。",
-      "name": "名稱",
-      "nameHint": "顯示在登入按鈕上。",
-      "issuer": "簽發者",
-      "issuerHint": "提供者給 Pley 的位址，須與其自稱的完全相同。",
-      "plainHttp": "未加密的 HTTP 僅適用於你自己網路中的提供者，而該網路中的任何人都可以冒充它，以這裡已連結的人的身分登入。管理員不能用它登入。",
-      "clientId": "用戶端 ID",
-      "publicClient": "公開用戶端",
-      "publicClientHint": "提供者沒有給 Pley 用戶端密鑰。",
-      "clientSecret": "用戶端密鑰",
-      "clientSecretHint": "來自提供者。儲存後不會再次顯示。",
-      "clientSecretKept": "已儲存密鑰。留空即可保留。",
-      "redirectUris": "重新導向 URI",
-      "redirectUrisHint": "請在提供者處登記這些位址。",
-      "noRedirectUris": "新增登入位址後才會有。",
-      "enabled": "開啟",
-      "linked_other": "已連結 {{count, number}} 個帳戶。",
-      "save": "儲存",
-      "setUp": "設定",
-      "saved": "單一登入已儲存。",
-      "remove": "移除",
-      "removed": "單一登入已移除。",
-      "removeTitle": "要移除單一登入嗎？",
-      "removeHint": "所有帳戶都會取消連結並登出。只用提供者登入的帳戶需要先有密碼或通行密鑰。"
+      "thirdPartyHint": "Pley 自家的應用始終可以登入。關閉後其他應用將登出。"
     }
   },
   "metadata": {
@@ -419,6 +428,13 @@
     "wouldStop": "Pley 將停止在此頁面所在的位址監聽：此頁面將無法繼續工作。",
     "pageMoves": "此頁面將移至新的埠。"
   },
+  "publicAddresses": {
+    "title": "公開位址",
+    "description": "大家開啟 Pley 的位址，例如 https://media.example.com。通行密鑰和單一登入只在這些位址可用。",
+    "addHere": "新增 {{address}}",
+    "remove": "移除 {{address}}",
+    "address": "位址"
+  },
   "proxy": {
     "title": "透過反向代理存取",
     "description": "某些代理轉發的位址不帶埠（如 nginx 的 <code>$host</code>、Nginx Proxy Manager）。此時 Pley 會報告不含埠的自身位址，應用將拒絕該位址。請新增透過這些方式存取 Pley 時帶埠的位址，或讓代理轉發埠（<code>proxy_set_header Host $http_host;</code>）。",
@@ -534,15 +550,16 @@
     "deleted": "已刪除 {{name}}",
     "twoStep": {
       "title": "兩步驗證",
-      "hint": "在密碼之後使用驗證器應用產生的驗證碼登入。",
-      "hintRequired": "在密碼之後使用驗證器應用產生的驗證碼登入。關閉後 {{name}} 將在所有裝置上登出，需在下次登入時重新設定。",
-      "keep": "保持開啟",
       "turnOff": "關閉",
-      "turnOffTitle": "適用於丟失手機和復原碼的使用者",
       "signedOut": "{{name}} 已登出，下次登入時需重新設定兩步驗證",
       "off": "{{name}} 的兩步驗證已關閉",
-      "passkeysToo": "關閉它也會移除其通行密鑰，並在所有地方登出。",
-      "passkeysRemoved": "{{name}} 已登出，其通行密鑰已移除"
+      "passkeysToo": "也會移除其通行密鑰。",
+      "passkeysRemoved": "{{name}} 已登出，其通行密鑰已移除",
+      "lost": "適用於遺失手機和復原代碼的使用者。",
+      "turnOffNamed": "關閉兩步驗證"
+    },
+    "signIn": {
+      "title": "登入"
     },
     "devices": {
       "title": "已登入的裝置",
@@ -612,12 +629,10 @@
       "tabNeedsLook": "此處有內容需要檢視"
     },
     "links": {
-      "title": "已連結的登入方式",
-      "provider": "單一登入",
-      "hint": "取消連結會讓 {{name}} 在所有地方登出；其密碼和通行密鑰會保留。",
-      "keep": "保留",
+      "hint": "會讓 {{name}} 在所有地方登出。",
       "unlink": "取消連結",
-      "removed": "已取消連結 {{name}} 並使其登出"
+      "removed": "已取消連結 {{name}} 並使其登出",
+      "unlinkNamed": "取消連結 {{name}}"
     }
   },
   "invites": {

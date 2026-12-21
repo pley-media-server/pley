@@ -328,12 +328,13 @@ another port (`https://media.example.com:9999`), add the address in
 port back.
 
 Pley's own apps can always sign in. Apps by other publishers are off until an
-administrator turns them on in **Settings → Server → Apps**.
+administrator turns them on in **Settings → Sign-in**.
 
-Passkeys and a single sign-on provider work only at the addresses listed in
-**Settings → Server → Sign-in** (`https://media.example.com`): Pley can't
-tell its own address from the `Host` and `X-Forwarded-Proto` a client
-sends, so the browser's `Origin` must be one of them exactly.
+Passkeys and a sign-in provider, once turned on in **Settings → Sign-in**,
+work only at the public addresses listed in **Settings → Network**
+(`https://media.example.com`): Pley can't tell its own address from the
+`Host` and `X-Forwarded-Proto` a client sends, so the browser's `Origin`
+must be one of them exactly.
 
 Signing in with Tailscale works only over a direct connection to the
 server's tailnet address or MagicDNS name, never through a reverse proxy,

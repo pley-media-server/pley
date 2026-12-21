@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { KeyRound, TicketX } from "lucide-react";
 import { errorMessage, isApiError } from "@/api/client";
-import { useAcceptInvite, useInviteCheck, useLogin, useLogout, useMe, useServer } from "@/api/hooks";
-import { startProviderSignIn } from "@/api/provider";
+import { useAcceptInvite, useInviteCheck, useLogin, useLogout, useMe } from "@/api/hooks";
+import { methodOf, startProviderSignIn, useOffered } from "@/api/signIn";
 import type { TwoStepSetup } from "@/api/types";
 import { Splash } from "@/auth";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -12,9 +12,9 @@ import { Button, buttonClass, Field, TextInput } from "@/components/ui";
 import { formatRelative } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
 import { MIN_PASSWORD_LENGTH, passwordProblem } from "@/lib/passwords";
+import { signInProblem } from "@/lib/signIn";
 import { twoStepSetupOf } from "@/lib/twoStep";
-import { AuthLayout } from "./AuthLayout";
-import { providerProblem } from "./ProviderCard";
+import { AuthDivider, AuthError, AuthLayout } from "./AuthLayout";
 import { RecoveryCodesView, ScanSetup } from "./TwoStepSetup";
 
 /**
@@ -40,13 +40,13 @@ export function InvitePage() {
   const [password, setPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
-  const providerName = useServer().data?.sign_in_provider;
+  /** The provider's name, where this page is offered it: joining with it is offered then too. */
+  const offered = useOffered(check.isSuccess && me.isFetched && !me.data);
+  const providerName = methodOf(offered.data, "provider")?.name;
   const [params] = useSearchParams();
   /** Back from the provider's page, when making the account didn't work. */
-  const [providerError, setProviderError] = useState<string | null>(() => {
-    const failed = params.get("provider_error");
-    return failed ? providerProblem(failed) : null;
-  });
+  const failed = params.get("provider_error");
+  const [providerError, setProviderError] = useState<string | null>(null);
   const [toProvider, setToProvider] = useState(false);
 
   if (joining?.kind === "codes") {
@@ -168,12 +168,16 @@ export function InvitePage() {
       display_name: displayName.trim() || undefined,
     }).catch((err: unknown) => {
       setToProvider(false);
-      setProviderError(errorMessage(err));
+      setProviderError(signInProblem(err, providerName));
     });
   };
 
   const error =
-    localError ?? providerError ?? (accept.error && !twoStepSetupOf(accept.error) ? errorMessage(accept.error) : null);
+    localError ??
+    providerError ??
+    (accept.error && !twoStepSetupOf(accept.error) ? errorMessage(accept.error) : null) ??
+    // Said until the next try, once the page knows the provider's name.
+    (failed && offered.isFetched && !accept.isPending && !toProvider ? signInProblem(failed, providerName) : null);
 
   return (
     <AuthLayout
@@ -201,25 +205,25 @@ export function InvitePage() {
         <Field label={t("fields.password")} htmlFor="invite-password" hint={t("invite.passwordHint", { min: MIN_PASSWORD_LENGTH })}>
           <PasswordInput id="invite-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </Field>
-        {error ? (
-          <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={accept.isPending}>
+        <AuthError>{error}</AuthError>
+        <Button type="submit" variant="primary" size="lg" className="w-full" loading={accept.isPending} disabled={toProvider}>
           {t("setup.createAccount")}
         </Button>
         {providerName ? (
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            icon={<KeyRound className="size-4" />}
-            loading={toProvider}
-            onClick={joinWithProvider}
-          >
-            {t("invite.withProvider", { name: providerName })}
-          </Button>
+          <>
+            <AuthDivider>{t("login.or")}</AuthDivider>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              icon={<KeyRound className="size-4" />}
+              loading={toProvider}
+              disabled={accept.isPending}
+              onClick={joinWithProvider}
+            >
+              <span className="truncate">{t("invite.withProvider", { name: providerName })}</span>
+            </Button>
+          </>
         ) : null}
         <p className="text-center text-xs text-subtle">
           {t("invite.haveAccount")}{" "}

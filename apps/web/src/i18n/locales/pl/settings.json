@@ -7,6 +7,7 @@
       "livetv": "TV na żywo",
       "users": "Użytkownicy",
       "invitations": "Zaproszenia",
+      "signIn": "Logowanie",
       "requests": "Prośby",
       "server": "Serwer",
       "metadata": "Metadane",
@@ -83,65 +84,70 @@
       "waitForOthersHint": "Prace w bibliotekach czekają, gdy inne programy obciążają procesory bardziej niż ten próg.",
       "never": "Nigdy",
       "over": "Gdy używają ponad {{percent}}%"
+    }
+  },
+  "signIn": {
+    "title": "Logowanie",
+    "ways": "Sposoby logowania",
+    "needsAddress": "Wymaga adresu publicznego.",
+    "addHere": "Dodaj {{address}}",
+    "addInNetwork": "Dodaj go w sekcji Sieć",
+    "worksAt": "Działa pod {{addresses}}.",
+    "notHere": "Jesteś pod {{here}}. Klucze dostępu i logowanie jednokrotne nie są tu oferowane.",
+    "linked_one": "Połączono {{count, number}} konto.",
+    "linked_few": "Połączono {{count, number}} konta.",
+    "linked_many": "Połączono {{count, number}} kont.",
+    "linked_other": "Połączono {{count, number}} konta.",
+    "password": {
+      "label": "Hasło",
+      "hint": "Zawsze włączone."
     },
-    "signIn": {
-      "title": "Logowanie",
-      "requireTwoStep": "Wymagaj logowania dwuetapowego",
-      "requireTwoStepHint": "Każda osoba z hasłem loguje się kodem z aplikacji uwierzytelniającej. Osoby, które jeszcze nie skonfigurowały logowania dwuetapowego, zrobią to przy następnym logowaniu w przeglądarce (w przypadku telewizora – na telefonie, którym się logują).",
-      "ownFirst": "Najpierw włącz logowanie dwuetapowe na swoim koncie, na stronie <a>Konto</a>.",
-      "everyoneHasIt": "Wszystkie osoby z hasłem już z niego korzystają.",
-      "signsOut_one": "Zapisanie wyloguje {{count, number}} osobę, która go nie skonfigurowała, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobi.",
-      "signsOut_few": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
-      "signsOut_many": "Zapisanie wyloguje {{count, number}} osób, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
-      "signsOut_other": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały, na wszystkich urządzeniach i w aplikacjach, dopóki tego nie zrobią.",
-      "noSecretKey": "Serwer nie może użyć swojego pliku secret.key, więc nie można konfigurować ani sprawdzać aplikacji uwierzytelniających. Do tego czasu osoby bez logowania dwuetapowego nie mogą się zalogować, a osoby, które je mają, logują się kodem odzyskiwania. Przyczyna jest w logu serwera.",
-      "addresses": "Adresy logowania",
-      "addressesHint": "Adresy, pod którymi otwiera się Pley, po jednym w wierszu, np. https://media.example.com. Klucze dostępu działają tylko pod nimi.",
-      "addThisAddress": "Dodaj {{address}}",
-      "tailscale": "Tailscale",
-      "tailscaleHint": "Każdy loguje się z własnych urządzeń w tailnecie serwera, gdy połączy konto w sekcji Konto. Administratorzy nie mogą.",
-      "tailscaleUnreachable": "Pley nie może połączyć się z tailscaled pod {{socket}}.",
-      "tailscaleNoSocket": "Pley nie może zapytać Tailscale w tym systemie.",
-      "tailscaleAt_one": "Logowanie pod {{address}}. Połączono {{count, number}} konto.",
-      "tailscaleAt_few": "Logowanie pod {{address}}. Połączono {{count, number}} konta.",
-      "tailscaleAt_many": "Logowanie pod {{address}}. Połączono {{count, number}} kont.",
-      "tailscaleAt_other": "Logowanie pod {{address}}. Połączono {{count, number}} konta."
+    "passkeys": {
+      "label": "Klucze dostępu",
+      "hint": "Odcisk palca, twarz lub kod PIN urządzenia."
+    },
+    "provider": {
+      "label": "Logowanie jednokrotne",
+      "hint": "Dostawca OpenID Connect.",
+      "setUp": "Skonfiguruj",
+      "setUpNamed": "Skonfiguruj logowanie jednokrotne",
+      "editNamed": "Edytuj {{name}}",
+      "name": "Nazwa",
+      "nameHint": "Widoczna na przycisku.",
+      "issuer": "Wystawca",
+      "plainHttp": "Zwykły HTTP: każdy w sieci może podszyć się pod dostawcę. Administratorzy nie mogą się przez niego logować.",
+      "clientId": "Identyfikator klienta",
+      "clientSecret": "Sekret klienta",
+      "clientSecretHint": "Puste dla klienta publicznego.",
+      "clientSecretKept": "Puste zachowuje zapisany.",
+      "redirectUris": "Adresy URI przekierowania",
+      "redirectUrisHint": "Zarejestruj je u dostawcy.",
+      "removed": "Usunięto logowanie jednokrotne",
+      "removeTitle": "Usunąć {{name}}?",
+      "removeHint": "Połączone konta zostaną odłączone i wylogowane."
+    },
+    "tailscale": {
+      "hint": "Z własnych urządzeń każdej osoby w tailnecie. Nie dla administratorów.",
+      "at": "Pod {{address}}.",
+      "unreachable": "Nie można połączyć się z tailscaled pod {{socket}}.",
+      "noSocket": "Tailscale nie jest dostępny w tym systemie."
+    },
+    "twoStep": {
+      "title": "Logowanie dwuetapowe",
+      "require": "Wymagaj logowania dwuetapowego",
+      "hint": "Każdy konfiguruje je przy następnym logowaniu.",
+      "ownFirst": "Najpierw włącz je na swoim koncie, na stronie <account>Konto</account>.",
+      "everyoneHasIt": "Wszyscy już z niego korzystają.",
+      "signsOut_one": "Zapisanie wyloguje {{count, number}} osobę, która go nie skonfigurowała.",
+      "signsOut_few": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały.",
+      "signsOut_many": "Zapisanie wyloguje {{count, number}} osób, które go nie skonfigurowały.",
+      "signsOut_other": "Zapisanie wyloguje {{count, number}} osoby, które go nie skonfigurowały.",
+      "noSecretKey": "Serwer nie może odczytać pliku secret.key, więc kodów nie da się konfigurować ani sprawdzać. Przyczyna jest w logu."
     },
     "apps": {
       "title": "Aplikacje",
       "thirdParty": "Aplikacje innych wydawców",
-      "thirdPartyHint": "Aplikacje Pley mogą logować się zawsze. Włącz tę opcję, aby użytkownicy mogli zezwalać na aplikacje innych wydawców; wyłączenie jej wylogowuje te aplikacje."
-    },
-    "provider": {
-      "title": "Logowanie jednokrotne",
-      "description": "Pozwól logować się przez Twojego dostawcę OpenID Connect, np. Authentik, Keycloak lub Pocket ID. Każdy łączy swoje konto w sekcji Konto albo dołącza przez zaproszenie.",
-      "addressFirst": "Najpierw dodaj adres logowania: dostawca odsyła na jeden z nich.",
-      "name": "Nazwa",
-      "nameHint": "Widoczna na przycisku logowania.",
-      "issuer": "Wystawca",
-      "issuerHint": "Adres dostawcy dla Pley, dokładnie taki, jak go podaje.",
-      "plainHttp": "Zwykły HTTP działa tylko z dostawcą w Twojej sieci lokalnej, gdzie każdy w tej sieci mógłby odpowiedzieć zamiast niego i zalogować się jako połączone tu osoby. Administratorzy nie mogą się przez niego logować.",
-      "clientId": "Identyfikator klienta",
-      "publicClient": "Klient publiczny",
-      "publicClientHint": "Dostawca nie dał Pley sekretu klienta.",
-      "clientSecret": "Sekret klienta",
-      "clientSecretHint": "Od dostawcy. Po zapisaniu nie będzie już widoczny.",
-      "clientSecretKept": "Sekret jest zapisany. Zostaw to pole puste, aby go zachować.",
-      "redirectUris": "Adresy URI przekierowania",
-      "redirectUrisHint": "Zarejestruj je u dostawcy.",
-      "noRedirectUris": "Brak, dopóki nie dodasz adresu logowania.",
-      "enabled": "Włączone",
-      "linked_one": "Połączono {{count, number}} konto.",
-      "linked_few": "Połączono {{count, number}} konta.",
-      "linked_many": "Połączono {{count, number}} kont.",
-      "linked_other": "Połączono {{count, number}} konta.",
-      "save": "Zapisz",
-      "setUp": "Skonfiguruj",
-      "saved": "Zapisano logowanie jednokrotne.",
-      "remove": "Usuń",
-      "removed": "Usunięto logowanie jednokrotne.",
-      "removeTitle": "Usunąć logowanie jednokrotne?",
-      "removeHint": "Wszystkie konta zostaną odłączone i wylogowane. Konta logujące się tylko przez dostawcę potrzebują najpierw hasła lub klucza dostępu."
+      "thirdPartyHint": "Aplikacje Pley mogą zawsze. Wyłączenie wylogowuje pozostałe."
     }
   },
   "metadata": {
@@ -428,6 +434,13 @@
     "wouldStop": "Serwer Pley przestałby nasłuchiwać tam, skąd otwarto tę stronę: przestałaby ona działać.",
     "pageMoves": "Ta strona przejdzie na nowy port."
   },
+  "publicAddresses": {
+    "title": "Adresy publiczne",
+    "description": "Adresy, pod którymi otwiera się Pley, np. https://media.example.com. Klucze dostępu i logowanie jednokrotne działają tylko pod nimi.",
+    "addHere": "Dodaj {{address}}",
+    "remove": "Usuń {{address}}",
+    "address": "Adres"
+  },
   "proxy": {
     "title": "Dostęp przez odwrotne proxy",
     "description": "Niektóre proxy przekazują adres bez portu (<code>$host</code> w nginx, Nginx Proxy Manager). Serwer Pley podaje wtedy swój adres bez portu, a aplikacje go odrzucają. Dodaj adresy z portem, pod którymi serwer Pley jest w ten sposób dostępny, albo skonfiguruj proxy tak, by przekazywało port (<code>proxy_set_header Host $http_host;</code>).",
@@ -555,15 +568,16 @@
     "deleted": "Usunięto: {{name}}",
     "twoStep": {
       "title": "Logowanie dwuetapowe",
-      "hint": "Po haśle logowanie wymaga kodu z aplikacji uwierzytelniającej.",
-      "hintRequired": "Po haśle logowanie wymaga kodu z aplikacji uwierzytelniającej. Wyłączenie go wyloguje konto {{name}} na wszystkich urządzeniach, a przy następnym logowaniu trzeba będzie je skonfigurować ponownie.",
-      "keep": "Zostaw",
       "turnOff": "Wyłącz",
-      "turnOffTitle": "Dla osoby, która straciła telefon i kody odzyskiwania",
       "signedOut": "Konto {{name}} zostało wylogowane; przy następnym logowaniu trzeba będzie ponownie skonfigurować logowanie dwuetapowe",
       "off": "Logowanie dwuetapowe jest wyłączone dla konta {{name}}",
-      "passkeysToo": "Wyłączenie usuwa też klucze dostępu tej osoby i wylogowuje ją wszędzie.",
-      "passkeysRemoved": "Wylogowano i usunięto klucze dostępu: {{name}}"
+      "passkeysToo": "Usuwa też klucze dostępu.",
+      "passkeysRemoved": "Wylogowano i usunięto klucze dostępu: {{name}}",
+      "lost": "Gdy ktoś stracił telefon i kody odzyskiwania.",
+      "turnOffNamed": "Wyłącz logowanie dwuetapowe"
+    },
+    "signIn": {
+      "title": "Logowanie"
     },
     "devices": {
       "title": "Zalogowane urządzenia",
@@ -633,12 +647,10 @@
       "tabNeedsLook": "Coś tutaj wymaga uwagi"
     },
     "links": {
-      "title": "Połączone logowania",
-      "provider": "Logowanie jednokrotne",
-      "hint": "Odłączenie wyloguje {{name}} wszędzie; hasło i klucze dostępu zostaną.",
-      "keep": "Zachowaj",
+      "hint": "Wylogowuje {{name}} wszędzie.",
       "unlink": "Odłącz",
-      "removed": "Odłączono i wylogowano: {{name}}"
+      "removed": "Odłączono i wylogowano: {{name}}",
+      "unlinkNamed": "Odłącz {{name}}"
     }
   },
   "invites": {

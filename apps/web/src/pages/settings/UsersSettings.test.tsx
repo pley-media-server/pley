@@ -29,8 +29,10 @@ const lee: User = {
   name: "Lee",
   is_admin: false,
   has_password: false,
-  provider: true,
-  tailscale: true,
+  links: [
+    { kind: "provider", name: "Home ID" },
+    { kind: "tailscale", name: "Tailscale" },
+  ],
   // Without an age limit, labels always shown don't count.
   show_labels: ["Kids OK"],
   hide_labels: ["Scary", "Loud"],
@@ -104,7 +106,8 @@ function serve(extra: Parameters<typeof mockApi>[0] = {}) {
     "DELETE /api/users/2": () => undefined,
     "GET /api/users/3/devices": () => [],
     "DELETE /api/users/3/two-step": () => undefined,
-    "DELETE /api/users/4/sign-in-links": () => undefined,
+    "DELETE /api/users/4/sign-in-links/provider": () => undefined,
+    "DELETE /api/users/4/sign-in-links/tailscale": () => undefined,
     "GET /api/users/4/devices": () => [],
     ...extra,
   });
@@ -148,24 +151,54 @@ describe("UsersSettings", () => {
     expect(rows[2]).toHaveTextContent("2FA");
     await user.click(screen.getByRole("button", { name: /Ann/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit Ann" });
-    await user.click(within(dialog).getByRole("button", { name: "Turn off" }));
+    expect(within(dialog).getByRole("heading", { name: "Sign-in" })).toBeInTheDocument();
+    expect(within(dialog).getByText("For a lost phone and recovery codes.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(requests.some((r) => r.method === "DELETE")).toBe(false);
-    await user.click(within(dialog).getByRole("button", { name: "Turn off" }));
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(await screen.findByText("Two-step sign-in is off for Ann")).toBeInTheDocument();
     expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/3/two-step");
   });
 
-  it("unlinks someone's sign-ins, after asking", async () => {
+  it("unlinks one of someone's sign-ins, after asking", async () => {
     const user = userEvent.setup();
     const requests = renderUsers();
     await user.click(await screen.findByRole("button", { name: /Lee/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit Lee" });
-    expect(within(dialog).getByText(/Single sign-on, Tailscale\. Unlinking signs Lee out everywhere/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Unlink" }));
+    // Each link has its own row, by the name the server gives it.
+    const row = within(dialog).getByText("Tailscale").closest("li");
+    if (!row) throw new Error("no row for Tailscale");
+    expect(row).toHaveTextContent("Signs Lee out everywhere.");
+    await user.click(within(row).getByRole("button", { name: "Unlink Tailscale" }));
     expect(requests.some((r) => r.method === "DELETE")).toBe(false);
-    await user.click(within(dialog).getByRole("button", { name: "Unlink" }));
+    await user.click(within(row).getByRole("button", { name: "Unlink Tailscale" }));
     expect(await screen.findByText("Lee is unlinked and signed out")).toBeInTheDocument();
-    expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/4/sign-in-links");
+    expect(requests.filter((r) => r.method === "DELETE").map((r) => r.path)).toEqual(["/api/users/4/sign-in-links/tailscale"]);
+    expect(within(dialog).getByRole("button", { name: "Unlink Home ID" })).toBeInTheDocument();
+  });
+
+  it("removes an account's passkeys with its two-step sign-in, and shows nothing for one with neither", async () => {
+    const user = userEvent.setup();
+    const pat: User = { ...testUser, id: 6, username: "pat", name: "Pat", is_admin: false, passkeys: true };
+    const bob: User = { ...testUser, id: 5, username: "bob", name: "Bob", is_admin: false };
+    const requests = mockApi({
+      "GET /api/users": () => [admin, pat, bob],
+      "GET /api/libraries": () => libraries,
+      "DELETE /api/users/6/two-step": () => undefined,
+    });
+    renderWithProviders(<UsersSettings />, { user: admin });
+
+    await user.click(await screen.findByRole("button", { name: /Bob/ }));
+    expect(within(screen.getByRole("dialog", { name: "Edit Bob" })).queryByRole("heading", { name: "Sign-in" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(await screen.findByRole("button", { name: /Pat/ }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Pat" });
+    expect(within(dialog).getByText("For a lost phone and recovery codes. Also removes their passkeys.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
+    expect(await screen.findByText("Pat is signed out, and their passkeys are removed")).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/6/two-step");
   });
 
   it("shows who hasn't set up the two-step sign-in the server requires, and resets it for a new phone", async () => {
@@ -178,22 +211,21 @@ describe("UsersSettings", () => {
       "GET /api/users/3/devices": () => [],
       "GET /api/users/3/apps": () => [],
       "DELETE /api/users/3/two-step": () => undefined,
-    "DELETE /api/users/4/sign-in-links": () => undefined,
     });
     renderWithProviders(<UsersSettings />, { user: admin });
 
     const rows = await screen.findAllByRole("listitem");
     const row = (name: string) => rows.find((r) => r.textContent?.includes(name))!;
     await waitFor(() => expect(row("Bob")).toHaveTextContent("2FA not set up"));
-    // Managed profiles and accounts without a password have nothing to set up.
-    for (const name of ["Kiddo", "Lee", "Ann"]) expect(row(name)).not.toHaveTextContent("not set up");
+    // A managed profile has nothing to set up; an account that signs in through a link does, as one with a password.
+    for (const name of ["Kiddo", "Ann"]) expect(row(name)).not.toHaveTextContent("not set up");
+    expect(row("Lee")).toHaveTextContent("2FA not set up");
     expect(row("Ann")).toHaveTextContent("2FA");
 
     await user.click(screen.getByRole("button", { name: /Ann/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit Ann" });
-    expect(within(dialog).getByText(/Turning it off signs Ann out everywhere/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Turn off" }));
-    await user.click(within(dialog).getByRole("button", { name: "Turn off" }));
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
+    await user.click(within(dialog).getByRole("button", { name: "Turn off two-step sign-in" }));
     expect(await screen.findByText("Ann is signed out, and sets up two-step sign-in again at the next sign-in")).toBeInTheDocument();
     expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/users/3/two-step");
   });

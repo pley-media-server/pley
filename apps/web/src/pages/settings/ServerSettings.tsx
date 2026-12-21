@@ -1,12 +1,7 @@
-import { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { appKeys } from "@/api/apps";
-import { providerKeys } from "@/api/provider";
-import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
-import { useTailscaleStatus } from "@/api/tailscale";
+import { keys, useSystemInfo, useWatchingHours } from "@/api/hooks";
 import type { LibraryWork, Settings } from "@/api/types";
-import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
 import { Select, TextInput, Toggle } from "@/components/ui";
 import { DATE_FORMATS, TIME_FORMATS, writeDate, writeTime } from "@/i18n/dates";
@@ -15,12 +10,11 @@ import { Trans, useTranslation } from "react-i18next";
 import { regionOf } from "@/lib/access";
 import { formatTimestamp } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
-import { ProviderGroup } from "./ProviderGroup";
 import { Group, Note, Row, SettingsForm, useSettingsForm } from "./SettingsForm";
 import { knownTranscoder } from "./transcodeChoices";
 import { hourOfDay, WatchingHoursChart } from "./WatchingHoursChart";
 
-/** The settings this page edits (the transcoder's, and metadata's and subtitles', are on their own pages). */
+/** The settings this page edits (the transcoder's, metadata's, subtitles' and sign-in's are on their own pages). */
 const KEYS = [
   "server_name",
   "language",
@@ -38,10 +32,6 @@ const KEYS = [
   "library_work_from",
   "library_work_to",
   "library_work_max_cpu",
-  "third_party_apps",
-  "require_two_step",
-  "sign_in_addresses",
-  "tailscale_sign_in",
 ] as const satisfies readonly (keyof Settings)[];
 
 export function ServerSettings() {
@@ -54,24 +44,9 @@ export function ServerSettings() {
   const qc = useQueryClient();
   const { set } = draft;
   const onSaved = (changes: Partial<Settings>) => {
-    // Turning apps by other publishers off signed them out.
-    if (changes.third_party_apps === false) {
-      void qc.invalidateQueries({ queryKey: appKeys.mine });
-      void qc.invalidateQueries({ queryKey: ["users"] });
-    }
     // The pages before signing in, and accounts without their own, show the server's language.
     // So do their dates and times, while a device's formats are Automatic.
     if (changes.language !== undefined || changes.date_format !== undefined || changes.time_format !== undefined) {
-      void qc.invalidateQueries({ queryKey: keys.server });
-    }
-    // Requiring two-step sign-in signed out everyone without it.
-    if (changes.require_two_step !== undefined) {
-      void qc.invalidateQueries({ queryKey: keys.server });
-      void qc.invalidateQueries({ queryKey: ["users"] });
-    }
-    // The provider's redirect URIs follow the sign-in addresses.
-    if (changes.sign_in_addresses !== undefined) {
-      void qc.invalidateQueries({ queryKey: providerKeys.settings });
       void qc.invalidateQueries({ queryKey: keys.server });
     }
     // The hours library work may begin in follow its settings.
@@ -191,33 +166,6 @@ export function ServerSettings() {
                 </div>
               </Row>
             </Group>
-
-            <Group title={t("server.signIn.title")}>
-              <RequireTwoStepRow
-                checked={form.require_two_step ?? false}
-                onChange={(v) => set("require_two_step", v)}
-                known={form.require_two_step !== undefined}
-              />
-              {form.sign_in_addresses !== undefined ? (
-                <SignInAddressesRow addresses={form.sign_in_addresses} onChange={(v) => set("sign_in_addresses", v)} />
-              ) : null}
-              {form.tailscale_sign_in !== undefined ? (
-                <TailscaleRow checked={form.tailscale_sign_in} onChange={(v) => set("tailscale_sign_in", v)} />
-              ) : null}
-            </Group>
-
-            {form.sign_in_addresses !== undefined ? <ProviderGroup addresses={form.sign_in_addresses.length} /> : null}
-
-            <Group title={t("server.apps.title")}>
-              <Row label={t("server.apps.thirdParty")} hint={t("server.apps.thirdPartyHint")}>
-                {/* Off until a server that knows the setting sends it. */}
-                <Toggle
-                  checked={form.third_party_apps ?? false}
-                  onChange={(v) => set("third_party_apps", v)}
-                  label={t("server.apps.thirdParty")}
-                />
-              </Row>
-            </Group>
           </>
         );
       }}
@@ -225,62 +173,8 @@ export function ServerSettings() {
   );
 }
 
-/**
- * Signing in with Tailscale: on or off, and whether the server's tailscaled
- * answers, at which names people sign in.
- */
-function TailscaleRow({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  const { t } = useTranslation("settings");
-  const status = useTailscaleStatus(true).data;
-  const where = status?.name ?? status?.addresses[0];
-  return (
-    <Row label={t("server.signIn.tailscale")} hint={t("server.signIn.tailscaleHint")}>
-      <Toggle checked={checked} onChange={onChange} label={t("server.signIn.tailscale")} />
-      {status && !status.reachable ? (
-        <Note notice>
-          {status.socket ? t("server.signIn.tailscaleUnreachable", { socket: status.socket }) : t("server.signIn.tailscaleNoSocket")}
-        </Note>
-      ) : status && where ? (
-        <Note>{t("server.signIn.tailscaleAt", { address: where, count: status.linked })}</Note>
-      ) : null}
-    </Row>
-  );
-}
-
 /** Shares of the processors other programs may keep busy before library work waits; 100: it never waits. */
 const MAX_CPU = [25, 50, 75, 100];
-
-/**
- * Requiring two-step sign-in: only an administrator who uses it can turn it
- * on, and turning it on signs out everyone without it, who sets it up at
- * their next sign-in.
- */
-function RequireTwoStepRow({ checked, onChange, known }: { checked: boolean; onChange: (v: boolean) => void; known: boolean }) {
-  const { t } = useTranslation("settings");
-  const me = useAuth();
-  const saved = useSettings().data?.require_two_step ?? false;
-  const noKey = useSystemInfo().data?.secret_key_ok === false;
-  const users = useUsers();
-  const without = (users.data ?? []).filter((u) => u.has_password && !u.two_step && !u.disabled).length;
-  // Off, it turns on only for someone who uses it; on, it can always go off.
-  const blocked = !checked && !me.two_step;
-
-  return (
-    <Row label={t("server.signIn.requireTwoStep")} hint={t("server.signIn.requireTwoStepHint")}>
-      {/* Off until a server that knows the setting sends it. */}
-      <Toggle checked={checked} onChange={onChange} label={t("server.signIn.requireTwoStep")} disabled={!known || blocked} />
-      {blocked ? (
-        <Note>
-          <Trans t={t} i18nKey="server.signIn.ownFirst" components={{ a: <RouterLink to="/account" className="text-accent hover:underline" /> }} />
-        </Note>
-      ) : checked && !saved && users.data ? (
-        <Note notice>{without === 0 ? t("server.signIn.everyoneHasIt") : t("server.signIn.signsOut", { count: without })}</Note>
-      ) : checked && saved && noKey ? (
-        <Note notice>{t("server.signIn.noSecretKey")}</Note>
-      ) : null}
-    </Row>
-  );
-}
 
 /** When intro and credits detection and previews for whole libraries run. */
 function LibraryWorkRows({ form, set }: { form: Settings; set: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {
@@ -361,59 +255,5 @@ function LibraryWorkRows({ form, set }: { form: Settings; set: <K extends keyof 
         </Select>
       </Row>
     </>
-  );
-}
-
-/**
- * The addresses people sign in at, one a line: passkeys work only at these,
- * as Pley can't tell its own address from what a browser sends. The page's
- * own address is offered when it isn't listed yet.
- */
-/** The addresses typed, one per line. */
-function parseAddresses(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
-function SignInAddressesRow({ addresses, onChange }: { addresses: string[]; onChange: (addresses: string[]) => void }) {
-  const { t } = useTranslation("settings");
-  const [text, setText] = useState(addresses.join("\n"));
-  // Reset puts the saved addresses back: so does the text, unless it already says them.
-  const [shown, setShown] = useState(addresses);
-  if (shown !== addresses) {
-    setShown(addresses);
-    if (parseAddresses(text).join("\n") !== addresses.join("\n")) setText(addresses.join("\n"));
-  }
-  const here = window.location.origin;
-  const listed = addresses.some((address) => address.replace(/\/+$/, "").toLowerCase() === here.toLowerCase());
-  const usable = here.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(here);
-  const edit = (value: string) => {
-    setText(value);
-    onChange(parseAddresses(value));
-  };
-  return (
-    <Row label={t("server.signIn.addresses")} hint={t("server.signIn.addressesHint")} htmlFor="sign-in-addresses">
-      <textarea
-        id="sign-in-addresses"
-        rows={3}
-        spellCheck={false}
-        autoCapitalize="off"
-        placeholder="https://media.example.com"
-        value={text}
-        onChange={(e) => edit(e.target.value)}
-        className="w-full resize-y rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-sm text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none"
-      />
-      {!listed && usable ? (
-        <button
-          type="button"
-          className="mt-1 text-xs font-medium text-accent hover:text-accent-hover"
-          onClick={() => edit(text.trim() ? `${text.trim()}\n${here}` : here)}
-        >
-          {t("server.signIn.addThisAddress", { address: here })}
-        </button>
-      ) : null}
-    </Row>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { joinSentences } from "@/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppWindow, ChevronRight, Laptop, Lock, LogOut, Plus, ShieldAlert, ShieldCheck, Smartphone, Trash2, UserPlus } from "lucide-react";
 import { appKeys, appLabel, scopesLabel, useSignOutUserApp, useUserApps } from "@/api/apps";
@@ -9,7 +10,6 @@ import {
   useDeleteUser,
   useLibraries,
   useRatingSystems,
-  useRemoveUserSignInLinks,
   useResetUserTwoStep,
   useServer,
   useSignOutEverywhere,
@@ -18,6 +18,7 @@ import {
   useUsers,
   type UserPatch,
 } from "@/api/hooks";
+import { useRemoveUserSignInLink } from "@/api/signIn";
 import type { Device, RequestAccess, User } from "@/api/types";
 import { useAuth } from "@/auth";
 import { AccessFields, type AccessValue } from "@/components/AccessFields";
@@ -62,39 +63,81 @@ function SwitchRow({
   );
 }
 
-/**
- * Two-step sign-in, which an administrator can turn off for someone who lost
- * their phone and recovery codes. When the server requires it, they are
- * signed out everywhere, and set it up again at their next sign-in.
- */
-function TwoStepReset({ user }: { user: User }) {
-  const { t } = useTranslation("settings");
-  const reset = useResetUserTwoStep();
-  const server = useServer();
-  const toast = useToast();
+/** One of the ways `user` signs in, with the one thing an administrator does about it, asked twice. */
+function SignInRow({
+  title,
+  hint,
+  action,
+  label,
+  loading,
+  onConfirm,
+}: {
+  title: string;
+  hint: string;
+  /** What the button says ("Unlink"). */
+  action: string;
+  /** What it says to a screen reader, where the rows' buttons say the same. */
+  label: string;
+  loading: boolean;
+  /** Does it; `done` once it settled. */
+  onConfirm: (done: () => void) => void;
+}) {
+  const { t } = useTranslation("common");
   const [confirming, setConfirming] = useState(false);
-  const required = !!server.data?.two_step_required;
-  // An account with a password loses its passkeys too, and is signed out.
-  const passkeys = !!user.passkeys && user.has_password;
   return (
-    <section className="flex items-center justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-medium">{t("users.twoStep.title")}</h3>
-        <p className="text-xs text-subtle">
-          {required ? t("users.twoStep.hintRequired", { name: user.name }) : t("users.twoStep.hint")}
-          {passkeys ? ` ${t("users.twoStep.passkeysToo", { name: user.name })}` : null}
-        </p>
+    <li className="flex items-center justify-between gap-3 px-3 py-2.5">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium">{title}</div>
+        <div className="text-xs text-subtle">{hint}</div>
       </div>
       {confirming ? (
         <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={reset.isPending}>
-            {t("users.twoStep.keep")}
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={loading}>
+            {t("actions.cancel")}
           </Button>
-          <Button
-            size="sm"
-            variant="danger"
+          <Button size="sm" variant="danger" loading={loading} aria-label={label} onClick={() => onConfirm(() => setConfirming(false))}>
+            {action}
+          </Button>
+        </div>
+      ) : (
+        <Button size="sm" variant="ghost" className="shrink-0" aria-label={label} onClick={() => setConfirming(true)}>
+          {action}
+        </Button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * How `user` signs in, as far as an administrator can undo it: two-step
+ * sign-in, for someone who lost their phone and recovery codes (an account
+ * with a password loses its passkeys too), and each link to the sign-in
+ * provider or the tailnet, say one its owner didn't make. Nothing for an
+ * account with neither.
+ */
+function SignInSection({ user }: { user: User }) {
+  const { t } = useTranslation("settings");
+  const reset = useResetUserTwoStep();
+  const unlink = useRemoveUserSignInLink();
+  const server = useServer();
+  const toast = useToast();
+  const required = !!server.data?.two_step_required;
+  // An account with a password loses its passkeys too, and is signed out.
+  const passkeys = !!user.passkeys && user.has_password;
+  const links = user.links ?? [];
+  if (!user.two_step && !passkeys && !links.length) return null;
+  return (
+    <section>
+      <h3 className="text-sm font-medium">{t("users.signIn.title")}</h3>
+      <ul className="mt-2 divide-y divide-fg/[0.05] rounded-md border border-border">
+        {user.two_step || passkeys ? (
+          <SignInRow
+            title={t("users.twoStep.title")}
+            hint={joinSentences(t("users.twoStep.lost"), passkeys && t("users.twoStep.passkeysToo"))}
+            action={t("users.twoStep.turnOff")}
+            label={t("users.twoStep.turnOffNamed")}
             loading={reset.isPending}
-            onClick={() =>
+            onConfirm={(done) =>
               reset.mutate(user.id, {
                 onSuccess: () =>
                   toast.success(
@@ -105,67 +148,32 @@ function TwoStepReset({ user }: { user: User }) {
                         : t("users.twoStep.off", { name: user.name }),
                   ),
                 onError: (e) => toast.error(errorMessage(e)),
-                onSettled: () => setConfirming(false),
+                onSettled: done,
               })
             }
-          >
-            {t("users.twoStep.turnOff")}
-          </Button>
-        </div>
-      ) : (
-        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)} title={t("users.twoStep.turnOffTitle")}>
-          {t("users.twoStep.turnOff")}
-        </Button>
-      )}
-    </section>
-  );
-}
-
-/**
- * The account's links to the sign-in provider and the tailnet, which an
- * administrator can remove, say after a link its owner didn't make: they
- * are signed out everywhere, and keep their password and passkeys.
- */
-function SignInLinks({ user }: { user: User }) {
-  const { t } = useTranslation("settings");
-  const remove = useRemoveUserSignInLinks();
-  const toast = useToast();
-  const server = useServer();
-  const [confirming, setConfirming] = useState(false);
-  const linked = [user.provider ? (server.data?.sign_in_provider ?? t("users.links.provider")) : null, user.tailscale ? "Tailscale" : null].filter(Boolean).join(", ");
-  return (
-    <section className="flex items-center justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-medium">{t("users.links.title")}</h3>
-        <p className="text-xs text-subtle">
-          {linked}. {t("users.links.hint", { name: user.name })}
-        </p>
-      </div>
-      {confirming ? (
-        <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={remove.isPending}>
-            {t("users.links.keep")}
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            loading={remove.isPending}
-            onClick={() =>
-              remove.mutate(user.id, {
-                onSuccess: () => toast.success(t("users.links.removed", { name: user.name })),
-                onError: (e) => toast.error(errorMessage(e)),
-                onSettled: () => setConfirming(false),
-              })
+          />
+        ) : null}
+        {links.map((link) => (
+          <SignInRow
+            key={link.kind}
+            title={link.name}
+            hint={t("users.links.hint", { name: user.name })}
+            action={t("users.links.unlink")}
+            label={t("users.links.unlinkNamed", { name: link.name })}
+            loading={unlink.isPending && unlink.variables?.kind === link.kind}
+            onConfirm={(done) =>
+              unlink.mutate(
+                { id: user.id, kind: link.kind },
+                {
+                  onSuccess: () => toast.success(t("users.links.removed", { name: user.name })),
+                  onError: (e) => toast.error(errorMessage(e)),
+                  onSettled: done,
+                },
+              )
             }
-          >
-            {t("users.links.unlink")}
-          </Button>
-        </div>
-      ) : (
-        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
-          {t("users.links.unlink")}
-        </Button>
-      )}
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -684,8 +692,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
                 </div>
               </Field>
             )}
-            {!isNew && user && (user.two_step || (user.passkeys && user.has_password)) && !self ? <TwoStepReset user={user} /> : null}
-            {!isNew && user && (user.provider || user.tailscale) && !self ? <SignInLinks user={user} /> : null}
+            {!isNew && user && !self ? <SignInSection user={user} /> : null}
           </div>
         ) : null}
         {tab === "access" ? (
