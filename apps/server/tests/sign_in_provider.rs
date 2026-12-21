@@ -559,6 +559,15 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     assert_eq!(taken.status, StatusCode::CONFLICT);
     let bad = try_start(&app, json!({"purpose": "invite", "invite": "nope", "username": "carol"})).await;
     assert_eq!(bad.status, StatusCode::NOT_FOUND);
+    // What is kept until the provider answers is bounded: a display name
+    // is no longer than a username.
+    for (name, status) in [("c".repeat(65), StatusCode::BAD_REQUEST), ("é".repeat(64), StatusCode::OK)] {
+        let body = json!({"purpose": "invite", "invite": code, "username": "carol", "display_name": name});
+        assert_eq!(try_start(&app, body).await.status, status);
+    }
+    let huge = json!({"purpose": "invite", "invite": code, "username": "carol", "display_name": "c".repeat(1 << 20)});
+    assert_eq!(try_start(&app, huge).await.status, StatusCode::BAD_REQUEST);
+
     let begun = started(
         &try_start(&app, json!({"purpose": "invite", "invite": code, "username": "carol", "display_name": "Carol"}))
             .await,

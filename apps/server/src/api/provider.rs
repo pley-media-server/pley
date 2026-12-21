@@ -31,6 +31,9 @@ const PENDING_COOKIE: &str = "pley_pending";
 const ACCOUNT: &str = "/account/security";
 /// What accounts made with the provider have for a password: none.
 const NO_PASSWORD: &str = "!provider";
+/// The longest display name an invitation accepted with the provider
+/// takes: as long as a username.
+const DISPLAY_NAME_MAX: usize = 64;
 const NOT_FOR_ADMINISTRATORS: &str =
     "administrators can't sign in with a provider reached over plain HTTP: anyone on its network could answer for it";
 
@@ -343,6 +346,10 @@ pub async fn start(
                 can_set_up_two_step(&state)?;
             }
             let display_name = body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
+            // Kept, with the username, until the provider answers.
+            if display_name.as_ref().is_some_and(|name| name.chars().count() > DISPLAY_NAME_MAX) {
+                return Err(AppError::bad_request(format!("a name is at most {DISPLAY_NAME_MAX} characters")));
+            }
             Purpose::Invite { code, username, display_name }
         }
     };
