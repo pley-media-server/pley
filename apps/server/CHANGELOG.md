@@ -23,6 +23,14 @@ describes how they are made.
   link your account in Account. It isn't offered to administrators.
 - An administrator can remove someone's provider and Tailscale links in
   Users, which signs them out everywhere.
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
+
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
 
 ## [0.1.31] - 2026-12-20
 
