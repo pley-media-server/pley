@@ -4896,6 +4896,8 @@ interface LiveSettings {                // defaults in /* */
   refresh_hours: number;               // /* 24 */ channels and guide read again this often, 1-168
   guide_days: number;                  // /* 7 */ days of guide kept ahead, 1-14
   hide_offline: boolean;               // /* true */ channels that don't play, and divider rows, left out
+  network_hosts: string[];             // /* [] */ other machines of this network a provider's lists may name:
+                                       // host names or addresses, at most 32, kept in lowercase
 }
 interface LiveLineupChannel {          // a channel as administrators see it
   id: Id; source_id: Id; source_name: string;

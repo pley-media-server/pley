@@ -181,6 +181,22 @@ function OptionsForm({ saved }: { saved: LiveSettings }) {
         </Row>
       </Group>
 
+      <Group title={t("settings.options.network")}>
+        <Row label={t("settings.options.networkHosts")} hint={t("settings.options.networkHostsHint")} htmlFor="live-network">
+          <textarea
+            id="live-network"
+            rows={3}
+            value={form.network_hosts.join("\n")}
+            onChange={(e) => set("network_hosts", e.target.value.split("\n"))}
+            placeholder="192.168.1.1"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            className="w-full resize-y rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-sm text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none"
+          />
+        </Row>
+      </Group>
+
       <div className={cn("flex justify-end", (dirty || save.isPending) && "sticky bottom-4 z-10")}>
         <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/95 px-3 py-2 shadow-xl backdrop-blur">
           {dirty ? <span className="text-xs text-muted">{t("settings.options.unsaved")}</span> : null}

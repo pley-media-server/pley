@@ -183,6 +183,9 @@
       "guideDays": "Guide kept ahead",
       "days_one": "{{count}} day",
       "days_other": "{{count}} days",
+      "network": "Your network",
+      "networkHosts": "Other machines",
+      "networkHostsHint": "Names or addresses, one per line, that a source's lists may send Live TV to, such as a router that serves its streams. Otherwise Live TV reaches only the machines its sources are on.",
       "unsaved": "Unsaved changes"
     },
     "sources": {

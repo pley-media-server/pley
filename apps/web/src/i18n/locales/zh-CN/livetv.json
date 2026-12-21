@@ -176,6 +176,9 @@
       "hideOfflineHint": "指服务商不提供内容的频道，以及“##### UK #####”这类分隔行。无人观看时，会不定时重试离线频道。",
       "guideDays": "节目指南保留时长",
       "days_other": "{{count}} 天",
+      "network": "你的网络",
+      "networkHosts": "其他设备",
+      "networkHostsHint": "来源的列表可让直播电视访问的名称或地址，每行一个，例如提供其流的路由器。除此之外，直播电视只访问其来源所在的设备。",
       "unsaved": "未保存的更改"
     },
     "sources": {

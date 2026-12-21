@@ -176,6 +176,9 @@
       "hideOfflineHint": "指供應商不提供內容的頻道，以及「##### UK #####」這類分隔行。無人觀看時，會不定時重試離線頻道。",
       "guideDays": "節目指南保留時長",
       "days_other": "{{count}} 天",
+      "network": "你的網路",
+      "networkHosts": "其他裝置",
+      "networkHostsHint": "來源的清單可讓直播電視存取的名稱或位址，每行一個，例如提供其串流的路由器。除此之外，直播電視只存取其來源所在的裝置。",
       "unsaved": "未儲存的更改"
     },
     "sources": {

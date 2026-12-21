@@ -190,6 +190,9 @@
       "days_one": "{{count}} jour",
       "days_many": "{{count}} de jours",
       "days_other": "{{count}} jours",
+      "network": "Votre réseau",
+      "networkHosts": "Autres machines",
+      "networkHostsHint": "Noms ou adresses, un par ligne, vers lesquels les listes d’une source peuvent envoyer la TV en direct, comme un routeur qui diffuse ses flux. Sinon, la TV en direct n’atteint que les machines où se trouvent ses sources.",
       "unsaved": "Modifications non enregistrées"
     },
     "sources": {

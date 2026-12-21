@@ -137,6 +137,8 @@ export interface LiveSettings {
   /** People who watch Live TV whatever `access` says, and people who don't (administrators always do). */
   allowed_users: Id[];
   denied_users: Id[];
+  /** Other machines of this network a provider's lists may name: host names or addresses. */
+  network_hosts: string[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";

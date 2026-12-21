@@ -609,7 +609,8 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - What a Live TV provider's lists and answers name (streams, HLS playlists
   and segments, logos, guides, redirects) reaches the internet, and of this
   network or computer only the hosts an administrator typed as a source's
-  address or guide, on any port: a provider can't send Pley to another
+  address or guide, or named in Live TV's settings (at most 32, host names
+  or addresses alone), on any port: a provider can't send Pley to another
   machine here, or to a cloud's metadata at 169.254.169.254, and have a
   viewer's `stream.ts` carry the answer back. Whether a host typed is here
   is decided as the source is saved, and kept: a guide the playlist names

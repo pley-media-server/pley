@@ -42,6 +42,8 @@ pub use tuner::Tuners;
 const SETTINGS_KEY: &str = "live_tv";
 /// A playlist larger than this isn't read (they run to tens of MB with films).
 const MAX_PLAYLIST_BYTES: usize = 200 << 20;
+/// The most hosts of this network an administrator may let Live TV reach.
+const MAX_NETWORK_HOSTS: usize = 32;
 /// A guide larger than this isn't read (gzipped ones are counted as they come).
 const MAX_GUIDE_BYTES: u64 = 3 << 30;
 /// How many guides a source's channels are given by address are read, at
@@ -127,6 +129,10 @@ pub struct LiveSettings {
     /// don't (administrators always do).
     pub allowed_users: Vec<i64>,
     pub denied_users: Vec<i64>,
+    /// Other machines of this network a provider's lists may name, such as
+    /// a router that serves its streams (udpxy): host names or addresses,
+    /// as [`reach::host`] keeps them.
+    pub network_hosts: Vec<String>,
 }
 
 impl Default for LiveSettings {
@@ -142,12 +148,14 @@ impl Default for LiveSettings {
             hide_offline: true,
             allowed_users: Vec::new(),
             denied_users: Vec::new(),
+            network_hosts: Vec::new(),
         }
     }
 }
 
 impl LiveSettings {
-    fn check(&self) -> Result<(), AppError> {
+    /// Checks the settings, and writes the network's hosts as they are held.
+    fn check(&mut self) -> Result<(), AppError> {
         if !(1..=60).contains(&self.timeshift_minutes) {
             return Err(AppError::bad_request("timeshift_minutes must be between 1 and 60"));
         }
@@ -160,6 +168,19 @@ impl LiveSettings {
         if self.max_height.is_some_and(|h| !(240..=2160).contains(&h)) {
             return Err(AppError::bad_request("max_height must be between 240 and 2160"));
         }
+        let mut hosts = Vec::new();
+        for entry in self.network_hosts.iter().filter(|entry| !entry.trim().is_empty()) {
+            let host = reach::host(entry).ok_or_else(|| {
+                AppError::bad_request(format!("network_hosts: {entry:?} isn't a host name or an address"))
+            })?;
+            if !hosts.contains(&host) {
+                hosts.push(host);
+            }
+        }
+        if hosts.len() > MAX_NETWORK_HOSTS {
+            return Err(AppError::bad_request(format!("network_hosts holds at most {MAX_NETWORK_HOSTS} hosts")));
+        }
+        self.network_hosts = hosts;
         Ok(())
     }
 }
@@ -836,6 +857,7 @@ impl LiveTv {
         {
             held.insert(host);
         }
+        held.extend(self.settings().network_hosts.iter().cloned());
         held.remove("");
         self.reach.hold(held);
     }
@@ -863,7 +885,7 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.check()?;
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
@@ -875,7 +897,10 @@ impl LiveTv {
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
         let settings = Arc::new(settings);
-        *self.settings.write() = settings.clone();
+        let before = std::mem::replace(&mut *self.settings.write(), settings.clone());
+        if before.network_hosts != settings.network_hosts {
+            self.hold_saved().await;
+        }
         self.changed();
         Ok(settings)
     }
@@ -4659,5 +4684,17 @@ mod tests {
         assert!(LiveSettings::default().check().is_ok());
         assert!(LiveSettings { timeshift_minutes: 0, ..Default::default() }.check().is_err());
         assert!(LiveSettings { max_height: Some(100), ..Default::default() }.check().is_err());
+        let mut hosts = LiveSettings {
+            network_hosts: ["NAS.Local", " 192.168.1.1 ", "[fd00::1]", "", "nas.local"].map(String::from).to_vec(),
+            ..Default::default()
+        };
+        hosts.check().unwrap();
+        assert_eq!(hosts.network_hosts, ["nas.local", "192.168.1.1", "fd00::1"]);
+        for bad in ["http://router", "router:4022", "router/udp", "a b"] {
+            let mut settings = LiveSettings { network_hosts: vec![bad.into()], ..Default::default() };
+            assert!(settings.check().is_err(), "{bad}");
+        }
+        let many = (0..=MAX_NETWORK_HOSTS).map(|n| format!("tuner{n}")).collect();
+        assert!(LiveSettings { network_hosts: many, ..Default::default() }.check().is_err());
     }
 }

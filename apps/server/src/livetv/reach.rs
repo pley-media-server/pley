@@ -7,7 +7,9 @@
 //!
 //! So Live TV reaches the internet, and of this network only the hosts an
 //! administrator typed: a source's address and its guide's, where a
-//! Threadfin, a tvheadend or a playlist on a NAS is, and SiliconDust's.
+//! Threadfin, a tvheadend or a playlist on a NAS is, SiliconDust's, and the
+//! other machines Live TV's settings name (a router that serves a
+//! playlist's streams, say).
 //! Any port of such a host may be asked, as these programs serve their
 //! streams and guides on ports of their own. Whether a host typed is on this
 //! network is decided as the source is saved ([`inside`]) and kept with it:
@@ -56,8 +58,25 @@ pub async fn inside(address: &str) -> Option<String> {
     Some(here.unwrap_or_default())
 }
 
+/// A host an administrator lets Live TV reach (Live TV's settings), as
+/// [`Reach`] holds it: an address as written, a name in lowercase. `None`
+/// for anything else, such as an address with a scheme, a port or a path.
+pub fn host(entry: &str) -> Option<String> {
+    let entry = entry.trim();
+    let bare = entry.strip_prefix('[').and_then(|inner| inner.strip_suffix(']')).unwrap_or(entry);
+    if let Ok(ip) = bare.parse::<IpAddr>() {
+        return Some(ip.to_string());
+    }
+    match url::Host::parse(entry).ok()? {
+        url::Host::Domain(name) => (!name.is_empty() && name.len() <= 253).then(|| name.to_ascii_lowercase()),
+        url::Host::Ipv4(ip) => Some(ip.to_string()),
+        url::Host::Ipv6(ip) => Some(ip.to_string()),
+    }
+}
+
 /// The hosts of this network or computer Live TV may ask ([`inside`]):
-/// those of the sources saved, and those of a source being tried.
+/// those of the sources saved and those the settings name, and those of a
+/// source being tried.
 #[derive(Default)]
 pub struct Reach(RwLock<Hosts>);
 
@@ -87,7 +106,8 @@ impl Reach {
         is_public(ip) || self.holds(&ip.to_string())
     }
 
-    /// Holds `hosts`, the sources' saved, in place of those held before.
+    /// Holds `hosts`, the sources' saved and the settings', in place of
+    /// those held before.
     pub fn hold(&self, hosts: HashSet<String>) {
         self.0.write().saved = hosts;
     }

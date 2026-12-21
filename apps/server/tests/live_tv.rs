@@ -1231,6 +1231,51 @@ async fn a_playlist_cant_name_another_host_of_this_network_into_reach() {
 }
 
 #[tokio::test]
+async fn a_machine_live_tv_settings_name_is_in_reach() {
+    // A machine of this network that serves a playlist's streams (udpxy on
+    // a router, say), by a name no source was typed with.
+    let inner = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let inside = format!("http://localhost:{}", inner.local_addr().unwrap().port());
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = asked.clone();
+    let service = Router::new().fallback(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        async {
+            let packets =
+                futures::stream::repeat_with(|| Ok::<_, std::io::Error>(bytes::Bytes::from(vec![0x47u8; 188 * 10])));
+            ([(header::CONTENT_TYPE, "video/mp2t")], Body::from_stream(packets.take(1000)))
+        }
+    });
+    tokio::spawn(async move { axum::serve(inner, service).await.unwrap() });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let playlist = format!("#EXTM3U\n#EXTINF:-1 tvg-chno=\"1\",Router\n{inside}/udp/239.0.0.1:1234\n");
+    let provider = Router::new().route("/list.m3u", get(move || async move { playlist }));
+    tokio::spawn(async move { axum::serve(listener, provider).await.unwrap() });
+
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    // An address with a scheme isn't a host; a host is kept as it is held.
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    assert_eq!(settings["network_hosts"], json!([]));
+    settings["network_hosts"] = json!(["http://localhost/"]);
+    assert_eq!(app.put("/api/live/settings", &admin, settings.clone()).await.status, StatusCode::BAD_REQUEST);
+    settings["network_hosts"] = json!([" LocalHost "]);
+    let saved = app.put("/api/live/settings", &admin, settings).await;
+    assert_eq!((saved.status, &saved.body["network_hosts"]), (StatusCode::OK, &json!(["localhost"])));
+
+    let input = json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 0});
+    app.post("/api/live/sources", &admin, input).await;
+    channels_read(&app, &admin).await;
+    let channel = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().expect("the channel is listed");
+    let (status, body) = open_stream(&app, &admin, channel, "tv").await;
+    assert_eq!(status, StatusCode::OK);
+    let (got, _) = first_bytes(body).await;
+    assert_eq!(got[0], 0x47, "the machine's stream plays");
+    assert!(asked.load(Ordering::SeqCst) > 0);
+}
+
+#[tokio::test]
 async fn channels_that_dont_play_and_divider_rows_are_left_out() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
