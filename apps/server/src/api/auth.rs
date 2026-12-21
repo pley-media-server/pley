@@ -182,7 +182,11 @@ pub(crate) async fn login_response_by(
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
     let token = state.auth.create_session_by(user_id, agent, ip, by_tailscale).await?;
     let user = accounts::user(&state.db, user_id).await?.ok_or(AppError::Unauthorized)?;
-    let cookie = session_cookie(&token, forwarded_https(headers));
+    // A page at an https public address is reached over HTTPS whatever the
+    // proxy in front says of the request: its cookie stays off plain HTTP.
+    let at_https = crate::sign_in::reached_origin(headers, &state.settings.get())
+        .is_some_and(|address| address.starts_with("https://"));
+    let cookie = session_cookie(&token, at_https || forwarded_https(headers));
     // Browsers (whose requests carry an Origin, which page scripts can't
     // remove) keep the session in the HttpOnly cookie only: no script on the
     // page, an injected one included, ever sees it. Scripts and apps that

@@ -609,3 +609,37 @@ async fn another_sites_page_gets_no_session_from_a_passkey() {
     let signed_in = page(&app, Method::POST, "/api/auth/passkey", None, Some(answer)).await;
     assert_eq!(signed_in.status, StatusCode::OK, "the answer wasn't spent: {}", signed_in.text());
 }
+
+#[tokio::test]
+async fn a_session_begun_at_an_https_public_address_has_a_secure_cookie() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let here = "http://localhost:7539";
+    let listed = json!({"public_addresses": [ORIGIN, here], "passkey_sign_in": true});
+    assert_eq!(app.put("/api/settings", &admin, listed).await.status, StatusCode::OK);
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let mut passkey = Passkey::new();
+    add(&app, &bob, "test-pass-1", &mut passkey).await;
+    let cookie = |reply: &Reply| {
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+        reply.headers.get("set-cookie").unwrap().to_str().unwrap().to_owned()
+    };
+    let login = async |headers: &[(&str, &str)]| {
+        let body = json!({"username": "bob", "password": "test-pass-1"});
+        cookie(&app.call(Method::POST, "/api/auth/login", None, Some(body), headers).await)
+    };
+
+    // A page at the https address is reached over HTTPS, whether or not the
+    // proxy in front says so: the session's cookie never goes over plain
+    // HTTP, from a passkey or a password.
+    assert!(cookie(&sign_in(&app, &mut passkey).await).contains("; Secure"));
+    assert!(login(&[("origin", ORIGIN)]).await.contains("; Secure"));
+    assert!(login(&[("origin", ORIGIN), ("x-forwarded-proto", "http")]).await.contains("; Secure"));
+    // Anywhere else it is as the proxy says, so plain HTTP at home and on
+    // this computer still signs in.
+    assert!(login(&[("x-forwarded-proto", "https")]).await.contains("; Secure"));
+    let home = [("origin", "http://192.168.1.20:7539"), ("host", "192.168.1.20:7539")];
+    for headers in [&[][..], &[("origin", here)], &home, &[("origin", "https://evil.example")]] {
+        assert!(!login(headers).await.contains("Secure"), "{headers:?}");
+    }
+}

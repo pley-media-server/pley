@@ -15,9 +15,11 @@ protect your server.
 
 - **Use HTTPS beyond your home network.** Pley speaks plain HTTP. When it can
   be reached from outside, put it behind a reverse proxy with TLS that sets
-  `X-Forwarded-Proto: https`; Pley then marks its cookies `Secure`. The
-  desktop app warns before connecting to an unencrypted address on the
-  internet, and the Android app refuses one.
+  `X-Forwarded-Proto: https`; Pley then marks its cookies `Secure`, as it
+  does for a sign-in from a page at an `https` public address
+  (**Settings → Network**), whatever the proxy says. The desktop app warns
+  before connecting to an unencrypted address on the internet, and the
+  Android app refuses one.
 - **Behind a reverse proxy, pass the original `Host`** and set
   `X-Forwarded-Proto`, overwriting what clients send
   ([deploy/README.md](deploy/README.md#apps-and-reverse-proxies)).
