@@ -182,6 +182,17 @@ impl Proofs {
             })
     }
 
+    /// Whether the window holds another server's key for an address on
+    /// `server`'s host, whose session would go to `server` too.
+    pub(crate) fn host_keyed_by_another(&self, server: &Url, key: &Key) -> bool {
+        let kept = self.kept.lock().unwrap();
+        kept.keys.iter().any(|(other, held)| {
+            held.server_id != key.server_id
+                && Url::parse(other)
+                    .is_ok_and(|other| other.host_str().is_some() && other.host_str() == server.host_str())
+        })
+    }
+
     fn proved_lately(&self, server: &Url) -> bool {
         // A clock set back gives an error: proved again.
         let kept = self.kept.lock().unwrap();

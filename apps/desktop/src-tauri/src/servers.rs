@@ -233,18 +233,60 @@ pub struct Reached {
 /// nothing answers there, at the first of its other addresses where it
 /// proves it holds the window's key, which it moves to.
 #[tauri::command]
-pub async fn reach_server(app: AppHandle, url: String) -> Result<Reached, Said> {
+pub async fn reach_server(window: tauri::WebviewWindow, url: String) -> Result<Reached, Said> {
+    let app = window.app_handle();
     let origin = server_origin(&url)?;
-    let saved = load(&app).into_iter().find(|s| s.url == url.trim_end_matches('/'));
-    let (reached, info) = reach(&origin, saved.as_ref(), &app.state::<Proofs>()).await?;
-    let reached = reached.origin().ascii_serialization();
+    let servers = load(app);
+    let saved = servers.iter().find(|s| s.url == url.trim_end_matches('/')).cloned();
+    let elsewhere: Vec<String> =
+        servers.iter().filter(|s| s.url != url.trim_end_matches('/')).map(|s| s.url.clone()).collect();
+    let (to, info) = reach(&origin, saved.as_ref(), &elsewhere, &app.state::<Proofs>()).await?;
+    let reached = to.origin().ascii_serialization();
     if let Some(saved) = saved.filter(|s| s.url != reached) {
-        save(&app, &with_server(load(&app), moved(&saved, &reached)))?;
+        // The window's cookies on the new host can't be this server's
+        // session, which stayed with the old one: none go to it.
+        if to.host_str() != origin.host_str() {
+            sign_out(&window, &to);
+        }
+        save(app, &with_server(load(app), moved(&saved, &reached)))?;
     }
     Ok(Reached { url: reached, info })
 }
 
-async fn reach(origin: &Url, saved: Option<&SavedServer>, proofs: &Proofs) -> Result<(Url, ServerInfo), Said> {
+/// Whether `url` is plain http beyond the home network, where the window
+/// opens no server (the picker's rule, `unencrypted` in servers.ts).
+fn unencrypted(url: &Url) -> bool {
+    if url.scheme() != "http" {
+        return false;
+    }
+    match url.host() {
+        Some(url::Host::Ipv4(ip)) => {
+            let [a, b, ..] = ip.octets();
+            !(ip.is_private() || ip.is_loopback() || ip.is_link_local() || (a == 100 && (64..128).contains(&b)))
+        }
+        Some(url::Host::Ipv6(ip)) => {
+            let first = ip.segments()[0];
+            !(ip.is_loopback() || first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80)
+        }
+        Some(url::Host::Domain(name)) => {
+            let name = name.to_ascii_lowercase();
+            let home = [".local", ".lan", ".home", ".internal", ".localdomain", ".home.arpa", ".ts.net"];
+            !(name == "localhost" || !name.contains('.') || home.iter().any(|end| name.ends_with(end)))
+        }
+        None => true,
+    }
+}
+
+/// The server at `origin`, or where it moved: one of the saved server's
+/// other addresses that proves it holds its key. Never the host of another
+/// saved server or of another server's key (the window's session there
+/// would go along), nor plain http beyond the home network.
+async fn reach(
+    origin: &Url,
+    saved: Option<&SavedServer>,
+    elsewhere: &[String],
+    proofs: &Proofs,
+) -> Result<(Url, ServerInfo), Said> {
     let failed = match crate::proofs::ask(origin, proofs).await {
         Ok(body) => return Ok((origin.clone(), serde_json::from_value(body).map_err(|_| Said::NotPley)?)),
         Err(refused @ crate::proofs::Refused::Unreachable(_)) => refused,
@@ -255,6 +297,10 @@ async fn reach(origin: &Url, saved: Option<&SavedServer>, proofs: &Proofs) -> Re
     let (Some(saved), Some(key)) = (saved, proofs.key(origin)) else { return Err(failed.said()) };
     for other in try_order(origin.as_str(), &saved.addresses) {
         let Ok(other) = server_origin(&other) else { continue };
+        let theirs = elsewhere.iter().any(|url| Url::parse(url).is_ok_and(|url| url.host_str() == other.host_str()));
+        if theirs || proofs.host_keyed_by_another(&other, &key) || unencrypted(&other) {
+            continue;
+        }
         let Ok(body) = crate::proofs::ask_with(&other, Some(key.clone()), proofs, OTHER_WAIT).await else { continue };
         let Ok(info) = serde_json::from_value::<ServerInfo>(body) else { continue };
         proofs.keep(&other, key);
@@ -430,7 +476,7 @@ mod tests {
         let proofs = Proofs::for_tests(&saved_origin, false);
         let mut saved = server(&gone, Some("1"), 1);
         saved.addresses = vec![impostor.clone(), tailnet.clone()];
-        let (reached, info) = reach(&saved_origin, Some(&saved), &proofs).await.unwrap();
+        let (reached, info) = reach(&saved_origin, Some(&saved), &[], &proofs).await.unwrap();
         assert_eq!(reached.origin().ascii_serialization(), tailnet, "the impostor's answer proves nothing");
         assert_eq!(info.name, "Den");
         assert_eq!(proofs.key(&reached), Some(crate::proofs::tests::key()), "the key goes with the server");
@@ -438,9 +484,54 @@ mod tests {
         // Without a key, nothing can prove itself elsewhere.
         let unkeyed = Proofs::in_memory();
         assert_eq!(
-            reach(&saved_origin, Some(&saved), &unkeyed).await.unwrap_err().to_string(),
+            reach(&saved_origin, Some(&saved), &[], &unkeyed).await.unwrap_err().to_string(),
             "nothing answers there"
         );
+    }
+
+    #[tokio::test]
+    async fn a_server_never_moves_where_another_ones_session_is() {
+        let gone = format!(
+            "http://127.0.0.1:{}",
+            std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+        );
+        let tailnet = proving(1, true).await;
+        let saved_origin = server_origin(&gone).unwrap();
+        let mut saved = server(&gone, Some("1"), 1);
+        saved.addresses = vec![tailnet.clone()];
+
+        // Another saved server's host.
+        let proofs = Proofs::for_tests(&saved_origin, false);
+        let refused = reach(&saved_origin, Some(&saved), std::slice::from_ref(&tailnet), &proofs).await;
+        assert_eq!(refused.unwrap_err().to_string(), "nothing answers there");
+
+        // A host where the window holds another server's key: that
+        // server's session would go along.
+        let theirs = crate::proofs::Key { server_id: "another".into(), ..crate::proofs::tests::key() };
+        proofs.keep(&server_origin("http://127.0.0.1:1").unwrap(), theirs);
+        let refused = reach(&saved_origin, Some(&saved), &[], &proofs).await;
+        assert_eq!(refused.unwrap_err().to_string(), "nothing answers there");
+    }
+
+    #[test]
+    fn plain_http_is_opened_only_at_home_and_on_the_tailnet() {
+        let open = |url: &str| !unencrypted(&Url::parse(url).unwrap());
+        for home in [
+            "http://192.168.1.20:7539",
+            "http://10.0.0.5:7539",
+            "http://100.101.102.103:7539",
+            "http://[fd7a:115c:a1e0::1]:7539",
+            "http://[fe80::1]:7539",
+            "http://nas.tail1234.ts.net:7539",
+            "http://nas.local:7539",
+            "http://nas:7539",
+            "https://pley.example.com",
+        ] {
+            assert!(open(home), "{home}");
+        }
+        for away in ["http://203.0.113.7:7539", "http://pley.example.com", "http://[2001:db8::1]:7539"] {
+            assert!(!open(away), "{away}");
+        }
     }
 
     #[tokio::test]
