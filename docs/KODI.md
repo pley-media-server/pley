@@ -259,7 +259,8 @@ and artwork cache); an older server gives none.
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
+Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
+the web app's alone for now. On Kodi:
 
 - **The page** (`livetv.py`): the categories, then the focused category's
   channels (100 to a page) with what's on, then the focused channel's

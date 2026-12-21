@@ -35,15 +35,15 @@ pub struct Summary {
     sources: usize,
     /// The channels watched last, newest first.
     recent: Vec<i64>,
-    /// Recording is on, this account may record, and a library takes recordings.
+    /// Recording is on, and this account may record.
     can_record: bool,
     /// This account has recordings to list (anyone's, for administrators),
     /// whether or not it may record now.
     has_recordings: bool,
     /// Why it can't record, when it could be told: `off` (administrators:
-    /// recording is turned off), `no_library` (no library takes recordings)
-    /// or `not_allowed` (recording isn't open to this account). None while
-    /// it can, or, for others, while recording is off.
+    /// recording is turned off) or `not_allowed` (recording isn't open to
+    /// this account). None while it can, or, for others, while recording is
+    /// off.
     why_not_record: Option<&'static str>,
 }
 
@@ -53,17 +53,15 @@ pub async fn summary(State(state): State<AppState>, user: AuthUser) -> ApiResult
     let sources = if user.is_admin { state.live.source_count().await? } else { 0 };
     let recent = if allowed { state.live.recent(&user, 12).await? } else { Vec::new() };
     let may_record = state.live.may_record(&user).await;
-    let can_record = allowed && state.live.recordings_ready() && may_record;
+    let can_record = allowed && state.live.settings().recording_enabled && may_record;
     let has_recordings = allowed && state.live.has_recordings(&user).await;
     let settings = state.live.settings();
     let why_not_record = if can_record || !allowed || !(settings.recording_enabled || user.is_admin) {
         None
     } else if !settings.recording_enabled {
         Some("off")
-    } else if !may_record {
-        Some("not_allowed")
     } else {
-        Some("no_library")
+        Some("not_allowed")
     };
     Ok(Json(Summary {
         available: allowed && channels > 0,
@@ -480,16 +478,7 @@ pub async fn put_settings(
     _admin: AdminUser,
     Json(settings): Json<LiveSettings>,
 ) -> ApiResult<Json<LiveSettings>> {
-    // The recordings folder's folders go into the libraries chosen, which
-    // are scanned there.
-    let (saved, changed) = state.live.save_settings(settings).await?;
-    if !changed.is_empty() {
-        for id in changed {
-            state.scanner.enqueue(id, false);
-        }
-        state.watcher.reload().await;
-        state.events.send(crate::events::ServerEvent::LibrariesChanged);
-    }
+    let saved = state.live.save_settings(settings).await?;
     Ok(Json((*saved).clone()))
 }
 
@@ -679,20 +668,13 @@ pub async fn record(
     Ok((StatusCode::CREATED, Json(state.live.record_program(&user, input).await?)))
 }
 
-#[derive(Deserialize)]
-pub struct DeleteRecordingQuery {
-    #[serde(default)]
-    file: bool,
-}
-
 pub async fn delete_recording(
     State(state): State<AppState>,
     user: AuthUser,
     Path(id): Path<i64>,
-    Query(query): Query<DeleteRecordingQuery>,
 ) -> ApiResult<StatusCode> {
     state.live.check_access(&user).await?;
-    state.live.delete_recording(&user, id, query.file).await?;
+    state.live.delete_recording(&user, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -753,45 +735,23 @@ pub async fn delete_rule(State(state): State<AppState>, user: AuthUser, Path(id)
 
 #[derive(Deserialize)]
 pub struct FolderQuery {
-    /// The recordings folder to check; none: each library's first folder.
+    /// The folder to check; empty: Pley's own recordings folder.
     #[serde(default)]
     path: Option<String>,
-    #[serde(default)]
-    tv_library: Option<i64>,
-    #[serde(default)]
-    movie_library: Option<i64>,
-}
-
-#[derive(Serialize)]
-pub struct FolderChecks {
-    folder: Option<crate::livetv::folder::FolderCheck>,
-    libraries: Vec<LibraryFolderCheck>,
-}
-
-#[derive(Serialize)]
-pub struct LibraryFolderCheck {
-    library_id: i64,
-    #[serde(flatten)]
-    check: crate::livetv::folder::FolderCheck,
 }
 
 /// `POST /api/live/settings/recordings/check`: whether recordings can be
-/// written where the settings being edited say, and the space there. A
-/// POST, as `/api/fs` is: it touches the server's disks.
+/// written in a folder, and the space there (Pley's own folder when none is
+/// given, its path in the answer). A POST, as `/api/fs` is: it touches the
+/// server's disks.
 pub async fn check_recordings_folder(
     State(state): State<AppState>,
     _admin: AdminUser,
     Json(query): Json<FolderQuery>,
-) -> ApiResult<Json<FolderChecks>> {
-    if let Some(path) = query.path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
-        let folder = state.live.check_folder(path, query.tv_library, query.movie_library).await;
-        return Ok(Json(FolderChecks { folder: Some(folder), libraries: Vec::new() }));
+) -> ApiResult<Json<crate::livetv::folder::FolderCheck>> {
+    let path = query.path.unwrap_or_default();
+    if path.len() > 4096 {
+        return Err(AppError::bad_request("path is too long"));
     }
-    let mut libraries = Vec::new();
-    for library_id in [query.tv_library, query.movie_library].into_iter().flatten() {
-        if let Some(check) = state.live.check_library_folder(library_id).await {
-            libraries.push(LibraryFolderCheck { library_id, check });
-        }
-    }
-    Ok(Json(FolderChecks { folder: None, libraries }))
+    Ok(Json(state.live.check_folder(&path).await))
 }

@@ -31,7 +31,7 @@ const HASH_TIME: Duration = Duration::from_secs(10);
 
 /// A title that plays as video, and the file of it asked for (its first).
 async fn video_file(state: &AppState, user: &AuthUser, id: i64, file_id: Option<i64>) -> ApiResult<(ItemRow, FileRow)> {
-    let row = item_or_404(state, user.id, id).await?;
+    let row = crate::api::items::playable_or_404(state, user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "extra") {
         return Err(AppError::bad_request("only movies, episodes and extras have subtitles"));
     }

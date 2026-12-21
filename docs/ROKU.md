@@ -548,7 +548,8 @@ the code is `components/lib/AutoQuality.brs`. On Roku:
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
+Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
+the web app's alone for now. On Roku
 (`components/screens/LiveTvScreen`, `LivePlayerScreen`,
 `components/lib/Live.brs`):
 

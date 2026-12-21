@@ -199,9 +199,15 @@ impl AppState {
             config.cache_dir(),
             config.silicondust.clone(),
             crate::livetv::recordings::Recorder::new(
-                scanner.clone(),
-                // Never a recordings folder: Pley's own data and its transcoder's.
-                vec![config.data_dir.clone(), config.transcode_dir.clone()],
+                transcoder.clone(),
+                trickplay.clone(),
+                (
+                    config.data_dir.clone(),
+                    config.recordings_dir.clone(),
+                    // Never a recordings folder, but for Pley's own in the
+                    // data folder: its data and its transcoder's.
+                    vec![config.data_dir.clone(), config.transcode_dir.clone()],
+                ),
                 sessions.clone(),
             ),
         )

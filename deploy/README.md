@@ -104,10 +104,10 @@ journalctl -u pley    # the setup link, and the log
 
 Give the `pley` user read access to your media.
 
-**Recording Live TV.** The unit lets Pley write only in its data folder.
-For recordings, give `pley` write access to their folder (the library's
-first folder, or the **Recordings folder** in **Settings → Live TV →
-Recording**), and let the service write there with a drop-in
+**Recording Live TV.** Recordings go in `recordings` in the data folder,
+where the unit lets Pley write. To put them on another disk, choose the
+**Recordings folder** in **Settings → Live TV → Recording**, give `pley`
+write access to it, and let the service write there with a drop-in
 (`sudo systemctl edit pley`):
 
 ```ini

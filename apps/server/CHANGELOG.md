@@ -16,13 +16,16 @@ describes how they are made.
   on your network. Its guide comes from SiliconDust unless you give
   another.
 - Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
-  program from the guide, or every new episode of a series, into a TV or
-  movie library, or into a recordings folder of its own, which Settings
-  checks Pley can write in. Settings also say who may record
-  (administrators by default), the free space to keep and the most space
-  recordings take (both Automatic unless you choose a size), how many days
-  they're kept, and whether the oldest are deleted to make room; anyone can
-  keep the recordings they want.
+  program from the guide, or every new episode of a series. Recordings stay
+  under Live TV, in Pley's data folder or a folder you choose (Settings
+  checks Pley can write there), and play from Live TV's Recordings tab,
+  never in your libraries. Settings also say who may record (administrators
+  by default), who sees others' recordings, the extra time recorded before
+  and after, the free space to keep and the most space recordings take
+  (both Automatic unless you choose a size), how many days they're kept,
+  and whether watched and old ones are deleted to make room. Anyone who
+  records keeps the recordings they want and deletes their own, and a
+  series can keep only its latest few.
 
 ## [0.1.31] - 2026-12-20
 

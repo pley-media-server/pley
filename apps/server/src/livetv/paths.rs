@@ -1,19 +1,19 @@
 //! Where a recording's file goes, and getting it there safely.
 //!
-//! A recording is written to `<root>/.pley-recordings/<id>.ts` (a dot
-//! folder, which scans leave out), then moved into the library under a
-//! name its scan reads ([`relative`]):
+//! A recording is written to `<root>/.pley-recordings/<id>.ts` (a work
+//! folder of its own in the recordings folder), then moved to a name people
+//! can tell it by ([`relative`]):
 //!
 //! - an episode with its numbers: `Show/Season 01/Show - S01E02 - Subtitle.ts`
 //! - one without: `Show/Show - 2026-12-20 - Subtitle.ts`, in the server's time
-//! - a film: `Title/Title.ts`
+//! - a film: `Films/Title/Title.ts`
 //!
 //! Names come from the guide, which comes from outside: characters no file
 //! system takes are replaced, leading dots and trailing dots and spaces go,
 //! Windows' reserved names and folders scans leave out (`Sample`) get a
 //! `_`, each folder is at most [`MAX_COMPONENT`] bytes and the file name
 //! [`MAX_FILE_NAME`] (an encrypted Synology share takes 143). Folders are
-//! made one at a time below the library's folder, each checked to be a
+//! made one at a time below the recordings folder, each checked to be a
 //! folder and not a link, and the last checked to be inside it; the file's
 //! name is taken with a new empty file (`create_new`), never opened where
 //! something is, and the recording renamed over it, which replaces the name
@@ -21,14 +21,14 @@
 //!
 //! Files and folders made take their permissions from the folder they go
 //! in, not from the server's umask: a service that keeps its own files to
-//! itself (`UMask=0077`) still makes recordings the library's other readers
-//! can read.
+//! itself (`UMask=0077`) still makes recordings the folder's other readers
+//! (a backup, a file share) can read.
 
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// The folder below a library's own that recordings are written in.
+/// The folder below the recordings folder that recordings are written in.
 pub const TEMP_DIR: &str = ".pley-recordings";
 /// The most bytes of a folder's name.
 pub const MAX_COMPONENT: usize = 120;
@@ -36,7 +36,7 @@ pub const MAX_COMPONENT: usize = 120;
 /// within an encrypted Synology share's 143.
 pub const MAX_FILE_NAME: usize = 140;
 /// How many names with ` (n)` are tried before giving up: a film's name has
-/// no date, and a program recorded daily into a movie library is one.
+/// no date, and a program recorded daily as a film is one.
 const TRIES: usize = 1000;
 
 /// What a recording is, for its name.
@@ -53,7 +53,7 @@ pub struct Named {
     pub time: String,
 }
 
-/// Where a recording goes below a library's folder: its folders, its
+/// Where a recording goes below the recordings folder: its folders, its
 /// file's name, and that name with the time it aired, for a second
 /// episode of the same day without numbers.
 #[derive(Debug, Clone, PartialEq)]
@@ -129,7 +129,7 @@ fn folder_name(name: String) -> String {
     }
 }
 
-/// Where recording `named` goes below a library's folder.
+/// Where recording `named` goes below the recordings folder.
 pub fn relative(named: &Named) -> Relative {
     let title = match sanitize(&named.title, MAX_COMPONENT) {
         t if t.is_empty() => "Untitled".to_owned(),
@@ -141,7 +141,7 @@ pub fn relative(named: &Named) -> Relative {
         None => stem,
     };
     if named.film {
-        return Relative { folders: vec![title.clone()], file: file_name(&title), with_time: None };
+        return Relative { folders: vec![FILMS.to_owned(), title.clone()], file: file_name(&title), with_time: None };
     }
     match (named.season, named.episode) {
         (Some(season), Some(episode)) if (0..=9999).contains(&season) && (0..=99_999).contains(&episode) => Relative {
@@ -159,6 +159,9 @@ pub fn relative(named: &Named) -> Relative {
         }
     }
 }
+
+/// The folder films go in, apart from series of the same name.
+pub const FILMS: &str = "Films";
 
 fn refused(what: &str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, what.to_owned())
@@ -188,12 +191,12 @@ pub fn make_folders(root: &Path, parts: &[String]) -> io::Result<PathBuf> {
     }
     let real = dir.canonicalize()?;
     if !real.starts_with(&root) {
-        return Err(refused("the recording's folder isn't in the library's"));
+        return Err(refused("the recording's folder isn't in the recordings folder"));
     }
     Ok(real)
 }
 
-/// The file recording `id` is written in, below library folder `root`:
+/// The file recording `id` is written in, below recordings folder `root`:
 /// added to when `resume` (after a restart, what was written stays), else
 /// begun again (a file left by a recording of the same id, as a restored
 /// database gives ids again, isn't added to). Never through a link, nor
@@ -399,8 +402,8 @@ fn place_with(
     rename: impl Fn(&Path, &Path) -> io::Result<()>,
 ) -> io::Result<PathBuf> {
     let dir = make_folders(root, &rel.folders)?;
-    // Said below the library's folder as its settings name it (not as its
-    // real path is), as scans find it.
+    // Said below the recordings folder as the settings name it (not as its
+    // real path is), as it's kept.
     let shown = rel.folders.iter().fold(root.to_path_buf(), |path, folder| path.join(folder));
     let names = std::iter::once(rel.file.clone()).chain(rel.with_time.clone());
     let numbered = (2..TRIES).map(|n| {
@@ -570,7 +573,7 @@ mod tests {
         assert_eq!((dated.folders, dated.file.as_str()), (vec!["News".to_owned()], "News - 2026-12-20 - Tonight.ts"));
         assert_eq!(dated.with_time.as_deref(), Some("News - 2026-12-20 (20.30) - Tonight.ts"));
         let film = relative(&Named { film: true, ..named("Heat") });
-        assert_eq!((film.folders, film.file.as_str()), (vec!["Heat".to_owned()], "Heat.ts"));
+        assert_eq!((film.folders, film.file.as_str()), (vec!["Films".to_owned(), "Heat".to_owned()], "Heat.ts"));
         // An empty title, and one only of what's taken out.
         assert_eq!(relative(&named(" ?? ")).folders, ["Untitled"]);
         // A folder scans leave out isn't one.
@@ -686,12 +689,12 @@ mod tests {
             std::fs::hard_link(outside.join("z.ts"), temp_of(&root, 4, None)).unwrap();
             assert!(open_temp(&root, 4, None, true).is_err());
             // A file where a name is taken is never written through.
-            let target = root.join("Film");
-            std::fs::create_dir(&target).unwrap();
+            let target = root.join("Films/Film");
+            std::fs::create_dir_all(&target).unwrap();
             std::os::unix::fs::symlink(outside.join("y.ts"), target.join("Film.ts")).unwrap();
             let (temp, _) = open_temp(&root, 3, None, false).unwrap();
             let placed = place(&temp, &root, &relative(&Named { film: true, ..named("Film") }), |_| Ok(())).unwrap();
-            assert!(placed.ends_with("Film/Film (2).ts"), "{placed:?}");
+            assert!(placed.ends_with("Films/Film/Film (2).ts"), "{placed:?}");
             assert!(!outside.join("y.ts").exists());
         }
     }
@@ -716,9 +719,9 @@ mod tests {
             place_with(&temp, &root, &relative(&Named { film: true, ..named("Ronin") }), &mut |_| Ok(()), broken)
                 .is_err()
         );
-        assert!(temp.exists() && !root.join("Ronin/Ronin.ts").exists());
-        // Nor a half-copied file in the library.
-        let leftovers = std::fs::read_dir(root.join("Heat")).unwrap().count();
+        assert!(temp.exists() && !root.join("Films/Ronin/Ronin.ts").exists());
+        // Nor a half-copied file beside it.
+        let leftovers = std::fs::read_dir(root.join("Films/Heat")).unwrap().count();
         assert_eq!(leftovers, 1, "only the film, no hidden copy");
     }
 

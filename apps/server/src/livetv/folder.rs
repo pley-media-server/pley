@@ -1,16 +1,18 @@
 //! Whether a folder takes recordings ([`check`]): the recordings folder an
-//! administrator picks in Settings → Live TV, or a library's first folder.
+//! administrator picks in Settings → Live TV → Recording, or the one Pley
+//! uses when none is picked (`recordings` in its data folder).
 //!
 //! What is refused is refused before anything is written: a relative path,
 //! a system folder, Pley's own data folder (or one inside or above it, told
 //! by identity on Unix so that a link, another case or the same folder bound
-//! twice into a container doesn't hide it), a path in a container that is
-//! on no mount (it would be lost with the container), and recordings'
-//! folders inside or above another library's folder (two libraries would
-//! scan the same files). Then a small file is written, made safe on disk and
-//! deleted, in the work folder recordings use, which goes again if the
-//! check made it. A folder that doesn't exist yet isn't made: one whose
-//! parent takes files is said to be made when it is saved.
+//! twice into a container doesn't hide it) other than the recordings folder
+//! it has there, a path in a container that is on no mount (it would be lost
+//! with the container), and a folder inside or above a library's folder
+//! (the library would show recordings that only Live TV is to show). Then a
+//! small file is written, made safe on disk and deleted, in the work folder
+//! recordings use, which goes again if the check made it. A folder that
+//! doesn't exist yet isn't made: one whose parent takes files is said to be
+//! made when it is saved.
 
 use std::fs::OpenOptions;
 use std::io::{self, Write};
@@ -37,33 +39,25 @@ pub struct FolderCheck {
     pub total_bytes: Option<u64>,
     /// Why it doesn't take recordings: `not_absolute`, `too_long`,
     /// `missing`, `not_a_folder`, `system_folder`, `in_data_folder`,
-    /// `not_mounted`, `other_library`, `link`, `read_only`, `denied`,
-    /// `no_space` or `write_failed`.
+    /// `not_mounted`, `library_folder`, `read_only`, `denied`, `no_space` or
+    /// `write_failed`.
     pub problem: Option<&'static str>,
     /// How this server runs, when the problem is one its setup decides:
     /// `docker`, `unraid`, `systemd`, `synology` or `windows`.
     pub hint: Option<&'static str>,
 }
 
-/// A library's folders, to keep recordings' folders out of another's.
-pub struct LibraryFolders {
-    pub id: i64,
-    pub folders: Vec<PathBuf>,
-}
-
 /// What a check looks at besides the folder.
 pub struct Context<'a> {
     /// Pley's own folders: its data folder and its transcoder's.
     pub protected: &'a [PathBuf],
-    pub libraries: &'a [LibraryFolders],
-    /// The folders recordings go in below the checked one, and the library
-    /// each is added to: `("TV Shows", 3)`.
-    pub targets: &'a [(&'a str, i64)],
+    /// The folder recordings go in when none is picked, taken though it is
+    /// in Pley's data folder.
+    pub own: Option<&'a Path>,
+    /// Every library's folders: recordings stay out of them.
+    pub libraries: &'a [PathBuf],
     /// In a container: the folders mounted into it.
     pub mounts: Option<&'a [String]>,
-    /// It must be there already: a library's folder, which isn't made (a
-    /// disk away would be written in its place).
-    pub must_exist: bool,
 }
 
 /// Whether `raw` takes recordings: see the module.
@@ -98,14 +92,15 @@ pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
     };
     let real = below.iter().rev().fold(real_there.clone(), |p, name| p.join(name));
     out.exists = below.is_empty();
-    if cx.must_exist && !out.exists {
-        return refuse(out, "missing");
-    }
     // As given and as it really is (`/etc` is `/private/etc` on macOS).
     if system_folder(path) || system_folder(&real) {
         return refuse(out, "system_folder");
     }
-    if cx.protected.iter().any(|p| overlaps(&real_there, below.is_empty(), p)) {
+    // Pley's own recordings folder, or a folder in it; never one that holds
+    // the rest of the data folder.
+    let own = cx.own.map(real_path).filter(|own| !cx.protected.iter().any(|p| real_path(p).starts_with(own)));
+    let own = own.is_some_and(|own| real.starts_with(own));
+    if !own && cx.protected.iter().any(|p| overlaps(&real_there, below.is_empty(), p)) {
         return refuse(out, "in_data_folder");
     }
     if let Some(mounts) = cx.mounts
@@ -113,24 +108,11 @@ pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
     {
         return refuse(out, "not_mounted");
     }
-    for (folder, library_id) in cx.targets {
-        let target = real.join(folder);
-        for library in cx.libraries {
-            for f in &library.folders {
-                let f = f.canonicalize().unwrap_or_else(|_| f.clone());
-                let same_library = library.id == *library_id;
-                // Below one of its own library's folders: scanned already.
-                // Anywhere else in another's, or holding one: refused.
-                let inside = target.starts_with(&f);
-                let holds = f.starts_with(&target) && f != target;
-                if (inside && !same_library) || holds {
-                    return refuse(out, "other_library");
-                }
-            }
-        }
-        if std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink()) {
-            return refuse(out, "link");
-        }
+    if cx.libraries.iter().any(|f| {
+        let f = real_path(f);
+        real.starts_with(&f) || f.starts_with(&real)
+    }) {
+        return refuse(out, "library_folder");
     }
     if out.exists && !real.is_dir() {
         return refuse(out, "not_a_folder");
@@ -153,6 +135,30 @@ pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
         }
         Err(err) => refuse(out, problem_of(&err)),
     }
+}
+
+/// `path` as it really is: its nearest folder there resolved (links, case,
+/// `/private` on macOS), and what isn't there yet below it as named.
+pub fn real_path(path: &Path) -> PathBuf {
+    let mut there = path.to_path_buf();
+    let mut below: Vec<std::ffi::OsString> = Vec::new();
+    loop {
+        if let Ok(real) = there.canonicalize() {
+            return below.iter().rev().fold(real, |p, name| p.join(name));
+        }
+        let Some(name) = there.file_name().map(ToOwned::to_owned) else { return path.to_path_buf() };
+        below.push(name);
+        if !there.pop() {
+            return path.to_path_buf();
+        }
+    }
+}
+
+/// Whether folders `a` and `b` are one, or one is inside the other, as
+/// they really are ([`real_path`]).
+pub fn overlap(a: &Path, b: &Path) -> bool {
+    let (a, b) = (real_path(a), real_path(b));
+    a.starts_with(&b) || b.starts_with(&a)
 }
 
 /// What an error writing says of the folder.
@@ -307,8 +313,8 @@ fn mount_type(text: &str, path: &Path) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn cx<'a>(protected: &'a [PathBuf], libraries: &'a [LibraryFolders], targets: &'a [(&'a str, i64)]) -> Context<'a> {
-        Context { protected, libraries, targets, mounts: None, must_exist: false }
+    fn cx<'a>(protected: &'a [PathBuf], libraries: &'a [PathBuf], own: Option<&'a Path>) -> Context<'a> {
+        Context { protected, own, libraries, mounts: None }
     }
 
     #[test]
@@ -316,12 +322,12 @@ mod tests {
         let dir = crate::testing::tempdir();
         let rec = dir.path().join("rec");
         std::fs::create_dir(&rec).unwrap();
-        let found = check(rec.to_str().unwrap(), &cx(&[], &[], &[("TV Shows", 1)]));
+        let found = check(rec.to_str().unwrap(), &cx(&[], &[], None));
         assert_eq!((found.problem, found.writable, found.exists), (None, true, true), "{found:?}");
         assert!(found.free_bytes.is_some_and(|f| f > 0));
         assert_eq!(std::fs::read_dir(&rec).unwrap().count(), 0, "no work folder nor probe left");
         // Not there yet, its parent takes files: made when saved.
-        let later = check(dir.path().join("new").to_str().unwrap(), &cx(&[], &[], &[]));
+        let later = check(dir.path().join("new").to_str().unwrap(), &cx(&[], &[], None));
         assert_eq!((later.problem, later.will_create, later.exists), (None, true, false), "{later:?}");
         assert!(!dir.path().join("new").exists());
     }
@@ -332,8 +338,8 @@ mod tests {
         let data = dir.path().join("data");
         std::fs::create_dir_all(data.join("inside")).unwrap();
         let protected = [data.clone()];
-        let problem = |p: &Path| check(p.to_str().unwrap(), &cx(&protected, &[], &[])).problem;
-        assert_eq!(check("relative/path", &cx(&[], &[], &[])).problem, Some("not_absolute"));
+        let problem = |p: &Path| check(p.to_str().unwrap(), &cx(&protected, &[], None)).problem;
+        assert_eq!(check("relative/path", &cx(&[], &[], None)).problem, Some("not_absolute"));
         assert_eq!(problem(&dir.path().join("a/../b")), Some("not_absolute"));
         assert_eq!(problem(&data), Some("in_data_folder"));
         assert_eq!(problem(&data.join("inside")), Some("in_data_folder"));
@@ -351,29 +357,41 @@ mod tests {
         }
         let file = dir.path().join("file");
         std::fs::write(&file, b"").unwrap();
-        assert_eq!(check(file.to_str().unwrap(), &cx(&[], &[], &[])).problem, Some("not_a_folder"));
+        assert_eq!(check(file.to_str().unwrap(), &cx(&[], &[], None)).problem, Some("not_a_folder"));
     }
 
     #[test]
-    fn recordings_folders_stay_out_of_other_libraries() {
+    fn pleys_own_recordings_folder_is_taken_in_its_data_folder() {
+        let dir = crate::testing::tempdir();
+        let data = dir.path().join("data");
+        std::fs::create_dir_all(data.join("transcode")).unwrap();
+        let (protected, own) = ([data.clone()], data.join("recordings"));
+        let problem = |p: &Path| check(p.to_str().unwrap(), &cx(&protected, &[], Some(&own))).problem;
+        // Not there yet: made when recording is turned on.
+        let found = check(own.to_str().unwrap(), &cx(&protected, &[], Some(&own)));
+        assert_eq!((found.problem, found.will_create), (None, true), "{found:?}");
+        std::fs::create_dir_all(own.join("Show")).unwrap();
+        assert_eq!(problem(&own), None);
+        assert_eq!(problem(&own.join("Show")), None);
+        // The rest of the data folder isn't.
+        assert_eq!(problem(&data), Some("in_data_folder"));
+        assert_eq!(problem(&data.join("transcode")), Some("in_data_folder"));
+    }
+
+    #[test]
+    fn recordings_stay_out_of_libraries_folders() {
         let dir = crate::testing::tempdir();
         let media = dir.path().join("media");
         std::fs::create_dir_all(media.join("Films")).unwrap();
-        let libraries = [
-            LibraryFolders { id: 1, folders: vec![media.clone()] },
-            LibraryFolders { id: 2, folders: vec![media.join("Films")] },
-        ];
-        // Inside the TV library's own folder: scanned already, fine.
-        let tv = check(media.to_str().unwrap(), &cx(&[], &libraries, &[("TV Shows", 1)]));
-        assert_eq!(tv.problem, None, "{tv:?}");
-        // Films there would be the TV library's too.
-        let films = check(media.to_str().unwrap(), &cx(&[], &libraries, &[("TV Shows", 1), ("Movies", 2)]));
-        assert_eq!(films.problem, Some("other_library"));
-        // Holding another library's folder.
-        let above = dir.path().join("up");
-        std::fs::create_dir_all(above.join("TV Shows/Old")).unwrap();
-        let held = [LibraryFolders { id: 3, folders: vec![above.join("TV Shows/Old")] }];
-        assert_eq!(check(above.to_str().unwrap(), &cx(&[], &held, &[("TV Shows", 1)])).problem, Some("other_library"));
+        std::fs::create_dir_all(dir.path().join("rec")).unwrap();
+        let libraries = [media.join("Films")];
+        let problem = |p: &Path| check(p.to_str().unwrap(), &cx(&[], &libraries, None)).problem;
+        // In a library's folder, it, or holding one: the library would show them.
+        assert_eq!(problem(&media.join("Films/Recordings")), Some("library_folder"));
+        assert_eq!(problem(&media.join("Films")), Some("library_folder"));
+        assert_eq!(problem(&media), Some("library_folder"));
+        assert_eq!(problem(&dir.path().join("rec")), None);
+        assert!(overlap(&media, &media.join("Films/x")) && !overlap(&media.join("TV"), &media.join("Films")));
     }
 
     #[test]
@@ -383,11 +401,8 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("media")).unwrap();
         std::fs::create_dir_all(dir.path().join("layer")).unwrap();
         let in_container = |p: &Path| {
-            check(
-                p.to_str().unwrap(),
-                &Context { protected: &[], libraries: &[], targets: &[], mounts: Some(&mounted), must_exist: false },
-            )
-            .problem
+            check(p.to_str().unwrap(), &Context { protected: &[], own: None, libraries: &[], mounts: Some(&mounted) })
+                .problem
         };
         assert_eq!(in_container(&dir.path().join("media/rec")), None);
         assert_eq!(in_container(&dir.path().join("layer")), Some("not_mounted"));
@@ -415,7 +430,7 @@ mod tests {
         let locked = dir.path().join("locked");
         std::fs::create_dir(&locked).unwrap();
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o555)).unwrap();
-        let found = check(locked.to_str().unwrap(), &cx(&[], &[], &[]));
+        let found = check(locked.to_str().unwrap(), &cx(&[], &[], None));
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!((found.problem, found.writable), (Some("denied"), false), "{found:?}");
     }

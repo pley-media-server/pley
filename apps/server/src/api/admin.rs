@@ -722,7 +722,7 @@ pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) 
         async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(&db.read).await }
     };
     let counts = serde_json::json!({
-        "libraries": count("SELECT COUNT(*) FROM libraries").await?,
+        "libraries": count("SELECT COUNT(*) FROM libraries WHERE kind <> 'recordings'").await?,
         "movies": count("SELECT COUNT(*) FROM items WHERE kind = 'movie'").await?,
         "shows": count("SELECT COUNT(*) FROM items WHERE kind = 'show'").await?,
         "episodes": count("SELECT COUNT(*) FROM items WHERE kind = 'episode'").await?,

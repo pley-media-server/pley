@@ -349,7 +349,8 @@ ends first.
 
 Live TV works as in the [Android app](ANDROID.md#live-tv): the rail shows
 it after Home only where `GET /api/live` says `available`, and it comes
-and goes with `live_channels_changed`. On LG:
+and goes with `live_channels_changed`. Recordings are the web app's
+alone for now. On LG:
 
 - **Tuning:** `POST …/watch` with this TV's id (`pley.installId`,
   `webos-<32 hex digits>`) and `keyed_urls`, so the pipeline can play the

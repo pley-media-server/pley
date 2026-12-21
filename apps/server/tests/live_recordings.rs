@@ -1,9 +1,11 @@
 //! Recording Live TV (docs/API.md, "Recordings"): programs and series
-//! scheduled from a stand-in provider's guide, recorded into a library and
-//! scanned there; conflicts, the tuners a recording holds, stopping,
-//! restarts, free space, caps, and who sees and deletes what; recording
-//! off until turned on, a recordings folder of its own, recordings kept so
-//! many days, the most space they take, and room made for new ones.
+//! scheduled from a stand-in provider's guide, recorded into Live TV's
+//! recordings folder and played from Live TV alone (no list, search or
+//! compatibility API shows them); conflicts, the tuners a recording holds,
+//! stopping, restarts, free space, caps, and who sees, keeps and deletes
+//! what; recording off until turned on, the recordings folder and the
+//! libraries' kept apart, recordings kept so many days or so many of a
+//! series, the most space they take, and room made for new ones.
 
 use crate::common;
 
@@ -14,7 +16,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::{StatusCode, header};
+use axum::http::{Method, StatusCode, header};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use serde_json::{Value, json};
@@ -41,6 +43,34 @@ struct Prog {
 #[derive(Default)]
 struct Provider {
     open: AtomicUsize,
+    /// The most open at once.
+    peak: AtomicUsize,
+    /// Streams refused: an HDHomeRun's tuners all in use.
+    refused: AtomicUsize,
+}
+
+impl Provider {
+    /// A stream opens: counted, and the most at once kept.
+    fn opened(self: &Arc<Self>) -> Open {
+        let now = self.open.fetch_add(1, Ordering::SeqCst) + 1;
+        self.peak.fetch_max(now, Ordering::SeqCst);
+        Open(self.clone())
+    }
+}
+
+/// MPEG-TS packets, for as long as they are read.
+fn packets(open: Open) -> Body {
+    Body::from_stream(futures::stream::unfold(open, |open| async move {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let mut chunk = vec![0u8; 188 * 10];
+        for packet in chunk.chunks_mut(188) {
+            packet[0] = 0x47;
+            packet[1] = 0x1f;
+            packet[2] = 0xff;
+            packet[3] = 0x10;
+        }
+        Some((Ok::<_, std::io::Error>(bytes::Bytes::from(chunk)), open))
+    }))
 }
 
 struct Open(Arc<Provider>);
@@ -68,11 +98,17 @@ fn xmltv_time(t: i64) -> String {
 }
 
 fn guide(programs: &[Prog], at: i64) -> String {
-    let mut xml = String::from(
+    guide_named(programs, at, ["One", "Two", "Three"])
+}
+
+/// The guide, its channels `one`, `two` and `three` named `names`.
+fn guide_named(programs: &[Prog], at: i64, names: [&str; 3]) -> String {
+    let mut xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tv>\
-         <channel id=\"one\"><display-name>One</display-name></channel>\
-         <channel id=\"two\"><display-name>Two</display-name></channel>\
-         <channel id=\"three\"><display-name>Three</display-name></channel>\n",
+         <channel id=\"one\"><display-name>{}</display-name></channel>\
+         <channel id=\"two\"><display-name>{}</display-name></channel>\
+         <channel id=\"three\"><display-name>{}</display-name></channel>\n",
+        names[0], names[1], names[2]
     );
     for p in programs {
         xml.push_str(&format!(
@@ -119,20 +155,7 @@ async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
         .route(
             "/live/{n}",
             get(|State(counts): State<Arc<Provider>>, Path(_n): Path<String>| async move {
-                counts.open.fetch_add(1, Ordering::SeqCst);
-                let guard = Open(counts.clone());
-                let packets = futures::stream::unfold(guard, |guard| async move {
-                    tokio::time::sleep(Duration::from_millis(20)).await;
-                    let mut chunk = vec![0u8; 188 * 10];
-                    for packet in chunk.chunks_mut(188) {
-                        packet[0] = 0x47;
-                        packet[1] = 0x1f;
-                        packet[2] = 0xff;
-                        packet[3] = 0x10;
-                    }
-                    Some((Ok::<_, std::io::Error>(bytes::Bytes::from(chunk)), guard))
-                });
-                ([(header::CONTENT_TYPE, "video/mp2t")], Body::from_stream(packets)).into_response()
+                ([(header::CONTENT_TYPE, "video/mp2t")], packets(counts.opened())).into_response()
             }),
         )
         .with_state(counts.clone());
@@ -140,12 +163,11 @@ async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
     (base, counts)
 }
 
-/// A server with the provider as a source of `connections`, a TV library
-/// for recordings (no free space asked for), and its recorder running.
+/// A server with the provider as a source of `connections`, recording on
+/// (no free space asked for), and its recorder running.
 struct Dvr {
     app: TestApp,
     admin: String,
-    library: i64,
     /// Channels One, Two and Three.
     channels: [i64; 3],
     recorder: CancellationToken,
@@ -164,27 +186,37 @@ async fn dvr(programs: Vec<Prog>, connections: i64) -> (Dvr, Arc<Provider>) {
         .await;
     assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
     wait_until_read(&app, &admin).await;
-    let library = app.library(&admin, "TV", "shows", "tv").await;
-    let mut settings = app.get("/api/live/settings", &admin).await.body;
-    assert_eq!(settings["recording_enabled"], false, "recording is off until turned on");
-    settings["recording_enabled"] = json!(true);
-    settings["recordings_tv_library"] = json!(library);
-    settings["recordings_min_free_auto"] = json!(false);
-    settings["recordings_min_free_gb"] = json!(0);
-    let saved = app.put("/api/live/settings", &admin, settings).await;
-    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+    let recorder = turn_on(&app, &admin).await;
     let listed = app.get("/api/live/channels", &admin).await.body;
     let id = |i: usize| listed[i]["id"].as_i64().unwrap();
     let channels = [id(0), id(1), id(2)];
+    (Dvr { app, admin, channels, recorder }, provider)
+}
+
+/// Turns recording on (no free space asked for) and starts the recorder.
+async fn turn_on(app: &TestApp, admin: &str) -> CancellationToken {
+    let mut settings = app.get("/api/live/settings", admin).await.body;
+    assert_eq!(settings["recording_enabled"], false, "recording is off until turned on");
+    settings["recording_enabled"] = json!(true);
+    settings["recordings_min_free_auto"] = json!(false);
+    settings["recordings_min_free_gb"] = json!(0);
+    let saved = app.put("/api/live/settings", admin, settings).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
     let recorder = app.state.stopping.child_token();
     app.state.live.start_recordings(recorder.clone());
-    (Dvr { app, admin, library, channels, recorder }, provider)
+    recorder
+}
+
+/// Pley's own recordings folder, in its data folder.
+fn recordings(d: &Dvr) -> std::path::PathBuf {
+    d.app.state.config.data_dir.join("recordings")
 }
 
 async fn wait_until_read(app: &TestApp, admin: &str) {
     for _ in 0..100 {
         let sources = app.get("/api/live/sources", admin).await.body;
-        if sources[0]["guide_at"].is_i64() && !sources[0]["refreshing"].as_bool().unwrap_or(true) {
+        let read = |s: &Value| s["guide_at"].is_i64() && !s["refreshing"].as_bool().unwrap_or(true);
+        if sources.as_array().is_some_and(|all| !all.is_empty() && all.iter().all(read)) {
             return;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -242,7 +274,7 @@ async fn record(d: &Dvr, token: &str, channel: i64, start: i64) -> Value {
 }
 
 #[tokio::test]
-async fn a_scheduled_recording_records_and_lands_in_the_library() {
+async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
     let soon = Prog {
         channel: "one",
         start: 8,
@@ -266,17 +298,47 @@ async fn a_scheduled_recording_records_and_lands_in_the_library() {
     let done = find(&list, id);
     assert!(done["bytes"].as_i64().unwrap() > 188 * 10, "{done}");
     assert_eq!(done["reason"], Value::Null, "{done}");
-    let file = d.app.media.path().join("tv/The Show/Season 01/The Show - S01E02 - Pilot Part 1.ts");
+    let file = recordings(&d).join("The Show/Season 01/The Show - S01E02 - Pilot Part 1.ts");
     let bytes = std::fs::read(&file).unwrap_or_else(|e| panic!("{file:?}: {e}"));
     assert!(bytes.len() as i64 == done["bytes"].as_i64().unwrap() && bytes[0] == 0x47);
-    let work = d.app.media.path().join("tv/.pley-recordings");
+    let work = recordings(&d).join(".pley-recordings");
     assert_eq!(std::fs::read_dir(&work).map_or(0, |d| d.count()), 0, "nothing is left in the work folder");
-    // Scanned: it plays from the library.
+    // Kept relative to the data folder, so it moves with it.
+    let (root, path): (String, String) = sqlx::query_as("SELECT root, path FROM live_recordings WHERE id = ?")
+        .bind(id)
+        .fetch_one(&d.app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(
+        (root.as_str(), path.as_str()),
+        ("recordings", "The Show/Season 01/The Show - S01E02 - Pilot Part 1.ts")
+    );
+    // Its item plays, with its place and watched said in the list.
     let list = wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
-    assert!(find(&list, id)["item_id"].is_i64());
-    d.app.wait_for_scans().await;
-    let shows = d.app.ids(d.library, &d.admin).await;
-    assert!(shows.contains_key("The Show"), "{shows:?}");
+    let item = find(&list, id)["item_id"].as_i64().unwrap();
+    assert_eq!(find(&list, id)["watched"], false);
+    let opened = d.app.get(&format!("/api/items/{item}"), &d.admin).await;
+    assert_eq!(opened.status, StatusCode::OK, "{:?}", opened.body);
+    assert_eq!(opened.body["title"], "The Show – Pilot: Part 1");
+    let watched = d.app.post(&format!("/api/items/{item}/watched"), &d.admin, json!({})).await;
+    assert_eq!(watched.status, StatusCode::NO_CONTENT, "{:?}", watched.body);
+    assert_eq!(find(&d.app.get("/api/live/recordings", &d.admin).await.body, id)["watched"], true);
+
+    // Nothing else shows it: no library, search, list or compatibility API.
+    let libraries = d.app.get("/api/libraries", &d.admin).await.body;
+    assert_eq!(libraries.as_array().map(Vec::len), Some(0), "{libraries}");
+    assert_eq!(d.app.get("/api/search?q=pilot", &d.admin).await.body["items"], json!([]));
+    assert_eq!(d.app.get(&format!("/api/items/{item}/children"), &d.admin).await.status, StatusCode::NOT_FOUND);
+    let plex = d.app.plex_token(&d.admin).await;
+    let found = d.app.plex_json("/hubs/search?query=show", &plex).await;
+    assert!(!found.to_string().contains("The Show"), "{found}");
+    assert_eq!(
+        d.app.plex(Method::GET, &format!("/library/metadata/{item}"), &plex, &[]).await.status,
+        StatusCode::NOT_FOUND
+    );
+    let jf = d.app.jellyfin_token(&d.admin).await;
+    let found = d.app.jf_json("/Items?SearchTerm=show&Recursive=true", &jf).await;
+    assert!(!found.to_string().contains("The Show"), "{found}");
     d.recorder.cancel();
 }
 
@@ -424,7 +486,7 @@ async fn a_recordings_connection_isnt_taken_by_a_viewer_and_an_administrator_sto
     assert!(stopped.status.is_success(), "{:?}", stopped.body);
     let list = wait_for(&d.app, &d.admin, 10, |l| state_of(l, id) == "done").await;
     assert_eq!(find(&list, id)["reason"], "stopped", "{list:#}");
-    assert!(d.app.media.path().join("tv/Now On").read_dir().unwrap().count() == 1);
+    assert!(recordings(&d).join("Now On").read_dir().unwrap().count() == 1);
     d.recorder.cancel();
 }
 
@@ -447,7 +509,7 @@ async fn a_restart_mid_recording_records_the_rest() {
         .fetch_one(&d.app.state.db.read)
         .await
         .unwrap();
-    let temp = d.app.media.path().join(format!("tv/.pley-recordings/{id}-{token}.ts"));
+    let temp = recordings(&d).join(format!(".pley-recordings/{id}-{token}.ts"));
     let before = std::fs::metadata(&temp).unwrap().len();
     assert!(before > 0);
     let row: String = sqlx::query_scalar("SELECT state FROM live_recordings WHERE id = ?")
@@ -524,7 +586,7 @@ async fn an_account_schedules_so_many_recordings_and_series() {
 }
 
 #[tokio::test]
-async fn recording_is_for_administrators_unless_opened_and_only_they_delete_files() {
+async fn recording_is_for_administrators_unless_opened_and_recordings_are_shared_as_set() {
     let programs = vec![
         Prog { channel: "one", start: 3600, stop: 7200, title: "Shared", ..Prog::default() },
         Prog { channel: "two", start: 3600, stop: 7200, title: "Mine", ..Prog::default() },
@@ -572,24 +634,57 @@ async fn recording_is_for_administrators_unless_opened_and_only_they_delete_file
     assert!(ids(&d.app.get("/api/live/recordings", &bob).await.body).is_empty());
     assert_eq!(state_of(&d.app.get("/api/live/recordings", &carol).await.body, shared), "scheduled");
 
-    // A recording done: Bob can't delete its file, an administrator can.
+    // A recording done: seen by those the settings share it with.
     let short = d
         .app
         .post("/api/live/recordings", &bob, json!({"channel_id": d.channels[2], "now": true, "padding_after": 0}))
         .await;
     let short = short.body["id"].as_i64().unwrap();
-    let list = wait_for(&d.app, &bob, 40, |l| state_of(l, short) == "done").await;
-    assert!(find(&list, short)["bytes"].as_i64().unwrap() > 0);
-    let file = d.app.media.path().join("tv/Short");
-    assert_eq!(file.read_dir().unwrap().count(), 1);
-    let refused = d.app.delete(&format!("/api/live/recordings/{short}?file=true"), &bob).await;
-    assert_eq!(refused.status, StatusCode::FORBIDDEN);
-    assert_eq!(file.read_dir().unwrap().count(), 1);
-    let deleted = d.app.delete(&format!("/api/live/recordings/{short}?file=true"), &d.admin).await;
-    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{:?}", deleted.body);
-    assert_eq!(file.read_dir().unwrap().count(), 0);
-    // It stays, deleted, so a series doesn't record it again.
-    let list = d.app.get("/api/live/recordings", &bob).await.body;
+    let list = wait_for(&d.app, &bob, 40, |l| state_of(l, short) == "done" && find(l, short)["item_id"].is_i64()).await;
+    let item = find(&list, short)["item_id"].as_i64().unwrap();
+    let folder = recordings(&d).join("Short");
+    assert_eq!(folder.read_dir().unwrap().count(), 1);
+    let opens = |token: &str| {
+        let uri = format!("/api/items/{item}");
+        let token = token.to_owned();
+        let app = &d.app;
+        async move { app.get(&uri, &token).await.status }
+    };
+    // Home's by default: Bob and Carol aren't in Home, so only Bob sees it.
+    assert_eq!(d.app.get("/api/live/settings", &d.admin).await.body["recordings_seen_by"], "home");
+    sqlx::query("UPDATE users SET home = 0 WHERE username IN ('bob', 'carol')")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    assert!(!ids(&d.app.get("/api/live/recordings", &carol).await.body).contains(&short));
+    assert_eq!((opens(&bob).await, opens(&carol).await), (StatusCode::OK, StatusCode::NOT_FOUND));
+    // In Home together: Carol sees Bob's.
+    sqlx::query("UPDATE users SET home = 1 WHERE username IN ('bob', 'carol')")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    assert!(ids(&d.app.get("/api/live/recordings", &carol).await.body).contains(&short));
+    assert_eq!(opens(&carol).await, StatusCode::OK);
+    // Only who asked for them: Carol no longer does.
+    set(&d, json!({"recordings_seen_by": "owners"})).await;
+    assert_eq!(opens(&carol).await, StatusCode::NOT_FOUND);
+    // Everyone: she sees it, can't delete it, and keeping it makes it hers.
+    set(&d, json!({"recordings_seen_by": "everyone"})).await;
+    assert_eq!(opens(&carol).await, StatusCode::OK);
+    let refused = d.app.delete(&format!("/api/live/recordings/{short}"), &carol).await;
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("not_yours")));
+    let kept = d.app.put(&format!("/api/live/recordings/{short}"), &carol, json!({"keep": true})).await;
+    assert_eq!((kept.status, kept.body["mine"].as_bool()), (StatusCode::OK, Some(true)), "{:?}", kept.body);
+    // Bob lets it go: Carol still has it, and its file.
+    assert_eq!(d.app.delete(&format!("/api/live/recordings/{short}"), &bob).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(folder.read_dir().unwrap().count(), 1);
+    assert_eq!(state_of(&d.app.get("/api/live/recordings", &carol).await.body, short), "done");
+    // Carol, the last, lets it go: it's deleted, and stays listed for
+    // administrators, so a series doesn't record it again.
+    assert_eq!(d.app.delete(&format!("/api/live/recordings/{short}"), &carol).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(folder.read_dir().unwrap().count(), 0);
+    assert_eq!(opens(&d.admin).await, StatusCode::NOT_FOUND, "its item went with it");
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
     assert_eq!((state_of(&list, short), find(&list, short)["reason"].as_str()), ("deleted", Some("removed")));
     d.recorder.cancel();
 }
@@ -635,20 +730,31 @@ async fn a_recording_in_conflict_leaves_the_tuner_to_the_one_placed_before_it() 
 }
 
 #[tokio::test]
-async fn live_tv_settings_save_while_the_recordings_library_is_away() {
+async fn libraries_and_the_recordings_folder_stay_apart() {
     let (d, _) = dvr(Vec::new(), 1).await;
-    let tv = d.app.media.path().join("tv");
-    std::fs::rename(&tv, d.app.media.path().join("tv-away")).unwrap();
+    let media = d.app.media.path().to_path_buf();
+    let library = d.app.library(&d.admin, "TV", "shows", "tv").await;
+    // A recordings folder in a library's folder, or holding one, is refused.
+    let inside = media.join("tv/Recordings");
+    let found = d.app.post("/api/live/settings/recordings/check", &d.admin, json!({"path": inside})).await;
+    assert_eq!(found.body["problem"], "library_folder", "{:?}", found.body);
     let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
-    settings["recording"] = json!("everyone");
-    let saved = d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
-    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
-    // A library chosen anew is looked at.
-    settings["recordings_tv_library"] = Value::Null;
-    d.app.put("/api/live/settings", &d.admin, settings.clone()).await;
-    settings["recordings_tv_library"] = json!(d.library);
+    settings["recordings_folder"] = json!(media);
     let refused = d.app.put("/api/live/settings", &d.admin, settings).await;
     assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    // A library over the recordings folder, made or changed, is refused.
+    let dvr = media.join("dvr");
+    set(&d, json!({"recordings_folder": dvr})).await;
+    assert!(dvr.is_dir(), "made when saved");
+    let made = d.app.post("/api/libraries", &d.admin, json!({"name": "All", "kind": "movies", "paths": [media]})).await;
+    assert_eq!((made.status, made.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    std::fs::create_dir(dvr.join("Films")).unwrap();
+    let changed =
+        d.app.patch(&format!("/api/libraries/{library}"), &d.admin, json!({"paths": [dvr.join("Films")]})).await;
+    assert_eq!((changed.status, changed.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    // Its disk away later: the other settings still save.
+    std::fs::rename(&dvr, media.join("dvr-away")).unwrap();
+    set(&d, json!({"recording": "everyone"})).await;
     d.recorder.cancel();
 }
 
@@ -692,14 +798,15 @@ async fn set(d: &Dvr, changes: Value) {
     assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
 }
 
-/// The file of recording `id`, done.
+/// The file of recording `id`, done: below the folder it was written in,
+/// kept relative to the data folder when it's in it.
 async fn file_of(d: &Dvr, id: i64) -> std::path::PathBuf {
-    let path: String = sqlx::query_scalar("SELECT path FROM live_recordings WHERE id = ?")
+    let (root, path): (String, String) = sqlx::query_as("SELECT root, path FROM live_recordings WHERE id = ?")
         .bind(id)
         .fetch_one(&d.app.state.db.read)
         .await
         .unwrap();
-    path.into()
+    d.app.state.config.data_dir.join(root).join(path)
 }
 
 #[tokio::test]
@@ -740,7 +847,7 @@ async fn recording_is_off_until_an_administrator_turns_it_on() {
 }
 
 #[tokio::test]
-async fn a_recordings_folder_is_checked_then_joins_its_library() {
+async fn a_recordings_folder_is_checked_then_recordings_go_there() {
     let programs = vec![
         Prog { channel: "one", start: -5, stop: 10, title: "Now On", ..Prog::default() },
         Prog { channel: "two", start: -5, stop: 120, title: "Long On", ..Prog::default() },
@@ -748,54 +855,36 @@ async fn a_recordings_folder_is_checked_then_joins_its_library() {
     let (d, _) = dvr(programs, 2).await;
     let d = &d;
     let check = |path: Value| {
-        let body = json!({"path": path, "tv_library": d.library});
+        let body = json!({"path": path});
         async move { d.app.post("/api/live/settings/recordings/check", &d.admin, body).await }
     };
     let relative = check(json!("dvr")).await;
     assert_eq!(relative.status, StatusCode::OK, "{:?}", relative.body);
-    assert_eq!(relative.body["folder"]["problem"], "not_absolute");
-    let data = d.app.state.config.data_dir.join("recordings");
-    assert_eq!(check(json!(data)).await.body["folder"]["problem"], "in_data_folder");
+    assert_eq!(relative.body["problem"], "not_absolute");
+    // Pley's own, in its data folder, when none is given; the rest of the
+    // data folder never.
+    let own = check(json!("")).await.body;
+    assert_eq!((own["path"].as_str(), own["problem"].as_str()), (recordings(d).to_str(), None), "{own}");
+    assert_eq!(check(json!(d.app.state.config.data_dir)).await.body["problem"], "in_data_folder");
     let folder = d.app.media.path().join("dvr");
     let found = check(json!(folder)).await.body;
-    assert_eq!(found["folder"]["problem"], Value::Null, "{found}");
-    assert_eq!(
-        (found["folder"]["writable"].as_bool(), found["folder"]["will_create"].as_bool()),
-        (Some(true), Some(true))
-    );
-    assert!(found["folder"]["free_bytes"].as_u64().is_some_and(|f| f > 0), "{found}");
+    assert_eq!(found["problem"], Value::Null, "{found}");
+    assert_eq!((found["writable"].as_bool(), found["will_create"].as_bool()), (Some(true), Some(true)));
+    assert!(found["free_bytes"].as_u64().is_some_and(|f| f > 0), "{found}");
     assert!(!folder.exists(), "a check makes nothing");
-    // Without a folder: each library's first folder is checked.
-    let libraries = d.app.post("/api/live/settings/recordings/check", &d.admin, json!({"tv_library": d.library})).await;
-    assert_eq!(libraries.body["libraries"][0]["writable"], true, "{:?}", libraries.body);
     // For administrators only.
     let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
     let refused = d.app.post("/api/live/settings/recordings/check", &bob, json!({"path": folder})).await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
 
-    // Saved: made, and one of the library's folders.
+    // Saved: made, and recordings go there, kept by their full path.
     set(d, json!({"recordings_folder": folder})).await;
-    let shows = folder.join("TV Shows");
-    assert!(shows.is_dir());
-    let library = d.app.get(&format!("/api/libraries/{}", d.library), &d.admin).await.body;
-    let paths: Vec<String> = serde_json::from_value(library["paths"].clone()).unwrap();
-    assert!(paths.contains(&shows.to_string_lossy().into_owned()), "{paths:?}");
-    // It stays one while recordings go there.
-    let first = vec![paths[0].clone()];
-    let kept = d.app.patch(&format!("/api/libraries/{}", d.library), &d.admin, json!({"paths": first})).await;
-    assert_eq!((kept.status, kept.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
-    // A folder that can't be is refused when saved.
-    let mut settings = d.app.get("/api/live/settings", &d.admin).await.body;
-    settings["recordings_folder"] = json!(data);
-    let refused = d.app.put("/api/live/settings", &d.admin, settings).await;
-    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
-
-    // Recordings go there, and are scanned into the library.
+    assert!(folder.is_dir());
     let body = json!({"channel_id": d.channels[0], "now": true, "padding_after": 0});
     let id = d.app.post("/api/live/recordings", &d.admin, body).await.body["id"].as_i64().unwrap();
     wait_for(&d.app, &d.admin, 30, |l| state_of(l, id) == "done").await;
     let file = file_of(d, id).await;
-    assert!(file.starts_with(&shows), "{file:?}");
+    assert!(file.starts_with(&folder) && file.is_file(), "{file:?}");
     wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
 
     // Its disk away: recordings fail, saying so, and nothing is made where
@@ -870,5 +959,287 @@ async fn old_recordings_go_unless_kept_and_room_is_made_for_new_ones() {
     let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, new) == "recording").await;
     assert_eq!((state_of(&list, kept), find(&list, kept)["reason"].as_str()), ("deleted", Some("made_room")));
     assert!(!kept_file.exists());
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_series_keeps_its_latest_and_room_is_made_with_what_was_watched_first() {
+    let programs = vec![
+        Prog { channel: "one", start: -5, stop: 6, title: "Daily", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 6, title: "Daily", ..Prog::default() },
+        Prog { channel: "three", start: -5, stop: 6, title: "Seen", ..Prog::default() },
+        Prog { channel: "one", start: 30, stop: 120, title: "New", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 3).await;
+    let now = |channel| {
+        d.app.post("/api/live/recordings", &d.admin, json!({"channel_id": channel, "now": true, "padding_after": 0}))
+    };
+    let older = now(d.channels[0]).await.body["id"].as_i64().unwrap();
+    let latest = now(d.channels[1]).await.body["id"].as_i64().unwrap();
+    let seen = now(d.channels[2]).await.body["id"].as_i64().unwrap();
+    let ready = |l: &Value, id| state_of(l, id) == "done" && find(l, id)["item_id"].is_i64();
+    wait_for(&d.app, &d.admin, 30, |l| ready(l, older) && ready(l, latest) && ready(l, seen)).await;
+    sqlx::query("UPDATE live_recordings SET start = start - 3600, ended_at = ended_at - 7200 WHERE id = ?")
+        .bind(older)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+
+    // A series that keeps its latest: the older airing goes.
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Daily"})).await;
+    assert_eq!((rule.status, rule.body["keep_latest"].as_i64()), (StatusCode::CREATED, Some(0)), "{:?}", rule.body);
+    let rule = rule.body["id"].as_i64().unwrap();
+    sqlx::query("UPDATE live_recording_owners SET rule_id = ? WHERE recording_id IN (?, ?)")
+        .bind(rule)
+        .bind(older)
+        .bind(latest)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    let changed = d.app.put(&format!("/api/live/rules/{rule}"), &d.admin, json!({"keep_latest": 1})).await;
+    assert_eq!((changed.status, changed.body["keep_latest"].as_i64()), (StatusCode::OK, Some(1)), "{:?}", changed.body);
+    let refused = d.app.put(&format!("/api/live/rules/{rule}"), &d.admin, json!({"keep_latest": 1000})).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+    let list = wait_for(&d.app, &d.admin, 30, |l| state_of(l, older) == "deleted").await;
+    assert_eq!(find(&list, older)["reason"], "series_kept", "{list:#}");
+    assert_eq!(state_of(&list, latest), "done");
+
+    // Room made: the one everyone who asked for it watched goes first,
+    // though it's newer than the other.
+    let item = find(&list, seen)["item_id"].as_i64().unwrap();
+    d.app.post(&format!("/api/items/{item}/watched"), &d.admin, json!({})).await;
+    let seen_file = file_of(&d, seen).await;
+    std::fs::OpenOptions::new().write(true).open(&seen_file).unwrap().set_len(1_800_000_000).unwrap();
+    let print = pley::store::fingerprint(&seen_file).unwrap();
+    sqlx::query("UPDATE live_recordings SET file_size = ?, file_print = ?, ended_at = ended_at + 60 WHERE id = ?")
+        .bind(1_800_000_000_i64)
+        .bind(print)
+        .bind(seen)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    set(&d, json!({"recordings_max_gb": 2, "recordings_make_room": true})).await;
+    let new = record(&d, &d.admin, d.channels[0], start_of(&d, d.channels[0], "New").await).await;
+    let new = new["id"].as_i64().unwrap();
+    let list = wait_for(&d.app, &d.admin, 60, |l| state_of(l, new) == "recording").await;
+    assert_eq!((state_of(&list, seen), find(&list, seen)["reason"].as_str()), ("deleted", Some("made_room")));
+    assert_eq!(state_of(&list, latest), "done", "the one not watched stays: {list:#}");
+    d.recorder.cancel();
+}
+
+/// A stand-in HDHomeRun of `tuners` tuners: channels 1, 2 and 3 (the
+/// guide's One, Two and Three, by number), MPEG-TS at `/auto/v<number>`,
+/// and `503` with `X-HDHomeRun-Error: 805` for a stream beyond its tuners,
+/// as the device answers.
+async fn hdhomerun(programs: Vec<Prog>, tuners: usize) -> (String, Arc<Provider>) {
+    let counts = Arc::new(Provider::default());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let discover = json!({
+        "FriendlyName": "HDHomeRun", "ModelNumber": "HDHR5-4US", "DeviceID": "10ABCDEF",
+        "BaseURL": base, "LineupURL": format!("{base}/lineup.json"), "TunerCount": tuners,
+    });
+    let lineup = json!([
+        {"GuideNumber": "1", "GuideName": "ONE", "URL": format!("{base}/auto/v1")},
+        {"GuideNumber": "2", "GuideName": "TWO", "URL": format!("{base}/auto/v2")},
+        {"GuideNumber": "3", "GuideName": "THREE", "URL": format!("{base}/auto/v3")},
+    ]);
+    let xml = guide_named(&programs, pley::util::now(), ["1", "2", "3"]);
+    let app = Router::new()
+        .route("/discover.json", get(move || async move { axum::Json(discover) }))
+        .route("/lineup.json", get(move || async move { axum::Json(lineup) }))
+        .route("/guide.xml", get(move || async move { ([(header::CONTENT_TYPE, "application/xml")], xml) }))
+        .route(
+            "/auto/{channel}",
+            get(move |State(counts): State<Arc<Provider>>, Path(_c): Path<String>| async move {
+                if counts.open.load(Ordering::SeqCst) >= tuners {
+                    counts.refused.fetch_add(1, Ordering::SeqCst);
+                    return (StatusCode::SERVICE_UNAVAILABLE, [("x-hdhomerun-error", "805 All Tuners In Use")])
+                        .into_response();
+                }
+                ([(header::CONTENT_TYPE, "video/mp2t")], packets(counts.opened())).into_response()
+            }),
+        )
+        .with_state(counts.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, counts)
+}
+
+/// Under way with its connection, not waiting for one.
+fn holding(list: &Value, id: i64) -> bool {
+    state_of(list, id) == "recording" && find(list, id)["waiting"] == false
+}
+
+/// Records what's on now on `channel`, with no padding after.
+async fn record_now(app: &TestApp, token: &str, channel: i64) -> i64 {
+    let body = json!({"channel_id": channel, "now": true, "padding_after": 0});
+    let r = app.post("/api/live/recordings", token, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    r.body["id"].as_i64().unwrap()
+}
+
+/// A source's channels in the lineup, by number.
+async fn lineup_of(app: &TestApp, admin: &str, source: i64) -> Vec<i64> {
+    let lineup = app.get(&format!("/api/live/lineup?source_id={source}"), admin).await.body;
+    let mut channels: Vec<(String, i64)> = lineup
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["number"].as_str().unwrap_or_default().to_owned(), c["id"].as_i64().unwrap()))
+        .collect();
+    channels.sort();
+    channels.into_iter().map(|(_, id)| id).collect()
+}
+
+fn three_at_once() -> Vec<Prog> {
+    vec![
+        Prog { channel: "one", start: -5, stop: 25, title: "First", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 25, title: "Second", ..Prog::default() },
+        Prog { channel: "three", start: -5, stop: 25, title: "Third", ..Prog::default() },
+    ]
+}
+
+#[tokio::test]
+async fn recordings_take_no_more_than_an_hdhomeruns_tuners() {
+    let (base, device) = hdhomerun(three_at_once(), 2).await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    // However many connections are asked for, the device's tuners are its connections.
+    let body = json!({
+        "name": "Tuner", "kind": "hdhomerun", "url": base.trim_start_matches("http://"),
+        "guide_url": format!("{base}/guide.xml"), "max_connections": 9,
+    });
+    let added = app.post("/api/live/sources", &admin, body).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    wait_until_read(&app, &admin).await;
+    assert_eq!(app.get("/api/live/sources", &admin).await.body[0]["max_connections"], 2);
+    let recorder = turn_on(&app, &admin).await;
+    let channels = lineup_of(&app, &admin, added.body["id"].as_i64().unwrap()).await;
+    assert_eq!(channels.len(), 3);
+    let first = record_now(&app, &admin, channels[0]).await;
+    let second = record_now(&app, &admin, channels[1]).await;
+    let third = record_now(&app, &admin, channels[2]).await;
+    // The third, asked for last, is the one that doesn't fit.
+    let list =
+        wait_for(&app, &admin, 20, |l| holding(l, first) && holding(l, second) && find(l, third)["conflict"] == true)
+            .await;
+    assert_eq!(
+        (find(&list, first)["conflict"].as_bool(), find(&list, second)["conflict"].as_bool()),
+        (Some(false), Some(false))
+    );
+    // A viewer can't have a tuner while both record.
+    let refused =
+        app.post(&format!("/api/live/channels/{}/watch", channels[2]), &admin, json!({"client_id": "tv"})).await;
+    assert_eq!(refused.status, StatusCode::CONFLICT, "{:?}", refused.body);
+    let held = refused.body["connections"].as_array().unwrap();
+    assert_eq!(held.len(), 2, "{held:?}");
+    assert!(held.iter().all(|c| c["recording"] == true && c["can_take_over"] == false), "{held:?}");
+    let list = wait_for(&app, &admin, 45, |l| {
+        state_of(l, first) == "done" && state_of(l, second) == "done" && state_of(l, third) == "failed"
+    })
+    .await;
+    assert_eq!(find(&list, third)["reason"], "no_tuner", "{list:#}");
+    // The device was never asked for a third stream.
+    assert_eq!(device.peak.load(Ordering::SeqCst), 2);
+    assert_eq!(device.refused.load(Ordering::SeqCst), 0);
+    recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recording_goes_to_a_copy_on_another_source_when_its_own_is_full() {
+    let (first_base, first_provider) = provider(three_at_once()).await;
+    let (second_base, second_provider) = provider(three_at_once()).await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let mut sources = Vec::new();
+    for (name, base) in [("A", &first_base), ("B", &second_base)] {
+        let body = json!({"name": name, "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1, "failover": true});
+        let added = app.post("/api/live/sources", &admin, body).await;
+        assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+        sources.push(added.body["id"].as_i64().unwrap());
+    }
+    wait_until_read(&app, &admin).await;
+    let recorder = turn_on(&app, &admin).await;
+    let channels = lineup_of(&app, &admin, sources[0]).await;
+    let first = record_now(&app, &admin, channels[0]).await;
+    let second = record_now(&app, &admin, channels[1]).await;
+    let third = record_now(&app, &admin, channels[2]).await;
+    // A's one connection records the first; B's copy the second; nothing is left for the third.
+    let list =
+        wait_for(&app, &admin, 20, |l| holding(l, first) && holding(l, second) && find(l, third)["conflict"] == true)
+            .await;
+    assert_eq!(find(&list, second)["conflict"], false, "{list:#}");
+    let list = wait_for(&app, &admin, 45, |l| state_of(l, first) == "done" && state_of(l, second) == "done").await;
+    assert_eq!(find(&list, third)["state"], "failed", "{list:#}");
+    assert_eq!(first_provider.peak.load(Ordering::SeqCst), 1, "source A's one connection");
+    assert_eq!(second_provider.peak.load(Ordering::SeqCst), 1, "source B's one connection");
+    recorder.cancel();
+}
+
+#[tokio::test]
+async fn no_more_than_eight_record_at_once_on_sources_without_a_limit() {
+    let (base, provider) = provider(three_at_once()).await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let mut sources = Vec::new();
+    for name in ["A", "B", "C"] {
+        // 0: as many connections as are asked for.
+        let body = json!({"name": name, "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 0});
+        let added = app.post("/api/live/sources", &admin, body).await;
+        assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+        sources.push(added.body["id"].as_i64().unwrap());
+    }
+    wait_until_read(&app, &admin).await;
+    let recorder = turn_on(&app, &admin).await;
+    let mut ids = Vec::new();
+    for source in &sources {
+        for channel in lineup_of(&app, &admin, *source).await {
+            ids.push(record_now(&app, &admin, channel).await);
+        }
+    }
+    assert_eq!(ids.len(), 9);
+    let list = wait_for(&app, &admin, 25, |l| {
+        ids.iter().filter(|id| holding(l, **id)).count() == 8 && find(l, ids[8])["conflict"] == true
+    })
+    .await;
+    assert!(ids[..8].iter().all(|id| find(&list, *id)["conflict"] == false), "{list:#}");
+    wait_for(&app, &admin, 45, |l| ids[..8].iter().all(|id| state_of(l, *id) == "done")).await;
+    assert_eq!(provider.peak.load(Ordering::SeqCst), 8);
+    recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recording_waits_for_a_viewers_connection_its_owner_may_not_take() {
+    let programs = vec![
+        Prog { channel: "one", start: -5, stop: 90, title: "Long", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 90, title: "Watched", ..Prog::default() },
+        Prog { channel: "three", start: -5, stop: 90, title: "Taken", ..Prog::default() },
+    ];
+    let (d, provider) = dvr(programs, 1).await;
+    set(&d, json!({"recording": "everyone"})).await;
+    let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
+    let (carol, _) = d.app.user(&d.admin, "carol", json!({})).await;
+    // Bob watches Two: the one connection is his.
+    let watching =
+        d.app.post(&format!("/api/live/channels/{}/watch", d.channels[1]), &bob, json!({"client_id": "tv"})).await;
+    assert_eq!(watching.status, StatusCode::OK, "{:?}", watching.body);
+    let session = watching.body["session_id"].as_str().unwrap().to_owned();
+    // Carol's recording can't take it from him: it waits, and he keeps watching.
+    let carols = record_now(&d.app, &carol, d.channels[0]).await;
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    // Under way, but said to be waiting for a connection.
+    let list = d.app.get("/api/live/recordings", &carol).await.body;
+    assert_eq!(
+        (state_of(&list, carols), find(&list, carols)["waiting"].as_bool()),
+        ("recording", Some(true)),
+        "{list:#}"
+    );
+    let tuners = d.app.get("/api/live/tuners", &d.admin).await.body;
+    assert_eq!(tuners.as_array().unwrap().len(), 1, "{tuners}");
+    assert_eq!(tuners[0]["channel_id"], d.channels[1], "{tuners}");
+    // Bob stops: the connection is free, and her recording starts.
+    assert_eq!(d.app.delete(&format!("/api/live/sessions/{session}"), &bob).await.status, StatusCode::NO_CONTENT);
+    wait_for(&d.app, &carol, 40, |l| state_of(l, carols) == "recording" && find(l, carols)["waiting"] == false).await;
+    assert_eq!(provider.peak.load(Ordering::SeqCst), 1, "never more than the source's one connection");
     d.recorder.cancel();
 }

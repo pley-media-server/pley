@@ -27,7 +27,7 @@ use pley_transcoder_api::{MediaStream, StreamKind};
 use serde::{Deserialize, Serialize};
 
 use super::auth::{CAST_ADMIN_TO_BROWSER, CAST_NEEDS_PIN, PIN_NEEDED, SET_UP_FIRST, check_own_pin, switch_target};
-use super::items::item_or_404;
+use super::items::playable_or_404;
 use crate::auth::scopes::Scope;
 use crate::auth::{AuthUser, CurrentToken, hash_token, new_token};
 use crate::catalog::{self, ItemSummary};
@@ -1180,7 +1180,7 @@ async fn cast_to_device(state: &AppState, user: &AuthUser, id: &str, body: Cast)
     let (Some(item_id), None, None) = (body.item_id, body.playlist_id, body.channel_id) else {
         return Err(not_castable());
     };
-    let row = item_or_404(state, user.id, item_id).await?;
+    let row = playable_or_404(state, user, item_id).await?;
     if !WITH_TRACKS.contains(&row.kind.as_str()) {
         return Err(not_castable());
     }
@@ -1255,7 +1255,7 @@ pub async fn cast(
     let (mut audio_index, mut subtitle_index) = (None, None);
     let kind = match (body.item_id, body.playlist_id, body.channel_id) {
         (Some(item_id), None, None) => {
-            let row = item_or_404(&state, user.id, item_id).await?;
+            let row = playable_or_404(&state, &user, item_id).await?;
             if !CASTABLE.contains(&row.kind.as_str()) {
                 return Err(AppError::bad_request(
                     "only movies, episodes, shows, seasons, tracks, albums and artists can be cast",

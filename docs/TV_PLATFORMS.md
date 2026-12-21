@@ -172,8 +172,9 @@ it, for the native app too.
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv). The rail
-shows it after Home, remembered on the TV so it shows at launch. On this TV:
+Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
+the web app's alone for now. The rail shows it after Home, remembered on
+the TV so it shows at launch. On this TV:
 
 - **Categories:** Left from the channels opens them, with Search at their
   head (the TV's own keyboard). Back leaves search results for the category

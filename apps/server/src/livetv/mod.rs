@@ -104,6 +104,20 @@ pub enum Access {
     Admins,
 }
 
+/// Who sees the recordings others asked for (administrators see them all;
+/// profiles with an age limit only their own).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SeenBy {
+    /// Only those who asked for them.
+    Owners,
+    /// The household: accounts in Home see one another's.
+    #[default]
+    Home,
+    /// Everyone who watches Live TV.
+    Everyone,
+}
+
 /// Live TV's settings (administrators', in Settings → Live TV).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -135,15 +149,15 @@ pub struct LiveSettings {
     pub recording_enabled: bool,
     /// Who may record, of those who may watch (administrators always do).
     pub recording: Access,
-    /// The libraries recordings go into: a TV library's first folder for
-    /// episodes, a movie library's for films. Without either, nothing records.
-    pub recordings_tv_library: Option<i64>,
-    pub recordings_movie_library: Option<i64>,
-    /// A folder of its own for recordings, apart from the libraries' (an
-    /// absolute path): episodes go in its `TV Shows`, films in its `Movies`,
-    /// which are added to the libraries' folders. `None`: below each
-    /// library's first folder.
+    /// Who sees the recordings others asked for.
+    pub recordings_seen_by: SeenBy,
+    /// The folder recordings go in (an absolute path, in no library's
+    /// folder). `None`: Pley's own, `recordings` in its data folder.
     pub recordings_folder: Option<String>,
+    /// Seconds recorded before a program starts and after it ends, unless
+    /// whoever records it says otherwise.
+    pub recordings_padding_before: i64,
+    pub recordings_padding_after: i64,
     /// What a recording leaves free on its disk worked out from the disk:
     /// [`AUTO_FREE_SHARE`] of it, within [`AUTO_FREE_LEAST`] and
     /// [`AUTO_FREE_MOST`]. Otherwise `recordings_min_free_gb`.
@@ -206,9 +220,10 @@ impl Default for LiveSettings {
             denied_users: Vec::new(),
             recording_enabled: false,
             recording: Access::Admins,
-            recordings_tv_library: None,
-            recordings_movie_library: None,
+            recordings_seen_by: SeenBy::Home,
             recordings_folder: None,
+            recordings_padding_before: recordings::PADDING_BEFORE,
+            recordings_padding_after: recordings::PADDING_AFTER,
             recordings_min_free_auto: true,
             recordings_min_free_gb: 10,
             recordings_max_gb: 0,
@@ -240,6 +255,16 @@ impl LiveSettings {
         }
         if self.recordings_keep_days > 3650 {
             return Err(AppError::bad_request("recordings_keep_days must be between 0 and 3,650"));
+        }
+        for padding in [self.recordings_padding_before, self.recordings_padding_after] {
+            if !(0..=recordings::MAX_PADDING).contains(&padding) {
+                return Err(AppError::bad_request("recordings' padding must be between 0 and 3,600 seconds"));
+            }
+        }
+        if let Some(folder) = &self.recordings_folder
+            && (folder.len() > 1024 || !std::path::Path::new(folder).is_absolute())
+        {
+            return Err(AppError::bad_request("recordings_folder must be an absolute path"));
         }
         Ok(())
     }
@@ -900,15 +925,17 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    /// Checks and keeps `settings`: with the libraries whose folders the
-    /// recordings folder joined, to be scanned.
-    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<(Arc<LiveSettings>, Vec<i64>), AppError> {
+    /// Checks and keeps `settings`.
+    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.recordings_folder = settings.recordings_folder.map(|f| f.trim().to_owned()).filter(|f| !f.is_empty());
+        // Pley's own folder named is no folder chosen.
+        if settings.recordings_folder.as_deref().map(std::path::Path::new) == Some(self.own_recordings_dir()) {
+            settings.recordings_folder = None;
+        }
         settings.check()?;
-        let checked = self.check_recordings_libraries(&settings, &self.settings()).await?;
-        // Made and joined before they're kept: nothing is kept that didn't.
-        let joined = if checked { self.attach_recordings_folder(&settings).await? } else { Vec::new() };
-        Ok((self.store_settings(settings).await?, joined))
+        // Made before they're kept: nothing is kept that can't be written.
+        self.check_recordings_folder(&settings, &self.settings()).await?;
+        self.store_settings(settings).await
     }
 
     /// Keeps `settings`, checked already, and goes by them.
@@ -983,7 +1010,7 @@ impl LiveTv {
     }
 
     /// Whether the account is one of the household's (in Home).
-    async fn in_home(&self, user_id: i64) -> bool {
+    pub(crate) async fn in_home(&self, user_id: i64) -> bool {
         sqlx::query_scalar::<_, bool>("SELECT home FROM users WHERE id = ?")
             .bind(user_id)
             .fetch_optional(&self.db.read)
