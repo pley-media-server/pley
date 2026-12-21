@@ -48,10 +48,6 @@ pub enum AppError {
     /// The second step of a sign-in is missing or wrong (see `crate::two_step`).
     #[error("{0}")]
     TwoStep(String),
-    /// The second step of a sign-in is the account's passkey, and none was
-    /// given: `401` with `{ code: "two_step_passkey", message }`.
-    #[error("confirm it's you with your passkey")]
-    TwoStepPasskey,
     /// A sign-in that sets up two-step sign-in first, which the server
     /// requires: `401` with `{ code: "two_step_setup", message, setup }`,
     /// `setup` being the secret to add to an authenticator app.
@@ -119,7 +115,6 @@ impl AppError {
             Self::NotImplemented(m) => Self::NotImplemented(m.clone()),
             Self::TooManyRequests(m) => Self::TooManyRequests(m.clone()),
             Self::TwoStep(m) => Self::TwoStep(m.clone()),
-            Self::TwoStepPasskey => Self::TwoStepPasskey,
             Self::TwoStepSetup(m, s) => Self::TwoStepSetup(m.clone(), s.clone()),
             Self::InvalidToken => Self::InvalidToken,
             Self::TokenPlacement => Self::TokenPlacement,
@@ -143,7 +138,6 @@ impl AppError {
             Self::NotImplemented(_) => (StatusCode::NOT_IMPLEMENTED, "not_implemented"),
             Self::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             Self::TwoStep(_) => (StatusCode::UNAUTHORIZED, "two_step"),
-            Self::TwoStepPasskey => (StatusCode::UNAUTHORIZED, "two_step_passkey"),
             Self::TwoStepSetup(..) => (StatusCode::UNAUTHORIZED, "two_step_setup"),
             Self::InvalidToken | Self::CompatibilityToken => (StatusCode::UNAUTHORIZED, "unauthorized"),
             Self::TokenPlacement => (StatusCode::BAD_REQUEST, "bad_request"),
@@ -249,7 +243,6 @@ mod tests {
             (AppError::Unavailable("no".into()), 503, "unavailable"),
             (AppError::StreamsFull(crate::playback::Pool::Video, "no".into()), 503, "unavailable"),
             (AppError::TwoStep("no".into()), 401, "two_step"),
-            (AppError::TwoStepPasskey, 401, "two_step_passkey"),
             (AppError::TwoStepSetup("no".into(), json!({})), 401, "two_step_setup"),
             (AppError::InvalidToken, 401, "unauthorized"),
             (AppError::TokenPlacement, 400, "bad_request"),

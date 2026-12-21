@@ -11,17 +11,15 @@ describes how they are made.
 
 ### Added
 
-- Sign in with a passkey, with no username or password, at the sign-in
-  addresses an administrator lists in Settings → Server → Sign-in. People
-  add their passkeys in Account, and after a password a passkey also works
-  as the second step of two-step sign-in.
-- Sign in with an OpenID Connect provider such as Authentik, Keycloak or
-  Pocket ID, set up in Settings → Server → Single sign-on. People link their
-  account to it in Account, or accept an invitation with it.
-- Sign in with Tailscale from your own device on the server's tailnet,
-  once an administrator turns it on in Settings → Server → Sign-in and you
-  link your account in Account. It isn't offered to administrators.
-- An administrator can remove someone's provider and Tailscale links in
+- Sign in with a passkey, single sign-on (an OpenID Connect provider such
+  as Authentik, Keycloak or Pocket ID), or Tailscale from your own device
+  on the server's tailnet. An administrator turns each on in Settings →
+  Sign-in, where requiring two-step sign-in and apps by other publishers
+  now are too. People add passkeys and link their account in Account →
+  Sign-in and security, or accept an invitation with single sign-on.
+  Passkeys and single sign-on work at the public addresses listed in
+  Settings → Network, and Tailscale isn't offered to administrators.
+- An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in
   Settings > Live TV, add a source of the HDHomeRun kind with its address

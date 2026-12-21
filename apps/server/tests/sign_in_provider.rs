@@ -19,14 +19,41 @@ use common::{Reply, TestApp};
 
 const ORIGIN: &str = "https://pley.example.com";
 
-/// A server at `ORIGIN` with the test provider set up: the admin's token.
+/// A server at `ORIGIN` with the test provider set up and turned on: the
+/// admin's token.
 async fn with_provider(app: &TestApp, provider: &Provider) -> String {
     let admin = app.setup_admin().await;
-    let saved = app.put("/api/settings", &admin, json!({"sign_in_addresses": [ORIGIN]})).await;
+    let saved = app.put("/api/settings", &admin, json!({"public_addresses": [ORIGIN]})).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
     let saved = set_up(app, &admin, provider, json!({"client_secret": oidc::CLIENT_SECRET})).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    turn(app, &admin, true).await;
     admin
+}
+
+/// Turns signing in with the provider on or off.
+async fn turn(app: &TestApp, admin: &str, on: bool) {
+    let saved = app.put("/api/settings", admin, json!({"provider_sign_in": on})).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+}
+
+/// The ways to sign in Pley's page at `ORIGIN` is offered.
+async fn offered(app: &TestApp) -> Value {
+    page(app, Method::POST, "/api/auth/options", None, None).await.body["methods"].clone()
+}
+
+/// What Account shows of the provider for the account of `token`.
+async fn mine(app: &TestApp, token: &str) -> Value {
+    let mine = app.get("/api/me/sign-in", token).await;
+    assert_eq!(mine.status, StatusCode::OK, "{}", mine.text());
+    let methods = mine.body["methods"].as_array().unwrap();
+    methods.iter().find(|method| method["kind"] == "provider").cloned().unwrap_or(Value::Null)
+}
+
+/// The provider as Settings → Sign-in shows it.
+fn provider_of(status: &Value) -> Value {
+    let methods = status["methods"].as_array().unwrap();
+    methods.iter().find(|method| method["kind"] == "provider").cloned().unwrap()
 }
 
 async fn set_up(app: &TestApp, admin: &str, provider: &Provider, more: Value) -> Reply {
@@ -136,18 +163,23 @@ async fn an_account_linked_to_the_provider_signs_in_with_it() {
     assert_eq!(server.body["sign_in_provider_origin"].as_str(), Some(provider.issuer.trim_end_matches('/')));
     let (bob, _) = app.user(&admin, "bob", json!({})).await;
 
-    // The button's name, for anyone.
+    // The button's name, for Pley's page at a public address.
+    assert_eq!(offered(&app).await, json!([{"kind": "password"}, {"kind": "provider", "name": "Home ID"}]));
     let server = app.call(Method::GET, "/api/server", None, None, &[]).await;
-    assert_eq!(server.body["sign_in_provider"], "Home ID");
+    assert!(server.body.get("sign_in_provider").is_none(), "{}", server.text());
 
     // Linking takes a confirmed session.
     let refused = page(&app, Method::POST, "/api/me/provider/link", Some(&bob), None).await;
     assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("confirm")));
     confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
-    let mine = app.get("/api/me/provider", &bob).await;
-    assert_eq!(mine.body["provider"]["name"], "Home ID");
-    assert_eq!(mine.body["link"]["shown_as"], "bob-sub@id");
+    assert_eq!(mine(&app, &bob).await, json!({"kind": "provider", "name": "Home ID", "link": null}));
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
+    assert_eq!(mine(&app, &bob).await["link"]["shown_as"], "bob-sub@id");
+    // An administrator sees that Bob is linked, never to whom.
+    let users = app.get("/api/users", &admin).await;
+    let listed = users.body.as_array().unwrap().iter().find(|user| user["username"] == "bob").unwrap();
+    assert_eq!(listed["links"], json!([{"kind": "provider", "name": "Home ID"}]));
+    assert!(!users.mentions("bob-sub"));
 
     // The return address is the listed one, whatever Host says.
     let started = start(&app, "/library/2").await;
@@ -164,7 +196,7 @@ async fn an_account_linked_to_the_provider_signs_in_with_it() {
     assert!(cookies(&answer).get("__Host-pley_provider").is_some_and(String::is_empty), "the binding is cleared");
     let me = app.get("/api/auth/me", &session(&answer)).await;
     assert_eq!(me.body["username"], "bob");
-    assert!(app.get("/api/me/provider", &bob).await.body["link"]["last_used_at"].is_i64());
+    assert!(mine(&app, &bob).await["link"]["last_used_at"].is_i64());
 
     // Someone at the provider no account is linked to.
     let stranger = sign_in(&app, &provider, "stranger").await;
@@ -320,7 +352,7 @@ async fn the_providers_documents_are_bounded_and_checked() {
     // A JWK set over 256 KiB.
     provider.behave(|b| b.jwks_override = Some(format!(r#"{{"keys": [], "padding": "{}"}}"#, "a".repeat(300 * 1024))));
     confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider_error=unavailable");
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider_error=unavailable");
     provider.behave(|b| b.jwks_override = None);
 
     // Discovery must name the issuer exactly, and its endpoints must be
@@ -346,7 +378,7 @@ async fn the_providers_documents_are_bounded_and_checked() {
 }
 
 #[tokio::test]
-async fn signing_in_starts_only_at_a_sign_in_address() {
+async fn signing_in_starts_only_at_a_public_address() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
     with_provider(&app, &provider).await;
@@ -354,10 +386,24 @@ async fn signing_in_starts_only_at_a_sign_in_address() {
     for origin in ["https://evil.example", "http://pley.example.com"] {
         let elsewhere =
             app.call(Method::POST, "/api/auth/provider/start", None, Some(body.clone()), &[("origin", origin)]).await;
-        assert_eq!(elsewhere.body["code"], "not_a_sign_in_address", "{origin}");
+        assert_eq!(elsewhere.body["code"], "not_a_public_address", "{origin}");
+        let offered = app.call(Method::POST, "/api/auth/options", None, None, &[("origin", origin)]).await;
+        assert_eq!(offered.body["methods"], json!([{"kind": "password"}]), "{origin}");
     }
-    let no_origin = app.call(Method::POST, "/api/auth/provider/start", None, Some(body.clone()), &[]).await;
-    assert_eq!(no_origin.status, StatusCode::FORBIDDEN);
+    // Nor without an `Origin`, whatever `Host` and the forwarded headers
+    // say, nor from another site's page.
+    for headers in [
+        vec![],
+        vec![("host", "pley.example.com"), ("x-forwarded-host", "pley.example.com"), ("x-forwarded-proto", "https")],
+        vec![("origin", ORIGIN), ("sec-fetch-site", "cross-site")],
+        vec![("origin", ORIGIN), ("sec-fetch-site", "same-site")],
+    ] {
+        let refused = app.call(Method::POST, "/api/auth/provider/start", None, Some(body.clone()), &headers).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{headers:?}");
+        assert_eq!(refused.body["code"], "not_a_public_address", "{headers:?}");
+        let offered = app.call(Method::POST, "/api/auth/options", None, None, &headers).await;
+        assert_eq!(offered.body["methods"], json!([{"kind": "password"}]), "{headers:?}");
+    }
 
     // Sign-ins waiting from one address are capped.
     let mut last = StatusCode::OK;
@@ -416,6 +462,16 @@ async fn an_account_with_two_step_sign_in_finishes_with_its_second_step() {
     let wrong = go_on(&app, &cookie, json!({"code": "000000"})).await;
     assert_eq!((asked.status, asked.body["code"].as_str()), (StatusCode::UNAUTHORIZED, Some("two_step")));
     assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
+    // The second step is given at a public address too, by Pley's page.
+    for headers in [
+        vec![("cookie", cookie.as_str())],
+        vec![("cookie", cookie.as_str()), ("origin", "https://evil.example")],
+        vec![("cookie", cookie.as_str()), ("origin", ORIGIN), ("sec-fetch-site", "cross-site")],
+    ] {
+        let body = Some(json!({"code": recovery[1]}));
+        let refused = app.call(Method::POST, "/api/auth/continue", None, body, &headers).await;
+        assert_eq!(refused.body["code"], "not_a_public_address", "{headers:?}");
+    }
     let headers = [("cookie", cookie.as_str()), ("origin", ORIGIN)];
     let done = app.call(Method::POST, "/api/auth/continue", None, Some(json!({"code": recovery[1]})), &headers).await;
     assert_eq!(done.status, StatusCode::OK, "{}", done.text());
@@ -449,6 +505,47 @@ async fn the_provider_alone_doesnt_satisfy_required_two_step_sign_in() {
 }
 
 #[tokio::test]
+async fn the_provider_never_sets_up_an_authenticator_app_for_an_account_with_a_passkey() {
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = with_provider(&app, &provider).await;
+    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let mut passkey = Passkey::new();
+    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&bob), None).await;
+    let answer = passkey.register(&options.body, ORIGIN);
+    let added = page(&app, Method::POST, "/api/me/passkeys", Some(&bob), Some(answer)).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
+    app.turn_on_two_step(&admin, "secret-one").await;
+    let on = app.put("/api/settings", &admin, json!({"require_two_step": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+
+    // The provider is one factor: Bob is sent on to a second step, which
+    // is his passkey, so he is told to sign in with it. Whoever has his
+    // account at the provider alone gets no authenticator app of their own.
+    let answer = sign_in(&app, &provider, "bob-sub").await;
+    assert!(location(&answer).starts_with("/login?continue=provider"));
+    assert!(!cookies(&answer).contains_key("pley_token"));
+    let cookie = format!("__Host-pley_pending={}", cookies(&answer)["__Host-pley_pending"]);
+    for body in [json!({}), json!({"setup_id": "made-up", "code": "000000"})] {
+        let refused = go_on(&app, &cookie, body).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
+        assert_eq!(refused.body["code"], "use_passkey");
+        assert!(!cookies(&refused).contains_key("pley_token"));
+    }
+
+    // Nor does the provider confirm who he is: his passkey does.
+    assert_eq!(app.get("/api/me/sign-in", &bob).await.body["confirm_with"], json!(["passkey"]));
+    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
+    let confirming = page(&app, Method::POST, "/api/me/provider/confirm", Some(&bob), None).await;
+    assert_eq!(confirming.status, StatusCode::FORBIDDEN, "{}", confirming.text());
+    assert_eq!(confirming.body["code"], "use_passkey");
+}
+
+#[tokio::test]
 async fn an_invitation_makes_an_account_linked_to_the_provider() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
@@ -476,7 +573,9 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     // Its only way in can't be removed.
     let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&carol), Some(json!({"password": "x"}))).await;
     assert_eq!(confirmed.status, StatusCode::FORBIDDEN, "no password to confirm with");
-    assert_eq!(app.get("/api/auth/me", &carol).await.body["provider"], true);
+    assert_eq!(app.get("/api/auth/me", &carol).await.body["links"], json!([{"kind": "provider", "name": "Home ID"}]));
+    // The provider confirms who she is.
+    assert_eq!(app.get("/api/me/sign-in", &carol).await.body["confirm_with"], json!(["provider"]));
 
     // The same person at the provider can't take a second invitation.
     let invite = app.post("/api/invites", &admin, json!({})).await;
@@ -490,20 +589,21 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     // She confirms who she is at the provider, as the person linked.
     let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(&carol), None).await);
     let wrong = callback(&app, &provider.sign_in(&confirming.url, "someone-else"), Some(&confirming.cookie)).await;
-    assert_eq!(location(&wrong), "/account?provider_error=not_linked");
+    assert_eq!(location(&wrong), "/account/security?provider_error=not_linked");
     let unlinked = page(&app, Method::DELETE, "/api/me/provider", Some(&carol), None).await;
     assert_eq!(unlinked.body["code"], "confirm");
     let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(&carol), None).await);
     let right = callback(&app, &provider.sign_in(&confirming.url, "carol-sub"), Some(&confirming.cookie)).await;
-    assert_eq!(location(&right), "/account?provider=confirmed");
+    assert_eq!(location(&right), "/account/security?provider=confirmed");
     // Confirmed, the provider is still her only way in; with a passkey, it isn't.
     let unlinked = page(&app, Method::DELETE, "/api/me/provider", Some(&carol), None).await;
     assert_eq!(unlinked.status, StatusCode::CONFLICT, "{}", unlinked.text());
+    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&carol), None).await;
     assert_eq!(options.status, StatusCode::OK, "{}", options.text());
     let mut passkey = Passkey::new();
-    let mut answer = passkey.register(&options.body, ORIGIN);
-    answer["name"] = json!("Phone");
+    let answer = passkey.register(&options.body, ORIGIN);
     let added = page(&app, Method::POST, "/api/me/passkeys", Some(&carol), Some(answer)).await;
     assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
     let unlinked = page(&app, Method::DELETE, "/api/me/provider", Some(&carol), None).await;
@@ -519,10 +619,10 @@ async fn links_are_one_to_one_and_unlinking_signs_out_elsewhere() {
     let (ann, _) = app.user(&admin, "ann", json!({})).await;
     confirm(&app, &bob, "test-pass-1").await;
     confirm(&app, &ann, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
     // Someone linked to another account, and an account linked to someone.
-    assert_eq!(link(&app, &provider, &ann, "bob-sub").await, "/account?provider_error=linked_elsewhere");
-    assert_eq!(link(&app, &provider, &bob, "other-sub").await, "/account?provider_error=already_linked");
+    assert_eq!(link(&app, &provider, &ann, "bob-sub").await, "/account/security?provider_error=linked_elsewhere");
+    assert_eq!(link(&app, &provider, &bob, "other-sub").await, "/account/security?provider_error=already_linked");
 
     // Unlinking takes a confirmed session, and signs out everywhere else.
     let elsewhere = app.login("bob", "test-pass-1").await;
@@ -534,7 +634,7 @@ async fn links_are_one_to_one_and_unlinking_signs_out_elsewhere() {
     assert_eq!(unlinked.status, StatusCode::NO_CONTENT, "{}", unlinked.text());
     assert_eq!(app.get("/api/auth/me", &elsewhere).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(app.get("/api/auth/me", &fresh).await.status, StatusCode::OK);
-    assert!(app.get("/api/me/provider", &fresh).await.body["link"].is_null());
+    assert!(mine(&app, &fresh).await["link"].is_null());
     assert!(location(&sign_in(&app, &provider, "bob-sub").await).contains("provider_error=not_linked"));
 }
 
@@ -556,14 +656,23 @@ async fn only_administrators_set_the_provider_up_and_its_secret_never_comes_back
     let app = TestApp::new().await;
     let admin = with_provider(&app, &provider).await;
     let (bob, _) = app.user(&admin, "bob", json!({})).await;
-    assert_eq!(app.get("/api/sign-in-provider", &bob).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(app.get("/api/sign-in", &bob).await.status, StatusCode::FORBIDDEN);
     assert_eq!(set_up(&app, &bob, &provider, json!({})).await.status, StatusCode::FORBIDDEN);
     assert_eq!(app.delete("/api/sign-in-provider", &bob).await.status, StatusCode::FORBIDDEN);
+    let (access, _) = app.app_token(1, "library play").await;
+    assert_eq!(app.app_call(Method::GET, "/api/sign-in", &access, None).await.status, StatusCode::FORBIDDEN);
 
-    let shown = app.get("/api/sign-in-provider", &admin).await;
-    assert_eq!(shown.body["provider"]["client_secret_set"], true);
-    assert_eq!(shown.body["redirect_uris"], json!([format!("{ORIGIN}/api/auth/provider/callback")]));
-    assert!(!shown.mentions(oidc::CLIENT_SECRET));
+    let status = app.get("/api/sign-in", &admin).await;
+    assert_eq!(status.body["public_addresses"], json!([ORIGIN]));
+    let kinds: Vec<&str> =
+        status.body["methods"].as_array().unwrap().iter().map(|method| method["kind"].as_str().unwrap()).collect();
+    assert_eq!(kinds, ["password", "passkey", "provider", "tailscale"]);
+    let shown = provider_of(&status.body);
+    assert_eq!(shown["on"], true);
+    assert_eq!(shown["provider"]["client_secret_set"], true);
+    assert_eq!(shown["linked"], 0);
+    assert_eq!(shown["redirect_uris"], json!([format!("{ORIGIN}/api/auth/provider/callback")]));
+    assert!(!status.mentions(oidc::CLIENT_SECRET));
     // Saved without one, the secret kept stays (the token endpoint checks it).
     let renamed = set_up(&app, &admin, &provider, json!({"name": "Family ID"})).await;
     assert_eq!(renamed.status, StatusCode::OK, "{}", renamed.text());
@@ -572,7 +681,7 @@ async fn only_administrators_set_the_provider_up_and_its_secret_never_comes_back
         sqlx::query_scalar("SELECT client_secret FROM sign_in_provider").fetch_one(&app.state.db.read).await.unwrap();
     assert!(!stored.contains(oidc::CLIENT_SECRET));
     confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
 
     // Its issuer stays while accounts are linked there; and the secret kept
     // never goes to another issuer: a new one takes it again.
@@ -583,23 +692,58 @@ async fn only_administrators_set_the_provider_up_and_its_secret_never_comes_back
     let moved = set_up(&app, &admin, &elsewhere, json!({"client_secret": "another"})).await;
     assert_eq!(moved.status, StatusCode::CONFLICT, "{}", moved.text());
 
-    // Turned off: no button, no sign-in; and a provider that stopped
-    // answering can still be turned off.
+    // Turned off: no button, no sign-in, nothing of it in Account; the
+    // links stay. A provider that stopped answering can still be turned off.
     provider.behave(|b| b.discovery = Some(Box::new(|d| d["issuer"] = json!("https://someone.else"))));
     let broken = set_up(&app, &admin, &provider, json!({"name": "Renamed"})).await;
     assert_eq!(broken.status, StatusCode::BAD_REQUEST, "{}", broken.text());
-    let off = set_up(&app, &admin, &provider, json!({"enabled": false})).await;
-    assert_eq!(off.status, StatusCode::OK, "{}", off.text());
+    turn(&app, &admin, false).await;
     provider.behave(|b| b.discovery = None);
-    assert!(app.call(Method::GET, "/api/server", None, None, &[]).await.body["sign_in_provider"].is_null());
+    assert_eq!(offered(&app).await, json!([{"kind": "password"}]));
     assert_eq!(try_start(&app, json!({"purpose": "sign_in"})).await.status, StatusCode::NOT_FOUND);
-    set_up(&app, &admin, &provider, json!({"enabled": true})).await;
+    assert_eq!(mine(&app, &bob).await, Value::Null);
+    assert_eq!(provider_of(&app.get("/api/sign-in", &admin).await.body)["linked"], 1);
+    turn(&app, &admin, true).await;
+    assert_eq!(location(&sign_in(&app, &provider, "bob-sub").await), "/library/2");
 
     // Removed: links go, and linked accounts are signed out.
     let removed = app.delete("/api/sign-in-provider", &admin).await;
     assert_eq!(removed.status, StatusCode::NO_CONTENT, "{}", removed.text());
     assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::UNAUTHORIZED);
-    assert!(app.get("/api/sign-in-provider", &admin).await.body["provider"].is_null());
+    let status = app.get("/api/sign-in", &admin).await;
+    let gone = provider_of(&status.body);
+    assert!(gone["provider"].is_null());
+    assert_eq!((gone["on"].as_bool(), gone["linked"].as_i64()), (Some(false), Some(0)), "and it is off");
+}
+
+#[tokio::test]
+async fn the_provider_turns_on_only_once_set_up_at_a_public_address() {
+    let provider = Provider::start().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let turn_on = || app.put("/api/settings", &admin, json!({"provider_sign_in": true}));
+
+    // None set up, and no public address.
+    assert_eq!(app.get("/api/settings", &admin).await.body["provider_sign_in"], false, "off until turned on");
+    assert_eq!(turn_on().await.status, StatusCode::BAD_REQUEST);
+    let listed = app.put("/api/settings", &admin, json!({"public_addresses": [ORIGIN]})).await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
+    assert_eq!(turn_on().await.status, StatusCode::BAD_REQUEST, "none set up");
+
+    // Set up, it is still off until turned on.
+    let saved = set_up(&app, &admin, &provider, json!({"client_secret": oidc::CLIENT_SECRET})).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    assert_eq!(provider_of(&saved.body)["on"], false);
+    assert_eq!(offered(&app).await, json!([{"kind": "password"}]));
+    assert_eq!(try_start(&app, json!({"purpose": "sign_in"})).await.status, StatusCode::NOT_FOUND);
+
+    // Not on with the addresses taken away, in one save or two.
+    let both = app.put("/api/settings", &admin, json!({"provider_sign_in": true, "public_addresses": []})).await;
+    assert_eq!(both.status, StatusCode::BAD_REQUEST, "{}", both.text());
+    assert_eq!(turn_on().await.status, StatusCode::OK);
+    let emptied = app.put("/api/settings", &admin, json!({"public_addresses": []})).await;
+    assert_eq!(emptied.status, StatusCode::BAD_REQUEST, "{}", emptied.text());
+    assert_eq!(offered(&app).await, json!([{"kind": "password"}, {"kind": "provider", "name": "Home ID"}]));
 }
 
 #[tokio::test]
@@ -631,9 +775,11 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
     let admin = with_provider(&app, &provider).await;
+    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
     let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
     confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
     let other = app.login("bob", "test-pass-1").await;
     let (secret, _) = app.turn_on_two_step(&bob, "test-pass-1").await;
     let fresh = bob;
@@ -647,7 +793,7 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
     // can't add a passkey yet.
     let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(&fresh), None).await);
     let back = callback(&app, &provider.sign_in(&confirming.url, "bob-sub"), Some(&confirming.cookie)).await;
-    assert_eq!(location(&back), "/account?provider=second_step");
+    assert_eq!(location(&back), "/account/security?provider=second_step");
     let early = page(&app, Method::POST, "/api/me/passkeys/options", Some(&fresh), None).await;
     assert_eq!(early.body["code"], "confirm", "{}", early.text());
     // Another session's code doesn't finish it.
@@ -686,12 +832,13 @@ async fn administrators_dont_use_a_plain_http_provider() {
     // Someone linked before becoming one signs in with it no more.
     let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
     confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account?provider=linked");
+    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
     let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
     assert_eq!(made.status, StatusCode::OK, "{}", made.text());
     assert!(location(&sign_in(&app, &provider, "bob-sub").await).contains("provider_error=not_for_administrators"));
     let confirming = page(&app, Method::POST, "/api/me/provider/confirm", Some(&bob), None).await;
     assert_eq!(confirming.body["code"], "not_for_administrators");
+    assert_eq!(mine(&app, &bob).await, Value::Null, "nor does Account show it");
 
     // One that signs in only with it isn't made one.
     let invite = app.post("/api/invites", &admin, json!({})).await;

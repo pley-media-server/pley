@@ -303,7 +303,8 @@ async fn authenticate(
         origins: compatibility::Origins::default(),
     };
     let account = crate::api::auth::check_password(&state, &username, password, source).await?;
-    crate::api::auth::second_step(&state, account.id, &account.username, None, None, None).await?;
+    crate::api::auth::second_step(&state, account.id, &account.username, crate::sign_in::Strength::One, None, None)
+        .await?;
     let (token, _) = state.auth.create_compatibility_token(account.id, &asked).await?;
     tracing::info!("'{}' signed in to the Jellyfin-compatible API from {}", account.username, asked.name);
     // Its first use, from where it signed in: the account page shows it.

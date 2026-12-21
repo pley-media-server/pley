@@ -2,7 +2,8 @@
 //! Discovery 1.0, the authorization code flow with PKCE, RFC 7636), one per
 //! server, which an administrator sets up.
 //!
-//! * **Where it answers.** The return address is a sign-in address's
+//! * **Off until turned on** (`provider_sign_in`), once it is set up.
+//! * **Where it answers.** The return address is a public address's
 //!   [`CALLBACK_PATH`], picked by the page's `Origin` from the list (see
 //!   [`super`]), and kept with the sign-in: the token request sends that
 //!   same address. Nothing comes from `Host` or `X-Forwarded-Proto`.
@@ -32,7 +33,7 @@
 //! * **A provider is one factor.** An account with two-step sign-in, or on
 //!   a server that requires it, gets a ticket instead of a session (one
 //!   use, 5 minutes, in `__Host-pley_pending`) and finishes signing in with
-//!   its code or passkey.
+//!   its code.
 //! * **The client secret** is sealed with a key derived from `secret.key`,
 //!   is never shown again once saved, and never goes to the log.
 
@@ -57,9 +58,10 @@ use super::jws::{self, Claims, Expected, Jwk};
 use crate::db::Db;
 use crate::error::AppError;
 use crate::oauth::fetch::is_public;
+use crate::settings::SettingsStore;
 use crate::util::now;
 
-/// Where the provider sends people back, under a sign-in address.
+/// Where the provider sends people back, under a public address.
 pub const CALLBACK_PATH: &str = "/api/auth/provider/callback";
 /// How long a sign-in at the provider may take.
 pub const STATE_LIFETIME: Duration = Duration::from_secs(10 * 60);
@@ -94,7 +96,6 @@ pub struct Provider {
     pub issuer: String,
     pub client_id: String,
     pub client_secret: Option<String>,
-    pub enabled: bool,
 }
 
 impl std::fmt::Debug for Provider {
@@ -135,7 +136,7 @@ pub enum Purpose {
 #[derive(Debug, Clone)]
 pub struct Pending {
     pub purpose: Purpose,
-    /// The sign-in address it started at.
+    /// The public address it started at.
     pub address: String,
     pub return_to: String,
     binding: [u8; 32],
@@ -249,6 +250,7 @@ struct Kept {
 /// steps.
 pub struct Providers {
     db: Db,
+    settings: Arc<SettingsStore>,
     key: Option<LessSafeKey>,
     kept: Mutex<Option<Kept>>,
     pending: DashMap<String, Pending>,
@@ -265,13 +267,14 @@ pub struct Providers {
 impl Providers {
     /// `secret` is the server's key (`secret.key`), when it can use it:
     /// without it, a client secret can't be saved or opened.
-    pub fn new(db: Db, secret: Option<&[u8; 32]>) -> Self {
+    pub fn new(db: Db, settings: Arc<SettingsStore>, secret: Option<&[u8; 32]>) -> Self {
         let key = secret.map(|secret| {
             let derived = hmac::sign(&hmac::Key::new(hmac::HMAC_SHA256, secret), SECRET_PURPOSE);
             LessSafeKey::new(UnboundKey::new(&aead::CHACHA20_POLY1305, derived.as_ref()).expect("a 32-byte key"))
         });
         Providers {
             db,
+            settings,
             key,
             kept: Mutex::new(None),
             pending: DashMap::new(),
@@ -283,11 +286,11 @@ impl Providers {
 
     /// The provider as set up, its secret opened (`Ok(None)`: none is).
     pub async fn get(&self) -> Result<Option<Provider>, AppError> {
-        let row: Option<(String, String, String, Option<String>, bool)> =
-            sqlx::query_as("SELECT name, issuer, client_id, client_secret, enabled FROM sign_in_provider WHERE id = 1")
+        let row: Option<(String, String, String, Option<String>)> =
+            sqlx::query_as("SELECT name, issuer, client_id, client_secret FROM sign_in_provider WHERE id = 1")
                 .fetch_optional(&self.db.read)
                 .await?;
-        let Some((name, issuer, client_id, sealed, enabled)) = row else { return Ok(None) };
+        let Some((name, issuer, client_id, sealed)) = row else { return Ok(None) };
         let client_secret = match sealed {
             None => None,
             Some(sealed) => Some(self.open(&sealed).ok_or_else(|| {
@@ -298,21 +301,37 @@ impl Providers {
                 ))
             })?),
         };
-        Ok(Some(Provider { name, issuer, client_id, client_secret, enabled }))
+        Ok(Some(Provider { name, issuer, client_id, client_secret }))
     }
 
-    /// The provider people may sign in with now.
+    /// Whether signing in with the provider is turned on.
+    pub fn on(&self) -> bool {
+        self.settings.get().provider_sign_in
+    }
+
+    /// The provider people may sign in with now: set up, and turned on.
     pub async fn active(&self) -> Result<Provider, Failure> {
+        if !self.on() {
+            return Err(Failure::Off);
+        }
         match self.get().await {
-            Ok(Some(provider)) if provider.enabled => Ok(provider),
-            Ok(_) => Err(Failure::Off),
+            Ok(Some(provider)) => Ok(provider),
+            Ok(None) => Err(Failure::Off),
             Err(err) => Err(unreachable(err.to_string())),
         }
     }
 
-    /// The name people see on the sign-in button, when the provider is on.
+    /// The name people see on its button, when the provider is on.
     pub async fn shown_name(&self) -> Option<String> {
-        sqlx::query_scalar("SELECT name FROM sign_in_provider WHERE id = 1 AND enabled")
+        if !self.on() {
+            return None;
+        }
+        self.name().await
+    }
+
+    /// The provider's name, set up or not turned on yet.
+    pub async fn name(&self) -> Option<String> {
+        sqlx::query_scalar("SELECT name FROM sign_in_provider WHERE id = 1")
             .fetch_optional(&self.db.read)
             .await
             .ok()
@@ -329,9 +348,10 @@ impl Providers {
         Some(discovery.authorization_endpoint.origin().ascii_serialization())
     }
 
-    /// Fetches the active provider's discovery, which saving it and the
-    /// first sign-in also do, so [`Providers::sign_in_page_origin`] knows
-    /// it before anyone signs in: at most once a minute unless `now`.
+    /// Fetches the discovery of the provider as set up, turned on or not
+    /// yet, which saving it and the first sign-in also do, so
+    /// [`Providers::sign_in_page_origin`] knows it before anyone signs in:
+    /// at most once a minute unless `now`.
     pub async fn warm(&self, now: bool) {
         {
             let mut warmed = self.warmed.lock();
@@ -340,7 +360,7 @@ impl Providers {
             }
             *warmed = Some(Instant::now());
         }
-        if let Ok(provider) = self.active().await
+        if let Ok(Some(provider)) = self.get().await
             && let Err(failure) = self.discovery(&provider.issuer).await
         {
             tracing::debug!("the sign-in provider's discovery: {failure}");
@@ -352,16 +372,15 @@ impl Providers {
     pub async fn save(&self, conn: &mut sqlx::SqliteConnection, provider: &Provider) -> Result<(), AppError> {
         let sealed = provider.client_secret.as_deref().map(|secret| self.seal(secret)).transpose()?;
         sqlx::query(
-            "INSERT INTO sign_in_provider (id, name, issuer, client_id, client_secret, enabled)
-             VALUES (1, ?, ?, ?, ?, ?)
+            "INSERT INTO sign_in_provider (id, name, issuer, client_id, client_secret)
+             VALUES (1, ?, ?, ?, ?)
              ON CONFLICT (id) DO UPDATE SET name = excluded.name, issuer = excluded.issuer,
-                 client_id = excluded.client_id, client_secret = excluded.client_secret, enabled = excluded.enabled",
+                 client_id = excluded.client_id, client_secret = excluded.client_secret",
         )
         .bind(&provider.name)
         .bind(&provider.issuer)
         .bind(&provider.client_id)
         .bind(sealed)
-        .bind(provider.enabled)
         .execute(conn)
         .await?;
         Ok(())
@@ -386,7 +405,7 @@ impl Providers {
         })
     }
 
-    /// Starts a sign-in at the provider for `purpose`, from the sign-in
+    /// Starts a sign-in at the provider for `purpose`, from the public
     /// address `address`, by someone at `source`: where to send the browser.
     pub async fn start(
         &self,
@@ -1160,21 +1179,22 @@ mod tests {
     #[tokio::test]
     async fn the_client_secret_is_sealed_with_a_key_of_its_own() {
         let (db, _dir) = test_db().await;
-        let providers = Providers::new(db.clone(), Some(&[7u8; 32]));
+        let settings = Arc::new(SettingsStore::load(&db).await.unwrap());
+        let providers = Providers::new(db.clone(), settings.clone(), Some(&[7u8; 32]));
         let sealed = providers.seal("s3cret").unwrap();
         assert!(!sealed.contains("s3cret"));
         assert_ne!(providers.seal("s3cret").unwrap(), sealed);
         assert_eq!(providers.open(&sealed).as_deref(), Some("s3cret"));
         // Another server's key opens nothing, and neither does a key made
         // for another purpose from the same secret.
-        assert_eq!(Providers::new(db.clone(), Some(&[8u8; 32])).open(&sealed), None);
+        assert_eq!(Providers::new(db.clone(), settings.clone(), Some(&[8u8; 32])).open(&sealed), None);
         let other = hmac::sign(&hmac::Key::new(hmac::HMAC_SHA256, &[7u8; 32]), b"pley server proofs");
         let other = LessSafeKey::new(UnboundKey::new(&aead::CHACHA20_POLY1305, other.as_ref()).unwrap());
         let mut data = STANDARD.decode(&sealed).unwrap();
         let mut rest = data.split_off(aead::NONCE_LEN);
         let nonce = Nonce::try_assume_unique_for_key(&data).unwrap();
         assert!(other.open_in_place(nonce, Aad::from(SECRET_AAD), &mut rest).is_err());
-        assert!(Providers::new(db, None).seal("s3cret").is_err());
+        assert!(Providers::new(db, settings, None).seal("s3cret").is_err());
         assert!(
             !format!(
                 "{:?}",
@@ -1183,7 +1203,6 @@ mod tests {
                     issuer: "https://id.example.com".into(),
                     client_id: "pley".into(),
                     client_secret: Some("s3cret".into()),
-                    enabled: true,
                 }
             )
             .contains("s3cret")
@@ -1193,7 +1212,8 @@ mod tests {
     #[tokio::test]
     async fn tickets_are_capped_and_tried_a_few_times() {
         let (db, _dir) = test_db().await;
-        let providers = Providers::new(db, None);
+        let settings = Arc::new(SettingsStore::load(&db).await.unwrap());
+        let providers = Providers::new(db, settings, None);
         let source: Option<IpAddr> = Some("192.0.2.1".parse().unwrap());
         let value = providers.ticket(1, "sam", "/".into(), true, source).unwrap();
         for _ in 0..MAX_TICKET_TRIES {

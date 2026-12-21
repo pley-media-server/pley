@@ -824,7 +824,7 @@ async fn apps_by_other_publishers_need_the_setting() {
     assert_eq!(
         refused.body["message"],
         "only Pley's own apps can sign in to this server: an administrator can allow apps by other publishers in \
-         Settings → Server → Apps"
+         Settings → Sign-in"
     );
 
     // On: the app is shown by its host, and its name only as what it calls itself.

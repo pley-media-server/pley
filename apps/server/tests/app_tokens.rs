@@ -25,18 +25,19 @@ const PUBLIC: &[(&str, &str)] = &[
     ("GET", "/api/server"),
     ("POST", "/api/setup"),
     ("POST", "/api/auth/login"),
-    // Passkeys answer a challenge from a sign-in address's page.
+    // Which ways to sign in the page asking is offered.
+    ("POST", "/api/auth/options"),
+    // Passkeys answer a challenge from a public address's page.
     ("POST", "/api/auth/passkey/options"),
     ("POST", "/api/auth/passkey"),
-    // The sign-in provider: starting at a sign-in address's page, its
+    // The sign-in provider: starting at a public address's page, its
     // answer (a navigation from its site), and the second step after it,
     // with the ticket in this browser's cookie.
     ("POST", "/api/auth/provider/start"),
     ("GET", "/api/auth/provider/callback"),
     ("POST", "/api/auth/continue"),
-    // Tailscale: whether this connection comes from a person's device on
-    // the server's tailnet, and signing in as them from Pley's page.
-    ("GET", "/api/auth/tailscale"),
+    // Tailscale: signing in, from Pley's page, as the person whose device
+    // on the server's tailnet this connection comes from.
     ("POST", "/api/auth/tailscale"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/invites/{code}"),
@@ -69,16 +70,14 @@ const FIRST_PARTY: &[(&str, &str)] = &[
     ("DELETE", "/api/me/two-step"),
     ("POST", "/api/me/two-step/setup"),
     ("POST", "/api/me/two-step/recovery-codes"),
+    ("GET", "/api/me/sign-in"),
     ("POST", "/api/me/confirm"),
-    ("GET", "/api/me/passkeys"),
     ("POST", "/api/me/passkeys"),
     ("POST", "/api/me/passkeys/options"),
     ("DELETE", "/api/me/passkeys/{id}"),
-    ("GET", "/api/me/provider"),
     ("DELETE", "/api/me/provider"),
     ("POST", "/api/me/provider/link"),
     ("POST", "/api/me/provider/confirm"),
-    ("GET", "/api/me/tailscale"),
     ("POST", "/api/me/tailscale"),
     ("DELETE", "/api/me/tailscale"),
     ("PATCH", "/api/me"),
@@ -143,12 +142,11 @@ const ADMIN: &[(&str, &str)] = &[
     ("POST", "/api/import/plex/start"),
     ("PUT", "/api/system/transcode-dir"),
     ("GET", "/api/settings"),
-    ("GET", "/api/sign-in-provider"),
+    ("GET", "/api/sign-in"),
     ("PUT", "/api/sign-in-provider"),
     ("DELETE", "/api/sign-in-provider"),
-    ("GET", "/api/sign-in-tailscale"),
-    // Someone's links to the provider and the tailnet, removed from Users.
-    ("DELETE", "/api/users/{id}/sign-in-links"),
+    // Someone's link to the provider or the tailnet, removed from Users.
+    ("DELETE", "/api/users/{id}/sign-in-links/{kind}"),
     ("PUT", "/api/settings"),
     ("POST", "/api/settings/test"),
     ("POST", "/api/settings/arr"),

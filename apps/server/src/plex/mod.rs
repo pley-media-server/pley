@@ -462,7 +462,6 @@ impl From<AppError> for PlexError {
         match err {
             AppError::Unauthorized
             | AppError::TwoStep(_)
-            | AppError::TwoStepPasskey
             | AppError::TwoStepSetup(..)
             | AppError::InvalidToken
             | AppError::TokenPlacement

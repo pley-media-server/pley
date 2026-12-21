@@ -12,7 +12,7 @@ use tokio::sync::watch;
 use crate::db::Db;
 use crate::error::AppError;
 
-const KEY: &str = "server";
+pub(crate) const KEY: &str = "server";
 
 /// Where TV show metadata comes from.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -162,11 +162,17 @@ pub struct Settings {
     /// whose `Host` has no port gets the port of the one with its scheme
     /// and host name back, so pley names itself as apps reached it.
     pub proxy_addresses: Vec<String>,
-    /// The addresses people sign in at with a passkey or the sign-in
-    /// provider (see [`crate::sign_in`]): https origins, or plain HTTP at
-    /// localhost. Pley offers neither anywhere else, since it can't tell
-    /// its own address from what a client sends.
-    pub sign_in_addresses: Vec<String>,
+    /// The addresses people reach Pley at from outside (see
+    /// [`crate::sign_in`]): https origins, or plain HTTP at localhost.
+    /// Passkeys and the sign-in provider are offered at these only, since
+    /// Pley can't tell its own address from what a client sends.
+    pub public_addresses: Vec<String>,
+    /// People sign in with passkeys (see [`crate::sign_in::passkeys`]). Off
+    /// by default; off, an account's passkeys count for nothing.
+    pub passkey_sign_in: bool,
+    /// People sign in with the OpenID Connect provider an administrator set
+    /// up (see [`crate::sign_in::provider`]). Off by default.
+    pub provider_sign_in: bool,
     /// People sign in from their devices on the server's tailnet, once they
     /// linked their account (see [`crate::sign_in::tailscale`]). Off by
     /// default.
@@ -299,7 +305,9 @@ impl Default for Settings {
             require_two_step: false,
             cast_devices: false,
             proxy_addresses: Vec::new(),
-            sign_in_addresses: Vec::new(),
+            public_addresses: Vec::new(),
+            passkey_sign_in: false,
+            provider_sign_in: false,
             tailscale_sign_in: false,
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
@@ -752,7 +760,9 @@ pub struct SettingsPatch {
     pub require_two_step: Option<bool>,
     pub cast_devices: Option<bool>,
     pub proxy_addresses: Option<Vec<String>>,
-    pub sign_in_addresses: Option<Vec<String>>,
+    pub public_addresses: Option<Vec<String>>,
+    pub passkey_sign_in: Option<bool>,
+    pub provider_sign_in: Option<bool>,
     pub tailscale_sign_in: Option<bool>,
     pub opensubtitles_api_key: Option<String>,
     pub opensubtitles_username: Option<String>,
@@ -1005,21 +1015,27 @@ impl SettingsStore {
             }
             next.proxy_addresses = addresses;
         }
-        if let Some(v) = patch.sign_in_addresses {
+        if let Some(v) = patch.public_addresses {
             let mut addresses: Vec<String> = Vec::new();
             for value in v.iter().filter(|value| !value.trim().is_empty()) {
-                let address = crate::sign_in::sign_in_address(value).map_err(AppError::bad_request)?;
+                let address = crate::sign_in::public_address(value).map_err(AppError::bad_request)?;
                 if !addresses.contains(&address) {
                     addresses.push(address);
                 }
             }
             if addresses.len() > crate::sign_in::MAX_ADDRESSES {
                 return Err(AppError::bad_request(format!(
-                    "at most {} sign-in addresses",
+                    "at most {} public addresses",
                     crate::sign_in::MAX_ADDRESSES
                 )));
             }
-            next.sign_in_addresses = addresses;
+            next.public_addresses = addresses;
+        }
+        if let Some(v) = patch.passkey_sign_in {
+            next.passkey_sign_in = v;
+        }
+        if let Some(v) = patch.provider_sign_in {
+            next.provider_sign_in = v;
         }
         if let Some(v) = patch.tailscale_sign_in {
             next.tailscale_sign_in = v;

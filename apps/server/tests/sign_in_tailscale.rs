@@ -2,7 +2,8 @@
 //! with a `tailscaled` on a Unix socket (tests/common/tailscaled.rs) and
 //! connections as the server's listener would see them: only a direct one
 //! from a person's device to the node's own tailnet names signs in, as the
-//! account that linked that person by their Tailscale user's id.
+//! account that linked that person by their Tailscale user's id; and the
+//! sign-in page offers it only to such a device.
 
 use crate::common;
 
@@ -81,6 +82,23 @@ impl Tailnet {
         self.over(peer, Method::POST, "/api/auth/tailscale", None, Some(body)).await
     }
 
+    /// The ways to sign in Pley's page is offered over a connection from
+    /// `peer`.
+    async fn offered(&self, peer: &str) -> Value {
+        let reply = self.over(peer, Method::POST, "/api/auth/options", None, None).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+        assert!(reply.headers.get("set-cookie").is_none(), "asking signs no one in");
+        reply.body["methods"].clone()
+    }
+
+    /// What Account shows of Tailscale to the account of `token`, over a
+    /// connection from `peer`: null when it shows nothing.
+    async fn mine(&self, peer: &str, token: &str) -> Value {
+        let mine = self.over(peer, Method::GET, "/api/me/sign-in", Some(token), None).await;
+        assert_eq!(mine.status, StatusCode::OK, "{}", mine.text());
+        tailscale_of(&mine.body)
+    }
+
     async fn confirm(&self, token: &str) {
         let confirmed = self.app.post("/api/me/confirm", token, json!({"password": "test-pass-1"})).await;
         assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
@@ -100,17 +118,28 @@ impl Tailnet {
     }
 }
 
+/// The `tailscale` entry of a `methods` list, or null.
+fn tailscale_of(body: &Value) -> Value {
+    let methods = body["methods"].as_array().unwrap();
+    methods.iter().find(|method| method["kind"] == "tailscale").cloned().unwrap_or(Value::Null)
+}
+
+/// What a page is offered when Tailscale isn't for it.
+fn password_only() -> Value {
+    json!([{"kind": "password"}])
+}
+
 #[tokio::test]
 async fn links_and_signs_in_as_the_person_on_the_tailnet() {
     let net = tailnet(true).await;
-    let here = net.over(SAMS, Method::GET, "/api/auth/tailscale", None, None).await;
-    assert_eq!(here.body, json!({"available": true, "login_name": "sam@example.com"}));
+    // Nobody's account is linked to Sam yet: his device isn't offered it.
+    assert_eq!(net.offered(SAMS).await, password_only());
     let nobody = net.sign_in(SAMS, json!({})).await;
     assert_eq!((nobody.status, nobody.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("not_linked")));
 
     let (sam, sam_id) = net.app.user(&net.admin, "sam", json!({})).await;
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(&sam), None).await;
-    assert_eq!(mine.body, json!({"enabled": true, "here": "sam@example.com", "link": null}));
+    let mine = net.mine(SAMS, &sam).await;
+    assert_eq!(mine, json!({"kind": "tailscale", "here": "sam@example.com", "link": null}));
     let unconfirmed = net.link(&sam, SAMS).await;
     assert_eq!(unconfirmed.body["code"], "confirm", "{}", unconfirmed.text());
     net.confirm(&sam).await;
@@ -118,31 +147,42 @@ async fn links_and_signs_in_as_the_person_on_the_tailnet() {
     assert_eq!(linked.status, StatusCode::NO_CONTENT, "{}", linked.text());
     assert_eq!(net.link(&sam, SAMS).await.status, StatusCode::NO_CONTENT, "linking again changes nothing");
 
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(&sam), None).await;
-    assert_eq!(mine.body["link"]["login_name"], "sam@example.com");
-    assert_eq!(mine.body["link"]["here"], true);
-    assert_eq!(mine.body["link"]["last_used_at"], Value::Null);
-    let elsewhere = net.over(ALEXS, Method::GET, "/api/me/tailscale", Some(&sam), None).await;
-    assert_eq!(elsewhere.body["link"]["here"], false);
-    assert_eq!(net.app.get("/api/auth/me", &sam).await.body["tailscale"], true);
+    let mine = net.mine(SAMS, &sam).await;
+    assert_eq!(mine["link"]["login_name"], "sam@example.com");
+    assert_eq!(mine["link"]["here"], true);
+    assert_eq!(mine["link"]["last_used_at"], Value::Null);
+    let elsewhere = net.mine(ALEXS, &sam).await;
+    assert_eq!(elsewhere["link"]["here"], false);
+    let me = net.app.get("/api/auth/me", &sam).await;
+    assert_eq!(me.body["links"], json!([{"kind": "tailscale", "name": "Tailscale"}]));
+
+    // Linked, Sam's device is offered to sign in as him, first; no other
+    // device is.
+    let offered = json!([{"kind": "tailscale", "as": "sam@example.com"}, {"kind": "password"}]);
+    assert_eq!(net.offered(SAMS).await, offered);
+    assert_eq!(net.offered(ALEXS).await, password_only());
+    assert_eq!(net.offered(TAGGED).await, password_only());
 
     let signed_in = net.sign_in(SAMS, json!({})).await;
     assert_eq!(signed_in.status, StatusCode::OK, "{}", signed_in.text());
     assert_eq!(signed_in.body["user"]["id"].as_i64(), Some(sam_id));
     let token = signed_in.body["token"].as_str().unwrap();
     assert_eq!(net.app.get("/api/auth/me", token).await.status, StatusCode::OK);
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(token), None).await;
-    assert!(mine.body["link"]["last_used_at"].as_i64().is_some());
+    let mine = net.mine(SAMS, token).await;
+    assert!(mine["link"]["last_used_at"].as_i64().is_some());
 
     // Someone else on the tailnet isn't Sam.
     let alex = net.sign_in(ALEXS, json!({})).await;
     assert_eq!(alex.body["code"], "not_linked");
 
-    let settings = net.app.get("/api/sign-in-tailscale", &net.admin).await;
-    assert_eq!(settings.body["reachable"], true, "{}", settings.text());
-    assert_eq!(settings.body["name"], NODE_NAME);
-    assert_eq!(settings.body["addresses"][0], NODE_V4);
-    assert_eq!(settings.body["linked"], 1);
+    let status = net.app.get("/api/sign-in", &net.admin).await;
+    let settings = tailscale_of(&status.body);
+    assert_eq!(settings["on"], true, "{}", status.text());
+    assert_eq!(settings["reachable"], true);
+    assert_eq!(settings["name"], NODE_NAME);
+    assert_eq!(settings["addresses"][0], NODE_V4);
+    assert_eq!(settings["linked"], 1);
+    assert!(!status.mentions("sam@example.com"), "never to whom");
 }
 
 #[tokio::test]
@@ -174,8 +214,8 @@ async fn only_a_direct_connection_to_the_nodes_tailnet_names() {
             net.over_with(peer, local, Method::POST, "/api/auth/tailscale", None, Some(json!({})), extra).await;
         assert_eq!(refused.status, StatusCode::FORBIDDEN, "{peer} to {local} {extra:?}: {}", refused.text());
         assert_eq!(refused.body["code"], "tailscale_not_here", "{peer} to {local} {extra:?}");
-        let here = net.over_with(peer, local, Method::GET, "/api/auth/tailscale", None, None, extra).await;
-        assert_eq!(here.body["available"], false, "{peer} to {local} {extra:?}");
+        let offered = net.over_with(peer, local, Method::POST, "/api/auth/options", None, None, extra).await;
+        assert_eq!(offered.body["methods"], password_only(), "{peer} to {local} {extra:?}");
     }
     assert_eq!(asked(), before, "nothing asked tailscaled who is on the other end");
     // Without a connection at all.
@@ -191,18 +231,21 @@ async fn only_a_direct_connection_to_the_nodes_tailnet_names() {
 #[tokio::test]
 async fn another_sites_page_never_learns_who_is_on_the_tailnet() {
     let net = tailnet(true).await;
-    let ours = net.over(SAMS, Method::GET, "/api/auth/tailscale", None, None).await;
-    assert_eq!(ours.body["login_name"], "sam@example.com");
+    let (sam, _) = net.linked_sam().await;
+    assert_eq!(net.offered(SAMS).await[0]["as"], "sam@example.com");
     let host = host();
     for headers in [
         vec![("host", host.as_str()), ("origin", "null"), ("sec-fetch-site", "cross-site")],
         vec![("host", host.as_str()), ("origin", "null")],
         vec![("host", host.as_str()), ("origin", "http://evil.example"), ("sec-fetch-site", "cross-site")],
     ] {
-        let theirs = net.app.call_over((SAMS, LOCAL), Method::GET, "/api/auth/tailscale", None, None, &headers).await;
-        assert_eq!(theirs.body["available"], false, "{headers:?}");
-        assert!(theirs.body["login_name"].is_null());
+        let theirs = net.app.call_over((SAMS, LOCAL), Method::POST, "/api/auth/options", None, None, &headers).await;
+        assert_eq!(theirs.body["methods"], password_only(), "{headers:?}");
+        assert!(!theirs.mentions("sam@example.com"), "{headers:?}");
         assert!(theirs.headers.get("access-control-allow-origin").is_none(), "{headers:?}");
+        // Nor with Sam's session, were it to have it.
+        let mine = net.app.call_over((SAMS, LOCAL), Method::GET, "/api/me/sign-in", Some(&sam), None, &headers).await;
+        assert!(tailscale_of(&mine.body)["here"].is_null(), "{headers:?}");
     }
 }
 
@@ -213,8 +256,7 @@ async fn tagged_devices_and_strangers_are_no_one() {
     for peer in [TAGGED, "100.101.0.77:50000"] {
         let refused = net.sign_in(peer, json!({})).await;
         assert_eq!(refused.body["code"], "tailscale_no_person", "{peer}: {}", refused.text());
-        let here = net.over(peer, Method::GET, "/api/auth/tailscale", None, None).await;
-        assert_eq!(here.body["available"], false);
+        assert_eq!(net.offered(peer).await, password_only());
     }
     let (bob, _) = net.app.user(&net.admin, "bob", json!({})).await;
     net.confirm(&bob).await;
@@ -231,8 +273,7 @@ async fn tagged_devices_and_strangers_are_no_one() {
         net.tailscaled.router(peer, 1001, "sam@example.com", routes);
         let refused = net.sign_in(peer, json!({})).await;
         assert_eq!(refused.body["code"], "tailscale_relays", "{peer}: {}", refused.text());
-        let here = net.over(peer, Method::GET, "/api/auth/tailscale", None, None).await;
-        assert_eq!(here.body["available"], false);
+        assert_eq!(net.offered(peer).await, password_only());
     }
     let _ = sam;
 }
@@ -255,22 +296,24 @@ async fn one_person_one_account() {
 #[tokio::test]
 async fn off_until_an_administrator_turns_it_on() {
     let net = tailnet(false).await;
-    let here = net.over(SAMS, Method::GET, "/api/auth/tailscale", None, None).await;
-    assert_eq!(here.body, json!({"available": false, "login_name": null}));
+    assert_eq!(net.offered(SAMS).await, password_only());
     assert_eq!(net.sign_in(SAMS, json!({})).await.body["code"], "off");
     let (sam, _) = net.app.user(&net.admin, "sam", json!({})).await;
     net.confirm(&sam).await;
     assert_eq!(net.link(&sam, SAMS).await.body["code"], "off");
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(&sam), None).await;
-    assert_eq!(mine.body, json!({"enabled": false, "here": null, "link": null}));
+    assert_eq!(net.mine(SAMS, &sam).await, Value::Null, "Account shows nothing of it");
 
-    // Turned on, linked, then off again: the link stays, signing in doesn't.
+    // Turned on, linked, then off again: the link stays, signing in doesn't,
+    // and nobody is offered it.
     net.app.put("/api/settings", &net.admin, json!({"tailscale_sign_in": true})).await;
     assert_eq!(net.link(&sam, SAMS).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(net.offered(SAMS).await[0]["kind"], "tailscale");
     net.app.put("/api/settings", &net.admin, json!({"tailscale_sign_in": false})).await;
     assert_eq!(net.sign_in(SAMS, json!({})).await.body["code"], "off");
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(&sam), None).await;
-    assert_eq!(mine.body["link"]["login_name"], "sam@example.com");
+    assert_eq!(net.offered(SAMS).await, password_only());
+    assert_eq!(net.mine(SAMS, &sam).await, Value::Null);
+    net.app.put("/api/settings", &net.admin, json!({"tailscale_sign_in": true})).await;
+    assert_eq!(net.mine(SAMS, &sam).await["link"]["login_name"], "sam@example.com");
 }
 
 #[tokio::test]
@@ -279,14 +322,24 @@ async fn not_for_administrators() {
     net.app.post("/api/me/confirm", &net.admin, json!({"password": "secret-one"})).await;
     let refused = net.link(&net.admin, SAMS).await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
-    let mine = net.over(SAMS, Method::GET, "/api/me/tailscale", Some(&net.admin), None).await;
-    assert_eq!(mine.body["enabled"], false);
+    assert_eq!(net.mine(SAMS, &net.admin).await, Value::Null, "nor does Account show it");
+    // Even one linked (from before this rule, say) isn't offered it, nor
+    // signed in.
+    sqlx::query(
+        "INSERT INTO tailscale_links (user_id, tailscale_user, login_name, created_at) VALUES (1, 1003, 'x', 0)",
+    )
+    .execute(&net.app.state.db.write)
+    .await
+    .unwrap();
+    net.tailscaled.person("100.101.0.9:50000", 1003, "admin@example.com");
+    assert_eq!(net.offered("100.101.0.9:50000").await, password_only());
+    assert_eq!(net.sign_in("100.101.0.9:50000", json!({})).await.status, StatusCode::FORBIDDEN);
 
     // An account linked, then made an administrator: the link goes.
     let (_, sam_id) = net.linked_sam().await;
     let promoted = net.app.patch(&format!("/api/users/{sam_id}"), &net.admin, json!({"is_admin": true})).await;
     assert_eq!(promoted.status, StatusCode::OK, "{}", promoted.text());
-    assert_eq!(promoted.body["tailscale"], false);
+    assert_eq!(promoted.body["links"], json!([]));
     assert_eq!(net.sign_in(SAMS, json!({})).await.body["code"], "not_linked");
 
     // One that signs in only with Tailscale isn't made one until it has another way in.
@@ -334,7 +387,7 @@ async fn signing_in_is_a_choice_on_pleys_page() {
         .await;
     assert_eq!(same.status, StatusCode::OK, "{}", same.text());
     let get = net.over(SAMS, Method::GET, "/api/auth/tailscale", None, None).await;
-    assert!(get.headers.get("set-cookie").is_none(), "a GET signs no one in");
+    assert_eq!(get.status, StatusCode::METHOD_NOT_ALLOWED, "a GET signs no one in");
 }
 
 #[tokio::test]
@@ -359,6 +412,31 @@ async fn tailscale_is_one_factor() {
     assert_eq!(on.status, StatusCode::OK, "{}", on.text());
     let setup = net.sign_in(SAMS, json!({})).await;
     assert_eq!(setup.body["code"], "two_step_setup", "{}", setup.text());
+
+    // Not one with a passkey: it signs in with that, and being on its
+    // device never sets up an authenticator app.
+    let net = tailnet(true).await;
+    let (sam, sam_id) = net.linked_sam().await;
+    sqlx::query(
+        "INSERT INTO passkeys (user_id, credential_id, public_key, algorithm, rp_id, backup_eligible, backed_up, name,
+                               created_at)
+         VALUES (?, x'01', x'02', -7, 'pley.example.com', 0, 0, 'Phone', 0)",
+    )
+    .bind(sam_id)
+    .execute(&net.app.state.db.write)
+    .await
+    .unwrap();
+    net.app.turn_on_two_step(&net.admin, "secret-one").await;
+    let on = json!({"require_two_step": true, "passkey_sign_in": true});
+    let on = net.app.put("/api/settings", &net.admin, on).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+    assert_eq!(net.app.get("/api/auth/me", &sam).await.status, StatusCode::OK, "his passkey counts");
+    for body in [json!({}), json!({"setup_id": "made-up", "code": "000000"})] {
+        let refused = net.sign_in(SAMS, body).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
+        assert_eq!(refused.body["code"], "use_passkey");
+        assert!(refused.body.get("token").is_none());
+    }
 }
 
 #[tokio::test]
@@ -369,6 +447,7 @@ async fn disabled_accounts_and_guessing_are_refused() {
     let disabled = net.sign_in(SAMS, json!({})).await;
     assert_eq!(disabled.status, StatusCode::FORBIDDEN, "{}", disabled.text());
     assert_eq!(disabled.body["message"], "this account is disabled");
+    assert_eq!(net.offered(SAMS).await, password_only(), "nor is it offered");
     // Someone nobody linked, again and again: a few tries a window.
     for _ in 0..5 {
         assert_eq!(net.sign_in(ALEXS, json!({})).await.body["code"], "not_linked");
@@ -431,18 +510,23 @@ async fn without_tailscaled_nothing_signs_in() {
     let refused =
         app.call_over((SAMS, LOCAL), Method::POST, "/api/auth/tailscale", None, Some(json!({})), &headers).await;
     assert_eq!(refused.status, StatusCode::SERVICE_UNAVAILABLE, "{}", refused.text());
-    let status = app.get("/api/sign-in-tailscale", &admin).await;
-    assert_eq!(status.body["reachable"], false);
-    assert_eq!(status.body["socket"], "/nonexistent/tailscaled.sock");
+    let offered = app.call_over((SAMS, LOCAL), Method::POST, "/api/auth/options", None, None, &headers).await;
+    assert_eq!(offered.body["methods"], password_only());
+    let status = tailscale_of(&app.get("/api/sign-in", &admin).await.body);
+    assert_eq!(status["reachable"], false);
+    assert_eq!(status["socket"], "/nonexistent/tailscaled.sock");
 }
 
 #[tokio::test]
 async fn tailscale_is_a_way_in_only_while_on_and_never_an_administrators() {
     let net = tailnet(true).await;
     let (_, sam_id) = net.linked_sam().await;
+    let on = net.app.state.settings.get();
+    let mut off = (*on).clone();
+    off.tailscale_sign_in = false;
     let mut conn = net.app.state.db.write.acquire().await.unwrap();
-    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, true).await.unwrap().count(), 2);
-    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, false).await.unwrap().count(), 1);
+    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, &on).await.unwrap().count(), 2);
+    assert_eq!(pley::sign_in::ways_in(&mut conn, sam_id, &off).await.unwrap().count(), 1);
     drop(conn);
     // Made an administrator from the command line, Sam's link goes, as it
     // does when an administrator makes him one.
@@ -494,14 +578,14 @@ async fn a_tailscale_session_doesnt_switch_to_an_administrator() {
 }
 
 #[tokio::test]
-async fn an_administrator_removes_someones_links() {
+async fn an_administrator_unlinks_someone_from_the_tailnet() {
     let net = tailnet(true).await;
     let (sam, sam_id) = net.linked_sam().await;
     let (bob, _) = net.app.user(&net.admin, "bob", json!({})).await;
-    let path = format!("/api/users/{sam_id}/sign-in-links");
+    let path = format!("/api/users/{sam_id}/sign-in-links/tailscale");
     assert_eq!(net.app.delete(&path, &bob).await.status, StatusCode::FORBIDDEN);
     let own = net.app.get("/api/auth/me", &net.admin).await.body["id"].as_i64().unwrap();
-    let mine = net.app.delete(&format!("/api/users/{own}/sign-in-links"), &net.admin).await;
+    let mine = net.app.delete(&format!("/api/users/{own}/sign-in-links/tailscale"), &net.admin).await;
     assert_eq!(mine.status, StatusCode::BAD_REQUEST);
 
     let removed = net.app.delete(&path, &net.admin).await;
@@ -510,6 +594,6 @@ async fn an_administrator_removes_someones_links() {
     assert_eq!(net.sign_in(SAMS, json!({})).await.body["code"], "not_linked");
     // His password stays.
     let again = net.app.login("sam", "test-pass-1").await;
-    assert_eq!(net.app.get("/api/auth/me", &again).await.body["tailscale"], false);
+    assert_eq!(net.app.get("/api/auth/me", &again).await.body["links"], json!([]));
     assert_eq!(net.app.delete(&path, &net.admin).await.status, StatusCode::NOT_FOUND);
 }

@@ -163,8 +163,8 @@ A wildcard origin never lets a page read an answer made with cookies, so
 these answers only carry what a token in `Authorization` opens. Keyed
 media addresses answer CORS to every origin ([Keyed URLs](#keyed-urls)). The consent
 page's endpoints (`/api/oauth/requests…`, `/api/oauth/device/verify`) and
-`/api/auth/tailscale`, which answers by the connection rather than a token,
-never answer CORS. A server's proof (`/api/server` with a `challenge`,
+`/api/auth/options` and `/api/auth/tailscale`, which answer by the
+connection rather than a token, never answer CORS. A server's proof (`/api/server` with a `challenge`,
 [Telling servers apart](#telling-servers-apart)) isn't made for any other
 `Origin`, nor for `Origin: null` unless the User-Agent says webOS, as LG's
 runtime does (`403`): a website's page in a sandboxed frame sends `null`
@@ -183,9 +183,9 @@ Non-2xx answers carry:
 | `bad_request` | `400` | |
 | `unauthorized` | `401` | |
 | `two_step` | `401` | the account has two-step sign-in, and the code is missing or wrong |
-| `two_step_passkey` | `401` | the server requires two-step sign-in, and the account's second step is its passkey: sign in again with `passkey` ([Ways to sign in](#ways-to-sign-in)) |
 | `two_step_setup` | `401` | the server requires two-step sign-in, and the account sets it up first: the body also has `setup`, the secret to add to an authenticator app ([Two-step sign-in](#two-step-sign-in)) |
 | `forbidden` | `403` | |
+| `use_passkey` | `403` | the server requires two-step sign-in, and the account has a passkey but no authenticator app: it signs in with the passkey ([Ways to sign in](#ways-to-sign-in)) |
 | `insufficient_scope` | `403` | an app's token on a route its scopes don't open |
 | `not_found` | `404` | also anything the user [may not see](#access-rules) |
 | `conflict` | `409` | |
@@ -240,8 +240,8 @@ interface User {
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   passkeys: boolean;                // the account has passkeys
-  provider: boolean;                // linked to someone at the sign-in provider
-  tailscale: boolean;               // linked to someone on the server's tailnet
+  links: { kind: string; name: string }[]; // what the account is linked to, to sign in with: "provider"
+                                    // (by the provider's name) or "tailscale"
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
                                     // made. Administrators: "auto" (in /api/auth/me, "ask" for an app by
                                     // another publisher: what asking from there does). Left out when made,
@@ -565,7 +565,7 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, sign_in_provider, sign_in_provider_origin, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, sign_in_provider_origin, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
@@ -595,11 +595,11 @@ information page shows only what lists carry (Kodi).
   request sets it up: `401` with `code: "two_step_setup"` and `setup` (the
   secret, as `POST /api/me/two-step/setup` answers it, and its `id`) until
   `code` is the first code of that secret, sent with `setup_id`, its `id`;
-  then the answer signs in and has `recovery_codes`, shown once. In place
-  of `code`, `passkey` is one of the account's passkeys
-  ([Ways to sign in](#ways-to-sign-in)); when the server requires two-step
-  sign-in and the account has a passkey but no authenticator app, the
-  passkey is its second step (`401 two_step_passkey` without it). Only a
+  then the answer signs in and has `recovery_codes`, shown once. When the
+  server requires two-step sign-in and the account has a passkey but no
+  authenticator app, it signs in with the passkey instead (`403
+  use_passkey`, [Ways to sign in](#ways-to-sign-in)): a password alone
+  never sets up an authenticator app on it. Only a
   request with `setup_id` gets the same secret again; any other gets a new
   one, which replaces it, so two people with the password never share
   one. Attempts are limited as in
@@ -652,8 +652,8 @@ information page shows only what lists carry (Kodi).
 
 ### Two-step sign-in
 
-Optional for each account with a password, unless an administrator
-requires it of every one (below). After the password comes a 6-digit code
+Optional for each account, unless an administrator requires it (below).
+After the password, the provider or Tailscale comes a 6-digit code
 from an authenticator app (TOTP: SHA-1, 30-second steps) or one of ten
 recovery codes. Each code works once. Wrong codes count like wrong
 passwords; after 100 in a row only a recovery code signs in.
@@ -666,6 +666,9 @@ passwords; after 100 in a row only a recovery code signs in.
 | POST | `/api/me/two-step` | `user` | `{ code }` → `{ recovery_codes: string[] }`: turns it on, or moves it to the new secret |
 | DELETE | `/api/me/two-step` | `user` | `{ password, code }` → `204`: turns it off; `403` while the server requires it, unless the account has a passkey |
 | POST | `/api/me/two-step/recovery-codes` | `user` | `{ password }` (without a password: a confirmed session and `{ code }`) → `{ recovery_codes }`: new codes; the old ones stop working |
+
+An account without a password sends none: its session is confirmed first
+([Ways to sign in](#ways-to-sign-in), `403 confirm` until then).
 
 - `setup` makes a new secret: `secret` is base32, `uri` its `otpauth://`
   URI (on a phone, a link to an authenticator app on it), and `qr` a QR
@@ -684,15 +687,17 @@ passwords; after 100 in a row only a recovery code signs in.
   stop working.
 
 **Requiring it.** An administrator who uses two-step sign-in can require
-it of every account with a password (`require_two_step` in the
-[settings](#system-admin), Settings → Server → Sign-in):
+it of every account that signs in with a password, the provider or
+Tailscale (`require_two_step` in the [settings](#system-admin),
+Settings → Sign-in):
 
 - Turning it on signs out everyone without it, on every device and app
   (sessions, apps acting as them or allowed by them, consent requests and
   codes in progress). Their sessions and app tokens stop working, and
   refreshes get `invalid_grant`, even ones that slip past the sign-out.
-- Each sets it up at their next sign-in, right after the password, in the
-  same request: `/api/auth/login` (above), an invitation's acceptance
+- Each sets it up at their next sign-in, right after the first step, in
+  the same request: `/api/auth/login` (above), `/api/auth/continue`,
+  `/api/auth/tailscale`, an invitation's acceptance
   ([Invitations](#invitations)) and a switch to their profile
   ([Auth](#auth)) answer `two_step_setup` with the secret until its first
   code comes. Apps sign in on Pley's own pages, which do the same: a TV's
@@ -701,10 +706,13 @@ it of every account with a password (`require_two_step` in the
   An administrator turning it off for someone ([Users](#users-admin)) signs
   them out everywhere, and they set it up again at their next sign-in, as
   after `pley reset-password`.
-- An account with a passkey has its second step already: it isn't signed
-  out, and signs in with its passkey, or its password and the passkey.
-  Its last passkey can't be removed until it has an authenticator app.
-- Managed profiles and accounts without a password have nothing to set up.
+- An account with a passkey, while passkeys are on, isn't signed out: a
+  passkey is two steps in one. Without an authenticator app it signs in
+  with the passkey only (`403 use_passkey` after its password, the
+  provider or Tailscale), and its last passkey can't be removed until it
+  has an authenticator app.
+- Managed profiles, and accounts with no way to sign in but a passkey,
+  have nothing to set up.
 - While the server can't use its `secret.key` (the log says why, and
   `secret_key_ok` in [`/api/system`](#system-admin) is `false`), it stays
   required and nobody can set it up: a sign-in, invitation or switch that
@@ -714,35 +722,107 @@ it of every account with a password (`require_two_step` in the
 
 ### Ways to sign in
 
-Besides a password, people sign in with a passkey or the server's
-sign-in provider (OpenID Connect). Both work only at
-the server's sign-in addresses (`sign_in_addresses` in the
-[settings](#system-admin), Settings → Server → Sign-in): Pley can't
-tell its own address from what a client sends (`Host`,
-`X-Forwarded-Proto`), so a page's `Origin` must be one of them exactly.
+A password always signs in. An administrator turns the other ways on, each
+with its own setting ([Settings](#settings), Settings → Sign-in): passkeys
+(`passkey_sign_in`), one OpenID Connect provider (`provider_sign_in`) and
+Tailscale (`tailscale_sign_in`). All three are off on a new server.
+
+Passkeys and the provider work only at the server's public addresses
+(`public_addresses` in the settings, Settings → Network): Pley can't tell
+its own address from what a client sends (`Host`, `X-Forwarded-Proto`), so
+a page's `Origin` must be one of them exactly, and the browser must not
+say the request came from another site (`Sec-Fetch-Site`). Anything else,
+a request without an `Origin` included, is `403 not_a_public_address`.
+
+A password, the provider and Tailscale are one factor each: an account
+with two-step sign-in, or on a server that requires it, gives its code
+after any of them. A passkey verifies the person on their device, so
+it signs in by itself.
 
 | Method | Path | Who | What |
 |---|---|---|---|
+| POST | `/api/auth/options` | anyone | → `{ methods }`: the ways to sign in this page is offered |
+| GET | `/api/me/sign-in` | `user` | → `{ methods, public_addresses, confirm_with }`: the ways the server has on, with what the account has of each |
 | POST | `/api/me/confirm` | `user` | `{ password, code? }`, `{ passkey }` or, after the provider, `{ code }` → `{ confirmed_until }`: confirms who is using this session for 5 minutes, which adding or removing a way to sign in takes |
-| POST | `/api/auth/passkey/options` | anyone | → `PublicKeyCredentialRequestOptions` (JSON): a challenge to sign in, or to answer a second step or a confirmation |
-| POST | `/api/auth/passkey` | anyone | `{ challenge, credential }` → as `/api/auth/login` |
-| GET | `/api/me/passkeys` | `user` | `{ passkeys: Passkey[] }`: `{ id, name, rp_id, backed_up, created_at, last_used_at }` |
-| POST | `/api/me/passkeys/options` | `user` | → `PublicKeyCredentialCreationOptions` (JSON) |
-| POST | `/api/me/passkeys` | `user` | `{ name, challenge, credential }` → `201 Passkey` |
-| DELETE | `/api/me/passkeys/{id}` | `user` | `204`, and signs the account out everywhere else |
+| GET | `/api/sign-in` | admin | → `{ public_addresses, methods }`: every way as the server has it |
 
-- `confirm` takes what signing in takes: the password and the second step
-  of an account with two-step sign-in (`401 two_step` without it), or one
-  of the account's passkeys. An account whose second step is a passkey,
-  on a server that requires two-step sign-in, confirms with it (`403
-  passkey` for the password alone), and so before it sets up an
-  authenticator app (`403 confirm`). Wrong passwords count as when
-  changing it (5 in 15 minutes, then `429`). Only a person's session is
-  confirmed: never an app's token.
+`methods` is a list of `{ kind, … }` in all three answers, in the order
+to show them. An app leaves out a kind it doesn't know.
+
+```ts
+// POST /api/auth/options
+type Offered =
+  | { kind: "tailscale"; as: string }   // sign in as this person, whose device this is
+  | { kind: "password" }
+  | { kind: "passkey" }
+  | { kind: "provider"; name: string }; // the name on its button
+
+// GET /api/me/sign-in
+type Mine =
+  | { kind: "password"; set: boolean }
+  | { kind: "passkey"; passkeys: Passkey[] }
+  | { kind: "provider"; name: string; link: (Link & { shown_as: string | null }) | null }
+  | { kind: "tailscale"; here: string | null; link: (Link & { login_name: string | null; here: boolean }) | null };
+
+interface Link { created_at: Timestamp; last_used_at: Timestamp | null }
+interface Passkey extends Link { id: Id; name: string; rp_id: string; backed_up: boolean }
+
+// GET /api/sign-in
+type Status =
+  | { kind: "password" }
+  | { kind: "passkey"; on: boolean }
+  | { kind: "provider"; on: boolean; linked: number; redirect_uris: string[];
+      provider: { name: string; issuer: string; client_id: string; client_secret_set: boolean } | null }
+  | { kind: "tailscale"; on: boolean; linked: number; socket: string | null; reachable: boolean;
+      name: string | null; addresses: string[] };
+```
+
+- `options` is a `POST` because a page's `GET` to its own server carries no
+  `Origin`. It lists a password always; a passkey and the provider when
+  they are on and the page is at a public address (a passkey only at a
+  name, not an IP address); Tailscale, first, when it is on and this
+  connection comes from a person whose account is linked. Nothing in it
+  depends on a name someone typed, it makes no challenge, and it never
+  answers CORS. The sign-in page shows what it lists and nothing else, and
+  starts none of them by itself.
+- `/api/me/sign-in` lists the password, then each way that is on. An
+  administrator at a plain-HTTP provider, and any administrator for
+  Tailscale, gets no entry for it. `here` (Tailscale) is who this
+  connection comes from, when it can link. `confirm_with` are the kinds
+  the account confirms with (`password`, `passkey`, `provider`). A managed
+  profile has no ways and confirms with none.
+- `confirm` takes what signing in takes: the password and the code of an
+  account with two-step sign-in (`401 two_step` without it), or one of
+  the account's passkeys. On a server that requires two-step sign-in, an
+  account with a passkey and no authenticator app confirms with the
+  passkey only (`403 use_passkey` for the password, and for the
+  provider). Wrong passwords count as when changing it (5 in 15 minutes,
+  then `429`). Only a person's session is confirmed: never an app's
+  token, and never by being on a device linked with Tailscale.
 - An account without a password confirms with a passkey, or at the
   provider. Confirmed, it may do what takes a `password` elsewhere (a PIN,
   two-step sign-in) without one (`403 confirm` until then); new recovery
-  codes take a `code` as well.
+  codes take a `code` as well. With no way to confirm, it is `403`: an
+  administrator gives it a password.
+- `linked` counts the accounts linked to the provider or the tailnet;
+  `redirect_uris` are what to register at the provider.
+- Turning a way off keeps what accounts have of it (passkeys, links),
+  which count for nothing until it is on again. Passkeys can't be turned
+  off while an account signs in with nothing else (`409`). Turned off on a
+  server that requires two-step sign-in, accounts left without a second
+  step are signed out, and set up an authenticator app at their next
+  sign-in.
+
+#### Passkeys
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| POST | `/api/auth/passkey/options` | anyone | → `PublicKeyCredentialRequestOptions` (JSON): a challenge to sign in, or to confirm |
+| POST | `/api/auth/passkey` | anyone | `{ challenge, credential }` → as `/api/auth/login` |
+| POST | `/api/me/passkeys/options` | `user` | → `PublicKeyCredentialCreationOptions` (JSON) |
+| POST | `/api/me/passkeys` | `user` | `{ challenge, credential }` → `201 Passkey` |
+| DELETE | `/api/me/passkeys/{id}` | `user` | `204`, and signs the account out everywhere else |
+
 - `credential` is what the browser's `PublicKeyCredential.toJSON()` gives
   (bytes in base64url), and `challenge` the options' challenge it answers.
   A challenge works once, for 5 minutes, at the address it was asked
@@ -753,27 +833,23 @@ tell its own address from what a client sends (`Host`,
   (`rp_id`) and works there only; there are none at an IP address such
   as `http://127.0.0.1` (`400`), which browsers don't allow, so use
   `http://localhost` or a name. A passkey signs in by itself: no
-  username, password or second step. After a password, one of the
-  account's passkeys is a second step, as a code is.
-- `/api/auth/passkey` and `/api/auth/continue` hand a session only to
-  Pley's own page at a sign-in address, or to a script that sends no
-  `Origin`: `403` when the browser says `Sec-Fetch-Site` other than
-  `same-origin`, or an `Origin` that isn't listed.
+  username, password or code. The server names a new one after the
+  browser that made it.
+- While passkeys are off, signing in with one and adding one are `403
+  off`; removing one still works.
 - A passkey that doesn't work gets `403 passkey_refused`, whatever the
   reason: another page's origin, another host, a challenge used or
   expired, a counter that didn't go up (a copied passkey), a user handle
   that isn't its owner's, no user verification. Five in 15 minutes from
   an address, then `429`. A disabled account gets `403`.
 - Adding and removing a passkey take a session confirmed within 5 minutes
-  (`403 confirm` without), from Pley's page at a sign-in address (`403
-  not_a_sign_in_address` elsewhere); never an app's token or a managed
-  profile. An account keeps 20 at most; one already added anywhere is
-  `409`.
+  (`403 confirm` without); adding, Pley's page at a public address; never
+  an app's token or a managed profile. An account keeps 20 at most; one
+  already added anywhere is `409`.
 - Removing a passkey signs the account out everywhere but this session,
   its apps too, as a new password does. The last way an account signs in
-  (its password or a passkey) isn't removed (`409`); nor, while the
-  server requires two-step sign-in, the last passkey of an account with a
-  password and no authenticator app.
+  isn't removed (`409`); nor, while the server requires two-step sign-in,
+  the last passkey of an account with no authenticator app.
 - An administrator turning two-step sign-in off for someone
   ([Users](#users-admin)) also removes the passkeys of an account with a
   password, and signs it out; `pley reset-password` removes them too.
@@ -781,19 +857,17 @@ tell its own address from what a client sends (`Host`,
 #### The sign-in provider
 
 One OpenID Connect provider (Authentik, Keycloak, Authelia, Pocket ID
-and the like), which an administrator sets up. People sign in with it
-once their account is linked to someone there: from Account, or by
-accepting an invitation with it.
+and the like), which an administrator sets up, then turns on. People sign
+in with it once their account is linked to someone there: from Account,
+or by accepting an invitation with it.
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/sign-in-provider` | admin | `{ provider: { name, issuer, client_id, client_secret_set, enabled, linked } \| null, redirect_uris }` |
-| PUT | `/api/sign-in-provider` | admin | `{ name, issuer, client_id, client_secret?, enabled? }` → as `GET` |
-| DELETE | `/api/sign-in-provider` | admin | `204`: removes it and every link to it |
+| PUT | `/api/sign-in-provider` | admin | `{ name, issuer, client_id, client_secret? }` → as `GET /api/sign-in` |
+| DELETE | `/api/sign-in-provider` | admin | `204`: removes it and every link to it, and turns it off |
 | POST | `/api/auth/provider/start` | anyone | `{ purpose: "sign_in", return_to? }` or `{ purpose: "invite", invite, username, display_name? }` → `{ url }` |
 | GET | `/api/auth/provider/callback` | anyone | the provider's answer → `303` |
-| POST | `/api/auth/continue` | anyone | `{ code?, setup_id?, passkey? }` → as `/api/auth/login` |
-| GET | `/api/me/provider` | `user` | `{ provider: { name } \| null, link: { shown_as, created_at, last_used_at } \| null }` |
+| POST | `/api/auth/continue` | anyone | `{ code?, setup_id? }` → as `/api/auth/login` |
 | POST | `/api/me/provider/link` | `user` | → `{ url }` |
 | POST | `/api/me/provider/confirm` | `user` | → `{ url }`: confirms who is using this session at the provider |
 | DELETE | `/api/me/provider` | `user` | `204`: unlinks the account, and signs it out everywhere else |
@@ -801,10 +875,9 @@ accepting an invitation with it.
 - Linking and confirming send `prompt=select_account`, so the provider asks
   which of its accounts rather than going on as whoever the browser is
   signed in as there.
-
-- `redirect_uris` are what to register at the provider: each sign-in
-  address followed by `/api/auth/provider/callback`. The provider gives
-  Pley a client ID, and a client secret unless it is a public client.
+- `redirect_uris` (`GET /api/sign-in`) are each public address followed by
+  `/api/auth/provider/callback`. The provider gives Pley a client ID, and
+  a client secret unless it is a public client.
 - `PUT` checks the issuer first: it must answer
   `<issuer>/.well-known/openid-configuration`, naming itself exactly as
   typed (a slash at the end counts), with the authorization code flow and
@@ -814,45 +887,45 @@ accepting an invitation with it.
   comes back in an answer, and is kept sealed with a key derived from
   `secret.key`. The issuer doesn't change while accounts are linked to it
   (`409`), and a new issuer takes the client secret again (`400`), which
-  never goes to another issuer's token endpoint. Saving checks discovery,
-  except to turn the provider off, which works even when it stopped
-  answering. `/api/server` names the provider (`sign_in_provider`) while it
-  is on, for the sign-in page's button, and, once a sign-in has read its
-  discovery document, the origin of its sign-in page
-  (`sign_in_provider_origin`): the desktop app shows that site, and no
-  other, in its window during a sign-in it started, and only over HTTPS
-  unless the server itself is plain HTTP.
+  never goes to another issuer's token endpoint.
+- Setting it up signs nobody in: `provider_sign_in` turns it on, which
+  takes a provider set up and a public address (`400` without), and turns
+  it off even when the provider stopped answering. While it is on, and
+  once a sign-in has read its discovery document, `/api/server` has the
+  origin of its sign-in page (`sign_in_provider_origin`): the desktop app
+  shows that site, and no other, in its window during a sign-in it
+  started, and only over HTTPS unless the server itself is plain HTTP.
 - `DELETE` signs out every linked account (its sessions may have come
   from the provider). It is `409` while an account signs in only with it.
-- `start` and `link` are called from Pley's page at a sign-in address
-  (`403 not_a_sign_in_address` elsewhere), and answer the provider's page
-  to go to, with a cookie (`__Host-pley_provider`, `SameSite=Lax`) that
-  binds the sign-in to this browser. It is good for 10 minutes and once;
-  20 wait at most from one address. `return_to` is a path of this server's
-  (anything else goes to `/`). `link` takes a confirmed session, as adding
-  a passkey does.
+- `start`, `link` and `confirm` are called from Pley's page at a public
+  address, and answer the provider's page to go to, with a cookie
+  (`__Host-pley_provider`, `SameSite=Lax`) that binds the sign-in to this
+  browser. It is good for 10 minutes and once; 20 wait at most from one
+  address. `return_to` is a path of this server's (anything else goes to
+  `/`). `link` takes a confirmed session, as adding a passkey does.
 - Pley asks the provider for `openid profile email`, with PKCE, a state and
   a nonce, and checks the answer: the state is this browser's and unused;
   `iss`, when the provider sends it (or says it does), is the issuer; the
   ID token is signed with `RS256` or `ES256` by one of the provider's keys,
   for this client, with this sign-in's nonce, and current. An account is
   found by the provider's issuer and subject (`sub`) only, never by an
-  email address or name; `shown_as` (a username, an email address or a
-  name, whichever the provider gives) is only shown to its owner.
+  email address or name. `shown_as` (a username, an email address or a
+  name, whichever the provider gives) is a label shown to its owner:
+  nothing is matched against it, it isn't taken as verified, and it is
+  never copied into the account.
 - `callback` goes on to `return_to` with a session, or, for an account
   with two-step sign-in or on a server that requires it, to
   `/login?continue=provider` with a ticket (`__Host-pley_pending`, 5
   minutes); the sign-in page finishes with `POST /api/auth/continue`,
   which takes what `/api/auth/login` takes after a password and answers
-  the same `401`s (`two_step`, `two_step_setup`, `two_step_passkey`), or
-  `403 expired`. A provider is one factor: it never satisfies the
-  requirement by itself. Linking goes on to `/account?provider=linked`, an
-  invitation to `/` signed in.
+  the same (`401 two_step`, `401 two_step_setup`, `403 use_passkey`), or
+  `403 expired`. Linking goes on to `/account/security?provider=linked`,
+  an invitation to `/` signed in.
 - What didn't work goes back with `provider_error`: to `/login`,
-  `/account` or `/invite/<code>`. `expired` (no such sign-in waits),
-  `refused` (the answer didn't check out), `denied` (the person or the
-  provider said no), `unavailable`, `off`, `busy` (5 refused answers from
-  an address in 15 minutes), `not_linked`, `disabled`, `signed_out`,
+  `/account/security` or `/invite/<code>`. `expired` (no such sign-in
+  waits), `refused` (the answer didn't check out), `denied` (the person or
+  the provider said no), `unavailable`, `off`, `busy` (5 refused answers
+  from an address in 15 minutes), `not_linked`, `disabled`, `signed_out`,
   `linked_elsewhere` (that person is linked to another account),
   `already_linked`, `taken` (the username), `invite`,
   `not_for_administrators` (an administrator, at a plain-HTTP issuer:
@@ -860,11 +933,10 @@ accepting an invitation with it.
   not_for_administrators` there too).
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
-  does, and the answer goes on to `/account?provider=confirmed`. The
-  provider is one factor: an account with two-step sign-in, or on a
-  server that requires it, goes on to `/account?provider=second_step`
-  instead, and sends `/api/me/confirm` its `{ code }` (or a passkey)
-  within 5 minutes.
+  does, and the answer goes on to `/account/security?provider=confirmed`.
+  An account with two-step sign-in goes on to
+  `/account/security?provider=second_step` instead, and sends
+  `/api/me/confirm` its `{ code }` within 5 minutes.
 - `DELETE /api/me/provider` takes a confirmed session, and is `409` when
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their
@@ -874,8 +946,7 @@ accepting an invitation with it.
 
 People sign in from their own devices on the server's tailnet, as the
 person Tailscale says the device belongs to, once their account is linked
-to that person. Off until an administrator turns on `tailscale_sign_in`
-([Settings](#settings)). Pley asks its own `tailscaled` over the LocalAPI's
+to that person. Pley asks its own `tailscaled` over the LocalAPI's
 Unix socket (`--tailscale-socket`, `PLEY_TAILSCALE_SOCKET` or
 `tailscale_socket` in `pley.toml`; by default
 `/var/run/tailscale/tailscaled.sock` on Linux and
@@ -885,12 +956,9 @@ have no such socket, so Tailscale sign-in isn't available there.
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/auth/tailscale` | anyone | `{ available, login_name }`: whether the sign-in page offers Tailscale here, and as whom |
-| POST | `/api/auth/tailscale` | anyone | `{ code?, setup_id?, passkey? }` → as `/api/auth/login` |
-| GET | `/api/me/tailscale` | `user` | `{ enabled, here, link: { login_name, created_at, last_used_at, here } \| null }` |
+| POST | `/api/auth/tailscale` | anyone | `{ code?, setup_id? }` → as `/api/auth/login` |
 | POST | `/api/me/tailscale` | `user` | `204`: links the account to the person this connection comes from |
 | DELETE | `/api/me/tailscale` | `user` | `204`: unlinks the account, and signs it out everywhere else |
-| GET | `/api/sign-in-tailscale` | admin | `{ socket, reachable, name, addresses, linked }`: the server's `tailscaled` as Pley sees it |
 
 - Only a direct connection counts: from another tailnet address
   (100.64.0.0/10, fd7a:115c:a1e0::/48) to one of the node's own, with
@@ -904,23 +972,21 @@ have no such socket, so Tailscale sign-in isn't available there.
   device, or one Tailscale doesn't know, is `403 tailscale_no_person`;
   without `tailscaled`, `503`. An account is linked by the numeric id of
   the person's Tailscale user; `login_name` is only shown.
-- `POST /api/auth/tailscale` comes from Pley's own page (`403` from
-  another site's); `here` (`GET`) never signs in, answers only Pley's own
-  page (`available: false` to another site's), and has no CORS for the TV
-  apps, since its answer comes from the connection, not a token. Tailscale
-  is one factor: an account with two-step sign-in, or on a server that
-  requires it, answers the same `401`s as after a password, sending its
-  code with the next try. `403 not_linked` when nobody linked that person
-  (5 every 15 minutes from an address, then `429`), `403 off` while it is
-  off.
+- The sign-in page offers it (`/api/auth/options`) only to a device whose
+  person has a linked account that may use it, and signs in only when its
+  button is clicked. `POST /api/auth/tailscale` comes from Pley's own page
+  (`403` from another site's), and has no CORS for the TV apps, since its
+  answer comes from the connection, not a token. An account with two-step
+  sign-in, or on a server that requires it, answers as after a password,
+  sending its code with the next try. `403 not_linked` when nobody linked
+  that person (5 every 15 minutes from an address, then `429`), `403 off`
+  while it is off.
 - Administrators can't sign in with Tailscale: their accounts can't link
   (`403`), and an account's link goes when it becomes an administrator's
   (`409` when Tailscale is its only way in).
 - Linking takes a confirmed session, as adding a passkey does; being on
   the linked device never confirms one (it is no act of the person's). One
   person per account (`409 linked_elsewhere`, `409 already_linked`).
-  `here` in `/api/me/tailscale` is who this connection comes from, when
-  Tailscale sign-in is on and the account isn't an administrator's.
 - `DELETE /api/me/tailscale` takes a confirmed session, and is `409` when
   Tailscale is the account's only way in. Removing someone from the
   tailnet doesn't end their sessions in Pley: disable the account.
@@ -1771,7 +1837,7 @@ profiles when the app's profile is in the household, else nothing:
 
 ### Apps by other publishers
 
-Off until an administrator turns them on (**Settings → Server → Apps**,
+Off until an administrator turns them on (**Settings → Sign-in**,
 `third_party_apps`). Then anyone signed in may allow one for their own
 profile. Turning it off signs them all out; codes and refreshes check it
 too.
@@ -5271,7 +5337,7 @@ interface LiveTuner {                  // a connection in use
 | GET | `/api/users/{id}/apps` | `admin` | `AppGrant[]` ([Signed-in apps](#signed-in-apps)) |
 | DELETE | `/api/users/{id}/apps/{grant}` | `admin` | `204`: signs that app out; `404` unless it acts as that user or they allowed it |
 | DELETE | `/api/users/{id}/two-step` | `admin` | `204`: turns two-step sign-in off (for someone who lost their phone and recovery codes, or their passkeys), and removes the passkeys of an account with a password. Removing passkeys signs them out everywhere; so does turning it off while the server requires it, and they set it up again at their next sign-in |
-| DELETE | `/api/users/{id}/sign-in-links` | `admin` | `204`: unlinks them from the sign-in provider and the tailnet, and signs them out everywhere; their password and passkeys stay. `404` with neither link, `400` for one's own (Account unlinks it). Not for apps' tokens |
+| DELETE | `/api/users/{id}/sign-in-links/{kind}` | `admin` | `204`: unlinks them from the sign-in provider (`provider`) or the tailnet (`tailscale`), and signs them out everywhere; their password and passkeys stay. `404` without that link, `400` for one's own (Account unlinks it). Not for apps' tokens |
 
 `PATCH /api/users/{id}`:
 
@@ -5525,7 +5591,7 @@ interface Settings {
                                     // (%, 10-100, default 50; 100: never). Outside: 400
   third_party_apps: boolean;        // apps by other publishers may sign in (default false); turning it off
                                     // signs them out. Pley's own apps always may
-  require_two_step: boolean;        // every account with a password uses two-step sign-in (default false):
+  require_two_step: boolean;        // every account uses two-step sign-in, or a passkey (default false):
                                     // turning it on signs out everyone without it, who sets it up at their
                                     // next sign-in. Only an administrator who uses it may turn it on (else
                                     // 400), and only while the server can use its secret.key (else 400)
@@ -5535,10 +5601,16 @@ interface Settings {
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and
                                     // host, 16 at most; empty strings are dropped. Anything else: 400
-  sign_in_addresses: string[];      // the addresses people sign in at with a passkey or the sign-in
-                                    // provider ("https://media.example.com"): https origins, or plain HTTP
-                                    // at localhost; no IP address over https, no path; 16 at most. Neither
-                                    // is offered at any other address ([Ways to sign in](#ways-to-sign-in))
+  public_addresses: string[];       // the addresses people reach Pley at from outside
+                                    // ("https://media.example.com"): https origins, or plain HTTP at
+                                    // localhost; no IP address over https, no path; 16 at most. Passkeys
+                                    // and the sign-in provider work at these only
+                                    // ([Ways to sign in](#ways-to-sign-in))
+  passkey_sign_in: boolean;         // people sign in with passkeys ([Passkeys](#passkeys)); off by
+                                    // default. 409 to turn off while an account signs in with nothing else
+  provider_sign_in: boolean;        // people sign in with the provider set up
+                                    // ([The sign-in provider](#the-sign-in-provider)); off by default. 400
+                                    // to turn on with none set up, or with no public address
   tailscale_sign_in: boolean;       // people sign in from their devices on the server's tailnet once
                                     // linked ([Tailscale](#tailscale)); off by default
   opensubtitles_api_key: string;    // OpenSubtitles.com API key; "" = subtitle search is off. Each server's

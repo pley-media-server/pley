@@ -10,22 +10,25 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
 use super::accounts::{create_invited, valid_invite};
-use super::auth::{can_set_up_two_step, login_response, second_step};
-use super::sign_in::{address_of, confirmed, session_of, signs_in_by_itself};
+use super::auth::{can_set_up_two_step, login_response, owes_second_step, second_step};
+use super::sign_in::{SignInStatus, confirm_kinds, confirmed, reached, session_of, signs_in_by_itself, status_of};
 use crate::auth::{AdminUser, AuthUser, ClientIp, CurrentToken, SourceIp, forwarded_https, validate_username};
 use crate::error::{ApiResult, AppError};
-use crate::sign_in::passkeys::Assertion;
+use crate::settings::SettingsPatch;
 use crate::sign_in::provider::{
     self, Answer, CALLBACK_PATH, MAX_FIELD, MAX_NAME, NewLink, Pending, Provider, Purpose, STATE_LIFETIME,
     TICKET_LIFETIME,
 };
-use crate::sign_in::{self, return_path};
+use crate::sign_in::{self, Strength, return_path};
 use crate::state::AppState;
 
 /// The cookie that binds a sign-in at the provider to the browser that
 /// started it, and the one that holds its ticket for a second step.
 const PROVIDER_COOKIE: &str = "pley_provider";
 const PENDING_COOKIE: &str = "pley_pending";
+/// Where Account shows how one signs in: the provider's answer to a link
+/// or a confirmation comes back here.
+const ACCOUNT: &str = "/account/security";
 /// What accounts made with the provider have for a password: none.
 const NO_PASSWORD: &str = "!provider";
 const NOT_FOR_ADMINISTRATORS: &str =
@@ -116,10 +119,13 @@ fn encoded(value: &str) -> String {
 
 // ------------------------------------------------------------------ administration
 
+/// The provider as Settings → Sign-in shows it.
 #[derive(Serialize)]
-pub struct ProviderSettings {
+pub struct Status {
     provider: Option<ProviderDto>,
-    /// The return addresses to register at the provider: one per sign-in
+    /// Accounts linked to someone there.
+    linked: i64,
+    /// The return addresses to register at the provider: one per public
     /// address.
     redirect_uris: Vec<String>,
 }
@@ -131,35 +137,24 @@ pub struct ProviderDto {
     client_id: String,
     /// Whether a client secret is kept; it is never shown again.
     client_secret_set: bool,
-    enabled: bool,
-    /// Accounts linked to someone there.
-    linked: i64,
 }
 
-async fn settings_of(state: &AppState) -> ApiResult<ProviderSettings> {
-    let row: Option<(String, String, String, bool, bool)> = sqlx::query_as(
-        "SELECT name, issuer, client_id, client_secret IS NOT NULL, enabled FROM sign_in_provider WHERE id = 1",
-    )
-    .fetch_optional(&state.db.read)
-    .await?;
+/// The provider as set up (never its secret), for `GET /api/sign-in`.
+pub(crate) async fn status(state: &AppState) -> ApiResult<Status> {
+    let row: Option<(String, String, String, bool)> =
+        sqlx::query_as("SELECT name, issuer, client_id, client_secret IS NOT NULL FROM sign_in_provider WHERE id = 1")
+            .fetch_optional(&state.db.read)
+            .await?;
     let linked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_links").fetch_one(&state.db.read).await?;
-    let provider = row.map(|(name, issuer, client_id, client_secret_set, enabled)| ProviderDto {
+    let provider = row.map(|(name, issuer, client_id, client_secret_set)| ProviderDto {
         name,
         issuer,
         client_id,
         client_secret_set,
-        enabled,
-        linked,
     });
     let redirect_uris =
-        state.settings.get().sign_in_addresses.iter().map(|address| format!("{address}{CALLBACK_PATH}")).collect();
-    Ok(ProviderSettings { provider, redirect_uris })
-}
-
-/// `GET /api/sign-in-provider`: the provider as set up (never its secret),
-/// and the return addresses to register there.
-pub async fn provider_settings(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<ProviderSettings>> {
-    Ok(Json(settings_of(&state).await?))
+        state.settings.get().public_addresses.iter().map(|address| format!("{address}{CALLBACK_PATH}")).collect();
+    Ok(Status { provider, linked, redirect_uris })
 }
 
 #[derive(Deserialize)]
@@ -170,12 +165,6 @@ pub struct ProviderInput {
     /// Absent: the one kept stays. Empty: none (a public client).
     #[serde(default)]
     client_secret: Option<String>,
-    #[serde(default = "yes")]
-    enabled: bool,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// Text an administrator typed: trimmed, 1 to `max` characters, no control
@@ -188,16 +177,17 @@ fn field(value: &str, what: &str, max: usize) -> ApiResult<String> {
     Ok(value.to_owned())
 }
 
-/// `PUT /api/sign-in-provider {name, issuer, client_id, client_secret?,
-/// enabled}`: sets the provider up, once its issuer answers discovery as it
-/// should (not to turn it off). Its issuer doesn't change while accounts are
-/// linked there: links are to that issuer's people; and a new issuer takes
-/// the client secret again.
+/// `PUT /api/sign-in-provider {name, issuer, client_id, client_secret?}`:
+/// sets the provider up, once its issuer answers discovery as it should.
+/// People sign in with it once it is turned on (the `provider_sign_in`
+/// setting). Its issuer doesn't change while accounts are linked there:
+/// links are to that issuer's people; and a new issuer takes the client
+/// secret again.
 pub async fn save_provider(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
     Json(body): Json<ProviderInput>,
-) -> ApiResult<Json<ProviderSettings>> {
+) -> ApiResult<Json<SignInStatus>> {
     let name = field(&body.name, "name", MAX_NAME)?;
     let issuer = provider::issuer(&body.issuer).map_err(AppError::bad_request)?;
     let client_id = field(&body.client_id, "client ID", MAX_FIELD)?;
@@ -216,13 +206,9 @@ pub async fn save_provider(
             Err(_) => return Err(AppError::bad_request("enter the client secret again")),
         },
     };
-    // Turning a provider off, or keeping it off, doesn't need it to answer:
-    // one that broke can still be turned off.
-    if body.enabled || !same_issuer {
-        state.providers.check(&issuer).await.map_err(|why| {
-            AppError::bad_request(format!("{issuer} doesn't answer as an OpenID Connect provider: {why}"))
-        })?;
-    }
+    state.providers.check(&issuer).await.map_err(|why| {
+        AppError::bad_request(format!("{issuer} doesn't answer as an OpenID Connect provider: {why}"))
+    })?;
     let mut tx = state.db.write.begin().await?;
     let other_issuer: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM provider_links WHERE issuer <> ?")
         .bind(&issuer)
@@ -234,28 +220,30 @@ pub async fn save_provider(
              change its issuer",
         ));
     }
-    let provider = Provider { name, issuer, client_id, client_secret, enabled: body.enabled };
+    let provider = Provider { name, issuer, client_id, client_secret };
     state.providers.save(&mut tx, &provider).await?;
     tx.commit().await?;
     state.providers.forget();
     state.providers.warm(true).await;
     tracing::info!("'{}' set up the sign-in provider {}", admin.username, provider.issuer);
-    Ok(Json(settings_of(&state).await?))
+    Ok(Json(status_of(&state).await?))
 }
 
 /// `DELETE /api/sign-in-provider`: removes the provider and every link to
 /// it, signing the linked accounts out (their sessions may have come from
-/// it). Refused while an account signs in with it alone.
+/// it), and turns signing in with it off. Refused while an account signs
+/// in with it alone.
 pub async fn remove_provider(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
     CurrentToken(token): CurrentToken,
 ) -> ApiResult<StatusCode> {
     let mut tx = state.db.write.begin().await?;
-    let only: i64 = sqlx::query_scalar(
+    let only: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "SELECT COUNT(*) FROM provider_links l JOIN users u ON u.id = l.user_id
-         WHERE u.password_hash LIKE '!%' AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = u.id)",
-    )
+         WHERE u.password_hash LIKE '!%' AND NOT {}",
+        sign_in::has_passkey("u")
+    )))
     .fetch_one(&mut *tx)
     .await?;
     if only > 0 {
@@ -273,6 +261,7 @@ pub async fn remove_provider(
         crate::auth::sign_out_within(&mut tx, user_id, keep).await?;
     }
     tx.commit().await?;
+    state.settings.update(&state.db, SettingsPatch { provider_sign_in: Some(false), ..Default::default() }).await?;
     state.providers.forget();
     for user_id in linked {
         state.oauth.forget_user(user_id);
@@ -327,14 +316,14 @@ fn started(address: &str, started: provider::Started) -> Response {
 
 /// `POST /api/auth/provider/start {purpose, return_to?, invite?, username?,
 /// display_name?}`: starts signing in with the provider, or accepting an
-/// invitation with it, from a page at one of the sign-in addresses.
+/// invitation with it, from a page at one of the public addresses.
 pub async fn start(
     State(state): State<AppState>,
     headers: HeaderMap,
     SourceIp(source): SourceIp,
     Json(body): Json<Start>,
 ) -> ApiResult<Response> {
-    let address = address_of(&state, &headers)?;
+    let address = reached(&state, &headers)?;
     let return_to = body.return_to.as_deref().and_then(return_path).unwrap_or_else(|| "/".to_owned());
     let purpose = match body.purpose {
         StartPurpose::SignIn => Purpose::SignIn,
@@ -448,7 +437,7 @@ fn failed_at(pending: &Pending, code: &str) -> String {
             format!("/login?provider_error={code}&next={}", encoded(&pending.return_to))
         }
         Purpose::SignIn => format!("/login?provider_error={code}"),
-        Purpose::Link { .. } | Purpose::Confirm { .. } => format!("/account?provider_error={code}"),
+        Purpose::Link { .. } | Purpose::Confirm { .. } => format!("{ACCOUNT}?provider_error={code}"),
         Purpose::Invite { code: invite, .. } => format!("/invite/{}?provider_error={code}", encoded(invite)),
     }
 }
@@ -521,8 +510,9 @@ async fn go_on(
     source: Option<std::net::IpAddr>,
 ) -> Done {
     let secure = is_https(&pending.address);
-    let app = state.two_step.is_on(user_id).await.map_err(|_| "unavailable")?;
-    if app || state.auth.two_step_required() {
+    // The provider is one factor, whatever it says of how the person
+    // signed in there.
+    if owes_second_step(state, user_id, Strength::One).await.map_err(|_| "unavailable")? {
         let ticket =
             state.providers.ticket(user_id, username, pending.return_to.clone(), secure, source).map_err(|_| "busy")?;
         let cookie = cookie(PENDING_COOKIE, &ticket, secure, "Strict", TICKET_LIFETIME);
@@ -551,14 +541,13 @@ async fn linked(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>
     provider::add_link(&mut tx, user_id, link).await.map_err(|err| code_of(&err))?;
     tx.commit().await.map_err(|_| "unavailable")?;
     tracing::info!("'{username}' linked their account to the sign-in provider");
-    Ok(("/account?provider=linked".to_owned(), Vec::new()))
+    Ok((format!("{ACCOUNT}?provider=linked"), Vec::new()))
 }
 
 /// Confirms the session `session` of `user_id`, when `link`'s person is
 /// the one the account is linked to. The provider is one factor, as at
-/// sign-in: an account with a second step (or on a server that requires
-/// one) is only half confirmed, and gives its code or a passkey to
-/// `POST /api/me/confirm` next, from Account.
+/// sign-in: an account with two-step sign-in is only half confirmed, and
+/// gives its code to `POST /api/me/confirm` next, from Account.
 async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>) -> Done {
     let linked: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM provider_links l JOIN sessions s ON s.user_id = l.user_id
@@ -574,13 +563,12 @@ async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLi
     if !linked {
         return Err("not_linked");
     }
-    let app = state.two_step.is_on(user_id).await.map_err(|_| "unavailable")?;
-    if app || state.auth.two_step_required() {
+    if owes_second_step(state, user_id, Strength::One).await.map_err(|_| "unavailable")? {
         state.providers.half_confirm(session, user_id);
-        return Ok(("/account?provider=second_step".to_owned(), Vec::new()));
+        return Ok((format!("{ACCOUNT}?provider=second_step"), Vec::new()));
     }
     sign_in::confirm(&state.db, session).await.map_err(|_| "unavailable")?;
-    Ok(("/account?provider=confirmed".to_owned(), Vec::new()))
+    Ok((format!("{ACCOUNT}?provider=confirmed"), Vec::new()))
 }
 
 #[derive(Deserialize)]
@@ -589,25 +577,20 @@ pub struct Continue {
     code: Option<String>,
     #[serde(default)]
     setup_id: Option<String>,
-    #[serde(default)]
-    passkey: Option<Assertion>,
 }
 
-/// `POST /api/auth/continue {code?, setup_id?, passkey?}`: the second step
-/// of a sign-in with the provider, as `POST /api/auth/login` takes it after
-/// a password, with the ticket in this browser's cookie. Asked with none,
-/// it says which step it is (`two_step`, `two_step_setup`,
-/// `two_step_passkey`).
+/// `POST /api/auth/continue {code?, setup_id?}`: the second step of a
+/// sign-in with the provider, as `POST /api/auth/login` takes it after a
+/// password, with the ticket in this browser's cookie. Asked with none, it
+/// says which step it is (`two_step`, `two_step_setup`), or that the
+/// account signs in with its passkey (`use_passkey`).
 pub async fn continue_sign_in(
     State(state): State<AppState>,
     headers: HeaderMap,
     ClientIp(ip): ClientIp,
-    SourceIp(source): SourceIp,
     Json(body): Json<Continue>,
 ) -> ApiResult<Response> {
-    if !sign_in::from_a_listed_page(&headers, &state.settings.get().sign_in_addresses) {
-        return Err(AppError::forbidden("this request didn't come from Pley's page"));
-    }
+    reached(&state, &headers)?;
     let expired = || AppError::ForbiddenAs("expired", "this sign-in took too long: sign in again".into());
     let (value, secure) = [true, false]
         .into_iter()
@@ -623,10 +606,15 @@ pub async fn continue_sign_in(
         state.providers.spend(&value);
         return Err(AppError::forbidden("this account is disabled"));
     }
-    let passkey = body.passkey.as_ref().map(|answer| (answer, source));
-    let codes =
-        second_step(&state, ticket.user_id, &ticket.username, body.code.as_deref(), body.setup_id.as_deref(), passkey)
-            .await?;
+    let codes = second_step(
+        &state,
+        ticket.user_id,
+        &ticket.username,
+        Strength::One,
+        body.code.as_deref(),
+        body.setup_id.as_deref(),
+    )
+    .await?;
     state.providers.spend(&value);
     tracing::info!("'{}' signed in with the sign-in provider and a second step", ticket.username);
     let mut response = login_response(&state, ticket.user_id, &headers, ip.as_deref(), codes).await?;
@@ -638,45 +626,33 @@ pub async fn continue_sign_in(
 
 // ------------------------------------------------------------------ an account's link
 
-#[derive(Serialize)]
-pub struct MyProvider {
-    /// The provider, when one is on.
-    provider: Option<ProviderName>,
-    link: Option<LinkDto>,
-}
-
-#[derive(Serialize)]
-pub struct ProviderName {
-    name: String,
-}
-
 #[derive(Serialize, sqlx::FromRow)]
 pub struct LinkDto {
-    /// What the person is called at the provider.
+    /// What the person is called at the provider: a label for its owner,
+    /// never matched against anything.
     shown_as: Option<String>,
     created_at: i64,
     last_used_at: Option<i64>,
 }
 
-/// `GET /api/me/provider`: the sign-in provider, and whom at it the account
-/// is linked to.
-pub async fn my_provider(
-    State(state): State<AppState>,
-    user: AuthUser,
-    CurrentToken(token): CurrentToken,
-) -> ApiResult<Json<MyProvider>> {
-    session_of(&user, token.as_deref())?;
-    let provider = state.providers.shown_name().await.map(|name| ProviderName { name });
+/// The provider's name and whom at it `user`'s account is linked to, for
+/// `GET /api/me/sign-in`: `None` while no provider is on, and for an
+/// administrator at a plain-HTTP one.
+pub(crate) async fn mine(state: &AppState, user: &AuthUser) -> ApiResult<Option<(String, Option<LinkDto>)>> {
+    let Ok(provider) = state.providers.active().await else { return Ok(None) };
+    if user.account_admin && plain_http(&provider.issuer) {
+        return Ok(None);
+    }
     let link: Option<LinkDto> =
         sqlx::query_as("SELECT shown_as, created_at, last_used_at FROM provider_links WHERE user_id = ?")
             .bind(user.id)
             .fetch_optional(&state.db.read)
             .await?;
-    Ok(Json(MyProvider { provider, link }))
+    Ok(Some((provider.name, link)))
 }
 
 /// `POST /api/me/provider/link`: starts linking the account to someone at
-/// the provider, for a confirmed session at a sign-in address. The
+/// the provider, for a confirmed session at a public address. The
 /// provider's answer comes back to Account.
 pub async fn link(
     State(state): State<AppState>,
@@ -689,17 +665,18 @@ pub async fn link(
     signs_in_by_itself(&state, &user).await?;
     not_an_administrator_over_http(&state, &user).await?;
     confirmed(&state, &user, &session).await?;
-    let address = address_of(&state, &headers)?;
+    let address = reached(&state, &headers)?;
     let purpose = Purpose::Link { user_id: user.id, session };
-    let begun = state.providers.start(&address, purpose, "/account".to_owned(), source).await?;
+    let begun = state.providers.start(&address, purpose, ACCOUNT.to_owned(), source).await?;
     Ok(started(&address, begun))
 }
 
 /// `POST /api/me/provider/confirm`: confirms who is using this session by
 /// signing in again at the provider as the person the account is linked
-/// to, from a sign-in address. The provider's answer comes back to Account,
+/// to, from a public address. The provider's answer comes back to Account,
 /// and the session is confirmed as `POST /api/me/confirm` does, or half
-/// confirmed until the account's second step (see [`confirmed_as`]).
+/// confirmed until the account's code (see [`confirmed_as`]). Only for an
+/// account that confirms so ([`confirm_kinds`]).
 pub async fn confirm(
     State(state): State<AppState>,
     user: AuthUser,
@@ -716,9 +693,14 @@ pub async fn confirm(
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
     not_an_administrator_over_http(&state, &user).await?;
-    let address = address_of(&state, &headers)?;
+    // An account that signs in with its passkey confirms with it: the
+    // provider and no code would be less than its sign-in takes.
+    if state.providers.on() && !confirm_kinds(&state, &user).await?.contains(&"provider") {
+        return Err(super::auth::use_passkey());
+    }
+    let address = reached(&state, &headers)?;
     let purpose = Purpose::Confirm { user_id: user.id, session };
-    let begun = state.providers.start(&address, purpose, "/account".to_owned(), source).await?;
+    let begun = state.providers.start(&address, purpose, ACCOUNT.to_owned(), source).await?;
     Ok(started(&address, begun))
 }
 
@@ -740,7 +722,7 @@ pub async fn unlink(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
-    let ways = sign_in::ways_in(&mut tx, user.id, state.settings.get().tailscale_sign_in).await?;
+    let ways = sign_in::ways_in(&mut tx, user.id, &state.settings.get()).await?;
     if ways.provider && ways.count() <= 1 {
         return Err(AppError::conflict(
             "the provider is the only way this account signs in: add a passkey first, or ask an administrator for a \

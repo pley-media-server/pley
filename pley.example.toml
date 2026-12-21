@@ -72,6 +72,6 @@
 # transcoder_token = "<the token>"
 
 # tailscaled's socket, asked who is signing in with Tailscale once it is
-# turned on in Settings → Server → Sign-in (default: the one on Linux, or the
+# turned on in Settings → Sign-in (default: the one on Linux, or the
 # open-source daemon's on macOS).
 # tailscale_socket = "/var/run/tailscale/tailscaled.sock"

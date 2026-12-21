@@ -94,7 +94,7 @@ pub enum RedirectKind {
 pub enum ClientError {
     #[error(
         "only Pley's own apps can sign in to this server: an administrator can allow apps by other publishers in \
-         Settings → Server → Apps"
+         Settings → Sign-in"
     )]
     NotAllowed,
     #[error("Pley can't read app descriptions here: only Pley's own apps can sign in to this server")]
@@ -1016,7 +1016,7 @@ mod tests {
         assert_eq!(
             ClientError::NotAllowed.to_string(),
             "only Pley's own apps can sign in to this server: an administrator can allow apps by other publishers in \
-             Settings → Server → Apps"
+             Settings → Sign-in"
         );
     }
 }

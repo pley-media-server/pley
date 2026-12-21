@@ -9,7 +9,7 @@
 //!   curve) and RS256 (COSE -257: RSA of 2048 to 8192 bits). Signatures
 //!   are checked with ring: DER ECDSA or PKCS #1 v1.5 over
 //!   `authenticatorData ‖ SHA-256(clientDataJSON)`.
-//! * The page's origin must be one of the server's sign-in addresses, and
+//! * The page's origin must be one of the server's public addresses, and
 //!   the RP ID its host ([`crate::sign_in`]); `crossOrigin` must be false.
 //! * Authenticator data is read to its last byte: its flags, counter,
 //!   attested credential and extensions, nothing more after them.
@@ -285,7 +285,7 @@ pub fn base64url(text: &str) -> Option<Vec<u8>> {
 /// What a new credential's ceremony must match.
 pub struct Expected<'a> {
     pub challenge: &'a [u8],
-    /// The sign-in address the ceremony began at.
+    /// The public address the ceremony began at.
     pub origin: &'a str,
     /// Its host.
     pub rp_id: &'a str,

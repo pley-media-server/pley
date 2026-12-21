@@ -1,6 +1,6 @@
 //! Signing in with Tailscale (see [`crate::sign_in::tailscale`]): whether
-//! this connection can, signing in, an account's link, and what an
-//! administrator sees of the server's `tailscaled`.
+//! this connection is offered it, signing in, an account's link, and what
+//! an administrator sees of the server's `tailscaled`.
 
 use std::convert::Infallible;
 
@@ -13,11 +13,10 @@ use serde::{Deserialize, Serialize};
 
 use super::auth::{login_response_by, second_step};
 use super::sign_in::{confirmed, session_of, signs_in_by_itself};
-use crate::auth::{AdminUser, AuthUser, ClientIp, CurrentToken, from_another_site};
+use crate::auth::{AuthUser, ClientIp, CurrentToken, from_another_site};
 use crate::error::{ApiResult, AppError};
-use crate::sign_in::passkeys::Assertion;
 use crate::sign_in::tailscale::{Connection, Person, Refusal};
-use crate::sign_in::{self};
+use crate::sign_in::{self, Strength};
 use crate::state::AppState;
 use crate::util::now;
 
@@ -57,28 +56,27 @@ async fn person(state: &AppState, over: Over, headers: &HeaderMap) -> ApiResult<
     state.tailscale.who(over.0, headers).await.map_err(refused)
 }
 
-#[derive(Serialize)]
-pub struct Here {
-    /// Whether this page can sign in with Tailscale: it is on, and the
-    /// connection comes straight from a person's device on the tailnet.
-    available: bool,
-    /// Who Tailscale says that is.
-    login_name: Option<String>,
-}
-
-/// `GET /api/auth/tailscale`: whether the sign-in page can offer Tailscale
-/// here, and as whom. Nothing says whether that person has an account. Only
-/// Pley's own page is told: the answer comes from the connection, so
-/// another site's page that reached the server would learn who its visitor
-/// is on the tailnet.
-pub async fn here(State(state): State<AppState>, over: Over, headers: HeaderMap) -> Json<Here> {
-    if from_another_site(&headers) {
-        return Json(Here { available: false, login_name: None });
+/// Whom the sign-in page offers to sign in as with Tailscale, for
+/// `POST /api/auth/options`: the person this connection comes from, when
+/// Tailscale sign-in is on and an account that may use it (enabled, not an
+/// administrator's) is linked to them. The page shows it only then, so
+/// nobody is offered a button that can't work; signing in itself says the
+/// same of that device, to that device.
+pub(crate) async fn offered(state: &AppState, over: Over, headers: &HeaderMap) -> Option<String> {
+    // Only Pley's own page is told who is here.
+    if from_another_site(headers) {
+        return None;
     }
-    match person(&state, over, &headers).await {
-        Ok(person) => Json(Here { available: true, login_name: Some(person.login_name) }),
-        Err(_) => Json(Here { available: false, login_name: None }),
-    }
+    let person = person(state, over, headers).await.ok()?;
+    let linked: Option<bool> = sqlx::query_scalar(
+        "SELECT NOT u.disabled AND NOT u.is_admin FROM tailscale_links l JOIN users u ON u.id = l.user_id
+         WHERE l.tailscale_user = ?",
+    )
+    .bind(person.id)
+    .fetch_optional(&state.db.read)
+    .await
+    .ok()?;
+    linked.unwrap_or(false).then_some(person.login_name)
 }
 
 #[derive(Deserialize)]
@@ -87,11 +85,9 @@ pub struct SignIn {
     code: Option<String>,
     #[serde(default)]
     setup_id: Option<String>,
-    #[serde(default)]
-    passkey: Option<Assertion>,
 }
 
-/// `POST /api/auth/tailscale {code?, setup_id?, passkey?}`: signs in as the
+/// `POST /api/auth/tailscale {code?, setup_id?}`: signs in as the
 /// account linked to the person this connection comes from, from Pley's
 /// own page. Tailscale is one factor: an account with a second step sends
 /// it too, as `POST /api/auth/login` takes it, and who is asking is asked
@@ -132,9 +128,8 @@ pub async fn sign_in(
     if disabled {
         return Err(AppError::forbidden("this account is disabled"));
     }
-    let passkey = body.passkey.as_ref().map(|answer| (answer, source));
     let codes =
-        second_step(&state, user_id, &username, body.code.as_deref(), body.setup_id.as_deref(), passkey).await?;
+        second_step(&state, user_id, &username, Strength::One, body.code.as_deref(), body.setup_id.as_deref()).await?;
     attempt.succeeded();
     let _ = sqlx::query("UPDATE tailscale_links SET last_used_at = ?, login_name = ? WHERE tailscale_user = ?")
         .bind(now())
@@ -149,16 +144,6 @@ pub async fn sign_in(
 // ------------------------------------------------------------------ an account's link
 
 #[derive(Serialize)]
-pub struct MyTailscale {
-    /// Whether Tailscale sign-in is on, for this account (never an
-    /// administrator's).
-    enabled: bool,
-    /// Who this connection comes from on the tailnet, when it can link.
-    here: Option<String>,
-    link: Option<LinkDto>,
-}
-
-#[derive(Serialize)]
 pub struct LinkDto {
     login_name: Option<String>,
     created_at: i64,
@@ -167,31 +152,33 @@ pub struct LinkDto {
     here: bool,
 }
 
-/// `GET /api/me/tailscale`: whether the account can link to the person this
-/// connection comes from on the tailnet, and whom it is linked to.
-pub async fn mine(
-    State(state): State<AppState>,
-    user: AuthUser,
-    CurrentToken(token): CurrentToken,
+/// Who this connection comes from on the tailnet, when it can link, and
+/// whom `user`'s account is linked to, for `GET /api/me/sign-in`: `None`
+/// while Tailscale sign-in is off, and for an administrator.
+pub(crate) async fn mine(
+    state: &AppState,
+    user: &AuthUser,
     over: Over,
-    headers: HeaderMap,
-) -> ApiResult<Json<MyTailscale>> {
-    session_of(&user, token.as_deref())?;
-    let enabled = is_on(&state) && !user.account_admin;
+    headers: &HeaderMap,
+) -> ApiResult<Option<(Option<String>, Option<LinkDto>)>> {
+    if !is_on(state) || user.account_admin {
+        return Ok(None);
+    }
     let row: Option<(i64, Option<String>, i64, Option<i64>)> = sqlx::query_as(
         "SELECT tailscale_user, login_name, created_at, last_used_at FROM tailscale_links WHERE user_id = ?",
     )
     .bind(user.id)
     .fetch_optional(&state.db.read)
     .await?;
-    let here = if enabled { state.tailscale.who(over.0, &headers).await.ok() } else { None };
+    // Only Pley's own page is told who is here.
+    let here = if from_another_site(headers) { None } else { state.tailscale.who(over.0, headers).await.ok() };
     let link = row.map(|(id, login_name, created_at, last_used_at)| LinkDto {
         login_name,
         created_at,
         last_used_at,
         here: here.as_ref().is_some_and(|person| person.id == id),
     });
-    Ok(Json(MyTailscale { enabled, here: here.map(|person| person.login_name), link }))
+    Ok(Some((here.map(|person| person.login_name), link)))
 }
 
 /// `POST /api/me/tailscale`: links the account to the person this
@@ -266,7 +253,7 @@ pub async fn unlink(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to Tailscale"));
     }
-    let ways = sign_in::ways_in(&mut tx, user.id, state.settings.get().tailscale_sign_in).await?;
+    let ways = sign_in::ways_in(&mut tx, user.id, &state.settings.get()).await?;
     if ways.tailscale && ways.count() <= 1 {
         return Err(AppError::conflict(
             "Tailscale is the only way this account signs in: add a passkey first, or ask an administrator for a \
@@ -284,8 +271,9 @@ pub async fn unlink(
 
 // ------------------------------------------------------------------ administration
 
+/// The server's `tailscaled` as Settings → Sign-in shows it.
 #[derive(Serialize)]
-pub struct TailscaleStatus {
+pub struct Status {
     /// Where Pley asks `tailscaled`, if anywhere.
     socket: Option<String>,
     /// Whether it answered.
@@ -297,17 +285,15 @@ pub struct TailscaleStatus {
     linked: i64,
 }
 
-/// `GET /api/sign-in-tailscale`: the server's `tailscaled`, as Pley sees it,
-/// for Settings (Tailscale sign-in itself is the `tailscale_sign_in`
-/// setting).
-pub async fn status(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<TailscaleStatus>> {
+/// The server's `tailscaled`, as Pley sees it, for `GET /api/sign-in`.
+pub(crate) async fn status(state: &AppState) -> ApiResult<Status> {
     let linked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tailscale_links").fetch_one(&state.db.read).await?;
     let node = state.tailscale.node().await.ok();
-    Ok(Json(TailscaleStatus {
+    Ok(Status {
         socket: state.tailscale.socket().map(|path| path.display().to_string()),
         reachable: node.is_some(),
         name: node.as_ref().and_then(|node| node.name.clone()),
         addresses: node.map(|node| node.addresses.iter().map(ToString::to_string).collect()).unwrap_or_default(),
         linked,
-    }))
+    })
 }

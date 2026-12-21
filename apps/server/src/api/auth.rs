@@ -13,6 +13,7 @@ use crate::auth::{
     verify_password,
 };
 use crate::error::{ApiResult, AppError};
+use crate::sign_in::Strength;
 use crate::state::AppState;
 use crate::util::now;
 
@@ -40,9 +41,6 @@ pub struct Credentials {
     /// the secret the code comes from (see [`second_step`]).
     #[serde(default)]
     setup_id: Option<String>,
-    /// One of the account's passkeys as the second step, in place of a code.
-    #[serde(default)]
-    passkey: Option<crate::sign_in::passkeys::Assertion>,
 }
 
 /// An app asking the server to prove it is the one it signed in to (see
@@ -118,10 +116,9 @@ pub async fn server_status(
         "setup_code_required": users == 0,
         // Signing in may take setting it up first (see second_step).
         "two_step_required": state.auth.two_step_required(),
-        // The sign-in provider's name, for its button, when one is on.
-        "sign_in_provider": provider,
-        // Where its sign-in page is, once a sign-in fetched its discovery
-        // document: the only site the desktop app's window shows during one.
+        // Where the sign-in provider's page is, while one is on and once
+        // its discovery document was fetched: the only site the desktop
+        // app's window shows during a sign-in.
         "sign_in_provider_origin": provider_origin,
     });
     let Some((proof, address)) = proof else { return Ok(Json(body).into_response()) };
@@ -194,41 +191,48 @@ pub(crate) async fn login_response_by(
     Ok(([(header::SET_COOKIE, cookie)], Json(LoginResponse { user, token, recovery_codes })).into_response())
 }
 
-/// The second step of signing in as `user_id`, whose password was right:
-/// a code from the authenticator app or a recovery code when two-step
-/// sign-in is on, or instead an assertion of one of the account's passkeys
-/// (`passkey`, checked and spent by [`crate::sign_in::passkeys`]). An
-/// account with a passkey but no authenticator app needs no second step
-/// unless the server requires one: then its passkey is it. When it has
-/// neither and the server requires it, setting up an authenticator app:
-/// the error carries a secret to add to an authenticator app until `code`
-/// is its first code, sent with the secret's `setup_id`, and then the new
-/// recovery codes come back. The password comes with every try, so nothing
-/// is signed in until then, nor while the server can't set it up
-/// ([`can_set_up_two_step`]).
+/// Whether signing in as `user_id` takes a second step after a first step
+/// of strength `first`: one factor, for an account with two-step sign-in or
+/// on a server that requires it. Each way to sign in says its own strength;
+/// nothing here looks at what the account has for a password.
+pub(crate) async fn owes_second_step(state: &AppState, user_id: i64, first: Strength) -> ApiResult<bool> {
+    Ok(first == Strength::One && (state.two_step.is_on(user_id).await? || state.auth.two_step_required()))
+}
+
+/// What an account whose passkey is all it has beyond one factor is told,
+/// on a server that requires two-step sign-in: the passkey signs it in.
+pub(crate) fn use_passkey() -> AppError {
+    AppError::ForbiddenAs("use_passkey", "this account signs in with its passkey".into())
+}
+
+/// The second step of signing in as `user_id`, after a first step of
+/// strength `first` that was right ([`owes_second_step`]): a code from the
+/// authenticator app or a recovery code when two-step sign-in is on. When
+/// it is off and the server requires it, an account with a passkey signs
+/// in with that instead (`403 use_passkey`): the first step alone never
+/// sets up an authenticator app on it. An account with neither sets one
+/// up: the error carries a secret to add to an authenticator app until
+/// `code` is its first code, sent with the secret's `setup_id`, and then
+/// the new recovery codes come back. The first step comes with every try,
+/// so nothing is signed in until then, nor while the server can't set it
+/// up ([`can_set_up_two_step`]).
 pub(crate) async fn second_step(
     state: &AppState,
     user_id: i64,
     username: &str,
+    first: Strength,
     code: Option<&str>,
     setup_id: Option<&str>,
-    passkey: Option<(&crate::sign_in::passkeys::Assertion, Option<std::net::IpAddr>)>,
 ) -> ApiResult<Option<Vec<String>>> {
-    let app = state.two_step.is_on(user_id).await?;
-    let required = state.auth.two_step_required();
-    if !app && !required {
+    if !owes_second_step(state, user_id, first).await? {
         return Ok(None);
     }
-    if let Some((answer, source)) = passkey {
-        state.passkeys.assert(&state.auth.throttle, answer, Some(user_id), source).await?;
-        return Ok(None);
-    }
-    if app {
+    if state.two_step.is_on(user_id).await? {
         state.two_step.check(&state.auth.throttle, user_id, code).await?;
         return Ok(None);
     }
     if state.passkeys.any(user_id).await? {
-        return Err(AppError::TwoStepPasskey);
+        return Err(use_passkey());
     }
     can_set_up_two_step(state)?;
     let server_name = state.settings.get().server_name.clone();
@@ -316,10 +320,15 @@ pub async fn login(
     Json(body): Json<Credentials>,
 ) -> ApiResult<Response> {
     let account = check_password(&state, &body.username, body.password, source).await?;
-    let passkey = body.passkey.as_ref().map(|answer| (answer, source));
-    let recovery_codes =
-        second_step(&state, account.id, &account.username, body.code.as_deref(), body.setup_id.as_deref(), passkey)
-            .await?;
+    let recovery_codes = second_step(
+        &state,
+        account.id,
+        &account.username,
+        Strength::One,
+        body.code.as_deref(),
+        body.setup_id.as_deref(),
+    )
+    .await?;
     login_response(&state, account.id, &headers, ip.as_deref(), recovery_codes).await
 }
 
@@ -373,10 +382,10 @@ pub(crate) async fn check_password(
 /// Checks that the signed-in user may change how their account signs in:
 /// not a managed profile, and with its password (a session alone isn't
 /// enough). An account without a password confirms who they are first
-/// instead, with a passkey ([`crate::sign_in`]): `session`, the request's
-/// token, must have done so within the last minutes. So does an account
-/// whose second step is a passkey, the password alone being less than its
-/// sign-in takes.
+/// instead, in a way it has ([`super::sign_in::confirm_kinds`]): `session`,
+/// the request's token, must have done so within the last minutes. So does
+/// an account that signs in with its passkey on a server that requires
+/// two-step sign-in, the password alone being less than its sign-in takes.
 pub(crate) async fn confirm_password(
     state: &AppState,
     user: &AuthUser,
@@ -402,22 +411,12 @@ pub(crate) async fn confirm_password(
         if confirmed.await? {
             return Ok(());
         }
-        // A passkey or the sign-in provider confirms who one is; an account
-        // with neither (one that signs in through a proxy's header) can't.
-        let can_confirm: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?1)
-                 OR EXISTS (SELECT 1 FROM provider_links WHERE user_id = ?1)",
-        )
-        .bind(user.id)
-        .fetch_one(&state.db.read)
-        .await?;
-        if !can_confirm {
+        // An account with no way to confirm (one that signs in through a
+        // proxy's header) can't.
+        if super::sign_in::confirm_kinds(state, user).await?.is_empty() {
             return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
         }
-        return Err(AppError::ForbiddenAs(
-            "confirm",
-            "this account has no password: confirm it's you first, or an administrator can give it one".into(),
-        ));
+        return Err(AppError::ForbiddenAs("confirm", "confirm it's you first".into()));
     }
     // Counted apart from sign-ins, which anyone can fail on purpose.
     let attempt = state.auth.throttle.begin(&format!("confirm:{}", user.id))?;
@@ -427,10 +426,10 @@ pub(crate) async fn confirm_password(
     }
     attempt.succeeded();
     if !state.two_step.is_on(user.id).await?
-        && super::sign_in::second_step_is_a_passkey(state, user.id).await?
+        && super::sign_in::signs_in_with_its_passkey(state, user.id).await?
         && !confirmed.await?
     {
-        return Err(AppError::ForbiddenAs("confirm", "confirm it's you with a passkey first".into()));
+        return Err(AppError::ForbiddenAs("confirm", "confirm it's you with your passkey first".into()));
     }
     Ok(())
 }
@@ -623,8 +622,8 @@ pub(crate) struct SwitchTarget {
     pub more_shown_labels: bool,
     /// It uses two-step sign-in with an authenticator app.
     pub two_step: bool,
-    /// It has a passkey, which is its second step when the server requires
-    /// one.
+    /// It has a passkey that works, which it signs in with when the server
+    /// requires two-step sign-in.
     pub passkey: bool,
 }
 
@@ -637,7 +636,7 @@ impl SwitchTarget {
     }
 }
 
-const SWITCH_TARGETS: &str = "SELECT t.id, t.username, t.home AND me.home AS both_home, t.disabled, t.is_admin,
+const SWITCH_TARGET_COLUMNS: &str = "SELECT t.id, t.username, t.home AND me.home AS both_home, t.disabled, t.is_admin,
         t.pin_hash, t.pin_failures, t.password_hash, t.all_libraries, t.max_age,
         EXISTS (SELECT library_id FROM user_libraries WHERE user_id = t.id
                 EXCEPT SELECT library_id FROM user_libraries WHERE user_id = me.id) AS more_libraries,
@@ -645,14 +644,20 @@ const SWITCH_TARGETS: &str = "SELECT t.id, t.username, t.home AND me.home AS bot
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'hide') AS fewer_hidden_labels,
         NOT t.is_admin AND EXISTS (SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'show'
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = me.id AND kind = 'show') AS more_shown_labels,
-        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step,
-        EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = t.id) AS passkey
- FROM users t, users me WHERE me.id = ?";
+        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step";
+
+/// The [`SwitchTarget`]s seen from the profile bound first.
+fn switch_targets_sql() -> String {
+    format!(
+        "{SWITCH_TARGET_COLUMNS}, {} AS passkey FROM users t, users me WHERE me.id = ?",
+        crate::sign_in::has_passkey("t")
+    )
+}
 
 /// Profile `target` as seen from `from`'s; `None` when there is no such
 /// profile.
 pub(crate) async fn switch_target(state: &AppState, from: i64, target: i64) -> ApiResult<Option<SwitchTarget>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!("{SWITCH_TARGETS} AND t.id = ?")))
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!("{} AND t.id = ?", switch_targets_sql())))
         .bind(from)
         .bind(target)
         .fetch_optional(&state.db.read)
@@ -661,7 +666,7 @@ pub(crate) async fn switch_target(state: &AppState, from: i64, target: i64) -> A
 
 /// Every profile as seen from `from`'s.
 pub(crate) async fn switch_targets(state: &AppState, from: i64) -> ApiResult<Vec<SwitchTarget>> {
-    Ok(sqlx::query_as(SWITCH_TARGETS).bind(from).fetch_all(&state.db.read).await?)
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(switch_targets_sql())).bind(from).fetch_all(&state.db.read).await?)
 }
 
 /// Whether `target` is freer than the profile `from` acts as: an
@@ -833,7 +838,9 @@ pub(crate) async fn check_switch(
             return Err(SwitchError::WrongPassword);
         }
         attempt.succeeded();
-        return second_step(state, target, &profile.username, code, setup_id, None).await.map_err(SwitchError::TwoStep);
+        return second_step(state, target, &profile.username, Strength::One, code, setup_id)
+            .await
+            .map_err(SwitchError::TwoStep);
     }
     let ok = match (&profile.pin_hash, freer) {
         (Some(pin_hash), _) => match pin {
@@ -853,9 +860,9 @@ pub(crate) async fn check_switch(
     }
     if profile.pin_hash.is_none() && freer {
         // Its password signs in to it: so does its second step (a profile
-        // whose second step is a passkey is switched to with its PIN, or
+        // that signs in with its passkey is switched to with its PIN, or
         // signed in to).
-        second_step(state, target, &profile.username, code, None, None).await.map_err(SwitchError::TwoStep)?;
+        second_step(state, target, &profile.username, Strength::One, code, None).await.map_err(SwitchError::TwoStep)?;
     }
     attempt.succeeded();
     Ok(None)

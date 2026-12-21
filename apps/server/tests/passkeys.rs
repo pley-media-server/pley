@@ -1,8 +1,9 @@
-//! Passkeys (src/sign_in/passkeys.rs): adding one takes a confirmed
-//! session at a sign-in address; signing in with one needs nothing else;
-//! after a password, one is a second step; removing one signs out, but never
-//! the last way in. What the browser hands over is checked in
-//! src/sign_in/webauthn.rs's tests (origins, RP IDs, flags, keys, data).
+//! Passkeys (src/sign_in/passkeys.rs): off until turned on; adding one
+//! takes a confirmed session at a public address; signing in with one needs
+//! nothing else; one is never the second step after a password; removing
+//! one signs out, but never the last way in. What the browser hands over is
+//! checked in src/sign_in/webauthn.rs's tests (origins, RP IDs, flags,
+//! keys, data).
 
 use crate::common;
 
@@ -13,10 +14,21 @@ use common::passkey::{Passkey, UP, UV};
 use common::{Reply, TestApp};
 
 const ORIGIN: &str = "https://pley.example.com";
+const FIREFOX: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
 
+/// Turns passkeys on, at `ORIGIN`.
 async fn at_address(app: &TestApp, admin: &str) {
-    let saved = app.put("/api/settings", admin, json!({"sign_in_addresses": [ORIGIN]})).await;
+    let saved = app.put("/api/settings", admin, json!({"public_addresses": [ORIGIN], "passkey_sign_in": true})).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+}
+
+/// The passkeys of the account signed in with `token`, as Account lists
+/// them.
+async fn passkeys_of(app: &TestApp, token: &str) -> Value {
+    let mine = app.get("/api/me/sign-in", token).await;
+    assert_eq!(mine.status, StatusCode::OK, "{}", mine.text());
+    let methods = mine.body["methods"].as_array().unwrap();
+    methods.iter().find(|method| method["kind"] == "passkey").map_or(Value::Null, |method| method["passkeys"].clone())
 }
 
 /// A call from Pley's page at `ORIGIN`, signed in with `token`.
@@ -34,9 +46,9 @@ async fn try_add(app: &TestApp, token: &str, passkey: &mut Passkey) -> Reply {
     if options.status != StatusCode::OK {
         return options;
     }
-    let mut answer = passkey.register(&options.body, ORIGIN);
-    answer["name"] = json!("Laptop");
-    page(app, Method::POST, "/api/me/passkeys", Some(token), Some(answer)).await
+    let answer = passkey.register(&options.body, ORIGIN);
+    let from = [("origin", ORIGIN), ("user-agent", FIREFOX)];
+    app.call(Method::POST, "/api/me/passkeys", Some(token), Some(answer), &from).await
 }
 
 /// Adds `passkey` to the account signed in with `token` (password
@@ -78,9 +90,10 @@ async fn a_passkey_signs_in_by_itself() {
     let mut passkey = Passkey::new();
     add(&app, &bob, "test-pass-1", &mut passkey).await;
 
-    let listed = page(&app, Method::GET, "/api/me/passkeys", Some(&bob), None).await;
-    assert_eq!(listed.body["passkeys"][0]["name"], "Laptop");
-    assert_eq!(listed.body["passkeys"][0]["rp_id"], "pley.example.com");
+    // Named after the browser that made it, as a signed-in device is.
+    let listed = passkeys_of(&app, &bob).await;
+    assert_eq!(listed[0]["name"], "Firefox on Linux");
+    assert_eq!(listed[0]["rp_id"], "pley.example.com");
     let me = app.get("/api/auth/me", &bob).await;
     assert_eq!(me.body["passkeys"], true);
 
@@ -104,28 +117,114 @@ async fn a_passkey_signs_in_by_itself() {
 }
 
 #[tokio::test]
-async fn passkeys_work_only_at_a_sign_in_address() {
+async fn passkeys_are_off_until_turned_on() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let listed = app.put("/api/settings", &admin, json!({"public_addresses": [ORIGIN]})).await;
+    assert_eq!(listed.body["passkey_sign_in"], false, "{}", listed.text());
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+
+    // Off: no challenge, to sign in or to add one, and Account lists none.
+    let refused = page(&app, Method::POST, "/api/auth/passkey/options", None, None).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    assert_eq!(refused.body["code"], "off");
+    let refused = page(&app, Method::POST, "/api/me/passkeys/options", Some(&bob), None).await;
+    assert_eq!(refused.body["code"], "off");
+    assert_eq!(passkeys_of(&app, &bob).await, Value::Null);
+
+    at_address(&app, &admin).await;
+    let mut passkey = Passkey::new();
+    add(&app, &bob, "test-pass-1", &mut passkey).await;
+    assert_eq!(sign_in(&app, &mut passkey).await.status, StatusCode::OK);
+    assert_eq!(app.get("/api/auth/me", &bob).await.body["passkeys"], true);
+
+    // Turned off again: a challenge made before answers nothing, and the
+    // passkey no longer counts as the account's.
+    let before = options(&app).await;
+    let off = app.put("/api/settings", &admin, json!({"passkey_sign_in": false})).await;
+    assert_eq!(off.status, StatusCode::OK, "{}", off.text());
+    let late = sign_in_with(&app, passkey.assert(&before, ORIGIN)).await;
+    assert_eq!(late.status, StatusCode::FORBIDDEN);
+    assert_eq!(late.body["code"], "off");
+    assert_eq!(app.get("/api/auth/me", &bob).await.body["passkeys"], false);
+    let answer = passkey.assert(&before, ORIGIN);
+    let with_one = page(&app, Method::POST, "/api/me/confirm", Some(&bob), Some(json!({"passkey": answer}))).await;
+    assert_eq!(with_one.body["code"], "off", "nor does one confirm");
+
+    // On again, it works as before: nothing was deleted.
+    at_address(&app, &admin).await;
+    assert_eq!(sign_in(&app, &mut passkey).await.status, StatusCode::OK);
+
+    // While an account signs in with nothing else, passkeys stay on.
+    sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
+        .bind(bob_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let kept = app.put("/api/settings", &admin, json!({"passkey_sign_in": false})).await;
+    assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
+    assert_eq!(app.get("/api/settings", &admin).await.body["passkey_sign_in"], true);
+    assert_eq!(sign_in(&app, &mut passkey).await.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn turning_passkeys_off_signs_out_who_relied_on_one_for_a_required_second_step() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    at_address(&app, &admin).await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    let mut passkey = Passkey::new();
+    add(&app, &bob, "test-pass-1", &mut passkey).await;
+    let (bob_app, _) = app.app_token(bob_id, "library play").await;
+    app.turn_on_two_step(&admin, "secret-one").await;
+    let on = app.put("/api/settings", &admin, json!({"require_two_step": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
+    assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::OK, "his passkey counts");
+
+    let off = app.put("/api/settings", &admin, json!({"passkey_sign_in": false})).await;
+    assert_eq!(off.status, StatusCode::OK, "{}", off.text());
+    assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::UNAUTHORIZED, "signed out");
+    assert_ne!(app.app_call(Method::GET, "/api/auth/me", &bob_app, None).await.status, StatusCode::OK, "apps too");
+    assert_eq!(app.get("/api/auth/me", &admin).await.status, StatusCode::OK, "not who has an authenticator app");
+    // His password now sets up an authenticator app, as for anyone without
+    // a second step.
+    let asked = app.try_login("bob", "test-pass-1").await;
+    assert_eq!(asked.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(asked.body["code"], "two_step_setup");
+}
+
+#[tokio::test]
+async fn passkeys_work_only_at_a_public_address() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let (bob, _) = app.user(&admin, "bob", json!({})).await;
     confirm(&app, &bob, "test-pass-1").await;
-    // None listed yet.
+    // On, with no address listed yet.
+    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
+    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
     let refused = page(&app, Method::POST, "/api/auth/passkey/options", None, None).await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
-    assert_eq!(refused.body["code"], "not_a_sign_in_address");
+    assert_eq!(refused.body["code"], "not_a_public_address");
     let refused = page(&app, Method::POST, "/api/me/passkeys/options", Some(&bob), None).await;
-    assert_eq!(refused.body["code"], "not_a_sign_in_address");
+    assert_eq!(refused.body["code"], "not_a_public_address");
 
     at_address(&app, &admin).await;
-    // Another origin, a forwarded one, or none: refused.
+    // Another origin, a forwarded one, another site's page, or none:
+    // refused, to sign in and to add one.
     for headers in [
         vec![("origin", "https://evil.example.com")],
         vec![("origin", "https://pley.example.com.evil.example")],
         vec![("host", "pley.example.com"), ("x-forwarded-proto", "https")],
+        vec![("host", "pley.example.com"), ("x-forwarded-host", "pley.example.com")],
+        vec![("origin", ORIGIN), ("sec-fetch-site", "cross-site")],
         vec![],
     ] {
         let refused = app.call(Method::POST, "/api/auth/passkey/options", None, None, &headers).await;
         assert_eq!(refused.status, StatusCode::FORBIDDEN, "{headers:?}");
+        assert_eq!(refused.body["code"], "not_a_public_address", "{headers:?}");
+        let refused = app.call(Method::POST, "/api/me/passkeys/options", Some(&bob), None, &headers).await;
+        assert_eq!(refused.body["code"], "not_a_public_address", "{headers:?}");
     }
 
     // A passkey made at the address, answered from another page: refused.
@@ -159,8 +258,7 @@ async fn adding_a_passkey_takes_a_confirmed_browser_session() {
     confirm(&app, &bob, "test-pass-1").await;
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&bob), None).await;
     sqlx::query("UPDATE sessions SET confirmed_at = confirmed_at - 3600").execute(&app.state.db.write).await.unwrap();
-    let mut answer = passkey.register(&options.body, ORIGIN);
-    answer["name"] = json!("Laptop");
+    let answer = passkey.register(&options.body, ORIGIN);
     let late = page(&app, Method::POST, "/api/me/passkeys", Some(&bob), Some(answer.clone())).await;
     assert_eq!(late.body["code"], "confirm");
 
@@ -181,8 +279,7 @@ async fn adding_a_passkey_takes_a_confirmed_browser_session() {
     confirm(&app, &carol, "test-pass-1").await;
     let again = try_add(&app, &carol, &mut passkey).await;
     assert_eq!(again.status, StatusCode::CONFLICT, "{}", again.text());
-    let mine = page(&app, Method::GET, "/api/me/passkeys", Some(&carol), None).await;
-    assert_eq!(mine.body["passkeys"], json!([]));
+    assert_eq!(passkeys_of(&app, &carol).await, json!([]));
 }
 
 #[tokio::test]
@@ -268,7 +365,7 @@ async fn failed_passkeys_are_limited_and_challenges_capped() {
 }
 
 #[tokio::test]
-async fn a_passkey_is_a_second_step_after_the_password() {
+async fn a_passkey_is_never_the_second_step_after_a_password() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     at_address(&app, &admin).await;
@@ -277,33 +374,26 @@ async fn a_passkey_is_a_second_step_after_the_password() {
     add(&app, &bob, "test-pass-1", &mut passkey).await;
     let login = |body: Value| page(&app, Method::POST, "/api/auth/login", None, Some(body));
 
-    // Not asked for while two-step sign-in is off.
+    // Nothing more is asked while two-step sign-in is off.
     let plain = login(json!({"username": "bob", "password": "test-pass-1"})).await;
     assert_eq!(plain.status, StatusCode::OK);
 
-    // With an authenticator app, a code or the passkey.
-    app.turn_on_two_step(&bob, "test-pass-1").await;
-    let asked = login(json!({"username": "bob", "password": "test-pass-1"})).await;
-    assert_eq!(asked.body["code"], "two_step");
+    // With an authenticator app, its code: a passkey sent along answers
+    // nothing, and isn't spent.
+    let (secret, _) = app.turn_on_two_step(&bob, "test-pass-1").await;
     let answer = passkey.assert(&options(&app).await, ORIGIN);
-    let with = login(json!({"username": "bob", "password": "test-pass-1", "passkey": answer})).await;
-    assert_eq!(with.status, StatusCode::OK, "{}", with.text());
-
-    // Another account's passkey isn't Bob's second step.
-    let (carol, _) = app.user(&admin, "carol", json!({})).await;
-    let mut hers = Passkey::new();
-    add(&app, &carol, "test-pass-1", &mut hers).await;
-    let answer = hers.assert(&options(&app).await, ORIGIN);
-    let refused = login(json!({"username": "bob", "password": "test-pass-1", "passkey": answer})).await;
-    assert_eq!(refused.body["code"], "passkey_refused");
-    // Nor with a wrong password.
-    let answer = passkey.assert(&options(&app).await, ORIGIN);
-    let wrong = login(json!({"username": "bob", "password": "nope-nope-1", "passkey": answer})).await;
-    assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
+    let with =
+        login(json!({"username": "bob", "password": "test-pass-1", "passkey": answer.clone(), "code": null})).await;
+    assert_eq!(with.status, StatusCode::UNAUTHORIZED, "{}", with.text());
+    assert_eq!(with.body["code"], "two_step");
+    let code = pley::two_step::code_at(&secret, pley::util::now() + 30);
+    let coded = login(json!({"username": "bob", "password": "test-pass-1", "code": code})).await;
+    assert_eq!(coded.status, StatusCode::OK, "{}", coded.text());
+    assert_eq!(sign_in_with(&app, answer).await.status, StatusCode::OK, "by itself, it signs in");
 }
 
 #[tokio::test]
-async fn a_passkey_meets_a_required_second_step() {
+async fn an_account_whose_second_step_is_a_passkey_signs_in_with_it() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     at_address(&app, &admin).await;
@@ -316,20 +406,29 @@ async fn a_passkey_meets_a_required_second_step() {
     app.turn_on_two_step(&admin, "secret-one").await;
     let on = app.put("/api/settings", &admin, json!({"require_two_step": true})).await;
     assert_eq!(on.status, StatusCode::OK, "{}", on.text());
-    // Bob has a second step: still signed in, his apps too; Carol isn't.
+    // Bob has a passkey: still signed in, his apps too; Carol isn't.
     assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::OK);
     assert_eq!(app.app_call(Method::GET, "/api/auth/me", &bob_app, None).await.status, StatusCode::OK);
     assert_eq!(app.get("/api/auth/me", &carol).await.status, StatusCode::UNAUTHORIZED);
 
-    // His password asks for his passkey, not for an app to set up.
+    // His password is refused, and never sets up an authenticator app:
+    // whoever has the password alone would add their own.
     let login = |body: Value| page(&app, Method::POST, "/api/auth/login", None, Some(body));
     let asked = login(json!({"username": "bob", "password": "test-pass-1"})).await;
-    assert_eq!(asked.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(asked.body["code"], "two_step_passkey");
+    assert_eq!(asked.status, StatusCode::FORBIDDEN, "{}", asked.text());
+    assert_eq!(asked.body["code"], "use_passkey");
+    assert!(asked.headers.get("set-cookie").is_none());
+    let setup = login(json!({"username": "bob", "password": "test-pass-1", "setup_id": "made-up", "code": "000000"}));
+    assert_eq!(setup.await.body["code"], "use_passkey");
+    // Nor with the passkey sent along.
     let answer = passkey.assert(&options(&app).await, ORIGIN);
-    let with = login(json!({"username": "bob", "password": "test-pass-1", "passkey": answer})).await;
-    assert_eq!(with.status, StatusCode::OK, "{}", with.text());
-    // The Jellyfin-compatible sign-in, which can't ask for it, refuses.
+    let along = login(json!({"username": "bob", "password": "test-pass-1", "passkey": answer})).await;
+    assert_eq!(along.body["code"], "use_passkey");
+    // A wrong password is told nothing of it.
+    let wrong = login(json!({"username": "bob", "password": "nope-nope-1"})).await;
+    assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(wrong.body["code"], "unauthorized");
+    // The Jellyfin-compatible sign-in refuses too.
     let findroid = r#"MediaBrowser Client="Findroid", Device="Phone", DeviceId="phone-1", Version="0.16.1""#;
     let jf = app
         .jf_raw(
@@ -339,15 +438,22 @@ async fn a_passkey_meets_a_required_second_step() {
             Some(json!({"Username": "bob", "Pw": "test-pass-1"})),
         )
         .await;
-    assert_eq!(jf.status, StatusCode::UNAUTHORIZED, "{}", jf.text());
+    assert!(!jf.status.is_success(), "{}", jf.text());
+    assert!(jf.body.get("AccessToken").is_none());
+
+    // The passkey signs him in.
+    let with = sign_in(&app, &mut passkey).await;
+    assert_eq!(with.status, StatusCode::OK, "{}", with.text());
 
     // Confirming who he is takes what signing in does: his password alone
     // doesn't, nor does it set up an authenticator app.
     let session = session(&with);
+    let mine = app.get("/api/me/sign-in", &session).await;
+    assert_eq!(mine.body["confirm_with"], json!(["passkey"]), "{}", mine.text());
     let alone =
         page(&app, Method::POST, "/api/me/confirm", Some(&session), Some(json!({"password": "test-pass-1"}))).await;
     assert_eq!(alone.status, StatusCode::FORBIDDEN, "{}", alone.text());
-    assert_eq!(alone.body["code"], "passkey");
+    assert_eq!(alone.body["code"], "use_passkey");
     let setup =
         page(&app, Method::POST, "/api/me/two-step/setup", Some(&session), Some(json!({"password": "test-pass-1"})))
             .await;
@@ -355,17 +461,17 @@ async fn a_passkey_meets_a_required_second_step() {
     let answer = passkey.assert(&options(&app).await, ORIGIN);
     let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&session), Some(json!({"passkey": answer}))).await;
     assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
+
+    // His last passkey stays while he has no authenticator app.
+    let id = passkeys_of(&app, &session).await[0]["id"].as_i64().unwrap();
+    let kept = page(&app, Method::DELETE, &format!("/api/me/passkeys/{id}"), Some(&session), None).await;
+    assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
+
+    // With an authenticator app set up, his password and its code work.
     let setup =
         page(&app, Method::POST, "/api/me/two-step/setup", Some(&session), Some(json!({"password": "test-pass-1"})))
             .await;
     assert_eq!(setup.status, StatusCode::OK, "{}", setup.text());
-
-    // His last passkey stays while it is his only second step.
-    let id = page(&app, Method::GET, "/api/me/passkeys", Some(&session), None).await.body["passkeys"][0]["id"]
-        .as_i64()
-        .unwrap();
-    let kept = page(&app, Method::DELETE, &format!("/api/me/passkeys/{id}"), Some(&session), None).await;
-    assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
 }
 
 #[tokio::test]
@@ -433,15 +539,15 @@ async fn an_administrator_resetting_two_step_takes_the_passkeys_of_an_account_wi
 }
 
 #[tokio::test]
-async fn the_last_passkey_stays_as_a_providers_second_step() {
+async fn the_last_passkey_stays_while_a_provider_account_has_no_authenticator_app() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     at_address(&app, &admin).await;
     let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
     let mut phone = Passkey::new();
     add(&app, &bob, "test-pass-1", &mut phone).await;
-    // Bob signs in with the provider, not a password, and his passkey is
-    // his second step on a server that requires one.
+    // Bob has no password: on a server that requires two-step sign-in, he
+    // signs in with his passkey.
     sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
         .bind(bob_id)
         .execute(&app.state.db.write)
@@ -461,8 +567,7 @@ async fn the_last_passkey_stays_as_a_providers_second_step() {
     let answer = phone.assert(&options(&app).await, ORIGIN);
     let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&bob), Some(json!({"passkey": answer}))).await;
     assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    let id =
-        page(&app, Method::GET, "/api/me/passkeys", Some(&bob), None).await.body["passkeys"][0]["id"].as_i64().unwrap();
+    let id = passkeys_of(&app, &bob).await[0]["id"].as_i64().unwrap();
     let kept = page(&app, Method::DELETE, &format!("/api/me/passkeys/{id}"), Some(&bob), None).await;
     assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.text());
     assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::OK);
@@ -473,11 +578,13 @@ async fn an_ip_address_has_no_passkeys() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let here = "http://127.0.0.1:7539";
-    let saved = app.put("/api/settings", &admin, json!({"sign_in_addresses": [here]})).await;
+    let saved = app.put("/api/settings", &admin, json!({"public_addresses": [here], "passkey_sign_in": true})).await;
     assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
     let refused = app.call(Method::POST, "/api/auth/passkey/options", None, None, &[("origin", here)]).await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.text());
     assert!(refused.text().contains("IP address"));
+    let offered = app.call(Method::POST, "/api/auth/options", None, None, &[("origin", here)]).await;
+    assert_eq!(offered.body["methods"], json!([{"kind": "password"}]), "nor is one offered");
 }
 
 #[tokio::test]

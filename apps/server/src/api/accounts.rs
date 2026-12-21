@@ -19,6 +19,7 @@ use crate::events::ServerEvent;
 use crate::i18n;
 use crate::ratings;
 use crate::requests::{self, RequestAccess};
+use crate::sign_in::Strength;
 use crate::state::AppState;
 use crate::streams::{self, SubtitleMode};
 use crate::util::now;
@@ -422,15 +423,14 @@ pub async fn update_user(
             // Administrators don't sign in with Tailscale (the link goes),
             // nor with a provider over plain HTTP: not when that leaves the
             // account no way in.
-            let before = crate::sign_in::ways_in(&mut tx, id, state.settings.get().tailscale_sign_in).await?.count();
+            let settings = state.settings.get();
+            let before = crate::sign_in::ways_in(&mut tx, id, &settings).await?.count();
             sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
             // So do its sessions that Tailscale began, which whoever reached
             // a linked device may have.
             sqlx::query("DELETE FROM sessions WHERE user_id = ? AND by_tailscale").bind(id).execute(&mut *tx).await?;
             sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
-            if before > 0
-                && crate::sign_in::ways_in(&mut tx, id, state.settings.get().tailscale_sign_in).await?.count() == 0
-            {
+            if before > 0 && crate::sign_in::ways_in(&mut tx, id, &settings).await?.count() == 0 {
                 return Err(AppError::conflict(format!(
                     "{} signs in only in ways administrators can't (Tailscale, or a provider over plain HTTP): give \
                      them a password first",
@@ -703,41 +703,42 @@ pub async fn sign_out_everywhere(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// `DELETE /api/users/{id}/sign-in-links`: an administrator unlinks someone
-/// from the sign-in provider and from the tailnet, say after a link they
-/// didn't make, and signs them out everywhere. Their passkeys and password
-/// stay (an administrator can give them a new password); one's own links
-/// are unlinked in Account. Only in Pley's web and desktop apps, never an
-/// app's token (it isn't in `APP_ROUTES`).
-pub async fn remove_sign_in_links(
+/// `DELETE /api/users/{id}/sign-in-links/{kind}`: an administrator unlinks
+/// someone from the sign-in provider (`provider`) or the tailnet
+/// (`tailscale`), say after a link they didn't make, and signs them out
+/// everywhere. Their passkeys and password stay (an administrator can give
+/// them a new password); one's own links are unlinked in Account. Only in
+/// Pley's web and desktop apps, never an app's token (it isn't in
+/// `APP_ROUTES`).
+pub async fn remove_sign_in_link(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
-    Path(id): Path<i64>,
+    Path((id, kind)): Path<(i64, String)>,
 ) -> ApiResult<StatusCode> {
+    let table = match kind.as_str() {
+        "provider" => "provider_links",
+        "tailscale" => "tailscale_links",
+        _ => return Err(AppError::not_found("no such kind of link")),
+    };
     if id == admin.id {
         return Err(AppError::bad_request("unlink your own account in Account"));
     }
     let mut tx = state.db.write.begin().await?;
     not_another_administrator(&mut tx, &admin, id).await?;
-    let removed =
-        sqlx::query("DELETE FROM provider_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?.rows_affected()
-            + sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?
-                .rows_affected();
+    let removed = sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table} WHERE user_id = ?")))
+        .bind(id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
     if removed == 0 {
-        return Err(AppError::not_found("this user isn't linked to the sign-in provider or the tailnet"));
+        return Err(AppError::not_found("this user has no such link"));
     }
     state.oauth.forget_user(id);
     crate::auth::sign_out_within(&mut tx, id, None).await?;
     tx.commit().await?;
     state.auth.forget_user(id);
     state.providers.forget_user(id);
-    tracing::info!(
-        "'{}' unlinked user {id} from the sign-in provider and the tailnet, and signed them out",
-        admin.username
-    );
+    tracing::info!("'{}' removed user {id}'s {kind} sign-in link, and signed them out", admin.username);
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1181,7 +1182,7 @@ pub async fn accept_invite(
     // A server that requires two-step sign-in answers as a sign-in that sets
     // it up does: the account is made, and the person goes on signing in to
     // it with its first code.
-    second_step(&state, id, &username, None, None, None).await?;
+    second_step(&state, id, &username, Strength::One, None, None).await?;
     login_response(&state, id, &headers, ip.as_deref(), None).await
 }
 

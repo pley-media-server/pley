@@ -606,6 +606,13 @@ impl AuthService {
     /// with a password alone. Cached ones are read again.
     pub fn require_two_step(&self, on: bool) {
         self.two_step_required.store(on, Ordering::SeqCst);
+        self.read_again();
+    }
+
+    /// Reads every cached session and token again: which accounts a server
+    /// that requires two-step sign-in lets in changed (passkeys were turned
+    /// on or off).
+    pub fn read_again(&self) {
         self.epoch.fetch_add(1, Ordering::SeqCst);
         self.cache.clear();
         self.apps.clear();
@@ -1208,15 +1215,16 @@ pub async fn sign_out_within(
 
 /// SQL that is true when the account of the `users` row `alias` signs in
 /// with a password, a sign-in provider or Tailscale (one factor each) and
-/// has no second step, neither an authenticator app nor a passkey: what a
-/// server that requires two-step sign-in doesn't let in
-/// ([`AuthService::require_two_step`]).
+/// has neither an authenticator app nor a passkey that works
+/// ([`crate::sign_in::has_passkey`]): what a server that requires two-step
+/// sign-in doesn't let in ([`AuthService::require_two_step`]).
 pub(crate) fn without_two_step(alias: &str) -> String {
     format!(
         "(({alias}.password_hash NOT LIKE '!%' OR EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = \
          {alias}.id) OR EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = {alias}.id)) \
          AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
-         AND NOT EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = {alias}.id))"
+         AND NOT {})",
+        crate::sign_in::has_passkey(alias)
     )
 }
 

@@ -1,16 +1,20 @@
 //! Passkeys: the credentials an account keeps, and the challenges their
 //! ceremonies answer ([`super::webauthn`] checks the answers).
 //!
+//! * Off until an administrator turns them on (`passkey_sign_in`). Off,
+//!   nothing here answers, and an account's passkeys count for nothing
+//!   ([`Passkeys::any`]).
 //! * Every passkey is discoverable and user-verified, so one signs in by
-//!   itself: no username, no password, and no second step after it. After
-//!   a password, a passkey of the account is a second step, as a code is.
+//!   itself: no username, no password, and no second step after it. It is
+//!   never a second step after something else: an account whose passkey is
+//!   all it has beyond a password signs in with the passkey.
 //! * A challenge is 32 random bytes, used once, for 5 minutes, at the
-//!   sign-in address it was made for. One to add a passkey belongs to the
+//!   public address it was made for. One to add a passkey belongs to the
 //!   account and the browser session that asked; one to sign in belongs to
 //!   nobody until it is answered. At most [`MAX_PER_ADDRESS`] wait from one
 //!   address (an IPv6 /64), and [`MAX_CHALLENGES`] in all, the oldest going
 //!   to make room.
-//! * Credentials are kept with their RP ID (the sign-in address's host
+//! * Credentials are kept with their RP ID (the public address's host
 //!   they were made at), their public key as COSE, their counter and their
 //!   backup flags. A credential id is unique across the server, and the
 //!   `userHandle` of a sign-in must be the owner's (`users.passkey_handle`,
@@ -20,6 +24,7 @@
 //!   one SQL statement, so two sign-ins with one value can't both pass.
 
 use std::net::IpAddr;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine;
@@ -32,6 +37,7 @@ use super::webauthn::{self, Expected, Stored};
 use crate::accounts::Throttle;
 use crate::db::Db;
 use crate::error::AppError;
+use crate::settings::SettingsStore;
 use crate::util::now;
 
 /// How long a challenge waits for its answer (and what browsers are told).
@@ -42,7 +48,7 @@ pub const MAX_CHALLENGES: usize = 1_000;
 pub const MAX_PER_ADDRESS: usize = 20;
 /// Passkeys an account keeps at most.
 pub const MAX_PER_ACCOUNT: i64 = 20;
-/// The longest name a passkey is given.
+/// The longest name a passkey is kept under.
 pub const MAX_NAME: usize = 64;
 
 /// What the person is told when a passkey doesn't work, whatever the reason
@@ -52,7 +58,7 @@ pub const REFUSED: &str = "this passkey didn't work: try again, or another way t
 /// What a challenge is for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ceremony {
-    /// Signing in, a second step, or confirming who one is: an assertion.
+    /// Signing in, or confirming who one is: an assertion.
     Assert,
     /// Adding a passkey to `user_id`, from the session whose token hashes to
     /// `session`.
@@ -62,7 +68,7 @@ pub enum Ceremony {
 #[derive(Debug, Clone)]
 struct Challenge {
     ceremony: Ceremony,
-    /// The sign-in address it was made at, and its host (the RP ID).
+    /// The public address it was made at, and its host (the RP ID).
     origin: String,
     rp_id: String,
     source: String,
@@ -72,6 +78,7 @@ struct Challenge {
 /// Passkeys and the challenges waiting for them.
 pub struct Passkeys {
     db: Db,
+    settings: Arc<SettingsStore>,
     challenges: DashMap<String, Challenge>,
 }
 
@@ -158,16 +165,30 @@ pub struct Asserted {
 }
 
 impl Passkeys {
-    pub fn new(db: Db) -> Self {
-        Passkeys { db, challenges: DashMap::new() }
+    pub fn new(db: Db, settings: Arc<SettingsStore>) -> Self {
+        Passkeys { db, settings, challenges: DashMap::new() }
     }
 
-    /// A new challenge for `ceremony` at the sign-in address `origin`, asked
+    /// Whether passkeys are turned on.
+    pub fn on(&self) -> bool {
+        self.settings.get().passkey_sign_in
+    }
+
+    /// Refuses every ceremony while passkeys are off.
+    fn turned_on(&self) -> Result<(), AppError> {
+        if self.on() {
+            return Ok(());
+        }
+        Err(AppError::ForbiddenAs("off", "passkeys are off on this server".into()))
+    }
+
+    /// A new challenge for `ceremony` at the public address `origin`, asked
     /// from `source`.
     fn challenge(&self, ceremony: Ceremony, origin: &str, source: Option<IpAddr>) -> Result<String, AppError> {
+        self.turned_on()?;
         let rp_id = super::host_of(origin).ok_or_else(|| AppError::forbidden(super::NOT_LISTED))?;
         // A passkey belongs to a name: browsers make none for an address such
-        // as http://127.0.0.1, a sign-in address for the provider only.
+        // as http://127.0.0.1, a public address for the provider only.
         if rp_id.parse::<IpAddr>().is_ok() {
             return Err(AppError::bad_request(
                 "passkeys need the server's name, not its IP address: open it at http://localhost or its name",
@@ -193,7 +214,7 @@ impl Passkeys {
     }
 
     /// `PublicKeyCredentialRequestOptions` (as JSON) to sign in at `origin`,
-    /// or to answer a second step or a confirmation there: any of the
+    /// or to confirm who one is there: any of the
     /// server's passkeys for that address may answer, so none is named.
     pub fn sign_in_options(&self, origin: &str, source: Option<IpAddr>) -> Result<Json, AppError> {
         let challenge = self.challenge(Ceremony::Assert, origin, source)?;
@@ -268,18 +289,18 @@ impl Passkeys {
     }
 
     /// Adds the passkey `answer` makes to `user_id`, from the session
-    /// `session`, named `name`.
+    /// `session`, named after the browser that made it (`user_agent`), as
+    /// a signed-in device is.
     pub async fn register(
         &self,
         user_id: i64,
         session: &str,
         answer: &Registration,
-        name: &str,
+        user_agent: Option<&str>,
     ) -> Result<PasskeyDto, AppError> {
-        let name = name.trim();
-        if name.is_empty() || name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
-            return Err(AppError::bad_request(format!("a passkey's name has 1 to {MAX_NAME} characters")));
-        }
+        self.turned_on()?;
+        let name: String =
+            crate::accounts::device_name(user_agent).chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
         let challenge = self.take(&answer.challenge).ok_or_else(|| refused("no such challenge, or it expired"))?;
         if challenge.ceremony != (Ceremony::Register { user_id, session: session.to_owned() }) {
             return Err(refused("a challenge of another ceremony or session"));
@@ -316,7 +337,7 @@ impl Passkeys {
         .bind(i64::from(new.sign_count))
         .bind(new.backup_eligible)
         .bind(new.backed_up)
-        .bind(name)
+        .bind(&name)
         .bind(now)
         .bind(user_id)
         .bind(MAX_PER_ACCOUNT)
@@ -327,7 +348,7 @@ impl Passkeys {
         };
         Ok(PasskeyDto {
             id,
-            name: name.to_owned(),
+            name,
             rp_id: challenge.rp_id,
             backed_up: new.backed_up,
             created_at: now,
@@ -336,9 +357,9 @@ impl Passkeys {
     }
 
     /// Checks the assertion `answer` and moves its passkey's counter: whose
-    /// passkey it was. `user_id`, for a second step or a confirmation, is
-    /// the account it must be; signing in, the `userHandle` must name the
-    /// passkey's owner. Failures are counted per address (`source`).
+    /// passkey it was. `user_id`, for a confirmation, is the account it
+    /// must be; signing in, the `userHandle` must name the passkey's
+    /// owner. Failures are counted per address (`source`).
     pub async fn assert(
         &self,
         throttle: &Throttle,
@@ -346,6 +367,7 @@ impl Passkeys {
         user_id: Option<i64>,
         source: Option<IpAddr>,
     ) -> Result<Asserted, AppError> {
+        self.turned_on()?;
         let attempt = throttle.begin(&format!("passkey@{}", super::source_of(source)))?;
         match self.check_assertion(answer, user_id).await {
             Ok(asserted) => {
@@ -444,7 +466,12 @@ impl Passkeys {
         .await
     }
 
+    /// Whether `user_id` has a passkey that works: one of its own, while
+    /// passkeys are on.
     pub async fn any(&self, user_id: i64) -> sqlx::Result<bool> {
+        if !self.on() {
+            return Ok(false);
+        }
         sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ?)")
             .bind(user_id)
             .fetch_one(&self.db.read)

@@ -39,11 +39,14 @@ protect your server.
   two and more: a read-only image, no capabilities, the port on 127.0.0.1
   only ([deploy/docker/README.md](deploy/docker/README.md#security)).
 - **Turn on two-step sign-in** for administrators of a server reachable from
-  the internet (**Account → Two-step sign-in**), and keep the recovery codes
-  somewhere safe. To have everyone use it, require it
-  (**Settings → Server → Sign-in**).
-- **Leave apps by other publishers off** (**Settings → Server → Apps**)
-  unless you need one.
+  the internet (**Account → Sign-in and security**), and keep the recovery
+  codes somewhere safe. To have everyone use it, require it
+  (**Settings → Sign-in**).
+- **Turn on only the ways to sign in you use** (**Settings → Sign-in**).
+  Passkeys, a sign-in provider and Tailscale are off until an
+  administrator turns each on; a password always works.
+- **Leave apps by other publishers off** (**Settings → Sign-in**) unless
+  you need one.
 
 ## What Pley does
 
@@ -83,12 +86,16 @@ protect your server.
 
 ### Two-step sign-in
 
-- Optional, unless an administrator requires it. After the password, it
-  takes a code from an authenticator app (TOTP) or one of ten recovery
-  codes.
+- Optional, unless an administrator requires it. After the password, the
+  sign-in provider or Tailscale, each one factor, it takes a code from an
+  authenticator app (TOTP) or one of ten recovery codes. How much a way
+  to sign in proves is that way's own, never read from what the account
+  has for a password.
 - Turning it on takes the password and a first code; turning it off, the
   password and a code. Moving it to another authenticator app takes the
   password and a code of the current one, then the new app's first code.
+  An account without a password confirms who it is another way first
+  (a passkey, or the provider and its code).
 - A code works once. Wrong codes are limited to 5 every 15 minutes per
   account, and after 100 in a row only a recovery code signs in.
 - Authenticator secrets are encrypted with a key kept in the data folder
@@ -97,13 +104,18 @@ protect your server.
 - Switching to a profile with a password takes its code too. Apps sign in on
   the same page, so they take the code as well.
 - **Required of everyone** (`require_two_step`): only an administrator who
-  uses it can turn it on, so nobody locks themselves out. Everyone with a
-  password and without it is signed out everywhere, browsers, apps and
-  tools; no session, app token or token for other apps of an account
+  uses it can turn it on, so nobody locks themselves out. Everyone who
+  signs in with one factor (a password, the provider, Tailscale) and
+  without it is signed out everywhere, browsers, apps and tools; no session, app token or token for other apps of an account
   without it works while it is required, checked on every request and
   refresh. Each sets it up at their
-  next sign-in, after the password, before any session exists; a PIN never
-  sets it up. It can't be turned off then, only moved to another app.
+  next sign-in, after the first step, before any session exists; a PIN
+  never sets it up. It can't be turned off then, only moved to another
+  app.
+- An account with a passkey and no authenticator app, on a server that
+  requires two-step sign-in, signs in with the passkey and nothing else:
+  its password, the provider or Tailscale is refused, rather than letting
+  whoever has that one factor set up an authenticator app of their own.
 - Until someone sets it up, their password alone lets whoever has it set it
   up with their own authenticator app. A secret being set up goes only to
   the sign-in it was shown to: another one with the password gets a new
@@ -116,7 +128,7 @@ protect your server.
   holds all the same: accounts that haven't set it up can't sign in at
   all, and accounts that have sign in with a recovery code. An
   administrator who signs in so can stop requiring it (**Settings →
-  Server → Sign-in**).
+  Sign-in**).
 - An administrator with no recovery code left then, or whose two-step
   sign-in `pley reset-password` turned off, can't sign in until
   `secret.key` is fixed on the server and Pley restarted: give the file
@@ -129,17 +141,25 @@ protect your server.
 
 ### Passkeys
 
+- Off until an administrator turns them on (**Settings → Sign-in**). Off,
+  an account's passkeys count for nothing: they sign nobody in, confirm
+  nothing and meet no requirement. They can't be turned off while an
+  account signs in with nothing else.
 - A passkey signs in by itself: it is discoverable and always verifies
   the person (a fingerprint, a face, the device's PIN), so it is two steps
-  in one. After a password, one of the account's passkeys is a second
-  step, as a code is, and meets a server's requirement of two-step
-  sign-in. An account whose last passkey is its only second step keeps it
-  while the server requires one.
-- Passkeys work only at the sign-in addresses an administrator lists
-  (**Settings → Server → Sign-in**): Pley can't tell its own address from
-  what a client sends (`Host`, `X-Forwarded-Proto`), and a passkey is bound
-  to the host it was made at. The browser's page origin must be a listed
-  address exactly, and the passkey's host the one it was made at.
+  in one, and meets a server's requirement of two-step sign-in. It is
+  never a second step after a password. An account whose last passkey is
+  all it has beyond one factor keeps it while the server requires two
+  steps.
+- Passkeys work only at the public addresses an administrator lists
+  (**Settings → Network**): Pley can't tell its own address from what a
+  client sends (`Host`, `X-Forwarded-Proto`), and a passkey is bound to
+  the host it was made at. The page's `Origin` must be a listed address
+  exactly, in a request the browser doesn't say came from another site,
+  and the passkey's host the one it was made at.
+- The sign-in page learns which ways it is offered from the server, by
+  that same rule, and shows nothing else. The answer depends on nothing
+  someone typed, so it says nothing about any account.
 - Pley checks what the browser hands over itself, strictly: a challenge
   of its own, used once within 5 minutes; the page's origin, not in
   another site's frame; the host's hash; the person present and verified;
@@ -149,7 +169,7 @@ protect your server.
   account's id or name. Attestation isn't asked for.
 - Adding or removing one takes what signing in takes, given within the
   last 5 minutes: the password and code, a passkey, or the provider and
-  the account's second step. Being on a linked Tailscale device confirms
+  the account's code. Being on a linked Tailscale device confirms
   nothing. Removing one signs the account out
   everywhere else, its apps too. The last way an account signs in can't
   be removed; `pley reset-password` stays the way back, and removes the
@@ -161,11 +181,12 @@ protect your server.
 
 ### The sign-in provider
 
-- An administrator sets up one OpenID Connect provider. Pley runs the
+- An administrator sets up one OpenID Connect provider, then turns it on
+  (**Settings → Sign-in**): setting it up signs nobody in. Pley runs the
   authorization code flow with PKCE (`S256`), a state and a nonce of 256
   random bits each, the answer in the query, and checks `iss` (RFC 9207)
   when the provider sends it or says it does. The return address is a
-  sign-in address's, never one made from `Host`.
+  public address's, never one made from `Host`.
 - A sign-in is bound to the browser that started it by a `__Host-` cookie;
   its state answers once, and is taken out before anything else is
   checked, so a code can't be fed to another browser.
@@ -187,12 +208,13 @@ protect your server.
   account that signs in only that way isn't made an administrator.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
-  an invitation with the provider. Never by an email address or name;
-  Pley doesn't check that an email address is verified, since it doesn't
-  use one.
+  an invitation with the provider. Never by an email address or name:
+  what the provider calls the person is a label shown to its owner,
+  matched against nothing, not taken as verified, and never copied into
+  the account.
 - A provider is one factor: an account with two-step sign-in, or on a
-  server that requires it, answers its second step after it, whether it
-  signs in or confirms who it is before a change to how it signs in. Removing
+  server that requires it, gives its code after it, whether it signs in
+  or confirms who it is before a change to how it signs in. Removing
   the link signs the account out everywhere else; the provider's own
   sign-out and its access tokens aren't used, and removing someone there
   doesn't end their sessions in Pley.
@@ -216,8 +238,9 @@ protect your server.
   reverse proxy on the server never sign anyone in. `Host` must be one of
   the node's tailnet addresses or its MagicDNS name, at the port the
   connection came to (DNS rebinding).
-- Signing in is a `POST` from Pley's own page (the cross-site check), never
-  automatic. Tagged devices belong to no person and are refused, and so
+- Signing in is a `POST` from Pley's own page (the cross-site check), sent
+  when the person clicks its button, never by the page itself. The page
+  offers it only to a device whose person has a linked account. Tagged devices belong to no person and are refused, and so
   are devices the tailnet routes others' addresses to (a subnet router, an
   exit node), which would make whoever is behind them look like their
   owner.

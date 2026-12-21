@@ -42,8 +42,8 @@ struct UserRow {
     has_password: bool,
     two_step: bool,
     passkeys: bool,
-    provider: bool,
-    tailscale: bool,
+    provider_link: Option<String>,
+    tailscale_link: bool,
     request_access: String,
 }
 
@@ -97,29 +97,51 @@ pub struct UserDto {
     pub has_password: bool,
     /// Signs in with a code from an authenticator app after the password.
     pub two_step: bool,
-    /// Has passkeys (`crate::sign_in::passkeys`): they sign in by
-    /// themselves, and are a second step after the password.
+    /// Has passkeys that work (`crate::sign_in::passkeys`): they sign in by
+    /// themselves.
     pub passkeys: bool,
-    /// Linked to someone at the sign-in provider (`crate::sign_in::provider`).
-    pub provider: bool,
-    /// Linked to someone on the server's tailnet
-    /// (`crate::sign_in::tailscale`).
-    pub tailscale: bool,
+    /// What the account is linked to for signing in (`crate::sign_in`), one
+    /// entry a kind.
+    pub links: Vec<SignInLink>,
     /// Whether it may ask for movies and shows (`crate::requests`):
     /// administrators always are approved as they ask.
     pub request_access: RequestAccess,
 }
 
-const USER_COLUMNS: &str = "id, username, display_name, is_admin, managed, home, pin_hash IS NOT NULL AS has_pin,
+/// A link of an account's to a way of signing in that names people itself:
+/// the sign-in provider (`provider`), the tailnet (`tailscale`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SignInLink {
+    pub kind: &'static str,
+    /// What the way to sign in is called: the provider's name, "Tailscale".
+    /// Never whom the account is linked to there, which only its owner sees.
+    pub name: String,
+}
+
+/// The columns of a [`UserRow`], of `users`.
+fn user_columns() -> String {
+    format!(
+        "id, username, display_name, is_admin, managed, home, pin_hash IS NOT NULL AS has_pin,
     avatar, avatar_color, all_libraries, max_age, max_age_system, disabled, created_at, audio_language, subtitle_language,
     subtitle_mode, language, password_hash NOT LIKE '!%' AS has_password,
     EXISTS (SELECT 1 FROM two_step t WHERE t.user_id = users.id) AS two_step,
-    EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = users.id) AS passkeys,
-    EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id) AS provider,
-    EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = users.id) AS tailscale, request_access";
+    {} AS passkeys,
+    (SELECT p.name FROM sign_in_provider p
+        WHERE EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = users.id)) AS provider_link,
+    EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = users.id) AS tailscale_link, request_access",
+        crate::sign_in::has_passkey("users")
+    )
+}
 
 impl UserRow {
     fn into_dto(self, library_ids: Vec<i64>) -> UserDto {
+        let mut links = Vec::new();
+        if let Some(name) = self.provider_link {
+            links.push(SignInLink { kind: "provider", name });
+        }
+        if self.tailscale_link {
+            links.push(SignInLink { kind: "tailscale", name: "Tailscale".to_owned() });
+        }
         UserDto {
             name: self.display_name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| self.username.clone()),
             avatar_url: avatar_url(self.id, self.avatar.as_deref()),
@@ -147,8 +169,7 @@ impl UserRow {
             has_password: self.has_password,
             two_step: self.two_step,
             passkeys: self.passkeys,
-            provider: self.provider,
-            tailscale: self.tailscale,
+            links,
             request_access: if self.is_admin {
                 RequestAccess::Auto
             } else {
@@ -170,7 +191,7 @@ pub fn avatar_url(user_id: i64, avatar: Option<&str>) -> Option<String> {
 
 pub async fn user(db: &Db, id: i64) -> sqlx::Result<Option<UserDto>> {
     let row: Option<UserRow> =
-        sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT {USER_COLUMNS} FROM users WHERE id = ?")))
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("SELECT {} FROM users WHERE id = ?", user_columns())))
             .bind(id)
             .fetch_optional(&db.read)
             .await?;
@@ -184,7 +205,8 @@ pub async fn user(db: &Db, id: i64) -> sqlx::Result<Option<UserDto>> {
 
 pub async fn users(db: &Db) -> sqlx::Result<Vec<UserDto>> {
     let rows: Vec<UserRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {USER_COLUMNS} FROM users ORDER BY managed, COALESCE(display_name, username) COLLATE NOCASE"
+        "SELECT {} FROM users ORDER BY managed, COALESCE(display_name, username) COLLATE NOCASE",
+        user_columns()
     )))
     .fetch_all(&db.read)
     .await?;
@@ -975,8 +997,8 @@ mod tests {
             has_password: true,
             two_step: false,
             passkeys: false,
-            provider: false,
-            tailscale: false,
+            provider_link: None,
+            tailscale_link: false,
             request_access: "off".into(),
         }
     }

@@ -68,7 +68,6 @@ impl From<AppError> for JfError {
         match err {
             AppError::Unauthorized
             | AppError::TwoStep(_)
-            | AppError::TwoStepPasskey
             | AppError::TwoStepSetup(..)
             | AppError::InvalidToken
             | AppError::TokenPlacement

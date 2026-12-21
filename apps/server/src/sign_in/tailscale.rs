@@ -53,6 +53,7 @@ pub fn default_socket() -> Option<PathBuf> {
 /// How long the node's own addresses and name are kept.
 const NODE_KEPT: Duration = Duration::from_secs(60);
 /// How long `tailscaled` has to answer.
+#[cfg(unix)]
 const ANSWER_TIME: Duration = Duration::from_secs(3);
 /// The longest answers read: the node's status (without its peers), and a
 /// `whois`.
@@ -352,6 +353,8 @@ pub fn read_whois(body: &[u8]) -> Result<Person, Refusal> {
 
 #[derive(Debug)]
 enum LocalApiError {
+    // Only a socket answers with a status, and only Unix has the socket.
+    #[cfg_attr(not(unix), allow(dead_code))]
     Status(u16),
     Other(String),
 }
