@@ -778,6 +778,17 @@ function aqRemembered(section as object, server as string, atSeconds as integer)
     return httpNumber(entry.kbps, 0)
 end function
 
+' Moves the ceiling remembered for the server at old to address, where
+' the server moved (Addresses.brs).
+sub aqMoveServer(section as object, old as string, address as string)
+    found = httpObject(httpJson(section.Read("ceilings")))
+    if found = invalid or not found.DoesExist(old) then return
+    found[address] = found[old]
+    found.Delete(old)
+    section.Write("ceilings", FormatJson(found))
+    section.Flush()
+end sub
+
 ' Remembers kbps for server (0 forgets it).
 sub aqRemember(section as object, server as string, kbps as float, atSeconds as integer)
     found = httpObject(httpJson(section.Read("ceilings")))

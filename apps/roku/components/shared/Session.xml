@@ -4,6 +4,10 @@
 <component name="Session" extends="Node">
     <interface>
         <field id="server" type="string" />
+        <!-- { previous, current }: the server's address stopped answering and
+             the server proved itself at another of its addresses, where it
+             is from now on (Addresses.brs). Set just before server. -->
+        <field id="serverMoved" type="assocarray" />
         <field id="serverName" type="string" />
         <field id="signedIn" type="boolean" alwaysNotify="true" />
         <!-- "ended" (by the server), "wider_scope", "signed_out" (by the person) -->

@@ -1,9 +1,11 @@
 sub test_servers_list_round_trips()
-    list = [{ url: "http://nas:7539", name: "Living room", id: "abc", lastUsed: 100 }, { url: "https://pley.example.com", name: "Away", id: "", lastUsed: 50 }]
+    list = [{ url: "http://nas:7539", name: "Living room", id: "abc", lastUsed: 100, addresses: ["https://nas.tail1234.ts.net"] }, { url: "https://pley.example.com", name: "Away", id: "", lastUsed: 50, addresses: [] }]
     tkEqual(serversParse(serversSerialize(list)), list)
     tkEqual(serversParse("garbage"), [])
     tkEqual(serversParse(""), [])
-    tkEqual(serversParse("[{""url"":""ftp://x""},{""url"":""http://NAS:7539/"",""name"":""""}]"), [{ url: "http://nas:7539", name: "nas", id: "", lastUsed: 0 }])
+    tkEqual(serversParse("[{""url"":""ftp://x""},{""url"":""http://NAS:7539/"",""name"":""""}]"), [{ url: "http://nas:7539", name: "nas", id: "", lastUsed: 0, addresses: [] }])
+    ' Its other addresses as origins, without itself or what isn't one.
+    tkEqual(serversParse("[{""url"":""http://nas:7539"",""addresses"":[""HTTP://10.0.0.5:7539/"",""ftp://x"",""http://nas:7539"",7]}]")[0].addresses, ["http://10.0.0.5:7539"])
 end sub
 
 sub test_servers_with_replaces_the_same_server()

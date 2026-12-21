@@ -101,6 +101,53 @@ function urlIsLocalHost(host as string) as boolean
     return uniqueLocal.IsMatch(h) or linkLocal.IsMatch(h)
 end function
 
+' Whether host is a name under ts.net: a computer's MagicDNS name on a
+' tailnet (Tailscale), "nas.tail1234.ts.net". ts.net itself isn't one.
+function urlTailnetName(host as string) as boolean
+    h = LCase(host)
+    return Len(h) > 7 and Right(h, 7) = ".ts.net"
+end function
+
+' Whether url's host is on a tailnet: in 100.64.0.0/10 or
+' fd7a:115c:a1e0::/48, or a name under ts.net (docs/API.md, "The server's
+' other addresses").
+function urlOnTailnet(url as string) as boolean
+    parts = urlParse(url)
+    if parts = invalid then return false
+    host = parts.host
+    if Left(host, 1) = "["
+        head = urlIpv6Head(Mid(host, 2, Len(host) - 2))
+        if head = invalid then return false
+        return head[0] = &hFD7A and head[1] = &h115C and head[2] = &hA1E0
+    end if
+    v4 = CreateObject("roRegex", "^([0-9]{1,3})\.([0-9]{1,3})\.[0-9]{1,3}\.[0-9]{1,3}$", "")
+    octets = v4.Match(host)
+    if octets.Count() = 3 then return octets[1].ToInt() = 100 and octets[2].ToInt() >= 64 and octets[2].ToInt() <= 127
+    return urlTailnetName(host)
+end function
+
+' The first three groups of an IPv6 address (without brackets) as numbers,
+' the groups "::" stands for as 0; invalid when it isn't written so.
+function urlIpv6Head(address as string) as dynamic
+    group = CreateObject("roRegex", "^[0-9a-f]{1,4}$", "i")
+    lead = address
+    gap = Instr(1, address, "::")
+    if gap > 0 then lead = Left(address, gap - 1)
+    groups = []
+    if lead <> "" then groups = lead.Split(":")
+    if gap = 0 and groups.Count() < 3 then return invalid
+    head = []
+    for i = 0 to 2
+        value = 0
+        if i < groups.Count()
+            if not group.IsMatch(groups[i]) then return invalid
+            value = Val(groups[i], 16)
+        end if
+        head.Push(value)
+    end for
+    return head
+end function
+
 ' Whether a connection to url travels unencrypted beyond the local network.
 function urlUnencrypted(url as string) as boolean
     parts = urlParse(url)
@@ -110,7 +157,8 @@ end function
 
 ' The addresses to try, in turn, for what someone typed: a name on the
 ' internet typed without http:// is tried with https first (pley behind a
-' proxy with a certificate), then with plain http on pley's port.
+' proxy with a certificate), then with plain http on pley's port. So is a
+' name under ts.net: Tailscale Serve gives the server an https address.
 function urlCandidates(input as string) as object
     url = urlNormalizeServer(input)
     if url = invalid then return []
@@ -120,7 +168,8 @@ function urlCandidates(input as string) as object
     if slash > 0 then beforePath = Left(text, slash - 1)
     portTyped = CreateObject("roRegex", ":[0-9]+$", "")
     host = urlParse(url).host
-    if urlHasScheme(text) or portTyped.IsMatch(beforePath) or urlIsLocalHost(host) then return [url]
+    if urlHasScheme(text) or portTyped.IsMatch(beforePath) then return [url]
+    if urlIsLocalHost(host) and not urlTailnetName(host) then return [url]
     return ["https://" + host, url]
 end function
 

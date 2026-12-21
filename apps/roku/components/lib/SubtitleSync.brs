@@ -96,6 +96,22 @@ function syncRemember(section as object, key as string, offsetMs as integer) as 
     return section.Flush()
 end function
 
+' Moves the offsets remembered for the files of the server at old to
+' address, where the server moved (Addresses.brs).
+sub syncMoveServer(section as object, old as string, address as string)
+    pairs = syncPairs(section)
+    changed = false
+    for each pair in pairs
+        if Left(pair[0], Len(old) + 1) = old + "|"
+            pair[0] = address + Mid(pair[0], Len(old) + 1)
+            changed = true
+        end if
+    end for
+    if not changed then return
+    section.Write("offsets", FormatJson(pairs))
+    section.Flush()
+end sub
+
 ' The [key, offset] pairs kept, oldest first.
 function syncPairs(section as object) as object
     pairs = []

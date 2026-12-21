@@ -44,6 +44,15 @@ sub apiRun()
     m.proving = false
     m.proofRetryAt = 0
     m.proofSeq = 0
+    ' Trying the server's other addresses, its address in use not answering
+    ' (Addresses.brs): { id, tokens, after, failure, network } with
+    ' addrFallback's steps, or invalid; fallbacks counts them, so an answer
+    ' for one given up on is let go. addressesMissed: the server's other
+    ' addresses went unasked (the server out of reach), asked again once it
+    ' answers.
+    m.fallback = invalid
+    m.fallbacks = 0
+    m.addressesMissed = false
     ' Joining or leaving a network: the server proves itself again.
     m.device = CreateObject("roDeviceInfo")
     m.device.SetMessagePort(m.port)
@@ -356,6 +365,8 @@ sub apiAnswered(job as object, status as integer, body as string, headers as dyn
         apiSwitchAnswered(job, status, body)
     else if purpose = "proof"
         apiProofAnswered(job, status, body)
+    else if purpose = "fallback"
+        apiFallbackAnswered(job, status, body)
     else if purpose = "serverInfo"
         apiServerInfoAnswered(job, status, body)
     else if purpose = "revoke"
@@ -443,7 +454,9 @@ sub apiCallAnswered(job as object, status as integer, body as string, headers as
     answer = httpAnswer(status, body)
     if job.network <> "" then aqNetworkKeep(m.networkKept, job.network, answer, m.clock.TotalMilliseconds())
     if httpTrue(job.me) then apiKnowProfile(job, answer)
+    if httpTrue(job.addresses) then apiKeepAddresses(job, answer)
     if m.profileMissed and answer.ok and job.auth and job.server = m.server then apiAskProfile()
+    if m.addressesMissed and answer.ok and job.auth and job.server = m.server then apiAskAddresses()
     if httpTrue(job.profile) then apiProfileLanguage(job, answer)
     if answer.ok and job.play and apiAbandoned(job.request)
         ' The player left before its session came: the server would go on
@@ -914,6 +927,7 @@ sub apiSelect(url as string, name as string)
     m.session.signedIn = m.tokens <> invalid
     apiAskServerInfo()
     apiAskProfile()
+    apiAskAddresses()
 end sub
 
 ' The server's language (GET /api/server): what a Roku in a language Pley
@@ -1257,6 +1271,7 @@ sub apiSignedIn(signIn as object, body as string)
         apiPublish()
         m.session.signedIn = true
         apiAskProfile()
+        apiAskAddresses()
     end if
     apiSignInUpdate(signIn, { status: "signed_in" })
 end sub
@@ -1434,6 +1449,9 @@ sub apiForgetProof()
     m.proofSeq = m.proofSeq + 1
     m.proving = false
     m.proofRetryAt = 0
+    ' So is a fall back in its place; one for a refresh or a switch goes
+    ' on, as their proofs do.
+    if m.fallback <> invalid and m.fallback.after = invalid then m.fallback = invalid
 end sub
 
 ' Asks the server at tokens' address to prove it holds their key; then
@@ -1441,13 +1459,11 @@ end sub
 ' it. One proof of the tokens in use at a time.
 sub apiProve(tokens as object, after = invalid as dynamic)
     if after = invalid
-        if m.proving then return
+        ' A fall back under way answers for what waits.
+        if m.proving or m.fallback <> invalid then return
         m.proving = true
     end if
-    ' 16 of a random UUID's bytes: the challenge.
-    bytes = CreateObject("roByteArray")
-    bytes.FromHexString(CreateObject("roDeviceInfo").GetRandomUUID().Replace("-", ""))
-    challenge = authBase64Url(bytes)
+    challenge = apiChallenge()
     job = apiJob("proof", "GET", tokens.issuer + urlWithQuery("/api/server", { challenge: challenge, proof_id: tokens.proof.proofId }))
     job.tokens = tokens
     job.challenge = challenge
@@ -1457,6 +1473,13 @@ sub apiProve(tokens as object, after = invalid as dynamic)
     job.timeoutMs = 10000
     apiSend(job)
 end sub
+
+' 16 of a random UUID's bytes: a proof's challenge.
+function apiChallenge() as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromHexString(CreateObject("roDeviceInfo").GetRandomUUID().Replace("-", ""))
+    return authBase64Url(bytes)
+end function
 
 ' Sends job, which carries tokens' refresh token, once their server proves
 ' itself now; at once for a sign-in from a server without proofs.
@@ -1489,8 +1512,6 @@ sub apiProofAnswered(job as object, status as integer, body as string)
         end if
         return
     end if
-    ' Asked again in a while, or by the next request.
-    if job.after = invalid or current then m.proofRetryAt = m.clock.TotalMilliseconds() + 30000
     if verdict = "another"
         ' Another device answers at the address: it gets no token. The
         ' screens say so, not that nothing answers (reason).
@@ -1499,15 +1520,26 @@ sub apiProofAnswered(job as object, status as integer, body as string)
         failure.reason = "another"
     else
         failure = httpAnswer(status, body)
+        ' Nothing answered at all (an HTTP answer, even an error, is the
+        ' address answering): the server's other addresses are tried.
+        if status <= 0 and current and apiFallBack(tokens, job.after, failure) then return
     end if
+    apiProofFailed(tokens, job.after, current, failure)
+end sub
+
+' The server didn't prove itself for tokens: what waits for the proof
+' (after, or the requests waiting) fails.
+sub apiProofFailed(tokens as object, after as dynamic, current as boolean, failure as object)
+    ' Asked again in a while, or by the next request.
+    if after = invalid or current then m.proofRetryAt = m.clock.TotalMilliseconds() + 30000
     apiPublish()
-    if job.after = invalid
+    if after = invalid
         apiFailWaiting(failure)
-    else if job.after.purpose = "refresh" or job.after.purpose = "switch"
+    else if after.purpose = "refresh" or after.purpose = "switch"
         m.refreshing.Delete(tokens.issuer)
-        if job.after.purpose = "switch"
+        if after.purpose = "switch"
             m.switching = false
-            apiAnswer(job.after.request, failure)
+            apiAnswer(after.request, failure)
         end if
         apiFailWaiting(failure)
     end if
@@ -1529,8 +1561,178 @@ end sub
 ' again every 30 seconds. A lapsed proof takes the players' token.
 sub apiRenewProof(now as integer)
     apiPublish()
-    if m.tokens = invalid or m.tokens.proof = invalid or m.proving then return
+    if m.tokens = invalid or m.tokens.proof = invalid or m.proving or m.fallback <> invalid then return
     if authProofDue(m.proved, m.network, m.doubted, now, m.proofRetryAt) then apiProve(m.tokens)
+end sub
+
+' --- The server's other addresses (docs/API.md) ---
+
+' The server's addresses on the home network and the tailnet
+' (GET /api/server/addresses), kept with the saved server: asked as the
+' server is chosen signed in, at each start and after each sign-in.
+sub apiAskAddresses()
+    m.addressesMissed = false
+    if m.tokens = invalid or m.tokens.proof = invalid then return
+    job = apiJob("call", "GET", m.server + "/api/server/addresses")
+    job.auth = true
+    job.build = ""
+    job.addresses = true
+    job.timeoutMs = 10000
+    apiSend(job)
+end sub
+
+' Keeps what the server said of its other addresses. A server before them
+' answers 404: it has none. Other failures keep those kept before.
+sub apiKeepAddresses(job as object, answer as object)
+    if job.server <> m.server then return
+    if answer.error = "network" then m.addressesMissed = true
+    kept = invalid
+    if answer.ok
+        kept = addrKeep(m.server, answer.data)
+    else if answer.status = 404
+        kept = []
+    end if
+    if kept = invalid then return
+    servers = apiSavedServers()
+    for each server in servers
+        if server.url = m.server and FormatJson(server.addresses) <> FormatJson(kept)
+            m.serversSection.Write("list", serversSerialize(addrWithKept(servers, m.server, kept)))
+            m.serversSection.Flush()
+        end if
+    end for
+end sub
+
+' The kept addresses of the server in use.
+function apiKeptAddresses() as object
+    for each server in apiSavedServers()
+        if server.url = m.server then return server.addresses
+    end for
+    return []
+end function
+
+' Tries the server's other addresses, its address in use not answering a
+' proof for tokens: for what waits (the requests, when there are any: the
+' screens need the server), or for after (a refresh or a profile switch).
+' False when there is nothing to try. Each address gets the challenge only,
+' 3 seconds at most, until one proves it.
+function apiFallBack(tokens as object, after as dynamic, failure as object) as boolean
+    if m.fallback <> invalid then return false
+    if after = invalid
+        if m.waiting.Count() = 0 then return false
+    else if after.purpose <> "refresh" and after.purpose <> "switch"
+        return false
+    end if
+    fallback = addrFallback(m.server, apiKeptAddresses())
+    action = addrFallbackNext(fallback, apiChallenge(), tokens.proof.proofId)
+    if action.kind = "none" then return false
+    m.fallbacks = m.fallbacks + 1
+    fallback.id = m.fallbacks
+    fallback.tokens = tokens
+    fallback.after = after
+    fallback.failure = failure
+    fallback.network = m.network
+    m.fallback = fallback
+    if after = invalid then m.proving = true
+    apiFallbackStep(fallback, action)
+    return true
+end function
+
+sub apiFallbackStep(fallback as object, action as object)
+    if action.kind = "none"
+        apiFallbackEnd(fallback)
+        apiProofFailed(fallback.tokens, fallback.after, apiTokensInUse(fallback.tokens), fallback.failure)
+    else if action.kind = "move"
+        apiMoveServer(fallback, action.address, action.meta)
+    else
+        job = apiJob("fallback", "GET", action.url)
+        job.fallback = fallback.id
+        job.timeoutMs = addrTryMs()
+        apiSend(job)
+    end if
+end sub
+
+sub apiFallbackAnswered(job as object, status as integer, body as string)
+    fallback = m.fallback
+    if fallback = invalid or fallback.id <> job.fallback then return
+    apiFallbackStep(fallback, addrFallbackAnswered(fallback, status, body, fallback.tokens.proof, apiChallenge()))
+end sub
+
+sub apiFallbackEnd(fallback as object)
+    m.fallback = invalid
+    if fallback.after = invalid then m.proving = false
+end sub
+
+' Whether tokens are still the sign-in in use.
+function apiTokensInUse(tokens as object) as boolean
+    return m.tokens <> invalid and m.tokens.issuer = tokens.issuer and m.tokens.refresh = tokens.refresh
+end function
+
+' The server proved itself at address: it is the server's address from now
+' on. The sign-in moves there with the same tokens and the address's own
+' endpoints, and so does what this Roku keeps under the server's address;
+' the address before joins its others. What waited goes to the new address.
+sub apiMoveServer(fallback as object, address as string, meta as object)
+    apiFallbackEnd(fallback)
+    tokens = fallback.tokens
+    if not apiTokensInUse(tokens)
+        apiProofFailed(tokens, fallback.after, false, fallback.failure)
+        return
+    end if
+    old = m.server
+    moved = addrMovedTokens(tokens, meta)
+    ' A sign-in saved for the address before (the same server saved twice)
+    ' gives way, and ends where the server proves it holds its key.
+    previous = tokensLoad(m.tokensSection, address)
+    tokensSave(m.tokensSection, moved)
+    tokensWipe(m.tokensSection, old)
+    if previous <> invalid and previous.refresh <> moved.refresh then apiRevoke(previous)
+    m.serversSection.Write("list", serversSerialize(addrMovedServers(apiSavedServers(), old, address)))
+    if m.serversSection.Read("current") = old then m.serversSection.Write("current", address)
+    m.serversSection.Flush()
+    ' Before the screens hear of the new address, which they read these with.
+    for each name in addrServerSections()
+        addrMoveKeys(CreateObject("roRegistrySection", name), old, address)
+    end for
+    aqMoveServer(CreateObject("roRegistrySection", "playback"), old, address)
+    syncMoveServer(CreateObject("roRegistrySection", "subtitleSync"), old, address)
+    m.server = address
+    m.tokens = moved
+    if m.refreshing.DoesExist(old)
+        m.refreshing.Delete(old)
+        m.refreshing[address] = true
+    end if
+    if fallback.network = m.network
+        m.proved = { at: m.clock.TotalMilliseconds(), network: fallback.network }
+        m.doubted = false
+    end if
+    m.proofRetryAt = 0
+    apiMoveJobs(m.waiting, old, address)
+    for each entry in m.later
+        apiMoveJobs([entry.job], old, address)
+    end for
+    m.session.serverMoved = { previous: old, current: address }
+    m.session.server = address
+    apiPublish()
+    after = fallback.after
+    if after <> invalid
+        after.url = moved.tokenEndpoint
+        after.tokens = moved
+        after.server = address
+        apiSend(after)
+    else
+        apiSendWaiting()
+    end if
+    apiAskAddresses()
+end sub
+
+' jobs, asked of the server at old, asked of it at address.
+sub apiMoveJobs(jobs as object, old as string, address as string)
+    for each job in jobs
+        if job.server = old
+            job.server = address
+            if Left(job.url, Len(old) + 1) = old + "/" then job.url = address + Mid(job.url, Len(old) + 1)
+        end if
+    end for
 end sub
 
 ' --- Playback ---

@@ -40,6 +40,7 @@ sub init()
     session.observeField("signedIn", "onSignedIn")
     session.observeField("profileId", "onThemeProfile")
     session.observeField("server", "onThemeProfile")
+    session.observeField("serverMoved", "onServerMoved")
     for each fact in ["accountHeard", "accountLanguage", "serverHeard", "serverLanguage", "server"]
         session.observeField(fact, "onLanguageFacts")
     end for
@@ -1076,6 +1077,18 @@ sub deepLinkPlay()
     m.deepLinkFetching = link
     m.deepLinkAsk = m.castAsk
     castPlay(link.action, "")
+end sub
+
+' The server moved to another of its addresses: a deep link that came for
+' it is still its own.
+sub onServerMoved()
+    moved = m.global.session.serverMoved
+    if moved = invalid then return
+    for each link in [m.deepLinkWaiting, m.deepLinkFetching]
+        if link <> invalid
+            if link.server = moved.previous then link.server = moved.current
+        end if
+    end for
 end sub
 
 ' The deep link still fetching, if any, waits again (its request left
