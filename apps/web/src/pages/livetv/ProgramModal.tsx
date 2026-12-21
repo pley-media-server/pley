@@ -206,11 +206,11 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
 }
 
 /** Why recording isn't offered: administrators get to the settings that change it. */
-function WhyNotRecord({ why }: { why: "off" | "no_library" | "not_allowed" | null }) {
+function WhyNotRecord({ why }: { why: "off" | "not_allowed" | null }) {
   const { t } = useTranslation("livetv");
   const admin = useAuth().is_admin;
   if (!why) return null;
-  const words = why === "off" ? "off" : why === "not_allowed" ? "notAllowed" : admin ? "noLibraryAdmin" : "noLibrary";
+  const words = why === "off" ? "off" : "notAllowed";
   return (
     <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
       <span>{t(`recordings.whyNot.${words}`)}</span>

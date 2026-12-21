@@ -1,7 +1,7 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { mockApi, renderWithProviders } from "@/test/render";
+import { mockApi, renderWithProviders, testUser } from "@/test/render";
 import { LiveTvPage } from "./LiveTvPage";
 
 function live() {
@@ -63,23 +63,30 @@ describe("LiveTvPage", () => {
       state,
       reason: null,
       conflict: false,
+      waiting: false,
       bytes: 0,
       item_id: null,
+      position_ms: 0,
+      watched: false,
+      duration_ms: null,
       mine: true,
       series: false,
       ...more,
     });
-    mockApi({
+    const requests = mockApi({
       "GET /api/live": () => ({ allowed: true, available: true, can_record: true }),
       "GET /api/live/groups": () => ({ favorites: 0, recent: 0, total: 0, groups: [] }),
       "GET /api/live/browse": () => ({ channels: [], total: 0, offset: 0 }),
       "GET /api/live/recordings": () => [
         recording(1, "Evening News", "scheduled", { conflict: true }),
         recording(2, "Old Film", "done", { bytes: 2_000_000, item_id: 7, reason: "interrupted" }),
+        recording(3, "Half Watched", "done", { bytes: 2_000_000, item_id: 8, position_ms: 600_000 }),
+        recording(4, "Late Night", "recording", { waiting: true }),
       ],
       "GET /api/live/rules": () => [
-        { id: 4, title: "Quiz Night", channel_id: null, channel_name: null, new_only: true, padding_before: 60, padding_after: 180, scheduled: 3 },
+        { id: 4, title: "Quiz Night", channel_id: null, channel_name: null, new_only: true, padding_before: 60, padding_after: 180, keep_latest: 0, scheduled: 3 },
       ],
+      "PUT /api/live/rules/4": (req) => ({ id: 4, ...(req.body as object) }),
     });
     renderWithProviders(<LiveTvPage />);
     await user.click(await screen.findByRole("tab", { name: "Recordings" }));
@@ -88,7 +95,86 @@ describe("LiveTvPage", () => {
     expect(screen.getByText("Quiz Night")).toBeInTheDocument();
     expect(screen.getByText("Any channel · 3 to come")).toBeInTheDocument();
     expect(screen.getByText("Parts are missing: the connection was lost, or the server restarted.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", expect.stringContaining("/item/"));
+    // Under way, but every connection is in use.
+    expect(screen.getByText("Waiting for a connection")).toBeInTheDocument();
+    expect(screen.getByText(/it starts recording as soon as one is free/)).toBeInTheDocument();
+    // Recordings play in the player, from where this account stopped.
+    expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", expect.stringMatching(/^\/play\/[^?]+$/));
+    expect(screen.getByRole("link", { name: "Resume" })).toHaveAttribute("href", expect.stringMatching(/^\/play\/.+\?t=600000$/));
+    // A series keeps its latest few.
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.selectOptions(screen.getByLabelText("Keep"), "3");
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ keep_latest: 3 }));
+  });
+
+  it("lists many recordings as a table to search, and asks before deleting one", async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    const done = (id: number, title: string, more: object = {}) => ({
+      id,
+      channel_id: 1,
+      channel_name: id % 2 ? "News" : "Sport",
+      title,
+      subtitle: null,
+      description: null,
+      categories: [],
+      season: null,
+      episode: null,
+      start: 1_900_000_000 + id * 3600,
+      stop: 1_900_000_000 + id * 3600 + 1800,
+      padding_before: 60,
+      padding_after: 180,
+      state: "done",
+      reason: null,
+      conflict: false,
+      waiting: false,
+      bytes: 1_000_000,
+      item_id: 100 + id,
+      position_ms: 0,
+      watched: false,
+      duration_ms: 1_800_000,
+      mine: true,
+      series: false,
+      keep: false,
+      expires_at: null,
+      ...more,
+    });
+    const requests = mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true, can_record: true }),
+      "GET /api/live/groups": () => ({ favorites: 0, recent: 0, total: 0, groups: [] }),
+      "GET /api/live/browse": () => ({ channels: [], total: 0, offset: 0 }),
+      "GET /api/live/recordings": () => [
+        ...Array.from({ length: 8 }, (_, i) => done(i + 1, `Évening Néws ${i + 1}`)),
+        done(9, "Cup Final"),
+        // Someone else's, seen as the settings share it: kept to make it this account's too, not deleted.
+        done(10, "Their Film", { mine: false }),
+      ],
+      "GET /api/live/rules": () => [],
+      "DELETE /api/live/recordings/9": () => undefined,
+    });
+    renderWithProviders(<LiveTvPage />, { user: { ...testUser, is_admin: false } });
+    await user.click(await screen.findByRole("tab", { name: "Recordings" }));
+    const table = await screen.findByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(11);
+    // Found without its accents, or by channel.
+    await user.type(screen.getByRole("searchbox"), "evening news 3");
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText("1 of 10 recordings")).toBeInTheDocument();
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "nothing like it");
+    expect(screen.getByText("No recording matches “nothing like it”.")).toBeInTheDocument();
+    await user.clear(screen.getByRole("searchbox"));
+
+    const theirs = screen.getByText("Their Film").closest("tr")!;
+    expect(within(theirs).getByRole("button", { name: "Keep" })).toBeInTheDocument();
+    expect(within(theirs).queryByRole("button", { name: "Delete" })).toBeNull();
+
+    const final = screen.getByText("Cup Final").closest("tr")!;
+    await user.click(within(final).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText(/“Cup Final” leaves your recordings/)).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "DELETE")).toBe(false);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/live/recordings/9"));
   });
 
   it("shows recordings with recording off, keeps one, and says which are deleted or missing", async () => {
@@ -111,6 +197,7 @@ describe("LiveTvPage", () => {
       state,
       reason: null,
       conflict: false,
+      waiting: false,
       bytes: 1_000_000,
       item_id: null,
       mine: true,
@@ -140,7 +227,7 @@ describe("LiveTvPage", () => {
         min_free_bytes: 10e9,
         keep_days: 30,
         make_room: true,
-        folders: [{ path: "/recordings/TV Shows", free_bytes: null, total_bytes: null, min_free_bytes: 10e9, found: true }],
+        folders: [{ path: "/recordings", free_bytes: null, total_bytes: null, min_free_bytes: 10e9, found: true, on_data_disk: false }],
       }),
       "PUT /api/live/recordings/1": (req) => recording(1, "Big Match", "done", { keep: (req.body as { keep: boolean }).keep }),
     });

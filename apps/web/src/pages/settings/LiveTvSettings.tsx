@@ -4,7 +4,7 @@ import { CircleCheck, CircleDot, FolderOpen, FolderTree, HardDriveDownload, List
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { errorMessage, isApiError } from "@/api/client";
-import { useLibraries, useUsers } from "@/api/hooks";
+import { useUsers } from "@/api/hooks";
 import {
   recordingError,
   useCheckRecordingsFolder,
@@ -168,7 +168,7 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
         else fromExpire();
       }}
     >
-      {recording ? <RecordingOptions form={form} saved={saved} set={set} recheck={recheck} onLibrary={() => setRecheck((n) => n + 1)} /> : null}
+      {recording ? <RecordingOptions form={form} saved={saved} set={set} recheck={recheck} /> : null}
       <ConfirmModal
         open={asking === "expire"}
         onClose={() => setAsking(null)}
@@ -347,6 +347,12 @@ const MAX_GB = [0, 50, 100, 250, 500, 1000, 2000, 4000];
 /** Days recordings are kept; 0: always. */
 const KEEP_DAYS = [0, 7, 14, 30, 60, 90, 180, 365];
 
+/** Minutes recorded before and after a program, unless whoever records it says otherwise. */
+const PADDING_MINUTES = [0, 1, 2, 5, 10, 15, 30, 60];
+
+/** About what an hour of broadcast HD takes, to say a folder's free space in hours. */
+const HOUR_BYTES = 8 * GB;
+
 /** `list`, with `value` among it when it isn't. */
 const withValue = (list: number[], value: number) => (list.includes(value) ? list : [...list, value].sort((a, b) => a - b));
 
@@ -356,20 +362,14 @@ function RecordingOptions({
   saved,
   set,
   recheck,
-  onLibrary,
 }: {
   form: LiveSettings;
   saved: LiveSettings;
   set: <K extends keyof LiveSettings>(key: K, value: LiveSettings[K]) => void;
   recheck: number;
-  onLibrary: () => void;
 }) {
   const { t } = useTranslation("livetv");
   const space = useRecordingsSpace().data;
-  const libraries = useLibraries().data ?? [];
-  const shows = libraries.filter((l) => l.kind === "shows");
-  const movies = libraries.filter((l) => l.kind === "movies");
-  const library = (value: string) => (value ? Number(value) : null);
   const on = form.recording_enabled;
   return (
     <Group title={t("settings.options.recording")} description={t("settings.options.recordingHint")}>
@@ -395,42 +395,51 @@ function RecordingOptions({
         </Select>
         {on && form.access === "admins" && form.allowed_users.length > 0 ? <Note>{t("settings.options.whoRecordsAllowedNote")}</Note> : null}
       </Row>
-      <Row label={t("settings.options.tvLibrary")} hint={t("settings.options.tvLibraryHint")} htmlFor="live-tv-library">
+      <Row label={t("settings.options.seenBy")} hint={t("settings.options.seenByHint")} htmlFor="live-seen-by">
         <Select
-          id="live-tv-library"
-          value={String(form.recordings_tv_library ?? "")}
-          onChange={(e) => {
-            set("recordings_tv_library", library(e.target.value));
-            onLibrary();
-          }}
+          id="live-seen-by"
+          value={form.recordings_seen_by}
+          onChange={(e) => set("recordings_seen_by", e.target.value as LiveSettings["recordings_seen_by"])}
           className="w-full"
         >
-          <option value="">{t("settings.options.noLibrary")}</option>
-          {shows.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
+          <option value="owners">{t("settings.options.seenByOwners")}</option>
+          <option value="home">{t("settings.options.seenByHome")}</option>
+          <option value="everyone">{t("settings.options.seenByEveryone")}</option>
         </Select>
+        <Note>{t("settings.options.seenByNote")}</Note>
       </Row>
-      <Row label={t("settings.options.movieLibrary")} hint={t("settings.options.movieLibraryHint")} htmlFor="live-movie-library">
-        <Select
-          id="live-movie-library"
-          value={String(form.recordings_movie_library ?? "")}
-          onChange={(e) => {
-            set("recordings_movie_library", library(e.target.value));
-            onLibrary();
-          }}
-          className="w-full"
-        >
-          <option value="">{t("settings.options.noLibrary")}</option>
-          {movies.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </Select>
-        {on && form.recordings_tv_library == null && form.recordings_movie_library == null ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
+      <Row label={t("settings.options.padding")} hint={t("settings.options.paddingHint")} htmlFor="live-padding-before">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1">
+            <span className="block text-xs text-subtle">{t("recordings.startEarly")}</span>
+            <Select
+              id="live-padding-before"
+              value={Math.round(form.recordings_padding_before / 60)}
+              onChange={(e) => set("recordings_padding_before", Number(e.target.value) * 60)}
+              className="w-full"
+            >
+              {withValue(PADDING_MINUTES, Math.round(form.recordings_padding_before / 60)).map((m) => (
+                <option key={m} value={m}>
+                  {m ? t("recordings.minutes", { count: m }) : t("recordings.onTime")}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="space-y-1">
+            <span className="block text-xs text-subtle">{t("recordings.endLate")}</span>
+            <Select
+              value={Math.round(form.recordings_padding_after / 60)}
+              onChange={(e) => set("recordings_padding_after", Number(e.target.value) * 60)}
+              className="w-full"
+            >
+              {withValue(PADDING_MINUTES, Math.round(form.recordings_padding_after / 60)).map((m) => (
+                <option key={m} value={m}>
+                  {m ? t("recordings.minutes", { count: m }) : t("recordings.onTime")}
+                </option>
+              ))}
+            </Select>
+          </label>
+        </div>
       </Row>
       <RecordingsFolder form={form} saved={saved} set={set} recheck={recheck} />
       <Row label={t("settings.options.keepFree")} hint={t("settings.options.keepFreeHint")} htmlFor="live-free">
@@ -479,7 +488,7 @@ function RecordingOptions({
       <Row label={t("settings.options.makeRoom")} hint={t("settings.options.makeRoomHint")} htmlFor="live-make-room">
         <Toggle id="live-make-room" checked={form.recordings_make_room} onChange={(v) => set("recordings_make_room", v)} label={t("settings.options.makeRoom")} />
       </Row>
-      {saved.recording_enabled || saved.recordings_tv_library != null || saved.recordings_movie_library != null ? <SpaceRow /> : null}
+      {saved.recording_enabled ? <SpaceRow /> : null}
     </Group>
   );
 }
@@ -490,7 +499,11 @@ function autoFreeLabel(space: RecordingsSpace | undefined, t: TFunction<"livetv"
   return each.length === 1 ? t("settings.options.autoFreeIs", { free: formatBytes(each[0]) }) : t("settings.options.autoChoice");
 }
 
-/** Where recordings go: each library's first folder, or a folder of their own, checked for writing. */
+/**
+ * Where recordings go: Pley's own folder in its data folder, or one chosen,
+ * checked for writing. The own folder's path and space are asked for once,
+ * to show what an empty field means.
+ */
 function RecordingsFolder({
   form,
   saved,
@@ -505,40 +518,36 @@ function RecordingsFolder({
   const { t } = useTranslation("livetv");
   const [picking, setPicking] = useState(false);
   const check = useCheckRecordingsFolder();
+  const own = useCheckRecordingsFolder();
   const folder = form.recordings_folder;
-  const run = (path: string | null) =>
-    check.mutate({ path, tv_library: form.recordings_tv_library, movie_library: form.recordings_movie_library });
-  // Checked again when a library is chosen, or saving found it can't be written.
+  const run = (path: string | null) => check.mutate({ path: path ?? "" });
   const { mutate } = check;
-  const tv = form.recordings_tv_library;
-  const movie = form.recordings_movie_library;
+  const { mutate: checkOwn } = own;
   useEffect(() => {
-    if (recheck && (folder || tv != null || movie != null)) mutate({ path: folder, tv_library: tv, movie_library: movie });
+    checkOwn({ path: "" });
+  }, [checkOwn]);
+  // Checked again when saving found it can't be written.
+  useEffect(() => {
+    if (recheck) mutate({ path: folder ?? "" });
     // Only a new request runs it: typing in the folder doesn't.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recheck]);
   const choose = (path: string | null) => {
     set("recordings_folder", path);
     check.reset();
-    if (path) run(path);
+    run(path);
   };
   // What was checked is shown while it is what the form says.
-  const asked = check.variables;
-  const found =
-    check.data &&
-    asked?.path === folder &&
-    asked.tv_library === form.recordings_tv_library &&
-    asked.movie_library === form.recordings_movie_library
-      ? check.data
-      : null;
-  const results = found ? (found.folder ? [found.folder] : found.libraries) : [];
+  const found = check.data && check.variables?.path === (folder ?? "") ? check.data : null;
+  // Pley's own, while no other is chosen and nothing else was checked.
+  const shown = found ?? (!folder ? own.data : null) ?? null;
   return (
     <Row label={t("settings.options.folder")} hint={t("settings.options.folderHint")} htmlFor="live-folder">
       <div className="space-y-2">
         <TextInput
           id="live-folder"
           value={folder ?? ""}
-          placeholder={t("settings.options.folderNone")}
+          placeholder={own.data?.path ?? t("settings.options.folderOwn")}
           onChange={(e) => {
             set("recordings_folder", e.target.value.trim() ? e.target.value : null);
             check.reset();
@@ -556,23 +565,21 @@ function RecordingsFolder({
           </Button>
           {folder ? (
             <Button size="sm" variant="ghost" onClick={() => choose(null)}>
-              {t("settings.options.useLibraryFolders")}
+              {t("settings.options.useOwnFolder")}
             </Button>
           ) : null}
         </div>
         <div role="status" aria-live="polite" className="space-y-2">
           {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
-          {found && results.length === 0 ? <Note>{t("settings.options.noLibraryNote")}</Note> : null}
           {(folder ?? null) !== (saved.recordings_folder ?? null) && saved.recording_enabled ? <Note>{t("settings.options.folderStaysNote")}</Note> : null}
-          {results.map((r) => (
-            <FolderResult key={r.path} result={r} />
-          ))}
+          {shown ? <FolderResult result={shown} /> : null}
+          {!folder && shown?.problem == null ? <Note>{t("settings.options.folderOwnNote")}</Note> : null}
         </div>
       </div>
       <FolderPicker
         open={picking}
         onClose={() => setPicking(false)}
-        initialPath={folder}
+        initialPath={folder ?? own.data?.path ?? null}
         onSelect={(path) => {
           setPicking(false);
           choose(path);
@@ -597,6 +604,7 @@ function FolderResult({ result: r }: { result: FolderCheck }) {
         <CircleCheck className="mt-px size-3.5 shrink-0 text-success" />
         <span>
           <span className="break-all font-mono">{r.path}</span> · {r.will_create ? t("settings.options.folderMade") : t("settings.options.folderWritable")} · {space}
+          {r.free_bytes != null ? <> · {t("settings.options.aboutHours", { count: Math.floor(r.free_bytes / HOUR_BYTES) })}</> : null}
         </span>
       </p>
     );

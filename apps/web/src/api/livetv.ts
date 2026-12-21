@@ -23,7 +23,7 @@ export interface LiveSummary {
   /** This account has recordings, even with recording off (administrators: anyone's). */
   has_recordings: boolean;
   /** Why it can't record, to say so: recording is off (administrators only), no library takes recordings, or it isn't open to this account. */
-  why_not_record: "off" | "no_library" | "not_allowed" | null;
+  why_not_record: "off" | "not_allowed" | null;
 }
 
 export interface Program {
@@ -139,7 +139,6 @@ export type RecordingReason =
   | "channel_gone"
   | "disk_full"
   | "over_limit"
-  | "no_library"
   | "write_failed"
   | "no_folder"
   | "not_moved"
@@ -148,7 +147,8 @@ export type RecordingReason =
   | "recording_off"
   | "expired"
   | "made_room"
-  | "removed";
+  | "removed"
+  | "series_kept";
 
 export interface Recording {
   id: Id;
@@ -170,10 +170,17 @@ export interface Recording {
   reason: RecordingReason | null;
   /** The connections are taken by recordings before it. */
   conflict: boolean;
+  /** Under way, but waiting for a connection: none is free, or none its owners may take. */
+  waiting: boolean;
   bytes: number;
-  /** The library's item, once scanned. */
+  /** Its item once done, to play it. */
   item_id: Id | null;
-  /** This account asked for it (administrators see everyone's). */
+  /** Where this account stopped watching it, and whether it watched it. */
+  position_ms: number;
+  watched: boolean;
+  /** How long it plays, once done. */
+  duration_ms: number | null;
+  /** This account asked for it, or keeps it (others see it as the settings say, administrators everyone's). */
   mine: boolean;
   /** One of this account's series did. */
   series: boolean;
@@ -204,7 +211,6 @@ export function recordingError(err: unknown): string {
 /** The codes of the server's answers about recordings that the app says in its own words. */
 const RECORDING_ERRORS = [
   "no_recording_access",
-  "no_recordings_library",
   "recording_off",
   "too_many_recordings",
   "too_many_scheduled",
@@ -236,6 +242,8 @@ export interface RecordingRule {
   new_only: boolean;
   padding_before: number;
   padding_after: number;
+  /** Its latest recordings done that are kept; 0: all of them. */
+  keep_latest: number;
   /** Its recordings to come. */
   scheduled: number;
 }
@@ -243,6 +251,9 @@ export interface RecordingRule {
 // ---------------------------------------------------------------- admin
 
 export type LiveAccess = "everyone" | "home" | "admins";
+
+/** Who sees the recordings others asked for (administrators see them all, age-limited profiles only their own). */
+export type RecordingsSeenBy = "owners" | "home" | "everyone";
 
 export interface LiveSettings {
   access: LiveAccess;
@@ -261,16 +272,18 @@ export interface LiveSettings {
   denied_users: Id[];
   /** Who may record, of those who watch (administrators always do). */
   recording: LiveAccess;
-  /** The libraries recordings go into: episodes and the rest, and films. */
-  recordings_tv_library: Id | null;
-  recordings_movie_library: Id | null;
+  /** Who sees the recordings others asked for. */
+  recordings_seen_by: RecordingsSeenBy;
+  /** Seconds recorded before a program and after it, unless whoever records it says otherwise. */
+  recordings_padding_before: number;
+  recordings_padding_after: number;
   /** What a recording leaves free on its disk is 5% of it, between 10 and 100 GB. */
   recordings_min_free_auto: boolean;
   /** Otherwise, a recording doesn't start, and stops, with less free on its disk (GB). */
   recordings_min_free_gb: number;
   /** Recording is on (a beta: off until an administrator turns it on). */
   recording_enabled: boolean;
-  /** A folder of recordings' own (its "TV Shows" and "Movies" join the libraries); null: each library's first folder. */
+  /** The folder recordings go in; null: Pley's own, `recordings` in its data folder. */
   recordings_folder: string | null;
   /** The most recordings take, in GB; 0: Automatic, as much as the disks have beyond what they keep free. */
   recordings_max_gb: number;
@@ -302,19 +315,11 @@ export type FolderProblem =
   | "system_folder"
   | "in_data_folder"
   | "not_mounted"
-  | "other_library"
-  | "link"
+  | "library_folder"
   | "read_only"
   | "denied"
   | "no_space"
   | "write_failed";
-
-export interface FolderChecks {
-  /** The recordings folder asked about. */
-  folder: FolderCheck | null;
-  /** Without one: each library's first folder. */
-  libraries: (FolderCheck & { library_id: Id })[];
-}
 
 /** The space recordings take and have: `GET /api/live/recordings/space`. */
 export interface RecordingsSpace {
@@ -330,8 +335,18 @@ export interface RecordingsSpace {
   min_free_bytes: number;
   keep_days: number;
   make_room: boolean;
-  /** Where recordings go now, whether it's there (not: a disk away), and what each disk keeps free; free and total null when the disk can't say. */
-  folders: { path: string; free_bytes: number | null; total_bytes: number | null; min_free_bytes: number; found: boolean }[];
+  /**
+   * Where recordings go now, whether it's there (not: a disk away), what its disk keeps free, and whether it's the
+   * data folder's disk (Automatic leaves half of it); free and total null when the disk can't say.
+   */
+  folders: {
+    path: string;
+    free_bytes: number | null;
+    total_bytes: number | null;
+    min_free_bytes: number;
+    found: boolean;
+    on_data_disk: boolean;
+  }[];
 }
 
 export type SourceKind = "m3u" | "xtream" | "hdhomerun";
@@ -663,11 +678,10 @@ export function useRecordingsSpace(enabled = true) {
   });
 }
 
-/** Whether recordings can be written in `path`, or in the libraries' first folders when it's null. */
+/** Whether recordings can be written in `path`, or in Pley's own folder when it's empty. */
 export function useCheckRecordingsFolder() {
   return useMutation({
-    mutationFn: (body: { path: string | null; tv_library: Id | null; movie_library: Id | null }) =>
-      api.post<FolderChecks>("/api/live/settings/recordings/check", body),
+    mutationFn: (body: { path: string }) => api.post<FolderCheck>("/api/live/settings/recordings/check", body),
   });
 }
 
@@ -705,11 +719,14 @@ export function useRecord() {
   });
 }
 
-/** Cancels or stops a recording, or takes it off the list; `file`: deletes its file too (administrators). */
+/**
+ * Lets a recording go: one to come is canceled and one under way stopped once nobody wants it; one done is deleted
+ * once everyone who asked for it let go of it.
+ */
 export function useDeleteRecording() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, file }: { id: Id; file?: boolean }) => api.del<void>(`/api/live/recordings/${id}${qs({ file: file || undefined })}`),
+    mutationFn: ({ id }: { id: Id }) => api.del<void>(`/api/live/recordings/${id}`),
     onSettled: () => invalidateRecordings(qc),
   });
 }
@@ -717,7 +734,8 @@ export function useDeleteRecording() {
 export function useAddRule() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { title: string; channel_id?: Id | null; new_only?: boolean }) => api.post<RecordingRule>("/api/live/rules", body),
+    mutationFn: (body: { title: string; channel_id?: Id | null; new_only?: boolean; keep_latest?: number }) =>
+      api.post<RecordingRule>("/api/live/rules", body),
     onSettled: () => invalidateRecordings(qc),
   });
 }
@@ -725,7 +743,16 @@ export function useAddRule() {
 export function useUpdateRule() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: Id; new_only?: boolean; padding_before?: number; padding_after?: number }) =>
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: Id;
+      new_only?: boolean;
+      padding_before?: number;
+      padding_after?: number;
+      keep_latest?: number;
+    }) =>
       api.put<RecordingRule>(`/api/live/rules/${id}`, body),
     onSettled: () => invalidateRecordings(qc),
   });
@@ -753,8 +780,6 @@ export function useSaveLiveSettings() {
       qc.setQueryData(liveKeys.settings, data);
       void qc.invalidateQueries({ queryKey: liveKeys.summary });
       void qc.invalidateQueries({ queryKey: liveKeys.space });
-      // A recordings folder joins the libraries' folders.
-      void qc.invalidateQueries({ queryKey: ["libraries"] });
     },
   });
 }

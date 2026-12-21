@@ -117,8 +117,12 @@ describe("recordings", () => {
     state: "scheduled",
     reason: null,
     conflict: false,
+    waiting: false,
     bytes: 0,
     item_id: null,
+    position_ms: 0,
+    watched: false,
+    duration_ms: null,
     mine: true,
     series: false,
     keep: false,
@@ -148,6 +152,7 @@ describe("recordings", () => {
       new_only: true,
       padding_before: 60,
       padding_after: 180,
+      keep_latest: 0,
       scheduled: 0,
     });
     const rules = [rule(1, "quiz night", 9), rule(2, "QUIZ NIGHT!", null)];

@@ -17,8 +17,9 @@ const SETTINGS = {
   allowed_users: [],
   denied_users: [],
   recording: "admins",
-  recordings_tv_library: 3,
-  recordings_movie_library: null,
+  recordings_seen_by: "home",
+  recordings_padding_before: 60,
+  recordings_padding_after: 180,
   recordings_min_free_auto: true,
   recordings_min_free_gb: 10,
   recording_enabled: false,
@@ -41,20 +42,22 @@ const check = (path: string, more: object) => ({
 });
 
 describe("Live TV's recording options", () => {
-  it("turns recording on, checks a recordings folder, and saves the limits", async () => {
+  it("turns recording on, shows Pley's own folder, checks another, and saves who sees, extra time and the limits", async () => {
     const user = userEvent.setup();
     localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
     const requests = mockApi({
       "GET /api/live": () => ({ allowed: true, available: true }),
       "GET /api/live/sources": () => [],
       "GET /api/live/settings": () => SETTINGS,
-      "GET /api/libraries": () => [{ id: 3, name: "TV", kind: "shows", paths: ["/media/TV"] }],
       "GET /api/users": () => [],
       "POST /api/live/settings/recordings/check": (req) => {
         const path = (req.body as { path: string }).path;
-        return path === "/media/rec"
-          ? { folder: check(path, { problem: "read_only", hint: "docker" }), libraries: [] }
-          : { folder: check(path, { writable: true, will_create: true, free_bytes: 2e12, total_bytes: 4e12 }), libraries: [] };
+        // An empty path asks about Pley's own folder.
+        return path === ""
+          ? check("/data/recordings", { writable: true, free_bytes: 80 * 2 ** 30, total_bytes: 200 * 2 ** 30 })
+          : path === "/media/rec"
+            ? check(path, { problem: "read_only", hint: "docker" })
+            : check(path, { writable: true, will_create: true, free_bytes: 2e12, total_bytes: 4e12 });
       },
       "PUT /api/live/settings": (req) => req.body,
     });
@@ -67,6 +70,10 @@ describe("Live TV's recording options", () => {
     await user.click(on);
 
     const folder = screen.getByLabelText("Recordings folder");
+    // Empty: Pley's own, its space in hours of recording (80 GB at 8 GB an hour).
+    await waitFor(() => expect(folder).toHaveAttribute("placeholder", "/data/recordings"));
+    expect(screen.getByText(/about 10 hours of recording/)).toBeInTheDocument();
+    expect(screen.getByText(/This is Pley's own folder/)).toBeInTheDocument();
     await user.type(folder, "/media/rec");
     await user.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText(/This folder is read-only/)).toBeInTheDocument();
@@ -78,6 +85,8 @@ describe("Live TV's recording options", () => {
     expect(await screen.findByText(/Made when saved/)).toBeInTheDocument();
     expect(screen.getByText(/free of/)).toBeInTheDocument();
 
+    await user.selectOptions(screen.getByLabelText("Who sees recordings"), "everyone");
+    await user.selectOptions(screen.getByLabelText("Start early"), "5");
     await user.selectOptions(screen.getByLabelText("Most space for recordings"), "500");
     await user.selectOptions(screen.getByLabelText("Delete recordings after"), "30");
     await user.click(screen.getByRole("switch", { name: "Make room for new recordings" }));
@@ -86,6 +95,9 @@ describe("Live TV's recording options", () => {
       expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
         recording_enabled: true,
         recordings_folder: "/recordings",
+        recordings_seen_by: "everyone",
+        recordings_padding_before: 300,
+        recordings_padding_after: 180,
         recordings_max_gb: 500,
         recordings_keep_days: 30,
         recordings_make_room: true,
@@ -113,7 +125,6 @@ describe("Live TV's recording options", () => {
       "GET /api/live": () => ({ allowed: true, available: true }),
       "GET /api/live/sources": () => [],
       "GET /api/live/settings": () => ({ ...SETTINGS, recording_enabled: true }),
-      "GET /api/libraries": () => [{ id: 3, name: "TV", kind: "shows", paths: ["/media/TV"] }],
       "GET /api/users": () => [],
       // Two recordings are older than a week; one of them is kept.
       "GET /api/live/recordings": () => [done(1, 20), done(2, 10, { keep: true }), done(3, 2)],
@@ -126,7 +137,9 @@ describe("Live TV's recording options", () => {
         min_free_bytes: 10 * 2 ** 30,
         keep_days: 0,
         make_room: false,
-        folders: [{ path: "/media/TV", free_bytes: 400 * 2 ** 30, total_bytes: 1000 * 2 ** 30, min_free_bytes: 50 * 2 ** 30, found: true }],
+        folders: [
+          { path: "/srv/recordings", free_bytes: 400 * 2 ** 30, total_bytes: 1000 * 2 ** 30, min_free_bytes: 50 * 2 ** 30, found: true, on_data_disk: false },
+        ],
       }),
       "PUT /api/live/settings": (req) => req.body,
     });
