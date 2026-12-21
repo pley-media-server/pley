@@ -658,6 +658,22 @@ public sealed class Api
     public Task<JsonElement?> Reachable(int timeoutMs, CancellationToken cancel = default) =>
         Send("/api/server", cancel: cancel, timeoutMs: timeoutMs).ContinueWith(t => t.GetAwaiter().GetResult().Json(), cancel, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
+    /// <summary>
+    /// The server's other addresses, on the home network and the tailnet (docs/API.md, "The
+    /// server's other addresses"), as it answers; null from a server before them (its 404).
+    /// </summary>
+    public async Task<JsonElement?> ServerAddresses(CancellationToken cancel = default)
+    {
+        try
+        {
+            return (await Send("/api/server/addresses", cancel: cancel).ConfigureAwait(false)).Json();
+        }
+        catch (ApiException e) when (e.Status == 404)
+        {
+            return null;
+        }
+    }
+
     // ---- live TV (docs/API.md, "Live TV")
 
     /// <summary>The longest the server takes to tune a channel before it answers.</summary>

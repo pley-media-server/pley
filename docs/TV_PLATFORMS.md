@@ -1159,6 +1159,37 @@ and the music's reports share one queue, which the switch waits up to
 | Screens | NUI, Samsung's C# toolkit on its DALi engine |
 | Oldest TV | Tizen 9 |
 
+### The server at another address
+
+A server is often reachable at more than one address: on the home network
+and on the owner's Tailscale network (a tailnet). Each time the app starts
+with the server it is signed in to, it asks the server for its other
+addresses and keeps them with the saved server
+([The server's other addresses](API.md#the-servers-other-addresses)).
+When the saved address doesn't answer at start or at Home's Retry (nothing
+accepts the connection or answers in time; any answer, an error too, is
+the server answering), the app tries those addresses one after another,
+each for 3 seconds at most, those on another network than the saved one
+first. It sends each nothing but the proof's challenge
+([Telling servers apart](API.md#telling-servers-apart)), and the first
+that proves it is the server signed in to becomes the server's address:
+its row on the server list, the sign-in (the same tokens, with the
+endpoints read again at the new address, whose issuer must be that
+address) and what the TV keeps for the server (the household, each
+profile's saved Home, theme, searches and views, subtitle offsets). The
+address it moved from joins the others, and the app stays at the new one
+until that stops answering in turn. A plain-http address beyond the home
+network isn't tried, as at sign-in, and a sign-in from a server before
+proofs stays where it is. A tailnet name typed on the servers' screen
+without a scheme (`nas.tail1234.ts.net`) is tried as `https://` first, the
+address Tailscale Serve gives the server, then as plain http on Pley's
+port. The rules are `Addresses.OnTailnet`, `Keep` and `TryOrder`, pinned by
+`packages/tv/test/fixtures/other-addresses.json`.
+
+Samsung TVs have no Tailscale app: the TV reaches a tailnet address only
+through its network, a router or another device there that routes to the
+tailnet (a Tailscale subnet router).
+
 ### Language
 
 The native app is in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, in the language

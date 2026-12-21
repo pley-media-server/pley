@@ -15,6 +15,9 @@ public interface IKeyValue
     string? Get(string key);
     void Set(string key, string value);
     void Remove(string key);
+
+    /// <summary>Every key kept: for moving what is kept for a server when its address changes.</summary>
+    IEnumerable<string> Keys();
 }
 
 /// <summary>
@@ -260,7 +263,10 @@ public sealed class Tokens
     public string Issuer { get; }
     public string ClientId { get; }
 
-    string Key => $"pley.tokens.{Issuer}";
+    /// <summary>What the tokens of a server are kept under, before its address.</summary>
+    internal const string KeyPrefix = "pley.tokens.";
+
+    string Key => KeyPrefix + Issuer;
 
     /// <summary>
     /// The tokens kept, opened; null when signed out. Tokens kept but unreadable (the vault's key
@@ -585,6 +591,19 @@ public sealed class Tokens
         {
             Wipe();
         }
+    });
+
+    /// <summary>
+    /// Moves this sign-in to <paramref name="there"/>: the same server at another of its
+    /// addresses, which has just proved it holds the sign-in's key. The tokens and the key stay
+    /// as they are, with the endpoints read at the new address; nothing is kept here after.
+    /// </summary>
+    public Task MoveTo(Tokens there, string tokenEndpoint, string revocationEndpoint) => Serial(() =>
+    {
+        var tokens = Load() ?? throw new SignedOutException();
+        there.Save(tokens with { Issuer = there.Issuer, TokenEndpoint = tokenEndpoint, RevocationEndpoint = revocationEndpoint });
+        Wipe();
+        return Task.CompletedTask;
     });
 
     /// <summary>Keeps the tokens of a sign-in that just finished, after the scope guard; the sign-in they replace on this server is ended.</summary>

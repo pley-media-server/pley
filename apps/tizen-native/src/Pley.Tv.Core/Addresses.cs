@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Pley.Tv.Core;
@@ -154,7 +155,8 @@ public static class Addresses
     /// <summary>
     /// The addresses to try, in turn, for what someone typed: a name on the internet typed
     /// without <c>http://</c> is tried with https first (Pley behind a proxy with a
-    /// certificate), then with plain http on Pley's port.
+    /// certificate), then with plain http on Pley's port. So is a tailnet name (under
+    /// <c>ts.net</c>): https is the address Tailscale Serve gives the server.
     /// </summary>
     public static IReadOnlyList<string> Candidates(string input)
     {
@@ -164,7 +166,81 @@ public static class Addresses
         var typedScheme = Scheme.IsMatch(text);
         var typedPort = TypedPort.IsMatch(text.Split('/')[0]);
         var p = Parse(url)!;
-        if (typedScheme || typedPort || IsLocalHost(p.Host)) return new[] { url };
+        if (typedScheme || typedPort || (IsLocalHost(p.Host) && !TailnetName(p.Host))) return new[] { url };
         return new[] { $"https://{p.Host}", url };
+    }
+
+    /// <summary>The most addresses kept of a server's others (docs/API.md, "The server's other addresses").</summary>
+    public const int MostKept = 16;
+
+    /// <summary>A name under <c>ts.net</c>, Tailscale's MagicDNS (<paramref name="host"/> in lower case); not <c>ts.net</c> itself.</summary>
+    static bool TailnetName(string host) => host.EndsWith(".ts.net", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether <paramref name="url"/> is on a tailnet (Tailscale's network): its host is in
+    /// 100.64.0.0/10 or fd7a:115c:a1e0::/48, or a name under <c>ts.net</c>. Anything else,
+    /// what can't be read among it, is not.
+    /// </summary>
+    public static bool OnTailnet(string url)
+    {
+        var p = Parse(url);
+        if (p == null) return false;
+        var h = Unbracket(p.Host);
+        if (TailnetName(h)) return true;
+        var literal = h.IndexOf(':') >= 0 || IPv4.IsMatch(h);
+        if (!literal || !System.Net.IPAddress.TryParse(h, out var address)) return false;
+        var b = address.GetAddressBytes();
+        if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return b[0] == 100 && (b[1] & 0xc0) == 64;
+        return b.Length == 16 && b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0;
+    }
+
+    /// <summary>
+    /// The server's other addresses to keep from its answer to <c>/api/server/addresses</c>:
+    /// the <c>url</c> of each entry whose <c>network</c> is <c>local</c> or <c>tailscale</c>
+    /// (other kinds may come later), an http or https address without a user name, as its
+    /// origin; each once, never <paramref name="saved"/>'s own, at most <see cref="MostKept"/>,
+    /// in the server's order. An answer that can't be read keeps none.
+    /// </summary>
+    public static IReadOnlyList<string> Keep(string saved, JsonElement? answer)
+    {
+        var kept = new List<string>();
+        if (answer is not { ValueKind: JsonValueKind.Object } o || !o.TryGetProperty("addresses", out var list) || list.ValueKind != JsonValueKind.Array) return kept;
+        var own = Origin(saved);
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (kept.Count == MostKept) break;
+            if (entry.ValueKind != JsonValueKind.Object) continue;
+            if (!entry.TryGetProperty("network", out var network) || network.ValueKind != JsonValueKind.String || network.GetString() is not ("local" or "tailscale")) continue;
+            if (!entry.TryGetProperty("url", out var url) || url.ValueKind != JsonValueKind.String) continue;
+            var origin = KeptOrigin(url.GetString()!);
+            if (origin != null && origin != own && !kept.Contains(origin)) kept.Add(origin);
+        }
+        return kept;
+    }
+
+    /// <summary>The origin of an address the server gave: absolute http or https, and no user name before its host.</summary>
+    static string? KeptOrigin(string url)
+    {
+        var text = url.Trim();
+        var start = text.IndexOf("://", StringComparison.Ordinal);
+        if (start < 0) return null;
+        var authority = text.Substring(start + 3);
+        var end = authority.IndexOfAny(new[] { '/', '?', '#' });
+        if ((end < 0 ? authority : authority.Substring(0, end)).IndexOf('@') >= 0) return null;
+        return Origin(text);
+    }
+
+    /// <summary>
+    /// The order to try the server's <paramref name="kept"/> addresses in when
+    /// <paramref name="failed"/> doesn't answer: all but it, those on another network first. A
+    /// home address that doesn't answer usually means the TV is away, and a tailnet address
+    /// that doesn't answer that Tailscale is off; otherwise in the order kept.
+    /// </summary>
+    public static IReadOnlyList<string> TryOrder(string failed, IReadOnlyList<string> kept)
+    {
+        var from = Origin(failed) ?? failed;
+        var tailnet = OnTailnet(failed);
+        var others = kept.Where(k => (Origin(k) ?? k) != from).ToList();
+        return others.Where(k => OnTailnet(k) != tailnet).Concat(others.Where(k => OnTailnet(k) == tailnet)).ToList();
     }
 }

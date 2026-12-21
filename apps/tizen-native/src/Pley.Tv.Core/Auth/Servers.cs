@@ -226,6 +226,35 @@ public static class Servers
     /// <summary>The search of <see cref="Sweep(Transport, IReadOnlyList{LanAddress}, Action{FoundServer}, CancellationToken)"/> on the networks the TV is on now.</summary>
     public static Task Sweep(Transport http, Action<FoundServer> onFound, CancellationToken stop) => Sweep(http, Lans.Current(), onFound, stop);
 
+    /// <summary>How long each of a server's other addresses has to prove itself when its saved one doesn't answer.</summary>
+    public const int ElsewhereMs = 3_000;
+
+    /// <summary>
+    /// The server signed in to, at another of its addresses, when <paramref name="failed"/>, its
+    /// saved one, doesn't answer (docs/API.md, "The server's other addresses"): each of
+    /// <paramref name="kept"/> in turn (<see cref="Addresses.TryOrder"/>), asked for nothing but a
+    /// proof of <paramref name="proof"/>'s key, for 3 s at most. The first that proves it, with
+    /// where it signs apps in there, checked as at sign-in; null when none does. Plain http beyond
+    /// the home network is passed over, as at sign-in.
+    /// </summary>
+    public static async Task<ServerMetadata?> Elsewhere(Transport http, string failed, IReadOnlyList<string> kept, ServerProof proof, Func<int, byte[]> random)
+    {
+        foreach (var url in Addresses.TryOrder(failed, kept))
+        {
+            if (Addresses.IsUnencrypted(url)) continue;
+            try
+            {
+                await ServerProofs.Prove(http, url, proof, random, ElsewhereMs).ConfigureAwait(false);
+                return await Metadata.Fetch(http, url).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is NetworkException or AuthException)
+            {
+                // Not reached, or not the server signed in to: the next.
+            }
+        }
+        return null;
+    }
+
     /// <summary>Whether two addresses are the same server.</summary>
     public static bool SameServer(string a, string b) => Addresses.Origin(a) == Addresses.Origin(b);
 
