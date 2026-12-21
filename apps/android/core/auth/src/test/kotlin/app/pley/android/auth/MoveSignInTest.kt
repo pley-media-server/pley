@@ -142,6 +142,18 @@ class MoveSignInTest {
         assertEquals("pley_at_one", store.load(saved)!!.accessToken)
     }
 
+    @Test
+    fun anAddressWithAnotherSignInsTokensGetsNothing() = runBlocking {
+        val tokens = signedIn()
+        val to = issuerOf(server)
+        store.save(savedTokens(to, access = "pley_at_theirs"))
+        assertFalse(tokens.moveTo(to))
+
+        assertEquals(0, server.requestCount)
+        assertEquals("pley_at_one", store.load(saved)!!.accessToken)
+        assertEquals("pley_at_theirs", store.load(to)!!.accessToken)
+    }
+
     companion object {
         const val SERVER_ID = "0123456789abcdef0123456789abcdef01234567"
     }

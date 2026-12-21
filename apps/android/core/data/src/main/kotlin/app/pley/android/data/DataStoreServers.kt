@@ -255,8 +255,10 @@ internal class DataStoreServers(
      * sign-in's key becomes its address, with its sign-in, what the device
      * keeps by its address, the profile last used and, when it is the one
      * in use, the server in use; the address it moved from joins the
-     * others, first. An address that is another saved server's is left to
-     * it. Where the server answers now; `null` when nothing does.
+     * others, first. An address on another saved server's host is left to
+     * it, and plain http beyond the home network or the tailnet
+     * (Addresses.mayMove) isn't tried: neither gets anything, the challenge
+     * included. Where the server answers now; `null` when nothing does.
      */
     override suspend fun reach(origin: String): String? = reaching.withLock {
         val from = ProfileScope.originOf(origin)
@@ -264,8 +266,10 @@ internal class DataStoreServers(
         // Moved by another caller meanwhile: it answers there.
         val server = saved.firstOrNull { it.url == from } ?: return@withLock movesOf(prefs.value)[from]
         if (answers(from)) return@withLock from
+        // Another saved server's host is left to it: its sign-in, its data and its session stay its own.
+        val theirs = saved.filter { it.url != from }.mapNotNull { Addresses.host(it.url) }.toSet()
         for (address in Addresses.tryOrder(from, server.addresses)) {
-            if (saved.any { it.url == address }) continue
+            if (!Addresses.mayMove(address) || Addresses.host(address) in theirs) continue
             if (withTimeoutOrNull(MOVE_MS) { auth.moveSignIn(from, address) } != true) continue
             moveData(from, address)
             move(from, address)

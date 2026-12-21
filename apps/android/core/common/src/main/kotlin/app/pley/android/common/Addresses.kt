@@ -105,6 +105,33 @@ object Addresses {
         return others.filter { onTailnet(it) != tailnet } + others.filter { onTailnet(it) == tailnet }
     }
 
+    /**
+     * Whether a sign-in may move to [url]: https, or plain http on the home
+     * network or the tailnet, as sign-in itself allows (Servers.isLocalHost).
+     * The addresses come from the server: one that sign-in would refuse is
+     * never tried, and gets nothing, the challenge included.
+     */
+    fun mayMove(url: String): Boolean {
+        val uri = try {
+            URI(url)
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        val host = uri.host?.takeIf { it.isNotEmpty() } ?: return false
+        return when (uri.scheme?.lowercase()) {
+            "https" -> true
+            "http" -> Servers.isLocalHost(host)
+            else -> false
+        }
+    }
+
+    /** The host of [url], in lower case (an IPv6 literal in brackets); `null` when it has none. */
+    fun host(url: String): String? = try {
+        URI(url).host?.lowercase()?.takeIf { it.isNotEmpty() }
+    } catch (_: URISyntaxException) {
+        null
+    }
+
     /** [url] as an origin when it is an absolute http or https address without user info; `null` otherwise. */
     private fun originOfAnswer(url: String): String? {
         val uri = try {

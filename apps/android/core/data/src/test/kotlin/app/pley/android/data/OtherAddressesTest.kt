@@ -1,5 +1,6 @@
 package app.pley.android.data
 
+import app.pley.android.common.SavedServer
 import app.pley.android.model.PleyJson
 import app.pley.android.network.ApiException
 import app.pley.android.network.OfflineException
@@ -131,6 +132,39 @@ class OtherAddressesTest {
         assertTrue(data.auth.store.has(home))
         assertEquals(listOf(other, serve, tailnet), kept(data))
         assertEquals(emptyMap<String, String>(), data.graph.servers.moved.first())
+    }
+
+    @Test
+    fun `plain http beyond home or the tailnet gets nothing, the challenge included`() = runTest {
+        val internet = "http://203.0.113.7:7539"
+        val data = signedIn(folder.newFolder()) {
+            api.answer(
+                "serverAddresses",
+                PleyJson.parseToJsonElement("""{"addresses": [{"url": "$internet", "network": "local"}, {"url": "$other", "network": "local"}]}"""),
+            )
+        }
+        data.unanswering += home
+        data.auth.proving += internet
+        assertNull(data.graph.servers.reach(home))
+
+        assertEquals(listOf(other), data.auth.challenged)
+        assertTrue(data.auth.store.has(home))
+        assertFalse(data.auth.store.has(internet))
+    }
+
+    @Test
+    fun `an address on another saved server's host is left to it`() = runTest {
+        val data = signedIn(folder.newFolder()) { api.answer("serverAddresses", answer) }
+        // Another server on the tailnet machine, on another port.
+        data.graph.servers.use(SavedServer("http://100.101.102.103:8096", "Den", "9c1d", 0))
+        data.unanswering += home
+        data.auth.proving += tailnet
+        assertNull(data.graph.servers.reach(home))
+
+        assertEquals(listOf(serve, other), data.auth.challenged)
+        assertTrue(data.auth.store.has(home))
+        assertFalse(data.auth.store.has(tailnet))
+        assertEquals(home, data.graph.servers.saved.first().single { it.name == "Home" }.url)
     }
 
     @Test

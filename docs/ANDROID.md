@@ -64,10 +64,12 @@ first. Each gets nothing but the proof's challenge; the first where the
 server proves it is the same becomes its address. The sign-in moves there
 with its tokens, and so do the profile last used, what the app saved from
 the server, how libraries and Live TV were left, and the downloads; the
-address it moved from joins the others. An address that answers anything
-at all, an error included, counts as answering, and an older server lists
-no other address. A tailnet's addresses answer only while Tailscale runs
-on this device. A Tailscale name typed without a scheme or port
+address it moved from joins the others. Plain http beyond the home network
+or the tailnet, and an address on the host of another saved server, are
+never tried. An address that answers anything at all, an error included,
+counts as answering, and an older server lists no other address. A
+tailnet's addresses answer only while Tailscale runs on this device. A
+Tailscale name typed without a scheme or port
 (`nas.tail1234.ts.net`) is tried with https first, the address Tailscale
 Serve gives the server, then with plain http on Pley's port.
 

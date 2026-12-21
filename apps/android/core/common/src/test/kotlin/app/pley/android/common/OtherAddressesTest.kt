@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,6 +69,19 @@ class OtherAddressesTest {
                 Addresses.tryOrder(o.getValue("failed").jsonPrimitive.content, o.getValue("kept").strings()),
             )
         }
+    }
+
+    @Test
+    fun aServerNeverMovesToPlainHttpBeyondHomeOrTheTailnet() {
+        val all = cases.getValue("mayMove").jsonArray
+        assertTrue(all.isNotEmpty())
+        for (case in all) {
+            val o = case.jsonObject
+            val to = o.getValue("to").jsonPrimitive.content
+            assertEquals(to, o.getValue("out").jsonPrimitive.boolean, Addresses.mayMove(to))
+        }
+        assertFalse(Addresses.mayMove("ftp://192.168.1.20"))
+        assertFalse(Addresses.mayMove("not an address"))
     }
 
     @Test

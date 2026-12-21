@@ -286,21 +286,20 @@ class Tokens(
      * has proved it holds this sign-in's key: nothing but the challenge
      * goes there before. The tokens stay as they are; the issuer and the
      * token and revocation endpoints are read again from the address's
-     * metadata, checked as at sign-in. True when the sign-in moved, and
-     * then it is [address]'s: this object holds no tokens any more, and
-     * says nothing of it ([signedIn] stays as it was), so whoever follows
-     * it isn't told the app signed out. A sign-in without a proof key has
-     * nothing to prove itself with, and stays. [http] follows no redirects
-     * and gives up in time.
+     * metadata, checked as at sign-in. Plain http beyond the home network
+     * or the tailnet (Addresses.mayMove), and an address where another
+     * sign-in's tokens are kept, are never tried. True when the sign-in
+     * moved, and then it is [address]'s: this object holds no tokens any
+     * more, and says nothing of it ([signedIn] stays as it was), so whoever
+     * follows it isn't told the app signed out. A sign-in without a proof
+     * key has nothing to prove itself with, and stays. [http] follows no
+     * redirects and gives up in time.
      */
     internal suspend fun moveTo(address: String, http: OkHttpClient = this.http): Boolean {
         val to = Addresses.origin(address) ?: return false
-        if (to == issuer) return false
-        try {
-            Transport.checkAddress(to)
-        } catch (_: AuthException) {
-            return false
-        }
+        // Plain http beyond home or the tailnet, or where another sign-in's
+        // tokens are kept, gets nothing: not even the challenge.
+        if (to == issuer || !Addresses.mayMove(to) || store.has(to)) return false
         val proof = load()?.proof ?: return false
         val metadata = try {
             ServerProofs.prove(http, to, proof, random)
