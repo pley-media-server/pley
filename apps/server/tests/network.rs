@@ -215,3 +215,45 @@ async fn the_transcode_folder_is_chosen_for_the_next_start() {
     assert_eq!((back.status, &back.body["next"]), (StatusCode::OK, &Value::Null));
     assert_eq!(pley::config::saved_transcode_dir(&config.config_file), None);
 }
+
+#[tokio::test]
+async fn signed_in_apps_are_told_the_tailnet_address_an_administrator_gave() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (_, ann) = app.user(&admin, "ann", json!({})).await;
+    let (token, _) = app.app_token(ann, "library").await;
+
+    let given = json!({"tailscale_address": "https://pley.tail1234.ts.net"});
+    assert_eq!(app.put("/api/settings", &admin, given).await.status, StatusCode::OK);
+    let reply = app.get("/api/server/addresses", &token).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    assert_eq!(reply.body["server_id"], json!(app.state.identity.id));
+    let addresses = reply.body["addresses"].as_array().unwrap();
+    assert!(
+        addresses.contains(&json!({"url": "https://pley.tail1234.ts.net", "network": "tailscale"})),
+        "{addresses:?}"
+    );
+
+    // Turned off, apps are told no tailnet address at all.
+    assert_eq!(app.put("/api/settings", &admin, json!({"tailscale": false})).await.status, StatusCode::OK);
+    let reply = app.get("/api/server/addresses", &token).await;
+    assert!(reply.body["addresses"].as_array().unwrap().iter().all(|a| a["network"] == "local"), "{:?}", reply.body);
+
+    let wrong = json!({"tailscale_address": "https://pley.tail1234.ts.net/web"});
+    assert_eq!(app.put("/api/settings", &admin, wrong).await.status, StatusCode::BAD_REQUEST);
+    assert_eq!(app.get("/api/server/addresses", "nobody").await.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn only_administrators_see_tailscale() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    // The tests are given no tailscaled to ask.
+    let reply = app.get("/api/network/tailscale", &admin).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    assert_eq!(reply.body["state"], json!("unavailable"));
+    assert_eq!(reply.body["socket"], Value::Null);
+
+    let (user, _) = app.user(&admin, "viewer", json!({})).await;
+    assert_eq!(app.get("/api/network/tailscale", &user).await.status, StatusCode::FORBIDDEN);
+}

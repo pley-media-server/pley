@@ -9,6 +9,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley's apps keep reaching the server away from home over Tailscale: they
+  learn its home and tailnet addresses, and when the one they saved stops
+  answering, move to another where the server proves it is the same one,
+  still signed in. Settings > Network > Tailscale shows what Pley found on
+  this computer's Tailscale, including Tailscale Serve's HTTPS address, and
+  takes an address on the tailnet it can't see for itself.
+
 ## [0.1.32] - 2026-12-21
 
 ### Added

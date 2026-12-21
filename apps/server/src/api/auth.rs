@@ -147,6 +147,16 @@ pub async fn server_proof_key(State(state): State<AppState>, _user: AuthUser) ->
     ([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response()
 }
 
+/// `GET /api/server/addresses`: the server's other addresses, on the home
+/// network and the tailnet, for a signed-in app to try when its saved one
+/// stops answering (see [`crate::tailnet`]). Signed in only: they say where
+/// the server is, which anyone may ask its public endpoint for none of.
+pub async fn server_addresses(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Response> {
+    let (_, addresses, _) = crate::tailnet::of(&state).await?;
+    let body = serde_json::json!({ "server_id": state.identity.id, "addresses": addresses });
+    Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response())
+}
+
 pub(crate) async fn login_response(
     state: &AppState,
     user_id: i64,

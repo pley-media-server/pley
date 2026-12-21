@@ -1,0 +1,9 @@
+# Add-on: lets Pley ask the host's Tailscale for its tailnet name and
+# addresses, which it tells the apps, and whether `tailscale serve` passes
+# HTTPS on to it. Pley only reads through tailscaled's socket. The folder is
+# mounted rather than the socket, which tailscaled makes anew as it restarts;
+# put the folder in PLEY_TAILSCALE_DIR where it isn't /var/run/tailscale.
+services:
+  pley:
+    volumes:
+      - ${PLEY_TAILSCALE_DIR:-/var/run/tailscale}:/var/run/tailscale

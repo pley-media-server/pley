@@ -125,6 +125,7 @@ const ADMIN: &[(&str, &str)] = &[
     ("PUT", "/api/network"),
     ("GET", "/api/network/airplay"),
     ("DELETE", "/api/network/airplay/{id}"),
+    ("GET", "/api/network/tailscale"),
     ("GET", "/api/live/settings"),
     ("PUT", "/api/live/settings"),
     ("GET", "/api/live/sources"),

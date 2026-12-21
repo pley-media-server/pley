@@ -52,8 +52,9 @@ futures = "0.3"
 getrandom = "0.4"
 hex = "0.4"
 # The HTTP listeners (src/http.rs), as axum runs them but with a timeout for
-# request headers (both already come with axum).
-hyper = { version = "1", features = ["server", "http1"] }
+# request headers, and the client asking Tailscale on this computer
+# (src/tailnet.rs) (both already come with axum).
+hyper = { version = "1", features = ["server", "client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 # The network adapters' IPv4 addresses and masks, for Bonjour's links
 # (src/bonjour.rs).

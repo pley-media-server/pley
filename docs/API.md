@@ -27,6 +27,7 @@ details.
   [Language](#language), [Compatibility tokens](#compatibility-tokens)
 - [Apps (OAuth 2.1)](#apps-oauth-21): [Discovery](#discovery),
   [Telling servers apart](#telling-servers-apart),
+  [The server's other addresses](#the-servers-other-addresses),
   [Signing in](#signing-in), [Tokens](#tokens), [TVs](#tvs),
   [Lifetimes and limits](#lifetimes-and-limits), [Scopes](#scopes),
   [Signed-in apps](#signed-in-apps), [Profiles](#profiles),
@@ -1073,6 +1074,89 @@ one with a key deletes them first.
 
 Every app checks proofs: the Samsung (web and native), LG, Android,
 Kodi, Roku, desktop and Apple (iPhone, iPad, Mac and Apple TV) apps.
+
+### The server's other addresses
+
+A server is often reachable at more than one address: its address on the
+home network, and its addresses on the owner's
+[Tailscale](https://tailscale.com) network (a tailnet). An app saves one;
+the server tells signed-in apps the others, so that an app whose saved
+address stops answering (a phone away from home, a router that hands the
+server another address) carries on at another, once the server there
+proves it is the same one.
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/server/addresses` | `any app` | `{ server_id, addresses: [{ url, network }] }` |
+
+```json
+{
+  "server_id": "3f2a…",
+  "addresses": [
+    { "url": "http://192.168.1.20:7539", "network": "local" },
+    { "url": "https://nas.tail1234.ts.net", "network": "tailscale" },
+    { "url": "http://nas.tail1234.ts.net:7539", "network": "tailscale" },
+    { "url": "http://100.101.102.103:7539", "network": "tailscale" },
+    { "url": "http://[fd7a:115c:a1e0::1]:7539", "network": "tailscale" }
+  ]
+}
+```
+
+- `url` is an origin, as an issuer is written (scheme, lower-case host,
+  the port unless it is the scheme's own, no path). At most 16 addresses,
+  the home network's first, then the tailnet's: the address an
+  administrator gave, then the `https` one Tailscale Serve gives the
+  server, its MagicDNS name, its IPv4 and its IPv6 address.
+- `network` is `local` (an address of one of the server's network
+  adapters on the home network, where the web app listens) or `tailscale`.
+  Apps leave out an entry whose `network` they don't know: other kinds may
+  come later.
+- `local`: a server listening on this computer only, or in a container on
+  Docker's own network (whose addresses the home network can't reach), has
+  none.
+- `tailscale`: the server's tailnet addresses where the web app listens on
+  them, and the `https` address of a Tailscale Serve on the same computer
+  that passes requests on to the web app, read from Tailscale
+  ([`network/tailscale`](#system-admin)). An administrator can add one Pley can't see
+  for itself (Tailscale on the Docker host, say). None when an
+  administrator turned the tailnet off in Settings → Network.
+- The answer is the same for every signed-in account and isn't cached.
+  An older server answers `404`: apps then know of no other address.
+
+**How apps use them.** Every Pley app that keeps a server's address (all
+but the web app, which is the page the server serves):
+
+1. Reads `/api/server/addresses` after signing in and each time it starts
+   with the server, and keeps the addresses with the saved server, at most
+   16, `http` and `https` origins only, leaving out the entries it doesn't
+   know and the saved address itself.
+2. When the saved address doesn't answer (the connection fails or times
+   out; an HTTP answer, even an error, is an answer), as the app checks
+   its server at start or when it tries again, it tries the kept
+   addresses one after another, each for 3 seconds at most. Those on the
+   same network as the address that failed go last: a home address that
+   doesn't answer usually means the device is away, and a tailnet address
+   that doesn't answer that Tailscale is off on the device. An address is
+   on the tailnet when its host is in 100.64.0.0/10 or
+   fd7a:115c:a1e0::/48, or a name under `ts.net`.
+3. Sends nothing but a challenge to an address until the server there has
+   proved it holds the sign-in's key ([Telling servers
+   apart](#telling-servers-apart)). The first address that proves it
+   becomes the server's saved address, with the sign-in's tokens, its
+   issuer and endpoints read again from the address's
+   `/.well-known/oauth-authorization-server`, and the address it moved from
+   joins the kept ones. An address that doesn't prove it isn't used.
+4. Stays at the address it moved to until that stops answering in turn.
+
+The desktop app signs in with the web app's own session, which belongs
+to one address: at an address it moved to, the window may ask to sign in
+once more.
+
+**Typing a tailnet name.** A name under `ts.net` typed without a scheme
+or port is tried as `https://` first (the address Tailscale Serve gives
+the server), then as plain `http://` on Pley's port. A name without dots
+(`nas`) is a home name, and on the tailnet the MagicDNS name of the
+computer: `http://nas:7539`.
 
 ### Signing in
 
@@ -5092,6 +5176,7 @@ on another administrator's account, but for the `GET`s
 | PUT | `/api/network` | `admin` | `{ web, plex, plex_on_web?, jellyfin, jellyfin_on_web?, discovery, bonjour?, bonjour_adapters?, bonjour_host_name? }` → `Network` |
 | GET | `/api/network/airplay` | `admin` | `{ device_id, name, paired_by: string \| null, paired_at }[]`: the AirPlay devices the server paired with, by name; `paired_by` is the name of who typed the PIN, while their account exists |
 | DELETE | `/api/network/airplay/{device_id}` | `admin` | `204`: forgets a pairing (`404` for none); the device wants a PIN again at the next cast |
+| GET | `/api/network/tailscale` | `admin` | `TailscaleStatus`: the server on the tailnet, as Tailscale on this computer says ([`network/tailscale`](#system-admin)) |
 
 - **`transcode-dir`** is saved in the config file for the next start
   (`null`, or the default folder, removes `transcode_dir`). `400` for a
@@ -5191,6 +5276,13 @@ on another administrator's account, but for the `GET`s
   kind, and a change to what the command line or the environment sets;
   `503` when the change can't be made. A field left out of the body is off:
   send both APIs' fields.
+- **`network/tailscale`** asks Tailscale on this computer (`tailscaled`,
+  through its LocalAPI at `tailscale_socket`: a Unix socket on Linux and
+  macOS, a named pipe on Windows) for the computer's tailnet name and
+  addresses and for what Tailscale Serve passes on, at most every 30
+  seconds, waiting 3 seconds at most. It only reads: Pley never changes
+  Tailscale's settings. Where nothing answers, the tailnet addresses are
+  the network adapters' in 100.64.0.0/10.
 
 ```ts
 interface Network {
@@ -5225,6 +5317,21 @@ interface Network {
               network: { name: string; kind: "public" | "private" | "domain" } | null }[]; // as Windows knows it
   config_file: string;    // where a change is saved
   windows: boolean;       // Windows Firewall decides which kinds of network reach Pley
+}
+
+interface TailscaleStatus {
+  socket: string | null;  // where Pley asks Tailscale on this computer (tailscale_socket); null: nowhere
+  state: "running" | "needs_login" | "stopped" | "unavailable"; // what Tailscale says; "unavailable":
+                          // nothing answered there (not installed, another computer's, a container
+                          // without the socket mounted)
+  name: string | null;    // the computer's MagicDNS name ("nas.tail1234.ts.net")
+  ips: string[];          // its tailnet addresses: Tailscale's, else the adapters' in 100.64.0.0/10
+  https: boolean;         // the tailnet gives this computer HTTPS certificates
+  serve_url: string | null; // the https address Tailscale Serve passes on to Pley's web app, if one does
+  serve_port: number | null; // the port Tailscale Serve should pass requests on to: the web app's on
+                          // this computer (tailscale serve --bg <port>); null when it doesn't listen here
+  addresses: { url: string; network: "local" | "tailscale" }[]; // what apps are told
+                          // (GET /api/server/addresses)
 }
 
 interface Settings {
@@ -5296,6 +5403,12 @@ interface Settings {
                                     // 400), and only while the server can use its secret.key (else 400)
   cast_devices: boolean;            // Google Cast and AirPlay devices are listed and cast to (default false):
                                     // off, the server doesn't look for them ([Casting](#casting))
+  tailscale: boolean;               // apps are told the server's tailnet addresses (default true): see
+                                    // The server's other addresses
+  tailscale_address: string;        // an address apps reach Pley at over the tailnet that Pley can't see
+                                    // for itself ("https://nas.tail1234.ts.net", Tailscale on the Docker
+                                    // host): http or https, no path, at most 256 characters; "" = none.
+                                    // Anything else: 400
   proxy_addresses: string[];        // addresses with a port Pley is reached at through a reverse proxy that
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
                                     // Discovery). http or https with a port and no path, one per scheme and

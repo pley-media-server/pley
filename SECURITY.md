@@ -501,6 +501,25 @@ other apps (`pley_ct_…`), never with a session's
   `--no-discovery` (`PLEY_NO_DISCOVERY`) both; the Docker setup has them
   off.
 
+### Other addresses and Tailscale
+
+- Signed-in apps are told the server's other addresses
+  (`GET /api/server/addresses`): its private addresses on the home network
+  and, unless an administrator turns it off, its tailnet addresses and
+  name. Nobody signed out gets them, and only devices on those networks
+  reach them.
+- Pley asks the computer's Tailscale (`tailscaled`) through its local API,
+  at most every 30 seconds, for its state, tailnet name, addresses and
+  Serve settings. It only reads: it never changes Tailscale's settings,
+  reads 1 MiB at most an answer, and waits 3 seconds at most. Only
+  administrators see what it found (`GET /api/network/tailscale`).
+- An app moves to another address only after the server there passes the
+  same proof of identity it passed at sign-in, with the key that sign-in
+  made: a device that answers at a tailnet or home address can't take
+  over a sign-in it can't prove. Until it proves itself it gets only the
+  proof's challenge, never a token. The app then reads the server's
+  sign-in details at that address, and checks them as at sign-in.
+
 ### Files
 
 - A symbolic link in a library is followed only to a file of the same kind

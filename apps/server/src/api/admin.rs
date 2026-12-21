@@ -456,6 +456,54 @@ pub async fn unpair_airplay(
     }
 }
 
+/// The server on the tailnet, as Tailscale on this computer says: Settings
+/// → Network.
+#[derive(Debug, Serialize)]
+pub struct TailscaleStatus {
+    socket: Option<String>,
+    state: crate::tailnet::State,
+    name: Option<String>,
+    ips: Vec<std::net::IpAddr>,
+    https: bool,
+    /// The address Tailscale Serve gives Pley's web app, if it does.
+    serve_url: Option<String>,
+    /// Where Tailscale Serve should pass requests on to: the web app's port
+    /// at this computer's loopback.
+    serve_port: Option<u16>,
+    /// What apps are told (`GET /api/server/addresses`).
+    addresses: Vec<crate::tailnet::Address>,
+}
+
+/// `GET /api/network/tailscale`.
+pub async fn tailscale_status(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<TailscaleStatus>> {
+    let (node, addresses, web) = crate::tailnet::of(&state).await?;
+    let serve_port = crate::tailnet::serve_port(&web);
+    let serve_url = node.served.iter().find(|served| Some(served.port) == serve_port).map(|served| served.url.clone());
+    // Without Tailscale to ask, the adapters' tailnet addresses.
+    let ips = if node.state == crate::tailnet::State::Unavailable {
+        let adapters = tokio::task::spawn_blocking(network::adapters).await.map_err(anyhow::Error::from)?;
+        adapters
+            .iter()
+            .filter(|a| a.up)
+            .flat_map(|a| &a.addresses)
+            .filter(|ip| crate::setup::is_shared_address(**ip))
+            .map(|ip| std::net::IpAddr::V4(*ip))
+            .collect()
+    } else {
+        node.ips.clone()
+    };
+    Ok(Json(TailscaleStatus {
+        socket: state.tailnet.socket().map(|path| path.display().to_string()),
+        state: node.state,
+        name: node.name.clone(),
+        ips,
+        https: node.https,
+        serve_url,
+        serve_port,
+        addresses,
+    }))
+}
+
 /// Listens as `listen` says from now on, and from the next start on.
 pub async fn put_network(
     State(state): State<AppState>,

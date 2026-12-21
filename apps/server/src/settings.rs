@@ -162,6 +162,14 @@ pub struct Settings {
     /// whose `Host` has no port gets the port of the one with its scheme
     /// and host name back, so pley names itself as apps reached it.
     pub proxy_addresses: Vec<String>,
+    /// Apps are told the server's addresses on its owner's tailnet, with
+    /// its home ones (see [`crate::tailnet`]). On by default: only
+    /// signed-in apps hear them, and only devices on the tailnet reach them.
+    pub tailscale: bool,
+    /// An address apps reach pley at over the tailnet that pley can't see
+    /// for itself (Tailscale on the Docker host: `https://nas.tail1234.ts.net`);
+    /// told to apps first. Empty: none.
+    pub tailscale_address: String,
     /// OpenSubtitles.com's API key, which each server's administrator gets
     /// from opensubtitles.com (pley can't ship one): subtitle search is off
     /// without it.
@@ -290,6 +298,8 @@ impl Default for Settings {
             require_two_step: false,
             cast_devices: false,
             proxy_addresses: Vec::new(),
+            tailscale: true,
+            tailscale_address: String::new(),
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
             opensubtitles_password: String::new(),
@@ -315,6 +325,30 @@ impl Default for Settings {
             sonarr_search: true,
         }
     }
+}
+
+/// The longest tailnet address kept.
+const MAX_TAILNET_ADDRESS: usize = 256;
+
+/// A tailnet address as kept: an http or https origin (`https://nas.tail1234.ts.net`,
+/// `http://100.101.102.103:7539`), nothing else.
+fn tailnet_address(value: &str) -> Result<String, AppError> {
+    let wrong = || AppError::bad_request(format!("{value} isn't an address like https://nas.tail1234.ts.net"));
+    if value.trim().len() > MAX_TAILNET_ADDRESS {
+        return Err(wrong());
+    }
+    let url = url::Url::parse(value.trim()).map_err(|_| wrong())?;
+    let plain = matches!(url.scheme(), "http" | "https")
+        && url.host().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.path() == "/"
+        && url.query().is_none()
+        && url.fragment().is_none();
+    if !plain {
+        return Err(wrong());
+    }
+    Ok(url.origin().ascii_serialization())
 }
 
 /// Proxy addresses kept at most.
@@ -741,6 +775,9 @@ pub struct SettingsPatch {
     pub require_two_step: Option<bool>,
     pub cast_devices: Option<bool>,
     pub proxy_addresses: Option<Vec<String>>,
+    pub tailscale: Option<bool>,
+    /// Empty: none.
+    pub tailscale_address: Option<String>,
     pub opensubtitles_api_key: Option<String>,
     pub opensubtitles_username: Option<String>,
     /// Left out: the saved one stays; empty: none.
@@ -992,6 +1029,12 @@ impl SettingsStore {
             }
             next.proxy_addresses = addresses;
         }
+        if let Some(v) = patch.tailscale {
+            next.tailscale = v;
+        }
+        if let Some(v) = patch.tailscale_address {
+            next.tailscale_address = if v.trim().is_empty() { String::new() } else { tailnet_address(&v)? };
+        }
         if let Some(v) = patch.opensubtitles_api_key {
             next.opensubtitles_api_key = v.trim().to_owned();
         }
@@ -1152,6 +1195,27 @@ mod tests {
         assert_eq!(*store.get(), *before);
         // Nor was anything saved.
         assert_eq!(*SettingsStore::load(&db).await.unwrap().get(), *before);
+    }
+
+    #[tokio::test]
+    async fn the_tailnet_address_is_an_origin() {
+        let (_dir, db, store) = store().await;
+        assert!(store.get().tailscale, "apps hear the tailnet addresses unless turned off");
+        assert_eq!(store.get().tailscale_address, "");
+        let set = |value: &str| {
+            let (db, store) = (&db, &store);
+            let json = serde_json::json!({ "tailscale_address": value });
+            async move { store.update(db, patch(json)).await.map(|s| s.tailscale_address.clone()) }
+        };
+        assert_eq!(set(" https://NAS.tail1234.ts.net/ ").await.unwrap(), "https://nas.tail1234.ts.net");
+        assert_eq!(set("http://100.101.102.103:7539").await.unwrap(), "http://100.101.102.103:7539");
+        assert_eq!(set("https://nas.tail1234.ts.net:443").await.unwrap(), "https://nas.tail1234.ts.net");
+        for wrong in ["nas", "ftp://nas", "https://nas/pley", "https://me@nas", "https://nas?x", &"a".repeat(300)] {
+            assert!(set(wrong).await.is_err(), "{wrong}");
+        }
+        assert_eq!(set("  ").await.unwrap(), "", "blank: none");
+        let off = store.update(&db, patch(serde_json::json!({ "tailscale": false }))).await.unwrap();
+        assert!(!off.tailscale);
     }
 
     #[tokio::test]

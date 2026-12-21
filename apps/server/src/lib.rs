@@ -75,6 +75,7 @@ pub mod store;
 pub mod streams;
 pub mod strm;
 pub mod subtitles;
+pub mod tailnet;
 #[cfg(test)]
 mod testing;
 pub mod traffic;

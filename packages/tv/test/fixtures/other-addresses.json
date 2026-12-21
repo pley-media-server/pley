@@ -1,0 +1,363 @@
+{
+  "onTailnet": [
+    {
+      "in": "http://100.101.102.103:7539",
+      "out": true
+    },
+    {
+      "in": "http://100.64.0.1:7539",
+      "out": true
+    },
+    {
+      "in": "http://100.127.255.255:7539",
+      "out": true
+    },
+    {
+      "in": "http://100.128.0.1:7539",
+      "out": false
+    },
+    {
+      "in": "http://100.63.255.255:7539",
+      "out": false
+    },
+    {
+      "in": "https://nas.tail1234.ts.net",
+      "out": true
+    },
+    {
+      "in": "http://NAS.Tail1234.ts.net:7539",
+      "out": true
+    },
+    {
+      "in": "http://[fd7a:115c:a1e0::1]:7539",
+      "out": true
+    },
+    {
+      "in": "http://[fd7a:115c:a1e1::1]:7539",
+      "out": false
+    },
+    {
+      "in": "http://[fd12::1]:7539",
+      "out": false
+    },
+    {
+      "in": "http://192.168.1.20:7539",
+      "out": false
+    },
+    {
+      "in": "http://nas:7539",
+      "out": false
+    },
+    {
+      "in": "https://ts.net",
+      "out": false
+    },
+    {
+      "in": "https://evil-ts.net",
+      "out": false
+    },
+    {
+      "in": "https://pley.example.com",
+      "out": false
+    },
+    {
+      "in": "not an address",
+      "out": false
+    }
+  ],
+  "keep": [
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": {
+        "server_id": "3f2a",
+        "addresses": [
+          {
+            "url": "http://192.168.1.20:7539",
+            "network": "local"
+          },
+          {
+            "url": "https://NAS.tail1234.ts.net/",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://nas.tail1234.ts.net:7539",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://100.101.102.103:7539",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://[fd7a:115c:a1e0::1]:7539",
+            "network": "tailscale"
+          }
+        ]
+      },
+      "out": [
+        "https://nas.tail1234.ts.net",
+        "http://nas.tail1234.ts.net:7539",
+        "http://100.101.102.103:7539",
+        "http://[fd7a:115c:a1e0::1]:7539"
+      ]
+    },
+    {
+      "saved": "https://nas.tail1234.ts.net",
+      "answer": {
+        "server_id": "3f2a",
+        "addresses": [
+          {
+            "url": "http://192.168.1.20:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.5:7539",
+            "network": "local"
+          },
+          {
+            "url": "https://nas.tail1234.ts.net",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://100.101.102.103:7539",
+            "network": "tailscale"
+          }
+        ]
+      },
+      "out": [
+        "http://192.168.1.20:7539",
+        "http://10.0.0.5:7539",
+        "http://100.101.102.103:7539"
+      ]
+    },
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": {
+        "server_id": "3f2a",
+        "addresses": [
+          {
+            "url": "http://100.101.102.103:7539",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://100.101.102.103:7539",
+            "network": "tailscale"
+          },
+          {
+            "url": "http://198.51.100.7:7539",
+            "network": "relay"
+          },
+          {
+            "url": "ftp://192.168.1.21",
+            "network": "local"
+          },
+          {
+            "url": "javascript:alert(1)",
+            "network": "local"
+          },
+          {
+            "url": "http://user@192.168.1.22:7539",
+            "network": "local"
+          },
+          {
+            "url": "",
+            "network": "local"
+          },
+          {
+            "url": "http://192.168.1.23:7539"
+          },
+          {
+            "network": "local"
+          },
+          "http://192.168.1.24:7539",
+          {
+            "url": "http://192.168.1.25:7539/web",
+            "network": "local"
+          }
+        ]
+      },
+      "out": [
+        "http://100.101.102.103:7539",
+        "http://192.168.1.25:7539"
+      ]
+    },
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": {
+        "server_id": "3f2a",
+        "addresses": [
+          {
+            "url": "http://10.0.0.1:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.2:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.3:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.4:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.5:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.6:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.7:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.8:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.9:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.10:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.11:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.12:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.13:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.14:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.15:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.16:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.17:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.18:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.19:7539",
+            "network": "local"
+          },
+          {
+            "url": "http://10.0.0.20:7539",
+            "network": "local"
+          }
+        ]
+      },
+      "out": [
+        "http://10.0.0.1:7539",
+        "http://10.0.0.2:7539",
+        "http://10.0.0.3:7539",
+        "http://10.0.0.4:7539",
+        "http://10.0.0.5:7539",
+        "http://10.0.0.6:7539",
+        "http://10.0.0.7:7539",
+        "http://10.0.0.8:7539",
+        "http://10.0.0.9:7539",
+        "http://10.0.0.10:7539",
+        "http://10.0.0.11:7539",
+        "http://10.0.0.12:7539",
+        "http://10.0.0.13:7539",
+        "http://10.0.0.14:7539",
+        "http://10.0.0.15:7539",
+        "http://10.0.0.16:7539"
+      ]
+    },
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": {
+        "server_id": "3f2a"
+      },
+      "out": []
+    },
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": {
+        "addresses": "nope"
+      },
+      "out": []
+    },
+    {
+      "saved": "http://192.168.1.20:7539",
+      "answer": null,
+      "out": []
+    }
+  ],
+  "tryOrder": [
+    {
+      "failed": "http://192.168.1.20:7539",
+      "kept": [
+        "http://10.0.0.5:7539",
+        "https://nas.tail1234.ts.net",
+        "http://100.101.102.103:7539"
+      ],
+      "out": [
+        "https://nas.tail1234.ts.net",
+        "http://100.101.102.103:7539",
+        "http://10.0.0.5:7539"
+      ]
+    },
+    {
+      "failed": "https://nas.tail1234.ts.net",
+      "kept": [
+        "http://192.168.1.20:7539",
+        "http://100.101.102.103:7539",
+        "http://10.0.0.5:7539"
+      ],
+      "out": [
+        "http://192.168.1.20:7539",
+        "http://10.0.0.5:7539",
+        "http://100.101.102.103:7539"
+      ]
+    },
+    {
+      "failed": "http://100.101.102.103:7539",
+      "kept": [
+        "http://192.168.1.20:7539",
+        "http://100.101.102.103:7539"
+      ],
+      "out": [
+        "http://192.168.1.20:7539"
+      ]
+    },
+    {
+      "failed": "https://pley.example.com",
+      "kept": [
+        "http://192.168.1.20:7539",
+        "https://nas.tail1234.ts.net"
+      ],
+      "out": [
+        "https://nas.tail1234.ts.net",
+        "http://192.168.1.20:7539"
+      ]
+    },
+    {
+      "failed": "http://192.168.1.20:7539",
+      "kept": [],
+      "out": []
+    }
+  ]
+}
