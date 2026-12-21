@@ -330,8 +330,9 @@ impl Default for Settings {
 /// The longest tailnet address kept.
 const MAX_TAILNET_ADDRESS: usize = 256;
 
-/// A tailnet address as kept: an http or https origin (`https://nas.tail1234.ts.net`,
-/// `http://100.101.102.103:7539`), nothing else.
+/// A tailnet address as kept: an http or https origin on the tailnet
+/// (`https://nas.tail1234.ts.net`, `http://100.101.102.103:7539`), nothing
+/// else. Apps are told it: no other host, which could be another server's.
 fn tailnet_address(value: &str) -> Result<String, AppError> {
     let wrong = || AppError::bad_request(format!("{value} isn't an address like https://nas.tail1234.ts.net"));
     if value.trim().len() > MAX_TAILNET_ADDRESS {
@@ -345,7 +346,13 @@ fn tailnet_address(value: &str) -> Result<String, AppError> {
         && url.path() == "/"
         && url.query().is_none()
         && url.fragment().is_none();
-    if !plain {
+    let on_tailnet = match url.host() {
+        Some(url::Host::Ipv4(ip)) => crate::tailnet::in_tailnet(ip.into()),
+        Some(url::Host::Ipv6(ip)) => crate::tailnet::in_tailnet(ip.into()),
+        Some(url::Host::Domain(name)) => name.ends_with(".ts.net") && name.len() > ".ts.net".len(),
+        None => false,
+    };
+    if !plain || !on_tailnet {
         return Err(wrong());
     }
     Ok(url.origin().ascii_serialization())
@@ -1210,7 +1217,13 @@ mod tests {
         assert_eq!(set(" https://NAS.tail1234.ts.net/ ").await.unwrap(), "https://nas.tail1234.ts.net");
         assert_eq!(set("http://100.101.102.103:7539").await.unwrap(), "http://100.101.102.103:7539");
         assert_eq!(set("https://nas.tail1234.ts.net:443").await.unwrap(), "https://nas.tail1234.ts.net");
-        for wrong in ["nas", "ftp://nas", "https://nas/pley", "https://me@nas", "https://nas?x", &"a".repeat(300)] {
+        assert_eq!(set("http://[fd7a:115c:a1e0::1]:7539").await.unwrap(), "http://[fd7a:115c:a1e0::1]:7539");
+        let off_tailnet =
+            ["http://192.168.1.20:7539", "https://pley.example.com", "http://203.0.113.7", "https://ts.net"];
+        for wrong in ["nas", "ftp://nas", "https://nas/pley", "https://me@nas", "https://nas?x", &"a".repeat(300)]
+            .into_iter()
+            .chain(off_tailnet)
+        {
             assert!(set(wrong).await.is_err(), "{wrong}");
         }
         assert_eq!(set("  ").await.unwrap(), "", "blank: none");

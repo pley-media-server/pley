@@ -5407,7 +5407,8 @@ interface Settings {
                                     // The server's other addresses
   tailscale_address: string;        // an address apps reach Pley at over the tailnet that Pley can't see
                                     // for itself ("https://nas.tail1234.ts.net", Tailscale on the Docker
-                                    // host): http or https, no path, at most 256 characters; "" = none.
+                                    // host): http or https on the tailnet (a .ts.net name, 100.64.0.0/10
+                                    // or fd7a:115c:a1e0::/48), no path, at most 256 characters; "" = none.
                                     // Anything else: 400
   proxy_addresses: string[];        // addresses with a port Pley is reached at through a reverse proxy that
                                     // drops the port from `Host` ("https://media.example.com:9999"; see
