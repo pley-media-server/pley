@@ -900,30 +900,40 @@ class Plugin(asking.Asking):
         chosen = dialog.select(kodi.text("choose_server"), names + [kodi.text("enter_address")])
         if chosen < 0:
             return
+        typed = None
         if chosen < len(servers):
             server, name, server_id = servers[chosen]["url"], servers[chosen]["name"], servers[chosen]["id"]
+            tried = [server]
         else:
+            from . import addresses
+
             typed = dialog.input(kodi.text("enter_address"), defaultt=server_setting())
             if not typed:
                 return
-            try:
-                server = api.normalize(typed)
-            except ValueError:
+            # A tailnet's name is tried at its https address first.
+            tried = addresses.candidates(typed)
+            if not tried:
                 return dialog.ok("Pley", kodi.text("not_pley") % typed)
-            name, server_id = server.split("://", 1)[1], ""
+            server_id = ""
         from . import auth
 
-        try:
-            auth.metadata(server, kodi.user_agent())
-        except api.ApiError as e:
-            kodi.log("%s isn't a Pley server: %s" % (server, e.message), xbmc.LOGWARNING)
-            if e.code == "unencrypted":
-                message = kodi.text("unencrypted")
-            elif e.status == 0 and e.code == "unreachable":
-                message = kodi.text("not_reachable")
-            else:
-                message = kodi.text("not_pley")
-            return dialog.ok("Pley", message % server)
+        for server in tried:
+            try:
+                auth.metadata(server, kodi.user_agent())
+                break
+            except api.ApiError as e:
+                kodi.log("%s isn't a Pley server: %s" % (server, e.message), xbmc.LOGWARNING)
+                if server != tried[-1]:
+                    continue
+                if e.code == "unencrypted":
+                    message = kodi.text("unencrypted")
+                elif e.status == 0 and e.code == "unreachable":
+                    message = kodi.text("not_reachable")
+                else:
+                    message = kodi.text("not_pley")
+                return dialog.ok("Pley", message % server)
+        if typed is not None:
+            name = server.split("://", 1)[1]
         current = auth.Store(os.path.join(kodi.profile_dir(), "tokens.json")).load()
         if current and current.get("server") == server:
             # Signed in there already.

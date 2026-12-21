@@ -842,6 +842,22 @@ def remember(key: str, value: str) -> None:
         log("couldn't remember %s: %s" % (key, e), xbmc.LOGWARNING)
 
 
+def remember_also_as(old: str, new: str) -> None:
+    """What is remembered under keys holding `old`, remembered under the
+    same keys with `new` in its place too, where nothing is yet: kept for a
+    server by its address, then by its id."""
+    try:
+        with open(os.path.join(profile_dir(), REMEMBERED), encoding="utf-8") as f:
+            found = json.load(f)
+    except (OSError, ValueError):
+        return
+    if not isinstance(found, dict) or not old:
+        return
+    for key, value in list(found.items()):
+        if old in key and isinstance(value, str) and key.replace(old, new) not in found:
+            remember(key.replace(old, new), value)
+
+
 def temp_dir() -> str:
     return xbmcvfs.translatePath("special://temp/")
 

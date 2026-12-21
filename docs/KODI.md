@@ -66,6 +66,25 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   new one); for the refresh token, a profile's PIN and signing out, one
   made then. What can't prove itself gets no token: Pley says another
   device answers at the server's address.
+- The server tells the add-on its other addresses, on the home network and
+  on a [Tailscale](https://tailscale.com) network
+  ([API.md](API.md#the-servers-other-addresses)), each time the service
+  reaches it, and the add-on keeps them with the sign-in. When the saved
+  address stops answering (a connection that fails or times out; any
+  answer, even an error, is an answer), the service tries the others, the
+  ones on the other network first, each given 3 seconds to answer. The
+  first where the server proves it is the one signed in to becomes the
+  server's address:
+  the sign-in moves there with its tokens, reading the server's endpoints
+  there as at sign-in, and the address left joins the others. An address
+  that can't prove itself gets nothing else. This happens wherever the
+  add-on checks its server: as Kodi starts, at Try again, and after Kodi
+  wakes or changes networks. What Kodi keeps for a server typed in by its
+  address (a profile's theme, a library's tab) is kept by the server's id
+  from then on.
+- A name on a tailnet typed without a scheme or port
+  (`nas.tail1234.ts.net`) is tried at its https address first, which
+  `tailscale serve` gives it, then at Pley's port over http.
 - Switch profile, Sign out and Choose a server are in the profile's menu
   (the rail's avatar) and in the add-on's settings.
 

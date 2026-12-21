@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- When the server's saved address stops answering, the add-on moves to its
+  address on the home network or the tailnet (Tailscale), once the server
+  there proves it is the same one. A tailnet name typed in is tried at its
+  https address first.
+
 ## [0.1.21] - 2026-12-19
 
 ### Changed
