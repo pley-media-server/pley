@@ -368,6 +368,29 @@ fn origin(scheme: &str, ip: IpAddr, port: u16) -> Option<String> {
     Some(url.origin().ascii_serialization())
 }
 
+/// Whether `adapter` is Tailscale's own: its 100.64.0.0/10 addresses are
+/// then the tailnet's, not a carrier's shared ones (CGNAT).
+fn tailscales(adapter: &Adapter) -> bool {
+    let name = adapter.name.to_ascii_lowercase();
+    let described = adapter.description.as_deref().is_some_and(|d| d.to_ascii_lowercase().contains("tailscale"));
+    // macOS names every tunnel utun: Tailscale's app has one.
+    name.starts_with("tailscale") || name.starts_with("utun") || described
+}
+
+/// Whether `adapter` is a virtual machine's, container's or VPN's network
+/// on this computer rather than the home network: apps aren't told its
+/// addresses.
+fn virtual_network(adapter: &Adapter) -> bool {
+    let name = adapter.name.to_ascii_lowercase();
+    let names = ["docker", "br-", "veth", "virbr", "vmnet", "vboxnet", "cni", "flannel", "wg", "tun", "tap", "zt"];
+    let description = adapter.description.as_deref().unwrap_or_default().to_ascii_lowercase();
+    let kinds = ["hyper-v", "virtualbox", "vmware", "wireguard", "openvpn", "tap-windows", "wintun", "zerotier"];
+    names.iter().any(|n| name.starts_with(n))
+        || name.starts_with("vethernet")
+        || kinds.iter().any(|k| description.contains(k))
+        || tailscales(adapter)
+}
+
 /// The addresses apps are told, at most [`MAX_ADDRESSES`]: the home
 /// network's first, then the tailnet's (the one an administrator gave, a
 /// Serve address, the MagicDNS name, then the addresses themselves).
@@ -381,7 +404,8 @@ pub fn addresses(seen: &Seen) -> Vec<Address> {
         }
     };
     if !seen.container_network {
-        for ip in seen.adapters.iter().filter(|a| a.up).flat_map(|a| &a.addresses) {
+        let home = seen.adapters.iter().filter(|a| a.up && !virtual_network(a));
+        for ip in home.flat_map(|a| &a.addresses) {
             if ip.is_private() && !crate::setup::is_shared_address(*ip) {
                 let ip = IpAddr::V4(*ip);
                 add(port_at(seen.web, ip).and_then(|port| origin("http", ip, port)), Network::Local);
@@ -413,7 +437,7 @@ pub fn addresses(seen: &Seen) -> Vec<Address> {
             State::Unavailable => seen
                 .adapters
                 .iter()
-                .filter(|a| a.up)
+                .filter(|a| a.up && tailscales(a))
                 .flat_map(|a| &a.addresses)
                 .filter(|ip| crate::setup::is_shared_address(**ip))
                 .map(|ip| IpAddr::V4(*ip))
@@ -751,6 +775,35 @@ mod tests {
         let stopped = Node { state: State::Stopped, ..running() };
         let found = addresses(&Seen { node: &stopped, container_network: false, ..seen });
         assert_eq!(urls(&found), [("http://172.17.0.2:7539", Network::Local)], "Tailscale is off");
+    }
+
+    #[test]
+    fn a_carriers_shared_address_and_virtual_networks_arent_told() {
+        let adapters = [
+            adapter("eth0", true, &["192.168.1.20"]),
+            adapter("docker0", true, &["172.17.0.1"]),
+            adapter("wg0", true, &["10.8.0.1"]),
+            adapter("vEthernet (WSL)", true, &["172.29.0.1"]),
+            // An LTE modem behind the carrier's NAT.
+            adapter("wwan0", true, &["100.70.1.2"]),
+        ];
+        let node = Node::unavailable();
+        let every = web(&["0.0.0.0:7539"]);
+        let seen = Seen {
+            web: &every,
+            adapters: &adapters,
+            container_network: false,
+            node: &node,
+            tailscale: true,
+            tailscale_address: "",
+        };
+        assert_eq!(urls(&addresses(&seen)), [("http://192.168.1.20:7539", Network::Local)]);
+        let windows = [Adapter {
+            description: Some("Tailscale Tunnel".into()),
+            ..adapter("Tailscale", true, &["100.101.102.103"])
+        }];
+        let found = addresses(&Seen { adapters: &windows, ..seen });
+        assert_eq!(urls(&found), [("http://100.101.102.103:7539", Network::Tailscale)]);
     }
 
     #[test]
