@@ -222,8 +222,9 @@ protect your server.
   profile either, by a PIN or by a cast, and ends when the profile it is
   on, or whoever allowed it, is made an administrator, as do the tokens
   for other apps made in such a session. Such a provider's word, with the
-  account's code or not, adds no passkey either: one would sign in by
-  itself from then on, and as an administrator once the account is made
+  account's code or not, adds no passkey either, and sets no PIN: a
+  passkey would sign in by itself from then on, a PIN switch to the
+  profile from another, and as an administrator once the account is made
   one. The account's password, or a passkey it has, confirms it for that.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting

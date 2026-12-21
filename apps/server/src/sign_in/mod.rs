@@ -183,8 +183,8 @@ pub async fn confirm(db: &Db, session_hash: &str, by_plain_provider: bool) -> sq
 
 /// Whether the last confirmation of the session `session_hash` was a
 /// plain-HTTP provider's word, which anyone on its network can give: it
-/// adds no passkey, which would sign in long after, and as an administrator
-/// once the account is made one.
+/// adds no passkey and sets no PIN, which would work long after, and for an
+/// administrator once the account is made one.
 pub async fn confirmed_by_plain_provider(db: &Db, session_hash: &str) -> sqlx::Result<bool> {
     let by: Option<bool> = sqlx::query_scalar("SELECT confirmed_by_plain_provider FROM sessions WHERE token_hash = ?")
         .bind(session_hash)

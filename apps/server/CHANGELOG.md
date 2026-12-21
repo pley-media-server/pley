@@ -23,8 +23,9 @@ describes how they are made.
   when it is made an administrator, and a device that signed in with
   Tailscale or such a provider can't switch to an administrator's profile,
   nor can an app allowed from it, and a token for other apps made on it
-  ends when its account is made an administrator. Adding a passkey takes
-  your password or a passkey you have after confirming at such a provider.
+  ends when its account is made an administrator. Adding a passkey, or
+  setting a PIN on an account without a password, takes your password or
+  a passkey you have after confirming at such a provider.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in

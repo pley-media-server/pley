@@ -21,9 +21,9 @@ use crate::sign_in::{self, CONFIRM_SECS, NOT_LISTED, Strength};
 use crate::state::AppState;
 use crate::util::now;
 
-const NO_PASSKEY_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey: \
+const NOT_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey or PIN: \
     confirm with your password or a passkey you have";
-const NO_PASSKEY_ONLY_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey: \
+const ONLY_OVER_HTTP: &str = "a provider reached over plain HTTP doesn't confirm you for a new passkey or PIN: \
     an administrator can give this account a password";
 
 // ------------------------------------------------------------------ what a page is offered
@@ -293,12 +293,19 @@ pub(crate) async fn confirmed(state: &AppState, user: &AuthUser, session: &str) 
 /// with neither is told it has no way to (`confirm_another_way`).
 async fn confirmed_for_a_passkey(state: &AppState, user: &AuthUser, session: &str) -> ApiResult<()> {
     confirmed(state, user, session).await?;
+    not_a_plain_providers_word(state, user, session).await
+}
+
+/// Refuses what only the word of a provider reached over plain HTTP
+/// confirmed in `session`, for what lasts past it: a new passkey, and the
+/// PIN of an account without a password ([`super::accounts::set_my_pin`]).
+pub(crate) async fn not_a_plain_providers_word(state: &AppState, user: &AuthUser, session: &str) -> ApiResult<()> {
     if sign_in::confirmed_by_plain_provider(&state.db, session).await? {
         let another = confirm_kinds(state, user).await?.iter().any(|kind| *kind != "provider");
         return Err(if another {
-            AppError::ForbiddenAs("confirm", NO_PASSKEY_OVER_HTTP.into())
+            AppError::ForbiddenAs("confirm", NOT_OVER_HTTP.into())
         } else {
-            AppError::ForbiddenAs("confirm_another_way", NO_PASSKEY_ONLY_OVER_HTTP.into())
+            AppError::ForbiddenAs("confirm_another_way", ONLY_OVER_HTTP.into())
         });
     }
     Ok(())

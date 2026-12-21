@@ -937,13 +937,24 @@ pub async fn set_my_pin(
     CurrentToken(token): CurrentToken,
     Json(body): Json<PinChange>,
 ) -> ApiResult<StatusCode> {
-    let managed: bool =
-        sqlx::query_scalar("SELECT managed FROM users WHERE id = ?").bind(user.id).fetch_one(&state.db.read).await?;
+    let (managed, no_password): (bool, bool) =
+        sqlx::query_as("SELECT managed, password_hash LIKE '!%' FROM users WHERE id = ?")
+            .bind(user.id)
+            .fetch_one(&state.db.read)
+            .await?;
     if managed {
         return Err(AppError::forbidden("ask an administrator to change this profile's PIN"));
     }
     confirm_password(&state, &user, body.password, token.as_deref()).await?;
-    let hash = match body.pin.filter(|p| !p.is_empty()) {
+    let pin = body.pin.filter(|p| !p.is_empty());
+    // An account without a password gave none: its session was confirmed.
+    // A PIN switches to the profile from any other at home, long after, and
+    // as an administrator once the account is made one, so a provider over
+    // plain HTTP, which anyone on its network can answer for, sets none.
+    if let (Some(_), true, Some(token)) = (&pin, no_password, &token) {
+        super::sign_in::not_a_plain_providers_word(&state, &user, &hash_token(token)).await?;
+    }
+    let hash = match pin {
         Some(pin) => {
             accounts::validate_pin(&pin)?;
             Some(hash_password(pin).await?)

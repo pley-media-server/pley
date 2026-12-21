@@ -947,7 +947,7 @@ or by accepting an invitation with it.
   An account with two-step sign-in goes on to
   `/account/security?provider=second_step` instead, and sends
   `/api/me/confirm` its `{ code }` within 5 minutes. At a plain-HTTP
-  issuer, what it confirms adds no [passkey](#passkeys).
+  issuer, what it confirms adds no [passkey](#passkeys) and sets no PIN.
 - `DELETE /api/me/provider` takes a confirmed session, and is `409` when
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their
@@ -1014,7 +1014,7 @@ have no such socket, so Tailscale sign-in isn't available there.
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"tr"`, `"zh-CN"`, `"zh-TW"`, `"ja"`, `"ko"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
+| PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN). An account without a password confirms first instead (`403 confirm`); a provider over plain HTTP confirms no one for setting one, as for adding a [passkey](#passkeys) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
 | GET | `/api/users/{id}/avatar` | `any app` | `image/jpeg`, for the profile switcher. Apps: only their own profile's and their household's, else `404` |

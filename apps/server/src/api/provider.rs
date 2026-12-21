@@ -568,7 +568,8 @@ async fn linked(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>
 /// the one the account is linked to. The provider is one factor, as at
 /// sign-in: an account with two-step sign-in is only half confirmed, and
 /// gives its code to `POST /api/me/confirm` next, from Account. What a
-/// provider over plain HTTP confirms is marked so: it adds no passkey.
+/// provider over plain HTTP confirms is marked so: it adds no passkey and
+/// sets no PIN.
 async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>) -> Done {
     let linked: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM provider_links l JOIN sessions s ON s.user_id = l.user_id
