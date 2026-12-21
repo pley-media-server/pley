@@ -520,9 +520,19 @@ fn given_out(libraries: &[crate::library::LibraryRow], path: &str) -> bool {
         && !libraries.iter().any(|lib| lib.holds(path))
 }
 
+/// The most of paths' length one `/Library/Media/Updated` has scanned alone:
+/// tools name a folder or two at a time. Scans wait their turn with the
+/// paths they name, so a longer list has every library scanned instead,
+/// which keeps no list.
+const MOST_CHANGED_BYTES: usize = 16 * 1024;
+
 /// The paths each library holds, by library: `None` when one of `paths`
-/// is in none of them, or isn't a path to scan alone.
+/// is in none of them or isn't a path to scan alone, or when together
+/// they are longer than [`MOST_CHANGED_BYTES`].
 fn changed_in(libraries: &[crate::library::LibraryRow], paths: &[&str]) -> Option<BTreeMap<i64, Vec<PathBuf>>> {
+    if paths.iter().map(|path| path.len()).sum::<usize>() > MOST_CHANGED_BYTES {
+        return None;
+    }
     let roots: Vec<(i64, Vec<PathBuf>)> = libraries.iter().map(|lib| (lib.id, lib.paths())).collect();
     let mut changed = BTreeMap::<i64, Vec<PathBuf>>::new();
     for path in paths {

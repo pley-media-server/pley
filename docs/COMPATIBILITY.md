@@ -995,7 +995,7 @@ signed-in user.
   a change itself. A folder deleted is looked at too, so its titles go. A
   path no library's folders hold (as the tool sees the disk, when Pley sees
   it at another path) or that goes up a folder with `..` has every library
-  scanned instead. Sonarr and Radarr first send the path of the title
+  scanned instead, as do paths longer than 16 KB together. Sonarr and Radarr first send the path of the title
   they find in `/Items`, then their own: the first is none for a show and
   a file's name alone for a movie (`/Film (2001).mkv`), which is all this
   API shows of where files are. Those are passed over, unless a library's

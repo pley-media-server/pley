@@ -595,12 +595,18 @@ async fn jellyfin_tools_have_what_they_changed_scanned() {
     assert_eq!(listed(&app, &admin, movies).await, ["Film One", "Film Three", "Film Two"]);
     assert_eq!(listed(&app, &admin, shows).await, ["Show One", "Show Two"]);
 
+    // More paths than a tool names at once: every library, the list not kept.
+    app.media_file("shows/Show Five/Season 01/Show Five - S01E01.mkv", 1024);
+    let many: Vec<String> = (0..200).map(|n| app.media_path(&format!("movies/Film One (2001)/{n:0>100}"))).collect();
+    assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", updated(&many)).await, StatusCode::NO_CONTENT);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show One", "Show Two"]);
+
     // A folder named by way of `..` is never trusted to be the one named.
     app.media_file("movies/Film Four (2004)/Film Four (2004).mkv", 1024);
     app.media_file("shows/Show Three/Season 01/Show Three - S01E01.mkv", 1024);
     let up = updated(&[app.media_path("movies/../movies/Film Four (2004)")]);
     assert_eq!(jellyfin_post(&app, &manager, "/Library/Media/Updated", up).await, StatusCode::NO_CONTENT);
-    assert_eq!(listed(&app, &admin, shows).await, ["Show One", "Show Three", "Show Two"]);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show One", "Show Three", "Show Two"]);
 
     // A folder deleted: its title goes. Once nothing reads its file: on
     // Windows a folder whose file is open can't be deleted.
@@ -623,6 +629,6 @@ async fn jellyfin_tools_have_what_they_changed_scanned() {
     app.media_file("books/Imogen Vale/Long Days/01.mp3", 2048);
     assert_eq!(jellyfin_post(&app, &manager, "/Library/Refresh", None).await, StatusCode::NO_CONTENT);
     assert_eq!(listed(&app, &admin, movies).await, ["Film Five", "Film Four", "Film One", "Film Two"]);
-    assert_eq!(listed(&app, &admin, shows).await, ["Show Four", "Show One", "Show Three", "Show Two"]);
+    assert_eq!(listed(&app, &admin, shows).await, ["Show Five", "Show Four", "Show One", "Show Three", "Show Two"]);
     assert_eq!(listed(&app, &admin, books).await, ["Long Days", "Small Hours"]);
 }
