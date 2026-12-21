@@ -272,6 +272,22 @@ pub fn unencrypted(url: &str) -> bool {
     Url::parse(url).is_some_and(|u| u.scheme == "http" && !is_local_host(&u.host))
 }
 
+/// Whether the TV may move a server to `to`, one of the other addresses the
+/// server named ([`crate::relocate`]): an address that reads, https or, as
+/// sign-in asks ([`unencrypted`]), plain http only on the home network or the
+/// tailnet, never where the tokens would cross the internet in the clear.
+pub fn may_move(to: &str) -> bool {
+    origin(to).is_some() && !unencrypted(to)
+}
+
+/// Whether `a` and `b` are on the same host, whatever their schemes and ports.
+pub fn same_host(a: &str, b: &str) -> bool {
+    match (Url::parse(a), Url::parse(b)) {
+        (Some(x), Some(y)) => x.host == y.host,
+        _ => false,
+    }
+}
+
 /// The address to show for a server: its host and, unless it is Pley's, its port.
 pub fn display_address(url: &str) -> String {
     match Url::parse(url) {
@@ -459,6 +475,24 @@ mod tests {
             let failed = case["failed"].as_str().unwrap();
             assert_eq!(try_order(failed, &strings(&case["kept"])), strings(&case["out"]), "{case}");
         }
+    }
+
+    #[test]
+    fn a_server_moves_only_where_sign_in_would_go() {
+        for case in cases(OTHER_ADDRESSES, "mayMove") {
+            let to = case["to"].as_str().unwrap();
+            assert_eq!(may_move(to), case["out"].as_bool().unwrap(), "{to}");
+        }
+        assert!(!may_move("not an address"));
+    }
+
+    #[test]
+    fn hosts_are_compared_without_scheme_or_port() {
+        assert!(same_host("http://100.101.102.103:7539", "https://100.101.102.103"));
+        assert!(same_host("https://NAS.tail1234.ts.net", "http://nas.tail1234.ts.net:7539"));
+        assert!(same_host("http://[FD7A:115c:a1e0::1]:7539", "http://[fd7a:115c:a1e0::1]:8000"));
+        assert!(!same_host("http://192.168.1.20:7539", "http://192.168.1.21:7539"));
+        assert!(!same_host("http://192.168.1.20:7539", "not an address"));
     }
 
     #[test]

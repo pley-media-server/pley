@@ -20,6 +20,12 @@ const SAVED: &str = "http://192.168.1.20:7539";
 const TAILNET: &str = "http://100.101.102.103:7539";
 /// Another device, on the tailnet, at a name the server once had.
 const IMPOSTOR: &str = "https://nas.tail1234.ts.net";
+/// The server at plain http on the internet, where its tokens would travel in the clear.
+const PUBLIC_HTTP: &str = "http://203.0.113.7:7539";
+/// Where the server proves it holds the sign-in's key.
+const PROVING: [&str; 2] = [TAILNET, PUBLIC_HTTP];
+/// Another server the TV keeps, on the host of the server's tailnet address.
+const NEIGHBOR: &str = "http://100.101.102.103:8000";
 const ID: &str = "0123456789abcdef0123456789abcdef01234567";
 const KEY: &str = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 
@@ -43,17 +49,17 @@ fn rig(kept: &[&str], saved_answers: Option<u16>, saved_up: Arc<AtomicBool>) -> 
                 Some(status) if status != 200 => Ok(Response::json(status, &json!({ "code": "internal" }))),
                 _ => Ok(Response::json(200, &json!({ "id": ID, "name": "Den", "version": "1" }))),
             },
-            TAILNET => match (path, challenge) {
+            address if PROVING.contains(&address) => match (path, challenge) {
                 ("/api/server", Some(c)) => {
-                    let p = proof(&from_base64url(KEY).unwrap(), ID, TAILNET, c);
+                    let p = proof(&from_base64url(KEY).unwrap(), ID, address, c);
                     Ok(Response::json(200, &json!({ "id": ID, "name": "Den", "version": "1", "proof": p })))
                 }
                 ("/.well-known/oauth-authorization-server", _) => Ok(Response::json(
                     200,
                     &json!({
-                        "issuer": TAILNET,
-                        "token_endpoint": format!("{TAILNET}/api/oauth/token"),
-                        "revocation_endpoint": format!("{TAILNET}/api/oauth/revoke"),
+                        "issuer": address,
+                        "token_endpoint": format!("{address}/api/oauth/token"),
+                        "revocation_endpoint": format!("{address}/api/oauth/revoke"),
                     }),
                 )),
                 _ => Ok(Response::json(200, &json!({}))),
@@ -163,6 +169,51 @@ fn without_an_address_that_proves_it_the_tv_stays() {
     let reached = reach(&none.api, &none.tokens, &none.store, &none.snapshots, Duration::from_secs(1));
     assert_eq!(reached, Err(ApiError::Net(NetError::Refused)));
     assert_eq!(none.fake.requests().len(), 1);
+}
+
+#[test]
+fn a_server_never_moves_to_plain_http_beyond_home() {
+    let r = rig(&[PUBLIC_HTTP], None, down());
+    let reached = reach(&r.api, &r.tokens, &r.store, &r.snapshots, Duration::from_secs(1));
+    assert_eq!(reached, Err(ApiError::Net(NetError::Refused)));
+    // The address the server named there is sent nothing, not even a challenge.
+    assert!(r.fake.requests().iter().all(|q| q.url.starts_with(SAVED)));
+    assert!(r.tokens.signed_in());
+    assert_eq!(r.store.active_server().as_deref(), Some(SAVED));
+
+    // Nor is the server moved there when asked to directly.
+    let metadata = fetch_metadata_within(r.api.http(), PUBLIC_HTTP, TRY_TIMEOUT).unwrap();
+    assert!(move_server(r.api.http(), &r.store, &r.snapshots, &r.tokens, PUBLIC_HTTP, &metadata).is_err());
+    assert!(r.tokens.signed_in());
+    assert_eq!(r.store.get_raw(&keys::tokens(PUBLIC_HTTP)), None);
+}
+
+#[test]
+fn a_server_never_moves_onto_another_servers_host() {
+    // Another saved server, at another port of the host the server names on its tailnet.
+    let r = rig(&[TAILNET], None, down());
+    r.store.remember_server(NEIGHBOR, "Attic", None, 0).unwrap();
+    r.store.set_last_profile(NEIGHBOR, 4).unwrap();
+    let reached = reach(&r.api, &r.tokens, &r.store, &r.snapshots, Duration::from_secs(1));
+    assert_eq!(reached, Err(ApiError::Net(NetError::Refused)));
+    assert!(r.fake.requests().iter().all(|q| q.url.starts_with(SAVED)));
+    assert!(r.tokens.signed_in());
+    assert_eq!(r.store.active_server().as_deref(), Some(SAVED));
+    assert_eq!(r.store.last_profile(NEIGHBOR), Some(4));
+
+    // Nor is the server moved there when asked to directly.
+    let metadata = fetch_metadata_within(r.api.http(), TAILNET, TRY_TIMEOUT).unwrap();
+    assert!(move_server(r.api.http(), &r.store, &r.snapshots, &r.tokens, TAILNET, &metadata).is_err());
+    assert!(r.tokens.signed_in());
+    let urls: Vec<String> = r.store.servers().into_iter().map(|s| s.url).collect();
+    assert_eq!(urls, [NEIGHBOR, SAVED]);
+
+    // A sign-in the TV holds for a server it no longer lists is another server's too.
+    let s = rig(&[TAILNET], None, down());
+    s.store.set_raw(&keys::tokens("https://100.101.102.103"), b"{}").unwrap();
+    let reached = reach(&s.api, &s.tokens, &s.store, &s.snapshots, Duration::from_secs(1));
+    assert_eq!(reached, Err(ApiError::Net(NetError::Refused)));
+    assert!(s.fake.requests().iter().all(|q| q.url.starts_with(SAVED)));
 }
 
 #[test]

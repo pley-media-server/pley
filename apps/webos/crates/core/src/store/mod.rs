@@ -443,6 +443,18 @@ impl Store {
         list
     }
 
+    /// The servers this TV keeps besides `server`: those saved, and those it
+    /// holds a sign-in for.
+    pub fn other_servers(&self, server: &str) -> Vec<String> {
+        let signed_in = keys::tokens("");
+        let mut list: Vec<String> = self.servers().into_iter().map(|s| s.url).collect();
+        list.extend(self.keys().iter().filter_map(|k| k.strip_prefix(signed_in.as_str())).map(str::to_string));
+        list.retain(|s| s != server);
+        list.sort();
+        list.dedup();
+        list
+    }
+
     /// Keeps `addresses` as the other addresses of the saved server at
     /// `server`; nothing when the TV hasn't saved it.
     pub fn set_other_addresses(&self, server: &str, addresses: Vec<String>) -> io::Result<()> {
@@ -459,8 +471,10 @@ impl Store {
     /// [`crate::relocate`]): its entry, the server in use, and what is kept
     /// for it (its household, last profile, library views, searches,
     /// Automatic's memory and subtitle sync) follow, and `from` comes first
-    /// among its other addresses. An entry saved at `to` before is replaced.
-    /// The sign-in is [`crate::auth::Tokens::move_to`]'s, and the snapshots
+    /// among its other addresses. What is kept at `to` is overwritten, so
+    /// [`crate::relocate::move_server`] never moves a server onto the host of
+    /// another the TV keeps. The sign-in is
+    /// [`crate::auth::Tokens::move_to`]'s, and the snapshots
     /// [`Snapshots::move_server`]'s.
     pub fn move_server(&self, from: &str, to: &str) -> io::Result<()> {
         let mut list = self.servers();
