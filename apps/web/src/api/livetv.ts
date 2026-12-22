@@ -691,11 +691,18 @@ export function useCheckRecordingsFolder() {
   });
 }
 
+/**
+ * Says why a change to recordings didn't go. The hooks below call it as the server answers: the callbacks of `mutate`
+ * wait for what shows recordings to be fetched again, and never come once the dialog that asked is closed.
+ */
+type SayError = (err: unknown) => void;
+
 /** Keeps a recording, or lets it go. */
-export function useKeepRecording() {
+export function useKeepRecording(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, keep }: { id: Id; keep: boolean }) => api.put<Recording>(`/api/live/recordings/${id}`, { keep }),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }
@@ -717,10 +724,11 @@ export function invalidateRecordings(qc: ReturnType<typeof useQueryClient>) {
 }
 
 /** Records a program of the guide (`start`), or what's on now (`now`). */
-export function useRecord() {
+export function useRecord(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { channel_id: Id; start?: Timestamp; now?: boolean }) => api.post<Recording>("/api/live/recordings", body),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }
@@ -729,24 +737,26 @@ export function useRecord() {
  * Lets a recording go: one to come is canceled and one under way stopped once nobody wants it; one done is deleted
  * once everyone who asked for it let go of it.
  */
-export function useDeleteRecording() {
+export function useDeleteRecording(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id }: { id: Id }) => api.del<void>(`/api/live/recordings/${id}`),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }
 
-export function useAddRule() {
+export function useAddRule(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { title: string; channel_id?: Id | null; new_only?: boolean; keep_latest?: number }) =>
       api.post<RecordingRule>("/api/live/rules", body),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }
 
-export function useUpdateRule() {
+export function useUpdateRule(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -760,14 +770,16 @@ export function useUpdateRule() {
       keep_latest?: number;
     }) =>
       api.put<RecordingRule>(`/api/live/rules/${id}`, body),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }
 
-export function useDeleteRule() {
+export function useDeleteRule(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: Id) => api.del<void>(`/api/live/rules/${id}`),
+    onError,
     onSettled: () => invalidateRecordings(qc),
   });
 }

@@ -151,12 +151,12 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
   const canRecord = summary?.can_record ?? false;
   const recordings = useRecordings(canRecord);
   const rules = useRecordingRules(canRecord);
-  const record = useRecord();
-  const cancel = useDeleteRecording();
-  const addRule = useAddRule();
-  const deleteRule = useDeleteRule();
+  const sayError = (err: unknown) => toast.error(recordingError(err));
+  const record = useRecord(sayError);
+  const cancel = useDeleteRecording(sayError);
+  const addRule = useAddRule(sayError);
+  const deleteRule = useDeleteRule(sayError);
   if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} />;
-  const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
   const state = recording
@@ -179,7 +179,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
       ) : null}
       <div className="flex flex-wrap gap-2">
         {recording ? (
-          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id }, onError)}>
+          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id })}>
             {recording.state === "recording" ? t("recordings.stopRecording") : t("recordings.cancelRecording")}
           </Button>
         ) : (
@@ -188,13 +188,13 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
             size="sm"
             icon={<CircleDot className="size-4 text-danger" />}
             loading={record.isPending}
-            onClick={() => record.mutate({ channel_id: channel.id, start: program.start }, onError)}
+            onClick={() => record.mutate({ channel_id: channel.id, start: program.start })}
           >
             {t("recordings.record")}
           </Button>
         )}
         {rule ? (
-          <Button variant="outline" size="sm" icon={<Repeat className="size-4" />} loading={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id, onError)}>
+          <Button variant="outline" size="sm" icon={<Repeat className="size-4" />} loading={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id)}>
             {t("recordings.stopSeries")}
           </Button>
         ) : (
@@ -203,7 +203,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
             size="sm"
             icon={<Repeat className="size-4" />}
             loading={addRule.isPending}
-            onClick={() => addRule.mutate({ title: program.title, channel_id: channel.id }, onError)}
+            onClick={() => addRule.mutate({ title: program.title, channel_id: channel.id })}
           >
             {t("recordings.recordSeries")}
           </Button>

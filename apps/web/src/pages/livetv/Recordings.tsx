@@ -285,8 +285,9 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
   const { t } = useTranslation(["livetv", "common"]);
   const user = useAuth();
   const toast = useToast();
-  const remove = useDeleteRecording();
-  const keep = useKeepRecording();
+  const sayError = (err: unknown) => toast.error(recordingError(err));
+  const remove = useDeleteRecording(sayError);
+  const keep = useKeepRecording(sayError);
   const canRecord = useLiveSummary().data?.can_record ?? false;
   const [asking, setAsking] = useState(false);
   const owners = ownersOf(r);
@@ -299,7 +300,6 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
   // Kept or let go by an owner; let go of for everyone by an administrator,
   // of what others keep; kept by someone who may record, to make it theirs.
   const keepTo = !done ? null : r.mine ? !r.keep : user.is_admin && kept ? false : canRecord ? true : null;
-  const onDone = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const names = (list: string[]) => new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(list);
   // Nothing to do here for someone who sees another's recording and isn't an administrator.
   const removable = r.mine || user.is_admin;
@@ -351,7 +351,7 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
           size="sm"
           icon={keepTo ? <Pin className="size-4" /> : <PinOff className="size-4" />}
           loading={keep.isPending}
-          onClick={() => keep.mutate({ id: r.id, keep: keepTo }, onDone)}
+          onClick={() => keep.mutate({ id: r.id, keep: keepTo })}
           aria-label={compact ? keepLabel : undefined}
           title={compact ? [keepLabel, keepHint].filter(Boolean).join(": ") : keepHint}
         >
@@ -364,7 +364,7 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
           size="sm"
           icon={done ? <Trash2 className="size-4" /> : <X className="size-4" />}
           loading={remove.isPending && !asking}
-          onClick={() => (asks ? setAsking(true) : remove.mutate({ id: r.id }, onDone))}
+          onClick={() => (asks ? setAsking(true) : remove.mutate({ id: r.id }))}
           aria-label={compact ? removeLabel : undefined}
           title={compact ? removeLabel : undefined}
         >
@@ -374,7 +374,7 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
       <ConfirmModal
         open={asking}
         onClose={() => setAsking(false)}
-        onConfirm={() => remove.mutate({ id: r.id }, { onSuccess: () => setAsking(false), onError: (err) => toast.error(recordingError(err)) })}
+        onConfirm={() => remove.mutate({ id: r.id }, { onSuccess: () => setAsking(false) })}
         title={title}
         message={message}
         confirmLabel={confirmLabel}
@@ -570,10 +570,10 @@ const PADDING_MINUTES = [0, 1, 2, 5, 10, 15, 30] as const;
 function RuleRow({ rule }: { rule: RecordingRule }) {
   const { t } = useTranslation(["livetv", "common"]);
   const toast = useToast();
-  const update = useUpdateRule();
-  const remove = useDeleteRule();
+  const sayError = (err: unknown) => toast.error(recordingError(err));
+  const update = useUpdateRule(sayError);
+  const remove = useDeleteRule(sayError);
   const [open, setOpen] = useState(false);
-  const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   // A padding the menu doesn't offer, set before, stays offered.
   const minutes = (seconds: number) => [...new Set([...PADDING_MINUTES, Math.round(seconds / 60)])].sort((a, b) => a - b);
   const keeps = [...new Set([...KEEP_LATEST, rule.keep_latest])].sort((a, b) => a - b);
@@ -601,7 +601,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-muted">
-            <Toggle checked={rule.new_only} onChange={(v) => update.mutate({ id: rule.id, new_only: v }, onError)} label={t("recordings.newOnly")} />
+            <Toggle checked={rule.new_only} onChange={(v) => update.mutate({ id: rule.id, new_only: v })} label={t("recordings.newOnly")} />
             <span aria-hidden>{t("recordings.newOnly")}</span>
           </label>
           <Button
@@ -614,7 +614,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
           >
             {t("recordings.seriesOptions")}
           </Button>
-          <Button variant="ghost" size="sm" icon={<X className="size-4" />} loading={remove.isPending} onClick={() => remove.mutate(rule.id, onError)}>
+          <Button variant="ghost" size="sm" icon={<X className="size-4" />} loading={remove.isPending} onClick={() => remove.mutate(rule.id)}>
             {t("recordings.stopSeries")}
           </Button>
         </div>
@@ -625,7 +625,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
             <span className="block text-xs text-subtle">{t("recordings.keepLatest")}</span>
             <Select
               value={rule.keep_latest}
-              onChange={(e) => update.mutate({ id: rule.id, keep_latest: Number(e.target.value) }, onError)}
+              onChange={(e) => update.mutate({ id: rule.id, keep_latest: Number(e.target.value) })}
               className="w-full"
             >
               {keeps.map((n) => (
@@ -639,7 +639,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
             <span className="block text-xs text-subtle">{t("recordings.startEarly")}</span>
             <Select
               value={Math.round(rule.padding_before / 60)}
-              onChange={(e) => update.mutate({ id: rule.id, padding_before: Number(e.target.value) * 60 }, onError)}
+              onChange={(e) => update.mutate({ id: rule.id, padding_before: Number(e.target.value) * 60 })}
               className="w-full"
             >
               {minutes(rule.padding_before).map((m) => (
@@ -653,7 +653,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
             <span className="block text-xs text-subtle">{t("recordings.endLate")}</span>
             <Select
               value={Math.round(rule.padding_after / 60)}
-              onChange={(e) => update.mutate({ id: rule.id, padding_after: Number(e.target.value) * 60 }, onError)}
+              onChange={(e) => update.mutate({ id: rule.id, padding_after: Number(e.target.value) * 60 })}
               className="w-full"
             >
               {minutes(rule.padding_after).map((m) => (

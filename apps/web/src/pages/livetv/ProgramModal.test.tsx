@@ -1,0 +1,72 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Channel, Program } from "@/api/livetv";
+import { apiError, mockApi, renderWithProviders } from "@/test/render";
+import { ProgramModal } from "./ProgramModal";
+
+const channel: Channel = {
+  id: 1,
+  source_id: 1,
+  source_uid: "src",
+  name: "News",
+  number: "1",
+  group: "News",
+  logo: null,
+  favorite: false,
+  has_guide: true,
+  now: null,
+  next: null,
+};
+
+/** A program to come of the guide. */
+const program = (overrides: Partial<Program> = {}): Program => ({
+  channel_id: 1,
+  start: 1_900_000_000,
+  stop: 1_900_001_800,
+  title: "Quiz Night",
+  subtitle: null,
+  description: null,
+  categories: [],
+  image: null,
+  season: null,
+  episode: null,
+  is_new: false,
+  is_live: false,
+  rating: null,
+  recording: null,
+  series_rule: false,
+  ...overrides,
+});
+
+const summary = { allowed: true, available: true, can_record: true, has_recordings: true, why_not_record: null };
+
+describe("ProgramModal", () => {
+  it("says at once why a recording didn't go, and after the dialog is closed too", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    let answer: (response: Response) => void = () => undefined;
+    mockApi({
+      "GET /api/live": () => summary,
+      // Asked again once the server has answered: it takes its time.
+      "GET /api/live/recordings": () => (asked++ ? new Promise(() => undefined) : []),
+      "GET /api/live/rules": () => [],
+      "POST /api/live/recordings": () => new Promise((resolve) => (answer = resolve)),
+    });
+    const modal = (open: boolean) => <ProgramModal channel={open ? channel : null} program={program()} onClose={() => undefined} />;
+    const view = renderWithProviders(modal(true));
+    await user.click(await screen.findByRole("button", { name: "Record" }));
+    answer(apiError(409, "too_many_recordings", "an account has at most 200 recordings to come"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("as many recordings to come as it can");
+    expect(asked).toBe(2);
+    view.unmount();
+
+    asked = 0;
+    const again = renderWithProviders(modal(true));
+    await user.click(await screen.findByRole("button", { name: "Record" }));
+    again.rerender(modal(false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    answer(apiError(409, "too_many_recordings", "an account has at most 200 recordings to come"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("as many recordings to come as it can");
+  });
+});
