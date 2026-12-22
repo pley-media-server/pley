@@ -24,6 +24,7 @@ describes how they are made.
 
 ### Fixed
 
+- A library added just as the server starts is scanned once, not twice.
 - In the web player, the dark box behind subtitles follows each line, and
   subtitles stay as bright as chosen while the controls show. On a phone
   held upright they no longer break words in two.
