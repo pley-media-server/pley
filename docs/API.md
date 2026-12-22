@@ -262,6 +262,13 @@ interface Library {
                                     // and the others are always true
 }
 
+interface LibraryCover {
+  kind: "custom" | "drawn" | "none"; // an administrator's picture, one Pley drew from the library's
+                                    // titles, or neither
+  url?: string;                     // the picture, at a version that changes with what it shows; absent
+                                    // when there is none
+}
+
 type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track"
               | "audiobook" | "part"  // a book, and its files in order (one for an .m4b), which play
               | "extra";            // trailers and other bonus material (ItemDetail.extras)
@@ -603,7 +610,7 @@ information page shows only what lists carry (Kodi).
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| POST | `/api/auth/logout` | `public` | `204`, cookie cleared; ends the session of the token sent, if any. With an app's token, wherever it was sent, signs that app out (its whole grant ends); with a compatibility token, revokes it |
+| POST | `/api/auth/logout` | `public` | `204`, cookie cleared; ends the session of the token sent, if any. With an app's token, wherever it was sent, signs that app out (its whole grant ends); with a compatibility token, revokes it. `403` when another site's page asks with no token in a header, as for any change made with the cookie |
 | GET | `/api/auth/me` | `any app` | `User` |
 | PUT | `/api/auth/password` | `user` | `{ current_password, new_password }` → `204` |
 | GET | `/api/auth/profiles` | `user` | `User[]`: home profiles this user can switch to (empty for non-home users) |
@@ -1485,7 +1492,8 @@ What apps see:
   with the web app and answers `403 insufficient_scope`: the server's
   settings and their tests (`/api/settings…`), the network and its AirPlay
   pairings, the transcode folder, backups, the library work's schedule, a
-  Plex import (`/api/import/plex…`, which holds a Plex token), and Live
+  Plex import (`/api/import/plex…`, which holds a Plex token),
+  [troubleshooting](#troubleshooting) (a log can name anything), and Live
   TV's settings and sources, and with them its lineup and tuners
   (`/api/live/lineup`, `/api/live/tuners`). Nothing it can reach carries
   a key or a password; in `/api/system`, the transcoder's `url` comes
@@ -1826,9 +1834,46 @@ Invitations have fixed limits only.
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
+| GET | `/api/libraries/{id}/images/cover` | `library` | its cover as a picture (JPEG, 16:9), as this user sees it, resized to `w`; `404` when it has none, or the user may not open the library |
+| GET | `/api/libraries/{id}/artwork/cover` | `admin` | `LibraryCover`: what its cover is, and its address |
+| POST | `/api/libraries/{id}/artwork/cover/upload` | `admin` | a picture (the raw body, up to 25 MB) as the library's cover → `LibraryCover`; `400` when it isn't a picture Pley can read |
+| DELETE | `/api/libraries/{id}/artwork/cover` | `admin` | back to the drawn cover → `LibraryCover` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
+
+**Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
+apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
+the picture an administrator uploads in Settings → Libraries, or, without
+one, one Pley draws. Either is at most 1280 × 720, as large as the largest
+tile an app shows it on: some apps load it whole whatever the tile's size.
+An upload is cut to 16:9 around its middle and made no larger than that, so
+every app gets what the administrator saw. A
+drawn cover shows the posters of up to five of the library's titles: the
+best rated titles the viewer may see that have a poster, the best of them
+whole and in front, in the middle, the others behind it to either side,
+each smaller and partly hidden. They stand over the backdrop of the first
+of them that has one, blurred and darkened; without a backdrop, over the
+posters' own colors. A poster keeps its shape. A music library's titles are
+its albums, in their square covers: few artists have a picture. The posters
+fill most of the cover's height and its middle, so the cover still reads on
+a small tile, and in an app that cuts it to a strip. A cover never shows a
+title its viewer may not see, and people who see the same titles get the
+same picture.
+
+The routes are shaped as other artwork's are: the picture under `images`,
+what it is and changing it under `artwork`, which is an administrator's, as
+a title's is. `LibraryCover` says which it is and where: `url` is the
+picture's address with `v`, a version that changes when what the cover
+shows does (another upload, or another title, poster or backdrop among
+those drawn). At that address the picture is kept by caches for good; at
+an older one, or without `v`, the cover answers as the one asking sees it
+now, for a few minutes. So does a cover drawn while a title's picture can't
+be read (its drive is away), without that title. A library with no upload
+and no title with a poster has `kind` `none` and no `url`, and its picture
+answers `404`. As with other artwork, `w` asks for a width. The cover isn't
+part of `Library`: Pley's own apps show none, and the web app asks for it
+where an administrator sets it.
 
 **Order.** Libraries have one shared order, chosen by administrators (new
 libraries go last). A user may choose their own (Settings → Libraries).
@@ -5166,6 +5211,12 @@ on another administrator's account, but for the `GET`s
 | POST | `/api/system/storage/clean` | `admin` | `{ blobs_removed, media_folders_removed, subtitles_removed, bytes_freed, cache_files_removed, cache_bytes_freed }` |
 | GET | `/api/system/backups` | `admin` | `{ health: { ok, problem?, checked_at }, backups: { name, path, bytes, created_at }[] }`, newest first (`ok` and `checked_at` `null` until checked) |
 | POST | `/api/system/backups` | `admin` | the new backup: a checked `VACUUM INTO` copy; the last 3 are kept |
+| GET, POST | `/api/system/diagnostics` | `admin` | `Diagnostics`: what is wrong with the server ([Troubleshooting](#troubleshooting)) |
+| GET | `/api/system/plays` | `admin` | `Play[]`: the last 30 plays asked for, newest first |
+| GET | `/api/system/logs?level=&q=&before=&limit=` | `admin` | `LogPage`: the server's log, newest first |
+| GET | `/api/system/logs/{n}` | `admin` | a log file as it is (`text/plain`): 0 is the one written now, 3 the oldest; `404` for one there isn't |
+| PUT | `/api/system/logs/debug` | `admin` | `{ on }` → `{ available, until }`: the debug log for 30 minutes; `503` when the server writes no log file |
+| GET | `/api/system/report?log=1` | `admin` | `{ text }`: the server in a page of Markdown, for someone who can help |
 | GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the transcoder's live metrics (all jobs, Live TV's channels among them, counters) |
 | GET | `/api/settings` | `admin` | `Settings` (never with `opensubtitles_password`, `radarr_api_key` or `sonarr_api_key`) |
 | PUT | `/api/settings` | `admin` | partial `Settings` → `Settings` |
@@ -5549,6 +5600,66 @@ interface TranscoderStatus {
   }[];
 }
 ```
+
+### Troubleshooting
+
+Settings → Troubleshooting in the web app. None of it goes to apps, Pley's
+own included, and nothing here runs until it is asked for.
+
+- **`diagnostics`** answers
+  `{ checked_at, folders_checked, checks: [{ id, status, reason, values, detail }], server }`:
+  - `status` is `"error"`, `"warning"`, `"note"` (worth knowing, nothing
+    wrong), `"unknown"` (it didn't answer in time, or isn't known yet) or
+    `"ok"`; `checks` has the worst first;
+  - `id` and `reason` say what was found (`"libraries"` `"offline"`), and
+    `values` what it names (`{ library, folder, at }`); `detail` is the
+    error itself, in English;
+  - `GET` answers what was found within the last 30 seconds and touches no
+    library folder, whose drives may sleep: it tells what the last scan
+    couldn't reach. `POST` looks again now, into each library folder too
+    (`folders_checked`), for 5 seconds at most. A folder that hangs isn't
+    asked again until it answers. A look opens the folder itself: what the
+    last scan couldn't read within it stays until the next one. What scans
+    found is forgotten when Pley restarts, and the libraries are
+    `"unknown"` `"unseen"` until one of all of them, or a look;
+  - a `"disk"` is the data folder's (`values.place` `"data"`), and the
+    transcode folder's (`"transcodes"`) when that is another;
+  - `server`: `{ version, commit, os, arch, container, uptime_secs, transcoder_managed, transcoder_version, ffmpeg_version }`.
+- **`plays`** are kept in memory only, since Pley started:
+  `{ id, at, item_id, title, user, device, device_kind, api, media, method, reasons, encoder, decoder, max_bitrate, answered_ms, failure, after, player_error, speed, transcode_error }`.
+  `method` is `null` for one that didn't begin, whose `failure` is
+  `{ code, message }` (`"left"`: the player went away before it was
+  answered). `after` and `player_error` are the `fallback_reason` and
+  `player_error` the player asked again with. `encoder`, `speed` (1 is as
+  fast as it plays) and `transcode_error` are its transcode's now, or as
+  they were when the play ended; `transcode_error` is `null` for one that
+  went on after a failure, and `speed` for a play that ended within 10
+  seconds. Music played as it is isn't listed, nor is a file that an app
+  of the compatibility APIs reads by its own address, without asking how
+  to play it.
+- **`logs`** reads the log's files as one:
+  `{ entries: [{ at, level, message }], before, restarted, files: [{ index, name, bytes, modified_at }], debug: { available, until } }`:
+  - `level` (`error`, `warn`, `info`, `debug`, `trace`) keeps entries that
+    serious or more, `q` (200 characters at most) those whose message has
+    this text, in any case; `limit` is 100, 200 at most;
+  - `before` is where the next page goes on; `null` at the log's start. A
+    request reads 10 MB at most, so a page of a rare word can be empty and
+    still have a `before`;
+  - `restarted` is `true` when what `before` named is gone: the page is the
+    newest again;
+  - one request reads at a time, and the next waits for it, for 10 seconds
+    at most (`503`).
+- **`logs/debug`** adds Pley's own debug lines to the log file, not to the
+  console, and not the transcoder's; it goes off by itself after 30 minutes
+  and when Pley restarts.
+- **`report`** has the versions, the checks, the settings that change how
+  Pley plays and scans, the graphics hardware, the libraries' kinds and
+  sizes, the last plays and, with `log=1`, the log's last warnings and
+  errors. All but the log names no title, folder, library, device or
+  account. Out of the log go the keys and names the server knows, and
+  every address and path; it stays out when the database can't tell what
+  those are, and can still name a title
+  ([SECURITY.md](../SECURITY.md#the-log-and-reports)).
 
 ## Moving from Plex *(admin)*
 
