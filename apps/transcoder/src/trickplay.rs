@@ -66,8 +66,11 @@ const MAX_TRACKED: usize = 1000;
 /// What FFmpeg (6.1 and later) logs when it can't read its input on (a share
 /// that drops, a bad sector, a cloud mount that errors), before the system's
 /// words for why. It then makes do with what it has read, and exits as if all
-/// were well. Files that end early or are damaged get other lines.
+/// were well. Files that end early get other lines.
 const READ_ERROR: &str = "Error during demuxing";
+/// Its words for why when it is the file that is damaged, not the reading of
+/// it that fails (an Ogg file, for one): it won't be whole another time.
+const DAMAGED: &str = "Invalid data found when processing input";
 /// How many times a set cut short by a read error is given up, to be made
 /// when it is asked for again. The next is kept as far as it goes: a bad
 /// sector would otherwise be read again at every scan.
@@ -173,7 +176,9 @@ async fn bounded<T: Send + 'static>(
 /// The read error that cut short an FFmpeg run that went through, as its
 /// `log` says it.
 fn read_error(log: &str) -> Option<&str> {
-    log.lines().find_map(|line| line.find(READ_ERROR).map(|at| line[at..].trim_end()))
+    log.lines()
+        .filter_map(|line| line.find(READ_ERROR).map(|at| line[at..].trim_end()))
+        .find(|error| !error.ends_with(DAMAGED))
 }
 
 /// Marks a set's folder as being written, for the cache's pruning: a marker
@@ -664,7 +669,7 @@ mod tests {
     }
 
     #[test]
-    fn a_read_error_is_told_from_a_file_that_ends_early() {
+    fn a_read_error_is_told_from_a_file_that_ends_early_or_is_damaged() {
         let mkv = "[in#0/matroska,webm @ 0000019a8cdf4c80] Error during demuxing: Permission denied";
         assert_eq!(read_error(mkv), Some("Error during demuxing: Permission denied"));
         let ts = "[h264 @ 0x5581] error while decoding MB 6 0\r\n\
@@ -682,6 +687,9 @@ mod tests {
         for ended in [format!("{mp4}{decoding}").as_str(), early, ""] {
             assert_eq!(read_error(ended), None, "{ended}");
         }
+        let damaged = "[in#0/ogg @ 0x5580] Error during demuxing: Invalid data found when processing input\r\n";
+        assert_eq!(read_error(damaged), None);
+        assert_eq!(read_error(&format!("{damaged}{mkv}")), Some("Error during demuxing: Permission denied"));
     }
 
     /// A stand-in for FFmpeg in `dir`, for one set at a time: it writes a

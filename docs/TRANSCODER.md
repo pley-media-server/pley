@@ -342,8 +342,8 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
   time, the set is kept as far as it goes, with a warning in the log, so
   that a bad sector isn't read again at every scan. The count is forgotten
   once a set is kept, and when the transcoder restarts. This goes by what
-  FFmpeg 6.1 and later log.
-  A set of a file that ends early (a partial copy) is kept the first time.
+  FFmpeg 6.1 and later log. A set of a file that ends early (a partial
+  copy) or is damaged is kept the first time.
 - Sheets are JPEGs at FFmpeg's quality 7. `version` says how a set was
   made: it goes up whenever sets are made otherwise (1: quality 7 rather
   than 5), and a server makes the previews it keeps again when they are
