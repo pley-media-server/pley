@@ -70,6 +70,7 @@ import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.designsystem.theme.ThemedWindow
 import app.pley.android.player.CastFrom
 import app.pley.android.screens.PleyKey
+import app.pley.android.screens.onboarding.ProfileGate
 import app.pley.android.screens.requests.RequestsEntry
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.account.accountEntries
@@ -188,7 +189,12 @@ private fun TvShell(
     val offline = remember { TvOfflineState() }
     val overlays = remember { TvOverlays() }
     val switches = rememberSaveable { mutableIntStateOf(0) }
-    val navigator = remember(backStack) { TvNavigator(backStack, rail, switches, onExit) }
+    val navigator = remember(backStack) {
+        TvNavigator(backStack, rail, switches, onExit).also {
+            // Restored after the system ended the app, "Who's watching?" asks the PIN as at a start: Back never goes past it.
+            if (start is PleyKey.Profiles && !ProfileGate.passed) it.dropUnderPicker()
+        }
+    }
     val tileActions = remember(backStack) { TvTileActionsState(content) { backStack.lastOrNull() } }
     val pages = remember(navigator) { RootUnderPages { navigator.inside } }
     val root = navigator.root ?: start

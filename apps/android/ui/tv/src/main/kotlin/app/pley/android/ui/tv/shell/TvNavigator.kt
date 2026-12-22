@@ -49,6 +49,8 @@ class TvNavigator internal constructor(
     internal val generation: Int get() = switches.intValue
 
     override fun open(key: PleyKey) {
+        // A second OK on Switch profile, before the first one's screen shows.
+        if (switchingProfile && key is PleyKey.Profiles) return
         backStack.add(key)
         rail.pageChanged()
     }
@@ -90,9 +92,14 @@ class TvNavigator internal constructor(
      */
     internal fun signedOut(issuer: String) {
         when {
-            switchingProfile -> while (backStack.size > 1) backStack.removeAt(0)
+            switchingProfile -> dropUnderPicker()
             inside -> restart(PleyKey.Link(issuer))
         }
+    }
+
+    /** "Who's watching?" over a profile's pages has nothing under it any more: Back leaves the app. */
+    internal fun dropUnderPicker() {
+        if (switchingProfile) while (backStack.size > 1) backStack.removeAt(0)
     }
 }
 
