@@ -618,7 +618,11 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
     let mut went: Vec<Option<(i64, i64)>> = vec![None; wanted.len()];
     for (i, w) in wanted.iter().enumerate() {
         let Some(placement) = w.channel_id.and_then(|c| world.channels.get(&c)) else {
-            // The channel is gone: nothing to place, nor a conflict.
+            // The channel is gone: nothing to place, nor a conflict. One that
+            // still has its connection goes on, and takes its place.
+            if w.id.is_some_and(|id| world.holding.contains_key(&id)) {
+                cores.push(w.core);
+            }
             continue;
         };
         if overlapping(&cores, w.core) >= AT_ONCE {
@@ -1138,6 +1142,28 @@ mod tests {
         under_way[1].state = State::Recording;
         let changes = plan(&World { holding: &holding, recordings: &under_way, ..world });
         assert!(changes.contains(&Change::Conflict { id: 1, conflict: true }), "{changes:?}");
+    }
+
+    #[test]
+    fn those_going_on_whose_channels_are_gone_take_their_places() {
+        let mut recordings: Vec<Recording> = (1..=AT_ONCE as i64)
+            .map(|id| recording(id, &airing(100 + id, 0, "Gone"), State::Recording, &[(7, None)]))
+            .collect();
+        recordings.push(recording(99, &airing(1, 600, "On"), State::Scheduled, &[(7, None)]));
+        let world = World {
+            now: NOW,
+            rules: &[],
+            airings: &[],
+            recordings: &recordings,
+            channels: &HashMap::from([(1, Placement { on: vec![(1, 1)] })]),
+            sources: &sources(1, 0),
+            holding: &recordings[..AT_ONCE].iter().map(|r| (r.id, 100 + r.id)).collect(),
+        };
+        let changes = plan(&world);
+        assert!(changes.contains(&Change::Conflict { id: 99, conflict: true }), "{changes:?}");
+        // Without a connection they take none.
+        let changes = plan(&World { holding: &HashMap::new(), ..world });
+        assert_eq!(placed(&changes).iter().map(|(id, ..)| *id).collect::<Vec<_>>(), [99]);
     }
 
     #[test]
