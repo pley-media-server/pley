@@ -2566,6 +2566,10 @@ async fn only_an_administrator_deletes_and_only_once_the_server_allows_it() {
 async fn radarr_deletes_a_movie_so_pleys_media_can_stay_read_only() {
     let w = world().await;
     w.turn_on(json!({"delete_with": "arr"})).await;
+    // Another movie stays: a library folder left with none may be an
+    // unmounted drive, which on Windows can't be told apart, so its titles
+    // would be kept.
+    w.add(w.movies, &["movies/Heat (1995)/Heat (1995).mkv"]).await;
     let id = matrix_in_radarr(&w).await;
     let plan = w.app.get(&format!("/api/items/{id}/delete"), &w.admin).await;
     assert_eq!(plan.body["ways"], json!([{"by": "arr", "able": true}]), "{}", plan.text());
@@ -2587,6 +2591,7 @@ async fn radarr_deletes_a_movie_so_pleys_media_can_stay_read_only() {
 
     w.app.wait_for_scans().await;
     assert_eq!(w.app.get(&format!("/api/items/{id}"), &w.admin).await.status, StatusCode::NOT_FOUND);
+    item_id(&w, "movie", "Heat").await;
 }
 
 #[tokio::test]
@@ -2715,6 +2720,9 @@ async fn sonarr_deletes_a_whole_show_file_by_file() {
     let w = world().await;
     w.turn_on(json!({"delete_with": "arr"})).await;
     w.add(w.shows, &BREAKING_BAD).await;
+    // Another show stays, for the library folder not to look like an
+    // unmounted drive on Windows.
+    w.add(w.shows, &["shows/Fargo/Season 01/Fargo - S01E01.mkv"]).await;
     w.identify("Breaking Bad", "tvdb_id = 81189").await;
     sonarr_show(&w, &[(1, 1), (1, 2), (2, 1)], &[1, 2]);
     let show = item_id(&w, "show", "Breaking Bad").await;
@@ -2748,6 +2756,7 @@ async fn sonarr_deletes_a_whole_show_file_by_file() {
 
     w.app.wait_for_scans().await;
     assert_eq!(w.app.get(&format!("/api/items/{show}"), &w.admin).await.status, StatusCode::NOT_FOUND);
+    item_id(&w, "show", "Fargo").await;
 }
 
 #[tokio::test]
