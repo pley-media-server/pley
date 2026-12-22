@@ -9,6 +9,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.32] - 2026-12-21
+
 ### Added
 
 - Sign in with a passkey, single sign-on (an OpenID Connect provider such
@@ -32,6 +34,10 @@ describes how they are made.
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give
   another.
+- Tools that speak Jellyfin's API, such as HolyArrs, and Sonarr and
+  Radarr through their Emby / Jellyfin connection, can have Pley scan the
+  folders they just imported into, or every library, with a token that may
+  manage libraries.
 
 ### Changed
 
@@ -1696,7 +1702,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-20...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-21...HEAD
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
