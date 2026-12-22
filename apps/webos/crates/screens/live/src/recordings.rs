@@ -1,11 +1,11 @@
 //! Live TV's Recordings view, as in every app: rows of wide tiles under the page's title row,
 //! Recently recorded, Shows and Films (`pley_core::recordings`), a row with nothing in it left
 //! out. A recording's tile is its picture with its resume line or watched mark, captioned with its
-//! title over its episode and episode title, else its episode title, else its channel and day. A
-//! show's tile is its newest recording's picture with the count of episodes not watched, captioned
-//! with its title over how many episodes it has. OK on a recording plays it from where it was
-//! stopped (from the start once watched), never through the item's page, whose actions don't
-//! apply to a recording; OK on a show opens its page ([`crate::RecordedShowScreen`]).
+//! title over its episode and episode title, else its episode title, else its channel, its day and
+//! when it aired. A show's tile is its newest recording's picture with the count of episodes not
+//! watched, captioned with its title over how many episodes it has. OK on a recording plays it from
+//! where it was stopped (from the start once watched), never through the item's page, whose actions
+//! don't apply to a recording; OK on a show opens its page ([`crate::RecordedShowScreen`]).
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -246,23 +246,30 @@ fn resumes(r: &LiveRecording) -> bool {
     r.position_ms > 0 && !r.watched
 }
 
+/// The day a recording aired, and the time with neither an episode's number nor an episode title:
+/// a news program's two airings of one day would look the same.
+fn when(r: &LiveRecording, clock: &Clock) -> String {
+    let day = clock.day(r.start);
+    if episode(r).is_empty() { joined(&[&day, &clock.time(r.start)]) } else { day }
+}
+
 /// What a recording's tile says under its title: its episode and episode title, else its
-/// episode title, else its channel and day.
+/// episode title, else its channel and [`when`] it aired.
 pub fn caption(r: &LiveRecording, clock: &Clock) -> String {
     let episode = episode(r);
-    if episode.is_empty() { joined(&[r.channel_name.trim(), &clock.day(r.start)]) } else { episode }
+    if episode.is_empty() { joined(&[r.channel_name.trim(), &when(r, clock)]) } else { episode }
 }
 
 /// What a recording's tile says on its show's page, whose title is the show's: its episode and
-/// episode title (else its title), over its channel, its day and how long it is (or is left). The
-/// length is last: a long line is cut at its end, and the day tells apart episodes without a
-/// number.
+/// episode title (else its title), over its channel, [`when`] it aired and how long it is (or is
+/// left). The length is last: a long line is cut at its end, and the day tells apart episodes
+/// without a number.
 pub fn episode_lines(r: &LiveRecording, clock: &Clock) -> (String, String) {
     let episode = episode(r);
     let title = if episode.is_empty() { r.title.clone() } else { episode };
     let length =
         if resumes(r) { format_time_left(r.position_ms, r.duration_ms) } else { format_runtime(r.duration_ms) };
-    (title, joined(&[r.channel_name.trim(), &clock.day(r.start), &length]))
+    (title, joined(&[r.channel_name.trim(), &when(r, clock), &length]))
 }
 
 /// A recording's picture at the tile's size: the guide's picture of it, or a frame of it.
@@ -279,22 +286,23 @@ fn mark(r: &LiveRecording) -> MarkGlyph {
 /// A recording's tile in `slot`: its picture, its resume line or watched mark, its title and
 /// [`caption`].
 fn recording_tile(ui: &mut Ui, cx: &AppCx, slot: &TileSlot, r: &LiveRecording, clock: &Clock) {
-    paint_recording(ui, cx, slot, r, || (r.title.clone(), caption(r, clock)));
+    paint_recording(ui, cx, slot, r, clock, || (r.title.clone(), caption(r, clock)));
 }
 
 /// A recording's tile in `slot` on its show's page: as in the view, captioned with
 /// [`episode_lines`].
 pub fn episode_tile(ui: &mut Ui, cx: &AppCx, slot: &TileSlot, r: &LiveRecording, clock: &Clock) {
-    paint_recording(ui, cx, slot, r, || episode_lines(r, clock));
+    paint_recording(ui, cx, slot, r, clock, || episode_lines(r, clock));
 }
 
 /// A recording's tile in `slot`, captioned with `lines` (its title and the line under it), made
-/// only when it is drawn.
+/// only when it is drawn. A line too long for the tile keeps [`when`] it aired.
 fn paint_recording(
     ui: &mut Ui,
     cx: &AppCx,
     slot: &TileSlot,
     r: &LiveRecording,
+    clock: &Clock,
     lines: impl FnOnce() -> (String, String),
 ) {
     let art = picture(ui, cx, r, slot.kind);
@@ -307,6 +315,7 @@ fn paint_recording(
         .art(&art)
         .seed(&r.title)
         .subtitle(&line)
+        .kept(&format!(" · {}", when(r, clock)))
         .mark(Some(mark(r)))
         .progress(resumes(r).then(|| progress_fraction(r.position_ms, r.duration_ms)))
         .watched(r.watched)
@@ -342,7 +351,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_tiles_line_is_its_episode_else_its_episode_title_else_its_channel_and_day() {
+    fn a_tiles_line_is_its_episode_else_its_episode_title_else_its_channel_day_and_time() {
         let clock = Clock::new(1_700_000_000, 0, true);
         let mut r = LiveRecording {
             title: "Quiz Night".into(),
@@ -365,11 +374,16 @@ mod tests {
         r.season = Some(2);
         assert_eq!(caption(&r, &clock), "The Final");
         r.subtitle = Some(" ".into());
-        assert_eq!(caption(&r, &clock), "Pley One · Today");
+        assert_eq!(caption(&r, &clock), "Pley One · Today · 21:13");
+        // As the guide's clock writes it.
+        assert_eq!(caption(&r, &Clock::new(clock.now, 0, false)), "Pley One · Today · 9:13 PM");
+        // Another of the same day.
+        r.start -= 6 * 3_600;
+        assert_eq!(caption(&r, &clock), "Pley One · Today · 15:13");
         r.start -= 86_400;
-        assert_eq!(caption(&r, &clock), "Pley One · Yesterday");
+        assert_eq!(caption(&r, &clock), "Pley One · Yesterday · 15:13");
         r.channel_name = String::new();
-        assert_eq!(caption(&r, &clock), "Yesterday");
+        assert_eq!(caption(&r, &clock), "Yesterday · 15:13");
     }
 
     #[test]
@@ -398,7 +412,9 @@ mod tests {
         r.subtitle = None;
         r.duration_ms = None;
         r.start -= 86_400;
-        assert_eq!(lines(&r), ("Quiz Night".into(), "Pley One · Yesterday".into()));
+        assert_eq!(lines(&r), ("Quiz Night".into(), "Pley One · Yesterday · 21:13".into()));
+        r.duration_ms = Some(30 * 60_000);
+        assert_eq!(lines(&r).1, "Pley One · Yesterday · 21:13 · 30 min");
     }
 
     #[test]
