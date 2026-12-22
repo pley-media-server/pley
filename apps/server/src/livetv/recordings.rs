@@ -575,7 +575,7 @@ impl LiveTv {
         }
         match self.settings().recording {
             Access::Admins => false,
-            Access::Home => self.in_home(user.id).await,
+            Access::Home => self.in_home(user.id).await.unwrap_or(false),
             Access::Everyone => true,
         }
     }
@@ -3081,7 +3081,7 @@ impl LiveTv {
         match self.settings().recordings_seen_by {
             SeenBy::Owners => Sharing::default(),
             SeenBy::Everyone => Sharing { all: true, ..Sharing::default() },
-            SeenBy::Home => Sharing { home: self.in_home(user.id).await, ..Sharing::default() },
+            SeenBy::Home => Sharing { home: self.in_home(user.id).await.unwrap_or(false), ..Sharing::default() },
         }
     }
 
