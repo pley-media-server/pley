@@ -4505,7 +4505,7 @@ def recording_tile(base: str, recording: dict, now=None) -> "xbmcgui.ListItem":
 
 def show_tile(base: str, show: dict) -> "xbmcgui.ListItem":
     """A recorded show: its newest recording's picture, its title, how many
-    episodes, and those not watched as the count badge."""
+    episodes, and those not watched as the count badge, or the watched tick."""
     latest = show["latest"]
     li = xbmcgui.ListItem(show["title"], recordings.episodes(show["count"]), offscreen=True)
     found = recordings.picture(base, latest, tiles.WIDTHS["landscape"])
@@ -4516,6 +4516,8 @@ def show_tile(base: str, show: dict) -> "xbmcgui.ListItem":
     if show["unwatched"]:
         li.setProperty("count", str(show["unwatched"]))
         li.setProperty("countsize", str(min(len(str(show["unwatched"])), 3)))
+    else:
+        li.setProperty("state", "watched")
     return li
 
 

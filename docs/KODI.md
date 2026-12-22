@@ -318,7 +318,8 @@ Recording, keeping and deleting are done in the web app.
   out. A tile has the recording's picture, its title, and under it the
   episode and its own title, or the channel and the day; a bar shows how
   far it was watched, a tick that it was. A show's tile says how many
-  episodes it has, its count badge those not watched yet.
+  episodes it has, its count badge those not watched yet, or the tick once
+  all are.
 - **Opening it:** Recordings atop Live TV's categories, while there are
   recordings (`has_recordings` in `GET /api/live`). Live TV opens on the
   category it was left on, never on Recordings. Without channels, Live TV is

@@ -662,9 +662,10 @@ app ([API.md](API.md#recordings)). On Roku
 
 - **Rows**, as Home's, of wide tiles with the recording's picture:
   Recently recorded (the newest 20), Shows (one tile a show, with how many
-  episodes and, in a badge, how many aren't watched) and Films. Under a
-  title, an episode's number and subtitle, else its subtitle, else the
-  channel and the day. A row with nothing in it isn't drawn.
+  episodes and, in a badge, how many aren't watched, or the watched mark
+  once all are) and Films. Under a title, an episode's number and
+  subtitle, else its subtitle, else the channel and the day. A row with
+  nothing in it isn't drawn.
 - **OK** (or Play) on a recording plays it, where it stopped unless it
   was watched; on a show, its page lists its episodes newest first, as a
   season's, and OK plays one. Neither opens the title's page. Up from the

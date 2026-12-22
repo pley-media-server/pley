@@ -435,11 +435,19 @@ class WindowTest(unittest.TestCase):
         show = self.row(1).items[0]
         self.assertEqual((show.label, show.label2), ("Quiz Night", "2 episodes"))
         self.assertEqual((show.properties["count"], show.properties["countsize"]), ("1", "1"))
+        self.assertNotIn("state", show.properties)
         self.assertEqual(show.art["tile"], test_window.BASE + "/api/items/1002/images/thumb?w=480")
         self.assertEqual([t.label for t in self.row(2).items], ["The Long Film"])
         self.assertEqual(self.win.focused, L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
         self.assertEqual(self.win.made[L.RECORDINGS_EMPTY_TITLE].label, "")
         self.assertFalse(self.win.made[L.RECORDINGS_RETRY].visible)
+
+    def test_a_show_watched_whole_has_the_tick(self):
+        self.server.recordings = [dict(r, watched=True) for r in support.RECORDINGS]
+        self.recordings_page()
+        show = self.row(1).items[0]
+        self.assertEqual(show.properties["state"], "watched")
+        self.assertNotIn("count", show.properties)
 
     def test_an_empty_row_isnt_drawn(self):
         self.server.recordings = [r for r in support.RECORDINGS if not r["film"]]

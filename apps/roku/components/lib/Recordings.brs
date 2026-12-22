@@ -219,7 +219,7 @@ end function
 
 ' A show as a wide tile: its newest recording's picture, its title, "3
 ' episodes", and how many aren't watched in its badge, in the accent
-' (none once every one is).
+' (once every one is, the watched mark in its place).
 function recShowTile(show as object, server as string) as object
     badge = ""
     if show.unwatched > 0 then badge = i18nNumber(show.unwatched)
@@ -229,7 +229,7 @@ function recShowTile(show as object, server as string) as object
         image: recImage(show.latest, server, recTileWidth()),
         wide: true,
         progress: 0.0,
-        watched: false,
+        watched: show.unwatched = 0,
         kind: "recordingShow",
         itemId: 0,
         group: show.group,
