@@ -19,6 +19,20 @@ describes how they are made.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
+## [0.1.27] - 2026-12-22
+
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
 ## [0.1.26] - 2026-12-19
 
 ### Changed
@@ -690,7 +704,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12

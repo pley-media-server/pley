@@ -36,8 +36,7 @@
   },
   "episodes": {
     "season": "Staffel {{number}}",
-    "episode": "Folge {{number}}",
-    "aired": "Ausgestrahlt am {{date}}"
+    "episode": "Folge {{number}}"
   },
   "roles": {
     "actor": "Darsteller",
