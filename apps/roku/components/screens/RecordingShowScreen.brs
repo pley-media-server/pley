@@ -66,18 +66,16 @@ sub onLoaded(event as object)
         return
     end if
     m.count.text = t("livetv.recordings.episodes", { count: data.episodeCount })
-    ' The focus stays on the same recording.
+    ' The focus stays on the same recording, or in its place.
     focusedId = invalid
+    at = 0
     if shown and m.episodes.itemFocused >= 0
-        focused = m.episodes.content.getChild(m.episodes.itemFocused)
+        at = m.episodes.itemFocused
+        focused = m.episodes.content.getChild(at)
         if focused <> invalid then focusedId = focused.recordingId
     end if
     m.episodes.content = request.content
-    at = 0
-    for i = 0 to request.content.getChildCount() - 1
-        if focusedId <> invalid and request.content.getChild(i).recordingId = focusedId then at = i
-    end for
-    m.episodes.jumpToItem = at
+    m.episodes.jumpToItem = recFocusRow(request.content.getChildren(-1, 0), focusedId, at)
     hadFocus = m.retry.isInFocusChain() or m.top.hasFocus()
     m.message.visible = false
     m.retry.visible = false

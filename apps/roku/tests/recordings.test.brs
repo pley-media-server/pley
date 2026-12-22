@@ -229,6 +229,14 @@ sub test_recordings_show_page()
     tkEqual(films.rows.Count(), 0, "a film isn't a show")
 end sub
 
+sub test_recordings_show_page_keeps_its_place()
+    rows = [{ recordingId: 9 }, { recordingId: 7 }, { recordingId: 5 }]
+    tkEqual(recFocusRow(rows, 7, 0), 1, "its recording, moved by a new one before it")
+    tkEqual(recFocusRow(rows, 6, 1), 1, "deleted: the one that took its place")
+    tkEqual(recFocusRow(rows, 4, 3), 2, "the last deleted: the one now last")
+    tkEqual(recFocusRow(rows, invalid, 0), 0, "the page's first list")
+end sub
+
 sub test_recordings_empty_and_failed()
     fixture = recordingsTestFixture()
     if fixture = invalid then return

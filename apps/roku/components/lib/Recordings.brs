@@ -319,6 +319,17 @@ function recShowPage(list as dynamic, group as string, server as string, now as 
     return page
 end function
 
+' The row the focus goes to as a show's episodes come again: its
+' recording's, or, deleted, the one now in its place (at), else the last.
+function recFocusRow(rows as object, recordingId as dynamic, at as integer) as integer
+    for i = 0 to rows.Count() - 1
+        if recordingId <> invalid and rows[i].recordingId = recordingId then return i
+    end for
+    if at >= rows.Count() then at = rows.Count() - 1
+    if at < 0 then return 0
+    return at
+end function
+
 ' Where a tile of the view goes: a recording plays at once, from where
 ' recStartMs says, never through its item's page (whose actions don't
 ' apply to a recording); a show opens its page. invalid for anything else.
