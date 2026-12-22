@@ -1722,6 +1722,11 @@ impl LiveTv {
                 .fetch_all(&self.db.read)
                 .await
                 .map_err(internal)?;
+        // The transcoder starts as the server does: a file it hasn't read yet
+        // would stay unread until the next look.
+        if !rows.is_empty() {
+            self.recorder.transcoder.wait_ready(TRANSCODER_WAIT).await;
+        }
         let mut changed = Vec::new();
         for row in &rows {
             let (Some(path), Some(root)) = (self.file_of(row), self.root_dir(row)) else { continue };

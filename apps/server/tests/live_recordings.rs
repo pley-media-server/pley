@@ -1996,14 +1996,22 @@ async fn an_episode_canceled_then_asked_for_alone_stays_when_its_series_is_stopp
     d.recorder.cancel();
 }
 
-/// A stand-in transcoder that reads any file as H.264 in MPEG-TS, and the
-/// files it was asked the keyframes of.
-async fn transcoder() -> (String, Arc<parking_lot::Mutex<Vec<String>>>) {
+/// What [`transcoder`] was asked, and is.
+#[derive(Clone, Default)]
+struct Transcoder {
+    /// The files it was asked the keyframes of.
+    keyframes: Arc<parking_lot::Mutex<Vec<String>>>,
+    /// It reads files: from a second after it is first asked what it is.
+    ready: Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// A stand-in transcoder that reads any file as H.264 in MPEG-TS.
+async fn transcoder() -> (String, Transcoder) {
     use axum::Json;
     use axum::routing::post;
     use pley_transcoder_api as api;
-    let asked: Arc<parking_lot::Mutex<Vec<String>>> = Arc::default();
-    let keyframes = asked.clone();
+    let asked = Transcoder::default();
+    let (keyframes, starting, ready) = (asked.keyframes.clone(), asked.ready.clone(), asked.ready.clone());
     let capabilities = api::Capabilities { ffmpeg_available: true, ffprobe_available: true, ..Default::default() };
     let info = api::TranscoderInfo {
         name: "pley-transcoder".into(),
@@ -2027,9 +2035,23 @@ async fn transcoder() -> (String, Arc<parking_lot::Mutex<Vec<String>>>) {
         ..Default::default()
     };
     let app = Router::new()
-        .route("/v1/info", get(move || async move { Json(info) }))
+        .route(
+            "/v1/info",
+            get(move || async move {
+                if !starting.load(Ordering::SeqCst) {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    starting.store(true, Ordering::SeqCst);
+                }
+                Json(info)
+            }),
+        )
         .route("/v1/status", get(|| async { Json(api::TranscoderStatus { max_jobs: 8, ..Default::default() }) }))
-        .route("/v1/probe", post(move || async move { Json(media) }))
+        .route(
+            "/v1/probe",
+            post(move || async move {
+                if ready.load(Ordering::SeqCst) { Ok(Json(media)) } else { Err(StatusCode::SERVICE_UNAVAILABLE) }
+            }),
+        )
         .route(
             "/v1/keyframes",
             post(move |Json(req): Json<api::KeyframesRequest>| async move {
@@ -2043,8 +2065,8 @@ async fn transcoder() -> (String, Arc<parking_lot::Mutex<Vec<String>>>) {
     (base, asked)
 }
 
-#[tokio::test]
-async fn a_recording_done_has_its_keyframes_read_for_its_first_play() {
+/// A server whose transcoder is [`transcoder`].
+async fn dvr_with_transcoder() -> (Dvr, Transcoder) {
     let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Film", ..Prog::default() }];
     let (base, _) = provider(programs).await;
     let (transcoder, asked) = transcoder().await;
@@ -2061,15 +2083,40 @@ async fn a_recording_done_has_its_keyframes_read_for_its_first_play() {
     wait_until_read(&app, &admin).await;
     let recorder = turn_on(&app, &admin).await;
     let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
-    let d = Dvr { app, admin, channels: [one; 3], recorder };
-    let id = record_and_stop(&d, one).await;
+    (Dvr { app, admin, channels: [one; 3], recorder }, asked)
+}
+
+/// Killed between a recording's end and its item, the server makes it as it
+/// starts, while its transcoder does too.
+#[tokio::test]
+async fn a_recording_done_as_the_server_was_killed_is_read_once_the_transcoder_is_ready() {
+    let (mut d, transcoder) = dvr_with_transcoder().await;
+    let id = record_and_stop(&d, d.channels[0]).await;
+    d.app.state.live.stop_recordings().await;
+    sqlx::query("DELETE FROM items").execute(&d.app.state.db.write).await.unwrap();
+    transcoder.ready.store(false, Ordering::SeqCst);
+    d.app.restart().await;
+    d.app.state.transcoder.start();
+    d.app.state.live.start_recordings(d.app.state.stopping.child_token());
+    let list = wait_for(&d.app, &d.admin, 20, |l| find(l, id)["item_id"].is_i64()).await;
+    assert_eq!(find(&list, id)["duration_ms"], 1000, "the file's, not the program's: {list:#}");
+    let read: Vec<(Option<String>, bool)> =
+        sqlx::query_as("SELECT video_codec, probed FROM media_files").fetch_all(&d.app.state.db.read).await.unwrap();
+    assert_eq!(read, [(Some("h264".to_owned()), true)]);
+    d.app.state.live.stop_recordings().await;
+}
+
+#[tokio::test]
+async fn a_recording_done_has_its_keyframes_read_for_its_first_play() {
+    let (d, asked) = dvr_with_transcoder().await;
+    let id = record_and_stop(&d, d.channels[0]).await;
     for _ in 0..50 {
-        if !asked.lock().is_empty() {
+        if !asked.keyframes.lock().is_empty() {
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    let asked: Vec<std::path::PathBuf> = asked.lock().iter().map(Into::into).collect();
+    let asked: Vec<std::path::PathBuf> = asked.keyframes.lock().iter().map(Into::into).collect();
     assert_eq!(asked, [file_of(&d, id).await]);
     d.recorder.cancel();
 }
