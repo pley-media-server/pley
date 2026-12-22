@@ -1589,3 +1589,5 @@ html.avplay .engine-host { background: transparent; }
 .live-episode { right: 0; }
 /* With no number before it, the still lines up with the title above, on the page's gutter. */
 .live-episode .entry-still { margin-left: 0; }
+/* The resume line is in the accent, as the row in focus is: a hairline keeps it on the picture. */
+.live-episode[data-focused] .entry-still { box-shadow: 0 0 0 1px var(--on-accent); }
