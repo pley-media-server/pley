@@ -13,6 +13,10 @@ describes how they are made.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and
   films play from there, resuming where you stopped.
 
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
 ### Fixed
 
 - Along a season's episodes, the metadata line at the top follows the
