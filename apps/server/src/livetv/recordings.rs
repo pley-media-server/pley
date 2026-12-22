@@ -38,6 +38,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use super::plan::{self, Change, State};
+use super::timeline::{self, Timeline};
 use super::tuner::{RecordAs, Tune};
 use super::{Access, ChannelRow, LiveSettings, LiveTv, SeenBy, SourceOf, folder, paths};
 use crate::auth::AuthUser;
@@ -209,10 +210,9 @@ impl Running {
 
 /// `info` of recording `row`'s file with a length that can be: a player
 /// told a wrong one has a seek bar of hours, and no end to say it was
-/// watched. A file's is the time between its first and last pictures, by the
-/// broadcast's own clock, which starts over or jumps when a provider's
-/// encoder does or its channel moves to another source. Then it is as long
-/// as it recorded.
+/// watched. A file's is the time between its first and last pictures, by its
+/// timestamps, which run on as they're written ([`Timeline`]); where a stream
+/// has them wrong all the same, it is as long as it recorded.
 fn timed(mut info: MediaInfo, row: &RecordingRow) -> MediaInfo {
     let (Some(began), Some(ended)) = (row.started_at, row.ended_at) else { return info };
     let recorded = (ended - began) * 1000;
@@ -1943,7 +1943,9 @@ impl LiveTv {
         let opened = {
             let (root, token) = (root.clone(), token.clone());
             crate::util::blocking(move || {
-                Ok::<_, anyhow::Error>(paths::open_temp(&root, id, token.as_deref(), resumed)?)
+                let (path, file) = paths::open_temp(&root, id, token.as_deref(), resumed)?;
+                let last = if resumed { timeline::last_of(&path).ok().flatten() } else { None };
+                Ok::<_, anyhow::Error>((file, last))
             })
             .await
         };
@@ -1987,7 +1989,7 @@ impl LiveTv {
         self.tell_owners(&[id]).await;
         tracing::info!(recording = id, channel = ?row.channel_id, "recording started{}", if resumed { " again" } else { "" });
 
-        let writer = Writer::new(file);
+        let writer = Writer::new(file, Timeline::new(last));
         let mut outcome = Outcome { gap: resumed || late, ..Outcome::default() };
         let mut until = row.window().1;
         let ended = tokio::time::sleep(Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)));
@@ -1996,6 +1998,8 @@ impl LiveTv {
         // What the file held before (a recording resumed): not this run's.
         let mut written_before = writer.written();
         let mut after = None;
+        // Channels that gave nothing when it held them: their copies first.
+        let mut silent: Vec<i64> = Vec::new();
         let mut had_tuner = false;
         let began = now();
         'recording: loop {
@@ -2021,6 +2025,10 @@ impl LiveTv {
                         let first = tune.remove(at);
                         tune.insert(0, first);
                     }
+                    if tune.iter().all(|t| silent.contains(&t.channel.id)) {
+                        silent.clear();
+                    }
+                    tune.sort_by_key(|t| silent.contains(&t.channel.id));
                     match self.taker(id).await {
                         Some((user_id, username, admin)) => {
                             let how = RecordAs { recording_id: id, user_id, username: &username, admin, after };
@@ -2039,6 +2047,8 @@ impl LiveTv {
             };
             match held {
                 Ok(mut held) => {
+                    // It waited for it past its start.
+                    outcome.gap |= !had_tuner && now() > began + LATE;
                     had_tuner = true;
                     after = Some(held.serial);
                     running.holding.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -2046,6 +2056,8 @@ impl LiveTv {
                         self.tell_owners(&[id]).await;
                     }
                     let mut chunks = std::mem::take(&mut held.backlog).into_iter();
+                    let gaps = held.gaps.load(std::sync::atomic::Ordering::Relaxed);
+                    let mut came = false;
                     let mut space = tokio::time::interval_at(
                         tokio::time::Instant::now() + SPACE_EVERY.saturating_sub(space_checked.elapsed()),
                         SPACE_EVERY,
@@ -2130,7 +2142,7 @@ impl LiveTv {
                         };
                         match chunk {
                             Ok(chunk) => match writer.send(chunk) {
-                                Sent::Queued => {}
+                                Sent::Queued => came = true,
                                 Sent::Dropped => {
                                     if !outcome.gap {
                                         tracing::warn!(
@@ -2163,6 +2175,11 @@ impl LiveTv {
                             }
                         }
                     };
+                    // Its tuner had its connection again, a while after losing it.
+                    outcome.gap |= held.gaps.load(std::sync::atomic::Ordering::Relaxed) != gaps;
+                    if !came {
+                        silent.push(held.channel_id);
+                    }
                     running.holding.store(false, std::sync::atomic::Ordering::Relaxed);
                     self.tuners.unhold(held.channel_id, id);
                     if stop {
@@ -2753,9 +2770,9 @@ enum Sent {
     Failed,
 }
 
-/// Writes a recording's file on a task of its own, so that a slow disk
-/// never holds up what reads the tuner: what doesn't fit in
-/// [`WRITER_BYTES`] is dropped.
+/// Writes a recording's file on a task of its own, its timestamps running on
+/// ([`Timeline`]), so that a slow disk never holds up what reads the tuner:
+/// what doesn't fit in [`WRITER_BYTES`] is dropped.
 struct Writer {
     tx: mpsc::UnboundedSender<Bytes>,
     queued: Arc<std::sync::atomic::AtomicUsize>,
@@ -2765,11 +2782,11 @@ struct Writer {
 }
 
 impl Writer {
-    fn new(file: std::fs::File) -> Self {
+    fn new(file: std::fs::File, timeline: Timeline) -> Self {
         let (tx, rx) = mpsc::unbounded_channel();
         let queued = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let start = file.metadata().map_or(0, |m| m.len());
-        let task = tokio::spawn(write(file, rx, queued.clone()));
+        let task = tokio::spawn(write(file, timeline, rx, queued.clone()));
         Self { tx, queued, sent: std::sync::atomic::AtomicU64::new(start), task }
     }
 
@@ -4057,6 +4074,7 @@ async fn upsert(
 /// Writes what comes to `file` until the sender goes: the bytes written.
 async fn write(
     file: std::fs::File,
+    mut timeline: Timeline,
     mut rx: mpsc::UnboundedReceiver<Bytes>,
     queued: Arc<std::sync::atomic::AtomicUsize>,
 ) -> std::io::Result<u64> {
@@ -4065,17 +4083,26 @@ async fn write(
     let mut synced = Instant::now();
     while let Some(chunk) = rx.recv().await {
         queued.fetch_sub(chunk.len(), std::sync::atomic::Ordering::Relaxed);
-        out.write_all(&chunk).await?;
-        written += chunk.len() as u64;
+        let ready = timeline.push(&chunk);
+        out.write_all(&ready).await?;
+        written += ready.len() as u64;
         if synced.elapsed() >= SYNC_EVERY {
             out.flush().await?;
             out.get_ref().sync_data().await?;
             synced = Instant::now();
         }
     }
+    let rest = timeline.finish();
+    out.write_all(&rest).await?;
     out.flush().await?;
     out.get_ref().sync_all().await?;
-    Ok(written)
+    Ok(written + rest.len() as u64)
+}
+
+/// What the recordings of a show share: its title folded, or as it is when
+/// that leaves nothing of it ("!!!" and "???" are two shows).
+fn group_of(title_key: &str, title: &str) -> String {
+    if title_key.is_empty() { title.trim().to_lowercase() } else { title_key.to_owned() }
 }
 
 /// What [`remove_own_file`] did.

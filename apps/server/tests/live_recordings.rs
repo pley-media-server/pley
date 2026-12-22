@@ -1206,6 +1206,8 @@ async fn recordings_take_no_more_than_an_hdhomeruns_tuners() {
     let refused =
         app.post(&format!("/api/live/channels/{}/watch", channels[2]), &admin, json!({"client_id": "tv"})).await;
     assert_eq!(refused.status, StatusCode::CONFLICT, "{:?}", refused.body);
+    let said = refused.body["message"].as_str().unwrap();
+    assert!(said.contains("in use: recording ") && !said.contains("watching"), "{said}");
     let held = refused.body["connections"].as_array().unwrap();
     assert_eq!(held.len(), 2, "{held:?}");
     assert!(held.iter().all(|c| c["recording"] == true && c["can_take_over"] == false), "{held:?}");

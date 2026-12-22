@@ -15,6 +15,7 @@ pub mod m3u;
 pub mod paths;
 pub mod plan;
 pub mod recordings;
+mod timeline;
 pub mod tuner;
 pub mod xmltv;
 pub mod xtream;

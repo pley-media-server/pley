@@ -5266,35 +5266,36 @@ had. Recordings already made stay, listed and played as before.
   taken is a conflict, never a recording waiting. A conflict leaves the
   connections to the recordings placed before it: it starts once there is
   room for it, and fails (`no_tuner`) if there never is.
-- **Recording.** What the provider sends is written as it is (MPEG-TS)
-  to `.pley-recordings/<id>-<name>.ts` in the recordings folder, the name
-  made for it as it starts, so that two servers writing in one folder, or
-  a copy restored from a backup, never touch each other's. A connection
-  lost is tuned again, and what comes is added to the same file; such a
-  gap, data the disk couldn't keep up with, a restart of the server, or a
-  start a minute late or more (it waited for a connection, or the server
-  was stopped) marks it `interrupted`. When the server restarts during a
-  recording, it records the rest into the same file. A program recorded
-  again after it was stopped or deleted, while it's still on, is a new
-  recording of what is left. Before it starts,
-  and every minute as it records, a recording needs room for what it
-  writes in the next five minutes (at its own rate; 8 GB an hour before
+- **Recording.** What the provider sends is written as it is (MPEG-TS) to
+  `.pley-recordings/<id>-<name>.ts` in the recordings folder, the name made for
+  it as it starts, so that two servers writing in one folder, or a copy
+  restored from a backup, never touch each other's. Only its timestamps change:
+  they start near zero and run on where the broadcast's clock jumps or starts
+  over, and the program clock is written once more at the end, so that a player
+  seeks right and knows how long it is. A connection lost is tuned again (a
+  channel that gives nothing leaves it to a copy, when the plan may use one),
+  and what comes is added to the same file; such a gap of more than a few
+  seconds, data the disk couldn't keep up with, a restart of the server, or a
+  start a minute late or more (it waited for a connection, or the server was
+  stopped) marks it `interrupted`. When the server restarts during a recording,
+  it records the rest into the same file. A program recorded again after it was
+  stopped or deleted, while it's still on, is a new recording of what is left.
+  Before it starts, and every minute as it records, a recording needs room for
+  what it writes in the next five minutes (at its own rate; 8 GB an hour before
   it has one): its disk keeps free what `recordings_min_free_auto` or
   `recordings_min_free_gb` say (`disk_full`), and recordings stay within
-  `recordings_max_gb` (`over_limit`). Automatic (`0`) is as much as the
-  disk has beyond what it keeps free, and on the data folder's disk at
-  most half of that, counting only the recordings on that disk, so
-  recordings never crowd out Pley's database.
-  A disk that doesn't say its free space is written on (within the most
-  recordings take); one that fills says `disk_full`, and what was
-  recorded is kept. An administrator stopping its connection
-  (`DELETE /api/live/tuners/{channel}`), or every owner canceling it,
-  stops it (`stopped`); what it had is kept. A recording is held only for
-  owners who may record when it starts or tunes again: one whose owners
-  have lost access, or were disabled, or whose channel was hidden, doesn't
-  hold a connection (`stopped`, `channel_gone`). It ends at its stop by
-  the clock too: a computer that slept, or a clock set, doesn't record
-  on.
+  `recordings_max_gb` (`over_limit`). Automatic (`0`) is as much as the disk
+  has beyond what it keeps free, and on the data folder's disk at most half of
+  that, counting only the recordings on that disk, so recordings never crowd
+  out Pley's database. A disk that doesn't say its free space is written on
+  (within the most recordings take); one that fills says `disk_full`, and what
+  was recorded is kept. An administrator stopping its connection
+  (`DELETE /api/live/tuners/{channel}`), or every owner canceling it, stops it
+  (`stopped`); what it had is kept. A recording is held only for owners who may
+  record when it starts or tunes again: one whose owners have lost access, or
+  were disabled, or whose channel was hidden, doesn't hold a connection
+  (`stopped`, `channel_gone`). It ends at its stop by the clock too: a computer
+  that slept, or a clock set, doesn't record on.
 - **Into the recordings folder.** Done, the file is moved to its name:
   `Show/Season 01/Show - S01E02 - Subtitle.ts`, or
   `Show/Show - 2026-12-20 - Subtitle.ts` (the server's date, its time

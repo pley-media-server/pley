@@ -27,6 +27,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -69,6 +70,11 @@ const CHANNEL_CHUNKS: usize = 2048;
 const OPENED_TOGETHER: i64 = 30;
 /// The provider sending nothing this long breaks the connection.
 const STALL: Duration = Duration::from_secs(15);
+/// This long without anything, its connection lost meanwhile, is a gap in
+/// what the provider sends. An HLS channel comes a segment at a time, and
+/// goes on a few segments back: longer.
+const GAP: Duration = Duration::from_secs(5);
+const HLS_GAP: Duration = Duration::from_secs(20);
 /// How long a channel whose transcode failed isn't asked to be made again.
 const HLS_RETRY: Duration = Duration::from_secs(30);
 /// The most of a provider's HLS segment read whole (to put its audio in).
@@ -339,6 +345,9 @@ pub struct Held {
     pub rx: broadcast::Receiver<Bytes>,
     /// Canceled when an administrator stops the channel or its source.
     pub stopped: CancellationToken,
+    /// How many times its connection was lost and had again after a gap
+    /// ([`GAP`]).
+    pub gaps: Arc<AtomicU32>,
 }
 
 /// How many sessions ended from elsewhere are remembered, for their players
@@ -485,6 +494,11 @@ struct TunerState {
     connected: bool,
     error: Option<String>,
     bytes_in: u64,
+    /// When something came last, and whether its connection was lost since.
+    came: Instant,
+    broke: bool,
+    /// It comes as HLS.
+    hls: bool,
     /// Bytes counted at the start of the current rate window.
     rate: (Instant, u64, u64),
     idle_since: Option<Instant>,
@@ -507,6 +521,9 @@ impl Default for TunerState {
             connected: false,
             error: None,
             bytes_in: 0,
+            came: Instant::now(),
+            broke: false,
+            hls: false,
             rate: (Instant::now(), 0, 0),
             idle_since: None,
             ended: false,
@@ -532,6 +549,8 @@ struct Tuner {
     started_at: i64,
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
+    /// Connections had again after a while without ([`Held::gaps`]).
+    gaps: Arc<AtomicU32>,
     stop: CancellationToken,
     /// Canceled once its connection to the provider is closed.
     gone: CancellationToken,
@@ -554,6 +573,11 @@ impl Tuner {
                 let _ = self.played.send(Played { channel_id: self.channel_id, played: true });
             }
             state.bytes_in += chunk.len() as u64;
+            let gap = if state.hls { HLS_GAP } else { GAP };
+            if std::mem::take(&mut state.broke) && state.came.elapsed() >= gap {
+                self.gaps.fetch_add(1, Ordering::Relaxed);
+            }
+            state.came = Instant::now();
             state.connected = true;
             state.error = None;
         }
@@ -994,7 +1018,7 @@ impl Tuners {
         tuner.state.lock().idle_since = None;
         tracing::info!(channel = tuner.channel_id, recording = how.recording_id, "live channel held for a recording");
         self.events.send(ServerEvent::LiveTunersChanged);
-        Ok(Held { channel_id: tuner.channel_id, serial: tuner.serial, backlog, rx, stopped })
+        Ok(Held { channel_id: tuner.channel_id, serial: tuner.serial, backlog, rx, stopped, gaps: tuner.gaps.clone() })
     }
 
     /// A tuner for a recording, as [`Self::record`] says.
@@ -1137,6 +1161,7 @@ impl Tuners {
             started_at: now(),
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
+            gaps: Arc::default(),
             stop: CancellationToken::new(),
             gone: CancellationToken::new(),
             hls: tokio::sync::Mutex::default(),
@@ -1268,12 +1293,17 @@ impl Tuners {
                 .collect()
         };
         let n = tune.max_connections;
+        let on = |what: &str, recording: bool| {
+            let names: Vec<&str> =
+                connections.iter().filter(|c| c.recording == recording).map(|c| c.channel_name.as_str()).collect();
+            (!names.is_empty()).then(|| format!("{what} {}", names.join(", ")))
+        };
         let message = format!(
-            "{} allows {} at once, and {} in use: watching {}.",
+            "{} allows {} at once, and {} in use: {}.",
             tune.source_name,
             if n == 1 { "one connection".to_owned() } else { format!("{n} connections") },
             if n == 1 { "it is" } else { "all are" },
-            connections.iter().map(|c| c.channel_name.as_str()).collect::<Vec<_>>().join(", ")
+            [on("watching", false), on("recording", true)].into_iter().flatten().collect::<Vec<_>>().join("; ")
         );
         AppError::ConflictWith(message, serde_json::json!({ "connections": connections }))
     }
@@ -1797,6 +1827,7 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             let mut state = tuner.state.lock();
             state.error = Some(why);
             state.connected = false;
+            state.broke = state.bytes_in > 0;
         }
         if failures >= ATTEMPTS || no_tuner {
             refused |= no_tuner;
@@ -1915,6 +1946,7 @@ async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: D
 /// rendition of its own has that rendition's segments put in its own, read
 /// alongside them.
 async fn pull_hls(tuner: &Tuner, http: &reqwest::Client, mut url: url::Url, mut text: String) -> Result<(), String> {
+    tuner.state.lock().hls = true;
     let mut sound = None;
     if let Some(variant) = best_variant(&text) {
         if let Some(uri) = variant.audio.and_then(|group| audio::rendition(&text, &group)) {
