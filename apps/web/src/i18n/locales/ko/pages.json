@@ -485,6 +485,7 @@
     },
     "sorts": {
       "title": "제목",
+      "author": "저자",
       "year": "연도",
       "added": "추가한 날짜",
       "rating": "평점",

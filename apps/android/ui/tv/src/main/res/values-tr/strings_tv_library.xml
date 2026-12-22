@@ -12,6 +12,7 @@
     <string name="tv_library_sort_duration">Süre</string>
     <string name="tv_library_sort_last_played">Son oynatma</string>
     <string name="tv_library_sort_bitrate">Bit hızı</string>
+    <string name="tv_library_sort_author">Yazar</string>
     <string name="tv_library_sort_by">Sıralama ölçütü</string>
     <string name="tv_library_order">Sıra</string>
     <string name="tv_library_ascending">Artan</string>

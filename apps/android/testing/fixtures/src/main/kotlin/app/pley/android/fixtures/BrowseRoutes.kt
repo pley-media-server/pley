@@ -190,12 +190,16 @@ internal class BrowseRoutes(private val s: State) {
         resolution?.let { wanted -> items = items.filter { views.resolutionOf(it) == wanted } }
         range?.let { wanted -> items = items.filter { item -> views.dynamicRangeOf(item)?.let { wanted.matches(it) } == true } }
 
-        val ascendingByDefault = sort == LibrarySort.Title || sort == LibrarySort.Year || sort == LibrarySort.Duration
+        val ascendingByDefault =
+            sort == LibrarySort.Title || sort == LibrarySort.Author || sort == LibrarySort.Year || sort == LibrarySort.Duration
         val descending = order?.let { it == "desc" } ?: !ascendingByDefault
+        val authors = items.mapNotNull { it.authors.firstOrNull()?.lowercase() }.distinct().sorted()
         // Each item's key once: a show's comes from all its episodes.
         val keys: Map<Long, Double> = items.associate { item ->
             item.id to when (sort) {
                 LibrarySort.Title -> 0.0
+                // The first author's place, A to Z; books without one come last.
+                LibrarySort.Author -> (item.authors.firstOrNull()?.let { authors.indexOf(it.lowercase()) } ?: authors.size).toDouble()
                 LibrarySort.Year -> (item.year ?: 0).toDouble()
                 LibrarySort.Added -> item.addedAt.toDouble()
                 LibrarySort.Rating -> item.rating ?: -1.0

@@ -13,6 +13,7 @@
     <string name="tv_library_sort_duration">長さ</string>
     <string name="tv_library_sort_last_played">最終再生日</string>
     <string name="tv_library_sort_bitrate">ビットレート</string>
+    <string name="tv_library_sort_author">著者</string>
     <string name="tv_library_sort_by">並べ替え</string>
     <string name="tv_library_order">順序</string>
     <string name="tv_library_ascending">昇順</string>
