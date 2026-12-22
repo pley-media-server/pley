@@ -29,7 +29,7 @@ public class RecordingRulesTests
     [Fact]
     public void Recently_recorded_holds_as_many_as_every_app_has()
     {
-        Assert.Equal(Fixture.GetProperty("recent_limit").GetInt32(), RecordingRules.RecentLimit);
+        Assert.Equal(RecordingRules.RecentLimit, Fixture.GetProperty("recent_limit").GetInt32());
     }
 
     [Theory]
