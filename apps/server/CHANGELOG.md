@@ -19,6 +19,10 @@ describes how they are made.
   every delivery and why one failed. Pley's own format is signed as
   Standard Webhooks sign theirs, and what can't be delivered is tried again.
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
