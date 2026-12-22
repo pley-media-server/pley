@@ -68,6 +68,8 @@ fn a_subtitle_too_long_for_its_tile_keeps_the_part_that_tells_it_apart() {
     // What is after it goes first, in part or whole.
     assert_eq!(line("One · Today · 1:19 PM · 30 min", when), "One · Today · 1:19 PM · 30…");
     assert_eq!(line("Pley Five · Today · 1:19 PM · 30 min", when), "Pley Five · Today · 1:19 PM");
+    // Not down to its separator ("1:19 PM ·…").
+    assert_eq!(line("Pley 5 · Today · 1:19 PM · 30 min", when), "Pley 5 · Today · 1:19 PM");
     // Then the end of what is before it.
     assert_eq!(line("Meridian News 24 · Today · 1:19 PM", when), "Meridian… · Today · 1:19 PM");
     assert_eq!(line("Meridian News 24 · Today · 1:19 PM · 30 min", when), "Meridian… · Today · 1:19 PM");

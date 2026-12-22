@@ -413,8 +413,10 @@ fn keeping<'t>(ui: &Ui, width: f32, subtitle: &'t str, kept: &str) -> (&'t str, 
     let Some(from) = subtitle.find(kept).filter(|_| !kept.is_empty() && wide(subtitle) > width) else {
         return (subtitle, "");
     };
-    let up_to = &subtitle[..from + kept.len()];
-    if wide(up_to) + wide("…") <= width {
+    let (up_to, after) = subtitle.split_at(from + kept.len());
+    // Cut after it only with a letter left of what follows, not its separator alone ("1:19 PM ·…").
+    let letter = after.split_inclusive(char::is_alphanumeric).next().unwrap_or("");
+    if wide(up_to) + wide(letter) + wide("…") <= width {
         (subtitle, "")
     } else if wide(up_to) <= width {
         (up_to, "")
