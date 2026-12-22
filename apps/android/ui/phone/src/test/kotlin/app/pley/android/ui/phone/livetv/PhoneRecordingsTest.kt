@@ -3,6 +3,7 @@ package app.pley.android.ui.phone.livetv
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -197,8 +198,9 @@ class PhoneRecordingsTest {
         show { PhoneRecordedShowScreen("quiznight", "Quiz Night", vm) }
         compose.onNodeWithText("Quiz Night").assertExists()
         compose.onNodeWithText("2 episodes").assertExists()
-        compose.onNodeWithTag(LIVE_TV_RECORDING + 7).assertExists()
-        compose.onNodeWithTag(LIVE_TV_RECORDING + 5).performClick()
+        // Each is said once: the still adds only that it was watched.
+        compose.onNodeWithTag(LIVE_TV_RECORDING + 7).assertContentDescriptionEquals("")
+        compose.onNodeWithTag(LIVE_TV_RECORDING + 5).assertContentDescriptionEquals("watched").performClick()
         // Watched: from the start.
         assertEquals(listOf(9000L to 0L), played.map { it.itemId to it.startMs })
         assertEquals(emptyList<PleyKey>(), opened)

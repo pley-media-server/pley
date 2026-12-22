@@ -200,7 +200,7 @@ internal fun PhoneRecordedShowScreen(
  */
 @Composable
 private fun RecordedEpisodeRow(recording: LiveRecording, origin: String, writer: RecordingWriter, onPlay: () -> Unit) {
-    val tile = remember(recording, origin, writer) { writer.tile(recording, origin) }
+    val still = remember(recording, origin, writer) { writer.still(recording, origin) }
     val title = writer.episodeTitle(recording)
     val line = writer.episodeLine(recording)
     val play = stringResource(R.string.item_play_named, title)
@@ -214,7 +214,7 @@ private fun RecordedEpisodeRow(recording: LiveRecording, origin: String, writer:
         verticalAlignment = Alignment.Top,
     ) {
         Box(Modifier.width(EpisodeStill).aspectRatio(16f / 9f).clip(PleyShape.TilePhone), contentAlignment = Alignment.Center) {
-            ArtworkTile(tile, TileKind.Episode, TileStyle.Phone, Modifier.matchParentSize())
+            ArtworkTile(still, TileKind.Episode, TileStyle.Phone, Modifier.matchParentSize())
             Box(Modifier.size(32.dp).background(PleyColors.OnArt, PleyShape.Circle), contentAlignment = Alignment.Center) {
                 Icon(PleyIcons.Play, contentDescription = null, size = 16.dp, tint = PleyColors.Fg)
             }
@@ -307,6 +307,9 @@ private class RecordingWriter(private val resources: Resources, private val word
             mark = MarkGlyph.of(if (r.film) ItemKind.Movie else ItemKind.Episode),
         )
     }
+
+    /** An episode's still on its show's page: the tile, saying only what the words beside it don't, that it was watched. */
+    fun still(r: LiveRecording, origin: String): ArtworkTileModel = tile(r, origin).copy(description = if (r.watched) words.watched else "")
 
     /** A show's tile: its newest recording's picture, its title, "N episodes", and how many aren't watched as the count badge. */
     fun show(s: RecordedShow, origin: String): ArtworkTileModel {
