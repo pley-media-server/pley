@@ -166,6 +166,13 @@ makes it on Windows with the Windows SDK, from `apps/desktop/msix`.
   Center gives the app (Product identity).
 - **WebView2**: a Store package can't install it. Windows 11 has it, and
   Windows Update brought it to Windows 10.
+- **Notifications**: Windows takes them from a package under the package's
+  own id only, so the app asks Windows for it (`notices.rs`).
+- **Trying it**: `apps/desktop/scripts/try-msix.ps1 -Out <folder>`, as
+  administrator, installs a copy signed for the computer, opens it and
+  runs the Windows App Certification Kit where it is installed. The
+  workflow does too, and keeps the picture and the report as
+  `desktop-microsoft-store-tried`.
 
 ### Android Auto on Google Play
 

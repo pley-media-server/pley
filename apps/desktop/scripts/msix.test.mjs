@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { manifest, storeVersion } from "./msix.mjs";
+import { manifest, storeVersion, wholeIndex } from "./msix.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(join(app, "msix/AppxManifest.xml"), "utf8");
@@ -39,5 +39,12 @@ describe("the Microsoft Store's package", () => {
     for (const picture of pictures) {
       for (const scale of [100, 200]) expect(existsSync(join(app, `msix/Assets/${picture}.scale-${scale}.png`)), `${picture} at ${scale}`).toBe(true);
     }
+  });
+
+  it("keeps every picture in one index", () => {
+    const index = '<index root="\\" startIndexAt="\\" />';
+    const config = `<resources>\n  <packaging>\n    <autoResourcePackage qualifier="Scale" />\n  </packaging>\n  ${index}\n</resources>`;
+    expect(wholeIndex(config)).toBe(`<resources>\n  ${index}\n</resources>`);
+    expect(() => wholeIndex("<resources />")).toThrow();
   });
 });

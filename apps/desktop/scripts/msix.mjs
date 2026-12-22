@@ -19,3 +19,14 @@ export function manifest(template, version) {
   if (template.split("{{version}}").length !== 2) throw new Error("the manifest has no single {{version}}");
   return template.replace("{{version}}", storeVersion(version));
 }
+
+/**
+ * makepri's [config] without its packaging element, which puts the pictures of 200% screens in an
+ * index of their own, for a bundle's resource package. In a single package Windows reads the main
+ * index alone, and would stretch the smaller pictures.
+ */
+export function wholeIndex(config) {
+  const whole = config.replace(/\s*<packaging>[\s\S]*?<\/packaging>/, "");
+  if (whole === config) throw new Error("makepri's config has no packaging element");
+  return whole;
+}

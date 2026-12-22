@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { manifest } from "./msix.mjs";
+import { manifest, wholeIndex } from "./msix.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const release = join(app, "src-tauri/target/release");
@@ -47,9 +47,11 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(files, "AppxManifest.xml"), manifest(readFileSync(join(app, "msix/AppxManifest.xml"), "utf8"), version));
 cpSync(join(app, "msix/Assets"), join(files, "Assets"), { recursive: true });
 cpSync(program, join(files, "pley-desktop.exe"));
+cpSync(join(app, "../../LICENSE"), join(files, "LICENSE.txt"));
 
 // The index of the pictures' sizes: without it Windows finds none of them by the manifest's names.
 const config = join(release, "msix-priconfig.xml");
 run(join(tools, "makepri.exe"), "createconfig", "/cf", config, "/dq", "en-US", "/o");
+writeFileSync(config, wholeIndex(readFileSync(config, "utf8")));
 run(join(tools, "makepri.exe"), "new", "/pr", files, "/cf", config, "/mn", join(files, "AppxManifest.xml"), "/of", join(files, "resources.pri"), "/o");
 run(join(tools, "makeappx.exe"), "pack", "/d", files, "/p", join(out, "pley-desktop.msix"), "/o");

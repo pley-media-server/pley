@@ -187,3 +187,14 @@ jobs:
           name: desktop-microsoft-store
           path: apps/desktop/src-tauri/target/release/bundle/msix/pley-desktop.msix
           if-no-files-found: error
+      # Installed from a signed copy and opened: a package can be made and still not start.
+      - name: Try the Store's package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./apps/desktop/scripts/try-msix.ps1 -Out msix-tried
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows' && !cancelled()
+        with:
+          name: desktop-microsoft-store-tried
+          path: msix-tried
+          if-no-files-found: ignore
