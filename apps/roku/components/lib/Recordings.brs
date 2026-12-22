@@ -31,12 +31,13 @@ function recLiveViews(available as boolean, hasRecordings as boolean) as object
     return { shown: false, views: [], opens: invalid }
 end function
 
-' The views of Live TV showing (views, as it opened) once the server says
-' whether there are recordings: Recordings comes and goes beside Guide and
-' Channels; opened on the recordings alone, it stays on them.
-function recViewsNow(views as object, hasRecordings as boolean) as object
-    if views.Count() = 0 or views[0] = "recordings" then return views
-    return recLiveViews(true, hasRecordings).views
+' The views of Live TV open, as the server says what it has. With neither
+' channels nor recordings (they went while it is open), Guide and Channels,
+' which say there are no channels.
+function recViewsNow(available as boolean, hasRecordings as boolean) as object
+    found = recLiveViews(available, hasRecordings)
+    if not found.shown then return ["guide", "channels"]
+    return found.views
 end function
 
 ' --- The Recordings view ---

@@ -72,14 +72,12 @@ sub test_recordings_live_views_are_the_fixtures()
     end for
 end sub
 
-' Live TV showing as its summary comes again.
-sub test_recordings_tab_comes_and_goes()
-    tkEqual(recViewsNow(["guide", "channels"], true), ["guide", "channels", "recordings"], "the first recording")
-    tkEqual(recViewsNow(["guide", "channels", "recordings"], true), ["guide", "channels", "recordings"], "still some")
-    tkEqual(recViewsNow(["guide", "channels", "recordings"], false), ["guide", "channels"], "the last one gone")
-    tkEqual(recViewsNow(["guide", "channels"], false), ["guide", "channels"], "recording off")
-    tkEqual(recViewsNow(["recordings"], true), ["recordings"], "opened on the recordings alone")
-    tkEqual(recViewsNow(["recordings"], false), ["recordings"], "which it stays on, saying there are none")
+' Live TV open as its summary comes again.
+sub test_recordings_views_follow_the_summary()
+    tkEqual(recViewsNow(true, true), ["guide", "channels", "recordings"], "the first recording")
+    tkEqual(recViewsNow(true, false), ["guide", "channels"], "the last one gone")
+    tkEqual(recViewsNow(false, true), ["recordings"], "the channels gone: the recordings alone")
+    tkEqual(recViewsNow(false, false), ["guide", "channels"], "neither: the channels' views, which say there are none")
 end sub
 
 sub test_recordings_summary_says_whether_live_tv_shows()

@@ -266,6 +266,8 @@ sub onServerEvent(event as object)
         onRequestEvent(data)
         return
     end if
+    ' Live TV showing asks whether it still has channels.
+    if httpString(data.type) = "live_channels_changed" and m.stack.Count() > 0 and m.stack.Peek().hasField("channelsChanged") then m.stack.Peek().channelsChanged = true
     ' Live TV's recordings, or a show's, showing are asked for again; Home
     ' asks whether Live TV still shows, as for any change below.
     if evChangesRecordings(data) and m.stack.Count() > 0 and m.stack.Peek().hasField("recordingsChanged") then m.stack.Peek().recordingsChanged = true

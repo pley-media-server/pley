@@ -14,7 +14,8 @@
 // channel list, a favorite
 // and another category listed there, every connection in use, the
 // Channels tab, the Recordings tab and a show's recordings played, the tab
-// gone with the last recording and back with the next), Search (and its Discover row's
+// gone with the last recording and back with the next, the channels gone
+// and back), Search (and its Discover row's
 // See all), Discover (a movie asked for, a show's seasons picked), the
 // managers' Requests (Approve, then Yours), a ready-to-watch notice on
 // Home whose movie's audio and subtitles are picked on its page, Settings
@@ -423,7 +424,7 @@ const mediaInfo = { shown: false };
 const season = { opened: false };
 // Live TV's recordings: the items played from Recordings and from a show's
 // page, and where each started; and Live TV with recordings alone.
-const recorded = { played: null, start: null, episode: null, episodeStart: null, gone: false, back: false, alone: false, aloneQuiet: false };
+const recorded = { played: null, start: null, episode: null, episodeStart: null, gone: false, back: false, moved: false, tabsBack: false, alone: false, aloneQuiet: false, neither: false };
 
 async function walk() {
   // A cold start of brs-node can take a while.
@@ -765,6 +766,41 @@ async function walk() {
   await settle();
   recorded.back = true;
   shoot("live-recordings-back");
+  // The channels gone while one plays: back from it, Live TV is the
+  // recordings alone, the focus in their rows, and OK plays the newest. The
+  // channels back by then, so are the tabs, on Recordings.
+  await press("left", 2); // Guide
+  since = mark();
+  await press("select");
+  await waitFor(/^GET \/api\/live\/browse\?/, since, "the guide, before the channels go");
+  await press("down", 2); // the categories, under Search
+  await press("right"); // the guide
+  since = mark();
+  await press("select");
+  await waitFor(/^POST \/api\/live\/channels\/\d+\/watch$/, since, "a channel watched as the channels go");
+  await sleep(1000);
+  fixture.liveChannels = false;
+  since = mark();
+  await press("back");
+  await waitFor(/^GET \/api\/live\/recordings$/, since, "the recordings in place of the channels gone");
+  await settle();
+  shoot("live-channels-gone");
+  recorded.moved = (await playedBy("a recording played once the channels went")) === 6002;
+  await sleep(1000);
+  fixture.liveChannels = true;
+  since = mark();
+  await press("back");
+  await waitFor(/^GET \/api\/live$/, since, "whether there are channels, back in Live TV");
+  await settle();
+  shoot("live-channels-back");
+  await press("up"); // the tabs, on Recordings
+  await press("left", 2);
+  since = mark();
+  await press("select");
+  await waitFor(/^GET \/api\/live\/browse\?/, since, "the guide's channels, back");
+  recorded.tabsBack = true;
+  await settle();
+  await press("down"); // the categories
   await press("back"); // Home
   await settle();
   since = mark();
@@ -1597,6 +1633,7 @@ async function walk() {
   // entry, without Discover), on the recordings alone, nothing of the
   // channels asked for, and the focus in the rows: OK plays the newest.
   since = mark();
+  fixture.liveAlone = true;
   await openFromMenu(2, /^GET \/api\/live\/recordings$/, "Live TV with recordings alone");
   await settle();
   shoot("live-recordings-alone");
@@ -1606,8 +1643,17 @@ async function walk() {
   await waitFor(/^POST \/api\/playback$/, since, "a recording played from Live TV with recordings alone");
   recorded.alone = fixture.playbacks[before]?.item === 6002;
   await sleep(1000);
+  // Its last recording deleted meanwhile: Live TV says there are no
+  // channels, as the categories, asked for now, have none.
+  fixture.liveAlone = false;
+  fixture.liveRecorded = false;
+  since = mark();
   await press("back"); // Live TV
+  await waitFor(/^GET \/api\/live\/groups$/, since, "the categories, with neither channels nor recordings");
   await settle();
+  recorded.neither = !seen(/^GET \/api\/live\/browse/, since);
+  shoot("live-neither");
+  fixture.liveRecorded = true;
   await press("back"); // Home
   await settle();
   fixture.liveChannels = true;
@@ -1795,6 +1841,8 @@ const checks = [
   ["asked for the recordings again back from playing one", fixture.recordingLists >= 4],
   ["took the Recordings tab away with the last recording, and showed it again with the next", recorded.gone && recorded.back],
   ["opened Live TV with recordings and no channels on the recordings alone, playing them, asking nothing of the channels", recorded.alone && recorded.aloneQuiet],
+  ["left Live TV on the recordings alone as its channels went, playing them, and brought the tabs back with the channels", recorded.moved && recorded.tabsBack],
+  ["asked for the channels, and found none, once Live TV had neither them nor recordings", recorded.neither],
   ["never kept Recordings as Live TV's view", registry !== null && !/liveViews[^\]]*recordings/.test(JSON.stringify([...registry]))],
   ["asked what requests let the profile do", asked(/^GET \/api\/requests\/summary$/)],
   ["asked at the start which requests had news", asked(/^GET \/api\/requests\?.*unseen=1/)],

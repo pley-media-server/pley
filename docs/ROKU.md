@@ -673,12 +673,15 @@ app ([API.md](API.md#recordings)). On Roku
 - **Without channels**, Live TV is in the menu while there are recordings,
   and opens on them alone: no tabs, and nothing of the channels or the
   guide is asked for.
-- **Up to date:** the list, and whether there are recordings, are asked
-  for again back from the player, and when the server says the recordings
-  changed (`live_recordings_changed`) or one was watched
-  (`user_state_changed`). The tab comes with the first recording and goes
-  with the last; gone while it shows, the tab shown before it takes its
-  place, with the focus on the categories.
+- **Up to date:** the list, and whether there are channels and
+  recordings, are asked for again back from the player, and when the
+  server says the recordings changed (`live_recordings_changed`) or one
+  was watched (`user_state_changed`); whether there are channels, also when
+  they change (`live_channels_changed`). The tab comes with the first
+  recording and goes with the last; gone while it shows, the tab shown
+  before it takes its place, with the focus on the categories. When the
+  channels go and recordings stay, Live TV moves to the recordings alone;
+  with neither, it says there are no channels.
 
 ### Remote control
 

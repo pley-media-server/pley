@@ -11,7 +11,8 @@
 ' recorded (GET /api/live/recordings) in rows, which play; it shows only
 ' while there are recordings (GET /api/live), and is never the tab kept.
 ' Without channels, Live TV is the recordings alone: no tabs, and
-' no channels or guide asked for.
+' no channels or guide asked for. The channels or the recordings coming or
+' going while it shows change it so (onSummary).
 
 sub init()
     m.tabs = m.top.findNode("tabs")
@@ -111,7 +112,7 @@ sub init()
     ' shows: the tab kept (m.view.tab) stays Guide or Channels meanwhile.
     m.tabViews = ["guide", "channels"]
     m.inRecordings = false
-    ' Which asking whether there are recordings the answer must be for.
+    ' Which asking what Live TV has the answer must be for.
     m.summaryAsked = 0
     ' The recordings' rows shown, by key; which asking the answer must be
     ' for; and whether the focus goes to them as they come.
@@ -123,6 +124,7 @@ sub init()
     m.tabs.observeField("chosen", "onTabChosen")
     m.recordings.observeField("rowItemSelected", "onRecordingSelected")
     m.top.observeField("recordingsChanged", "onRecordingsChanged")
+    m.top.observeField("channelsChanged", "onChannelsChanged")
     m.rail.observeField("itemSelected", "onRailSelected")
     m.rail.observeField("itemFocused", "onRailFocused")
     m.searchRow.observeField("itemSelected", "askSearch")
@@ -162,18 +164,19 @@ sub onActive()
         ' Live TV shows for channels or recordings (Home's menu): without
         ' channels it opens on the recordings alone, with no tabs, and
         ' nothing of the channels is asked for.
-        m.tabViews = recLiveViews(scene.liveTv, scene.liveRecordings or not scene.liveTv).views
+        m.tabViews = recViewsNow(scene.liveTv, scene.liveRecordings)
+        ' The channel last watched, kept from before the app started: the
+        ' list opens at it, as it does back from the player.
+        if scene.liveChannel = 0 then scene.liveChannel = m.view.channel
         if m.tabViews[0] = "recordings"
             m.tabs.visible = false
             m.toRecordings = true
             m.top.setFocus(true)
             showRecordings()
+            askSummary()
             return
         end if
         placeTabs()
-        ' The channel last watched, kept from before the app started: the
-        ' list opens at it, as it does back from the player.
-        if scene.liveChannel = 0 then scene.liveChannel = m.view.channel
         m.tabs.current = 0
         if m.view.tab = "channels" then m.tabs.current = 1
         m.tabs.focusIndex = m.tabs.current
@@ -222,34 +225,61 @@ sub placeTabs()
     m.count.width = room
 end sub
 
-' GET /api/live: whether there are recordings, asked for as the page shows
-' and as they change. Opened on the recordings alone, it has no tabs to
-' change.
+' GET /api/live: whether there are channels and recordings, asked for as
+' the page shows and as they change.
 sub askSummary()
-    if m.tabViews[0] = "recordings" then return
     m.summaryAsked = m.summaryAsked + 1
     uiRequest({ method: "GET", path: "/api/live", asked: m.summaryAsked }, "onSummary")
 end sub
 
-' The Recordings tab comes with the first recording and goes with the
-' last. Gone while it shows, the tab kept (Guide or Channels) takes its
-' place, and the categories its focus; in the tabs, the focus stays there.
+sub onChannelsChanged()
+    if m.top.active then askSummary()
+end sub
+
 sub onSummary(event as object)
     if event.getRoSGNode().spec.asked <> m.summaryAsked then return
     answer = event.getData()
-    ' Not answered, the tabs stay as they are.
+    ' Not answered, the views stay as they are.
     if not answer.ok then return
     summary = recSummary(answer.data)
-    m.top.getScene().liveRecordings = summary.hasRecordings
-    views = recViewsNow(m.tabViews, summary.hasRecordings)
-    if views.Count() = m.tabViews.Count() then return
-    kept = 0
-    if m.view.tab = "channels" then kept = 1
+    scene = m.top.getScene()
+    scene.liveTv = summary.available
+    scene.liveRecordings = summary.hasRecordings
+    views = recViewsNow(summary.available, summary.hasRecordings)
+    ' Leaving Recordings asks for the categories itself.
+    asks = m.inRecordings
+    if views.Count() <> m.tabViews.Count() then showViews(views)
+    if asks or m.inRecordings or m.summary = invalid then return
+    ' The channels gone, or back: the categories, asked for again, say there
+    ' are none, or show them.
+    if summary.available <> (m.summary.total > 0) then loadGroups(summary.available)
+end sub
+
+' The views Live TV has now. The Recordings tab comes with the first
+' recording and goes with the last: gone while it shows, the tab kept
+' (Guide or Channels) takes its place, and the categories its focus; in
+' the tabs, the focus stays there. The channels gone, the recordings are
+' alone, with no tabs, and have the focus; the channels back, the tabs are
+' too, and Recordings still shows.
+sub showViews(views as object)
     m.tabViews = views
-    if m.tabs.focusIndex >= views.Count() then m.tabs.focusIndex = kept
-    if m.tabs.current >= views.Count() then m.tabs.current = kept
+    alone = views[0] = "recordings"
+    m.tabs.visible = not alone
+    if alone
+        inFocus = m.top.isInFocusChain()
+        m.toRecordings = true
+        if not m.inRecordings then showRecordings()
+        if inFocus then focusRecordings()
+        return
+    end if
+    hasRecordings = views.Count() > 2
+    current = 0
+    if m.view.tab = "channels" then current = 1
+    if m.inRecordings and hasRecordings then current = 2
+    m.tabs.current = current
+    if m.tabs.focusIndex >= views.Count() then m.tabs.focusIndex = current
     placeTabs()
-    if summary.hasRecordings then return
+    if hasRecordings then return
     if m.inRecordings
         toRail = m.top.isInFocusChain() and not m.tabs.isInFocusChain()
         leaveRecordings()
@@ -289,6 +319,15 @@ sub onGroups(event as object)
     m.summary = liveSummary(answer.data)
     m.groups = liveGroups(answer.data)
     if m.summary.total = 0
+        ' Nothing stays of the channels there were, nor comes of what was
+        ' asked for them.
+        letGo()
+        m.railEntries = []
+        m.rail.content = nodesContent([])
+        m.categoryLabel.text = ""
+        m.count.text = ""
+        m.page = invalid
+        m.guide.content = invalid
         showMessage(t("livetv.page.noChannels") + Chr(10) + t("livetv.page.noChannelsHint"))
         return
     end if
@@ -492,6 +531,8 @@ sub onSearchAnswered(event as object)
     text = ""
     if dialog <> invalid then text = dialog.text.Trim()
     uiCloseDialog()
+    ' The channels went meanwhile: there are only recordings.
+    if m.inRecordings then return
     chosen = event.getData()
     actions = m.searchActions
     if actions = invalid or chosen < 0 or chosen >= actions.Count() then return
@@ -763,6 +804,7 @@ sub onGuide(event as object)
 end sub
 
 function emptyText() as string
+    if m.summary.total = 0 then return t("livetv.page.noChannels") + Chr(10) + t("livetv.page.noChannelsHint")
     if searching() then return t("livetv.page.noMatch", { search: m.query })
     if m.view.category = "favorites" then return t("livetv.page.noFavourites")
     if m.view.category = "recent" then return t("livetv.page.nothingWatched")
@@ -1389,15 +1431,20 @@ end function
 
 ' --- Recordings ---
 
-' Recordings in place of the channels: the rows as they were, and asked
-' for again. What was asked for the channels meanwhile is let go.
-sub showRecordings()
-    m.inRecordings = true
+' What was asked for the channels is let go: its answer shows nothing.
+sub letGo()
     m.asked = m.asked + 1
     m.loading = false
     m.cardsRequest = invalid
     m.cardsLoading = false
     m.toContent = false
+end sub
+
+' Recordings in place of the channels: the rows as they were, and asked
+' for again. What was asked for the channels meanwhile is let go.
+sub showRecordings()
+    m.inRecordings = true
+    letGo()
     showChannels(false)
     placeMessage(true)
     if m.recordings.content = invalid
@@ -1599,6 +1646,12 @@ function recordingsKey(key as string) as boolean
     end if
     if key = "down" and m.tabs.isInFocusChain()
         if m.recordings.visible or m.retry.visible then focusRecordings()
+        return true
+    end if
+    ' The channels went while a dialog had their focus, which came back to
+    ' them: the rows take it.
+    if not inRows and not m.tabs.isInFocusChain() and (m.recordings.visible or m.retry.visible) and (key = "up" or key = "down" or key = "left" or key = "right")
+        focusRecordings()
         return true
     end if
     return false
