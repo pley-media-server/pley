@@ -156,7 +156,10 @@ sealed class RecordedShowScreen : ShellPage
         }
     }
 
-    /// <summary>The show's recordings in a row, focus staying on the one it was on, or coming back to it from the rail.</summary>
+    /// <summary>
+    /// The show's recordings in a row, focus staying on the one it was on (on the one in its place once
+    /// it's deleted), or coming back to it from the rail.
+    /// </summary>
     void Episodes(RecordedShow show)
     {
         var now = model.Now;
@@ -169,7 +172,7 @@ sealed class RecordedShowScreen : ShellPage
         Text.Show(count, LiveText.Episodes(show.Count));
         // Focus on the page (waiting for them, too) or nowhere goes to them; elsewhere (the rail) it stays there.
         var takesFocus = Tree.Current == null || Within(Tree.Current, Group);
-        var last = Group.LastItem?.Name;
+        var last = Group.LastSpot;
         Clear();
         episodes = show.Episodes;
         var column = new RowColumnView(gate, RowTop, headerY: RowTop);
@@ -182,7 +185,7 @@ sealed class RecordedShowScreen : ShellPage
         body.Add(column);
         Group.Add(column.Group);
         Waited();
-        if (last != null) column.Group.RememberItem(last);
+        if (last != null) column.Group.RememberSpot(last);
         if (takesFocus) Tree.Enter(column.Group);
     }
 
