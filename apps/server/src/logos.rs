@@ -128,7 +128,8 @@ pub fn wants_original(offer: &Offer, asked: &[&str]) -> Option<String> {
 /// there was stays until the next refresh. A title shown that isn't the
 /// source's, or a complete offer with none for it, removes an old logo,
 /// which stood for another title or language; an incomplete one (a source
-/// didn't answer) leaves it, and leaves it to be looked for again.
+/// didn't answer) leaves it, and leaves it to be looked for again. A title,
+/// or a logo, that changed during the download stays as it is now.
 pub async fn settle(db: &Db, store: &Store, item_id: i64, language: &str, offer: &Offer) -> anyhow::Result<()> {
     let row: Option<(String, Option<String>, bool)> = sqlx::query_as(
         "SELECT title, logo, EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')
@@ -139,7 +140,7 @@ pub async fn settle(db: &Db, store: &Store, item_id: i64, language: &str, offer:
     .await?;
     let Some((shown, current, by_hand)) = row else { return Ok(()) };
     let logo = if by_hand || current.as_deref().is_some_and(is_local) {
-        current
+        current.clone()
     } else if !stands_for(offer, &shown) {
         None
     } else {
@@ -159,18 +160,23 @@ pub async fn settle(db: &Db, store: &Store, item_id: i64, language: &str, offer:
         }
         // None downloads: the one there was stays, and is looked for again
         // at the next refresh rather than at every scan.
-        if found.is_none() && !ranked.is_empty() { current } else { found }
+        if found.is_none() && !ranked.is_empty() { current.clone() } else { found }
     };
     let at = now();
     // `updated_at` is the version in the item's picture addresses: it moves
-    // only when the logo does.
+    // only when the logo does. Only while the item is still what was read:
+    // an edit, a logo chosen by hand or a scan meanwhile wins.
     sqlx::query(
         "UPDATE items SET updated_at = CASE WHEN logo IS NOT ?1 THEN ?2 ELSE updated_at END, logo = ?1, logo_at = ?2
-         WHERE id = ?3",
+         WHERE id = ?3 AND title = ?4 AND logo IS ?5
+           AND ?6 = EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')",
     )
     .bind(&logo)
     .bind(at)
     .bind(item_id)
+    .bind(&shown)
+    .bind(&current)
+    .bind(by_hand)
     .execute(&db.write)
     .await?;
     measure(db, store, Some(item_id)).await;
@@ -445,6 +451,41 @@ mod tests {
         let (logo, at) = logo_of(&db).await;
         assert_eq!(logo, Some(known(&db, THERE).await));
         assert!(at.unwrap() > 1);
+    }
+
+    /// Settles `offer` while `edit` is written, after the title was read and
+    /// before its logo is: as during a download that takes a while.
+    async fn settle_during(db: &Db, store: &Store, offer: &Offer, edit: &str) {
+        // The one connection that writes, held: what `settle` found waits.
+        let mut writer = db.write.acquire().await.unwrap();
+        let mut settling = Box::pin(settle(db, store, 1, "en", offer));
+        let waiting = tokio::time::timeout(std::time::Duration::from_millis(500), &mut settling).await;
+        assert!(waiting.is_err(), "its logo is yet to be written");
+        sqlx::raw_sql(sqlx::AssertSqlSafe(edit.to_owned())).execute(&mut *writer).await.unwrap();
+        drop(writer);
+        settling.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_edit_made_while_a_logo_downloads_wins_over_it() {
+        // Another logo chosen by hand.
+        let (db, store) = alien(Some("blob:old.png"), &[THERE]).await;
+        let o = offer("Alien", None, "en", vec![logo(THERE, Some("en"), 900)]);
+        let chosen = "INSERT INTO item_overrides (item_id, field, value) VALUES (1, 'logo', 'blob:mine.png');
+                      UPDATE items SET logo = 'blob:mine.png' WHERE id = 1";
+        settle_during(&db, &store, &o, chosen).await;
+        assert_eq!(logo_of(&db).await.0.as_deref(), Some("blob:mine.png"));
+
+        // Another title, which the logo doesn't stand for.
+        let (db, store) = alien(Some("blob:old.png"), &[THERE]).await;
+        let retitled = "UPDATE items SET title = 'Alien (1979)', logo = NULL, logo_at = NULL WHERE id = 1";
+        settle_during(&db, &store, &o, retitled).await;
+        assert_eq!(logo_of(&db).await, (None, None), "looked for again");
+
+        // Nothing changed meanwhile: the logo found is written.
+        let (db, store) = alien(None, &[THERE]).await;
+        settle_during(&db, &store, &o, "SELECT 1").await;
+        assert_eq!(logo_of(&db).await.0, Some(known(&db, THERE).await));
     }
 
     #[tokio::test]
