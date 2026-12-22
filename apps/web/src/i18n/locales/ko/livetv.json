@@ -506,6 +506,8 @@
     "newOnly": "새 에피소드만",
     "nothingNew": "편성표에 아직 새 방송이 없습니다. 재방송도 녹화하려면 끄세요: {{option}}",
     "stopSeries": "시리즈 녹화 중지",
+    "stopSeriesTitle": "이 시리즈의 녹화를 중지할까요?",
+    "stopSeriesMessage": "{{title}}: 예정된 녹화가 취소되고 옵션도 사라집니다. 이미 녹화된 것은 남습니다.",
     "record": "녹화",
     "recordSeries": "시리즈 녹화",
     "cancelRecording": "녹화 취소",

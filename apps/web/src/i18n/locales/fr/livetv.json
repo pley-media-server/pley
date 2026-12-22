@@ -572,6 +572,8 @@
     "newOnly": "Nouveaux épisodes uniquement",
     "nothingNew": "Le guide n’annonce encore rien de nouveau. Pour enregistrer aussi les rediffusions, désactivez « {{option}} ».",
     "stopSeries": "Arrêter la série",
+    "stopSeriesTitle": "Arrêter d'enregistrer cette série ?",
+    "stopSeriesMessage": "« {{title}} » : ses enregistrements à venir sont annulés et ses options perdues. Ce qui est déjà enregistré reste.",
     "record": "Enregistrer",
     "recordSeries": "Enregistrer la série",
     "cancelRecording": "Annuler l'enregistrement",

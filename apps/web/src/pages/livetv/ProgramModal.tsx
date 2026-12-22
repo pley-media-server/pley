@@ -8,7 +8,6 @@ import {
   ruleOf,
   useAddRule,
   useDeleteRecording,
-  useDeleteRule,
   useLiveSummary,
   useRecord,
   useRecordingRules,
@@ -24,6 +23,7 @@ import { useToast } from "@/components/Toast";
 import { Badge, Button, ProgressBar } from "@/components/ui";
 import { sizedImage } from "@/lib/images";
 import { ChannelLogo, formatGuideDay, formatSpan, liveUrl, timeLeft, useNow } from "./common";
+import { StopSeries } from "./StopSeries";
 import { WhyNotRecord } from "./WhyNotRecord";
 
 /** A program's details, with what can be done with its channel. */
@@ -155,7 +155,6 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
   const record = useRecord(sayError);
   const cancel = useDeleteRecording(sayError);
   const addRule = useAddRule(sayError);
-  const deleteRule = useDeleteRule(sayError);
   if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} className="mt-5 text-xs text-subtle" />;
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
@@ -197,9 +196,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
           </Button>
         )}
         {rule ? (
-          <Button variant="outline" size="sm" icon={<Repeat className="size-4" />} loading={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id)}>
-            {t("recordings.stopSeries")}
-          </Button>
+          <StopSeries rule={rule} variant="outline" icon={<Repeat className="size-4" />} />
         ) : (
           <Button
             variant="outline"

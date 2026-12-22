@@ -572,6 +572,8 @@
     "newOnly": "Solo episodios nuevos",
     "nothingNew": "La guía aún no tiene nada nuevo. Para grabar también las repeticiones, desactiva «{{option}}».",
     "stopSeries": "Dejar de grabar la serie",
+    "stopSeriesTitle": "¿Dejar de grabar esta serie?",
+    "stopSeriesMessage": "«{{title}}»: se cancelan sus próximas grabaciones y se pierden sus opciones. Lo ya grabado se queda.",
     "record": "Grabar",
     "recordSeries": "Grabar la serie",
     "cancelRecording": "Cancelar la grabación",

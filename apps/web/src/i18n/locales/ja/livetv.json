@@ -506,6 +506,8 @@
     "newOnly": "新しいエピソードのみ",
     "nothingNew": "番組表に新しい放送はまだありません。再放送も録画するには「{{option}}」をオフにします。",
     "stopSeries": "シリーズ録画をやめる",
+    "stopSeriesTitle": "このシリーズの録画をやめますか？",
+    "stopSeriesMessage": "「{{title}}」の予定の録画はキャンセルされ、オプションも失われます。録画済みのものは残ります。",
     "record": "録画",
     "recordSeries": "シリーズを録画",
     "cancelRecording": "録画をキャンセル",

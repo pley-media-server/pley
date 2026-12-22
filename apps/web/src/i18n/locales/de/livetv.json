@@ -539,6 +539,8 @@
     "newOnly": "Nur neue Folgen",
     "nothingNew": "Im Programm steht noch nichts Neues. Um auch Wiederholungen aufzunehmen, schalte „{{option}}“ aus.",
     "stopSeries": "Serie beenden",
+    "stopSeriesTitle": "Diese Serie nicht mehr aufnehmen?",
+    "stopSeriesMessage": "„{{title}}“: Geplante Aufnahmen entfallen, und die Optionen der Serie gehen verloren. Was schon aufgenommen ist, bleibt.",
     "record": "Aufnehmen",
     "recordSeries": "Serie aufnehmen",
     "cancelRecording": "Aufnahme abbrechen",

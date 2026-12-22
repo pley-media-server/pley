@@ -605,6 +605,8 @@
     "newOnly": "Tylko nowe odcinki",
     "nothingNew": "W programie TV nie ma jeszcze nic nowego. Aby nagrywać też powtórki, wyłącz „{{option}}”.",
     "stopSeries": "Przestań nagrywać serial",
+    "stopSeriesTitle": "Przestać nagrywać ten serial?",
+    "stopSeriesMessage": "„{{title}}”: zaplanowane nagrania zostaną anulowane, a opcje serialu przepadną. To, co już nagrane, zostaje.",
     "record": "Nagraj",
     "recordSeries": "Nagrywaj serial",
     "cancelRecording": "Anuluj nagranie",

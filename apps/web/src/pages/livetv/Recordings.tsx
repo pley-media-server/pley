@@ -28,7 +28,6 @@ import {
   pastLatest,
   recordingError,
   useDeleteRecording,
-  useDeleteRule,
   useKeepRecording,
   useLiveSummary,
   useRecordingRules,
@@ -48,6 +47,7 @@ import { useElementWidth } from "@/lib/hooks";
 import { formatBytes, formatDay } from "@/lib/format";
 import { playUrl } from "@/lib/usePlayItem";
 import { formatGuideDay, formatSpan, useNow } from "./common";
+import { StopSeries } from "./StopSeries";
 import { WhyNotRecord } from "./WhyNotRecord";
 
 /** How many recordings to come are shown at first: a program on every hour has a hundred. */
@@ -681,7 +681,6 @@ function RuleRow({ rule, recordings, canRecord }: { rule: RecordingRule; recordi
   const toast = useToast();
   const sayError = (err: unknown) => toast.error(recordingError(err));
   const update = useUpdateRule(sayError);
-  const remove = useDeleteRule(sayError);
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<{ latest: number; count: number; bytes: number } | null>(null);
   const keepLatest = (latest: number) => update.mutate({ id: rule.id, keep_latest: latest }, { onSettled: () => setAsking(null) });
@@ -726,9 +725,7 @@ function RuleRow({ rule, recordings, canRecord }: { rule: RecordingRule; recordi
           >
             {t("recordings.seriesOptions")}
           </Button>
-          <Button variant="ghost" size="sm" icon={<X className="size-4" />} loading={remove.isPending} onClick={() => remove.mutate(rule.id)}>
-            {t("recordings.stopSeries")}
-          </Button>
+          <StopSeries rule={rule} variant="ghost" icon={<X className="size-4" />} />
         </div>
       </div>
       {open ? (

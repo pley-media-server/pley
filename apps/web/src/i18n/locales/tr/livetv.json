@@ -539,6 +539,8 @@
     "newOnly": "Yalnızca yeni bölümler",
     "nothingNew": "Yayın akışında henüz yeni bir şey yok. Tekrarları da kaydetmek için şunu kapatın: {{option}}.",
     "stopSeries": "Diziyi durdur",
+    "stopSeriesTitle": "Bu dizinin kaydı durdurulsun mu?",
+    "stopSeriesMessage": "“{{title}}”: sıradaki kayıtları iptal edilir ve seçenekleri silinir. Kaydedilmiş olanlar kalır.",
     "record": "Kaydet",
     "recordSeries": "Diziyi kaydet",
     "cancelRecording": "Kaydı iptal et",

@@ -539,6 +539,8 @@
     "newOnly": "New episodes only",
     "nothingNew": "The guide has nothing new of it yet. To record reruns too, turn off {{option}}.",
     "stopSeries": "Stop series",
+    "stopSeriesTitle": "Stop recording this series?",
+    "stopSeriesMessage": "“{{title}}”: its recordings to come are canceled and its options forgotten. What is already recorded stays.",
     "record": "Record",
     "recordSeries": "Record series",
     "cancelRecording": "Cancel recording",

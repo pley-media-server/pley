@@ -506,6 +506,8 @@
     "newOnly": "仅新剧集",
     "nothingNew": "节目指南中暂时没有新节目。要同时录制重播，请关闭“{{option}}”。",
     "stopSeries": "停止录制系列",
+    "stopSeriesTitle": "停止录制此系列？",
+    "stopSeriesMessage": "“{{title}}”即将进行的录制将被取消，其选项也会丢失。已录制的内容会保留。",
     "record": "录制",
     "recordSeries": "录制系列",
     "cancelRecording": "取消录制",

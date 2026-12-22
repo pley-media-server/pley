@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Channel, Program } from "@/api/livetv";
@@ -106,6 +106,11 @@ describe("ProgramModal", () => {
     });
     renderWithProviders(<ProgramModal channel={channel} program={program({ recording: "scheduled", series_rule: true })} onClose={() => undefined} />);
     await user.click(await screen.findByRole("button", { name: "Stop series" }));
+    // It asks: the series' options go with it.
+    const question = screen.getByRole("dialog", { name: "Stop recording this series?" });
+    expect(question).toHaveTextContent("its recordings to come are canceled");
+    expect(series).toBe(true);
+    await user.click(within(question).getByRole("button", { name: "Stop series" }));
     expect(await screen.findByRole("button", { name: "Record series" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Will be recorded")).not.toBeInTheDocument());
   });
