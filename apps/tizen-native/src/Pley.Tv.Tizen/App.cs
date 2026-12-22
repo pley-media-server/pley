@@ -443,8 +443,8 @@ class App : NUIApplication
     /// <summary>
     /// Switch profile: "Who's watching?" over the pages, in Midnight, so Back keeps the profile and
     /// shows <paramref name="tv"/>'s page as it was, its focus included. Hidden meanwhile, the pages ask
-    /// for nothing: what they drew would be in Midnight too. A profile chosen, or the sign-in ended,
-    /// takes everything's place, and they go.
+    /// for nothing: what they draw is in Midnight too, and drawn again on Back. A profile chosen, or the
+    /// sign-in ended, takes everything's place, and they go.
     /// </summary>
     void SwitchProfile(TvShell tv)
     {
@@ -454,19 +454,32 @@ class App : NUIApplication
         tv.Tree.Blur();
         tv.View.Hide();
         state.HoldRefresh(true);
+        // What they draw all the same (an answer already on its way, the music's next track) is in Midnight.
+        var items = tv.Tree.Items();
+        var tracks = tv.Pages.Any(p => p is NowPlayingScreen or AlbumScreen or ArtistScreen);
+        var played = false;
+        void Played(NowPlaying? now) => played = true;
+        music.Now.Changed += Played;
         state.ShowingOutside(true);
         var screen = switching = new ProfilesScreen(shell, profiles, images, Approval);
         screen.Gone += () =>
         {
             switching = null;
+            music.Now.Changed -= Played;
             // Back, and not another page in their place.
             var back = pages == tv;
-            if (back) state.ShowingOutside(false);
+            if (back)
+            {
+                state.ShowingOutside(false);
+                // Redraw then draws the pages again, in the profile's theme.
+                var drawn = (played && tracks) || !tv.Tree.Items().SequenceEqual(items);
+                if (drawn && state.Theme.Value != ThemePick.Default) drawnTheme = null;
+            }
             state.HoldRefresh(false);
             if (!back) return;
             tv.View.Show();
             tv.Top?.Enter();
-            // Another language or format heard meanwhile.
+            // Another language or format heard meanwhile, or something drawn in Midnight.
             ui.Post(Redraw);
         };
         shell.Push(screen);
