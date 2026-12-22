@@ -266,8 +266,14 @@ pub(crate) async fn start_watching(
         // waited would leave it counted for good.
         let live = state.live.clone();
         let user_id = user.id;
-        tokio::spawn(async move { live.watched(user_id, id).await });
+        tokio::spawn(async move {
+            live.end_if_revoked(user_id).await;
+            live.watched(user_id, id).await;
+        });
     } else {
+        // Taken from the account since it was asked, before this counted as
+        // watching.
+        state.live.end_if_revoked(user.id).await;
         state.live.watched(user.id, id).await;
     }
     Ok((watching, channel))

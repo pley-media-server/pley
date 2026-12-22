@@ -974,6 +974,76 @@ async fn live_tv_is_open_to_the_household_or_to_people_by_name() {
     assert!(may_watch(&app, &admin).await, "administrators always");
 }
 
+#[tokio::test]
+async fn losing_live_tv_ends_what_the_account_watches_and_nobody_elses() {
+    let (base, _) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    let (carol, _) = app.user(&admin, "carol", json!({})).await;
+    let url = format!("{base}/list.m3u");
+    app.post("/api/live/sources", &admin, json!({"name": "P", "kind": "m3u", "url": url})).await;
+    wait_until_read(&app, &admin).await;
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["access"] = json!("home");
+    app.put("/api/live/settings", &admin, settings.clone()).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    // On the same connection all along.
+    let (_, hers) = first_bytes(open_stream(&app, &carol, one, "phone").await.1).await;
+    let mut hers = std::pin::pin!(hers);
+
+    let denied = {
+        let mut denied = settings.clone();
+        denied["denied_users"] = json!([bob_id]);
+        denied
+    };
+    let (rules, account) = ("/api/live/settings".to_owned(), format!("/api/users/{bob_id}"));
+    for (method, uri, taken, given) in [
+        (Method::PUT, &rules, denied, settings),
+        (Method::PATCH, &account, json!({"home": false}), json!({"home": true})),
+        (Method::PATCH, &account, json!({"max_age": 12}), json!({"max_age": null})),
+        (Method::PATCH, &account, json!({"disabled": true}), json!({"disabled": false})),
+        (Method::DELETE, &account, Value::Null, Value::Null),
+    ] {
+        let change = |body: Value| app.call(method.clone(), uri, Some(&admin), Some(body), &[]);
+        // An app's session, and the stream it reads.
+        let watching = app.post(&format!("/api/live/channels/{one}/watch"), &bob, json!({"client_id": "tv"})).await;
+        assert_eq!(watching.status, StatusCode::OK, "{:?}", watching.body);
+        let session = watching.body["session_id"].as_str().unwrap().to_owned();
+        let (_, his) = first_bytes(open_stream(&app, &bob, one, "tv-stream").await.1).await;
+        let mut his = std::pin::pin!(his);
+        // Past the check made as a stream starts.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+
+        let mut events = app.state.events.subscribe();
+        let done = change(taken.clone()).await;
+        assert!(done.status.is_success(), "{taken}: {:?}", done.body);
+        let ended = async { while his.next().await.is_some() {} };
+        assert!(tokio::time::timeout(Duration::from_secs(5), ended).await.is_ok(), "{taken}: his stream goes on");
+        let stopped = told(&mut events, "session_stopped");
+        let ended = json!({"type": "session_stopped", "session_id": session, "message": null, "by_admin": true});
+        assert_eq!(stopped, [ended], "{taken}: his session is told, once");
+        assert!(tokio::time::timeout(Duration::from_secs(5), hers.next()).await.unwrap().is_some(), "hers goes on");
+
+        // His session is over, whatever he may watch later.
+        if !given.is_null() {
+            assert!(change(given).await.status.is_success());
+            let gone = app.get(&format!("/api/live/sessions/{session}/index.m3u8"), &bob).await;
+            assert_eq!(gone.status, StatusCode::GONE, "{taken}: {:?}", gone.body);
+        }
+    }
+
+    // Settings that take it from nobody end nobody.
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["access"] = json!("everyone");
+    app.put("/api/live/settings", &admin, settings).await;
+    assert_eq!(stream_readers(&app, &admin, one).await, 1);
+    // Nor does a database that can't say who may watch.
+    app.state.db.read.close().await;
+    app.state.live.end_revoked().await;
+    assert!(tokio::time::timeout(Duration::from_secs(5), hers.next()).await.unwrap().is_some(), "hers goes on");
+}
+
 async fn may_watch(app: &TestApp, token: &str) -> bool {
     app.get("/api/live/channels", token).await.status == StatusCode::OK
 }
@@ -1084,10 +1154,15 @@ async fn the_home_counts_as_the_connection_is_taken_over() {
 
 /// The `live_taken_over` events sent so far, as their streams see them.
 fn taken_over(events: &mut tokio::sync::broadcast::Receiver<pley::events::ServerEvent>) -> Vec<Value> {
+    told(events, "live_taken_over")
+}
+
+/// The events of type `kind` sent so far.
+fn told(events: &mut tokio::sync::broadcast::Receiver<pley::events::ServerEvent>, kind: &str) -> Vec<Value> {
     let mut told = Vec::new();
     while let Ok(event) = events.try_recv() {
         let json = serde_json::to_value(&event).unwrap();
-        if json["type"] == "live_taken_over" {
+        if json["type"] == kind {
             told.push(json);
         }
     }

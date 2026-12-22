@@ -486,6 +486,7 @@ pub async fn update_user(
     if body.request_access.is_some() || sees_otherwise {
         state.events.send(ServerEvent::RequestsSettingsChanged { user_id: Some(id) });
     }
+    state.live.end_if_revoked(id).await;
     Ok(Json(admin_view(&state, id).await?))
 }
 
@@ -520,6 +521,7 @@ pub async fn delete_user(
     state.auth.forget_user(id);
     // An app it was signing in gets nothing.
     state.oauth.forget_user(id);
+    state.live.end_if_revoked(id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

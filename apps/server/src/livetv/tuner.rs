@@ -1160,6 +1160,36 @@ impl Tuners {
         Some(Ok(()))
     }
 
+    /// The accounts watching now.
+    pub fn watchers(&self) -> HashSet<i64> {
+        self.viewers.lock().values().map(|v| v.user_id).collect()
+    }
+
+    /// Ends everything `user_id` watches, as [`Self::stop`] by an
+    /// administrator does; whether that was anything.
+    pub fn stop_user(&self, user_id: i64) -> bool {
+        let ended: Vec<Viewer> =
+            self.viewers.lock().extract_if(|_, v| v.user_id == user_id).map(|(_, viewer)| viewer).collect();
+        for viewer in &ended {
+            viewer.stopped.cancel();
+            self.remember_ended(viewer, None);
+            // An app's stream reader is its watch session, which is told.
+            if !ended.iter().any(|session| viewer.reads_for(session)) {
+                self.events.send(ServerEvent::SessionStopped {
+                    user_id,
+                    session_id: viewer.id.clone(),
+                    message: None,
+                    by_admin: true,
+                });
+            }
+        }
+        if !ended.is_empty() {
+            self.events.send(ServerEvent::LiveTunersChanged);
+            self.events.send(ServerEvent::SessionsChanged { user_id });
+        }
+        !ended.is_empty()
+    }
+
     /// What the transcoder makes of the channel a session watches, once it
     /// has looked at its first moment (starting its live job when there is
     /// none yet, which makes nothing until a player asks for its playlist);
