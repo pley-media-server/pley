@@ -291,6 +291,19 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(xbmcgui.questions, [("Live TV stopped", "Alex is watching Two now, on the connection this channel used.", "OK", "Watch again")])
         self.assertEqual(self.played, [], "OK leaves it stopped")
 
+    def test_a_channel_taken_over_stops_without_waiting_for_kodi(self):
+        del self.player.stop, xbmc.builtins[:], xbmc.asked[:]
+        self.playing = "http://127.0.0.1:5000/s3cret/api/live/channels/1/stream.ts?client_id=kodi-1"
+        with mock.patch.object(self.service, "TAKEN_GRACE", 0.05):
+            self.taken(1)
+            # Its stream ends before Kodi has stopped: the dialog says why, alone.
+            self.player.live_ended("/api/live/channels/1/stream.ts?client_id=kodi-1")
+            self.taken(1)
+            self.wait(lambda: xbmcgui.questions)
+            time.sleep(0.1)
+        self.assertEqual((xbmc.builtins, xbmc.asked), (["PlayerControl(Stop)"], []))
+        self.assertEqual((len(xbmcgui.questions), xbmcgui.notified), (1, []))
+
     def test_watch_again_plays_the_channel_as_any_is_played(self):
         self.playing = "http://127.0.0.1:5000/s3cret/api/live/channels/1/stream.ts?client_id=kodi-1"
         xbmcgui.answers.append(True)
