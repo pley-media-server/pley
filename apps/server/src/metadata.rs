@@ -799,9 +799,12 @@ impl MetadataAgent {
         };
         if let Some(title) = title {
             match self.providers.fanart_logos(pass, title).await {
-                Some(logos) => offer.logos.extend(logos),
+                fanart::Logos::Found(logos) => offer.logos.extend(logos),
+                // A logo there already may be fanart.tv's, and stays. With
+                // none, the title is done with until there is a new key.
+                fanart::Logos::Rejected => offer.complete &= !item.has_logo,
                 // A logo of fanart.tv's that fits may be there still.
-                None => offer.complete = false,
+                fanart::Logos::Later => offer.complete = false,
             }
         }
     }

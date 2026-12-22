@@ -127,7 +127,7 @@ its console window, or signing out.
 - Movies and shows get their title logo, the title drawn as a picture that
   apps show in place of the plain title, from TMDB, or TheTVDB for shows it
   describes. With a fanart.tv key, a title they have none for gets
-  fanart.tv's. Only a logo in the metadata language, one without words, or
+  fanart.tv's; saving a new key looks those up again. Only a logo in the metadata language, one without words, or
   one in the original language for a title shown by its original name is
   taken; otherwise apps show the plain title. A `clearlogo.png` beside the
   title wins (see [API.md](API.md#title-logos)).

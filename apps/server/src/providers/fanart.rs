@@ -71,6 +71,18 @@ pub enum TitleId {
     Show(i64),
 }
 
+/// What became of asking fanart.tv for a title's logos.
+#[derive(Debug, PartialEq)]
+pub enum Logos {
+    /// All it has: none when it isn't asked, without a key.
+    Found(Vec<Candidate>),
+    /// It rejects the key: a new one has titles without a logo looked up
+    /// again.
+    Rejected,
+    /// It didn't answer: the next scan asks again.
+    Later,
+}
+
 /// What became of asking fanart.tv about an artist.
 #[derive(Debug, PartialEq)]
 pub enum Answer {
@@ -185,16 +197,16 @@ impl Fanart {
     }
 
     /// The title logos fanart.tv has for `title`, asked in `pass`, which
-    /// the lookups running at once share: none without a key, `None` when
-    /// fanart.tv wasn't asked or didn't answer (a rejected key, a failure,
-    /// the pass no longer asking).
-    pub async fn logos(&self, pass: &Mutex<Pass>, title: TitleId) -> Option<Vec<Candidate>> {
+    /// the lookups running at once share.
+    pub async fn logos(&self, pass: &Mutex<Pass>, title: TitleId) -> Logos {
         let key = {
             let pass = pass.lock();
-            if pass.key.is_empty() {
-                return Some(Vec::new());
+            match pass.asking() {
+                Some(key) => key.to_owned(),
+                None if pass.key.is_empty() => return Logos::Found(Vec::new()),
+                None if pass.rejected => return Logos::Rejected,
+                None => return Logos::Later,
             }
-            pass.asking()?.to_owned()
         };
         let path = match title {
             TitleId::Movie(tmdb_id) => format!("movies/{tmdb_id}"),
@@ -204,12 +216,13 @@ impl Fanart {
         pass.lock().record(&result);
         let found = match result {
             Ok(found) => found,
-            Err(ProviderError::NotFound) => return Some(Vec::new()),
-            Err(_) => return None,
+            Err(ProviderError::NotFound) => return Logos::Found(Vec::new()),
+            Err(ProviderError::Unauthorized(_)) => return Logos::Rejected,
+            Err(_) => return Logos::Later,
         };
         let hd = found.hdmovielogo.iter().chain(&found.hdtvlogo).map(|i| (i, HD_LOGO_WIDTH));
         let older = found.movielogo.iter().chain(&found.clearlogo).map(|i| (i, LOGO_WIDTH));
-        Some(hd.chain(older).filter_map(|(image, width)| logo(image, width)).collect())
+        Logos::Found(hd.chain(older).filter_map(|(image, width)| logo(image, width)).collect())
     }
 
     /// fanart.tv's answer at `path`.

@@ -148,11 +148,17 @@ pub async fn settings_changed(db: &Db, before: &Settings, after: &Settings) -> s
         )
         .execute(&db.write)
         .await?;
+        // And movies and shows without a title logo, music metadata or not.
+        sqlx::query(
+            "UPDATE items SET logo_at = NULL
+             WHERE kind IN ('movie', 'show') AND logo IS NULL AND logo_at IS NOT NULL AND metadata_locked = 0",
+        )
+        .execute(&db.write)
+        .await?;
     }
     let books = after.book_metadata && !before.book_metadata;
     let nfo = before.read_nfo != after.read_nfo;
-    let fanart = fanart_key && after.music_metadata;
-    Ok(tmdb_key || tvdb_key || music || fanart || books || nfo || (tv_changed && tv.is_some()))
+    Ok(tmdb_key || tvdb_key || music || fanart_key || books || nfo || (tv_changed && tv.is_some()))
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -387,16 +393,12 @@ impl Providers {
         parking_lot::Mutex::new(fanart::Pass::new(&self.fanart_key()))
     }
 
-    /// The title logos fanart.tv has for `title`, asked in `pass`: `None`
-    /// when it didn't answer ([`fanart::Fanart::logos`]).
-    pub async fn fanart_logos(
-        &self,
-        pass: &parking_lot::Mutex<fanart::Pass>,
-        title: fanart::TitleId,
-    ) -> Option<Vec<crate::logos::Candidate>> {
+    /// The title logos fanart.tv has for `title`, asked in `pass`
+    /// ([`fanart::Fanart::logos`]).
+    pub async fn fanart_logos(&self, pass: &parking_lot::Mutex<fanart::Pass>, title: fanart::TitleId) -> fanart::Logos {
         match &self.fanart {
             Some(fanart) => fanart.logos(pass, title).await,
-            None => Some(Vec::new()),
+            None => fanart::Logos::Found(Vec::new()),
         }
     }
 

@@ -1955,7 +1955,7 @@ its own `logo_url`, and its seasons and episodes carry their show's, with
      `clearlogo` or `logo` in its folder (Kodi's names);
   3. the metadata source's: TMDB's, which come with the title's details,
      or TheTVDB's ClearLogos for a show from TheTVDB;
-  4. with a fanart.tv key (Settings → Server), fanart.tv's, for a title
+  4. with a fanart.tv key (Settings → Metadata), fanart.tv's, for a title
      its source has none for that fits: a movie by its TMDB id, a show by
      its TheTVDB id.
 - **Which one**: in the metadata language (of its region first where the
@@ -1967,12 +1967,14 @@ its own `logo_url`, and its seasons and episodes carry their show's, with
   than its source's gets none from a source, and the plain title is
   shown. Pley never fetches, stores or serves an SVG; TMDB's are taken as
   PNGs.
-- A logo found online stays while a source doesn't answer, or has no
-  logos to give (TVmaze); it goes when the title shown changes, or when
-  every source answered with none that fits.
+- A logo found online stays while a source doesn't answer, rejects its
+  key, or has no logos to give (TVmaze); it goes when the title shown
+  changes, or when every source answered with none that fits. One found
+  while the title is edited, or another logo chosen, isn't taken.
 - Titles matched before Pley fetched logos, or retitled since, get theirs
   at the next library scan, looked for once (and at the next scan again
-  while a source doesn't answer).
+  while a source doesn't answer). A new fanart.tv key has titles without a
+  logo looked up again.
 - **`on=dark|light`**: the tone of the app's theme (default `dark`). A logo
   drawn dark on nothing is made light on a dark screen, and one drawn
   white made dark on a light one, colors keeping their hue; any other is
@@ -5290,10 +5292,11 @@ interface Settings {
   tvdb_api_key: string;             // the administrator's own TheTVDB v4 key; "" = Pley's
   tvdb_pin: string;                 // TheTVDB subscriber PIN, sent with either key; a user-supported key needs one
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
-  fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
-                                    // default: fanart.tv isn't asked). Up to 128 ASCII characters, no
+  fanart_api_key: string;           // fanart.tv personal key, for artists' pictures and title logos; "" =
+                                    // not set (the default: fanart.tv isn't asked). Up to 128 ASCII characters, no
                                     // spaces. A new key looks up again the artists MusicBrainz knows
-                                    // that miss a picture or background
+                                    // that miss a picture or background, and the movies and shows
+                                    // without a title logo
   book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
                                     // true; see CONFIGURATION.md). A change scans every library

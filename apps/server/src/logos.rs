@@ -196,6 +196,8 @@ pub struct Automatic {
     pub title: String,
     pub tmdb_id: Option<i64>,
     pub tvdb_id: Option<i64>,
+    /// Whether it has a logo already, found online.
+    pub has_logo: bool,
 }
 
 /// Movie or show `item_id`, unless its logo was chosen by hand or is a local
@@ -210,9 +212,15 @@ pub async fn automatic(db: &Db, item_id: i64) -> sqlx::Result<Option<Automatic>>
     .bind(item_id)
     .fetch_optional(&db.read)
     .await?;
-    Ok(row
-        .filter(|(.., logo, by_hand)| !by_hand && !logo.as_deref().is_some_and(is_local))
-        .map(|(kind, title, tmdb_id, tvdb_id, ..)| Automatic { kind, title, tmdb_id, tvdb_id }))
+    Ok(row.filter(|(.., logo, by_hand)| !by_hand && !logo.as_deref().is_some_and(is_local)).map(
+        |(kind, title, tmdb_id, tvdb_id, logo, _)| Automatic {
+            kind,
+            title,
+            tmdb_id,
+            tvdb_id,
+            has_logo: logo.is_some(),
+        },
+    ))
 }
 
 /// Measure logos not measured yet (all of them, or item `only`'s): a new

@@ -419,6 +419,21 @@ impl TestApp {
             .unwrap()
     }
 
+    /// When a title logo was last looked for, for item `id`.
+    async fn logo_at(&self, id: &Value) -> Option<i64> {
+        sqlx::query_scalar("SELECT logo_at FROM items WHERE id = ?")
+            .bind(id.as_i64().unwrap())
+            .fetch_one(&self.state.db.read)
+            .await
+            .unwrap()
+    }
+
+    async fn save_settings(&self, token: &str, settings: Value) {
+        let (status, body) = self.call(Method::PUT, "/api/settings", Some(token), Some(settings)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        self.wait_for_scans().await;
+    }
+
     async fn scan(&self, token: &str, lib: i64) {
         let (status, body) =
             self.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(token), Some(json!({}))).await;
@@ -843,6 +858,38 @@ async fn a_matched_shows_logo_comes_from_thetvdb_with_pleys_key() {
     app.scan(&token, tv).await;
     assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
     assert_eq!(mock.requested("GET /tvdb/series/290001/extended"), asked + 1);
+}
+
+/// A key fanart.tv rejects: a title no source has a logo for is looked up
+/// once, not at every scan, and one with a logo keeps it. A new key has
+/// those without one looked up again, music metadata on or off.
+#[tokio::test]
+async fn title_logos_with_a_rejected_fanart_tv_key_then_a_new_one() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_picture(FANART_MOVIE_LOGO).await;
+    let token = app.setup_admin().await;
+    app.save_settings(&token, json!({"fanart_api_key": "wrong-key", "tmdb_api_key": "test-key"})).await;
+    app.media_file("movies/Signal Lost (2011).mkv");
+    let movies = app.library(&token, "movies", "movies").await;
+    let film = app.single_item(&token, movies).await;
+    assert_eq!(film.get("logo_url"), None);
+    assert!(app.logo_at(&film["id"]).await.is_some(), "looked for");
+    let asked = || (mock.requested("GET /tmdb/movie/603"), mock.requested("GET /fanart/"));
+    let before = asked();
+    for _ in 0..2 {
+        app.scan(&token, movies).await;
+    }
+    assert_eq!(asked(), before, "not again at every scan");
+
+    app.save_settings(&token, json!({"fanart_api_key": "fanart-key"})).await;
+    assert_eq!(app.logo_from(&film["id"]).await.as_deref(), Some(FANART_MOVIE_LOGO));
+
+    // The key expires: the logo it brought stays through a refresh.
+    app.save_settings(&token, json!({"fanart_api_key": "expired-key"})).await;
+    let id = film["id"].as_i64().unwrap();
+    app.state.metadata.refresh_item(id).await.unwrap();
+    assert_eq!(app.logo_from(&film["id"]).await.as_deref(), Some(FANART_MOVIE_LOGO));
 }
 
 /// Books from Open Library by their title and writer, from Audnexus once
