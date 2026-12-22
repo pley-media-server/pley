@@ -254,13 +254,15 @@ private fun DeleteDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = PleyColors.Fg,
                 )
+                val failed = confirmation.failed
                 when {
-                    confirmation.failed != null -> DeleteNotice(confirmation.failed.message.orEmpty())
+                    failed != null -> DeleteNotice(failed.message.orEmpty())
                     plan == null -> Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
                         DelayedSpinner(stringResource(R.string.item_loading))
                     }
                     else -> {
                         val ways = plan.ways
+                        val serviceWhy = plan.serviceWhy
                         if (ways.size > 1) {
                             DeleteHeading(stringResource(R.string.item_delete_with))
                             ways.forEach { way ->
@@ -313,8 +315,8 @@ private fun DeleteDialog(
                                     modifier = Modifier.testTag("$ITEM_DELETE_IN_ARR.$choice"),
                                 )
                             }
-                        } else if (service != null && plan.serviceWhy != null && ways.any { it.able } && ways.none { it.by == "arr" }) {
-                            Text(plan.serviceWhy.capitalized(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+                        } else if (service != null && serviceWhy != null && ways.any { it.able } && ways.none { it.by == "arr" }) {
+                            Text(serviceWhy.capitalized(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
                         }
                     }
                 }

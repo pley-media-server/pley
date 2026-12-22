@@ -80,6 +80,32 @@
     <string name="item_action_go_to_show">番組へ移動</string>
     <string name="item_action_go_to_season">シーズンへ移動</string>
     <string name="item_action_open">開く</string>
+    <string name="item_action_delete">削除…</string>
+    <string name="item_deleting">削除中…</string>
+    <string name="item_delete_movie_title">この映画を削除しますか？</string>
+    <string name="item_delete_show_title">この番組を削除しますか？</string>
+    <string name="item_delete_season_title">このシーズンを削除しますか？</string>
+    <string name="item_delete_episode_title">このエピソードを削除しますか？</string>
+    <plurals name="item_delete_size">
+        <item quantity="other">ファイル%1$d個、%2$s</item>
+    </plurals>
+    <string name="item_delete_with">ファイルを削除する方法</string>
+    <string name="item_delete_by_arr_hint">ごみ箱が設定されていれば、ごみ箱へ移動します</string>
+    <string name="item_delete_by_pley_hint">ディスクから完全に削除します</string>
+    <string name="item_delete_only_arr">%1$sがファイルを削除します。ごみ箱が設定されていれば、ごみ箱へ移動します。</string>
+    <string name="item_delete_only_pley">Pleyがディスクからファイルを削除します。この操作は取り消せません。</string>
+    <string name="item_delete_no_way">現在、どちらの方法でもこれらのファイルを削除できません。</string>
+    <string name="item_delete_in_service">%1$sでの扱い</string>
+    <string name="item_delete_unmonitor">監視を解除</string>
+    <string name="item_delete_remove">削除</string>
+    <string name="item_delete_keep">そのままにする</string>
+    <string name="item_delete_unmonitor_hint">%1$sが再びダウンロードしないようにします。</string>
+    <string name="item_delete_keep_hint">%1$sが再びダウンロードすることがあります。</string>
+    <string name="item_delete_remove_radarr_hint">映画をRadarrから削除し、インポートリストで再び追加されないようにします。</string>
+    <string name="item_delete_remove_sonarr_hint">ファイルがなくなった時点で番組をSonarrから削除し、インポートリストで再び追加されないようにします。それまでは、削除したものの監視を解除します。</string>
+    <string name="item_delete_nothing">何も削除されませんでした：%1$s</string>
+    <string name="item_delete_confirm">削除</string>
+    <string name="item_deleted">「%1$s」を削除しました</string>
 
     <string name="person_movies">映画</string>
     <string name="person_shows">テレビ番組</string>
