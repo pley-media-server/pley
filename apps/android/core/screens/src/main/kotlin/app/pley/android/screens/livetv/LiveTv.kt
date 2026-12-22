@@ -73,15 +73,23 @@ object LiveTv {
 
     /**
      * The views Live TV offers (packages/tv/test/fixtures/recordings.json,
-     * `live`): with channels ([available]) the guide, the channels and the
-     * recordings, the last even before there are any; without them, the
-     * recordings alone.
+     * `live`): with channels ([available]) the guide and the channels, and
+     * the recordings while there are some ([hasRecordings]); without
+     * channels, the recordings alone.
      */
-    fun views(available: Boolean): List<LiveView> =
-        if (available) listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings) else listOf(LiveView.Recordings)
+    fun views(available: Boolean, hasRecordings: Boolean): List<LiveView> = when {
+        !available -> listOf(LiveView.Recordings)
+        hasRecordings -> listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings)
+        else -> listOf(LiveView.Guide, LiveView.Channels)
+    }
 
-    /** The view Live TV shows: [chosen] while it offers it, else Recordings, the one it always does. */
-    fun shownView(available: Boolean, chosen: LiveView): LiveView = if (chosen in views(available)) chosen else LiveView.Recordings
+    /**
+     * The view Live TV shows: Recordings once chosen ([recordings]) while
+     * it is offered, or without channels; else the one [kept], Guide or
+     * Channels.
+     */
+    fun shownView(available: Boolean, hasRecordings: Boolean, kept: LiveView, recordings: Boolean): LiveView =
+        if (!available || (recordings && hasRecordings)) LiveView.Recordings else kept
 
     /** [name], kept for the profile, as a view to open on: Guide or Channels, never Recordings; `null` for anything else. */
     fun keptView(name: String?): LiveView? = when (name) {

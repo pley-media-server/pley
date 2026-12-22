@@ -625,7 +625,11 @@ behind it.
   toast saying why, when the server refuses it. A profile without Live
   TV, or a server without channels, says so, as the web app does.
 - **Recordings**: Live TV's third view, beside the guide and the channels
-  (`GET /api/live/recordings`), never the view kept. It lists the
+  (`GET /api/live/recordings`), never the view kept. It shows only while
+  the profile has recordings (`has_recordings`), one to come or under way
+  included, and comes and goes as the server says they changed: when the
+  last one goes while it shows, the kept view takes its place, on Apple TV
+  with the focus among its categories. It lists the
   recordings that play in rows, as Home draws them: Recently recorded
   (the newest 20), Shows (a tile per show, with its episode count and
   how many aren't watched) and Films, each recording with its picture,
@@ -673,7 +677,10 @@ behind it.
   seconds while they show; until the server knows it they say "Starting…",
   and another channel closes them. When every
   connection of the channel's source is in use, the player says so, lists
-  what they watch, and offers **Watch here instead** on one it may take. A stall shows a spinner after 0.7
+  what they watch, with "Recording" under a channel whose connection a
+  scheduled recording holds, and offers **Watch here instead** on one it may
+  take, never a recording's; when it may take none, it says a channel
+  already watched can be joined, or to try again once one is stopped. A stall shows a spinner after 0.7
   seconds; a channel with no picture shows its logo and "Sound only".
   When AVPlayer fails, the session's plan is asked once: a stop at the
   server says why, anything else tunes again. Stopped from another device

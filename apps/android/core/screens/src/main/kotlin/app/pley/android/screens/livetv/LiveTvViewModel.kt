@@ -69,6 +69,8 @@ data class LivePage(
     val allowed: Boolean = true,
     /** It has channels (true until the server says): without them, the recordings alone. */
     val available: Boolean = true,
+    /** It has recordings this profile sees (false until the server says): without them, no Recordings. */
+    val hasRecordings: Boolean = false,
     /** The groups and the counts; `null` while unknown. */
     val groups: LiveGroups? = null,
     val category: LiveCategory = LiveCategory.All,
@@ -82,8 +84,8 @@ data class LivePage(
 ) {
     val searching: Boolean get() = query.isNotBlank()
 
-    /** The views offered, as tabs: Guide, Channels and Recordings, or Recordings alone. */
-    val views: List<LiveView> get() = LiveTv.views(available)
+    /** The views offered, as tabs: Guide and Channels, with Recordings while there are some, or Recordings alone. */
+    val views: List<LiveView> get() = LiveTv.views(available, hasRecordings)
 
     /** What the channels are: the category, or every channel while searching (search looks everywhere, as the web's). */
     val listed: LiveCategory get() = if (searching) LiveCategory.All else category
@@ -120,9 +122,10 @@ sealed interface LiveTvEvent {
  * the profile ([LiveTvViews], as the web keeps them in the browser), with
  * the channel last watched: Live TV opens as it was left, after a restart
  * too. Recordings ([LiveRecordingsViewModel]) is never the view kept: it
- * shows until the page is left, and Live TV opens again on the guide or
- * the channels. Without channels (`available` false, recordings alone) it
- * is the only view, and neither the groups nor the channels are asked for.
+ * shows until the page is left or the last recording goes, and Live TV
+ * opens again on the guide or the channels. Without channels
+ * (`available` false, recordings alone) it is the only view, and neither
+ * the groups nor the channels are asked for.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
@@ -130,7 +133,12 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     private val chosen = MutableStateFlow(saved.get<String>(CATEGORY)?.let(LiveCategory::parse))
     private val category: Flow<LiveCategory> = chosen.filterNotNull()
     private val query = MutableStateFlow("")
+
+    /** The view kept, Guide or Channels: shown unless Recordings is. */
     private val view = MutableStateFlow(LiveTv.keptView(saved[VIEW]) ?: LiveView.Guide)
+
+    /** Recordings was chosen over [view]. */
+    private val onRecordings = MutableStateFlow(false)
 
     /**
      * Whether Live TV has channels: `null` until the summary says, and while
@@ -172,16 +180,18 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         combine(deps.live.summary(), groups, deps.origin.map { it.orEmpty() }.distinctUntilChanged(), ::Triple),
         category,
         query,
-        view,
-    ) { (summary, groups, origin), c, q, v ->
+        combine(view, onRecordings, ::Pair),
+    ) { (summary, groups, origin), c, q, (kept, recordings) ->
         val available = summary.valueOrNull?.available ?: true
+        val hasRecordings = summary.valueOrNull?.hasRecordings ?: false
         LivePage(
             allowed = summary.valueOrNull?.allowed ?: true,
             available = available,
+            hasRecordings = hasRecordings,
             groups = groups.valueOrNull,
             category = c,
             query = q,
-            view = LiveTv.shownView(available, v),
+            view = LiveTv.shownView(available, hasRecordings, kept, recordings),
             origin = origin,
             found = LiveTv.foundGroups(groups.valueOrNull?.groups.orEmpty(), q),
         )
@@ -248,6 +258,10 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
             if (saved.get<String>(VIEW) == null) LiveTv.keptView(kept.view)?.let { view.value = it }
             if (chosen.value == null) chosen.value = kept.category?.let(LiveCategory::parse) ?: LiveCategory.All
         }
+        // The last recording gone, Recordings goes, and isn't come back to by itself when there are some again.
+        viewModelScope.launch {
+            deps.live.summary().collect { if (it.valueOrNull?.hasRecordings == false) onRecordings.value = false }
+        }
         // What's on moves on: a program listed as now that ended asks for the pages again.
         viewModelScope.launch {
             var asked = 0L
@@ -263,8 +277,12 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
 
     /** Shows [value]; the guide and the channels are kept as the view to open on, the recordings never. */
     fun setView(value: LiveView) {
+        if (value == LiveView.Recordings) {
+            onRecordings.value = true
+            return
+        }
         view.value = value
-        if (value == LiveView.Recordings) return
+        onRecordings.value = false
         saved[VIEW] = value.name
         deps.work.launch { deps.views.keep(view = value.name) }
     }

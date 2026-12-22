@@ -79,6 +79,7 @@
         <item quantity="one">Auf der einzigen Verbindung läuft:</item>
         <item quantity="other">Auf den %1$d Verbindungen läuft:</item>
     </plurals>
+    <string name="live_player_recording">Aufnahme</string>
     <string name="live_player_held_by_you">Du, auf einem anderen Gerät</string>
     <plurals name="live_player_held_by_people">
         <item quantity="one">Jemand anderes</item>

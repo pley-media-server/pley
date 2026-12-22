@@ -1,5 +1,5 @@
 {
-  "about": "Live TV's Recordings view, the same in every app: which recordings it shows and in which rows, where each plays from, and when Live TV shows at all. Only recordings done with an item play; Recently recorded is the newest 20 by start, the later id first on the same start; Shows group what isn't a film by its group, newest episode first, the shows ordered by their newest; a show is titled as its newest recording; Films are newest first. A recording plays from where it was stopped unless it was watched. The kept view is never Recordings: \"opens\": \"kept\" means the view kept before (Guide or Channels).",
+  "about": "Live TV's Recordings view, the same in every app: which recordings it shows and in which rows, where each plays from, and when Live TV shows at all. Only recordings done with an item play; Recently recorded is the newest 20 by start, the later id first on the same start; Shows group what isn't a film by its group, newest episode first, the shows ordered by their newest; a show is titled as its newest recording; Films are newest first. A recording plays from where it was stopped unless it was watched. The kept view is never Recordings: \"opens\": \"kept\" means the view kept before (Guide or Channels). Recordings shows only while there are some (`has_recordings`): the apps play them, and recording is off until an administrator turns it on.",
   "recent_limit": 20,
   "cases": [
     {
@@ -720,15 +720,14 @@
       }
     },
     {
-      "name": "channels, no recordings: the Recordings view is still there, empty",
+      "name": "channels, no recordings (recording off, say): Guide and Channels alone",
       "available": true,
       "has_recordings": false,
       "out": {
         "shown": true,
         "views": [
           "guide",
-          "channels",
-          "recordings"
+          "channels"
         ],
         "opens": "kept"
       }

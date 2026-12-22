@@ -233,14 +233,18 @@ without them, remembered on the TV so it shows at launch. On this TV:
   stopped" with the server's words, and Watch again in place of Try again.
   The card stays when the app is hidden and shown again; nothing is tuned
   until Watch again.
-- **Recordings:** Live TV's third view, beside Guide and Channels, lists
-  what has been recorded in rows of wide tiles: Recently recorded (the
-  newest 20), Shows (a tile a show, with its episodes and how many aren't
-  watched, opening them newest first) and Films. OK plays a recording,
-  resuming where you stopped. Live TV opens on Guide or Channels, as kept;
-  without channels, it shows the recordings alone. Recording, keeping and
-  deleting are done in the web app. `packages/tv/test/fixtures/recordings.json`
-  pins which recordings show, in which rows, and where they start.
+- **Recordings:** Live TV's third view, beside Guide and Channels while
+  there are recordings, lists what has been recorded in rows of wide
+  tiles: Recently recorded (the newest 20), Shows (a tile a show, with
+  its episodes and how many aren't watched, opening them newest first)
+  and Films. OK plays a recording, resuming where you stopped. Live TV
+  opens on Guide or Channels, as kept; without channels, it shows the
+  recordings alone. When the last recording goes while they show, the
+  kept view takes their place. A connection a recording holds says so
+  when every one is in use, and is never offered to be taken over.
+  Recording, keeping and deleting are done in the web app.
+  `packages/tv/test/fixtures/recordings.json` pins which recordings
+  show, in which rows, where they start and which views Live TV has.
 
 ### Remote control
 
@@ -1118,17 +1122,19 @@ Someone taking over a channel's connection (the server's
 `live_taken_over`) stops it at once, as on Android TV: the card says "Live
 TV stopped" with the server's words, Watch again first and focused. The
 card stays when the app is hidden and shown again; nothing is tuned until
-Watch again.
+Watch again. When every connection is in use, one a recording holds says
+Recording, with who else watches it, and is never offered to be taken over.
 
-Live TV's Recordings tab lists the profile's recordings and plays them in
-the app's player, resuming where they were stopped: Recently recorded,
-Shows and Films, each a row of wide tiles as Home's rows are. A show
-opens its own page, its episodes in a row, newest first. The tab is never
-the view kept: Live TV opens on Guide or Channels, as left. With
-recordings and no channels, Live TV is in the rail all the same and opens
-on Recordings alone, asking for no channels or guide. Recording, keeping
-and deleting are done in the web app. Which recordings show, in which
-rows, and when Live TV shows are pinned by
+Live TV's Recordings tab, there while the profile sees recordings, lists
+them and plays them in the app's player, resuming where they were
+stopped: Recently recorded, Shows and Films, each a row of wide tiles as
+Home's rows are. A show opens its own page, its episodes in a row,
+newest first. The tab is never the view kept: Live TV opens on Guide or
+Channels, as left, and goes back there when the last recording goes.
+With recordings and no channels, Live TV is in the rail all the same and
+opens on Recordings alone, asking for no channels or guide. Recording,
+keeping and deleting are done in the web app. Which recordings show, in
+which rows, and when Live TV shows are pinned by
 `packages/tv/test/fixtures/recordings.json`, as in the other apps.
 
 The remote on the profile's other devices is obeyed as by the web app

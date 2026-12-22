@@ -58,6 +58,7 @@
     <plurals name="tv_live_player_connections_watching">
         <item quantity="other">연결 %1$d개에서 시청 중:</item>
     </plurals>
+    <string name="tv_live_player_recording">녹화 중</string>
     <string name="tv_live_player_held_by_you">나(다른 기기)</string>
     <plurals name="tv_live_player_held_by_people">
         <item quantity="other">다른 사용자 %1$d명</item>

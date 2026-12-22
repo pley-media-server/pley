@@ -232,6 +232,52 @@ class LiveTvViewModelTest {
         assertEquals("Guide", views.kept.view)
     }
 
+    private fun recordings(some: Boolean) {
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = some), fresh = true)
+    }
+
+    @Test
+    fun `with channels and no recordings there is no Recordings, until something is recorded`() = liveTest {
+        recordings(false)
+        val vm = page()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Guide, vm.state.value.view)
+
+        // Something recorded while the page is open: the tab comes, the view stays.
+        recordings(true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
+    fun `the last recording gone, Recordings gives way to the view kept, and doesn't come back by itself`() = liveTest {
+        val vm = page()
+        vm.setView(LiveView.Channels)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        // Asking again that fails keeps what was known: Recordings stays.
+        live.summary.value = Loadable.Failed(ApiException(503, "unavailable", "Busy."), stale = LiveSummary(available = true, allowed = true, hasRecordings = true))
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        recordings(false)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+
+        // Some again: offered, not shown until chosen.
+        recordings(true)
+        runCurrent()
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+    }
+
     @Test
     fun `a view kept as Recordings opens on the guide`() = liveTest {
         views.kept = LiveTvView("favorites", "Recordings", null)

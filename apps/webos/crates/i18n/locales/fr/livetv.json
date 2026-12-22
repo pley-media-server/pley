@@ -96,6 +96,7 @@
     "connectionsWatching_one": "Sa seule connexion diffuse :",
     "connectionsWatching_many": "Ses {{count}} de connexions diffusent :",
     "connectionsWatching_other": "Ses {{count}} connexions diffusent :",
+    "recording": "Enregistrement",
     "takeOver": "Regarder ici à la place",
     "noneToTake": "Vous pouvez rejoindre une chaîne déjà regardée, ou réessayer quand l’une d’elles est arrêtée.",
     "andMore_one": "et {{count}} de plus",

@@ -138,9 +138,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Live TV on TV (the web's LiveTvPage, for a remote):
- * "Live TV" with the Guide, Channels and Recordings tabs; down the left the
- * categories (Favorites, Recently watched, All channels, then the
- * provider's groups, those of a region under it, opened with OK); beside
+ * "Live TV" with the Guide and Channels tabs, and Recordings while there
+ * are some; down the left the categories (Favorites, Recently watched, All
+ * channels, then the provider's groups, those of a region under it, opened
+ * with OK); beside
  * them the chosen category's guide ([TvGuide], the page's first focus) or
  * tiles, a page of channels loaded at a time, opening on the channel last
  * watched. OK on a channel watches it; holding OK (or Menu) opens a side
@@ -152,7 +153,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  *
  * Recordings ([TvRecordings]) takes the whole width under the tabs, with
  * no categories; without channels it is the only tab, and the page opens
- * on it.
+ * on it. When the last recording goes while the page is open, its tab goes
+ * too: the view kept shows, with focus in it, or on its tab when it has
+ * nothing to focus.
  */
 @Composable
 internal fun TvLiveTvScreen(
@@ -195,6 +198,14 @@ internal fun TvLiveTvScreen(
     /** A view was chosen from the tabs: what it shows leaves focus on its tab. */
     var viewChosen by remember { mutableStateOf(false) }
     val recordingsTab = remember { FocusRequester() }
+    val recordingRows = remember { FocusRequester() }
+    val shownTab = remember { FocusRequester() }
+
+    /** Focus is anywhere on the page. */
+    var inPage by remember { mutableStateOf(false) }
+
+    /** Focus is on the Recordings tab, whichever view shows. */
+    var onRecordingsTab by remember { mutableStateOf(false) }
     val channelsShown = page.allowed && page.view != LiveView.Recordings
     // Composed before the guide's own Back (to now), which comes first; the side panel's after.
     BackHandler(enabled = channelsShown && inContent) { toShownCategory() }
@@ -215,13 +226,27 @@ internal fun TvLiveTvScreen(
         },
     )
     val rail = LocalTvRailFocus.current
-    Box(Modifier.fillMaxSize().testTag(TV_LIVE_TV)) {
+    // Recordings gone with focus on its tab or in its rows: the guide or the tiles that take its place take focus as
+    // they are laid out. Where they don't (shown already, or empty), it goes to the tab of the view shown.
+    val recordingsOffered = LiveView.Recordings in page.views
+    val tabHadFocus = remember(recordingsOffered) { !recordingsOffered && onRecordingsTab }
+    var recordingsWereOffered by remember { mutableStateOf(false) }
+    LaunchedEffect(recordingsOffered) {
+        val went = recordingsWereOffered && !recordingsOffered
+        recordingsWereOffered = recordingsOffered
+        if (!went) return@LaunchedEffect
+        repeat(SETTLE_FRAMES) { withFrameNanos { } }
+        // Android may have handed the tab's focus to the first thing it found: a category, or the search.
+        val lost = !inPage || (tabHadFocus && !inContent)
+        if (lost && rail?.keepsFocus != true) runCatching { shownTab.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().onFocusChanged { inPage = it.hasFocus }.testTag(TV_LIVE_TV)) {
         // Under the title and the tabs, as a library's rows are: they pass beneath them as they scroll.
         if (page.allowed && page.view == LiveView.Recordings) {
             if (recordings != null) {
-                TvRecordings(takeFocus = !viewChosen, tabFocus = recordingsTab, vm = recordings)
+                TvRecordings(takeFocus = !viewChosen, tabFocus = recordingsTab, modifier = Modifier.focusRequester(recordingRows), vm = recordings)
             } else {
-                TvRecordings(takeFocus = !viewChosen, tabFocus = recordingsTab)
+                TvRecordings(takeFocus = !viewChosen, tabFocus = recordingsTab, modifier = Modifier.focusRequester(recordingRows))
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -244,7 +269,11 @@ internal fun TvLiveTvScreen(
                                     viewChosen = true
                                     vm.setView(view)
                                 },
-                                modifier = (if (view == LiveView.Recordings) Modifier.focusRequester(recordingsTab) else Modifier).testTag(TV_LIVE_VIEW + view.name),
+                                modifier = (if (view == LiveView.Recordings) Modifier.focusRequester(recordingsTab).onFocusChanged { onRecordingsTab = it.hasFocus } else Modifier)
+                                    .then(if (view == page.view) Modifier.focusRequester(shownTab) else Modifier)
+                                    // The rows are drawn under the tabs, where Down alone doesn't find them.
+                                    .then(if (page.view == LiveView.Recordings) Modifier.focusProperties { down = recordingRows } else Modifier)
+                                    .testTag(TV_LIVE_VIEW + view.name),
                             )
                         }
                     }
@@ -868,6 +897,9 @@ private val CATEGORY_INSET = 12.dp
 private val GROUP_INSET = CATEGORY_INSET + 26.dp
 
 private const val NOTICE_MS = 4_000L
+
+/** Frames the view shown has to take focus, when Recordings went with it, before its tab does. */
+private const val SETTLE_FRAMES = 3
 
 internal const val TV_LIVE_TV = "pley.tv.live"
 internal const val TV_LIVE_VIEWS = "pley.tv.live.views"

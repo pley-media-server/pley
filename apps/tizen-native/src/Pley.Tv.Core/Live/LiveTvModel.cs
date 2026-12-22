@@ -40,10 +40,10 @@ public sealed record LivePage
     public bool RecordingsOnly => RecordingRules.RecordingsOnly(Available, HasRecordings);
 
     /// <summary>
-    /// The tabs drawn: Recordings alone without channels; else Guide, Channels and Recordings (with
-    /// neither channels nor recordings too, the page saying there are no channels, as before).
+    /// The tabs drawn (<see cref="RecordingRules.Tabs"/>); Guide and Channels with neither channels
+    /// nor recordings too, the page saying there are no channels.
     /// </summary>
-    public IReadOnlyList<LiveTab> Tabs => RecordingsOnly ? new[] { LiveTab.Recordings } : new[] { LiveTab.Guide, LiveTab.Channels, LiveTab.Recordings };
+    public IReadOnlyList<LiveTab> Tabs => RecordingRules.Tabs(!RecordingsOnly, HasRecordings);
 
     /// <summary>The tab that shows.</summary>
     public LiveTab Tab => Recordings || RecordingsOnly ? LiveTab.Recordings : View == LiveView.Channels ? LiveTab.Channels : LiveTab.Guide;
@@ -76,9 +76,10 @@ public sealed record LiveWatch(long ChannelId, string CategoryKey, LiveChannel? 
 /// at the channel last watched (<see cref="Landing"/>).
 ///
 /// The category and the view are kept for the profile on this TV: Live TV opens as it was left,
-/// after a restart too. The Recordings view (<see cref="Recordings"/>) is never kept: coming back,
-/// Live TV opens on the guide or the channels as kept, unless it has recordings alone, without
-/// channels, when it opens on them and asks for no channels or guide at all.
+/// after a restart too. The Recordings view (<see cref="Recordings"/>), there while the profile sees
+/// recordings, is never kept: coming back, Live TV opens on the guide or the channels as kept,
+/// unless it has recordings alone, without channels, when it opens on them and asks for no channels
+/// or guide at all.
 /// </summary>
 public sealed class LiveTvModel : IDisposable
 {
@@ -179,9 +180,10 @@ public sealed class LiveTvModel : IDisposable
     /// <summary>The recordings, asked for the first time the Recordings view shows.</summary>
     public RecordingsModel Recordings => recordings ??= new RecordingsModel(source, scheduler);
 
-    /// <summary>Shows the Recordings view; the view kept stays Guide or Channels.</summary>
+    /// <summary>Shows the Recordings view, while there are recordings; the view kept stays Guide or Channels.</summary>
     public void ShowRecordings()
     {
+        if (!State.Value.HasRecordings) return;
         State.Value = State.Value with { Recordings = true };
         Recordings.Showing = true;
     }
@@ -302,8 +304,10 @@ public sealed class LiveTvModel : IDisposable
     void Summarized(LiveSummary summary)
     {
         var page = State.Value with { Allowed = summary.Allowed, Available = summary.Available, HasRecordings = summary.HasRecordings };
-        // Opened on recordings alone, the page stays on them should channels come.
-        if (page.RecordingsOnly) page = page with { Recordings = true };
+        // Opened on recordings alone, the page stays on them should channels come; the last recording
+        // gone, it shows the view kept, and stays there should recordings come back.
+        page = page with { Recordings = page.HasRecordings && (page.Recordings || page.RecordingsOnly) };
+        if (!page.Recordings && recordings != null) recordings.Showing = false;
         State.Value = page;
         if (page.RecordingsOnly) Recordings.Showing = true;
         else StartChannels();

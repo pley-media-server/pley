@@ -854,14 +854,15 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     // Live TV (docs/API.md, "Live TV"): three channels, one with no
     // guide; the source has one connection, which channel 3 never gets.
     // Without channels (liveChannels false), recordings alone: nothing of
-    // the channels is to be asked for then.
+    // the channels is to be asked for then. Without recordings
+    // (liveRecorded false), no Recordings tab.
     if (path === "/api/live") {
       const available = fixture.liveChannels;
-      return json(200, { available, allowed: true, channels: available ? liveChannels().length : 0, sources: 0, recent: fixture.liveRecent, can_record: false, has_recordings: true, why_not_record: "off" });
+      return json(200, { available, allowed: true, channels: available ? liveChannels().length : 0, sources: 0, recent: fixture.liveRecent, can_record: false, has_recordings: fixture.liveRecorded, why_not_record: "off" });
     }
     if (path === "/api/live/recordings" && req.method === "GET") {
       fixture.recordingLists += 1;
-      return json(200, recordings);
+      return json(200, fixture.liveRecorded ? recordings : []);
     }
     if (!fixture.liveChannels && /^\/api\/live\/(groups|browse|guide|channels)/.test(path)) problems.push(`${path} asked for, with recordings and no channels`);
     if (path === "/api/live/channels") {
@@ -1025,7 +1026,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
   const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
     household: [{ id: 1, name: "Anna", avatar_url: null, avatar_color: "#38bdf8", current: true, needs: "none" }, { id: 2, name: "Ben", avatar_url: null, avatar_color: "#f472b6", current: false, needs: "none" }],
     switched: [], subtitlesAdded: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
-    liveChannels: true, recordingLists: 0, liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
+    liveChannels: true, liveRecorded: true, recordingLists: 0, liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
   // The channels, each with what's on now and next, by the half hour.
   function liveProgram(channelId, start) {
     const titles = { 1: ["Fixture Morning", "Fixture at One"], 2: ["Match Day", "Tennis Live"] }[channelId];

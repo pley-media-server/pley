@@ -2721,3 +2721,8 @@ msgstr "在 Pley 網頁版的節目指南中錄下的節目會顯示在這裡。
 msgctxt "#30895"
 msgid "The recordings didn't load"
 msgstr "錄影未能載入"
+
+#. What holds a connection of Live TV's, in the list of those in use: a recording under way ("Recording · 2 people")
+msgctxt "#30896"
+msgid "Recording"
+msgstr "錄影中"

@@ -8,8 +8,9 @@
 ' tab, the category and the channel last watched are kept on the Roku for
 ' each server and profile; the list opens at that channel, back from
 ' watching it and after a restart. The Recordings tab lists what was
-' recorded (GET /api/live/recordings) in rows, which play; it is never the
-' tab kept. Without channels, Live TV is the recordings alone: no tabs, and
+' recorded (GET /api/live/recordings) in rows, which play; it shows only
+' while there are recordings (GET /api/live), and is never the tab kept.
+' Without channels, Live TV is the recordings alone: no tabs, and
 ' no channels or guide asked for.
 
 sub init()
@@ -108,8 +109,10 @@ sub init()
     m.refreshedAt = -1
     ' The tabs' views in their order (onActive), and whether Recordings
     ' shows: the tab kept (m.view.tab) stays Guide or Channels meanwhile.
-    m.tabViews = ["guide", "channels", "recordings"]
+    m.tabViews = ["guide", "channels"]
     m.inRecordings = false
+    ' Which asking whether there are recordings the answer must be for.
+    m.summaryAsked = 0
     ' The recordings' rows shown, by key; which asking the answer must be
     ' for; and whether the focus goes to them as they come.
     m.recordingKeys = []
@@ -159,8 +162,8 @@ sub onActive()
         ' Live TV shows for channels or recordings (Home's menu): without
         ' channels it opens on the recordings alone, with no tabs, and
         ' nothing of the channels is asked for.
-        m.tabViews = recLiveViews(scene.liveTv, true).views
-        if m.tabViews.Count() = 1
+        m.tabViews = recLiveViews(scene.liveTv, scene.liveRecordings or not scene.liveTv).views
+        if m.tabViews[0] = "recordings"
             m.tabs.visible = false
             m.toRecordings = true
             m.top.setFocus(true)
@@ -177,8 +180,10 @@ sub onActive()
         m.rail.setFocus(true)
         showMessage(t("common.states.loading"))
         loadGroups(true)
+        askSummary()
         return
     end if
+    askSummary()
     if m.lastFocus <> invalid and m.lastFocus.visible
         m.lastFocus.setFocus(true)
     else if m.inRecordings
@@ -215,6 +220,44 @@ sub placeTabs()
     room = 1824 - m.tabs.rowWidth - 32 - 624
     m.categoryLabel.width = room
     m.count.width = room
+end sub
+
+' GET /api/live: whether there are recordings, asked for as the page shows
+' and as they change. Opened on the recordings alone, it has no tabs to
+' change.
+sub askSummary()
+    if m.tabViews[0] = "recordings" then return
+    m.summaryAsked = m.summaryAsked + 1
+    uiRequest({ method: "GET", path: "/api/live", asked: m.summaryAsked }, "onSummary")
+end sub
+
+' The Recordings tab comes with the first recording and goes with the
+' last. Gone while it shows, the tab kept (Guide or Channels) takes its
+' place, and the categories its focus; in the tabs, the focus stays there.
+sub onSummary(event as object)
+    if event.getRoSGNode().spec.asked <> m.summaryAsked then return
+    answer = event.getData()
+    ' Not answered, the tabs stay as they are.
+    if not answer.ok then return
+    summary = recSummary(answer.data)
+    m.top.getScene().liveRecordings = summary.hasRecordings
+    views = recViewsNow(m.tabViews, summary.hasRecordings)
+    if views.Count() = m.tabViews.Count() then return
+    kept = 0
+    if m.view.tab = "channels" then kept = 1
+    m.tabViews = views
+    if m.tabs.focusIndex >= views.Count() then m.tabs.focusIndex = kept
+    if m.tabs.current >= views.Count() then m.tabs.current = kept
+    placeTabs()
+    if summary.hasRecordings then return
+    if m.inRecordings
+        toRail = m.top.isInFocusChain() and not m.tabs.isInFocusChain()
+        leaveRecordings()
+        if toRail then m.rail.setFocus(true)
+    end if
+    ' Those shown are gone: Recordings starts over when it comes back.
+    m.recordings.content = invalid
+    m.recordingKeys = []
 end sub
 
 function nowSeconds() as integer
@@ -1272,6 +1315,12 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if m.inRecordings then return recordingsKey(key)
+    ' Recordings went while a dialog had its focus, which came back to the
+    ' page: the categories take it.
+    if m.top.hasFocus() and (key = "up" or key = "down" or key = "left" or key = "right")
+        m.rail.setFocus(true)
+        return true
+    end if
     if key = "back" and m.guide.isInFocusChain() and backToNow() then return true
     ' Then a search back to the category before.
     if key = "back" and searching()
@@ -1405,9 +1454,12 @@ sub loadRecordings()
     uiRequest({ method: "GET", path: "/api/live/recordings", build: "recordings", asked: m.recordingsAsked }, "onRecordings")
 end sub
 
-' The recordings changed elsewhere (the scene's event): asked for again.
+' The recordings changed elsewhere (the scene's event): asked for again,
+' and whether there are any.
 sub onRecordingsChanged()
-    if m.inRecordings and m.top.active then loadRecordings()
+    if not m.top.active then return
+    askSummary()
+    if m.inRecordings then loadRecordings()
 end sub
 
 ' The rows (Recently recorded, Shows, Films), or why there are none. A list

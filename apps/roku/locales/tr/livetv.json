@@ -107,6 +107,7 @@
     "stoppedByAdmin": "Canlı TV, sunucunun yöneticisi tarafından durduruldu.",
     "stoppedElsewhere": "Canlı TV başka bir cihazdan durduruldu.",
     "you": "Siz, başka bir cihazda",
+    "recording": "Kaydediliyor",
     "someoneElse": "Başka biri",
     "people_one": "{{count, number}} kişi",
     "people_other": "{{count, number}} kişi",

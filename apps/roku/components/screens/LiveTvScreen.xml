@@ -6,9 +6,9 @@
      the program in focus described above it) or Channels (cards with
      what's on now and next). OK on a program on now, or a card, watches
      the channel; the Options key adds it to the favorites or takes it
-     out. Recordings, the third tab, has the page to itself: rows of what
-     was recorded, as Home's, which play; without channels it is all Live
-     TV shows, with no tabs. -->
+     out. Recordings, the third tab, shows while there are some and has
+     the page to itself: rows of what was recorded, as Home's, which play;
+     without channels it is all Live TV shows, with no tabs. -->
 <component name="LiveTvScreen" extends="Group">
     <interface>
         <field id="route" type="string" />

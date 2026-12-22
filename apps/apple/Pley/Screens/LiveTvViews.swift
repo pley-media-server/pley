@@ -7,7 +7,7 @@ import SwiftUI
 /// Live TV: the categories (a sheet on iPhone, a column on iPad and the
 /// Mac), and the category's channels as the guide (channels by time, the
 /// channel column pinned while the times scroll) or as cards; or the
-/// recordings. A channel opens the live player, and its menu has Watch
+/// recordings, while there are some. A channel opens the live player, and its menu has Watch
 /// on…; a program opens its sheet. The list opens on the channel watched
 /// last. Without channels, Live TV is its recordings alone.
 struct LiveTvView: View {

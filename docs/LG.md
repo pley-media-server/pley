@@ -473,6 +473,10 @@ deleting are done in the web app.
 - **Playing:** OK plays a recording in the video player from where it was
   stopped, or from the start once watched; it never opens the title's
   page.
+- **When it shows:** its tab is there while `GET /api/live` says
+  `has_recordings`, though none may play yet. When the last recording goes
+  while the view shows, the guide or the cards, as kept, take its place,
+  with focus on them, or on their tab when it was on the Recordings tab.
 - **Recordings without channels:** Live TV opens on the Recordings alone,
   and asks for no channels and no guide.
 - **The view kept** is the guide or the cards: coming back to Live TV

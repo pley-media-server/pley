@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{Control, DeviceKind, is_false, nd, wire_enum};
+use crate::recordings::{LiveViews, live_views};
 
 /// `GET /api/live`: whether to show Live TV. `allowed`: it is open to this
 /// profile; `available`: and it has channels; `has_recordings`: the profile
@@ -31,10 +32,14 @@ pub struct LiveSummary {
 }
 
 impl LiveSummary {
-    /// Whether Live TV shows: it has channels, or recordings to play
-    /// ([`crate::recordings::live_views`]).
+    /// Its views ([`live_views`]).
+    pub fn views(&self) -> LiveViews {
+        live_views(self.available, self.has_recordings)
+    }
+
+    /// Whether Live TV shows: it has channels, or recordings to play.
     pub fn shown(&self) -> bool {
-        crate::recordings::live_views(self.available, self.has_recordings).shown
+        self.views().shown
     }
 }
 
@@ -367,7 +372,8 @@ impl LivePlan {
 
 /// A connection of a source whose connections are all in use (a `409`'s
 /// `connections`): the channel it watches, who (named to administrators
-/// only), how many, whether only you do, and whether you may take it over.
+/// only), how many, whether only you do, whether a recording holds it (watched
+/// or not), and whether you may take it over: never one a recording holds.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BusyConnection {
     #[serde(default, deserialize_with = "nd")]
@@ -380,6 +386,9 @@ pub struct BusyConnection {
     pub people: i64,
     #[serde(default, deserialize_with = "nd")]
     pub yours: bool,
+    /// A server from before recordings leaves it out.
+    #[serde(default, deserialize_with = "nd")]
+    pub recording: bool,
     #[serde(default, deserialize_with = "nd")]
     pub can_take_over: bool,
 }

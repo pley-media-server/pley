@@ -64,6 +64,7 @@
         <item quantity="one">Die einzige Verbindung nutzt gerade:</item>
         <item quantity="other">Die %1$d Verbindungen nutzen gerade:</item>
     </plurals>
+    <string name="tv_live_player_recording">Aufnahme</string>
     <string name="tv_live_player_held_by_you">Du, auf einem anderen Gerät</string>
     <plurals name="tv_live_player_held_by_people">
         <item quantity="one">Jemand anderes</item>

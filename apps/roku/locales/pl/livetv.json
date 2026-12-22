@@ -115,6 +115,7 @@
     "stoppedByAdmin": "TV na żywo została zatrzymana przez administratora serwera.",
     "stoppedElsewhere": "TV na żywo zatrzymano z innego urządzenia.",
     "you": "Ty, na innym urządzeniu",
+    "recording": "Nagrywanie",
     "someoneElse": "Ktoś inny",
     "people_one": "{{count, number}} osoba",
     "people_few": "{{count, number}} osoby",

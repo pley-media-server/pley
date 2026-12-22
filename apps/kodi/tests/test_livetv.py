@@ -10,7 +10,7 @@ import test_window
 import xbmc
 import xbmcgui
 import xbmcplugin
-from pley import kodi, livetv, plugin, window
+from pley import i18n, kodi, livetv, plugin, window
 from pley import layout as L
 
 BASE = "http://127.0.0.1:5000/s"
@@ -469,6 +469,7 @@ class RoutesTest(unittest.TestCase):
         self.addCleanup(clock_patch.stop)
         self.busy = False
         self.held = []
+        self.has_recordings = True
         self.server = support.FakeServer(self.handle)
         self.addCleanup(self.server.close)
         kodi.set_property(kodi.PROXY, self.server.url + "/s3cret")
@@ -491,6 +492,8 @@ class RoutesTest(unittest.TestCase):
             return support.answer(200, {"session_id": "w1", "url": "/api/live/sessions/w1/index.m3u8", "kind": "hls", "channel": NEWS})
         if path == "/api/live/channels/2/favorite":
             return 204, {}, b""
+        if path == "/api/live":
+            return support.answer(200, dict(lineup(path, {}, CHANNELS), has_recordings=self.has_recordings))
         if path == "/api/live/channels":
             raise AssertionError("every channel is never asked for")
         if path == "/api/search":
@@ -510,6 +513,11 @@ class RoutesTest(unittest.TestCase):
         self.assertIn("(7)", items[3][2].label)
         self.assertIn("category=favorites", items[1][1])
         self.assertIn("route=live_region&region=UK", items[6][1])
+        # Without recordings (recording is off, say), no folder of them.
+        self.has_recordings = False
+        del xbmcplugin.calls[:]
+        items = self.run_route("route=live")
+        self.assertEqual([c[2].label.split("  [COLOR")[0] for c in items][:2], ["Favorites", "Recently watched"])
         del xbmcplugin.calls[:]
         items = self.run_route("route=live_region&region=UK")
         self.assertEqual([c[2].label.split("  [COLOR")[0] for c in items], ["Sport", "News"])
@@ -613,6 +621,44 @@ class RoutesTest(unittest.TestCase):
         self.assertEqual(livetv.who({"watchers": [], "people": 1}), "Someone else")
         self.assertEqual(livetv.who({"watchers": [], "people": 4}), "4 people")
 
+    def test_a_recording_holds_a_connection(self):
+        recording = {"watchers": [], "people": 0, "yours": False, "recording": True, "can_take_over": False}
+        self.assertEqual(livetv.who(recording), "Recording")
+        self.assertEqual(livetv.who(dict(recording, people=3)), "Recording · 3 people")
+        self.assertEqual(livetv.who(dict(recording, people=1)), "Recording · Someone else")
+        self.assertEqual(livetv.who(dict(recording, people=2, watchers=["ana", "ben"])), "Recording · ana, ben")
+        self.assertEqual(livetv.who(dict(recording, people=1, yours=True)), "Recording · You, on another device")
+        # Only true says so.
+        for said in (False, None, "true", 1):
+            self.assertEqual(livetv.who({"watchers": [], "people": 1, "recording": said}), "Someone else")
+
+    def test_a_recordings_connection_is_never_taken_over(self):
+        # Whatever else the server says of it.
+        recording = {"channel_id": 3, "channel_name": "Film Four", "watchers": [], "people": 0, "yours": False, "recording": True, "can_take_over": True}
+        watched = {"channel_id": 2, "channel_name": "Sport 1080i", "watchers": [], "people": 1, "yours": True, "recording": False, "can_take_over": True}
+        # Alone, nothing is offered: what holds the connection is said.
+        self.assertIsNone(livetv.busy("In use.", [recording]))
+        self.assertEqual(xbmcgui.lists, [])
+        self.assertEqual(xbmcgui.boxes, [("All connections are in use", "In use.\n\nFilm Four  ·  Recording")])
+        # Beside one that may be, choosing it does nothing.
+        xbmcgui.picks.extend([0, 1])
+        self.assertIsNone(livetv.busy("In use.", [recording, watched]))
+        self.assertEqual(livetv.busy("In use.", [recording, watched]), 2)
+        self.assertEqual(xbmcgui.lists[0], ("All connections are in use", [("Film Four", "Recording"), ("Sport 1080i", "You, on another device  ·  Watch here instead")]))
+
+    def test_the_word_for_a_recording_in_each_language(self):
+        said = {"en": "Recording", "fr": "Enregistrement", "es": "Grabando", "de": "Aufnahme", "pl": "Nagrywanie", "tr": "Kaydediliyor", "zh-CN": "录制中", "zh-TW": "錄影中", "ja": "録画中", "ko": "녹화 중"}
+        for language, word in said.items():
+            with self.subTest(language), mock.patch.object(kodi, "words", lambda: i18n.Words(language)):
+                self.assertEqual(livetv.who({"people": 0, "recording": True}), word)
+
+    def test_whatever_a_program_says_of_its_recording_changes_nothing(self):
+        plain = livetv.list_item(BASE, NEWS, NOW)
+        for said in ("scheduled", "recording", "waiting", "conflict", "something new", None):
+            channel = dict(NEWS, now=dict(NEWS["now"], recording=said))
+            made = livetv.list_item(BASE, channel, NOW)
+            self.assertEqual((made.label, made.label2, made.properties, made.video.values), (plain.label, plain.label2, plain.properties, plain.video.values))
+
     def test_search_finds_channels_too(self):
         items = self.run_route("route=search&q=news")
         labels = [c[2].label for c in items]
@@ -646,7 +692,7 @@ class LiveScreenTest(unittest.TestCase):
         del xbmc.played[:]
         self.win = test_window.FakeWindow()
         self.win.me = {"id": 3, "is_admin": False}
-        self.win.live = {"available": True}
+        self.win.live = {"available": True, "has_recordings": True}
         # Work handed to other threads runs at once.
         self.win.later = lambda work, then, failed=None: then(work())
         self.win.post = lambda work: work()

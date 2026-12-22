@@ -120,6 +120,7 @@
   },
   "trouble": {
     "you": "Du, auf einem anderen Gerät",
+    "recording": "Aufnahme",
     "someoneElse": "Jemand anderes",
     "people_one": "{{count}} Person",
     "people_other": "{{count}} Personen",

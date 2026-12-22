@@ -120,6 +120,7 @@
   },
   "trouble": {
     "you": "You, on another device",
+    "recording": "Recording",
     "someoneElse": "Someone else",
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",

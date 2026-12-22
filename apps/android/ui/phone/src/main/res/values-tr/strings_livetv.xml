@@ -79,6 +79,7 @@
         <item quantity="one">Tek bağlantıyı kullanan:</item>
         <item quantity="other">%1$d bağlantıyı kullananlar:</item>
     </plurals>
+    <string name="live_player_recording">Kaydediliyor</string>
     <string name="live_player_held_by_you">Siz, başka bir cihazda</string>
     <plurals name="live_player_held_by_people">
         <item quantity="one">Başka biri</item>

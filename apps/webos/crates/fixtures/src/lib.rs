@@ -515,6 +515,16 @@ impl FixtureServer {
         self.shared.events.emit(&ServerEvent::LiveRecordingsChanged);
     }
 
+    /// A recording of `channel` holds a connection of its source from now on, or none does; with
+    /// `alone`, nobody watches Live TV meanwhile.
+    pub fn record_live_channel(&self, channel: Option<i64>, alone: bool) {
+        let live = &mut lock(&self.shared.state).live;
+        live.recorded = channel;
+        if alone {
+            live.end_everything();
+        }
+    }
+
     /// On, `GET /api/live/recordings` answers `500`.
     pub fn fail_live_recordings(&self, on: bool) {
         lock(&self.shared.state).live.recordings_fail = on;

@@ -86,6 +86,7 @@
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
     "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "recording": "녹화 중",
     "takeOver": "대신 여기서 시청",
     "noneToTake": "이미 시청 중인 채널은 함께 볼 수 있습니다. 또는 시청 중인 채널 하나가 중지된 뒤 다시 시도하세요.",
     "andMore_other": "외 {{count}}개"

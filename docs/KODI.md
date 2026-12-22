@@ -261,15 +261,15 @@ and artwork cache); an older server gives none.
 
 Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 
-- **The page** (`livetv.py`): the categories (Recordings atop them), then
-  the focused category's channels (100 to a page) with what's on, then the
-  focused channel's program.
+- **The page** (`livetv.py`): the categories (Recordings atop them, while
+  there are some), then the focused category's channels (100 to a page)
+  with what's on, then the focused channel's program.
 - **A channel:** Select watches it. Menu has Watch, the favorite and
   Schedule; Info is Schedule, the channel's next six hours. Number keys
   typed together go to that channel.
 - **Search channels** opens Kodi's keyboard.
 - **Kodi's lists** show Live TV after Home's rows, 300 channels to a page,
-  with a Recordings folder first.
+  with a Recordings folder first while there are recordings.
 - **Playing:** Kodi plays the provider's MPEG-TS passed through the server
   (`GET /api/live/channels/{id}/stream.ts`), not the server's HLS. Kodi
   deinterlaces it itself, surround reaches a receiver, the server converts
@@ -291,8 +291,11 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 - **Channel up and down:** the channels around the one playing (100 each
   side) are Kodi's video queue, so the player's Next and Previous (the
   remote's skip keys, `.` and `,`) change channel. Up and Down don't.
-- **Every connection in use (`409`):** Kodi's list offers "Watch here
-  instead" where the server allows it.
+- **Every connection in use (`409`):** Kodi's list says what each one
+  plays and who watches it, "Recording" for one a recording holds
+  ("Recording · 2 people" when its channel is watched too), and offers
+  "Watch here instead" where the server allows it, never for a
+  recording's. Where none may be taken over, a dialog says the same.
 - **Taken over:** the server's `live_taken_over` event for the channel
   playing stops it at once and empties Kodi's queue of channels, so Kodi
   doesn't tune the next one. A dialog, "Live TV stopped", gives the
@@ -316,10 +319,11 @@ Recording, keeping and deleting are done in the web app.
   episode and its own title, or the channel and the day; a bar shows how
   far it was watched, a tick that it was. A show's tile says how many
   episodes it has, its count badge those not watched yet.
-- **Opening it:** Recordings atop Live TV's categories. Live TV opens on
-  the category it was left on, never on Recordings. Without channels, Live
-  TV is the Recordings page alone, and nothing of the guide or the
-  channels is asked for.
+- **Opening it:** Recordings atop Live TV's categories, while there are
+  recordings (`has_recordings` in `GET /api/live`). Live TV opens on the
+  category it was left on, never on Recordings. Without channels, Live TV is
+  the Recordings page alone, and nothing of the guide or the channels is
+  asked for.
 - **A show** opens its episodes, newest first; one chosen plays.
 - **Nothing recorded yet**, or a list that didn't load, is said on the
   page, the latter with Try again.
@@ -328,7 +332,8 @@ Recording, keeping and deleting are done in the web app.
   route, Kodi offering to resume where it was stopped.
 - **Changes** made elsewhere (`live_recordings_changed`) show at once on
   the page and in Kodi's lists, and the page asks for the list again back
-  from a show's episodes.
+  from a show's episodes. Once the last recording is gone, the page (or a
+  show's) gives way to Live TV's channels, on the category it was left on.
 
 ### Remote control
 

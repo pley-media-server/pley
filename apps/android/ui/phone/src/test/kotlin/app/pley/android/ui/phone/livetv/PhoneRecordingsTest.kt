@@ -121,6 +121,43 @@ class PhoneRecordingsTest {
         compose.onNodeWithText("Films").assertExists()
     }
 
+    private fun recordings(some: Boolean) {
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = some), fresh = true)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun recordingsIsATabOnlyWhileThereAreSome() {
+        recordings(false)
+        page()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Guide").assertIsSelected()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Channels").assertExists()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").assertDoesNotExist()
+
+        // Something recorded while the page is open.
+        recordings(true)
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Guide").assertIsSelected()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(LIVE_TV_RECORDINGS).assertExists()
+
+        // The last one gone while they show: back to the guide.
+        recordings(false)
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").assertDoesNotExist()
+        compose.onNodeWithTag(LIVE_TV_RECORDINGS).assertDoesNotExist()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Guide").assertIsSelected()
+        compose.onNodeWithTag(LIVE_TV_GUIDE).assertExists()
+    }
+
+    @Test
+    fun recordingsWithNothingToPlayYetSaysSoInItsTab() {
+        live.recordings.value = Loadable.Ready(listOf(LiveRecording(id = 1, state = "scheduled", title = "Later")), fresh = true)
+        page()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Nothing recorded yet").assertExists()
+    }
+
     @Test
     fun withoutChannelsRecordingsIsTheOnlyTab() {
         live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)

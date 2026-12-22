@@ -161,7 +161,11 @@ public class RecordingRulesTests
 /// <summary>The Recordings view in Live TV, and a recorded show's page.</summary>
 public class RecordingsModelTests
 {
-    readonly FakeLive live = new FakeLive { RecordingList = FakeLive.SampleRecordings() };
+    readonly FakeLive live = new FakeLive
+    {
+        RecordingList = FakeLive.SampleRecordings(),
+        SummaryAnswer = new LiveSummary { Allowed = true, Available = true, HasRecordings = true, Channels = 203 },
+    };
     readonly FakeScheduler scheduler = new FakeScheduler();
 
     static RecordingRows Rows(RecordingsModel model) => Assert.IsType<RecordingsState.Ready>(model.State.Value).Rows;
@@ -248,15 +252,71 @@ public class RecordingsModelTests
         Assert.Equal("Guide", live.View.View);
         again.Dispose();
 
-        // Without recordings, the view is there all the same, and empty.
-        live.SummaryAnswer = new LiveSummary { Allowed = true, Available = true, Channels = 203 };
-        live.RecordingList = new List<LiveRecording>();
+        // With recordings none of which plays yet, the view is there, and empty.
+        live.RecordingList = FakeLive.SampleRecordings().Where(r => !RecordingRules.Plays(r)).ToList();
         var none = new LiveTvModel(live, scheduler, live.SummaryAnswer);
         Assert.Equal(LiveTab.Guide, none.State.Value.Tab);
         Assert.Equal(3, none.State.Value.Tabs.Count);
         none.ShowRecordings();
         Assert.True(Rows(none.Recordings).Empty);
         none.Dispose();
+    }
+
+    [Fact]
+    public void The_Recordings_tab_comes_with_the_first_recording_and_goes_with_the_last_back_to_the_view_kept()
+    {
+        var some = live.SummaryAnswer;
+        var without = some with { HasRecordings = false };
+        live.SummaryAnswer = without;
+        live.View = new LiveTvView(null, "Channels", null);
+        var vm = new LiveTvModel(live, scheduler, live.SummaryAnswer);
+        Assert.Equal(new[] { LiveTab.Guide, LiveTab.Channels }, vm.State.Value.Tabs);
+        // Without the tab, there is nothing to show.
+        vm.ShowRecordings();
+        Assert.Equal(LiveTab.Channels, vm.State.Value.Tab);
+        Assert.DoesNotContain("recordings", live.Sent);
+
+        live.SummaryAnswer = some;
+        live.RecordingsChanged();
+        Assert.Equal(new[] { LiveTab.Guide, LiveTab.Channels, LiveTab.Recordings }, vm.State.Value.Tabs);
+        Assert.Equal(LiveTab.Channels, vm.State.Value.Tab);
+        vm.ShowRecordings();
+        Assert.Equal(LiveTab.Recordings, vm.State.Value.Tab);
+
+        // The last one goes while it shows: the view kept, and no more asked of the recordings.
+        live.SummaryAnswer = without;
+        live.RecordingList = new List<LiveRecording>();
+        live.RecordingsChanged();
+        Assert.Equal(new[] { LiveTab.Guide, LiveTab.Channels }, vm.State.Value.Tabs);
+        Assert.Equal(LiveTab.Channels, vm.State.Value.Tab);
+        Assert.Equal("Channels", live.View.View);
+        Assert.Single(live.Sent, "recordings");
+
+        // Recordings again: the tab comes back, and the page stays where it is.
+        live.SummaryAnswer = some;
+        live.RecordingList = FakeLive.SampleRecordings();
+        live.RecordingsChanged();
+        Assert.Equal(3, vm.State.Value.Tabs.Count);
+        Assert.Equal(LiveTab.Channels, vm.State.Value.Tab);
+        vm.ShowRecordings();
+        Assert.Equal(4, Rows(vm.Recordings).Recent.Count);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public void The_last_recording_gone_without_channels_the_page_says_there_are_none()
+    {
+        live.SummaryAnswer = new LiveSummary { Allowed = true, Available = false, HasRecordings = true };
+        var vm = new LiveTvModel(live, scheduler, live.SummaryAnswer);
+        Assert.Equal(new[] { LiveTab.Recordings }, vm.State.Value.Tabs);
+        live.SummaryAnswer = new LiveSummary { Allowed = true, Available = false };
+        live.RecordingList = new List<LiveRecording>();
+        live.RecordingsChanged();
+        Assert.Equal(new[] { LiveTab.Guide, LiveTab.Channels }, vm.State.Value.Tabs);
+        Assert.Equal(LiveTab.Guide, vm.State.Value.Tab);
+        // The channels are asked for: their page says why nothing shows.
+        Assert.Contains("page all  0", live.Sent);
+        vm.Dispose();
     }
 
     [Fact]
@@ -397,6 +457,7 @@ public sealed class RecordingsWordsTests : IDisposable
         Strings.Use("pl");
         Assert.Equal(new[] { "1 odcinek", "3 odcinki", "5 odcinków", "22 odcinki" }, new[] { 1, 3, 5, 22 }.Select(LiveText.Episodes));
         Assert.Equal("Nagrania", LiveText.Recordings);
+        Assert.Equal("Nagrywanie · Ann", LiveText.Holders(new BusyConnection { Recording = true, Watchers = new[] { "Ann" }, People = 1 }));
         Strings.Use("fr");
         Assert.Equal(new[] { "1 épisode", "2 épisodes" }, new[] { 1, 2 }.Select(LiveText.Episodes));
         Assert.Equal("Rien n’est encore enregistré", LiveText.NoRecordingsTitle);

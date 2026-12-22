@@ -85,6 +85,7 @@
     "backToGuide": "返回節目指南",
     "noChannel": "沒有頻道 {{number}}",
     "heldByYou": "你已在另一臺裝置上觀看",
+    "recording": "錄影中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
     "connectionsWatching_other": "它的 {{count}} 個連線正在觀看：",

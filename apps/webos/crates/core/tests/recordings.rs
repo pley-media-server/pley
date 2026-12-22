@@ -1,7 +1,7 @@
 //! Live TV's Recordings view against packages/tv/test/fixtures/recordings.json, which the Samsung
 //! apps' tests read too: its rows, where each recording starts, and when Live TV shows.
 
-use pley_core::model::{LiveRecording, LiveSummary, RecordingState, ServerEvent};
+use pley_core::model::{LiveGuide, LiveRecording, LiveSummary, RecordingState, ServerEvent};
 use pley_core::recordings::{LiveOpens, RECENT_LIMIT, RecordingRows, live_views, start_ms};
 use serde_json::Value;
 
@@ -82,7 +82,7 @@ fn live_tv_shows_and_opens_as_the_shared_fixture_says() {
         assert_eq!(opens, out["opens"].as_str(), "{name}");
         // The summary says the same.
         let summary = LiveSummary { available, allowed: true, has_recordings, ..LiveSummary::default() };
-        assert_eq!(summary.shown(), views.shown, "{name}");
+        assert_eq!((summary.shown(), summary.views()), (views.shown, views), "{name}");
     }
 }
 
@@ -123,6 +123,18 @@ fn a_recording_reads_leniently() {
     assert_eq!(list[1].state, RecordingState::Unknown);
     assert_eq!(list[1].item_id, None);
     assert!(RecordingRows::of(&list[1..]).is_empty(), "an unknown state doesn't play");
+}
+
+#[test]
+fn a_programs_recording_mark_never_stops_the_guide() {
+    // The app shows no marks in the guide; whatever the server says of one, the program reads.
+    for mark in ["null", r#""scheduled""#, r#""recording""#, r#""conflict""#, r#""waiting""#, r#""later""#] {
+        let json = format!(
+            r#"{{"from":0,"to":9,"programs":{{"1":[{{"channel_id":1,"start":1,"stop":2,"title":"News","recording":{mark}}}]}}}}"#
+        );
+        let guide: LiveGuide = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{mark}: {e}"));
+        assert_eq!(guide.programs[&1][0].title, "News", "{mark}");
+    }
 }
 
 #[test]

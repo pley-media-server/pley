@@ -501,6 +501,8 @@ TEXT = {
     "nothing_recorded": 30893,
     "nothing_recorded_hint": 30894,
     "recordings_didnt_load": 30895,
+    # What holds a connection of Live TV's (livetv.who).
+    "connection_recording": 30896,
 }
 
 # Words that count, by name: their first id, the form "one", then "few",

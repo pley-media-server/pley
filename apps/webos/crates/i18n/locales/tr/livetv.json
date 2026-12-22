@@ -91,6 +91,7 @@
     "people_other": "{{count}} kişi",
     "connectionsWatching_one": "Tek bağlantıyı kullanan:",
     "connectionsWatching_other": "{{count}} bağlantıyı kullananlar:",
+    "recording": "Kaydediliyor",
     "takeOver": "Bunun yerine burada izle",
     "noneToTake": "Zaten izlenen bir kanala katılabilir ya da biri durduğunda tekrar deneyebilirsiniz.",
     "andMore_one": "ve {{count}} tane daha",

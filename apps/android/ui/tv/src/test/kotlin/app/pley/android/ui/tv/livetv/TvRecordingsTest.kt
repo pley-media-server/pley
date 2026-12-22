@@ -10,6 +10,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -28,6 +32,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation3.runtime.NavKey
 import app.pley.android.data.Loadable
+import app.pley.android.model.LiveCategory
 import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveSummary
 import app.pley.android.network.ApiException
@@ -151,6 +156,93 @@ class TvRecordingsTest {
         compose.waitForIdle()
         compose.onNodeWithTag(TV_LIVE_GUIDE).assertExists()
         compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Down from the tabs goes to the first recording, and Up back to the Recordings tab`() {
+        page()
+        chooseRecordings()
+        press(Key.DirectionDown)
+        val first = compose.onAllNodesWithContentDescription("Quiz Night, S1 E2 · The Final Round", substring = true)[0]
+        first.assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").requestFocus()
+        press(Key.DirectionDown)
+        first.assertIsFocused()
+    }
+
+    private fun recordings(some: Boolean) {
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = some), fresh = true)
+        compose.waitForIdle()
+    }
+
+    private fun chooseRecordings() {
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").requestFocus()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+    }
+
+    /** Recordings is gone, tab and all, and the guide has focus. */
+    private fun onTheGuide() {
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsSelected()
+        compose.onNode(isFocused() and (hasTestTag(TV_LIVE_GUIDE) or hasAnyAncestor(hasTestTag(TV_LIVE_GUIDE)))).assertExists()
+    }
+
+    @Test
+    fun `without recordings there is no tab for them, until something is recorded`() {
+        recordings(false)
+        page()
+        onTheGuide()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Channels").assertExists()
+        recordings(true)
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertExists()
+        compose.onNodeWithTag(TV_LIVE_GUIDE).assertExists()
+    }
+
+    @Test
+    fun `the last recording gone with focus on its tab, the guide shows and takes focus`() {
+        page()
+        chooseRecordings()
+        recordings(false)
+        onTheGuide()
+    }
+
+    @Test
+    fun `the last recording gone with focus on a tile, the guide shows and takes focus`() {
+        page()
+        chooseRecordings()
+        val tile = compose.onAllNodesWithContentDescription("Quiz Night, S1 E2 · The Final Round", substring = true)[0]
+        tile.requestFocus()
+        compose.waitForIdle()
+        tile.assertIsFocused()
+        recordings(false)
+        onTheGuide()
+    }
+
+    @Test
+    fun `the last recording gone with nothing to focus in the guide, focus goes to its tab`() {
+        live.recent.value = emptyList()
+        val vm = page()
+        vm.setCategory(LiveCategory.Recent)
+        compose.waitForIdle()
+        chooseRecordings()
+        recordings(false)
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsFocused()
+    }
+
+    @Test
+    fun `the last recording gone with focus passing over its tab, focus goes to the tab shown`() {
+        page()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").requestFocus()
+        compose.waitForIdle()
+        recordings(false)
+        compose.onNodeWithTag(TV_LIVE_GUIDE).assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsFocused()
     }
 
     @Test

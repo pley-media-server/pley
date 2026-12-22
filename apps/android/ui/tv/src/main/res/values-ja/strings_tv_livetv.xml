@@ -61,6 +61,7 @@
     <plurals name="tv_live_player_connections_watching">
         <item quantity="other">%1$d件の接続が視聴中です：</item>
     </plurals>
+    <string name="tv_live_player_recording">録画中</string>
     <string name="tv_live_player_held_by_you">あなた（別のデバイス）</string>
     <plurals name="tv_live_player_held_by_people">
         <item quantity="other">他%1$d人</item>

@@ -103,6 +103,7 @@
     "stoppedByAdmin": "直播電視已被伺服器管理員停止。",
     "stoppedElsewhere": "直播電視已從另一臺裝置停止。",
     "you": "你，在另一臺裝置上",
+    "recording": "錄影中",
     "someoneElse": "其他人",
     "people_other": "{{count, number}} 人",
     "connectionsWatching_other": "它的 {{count, number}} 個連線正在觀看：",

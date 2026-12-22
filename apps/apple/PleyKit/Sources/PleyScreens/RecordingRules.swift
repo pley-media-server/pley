@@ -127,11 +127,10 @@ public enum RecordingRules {
         return showsLiveTv(available: summary.available, hasRecordings: summary.hasRecordings)
     }
 
-    /// Live TV's views: Guide, Channels and Recordings with channels;
-    /// Recordings alone without; none when Live TV doesn't show.
+    /// Live TV's views: Guide and Channels with channels, and Recordings
+    /// while there are some; none when Live TV doesn't show.
     public static func tabs(available: Bool, hasRecordings: Bool) -> [LiveTab] {
-        if available { return [.guide, .channels, .recordings] }
-        return hasRecordings ? [.recordings] : []
+        (available ? [.guide, .channels] : []) + (hasRecordings ? [.recordings] : [])
     }
 
     /// The view Live TV opens on: the kept one with channels, Recordings

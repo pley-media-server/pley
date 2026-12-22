@@ -111,6 +111,7 @@
     "stoppedByAdmin": "La TV en direct a été arrêtée par l’administrateur du serveur.",
     "stoppedElsewhere": "La TV en direct a été arrêtée depuis un autre appareil.",
     "you": "Vous, sur un autre appareil",
+    "recording": "Enregistrement",
     "someoneElse": "Quelqu’un d’autre",
     "people_one": "{{count, number}} personne",
     "people_many": "{{count, number}} de personnes",

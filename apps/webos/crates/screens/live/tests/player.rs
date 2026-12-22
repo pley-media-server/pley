@@ -422,6 +422,29 @@ fn every_connection_in_use_offers_to_watch_here_instead() {
     assert!(app.until(|a| !a.shows("All connections are in use")), "the card stayed");
 }
 
+#[test]
+fn a_connection_a_recording_holds_is_never_offered() {
+    for (alone, holds) in [(true, "Recording"), (false, "Recording · You, on another device")] {
+        let mut app = TestApp::start();
+        app.server.record_live_channel(Some(ids::LIVE_BUSY_CHANNEL), alone);
+        app.open(Route::LivePlayer {
+            channel_id: ids::LIVE_CONFLICT_CHANNEL,
+            category: LiveCategory::All,
+            pressed_at: 0.0,
+        });
+        assert!(app.until(|a| a.shows("All connections are in use")), "no busy card");
+        assert!(app.shows(holds), "{:?}", app.list.texts().collect::<Vec<_>>());
+        assert!(!app.shows("Watch here instead"), "the recording's connection is offered");
+        assert!(app.shows_start("A channel already being watched can be joined"));
+        // Try again has focus, and plays once the recording is over.
+        let retry = app.id(&["trouble", "retry"]);
+        assert!(app.until(|a| a.focused() == Some(retry)), "Try again hasn't focus");
+        app.server.record_live_channel(None, true);
+        app.press(Key::Ok);
+        assert!(app.until(|a| !a.shows("All connections are in use")), "the card stayed");
+    }
+}
+
 /// The live session the player watches as, once the server lists it with what its player obeys,
 /// the event stream it hears the remote on is open, and the player has the watch's answer: the
 /// server lists the session before the answer reaches the TV, and a command sent in between is

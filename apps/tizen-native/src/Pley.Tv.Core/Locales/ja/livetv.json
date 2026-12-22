@@ -85,6 +85,7 @@
     "backToGuide": "番組表に戻る",
     "noChannel": "チャンネル{{number}}はありません",
     "heldByYou": "あなた（別のデバイス）",
+    "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count}}人",
     "connectionsWatching_other": "{{count}}件の接続が視聴中です：",

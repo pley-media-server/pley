@@ -101,6 +101,7 @@
     "connectionsWatching_few": "{{count}} połączenia odtwarzają:",
     "connectionsWatching_many": "{{count}} połączeń odtwarza:",
     "connectionsWatching_other": "{{count}} połączenia odtwarza:",
+    "recording": "Nagrywanie",
     "takeOver": "Oglądaj tutaj",
     "noneToTake": "Możesz dołączyć do oglądanego już kanału albo spróbować ponownie, gdy któryś zostanie zatrzymany.",
     "andMore_one": "i jeszcze {{count}}",

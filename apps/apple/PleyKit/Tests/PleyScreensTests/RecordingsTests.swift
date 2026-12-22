@@ -281,6 +281,69 @@ private func liveRepository(_ server: FixtureServer) async throws -> LiveTvRepos
         #expect(await eventually { !model.programs.isEmpty })
     }
 
+    /// Recording is off by default: no Recordings until there are some, and none once they are gone.
+    @Test func theRecordingsViewComesAndGoesWithTheRecordings() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let live = try await liveRepository(server)
+        let settings = freshSettings()
+        settings.keepLiveView(origin: server.origin, profileId: 1, view: "channels")
+        let model = LiveTvModel(live: live, settings: settings, origin: server.origin, profileId: 1)
+        model.start()
+        #expect(await eventually { model.status == .ready && model.paging.pages.total != nil })
+        #expect(model.tabs == [.guide, .channels] && model.tab == .channels)
+        model.show(tab: .recordings)
+        #expect(model.tab == .channels)
+        // The first recording: its view comes, and what shows stays, not read again.
+        let groups = server.requests("/api/live/groups").count
+        server.setLiveRecordings(json: try RecordingsFixture.json(RecordingsFixture.first))
+        model.heard(ServerChange(recordings: true))
+        #expect(await eventually { model.tabs == [.guide, .channels, .recordings] })
+        #expect(model.tab == .channels)
+        model.show(tab: .recordings)
+        #expect(await eventually { model.recordings.rows.recent.count == 4 })
+        // The last one deleted while it shows: the kept view.
+        server.setLiveRecordings([])
+        model.heard(ServerChange(recordings: true))
+        #expect(await eventually { model.tabs == [.guide, .channels] })
+        #expect(model.tab == .channels && model.view == .channels && model.status == .ready)
+        #expect(model.pageTitle == model.title)
+        #expect(server.requests("/api/live/groups").count == groups)
+        #expect(settings.liveView(origin: server.origin, profileId: 1).view == "channels")
+    }
+
+    /// Recordings under way or to come only: the view is there, and says nothing plays yet.
+    @Test func recordingsThatDontPlayYetKeepTheirEmptyView() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        server.setLiveRecordings(json: try RecordingsFixture.json(
+            "nothing plays yet: under way, to come and failed recordings leave every row empty"))
+        let model = LiveTvModel(live: try await liveRepository(server), settings: freshSettings(),
+                                origin: server.origin, profileId: 1)
+        model.start()
+        #expect(await eventually { model.tabs == [.guide, .channels, .recordings] })
+        model.show(tab: .recordings)
+        #expect(await eventually { model.recordings.isEmpty })
+        #expect(model.tab == .recordings)
+    }
+
+    @Test func liveTVWithoutChannelsFollowsItsRecordings() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        server.setLiveLineup(count: 0)
+        let model = LiveTvModel(live: try await liveRepository(server), settings: freshSettings(),
+                                origin: server.origin, profileId: 1)
+        model.start()
+        #expect(await eventually { model.status == .noChannels })
+        server.setLiveRecordings(json: try RecordingsFixture.json(RecordingsFixture.first))
+        model.heard(ServerChange(recordings: true))
+        #expect(await eventually { model.status == .ready && model.recordingsOnly && model.tab == .recordings })
+        // The last one gone: the page says there are no channels, rather than nothing.
+        server.setLiveRecordings([])
+        model.heard(ServerChange(recordings: true))
+        #expect(await eventually { model.status == .noChannels })
+    }
+
     @Test func choosingARecordingPlaysItsItemWhereItStoppedWithoutItsPage() async throws {
         let server = try await started()
         defer { server.stop() }

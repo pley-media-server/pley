@@ -152,6 +152,7 @@ sub onLive(event as object)
     summary = recSummary(invalid)
     if answer.ok then summary = recSummary(answer.data)
     m.top.getScene().liveTv = summary.available
+    m.top.getScene().liveRecordings = summary.hasRecordings
     live = recLiveViews(summary.available, summary.hasRecordings).shown
     if live = m.live then return
     m.live = live

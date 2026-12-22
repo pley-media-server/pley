@@ -10,8 +10,8 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels: recorded shows and
-  films play from there, resuming where you stopped.
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
 
 ### Fixed
 

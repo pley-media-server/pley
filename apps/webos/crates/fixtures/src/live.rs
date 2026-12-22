@@ -171,6 +171,8 @@ pub(crate) struct Live {
     pub(crate) no_channels: bool,
     /// `GET /api/live/recordings` answers `500`.
     pub(crate) recordings_fail: bool,
+    /// The channel a recording holds a connection for, watched or not.
+    pub(crate) recorded: Option<i64>,
     /// The paths of the lineup's and the guide's reads (groups, browse, the guide, the channels),
     /// for tests that check what wasn't asked for.
     pub(crate) reads: Vec<String>,
@@ -218,6 +220,7 @@ impl Live {
             recordings: recordings(now_ms.div_euclid(1_000)),
             no_channels: false,
             recordings_fail: false,
+            recorded: None,
             reads: Vec::new(),
         };
         live.sessions.insert(
@@ -280,12 +283,20 @@ impl Live {
         let mut tuned: Vec<i64> = self
             .sessions
             .values()
-            .filter(|v| self.channel(v.channel).is_some_and(|c| c.group().source == source))
             .map(|v| v.channel)
+            .chain(self.recorded)
+            .filter(|&id| self.channel(id).is_some_and(|c| c.group().source == source))
             .collect();
         tuned.sort_unstable();
         tuned.dedup();
         tuned
+    }
+
+    /// Nobody watches any more.
+    pub(crate) fn end_everything(&mut self) {
+        for id in self.sessions.keys().cloned().collect::<Vec<_>>() {
+            self.remove(&id);
+        }
     }
 
     /// Takes a session away, ending its stream.ts if it has one.
@@ -845,6 +856,9 @@ fn start_watching(
         };
         match take {
             Some(taken) => {
+                if live.recorded == Some(taken) {
+                    return Err(forbidden("that channel is being recorded"));
+                }
                 let viewers = viewers_of(live, taken);
                 if viewers.iter().any(|(_, p)| *p != me) {
                     return Err(forbidden(
@@ -876,7 +890,8 @@ fn start_watching(
                             "watchers": [],
                             "people": people.len(),
                             "yours": yours,
-                            "can_take_over": yours,
+                            "recording": live.recorded == Some(*channel),
+                            "can_take_over": yours && live.recorded != Some(*channel),
                         })
                     })
                     .collect();

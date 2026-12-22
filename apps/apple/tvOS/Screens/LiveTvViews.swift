@@ -6,13 +6,19 @@ import SwiftUI
 /// channels as the guide or as cards. The guide shows two hours at a time:
 /// moving the focus past its right edge moves it on half an hour, past its
 /// left edge back. A channel plays; a program opens what it is, with
-/// Watch now while it is on. Recordings, the third view, has its rows in
-/// place of the categories and the channels; without channels, it is
-/// Live TV's only view.
+/// Watch now while it is on. Recordings, the third view while there are
+/// some, has its rows in place of the categories and the channels; without
+/// channels, it is Live TV's only view. When the last recording goes while
+/// it shows, the kept view takes its place, with the focus on its category.
 struct LiveTvView: View {
     @ObservedObject var app: AppModel
     @StateObject private var model: LiveTvModel
     @State private var program: TVProgramChoice?
+    /// The Recordings view, its views' picker included, has the focus.
+    @FocusState private var recordingsFocused: Bool
+    @FocusState private var focusedCategory: LiveCategory?
+    /// The Recordings view goes while it has the focus: the kept view takes it.
+    @State private var takesFocus = false
 
     init(app: AppModel) {
         self.app = app
@@ -25,6 +31,21 @@ struct LiveTvView: View {
             .onAppear { model.visible(true) }
             .onDisappear { model.visible(false) }
             .onChange(of: app.change) { _, change in model.heard(change) }
+            // Before the views change, while the focus is still where it was: on the
+            // rail, on a page above or in the player, it stays there.
+            .onReceive(model.$tabs) { tabs in
+                if model.tab == .recordings && tabs.contains(.guide) && !tabs.contains(.recordings) {
+                    takesFocus = recordingsFocused
+                }
+            }
+            .onChange(of: model.tab) { _, _ in
+                guard takesFocus else { return }
+                takesFocus = false
+                Task { @MainActor in
+                    await Task.yield()
+                    focusedCategory = TVCategories.firstRows.contains(model.category) ? model.category : .all
+                }
+            }
             .fullScreenCover(item: $program) { choice in
                 TVProgramView(app: app, model: model, channel: choice.channel, program: choice.program) {
                     program = nil
@@ -55,9 +76,10 @@ struct LiveTvView: View {
                 TVRecordingsView(app: app, model: model.recordings)
                     .focusSection()
             }
+            .focused($recordingsFocused)
         case .ready:
             HStack(alignment: .top, spacing: 40) {
-                TVCategories(model: model)
+                TVCategories(model: model, focus: $focusedCategory)
                     .frame(width: 440)
                     .focusSection()
                 VStack(alignment: .leading, spacing: 20) {
@@ -81,7 +103,7 @@ struct LiveTvView: View {
                     ForEach(model.tabs, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 630)
+                .frame(width: 210 * CGFloat(model.tabs.count))
                 .accessibilityIdentifier("live.view")
             }
         }
@@ -120,6 +142,9 @@ private struct TVProgramChoice: Identifiable {
 /// Favorites, Recently watched and All channels, then the regions' groups and the others.
 private struct TVCategories: View {
     @ObservedObject var model: LiveTvModel
+    let focus: FocusState<LiveCategory?>.Binding
+    /// The rows always made, whatever the groups: one further down may not be yet.
+    static let firstRows: [LiveCategory] = [.favorites, .recent, .all]
 
     var body: some View {
         ScrollView {
@@ -154,6 +179,7 @@ private struct TVCategories: View {
             }
             .font(.callout)
         }
+        .focused(focus, equals: category)
         .accessibilityLabel("\(title), \(count) channels")
         .accessibilityAddTraits(model.category == category ? .isSelected : [])
         .accessibilityIdentifier("live.category.\(category.key)")

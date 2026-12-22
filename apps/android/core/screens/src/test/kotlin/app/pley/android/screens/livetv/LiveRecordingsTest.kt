@@ -88,16 +88,22 @@ class LiveRecordingsTest {
         for (case in cases) {
             val name = case.getValue("name").jsonPrimitive.content
             val available = case.getValue("available").jsonPrimitive.boolean
-            val summary = LiveSummary(available = available, allowed = true, hasRecordings = case.getValue("has_recordings").jsonPrimitive.boolean)
+            val hasRecordings = case.getValue("has_recordings").jsonPrimitive.boolean
+            val summary = LiveSummary(available = available, allowed = true, hasRecordings = hasRecordings)
             val out = case.getValue("out").jsonObject
             val shown = out.getValue("shown").jsonPrimitive.boolean
             assertEquals("$name: shown", shown, summary.shown)
             val views = out.getValue("views").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals("$name: views", views, if (shown) LiveTv.views(available).map { it.name.lowercase() } else emptyList<String>())
+            assertEquals("$name: views", views, if (shown) LiveTv.views(available, hasRecordings).map { it.name.lowercase() } else emptyList<String>())
             when (val opens = out.getValue("opens").takeUnless { it is JsonNull }?.jsonPrimitive?.content) {
                 // The view kept, Guide or Channels, whichever it is.
-                "kept" -> for (kept in listOf(LiveView.Guide, LiveView.Channels)) assertEquals("$name: opens", kept, LiveTv.shownView(available, kept))
-                "recordings" -> for (kept in LiveView.entries) assertEquals("$name: opens", LiveView.Recordings, LiveTv.shownView(available, kept))
+                "kept" -> for (kept in KEPT) {
+                    assertEquals("$name: opens", kept, LiveTv.shownView(available, hasRecordings, kept, recordings = false))
+                    // Recordings, once chosen, shows only while it is offered.
+                    val chosen = if ("recordings" in views) LiveView.Recordings else kept
+                    assertEquals("$name: Recordings chosen", chosen, LiveTv.shownView(available, hasRecordings, kept, recordings = true))
+                }
+                "recordings" -> for (kept in KEPT) assertEquals("$name: opens", LiveView.Recordings, LiveTv.shownView(available, hasRecordings, kept, recordings = false))
                 null -> assertEquals(name, false, shown)
                 else -> error("$name: opens $opens")
             }
@@ -111,5 +117,10 @@ class LiveRecordingsTest {
         assertNull(LiveTv.keptView("Recordings"))
         assertNull(LiveTv.keptView("guide"))
         assertNull(LiveTv.keptView(null))
+    }
+
+    private companion object {
+        /** The views Live TV keeps to open on. */
+        val KEPT = listOf(LiveView.Guide, LiveView.Channels)
     }
 }

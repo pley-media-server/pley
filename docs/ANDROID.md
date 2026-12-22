@@ -929,7 +929,8 @@ in the TV's rail. It comes and goes as sources are added or removed
 (`live_channels_changed`) and as recordings are made or deleted
 (`live_recordings_changed`). Sources, the lineup and connections are set
 up in the web app's Settings → Live TV ([API.md](API.md#live-tv)). Its
-views are Guide, Channels and [Recordings](#recordings).
+views are Guide and Channels, and [Recordings](#recordings) while there
+are some.
 
 - **Categories:** Favorites, Recently watched, All channels, then the
   regions in alphabetical order, each opening to its groups ("UK| Sport"),
@@ -1066,10 +1067,10 @@ categories or the tabs, in the guide not within 0.5 s of Left moving.
 
 #### Recordings
 
-Live TV's Recordings view, beside Guide and Channels, lists the
-recordings (`GET /api/live/recordings`) and plays them, resuming where you
-stopped. Recording, keeping and deleting are done in the web app
-([API.md](API.md#recordings)).
+Live TV's Recordings view, beside Guide and Channels while `GET /api/live`
+says `has_recordings`, lists the recordings (`GET /api/live/recordings`)
+and plays them, resuming where you stopped. Recording, keeping and
+deleting are done in the web app ([API.md](API.md#recordings)).
 
 - **The rows:** Recently recorded (the newest 20), Shows and Films, wide
   tiles as Home's rows are, a row with nothing in it left out. Only
@@ -1085,6 +1086,9 @@ stopped. Recording, keeping and deleting are done in the web app
   no Guide or Channels tab, and asks for no channels and no guide.
 - **The view kept** is the guide or the cards: coming back to Live TV
   opens that one, never Recordings.
+- **The last recording gone** while Recordings shows, its tab goes and the
+  view kept takes its place, with focus in it on TVs, or on its tab when
+  it has nothing to focus.
 - The list is asked for again on `live_recordings_changed`, and when one of
   its recordings is watched elsewhere (`user_state_changed`).
 

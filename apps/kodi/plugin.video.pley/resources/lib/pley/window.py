@@ -494,12 +494,26 @@ class Window(xbmcgui.WindowXML):
                     lambda: livetv.summary(self.session.client),
                 )
                 self.take_libraries(libraries, live)
+                self.leave_recordings()
                 self.screen.refresh()
             except api.ApiError as e:
                 kodi.log("refreshing %s: %s" % (self.screen.name, e.message), xbmc.LOGWARNING)
             if rail is not None and self.getFocusId() != rail:
                 # Someone in the rail stays there, whatever the page redrew.
                 self.setFocusId(rail)
+
+    def leave_recordings(self) -> None:
+        """The last recording went: Recordings, and a show's page over it,
+        give way to the Live TV they were opened from, on the category it
+        was left on. Without channels there is none under them, and
+        Recordings stays, saying nothing is recorded."""
+        if "recordings" in livetv.views(self.live) or not any(isinstance(screen, Live) for screen in self.stack):
+            return
+        self.stack = [screen for screen in self.stack if not isinstance(screen, (Recordings, RecordedShow))]
+        if isinstance(self.screen, (Recordings, RecordedShow)):
+            self.screen.leave()
+            self.screen = self.stack.pop()
+            self.show(self.screen, back=True)
 
     def settings_changed(self) -> None:
         """The add-on's settings were saved: Home shows its banner, or not, as
@@ -3744,10 +3758,10 @@ class Playlist(Grid):
 
 class Live(Screen):
     """Live TV (livetv.py), as the web lays it out: the
-    categories (Recordings, Search, Favorites, Recently watched, All
-    channels, then the groups, those of a region gathered under it), the
-    channels of the one focus rests on by number with what's on now, and
-    beside them the focused channel's program now and next. Channels come
+    categories (Recordings, while there are some, Search, Favorites,
+    Recently watched, All channels, then the groups, those of a region
+    gathered under it), the channels of the one focus rests on by number
+    with what's on now, and beside them the focused channel's program now and next. Channels come
     a page at a time as the list is scrolled: a lineup can have tens of
     thousands. A channel plays in Kodi's player with its category's
     channels in the queue, so Next and Previous change channel within it.
@@ -3851,6 +3865,9 @@ class Live(Screen):
         if not filled:
             self.draw_categories(select=True)
             self.draw()
+        elif self.has_recordings() != self.lists_recordings():
+            # They came or went while another page covered this one.
+            self.draw_categories()
         self.wait()
         if filled and self.last_focus:
             win.setFocusId(self.last_focus)
@@ -3860,17 +3877,23 @@ class Live(Screen):
     def first(self) -> int:
         return L.LIVE_LIST if self.shown else L.LIVE_CATEGORIES
 
+    def has_recordings(self) -> bool:
+        return "recordings" in livetv.views(self.win.live)
+
+    def lists_recordings(self) -> bool:
+        """Whether Recordings is atop the categories drawn."""
+        return bool(self.entries) and self.entries[0]["key"] == ("recordings", None)
+
     def category_entries(self) -> list:
         """The categories as the list shows them: a region's groups after
         it while it is open (and while one of them is shown)."""
         lineup = self.lineup
-        out = [
-            {"key": ("recordings", None), "label": T("recordings"), "count": None},
-            {"key": ("search", None), "label": T("search_channels"), "count": None},
-        ]
+        search = {"key": ("search", None), "label": T("search_channels"), "count": None}
+        out = [{"key": ("recordings", None), "label": T("recordings"), "count": None}] if self.has_recordings() else []
+        out.append(search)
         if self.category[0] == "search":
             # What was looked for, marked as the category shown.
-            out[1].update(key=self.category, label=T("quoted") % self.category[1], count=self.total)
+            search.update(key=self.category, label=T("quoted") % self.category[1], count=self.total)
             # The groups whose names match, to go to (the web's).
             for group in livetv.matching_groups(lineup.get("groups") or [], self.category[1]):
                 out.append({"key": ("group", group["name"]), "label": livetv.group_name(group), "count": group.get("count"), "inner": True})
@@ -3902,7 +3925,14 @@ class Live(Screen):
             region = next((g.get("region") for g in self.lineup.get("groups") or [] if g["name"] == self.group), None)
             if region:
                 self.open_regions.add(region)
+        listed = self.lists_recordings()
         self.entries = self.category_entries()
+        if at >= 0 and self.lists_recordings() != listed:
+            # Recordings came atop the categories, or went: the others move
+            # by one, and focus with them.
+            at += -1 if listed else 1
+            # It was on Recordings, gone: on the category shown.
+            select = select or at < 0
         items = []
         for entry in self.entries:
             li = xbmcgui.ListItem(entry["label"], "{:,}".format(entry["count"]) if entry["count"] is not None else "", offscreen=True)

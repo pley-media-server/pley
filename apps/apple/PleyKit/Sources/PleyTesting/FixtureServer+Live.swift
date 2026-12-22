@@ -43,6 +43,8 @@ extension FixtureServer {
         /// The source has one connection: a channel watched by another
         /// holds it, and `watch` answers `409` unless it takes over.
         var heldBy: Int?
+        /// A scheduled recording holds it: nobody takes it over.
+        var heldByRecording = false
         var sessions: [String: LiveSession] = [:]
         var watchBodies: [Data] = []
         var favoriteRefusal: Int?
@@ -94,9 +96,13 @@ extension FixtureServer {
         state.withLock { $0.live.recent = ids }
     }
 
-    /// The source's one connection is held by someone else watching `channelId` (`nil`: free).
-    public func holdLiveConnection(_ channelId: Int?) {
-        state.withLock { $0.live.heldBy = channelId }
+    /// The source's one connection is held by someone else watching
+    /// `channelId` (`nil`: free), or by a scheduled `recording` of it.
+    public func holdLiveConnection(_ channelId: Int?, recording: Bool = false) {
+        state.withLock { s in
+            s.live.heldBy = channelId
+            s.live.heldByRecording = recording
+        }
     }
 
     /// Setting a favorite answers this status from now on (`nil`: normally).
@@ -345,9 +351,20 @@ extension FixtureServer {
             }
         }
         if let held = s.live.heldBy, held != channelId {
-            guard let takeOver = request["take_over"] as? Int, takeOver == held else {
-                let busy = (try? Fixtures.data("live/busy.json"))
+            let takesOver = request["take_over"] as? Int == held
+            if takesOver && s.live.heldByRecording {
+                return json(403, ["code": "forbidden", "message": "a recording holds that connection"])
+            }
+            guard takesOver else {
+                var busy = (try? Fixtures.data("live/busy.json"))
                     .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+                if s.live.heldByRecording, var connections = busy["connections"] as? [[String: Any]] {
+                    for i in connections.indices {
+                        connections[i].merge(["people": 0, "yours": false, "recording": true,
+                                              "can_take_over": false]) { $1 }
+                    }
+                    busy["connections"] = connections
+                }
                 return json(409, busy)
             }
             s.live.heldBy = nil

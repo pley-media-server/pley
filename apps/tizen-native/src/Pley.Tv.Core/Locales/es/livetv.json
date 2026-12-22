@@ -91,6 +91,7 @@
     "backToGuide": "Volver a la guía",
     "noChannel": "No hay canal {{number}}",
     "heldByYou": "Tú, en otro dispositivo",
+    "recording": "Grabando",
     "someoneElse": "Otra persona",
     "people_one": "{{count}} persona",
     "people_many": "{{count}} personas",

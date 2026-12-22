@@ -90,11 +90,14 @@ public static class RecordingRules
     /// <summary>Recordings without channels: the page opens on them alone, without the guide or the channels.</summary>
     public static bool RecordingsOnly(bool available, bool hasRecordings) => !available && hasRecordings;
 
-    /// <summary>The page's tabs: none when Live TV doesn't show, Recordings alone without channels.</summary>
+    /// <summary>
+    /// The page's tabs: Guide and Channels with channels, Recordings while there are some (recording
+    /// is off until an administrator turns it on); none when Live TV doesn't show.
+    /// </summary>
     public static IReadOnlyList<LiveTab> Tabs(bool available, bool hasRecordings)
     {
-        if (available) return new[] { LiveTab.Guide, LiveTab.Channels, LiveTab.Recordings };
-        return hasRecordings ? new[] { LiveTab.Recordings } : Array.Empty<LiveTab>();
+        if (!available) return hasRecordings ? new[] { LiveTab.Recordings } : Array.Empty<LiveTab>();
+        return hasRecordings ? new[] { LiveTab.Guide, LiveTab.Channels, LiveTab.Recordings } : new[] { LiveTab.Guide, LiveTab.Channels };
     }
 
     /// <summary>The tab the page opens on: the view kept for the profile (Guide or Channels), Recordings without channels; null when Live TV doesn't show.</summary>

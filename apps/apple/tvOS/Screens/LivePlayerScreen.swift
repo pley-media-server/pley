@@ -311,12 +311,21 @@ private struct TVTrouble: View {
                 Text("Its \(trouble.connections.count) connections are watching:")
                 ForEach(trouble.connections, id: \.channelId) { connection in
                     HStack(spacing: 30) {
-                        Text(connection.channelName)
-                        if connection.canTakeOver {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(connection.channelName)
+                            if let holder = connection.holder {
+                                Text(holder).font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        if connection.offersTakeOver {
                             Button("Watch here instead") { model.takeOver(connection.channelId) }
                                 .accessibilityIdentifier("live.takeOver")
                         }
                     }
+                }
+                if let hint = trouble.joinHint {
+                    Text(hint).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
             HStack(spacing: 30) {

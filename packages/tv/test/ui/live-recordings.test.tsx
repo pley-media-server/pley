@@ -41,6 +41,7 @@ const CHANNELS: LiveChannel[] = [1, 2].map((id) => ({
 }));
 
 const WITH_CHANNELS: LiveSummary = { available: true, allowed: true, channels: 2, sources: 1, recent: [], has_recordings: true };
+const NO_RECORDINGS: LiveSummary = { ...WITH_CHANNELS, has_recordings: false };
 const RECORDINGS_ONLY: LiveSummary = { available: false, allowed: true, channels: 0, sources: 0, recent: [], has_recordings: true };
 
 function memoryStore(): KeyValue {
@@ -51,8 +52,12 @@ function memoryStore(): KeyValue {
 let detach: (() => void) | null = null;
 let root: HTMLElement | null = null;
 
+/** The tabs drawn, in their order. */
+const tabs = () => Array.from(document.querySelectorAll(".library-tabs .tab")).map((e) => e.getAttribute("data-fid"));
+
 interface Setup {
   summary: LiveSummary;
+  channels?: LiveChannel[];
   recordings?: () => Promise<LiveRecording[]>;
   store?: KeyValue;
 }
@@ -62,6 +67,7 @@ function setup(s: Setup) {
   root = document.createElement("div");
   document.body.appendChild(root);
   const store = s.store ?? memoryStore();
+  const channels = s.channels ?? CHANNELS;
   const platform = { name: "tizen", clientId: "test", storage: store } as unknown as Platform;
   const app = new AppState(platform, () => Promise.reject(new Error("no network in tests")));
   const asked: Record<string, number> = { liveSummary: 0, liveGroups: 0, liveBrowse: 0, liveGuide: 0, liveRecordings: 0 };
@@ -72,8 +78,8 @@ function setup(s: Setup) {
   const api = {
     server: SERVER,
     liveSummary: count("liveSummary", () => Promise.resolve(s.summary)),
-    liveGroups: count("liveGroups", () => Promise.resolve({ total: CHANNELS.length, favorites: 0, recent: 0, groups: [] })),
-    liveBrowse: count("liveBrowse", () => Promise.resolve({ total: CHANNELS.length, offset: 0, channels: CHANNELS })),
+    liveGroups: count("liveGroups", () => Promise.resolve({ total: channels.length, favorites: 0, recent: 0, groups: [] })),
+    liveBrowse: count("liveBrowse", () => Promise.resolve({ total: channels.length, offset: 0, channels })),
     liveGuide: count("liveGuide", () => Promise.resolve({ from: 0, to: 0, programs: {} })),
     liveRecordings: count("liveRecordings", s.recordings ?? (() => Promise.resolve(RECORDINGS))),
   };
@@ -430,8 +436,94 @@ describe("Live TV with channels", () => {
     expect(t.focused()).toBe("rail/live");
   });
 
-  it("shows Recordings, empty, when there are none yet", async () => {
-    const t = setup({ summary: { ...WITH_CHANNELS, has_recordings: false }, recordings: () => Promise.resolve([]) });
+  it("has no Recordings tab until there is one, and leaves the page where it is as it comes", async () => {
+    const t = setup({ summary: NO_RECORDINGS });
+    t.open();
+    await t.settle();
+    expect(tabs()).toEqual(["tab/guide", "tab/channels"]);
+    act(() => void t.focus.focus(t.el("tab/channels")!));
+    act(() => void (t.app.live.value = WITH_CHANNELS));
+    await t.settle();
+    expect(tabs()).toEqual(["tab/guide", "tab/channels", "tab/recordings"]);
+    expect(t.el("tab/guide")!.classList.contains("shown")).toBe(true);
+    expect(t.focused()).toBe("tab/channels");
+    expect(t.asked.liveRecordings).toBe(0);
+  });
+
+  it("goes back to the kept view when the last recording goes while Recordings shows", async () => {
+    const store = memoryStore();
+    store.set(VIEW_KEY, "channels");
+    const t = setup({ summary: WITH_CHANNELS, store });
+    const lastGoes = async () => {
+      act(() => void (t.app.live.value = NO_RECORDINGS));
+      await t.settle();
+      expect(tabs()).toEqual(["tab/guide", "tab/channels"]);
+      expect(t.el("tab/channels")!.classList.contains("shown")).toBe(true);
+      expect(document.querySelector(".live-cards")).not.toBeNull();
+      expect(document.querySelector(".live-recordings")).toBeNull();
+    };
+    const openRecordings = async () => {
+      act(() => void (t.app.live.value = WITH_CHANNELS));
+      const entry = t.open();
+      await t.settle();
+      t.press(t.el("tab/recordings")!);
+      await t.settle();
+      return entry;
+    };
+    // On its tab, and on a recording: the tab that shows takes focus.
+    const entry = await openRecordings();
+    expect(t.focused()).toBe("tab/recordings");
+    await lastGoes();
+    expect(t.focused()).toBe("tab/channels");
+    // Recordings again: the tab comes back, the page stays.
+    act(() => void (t.app.live.value = WITH_CHANNELS));
+    await t.settle();
+    expect(t.el("tab/recordings")).not.toBeNull();
+    expect(t.el("tab/channels")!.classList.contains("shown")).toBe(true);
+    expect(entry.state.view).toBe("channels");
+    await openRecordings();
+    act(() => void t.focus.focus(t.el("recent/4")!));
+    await lastGoes();
+    expect(t.focused()).toBe("tab/channels");
+    // Back from a player to Recordings that went meanwhile: the kept view.
+    t.open({ view: "recordings" });
+    await t.settle();
+    expect(t.el("tab/channels")!.classList.contains("shown")).toBe(true);
+    // In the rail: it keeps focus.
+    await openRecordings();
+    const rail = document.createElement("div");
+    rail.innerHTML = '<div data-f="" data-fid="rail/live"></div>';
+    document.body.appendChild(rail);
+    act(() => t.focus.trap(rail));
+    act(() => void t.focus.focus(rail.firstElementChild as HTMLElement));
+    await lastGoes();
+    expect(t.focused()).toBe("rail/live");
+  });
+
+  it("moves focus to the tab that shows when it was on the Recordings tab, not opened, as it goes", async () => {
+    const t = setup({ summary: WITH_CHANNELS });
+    t.open();
+    await t.settle();
+    act(() => void t.focus.focus(t.el("tab/recordings")!));
+    act(() => void (t.app.live.value = NO_RECORDINGS));
+    await t.settle();
+    expect(t.focused()).toBe("tab/guide");
+  });
+
+  it("says there are no channels when the last recording goes without any", async () => {
+    const t = setup({ summary: RECORDINGS_ONLY, channels: [] });
+    t.open();
+    await t.settle();
+    expect(t.focused()).toBe("recent/2");
+    act(() => void (t.app.live.value = { ...RECORDINGS_ONLY, has_recordings: false }));
+    await t.settle();
+    expect(tabs()).toEqual(["tab/guide", "tab/channels"]);
+    expect(t.text()).toContain("No channels yet");
+    expect(t.focused()).toBe("tab/guide");
+  });
+
+  it("shows Recordings, empty, when none plays yet", async () => {
+    const t = setup({ summary: WITH_CHANNELS, recordings: () => Promise.resolve([]) });
     t.open();
     await t.settle();
     expect(t.el("tab/recordings")).not.toBeNull();

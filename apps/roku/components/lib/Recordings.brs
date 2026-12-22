@@ -19,11 +19,24 @@ end function
 ' Whether Live TV shows (its menu entry), its views in their order, and the
 ' one it opens on: "kept" for the view kept before (Guide or Channels), or
 ' "recordings" when there are recordings and no channels, which leaves
-' Guide and Channels out.
+' Guide and Channels out. With channels, Recordings shows only while there
+' are some.
 function recLiveViews(available as boolean, hasRecordings as boolean) as object
-    if available then return { shown: true, views: ["guide", "channels", "recordings"], opens: "kept" }
+    if available
+        views = ["guide", "channels"]
+        if hasRecordings then views.Push("recordings")
+        return { shown: true, views: views, opens: "kept" }
+    end if
     if hasRecordings then return { shown: true, views: ["recordings"], opens: "recordings" }
     return { shown: false, views: [], opens: invalid }
+end function
+
+' The views of Live TV showing (views, as it opened) once the server says
+' whether there are recordings: Recordings comes and goes beside Guide and
+' Channels; opened on the recordings alone, it stays on them.
+function recViewsNow(views as object, hasRecordings as boolean) as object
+    if views.Count() = 0 or views[0] = "recordings" then return views
+    return recLiveViews(true, hasRecordings).views
 end function
 
 ' --- The Recordings view ---

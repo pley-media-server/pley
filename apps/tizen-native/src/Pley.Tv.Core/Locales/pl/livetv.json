@@ -94,6 +94,7 @@
     "backToGuide": "Wróć do programu TV",
     "noChannel": "Brak kanału {{number}}",
     "heldByYou": "Ty, na innym urządzeniu",
+    "recording": "Nagrywanie",
     "someoneElse": "Ktoś inny",
     "people_one": "{{count}} osoba",
     "people_few": "{{count}} osoby",

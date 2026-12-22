@@ -2721,3 +2721,8 @@ msgstr "Sendungen, die im Programm der Web-App von Pley aufgenommen werden, ersc
 msgctxt "#30895"
 msgid "The recordings didn't load"
 msgstr "Die Aufnahmen wurden nicht geladen"
+
+#. What holds a connection of Live TV's, in the list of those in use: a recording under way ("Recording · 2 people")
+msgctxt "#30896"
+msgid "Recording"
+msgstr "Aufnahme"

@@ -107,6 +107,7 @@
     "stoppedByAdmin": "Live-TV wurde vom Administrator des Servers gestoppt.",
     "stoppedElsewhere": "Live-TV wurde von einem anderen Gerät aus gestoppt.",
     "you": "Du, auf einem anderen Gerät",
+    "recording": "Aufnahme",
     "someoneElse": "Jemand anderes",
     "people_one": "{{count, number}} Person",
     "people_other": "{{count, number}} Personen",

@@ -112,11 +112,11 @@ export function liveShown(s: Shown | null | undefined): boolean {
   return !!s && (s.available || s.has_recordings === true);
 }
 
-/** Its views: Guide, Channels and Recordings with channels; Recordings alone without. */
+/** Its views: Guide and Channels with channels, Recordings while there are some (recording is off until an administrator turns it on). */
 export function liveViews(s: Shown | null | undefined): LiveView[] {
   if (!s) return [];
-  if (s.available) return ["guide", "channels", "recordings"];
-  return s.has_recordings === true ? ["recordings"] : [];
+  const views: LiveView[] = s.available ? ["guide", "channels"] : [];
+  return s.has_recordings === true ? views.concat("recordings") : views;
 }
 
 /** The view Live TV opens on: the kept one, or Recordings when it is all there is; `null` when Live TV doesn't show. */

@@ -13,12 +13,12 @@ using Timer = Tizen.NUI.Timer;
 namespace Pley.Tv.Tizen.Screens;
 
 /// <summary>
-/// Live TV (the Android app's TvLiveTvScreen): "Live TV" with the Guide, Channels and Recordings
-/// tabs; down the left the categories under the search (Favorites, Recently watched,
-/// All channels, then the provider's groups, those of a region under it); beside them the chosen
-/// category's guide (the page's first focus) or tiles, a page of channels loaded at a time,
-/// opening on the channel last watched. OK on a channel watches it in the live player; holding OK
-/// (or Menu, or Info) opens what's on in a side panel, with Watch and the favorite.
+/// Live TV (the Android app's TvLiveTvScreen): "Live TV" with the Guide and Channels tabs, and
+/// Recordings while there are some; down the left the categories under the search (Favorites,
+/// Recently watched, All channels, then the provider's groups, those of a region under it); beside
+/// them the chosen category's guide (the page's first focus) or tiles, a page of channels loaded at
+/// a time, opening on the channel last watched. OK on a channel watches it in the live player;
+/// holding OK (or Menu, or Info) opens what's on in a side panel, with Watch and the favorite.
 /// Recordings has the page to itself, without the categories: Recently recorded, Shows and Films
 /// as rows of wide tiles, as Home draws its rows. OK on a recording plays it from where it was
 /// stopped; on a show, opens its page. With recordings and no channels, Recordings is the only tab.
@@ -230,7 +230,7 @@ sealed class LiveTvScreen : ShellPage
             tabsView.Show();
         }
         if (!page.Allowed) return;
-        LayTabs(page.Tabs);
+        LayTabs(page.Tabs, page.Tab);
         Tab(guideTab, page.Tab == LiveTab.Guide);
         Tab(channelsTab, page.Tab == LiveTab.Channels);
         Tab(recordingsTab, page.Tab == LiveTab.Recordings);
@@ -380,8 +380,8 @@ sealed class LiveTvScreen : ShellPage
         return view;
     }
 
-    /// <summary>The tabs the page has, from the right edge, 8 apart: Guide, Channels and Recordings, or Recordings alone.</summary>
-    void LayTabs(IReadOnlyList<LiveTab> list)
+    /// <summary>The tabs the page has, from the right edge, 8 apart: Guide and Channels, Recordings while there are some; <paramref name="showing"/> is the one that shows.</summary>
+    void LayTabs(IReadOnlyList<LiveTab> list, LiveTab showing)
     {
         var key = string.Join(",", list);
         if (key == tabsShown) return;
@@ -404,7 +404,7 @@ sealed class LiveTvScreen : ShellPage
         }
         tabsView.Position = new Position(Ui.Dp(PleyTv.CanvasWidth - PleyTv.SafeHorizontal - width), Ui.Dp(PleyTv.SafeVertical));
         // A tab that went had focus: the one that shows takes it.
-        if (hadFocus && !Within(Tree.Current!, tabs)) Tree.Enter(tabs);
+        if (hadFocus && !Within(Tree.Current!, tabs)) Tree.Focus(TabButton(showing).Item);
     }
 
     ButtonView TabButton(LiveTab tab) => tab switch
@@ -448,7 +448,10 @@ sealed class LiveTvScreen : ShellPage
             return;
         }
         if (was is LiveTab.Guide or LiveTab.Channels) return;
-        // From the recordings, or drawn for the first time: the categories and the channels.
+        // From the recordings, or drawn for the first time: the categories and the channels. Focus on
+        // a recording (the last of them went while it was there) goes to the tab that shows.
+        var onRecording = Tree.Current != null && Within(Tree.Current, recordingsGroup);
+        toRecordings = false;
         ClearRecordings();
         recordingsView.Hide();
         body.Clear();
@@ -457,6 +460,7 @@ sealed class LiveTvScreen : ShellPage
         categories.Show();
         categoriesShown = null;
         shown = null;
+        if (onRecording) Tree.Focus(TabButton(tab).Item);
     }
 
     /// <summary>Hears the recordings once: what to play and which show to open, and their state.</summary>

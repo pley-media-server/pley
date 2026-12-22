@@ -91,6 +91,7 @@
     "backToGuide": "Retour au guide des programmes",
     "noChannel": "Aucune chaîne {{number}}",
     "heldByYou": "Vous, sur un autre appareil",
+    "recording": "Enregistrement",
     "someoneElse": "Quelqu’un d’autre",
     "people_one": "{{count}} personne",
     "people_many": "{{count}} de personnes",

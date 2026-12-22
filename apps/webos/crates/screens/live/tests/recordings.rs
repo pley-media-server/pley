@@ -232,7 +232,120 @@ fn the_event_loads_the_recordings_again() {
     // The summary is asked for again too.
     app.server.set_live_recordings(Vec::new());
     assert!(app.until(|a| a.state.live().is_some_and(|l| !l.has_recordings)), "the summary wasn't asked for");
-    assert!(app.until(|a| a.shows("Nothing recorded yet")));
+    assert!(app.until(|a| !a.shows("Recordings") && a.shows("Today")), "the recordings stayed");
+}
+
+#[test]
+fn without_recordings_there_is_no_tab_until_there_are_some() {
+    let mut app = TestApp::start();
+    app.server.set_live_recordings(Vec::new());
+    app.state.load_live();
+    assert!(app.until(|a| a.state.live().is_some_and(|l| l.available && !l.has_recordings)));
+    app.open(Route::LiveTv);
+    let guide = app.id(&["guide"]);
+    assert!(app.until(|a| a.shows("Today") && a.focused() == Some(guide)), "the guide didn't take focus");
+    assert!(app.shows("Guide") && app.shows("Channels") && !app.shows("Recordings"));
+    // Right of Channels there is nothing.
+    app.press(Key::Up);
+    app.press(Key::Right);
+    app.press(Key::Right);
+    let channels = app.id(&["tabs", "channels"]);
+    assert_eq!(app.focused(), Some(channels));
+    // The first recording brings the tab; the view and focus stay.
+    assert!(app.until(|a| a.state.connected()), "no events");
+    app.server.set_live_recordings(shared_case(
+        "nothing plays yet: under way, to come and failed recordings leave every row empty",
+    ));
+    assert!(app.until(|a| a.shows("Recordings")), "no tab");
+    assert!(app.shows("Today"));
+    assert_eq!(app.focused(), Some(channels));
+    app.press(Key::Right);
+    app.press(Key::Ok);
+    assert!(app.until(|a| a.shows("Nothing recorded yet")), "no empty state");
+}
+
+#[test]
+fn the_tab_going_with_focus_in_the_rows_goes_into_the_kept_view() {
+    let mut app = recordings();
+    assert!(app.until(|a| a.state.connected()), "no events");
+    focus_recent(&mut app, 4);
+    // The rows stay until the summary says there are none: the list doesn't load again.
+    app.server.fail_live_recordings(true);
+    app.server.set_live_recordings(Vec::new());
+    assert!(app.until(|a| !a.shows("Recordings")), "the tab stayed");
+    let guide = app.id(&["guide"]);
+    assert!(app.until(|a| a.shows("Today") && a.focused() == Some(guide)), "not in the guide: {:?}", app.focused());
+    assert!(app.shows("Guide") && app.shows("Channels"));
+    // The page goes on as ever: Up to its tabs.
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(app.id(&["tabs", "guide"])));
+}
+
+#[test]
+fn the_tab_going_with_focus_on_it_goes_to_the_kept_views_tab() {
+    let mut app = live();
+    // The cards kept, then the recordings.
+    for key in [Key::Up, Key::Right, Key::Ok, Key::Right, Key::Ok] {
+        app.press(key);
+    }
+    assert!(app.until(|a| shows_heading(a, "Recently recorded")), "no rows");
+    assert!(app.until(|a| a.state.connected()), "no events");
+    let tab = app.id(&["tabs", "recordings"]);
+    app.ui.request_focus(tab);
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(tab));
+    app.server.set_live_recordings(Vec::new());
+    assert!(app.until(|a| !a.shows("Recordings") && a.shows("Voyage News")), "not on the cards");
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(app.id(&["tabs", "channels"])));
+}
+
+#[test]
+fn the_tab_going_leaves_focus_on_another_tab() {
+    let mut app = recordings();
+    assert!(app.until(|a| a.state.connected()), "no events");
+    let channels = app.id(&["tabs", "channels"]);
+    app.ui.request_focus(channels);
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(channels));
+    app.server.set_live_recordings(Vec::new());
+    assert!(app.until(|a| !a.shows("Recordings") && a.shows("Today")), "not on the guide");
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(channels));
+}
+
+#[test]
+fn the_tab_going_under_a_shows_page_opens_the_kept_view_on_the_way_back() {
+    let mut app = recordings();
+    assert!(app.until(|a| a.state.connected()), "no events");
+    focus_recent(&mut app, 4);
+    app.press(Key::Down);
+    app.press(Key::Right);
+    app.press(Key::Ok);
+    assert!(app.until(|a| a.shows("Fixture Quiz") && a.shows("3 episodes")), "no show page");
+    app.server.set_live_recordings(Vec::new());
+    assert!(app.until(|a| a.state.live().is_some_and(|l| !l.has_recordings)), "the summary wasn't asked for");
+    app.press(Key::Back);
+    assert!(app.until(|a| a.route() == Some(&Route::LiveTv)));
+    let guide = app.id(&["guide"]);
+    assert!(app.until(|a| a.shows("Today") && a.focused() == Some(guide)), "not in the guide: {:?}", app.focused());
+    assert!(!app.shows("Recordings"));
+}
+
+#[test]
+fn the_last_recording_going_without_channels_falls_back_to_the_kept_view() {
+    let mut app = TestApp::start();
+    app.server.set_live_channels(false);
+    app.state.load_live();
+    assert!(app.until(|a| a.state.live().is_some_and(|l| !l.available && l.has_recordings)));
+    app.open(Route::LiveTv);
+    assert!(app.until(|a| shows_heading(a, "Recently recorded")), "no recordings");
+    assert!(app.until(|a| a.state.connected()), "no events");
+    app.server.set_live_recordings(Vec::new());
+    assert!(app.until(|a| !a.shows("Recordings") && a.shows("Guide") && a.shows("Channels")), "the tab stayed");
+    app.advance(0.3);
+    let gone = app.id(&["tabs", "recordings"]);
+    assert!(app.focused().is_some_and(|f| f != gone), "nothing has focus");
 }
 
 #[test]

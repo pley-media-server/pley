@@ -199,16 +199,24 @@ public sealed record LivePlan
 /// <summary>
 /// A connection of a channel's source in use, as a <c>409</c> from watching lists them:
 /// <see cref="Watchers"/> names who watches (administrators only), <see cref="Yours"/> only the
-/// asker does, and whether it may be taken over.
+/// asker does, <see cref="Recording"/> a scheduled recording holds it (false from an older server),
+/// and whether it may be taken over: never from a recording.
 /// </summary>
 public sealed record BusyConnection
 {
+    readonly bool canTakeOver;
+
     public long ChannelId { get; init; }
     public string ChannelName { get; init; } = "";
     public IReadOnlyList<string> Watchers { get; init; } = Array.Empty<string>();
     public int People { get; init; }
     public bool Yours { get; init; }
-    public bool CanTakeOver { get; init; }
+    public bool Recording { get; init; }
+    public bool CanTakeOver
+    {
+        get => canTakeOver && !Recording;
+        init => canTakeOver = value;
+    }
 
     /// <summary>The connections a refusal lists (a <c>409</c> from watching); none in any other.</summary>
     public static IReadOnlyList<BusyConnection> Of(Exception e)

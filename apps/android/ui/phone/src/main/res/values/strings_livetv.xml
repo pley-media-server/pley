@@ -87,6 +87,7 @@
         <item quantity="one">Its one connection is watching:</item>
         <item quantity="other">Its %1$d connections are watching:</item>
     </plurals>
+    <string name="live_player_recording">Recording</string>
     <string name="live_player_held_by_you">You, on another device</string>
     <plurals name="live_player_held_by_people">
         <item quantity="one">Someone else</item>

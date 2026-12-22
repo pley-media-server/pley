@@ -111,6 +111,7 @@
     "stoppedByAdmin": "El administrador del servidor detuvo la TV en vivo.",
     "stoppedElsewhere": "La TV en vivo se detuvo desde otro dispositivo.",
     "you": "Tú, en otro dispositivo",
+    "recording": "Grabando",
     "someoneElse": "Otra persona",
     "people_one": "{{count, number}} persona",
     "people_many": "{{count, number}} de personas",

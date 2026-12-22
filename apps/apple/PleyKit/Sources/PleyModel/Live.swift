@@ -488,24 +488,27 @@ public struct LivePlan: Codable, Hashable, Sendable {
 /// A connection of a `409` (every connection of the channel's source in
 /// use): the channel it pulls, who watches it (`watchers`, named for
 /// administrators only), how many people, whether only the asker does
-/// (`yours`), and whether the asker may take it over.
+/// (`yours`), whether a scheduled recording holds it, and whether the asker
+/// may take it over (never a recording's).
 public struct BusyConnection: Codable, Hashable, Sendable, Identifiable {
     public var channelId: Int
     public var channelName: String
     public var watchers: [String]
     public var people: Int
     public var yours: Bool
+    public var recording: Bool
     public var canTakeOver: Bool
 
     public var id: Int { channelId }
 
     public init(channelId: Int, channelName: String, watchers: [String] = [], people: Int = 0, yours: Bool = false,
-                canTakeOver: Bool = false) {
+                recording: Bool = false, canTakeOver: Bool = false) {
         self.channelId = channelId
         self.channelName = channelName
         self.watchers = watchers
         self.people = people
         self.yours = yours
+        self.recording = recording
         self.canTakeOver = canTakeOver
     }
 
@@ -516,6 +519,7 @@ public struct BusyConnection: Codable, Hashable, Sendable, Identifiable {
         watchers = try c.value(.watchers, or: [])
         people = try c.value(.people, or: 0)
         yours = try c.value(.yours, or: false)
+        recording = try c.value(.recording, or: false)
         canTakeOver = try c.value(.canTakeOver, or: false)
     }
 }

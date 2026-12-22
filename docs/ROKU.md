@@ -552,10 +552,10 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 (`components/screens/LiveTvScreen`, `LivePlayerScreen`,
 `components/lib/Live.brs`):
 
-- **Tabs:** Guide, Channels and Recordings, at the header's right as
-  Android TV's; Up from Search, or from the cards, reaches them. Live TV
-  opens on Guide or Channels, whichever was shown last, never on
-  Recordings.
+- **Tabs:** Guide, Channels and, while there are recordings, Recordings,
+  at the header's right as Android TV's; Up from Search, or from the
+  cards, reaches them. Live TV opens on Guide or Channels, whichever was
+  shown last, never on Recordings.
 - **Paging:** channels come 50 at a time, and the guide only for those 50
   (`GET /api/live/guide?ids=`). A page of channels or a part of the guide
   that didn't load is asked for again once 10 s have passed, as the list
@@ -639,6 +639,11 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
   refused it (`409` every connection in use, `410`, `403`, `404`). Try
   again starts the count again. When the server doesn't answer at all,
   the app says it can't be reached, as on any screen.
+- **Every connection in use (`409`):** the notice lists what each one
+  plays and who watches it, "Recording" for one a recording holds
+  ("Recording · 2 people" when its channel is watched too), and offers
+  Watch here instead for those that may be taken over, never a
+  recording's.
 - **Taken over:** the server's `live_taken_over` event for the channel
   playing (the scene hands it to the player) stops it at once, before its
   stream breaks off. A stream that breaks asks its playlist again, and a
@@ -649,7 +654,8 @@ Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 
 #### Recordings
 
-Live TV's Recordings tab lists the recordings and plays them, resuming
+Live TV's Recordings tab, shown while there are recordings
+(`has_recordings` in `GET /api/live`), lists them and plays them, resuming
 where you stopped; recording, keeping and deleting are done in the web
 app ([API.md](API.md#recordings)). On Roku
 (`components/lib/Recordings.brs`, `components/screens/RecordingShowScreen`):
@@ -663,12 +669,15 @@ app ([API.md](API.md#recordings)). On Roku
   was watched; on a show, its page lists its episodes newest first, as a
   season's, and OK plays one. Neither opens the title's page. Up from the
   rows, and Back, go to the tabs.
-- **Without channels**, Live TV is in the menu while there are recordings
-  (`has_recordings` in `GET /api/live`), and opens on them alone: no tabs,
-  and nothing of the channels or the guide is asked for.
-- **Up to date:** the list is asked for again back from the player, and
-  when the server says the recordings changed (`live_recordings_changed`)
-  or one was watched (`user_state_changed`).
+- **Without channels**, Live TV is in the menu while there are recordings,
+  and opens on them alone: no tabs, and nothing of the channels or the
+  guide is asked for.
+- **Up to date:** the list, and whether there are recordings, are asked
+  for again back from the player, and when the server says the recordings
+  changed (`live_recordings_changed`) or one was watched
+  (`user_state_changed`). The tab comes with the first recording and goes
+  with the last; gone while it shows, the tab shown before it takes its
+  place, with the focus on the categories.
 
 ### Remote control
 
@@ -1341,7 +1350,8 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   without requests is asked nothing but the summary, and that one without
   categories (`404`) shows a library's collections as a grid that opens
   them. In Live TV's Recordings it plays a recording where it stopped and
-  a show's watched episode from its start, and on a server with
+  a show's watched episode from its start, finds the tab gone with the
+  last recording and back with the next, and on a server with
   recordings and no channels it opens Live TV on the recordings alone,
   asking nothing of the channels. The fake server also
   checks that a video's reports say which audio and subtitles play, and

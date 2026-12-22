@@ -114,6 +114,7 @@
   },
   "trouble": {
     "you": "あなた（別のデバイス）",
+    "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count}}人",
     "stopped": "ライブTVが停止しました",

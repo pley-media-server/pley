@@ -91,6 +91,7 @@
     "people_other": "{{count}} Personen",
     "connectionsWatching_one": "Die einzige Verbindung ist belegt mit:",
     "connectionsWatching_other": "Die {{count}} Verbindungen sind belegt mit:",
+    "recording": "Aufnahme",
     "takeOver": "Stattdessen hier ansehen",
     "noneToTake": "Einen Sender, der schon läuft, kannst du mitschauen, oder versuche es erneut, sobald einer gestoppt ist.",
     "andMore_one": "und noch {{count}}",

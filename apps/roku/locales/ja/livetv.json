@@ -103,6 +103,7 @@
     "stoppedByAdmin": "サーバーの管理者がライブTVを停止しました。",
     "stoppedElsewhere": "別のデバイスからライブTVが停止されました。",
     "you": "あなた（別のデバイス）",
+    "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count, number}}人",
     "connectionsWatching_other": "{{count, number}}件の接続が視聴中です：",

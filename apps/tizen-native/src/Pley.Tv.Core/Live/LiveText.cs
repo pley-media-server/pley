@@ -117,6 +117,7 @@ public static class LiveText
     public static string ChannelGroups => Strings.T("livetv.player.channelGroups");
     public static string ChangeGroup => Strings.T("livetv.player.changeGroup");
     public static string HeldByYou => Strings.T("livetv.player.heldByYou");
+    public static string HeldByRecording => Strings.T("livetv.player.recording");
     public static string TakeOver => Strings.T("livetv.player.takeOver");
     public static string NoneToTake => Strings.T("livetv.player.noneToTake");
     public static string SearchChannels => Strings.T("livetv.player.searchChannels");
@@ -193,8 +194,15 @@ public static class LiveText
     /// <summary>"Its one connection is watching:", "Its 2 connections are watching:".</summary>
     public static string ConnectionsWatching(int count) => Strings.Count("livetv.player.connectionsWatching", count);
 
-    /// <summary>Who holds a connection: "You, on another device", their names (to administrators), or how many.</summary>
+    /// <summary>What holds a connection: "Recording", with who watches it too, if anyone; else who watches it.</summary>
     public static string Holders(BusyConnection c)
+    {
+        if (!c.Recording) return Watching(c);
+        return c.People > 0 ? $"{HeldByRecording} · {Watching(c)}" : HeldByRecording;
+    }
+
+    /// <summary>Who watches on a connection: "You, on another device", their names (to administrators), or how many.</summary>
+    static string Watching(BusyConnection c)
     {
         if (c.Yours) return HeldByYou;
         if (c.Watchers.Count > 0) return string.Join(", ", c.Watchers);

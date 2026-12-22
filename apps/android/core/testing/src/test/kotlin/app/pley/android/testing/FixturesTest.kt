@@ -491,6 +491,18 @@ class FixturesTest {
     }
 
     @Test
+    fun theGuideReadsWhateverItSaysOfAProgramsRecording() {
+        // The app doesn't use it: every state, and ones to come, are passed over.
+        for (recording in listOf("null", "\"scheduled\"", "\"recording\"", "\"conflict\"", "\"waiting\"", "\"something_new\"")) {
+            val guide = PleyJson.decodeFromString(
+                LiveGuide.serializer(),
+                """{"from":0,"to":3600,"programs":{"1":[{"channel_id":1,"start":0,"stop":3600,"title":"News","recording":$recording}]}}""",
+            )
+            assertEquals(recording, "News", guide.programs.getValue(1).single().title)
+        }
+    }
+
+    @Test
     fun liveTvRecordings() {
         val summary = Fixtures.decode<LiveSummary>("live/summary.json")
         assertTrue(summary.hasRecordings)

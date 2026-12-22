@@ -53,6 +53,9 @@
              event stream says this Roku takes channels from the user's
              remotes, and Live TV shows its Guide and Channels. -->
         <field id="liveTv" type="boolean" />
+        <!-- The profile signed in sees recordings: Live TV has its
+             Recordings tab. -->
+        <field id="liveRecordings" type="boolean" />
         <!-- A language picked on this Roku ("fr"; "" for Automatic): with
              the globe before signing in, or in Settings on a server that
              keeps no account's language. The scene keeps it in the

@@ -90,7 +90,7 @@ CASES = [
 # The fixture's "live" cases: when Live TV shows, its views, and what it opens on.
 LIVE = [
     ({"available": True, "has_recordings": True}, True, ["guide", "channels", "recordings"], "kept"),
-    ({"available": True, "has_recordings": False}, True, ["guide", "channels", "recordings"], "kept"),
+    ({"available": True, "has_recordings": False}, True, ["guide", "channels"], "kept"),
     ({"available": False, "has_recordings": True}, True, ["recordings"], "recordings"),
     ({"available": False, "has_recordings": False}, False, [], None),
 ]
@@ -267,7 +267,7 @@ class WindowTest(unittest.TestCase):
         self.assertIsNone(live.alone)
 
     def test_with_channels_live_tv_opens_as_it_was_left_with_recordings_atop(self):
-        self.win.live = {"available": True, "allowed": True, "has_recordings": False}
+        self.win.live = {"available": True, "allowed": True, "has_recordings": True}
         self.server.channels = True
         stored = {}
         orig = (window.kodi.remember, window.kodi.remembered, window.kodi.setting)
@@ -297,6 +297,119 @@ class WindowTest(unittest.TestCase):
         self.win.focused = L.LIVE_CATEGORIES
         live.moved(L.LIVE_CATEGORIES, window.DOWN)
         self.assertEqual(live.category, ("all", None))
+
+    def live_page(self, has_recordings):
+        """Live TV with a channel, showing."""
+        self.win.live = {"available": True, "allowed": True, "has_recordings": has_recordings}
+        self.server.channels = True
+        live = window.Live(self.win)
+        live.load()
+        self.win.screen = live
+        self.win.show(live)
+        self.addCleanup(lambda: live.timer and live.timer.cancel())
+        return live
+
+    def changed(self, **live):
+        """live_recordings_changed, as the service hands it to the window,
+        the server's summary saying `live` from then on."""
+        self.win.session.get = lambda path, **query: self.win.libraries
+        self.win.session.details, self.win.session.lock = {}, window.threading.Lock()
+        summary = dict(self.win.live, **live)
+        with mock.patch.object(window.livetv, "summary", lambda client: summary):
+            self.win.changed()
+
+    def categories(self):
+        made = self.win.made[L.LIVE_CATEGORIES]
+        return [e.label for e in made.items], made.selected
+
+    def test_the_category_comes_with_the_first_recording_and_goes_with_the_last(self):
+        self.live_page(False)
+        self.assertEqual(self.categories(), (["Search channels", "All channels"], 1))
+        self.win.focused = L.LIVE_CATEGORIES
+        self.changed(has_recordings=True)
+        # Focus stays on All channels, one further down.
+        self.assertEqual(self.categories(), (["Recordings", "Search channels", "All channels"], 2))
+        self.changed(has_recordings=True)
+        self.assertEqual(self.categories(), (["Recordings", "Search channels", "All channels"], 2))
+        self.changed(has_recordings=False)
+        self.assertEqual(self.categories(), (["Search channels", "All channels"], 1))
+        # Gone from under focus: it goes to the category shown.
+        self.changed(has_recordings=True)
+        self.win.made[L.LIVE_CATEGORIES].selected = 0
+        self.changed(has_recordings=False)
+        self.assertEqual(self.categories(), (["Search channels", "All channels"], 1))
+        self.assertEqual(self.win.focused, L.LIVE_CATEGORIES)
+
+    def over_live(self):
+        """Recordings opened from Live TV's categories, showing."""
+        live = self.live_page(True)
+        self.win.focused = L.LIVE_CATEGORIES
+        self.win.made[L.LIVE_CATEGORIES].selected = 0
+        live.leave()
+        self.win.stack = [live]
+        page = window.Recordings(self.win)
+        page.load()
+        self.win.screen = page
+        self.win.show(page)
+        return live, page
+
+    def test_the_last_recording_gone_recordings_gives_way_to_the_channels(self):
+        live, _ = self.over_live()
+        self.server.recordings = []
+        self.changed(has_recordings=False)
+        self.assertIs(self.win.screen, live)
+        self.assertEqual(self.win.stack, [])
+        self.assertEqual(self.categories(), (["Search channels", "All channels"], 1))
+        self.assertEqual(self.win.focused, L.LIVE_CATEGORIES)
+
+    def test_a_shows_page_gives_way_too(self):
+        live, page = self.over_live()
+        self.win.later = lambda work, then, failed=None: test_window.at_once(work, then, failed)
+        page.leave()
+        show = window.RecordedShow(self.win, page.model["shows"][0])
+        show.load()
+        self.win.stack, self.win.screen = [live, page], show
+        self.win.show(show)
+        self.server.recordings = []
+        self.changed(has_recordings=False)
+        self.assertIs(self.win.screen, live)
+        self.assertEqual(self.win.stack, [])
+        self.assertEqual(self.win.focused, L.LIVE_CATEGORIES)
+
+    def test_under_another_page_recordings_goes_from_the_way_back(self):
+        live, page = self.over_live()
+        page.leave()
+        over = window.Notice(self.win, "Something else", "")
+        self.win.stack, self.win.screen = [live, page], over
+        self.win.show(over)
+        self.changed(has_recordings=False)
+        self.assertIs(self.win.screen, over)
+        self.assertEqual(self.win.stack, [live])
+        # Back: Live TV, without the category.
+        self.win.back()
+        self.assertIs(self.win.screen, live)
+        self.assertEqual(self.categories(), (["Search channels", "All channels"], 1))
+
+    def test_someone_in_the_rail_stays_there_as_recordings_goes(self):
+        live, _ = self.over_live()
+        self.win.focused = L.RAIL_LIVE
+        self.changed(has_recordings=False)
+        self.assertIs(self.win.screen, live)
+        self.assertEqual(self.win.focused, L.RAIL_LIVE)
+
+    def test_recordings_none_of_which_plays_yet_keeps_its_page(self):
+        _, page = self.over_live()
+        self.server.recordings = [support.RECORDINGS[0]]
+        self.changed(has_recordings=True)
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.made[L.RECORDINGS_EMPTY_TITLE].label, "Nothing recorded yet")
+
+    def test_without_channels_the_page_stays_and_says_so(self):
+        page = self.recordings_page()
+        self.server.recordings = []
+        self.changed(has_recordings=False)
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.made[L.RECORDINGS_EMPTY_TITLE].label, "Nothing recorded yet")
 
     def test_the_rows_and_their_tiles(self):
         self.recordings_page()

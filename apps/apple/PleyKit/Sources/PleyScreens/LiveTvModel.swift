@@ -9,7 +9,9 @@ import PleyModel
 /// time (`paging`), the guide of the pages loaded, the search, and the
 /// view (guide or channels, or the recordings). The category, the view
 /// (never Recordings) and the channel watched last are kept per server and
-/// profile, and the list opens again on that channel (`landing`). Without
+/// profile, and the list opens again on that channel (`landing`).
+/// Recordings shows only while there are some: it comes and goes as the
+/// server says they changed, back to the kept view when it goes. Without
 /// channels but with recordings, Live TV is its Recordings alone: no
 /// guide and no channels are read.
 @MainActor
@@ -64,6 +66,12 @@ public final class LiveTvModel: ObservableObject {
     private var lastRefresh: Int64 = 0
     private var watches: Set<AnyCancellable> = []
     private var started = false
+    /// The latest reading of everything, and whether it still goes on: an
+    /// older one's answer never replaces a newer one's.
+    private var loads = 0
+    private var loading = false
+    /// The latest reading of the views alone (`refreshTabs`).
+    private var tabReads = 0
 
     /// Apple TV's guide window.
     public static let windowSpan: Int64 = 2 * 3600
@@ -111,10 +119,15 @@ public final class LiveTvModel: ObservableObject {
 
     /// Everything read again (pull to refresh, Try again, the lineup changed).
     public func reload() {
+        loads += 1
+        loading = true
+        let asked = loads
         Task { [weak self] in
             guard let self else { return }
+            defer { if asked == self.loads { self.loading = false } }
             do {
                 let summary = try await self.live.summary()
+                guard asked == self.loads else { return }
                 if !summary.available && summary.hasRecordings {
                     // Recordings alone: no guide and no channels to read.
                     self.tabs = RecordingRules.tabs(available: false, hasRecordings: true)
@@ -131,17 +144,47 @@ public final class LiveTvModel: ObservableObject {
                     self.status = .noChannels
                     return
                 }
-                self.groups = try await self.live.groups()
+                let groups = try await self.live.groups()
+                guard asked == self.loads else { return }
+                self.groups = groups
                 // A group gone, or Favorites emptied: All channels.
                 if !self.has(self.category) { self.category = .all }
-                self.tabs = RecordingRules.tabs(available: true, hasRecordings: summary.hasRecordings)
-                if !self.tabs.contains(self.tab) { self.tab = LiveTab(self.view) }
+                self.setTabs(hasRecordings: summary.hasRecordings)
                 self.status = .ready
                 await self.land()
                 self.paging.show(self.category, query: self.query)
                 self.live.refresh()
             } catch {
+                guard asked == self.loads else { return }
                 if self.status != .ready { self.status = .failed(describe(error)) }
+            }
+        }
+    }
+
+    /// The views of a Live TV with channels. Recordings gone while it shows: the kept view.
+    private func setTabs(hasRecordings: Bool) {
+        let tabs = RecordingRules.tabs(available: true, hasRecordings: hasRecordings)
+        if tabs != self.tabs { self.tabs = tabs }
+        if !tabs.contains(tab) { tab = LiveTab(view) }
+    }
+
+    /// The recordings changed: their view comes with the first and goes with
+    /// the last, while the guide and the channels stay as they are. Live TV
+    /// that has no channels, or no longer has what it showed, reads everything.
+    private func refreshTabs() {
+        guard started else { return }
+        guard status == .ready, !loading else { return reload() }
+        tabReads += 1
+        let (asked, load) = (tabReads, loads)
+        Task { [weak self] in
+            guard let self, let summary = try? await self.live.summary(),
+                  asked == self.tabReads, load == self.loads else { return }
+            if self.recordingsOnly {
+                if summary.available || !summary.hasRecordings { self.reload() }
+            } else if summary.available {
+                self.setTabs(hasRecordings: summary.hasRecordings)
+            } else {
+                self.reload()
             }
         }
     }
@@ -206,11 +249,15 @@ public final class LiveTvModel: ObservableObject {
         status != .ready ? localized("Live TV") : tab == .recordings ? RecordingWords.tab : title
     }
 
-    /// The server said what changed: the lineup reads everything again,
-    /// and the recordings are read again once they showed.
+    /// The server said what changed: the lineup reads everything again, the
+    /// recordings which views there are, and their list once it showed.
     public func heard(_ change: ServerChange?) {
         guard let change else { return }
-        if change.live || change.everything { reload() }
+        if change.live || change.everything {
+            reload()
+        } else if change.recordings {
+            refreshTabs()
+        }
         recordings.heard(change)
     }
 

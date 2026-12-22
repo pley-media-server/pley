@@ -114,6 +114,7 @@
   },
   "trouble": {
     "you": "你，在另一臺裝置上",
+    "recording": "錄影中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
     "stopped": "直播電視已停止",

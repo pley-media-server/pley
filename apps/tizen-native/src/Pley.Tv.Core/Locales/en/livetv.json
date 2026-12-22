@@ -88,6 +88,7 @@
     "backToGuide": "Back to the guide",
     "noChannel": "No channel {{number}}",
     "heldByYou": "You, on another device",
+    "recording": "Recording",
     "someoneElse": "Someone else",
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",

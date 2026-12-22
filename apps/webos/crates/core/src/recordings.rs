@@ -118,7 +118,7 @@ pub struct LiveViews {
     pub shown: bool,
     /// The guide and the channels, with what they load and the number keys.
     pub channels: bool,
-    /// The recordings, empty or not.
+    /// The recordings: there are some, though none may play yet.
     pub recordings: bool,
 }
 
@@ -134,9 +134,8 @@ impl LiveViews {
 }
 
 /// Live TV's views for a summary that says `available` (it has channels) and `has_recordings`:
-/// with channels, the guide, the channels and the recordings (empty, maybe); with recordings
-/// alone, the recordings alone; with neither, no Live TV.
+/// the guide and the channels with channels, the recordings with recordings (recording is off until
+/// an administrator turns it on), each alone without the other; with neither, no Live TV.
 pub fn live_views(available: bool, has_recordings: bool) -> LiveViews {
-    let shown = available || has_recordings;
-    LiveViews { shown, channels: available, recordings: shown }
+    LiveViews { shown: available || has_recordings, channels: available, recordings: has_recordings }
 }

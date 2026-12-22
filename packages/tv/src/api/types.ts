@@ -705,7 +705,9 @@ export interface LiveBusyConnection {
   people: number;
   /** Only you watch it (on another device). */
   yours: boolean;
-  /** You may take it over: it's yours, or you're an administrator and nobody watching it is. */
+  /** A scheduled recording holds it, whoever watches it too: nobody takes it over. */
+  recording: boolean;
+  /** You may take it over: it's yours, or you're an administrator and nobody watching it is, and nothing records it. */
   can_take_over: boolean;
 }
 

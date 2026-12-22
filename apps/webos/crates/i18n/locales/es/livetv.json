@@ -96,6 +96,7 @@
     "connectionsWatching_one": "Su única conexión está ocupada con:",
     "connectionsWatching_many": "Sus {{count}} conexiones están ocupadas con:",
     "connectionsWatching_other": "Sus {{count}} conexiones están ocupadas con:",
+    "recording": "Grabando",
     "takeOver": "Ver aquí en su lugar",
     "noneToTake": "Puedes unirte a un canal que ya se está viendo, o volver a intentarlo cuando se detenga alguno.",
     "andMore_one": "y {{count}} más",

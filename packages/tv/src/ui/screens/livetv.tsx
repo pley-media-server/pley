@@ -45,35 +45,55 @@ export interface Jump {
   n: number;
 }
 
-/** Every view, while the server hasn't said which Live TV has. */
-const ALL_VIEWS: LiveView[] = ["guide", "channels", "recordings"];
+/** The channels' views, while the server hasn't said which Live TV has: Recordings shows only once there are some. */
+const CHANNEL_VIEWS: LiveView[] = ["guide", "channels"];
 
 /**
  * Live TV (the web's LiveTvPage): its channels in the guide or as cards,
- * and its recordings. Guide or Channels, as last shown, is kept on the TV
- * for the profile; Recordings is never kept, so Live TV opens on the
- * channels again. Without channels, a profile with recordings sees them
- * alone, and nothing of the channels is asked for.
+ * and its recordings, while there are some. Guide or Channels, as last
+ * shown, is kept on the TV for the profile; Recordings is never kept, so
+ * Live TV opens on the channels again. Without channels, a profile with
+ * recordings sees them alone, and nothing of the channels is asked for.
  */
 export function LiveTvScreen(p: { entry: Entry }) {
   const app = useApp();
   const ui = useUi();
   const summary = app.live.value;
   useEffect(() => void app.loadLive(), []);
-  // Not known yet, or neither channels nor recordings (Live TV left the rail while open): every view, and the
-  // channels' pages say why there are none.
+  // Not known yet, or neither channels nor recordings (Live TV left the rail while open): the channels' views, which
+  // say why there are none.
   const known = liveViews(summary);
-  const views = known.length ? known : ALL_VIEWS;
-  const [view, setViewState] = useState<LiveView>(
-    () => (p.entry.state.view as LiveView | undefined) ?? openingView(summary, parseKeptView(app.store.get(VIEW_KEY))) ?? "guide",
-  );
-  const shown: LiveView = views.indexOf(view) >= 0 ? view : views[0]!;
+  const views = known.length ? known : CHANNEL_VIEWS;
+  const opening = (): LiveView => {
+    const kept = parseKeptView(app.store.get(VIEW_KEY));
+    return openingView(summary, kept) ?? kept;
+  };
+  const [view, setViewState] = useState<LiveView>(() => (p.entry.state.view as LiveView | undefined) ?? opening());
+  const shown: LiveView = views.indexOf(view) >= 0 ? view : opening();
   // The view the page opened on takes focus itself; one shown by its tab leaves focus on the tab. Recordings alone
   // takes it too: when the channels went while the page shows, what had focus went with them (the rail and a panel
   // keep theirs, as for any page: the shell's claim).
   const opened = (p.entry.state.opened as LiveView | undefined) ?? shown;
   p.entry.state.opened = opened;
   const tabsRef = useRef<HTMLElement | null>(null);
+  const focusTabs = () => {
+    const el = tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${shown}"]`);
+    return !!el && ui.focus.focus(el);
+  };
+  // The last recording went (deleted, or expired) and the tab with it: the kept view shows, and stays should
+  // recordings come back. Focus that was on the tab or on a recording goes to the tab that shows; anywhere else (the
+  // rail, a channel) it stays.
+  const recordings = views.indexOf("recordings") >= 0;
+  const hadRecordings = useRef(recordings);
+  useLayoutEffect(() => {
+    const went = hadRecordings.current && !recordings;
+    hadRecordings.current = recordings;
+    if (!recordings && view === "recordings") {
+      p.entry.state.view = shown;
+      setViewState(shown);
+    }
+    if (went && !ui.focus.current?.isConnected) focusTabs();
+  }, [recordings]);
 
   if (summary && !summary.allowed && !summary.has_recordings) {
     return (
@@ -86,10 +106,6 @@ export function LiveTvScreen(p: { entry: Entry }) {
     if (v !== "recordings") app.store.set(VIEW_KEY, v);
     p.entry.state.view = v;
     setViewState(v);
-  };
-  const focusTabs = () => {
-    const el = tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${shown}"]`);
-    return !!el && ui.focus.focus(el);
   };
   const tabLabel = (v: LiveView) => (v === "guide" ? t("livetv.guideTab") : v === "channels" ? t("livetv.channels") : t("livetv.recordings.tab"));
   return (

@@ -525,12 +525,14 @@ class Plugin(asking.Asking):
     # --------------------------------------------------------------- Live TV
 
     def route_live(self) -> None:
-        """Live TV (livetv.py), by category: Recordings, Favorites,
-        Recently watched and All channels, then the groups, those of a
+        """Live TV (livetv.py), by category: Recordings (while there are
+        some), Favorites, Recently watched and All channels, then the groups, those of a
         region gathered under it. Nothing asks for more than a page of
         channels."""
-        found = livetv.groups(self.client())
-        self.folder(kodi.text("recordings"), {"route": "live_recordings"}, "DefaultPVRRecordings.png", first=True)
+        client = self.client()
+        found, live = api.together(lambda: livetv.groups(client), lambda: livetv.summary(client))
+        if "recordings" in livetv.views(live):
+            self.folder(kodi.text("recordings"), {"route": "live_recordings"}, "DefaultPVRRecordings.png", first=True)
         if not found.get("total"):
             li = xbmcgui.ListItem(kodi.text("no_channels"), offscreen=True)
             li.setArt({"icon": "DefaultIconInfo.png", "thumb": "DefaultIconInfo.png"})

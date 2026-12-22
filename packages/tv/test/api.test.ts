@@ -185,6 +185,14 @@ describe("Live TV's recordings", () => {
     expect(t.asked).toEqual(["GET /api/live", "GET /api/live", "GET /api/live"]);
   });
 
+  it("reads the guide whatever a program's recording is", async () => {
+    const program = { channel_id: 7, start: 0, stop: 10, title: "News" };
+    const programs = { 7: ["waiting", "recording", null].map((recording) => ({ ...program, recording })) };
+    const t = transport(() => ok({ from: 0, to: 10, programs }));
+    const api = new Api("https://pley.example.com", tokens, t.http);
+    expect((await api.liveGuide(0, 10, [7])).programs["7"]!.map((p) => p.title)).toEqual(["News", "News", "News"]);
+  });
+
   it("lists them, leaving out what isn't one", async () => {
     const done = { id: 4, state: "done", item_id: 40, title: "News", start: 100, group: "news", film: false, watched: false, position_ms: 0, keep: true };
     const t = transport(() => ok([done, { id: 5, state: "unknown" }, "nothing", { ...done, id: 6, state: "recording", item_id: null }]));
