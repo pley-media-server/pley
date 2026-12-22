@@ -504,7 +504,7 @@
     "anyChannel": "所有頻道",
     "toCome_other": "即將錄影 {{count, number}} 個",
     "newOnly": "僅新集數",
-    "nothingNew": "節目表中暫時沒有新節目。要一併錄製重播，請關閉「{{option}}」。",
+    "nothingNew": "節目指南中暫時沒有新節目。要一併錄製重播，請關閉「{{option}}」。",
     "stopSeries": "停止錄影系列",
     "record": "錄影",
     "recordSeries": "錄影系列",
@@ -571,7 +571,7 @@
       "channel": "頻道",
       "aired": "播出時間",
       "size": "大小",
-      "deletedOn": "刪除日期",
+      "deletedOn": "預定刪除日期",
       "actions": "操作",
       "noMatch": "沒有符合「{{search}}」的錄影。",
       "shown_other": "{{count, number}} 個錄影中的 {{shown, number}} 個"

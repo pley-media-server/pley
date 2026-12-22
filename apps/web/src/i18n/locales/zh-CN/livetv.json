@@ -571,7 +571,7 @@
       "channel": "频道",
       "aired": "播出时间",
       "size": "大小",
-      "deletedOn": "删除日期",
+      "deletedOn": "预定删除日期",
       "actions": "操作",
       "noMatch": "没有与“{{search}}”匹配的录制。",
       "shown_other": "{{count, number}} 个录制中的 {{shown, number}} 个"

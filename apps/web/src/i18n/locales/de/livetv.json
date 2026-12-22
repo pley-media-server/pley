@@ -520,7 +520,7 @@
       "made_room": "Gelöscht, um Platz für eine neue Aufnahme zu schaffen.",
       "removed": "Gelöscht: Alle, die sie gewünscht haben, haben sie entfernt, oder ein Administrator hat sie gelöscht.",
       "not_moved": "Aufgenommen, aber noch nicht in den Aufnahmeordner verschoben: Pley versucht es erneut.",
-      "no_folder": "Sein Ordner wurde nicht gefunden: Ist der Datenträger angeschlossen?",
+      "no_folder": "Ihr Ordner wurde nicht gefunden: Ist der Datenträger angeschlossen?",
       "series_kept": "Gelöscht: Ihre Serie behält nur ihre neuesten Aufnahmen."
     },
     "askedBy": "Gewünscht von {{names}}",
@@ -546,7 +546,7 @@
     "seriesNewOnly": "Die Serie wird aufgenommen: nur neue Folgen.",
     "seriesAll": "Die Serie wird aufgenommen: alle Folgen.",
     "marks": {
-      "scheduled": "Wird aufgenommen",
+      "scheduled": "Aufnahme geplant",
       "recording": "Wird gerade aufgenommen",
       "waiting": "Wartet auf eine Verbindung",
       "conflict": "Wird nur aufgenommen, wenn eine Verbindung frei wird"
@@ -608,7 +608,7 @@
       "channel": "Sender",
       "aired": "Ausgestrahlt",
       "size": "Größe",
-      "deletedOn": "Gelöscht am",
+      "deletedOn": "Wird gelöscht am",
       "actions": "Aktionen",
       "noMatch": "Keine Aufnahme passt zu „{{search}}“.",
       "shown_one": "{{shown, number}} von {{count, number}} Aufnahme",

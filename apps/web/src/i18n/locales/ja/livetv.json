@@ -571,7 +571,7 @@
       "channel": "チャンネル",
       "aired": "放送日",
       "size": "サイズ",
-      "deletedOn": "削除日",
+      "deletedOn": "削除予定日",
       "actions": "操作",
       "noMatch": "「{{search}}」に一致する録画はありません。",
       "shown_other": "録画{{count, number}}件中{{shown, number}}件"

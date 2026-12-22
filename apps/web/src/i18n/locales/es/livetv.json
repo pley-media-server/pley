@@ -645,7 +645,7 @@
       "channel": "Canal",
       "aired": "Emitida",
       "size": "Tamaño",
-      "deletedOn": "Eliminada el",
+      "deletedOn": "Se eliminará el",
       "actions": "Acciones",
       "noMatch": "Ninguna grabación coincide con «{{search}}».",
       "shown_one": "{{shown, number}} de {{count, number}} grabación",

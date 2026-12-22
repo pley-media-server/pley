@@ -220,7 +220,7 @@ describe("Recordings", () => {
     film({ owners });
     renderWithProviders(<Recordings />);
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("leaves your recordings. sam still have it.");
+    expect(screen.getByRole("dialog")).toHaveTextContent("leaves your recordings. It stays for sam.");
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.queryByText(/stays in the list/)).not.toBeInTheDocument();
