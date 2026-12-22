@@ -112,10 +112,11 @@ write access to it, and let the service write there with a drop-in
 
 ```ini
 [Service]
-ReadWritePaths=/srv/recordings
+ReadWritePaths=-/srv/recordings
 ```
 
-Then `sudo systemctl restart pley`. **Check**, beside the folder in
+The `-` lets Pley start while that disk is away: recordings alone fail
+then, and say why. Then `sudo systemctl restart pley`. **Check**, beside the folder in
 Settings, says whether Pley can write there. Recordings take the
 permissions of the folder they're written in, so other apps reading it
 read them too.
