@@ -18,6 +18,12 @@ fn file_of_its_own(app: &TestApp, rel: &str, seed: u8) {
     std::fs::write(path, content).unwrap();
 }
 
+/// A path as the scan writes it: with the system's separator throughout,
+/// which on Windows isn't the `/` of `rel`.
+fn scanned(app: &TestApp, rel: &str) -> String {
+    rel.split('/').fold(app.media.path().to_path_buf(), |path, part| path.join(part)).to_string_lossy().into_owned()
+}
+
 const TAGGED: &str = "movies/Blade Runner (1982)/Blade Runner (1982) {edition-Final Cut}.mkv";
 const UNTAGGED: &str = "movies/Blade Runner (1982)/Blade Runner (1982).mkv";
 
@@ -41,7 +47,7 @@ async fn world() -> World {
     app.state.store.fingerprint_pending().await;
     let film = app.ids(movies, &admin).await["Blade Runner"];
     let file = |rel: &str| {
-        let path = app.media_path(rel);
+        let path = scanned(&app, rel);
         let db = app.state.db.read.clone();
         async move {
             sqlx::query_scalar::<_, i64>("SELECT id FROM media_files WHERE path = ?")
@@ -241,7 +247,7 @@ async fn defaults_and_picks_follow_an_edited_edition_and_a_replacement_of_their_
     file_of_its_own(&w.app, copy, 4);
     w.rescan(false).await;
     let theatrical: i64 = sqlx::query_scalar("SELECT id FROM media_files WHERE path = ?")
-        .bind(w.app.media_path(copy))
+        .bind(scanned(&w.app, copy))
         .fetch_one(&w.app.state.db.read)
         .await
         .unwrap();
