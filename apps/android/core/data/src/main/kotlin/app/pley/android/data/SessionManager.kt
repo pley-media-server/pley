@@ -179,7 +179,6 @@ internal class SessionManager(
     }
 
     /**
-    /**
      * Where the server answers (GET /api/server/addresses), which the app
      * moves between at home and away: kept with the sign-in, so the next
      * start reaches the server wherever the device is.
