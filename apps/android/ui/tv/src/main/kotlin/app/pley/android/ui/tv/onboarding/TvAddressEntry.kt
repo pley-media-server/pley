@@ -51,7 +51,7 @@ internal fun TvAddressEntry(
         action = stringResource(if (state.checkingAddress) R.string.tv_onboarding_checking else R.string.tv_onboarding_connect),
         onSubmit = onConnect,
         onEdited = onEdited,
-        modifier = Modifier.brandGlow().testTag(ADDRESS_ENTRY_TAG),
+        modifier = Modifier.brandGlow(PleyColors.BrandDeep).testTag(ADDRESS_ENTRY_TAG),
         hint = stringResource(R.string.tv_onboarding_address_hint),
         problem = state.addressProblem?.let { problemText(it) },
     )
