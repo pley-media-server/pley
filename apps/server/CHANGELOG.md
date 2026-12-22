@@ -12,6 +12,8 @@ describes how they are made.
 ### Fixed
 
 - A library added just as the server starts is scanned once, not twice.
+- When a disk or share drops out while a file's seek previews are being
+  made, they are made again later.
 
 ## [0.1.33] - 2026-12-22
 
