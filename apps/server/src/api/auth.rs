@@ -9,8 +9,8 @@ use crate::accounts::{self, UserDto};
 use crate::auth::grants::APP_TOKEN_PREFIX;
 use crate::auth::{
     AuthUser, Began, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
-    forwarded_https, hash_password, hash_token, session_cookie, token_from_parts, validate_password, validate_username,
-    verify_password,
+    forwarded_https, hash_password, hash_token, session_cookie, signs_out_from_another_site, token_from_parts,
+    validate_password, validate_username, verify_password,
 };
 use crate::error::{ApiResult, AppError};
 use crate::sign_in::Strength;
@@ -441,6 +441,9 @@ pub(crate) async fn confirm_password(
 
 pub async fn logout(State(state): State<AppState>, request: axum::extract::Request) -> Response {
     let (parts, _) = request.into_parts();
+    if signs_out_from_another_site(&parts) {
+        return AppError::forbidden("this request didn't come from Pley's page").into_response();
+    }
     match token_from_parts(&parts) {
         // A tool signing out ends its compatibility token.
         Some(token) if token.starts_with(compatibility::PREFIX) => {
