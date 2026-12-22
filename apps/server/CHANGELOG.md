@@ -18,6 +18,10 @@ describes how they are made.
   this computer's Tailscale, including Tailscale Serve's HTTPS address, and
   takes an address on the tailnet it can't see for itself.
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
