@@ -478,7 +478,7 @@ async fn unlinking_signs_out_elsewhere_and_keeps_a_way_in() {
         .execute(&net.app.state.db.write)
         .await
         .unwrap();
-    pley::sign_in::confirm(&net.app.state.db, &pley::auth::hash_token(&elsewhere), false).await.unwrap();
+    pley::sign_in::confirm(&net.app.state.db, &pley::auth::hash_token(&elsewhere)).await.unwrap();
     let last = net.over(SAMS, Method::DELETE, "/api/me/tailscale", Some(&elsewhere), None).await;
     assert_eq!(last.status, StatusCode::CONFLICT, "{}", last.text());
 
