@@ -286,7 +286,7 @@ pub async fn choose_artwork(
     Ok(Json(detail(&state, user.id, id).await?))
 }
 
-const UPLOAD_MAX_BYTES: usize = 25 * 1024 * 1024;
+pub(crate) const UPLOAD_MAX_BYTES: usize = 25 * 1024 * 1024;
 
 /// Upload a picture (raw body) as the item's poster, backdrop, thumbnail or
 /// title logo.
