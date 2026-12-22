@@ -22,16 +22,16 @@ import app.pley.android.designsystem.PleyType
 class CaptionFit internal constructor(private val paint: TextPaint, private val density: Density) {
     /**
      * [text] for a tile [width] wide, [kept] in it whole: what is after it
-     * goes first, then the end of what is before it ("Meridian Ne… · Today ·
-     * 1:19 PM"). Left as it is, for the caption to cut, where it fits, that
-     * cut leaves [kept] whole, or there is no room for more than [kept].
+     * goes first, whole (a length cut, "4 min l…", says nothing), then the
+     * end of what is before it ("Meridian Ne… · Today · 1:19 PM"). Left as
+     * it is where it fits, or, for the caption to cut, with no room for more
+     * than [kept].
      */
     fun fit(text: String, kept: String, width: Dp): String {
         val room = with(density) { width.roundToPx() }.toFloat()
         val at = if (kept.isEmpty()) -1 else text.indexOf(kept)
         if (at < 0 || paint.measureText(text) <= room) return text
         val upTo = text.substring(0, at + kept.length)
-        if (cut(text, room).startsWith(upTo)) return text
         if (paint.measureText(upTo) <= room) return upTo
         val start = cut(text.substring(0, at), room - paint.measureText(kept))
         return if (start.isEmpty()) text else start + kept

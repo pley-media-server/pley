@@ -42,17 +42,19 @@ class CaptionFitTest {
         assertTrue("$wider, $shown", wider.endsWith("… · Today · 1:19 PM") && wider.length > shown.length)
     }
 
-    /** From wide to narrow: whole, cut after the time, without what follows it, then the start shortened. */
+    /** From wide to narrow: whole, without what follows the time (never cut part way), then the start shortened. */
     @Test
     fun theTimeIsWholeInATileOfAnyWidthWithRoomForIt() {
         val line = "Meridian News 24 · Yesterday · 1:19 PM · 1 h 25 min left"
         val kept = " · Yesterday · 1:19 PM"
-        val shown = (300 downTo 160).associateWith { fit(line, kept, it.dp) }
+        val shown = (400 downTo 160).associateWith { fit(line, kept, it.dp) }
         assertTrue("$shown", shown.values.containsAll(listOf(line, "Meridian News 24$kept", "Meridian…$kept")))
         shown.forEach { (width, text) ->
             assertTrue("$width: $text", text == line || text.endsWith(kept))
             // It fits as it is: drawn, it isn't cut again.
             assertEquals(text, fit(text, kept, width.dp))
+            // Whole only where it fits: with its end kept, it is shortened as soon as it doesn't.
+            assertEquals("$width: $text", fit(line, " left", width.dp) == line, text == line)
         }
         val lengths = shown.values.map { it.length }
         assertEquals(lengths.sortedDescending(), lengths)
