@@ -5,7 +5,7 @@ import { makeItem } from "@/test/fixtures";
 import { LocationDisplay, mockApi, renderWithProviders } from "@/test/render";
 import { ItemPage } from "./ItemPage";
 
-it("opens Live TV for a recording, which has no page of its own", async () => {
+it("opens Live TV's recordings for one, which has no page of its own", async () => {
   mockApi({ "GET /api/items/5": () => ({ ...makeItem({ id: 5 }), files: [], live_recording: true }) });
   const { getByTestId } = renderWithProviders(
     <>
@@ -17,5 +17,5 @@ it("opens Live TV for a recording, which has no page of its own", async () => {
     </>,
     { route: "/item/5" },
   );
-  await waitFor(() => expect(getByTestId("location")).toHaveTextContent("/live"));
+  await waitFor(() => expect(getByTestId("location")).toHaveTextContent("/live?view=recordings"));
 });

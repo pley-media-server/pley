@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, CircleDot, LayoutGrid, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, Tv2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -51,14 +51,22 @@ export function LiveTvPage() {
   const summary = useLiveSummary();
   const groups = useLiveGroups(summary.data?.available ?? false);
   const now = useNow();
-  const [storedView, setView] = useLocalStorage<View>("pley.live.view", "guide");
+  const [lastView, setLastView] = useLocalStorage<View>("pley.live.view", "guide");
+  // An address can ask for the recordings (`recordingsUrl`), until a view is chosen here.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("view") === "recordings";
+  const chosenView: View = asked ? "recordings" : lastView;
+  const setView = (v: View) => {
+    setLastView(v);
+    if (asked) setParams({}, { replace: true });
+  };
   // Recordings for those who may record, and for those who have some, even
   // with recording off (administrators see everyone's).
   const records = (summary.data?.can_record ?? false) || (summary.data?.has_recordings ?? false);
   // Recordings outlast the channels they came from: without any, they are
   // all Live TV has.
   const alone = summary.data ? !summary.data.available && summary.data.has_recordings : false;
-  const view: View = alone ? "recordings" : storedView === "recordings" && !records ? "guide" : storedView;
+  const view: View = alone ? "recordings" : chosenView === "recordings" && !records ? "guide" : chosenView;
   const [stored, setStored] = useLocalStorage("pley.live.category", "all");
   // The categories down the side, put away for a wider guide on large
   // screens; the category is then picked as on small ones.

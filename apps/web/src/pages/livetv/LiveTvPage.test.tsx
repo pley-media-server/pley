@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { mockApi, renderWithProviders, testUser } from "@/test/render";
+import { recordingsUrl } from "@/lib/urls";
+import { LocationDisplay, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { LiveTvPage } from "./LiveTvPage";
 
 function live() {
@@ -270,6 +271,29 @@ describe("LiveTvPage", () => {
     expect(screen.queryByText("Set up Live TV")).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Guide" })).not.toBeInTheDocument();
     expect(requests.some((r) => r.path.startsWith("/api/live/groups"))).toBe(false);
+  });
+
+  it("opens the recordings where the address asks for them, until a view is chosen", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true, can_record: true, has_recordings: true }),
+      "GET /api/live/groups": () => ({ favorites: 0, recent: 0, total: 0, groups: [] }),
+      "GET /api/live/browse": () => ({ channels: [], total: 0, offset: 0 }),
+      "GET /api/live/guide": () => ({ channels: [], programs: [] }),
+      "GET /api/live/recordings": () => [],
+      "GET /api/live/rules": () => [],
+    });
+    renderWithProviders(
+      <>
+        <LiveTvPage />
+        <LocationDisplay />
+      </>,
+      { route: recordingsUrl },
+    );
+    expect(await screen.findByRole("tab", { name: "Recordings" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "Channels" }));
+    expect(screen.getByRole("tab", { name: "Channels" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/live$/);
   });
 
   it("says why a series of new episodes has nothing to come", async () => {

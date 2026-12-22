@@ -1071,11 +1071,11 @@ describe("VideoPlayer obeying the remote", () => {
     });
   });
 
-  it("goes to Live TV from a recording opened on its own, which has no page", async () => {
+  it("goes to Live TV's recordings from one opened on its own, which has no page", async () => {
     window.history.replaceState(null, "");
     await playing(0, { ...detail(), live_recording: true });
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/live");
+    expect(screen.getByTestId("location")).toHaveTextContent("/live?view=recordings");
   });
 
   it("takes a change of audio where the file has a choice of tracks", async () => {
