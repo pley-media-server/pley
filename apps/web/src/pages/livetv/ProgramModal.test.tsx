@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Channel, Program } from "@/api/livetv";
+import { makeRecording } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders } from "@/test/render";
 import { ProgramModal } from "./ProgramModal";
 
@@ -68,5 +69,26 @@ describe("ProgramModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     answer(apiError(409, "too_many_recordings", "an account has at most 200 recordings to come"));
     expect(await screen.findByRole("alert")).toHaveTextContent("as many recordings to come as it can");
+  });
+
+  it("no longer says it will be recorded once it is canceled", async () => {
+    const user = userEvent.setup();
+    let list = [makeRecording({ id: 7 })];
+    const requests = mockApi({
+      "GET /api/live": () => summary,
+      "GET /api/live/recordings": () => list,
+      "GET /api/live/rules": () => [],
+      "DELETE /api/live/recordings/7": () => {
+        list = [];
+        return undefined;
+      },
+    });
+    // As the guide marked it when the dialog opened.
+    renderWithProviders(<ProgramModal channel={channel} program={program({ recording: "scheduled" })} onClose={() => undefined} />);
+    expect(await screen.findByText("Will be recorded")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Cancel recording" }));
+    expect(await screen.findByRole("button", { name: "Record" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Will be recorded")).not.toBeInTheDocument());
+    expect(requests.some((r) => r.method === "DELETE")).toBe(true);
   });
 });

@@ -167,7 +167,10 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
       : recording.conflict
         ? "conflict"
         : "scheduled"
-    : program.recording;
+    : // As the guide had it when the dialog opened: only until the recordings are here.
+      recordings.data
+      ? null
+      : program.recording;
   const held = state === "conflict" || state === "waiting";
   return (
     <div className="mt-5 space-y-2">
