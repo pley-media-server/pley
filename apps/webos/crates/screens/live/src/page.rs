@@ -580,7 +580,11 @@ impl Screen for LiveTvScreen {
             let widths: Vec<f32> = buttons.iter().map(|(_, b)| b.size(ui).w).collect();
             let mut x = theme::CANVAS_W - theme::SAFE_X - widths.iter().sum::<f32>() - 8.0 * (widths.len() - 1) as f32;
             let mut chosen = None;
-            ui.group(tabs, Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop), |ui| {
+            // Down goes into the recordings where they show. Back from a lower row leaves them scrolled:
+            // they begin above the tabs, and looking for what is below would pass them over.
+            let down = Edge::To(ui.id("recordings"));
+            let group = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop).edge(Dir::Down, down);
+            ui.group(tabs, group, |ui| {
                 for ((v, button), w) in buttons.iter().zip(&widths) {
                     if button.show(ui, tab_id(*v), Point::new(x, HEADER_TOP)).activated {
                         chosen = Some(*v);

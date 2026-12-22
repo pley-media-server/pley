@@ -227,6 +227,26 @@ fn down_from_the_tab_goes_to_the_newest_recording_then_to_the_tile_left() {
 }
 
 #[test]
+fn down_from_the_tab_goes_back_into_the_shows_and_the_films() {
+    let mut app = recordings();
+    let tab = app.id(&["tabs", "recordings"]);
+    let film = app.id(&["recordings", "rows"]).with(3u64).with("row").with(5u64);
+    app.press(Key::Down);
+    let mut left = app.focused();
+    // Back from a lower row leaves the rows scrolled, the first of them above the tab.
+    for row in ["Shows", "Films"] {
+        app.press(Key::Down);
+        assert_ne!(app.focused(), left, "Down didn't reach {row}");
+        left = app.focused();
+        app.press(Key::Back);
+        assert_eq!(app.focused(), Some(tab));
+        app.press(Key::Down);
+        assert_eq!(app.focused(), left, "not back in {row}");
+    }
+    assert_eq!(left, Some(film));
+}
+
+#[test]
 fn back_from_the_rows_goes_to_their_tab_then_leaves() {
     let mut app = recordings();
     app.press(Key::Down);
