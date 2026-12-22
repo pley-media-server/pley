@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Fixed
 
+- A library added just as the server starts is scanned once, not twice.
 - On Requests, the Movies and Shows filters are set apart from the status
   filters.
 
