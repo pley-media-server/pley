@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { markGlyph } from "pley-placeholder";
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { isApiError } from "../../api/client";
 import type { LiveRecording } from "../../api/types";
 import { episodeLabel, formatRuntime, formatTimeLeft } from "../../format/format";
@@ -196,14 +196,19 @@ export function episodeLines(r: LiveRecording, hours24: boolean): [string, strin
  * its episodes newest first, a wide row each as a playlist lists its
  * entries: the still with its resume line or watched tick, the episode,
  * when and where it was recorded, and its length or the time left. OK
- * plays it from where it was stopped.
+ * plays it from where it was stopped. Its last recording deleted (on the
+ * web), the page closes, back to Recordings.
  */
 export function RecordedShowScreen(p: { entry: Entry; group: string; title: string }) {
   const ui = useUi();
   const loaded = useRecordings();
   const show = loaded.data ? recordingRows(loaded.data).shows.filter((s) => s.group === p.group)[0] ?? null : null;
   const title = show?.title ?? p.title;
-  let body;
+  const gone = loaded.data !== null && !show;
+  useEffect(() => {
+    if (gone) ui.nav.pop();
+  }, [gone]);
+  let body = null;
   if (!loaded.data) {
     body = loaded.error ? (
       <ColumnMessage
@@ -213,10 +218,7 @@ export function RecordedShowScreen(p: { entry: Entry; group: string; title: stri
         action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: loaded.reload }}
       />
     ) : null;
-  } else if (!show) {
-    // Its last recording went (deleted on the web) while the page was open.
-    body = <ColumnMessage top={LIST_TOP} title={t("livetv.recordings.emptyTitle")} body={t("livetv.recordings.emptyHint")} />;
-  } else {
+  } else if (show) {
     body = <EpisodeList entry={p.entry} episodes={show.episodes} onPlay={(r) => playRecording(ui, r)} />;
   }
   return (

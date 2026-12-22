@@ -92,6 +92,8 @@ function setup(s: Setup) {
   const input = new Input(focus);
   detach = input.attach(document);
   const opened: PageKey[] = [];
+  /** How many pages closed themselves. */
+  const closed = { count: 0 };
   /** The pictures asked for, at their width. */
   const pictures: string[] = [];
   /** The pictures looked up as tiles draw, one a tile drawn. */
@@ -99,7 +101,7 @@ function setup(s: Setup) {
   const ui = {
     focus,
     input,
-    nav: { open: (k: PageKey) => void opened.push(k), pop: () => true },
+    nav: { open: (k: PageKey) => void opened.push(k), pop: () => ++closed.count > 0 },
     api,
     images: {
       url: (u: string, px: number) => `${u}?width=${px}`,
@@ -161,7 +163,7 @@ function setup(s: Setup) {
   };
   const text = () => root!.textContent ?? "";
   const hear = (e: ServerEvent) => (app as unknown as { handleEvent(e: ServerEvent): void }).handleEvent(e);
-  return { app, focus, store, asked, opened, pictures, drawn, show, open, settle, el, press, key, focused, text, hear };
+  return { app, focus, store, asked, opened, closed, pictures, drawn, show, open, settle, el, press, key, focused, text, hear };
 }
 
 beforeEach(() => {
@@ -268,6 +270,28 @@ describe("Live TV with recordings and no channels", () => {
     ]);
     // Back from the player: the episode played last.
     expect(entry.state.index).toBe(0);
+  });
+
+  it("closes a show's page once its last recording is gone, and not before the list has come", async () => {
+    let list = RECORDINGS;
+    const t = setup({ summary: RECORDINGS_ONLY, recordings: () => Promise.resolve(list) });
+    const entry: Entry = { key: { name: "liveShow", group: "quiznight", title: "Quiz Night" }, id: 2, memory: null, state: {} };
+    t.show(<RecordedShowScreen entry={entry} group="quiznight" title="Quiz Night" />);
+    expect(t.closed.count).toBe(0);
+    await t.settle();
+    list = RECORDINGS.filter((r) => r.id !== 2);
+    act(() => t.hear({ type: "live_recordings_changed" }));
+    await t.settle();
+    expect(t.el("episode/1")).not.toBeNull();
+    expect(t.closed.count).toBe(0);
+    list = RECORDINGS.filter((r) => r.title !== "Quiz Night");
+    act(() => t.hear({ type: "live_recordings_changed" }));
+    await t.settle();
+    expect(t.closed.count).toBe(1);
+    // Closed once, whatever comes after.
+    act(() => t.hear({ type: "live_recordings_changed" }));
+    await t.settle();
+    expect(t.closed.count).toBe(1);
   });
 
   it("reads the recordings again when they change on the server", async () => {

@@ -236,7 +236,8 @@ without them, remembered on the TV so it shows at launch. On this TV:
 - **Recordings:** Live TV's third view, beside Guide and Channels while
   there are recordings, lists what has been recorded in rows of wide
   tiles: Recently recorded (the newest 20), Shows (a tile a show, with
-  its episodes and how many aren't watched, opening them newest first)
+  its episodes and how many aren't watched, opening them newest first
+  on a page that closes when the last is deleted)
   and Films. OK plays a recording, resuming where you stopped. Live TV
   opens on Guide or Channels, as kept; without channels, it shows the
   recordings alone. When the last recording goes while they show, the
