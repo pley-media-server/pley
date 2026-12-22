@@ -229,7 +229,8 @@ pub fn play(r: &LiveRecording, now: f64) -> PlayRequest {
 /// episode title, else its channel and day.
 pub fn caption(r: &LiveRecording, clock: &Clock) -> String {
     let subtitle = r.subtitle.as_deref().map(str::trim).unwrap_or("");
-    if r.season.is_some() || r.episode.is_some() {
+    // A season alone numbers no episode.
+    if r.episode.is_some() {
         let label = episode_label(r.season, r.episode);
         return [label.as_str(), subtitle].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
     }
@@ -317,6 +318,9 @@ mod tests {
         assert_eq!(caption(&r, &clock), "E2");
         r.episode = None;
         r.subtitle = Some("The Final".into());
+        assert_eq!(caption(&r, &clock), "The Final");
+        // A season without an episode's number ("1.." in XMLTV) numbers nothing.
+        r.season = Some(2);
         assert_eq!(caption(&r, &clock), "The Final");
         r.subtitle = Some(" ".into());
         assert_eq!(caption(&r, &clock), "Pley One · Today");
