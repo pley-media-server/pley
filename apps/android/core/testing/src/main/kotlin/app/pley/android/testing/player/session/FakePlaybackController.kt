@@ -130,6 +130,7 @@ class FakePlaybackController(initial: PlayerUiState = PlayerUiState()) : Playbac
             subtitleIndex = it.subtitles.firstOrNull { s -> s.selected }?.index,
             quality = it.qualities.firstOrNull { q -> q.selected }?.id ?: QualityPreset.ORIGINAL_ID,
             queue = null,
+            paused = it.phase == PlayerPhase.Paused,
         )
     }
 
