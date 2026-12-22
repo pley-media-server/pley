@@ -424,7 +424,7 @@ const mediaInfo = { shown: false };
 const season = { opened: false };
 // Live TV's recordings: the items played from Recordings and from a show's
 // page, and where each started; and Live TV with recordings alone.
-const recorded = { played: null, start: null, episode: null, episodeStart: null, gone: false, back: false, moved: false, tabsBack: false, alone: false, aloneQuiet: false, neither: false };
+const recorded = { played: null, start: null, episode: null, episodeStart: null, closed: false, gone: false, back: false, moved: false, tabsBack: false, alone: false, aloneQuiet: false, neither: false };
 
 async function walk() {
   // A cold start of brs-node can take a while.
@@ -725,7 +725,20 @@ async function walk() {
   recorded.episode = await playedBy("a show's episode played");
   recorded.episodeStart = fixture.playbacks.at(-1)?.start_ms ?? null;
   await sleep(1000);
-  await press("back"); // the show's page
+  // Its recordings deleted while one plays: back from it, its page closes,
+  // and the focus is in Shows, on the show now in its place, whose page
+  // opens.
+  fixture.liveDeleted = "quiznight";
+  since = mark();
+  await press("back");
+  await waitFor(/^GET \/api\/live$/, since, "Live TV, a show's page closed with its last recording");
+  await settle();
+  shoot("live-recording-show-closed");
+  since = mark();
+  await press("select");
+  await waitFor(/^GET \/api\/live\/recordings$/, since, "the recordings of the show in its place");
+  recorded.closed = fixture.playbacks.at(-1)?.item === 6001;
+  fixture.liveDeleted = null;
   await settle();
   // Back to Recordings, whose last one was deleted meanwhile: its tab is
   // gone, the cards kept show, and the categories have the focus. Right
@@ -1838,6 +1851,7 @@ const checks = [
   ["played the newest recording from Live TV's Recordings, where it stopped", recorded.played === 6002 && recorded.start === 600000],
   ["played a show's watched episode from its start, from the show's page", recorded.episode === 6001 && recorded.episodeStart === 0],
   ["never opened a recording's item page", !asked(/^GET \/api\/items\/600\d\/(related|collections)$/)],
+  ["closed a show's page with its last recording, back to the recordings", recorded.closed],
   ["asked for the recordings again back from playing one", fixture.recordingLists >= 4],
   ["took the Recordings tab away with the last recording, and showed it again with the next", recorded.gone && recorded.back],
   ["opened Live TV with recordings and no channels on the recordings alone, playing them, asking nothing of the channels", recorded.alone && recorded.aloneQuiet],

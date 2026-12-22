@@ -1,6 +1,7 @@
 ' A show's recordings (GET /api/live/recordings, its group's; the task
 ' builds the rows): asked for again each time the page shows, as playing
-' one moves on where it stopped, and as they change elsewhere.
+' one moves on where it stopped, and as they change elsewhere. With none
+' left, the page closes, back to Live TV's recordings.
 
 sub init()
     m.title = m.top.findNode("title")
@@ -57,14 +58,12 @@ sub onLoaded(event as object)
         return
     end if
     data = answer.data
-    if data.title <> "" then m.title.text = data.title
     if data.shown = 0 or request.content = invalid
-        m.count.text = ""
-        m.episodes.content = invalid
-        said = recMessage(false)
-        showMessage(said.text, said.retry)
+        ' Under the player, it closes back from it, asking again then.
+        if m.top.active then uiNavigate({ back: true })
         return
     end if
+    if data.title <> "" then m.title.text = data.title
     m.count.text = t("livetv.recordings.episodes", { count: data.episodeCount })
     ' The focus stays on the same recording, or in its place.
     focusedId = invalid

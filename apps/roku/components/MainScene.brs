@@ -1435,7 +1435,10 @@ end sub
 ' ({ title, lines }) to show over the screen it leads to.
 sub show(nav as object)
     if httpTrue(nav.back)
+        inRail = m.rail.isInFocusChain()
         pop()
+        ' The page closed by itself: someone in the rail stays there.
+        if inRail and m.rail.visible then enterRail()
         if nav.message <> invalid then uiMessage(nav.message.title, nav.message.lines)
         return
     end if

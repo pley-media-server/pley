@@ -668,7 +668,8 @@ app ([API.md](API.md#recordings)). On Roku
   row with nothing in it isn't drawn.
 - **OK** (or Play) on a recording plays it, where it stopped unless it
   was watched; on a show, its page lists its episodes newest first, as a
-  season's, and OK plays one. Neither opens the title's page. Up from the
+  season's, and OK plays one; with its last recording deleted, the page
+  closes, back to the rows. Neither opens the title's page. Up from the
   rows, and Back, go to the tabs.
 - **Without channels**, Live TV is in the menu while there are recordings,
   and opens on them alone: no tabs, and nothing of the channels or the
