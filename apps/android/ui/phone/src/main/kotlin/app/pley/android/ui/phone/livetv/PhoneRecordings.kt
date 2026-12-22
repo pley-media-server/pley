@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -149,7 +150,8 @@ private class RecordingModels(val rows: List<HubRowModel>, val recordings: Map<L
 /**
  * A show's page in Recordings: its title, how many episodes, and its
  * episodes newest first as the item page lists a season's, each playing
- * where it was stopped.
+ * where it was stopped. Once the show has nothing left, its last recording
+ * deleted, the page closes, back to the Recordings view.
  */
 @Composable
 internal fun PhoneRecordedShowScreen(
@@ -163,18 +165,14 @@ internal fun PhoneRecordedShowScreen(
     val metrics = LocalPhoneMetrics.current
     val writer = rememberRecordingWriter()
     val show = state.show
+    // Deleted while the page was open, or by the time it was brought back after the system ended the app.
+    val gone = state.loaded && show == null
+    LaunchedEffect(gone) { if (gone) navigator.close(PleyKey.RecordedShow(group, title)) }
     Column(Modifier.fillMaxSize().testTag(LIVE_TV_RECORDED_SHOW)) {
         PleyTopAppBar(title = show?.title ?: title, onBack = navigator::back)
         when {
             show == null && state.error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ErrorState(stringResource(R.string.livetv_recordings_failed), state.error!!, onRetry = vm::retry)
-            }
-            show == null && state.loaded -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 32.dp)) {
-                EmptyState(
-                    title = stringResource(R.string.livetv_recordings_empty_title),
-                    body = stringResource(R.string.livetv_recordings_empty_hint),
-                    icon = PleyIcons.TvMinimal,
-                )
             }
             show == null -> Unit
             else -> LazyColumn(

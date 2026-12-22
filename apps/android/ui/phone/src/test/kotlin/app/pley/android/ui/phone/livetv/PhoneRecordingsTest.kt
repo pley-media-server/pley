@@ -59,12 +59,17 @@ class PhoneRecordingsTest {
     private val live = FakeLiveTv()
     private val played = mutableListOf<PlayRequest>()
     private val opened = mutableListOf<PleyKey>()
+    private val closed = mutableListOf<PleyKey>()
     private val navigator = object : Navigator {
         override fun open(key: PleyKey) {
             opened += key
         }
 
         override fun back() = Unit
+
+        override fun close(key: PleyKey) {
+            closed += key
+        }
 
         override fun restart(key: PleyKey) = Unit
     }
@@ -245,15 +250,31 @@ class PhoneRecordingsTest {
     }
 
     @Test
-    fun aShowsPageHasItsTitleBeforeItsEpisodesLoadAndOnceTheyAreGone() {
+    fun aShowsPageHasItsTitleBeforeItsEpisodesLoadAndClosesOnceWhenTheyAreGone() {
         live.recordings.value = Loadable.Loading
         val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
         show { PhoneRecordedShowScreen("quiznight", "Quiz Night", vm) }
         compose.onNodeWithText("Quiz Night").assertExists()
+        assertEquals(emptyList<PleyKey>(), closed)
+        val one = LiveRecording(id = 1, state = LiveRecording.DONE, itemId = 9101, title = "Quiz Night", group = "quiznight", start = 1, durationMs = 1_800_000)
+        live.recordings.value = Loadable.Ready(listOf(one), fresh = true)
+        compose.waitForIdle()
+        assertEquals(emptyList<PleyKey>(), closed)
+        live.recordings.value = Loadable.Ready(listOf(one.copy(title = "Morning Show", group = "morningshow")), fresh = true)
+        compose.waitForIdle()
         live.recordings.value = Loadable.Ready(emptyList(), fresh = true)
         compose.waitForIdle()
+        assertEquals(listOf<PleyKey>(PleyKey.RecordedShow("quiznight", "Quiz Night")), closed)
         compose.onNodeWithText("Quiz Night").assertExists()
-        compose.onNodeWithText("Nothing recorded yet").assertExists()
+        compose.onNodeWithText("Nothing recorded yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun aShowsPageBroughtBackAfterItsShowWentCloses() {
+        live.recordings.value = Loadable.Ready(emptyList(), fresh = true)
+        val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
+        show { PhoneRecordedShowScreen("quiznight", "Quiz Night", vm) }
+        assertEquals(listOf<PleyKey>(PleyKey.RecordedShow("quiznight", "Quiz Night")), closed)
     }
 
     @Test

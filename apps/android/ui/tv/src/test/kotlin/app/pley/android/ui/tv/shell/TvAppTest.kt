@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,6 +55,7 @@ import app.pley.android.ui.tv.item.TV_ITEM_PAGE
 import app.pley.android.ui.tv.onboarding.LocalOnboardingSource
 import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
+import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDED_SHOW
 import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDINGS
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -726,14 +728,73 @@ class TvAppTest {
         group = title.lowercase(), start = id, positionMs = positionMs, durationMs = 1_800_000,
     )
 
-    /** Live TV on [recordings] alone, from the rail. */
-    private fun onRecordings(recordings: List<LiveRecording>) {
+    private fun recordings(recordings: List<LiveRecording>) {
         testGraph.live.recordings.value = Loadable.Ready(recordings, fresh = true)
+    }
+
+    /** Live TV on [recorded] alone, from the rail of the app that [starts]. */
+    private fun onRecordings(recorded: List<LiveRecording>, starts: () -> Unit = { app() }) {
+        recordings(recorded)
         testGraph.live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
         liveTv.value = true
-        app()
+        starts()
         railEntry("live-tv").performClick()
-        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag(TV_LIVE_RECORDINGS))).fetchSemanticsNodes().isNotEmpty() }
+        inTheRecordings()
+    }
+
+    /** Waits for the recordings' rows to have focus. */
+    private fun inTheRecordings() = compose.waitUntil(STARTS_WITHIN_MS) {
+        compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag(TV_LIVE_RECORDINGS))).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private val twoShows = listOf(recorded(1, "Morning Show", 1), recorded(2, "Quiz Night", 1), recorded(3, "Quiz Night", 2))
+
+    /** The page of the second of [twoShows], from its tile. */
+    private fun openQuizNight() {
+        compose.press(Key.DirectionDown)
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 2 episodes"))
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { focusedDescription().startsWith("S1 E2") }
+    }
+
+    @Test
+    fun aRecordedShowWithNothingLeftClosesItsPageBackToTheRecordings() {
+        onRecordings(twoShows)
+        openQuizNight()
+        recordings(twoShows.take(2))
+        compose.waitForIdle()
+        assertTrue(focusedDescription(), focusedDescription().startsWith("S1 E1"))
+        recordings(twoShows.take(1))
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertDoesNotExist()
+        assertTrue(focusedDescription(), focusedDescription().startsWith("Morning Show"))
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aRecordedShowWithNothingLeftLeavesFocusInTheRail() {
+        onRecordings(twoShows)
+        openQuizNight()
+        compose.press(Key.DirectionLeft)
+        railEntry("live-tv").assertIsFocused()
+        recordings(twoShows.take(1))
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodesWithTag(TV_LIVE_RECORDED_SHOW).fetchSemanticsNodes().isEmpty() }
+        compose.mainClock.advanceTimeBy(500)
+        railEntry("live-tv").assertIsFocused()
+        compose.press(Key.DirectionRight)
+        inTheRecordings()
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aRecordedShowsPageRestoredAfterItsShowWentCloses() {
+        lateinit var restoration: StateRestorationTester
+        onRecordings(twoShows) { restoration = restorable({ home }) }
+        openQuizNight()
+        recordings(twoShows.take(1))
+        restoration.comeBack()
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertDoesNotExist()
     }
 
     @Test

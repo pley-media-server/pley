@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -184,7 +185,8 @@ private fun SkeletonRow() {
  * A show's page in Recordings on TV: its title at (96, 27) and how many
  * episodes it has, then its episodes newest first as the item page's
  * episode row, each playing where it was stopped. Back goes back to the
- * Recordings view, on the show's tile.
+ * Recordings view, on the show's tile. Once the show has nothing left, its
+ * last recording deleted, the page closes, back to the Recordings view.
  */
 @Composable
 internal fun TvRecordedShowScreen(
@@ -194,10 +196,14 @@ internal fun TvRecordedShowScreen(
     vm: RecordedShowViewModel = viewModel(key = "recorded:$group", factory = RecordedShowViewModel.factory(group)),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val navigator = LocalTvNavigator.current
     val memory = rememberFocusMemory()
     val writer = rememberRecordingWriter()
     val show = state.show
     val error = state.error
+    // Deleted while the page was open, or by the time it was brought back after the system ended the app.
+    val gone = state.loaded && show == null
+    LaunchedEffect(gone) { if (gone) navigator.close(PleyKey.RecordedShow(group, title)) }
     Column(Modifier.fillMaxSize().testTag(TV_LIVE_RECORDED_SHOW)) {
         Column(Modifier.fillMaxWidth().padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = TvSafeArea.Vertical)) {
             BasicText(
@@ -217,11 +223,6 @@ internal fun TvRecordedShowScreen(
                 body = failedBody(error),
                 action = stringResource(R.string.tv_livetv_retry),
                 onAction = vm::retry,
-                top = 24.dp,
-            )
-            show == null && state.loaded -> TvMessage(
-                title = stringResource(R.string.tv_livetv_recordings_empty_title),
-                body = stringResource(R.string.tv_livetv_recordings_empty_hint),
                 top = 24.dp,
             )
             show == null -> Unit

@@ -1079,8 +1079,9 @@ deleting are done in the web app ([API.md](API.md#recordings)).
   subtitle says its channel, its day and the time it aired, which tells
   a day's airings of one program apart. A show's tile has its newest
   recording's picture, how many episodes it has, and the count of those
-  not watched; it opens a page of its episodes, newest first. The rules
-  are every app's, pinned by `packages/tv/test/fixtures/recordings.json`
+  not watched; it opens a page of its episodes, newest first, which
+  closes, back to Recordings, once the show has none left. The rules are
+  every app's, pinned by `packages/tv/test/fixtures/recordings.json`
   (`LiveRecordings` in `:core:screens`).
 - **Playing:** a recording plays in the video player from where it was
   stopped, or from the start once watched; it never opens the title's

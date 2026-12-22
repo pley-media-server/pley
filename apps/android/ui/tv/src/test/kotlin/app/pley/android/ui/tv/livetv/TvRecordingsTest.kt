@@ -409,15 +409,25 @@ class TvRecordingsTest {
     }
 
     @Test
-    fun `a show's page has its title before its episodes load, and once they are gone`() {
+    fun `a show's page has its title before its episodes load, and closes once, when they are gone`() {
+        backStack += listOf(PleyKey.RecordedShow("quiznight", "Quiz Night"), PleyKey.RecordedShow("quiznight", "Quiz Night"))
         live.recordings.value = Loadable.Loading
         val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
         show { TvRecordedShowScreen("quiznight", "Quiz Night", vm) }
         compose.onNodeWithText("Quiz Night").assertExists()
+        assertEquals(3, backStack.size)
+        live.recordings.value = Loadable.Ready(listOf(recorded(1, "Quiz Night").copy(group = "quiznight")), fresh = true)
+        compose.waitForIdle()
+        assertEquals(3, backStack.size)
+        live.recordings.value = Loadable.Ready(listOf(recorded(2, "Morning Show")), fresh = true)
+        compose.waitForIdle()
+        assertEquals(2, backStack.size)
+        // Not again as the list changes, the page still drawn (the one under it, the same here, would go too).
         live.recordings.value = Loadable.Ready(emptyList(), fresh = true)
         compose.waitForIdle()
+        assertEquals(2, backStack.size)
         compose.onNodeWithText("Quiz Night").assertExists()
-        compose.onNodeWithText(string(R.string.tv_livetv_recordings_empty_title)).assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_empty_title)).assertDoesNotExist()
     }
 
     @Test

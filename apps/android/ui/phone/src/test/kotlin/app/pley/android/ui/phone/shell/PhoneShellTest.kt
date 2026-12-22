@@ -435,6 +435,25 @@ class PhoneShellTest {
     }
 
     @Test
+    fun aPageClosesOnlyWhileItShows() {
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
+        val item = PleyKey.Item(101)
+        compose.runOnIdle { shell.navigation.open(item) }
+        itemPage().assertExists()
+        // Not the page shown, or another tab's: nothing closes.
+        compose.runOnIdle { shell.navigation.close(PleyKey.Item(102)) }
+        tab(PhoneTab.Libraries).performClick()
+        compose.runOnIdle { shell.navigation.close(item) }
+        assertEquals(listOf(PleyKey.Home, item), shell.navigation.stack(PhoneTab.Home)?.toList())
+        tab(PhoneTab.Home).performClick()
+        compose.runOnIdle { repeat(2) { shell.navigation.close(item) } }
+        // Never past the tab's first screen.
+        compose.runOnIdle { shell.navigation.close(PleyKey.Home) }
+        assertEquals(listOf(PleyKey.Home), shell.navigation.stack(PhoneTab.Home)?.toList())
+        assertEquals(PhoneTab.Home, shell.navigation.tab)
+    }
+
+    @Test
     fun backFromAnotherTabsFirstScreenGoesHome() {
         val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
         tab(PhoneTab.Playlists).performClick()
