@@ -289,6 +289,8 @@ fn toned_to_file(
     file.seek(SeekFrom::Start(0))?;
     let reader = ImageReader::new(BufReader::new(&mut file)).with_guessed_format()?;
     let Ok(img) = limited(reader, MAX_DIMENSION, MAX_DECODE_BYTES) else { return Ok(None) };
+    // Judged before it is resized: one answer for a logo, whatever its width.
+    let lost = lost_on(&img, on);
     let img = match width {
         Some(width) if img.width() > width => {
             let height = (f64::from(img.height()) * f64::from(width) / f64::from(img.width())).round().max(1.0) as u32;
@@ -296,7 +298,7 @@ fn toned_to_file(
         }
         _ => img,
     };
-    let img = toned(&img, on).map(DynamicImage::ImageRgba8).unwrap_or(img);
+    let img = if lost { DynamicImage::ImageRgba8(turned_around(&img)) } else { img };
     let mut buf = Vec::new();
     let (ext, content_type) = if see_through(&img) {
         img.to_rgba8().write_to(&mut Cursor::new(&mut buf), image::ImageFormat::Png)?;
@@ -379,19 +381,21 @@ impl On {
     }
 }
 
-/// A logo drawn on nothing in the tone of the screen it is shown on is lost
-/// there (black lettering or a navy badge on a dark screen, white lettering
-/// on a light one): its lightness is turned around, black becoming white and
-/// navy light blue, or white black, colors keeping their hue. `None` for any
-/// other logo: a colorful one, or one on a background of its own, already
-/// shows.
+/// A logo that is lost on the screen it is shown on ([`lost_on`]) with its
+/// lightness turned around; `None` for any other, which already shows.
 pub fn toned(img: &DynamicImage, on: On) -> Option<image::RgbaImage> {
+    lost_on(img, on).then(|| turned_around(img))
+}
+
+/// Whether a logo is drawn on nothing in the tone of the screen it is shown
+/// on, and so is lost there: black lettering or a navy badge on a dark
+/// screen, white lettering on a light one. Not a colorful one, nor one on a
+/// background of its own.
+fn lost_on(img: &DynamicImage, on: On) -> bool {
     if !img.color().has_alpha() {
-        return None;
+        return false;
     }
-    let mut rgba = img.to_rgba8();
-    // Judged on a small copy: as cheap whatever the logo's size.
-    let sample = image::imageops::thumbnail(&rgba, 64, 64);
+    let sample = small_copy(&img.to_rgba8());
     let (mut clear, mut solid, mut lost) = (0usize, 0usize, 0usize);
     for p in sample.pixels() {
         match p[3] {
@@ -415,19 +419,48 @@ pub fn toned(img: &DynamicImage, on: On) -> Option<image::RgbaImage> {
     }
     let total = sample.pixels().len();
     // A tenth of it see-through, and most of what shows in the screen's tone.
-    if clear * 10 < total || solid == 0 || lost * 10 < solid * 7 {
-        return None;
+    clear * 10 >= total && solid > 0 && lost * 10 >= solid * 7
+}
+
+/// `rgba` averaged down to 64 by 64 at most, each color weighed by how solid
+/// it is: the black that see-through pixels mostly hold doesn't dim the thin
+/// strokes beside them, which `imageops::thumbnail` would let it do.
+fn small_copy(rgba: &image::RgbaImage) -> image::RgbaImage {
+    let (width, height) = rgba.dimensions();
+    let (columns, rows) = (width.min(64), height.min(64));
+    let cell = |at: u32, of: u32, cells: u32| (u64::from(at) * u64::from(cells) / u64::from(of)) as usize;
+    // Red, green and blue times alpha, alpha, and how many pixels.
+    let mut sums = vec![[0u64; 5]; columns as usize * rows as usize];
+    for (x, y, p) in rgba.enumerate_pixels() {
+        let sum = &mut sums[cell(y, height, rows) * columns as usize + cell(x, width, columns)];
+        let alpha = u64::from(p[3]);
+        for c in 0..3 {
+            sum[c] += u64::from(p[c]) * alpha;
+        }
+        sum[3] += alpha;
+        sum[4] += 1;
     }
+    image::RgbaImage::from_fn(columns, rows, |x, y| {
+        let [red, green, blue, alpha, pixels] = sums[(y * columns + x) as usize];
+        let color = |sum: u64| sum.checked_div(alpha).unwrap_or(0) as u8;
+        image::Rgba([color(red), color(green), color(blue), (alpha / pixels) as u8])
+    })
+}
+
+/// A logo with its lightness turned around, black becoming white and navy
+/// light blue, or white black, colors keeping their hue.
+fn turned_around(img: &DynamicImage) -> image::RgbaImage {
+    let mut rgba = img.to_rgba8();
     for p in rgba.pixels_mut() {
-        // Lightness turned around with hue and saturation kept: each channel
-        // moves by 255 − max − min (HSL keeps its chroma).
+        // Hue and saturation kept: each channel moves by 255 − max − min
+        // (HSL keeps its chroma).
         let (max, min) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
         let shift = 255 - i16::from(max) - i16::from(min);
         for c in &mut p.0[..3] {
             *c = (i16::from(*c) + shift).clamp(0, 255) as u8;
         }
     }
-    Some(rgba)
+    rgba
 }
 
 /// Whether any of a picture is see-through.
@@ -544,14 +577,39 @@ mod tests {
         assert_eq!(middle(&small.bytes), image::Rgba([255, 255, 255, 255]));
     }
 
+    /// White lettering of thin strokes, `stroke` pixels wide every `every`,
+    /// on nothing (transparent black, as PNGs mostly have it).
+    fn strokes(width: u32, stroke: u32, every: u32) -> image::RgbaImage {
+        image::RgbaImage::from_fn(width, width / 4, |x, y| {
+            let drawn = x % every < stroke && y > width / 40 && y < width / 4 - width / 40;
+            if drawn { image::Rgba([255, 255, 255, 255]) } else { image::Rgba([0, 0, 0, 0]) }
+        })
+    }
+
+    #[tokio::test]
+    async fn thin_white_lettering_shows_on_a_light_screen_at_every_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let images = Images::new(dir.path().join("cache"));
+        for (width, stroke, every) in [(1000, 13, 60), (1000, 14, 200), (2000, 27, 150)] {
+            let path = dir.path().join(format!("{width}-{stroke}-{every}.png"));
+            strokes(width, stroke, every).save(&path).unwrap();
+            for asked in [None, Some(480), Some(240)] {
+                let shown = images.load_toned(&path, asked, On::Light).await.unwrap();
+                let shown = image::load_from_memory(&shown.bytes).unwrap().to_rgba8();
+                let brightest = shown.pixels().filter(|p| p[3] > 200).map(|p| p[0]).max().unwrap();
+                assert!(brightest < 80, "{stroke} of {every} px at {asked:?}: {brightest}");
+            }
+        }
+    }
+
     #[test]
     fn colorful_or_backed_logos_keep_their_tone() {
-        let on = |color, on| toned(&DynamicImage::ImageRgba8(lettering(color, 200)), on);
-        assert!(on([0, 0, 128], On::Dark).is_some(), "navy on dark");
-        assert!(on([255, 220, 0], On::Light).is_none(), "a strong yellow shows on white");
-        assert!(on([20, 20, 20], On::Light).is_none(), "dark on light already");
+        let lost = |color, on| lost_on(&DynamicImage::ImageRgba8(lettering(color, 200)), on);
+        assert!(lost([0, 0, 128], On::Dark), "navy on dark");
+        assert!(!lost([255, 220, 0], On::Light), "a strong yellow shows on white");
+        assert!(!lost([20, 20, 20], On::Light), "dark on light already");
         let opaque = DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(200, 50, image::Rgba([255, 255, 255, 255])));
-        assert!(toned(&opaque, On::Light).is_none(), "a background of its own");
+        assert!(!lost_on(&opaque, On::Light), "a background of its own");
     }
 
     fn jpeg(exif: Option<Vec<u8>>) -> Vec<u8> {
