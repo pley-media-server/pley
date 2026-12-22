@@ -165,8 +165,10 @@ public static class RecordingRules
     }
 
     /// <summary>
-    /// A show's tile, by its newest recording's id: its picture, its title, "N episodes", and how
-    /// many aren't watched as the count badge (the watched mark once every one is).
+    /// A show's tile: its newest recording's id and picture, its title, "N episodes", and how many
+    /// aren't watched as the count badge (the watched mark once every one is). It is known by its
+    /// group, so focus stays on it as its episodes come and go: "show/" before it, as a group can be
+    /// a number ("24") and so a recording's id.
     /// </summary>
     public static TileModel Tile(RecordedShow show, string origin)
     {
@@ -181,7 +183,8 @@ public static class RecordingRules
             show.Unwatched,
             Array.Empty<string>(),
             $"{show.Title}, {count}",
-            "show");
+            "show",
+            "show/" + show.Group);
     }
 }
 

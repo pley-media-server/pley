@@ -156,6 +156,22 @@ public class RecordingRulesTests
         Assert.Equal(new[] { FakeLive.Server + "/api/items/1002/images/thumb" }, tile.Images);
         Assert.Equal("1 episode", RecordingRules.Tile(RecordingRules.Rows(FakeLive.SampleRecordings()).Shows[1], FakeLive.Server).Subtitle);
     }
+
+    [Fact]
+    public void A_shows_tile_is_known_by_its_show_as_its_episodes_come_and_go()
+    {
+        static string Name(IEnumerable<LiveRecording> list) => RecordingRules.Tile(RecordingRules.Rows(list).Show("24")!, FakeLive.Server).Name;
+        var first = FakeLive.Recording(24, 1024, "24", 1_000, group: "24", season: 1, episode: 1);
+        var second = FakeLive.Recording(25, 1025, "24", 2_000, group: "24", season: 1, episode: 2);
+        var one = Name(new[] { first });
+        // A new episode, and that one alone once the older is deleted.
+        Assert.Equal(one, Name(new[] { first, second }));
+        Assert.Equal(one, Name(new[] { second }));
+        // Never a recording's own, though the show's title is the first one's id.
+        var tile = RecordingRules.Tile(first, FakeLive.Server, 2_000, new LiveClock());
+        Assert.Equal("24", tile.Name);
+        Assert.NotEqual(tile.Name, one);
+    }
 }
 
 /// <summary>The Recordings view in Live TV, and a recorded show's page.</summary>

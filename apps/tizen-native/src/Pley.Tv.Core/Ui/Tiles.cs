@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Pley.Tv.Core.Api;
 
@@ -143,7 +144,8 @@ public static class Artwork
 /// ArtworkTileModel): the picture's addresses, the caption, the overlays and what a screen reader says.
 /// <see cref="ItemKind"/> is the item's kind as the API names it ("movie", "episode", "album"),
 /// which picks the glyph of Pley's mark on a placeholder whose picture won't come; people have
-/// none, and no mark.
+/// none, and no mark. <see cref="Key"/> is what a tile is known by when its id may become another
+/// (a recorded show's is its newest recording's).
 /// </summary>
 public sealed record TileModel(
     long Id,
@@ -155,8 +157,12 @@ public sealed record TileModel(
     int Unwatched,
     IReadOnlyList<string> Badges,
     string Description,
-    string? ItemKind = null)
+    string? ItemKind = null,
+    string? Key = null)
 {
+    /// <summary>What the tile is known by in its row, for focus to stay on it when the row is made again: <see cref="Key"/>, else its id.</summary>
+    public string Name => Key ?? Id.ToString(CultureInfo.InvariantCulture);
+
     /// <summary>The glyph of Pley's mark on the tile's placeholder (<see cref="Placeholder.Glyph"/>); null for no mark.</summary>
     public string? MarkGlyph => ItemKind is { } kind ? Placeholder.Glyph(kind) : null;
 
