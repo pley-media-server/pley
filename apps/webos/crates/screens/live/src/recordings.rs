@@ -11,7 +11,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use pley_base::{Icon, ImageRequest, MarkGlyph};
 use pley_core::ApiError;
-use pley_core::format::{episode_label, progress_fraction};
+use pley_core::format::{episode_label, format_runtime, format_time_left, progress_fraction};
 use pley_core::model::{ImageKind, LiveRecording};
 use pley_core::recordings::{RecordedShow, RecordingRows, start_ms};
 use pley_i18n::t;
@@ -225,21 +225,40 @@ pub fn play(r: &LiveRecording, now: f64) -> PlayRequest {
     }
 }
 
+/// `parts` as one line, those with nothing in them left out.
+fn joined(parts: &[&str]) -> String {
+    parts.iter().copied().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
+}
+
+/// The episode a recording is: its number and its episode title, or the one it has; "" with
+/// neither. A season alone numbers no episode.
+fn episode(r: &LiveRecording) -> String {
+    let number = r.episode.map(|e| episode_label(r.season, Some(e))).unwrap_or_default();
+    joined(&[&number, r.subtitle.as_deref().map(str::trim).unwrap_or("")])
+}
+
+/// Stopped part way, and not watched since: it resumes.
+fn resumes(r: &LiveRecording) -> bool {
+    r.position_ms > 0 && !r.watched
+}
+
 /// What a recording's tile says under its title: its episode and episode title, else its
 /// episode title, else its channel and day.
 pub fn caption(r: &LiveRecording, clock: &Clock) -> String {
-    let subtitle = r.subtitle.as_deref().map(str::trim).unwrap_or("");
-    // A season alone numbers no episode.
-    if r.episode.is_some() {
-        let label = episode_label(r.season, r.episode);
-        return [label.as_str(), subtitle].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
-    }
-    if !subtitle.is_empty() {
-        return subtitle.to_string();
-    }
-    let day = clock.day(r.start);
-    let channel = r.channel_name.trim();
-    if channel.is_empty() { day } else { format!("{channel} · {day}") }
+    let episode = episode(r);
+    if episode.is_empty() { joined(&[r.channel_name.trim(), &clock.day(r.start)]) } else { episode }
+}
+
+/// What a recording's tile says on its show's page, whose title is the show's: its episode and
+/// episode title (else its title), over its channel, its day and how long it is (or is left). The
+/// length is last: a long line is cut at its end, and the day tells apart episodes without a
+/// number.
+pub fn episode_lines(r: &LiveRecording, clock: &Clock) -> (String, String) {
+    let episode = episode(r);
+    let title = if episode.is_empty() { r.title.clone() } else { episode };
+    let length =
+        if resumes(r) { format_time_left(r.position_ms, r.duration_ms) } else { format_runtime(r.duration_ms) };
+    (title, joined(&[r.channel_name.trim(), &clock.day(r.start), &length]))
 }
 
 /// A recording's picture at the tile's size: the guide's picture of it, or a frame of it.
@@ -255,18 +274,37 @@ fn mark(r: &LiveRecording) -> MarkGlyph {
 
 /// A recording's tile in `slot`: its picture, its resume line or watched mark, its title and
 /// [`caption`].
-pub fn recording_tile(ui: &mut Ui, cx: &AppCx, slot: &TileSlot, r: &LiveRecording, clock: &Clock) {
+fn recording_tile(ui: &mut Ui, cx: &AppCx, slot: &TileSlot, r: &LiveRecording, clock: &Clock) {
+    paint_recording(ui, cx, slot, r, || (r.title.clone(), caption(r, clock)));
+}
+
+/// A recording's tile in `slot` on its show's page: as in the view, captioned with
+/// [`episode_lines`].
+pub fn episode_tile(ui: &mut Ui, cx: &AppCx, slot: &TileSlot, r: &LiveRecording, clock: &Clock) {
+    paint_recording(ui, cx, slot, r, || episode_lines(r, clock));
+}
+
+/// A recording's tile in `slot`, captioned with `lines` (its title and the line under it), made
+/// only when it is drawn.
+fn paint_recording(
+    ui: &mut Ui,
+    cx: &AppCx,
+    slot: &TileSlot,
+    r: &LiveRecording,
+    lines: impl FnOnce() -> (String, String),
+) {
     let art = picture(ui, cx, r, slot.kind);
-    let tile = Tile::new(slot.kind, &r.title).art(&art);
     if slot.mode == pley_kit::SlotMode::Prefetch {
-        tile.paint(ui, slot);
+        Tile::new(slot.kind, &r.title).art(&art).paint(ui, slot);
         return;
     }
-    let line = caption(r, clock);
-    let resume = r.position_ms > 0 && !r.watched;
-    tile.subtitle(&line)
+    let (title, line) = lines();
+    Tile::new(slot.kind, &title)
+        .art(&art)
+        .seed(&r.title)
+        .subtitle(&line)
         .mark(Some(mark(r)))
-        .progress(resume.then(|| progress_fraction(r.position_ms, r.duration_ms)))
+        .progress(resumes(r).then(|| progress_fraction(r.position_ms, r.duration_ms)))
         .watched(r.watched)
         .paint(ui, slot);
 }
@@ -328,6 +366,35 @@ mod tests {
         assert_eq!(caption(&r, &clock), "Pley One · Yesterday");
         r.channel_name = String::new();
         assert_eq!(caption(&r, &clock), "Yesterday");
+    }
+
+    #[test]
+    fn on_its_shows_page_a_tile_is_its_episode_over_its_channel_day_and_length_or_time_left() {
+        let clock = Clock::new(1_700_000_000, 0, true);
+        let mut r = LiveRecording {
+            title: "Quiz Night".into(),
+            season: Some(1),
+            episode: Some(2),
+            subtitle: Some("Pilot".into()),
+            channel_name: "Pley One".into(),
+            start: clock.now - 3_600,
+            duration_ms: Some(30 * 60_000),
+            ..LiveRecording::default()
+        };
+        let lines = |r: &LiveRecording| episode_lines(r, &clock);
+        assert_eq!(lines(&r), ("S1 · E2 · Pilot".into(), "Pley One · Today · 30 min".into()));
+        // Stopped part way: what is left; watched since: its length again.
+        r.position_ms = 10 * 60_000;
+        assert_eq!(lines(&r).1, "Pley One · Today · 20 min left");
+        r.watched = true;
+        assert_eq!(lines(&r).1, "Pley One · Today · 30 min");
+        // A season alone numbers no episode.
+        r.episode = None;
+        assert_eq!(lines(&r).0, "Pilot");
+        r.subtitle = None;
+        r.duration_ms = None;
+        r.start -= 86_400;
+        assert_eq!(lines(&r), ("Quiz Night".into(), "Pley One · Yesterday".into()));
     }
 
     #[test]

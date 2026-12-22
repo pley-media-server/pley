@@ -140,7 +140,12 @@ fn ok_on_a_show_opens_its_episodes_newest_first_and_back_comes_back() {
     app.press(Key::Ok);
     assert_eq!(app.route(), Some(&Route::RecordedShow { group: "fixturequiz".into() }));
     assert!(app.until(|a| a.shows("Fixture Quiz") && a.shows("3 episodes")), "no show page");
-    assert!(app.shows("S1 · E1 · Pilot"), "{:?}", app.list.texts().collect::<Vec<_>>());
+    // Each tile is its episode, not the show again: its channel, its day, its length or what is left.
+    let texts: Vec<String> = app.list.texts().map(str::to_string).collect();
+    assert_eq!(texts.iter().filter(|t| *t == "Fixture Quiz").count(), 1, "{texts:?}");
+    assert!(app.shows("S1 · E1 · Pilot") && app.shows("S1 · E2") && app.shows("S1 · E3"), "{texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("Pley One · ") && t.ends_with(" · 20s")), "{texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("Pley One · ") && t.ends_with(" · 12s left")), "{texts:?}");
     let grid = app.id(&["show", "episodes"]);
     assert!(app.until(|a| a.focused() == Some(grid.with(0u64))), "the newest episode hasn't focus");
     // The newest first: OK plays the third, from its start.

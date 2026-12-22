@@ -13,7 +13,7 @@ use pley_ui::theme;
 
 use crate::clock::Clock;
 use crate::page::CONTENT_TOP;
-use crate::recordings::{failure, play, recording_tile, resource};
+use crate::recordings::{episode_tile, failure, play, resource};
 
 /// The title row: at the safe area's top, as tall as a button, as on Live TV's page.
 const HEADER_TOP: f32 = theme::SAFE_Y;
@@ -108,7 +108,7 @@ impl Screen for RecordedShowScreen {
         let grid =
             PosterGrid::new(TileKind::Episode, CONTENT_TOP + WELLS_DOWN - theme::GRID_CONTENT_TOP).long_press(false);
         let r = grid.show(ui, grid_id, &mut self.grid, episodes.len(), |ui, slot| {
-            recording_tile(ui, cx, slot, &episodes[slot.index], &clock)
+            episode_tile(ui, cx, slot, &episodes[slot.index], &clock)
         });
         ui.initial_focus(grid_id);
         if let Some(i) = r.activated {
