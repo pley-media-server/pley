@@ -96,9 +96,10 @@ describe("Live TV's recording options", () => {
     await user.click(on);
 
     const folder = screen.getByLabelText("Recordings folder");
-    // Empty: Pley's own, its space in hours of recording (80 GB, 10 kept free, at 8 GB an hour).
+    // Empty: Pley's own, its space in hours of recording (Automatic: half of the 80 GB free on the data folder's
+    // disk, at 8 GB an hour).
     await waitFor(() => expect(folder).toHaveAttribute("placeholder", "/data/recordings"));
-    expect(screen.getByText(/about 8 hours of recording/)).toBeInTheDocument();
+    expect(screen.getByText(/about 5 hours of recording/)).toBeInTheDocument();
     expect(screen.getByText(/This is Pley's own folder/)).toBeInTheDocument();
     // More kept free than there is: nothing could record, said before it's saved.
     await user.selectOptions(screen.getByLabelText("Keep free"), "100");
@@ -134,6 +135,55 @@ describe("Live TV's recording options", () => {
         recordings_make_room: true,
       }),
     );
+  });
+
+  it("says how long recordings can be within the most they may take, not only what the disk has", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
+    const gb = 2 ** 30;
+    // Pley's own folder's disk, 400 GB free of 1,000 (50 kept free), and a larger one.
+    const disk = { writable: true, free_bytes: 400 * gb, total_bytes: 1000 * gb };
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => ({ ...SETTINGS, recording_enabled: true }),
+      "GET /api/users": () => [],
+      "GET /api/live/recordings": () => [],
+      "GET /api/live/recordings/space": () => ({
+        used_bytes: 40 * gb,
+        recordings: 5,
+        max_bytes: null,
+        could_take_bytes: 220 * gb,
+        min_free_auto: true,
+        min_free_bytes: 10 * gb,
+        keep_days: 0,
+        make_room: false,
+        folders: [{ path: "/data/recordings", free_bytes: 400 * gb, total_bytes: 1000 * gb, min_free_bytes: 50 * gb, found: true, on_data_disk: true }],
+      }),
+      "POST /api/live/settings/recordings/check": (req) => {
+        const path = (req.body as { path: string }).path;
+        if (path === "") return check("/data/recordings", { ...disk, in_data_folder: true });
+        return check(path, path === "/tv" ? { writable: true, free_bytes: 2050 * gb, total_bytes: 4000 * gb } : disk);
+      },
+    });
+    renderWithProviders(<LiveTvSettings />);
+    // Automatic, on the data folder's disk: half of 440 GB, 40 of them taken already.
+    expect(await screen.findByText(/about 22 hours of recording/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Most space for recordings"), "100");
+    expect(screen.getByText(/about 7 hours of recording/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Most space for recordings"), "0");
+
+    const folder = screen.getByLabelText("Recordings folder");
+    const checked = async (path: string) => {
+      await user.clear(folder);
+      await user.type(folder, path);
+      await user.click(screen.getByRole("button", { name: "Check" }));
+    };
+    // Another folder on the same disk is held to the same half; one on another disk isn't.
+    await checked("/srv/tv");
+    expect(await screen.findByText(/about 22 hours of recording/)).toBeInTheDocument();
+    await checked("/tv");
+    expect(await screen.findByText(/about 243 hours of recording/)).toBeInTheDocument();
   });
 
   it("says in its own words why a folder was refused when it is saved, under its field", async () => {

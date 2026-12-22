@@ -529,6 +529,7 @@ function RecordingsFolder({
   const [picking, setPicking] = useState(false);
   const check = useCheckRecordingsFolder();
   const own = useCheckRecordingsFolder();
+  const space = useRecordingsSpace().data;
   const folder = form.recordings_folder;
   const run = (path: string | null) => check.mutate({ path: path ?? "" });
   const { mutate } = check;
@@ -582,7 +583,7 @@ function RecordingsFolder({
         <div role="status" aria-live="polite" className="space-y-2">
           {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
           {(folder ?? null) !== (saved.recordings_folder ?? null) && saved.recording_enabled ? <Note>{t("settings.options.folderStaysNote")}</Note> : null}
-          {shown ? <FolderResult result={shown} keep={keptFree(form, shown.total_bytes)} /> : null}
+          {shown ? <FolderResult result={shown} keep={keptFree(form, shown.total_bytes)} most={mostMore(form, shown, own.data, space)} /> : null}
           {!folder && shown?.problem == null && shown?.in_data_folder ? <Note>{t("settings.options.folderOwnNote")}</Note> : null}
         </div>
       </div>
@@ -604,11 +605,35 @@ function keptFree(form: LiveSettings, total: number | null): number {
   return form.recordings_min_free_auto ? autoFree(total) : form.recordings_min_free_gb * GB;
 }
 
+/** Whether two folders are on one disk, as its size and free space say: the same, but for what was written between the two checks. */
+function sameDisk(a: FolderCheck, b: FolderCheck): boolean {
+  if (a.total_bytes == null || a.free_bytes == null || b.free_bytes == null) return false;
+  return a.total_bytes === b.total_bytes && Math.abs(a.free_bytes - b.free_bytes) < GB;
+}
+
+/**
+ * What recordings may still take in the folder checked, whatever its disk
+ * has: up to the most chosen, or, when that's Automatic, up to half of the
+ * data folder's disk, as the server works it out. Null: no such limit.
+ * `own` is Pley's own folder, in its data folder unless set up otherwise.
+ */
+function mostMore(form: LiveSettings, r: FolderCheck, own: FolderCheck | undefined, space: RecordingsSpace | undefined): number | null {
+  const used = space?.used_bytes ?? 0;
+  if (form.recordings_max_gb > 0) return form.recordings_max_gb * GB - used;
+  const known = space?.folders.find((f) => f.path === r.path && f.found);
+  const onDataDisk = known?.on_data_disk ?? (r.in_data_folder || (own?.in_data_folder === true && sameDisk(r, own)));
+  if (!onDataDisk || r.free_bytes == null) return null;
+  // Only the recordings on that disk count.
+  const there = space?.folders.some((f) => f.on_data_disk) ? used : 0;
+  return (r.free_bytes + there) / 2 - there;
+}
+
 /**
  * What a folder check found: writable and its space, or why not and what to
  * change. `keep` is what stays free there: a disk with less records nothing.
+ * `most` is what recordings may still take there, when something limits it.
  */
-function FolderResult({ result: r, keep }: { result: FolderCheck; keep: number }) {
+function FolderResult({ result: r, keep, most }: { result: FolderCheck; keep: number; most: number | null }) {
   const { t } = useTranslation("livetv");
   const space =
     r.free_bytes != null
@@ -617,6 +642,7 @@ function FolderResult({ result: r, keep }: { result: FolderCheck; keep: number }
         : t("settings.options.freeOnly", { free: formatBytes(r.free_bytes) })
       : t("settings.options.freeUnknown");
   const left = r.free_bytes != null ? r.free_bytes - keep : null;
+  const recordable = left != null ? Math.min(left, most ?? left) : null;
   if (r.writable && !r.problem) {
     return (
       <>
@@ -624,7 +650,7 @@ function FolderResult({ result: r, keep }: { result: FolderCheck; keep: number }
           <CircleCheck className="mt-px size-3.5 shrink-0 text-success" />
           <span>
             <span className="break-all font-mono">{r.path}</span> · {r.will_create ? t("settings.options.folderMade") : t("settings.options.folderWritable")} · {space}
-            {left != null && left > 0 ? <> · {t("settings.options.aboutHours", { count: Math.floor(left / HOUR_BYTES) })}</> : null}
+            {recordable != null && recordable > 0 ? <> · {t("settings.options.aboutHours", { count: Math.floor(recordable / HOUR_BYTES) })}</> : null}
           </span>
         </p>
         {left != null && left <= 0 ? <Note notice>{t("settings.options.noRoom", { free: formatBytes(r.free_bytes), keep: formatBytes(keep) })}</Note> : null}
