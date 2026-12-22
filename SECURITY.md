@@ -364,7 +364,10 @@ other apps (`pley_ct_…`), never with a session's
   stands for the token that started or listed it, and works only while that
   token does, from where it may be used, for what its user may see. A
   Jellyfin picture answers for an id someone was given, and with a token
-  only for what its user may see. Without `activity`, files are shown by
+  only for what its user may see. A collection's picture and a library's
+  cover, which are drawn from titles, answer for the user their tag names
+  (an id keyed the same way), with the titles that user may see. Without
+  `activity`, files are shown by
   their names, never where the server keeps them.
 - A token ends when it is revoked, after 90 days unused, and with the
   account's other sign-ins: a new password, **Sign out everywhere**,
@@ -535,6 +538,26 @@ other apps (`pley_ct_…`), never with a session's
   open up again), and makes a new one closed from the start. It keeps two
   privileges, never impersonation, restricted or not
   ([deploy/windows/README.md](deploy/windows/README.md#security)).
+
+### The log and reports
+
+- The log, the last plays and the report (Settings → Troubleshooting) are
+  for administrators in Pley's web app: no app gets them, not even one
+  allowed `server`.
+- The log names accounts, titles, files and addresses. It leaves out what
+  opens something: tokens, keys, invitation codes, and the ids of streams
+  and playback sessions in the addresses asked for.
+- The report is made to be shared, and only from what is meant for it: the
+  versions, chosen settings and checks, without the names of libraries,
+  folders, titles, devices and accounts. In the log lines an administrator
+  adds, Pley replaces the keys, passwords, invitation codes, addresses and
+  names it knows, and what looks like an address, an email address, a
+  token or a path. An address goes whole, with any name and password in
+  it, and the log stays out when the database can't tell what to take
+  out. It can't recognize everything, so the page shows the report in full
+  and asks for it to be read before it is shared. Pley sends it nowhere.
+- The debug log, which writes more of what everyone opens, goes off by
+  itself after 30 minutes.
 
 ### .strm files
 

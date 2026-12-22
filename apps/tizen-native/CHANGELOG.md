@@ -13,10 +13,14 @@ describes how they are made.
 - Pley's id is now `media.pley.app`. It installs beside an earlier Pley, which
   you can then remove, and asks you to choose the server and sign in again.
 
+## [0.1.25] - 2026-12-22
+
 ### Fixed
 
 - Along a season's episodes, the metadata line at the top follows the
   episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
 
 ## [0.1.24] - 2026-12-19
 
@@ -682,7 +686,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12

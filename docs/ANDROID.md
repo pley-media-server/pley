@@ -71,12 +71,13 @@ profile that can see more and has no PIN takes its password: a phone signs
 in again in the browser, and a TV shows a code to approve on a phone,
 where its owner picks it.
 
-A start never goes past a PIN: with Always start as, it opens "Who's
-watching?" on the PIN pad of the profile the TV was left on, and Back
-shows the other profiles. Whether that profile has a PIN is its `has_pin`
-from `GET /api/auth/me`, saved with the session, so the start reads it from
-the device; until the TV has heard it for that profile, the start asks
-"Who's watching?".
+A start never goes past a PIN, nor does a page Android restores after it
+ended the app: whoever is then chosen starts on Home. With Always start
+as, it opens "Who's watching?" on the PIN pad of the profile the TV was
+left on, and Back shows the other profiles. Whether that profile has a PIN
+is its `has_pin` from `GET /api/auth/me`, saved with the session, so the
+start reads it from the device; until the TV has heard it for that profile,
+the start asks "Who's watching?".
 
 ### Language
 
@@ -1167,8 +1168,9 @@ and each does what its web page does. The server's settings, its network,
 the transcoder and Live TV's sources hold its keys and passwords, and stay
 in the web app: the server doesn't let apps read or change them. Requests'
 settings and Live TV's channels and tuners are managed there too, and the
-page says where they are. Moving from Plex, which signs in to Plex, and
-forgetting AirPlay pairings are done in the web app as well. The app asks
+page says where they are. Moving from Plex, which signs in to Plex,
+forgetting AirPlay pairings and troubleshooting, whose log can name
+anything, are done in the web app as well. The app asks
 for the `server` scope as it signs in, where the server offers it
 ([API.md](API.md#scopes)), and the administrator gives it by ticking
 "Manage the server" on the sign-in page. An administrator whose phone

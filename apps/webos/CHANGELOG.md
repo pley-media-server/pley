@@ -8,7 +8,7 @@ describes how they are made.
 
 ## [Unreleased]
 
-## [1.0.26] - 2026-12-21
+## [1.0.26] - 2026-12-22
 
 ### Changed
 
@@ -16,17 +16,25 @@ describes how they are made.
   Pley and asks you to choose the server and sign in again. Before you remove
   the earlier one, choose Settings → Sign out → Delete all local data in it.
 
+### Fixed
+
+- Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
+  sign-in and settings in its home folder instead of losing them at each
+  restart.
+
+## [0.1.27] - 2026-12-22
+
 ### Security
 
 - Libraries the app is built with are updated for their security fixes.
 
 ### Fixed
 
-- Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
-  sign-in and settings in its home folder instead of losing them at each
-  restart.
 - Along a season's episodes, the metadata line at the top follows the
   episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
 
 ## [0.1.26] - 2026-12-19
 
@@ -699,8 +707,9 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-21.2...HEAD
-[1.0.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21.2
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22.2...HEAD
+[1.0.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22.2
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
