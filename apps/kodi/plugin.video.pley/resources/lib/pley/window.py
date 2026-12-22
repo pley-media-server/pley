@@ -4439,7 +4439,8 @@ class Recordings(Screen):
 
 class RecordedShow(Grid):
     """A recorded show (recordings.py): its episodes, newest first, in wide
-    rows; one chosen plays from where it was stopped."""
+    rows; one chosen plays from where it was stopped. Its last one deleted,
+    it closes, back to Recordings."""
 
     def __init__(self, win: Window, show: dict):
         self.group = show["group"]
@@ -4451,33 +4452,36 @@ class RecordedShow(Grid):
             "wide",
             rail="live",
             opener=lambda r: play_recording(win, r),
-            empty=T("nothing_recorded"),
             subtitle=recordings.episodes(show["count"]),
         )
 
     def fetch(self) -> list:
         show = recordings.show_of(recordings.fetch(self.session.client), self.group)
         if show is None:
-            self.subtitle = ""
             return []
         self.title, self.subtitle = show["title"], recordings.episodes(show["count"])
         return show["episodes"]
 
     def show(self, filled: bool) -> None:
-        super().show(filled)
         if not self.entries:
-            # Every episode gone: back to the rail, which goes back to Recordings.
-            self.win.setFocusId(self.win.rail_entry(self.rail))
+            # Deleted as it was opened.
+            return self.win.back()
+        super().show(filled)
 
     def refresh(self) -> None:
         grid = L.grid_list(L.GRID_LISTS, self.shape)
         at = self.win.c(grid).getSelectedPosition() if self.win.getFocusId() == grid else -1
         was = self.entries[at]["id"] if 0 <= at < len(self.entries) else None
-        super().refresh()
-        ids = [r["id"] for r in self.entries]
-        if was in ids:
-            # On its episode, wherever a new one before it moved it.
-            self.win.c(grid).selectItem(ids.index(was))
+        self.load()
+        if not self.entries:
+            return self.win.back()
+        self.draw()
+        if at >= 0:
+            # On its episode, wherever a new one before it moved it, or in
+            # its place when it went.
+            ids = [r["id"] for r in self.entries]
+            self.win.setFocusId(grid)
+            self.win.c(grid).selectItem(ids.index(was) if was in ids else min(at, len(ids) - 1))
         self.win.put(L.GRID_TITLE, self.title)
         self.win.put(L.GRID_SUBTITLE, self.subtitle)
 

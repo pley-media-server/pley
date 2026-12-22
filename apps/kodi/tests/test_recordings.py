@@ -570,11 +570,56 @@ class WindowTest(unittest.TestCase):
         self.win.made[grid].selected = 1
         show.click(grid)
         self.assertEqual(self.prepared, [(1001, 0, "movie")])
-        # Its last episode gone (deleted on the web): the page says so.
+
+    def show_page(self):
+        """Quiz Night's page over Recordings, focus on its older episode."""
+        self.win.later = lambda work, then, failed=None: test_window.at_once(work, then, failed)
+        page = self.recordings_page()
+        self.win.show(page)
+        page.leave()
+        show = window.RecordedShow(self.win, page.model["shows"][0])
+        show.load()
+        self.win.stack, self.win.screen = [page], show
+        self.win.show(show)
+        self.win.made[L.grid_list(L.GRID_LISTS, "wide")].selected = 1
+        return page, show
+
+    def test_a_shows_page_closes_with_its_last_recording(self):
+        page, show = self.show_page()
+        # One deleted (on the web): focus stays in its place, or on the last.
+        self.server.recordings = [r for r in support.RECORDINGS if r["id"] != 1]
+        self.changed()
+        grid = L.grid_list(L.GRID_LISTS, "wide")
+        self.assertIs(self.win.screen, show)
+        self.assertEqual((self.win.focused, self.win.made[grid].selected), (grid, 0))
+        # The list not answering leaves the page as it is.
+        self.server.failing = "database is locked"
+        self.changed()
+        self.assertIs(self.win.screen, show)
+        self.server.failing = None
+        # The last one deleted: Recordings, with what else there is.
         self.server.recordings = [support.RECORDINGS[2]]
-        show.refresh()
-        self.assertEqual(self.win.made[grid].items, [])
-        self.assertEqual(self.win.made[L.GRID_EMPTY].label, "Nothing recorded yet")
+        self.changed()
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.stack, [])
+        self.assertEqual([t.label for t in self.row(0).items], ["The Long Film"])
+        self.assertEqual(self.win.focused, L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
+
+    def test_a_show_deleted_as_it_opens_goes_back_to_recordings(self):
+        page, _ = self.show_page()
+        gone = window.RecordedShow(self.win, {"group": "gone", "title": "Late Show", "count": 1})
+        self.win.stack, self.win.screen = [], page
+        window.Window.open(self.win, gone)
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.stack, [])
+
+    def test_someone_in_the_rail_stays_there_as_a_shows_page_closes(self):
+        page, _ = self.show_page()
+        self.win.focused = L.RAIL_HOME
+        self.server.recordings = [support.RECORDINGS[2]]
+        self.changed()
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.focused, L.RAIL_HOME)
 
     def test_the_event_reloads_the_page_focus_kept(self):
         page = self.recordings_page()
