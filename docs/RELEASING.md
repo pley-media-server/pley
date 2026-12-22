@@ -149,6 +149,24 @@ code is above 20003, which Google Play already has. The stores take each
 code once: to upload the same version again, build it with `PLEY_BUILD`
 (1 to 99), which is added to the code.
 
+### The desktop app in the Microsoft Store
+
+The Store has the desktop app as **Pley Desktop**: Pley alone was taken.
+It takes an MSIX package, which it signs itself, where an MSI or setup.exe
+would need a certificate Pley doesn't have. The Desktop workflow makes it
+beside the installers, for a release or when run by hand with `release` on,
+as the artifact `desktop-microsoft-store`. It isn't among a release's files:
+unsigned, it doesn't install. `bun apps/desktop/scripts/package-msix.mjs`
+makes it on Windows with the Windows SDK, from `apps/desktop/msix`.
+
+- **Version**: the app's with one added to its first number, and a 0 last,
+  so 0.1.17 is 1.1.17.0. The Store refuses a version that starts with 0 and
+  keeps the fourth number for itself.
+- **Identity**: the manifest's name and publisher are the ones Partner
+  Center gives the app (Product identity).
+- **WebView2**: a Store package can't install it. Windows 11 has it, and
+  Windows Update brought it to Windows 10.
+
 ### Android Auto on Google Play
 
 The store build is an Android Auto media app (`automotive_app_desc.xml`,

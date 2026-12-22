@@ -18,6 +18,7 @@
 //                                           a soft shadow), as macOS draws its apps;
 //                                           the same as apps/server/assets/pley.icns,
 //                                           PleyServer.app's
+//   apps/desktop/msix/Assets/               the logo at the Microsoft Store package's sizes
 //   apps/apple/Pley/Assets.xcassets/AppIcon.appiconset/
 //                                           iPhone's and iPad's 1024 px, full bleed and
 //                                           opaque (the system rounds it), and the Mac's
@@ -417,6 +418,20 @@ try {
   writeFileSync(join(icons, "icon.ico"), ico(windows));
   for (const [name, size] of [["32x32.png", 32], ["128x128.png", 128], ["128x128@2x.png", 256], ["icon.png", 512]]) {
     writeFileSync(join(icons, name), await r.png(logo, size));
+  }
+
+  // The Microsoft Store package's: the Start menu's and the taskbar's at each size Windows asks for, on the
+  // theme's plate and off it (unplated), and the tile's, the logo inset as Windows' own apps are.
+  const msix = join(root, "apps/desktop/msix/Assets");
+  mkdirSync(msix, { recursive: true });
+  for (const scale of [100, 200]) {
+    writeFileSync(join(msix, `StoreLogo.scale-${scale}.png`), await r.png(logo, scale / 2));
+    writeFileSync(join(msix, `Square44x44Logo.scale-${scale}.png`), await r.png(logo, (44 * scale) / 100));
+    writeFileSync(join(msix, `Square150x150Logo.scale-${scale}.png`), await r.png(inset((150 * scale) / 100, 0.5), (150 * scale) / 100));
+  }
+  for (const size of [16, 24, 32, 48, 256]) {
+    const png = await r.png(logo, size);
+    for (const form of ["", "_altform-unplated"]) writeFileSync(join(msix, `Square44x44Logo.targetsize-${size}${form}.png`), png);
   }
 
   // The server's and the transcoder's programs (and the installer's), smallest first; the tray's.
