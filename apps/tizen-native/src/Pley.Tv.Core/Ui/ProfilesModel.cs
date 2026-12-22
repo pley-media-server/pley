@@ -386,6 +386,20 @@ public sealed class ProfilesModel
         Update(s => s with { Step = new ProfilesStep.Pick(), Busy = null });
     }
 
+    /// <summary>
+    /// Back: from the pad or the approval, the picker; false on the picker, for the page under it
+    /// or leaving the app. Nothing while a switch or a PIN is with the server: it may have made the
+    /// switch already, and the pages under the picker are the profile's before.
+    /// </summary>
+    public bool Back()
+    {
+        var step = State.Value.Step;
+        if (State.Value.Busy != null || step is ProfilesStep.Pin { Busy: true }) return true;
+        if (step is ProfilesStep.Pick) return false;
+        BackToPick();
+        return true;
+    }
+
     // ---- switching
 
     async Task SwitchTo(ProfileTile tile, string? typed)
