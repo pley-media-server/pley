@@ -24,6 +24,10 @@ describes how they are made.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
