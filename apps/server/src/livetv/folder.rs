@@ -10,9 +10,9 @@
 //! be lost with the container), and a folder inside or above a library's folder
 //! (the library would show recordings that only Live TV is to show). Then a
 //! small file is written, made safe on disk and deleted, in the work folder
-//! recordings use, which goes again if the check made it. A folder that
-//! doesn't exist yet isn't made: one whose parent takes files is said to be
-//! made when it is saved.
+//! recordings use, or in a hidden folder of the check's own before there is
+//! one. A folder that doesn't exist yet isn't made: one whose parent takes
+//! files is said to be made when it is saved.
 
 use std::fs::OpenOptions;
 use std::io::{self, Write};
@@ -190,7 +190,7 @@ fn problem_of(err: &io::Error) -> &'static str {
 
 /// Writes a hidden file in `dir`, makes it safe on disk and deletes it.
 fn probe(dir: &Path) -> io::Result<()> {
-    let file = dir.join(format!(".pley-probe-{}", uuid::Uuid::new_v4().simple()));
+    let file = dir.join(probe_name());
     let written = (|| {
         let mut f = OpenOptions::new().write(true).create_new(true).open(&file)?;
         f.write_all(&[0u8; PROBE_BYTES])?;
@@ -201,23 +201,26 @@ fn probe(dir: &Path) -> io::Result<()> {
     removed
 }
 
-/// [`probe`] in the work folder below `dir`, which goes again if it was made
-/// for it.
+fn probe_name() -> String {
+    format!(".pley-probe-{}", uuid::Uuid::new_v4().simple())
+}
+
+/// [`probe`] in the work folder below `dir`, or in a folder made for it when
+/// there is none: under a name of its own, as a recording starting meanwhile
+/// makes the work folder and would lose it as this one goes.
 fn probe_in_work_folder(dir: &Path) -> io::Result<()> {
     let work = dir.join(TEMP_DIR);
-    let made = match std::fs::symlink_metadata(&work) {
-        Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => false,
-        Ok(_) => return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the work folder is a link or a file")),
+    match std::fs::symlink_metadata(&work) {
+        Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => probe(&work),
+        Ok(_) => Err(io::Error::new(io::ErrorKind::PermissionDenied, "the work folder is a link or a file")),
         Err(_) => {
-            std::fs::create_dir(&work)?;
-            true
+            let own = dir.join(probe_name());
+            std::fs::create_dir(&own)?;
+            let probed = probe(&own);
+            let _ = std::fs::remove_dir(&own);
+            probed
         }
-    };
-    let probed = probe(&work);
-    if made {
-        let _ = std::fs::remove_dir(&work);
     }
-    probed
 }
 
 /// Whether `folder` (its nearest folder there `there`, itself when
@@ -347,6 +350,27 @@ mod tests {
         let later = check(dir.path().join("new").to_str().unwrap(), &cx(&[], &[], None));
         assert_eq!((later.problem, later.will_create, later.exists), (None, true, false), "{later:?}");
         assert!(!dir.path().join("new").exists());
+    }
+
+    #[test]
+    fn a_check_leaves_a_recording_that_starts_meanwhile_its_work_folder() {
+        let dir = crate::testing::tempdir();
+        for n in 0..150u32 {
+            let rec = dir.path().join(n.to_string());
+            std::fs::create_dir(&rec).unwrap();
+            let both = std::sync::Barrier::new(2);
+            std::thread::scope(|s| {
+                s.spawn(|| {
+                    both.wait();
+                    assert_eq!(check(rec.to_str().unwrap(), &cx(&[], &[], None)).problem, None, "check {n}");
+                });
+                both.wait();
+                // At another moment of the check each time.
+                std::thread::sleep(std::time::Duration::from_micros(u64::from(n) * 40));
+                let opened = paths::open_temp(&rec, 1, Some("a"), false);
+                assert!(opened.is_ok(), "recording {n}: {opened:?}");
+            });
+        }
     }
 
     #[test]
