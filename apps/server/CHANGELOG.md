@@ -9,8 +9,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
+
 ### Fixed
 
+- Files downloaded through the Jellyfin- and Plex-compatible APIs keep
+  accented letters and other scripts in their names.
 - A person's page counts and lists only the episodes the profile may see.
 - The server's log no longer holds the ids that open a stream on the
   Jellyfin- and Plex-compatible APIs.
