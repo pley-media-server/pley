@@ -459,8 +459,8 @@
     "conflict": "衝突",
     "conflictHint": "更早的錄影佔用了該時段的所有連線：只有連線空出時才會錄影。",
     "onHold": "已暫停",
-    "waiting": "正在等待連線",
-    "waitingHint": "所有連線都在使用中：一有空閒連線就開始錄製。",
+    "waiting": "正在等待頻道",
+    "waitingHint": "可能所有連線都在使用中，或者無法連線到該頻道。一旦可以就會錄製。",
     "failed": "失敗",
     "seriesBadge": "系列",
     "deleted": "已刪除",
@@ -515,7 +515,7 @@
     "marks": {
       "scheduled": "將會錄影",
       "recording": "正在錄影",
-      "waiting": "正在等待連線",
+      "waiting": "正在等待頻道",
       "conflict": "只有連線空出時才會錄影"
     },
     "errors": {

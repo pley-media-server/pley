@@ -519,8 +519,8 @@
     "conflict": "Conflit",
     "conflictHint": "Des enregistrements prévus avant lui prennent toutes les connexions à ce moment : il ne sera enregistré que si l'une se libère.",
     "onHold": "En pause",
-    "waiting": "En attente d’une connexion",
-    "waitingHint": "Toutes les connexions sont prises : l’enregistrement commence dès qu’une se libère.",
+    "waiting": "En attente de sa chaîne",
+    "waitingHint": "Toutes les connexions sont peut-être prises, ou la chaîne est injoignable. L’enregistrement se fait dès que possible.",
     "failed": "Échec",
     "seriesBadge": "Série",
     "deleted": "Supprimé",
@@ -581,7 +581,7 @@
     "marks": {
       "scheduled": "Sera enregistré",
       "recording": "En cours d'enregistrement",
-      "waiting": "En attente d’une connexion",
+      "waiting": "En attente de sa chaîne",
       "conflict": "Enregistré seulement si une connexion se libère"
     },
     "errors": {

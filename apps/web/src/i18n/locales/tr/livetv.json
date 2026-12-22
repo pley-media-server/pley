@@ -489,8 +489,8 @@
     "conflict": "Çakışma",
     "conflictHint": "Ondan önceki kayıtlar o saatte tüm bağlantıları kullanıyor: yalnızca biri boşalırsa kaydedilir.",
     "onHold": "Beklemede",
-    "waiting": "Bağlantı bekleniyor",
-    "waitingHint": "Tüm bağlantılar kullanımda: biri boşalır boşalmaz kayıt başlar.",
+    "waiting": "Kanalı bekleniyor",
+    "waitingHint": "Tüm bağlantılar kullanımda olabilir ya da kanala ulaşılamıyor olabilir. Mümkün olur olmaz kaydedilir.",
     "failed": "Başarısız",
     "seriesBadge": "Dizi",
     "deleted": "Silindi",
@@ -548,7 +548,7 @@
     "marks": {
       "scheduled": "Kaydedilecek",
       "recording": "Şimdi kaydediliyor",
-      "waiting": "Bağlantı bekleniyor",
+      "waiting": "Kanalı bekleniyor",
       "conflict": "Yalnızca bir bağlantı boşalırsa kaydedilir"
     },
     "errors": {

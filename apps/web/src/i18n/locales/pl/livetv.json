@@ -549,8 +549,8 @@
     "conflict": "Konflikt",
     "conflictHint": "Wcześniejsze nagrania zajmują o tej porze wszystkie połączenia: nagra się tylko, jeśli któreś się zwolni.",
     "onHold": "Wstrzymane",
-    "waiting": "Czeka na połączenie",
-    "waitingHint": "Wszystkie połączenia są zajęte: nagrywanie zacznie się, gdy tylko któreś się zwolni.",
+    "waiting": "Czeka na kanał",
+    "waitingHint": "Być może wszystkie połączenia są zajęte albo kanał jest nieosiągalny. Nagrywanie ruszy, gdy tylko będzie to możliwe.",
     "failed": "Nieudane",
     "seriesBadge": "Serial",
     "deleted": "Usunięte",
@@ -614,7 +614,7 @@
     "marks": {
       "scheduled": "Zostanie nagrane",
       "recording": "Nagrywane teraz",
-      "waiting": "Czeka na połączenie",
+      "waiting": "Czeka na kanał",
       "conflict": "Nagra się tylko, jeśli zwolni się połączenie"
     },
     "errors": {

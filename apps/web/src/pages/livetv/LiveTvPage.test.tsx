@@ -100,7 +100,7 @@ describe("LiveTvPage", () => {
     expect(screen.getByText("Any channel · 3 to come")).toBeInTheDocument();
     expect(screen.getByText("Parts are missing: the connection was lost, or the server restarted.")).toBeInTheDocument();
     // Under way, but every connection is in use.
-    expect(screen.getByText("Waiting for a connection")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for its channel")).toBeInTheDocument();
     expect(screen.getByText(/it starts recording as soon as one is free/)).toBeInTheDocument();
     // Recordings play in the player, from where this account stopped.
     expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", expect.stringMatching(/^\/play\/[^?]+$/));

@@ -170,7 +170,7 @@ export interface Recording {
   reason: RecordingReason | null;
   /** The connections are taken by recordings before it. */
   conflict: boolean;
-  /** Under way, but waiting for a connection: none is free, or none its owners may take. */
+  /** Under way, but not recording for now: refused a connection, by the server or the provider, or its channel is gone. */
   waiting: boolean;
   bytes: number;
   /** Its item once done, to play it. */

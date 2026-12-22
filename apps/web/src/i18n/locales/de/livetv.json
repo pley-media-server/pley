@@ -489,8 +489,8 @@
     "conflict": "Konflikt",
     "conflictHint": "Frühere Aufnahmen belegen zu dieser Zeit alle Verbindungen: Sie wird nur aufgenommen, wenn eine frei wird.",
     "onHold": "Pausiert",
-    "waiting": "Wartet auf eine Verbindung",
-    "waitingHint": "Alle Verbindungen sind belegt: Die Aufnahme beginnt, sobald eine frei wird.",
+    "waiting": "Wartet auf den Sender",
+    "waitingHint": "Vielleicht sind alle Verbindungen belegt, oder der Sender ist nicht erreichbar. Aufgenommen wird, sobald es geht.",
     "failed": "Fehlgeschlagen",
     "seriesBadge": "Serie",
     "deleted": "Gelöscht",
@@ -548,7 +548,7 @@
     "marks": {
       "scheduled": "Aufnahme geplant",
       "recording": "Wird gerade aufgenommen",
-      "waiting": "Wartet auf eine Verbindung",
+      "waiting": "Wartet auf den Sender",
       "conflict": "Wird nur aufgenommen, wenn eine Verbindung frei wird"
     },
     "errors": {

@@ -489,8 +489,8 @@
     "conflict": "Conflict",
     "conflictHint": "Recordings before it take every connection at that time: it records only if one comes free.",
     "onHold": "On hold",
-    "waiting": "Waiting for a connection",
-    "waitingHint": "Every connection is in use: it starts recording as soon as one is free.",
+    "waiting": "Waiting for its channel",
+    "waitingHint": "Every connection may be in use, or the channel can't be reached. It records as soon as it can.",
     "failed": "Failed",
     "seriesBadge": "Series",
     "deleted": "Deleted",
@@ -548,7 +548,7 @@
     "marks": {
       "scheduled": "Will be recorded",
       "recording": "Recording now",
-      "waiting": "Waiting for a connection",
+      "waiting": "Waiting for its channel",
       "conflict": "Records only if a connection comes free"
     },
     "errors": {

@@ -459,8 +459,8 @@
     "conflict": "冲突",
     "conflictHint": "更早的录制占用了该时段的所有连接：只有连接空出时才会录制。",
     "onHold": "已暂停",
-    "waiting": "正在等待连接",
-    "waitingHint": "所有连接都在使用中：一有空闲连接就开始录制。",
+    "waiting": "正在等待频道",
+    "waitingHint": "可能所有连接都在使用中，或者无法连接到该频道。一旦可以就会录制。",
     "failed": "失败",
     "seriesBadge": "系列",
     "deleted": "已删除",
@@ -515,7 +515,7 @@
     "marks": {
       "scheduled": "将被录制",
       "recording": "正在录制",
-      "waiting": "正在等待连接",
+      "waiting": "正在等待频道",
       "conflict": "只有连接空出时才会录制"
     },
     "errors": {

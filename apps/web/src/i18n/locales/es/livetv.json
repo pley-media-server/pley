@@ -519,8 +519,8 @@
     "conflict": "Conflicto",
     "conflictHint": "Las grabaciones anteriores ocupan todas las conexiones a esa hora: solo se grabará si alguna queda libre.",
     "onHold": "En pausa",
-    "waiting": "Esperando una conexión",
-    "waitingHint": "Todas las conexiones están en uso: empieza a grabar en cuanto quede una libre.",
+    "waiting": "Esperando su canal",
+    "waitingHint": "Puede que todas las conexiones estén en uso o que no se pueda acceder al canal. Se graba en cuanto sea posible.",
     "failed": "Falló",
     "seriesBadge": "Serie",
     "deleted": "Eliminada",
@@ -581,7 +581,7 @@
     "marks": {
       "scheduled": "Se grabará",
       "recording": "Grabando ahora",
-      "waiting": "Esperando una conexión",
+      "waiting": "Esperando su canal",
       "conflict": "Solo se graba si se libera una conexión"
     },
     "errors": {
