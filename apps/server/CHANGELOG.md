@@ -15,6 +15,8 @@ describes how they are made.
 - A movie or show with no age rating of your country shows the US one, and
   profiles with an age limit see it by that. Those already in a library get
   it when their metadata is refreshed.
+- A Live TV channel whose stream stands still is connected to again, or says
+  it can't play, instead of staying frozen.
 - Taking Live TV away from an account stops what it's watching.
 - Failed sign-ins over IPv6 count by network, so changing address within one
   gives no more tries, and no made-up username can use up another account's.
