@@ -195,7 +195,8 @@ Non-2xx answers carry:
 
 **Attempt limits.** Sign-in, PIN, password and code attempts: 5 failures in
 15 minutes, counting attempts still being checked. Sign-ins count per
-account from each address, and 50 from all addresses together. Then `429`.
+account from each address (an IPv6 /64 on the internet counts as one), and
+50 from all addresses together. Then `429`.
 
 The OAuth token and revocation endpoints answer errors in OAuth's own form
 instead (see [Tokens](#tokens)).
