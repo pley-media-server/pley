@@ -457,6 +457,7 @@
     "recordingNow": "錄影中",
     "conflict": "衝突",
     "conflictHint": "更早的錄影佔用了該時段的所有連線：只有連線空出時才會錄影。",
+    "onHold": "已暫停",
     "waiting": "正在等待連線",
     "waitingHint": "所有連線都在使用中：一有空閒連線就開始錄製。",
     "failed": "失敗",

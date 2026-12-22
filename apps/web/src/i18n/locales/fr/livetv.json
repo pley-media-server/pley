@@ -517,6 +517,7 @@
     "recordingNow": "En cours",
     "conflict": "Conflit",
     "conflictHint": "Des enregistrements prévus avant lui prennent toutes les connexions à ce moment : il ne sera enregistré que si l'une se libère.",
+    "onHold": "En pause",
     "waiting": "En attente d’une connexion",
     "waitingHint": "Toutes les connexions sont prises : l’enregistrement commence dès qu’une se libère.",
     "failed": "Échec",

@@ -487,6 +487,7 @@
     "recordingNow": "Kaydediliyor",
     "conflict": "Çakışma",
     "conflictHint": "Ondan önceki kayıtlar o saatte tüm bağlantıları kullanıyor: yalnızca biri boşalırsa kaydedilir.",
+    "onHold": "Beklemede",
     "waiting": "Bağlantı bekleniyor",
     "waitingHint": "Tüm bağlantılar kullanımda: biri boşalır boşalmaz kayıt başlar.",
     "failed": "Başarısız",

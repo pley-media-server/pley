@@ -487,6 +487,7 @@
     "recordingNow": "Läuft",
     "conflict": "Konflikt",
     "conflictHint": "Frühere Aufnahmen belegen zu dieser Zeit alle Verbindungen: Sie wird nur aufgenommen, wenn eine frei wird.",
+    "onHold": "Pausiert",
     "waiting": "Wartet auf eine Verbindung",
     "waitingHint": "Alle Verbindungen sind belegt: Die Aufnahme beginnt, sobald eine frei wird.",
     "failed": "Fehlgeschlagen",

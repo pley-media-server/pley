@@ -517,6 +517,7 @@
     "recordingNow": "Grabando",
     "conflict": "Conflicto",
     "conflictHint": "Las grabaciones anteriores ocupan todas las conexiones a esa hora: solo se grabará si alguna queda libre.",
+    "onHold": "En pausa",
     "waiting": "Esperando una conexión",
     "waitingHint": "Todas las conexiones están en uso: empieza a grabar en cuanto quede una libre.",
     "failed": "Falló",

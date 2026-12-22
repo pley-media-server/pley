@@ -143,6 +143,41 @@ describe("Recordings", () => {
     expect(screen.getByText("Quiz Night")).toBeInTheDocument();
   });
 
+  it("says that recording is off, what waits for it, and leaves the series' options alone meanwhile", async () => {
+    const user = userEvent.setup();
+    const off = { ...summary, can_record: false };
+    const series = () => [makeRecordingRule()];
+    serve(() => [makeRecording({ conflict: true })], {
+      "GET /api/live": () => ({ ...off, why_not_record: "off" }),
+      "GET /api/live/rules": series,
+    });
+    const administrator = renderWithProviders(<Recordings />);
+    expect(await screen.findByText("Recording is turned off.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Recording settings" })).toHaveAttribute("href", "/settings/livetv?tab=recording");
+    expect(screen.getByText("On hold")).toBeInTheDocument();
+    expect(screen.queryByText("Conflict")).not.toBeInTheDocument();
+    expect(screen.queryByText(/nothing new of it yet/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    expect(screen.getByRole("switch", { name: "New episodes only" })).toBeDisabled();
+    for (const select of screen.getAllByRole("combobox")) expect(select).toBeDisabled();
+    // Letting go still works.
+    expect(screen.getByRole("button", { name: "Stop series" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    administrator.unmount();
+
+    // Others aren't told why (the server says nothing), but that it is off.
+    serve(() => [makeRecording()], { "GET /api/live": () => off, "GET /api/live/rules": series });
+    const own = renderWithProviders(<Recordings />, { user: viewer });
+    expect(await screen.findByText("Recording is turned off.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Recording settings" })).not.toBeInTheDocument();
+    own.unmount();
+
+    serve(() => [makeRecording({ state: "done", mine: false })], { "GET /api/live": () => ({ ...off, why_not_record: "not_allowed" }) });
+    renderWithProviders(<Recordings />, { user: viewer });
+    expect(await screen.findByText("Quiz Night")).toBeInTheDocument();
+    expect(screen.queryByText(/turned off|isn't open/)).not.toBeInTheDocument();
+  });
+
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
     const user = userEvent.setup();
     const waiting = { state: "failed", reason: "not_moved" } as const;

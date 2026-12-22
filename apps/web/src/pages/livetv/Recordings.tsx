@@ -44,6 +44,7 @@ import { cn } from "@/lib/cn";
 import { formatBytes, formatDay } from "@/lib/format";
 import { playUrl } from "@/lib/usePlayItem";
 import { formatGuideDay, formatSpan, useNow } from "./common";
+import { WhyNotRecord } from "./WhyNotRecord";
 
 /** Live TV's recordings: under way, to come (conflicts said), series, and those done or failed. */
 export function Recordings() {
@@ -51,7 +52,8 @@ export function Recordings() {
   const user = useAuth();
   const recordings = useRecordings();
   const rules = useRecordingRules();
-  const canRecord = useLiveSummary().data?.can_record ?? false;
+  const summary = useLiveSummary().data;
+  const canRecord = summary?.can_record ?? false;
   // The rows, a thousand at most, name their days by it: they are drawn again when it changes, not at every tick.
   const today = new Date(useNow(30_000) * 1000).setHours(0, 0, 0, 0) / 1000;
   // One asked for again that failed leaves what is shown.
@@ -75,11 +77,20 @@ export function Recordings() {
   const running = list.filter((r) => r.state === "recording");
   const coming = list.filter((r) => r.state === "scheduled");
   const done = list.filter((r) => r.state !== "recording" && r.state !== "scheduled");
+  // For those whose recordings it stops; someone who only watches others' was never offered any.
+  const stopped = summary && !canRecord && (user.is_admin || rules.data.length > 0 || list.some((r) => r.mine));
+  const why = stopped ? <WhyNotRecord why={summary.why_not_record ?? "off"} className="text-sm text-muted" /> : null;
   if (!list.length && !rules.data.length) {
-    return <EmptyState icon={<CircleDot />} title={t("recordings.emptyTitle")} description={t("recordings.emptyHint")} />;
+    return (
+      <>
+        {why}
+        <EmptyState icon={<CircleDot />} title={t("recordings.emptyTitle")} description={canRecord ? t("recordings.emptyHint") : undefined} />
+      </>
+    );
   }
   return (
     <div className="space-y-8">
+      {why}
       <Failing recordings={list} admin={user.is_admin} />
       {user.is_admin ? <Space /> : null}
       {running.length ? (
@@ -97,7 +108,7 @@ export function Recordings() {
       {rules.data.length ? (
         <Section title={t("recordings.series")}>
           {rules.data.map((rule) => (
-            <RuleRow key={rule.id} rule={rule} recordings={list} />
+            <RuleRow key={rule.id} rule={rule} recordings={list} canRecord={canRecord} />
           ))}
         </Section>
       ) : null}
@@ -219,8 +230,8 @@ function keptBy(r: Recording): boolean {
   return r.keep || (r.owners?.some((o) => o.keep) ?? false);
 }
 
-/** Where a recording stands: under way, in conflict, failed, deleted, missing, kept, and from a series. */
-function RecordingBadges({ recording: r }: { recording: Recording }) {
+/** Where a recording stands: under way, on hold, in conflict, failed, deleted, missing, kept, and from a series. */
+function RecordingBadges({ recording: r, canRecord }: { recording: Recording; canRecord: boolean }) {
   const { t } = useTranslation("livetv");
   return (
     <>
@@ -233,7 +244,9 @@ function RecordingBadges({ recording: r }: { recording: Recording }) {
           <CircleDot className="size-3" /> {t("recordings.recordingNow")}
         </Badge>
       ) : null}
-      {r.conflict && r.state === "scheduled" ? (
+      {r.state === "scheduled" && !canRecord ? (
+        <Badge>{t("recordings.onHold")}</Badge>
+      ) : r.conflict && r.state === "scheduled" ? (
         <Badge tone="warning">
           <TriangleAlert className="size-3" /> {t("recordings.conflict")}
         </Badge>
@@ -261,11 +274,11 @@ function RecordingBadges({ recording: r }: { recording: Recording }) {
 }
 
 /** Why it failed or was cut short, or where its file went. */
-function RecordingNotes({ recording: r }: { recording: Recording }) {
+function RecordingNotes({ recording: r, canRecord }: { recording: Recording; canRecord: boolean }) {
   const { t } = useTranslation("livetv");
   return (
     <>
-      {r.conflict && r.state === "scheduled" ? <p className="mt-1 text-xs text-subtle">{t("recordings.conflictHint")}</p> : null}
+      {r.conflict && r.state === "scheduled" && canRecord ? <p className="mt-1 text-xs text-subtle">{t("recordings.conflictHint")}</p> : null}
       {r.state === "recording" && r.waiting ? <p className="mt-1 text-xs text-subtle">{t("recordings.waitingHint")}</p> : null}
       {r.reason ? <p className="mt-1 text-xs text-subtle">{t(`recordings.reasons.${r.reason}`)}</p> : null}
       {r.state === "missing" ? <p className="mt-1 text-xs text-subtle">{t("recordings.missingHint")}</p> : null}
@@ -424,8 +437,8 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <RecordingBadges recording={r} />
-          <span className="truncate font-medium">{r.title}</span>
+          <RecordingBadges recording={r} canRecord={canRecord} />
+          <span className={cn("truncate font-medium", r.state === "scheduled" && !canRecord && "text-muted")}>{r.title}</span>
         </div>
         <div className="mt-0.5 truncate text-sm text-muted">
           {[episode, r.subtitle].filter(Boolean).join(" · ")}
@@ -436,7 +449,7 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
           {" · "}
           {r.channel_name}
         </div>
-        <RecordingNotes recording={r} />
+        <RecordingNotes recording={r} canRecord={canRecord} />
         {r.state === "done" && (r.bytes || r.expires_at) ? (
           <p className="mt-1 text-xs tabular-nums text-subtle">
             {[r.bytes ? formatBytes(r.bytes) : null, r.expires_at ? t("recordings.expires", { date: formatDay(r.expires_at) }) : null]
@@ -569,13 +582,13 @@ const RecordedTableRow = memo(function RecordedTableRow({ recording: r, today, c
     <tr className="align-top">
       <td className="max-w-80 px-3 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <RecordingBadges recording={r} />
+          <RecordingBadges recording={r} canRecord={canRecord} />
           <span className="truncate font-medium" title={r.title}>
             {r.title}
           </span>
         </div>
         {episode || r.subtitle ? <div className="mt-0.5 truncate text-xs text-muted">{[episode, r.subtitle].filter(Boolean).join(" · ")}</div> : null}
-        <RecordingNotes recording={r} />
+        <RecordingNotes recording={r} canRecord={canRecord} />
         {owners.length && admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: joinNames(owners) })}</p> : null}
       </td>
       <td className="whitespace-nowrap px-3 py-2.5 text-muted">{r.channel_name}</td>
@@ -598,8 +611,8 @@ const KEEP_LATEST = [0, 1, 2, 3, 5, 10, 20] as const;
 /** Minutes a series records before and after each program. */
 const PADDING_MINUTES = [0, 1, 2, 5, 10, 15, 30] as const;
 
-/** A series, with its options. Keeping fewer of its latest asks first when that deletes some at once. */
-function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Recording[] }) {
+/** A series, with its options, which wait while it can't record. Keeping fewer of its latest asks first when that deletes some at once. */
+function RuleRow({ rule, recordings, canRecord }: { rule: RecordingRule; recordings: Recording[]; canRecord: boolean }) {
   const { t } = useTranslation(["livetv", "common"]);
   const toast = useToast();
   const sayError = (err: unknown) => toast.error(recordingError(err));
@@ -630,12 +643,12 @@ function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Record
                 .filter(Boolean)
                 .join(" · ")}
             </div>
-            {rule.new_only && rule.scheduled === 0 ? <p className="mt-0.5 text-xs text-subtle">{t("recordings.nothingNew", { option: t("recordings.newOnly") })}</p> : null}
+            {canRecord && rule.new_only && rule.scheduled === 0 ? <p className="mt-0.5 text-xs text-subtle">{t("recordings.nothingNew", { option: t("recordings.newOnly") })}</p> : null}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-muted">
-            <Toggle checked={rule.new_only} onChange={(v) => update.mutate({ id: rule.id, new_only: v })} label={t("recordings.newOnly")} />
+            <Toggle checked={rule.new_only} disabled={!canRecord} onChange={(v) => update.mutate({ id: rule.id, new_only: v })} label={t("recordings.newOnly")} />
             <span aria-hidden>{t("recordings.newOnly")}</span>
           </label>
           <Button
@@ -659,6 +672,7 @@ function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Record
             <span className="block text-xs text-subtle">{t("recordings.keepLatest")}</span>
             <Select
               value={asking?.latest ?? rule.keep_latest}
+              disabled={!canRecord}
               onChange={(e) => {
                 const latest = Number(e.target.value);
                 const gone = pastLatest(recordings, rule, latest);
@@ -678,6 +692,7 @@ function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Record
             <span className="block text-xs text-subtle">{t("recordings.startEarly")}</span>
             <Select
               value={Math.round(rule.padding_before / 60)}
+              disabled={!canRecord}
               onChange={(e) => update.mutate({ id: rule.id, padding_before: Number(e.target.value) * 60 })}
               className="w-full"
             >
@@ -692,6 +707,7 @@ function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Record
             <span className="block text-xs text-subtle">{t("recordings.endLate")}</span>
             <Select
               value={Math.round(rule.padding_after / 60)}
+              disabled={!canRecord}
               onChange={(e) => update.mutate({ id: rule.id, padding_after: Number(e.target.value) * 60 })}
               className="w-full"
             >

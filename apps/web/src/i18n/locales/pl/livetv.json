@@ -547,6 +547,7 @@
     "recordingNow": "Nagrywanie",
     "conflict": "Konflikt",
     "conflictHint": "Wcześniejsze nagrania zajmują o tej porze wszystkie połączenia: nagra się tylko, jeśli któreś się zwolni.",
+    "onHold": "Wstrzymane",
     "waiting": "Czeka na połączenie",
     "waitingHint": "Wszystkie połączenia są zajęte: nagrywanie zacznie się, gdy tylko któreś się zwolni.",
     "failed": "Nieudane",

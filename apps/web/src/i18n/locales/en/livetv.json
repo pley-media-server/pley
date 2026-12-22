@@ -487,6 +487,7 @@
     "recordingNow": "Recording",
     "conflict": "Conflict",
     "conflictHint": "Recordings before it take every connection at that time: it records only if one comes free.",
+    "onHold": "On hold",
     "waiting": "Waiting for a connection",
     "waitingHint": "Every connection is in use: it starts recording as soon as one is free.",
     "failed": "Failed",

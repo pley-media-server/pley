@@ -250,7 +250,9 @@ describe("LiveTvPage", () => {
     expect(screen.getByText("Missing")).toBeInTheDocument();
     // The last recording failed for want of room: administrators get to the settings.
     expect(screen.getByRole("alert")).toHaveTextContent("New recordings are failing: their disk is too full.");
-    expect(screen.getByRole("link", { name: "Recording settings" })).toHaveAttribute("href", "/settings/livetv?tab=recording");
+    expect(within(screen.getByRole("alert")).getByRole("link", { name: "Recording settings" })).toHaveAttribute("href", "/settings/livetv?tab=recording");
+    // Recording is off, which is said beside it.
+    expect(screen.getByText("Recording is turned off.")).toBeInTheDocument();
     // Administrators see the space: the most recordings take, and a disk that doesn't say.
     expect(await screen.findByText(/Recordings take .* of /)).toBeInTheDocument();
     expect(screen.getByText(/Free space unknown/)).toBeInTheDocument();

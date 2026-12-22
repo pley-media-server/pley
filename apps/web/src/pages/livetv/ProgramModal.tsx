@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { CircleDot, Play, Radio, Repeat, Star, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,13 +18,13 @@ import {
   type LiveCategory,
   type Program,
 } from "@/api/livetv";
-import { useAuth } from "@/auth";
 import { Modal } from "@/components/Modal";
 import { PlayOn } from "@/components/PlayOn";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, ProgressBar } from "@/components/ui";
 import { sizedImage } from "@/lib/images";
 import { ChannelLogo, formatGuideDay, formatSpan, liveUrl, timeLeft, useNow } from "./common";
+import { WhyNotRecord } from "./WhyNotRecord";
 
 /** A program's details, with what can be done with its channel. */
 export function ProgramModal({
@@ -156,7 +156,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
   const cancel = useDeleteRecording(sayError);
   const addRule = useAddRule(sayError);
   const deleteRule = useDeleteRule(sayError);
-  if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} />;
+  if (!canRecord) return <WhyNotRecord why={summary?.why_not_record ?? null} className="mt-5 text-xs text-subtle" />;
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
   const state = recording
@@ -214,23 +214,5 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
       </div>
       {rule ? <p className="text-xs text-subtle">{rule.new_only ? t("recordings.seriesNewOnly") : t("recordings.seriesAll")}</p> : null}
     </div>
-  );
-}
-
-/** Why recording isn't offered: administrators get to the settings that change it. */
-function WhyNotRecord({ why }: { why: "off" | "not_allowed" | null }) {
-  const { t } = useTranslation("livetv");
-  const admin = useAuth().is_admin;
-  if (!why) return null;
-  const words = why === "off" ? "off" : "notAllowed";
-  return (
-    <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
-      <span>{t(`recordings.whyNot.${words}`)}</span>
-      {admin && why !== "not_allowed" ? (
-        <Link to="/settings/livetv?tab=recording" className="font-medium text-accent hover:underline">
-          {t("recordings.settingsLink")}
-        </Link>
-      ) : null}
-    </p>
   );
 }

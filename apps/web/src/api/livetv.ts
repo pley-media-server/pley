@@ -18,11 +18,11 @@ export interface LiveSummary {
   sources: number;
   /** The channels watched last, newest first. */
   recent: Id[];
-  /** This account may record, and a library takes recordings. */
+  /** This account may record, and recording is on. */
   can_record: boolean;
   /** This account has recordings, even with recording off (administrators: anyone's). */
   has_recordings: boolean;
-  /** Why it can't record, to say so: recording is off (administrators only), no library takes recordings, or it isn't open to this account. */
+  /** Why it can't record, to say so: recording is off (administrators alone are told), or it isn't open to this account. */
   why_not_record: "off" | "not_allowed" | null;
 }
 

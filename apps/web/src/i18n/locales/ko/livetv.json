@@ -457,6 +457,7 @@
     "recordingNow": "녹화 중",
     "conflict": "충돌",
     "conflictHint": "이전 녹화가 이 시간의 모든 연결을 사용합니다. 연결이 비면 녹화됩니다.",
+    "onHold": "보류 중",
     "waiting": "연결 대기 중",
     "waitingHint": "모든 연결이 사용 중입니다. 연결이 비는 대로 녹화를 시작합니다.",
     "failed": "실패",
