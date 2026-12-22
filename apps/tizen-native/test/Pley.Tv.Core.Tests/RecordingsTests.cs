@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Live;
+using Pley.Tv.Core.Net;
 using Pley.Tv.Core.Ui;
 using Xunit;
 
@@ -447,6 +448,17 @@ public class RecordingsModelTests
         live.RecordingsChanged();
         Assert.Equal(4, Rows(view).Recent.Count);
         view.Dispose();
+    }
+
+    [Fact]
+    public void A_failure_says_the_server_is_out_of_reach_else_that_the_recordings_didnt_load()
+    {
+        var away = LiveText.RecordingsMessage(new NetworkException(NetworkFailure.NoAnswerInTime));
+        Assert.Equal("Can't reach your server", away.Title);
+        Assert.Equal("No answer in time. Check that the server is on and that this device is on its network.", away.Body);
+        var refused = LiveText.RecordingsMessage(new InvalidOperationException("no"));
+        Assert.Equal("The recordings didn't load", refused.Title);
+        Assert.Equal("No.", refused.Body);
     }
 
     [Fact]

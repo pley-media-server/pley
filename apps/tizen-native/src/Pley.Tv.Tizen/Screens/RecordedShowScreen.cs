@@ -143,15 +143,15 @@ sealed class RecordedShowScreen : ShellPage
         switch (state)
         {
             case RecordingsState.Failed failed:
-                var e = failed.Error;
-                Message("failed", LiveText.RecordingsFailed, Errors.Unreachable(e) ? Errors.OfflineBody(e) : Errors.Message(e), model.Retry);
+                var why = LiveText.RecordingsMessage(failed.Error);
+                Message(why.Title, why.Body, model.Retry);
                 return;
             case RecordingsState.Ready ready when ready.Rows.Show(page.Group) is { } show:
                 Episodes(show);
                 return;
             case RecordingsState.Ready:
                 // Every recording of it went (deleted on the web, say).
-                Message("empty", LiveText.NoRecordingsTitle, LiveText.NoRecordingsHint, null);
+                Message(LiveText.NoRecordingsTitle, LiveText.NoRecordingsHint, null);
                 return;
         }
     }
@@ -187,10 +187,11 @@ sealed class RecordedShowScreen : ShellPage
     }
 
     /// <summary>Why there is nothing to show: the title in Section, the sentence in Body Muted, and Try again when there is something to try.</summary>
-    void Message(string kind, string title, string text, Action? retry)
+    void Message(string title, string text, Action? retry)
     {
-        if (kind == shown) return;
-        shown = kind;
+        var key = "message\n" + title + "\n" + text;
+        if (key == shown) return;
+        shown = key;
         // Focus on the page (or nowhere) stays on it; elsewhere (the rail, the player) it stays there.
         var hadFocus = Tree.Current == null || Within(Tree.Current, Group);
         Clear();

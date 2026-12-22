@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Pley.Tv.Core.Api;
+using Pley.Tv.Core.Ui;
 
 namespace Pley.Tv.Core.Live;
 
@@ -71,6 +72,10 @@ public static class LiveText
     public static string NoRecordingsTitle => Strings.T("livetv.recordings.emptyTitle");
     public static string NoRecordingsHint => Strings.T("livetv.recordings.emptyHint");
     public static string RecordingsFailed => Strings.T("livetv.recordings.didntLoad");
+
+    /// <summary>In place of the recordings (the view's, a show's) when they didn't load: the server out of reach says so, as for the channels.</summary>
+    public static LibraryMessage RecordingsMessage(Exception e) =>
+        new LibraryMessage(LibraryText.FailedTitle(e, RecordingsFailed), LibraryText.FailedBody(e), MessageAction.Retry);
 
     /// <summary>"12 episodes", a recorded show's.</summary>
     public static string Episodes(int count) => Strings.Count("livetv.recordings.episodes", count);

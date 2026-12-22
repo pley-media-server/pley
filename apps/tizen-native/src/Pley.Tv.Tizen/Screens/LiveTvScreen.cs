@@ -506,8 +506,8 @@ sealed class LiveTvScreen : ShellPage
         switch (state)
         {
             case RecordingsState.Failed failed:
-                var e = failed.Error;
-                var problem = Message(LiveText.RecordingsFailed, Errors.Unreachable(e) ? Errors.OfflineBody(e) : Errors.Message(e), recordings.Retry, recordingsGroup);
+                var why = LiveText.RecordingsMessage(failed.Error);
+                var problem = Message(why.Title, why.Body, recordings.Retry, recordingsGroup);
                 problem.Position = new Position(Ui.Dp(PleyTv.Gutter), Ui.Dp(ContentTop + 24));
                 recordingsView.Add(problem);
                 break;
