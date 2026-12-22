@@ -16,6 +16,9 @@ On Android TV:
   episode focus is on: its air date, runtime and rating, not the page's.
 - Back from Switch profile goes back to the page you were on instead of
   leaving the app.
+- A profile with a PIN asks for it when you come back after the system
+  closed the app.
+- "Who's watching?" always starts on the profile in use.
 
 ## [0.1.31] - 2026-12-20
 
