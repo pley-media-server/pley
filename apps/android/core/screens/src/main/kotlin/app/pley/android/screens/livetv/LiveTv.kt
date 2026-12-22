@@ -75,21 +75,23 @@ object LiveTv {
      * The views Live TV offers (packages/tv/test/fixtures/recordings.json,
      * `live`): with channels ([available]) the guide and the channels, and
      * the recordings while there are some ([hasRecordings]); without
-     * channels, the recordings alone.
+     * channels, the recordings alone. With neither, Live TV has no way in,
+     * and a page still open has the guide and the channels, which say that
+     * there are none.
      */
     fun views(available: Boolean, hasRecordings: Boolean): List<LiveView> = when {
-        !available -> listOf(LiveView.Recordings)
+        hasRecordings && !available -> listOf(LiveView.Recordings)
         hasRecordings -> listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings)
         else -> listOf(LiveView.Guide, LiveView.Channels)
     }
 
     /**
-     * The view Live TV shows: Recordings once chosen ([recordings]) while
-     * it is offered, or without channels; else the one [kept], Guide or
+     * The view Live TV shows: Recordings while there are some, once chosen
+     * ([recordings]) or without channels; else the one [kept], Guide or
      * Channels.
      */
     fun shownView(available: Boolean, hasRecordings: Boolean, kept: LiveView, recordings: Boolean): LiveView =
-        if (!available || (recordings && hasRecordings)) LiveView.Recordings else kept
+        if (hasRecordings && (!available || recordings)) LiveView.Recordings else kept
 
     /** [name], kept for the profile, as a view to open on: Guide or Channels, never Recordings; `null` for anything else. */
     fun keptView(name: String?): LiveView? = when (name) {

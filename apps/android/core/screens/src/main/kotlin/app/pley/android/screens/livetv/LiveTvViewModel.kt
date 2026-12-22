@@ -67,7 +67,7 @@ class LiveTvDeps(
 data class LivePage(
     /** Live TV is open to this profile (true until the server says). */
     val allowed: Boolean = true,
-    /** It has channels (true until the server says): without them, the recordings alone. */
+    /** It has channels (true until the server says): without them, the recordings alone, when there are some. */
     val available: Boolean = true,
     /** It has recordings this profile sees (false until the server says): without them, no Recordings. */
     val hasRecordings: Boolean = false,
@@ -75,7 +75,7 @@ data class LivePage(
     val groups: LiveGroups? = null,
     val category: LiveCategory = LiveCategory.All,
     val query: String = "",
-    /** The view shown: Recordings, whatever was chosen, without channels. */
+    /** The view shown: Recordings, whatever was chosen, when they are alone. */
     val view: LiveView = LiveView.Guide,
     /** The server's origin: logos and program pictures are on it. */
     val origin: String = "",
@@ -123,9 +123,9 @@ sealed interface LiveTvEvent {
  * the channel last watched: Live TV opens as it was left, after a restart
  * too. Recordings ([LiveRecordingsViewModel]) is never the view kept: it
  * shows until the page is left or the last recording goes, and Live TV
- * opens again on the guide or the channels. Without channels
- * (`available` false, recordings alone) it is the only view, and neither
- * the groups nor the channels are asked for.
+ * opens again on the guide or the channels. Recordings without channels
+ * ([LiveSummary.recordingsOnly]) are the only view, and neither the groups nor
+ * the channels are asked for.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
@@ -141,15 +141,17 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     private val onRecordings = MutableStateFlow(false)
 
     /**
-     * Whether Live TV has channels: `null` until the summary says, and while
-     * not, nothing of the channels is asked for. One that fails to load
-     * without one kept lists the channels as before, which say why.
+     * Whether the channels are asked for: not until the summary says, nor
+     * where Live TV isn't open to this profile or has recordings alone. With
+     * neither channels nor recordings they are, and the page says that there
+     * are none; so are they when the summary fails to load without one kept,
+     * and they say why.
      */
-    private val available: Flow<Boolean> = deps.live.summary()
+    private val asksChannels: Flow<Boolean> = deps.live.summary()
         .map { load ->
             when (load) {
-                is Loadable.Ready -> load.value.available
-                is Loadable.Failed -> load.stale?.available ?: true
+                is Loadable.Ready -> load.value.asksChannels
+                is Loadable.Failed -> load.stale?.asksChannels ?: true
                 Loadable.Loading -> null
             }
         }
@@ -171,8 +173,8 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /** Where the guide starts: the half hour before the one it opened in, fixed while the page is open. */
     val guideStart: Long = LiveTv.guideStart(deps.clock() / 1000)
 
-    /** The groups, with channels only: Live TV of recordings alone has none to ask for. */
-    private val groups: Flow<Loadable<LiveGroups>> = available.flatMapLatest { on ->
+    /** The groups, with the channels only: Live TV of recordings alone has none to ask for. */
+    private val groups: Flow<Loadable<LiveGroups>> = asksChannels.flatMapLatest { on ->
         if (on) deps.live.groups() else flowOf(Loadable.Ready(LiveGroups(), fresh = true))
     }
 
@@ -197,8 +199,8 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), LivePage(category = chosen.value ?: LiveCategory.All, view = view.value))
 
-    /** The category listed: every channel while searching; none without channels, so no page is asked for. */
-    private val listed: Flow<LiveCategory> = available.flatMapLatest { on ->
+    /** The category listed: every channel while searching; none with recordings alone, so no page is asked for. */
+    private val listed: Flow<LiveCategory> = asksChannels.flatMapLatest { on ->
         if (on) combine(category, query) { c, q -> if (q.isBlank()) c else LiveCategory.All } else emptyFlow()
     }.distinctUntilChanged()
 
@@ -210,9 +212,9 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /**
      * Where the list opens: at the channel last watched, when it is in the
      * category (unsearched); at the top otherwise. Once per category,
-     * search and return from the player. Nothing without channels.
+     * search and return from the player. Nothing with recordings alone.
      */
-    val landing: StateFlow<Landing?> = available
+    val landing: StateFlow<Landing?> = asksChannels
         .flatMapLatest { on -> if (on) combine(category, query.map { it.trim() }.distinctUntilChanged(), LastWatched.channel, ::Triple) else emptyFlow() }
         .flatMapLatest { (c, q, id) ->
             if (id == null || q.isNotEmpty()) {
@@ -339,6 +341,8 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
 
         /** What's on is asked for again at most this often. */
         const val REFRESH_FLOOR_MS = 60_000L
+
+        private val LiveSummary.asksChannels: Boolean get() = allowed && !recordingsOnly
 
         private const val HALF_CHUNK = LiveTvRepository.GUIDE_CHUNK_S / 2
         private const val VIEW = "live.view"

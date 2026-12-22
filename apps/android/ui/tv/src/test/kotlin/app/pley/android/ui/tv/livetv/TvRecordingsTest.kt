@@ -246,6 +246,18 @@ class TvRecordingsTest {
     }
 
     @Test
+    fun `the last recording gone without channels, the guide's tab says there are none, and takes focus`() {
+        recordingsOnly()
+        live.lineup.value = emptyList()
+        page()
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true), fresh = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.tv_livetv_none_title)).assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsFocused()
+    }
+
+    @Test
     fun `without channels the page opens on Recordings alone, its first recording in focus, and OK plays it where it stopped`() {
         recordingsOnly()
         page()

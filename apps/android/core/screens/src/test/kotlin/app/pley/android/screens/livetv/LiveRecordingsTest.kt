@@ -94,7 +94,9 @@ class LiveRecordingsTest {
             val shown = out.getValue("shown").jsonPrimitive.boolean
             assertEquals("$name: shown", shown, summary.shown)
             val views = out.getValue("views").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals("$name: views", views, if (shown) LiveTv.views(available, hasRecordings).map { it.name.lowercase() } else emptyList<String>())
+            // With no way in, a page still open has the channels' views, which say there are none.
+            val offered = if (shown) views else KEPT.map { it.name.lowercase() }
+            assertEquals("$name: views", offered, LiveTv.views(available, hasRecordings).map { it.name.lowercase() })
             when (val opens = out.getValue("opens").takeUnless { it is JsonNull }?.jsonPrimitive?.content) {
                 // The view kept, Guide or Channels, whichever it is.
                 "kept" -> for (kept in KEPT) {
@@ -104,7 +106,10 @@ class LiveRecordingsTest {
                     assertEquals("$name: Recordings chosen", chosen, LiveTv.shownView(available, hasRecordings, kept, recordings = true))
                 }
                 "recordings" -> for (kept in KEPT) assertEquals("$name: opens", LiveView.Recordings, LiveTv.shownView(available, hasRecordings, kept, recordings = false))
-                null -> assertEquals(name, false, shown)
+                null -> {
+                    assertEquals(name, false, shown)
+                    for (kept in KEPT) assertEquals("$name: still open", kept, LiveTv.shownView(available, hasRecordings, kept, recordings = true))
+                }
                 else -> error("$name: opens $opens")
             }
         }

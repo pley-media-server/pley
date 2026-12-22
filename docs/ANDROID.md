@@ -1089,7 +1089,8 @@ deleting are done in the web app ([API.md](API.md#recordings)).
   opens that one, never Recordings.
 - **The last recording gone** while Recordings shows, its tab goes and the
   view kept takes its place, with focus in it on TVs, or on its tab when
-  it has nothing to focus.
+  it has nothing to focus. Without channels either, it says that there are
+  none.
 - The list is asked for again on `live_recordings_changed`, and when one of
   its recordings is watched elsewhere (`user_state_changed`).
 

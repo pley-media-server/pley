@@ -23,6 +23,9 @@ data class LiveSummary(
      * (packages/tv/test/fixtures/recordings.json, `live`).
      */
     val shown: Boolean get() = available || hasRecordings
+
+    /** Recordings without channels: Live TV has them alone, and asks for nothing of the channels. */
+    val recordingsOnly: Boolean get() = !available && hasRecordings
 }
 
 /**

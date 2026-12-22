@@ -170,6 +170,16 @@ class PhoneRecordingsTest {
     }
 
     @Test
+    fun withNeitherChannelsNorRecordingsThePageSaysThereAreNoChannels() {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true), fresh = true)
+        live.lineup.value = emptyList()
+        page()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Guide").assertIsSelected()
+        compose.onNodeWithTag(LIVE_TV_VIEW + "Recordings").assertDoesNotExist()
+        compose.onNodeWithText("No channels yet").assertExists()
+    }
+
+    @Test
     fun aRecordingPlaysWhereItStoppedAndAShowOpensItsPage() {
         live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
         page()

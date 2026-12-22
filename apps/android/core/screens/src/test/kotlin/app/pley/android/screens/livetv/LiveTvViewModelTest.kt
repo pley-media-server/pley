@@ -312,6 +312,22 @@ class LiveTvViewModelTest {
     }
 
     @Test
+    fun `with neither channels nor recordings, a page still open says there are no channels`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        live.lineup.value = emptyList()
+        views.kept = LiveTvView("all", "Channels", null)
+        val vm = page()
+        assertNull(vm.channels.value.total)
+
+        // The last recording deleted: the view kept, whose channels are asked for, and there are none.
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = false), fresh = true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels), vm.state.value.views)
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        assertEquals(0, vm.channels.value.total)
+    }
+
+    @Test
     fun `the list opens at the channel last watched, when it is in the category`() = liveTest {
         LastWatched.channel.value = 5
         val vm = page()
