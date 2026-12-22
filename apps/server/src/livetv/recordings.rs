@@ -157,6 +157,9 @@ pub struct Recorder {
     series_let_go: Mutex<HashSet<i64>>,
     /// Pley's own folders, never a recordings folder ([`super::folder`]).
     protected: Vec<PathBuf>,
+    /// Held while a library's folders, or the recordings folder, are looked
+    /// at and written: changed at the same time, neither would see the other.
+    folders: tokio::sync::Mutex<()>,
     /// Makes the plan again now.
     poke: Notify,
     /// The recordings whose task runs, by id.
@@ -237,6 +240,7 @@ impl Recorder {
             salvaged: Mutex::default(),
             series_let_go: Mutex::default(),
             protected,
+            folders: tokio::sync::Mutex::default(),
             poke: Notify::new(),
             running: Mutex::default(),
             tasks: TaskTracker::new(),
@@ -656,6 +660,12 @@ impl LiveTv {
         })
         .await;
         checked.unwrap_or_default()
+    }
+
+    /// Held from the look at the folders of libraries and recordings until
+    /// what was asked for is written, so that they never overlap.
+    pub async fn changing_folders(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.recorder.folders.lock().await
     }
 
     /// Whether a library's folder `path` would hold the recordings folder,

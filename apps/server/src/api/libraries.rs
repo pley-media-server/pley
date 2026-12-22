@@ -264,6 +264,7 @@ async fn insert(
         return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
     let paths = validate_paths(paths)?;
+    let _changing = state.live.changing_folders().await;
     refuse_recordings_folder(state, &paths).await?;
     let mut tx = state.db.write.begin().await?;
     // Listed last, with an id no library has had (migrations/0021).
@@ -324,6 +325,7 @@ pub async fn update(
     }
     if let Some(paths) = &body.paths {
         let paths = validate_paths(paths)?;
+        let _changing = state.live.changing_folders().await;
         // Those it has already were taken when they were added.
         let before = lib.paths();
         let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
@@ -434,7 +436,12 @@ pub async fn forget_my_order(State(state): State<AppState>, user: AuthUser) -> A
 }
 
 pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let result = sqlx::query("DELETE FROM libraries WHERE id = ?").bind(id).execute(&state.db.write).await?;
+    // Live TV's recordings are deleted one by one, not with the library
+    // nothing lists that holds their items.
+    let result = sqlx::query("DELETE FROM libraries WHERE id = ? AND kind <> 'recordings'")
+        .bind(id)
+        .execute(&state.db.write)
+        .await?;
     if result.rows_affected() == 0 {
         return Err(AppError::not_found(format!("library {id} not found")));
     }

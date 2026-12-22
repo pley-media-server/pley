@@ -939,6 +939,7 @@ impl LiveTv {
             settings.recordings_folder = None;
         }
         settings.check()?;
+        let _changing = self.changing_folders().await;
         // Made before they're kept: nothing is kept that can't be written.
         self.check_recordings_folder(&settings, &self.settings()).await?;
         self.store_settings(settings).await

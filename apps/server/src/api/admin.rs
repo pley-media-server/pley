@@ -723,13 +723,22 @@ pub async fn system(State(state): State<AppState>, AdminUser(admin): AdminUser) 
     };
     let counts = serde_json::json!({
         "libraries": count("SELECT COUNT(*) FROM libraries WHERE kind <> 'recordings'").await?,
-        "movies": count("SELECT COUNT(*) FROM items WHERE kind = 'movie'").await?,
+        // Live TV's recordings are items too, in no library shown.
+        "movies": count(
+            "SELECT COUNT(*) FROM items WHERE kind = 'movie' \
+             AND library_id NOT IN (SELECT id FROM libraries WHERE kind = 'recordings')",
+        )
+        .await?,
         "shows": count("SELECT COUNT(*) FROM items WHERE kind = 'show'").await?,
         "episodes": count("SELECT COUNT(*) FROM items WHERE kind = 'episode'").await?,
         "artists": count("SELECT COUNT(*) FROM items WHERE kind = 'artist'").await?,
         "albums": count("SELECT COUNT(*) FROM items WHERE kind = 'album'").await?,
         "tracks": count("SELECT COUNT(*) FROM items WHERE kind = 'track'").await?,
-        "files": count("SELECT COUNT(*) FROM media_files").await?,
+        "files": count(
+            "SELECT COUNT(*) FROM media_files \
+             WHERE library_id NOT IN (SELECT id FROM libraries WHERE kind = 'recordings')",
+        )
+        .await?,
         "users": count("SELECT COUNT(*) FROM users").await?,
     });
     Ok(Json(serde_json::json!({

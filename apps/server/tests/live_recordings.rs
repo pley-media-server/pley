@@ -345,6 +345,11 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
         let cover = d.app.get(&format!("/api/libraries/{hidden}/{cover}"), &d.admin).await;
         assert_eq!(cover.status, StatusCode::NOT_FOUND, "{:?}", cover.body);
     }
+    // Nor may it be deleted as one, with every recording's item.
+    let removed = d.app.delete(&format!("/api/libraries/{hidden}"), &d.admin).await;
+    assert_eq!(removed.status, StatusCode::NOT_FOUND, "{:?}", removed.body);
+    let counts = &d.app.get("/api/system", &d.admin).await.body["counts"];
+    assert_eq!((&counts["movies"], &counts["files"]), (&json!(0), &json!(0)), "{counts}");
     let upload = format!("/api/libraries/{hidden}/artwork/cover/upload");
     let uploaded = d.app.send_body(Method::POST, &upload, &d.admin, "image/png", crate::live_tv::PNG.to_vec()).await;
     assert_eq!(uploaded.status, StatusCode::NOT_FOUND, "{:?}", uploaded.body);
