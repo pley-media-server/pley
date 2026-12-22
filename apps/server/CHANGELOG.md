@@ -12,6 +12,9 @@ describes how they are made.
 ### Fixed
 
 - A library added just as the server starts is scanned once, not twice.
+- A movie or show with no age rating of your country shows the US one, and
+  profiles with an age limit see it by that. Those already in a library get
+  it when their metadata is refreshed.
 
 ## [0.1.33] - 2026-12-22
 
