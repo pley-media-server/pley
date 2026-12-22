@@ -60,6 +60,35 @@ fn focus_recent(app: &mut TestApp, id: u64) {
     assert_eq!(app.focused(), Some(tile), "recording {id} hasn't focus");
 }
 
+/// The app on Fixture Quiz's page, opened from its tile among the shows, with the events connected.
+fn quiz_show() -> TestApp {
+    let mut app = recordings();
+    assert!(app.until(|a| a.state.connected()), "no events");
+    focus_recent(&mut app, 4);
+    app.press(Key::Down);
+    app.press(Key::Right);
+    app.press(Key::Ok);
+    assert!(app.until(|a| a.shows("Fixture Quiz") && a.shows("3 episodes")), "no show page");
+    app
+}
+
+/// A film, "A New Film", and a show, "News at Ten", one recording each.
+fn others() -> Vec<Value> {
+    let mut list = shared_case("the same start: the later id first; a show takes its newest recording's title");
+    list[0]["film"] = Value::Bool(true);
+    list[0]["title"] = Value::String("A New Film".into());
+    list
+}
+
+/// The recordings show again, without Fixture Quiz, and focus is on the show now in its place.
+fn back_on_the_shows(app: &mut TestApp) {
+    assert_eq!(app.route(), Some(&Route::LiveTv));
+    assert!(app.until(|a| a.shows("A New Film") && !a.shows("Fixture Quiz")), "not the recordings as they are");
+    app.advance(0.3);
+    app.press(Key::Ok);
+    assert_eq!(app.route(), Some(&Route::RecordedShow { group: "newsatten".into() }), "focus isn't in the rows");
+}
+
 /// The player the page on top plays, if it is one.
 fn playing(app: &TestApp) -> Option<&PlayRequest> {
     match app.route() {
@@ -262,11 +291,8 @@ fn back_from_the_rows_goes_to_their_tab_then_leaves() {
 fn the_event_loads_the_recordings_again() {
     let mut app = recordings();
     assert!(app.until(|a| a.state.connected()), "no events");
-    let mut list = shared_case("the same start: the later id first; a show takes its newest recording's title");
-    list[0]["film"] = Value::Bool(true);
-    list[0]["title"] = Value::String("A New Film".into());
     // Sends live_recordings_changed.
-    app.server.set_live_recordings(list);
+    app.server.set_live_recordings(others());
     assert!(app.until(|a| a.shows("A New Film") && a.shows("News at Ten")), "the view didn't load again");
     assert!(!app.shows("Evening News"));
     // The summary is asked for again too.
@@ -355,21 +381,14 @@ fn the_tab_going_leaves_focus_on_another_tab() {
 }
 
 #[test]
-fn the_tab_going_under_a_shows_page_opens_the_kept_view_on_the_way_back() {
-    let mut app = recordings();
-    assert!(app.until(|a| a.state.connected()), "no events");
-    focus_recent(&mut app, 4);
-    app.press(Key::Down);
-    app.press(Key::Right);
-    app.press(Key::Ok);
-    assert!(app.until(|a| a.shows("Fixture Quiz") && a.shows("3 episodes")), "no show page");
+fn the_tab_going_under_a_shows_page_opens_the_kept_view_as_the_page_closes() {
+    let mut app = quiz_show();
     app.server.set_live_recordings(Vec::new());
-    assert!(app.until(|a| a.state.live().is_some_and(|l| !l.has_recordings)), "the summary wasn't asked for");
-    app.press(Key::Back);
-    assert!(app.until(|a| a.route() == Some(&Route::LiveTv)));
-    let guide = app.id(&["guide"]);
-    assert!(app.until(|a| a.shows("Today") && a.focused() == Some(guide)), "not in the guide: {:?}", app.focused());
-    assert!(!app.shows("Recordings"));
+    assert!(app.until(|a| a.route() == Some(&Route::LiveTv)), "the show's page stayed");
+    assert!(app.until(|a| !a.shows("Recordings") && a.shows("Today")), "not on the guide");
+    app.advance(0.3);
+    let (guide, tab) = (app.id(&["guide"]), app.id(&["tabs", "guide"]));
+    assert!([Some(guide), Some(tab)].contains(&app.focused()), "not on the guide: {:?}", app.focused());
 }
 
 #[test]
@@ -390,24 +409,74 @@ fn the_last_recording_going_without_channels_falls_back_to_the_kept_view() {
 
 #[test]
 fn back_from_a_shows_page_reads_what_changed_there() {
-    let mut app = recordings();
-    assert!(app.until(|a| a.state.connected()), "no events");
-    focus_recent(&mut app, 4);
-    app.press(Key::Down);
-    app.press(Key::Right);
-    app.press(Key::Ok);
-    assert!(app.until(|a| a.shows("Fixture Quiz") && a.shows("3 episodes")), "no show page");
+    let mut app = quiz_show();
     // They change while the show's page covers the recordings.
-    let mut list = shared_case("the same start: the later id first; a show takes its newest recording's title");
-    list[0]["film"] = Value::Bool(true);
-    list[0]["title"] = Value::String("A New Film".into());
+    let mut list = others();
+    list[1]["group"] = Value::String("fixturequiz".into());
     app.server.set_live_recordings(list);
-    assert!(app.until(|a| a.shows("Nothing recorded yet")), "the show's page didn't hear of it");
+    assert!(app.until(|a| a.shows("1 episode")), "the show's page didn't hear of it");
     app.press(Key::Back);
     assert!(app.until(|a| a.route() == Some(&Route::LiveTv)));
     // At once, not once the list is 30 s old.
     assert!(app.until(|a| a.shows("A New Film")), "the recordings are as they were before");
     assert!(!app.shows("Evening News"));
+}
+
+#[test]
+fn a_shows_page_closes_with_its_last_recording() {
+    let mut app = quiz_show();
+    // Not while the list can't be read: the show may still be there.
+    app.server.fail_live_recordings(true);
+    app.server.set_live_recordings(others());
+    let start = std::time::Instant::now();
+    app.until(|a| {
+        assert!(a.shows("Fixture Quiz") && a.shows("3 episodes"), "the page went with the list unread");
+        start.elapsed().as_millis() > 300
+    });
+    app.server.fail_live_recordings(false);
+    app.server.set_live_recordings(others());
+    let closed = app.until(|a| {
+        assert!(!a.shows("Nothing recorded yet"), "it says nothing is recorded");
+        a.route() == Some(&Route::LiveTv)
+    });
+    assert!(closed, "the show's page stayed");
+    back_on_the_shows(&mut app);
+}
+
+#[test]
+fn a_shows_page_closes_under_the_player() {
+    let mut app = quiz_show();
+    app.press(Key::Ok);
+    let player = app.page();
+    assert!(playing(&app).is_some());
+    app.server.set_live_recordings(others());
+    let under = |a: &TestApp| a.shell.routes().iter().rev().nth(1).map(|r| r.name());
+    assert_eq!(under(&app), Some("recorded-show"));
+    assert!(app.until(|a| under(a) == Some("live")), "the show's page stayed: {:?}", app.shell.routes());
+    // What plays goes on.
+    assert!(playing(&app).is_some() && app.page() == player);
+    app.press(Key::Back);
+    back_on_the_shows(&mut app);
+}
+
+#[test]
+fn a_shows_page_closing_leaves_focus_in_the_open_rail() {
+    let mut app = quiz_show();
+    app.press(Key::Left);
+    app.press(Key::Down);
+    assert!(app.shell.rail_open());
+    let entry = app.focused();
+    app.server.set_live_recordings(others());
+    assert!(app.until(|a| a.route() == Some(&Route::LiveTv)), "the show's page stayed");
+    app.advance(0.3);
+    assert!(app.shell.rail_open());
+    assert_eq!(app.focused(), entry);
+    // Out of the rail, into the rows: on the newest recording.
+    assert!(app.until(|a| a.shows("A New Film")), "not the recordings as they are");
+    app.press(Key::Right);
+    assert!(!app.shell.rail_open());
+    let newest = app.id(&["recordings", "rows"]).with(1u64).with("row").with(32u64);
+    assert_eq!(app.focused(), Some(newest));
 }
 
 #[test]

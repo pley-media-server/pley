@@ -469,7 +469,8 @@ deleting are done in the web app.
   wide tiles, a row with nothing in it left out. Only recordings that are
   done play. A show's tile has its newest recording's picture, how many
   episodes it has, and the count of those not watched; OK opens its
-  episodes, newest first. The rules are the other apps' too, pinned by
+  episodes, newest first, on a page that closes once the last of them is
+  deleted. The rules are the other apps' too, pinned by
   `packages/tv/test/fixtures/recordings.json` (`crates/core/src/recordings.rs`).
 - **Playing:** OK plays a recording in the video player from where it was
   stopped, or from the start once watched; it never opens the title's

@@ -1,12 +1,13 @@
 //! A show's recordings, opened from Live TV's Recordings: the show's title and how many episodes
 //! it has, then its episodes newest first as a grid of wide tiles, as a season's episodes show.
-//! OK plays one from where it was stopped; Back goes back to the Recordings.
+//! OK plays one from where it was stopped; Back goes back to the Recordings, and so does the last
+//! of them going (deleted in the web app): the page closes.
 
 use pley_base::{Point, TextOpts};
 use pley_core::model::LiveRecording;
 use pley_core::recordings::{RecordedShow, RecordingRows};
 use pley_i18n::t;
-use pley_kit::{GridState, Message, MessageStyle, PosterGrid, TileKind};
+use pley_kit::{GridState, PosterGrid, TileKind};
 use pley_shell::{AppCx, AppEvent, Chrome, Load, Resource, Screen};
 use pley_ui::Ui;
 use pley_ui::theme;
@@ -48,14 +49,19 @@ impl RecordedShowScreen {
     pub fn show(&self) -> Option<&RecordedShow> {
         self.show.as_ref()
     }
+
+    /// The list as it came, and the show in it.
+    fn load(&mut self, cx: &mut AppCx) {
+        if self.list.update(cx) {
+            self.show = self.list.value().and_then(|l| RecordingRows::of(l).show(&self.group).cloned());
+        }
+    }
 }
 
 impl Screen for RecordedShowScreen {
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
         let clock = Clock::read(*self.hours24.get_or_insert_with(|| cx.clock_24h()));
-        if self.list.update(cx) {
-            self.show = self.list.value().and_then(|l| RecordingRows::of(l).show(&self.group).cloned());
-        }
+        self.load(cx);
         let failed = match self.list.state() {
             Load::Loading => return,
             Load::Failed { error, stale: None } => Some(error.clone()),
@@ -71,13 +77,8 @@ impl Screen for RecordedShowScreen {
             }
             return;
         }
-        let Some(show) = &self.show else {
-            // Its last recording went meanwhile.
-            Message::new(MessageStyle::Column { top: HEADER_TOP + 24.0 }, t!("livetv.recordings.emptyTitle"))
-                .body(t!("livetv.recordings.emptyHint"))
-                .show(ui, id.with("empty"));
-            return;
-        };
+        // Its last recording went: the page closes with the next frame.
+        let Some(show) = &self.show else { return };
 
         // The title row: the show's title, and beside it how many episodes it has.
         let title_y = HEADER_TOP + (HEADER_H - theme::PAGE_TITLE.line_height) / 2.0;
@@ -126,6 +127,11 @@ impl Screen for RecordedShowScreen {
             }
             _ => {}
         }
+    }
+
+    fn gone(&mut self, cx: &mut AppCx) -> bool {
+        self.load(cx);
+        self.list.fresh() && self.show.is_none()
     }
 
     fn chrome(&self) -> Chrome {
