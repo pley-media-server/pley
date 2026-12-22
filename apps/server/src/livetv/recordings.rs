@@ -26,6 +26,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -188,7 +189,8 @@ struct Running {
     held: Arc<Mutex<Option<(i64, i64)>>>,
     /// It holds the tuner now.
     holding: Arc<std::sync::atomic::AtomicBool>,
-    /// It was refused a tuner since it last held one: it waits for one.
+    /// It was refused a tuner, by Pley's count or the provider itself (a
+    /// tuner that gave nothing), since anything last came: it waits for one.
     /// Until then it is only being given it.
     refused: Arc<std::sync::atomic::AtomicBool>,
     /// When its program is on: counted among the [`plan::AT_ONCE`] only
@@ -888,7 +890,7 @@ impl LiveTv {
             .running
             .lock()
             .iter()
-            .filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed))
+            .filter(|(_, r)| r.holding.load(Relaxed))
             .filter_map(|(id, r)| r.held.lock().map(|(channel, _)| (*id, channel)))
             .collect();
         // Where each channel can be recorded, and each source's connections.
@@ -1190,7 +1192,7 @@ impl LiveTv {
             // while its channel is there, and none once it's gone.
             let programs: Vec<(i64, i64)> = {
                 let running = self.recorder.running.lock();
-                let recording = running.values().filter(|r| !r.refused.load(std::sync::atomic::Ordering::Relaxed));
+                let recording = running.values().filter(|r| r.holding.load(Relaxed) || !r.refused.load(Relaxed));
                 recording.map(|r| r.program).collect()
             };
             if plan::overlapping(&programs, (row.start.max(at), row.stop.max(at + 1))) >= plan::AT_ONCE {
@@ -2072,12 +2074,9 @@ impl LiveTv {
                     outcome.gap |= !had_tuner && now() > began + LATE;
                     had_tuner = true;
                     after = Some(held.serial);
-                    running.holding.store(true, std::sync::atomic::Ordering::Relaxed);
-                    if running.refused.swap(false, std::sync::atomic::Ordering::Relaxed) {
-                        self.tell_owners(&[id]).await;
-                    }
+                    running.holding.store(true, Relaxed);
                     let mut chunks = std::mem::take(&mut held.backlog).into_iter();
-                    let gaps = held.gaps.load(std::sync::atomic::Ordering::Relaxed);
+                    let gaps = held.gaps.load(Relaxed);
                     let mut came = false;
                     let mut space = tokio::time::interval_at(
                         tokio::time::Instant::now() + SPACE_EVERY.saturating_sub(space_checked.elapsed()),
@@ -2163,7 +2162,12 @@ impl LiveTv {
                         };
                         match chunk {
                             Ok(chunk) => match writer.send(chunk) {
-                                Sent::Queued => came = true,
+                                Sent::Queued => {
+                                    if !came && running.refused.swap(false, Relaxed) {
+                                        self.tell_owners(&[id]).await;
+                                    }
+                                    came = true;
+                                }
                                 Sent::Dropped => {
                                     if !outcome.gap {
                                         tracing::warn!(
@@ -2197,15 +2201,18 @@ impl LiveTv {
                         }
                     };
                     // Its tuner had its connection again, a while after losing it.
-                    outcome.gap |= held.gaps.load(std::sync::atomic::Ordering::Relaxed) != gaps;
+                    outcome.gap |= held.gaps.load(Relaxed) != gaps;
                     if !came {
                         silent.push(held.channel_id);
                         copy_left = tunes.is_ok_and(|on| on.iter().any(|(channel, _)| !silent.contains(&channel.id)));
                     }
-                    running.holding.store(false, std::sync::atomic::Ordering::Relaxed);
+                    running.holding.store(false, Relaxed);
                     self.tuners.unhold(held.channel_id, id);
                     if stop {
                         break 'recording;
+                    }
+                    if !came && !running.refused.swap(true, Relaxed) {
+                        self.tell_owners(&[id]).await;
                     }
                 }
                 Err((why, err)) => {
@@ -2220,7 +2227,7 @@ impl LiveTv {
                         outcome.never = Some(why);
                     }
                     tracing::info!(recording = id, "a recording has no tuner now: {err}");
-                    if !running.refused.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    if !running.refused.swap(true, Relaxed) {
                         self.tell_owners(&[id]).await;
                     }
                 }
@@ -3134,11 +3141,7 @@ impl LiveTv {
     /// given it: none was refused them.
     fn connected(&self) -> HashSet<i64> {
         let running = self.recorder.running.lock();
-        let connected = running.iter().filter(|(_, r)| {
-            r.holding.load(std::sync::atomic::Ordering::Relaxed)
-                || !r.refused.load(std::sync::atomic::Ordering::Relaxed)
-        });
-        connected.map(|(id, _)| *id).collect()
+        running.iter().filter(|(_, r)| !r.refused.load(Relaxed)).map(|(id, _)| *id).collect()
     }
 
     /// Marks the programs the asker records or whose series they record.

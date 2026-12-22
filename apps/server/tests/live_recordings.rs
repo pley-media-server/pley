@@ -1235,6 +1235,44 @@ async fn recordings_take_no_more_than_an_hdhomeruns_tuners() {
     recorder.cancel();
 }
 
+/// An HDHomeRun's tuners are others' too: Pley's own count of them says one
+/// is free, and the device itself refuses it.
+#[tokio::test]
+async fn a_recording_waits_for_a_tuner_taken_outside_pley() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 40, title: "First", ..Prog::default() }];
+    let (base, device) = hdhomerun(programs, 1).await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let body = json!({
+        "name": "Tuner", "kind": "hdhomerun", "url": base.trim_start_matches("http://"),
+        "guide_url": format!("{base}/guide.xml"),
+    });
+    let added = app.post("/api/live/sources", &admin, body).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    wait_until_read(&app, &admin).await;
+    let recorder = turn_on(&app, &admin).await;
+    let channels = lineup_of(&app, &admin, added.body["id"].as_i64().unwrap()).await;
+    let outside = reqwest::get(format!("{base}/auto/v3")).await.unwrap();
+    assert_eq!(outside.status(), StatusCode::OK);
+    let id = record_now(&app, &admin, channels[0]).await;
+    wait_for(&app, &admin, 20, |l| state_of(l, id) == "recording" && find(l, id)["waiting"] == true).await;
+    // Asked again in a while, and refused again: waiting all along.
+    for _ in 0..240 {
+        let list = app.get("/api/live/recordings", &admin).await.body;
+        assert_eq!((state_of(&list, id), &find(&list, id)["waiting"]), ("recording", &json!(true)), "{list:#}");
+        if device.refused.load(Ordering::SeqCst) >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(device.refused.load(Ordering::SeqCst) >= 2);
+    drop(outside);
+    wait_for(&app, &admin, 20, |l| holding(l, id)).await;
+    let list = wait_for(&app, &admin, 45, |l| state_of(l, id) == "done").await;
+    assert_eq!(find(&list, id)["reason"], "interrupted", "{list:#}");
+    recorder.cancel();
+}
+
 #[tokio::test]
 async fn a_recording_goes_to_a_copy_on_another_source_when_its_own_is_full() {
     let (first_base, first_provider) = provider(three_at_once()).await;
