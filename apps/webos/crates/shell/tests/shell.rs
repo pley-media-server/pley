@@ -380,6 +380,24 @@ fn back_from_switch_profile_goes_back_to_the_page_as_it_was() {
 }
 
 #[test]
+fn a_quick_second_ok_on_switch_profile_opens_one_picker() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    app.press(Key::Left);
+    app.press(Key::Up);
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(Rail::entry_focus_id("profile")));
+    // Both heard before the picker shows: a slow frame's.
+    let ok = |pressed| InputEvent::Key(KeyEvent { key: Key::Ok, pressed, repeat: false, code: 0 });
+    app.frame(vec![ok(true), ok(false), ok(true), ok(false)]);
+    app.press(Key::Ok);
+    assert_eq!(app.shell.routes(), [&Route::Home, &Route::Profiles]);
+}
+
+#[test]
 fn a_profile_chosen_starts_on_a_home_of_its_own() {
     let server = fixtures();
     let device = device();

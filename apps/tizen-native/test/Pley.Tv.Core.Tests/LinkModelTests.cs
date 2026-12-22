@@ -55,7 +55,10 @@ public class LinkModelTests
             return Task.FromResult(said[said.Length - 1]);
         }
 
-        public Task<string?> SignedIn(string server) => Task.FromResult(Name);
+        /// <summary>Who the app is, while a test holds the answer back.</summary>
+        public TaskCompletionSource<string?>? Who { get; set; }
+
+        public Task<string?> SignedIn(string server) => Who?.Task ?? Task.FromResult(Name);
 
         /// <summary>What the server says of two-step sign-in, once the test answers.</summary>
         public TaskCompletionSource<bool> TwoStep { get; } = new TaskCompletionSource<bool>();
@@ -150,6 +153,24 @@ public class LinkModelTests
         model.Started();
         Assert.Equal(new LinkStatus.SignedIn("Anna"), model.State.Value.Status);
         Assert.False(done);
+        clock.Advance(LinkModel.SignedInMs);
+        Assert.True(done);
+    }
+
+    [Fact]
+    public void Approved_is_said_before_the_app_knows_who_it_is()
+    {
+        // The way back waits from here: the pages before are another profile's.
+        var (model, source, clock) = Link(switching: true);
+        var done = false;
+        model.Done += () => done = true;
+        source.Who = new TaskCompletionSource<string?>();
+        model.Started();
+        Assert.False(model.Approved);
+        source.Report!(new DevicePoll.SignedIn(Server));
+        Assert.True(model.Approved);
+        Assert.IsType<LinkStatus.Waiting>(model.State.Value.Status);
+        source.Who.SetResult("Sam");
         clock.Advance(LinkModel.SignedInMs);
         Assert.True(done);
     }
