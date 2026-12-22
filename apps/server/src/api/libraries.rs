@@ -797,24 +797,30 @@ mod tests {
     /// Adds a movie library up to where it can be listed and its first scan
     /// isn't queued yet: the rest waits for the writer, which is the answer's.
     async fn half_added(state: &AppState, folder: String) -> (JoinHandle<ApiResult<i64>>, PoolConnection<Sqlite>) {
-        let writer = state.db.write.acquire().await.unwrap();
+        let mut writer = state.db.write.acquire().await.unwrap();
         let adding = tokio::spawn({
             let state = state.clone();
             async move { add(&state, "Films", LibraryKind::Movies, &[folder], true).await }
         });
-        tokio::task::yield_now().await;
-        // Next for the writer, after the library is in and before its
-        // collections are.
-        let next = tokio::spawn({
-            let db = state.db.clone();
-            async move { db.write.acquire().await.unwrap() }
-        });
-        tokio::task::yield_now().await;
-        drop(writer);
-        let writer = next.await.unwrap();
-        assert_eq!(list_libraries(&state.db).await.unwrap().len(), 1, "listed");
-        assert!(!adding.is_finished());
-        (adding, writer)
+        // Its folder is looked at before it asks for the writer: until it
+        // has, the writer comes back with nothing listed.
+        for _ in 0..1000 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            // Next for the writer, after the library is in and before its
+            // collections are.
+            let next = tokio::spawn({
+                let db = state.db.clone();
+                async move { db.write.acquire().await.unwrap() }
+            });
+            tokio::task::yield_now().await;
+            drop(writer);
+            writer = next.await.unwrap();
+            if !list_libraries(&state.db).await.unwrap().is_empty() {
+                assert!(!adding.is_finished());
+                return (adding, writer);
+            }
+        }
+        panic!("the library wasn't added");
     }
 
     async fn scans_done(state: &AppState) {
