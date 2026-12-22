@@ -15,6 +15,10 @@ describes how they are made.
   public one, and the home ones Pley finds by itself, which apps switch
   between without signing in again.
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
