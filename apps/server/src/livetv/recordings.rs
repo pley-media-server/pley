@@ -158,6 +158,9 @@ pub struct Recorder {
     /// Recordings let go of as their series keeps only its latest, until
     /// they're deleted: said so.
     series_let_go: Mutex<HashSet<i64>>,
+    /// Recordings deleted whose file is still read: off every list, their
+    /// file goes once it's free ([`LiveTv::delete_once_free`]).
+    leaving: Mutex<HashSet<i64>>,
     /// Pley's own folders, never a recordings folder ([`super::folder`]).
     protected: Vec<PathBuf>,
     /// Held while a library's folders, or the recordings folder, are looked
@@ -245,6 +248,7 @@ impl Recorder {
             sweeping: std::sync::atomic::AtomicBool::new(false),
             salvaged: Mutex::default(),
             series_let_go: Mutex::default(),
+            leaving: Mutex::default(),
             protected,
             folders: tokio::sync::Mutex::default(),
             poke: Notify::new(),
@@ -3228,7 +3232,8 @@ impl LiveTv {
             .fetch_all(&self.db.read)
             .await
             .map_err(internal)?;
-        self.recordings_out(user, rows).await
+        let leaving = self.recorder.leaving.lock().clone();
+        self.recordings_out(user, rows.into_iter().filter(|r| !leaving.contains(&r.id)).collect()).await
     }
 
     async fn recordings_out(&self, user: &AuthUser, rows: Vec<RecordingRow>) -> Result<Vec<RecordingOut>, AppError> {
@@ -3470,10 +3475,15 @@ impl LiveTv {
     /// when an administrator who didn't ask for it does. One to come is
     /// canceled, and one under way stopped, once nobody wants it: the
     /// asker who stops it keeps what it recorded. One done is deleted once
-    /// everyone let go of it (refused while its file can't go: open on
-    /// Windows); one failed or deleted leaves the list, and its series
+    /// everyone let go of it (refused while its file can't go: its disk
+    /// away); one failed or deleted leaves the list, and its series
     /// records the episode at another airing.
-    pub async fn delete_recording(&self, user: &AuthUser, id: i64, only: Option<&str>) -> Result<(), AppError> {
+    pub async fn delete_recording(
+        self: &Arc<Self>,
+        user: &AuthUser,
+        id: i64,
+        only: Option<&str>,
+    ) -> Result<(), AppError> {
         let (row, owners) = self.seen_recording(user, id).await?;
         if only.is_some_and(|only| only != state_name(row.state())) {
             return Err(AppError::ConflictAs(
@@ -3498,26 +3508,11 @@ impl LiveTv {
             return Ok(());
         }
         // Its file goes first: a recording whose file can't go stays as it was.
+        let mut read = false;
         if state == State::Done && last {
-            match self.delete_file_of(&row, reason::REMOVED, true).await {
-                Ok(true) => tracing::info!(recording = id, "a recording everyone let go of was deleted"),
-                // Its file was gone already: deleted all the same.
-                Ok(false) => {
-                    if let Some(item_id) = row.item_id {
-                        self.drop_item(id, item_id).await.map_err(internal)?;
-                    }
-                    sqlx::query(
-                        "UPDATE live_recordings SET state = 'deleted', reason = ?, ended_at = ? \
-                         WHERE id = ? AND state = 'missing'",
-                    )
-                    .bind(reason::REMOVED)
-                    .bind(now())
-                    .bind(id)
-                    .execute(&self.db.write)
-                    .await
-                    .map_err(internal)?;
-                    tracing::info!(recording = id, "a recording whose file was gone was deleted");
-                }
+            match self.delete_done(&row).await {
+                Ok(()) => {}
+                Err(err) if still_read(&err) => read = true,
                 Err(err) => {
                     tracing::warn!(recording = id, "a recording's file wasn't deleted: {err:#}");
                     return Err(not_deleted());
@@ -3549,6 +3544,12 @@ impl LiveTv {
         // series records the episode at another airing.
         let forget = matches!(state, State::Failed | State::Deleted | State::Missing);
         self.let_go(id, owns.then_some(user.id), forget).await?;
+        // Let go of, which a restart remembers: its file goes after.
+        if read {
+            tracing::info!(recording = id, "a recording's file is still read: deleted once it isn't");
+            self.delete_once_free(id);
+            self.tell_sharers().await;
+        }
         // Its file is gone, and now nobody wants it: its item goes, and the
         // administrators' lists lose it too.
         if state == State::Missing && last {
@@ -3578,6 +3579,65 @@ impl LiveTv {
         self.tell(&holding);
         self.recordings_changed();
         Ok(())
+    }
+
+    /// Deletes recording `row`, done, for those it is for, and its file: one
+    /// whose file was gone already is deleted all the same.
+    async fn delete_done(&self, row: &RecordingRow) -> anyhow::Result<()> {
+        if self.delete_file_of(row, reason::REMOVED, true).await? {
+            tracing::info!(recording = row.id, "a recording everyone let go of was deleted");
+            return Ok(());
+        }
+        if let Some(item_id) = row.item_id {
+            self.drop_item(row.id, item_id).await?;
+        }
+        sqlx::query(
+            "UPDATE live_recordings SET state = 'deleted', reason = ?, ended_at = ? WHERE id = ? AND state = 'missing'",
+        )
+        .bind(reason::REMOVED)
+        .bind(now())
+        .bind(row.id)
+        .execute(&self.db.write)
+        .await?;
+        tracing::info!(recording = row.id, "a recording whose file was gone was deleted");
+        Ok(())
+    }
+
+    /// Deletes recording `id`, let go of, as soon as nothing reads its file:
+    /// Windows deletes none that the transcoder reads (its keyframes looked
+    /// for, a play just left). Off every list until then. One still read
+    /// after a while, or as the server stops, goes at a later look over the
+    /// files ([`LiveTv::let_go_of`]).
+    fn delete_once_free(self: &Arc<Self>, id: i64) {
+        if !self.recorder.leaving.lock().insert(id) {
+            return;
+        }
+        let (live, stopping) = (self.clone(), self.recorder.stopping.lock().clone());
+        tokio::spawn(async move {
+            let until = Instant::now() + SWEEP_EVERY;
+            while Instant::now() < until {
+                tokio::select! {
+                    () = stopping.cancelled() => break,
+                    () = tokio::time::sleep(Duration::from_secs(1)) => {}
+                }
+                // Deleted meanwhile, or asked for again: it stays as it is.
+                let Ok(Some(row)) = live.recording_row(id).await else { break };
+                let wanted = live.owners(id).await.is_ok_and(|owners| owners.iter().any(|o| !o.canceled));
+                if row.state() != State::Done || wanted {
+                    break;
+                }
+                match live.delete_done(&row).await {
+                    Err(err) if still_read(&err) => {}
+                    Err(err) => {
+                        tracing::warn!(recording = id, "a recording let go of wasn't deleted: {err:#}");
+                        break;
+                    }
+                    Ok(()) => break,
+                }
+            }
+            live.recorder.leaving.lock().remove(&id);
+            live.tell_owners(&[id]).await;
+        });
     }
 
     /// Deletes the file recording `row` was written in, in its work folder:
@@ -4192,16 +4252,23 @@ fn remove_own_file(file: &Path, roots: &[PathBuf], size: Option<i64>, print: Opt
 /// Does `remove`, again for a while when Windows says the file is still open:
 /// what read it (its seek previews) was stopped, and takes a moment to end.
 fn once_let_go(remove: impl Fn() -> std::io::Result<Removed>) -> std::io::Result<Removed> {
-    const SHARING_VIOLATION: i32 = 32;
     let until = Instant::now() + LET_GO;
     loop {
         match remove() {
-            Err(err) if cfg!(windows) && err.raw_os_error() == Some(SHARING_VIOLATION) && Instant::now() < until => {
-                std::thread::sleep(Duration::from_millis(100));
-            }
+            Err(err) if is_open(&err) && Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
             done => return done,
         }
     }
+}
+
+/// Whether Windows says a file is open (a sharing violation).
+fn is_open(err: &std::io::Error) -> bool {
+    cfg!(windows) && err.raw_os_error() == Some(32)
+}
+
+/// Whether a file wasn't deleted because something reads it.
+fn still_read(err: &anyhow::Error) -> bool {
+    err.chain().any(|e| e.downcast_ref::<std::io::Error>().is_some_and(is_open))
 }
 
 /// Whether a file is where it was.

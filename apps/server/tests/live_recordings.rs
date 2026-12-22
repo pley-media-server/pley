@@ -1740,6 +1740,37 @@ async fn those_who_see_others_recordings_are_told_of_them() {
     d.recorder.cancel();
 }
 
+/// Windows deletes no file the transcoder reads: one deleted then is off
+/// the lists at once, and its file goes once it's free.
+#[cfg(windows)]
+#[tokio::test]
+async fn a_recording_deleted_while_its_file_is_read_goes_once_it_is_free() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Read", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let (id, kept) = (record_and_stop(&d, d.channels[0]).await, record_and_stop(&d, d.channels[0]).await);
+    let file = file_of(&d, id).await;
+    // Shared for reading and writing, as FFmpeg opens it, not for deleting.
+    let reading = std::fs::File::options().read(true).share_mode(1 | 2).open(&file).unwrap();
+    let deleted = d.app.delete(&format!("/api/live/recordings/{id}?state=done"), &d.admin).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{:?}", deleted.body);
+    let list = d.app.get("/api/live/recordings?state=done", &d.admin).await.body;
+    assert!(list.as_array().unwrap().iter().map(|r| r["id"].as_i64().unwrap()).eq([kept]), "{list:#}");
+    assert!(file.is_file());
+    drop(reading);
+    for _ in 0..100 {
+        let gone = d.app.get("/api/live/recordings?state=deleted", &d.admin).await.body;
+        if gone.as_array().unwrap().iter().any(|r| r["id"] == id) {
+            assert!(!file.exists());
+            assert!(file_of(&d, kept).await.is_file());
+            d.recorder.cancel();
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("its file stayed");
+}
+
 #[tokio::test]
 async fn subtitles_added_to_a_recording_are_deleted_by_whoever_added_them() {
     let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Subbed", ..Prog::default() }];

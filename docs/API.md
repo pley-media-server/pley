@@ -5221,7 +5221,8 @@ had. Recordings already made stay, listed and played as before.
   (`not_moved`) goes with what it recorded. Someone
   who sees a recording without owning it gets `403 not_yours`, and a
   file that couldn't be deleted, or whose folder can't be read (a disk
-  away), answers `409 not_deleted`.
+  away), answers `409 not_deleted`. One something still reads, on
+  Windows, is off the lists at once, and its file goes once it's free.
 - **Series.** A series records the airings whose title folds to its own
   (letters and digits, case aside), on any channel or one. Each episode is
   recorded once: by the guide's id for it (`dd_progid`), else its season
