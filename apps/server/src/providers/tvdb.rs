@@ -306,11 +306,7 @@ impl Tvdb {
     /// A show matched before, without its episodes: its titles and pictures,
     /// in one request.
     pub async fn series(&self, show: &ShowRow, settings: &Settings) -> Result<ShowMeta, ProviderError> {
-        let auth =
-            Credentials { key: settings.tvdb_api_key.trim().to_owned(), pin: settings.tvdb_pin.trim().to_owned() };
-        if auth.key.is_empty() {
-            return Err(ProviderError::Unauthorized("TheTVDB"));
-        }
+        let auth = Credentials::of(&settings.tvdb_api_key, &settings.tvdb_pin);
         let id = show.tvdb_id.ok_or(ProviderError::NotFound)?;
         let series: Series =
             self.get(&auth, &format!("/series/{id}/extended"), &[("meta", "translations".into())]).await?;

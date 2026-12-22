@@ -419,6 +419,13 @@ impl TestApp {
             .unwrap()
     }
 
+    async fn scan(&self, token: &str, lib: i64) {
+        let (status, body) =
+            self.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(token), Some(json!({}))).await;
+        assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+        self.wait_for_scans().await;
+    }
+
     async fn musicbrainz_id(&self, id: &Value) -> Option<String> {
         sqlx::query_scalar("SELECT musicbrainz_id FROM items WHERE id = ?")
             .bind(id.as_i64().unwrap())
@@ -811,6 +818,31 @@ async fn title_logos_from_fanart_tv() {
     assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
     assert_eq!(mock.requested("GET /fanart/tv/"), 1);
     assert!(mock.requests.lock().iter().all(|r| !r.contains("fanart-key")), "the key isn't in an address");
+}
+
+/// A show TheTVDB matched before logos were fetched gets its logo at the
+/// next scan, on a server with no key of its own (TheTVDB is asked with
+/// Pley's).
+#[tokio::test]
+async fn a_matched_shows_logo_comes_from_thetvdb_with_pleys_key() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    app.seed_pictures(&[TVDB_SERIES, TVDB_EPISODES]).await;
+    let token = app.setup_admin().await;
+    app.media_file("tv/Harbour Lights (2015) {tvdb-290001}/Season 01/Harbour Lights - S01E01.mkv");
+    let tv = app.library(&token, "shows", "tv").await;
+    let show = app.single_item(&token, tv).await;
+    assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
+
+    sqlx::query("UPDATE items SET logo = NULL, logo_at = NULL WHERE id = ?")
+        .bind(show["id"].as_i64().unwrap())
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let asked = mock.requested("GET /tvdb/series/290001/extended");
+    app.scan(&token, tv).await;
+    assert_eq!(app.logo_from(&show["id"]).await.as_deref(), Some(TVDB_LOGO));
+    assert_eq!(mock.requested("GET /tvdb/series/290001/extended"), asked + 1);
 }
 
 /// Books from Open Library by their title and writer, from Audnexus once
