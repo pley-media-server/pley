@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LiveSettings } from "@/api/livetv";
-import { mockApi, renderWithProviders } from "@/test/render";
+import { apiError, mockApi, renderWithProviders } from "@/test/render";
 import { LiveTvSettings } from "./LiveTvSettings";
 
 const SETTINGS = {
@@ -134,6 +134,28 @@ describe("Live TV's recording options", () => {
         recordings_make_room: true,
       }),
     );
+  });
+
+  it("says in its own words why a folder was refused when it is saved, under its field", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => ({ ...SETTINGS, recording_enabled: true }),
+      "GET /api/users": () => [],
+      "POST /api/live/settings/recordings/check": (req) => {
+        const path = (req.body as { path: string }).path;
+        return path === "" ? check("/data/recordings", { writable: true }) : check(path, { exists: false, problem: "not_absolute" });
+      },
+      "PUT /api/live/settings": () => apiError(400, "bad_request", "recordings_folder must be an absolute path"),
+    });
+    renderWithProviders(<LiveTvSettings />);
+    await user.type(await screen.findByLabelText("Recordings folder"), "nonsense");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Recordings can't be written there");
+    expect(await screen.findByText(/Enter a full path, from the root/)).toBeInTheDocument();
+    expect(screen.queryByText(/must be an absolute path/)).not.toBeInTheDocument();
   });
 
   it("keeps free space automatic until a size is chosen, and warns before old recordings go", async () => {

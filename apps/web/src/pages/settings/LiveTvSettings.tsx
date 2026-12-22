@@ -160,8 +160,11 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
     save.mutate(form, {
       onSuccess: () => toast.success(t("settings.options.saved")),
       onError: (err) => {
-        toast.error(recordingError(err));
-        if (isApiError(err) && err.code === "recordings_folder") setRecheck((n) => n + 1);
+        // With another folder, any refusal has it checked, to say what is wrong with it under its field. A path that
+        // isn't a full one is refused as a bad request, in the server's own words.
+        const folder = form.recordings_folder !== saved.recordings_folder;
+        toast.error(folder && isApiError(err, 400) ? t("recordings.errors.recordings_folder") : recordingError(err));
+        if (folder || (isApiError(err) && err.code === "recordings_folder")) setRecheck((n) => n + 1);
       },
     });
   };
