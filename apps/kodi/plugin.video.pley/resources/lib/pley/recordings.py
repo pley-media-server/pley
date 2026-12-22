@@ -102,20 +102,26 @@ def numbered(recording: dict) -> str:
     return " · ".join(p for p in (number, recording.get("subtitle") or "") if p)
 
 
+def _aired(recording: dict, now) -> list:
+    start = recording.get("start")
+    day = livetv.day(start, time.time() if now is None else now) if start else ""
+    clock = livetv.clock(start) if start and not numbered(recording) else ""
+    return [recording.get("channel_name") or "", day, clock]
+
+
 def aired(recording: dict, now=None) -> str:
     """The channel and the day it was recorded: "Pley News · Yesterday".
     With neither a number nor a title of its own, the time too: "Pley News ·
     Yesterday · 1:19 PM", or two of one day would read the same."""
-    start = recording.get("start")
-    day = livetv.day(start, time.time() if now is None else now) if start else ""
-    clock = livetv.clock(start) if start and not numbered(recording) else ""
-    return " · ".join(p for p in (recording.get("channel_name") or "", day, clock) if p)
+    return " · ".join(p for p in _aired(recording, now) if p)
 
 
 def line(recording: dict, now=None) -> str:
     """What a tile says under the title: an episode's number and its own
-    title, else its own title, else the channel, the day and the time."""
-    return numbered(recording) or aired(recording, now)
+    title, else its own title, else the day, the time and the channel, last:
+    a long line is cut at its end, and the time tells two of one day apart."""
+    channel, *when = _aired(recording, now)
+    return numbered(recording) or " · ".join(p for p in (*when, channel) if p)
 
 
 def picture(base: str, recording: dict, width: int):

@@ -196,12 +196,15 @@ function recAired(recording as object, now as integer, zone as integer) as objec
     return parts
 end function
 
-' The line under a tile's title: recEpisodeLine, else recAired ("Pley News
-' · Nov 4 · 1:19 PM").
+' The line under a tile's title: recEpisodeLine, else recAired with the
+' channel last ("Nov 4 · 1:19 PM · Pley News"): a long line is cut at its
+' end, and the time tells two of one day apart.
 function recLine(recording as object, now as integer, zone as integer) as string
     line = recEpisodeLine(recording)
     if line <> "" then return line
-    return recAired(recording, now, zone).Join(" · ")
+    parts = recAired(recording, now, zone)
+    if recording.channelName <> "" then parts.Push(parts.Shift())
+    return parts.Join(" · ")
 end function
 
 ' How far along a recording started and not watched is, from 0 to 1.

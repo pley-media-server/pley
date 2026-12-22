@@ -162,14 +162,14 @@ sub test_recordings_tiles_and_their_lines()
     ' as the app's clock tells it.
     at = recordingsTestLocal(2026, 11, 4)
     fmtUse("auto", "12")
-    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 12:00 PM")
-    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at + 4740 }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 1:19 PM", "another of that day")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Nov 4 · 12:00 PM · Pley One")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at + 4740 }, at, fmtZoneSeconds()), "Nov 4 · 1:19 PM · Pley One", "another of that day")
     fmtUse("auto", "24")
     tkEqual(recLine({ season: -1, episode: -1, subtitle: "Final", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Final", "a subtitle")
     tkEqual(recLine({ season: -1, episode: 3, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "E3")
-    tkEqual(recLine({ season: 2, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 12:00", "a season without an episode numbers nothing")
+    tkEqual(recLine({ season: 2, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Nov 4 · 12:00 · Pley One", "a season without an episode numbers nothing")
     fmtUse("dmy-dots", "24")
-    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · 04.11. · 12:00", "the Date format chosen")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "04.11. · 12:00 · Pley One", "the Date format chosen")
     tkEqual(recTileRows([], "", 0, 0), [], "nothing recorded: no rows")
 end sub
 

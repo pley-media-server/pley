@@ -166,13 +166,13 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(recordings.line(dict(episode, season=None, episode=None), NOW), "Finals")
         # A season without an episode numbers nothing.
         self.assertEqual(recordings.line(dict(episode, episode=None), NOW), "Finals")
-        self.assertEqual(recordings.line(dict(plain, season=2), NOW), "Pley News HD · Today · %s" % livetv.clock(plain["start"]))
+        self.assertEqual(recordings.line(dict(plain, season=2), NOW), "Today · %s · Pley News HD" % livetv.clock(plain["start"]))
         self.assertEqual(recordings.line(dict(plain, episode=4), NOW), "E4")
-        self.assertEqual(recordings.line(film, NOW), "Cinema 1 · %s · %s" % (livetv.day(film["start"], NOW), livetv.clock(film["start"])))
+        self.assertEqual(recordings.line(film, NOW), "%s · %s · Cinema 1" % (livetv.day(film["start"], NOW), livetv.clock(film["start"])))
         # Two of one day are told apart by their time, on a show's page too,
         # which has the channel and the day of the others.
         later = dict(plain, start=plain["start"] + 720)
-        self.assertEqual(recordings.line(plain, NOW), "Pley News HD · Today · %s" % livetv.clock(plain["start"]))
+        self.assertEqual(recordings.line(plain, NOW), "Today · %s · Pley News HD" % livetv.clock(plain["start"]))
         self.assertEqual(recordings.aired(later, NOW), "Pley News HD · Today · %s" % livetv.clock(later["start"]))
         self.assertNotEqual(recordings.line(plain, NOW), recordings.line(later, NOW))
         self.assertEqual(recordings.aired(dict(plain, episode=4), NOW), "Pley News HD · Today")
@@ -496,7 +496,7 @@ class WindowTest(unittest.TestCase):
         recent = self.row(0).items
         self.assertEqual([(t.label, t.label2) for t in recent], [
             ("Quiz Night", "S1 · E2 · Finals"),
-            ("The Long Film", "Cinema 1 · %s · %s" % (livetv.day(3000, NOW), livetv.clock(3000))),
+            ("The Long Film", "%s · %s · Cinema 1" % (livetv.day(3000, NOW), livetv.clock(3000))),
             ("Quiz Night", "S1 · E1 · Pilot"),
         ])
         self.assertEqual(recent[0].art["tile"], test_window.BASE + "/api/items/1002/images/thumb?w=480")
