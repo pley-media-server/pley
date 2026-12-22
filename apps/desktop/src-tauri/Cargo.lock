@@ -2774,6 +2774,7 @@ version = "0.1.17"
 dependencies = [
  "base64 0.23.1",
  "if-addrs",
+ "notify-rust",
  "reqwest",
  "ring",
  "serde",
@@ -2786,6 +2787,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "url",
+ "windows",
 ]
 
 [[package]]

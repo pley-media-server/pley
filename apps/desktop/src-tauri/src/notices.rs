@@ -459,6 +459,39 @@ trait Shell: Send + Sync {
     fn languages(&self) -> Vec<String>;
 }
 
+/// The id Windows knows the app by in the Microsoft Store's package; none for
+/// an installer's copy.
+#[cfg(windows)]
+fn package_id() -> Option<String> {
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Storage::Packaging::Appx::{
+        APPLICATION_USER_MODEL_ID_MAX_LENGTH, GetCurrentApplicationUserModelId,
+    };
+    use windows::core::PWSTR;
+
+    let mut id = [0u16; APPLICATION_USER_MODEL_ID_MAX_LENGTH as usize];
+    let mut length = id.len() as u32;
+    // SAFETY: `id` has room for the `length` characters it is said to.
+    let found = unsafe { GetCurrentApplicationUserModelId(&mut length, Some(PWSTR(id.as_mut_ptr()))) };
+    // The length counts the closing zero.
+    let end = (length as usize).checked_sub(1)?;
+    (found == ERROR_SUCCESS).then(|| String::from_utf16(id.get(..end)?).ok()).flatten()
+}
+
+/// Shows a notice under the package's own `id`. The plugin always names the
+/// app's identifier, which Windows refuses from a package: it takes only the
+/// package's ids.
+#[cfg(windows)]
+fn show_packaged(id: String, title: &str, body: &str) {
+    let mut notice = notify_rust::Notification::new();
+    notice.app_id(&id).summary(title).body(&body_text(body));
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(err) = notice.show() {
+            eprintln!("cannot show a notification: {err}");
+        }
+    });
+}
+
 struct App<R: Runtime>(AppHandle<R>);
 
 impl<R: Runtime> Shell for App<R> {
@@ -470,6 +503,11 @@ impl<R: Runtime> Shell for App<R> {
     }
 
     fn show(&self, title: &str, body: &str) {
+        #[cfg(windows)]
+        if let Some(id) = package_id() {
+            show_packaged(id, title, body);
+            return;
+        }
         if let Err(err) = self.0.notification().builder().title(title).body(body_text(body)).show() {
             eprintln!("cannot show a notification: {err}");
         }
@@ -856,6 +894,12 @@ mod tests {
         } else {
             assert_eq!(body_text(body), body, "Windows' toasts escape it themselves, macOS takes plain text");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_program_outside_a_package_has_no_package_id() {
+        assert_eq!(package_id(), None);
     }
 
     #[test]
