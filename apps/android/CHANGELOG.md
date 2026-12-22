@@ -18,6 +18,10 @@ describes how they are made.
 - Lists no longer stay out of date when several things change at once, such
   as recordings deleted together.
 
+On Android TV:
+
+- Focus stays in sight when the title it is on moves along its row.
+
 ## [0.1.32] - 2026-12-22
 
 ### Fixed
