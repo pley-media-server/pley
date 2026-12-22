@@ -73,7 +73,7 @@ static class RecordingsView
 /// episodes it has under it, then its recordings newest first as an item page's episode row, each
 /// with what it is, its channel, its day and how long it is (or is left), its resume line or
 /// watched mark. OK plays one from where it was stopped. It asks again as the recordings change;
-/// once the show has none that plays, it says nothing is recorded.
+/// once the show has none that plays, the page closes, back to the recordings.
 /// </summary>
 sealed class RecordedShowScreen : ShellPage
 {
@@ -143,15 +143,14 @@ sealed class RecordedShowScreen : ShellPage
         switch (state)
         {
             case RecordingsState.Failed failed:
-                var why = LiveText.RecordingsMessage(failed.Error);
-                Message(why.Title, why.Body, model.Retry);
+                Message(LiveText.RecordingsMessage(failed.Error));
                 return;
             case RecordingsState.Ready ready when ready.Rows.Show(page.Group) is { } show:
                 Episodes(show);
                 return;
             case RecordingsState.Ready:
                 // Every recording of it went (deleted on the web, say).
-                Message(LiveText.NoRecordingsTitle, LiveText.NoRecordingsHint, null);
+                Shell.Close(this);
                 return;
         }
     }
@@ -189,10 +188,10 @@ sealed class RecordedShowScreen : ShellPage
         if (takesFocus) Tree.Enter(column.Group);
     }
 
-    /// <summary>Why there is nothing to show: the title in Section, the sentence in Body Muted, and Try again when there is something to try.</summary>
-    void Message(string title, string text, Action? retry)
+    /// <summary>Why there is nothing to show: the title in Section, the sentence in Body Muted, and Try again.</summary>
+    void Message(LibraryMessage why)
     {
-        var key = "message\n" + title + "\n" + text;
+        var key = "message\n" + why.Title + "\n" + why.Body;
         if (key == shown) return;
         shown = key;
         // Focus on the page (or nowhere) stays on it; elsewhere (the rail, the player) it stays there.
@@ -200,22 +199,19 @@ sealed class RecordedShowScreen : ShellPage
         Clear();
         Text.Show(count, "");
         var view = new View { Position = new Position(Ui.Dp(PleyTv.Gutter), Ui.Dp(CountTop + 24)) };
-        view.Add(Text.Label(title, PleyType.Section, PleyColors.Fg, width: MessageWidth));
-        var words = Text.Label(text, PleyType.Body, PleyColors.Muted, maxLines: 3, width: MessageWidth);
+        view.Add(Text.Label(why.Title, PleyType.Section, PleyColors.Fg, width: MessageWidth));
+        var words = Text.Label(why.Body, PleyType.Body, PleyColors.Muted, maxLines: 3, width: MessageWidth);
         words.VerticalAlignment = VerticalAlignment.Top;
         words.PositionY = Ui.Dp(PleyType.Section.Line + 8);
         view.Add(words);
-        if (retry != null)
-        {
-            var buttons = new ButtonRow();
-            buttons.Add(new ButtonView(LiveText.Retry, ButtonKind.Pill, retry, iconName: "refresh-cw"));
-            buttons.PositionY = Ui.Dp(PleyType.Section.Line + 8 + PleyType.Body.Line * 2 + 24);
-            view.Add(buttons);
-            Group.Add(buttons.Group);
-        }
+        var buttons = new ButtonRow();
+        buttons.Add(new ButtonView(LiveText.Retry, ButtonKind.Pill, model.Retry, iconName: "refresh-cw"));
+        buttons.PositionY = Ui.Dp(PleyType.Section.Line + 8 + PleyType.Body.Line * 2 + 24);
+        view.Add(buttons);
+        Group.Add(buttons.Group);
         body.Add(view);
         Waited();
-        if (hadFocus && !Tree.Enter(Group)) Shell.FocusRail();
+        if (hadFocus) Tree.Enter(Group);
     }
 
     /// <summary>Takes the row or the message away.</summary>

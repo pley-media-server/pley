@@ -1132,8 +1132,9 @@ Live TV's Recordings tab, there while the profile sees recordings, lists
 them and plays them in the app's player, resuming where they were
 stopped: Recently recorded, Shows and Films, each a row of wide tiles as
 Home's rows are. A show opens its own page, its episodes in a row,
-newest first. The tab is never the view kept: Live TV opens on Guide or
-Channels, as left, and goes back there when the last recording goes.
+newest first; the page closes once the last of them is deleted. The tab
+is never the view kept: Live TV opens on Guide or Channels, as left, and
+goes back there when the last recording goes.
 With recordings and no channels, Live TV is in the rail all the same and
 opens on Recordings alone, asking for no channels or guide. Recording,
 keeping and deleting are done in the web app. Which recordings show, in
