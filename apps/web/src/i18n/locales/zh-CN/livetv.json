@@ -520,11 +520,10 @@
       "no_recording_access": "你的账户无法录制。",
       "too_many_recordings": "你的账户即将录制的数量已达上限：请先取消一些。",
       "too_many_series": "你的账户录制的系列已达上限：请先停止一个。",
-      "no_file": "此录制没有文件。",
       "not_deleted": "无法删除此录制的文件。",
+      "state_changed": "未执行任何操作：录制的状态在此期间已改变。",
       "recording_off": "直播电视录制已关闭。",
       "too_many_scheduled": "服务器即将录制的数量已达上限：请先取消一些。",
-      "playing": "该录制正在播放：请在播放停止后重试。",
       "not_yours": "只有请求或保留了录制内容的人才能删除它。",
       "recordings_folder": "无法在那里写入录制内容：请检查直播电视设置中的录制文件夹。"
     },

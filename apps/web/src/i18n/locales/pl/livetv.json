@@ -619,11 +619,10 @@
       "no_recording_access": "Nagrywanie nie jest dostępne dla Twojego konta.",
       "too_many_recordings": "Twoje konto ma już tyle zaplanowanych nagrań, ile może: najpierw anuluj kilka z nich.",
       "too_many_series": "Twoje konto nagrywa już tyle seriali, ile może: najpierw przestań nagrywać jeden z nich.",
-      "no_file": "To nagranie nie ma pliku.",
       "not_deleted": "Nie udało się usunąć pliku nagrania.",
+      "state_changed": "Nic nie zrobiono: nagranie zmieniło się w międzyczasie.",
       "recording_off": "Nagrywanie telewizji na żywo jest wyłączone.",
       "too_many_scheduled": "Serwer ma już tyle zaplanowanych nagrań, ile może: najpierw anuluj kilka z nich.",
-      "playing": "To nagranie jest odtwarzane: spróbuj ponownie, gdy się zatrzyma.",
       "not_yours": "Nagranie mogą usunąć tylko ci, którzy je zamówili albo je zachowują.",
       "recordings_folder": "Nie można tam zapisywać nagrań: sprawdź folder nagrań w ustawieniach telewizji na żywo."
     },

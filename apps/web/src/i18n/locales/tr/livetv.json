@@ -553,11 +553,10 @@
       "no_recording_access": "Hesabınız kayıt yapamaz.",
       "too_many_recordings": "Hesabınızda olabilecek en fazla sayıda sıradaki kayıt var: önce bazılarını iptal edin.",
       "too_many_series": "Hesabınız kaydedebileceği kadar dizi kaydediyor: önce birini durdurun.",
-      "no_file": "Bu kaydın dosyası yok.",
       "not_deleted": "Kaydın dosyası silinemedi.",
+      "state_changed": "Hiçbir şey yapılmadı: kayıt bu arada değişti.",
       "recording_off": "Canlı TV kaydı kapalı.",
       "too_many_scheduled": "Sunucuda olabilecek en fazla sayıda sıradaki kayıt var: önce bazılarını iptal edin.",
-      "playing": "Bu kayıt oynatılıyor: durduğunda yeniden deneyin.",
       "not_yours": "Bir kaydı yalnızca onu isteyenler ya da saklayanlar silebilir.",
       "recordings_folder": "Kayıtlar oraya yazılamıyor: Canlı TV ayarlarındaki kayıt klasörünü kontrol edin."
     },

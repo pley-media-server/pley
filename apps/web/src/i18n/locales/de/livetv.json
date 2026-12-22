@@ -553,11 +553,10 @@
       "no_recording_access": "Aufnehmen ist für dein Konto nicht freigegeben.",
       "too_many_recordings": "Dein Konto hat schon so viele geplante Aufnahmen, wie es kann: Brich zuerst einige ab.",
       "too_many_series": "Dein Konto nimmt schon so viele Serien auf, wie es kann: Beende zuerst eine.",
-      "no_file": "Diese Aufnahme hat keine Datei.",
       "not_deleted": "Die Datei der Aufnahme konnte nicht gelöscht werden.",
+      "state_changed": "Nichts passiert: Die Aufnahme hat sich inzwischen geändert.",
       "recording_off": "Live-TV-Aufnahmen sind ausgeschaltet.",
       "too_many_scheduled": "Der Server hat schon so viele geplante Aufnahmen, wie er kann: Brich zuerst einige ab.",
-      "playing": "Diese Aufnahme wird gerade abgespielt: Versuch es noch einmal, wenn sie stoppt.",
       "not_yours": "Nur wer eine Aufnahme gewünscht hat oder sie behält, kann sie löschen.",
       "recordings_folder": "Aufnahmen können dort nicht geschrieben werden: Prüfe den Aufnahmeordner in den Live-TV-Einstellungen."
     },

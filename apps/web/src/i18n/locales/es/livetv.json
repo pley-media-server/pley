@@ -586,11 +586,10 @@
       "no_recording_access": "La grabación no está abierta a tu cuenta.",
       "too_many_recordings": "Tu cuenta ya tiene todas las grabaciones próximas que puede: cancela algunas primero.",
       "too_many_series": "Tu cuenta ya graba todas las series que puede: deja de grabar una primero.",
-      "no_file": "Esta grabación no tiene archivo.",
       "not_deleted": "No se pudo eliminar el archivo de la grabación.",
+      "state_changed": "No se hizo nada: la grabación cambió mientras tanto.",
       "recording_off": "La grabación de TV en vivo está desactivada.",
       "too_many_scheduled": "El servidor ya tiene todas las grabaciones próximas que puede: cancela algunas primero.",
-      "playing": "Esa grabación se está reproduciendo: vuelve a intentarlo cuando se detenga.",
       "not_yours": "Solo quienes pidieron una grabación, o la conservan, pueden eliminarla.",
       "recordings_folder": "No se pueden escribir grabaciones ahí: revisa la carpeta de grabaciones en los ajustes de la TV en vivo."
     },

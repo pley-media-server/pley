@@ -219,16 +219,20 @@ const RECORDING_ERRORS = [
   "too_many_recordings",
   "too_many_scheduled",
   "too_many_series",
-  "no_file",
   "not_deleted",
-  "playing",
+  "state_changed",
   "not_yours",
   "recordings_folder",
 ] as const;
 
+/** Where a recording that isn't over stands: to come, or under way. */
+export type OpenState = Extract<RecordingState, "scheduled" | "recording">;
+
 /** This account's recording of a program, to come or under way. */
-export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): Recording | undefined {
-  return recordings?.find((r) => r.mine && r.channel_id === channelId && r.start === start && (r.state === "scheduled" || r.state === "recording"));
+export function recordingOf(recordings: Recording[] | undefined, channelId: Id, start: Timestamp): (Recording & { state: OpenState }) | undefined {
+  return recordings
+    ?.filter((r): r is Recording & { state: OpenState } => r.state === "scheduled" || r.state === "recording")
+    .find((r) => r.mine && r.channel_id === channelId && r.start === start);
 }
 
 /** This account's series that records `title` on channel `channelId`. */
@@ -739,12 +743,13 @@ export function useRecord(onError?: SayError) {
 
 /**
  * Lets a recording go: one to come is canceled and one under way stopped once nobody wants it; one done is deleted
- * once everyone who asked for it let go of it.
+ * once everyone who asked for it let go of it. `state`, sent to stop or cancel one, is where the page shows it: the
+ * server does nothing (`409 state_changed`) when it isn't there any more, so Stop never deletes one that just ended.
  */
 export function useDeleteRecording(onError?: SayError) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id }: { id: Id }) => api.del<void>(`/api/live/recordings/${id}`),
+    mutationFn: ({ id, state }: { id: Id; state?: OpenState }) => api.del<void>(`/api/live/recordings/${id}${qs({ state })}`),
     onError,
     onSettled: () => invalidateRecordings(qc),
   });

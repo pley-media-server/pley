@@ -553,11 +553,10 @@
       "no_recording_access": "Recording isn't open to your account.",
       "too_many_recordings": "Your account has as many recordings to come as it can: cancel some first.",
       "too_many_series": "Your account records as many series as it can: stop one first.",
-      "no_file": "This recording has no file.",
       "not_deleted": "The recording's file couldn't be deleted.",
+      "state_changed": "Nothing was done: the recording changed meanwhile.",
       "recording_off": "Recording Live TV is turned off.",
       "too_many_scheduled": "The server has as many recordings to come as it can: cancel some first.",
-      "playing": "That recording is being played: try again once it stops.",
       "not_yours": "Only those who asked for a recording, or keep it, can delete it.",
       "recordings_folder": "Recordings can't be written there: check the recordings folder in Live TV's settings."
     },

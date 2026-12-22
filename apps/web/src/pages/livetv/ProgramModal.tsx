@@ -182,7 +182,7 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
       ) : null}
       <div className="flex flex-wrap gap-2">
         {recording ? (
-          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id })}>
+          <Button variant="outline" size="sm" icon={<CircleDot className="size-4" />} loading={cancel.isPending} onClick={() => cancel.mutate({ id: recording.id, state: recording.state })}>
             {recording.state === "recording" ? t("recordings.stopRecording") : t("recordings.cancelRecording")}
           </Button>
         ) : (

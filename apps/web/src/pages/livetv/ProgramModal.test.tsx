@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Channel, Program } from "@/api/livetv";
-import { makeRecording } from "@/test/fixtures";
+import { makeRecording, makeRecordingRule } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders } from "@/test/render";
 import { ProgramModal } from "./ProgramModal";
 
@@ -89,6 +89,24 @@ describe("ProgramModal", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel recording" }));
     expect(await screen.findByRole("button", { name: "Record" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Will be recorded")).not.toBeInTheDocument());
-    expect(requests.some((r) => r.method === "DELETE")).toBe(true);
+    expect(requests.find((r) => r.method === "DELETE")?.path).toBe("/api/live/recordings/7?state=scheduled");
+  });
+
+  it("no longer says it will be recorded once its series is stopped", async () => {
+    const user = userEvent.setup();
+    let series = true;
+    mockApi({
+      "GET /api/live": () => summary,
+      "GET /api/live/recordings": () => (series ? [makeRecording({ series: true })] : []),
+      "GET /api/live/rules": () => (series ? [makeRecordingRule({ id: 3, scheduled: 1 })] : []),
+      "DELETE /api/live/rules/3": () => {
+        series = false;
+        return undefined;
+      },
+    });
+    renderWithProviders(<ProgramModal channel={channel} program={program({ recording: "scheduled", series_rule: true })} onClose={() => undefined} />);
+    await user.click(await screen.findByRole("button", { name: "Stop series" }));
+    expect(await screen.findByRole("button", { name: "Record series" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Will be recorded")).not.toBeInTheDocument());
   });
 });

@@ -170,6 +170,7 @@ describe("recordings", () => {
     expect(recordingError(new ApiError(403, "no_recording_access", "recording Live TV isn't open to this account"))).toBe(
       "Recording isn't open to your account.",
     );
+    expect(recordingError(new ApiError(409, "state_changed", "the recording is done"))).toBe("Nothing was done: the recording changed meanwhile.");
     expect(recordingError(new ApiError(404, "not_found", "no such program in the guide"))).toBe("No such program in the guide");
   });
 });

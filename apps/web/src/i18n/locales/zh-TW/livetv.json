@@ -520,11 +520,10 @@
       "no_recording_access": "你的帳號無法錄影。",
       "too_many_recordings": "你的帳號即將錄影的數量已達上限：請先取消一些。",
       "too_many_series": "你的帳號錄影的系列已達上限：請先停止一個。",
-      "no_file": "此錄影沒有檔案。",
       "not_deleted": "無法刪除此錄影的檔案。",
+      "state_changed": "未執行任何操作：錄影的狀態在此期間已改變。",
       "recording_off": "直播電視錄影已關閉。",
       "too_many_scheduled": "伺服器即將錄影的數量已達上限：請先取消一些。",
-      "playing": "該錄影正在播放：請在播放停止後重試。",
       "not_yours": "只有請求或保留錄影的人才能刪除它。",
       "recordings_folder": "無法在那裡寫入錄影：請檢查直播電視設定中的錄影資料夾。"
     },

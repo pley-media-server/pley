@@ -586,11 +586,10 @@
       "no_recording_access": "L'enregistrement n'est pas ouvert à votre compte.",
       "too_many_recordings": "Votre compte a déjà autant d'enregistrements à venir que possible : annulez-en d'abord quelques-uns.",
       "too_many_series": "Votre compte enregistre déjà autant de séries que possible : arrêtez-en une d'abord.",
-      "no_file": "Cet enregistrement n'a pas de fichier.",
       "not_deleted": "Le fichier de l'enregistrement n'a pas pu être supprimé.",
+      "state_changed": "Rien n'a été fait : l'enregistrement a changé entre-temps.",
       "recording_off": "L'enregistrement de la TV en direct est désactivé.",
       "too_many_scheduled": "Le serveur a déjà autant d'enregistrements à venir que possible : annulez-en d'abord quelques-uns.",
-      "playing": "Cet enregistrement est en cours de lecture : réessayez une fois qu'il s'est arrêté.",
       "not_yours": "Seuls ceux qui ont demandé un enregistrement, ou le gardent, peuvent le supprimer.",
       "recordings_folder": "Les enregistrements ne peuvent pas être écrits à cet endroit : vérifiez le dossier des enregistrements dans les réglages de la TV en direct."
     },

@@ -273,6 +273,21 @@ function playFrom(r: Recording): number {
   return r.watched ? 0 : r.position_ms;
 }
 
+/** What letting go of a recording does, which its button says: by where it stands. */
+type LettingGo = "stop" | "cancel" | "delete" | "remove";
+
+function lettingGo(r: Recording): LettingGo {
+  if (r.state === "recording") return "stop";
+  if (r.state === "scheduled") return "cancel";
+  // One recorded but not moved into its folder goes with its file, as one done does.
+  return r.state === "done" || (r.state === "failed" && r.reason === "not_moved") ? "delete" : "remove";
+}
+
+/** An administrator who doesn't own a recording acts for everyone who does. */
+const actsForEveryone = (r: Recording, admin: boolean) => admin && !r.mine;
+
+const joinNames = (list: string[]) => new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(list);
+
 /**
  * Play, Keep and Delete, with what they ask first. Whoever asked for a
  * recording, or keeps it, owns it: Delete lets go of it, and its file goes
@@ -282,7 +297,7 @@ function playFrom(r: Recording): number {
  * are icons with their names for screen readers.
  */
 function RecordingActions({ recording: r, compact = false }: { recording: Recording; compact?: boolean }) {
-  const { t } = useTranslation(["livetv", "common"]);
+  const { t } = useTranslation("livetv");
   const user = useAuth();
   const toast = useToast();
   const sayError = (err: unknown) => toast.error(recordingError(err));
@@ -290,24 +305,24 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
   const keep = useKeepRecording(sayError);
   const canRecord = useLiveSummary().data?.can_record ?? false;
   const [asking, setAsking] = useState(false);
-  const owners = ownersOf(r);
-  const others = r.owners?.filter((o) => o.user_id !== user.id && o.username).map((o) => o.username) ?? [];
   const done = r.state === "done";
-  const ended = r.state === "failed" || r.state === "deleted" || r.state === "missing";
-  // An administrator who doesn't own it acts for everyone who does.
-  const forEveryone = user.is_admin && !r.mine;
   const kept = keptBy(r);
   // Kept or let go by an owner; let go of for everyone by an administrator,
   // of what others keep; kept by someone who may record, to make it theirs.
   const keepTo = !done ? null : r.mine ? !r.keep : user.is_admin && kept ? false : canRecord ? true : null;
-  const names = (list: string[]) => new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(list);
   // Nothing to do here for someone who sees another's recording and isn't an administrator.
   const removable = r.mine || user.is_admin;
-  const removeLabel =
-    r.state === "recording" ? t("recordings.stop") : r.state === "scheduled" ? t("recordings.cancel") : done ? t("recordings.delete") : r.mine ? t("recordings.removeFromList") : t("recordings.remove");
-  // What is asked first: anything done is deleted after asking, and
-  // anything an administrator does for everyone.
-  const asks = done || (forEveryone && owners.length > 0);
+  const does = lettingGo(r);
+  const removeLabel = does === "remove" && r.mine ? t("recordings.removeFromList") : t(`recordings.${does}`);
+  // What is asked first: whatever deletes a file, and whatever an
+  // administrator does for everyone.
+  const asks = does === "delete" || (actsForEveryone(r, user.is_admin) && ownersOf(r).length > 0);
+  // Stop and Cancel say which state they mean, so that neither deletes a recording that ended since.
+  const letGo = () =>
+    remove.mutate(
+      { id: r.id, state: r.state === "recording" || r.state === "scheduled" ? r.state : undefined },
+      { onSettled: () => setAsking(false) },
+    );
   const keepLabel = keepTo ? t("recordings.keep") : t("recordings.letGo");
   const keepHint = keepTo
     ? r.mine
@@ -318,25 +333,6 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
       : (r.owners?.some((o) => o.keep && o.user_id !== user.id) ?? false)
         ? undefined
         : t("recordings.letGoHint");
-  const title = done
-    ? forEveryone
-      ? t("recordings.deleteForEveryoneTitle")
-      : t("recordings.deleteTitle")
-    : r.state === "recording"
-      ? t("recordings.stopForEveryoneTitle")
-      : r.state === "scheduled"
-        ? t("recordings.cancelForEveryoneTitle")
-        : t("recordings.removeForEveryoneTitle");
-  const message = done
-    ? forEveryone
-      ? owners.length
-        ? t("recordings.deleteForEveryoneMessage", { title: r.title, names: names(owners) })
-        : t("recordings.deleteNobodysMessage", { title: r.title })
-      : others.length
-        ? t("recordings.deleteSharedMessage", { title: r.title, names: names(others) })
-        : t("recordings.deleteMessage", { title: r.title })
-    : t(ended ? "recordings.removeForEveryoneMessage" : "recordings.forEveryoneMessage", { title: r.title, names: names(owners) });
-  const confirmLabel = done ? t("recordings.delete") : r.state === "recording" ? t("recordings.stopRecording") : r.state === "scheduled" ? t("recordings.cancelRecording") : t("recordings.remove");
   const resume = playFrom(r) > 0;
   return (
     <div className={cn("flex shrink-0 items-center", compact ? "justify-end gap-1" : "gap-2")}>
@@ -362,27 +358,50 @@ function RecordingActions({ recording: r, compact = false }: { recording: Record
         <Button
           variant="ghost"
           size="sm"
-          icon={done ? <Trash2 className="size-4" /> : <X className="size-4" />}
+          icon={does === "delete" ? <Trash2 className="size-4" /> : <X className="size-4" />}
           loading={remove.isPending && !asking}
-          onClick={() => (asks ? setAsking(true) : remove.mutate({ id: r.id }))}
+          onClick={() => (asks ? setAsking(true) : letGo())}
           aria-label={compact ? removeLabel : undefined}
           title={compact ? removeLabel : undefined}
         >
           {compact ? null : removeLabel}
         </Button>
       ) : null}
-      <ConfirmModal
-        open={asking}
-        onClose={() => setAsking(false)}
-        onConfirm={() => remove.mutate({ id: r.id }, { onSuccess: () => setAsking(false) })}
-        title={title}
-        message={message}
-        confirmLabel={confirmLabel}
-        danger
-        loading={remove.isPending}
-      />
+      {asking ? <AskFirst recording={r} loading={remove.isPending} onClose={() => setAsking(false)} onConfirm={letGo} /> : null}
     </div>
   );
+}
+
+/** Asks before a recording is let go of: whether its file goes, and who else has it. */
+function AskFirst({ recording: r, loading, onClose, onConfirm }: { recording: Recording; loading: boolean; onClose: () => void; onConfirm: () => void }) {
+  const { t } = useTranslation("livetv");
+  const user = useAuth();
+  const does = lettingGo(r);
+  const forEveryone = actsForEveryone(r, user.is_admin);
+  const owners = ownersOf(r);
+  const others = r.owners?.filter((o) => o.user_id !== user.id && o.username).map((o) => o.username) ?? [];
+  const title =
+    does === "stop"
+      ? t("recordings.stopForEveryoneTitle")
+      : does === "cancel"
+        ? t("recordings.cancelForEveryoneTitle")
+        : does === "remove"
+          ? t("recordings.removeForEveryoneTitle")
+          : forEveryone
+            ? t("recordings.deleteForEveryoneTitle")
+            : t("recordings.deleteTitle");
+  const message =
+    does !== "delete"
+      ? t(does === "remove" ? "recordings.removeForEveryoneMessage" : "recordings.forEveryoneMessage", { title: r.title, names: joinNames(owners) })
+      : forEveryone
+        ? owners.length
+          ? t("recordings.deleteForEveryoneMessage", { title: r.title, names: joinNames(owners) })
+          : t("recordings.deleteNobodysMessage", { title: r.title })
+        : others.length
+          ? t("recordings.deleteSharedMessage", { title: r.title, names: joinNames(others) })
+          : t("recordings.deleteMessage", { title: r.title });
+  const confirmLabel = does === "stop" ? t("recordings.stopRecording") : does === "cancel" ? t("recordings.cancelRecording") : t(`recordings.${does}`);
+  return <ConfirmModal open onClose={onClose} onConfirm={onConfirm} title={title} message={message} confirmLabel={confirmLabel} danger loading={loading} />;
 }
 
 function RecordingRow({ recording: r }: { recording: Recording }) {
@@ -415,7 +434,7 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
               .join(" · ")}
           </p>
         ) : null}
-        {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners) })}</p> : null}
+        {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: joinNames(owners) })}</p> : null}
       </div>
       <RecordingActions recording={r} />
     </li>
@@ -545,7 +564,7 @@ function RecordedTableRow({ recording: r, admin }: { recording: Recording; admin
         </div>
         {episode || r.subtitle ? <div className="mt-0.5 truncate text-xs text-muted">{[episode, r.subtitle].filter(Boolean).join(" · ")}</div> : null}
         <RecordingNotes recording={r} />
-        {owners.length && admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(owners) })}</p> : null}
+        {owners.length && admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: joinNames(owners) })}</p> : null}
       </td>
       <td className="whitespace-nowrap px-3 py-2.5 text-muted">{r.channel_name}</td>
       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">

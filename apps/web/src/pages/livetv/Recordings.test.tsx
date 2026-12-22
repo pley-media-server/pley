@@ -1,0 +1,92 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Recording } from "@/api/livetv";
+import { makeRecording } from "@/test/fixtures";
+import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
+import { Recordings } from "./Recordings";
+
+const summary = { allowed: true, available: true, can_record: true, has_recordings: true, why_not_record: null };
+const viewer = { ...testUser, id: 2, is_admin: false };
+
+/** The server with these recordings; `more` answers the rest. */
+function serve(recordings: () => Recording[], more: Parameters<typeof mockApi>[0] = {}) {
+  return mockApi({
+    "GET /api/live": () => summary,
+    "GET /api/live/recordings": recordings,
+    "GET /api/live/rules": () => [],
+    ...more,
+  });
+}
+
+const deletes = (requests: ReturnType<typeof mockApi>) => requests.filter((r) => r.method === "DELETE").map((r) => r.path);
+
+describe("Recordings", () => {
+  it("says which state Stop and Cancel mean, and what happened when the recording changed meanwhile", async () => {
+    const user = userEvent.setup();
+    let list = [makeRecording({ id: 1, title: "Late Night", state: "recording" }), makeRecording({ id: 2, title: "Cup Final" })];
+    const requests = serve(() => list, {
+      "DELETE /api/live/recordings/1": () => {
+        // It ended as the page showed it under way: stopping it mustn't delete it.
+        list = [makeRecording({ id: 1, title: "Late Night", state: "done", item_id: 5 })];
+        return apiError(409, "state_changed", "the recording is done");
+      },
+      "DELETE /api/live/recordings/2": () => undefined,
+    });
+    renderWithProviders(<Recordings />, { user: viewer });
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(deletes(requests)).toEqual(["/api/live/recordings/2?state=scheduled"]));
+
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was done: the recording changed meanwhile.");
+    expect(deletes(requests)[1]).toBe("/api/live/recordings/1?state=recording");
+    // Asked for again: it's done, and deleting it asks first.
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("its file is deleted");
+    expect(deletes(requests)).toHaveLength(2);
+  });
+
+  it("asks an administrator before stopping another's recording, and stops asking once it was refused", async () => {
+    const user = userEvent.setup();
+    const requests = serve(
+      () => [makeRecording({ id: 1, state: "recording", mine: false, owners: [{ user_id: 9, username: "sam", series: false, keep: false }] })],
+      { "DELETE /api/live/recordings/1": () => apiError(409, "state_changed", "the recording is done") },
+    );
+    renderWithProviders(<Recordings />);
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Stop this recording for everyone?");
+    expect(deletes(requests)).toEqual([]);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stop recording" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("the recording changed meanwhile");
+    expect(deletes(requests)).toEqual(["/api/live/recordings/1?state=recording"]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
+    const user = userEvent.setup();
+    const waiting = { state: "failed", reason: "not_moved" } as const;
+    const requests = serve(
+      () => [
+        makeRecording({ id: 1, title: "Cup Final", ...waiting }),
+        makeRecording({ id: 2, title: "Their Film", ...waiting, mine: false, owners: [{ user_id: 9, username: "sam", series: false, keep: false }] }),
+        makeRecording({ id: 3, title: "No Room", state: "failed", reason: "disk_full" }),
+      ],
+      { "DELETE /api/live/recordings/1": () => undefined },
+    );
+    renderWithProviders(<Recordings />);
+    const row = async (title: string) => within((await screen.findByText(title)).closest("li")!);
+
+    await user.click((await row("Their Film")).getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Its file is deleted for each of them.");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+
+    await user.click((await row("Cup Final")).getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("its file is deleted");
+    expect(deletes(requests)).toEqual([]);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deletes(requests)).toEqual(["/api/live/recordings/1"]));
+
+    // One that recorded nothing has no file to lose: it only leaves the list.
+    expect((await row("No Room")).getByRole("button", { name: "Remove from my list" })).toBeInTheDocument();
+  });
+});

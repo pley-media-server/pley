@@ -1208,7 +1208,7 @@ function RecordOn({ channel, program, className }: { channel: Channel; program: 
       disabled={record.isPending || cancel.isPending}
       onClick={() => {
         const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
-        if (recording) cancel.mutate({ id: recording.id }, onError);
+        if (recording) cancel.mutate({ id: recording.id, state: recording.state }, onError);
         else record.mutate({ channel_id: channel.id, now: true }, onError);
       }}
       className={className}
