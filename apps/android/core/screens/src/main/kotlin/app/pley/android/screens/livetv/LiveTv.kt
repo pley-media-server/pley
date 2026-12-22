@@ -27,8 +27,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** How a Live TV page shows the channels: the guide (channels by time) or cards. */
-enum class LiveView { Guide, Channels }
+/**
+ * What a Live TV page shows: the guide (channels by time), the channels as
+ * cards, or the recordings. Only the first two are kept for the profile
+ * ([LiveTv.keptView]): coming back, Live TV opens on the one kept.
+ */
+enum class LiveView { Guide, Channels, Recordings }
 
 /** A region ("UK") gathering its groups ("UK| Sport", "UK| News"…), with their channels' [count]. */
 data class GroupRegion(val region: String, val groups: List<LiveGroup>, val count: Int)
@@ -66,6 +70,25 @@ object LiveTv {
 
     /** How far ahead the guide goes from where it starts. */
     const val GUIDE_SPAN_S = 48 * 3600L
+
+    /**
+     * The views Live TV offers (packages/tv/test/fixtures/recordings.json,
+     * `live`): with channels ([available]) the guide, the channels and the
+     * recordings, the last even before there are any; without them, the
+     * recordings alone.
+     */
+    fun views(available: Boolean): List<LiveView> =
+        if (available) listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings) else listOf(LiveView.Recordings)
+
+    /** The view Live TV shows: [chosen] while it offers it, else Recordings, the one it always does. */
+    fun shownView(available: Boolean, chosen: LiveView): LiveView = if (chosen in views(available)) chosen else LiveView.Recordings
+
+    /** [name], kept for the profile, as a view to open on: Guide or Channels, never Recordings; `null` for anything else. */
+    fun keptView(name: String?): LiveView? = when (name) {
+        LiveView.Guide.name -> LiveView.Guide
+        LiveView.Channels.name -> LiveView.Channels
+        else -> null
+    }
 
     /** The regions of two or more groups, alphabetically, then the rest in the provider's order; one list with fewer than two regions. */
     fun groupSections(groups: List<LiveGroup>): GroupSections {

@@ -9,12 +9,14 @@ import app.pley.android.screens.PleyKey
 import app.pley.android.ui.tv.shell.Placeholder
 
 /**
- * Live TV on TVs, added to the app's back stack: the page with the guide
- * and the channels ([TvLiveTvScreen]), opened from the rail. The live
+ * Live TV on TVs, added to the app's back stack: the page with the guide,
+ * the channels and the recordings ([TvLiveTvScreen]), opened from the
+ * rail, and a recorded show's page ([TvRecordedShowScreen]). The live
  * player is a window of its own ([TvLivePlayerActivity]).
  */
 fun EntryProviderScope<NavKey>.liveTvEntries() {
     entry<PleyKey.LiveTv> { key -> WithGraph(key) { TvLiveTvScreen() } }
+    entry<PleyKey.RecordedShow> { key -> WithGraph(key) { TvRecordedShowScreen(key.group) } }
 }
 
 /**

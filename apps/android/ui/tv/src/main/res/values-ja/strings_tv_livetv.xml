@@ -83,4 +83,11 @@
     <string name="tv_live_player_unavailable">%1$sは再生されていません</string>
     <string name="tv_live_player_offline">サーバーに接続できません</string>
     <string name="tv_live_player_failed">%1$sを開始できませんでした</string>
+    <string name="tv_livetv_recordings">録画</string>
+    <string name="tv_livetv_recordings_recent">最近の録画</string>
+    <string name="tv_livetv_recordings_shows">番組</string>
+    <string name="tv_livetv_recordings_films">映画</string>
+    <string name="tv_livetv_recordings_empty_title">まだ録画はありません</string>
+    <string name="tv_livetv_recordings_empty_hint">PleyのWebアプリの番組表で録画した番組がここに表示されます。</string>
+    <string name="tv_livetv_recordings_failed">録画を読み込めませんでした</string>
 </resources>

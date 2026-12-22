@@ -80,4 +80,11 @@
     <string name="tv_live_player_unavailable">%1$s 채널이 재생되지 않습니다</string>
     <string name="tv_live_player_offline">서버에 연결할 수 없습니다</string>
     <string name="tv_live_player_failed">%1$s 시작 안 됨</string>
+    <string name="tv_livetv_recordings">녹화</string>
+    <string name="tv_livetv_recordings_recent">최근 녹화</string>
+    <string name="tv_livetv_recordings_shows">프로그램</string>
+    <string name="tv_livetv_recordings_films">영화</string>
+    <string name="tv_livetv_recordings_empty_title">아직 녹화가 없습니다</string>
+    <string name="tv_livetv_recordings_empty_hint">Pley 웹 앱의 편성표에서 녹화한 프로그램이 여기에 표시됩니다.</string>
+    <string name="tv_livetv_recordings_failed">녹화를 불러오지 못했습니다</string>
 </resources>

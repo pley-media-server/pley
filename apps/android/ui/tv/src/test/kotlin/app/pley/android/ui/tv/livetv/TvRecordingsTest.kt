@@ -1,0 +1,223 @@
+package app.pley.android.ui.tv.livetv
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.navigation3.runtime.NavKey
+import app.pley.android.data.Loadable
+import app.pley.android.model.LiveRecording
+import app.pley.android.model.LiveSummary
+import app.pley.android.network.ApiException
+import app.pley.android.player.PlayRequest
+import app.pley.android.screens.PleyKey
+import app.pley.android.screens.PlayerLauncher
+import app.pley.android.screens.livetv.LiveRecordingsViewModel
+import app.pley.android.screens.livetv.LiveTvDeps
+import app.pley.android.screens.livetv.LiveTvViewModel
+import app.pley.android.screens.livetv.LiveView
+import app.pley.android.screens.livetv.RecordedShowViewModel
+import app.pley.android.testing.data.FakeLiveTv
+import app.pley.android.ui.tv.R
+import app.pley.android.ui.tv.kit.KeyRepeatGate
+import app.pley.android.ui.tv.kit.LocalKeyRepeatGate
+import app.pley.android.ui.tv.kit.keyRepeatGate
+import app.pley.android.ui.tv.shell.LocalTvNavigator
+import app.pley.android.ui.tv.shell.RailState
+import app.pley.android.ui.tv.shell.TvNavigator
+import app.pley.android.ui.tv.theme.TvTheme
+import kotlin.reflect.KClass
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Live TV's Recordings on TV with the remote: its tab beside Guide and
+ * Channels, the page on it alone without channels, OK playing a recording
+ * where it stopped, a show's page, empty and failed.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w960dp-h540dp-xhdpi")
+@OptIn(ExperimentalTestApi::class)
+class TvRecordingsTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val store = ViewModelStore()
+    private val live = FakeLiveTv()
+    private val played = mutableListOf<PlayRequest>()
+    private val backStack = mutableListOf<NavKey>(PleyKey.LiveTv)
+    private val navigator = TvNavigator(backStack, RailState()) {}
+    private val gate = KeyRepeatGate(firstRepeatMs = 60_000) { compose.mainClock.currentTime }
+    private val deps = LiveTvDeps(
+        live = live,
+        launcher = object : PlayerLauncher {
+            override fun play(request: PlayRequest) {
+                played += request
+            }
+        },
+        origin = flowOf("http://nas:7539"),
+        compute = Dispatchers.Main,
+    )
+
+    @After
+    fun clear() = store.clear()
+
+    private fun <T : ViewModel> held(key: String, make: () -> T): T {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <V : ViewModel> create(modelClass: KClass<V>, extras: CreationExtras): V = make() as V
+        }
+        @Suppress("UNCHECKED_CAST")
+        return ViewModelProvider.create(store, factory)[key, ViewModel::class] as T
+    }
+
+    private fun show(content: @Composable () -> Unit) {
+        compose.setContent {
+            TvTheme {
+                CompositionLocalProvider(LocalKeyRepeatGate provides gate, LocalTvNavigator provides navigator) {
+                    Box(Modifier.keyRepeatGate(gate)) { content() }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun page(): LiveTvViewModel {
+        val page = held("page") { LiveTvViewModel(deps, SavedStateHandle()) }
+        val recordings = held("recordings") { LiveRecordingsViewModel(deps) }
+        show { TvLiveTvScreen(page, recordings) }
+        return page
+    }
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    private fun string(id: Int) = compose.activity.getString(id)
+
+    private fun recordingsOnly() {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+    }
+
+    @Test
+    fun `Recordings is a tab beside Guide and Channels, and focus stays on it when chosen`() {
+        val vm = page()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsSelected()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Channels").assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_recent)).assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_shows)).assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_films)).assertExists()
+        // The categories and the guide aren't drawn under Recordings.
+        compose.onNodeWithTag(TV_LIVE_GUIDE).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.tv_livetv_category_all)).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Quiz Night, S1 E2 · The Final Round", substring = true)[0].assertIsNotFocused()
+
+        // Back to the guide: as before.
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TV_LIVE_GUIDE).assertExists()
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertDoesNotExist()
+    }
+
+    @Test
+    fun `without channels the page opens on Recordings alone, its first recording in focus, and OK plays it where it stopped`() {
+        recordingsOnly()
+        page()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Channels").assertDoesNotExist()
+        assertEquals(emptyList<String>(), live.sent.filter { it.startsWith("guide") || it.startsWith("around") || it == "groups" })
+        assertEquals(emptyList<Int>(), live.pagesAsked)
+
+        // Recently recorded's first: S1 E2, stopped at 10 minutes.
+        val first = compose.onAllNodesWithContentDescription("Quiz Night, S1 E2 · The Final Round", substring = true)[0]
+        first.assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(9002L to 600_000L), played.map { it.itemId to it.startMs })
+        // Played, not opened: the item page isn't.
+        assertEquals(listOf<NavKey>(PleyKey.LiveTv), backStack)
+
+        // Up goes to the Recordings tab.
+        press(Key.DirectionUp)
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+    }
+
+    @Test
+    fun `a show's tile opens its page`() {
+        recordingsOnly()
+        page()
+        compose.onNodeWithContentDescription("Quiz Night, 2 episodes").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<NavKey>(PleyKey.LiveTv, PleyKey.RecordedShow("quiznight")), backStack)
+        assertEquals(emptyList<PlayRequest>(), played)
+    }
+
+    @Test
+    fun `a show's page has its episodes newest first, the newest in focus, and OK plays one`() {
+        val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
+        show { TvRecordedShowScreen("quiznight", vm) }
+        compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertExists()
+        compose.onNodeWithText("Quiz Night").assertExists()
+        compose.onNodeWithText("2 episodes").assertExists()
+        // The newest in focus; the one before it, watched, plays from the start.
+        compose.onNodeWithContentDescription("S1 E2 · The Final Round", substring = true).assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("S1 E1", substring = true).assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(9000L to 0L), played.map { it.itemId to it.startMs })
+    }
+
+    @Test
+    fun `nothing recorded says so, and leaves focus on the tab`() {
+        recordingsOnly()
+        live.recordings.value = Loadable.Ready(listOf(LiveRecording(id = 1, state = "scheduled", title = "Later")), fresh = true)
+        page()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_empty_title)).assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+    }
+
+    @Test
+    fun `a failure is told, and Retry asks again`() {
+        recordingsOnly()
+        live.recordings.value = Loadable.Failed(ApiException(500, "internal", "no"), stale = null)
+        page()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_failed)).assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_retry)).assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf("refresh recordings"), live.sent.filter { it == "refresh recordings" })
+    }
+}

@@ -95,4 +95,11 @@
     <string name="tv_live_player_unavailable">Kanał %1$s nie nadaje</string>
     <string name="tv_live_player_offline">Nie można połączyć się z twoim serwerem</string>
     <string name="tv_live_player_failed">Nie udało się uruchomić kanału %1$s</string>
+    <string name="tv_livetv_recordings">Nagrania</string>
+    <string name="tv_livetv_recordings_recent">Ostatnio nagrane</string>
+    <string name="tv_livetv_recordings_shows">Programy</string>
+    <string name="tv_livetv_recordings_films">Filmy</string>
+    <string name="tv_livetv_recordings_empty_title">Nic jeszcze nie nagrano</string>
+    <string name="tv_livetv_recordings_empty_hint">Tu pojawiają się programy nagrane z Programu TV w aplikacji internetowej Pley.</string>
+    <string name="tv_livetv_recordings_failed">Nie udało się wczytać nagrań</string>
 </resources>

@@ -4,8 +4,6 @@
     <plurals name="livetv_entry_channels">
         <item quantity="other">%1$,dチャンネル</item>
     </plurals>
-    <string name="livetv_show_guide">番組表を表示</string>
-    <string name="livetv_show_channels">チャンネルを表示</string>
     <string name="livetv_search">チャンネル、グループ、放送中の番組を検索</string>
     <string name="livetv_search_clear">クリア</string>
     <string name="livetv_failed">ライブTVを読み込めませんでした</string>
@@ -93,4 +91,13 @@
     <string name="live_player_unavailable">%1$sは再生されていません</string>
     <string name="live_player_offline">サーバーに接続できません</string>
     <string name="live_player_failed">%1$sを開始できませんでした</string>
+    <string name="livetv_guide">番組表</string>
+    <string name="livetv_channels">チャンネル</string>
+    <string name="livetv_recordings">録画</string>
+    <string name="livetv_recordings_recent">最近の録画</string>
+    <string name="livetv_recordings_shows">番組</string>
+    <string name="livetv_recordings_films">映画</string>
+    <string name="livetv_recordings_empty_title">まだ録画はありません</string>
+    <string name="livetv_recordings_empty_hint">PleyのWebアプリの番組表で録画した番組がここに表示されます。</string>
+    <string name="livetv_recordings_failed">録画を読み込めませんでした</string>
 </resources>

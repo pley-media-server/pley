@@ -1,0 +1,115 @@
+package app.pley.android.screens.livetv
+
+import app.pley.android.model.LiveRecording
+import app.pley.android.model.LiveSummary
+import app.pley.android.model.PleyJson
+import java.io.File
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * Live TV's Recordings rules against packages/tv/test/fixtures/recordings.json,
+ * the rules every app follows: what plays, the rows and their order, where
+ * each recording starts, and when Live TV shows and which views it offers.
+ */
+class LiveRecordingsTest {
+    private val fixture: JsonObject by lazy {
+        val here = File("").absoluteFile
+        val file = generateSequence(here) { it.parentFile }
+            .map { File(it, "packages/tv/test/fixtures/recordings.json") }
+            .firstOrNull { it.isFile }
+            ?: error("no packages/tv/test/fixtures/recordings.json above $here")
+        PleyJson.parseToJsonElement(file.readText()).jsonObject
+    }
+
+    private fun ids(value: Any?): List<Long> = (value as JsonArray).map { it.jsonPrimitive.long }
+
+    @Test
+    fun recentlyRecordedHoldsAsManyAsTheFixtureSays() {
+        assertEquals(fixture.getValue("recent_limit").jsonPrimitive.int, LiveRecordings.RECENT)
+    }
+
+    @Test
+    fun everyCaseHasTheFixturesRows() {
+        val cases = fixture.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(4, cases.size)
+        for (case in cases) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val recordings = PleyJson.decodeFromJsonElement(ListSerializer(LiveRecording.serializer()), case.getValue("recordings"))
+            val out = case.getValue("out").jsonObject
+            val rows = LiveRecordings.rows(recordings)
+
+            assertEquals("$name: recent", ids(out["recent"]), rows.recent.map { it.id })
+            assertEquals("$name: films", ids(out["films"]), rows.films.map { it.id })
+            assertEquals("$name: empty", out.getValue("empty").jsonPrimitive.boolean, rows.empty)
+            val shows = out.getValue("shows").jsonArray.map { it.jsonObject }
+            assertEquals("$name: shows", shows.map { it.getValue("group").jsonPrimitive.content }, rows.shows.map { it.group })
+            for ((expected, show) in shows.zip(rows.shows)) {
+                val group = show.group
+                assertEquals("$name, $group: title", expected.getValue("title").jsonPrimitive.content, show.title)
+                assertEquals("$name, $group: count", expected.getValue("count").jsonPrimitive.int, show.count)
+                assertEquals("$name, $group: unwatched", expected.getValue("unwatched").jsonPrimitive.int, show.unwatched)
+                assertEquals("$name, $group: latest", expected.getValue("latest").jsonPrimitive.long, show.latest.id)
+                assertEquals("$name, $group: episodes", ids(expected["episodes"]), show.episodes.map { it.id })
+            }
+
+            // Where each that plays starts; the others don't play at all.
+            val starts = out.getValue("start_ms").jsonObject.mapKeys { it.key.toLong() }.mapValues { it.value.jsonPrimitive.long }
+            assertEquals("$name: what plays", starts.keys, recordings.filter(LiveRecordings::plays).map { it.id }.toSet())
+            for (recording in recordings) {
+                val start = starts[recording.id]
+                val request = LiveRecordings.playRequest(recording)
+                if (start == null) {
+                    assertNull("$name, ${recording.id}: plays", request)
+                } else {
+                    assertEquals("$name, ${recording.id}: start", start, LiveRecordings.startMs(recording))
+                    assertEquals("$name, ${recording.id}: item", recording.itemId, request?.itemId)
+                    assertEquals("$name, ${recording.id}: request's start", start, request?.startMs)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun liveTvShowsWithChannelsOrRecordings() {
+        val cases = fixture.getValue("live").jsonArray.map { it.jsonObject }
+        assertEquals(4, cases.size)
+        for (case in cases) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val available = case.getValue("available").jsonPrimitive.boolean
+            val summary = LiveSummary(available = available, allowed = true, hasRecordings = case.getValue("has_recordings").jsonPrimitive.boolean)
+            val out = case.getValue("out").jsonObject
+            val shown = out.getValue("shown").jsonPrimitive.boolean
+            assertEquals("$name: shown", shown, summary.shown)
+            val views = out.getValue("views").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals("$name: views", views, if (shown) LiveTv.views(available).map { it.name.lowercase() } else emptyList<String>())
+            when (val opens = out.getValue("opens").takeUnless { it is JsonNull }?.jsonPrimitive?.content) {
+                // The view kept, Guide or Channels, whichever it is.
+                "kept" -> for (kept in listOf(LiveView.Guide, LiveView.Channels)) assertEquals("$name: opens", kept, LiveTv.shownView(available, kept))
+                "recordings" -> for (kept in LiveView.entries) assertEquals("$name: opens", LiveView.Recordings, LiveTv.shownView(available, kept))
+                null -> assertEquals(name, false, shown)
+                else -> error("$name: opens $opens")
+            }
+        }
+    }
+
+    @Test
+    fun theViewKeptIsNeverRecordings() {
+        assertEquals(LiveView.Guide, LiveTv.keptView("Guide"))
+        assertEquals(LiveView.Channels, LiveTv.keptView("Channels"))
+        assertNull(LiveTv.keptView("Recordings"))
+        assertNull(LiveTv.keptView("guide"))
+        assertNull(LiveTv.keptView(null))
+    }
+}

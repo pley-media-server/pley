@@ -5,8 +5,6 @@
         <item quantity="one">%1$,d Sender</item>
         <item quantity="other">%1$,d Sender</item>
     </plurals>
-    <string name="livetv_show_guide">TV-Programm zeigen</string>
-    <string name="livetv_show_channels">Sender zeigen</string>
     <string name="livetv_search">Sender, Gruppen und Sendungen suchen</string>
     <string name="livetv_search_clear">Löschen</string>
     <string name="livetv_failed">Live-TV wurde nicht geladen</string>
@@ -95,4 +93,13 @@
     <string name="live_player_unavailable">%1$s sendet gerade nicht</string>
     <string name="live_player_offline">Dein Server ist nicht erreichbar</string>
     <string name="live_player_failed">%1$s ist nicht gestartet</string>
+    <string name="livetv_guide">Programm</string>
+    <string name="livetv_channels">Sender</string>
+    <string name="livetv_recordings">Aufnahmen</string>
+    <string name="livetv_recordings_recent">Zuletzt aufgenommen</string>
+    <string name="livetv_recordings_shows">Sendungen</string>
+    <string name="livetv_recordings_films">Filme</string>
+    <string name="livetv_recordings_empty_title">Noch nichts aufgenommen</string>
+    <string name="livetv_recordings_empty_hint">Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier.</string>
+    <string name="livetv_recordings_failed">Die Aufnahmen wurden nicht geladen</string>
 </resources>

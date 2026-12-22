@@ -10,11 +10,14 @@ import app.pley.android.ui.phone.shell.Placeholder
 
 /**
  * Live TV on phones, added to the app's back stacks: the page with the
- * guide and the channels ([PhoneLiveTvScreen]), opened from the Libraries
- * tab. The live player is a window of its own ([LivePlayerActivity]).
+ * guide, the channels and the recordings ([PhoneLiveTvScreen]), opened
+ * from the Libraries tab, and a recorded show's page
+ * ([PhoneRecordedShowScreen]). The live player is a window of its own
+ * ([LivePlayerActivity]).
  */
 fun EntryProviderScope<NavKey>.liveTvEntries() {
     entry<PleyKey.LiveTv> { key -> WithGraph(key) { PhoneLiveTvScreen() } }
+    entry<PleyKey.RecordedShow> { key -> WithGraph(key) { PhoneRecordedShowScreen(key.group) } }
 }
 
 /**

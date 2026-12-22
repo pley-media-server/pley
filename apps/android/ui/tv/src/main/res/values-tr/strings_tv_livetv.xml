@@ -84,4 +84,11 @@
     <string name="tv_live_player_unavailable">Oynatılmıyor: %1$s</string>
     <string name="tv_live_player_offline">Sunucunuza ulaşılamıyor</string>
     <string name="tv_live_player_failed">Başlatılamadı: %1$s</string>
+    <string name="tv_livetv_recordings">Kayıtlar</string>
+    <string name="tv_livetv_recordings_recent">Son kaydedilenler</string>
+    <string name="tv_livetv_recordings_shows">Programlar</string>
+    <string name="tv_livetv_recordings_films">Filmler</string>
+    <string name="tv_livetv_recordings_empty_title">Henüz kayıt yok</string>
+    <string name="tv_livetv_recordings_empty_hint">Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.</string>
+    <string name="tv_livetv_recordings_failed">Kayıtlar yüklenemedi</string>
 </resources>

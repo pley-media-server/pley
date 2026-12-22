@@ -88,4 +88,11 @@
     <string name="tv_live_player_unavailable">%1$s 未播放</string>
     <string name="tv_live_player_offline">无法连接到服务器</string>
     <string name="tv_live_player_failed">%1$s 未能启动</string>
+    <string name="tv_livetv_recordings">录制</string>
+    <string name="tv_livetv_recordings_recent">最近录制</string>
+    <string name="tv_livetv_recordings_shows">节目</string>
+    <string name="tv_livetv_recordings_films">电影</string>
+    <string name="tv_livetv_recordings_empty_title">还没有录制内容</string>
+    <string name="tv_livetv_recordings_empty_hint">在 Pley 网页版的节目指南中录制的节目会显示在这里。</string>
+    <string name="tv_livetv_recordings_failed">录制内容未能加载</string>
 </resources>

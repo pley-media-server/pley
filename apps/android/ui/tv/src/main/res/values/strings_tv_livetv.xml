@@ -92,4 +92,11 @@
     <string name="tv_live_player_unavailable">%1$s isn\'t playing</string>
     <string name="tv_live_player_offline">Can\'t reach your server</string>
     <string name="tv_live_player_failed">%1$s didn\'t start</string>
+    <string name="tv_livetv_recordings">Recordings</string>
+    <string name="tv_livetv_recordings_recent">Recently recorded</string>
+    <string name="tv_livetv_recordings_shows">Shows</string>
+    <string name="tv_livetv_recordings_films">Films</string>
+    <string name="tv_livetv_recordings_empty_title">Nothing recorded yet</string>
+    <string name="tv_livetv_recordings_empty_hint">Programs recorded from the guide in Pley\'s web app show here.</string>
+    <string name="tv_livetv_recordings_failed">The recordings didn\'t load</string>
 </resources>

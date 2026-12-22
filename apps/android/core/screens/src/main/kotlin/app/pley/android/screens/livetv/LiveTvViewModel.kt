@@ -16,6 +16,7 @@ import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveGroup
 import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveProgram
+import app.pley.android.model.LiveSummary
 import app.pley.android.screens.PlayerLauncher
 import app.pley.android.screens.ScreensGraph
 import app.pley.android.screens.screensGraph
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -65,10 +67,13 @@ class LiveTvDeps(
 data class LivePage(
     /** Live TV is open to this profile (true until the server says). */
     val allowed: Boolean = true,
+    /** It has channels (true until the server says): without them, the recordings alone. */
+    val available: Boolean = true,
     /** The groups and the counts; `null` while unknown. */
     val groups: LiveGroups? = null,
     val category: LiveCategory = LiveCategory.All,
     val query: String = "",
+    /** The view shown: Recordings, whatever was chosen, without channels. */
     val view: LiveView = LiveView.Guide,
     /** The server's origin: logos and program pictures are on it. */
     val origin: String = "",
@@ -76,6 +81,9 @@ data class LivePage(
     val found: List<LiveGroup> = emptyList(),
 ) {
     val searching: Boolean get() = query.isNotBlank()
+
+    /** The views offered, as tabs: Guide, Channels and Recordings, or Recordings alone. */
+    val views: List<LiveView> get() = LiveTv.views(available)
 
     /** What the channels are: the category, or every channel while searching (search looks everywhere, as the web's). */
     val listed: LiveCategory get() = if (searching) LiveCategory.All else category
@@ -111,7 +119,10 @@ sealed interface LiveTvEvent {
  * The category and the view are kept with the page's saved state and for
  * the profile ([LiveTvViews], as the web keeps them in the browser), with
  * the channel last watched: Live TV opens as it was left, after a restart
- * too.
+ * too. Recordings ([LiveRecordingsViewModel]) is never the view kept: it
+ * shows until the page is left, and Live TV opens again on the guide or
+ * the channels. Without channels (`available` false, recordings alone) it
+ * is the only view, and neither the groups nor the channels are asked for.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
@@ -119,7 +130,23 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     private val chosen = MutableStateFlow(saved.get<String>(CATEGORY)?.let(LiveCategory::parse))
     private val category: Flow<LiveCategory> = chosen.filterNotNull()
     private val query = MutableStateFlow("")
-    private val view = MutableStateFlow(viewOf(saved[VIEW]) ?: LiveView.Guide)
+    private val view = MutableStateFlow(LiveTv.keptView(saved[VIEW]) ?: LiveView.Guide)
+
+    /**
+     * Whether Live TV has channels: `null` until the summary says, and while
+     * not, nothing of the channels is asked for. One that fails to load
+     * without one kept lists the channels as before, which say why.
+     */
+    private val available: Flow<Boolean> = deps.live.summary()
+        .map { load ->
+            when (load) {
+                is Loadable.Ready -> load.value.available
+                is Loadable.Failed -> load.stale?.available ?: true
+                Loadable.Loading -> null
+            }
+        }
+        .filterNotNull()
+        .distinctUntilChanged()
     private val eventChannel = Channel<LiveTvEvent>(Channel.BUFFERED)
 
     /** A favorite refused, to tell. */
@@ -136,25 +163,34 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /** Where the guide starts: the half hour before the one it opened in, fixed while the page is open. */
     val guideStart: Long = LiveTv.guideStart(deps.clock() / 1000)
 
+    /** The groups, with channels only: Live TV of recordings alone has none to ask for. */
+    private val groups: Flow<Loadable<LiveGroups>> = available.flatMapLatest { on ->
+        if (on) deps.live.groups() else flowOf(Loadable.Ready(LiveGroups(), fresh = true))
+    }
+
     val state: StateFlow<LivePage> = combine(
-        combine(deps.live.summary(), deps.live.groups(), deps.origin.map { it.orEmpty() }.distinctUntilChanged(), ::Triple),
+        combine(deps.live.summary(), groups, deps.origin.map { it.orEmpty() }.distinctUntilChanged(), ::Triple),
         category,
         query,
         view,
     ) { (summary, groups, origin), c, q, v ->
+        val available = summary.valueOrNull?.available ?: true
         LivePage(
             allowed = summary.valueOrNull?.allowed ?: true,
+            available = available,
             groups = groups.valueOrNull,
             category = c,
             query = q,
-            view = v,
+            view = LiveTv.shownView(available, v),
             origin = origin,
             found = LiveTv.foundGroups(groups.valueOrNull?.groups.orEmpty(), q),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), LivePage(category = chosen.value ?: LiveCategory.All, view = view.value))
 
-    /** The category listed: every channel while searching. */
-    private val listed: Flow<LiveCategory> = combine(category, query) { c, q -> if (q.isBlank()) c else LiveCategory.All }.distinctUntilChanged()
+    /** The category listed: every channel while searching; none without channels, so no page is asked for. */
+    private val listed: Flow<LiveCategory> = available.flatMapLatest { on ->
+        if (on) combine(category, query) { c, q -> if (q.isBlank()) c else LiveCategory.All } else emptyFlow()
+    }.distinctUntilChanged()
 
     private val paging = ChannelPaging(deps.live, listed, query, viewModelScope, deps.clock)
 
@@ -164,9 +200,10 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /**
      * Where the list opens: at the channel last watched, when it is in the
      * category (unsearched); at the top otherwise. Once per category,
-     * search and return from the player.
+     * search and return from the player. Nothing without channels.
      */
-    val landing: StateFlow<Landing?> = combine(category, query.map { it.trim() }.distinctUntilChanged(), LastWatched.channel, ::Triple)
+    val landing: StateFlow<Landing?> = available
+        .flatMapLatest { on -> if (on) combine(category, query.map { it.trim() }.distinctUntilChanged(), LastWatched.channel, ::Triple) else emptyFlow() }
         .flatMapLatest { (c, q, id) ->
             if (id == null || q.isNotEmpty()) {
                 flowOf(Landing(c, q, null))
@@ -208,7 +245,7 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         viewModelScope.launch {
             val kept = deps.views.of()
             if (LastWatched.channel.value == null) kept.channel?.let { LastWatched.channel.compareAndSet(null, it) }
-            if (saved.get<String>(VIEW) == null) viewOf(kept.view)?.let { view.value = it }
+            if (saved.get<String>(VIEW) == null) LiveTv.keptView(kept.view)?.let { view.value = it }
             if (chosen.value == null) chosen.value = kept.category?.let(LiveCategory::parse) ?: LiveCategory.All
         }
         // What's on moves on: a program listed as now that ended asks for the pages again.
@@ -224,8 +261,10 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         }
     }
 
+    /** Shows [value]; the guide and the channels are kept as the view to open on, the recordings never. */
     fun setView(value: LiveView) {
         view.value = value
+        if (value == LiveView.Recordings) return
         saved[VIEW] = value.name
         deps.work.launch { deps.views.keep(view = value.name) }
     }
@@ -287,8 +326,6 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         private const val VIEW = "live.view"
         private const val CATEGORY = "live.category"
 
-        private fun viewOf(name: String?): LiveView? = name?.let { runCatching { LiveView.valueOf(it) }.getOrNull() }
-
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer { LiveTvViewModel(LiveTvDeps.of(screensGraph()), createSavedStateHandle()) }
         }
@@ -297,19 +334,29 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
 
 /**
  * Whether Live TV has a way in (the phone's Libraries tab, the TV's
- * rail): open to this profile and with channels, as the web's sidebar
+ * rail): open to this profile, with channels or with recordings
+ * ([app.pley.android.model.LiveSummary.shown]), as the web's sidebar
  * shows it. `null` while unknown, so nothing pops in and out.
  */
 class LiveTvEntryViewModel(live: LiveTvRepository) : ViewModel() {
-    /** The channels there are when Live TV shows; 0 when it doesn't. */
-    val channels: StateFlow<Int?> = live.summary()
+    private val summary = live.summary()
         .map { load ->
             when (load) {
-                is Loadable.Ready -> load.value.channels.takeIf { load.value.available } ?: 0
-                is Loadable.Failed -> load.stale?.let { if (it.available) it.channels else 0 } ?: 0
+                is Loadable.Ready -> load.value
+                is Loadable.Failed -> load.stale ?: LiveSummary()
                 Loadable.Loading -> null
             }
         }
+
+    /** The channels there are when Live TV has them; 0 when it hasn't. */
+    val channels: StateFlow<Int?> = summary
+        .map { it?.let { s -> if (s.available) s.channels else 0 } }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(LiveTvViewModel.STOP_AFTER_MS), null)
+
+    /** Live TV shows: with channels, or with recordings alone. */
+    val shown: StateFlow<Boolean?> = summary
+        .map { it?.shown }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(LiveTvViewModel.STOP_AFTER_MS), null)
 

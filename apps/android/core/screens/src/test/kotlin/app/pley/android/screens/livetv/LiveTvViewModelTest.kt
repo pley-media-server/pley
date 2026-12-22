@@ -12,6 +12,7 @@ import app.pley.android.model.LiveChannel
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LivePlan
 import app.pley.android.model.LiveProgram
+import app.pley.android.model.LiveSummary
 import app.pley.android.network.ApiException
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.live.LivePlayback
@@ -208,6 +209,60 @@ class LiveTvViewModelTest {
         val vm = page(SavedStateHandle(mapOf("live.category" to "recent", "live.view" to "Guide")))
         assertEquals(LiveCategory.Recent, vm.state.value.category)
         assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
+    fun `Recordings shows until the page is left, and is never the view kept`() = liveTest {
+        val saved = SavedStateHandle()
+        val vm = page(saved)
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        vm.setView(LiveView.Channels)
+        vm.setView(LiveView.Recordings)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        // Kept: the channels, as before Recordings was chosen.
+        assertEquals("Channels", views.kept.view)
+        assertEquals(LiveView.Channels, page(saved).state.value.view)
+        assertEquals(LiveView.Channels, page().state.value.view)
+
+        // Guide and Channels keep themselves as before.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, vm.state.value.view)
+        assertEquals("Guide", views.kept.view)
+    }
+
+    @Test
+    fun `a view kept as Recordings opens on the guide`() = liveTest {
+        views.kept = LiveTvView("favorites", "Recordings", null)
+        assertEquals(LiveView.Guide, page().state.value.view)
+        assertEquals(LiveView.Guide, page(SavedStateHandle(mapOf("live.view" to "Recordings"))).state.value.view)
+    }
+
+    @Test
+    fun `with recordings and no channels, Live TV opens on them alone and asks for nothing of the channels`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        views.kept = LiveTvView("all", "Channels", 2)
+        val vm = page()
+        vm.showingRows(0, 40)
+        vm.showingTimes(vm.guideStart, vm.guideStart + 3 * 3600)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals(listOf(LiveView.Recordings), vm.state.value.views)
+        assertFalse(vm.state.value.available)
+        assertEquals(emptyList<Int>(), live.pagesAsked)
+        assertEquals(emptyList<String>(), live.sent.filter { it.startsWith("guide") || it.startsWith("around") || it == "groups" })
+        assertNull(vm.channels.value.total)
+        // Choosing a view of the channels shows Recordings all the same.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+
+        // Channels come: the guide, the channels and the recordings, on the view kept.
+        live.summary.value = Loadable.Ready(LiveSummary(available = true, allowed = true, channels = 3, hasRecordings = true), fresh = true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(203, vm.channels.value.total)
     }
 
     @Test

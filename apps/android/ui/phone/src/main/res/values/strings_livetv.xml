@@ -6,8 +6,6 @@
         <item quantity="one">%1$,d channel</item>
         <item quantity="other">%1$,d channels</item>
     </plurals>
-    <string name="livetv_show_guide">Show the guide</string>
-    <string name="livetv_show_channels">Show the channels</string>
     <string name="livetv_search">Search channels, groups and what\'s on</string>
     <string name="livetv_search_clear">Clear</string>
     <string name="livetv_failed">Live TV didn\'t load</string>
@@ -103,4 +101,13 @@
     <string name="live_player_unavailable">%1$s isn\'t playing</string>
     <string name="live_player_offline">Can\'t reach your server</string>
     <string name="live_player_failed">%1$s didn\'t start</string>
+    <string name="livetv_guide">Guide</string>
+    <string name="livetv_channels">Channels</string>
+    <string name="livetv_recordings">Recordings</string>
+    <string name="livetv_recordings_recent">Recently recorded</string>
+    <string name="livetv_recordings_shows">Shows</string>
+    <string name="livetv_recordings_films">Films</string>
+    <string name="livetv_recordings_empty_title">Nothing recorded yet</string>
+    <string name="livetv_recordings_empty_hint">Programs recorded from the guide in Pley\'s web app show here.</string>
+    <string name="livetv_recordings_failed">The recordings didn\'t load</string>
 </resources>
