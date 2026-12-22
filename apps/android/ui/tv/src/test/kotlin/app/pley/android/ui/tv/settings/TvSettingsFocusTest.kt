@@ -268,7 +268,7 @@ class TvSettingsFocusTest {
     @Test
     fun addressesSaysTheAddressInUseAndOpensItsPage() {
         show()
-        compose.press(Key.DirectionDown, times = 4)
+        compose.press(Key.DirectionDown, times = 5)
         category(Category.Server).assertIsFocused()
         compose.press(Key.DirectionRight)
         compose.press(Key.DirectionDown)
