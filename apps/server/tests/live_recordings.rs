@@ -141,6 +141,16 @@ fn guide_named(programs: &[Prog], at: i64, names: [&str; 3]) -> String {
     xml
 }
 
+/// A provider's guide, made as it's first read: its programs last seconds,
+/// which a busy computer may take to start the server that reads it.
+fn guide_route(make: impl Fn(i64) -> String + Send + Sync + 'static) -> axum::routing::MethodRouter<Arc<Provider>> {
+    let guide = Arc::new((std::sync::OnceLock::new(), make));
+    get(move || async move {
+        let (made, make) = &*guide;
+        ([(header::CONTENT_TYPE, "application/xml")], made.get_or_init(|| make(pley::util::now())).clone())
+    })
+}
+
 /// The stand-in provider: three channels sending MPEG-TS packets for as
 /// long as they are read, and a guide of `programs`.
 async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
@@ -153,11 +163,11 @@ async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
          #EXTINF:-1 tvg-id=\"two\" tvg-chno=\"2\",Two\n{base}/live/2.ts\n\
          #EXTINF:-1 tvg-id=\"three\" tvg-chno=\"3\",Three\n{base}/live/3.ts\n"
     );
-    let xml = guide(&programs, pley::util::now()).replace("BASE", &base);
+    let at = base.clone();
     let app = Router::new()
         .route("/picture.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], crate::live_tv::PNG) }))
         .route("/list.m3u", get(move || async move { playlist }))
-        .route("/guide.xml", get(move || async move { ([(header::CONTENT_TYPE, "application/xml")], xml) }))
+        .route("/guide.xml", guide_route(move |now| guide(&programs, now).replace("BASE", &at)))
         .route(
             "/live/{n}",
             get(|State(counts): State<Arc<Provider>>, Path(_n): Path<String>| async move {
@@ -1106,11 +1116,10 @@ async fn hdhomerun(programs: Vec<Prog>, tuners: usize) -> (String, Arc<Provider>
         {"GuideNumber": "2", "GuideName": "TWO", "URL": format!("{base}/auto/v2")},
         {"GuideNumber": "3", "GuideName": "THREE", "URL": format!("{base}/auto/v3")},
     ]);
-    let xml = guide_named(&programs, pley::util::now(), ["1", "2", "3"]);
     let app = Router::new()
         .route("/discover.json", get(move || async move { axum::Json(discover) }))
         .route("/lineup.json", get(move || async move { axum::Json(lineup) }))
-        .route("/guide.xml", get(move || async move { ([(header::CONTENT_TYPE, "application/xml")], xml) }))
+        .route("/guide.xml", guide_route(move |now| guide_named(&programs, now, ["1", "2", "3"])))
         .route(
             "/auto/{channel}",
             get(move |State(counts): State<Arc<Provider>>, Path(_c): Path<String>| async move {
