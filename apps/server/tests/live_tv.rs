@@ -1831,6 +1831,8 @@ async fn live_maker() -> (String, LiveMaker) {
                 // Made at most as tall as it was asked (`live<n>`: the n-th made).
                 let n = id.strip_prefix("live").and_then(|n| n.parse::<usize>().ok()).unwrap_or(1);
                 let asked = maker.created.lock().get(n - 1).and_then(|job| job["max_height"].as_i64());
+                // No hardware session is free by the time it is made.
+                let made = maker.playlists.load(Ordering::SeqCst) > 0;
                 Json(LiveStatus {
                     id,
                     state: if busy { LiveState::Failed } else { LiveState::Waiting },
@@ -1843,7 +1845,7 @@ async fn live_maker() -> (String, LiveMaker) {
                         bit_depth: Some(10),
                         audio_codec: Some("eac3".into()),
                         audio_channels: Some(6),
-                        video: "h264_nvenc".into(),
+                        video: if made { "libx264" } else { "h264_nvenc" }.into(),
                         audio: "aac".into(),
                         out_height: Some(asked.map_or(2160, |lines| lines.min(2160))),
                         video_kbps: Some(20000),
@@ -1918,6 +1920,7 @@ async fn a_channel_plays_as_the_provider_sends_it_with_no_transcode_until_hls_is
     // Administrators see what it is, and that nothing transcodes it.
     let tuner = &app.get("/api/live/tuners", &admin).await.body[0];
     assert_eq!((tuner["plan"]["video_codec"].as_str(), tuner["transcoding"].as_bool()), (Some("hevc"), Some(false)));
+    assert_eq!(tuner["plan"]["video"], "h264_nvenc");
 
     // Asked again (a player's details): the plan known, no other job.
     let mut settings = app.get("/api/live/settings", &admin).await.body;
@@ -1933,7 +1936,9 @@ async fn a_channel_plays_as_the_provider_sends_it_with_no_transcode_until_hls_is
     assert_eq!(playlist.status, StatusCode::OK, "{:?}", playlist.body);
     assert_eq!(maker.playlists.load(Ordering::SeqCst), 1);
     assert_eq!(maker.created.lock().len(), 1);
-    assert_eq!(app.get("/api/live/tuners", &admin).await.body[0]["transcoding"], true);
+    let tuner = &app.get("/api/live/tuners", &admin).await.body[0];
+    assert_eq!(tuner["transcoding"], true);
+    assert_eq!(tuner["plan"]["video"], "libx264", "what makes it, now that it is made");
 }
 
 /// A channel whose transcode can't be made (no slot free) tells an HLS

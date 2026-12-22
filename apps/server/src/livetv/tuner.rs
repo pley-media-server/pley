@@ -1264,7 +1264,16 @@ impl Tuners {
             let job = self.hls_job(&tuner, settings, hwaccel, asked).await?;
             match self.transcoder.live_playlist(&job).await {
                 Ok(text) => {
-                    tuner.state.lock().transcoding = true;
+                    let started = !std::mem::replace(&mut tuner.state.lock().transcoding, true);
+                    // What makes it is settled as it starts: the processor,
+                    // with no hardware session free.
+                    if started
+                        && asked.is_none()
+                        && let Ok(status) = self.transcoder.live_status(&job).await
+                        && status.plan.is_some()
+                    {
+                        tuner.state.lock().plan = status.plan;
+                    }
                     // A job of its own names its segments as the channel's own
                     // job does: their addresses say which ([`tagged`]).
                     return Ok(if asked.is_some() { tagged(&text, &job) } else { text });

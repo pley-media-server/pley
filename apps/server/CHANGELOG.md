@@ -18,6 +18,8 @@ describes how they are made.
 - A Live TV channel whose stream stands still is connected to again, or says
   it can't play, instead of staying frozen.
 - Taking Live TV away from an account stops what it's watching.
+- Live TV no longer goes over the limit on hardware sessions: more channels
+  are transcoded on the processor.
 - Failed sign-ins over IPv6 count by network, so changing address within one
   gives no more tries, and no made-up username can use up another account's.
 
