@@ -1075,10 +1075,12 @@ deleting are done in the web app ([API.md](API.md#recordings)).
 
 - **The rows:** Recently recorded (the newest 20), Shows and Films, wide
   tiles as Home's rows are, a row with nothing in it left out. Only
-  recordings that are done play. A show's tile has its newest recording's
-  picture, how many episodes it has, and the count of those not watched;
-  it opens a page of its episodes, newest first. The rules are every
-  app's, pinned by `packages/tv/test/fixtures/recordings.json`
+  recordings that are done play. One with neither an episode number nor a
+  subtitle says its channel, its day and the time it aired, which tells
+  a day's airings of one program apart. A show's tile has its newest
+  recording's picture, how many episodes it has, and the count of those
+  not watched; it opens a page of its episodes, newest first. The rules
+  are every app's, pinned by `packages/tv/test/fixtures/recordings.json`
   (`LiveRecordings` in `:core:screens`).
 - **Playing:** a recording plays in the video player from where it was
   stopped, or from the start once watched; it never opens the title's

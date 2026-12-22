@@ -262,13 +262,23 @@ private class RecordingWriter(private val resources: Resources, private val word
 
     private fun subtitle(r: LiveRecording): String? = r.subtitle?.takeIf { it.isNotBlank() }
 
-    /** Under a tile's title: the episode and its subtitle, else the subtitle, else the channel and the day. */
+    /**
+     * The channel and the day; for a recording with neither an episode's
+     * number nor a subtitle, the time it aired too, which alone tells it
+     * from the day's others.
+     */
+    private fun aired(r: LiveRecording): String {
+        val time = if (episode(r) == null && subtitle(r) == null) dates.time(r.start) else ""
+        return listOf(r.channelName, day(r.start), time).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** Under a tile's title: the episode and its subtitle, else the subtitle, else when it [aired]. */
     fun line(r: LiveRecording): String {
         val episode = episode(r)
         return when {
             episode != null -> listOfNotNull(episode, subtitle(r)).joinToString(" · ")
             subtitle(r) != null -> subtitle(r)!!
-            else -> listOf(r.channelName, day(r.start)).filter { it.isNotEmpty() }.joinToString(" · ")
+            else -> aired(r)
         }
     }
 
@@ -278,8 +288,8 @@ private class RecordingWriter(private val resources: Resources, private val word
     /** An episode's own name on its show's page: its episode and subtitle, else the recording's title. */
     fun episodeTitle(r: LiveRecording): String = listOfNotNull(episode(r), subtitle(r)).joinToString(" · ").ifEmpty { r.title }
 
-    /** Under it: how long it is (or is left), its channel and its day. */
-    fun episodeLine(r: LiveRecording): String = listOf(length(r), r.channelName, day(r.start)).filter { it.isNotEmpty() }.joinToString(" · ")
+    /** Under it: how long it is (or is left), and when it [aired]. */
+    fun episodeLine(r: LiveRecording): String = listOf(length(r), aired(r)).filter { it.isNotEmpty() }.joinToString(" · ")
 
     private fun resumes(r: LiveRecording): Boolean = !r.watched && r.positionMs > 0
 

@@ -279,14 +279,24 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
 
     private fun subtitle(r: LiveRecording): String? = r.subtitle?.takeIf { it.isNotBlank() }
 
-    /** Under a tile's title: the episode and its subtitle, else the subtitle, else the channel and the day. */
+    /**
+     * The channel and the day; for a recording with neither an episode's
+     * number nor a subtitle, the time it aired too, which alone tells it
+     * from the day's others.
+     */
+    private fun aired(r: LiveRecording): String {
+        val time = if (episode(r) == null && subtitle(r) == null) dates.time(r.start) else ""
+        return listOf(r.channelName, day(r.start), time).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** Under a tile's title: the episode and its subtitle, else the subtitle, else when it [aired]. */
     private fun line(r: LiveRecording): String {
         val episode = episode(r)
         val subtitle = subtitle(r)
         return when {
             episode != null -> listOfNotNull(episode, subtitle).joinToString(" · ")
             subtitle != null -> subtitle
-            else -> listOf(r.channelName, day(r.start)).filter { it.isNotEmpty() }.joinToString(" · ")
+            else -> aired(r)
         }
     }
 
@@ -321,13 +331,13 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
 
     /**
      * A recording's tile on its show's page, as an episode's: its episode
-     * and subtitle (else its title), then how long it is (or is left), its
-     * channel and its day.
+     * and subtitle (else its title), then how long it is (or is left), and
+     * when it [aired].
      */
     fun episodeTile(r: LiveRecording, origin: String): ArtworkTileModel {
         val title = listOfNotNull(episode(r), subtitle(r)).joinToString(" · ").ifEmpty { r.title }
         val length = if (resumes(r)) formatTimeLeft(r.positionMs, r.durationMs, words) else formatRuntime(r.durationMs, words)
-        return model(r, origin, title, listOf(length, r.channelName, day(r.start)).filter { it.isNotEmpty() }.joinToString(" · "))
+        return model(r, origin, title, listOf(length, aired(r)).filter { it.isNotEmpty() }.joinToString(" · "))
     }
 
     /** A show's tile: its newest recording's picture, its title, "N episodes", and how many aren't watched as the count badge. */

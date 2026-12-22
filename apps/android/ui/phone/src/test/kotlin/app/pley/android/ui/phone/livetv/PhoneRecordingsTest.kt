@@ -35,6 +35,8 @@ import app.pley.android.ui.phone.shell.LocalPhoneShell
 import app.pley.android.ui.phone.shell.PhoneShellState
 import app.pley.android.ui.phone.shell.rememberPhoneNavigation
 import app.pley.android.ui.phone.theme.PhoneTheme
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -204,6 +206,42 @@ class PhoneRecordingsTest {
         // Watched: from the start.
         assertEquals(listOf(9000L to 0L), played.map { it.itemId to it.startMs })
         assertEquals(emptyList<PleyKey>(), opened)
+    }
+
+    /** A news program's two airings of one day, with neither a number nor a subtitle, and one with a subtitle. */
+    private fun news(): List<LiveRecording> {
+        fun aired(id: Long, minute: Int, subtitle: String? = null) = LiveRecording(
+            id = id,
+            state = LiveRecording.DONE,
+            itemId = 9100 + id,
+            channelName = "Pley News",
+            title = "The World Tonight",
+            subtitle = subtitle,
+            group = "theworldtonight",
+            start = LocalDateTime.of(2026, 1, 2, 13, minute).atZone(ZoneId.systemDefault()).toEpochSecond(),
+            durationMs = 360_000,
+        )
+        return listOf(aired(1, 1, subtitle = "Election Special"), aired(2, 7), aired(3, 19))
+    }
+
+    @Test
+    fun aDaysAiringsWithNeitherANumberNorASubtitleSayWhenTheyAired() {
+        live.recordings.value = Loadable.Ready(news(), fresh = true)
+        val vm = held("recordings") { LiveRecordingsViewModel(deps) }
+        show { PhoneRecordings(vm = vm) }
+        compose.onNodeWithContentDescription("The World Tonight, Pley News · Fri, Jan 2 · 1:07 PM").assertExists()
+        compose.onNodeWithContentDescription("The World Tonight, Pley News · Fri, Jan 2 · 1:19 PM").assertExists()
+    }
+
+    @Test
+    fun aShowsPageSaysWhenADaysAiringsAired() {
+        live.recordings.value = Loadable.Ready(news(), fresh = true)
+        val vm = held("show") { RecordedShowViewModel("theworldtonight", deps) }
+        show { PhoneRecordedShowScreen("theworldtonight", "The World Tonight", vm) }
+        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2 · 1:07 PM").assertExists()
+        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2 · 1:19 PM").assertExists()
+        // One with a subtitle is told by it.
+        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2").assertExists()
     }
 
     @Test
