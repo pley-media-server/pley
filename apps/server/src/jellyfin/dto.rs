@@ -458,6 +458,16 @@ impl Batch {
     pub fn files(&self, id: i64) -> &[FileRow] {
         self.files.get(&id).map(Vec::as_slice).unwrap_or(&[])
     }
+
+    /// Lists `file` first among item `id`'s files, as the item's own: its
+    /// runtime, size, streams and chapters, and its media source first.
+    pub fn put_first(&mut self, id: i64, file: i64) {
+        if let Some(files) = self.files.get_mut(&id)
+            && let Some(at) = files.iter().position(|f| f.id == file)
+        {
+            files[..=at].rotate_right(1);
+        }
+    }
 }
 
 /// The seek-bar previews of the videos' files that have them, read from the
@@ -1101,7 +1111,7 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
         width: s.width,
         height: s.height,
         bit_rate: s.bitrate,
-        bit_depth: s.bit_depth,
+        bit_depth: s.video_bit_depth(),
         real_frame_rate: s.frame_rate,
         average_frame_rate: s.frame_rate,
         aspect_ratio: None,

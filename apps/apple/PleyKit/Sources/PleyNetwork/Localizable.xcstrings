@@ -22,6 +22,18 @@
             "value" : "Pley n’est pas autorisé à accéder à votre réseau local : autorisez-le dans Réglages → Confidentialité et sécurité → Réseau local"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyにローカルネットワークへのアクセスが許可されていません。［設定］→［プライバシーとセキュリティ］→［ローカルネットワーク］で許可してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley가 로컬 네트워크에 접근하도록 허용되지 않았습니다. 설정 → 개인정보 보호 및 보안 → 로컬 네트워크에서 허용하세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67,6 +79,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "un autre appareil répond à cette adresse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのアドレスでは別のデバイスが応答しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 주소에서 다른 기기가 응답합니다"
           }
         },
         "pl" : {
@@ -116,6 +140,18 @@
             "value" : "toutes les connexions du fournisseur de cette chaîne sont utilisées"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチャンネルのプロバイダーの接続がすべて使用中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채널 제공업체의 연결이 모두 사용 중입니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,6 +197,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sa connexion sécurisée a échoué"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全な接続に失敗しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보안 연결에 실패했습니다"
           }
         },
         "pl" : {
@@ -210,6 +258,18 @@
             "value" : "aucune réponse à temps"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間内に応答がありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제시간에 응답이 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -255,6 +315,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’existe pas"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのデバイスはありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그런 기기가 없습니다"
           }
         },
         "pl" : {
@@ -304,6 +376,18 @@
             "value" : "rien ne répond à cette adresse"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答がありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 주소에서 응답하는 것이 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -349,6 +433,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la lecture a été arrêtée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生が停止されました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생이 중지되었습니다"
           }
         },
         "pl" : {
@@ -398,6 +494,18 @@
             "value" : "la lecture a été arrêtée : %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生が停止されました：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생이 중지되었습니다: %@"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -443,6 +551,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la recherche de sous-titres n’est pas configurée sur ce serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーでは字幕検索が設定されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에는 자막 검색이 설정되어 있지 않습니다"
           }
         },
         "pl" : {
@@ -492,6 +612,18 @@
             "value" : "la recherche de sous-titres ne fonctionne pas sur ce serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーでは字幕検索が機能していません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에서 자막 검색이 작동하지 않습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -537,6 +669,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette adresse est inconnue sur ce réseau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このネットワークでは不明なアドレスです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 네트워크에서 알 수 없는 주소입니다"
           }
         },
         "pl" : {
@@ -586,6 +730,18 @@
             "value" : "ce n’est pas un serveur Pley"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleyサーバーではありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley 서버가 아닙니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -631,6 +787,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーのアドレスではありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 주소가 아닙니다"
           }
         },
         "pl" : {
@@ -680,6 +848,18 @@
             "value" : "ce n’est pas une adresse sur le serveur"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバー上のアドレスではありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 있는 주소가 아닙니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -725,6 +905,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion au serveur a échoué"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーへの接続に失敗しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결하지 못했습니다"
           }
         },
         "pl" : {
@@ -774,6 +966,18 @@
             "value" : "le téléchargement n’a pas pu être enregistré"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードを保存できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드를 저장할 수 없습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -819,6 +1023,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a donné une adresse qui n’est pas celle de ses médias"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーがメディアのものではないアドレスを返しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 미디어 주소가 아닌 주소를 보냈습니다"
           }
         },
         "pl" : {
@@ -868,6 +1084,18 @@
             "value" : "le serveur a refusé (%@, HTTP %@)"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが拒否しました（%@、HTTP %@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 거부했습니다 (%@, HTTP %@)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -913,6 +1141,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible (HTTP %@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答を読み取れませんでした（HTTP %@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버의 응답을 읽을 수 없습니다 (HTTP %@)"
           }
         },
         "pl" : {
@@ -962,6 +1202,18 @@
             "value" : "la réponse du serveur est trop volumineuse"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答が大きすぎます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버의 응답이 너무 큽니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1007,6 +1259,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette application n’a pas été autorisée à faire cela : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリにはその操作が許可されていません。許可するにはもう一度サインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱에는 그 작업이 허용되지 않았습니다. 허용하려면 다시 로그인하세요"
           }
         },
         "pl" : {
@@ -1056,6 +1320,18 @@
             "value" : "cet appareil n’est connecté à aucun réseau"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスはネットワークに接続されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기가 네트워크에 연결되어 있지 않습니다"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1101,6 +1377,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’ouvre les adresses http non chiffrées que sur votre réseau : ouvrez ce serveur par son adresse https, son adresse IP ou un nom sans points"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスでは、プレーンなhttpのアドレスはお使いのネットワーク上でのみ開けます。このサーバーはhttpsのアドレス、IPアドレス、またはドットのない名前で開いてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기는 일반 http 주소를 내 네트워크에서만 엽니다. 이 서버를 https 주소, IP 주소 또는 점이 없는 이름으로 여세요"
           }
         },
         "pl" : {
@@ -1150,6 +1438,18 @@
             "value" : "ce serveur répond à une autre adresse : ouvrez-le par celle-ci"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーは別のアドレスで応答しています。そのアドレスで開いてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 다른 주소에서 응답합니다. 그 주소로 여세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1195,6 +1495,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur est trop ancien pour cette application"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーはこのアプリには古すぎます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버는 이 앱에 비해 너무 오래되었습니다"
           }
         },
         "pl" : {
@@ -1244,6 +1556,18 @@
             "value" : "l’adresse de ce serveur n’est pas sur votre réseau et sa connexion n’est pas chiffrée : ouvrez-le par son adresse https pour vous connecter"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーのアドレスはネットワーク外にあり、接続が暗号化されていません。サインインするにはhttpsのアドレスで開いてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버의 주소는 내 네트워크에 있지 않으며 연결이 암호화되어 있지 않습니다. 로그인하려면 https 주소로 여세요"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1289,6 +1613,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "votre session a pris fin : reconnectez-vous"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインアウトされました。もう一度サインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그아웃되었습니다. 다시 로그인하세요"
           }
         },
         "pl" : {

@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -185,13 +187,21 @@ private fun TvShell(
     val rail = remember { RailState(content) }
     val offline = remember { TvOfflineState() }
     val overlays = remember { TvOverlays() }
-    val navigator = remember(backStack) { TvNavigator(backStack, rail, onExit) }
+    val switches = rememberSaveable { mutableIntStateOf(0) }
+    // The run of the app the pages are from: another one's come back after the system ended it.
+    var run by rememberSaveable { mutableStateOf(AppRun.id) }
+    val navigator = remember(backStack) {
+        TvNavigator(backStack, rail, switches, onExit).also {
+            if (run != AppRun.id) it.restored(start)
+            run = AppRun.id
+        }
+    }
     val tileActions = remember(backStack) { TvTileActionsState(content) { backStack.lastOrNull() } }
-    val pages = remember(rail) { RootUnderPages { rail.shown } }
+    val pages = remember(navigator) { RootUnderPages { navigator.inside } }
     val root = navigator.root ?: start
     rail.current = railCurrent(root, items + SettingsItem)
     // Signing in and choosing a profile are full screen.
-    rail.shown = root !is PleyKey.Servers && root !is PleyKey.Link && root !is PleyKey.SignIn && root !is PleyKey.Profiles
+    rail.shown = navigator.inside && !navigator.switchingProfile
     // Outside a profile (those same screens), Midnight in its own accent; inside, the profile's pick.
     val outside = !rail.shown
     val palette = Appearance.paletteFor(outside)
@@ -213,7 +223,7 @@ private fun TvShell(
     LaunchedEffect(source, offline) { source.serverAnswered.collect { offline.answered() } }
     // A refused sign-in (the server ended it, or forgot it): that server's sign-in again, as on phones.
     LaunchedEffect(source, navigator) {
-        source.signedOut.collect { issuer -> if (rail.shown) navigator.restart(PleyKey.Link(issuer)) }
+        source.signedOut.collect(navigator::signedOut)
     }
 
     // Music a remote cast here: Now Playing, as the TV's own Play opens it, saying where it came from.
@@ -245,6 +255,19 @@ private fun TvShell(
     // The rail's page again: back to where focus was on it. Another page: its own initial focus.
     val select: (PleyKey) -> Unit = { key ->
         if (navigator.root == key && backStack.size == 1) rail.backToContent() else navigator.restart(key)
+    }
+    val entries = entryProvider(fallback = { key -> NavEntry(key) { placeholder(it) } }) {
+        onboardingEntries()
+        homeEntries()
+        libraryEntries()
+        itemEntries()
+        searchEntries()
+        playlistsEntries()
+        liveTvEntries()
+        accountEntries()
+        musicEntries()
+        requestsEntries()
+        driveEntries()
     }
     TvPalette(palette) {
         // The window under the pages, in the same colors (docs/THEMES.md).
@@ -288,19 +311,7 @@ private fun TvShell(
                         transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                         popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                         predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                        entryProvider = entryProvider(fallback = { key -> NavEntry(key) { placeholder(it) } }) {
-                            onboardingEntries()
-                            homeEntries()
-                            libraryEntries()
-                            itemEntries()
-                            searchEntries()
-                            playlistsEntries()
-                            liveTvEntries()
-                            accountEntries()
-                            musicEntries()
-                            requestsEntries()
-                            driveEntries()
-                        },
+                        entryProvider = { key -> ofSwitch(navigator.generation, key, entries(key)) },
                     )
                 }
                 // Signing in and choosing a profile say for themselves when the server can't be reached.
@@ -319,7 +330,7 @@ private fun TvShell(
                     profile = profile,
                     rail = rail,
                     onSelect = { select(it.key) },
-                    onProfile = { select(PleyKey.Profiles()) },
+                    onProfile = { navigator.open(PleyKey.Profiles()) },
                     offline = offline.offline,
                 )
             }
@@ -336,15 +347,18 @@ private const val RAIL_DIM = 0.5f
  * when that one is gone (Resume that became Play). Left to Compose, it
  * lands in the rail. Not when focus was in the rail already. While
  * requests' news shows, focus goes back to it, and the page's place saved
- * as it came stays saved for when it closes.
+ * as it came stays saved for when it closes. The first time the window has
+ * focus, nothing was left: focus stays where the page put it already.
  */
 @Composable
 private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnderPages) {
     val window = LocalWindowInfo.current
     LaunchedEffect(window, rail, content, pages) {
         var inRail = false
+        var left = window.isWindowFocused
         snapshotFlow { window.isWindowFocused }.drop(1).collect { focused ->
             if (!focused) {
+                left = true
                 inRail = rail.hasFocus
                 if (!inRail) {
                     pages.saveFocus()
@@ -353,6 +367,7 @@ private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnd
                 }
             } else if (!inRail) {
                 withFrameNanos { }
+                if (!left && rail.contentFocused) return@collect
                 val notice = rail.notice
                 if (notice == null || !runCatching { notice.requestFocus() }.isSuccess) rail.backToContent()
             }

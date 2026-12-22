@@ -12,6 +12,81 @@ describes how they are made.
 
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
+
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
+## [0.1.26] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.24] - 2026-12-16
+
+### Changed
+
+- On TVs from 2020 on, a video played as it is that is resumed part way
+  starts at its place sooner: the TV's main player is told the place as it
+  opens the video, rather than moved there once it has.
+- On 2019 TVs, a video that can't be played as it is keeps surround
+  sound (AC-3 5.1) instead of stereo. Settings → Audio can turn that off,
+  for a TV that plays such videos without sound.
+
+### Fixed
+
+- A TV that learned to avoid seeks in videos or music played as they are
+  tries them again after the server is updated, so they keep their own
+  sound.
+- On TVs from before 2020, a short skip that the TV itself doesn't make in
+  a video gets there.
+
+## [0.1.23] - 2026-12-12
+
+### Added
+
+- Pley is also in Japanese (日本語), picked with the globe or under
+  Settings → Profile → Language.
+- Pley is also in Korean (한국어), picked with the globe or under
+  Settings → Profile → Language.
+
+### Fixed
+
+- On TVs from before 2020, a video played as it is that is resumed part way,
+  or skipped in before it plays, starts at that place with its own sound,
+  rather than as a stream with stereo sound: the place is asked for again
+  once the video plays.
+- A skip or a resume in a kind of video the TV's main player refuses to seek
+  in keeps the video's own sound where the TV's other player can play it,
+  also once the TV has learned that such videos refuse seeks. What a TV had
+  learned of such videos before this version is forgotten once.
+- When such a seek starts a new session all the same, the server log also
+  says why the TV's other player didn't take the video.
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "9:05 PM".
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- In Chinese, why a request was declined and when you can ask again follow one
+  another with no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
+
+## [0.1.22] - 2026-12-10
+
+### Added
+
 - Pley is also in Turkish, picked with the globe or under Settings →
   Profile → Language.
 
@@ -25,7 +100,8 @@ describes how they are made.
 - A skip or a resume part way through a 4K HDR or Dolby Vision video
   played as it is on a 2019 or older TV keeps the video's own sound
   (Dolby, 5.1) where the TV's player can seek in it, rather than
-  converting it to stereo for the rest of the video.
+  converting it to stereo for the rest of the video, also on a TV that
+  had already learned it can't seek in such videos.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
 - Live TV no longer covers a channel's picture with the radio card when
@@ -33,6 +109,9 @@ describes how they are made.
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
   as "İngilizce – SDH".
+- On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
+  tab and the other pages of rows are hidden above the focused one, where
+  they stayed on screen over the text at the top.
 
 ## [0.1.21] - 2026-12-06
 
@@ -331,7 +410,12 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03

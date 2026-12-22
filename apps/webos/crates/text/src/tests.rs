@@ -49,7 +49,10 @@ fn line_text(engine: &TextEngine, layout: &TextLayout, line: usize) -> String {
         .iter()
         .map(|glyph| {
             let face = engine.fonts().face(glyph.font).expect("a face for every glyph");
-            candidates.clone().find(|&c| face.ttf.glyph_index(c).map(|id| id.0) == Some(glyph.id)).unwrap_or('?')
+            candidates
+                .clone()
+                .find(|&c| face.font.charmap().map_unicode(c).map(|id| id.to_u32()) == Some(u32::from(glyph.id)))
+                .unwrap_or('?')
         })
         .collect()
 }
@@ -292,14 +295,17 @@ fn latin_extended_letters_come_from_the_second_file() {
 #[test]
 fn every_letter_the_latin_catalogs_write_is_in_the_bundled_roboto() {
     use pley_i18n::{Language, catalog};
-    // Chinese is drawn by the TV's own faces, and so are arrows and shapes (→, ▲) in every
-    // language. Every other character comes from Roboto's Latin and Latin Extended files, each from
-    // the file that has it: Polish's ó and „quotes” from the first, its ą, ę, ł, ś and ż from the
+    // Chinese, Japanese and Korean are drawn by the TV's own faces, and so are arrows and shapes (→,
+    // ▲) in every language. Every other character comes from Roboto's Latin and Latin Extended files,
+    // each from the file that has it: Polish's ó and „quotes” from the first, its ą, ę, ł, ś and ż from the
     // second; German's ä, ö, ü and ß from the first; Turkish's ç, ö and ü from the first, its ğ,
     // ı, İ and ş from the second.
     let symbol = |c: char| ('\u{2190}'..='\u{21FF}').contains(&c) || ('\u{25A0}'..='\u{25FF}').contains(&c);
     let mut letters = std::collections::BTreeSet::new();
-    for language in Language::ALL.into_iter().filter(|l| !matches!(l, Language::ZhCn | Language::ZhTw)) {
+    for language in Language::ALL
+        .into_iter()
+        .filter(|l| !matches!(l, Language::ZhCn | Language::ZhTw | Language::Ja | Language::Ko))
+    {
         let words = catalog(language).values().flat_map(|text| text.chars());
         letters.extend(words.filter(|&c| !c.is_whitespace() && !symbol(c)));
     }
