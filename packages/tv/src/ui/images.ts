@@ -114,7 +114,18 @@ export class ImageLoader {
 
   /** Fetches `url` ahead of need (the HTTP cache keeps it). */
   prefetch(url: string): void {
-    const release = this.load(url, () => release(), 10);
+    // `load` answers before it returns for a picture loaded already, or known to be missing.
+    let answered = false;
+    let release: (() => void) | null = null;
+    release = this.load(
+      url,
+      () => {
+        answered = true;
+        release?.();
+      },
+      10,
+    );
+    if (answered) release();
   }
 
   private pump(): void {
