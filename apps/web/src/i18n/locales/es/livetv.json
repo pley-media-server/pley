@@ -512,6 +512,7 @@
     "now": "Grabando ahora",
     "coming": "Próximas",
     "nothingComing": "No hay nada programado para grabar.",
+    "showAll": "Ver todas ({{n, number}})",
     "series": "Series",
     "recorded": "Grabadas",
     "recordingNow": "Grabando",

@@ -452,6 +452,7 @@
     "now": "録画中",
     "coming": "予定",
     "nothingComing": "録画の予定はありません。",
+    "showAll": "{{n, number}}件すべて表示",
     "series": "シリーズ",
     "recorded": "録画済み",
     "recordingNow": "録画中",

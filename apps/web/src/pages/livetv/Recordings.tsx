@@ -46,6 +46,9 @@ import { playUrl } from "@/lib/usePlayItem";
 import { formatGuideDay, formatSpan, useNow } from "./common";
 import { WhyNotRecord } from "./WhyNotRecord";
 
+/** How many recordings to come are shown at first: a program on every hour has a hundred. */
+const COMING_FIRST = 5;
+
 /** Live TV's recordings: under way, to come (conflicts said), series, and those done or failed. */
 export function Recordings() {
   const { t } = useTranslation(["livetv", "common"]);
@@ -56,6 +59,7 @@ export function Recordings() {
   const canRecord = summary?.can_record ?? false;
   // The rows, a thousand at most, name their days by it: they are drawn again when it changes, not at every tick.
   const today = new Date(useNow(30_000) * 1000).setHours(0, 0, 0, 0) / 1000;
+  const [allComing, setAllComing] = useState(false);
   // One asked for again that failed leaves what is shown.
   const failed = recordings.isLoadingError ? recordings : rules.isLoadingError ? rules : null;
   if (failed) {
@@ -100,8 +104,18 @@ export function Recordings() {
           ))}
         </Section>
       ) : null}
-      <Section title={t("recordings.coming")} empty={t("recordings.nothingComing")}>
-        {coming.map((r) => (
+      <Section
+        title={t("recordings.coming")}
+        empty={t("recordings.nothingComing")}
+        more={
+          coming.length > COMING_FIRST ? (
+            <Button variant="ghost" size="sm" onClick={() => setAllComing((all) => !all)} className="mt-2">
+              {allComing ? t("common:actions.showLess") : t("recordings.showAll", { n: coming.length })}
+            </Button>
+          ) : null
+        }
+      >
+        {(allComing ? coming : coming.slice(0, COMING_FIRST)).map((r) => (
           <RecordingRow key={r.id} recording={r} today={today} canRecord={canRecord} />
         ))}
       </Section>
@@ -197,7 +211,8 @@ function Failing({ recordings, admin }: { recordings: Recording[]; admin: boolea
   );
 }
 
-function Section({ title, empty, children }: { title: string; empty?: string; children: React.ReactNode[] }) {
+/** `more` goes under the list. */
+function Section({ title, empty, more, children }: { title: string; empty?: string; more?: React.ReactNode; children: React.ReactNode[] }) {
   return (
     <section>
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{title}</h2>
@@ -206,6 +221,7 @@ function Section({ title, empty, children }: { title: string; empty?: string; ch
       ) : (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-subtle">{empty}</p>
       )}
+      {more}
     </section>
   );
 }

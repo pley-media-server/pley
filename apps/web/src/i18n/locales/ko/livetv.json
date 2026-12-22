@@ -452,6 +452,7 @@
     "now": "지금 녹화 중",
     "coming": "예정",
     "nothingComing": "예정된 녹화가 없습니다.",
+    "showAll": "{{n, number}}개 모두 보기",
     "series": "시리즈",
     "recorded": "녹화됨",
     "recordingNow": "녹화 중",

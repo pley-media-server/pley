@@ -452,6 +452,7 @@
     "now": "正在录制",
     "coming": "即将录制",
     "nothingComing": "没有安排录制。",
+    "showAll": "显示全部 {{n, number}}",
     "series": "系列",
     "recorded": "已录制",
     "recordingNow": "录制中",

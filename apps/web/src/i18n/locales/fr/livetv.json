@@ -512,6 +512,7 @@
     "now": "En cours d'enregistrement",
     "coming": "À venir",
     "nothingComing": "Aucun enregistrement n'est prévu.",
+    "showAll": "Tout voir ({{n, number}})",
     "series": "Séries",
     "recorded": "Enregistrés",
     "recordingNow": "En cours",

@@ -178,6 +178,19 @@ describe("Recordings", () => {
     expect(screen.queryByText(/turned off|isn't open/)).not.toBeInTheDocument();
   });
 
+  it("shows the next few to come, then all of them when asked", async () => {
+    const user = userEvent.setup();
+    serve(() => Array.from({ length: 12 }, (_, i) => makeRecording({ id: i + 1, title: `Bulletin ${i + 1}`, start: 1_900_000_000 + i * 3600 })));
+    renderWithProviders(<Recordings />, { user: viewer });
+    expect(await screen.findByText("Bulletin 1")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText("Bulletin 5")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show all 12" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    await user.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  });
+
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
     const user = userEvent.setup();
     const waiting = { state: "failed", reason: "not_moved" } as const;

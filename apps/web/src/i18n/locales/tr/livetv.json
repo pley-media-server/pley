@@ -482,6 +482,7 @@
     "now": "Şimdi kaydediliyor",
     "coming": "Sıradakiler",
     "nothingComing": "Kaydedilecek bir şey planlanmadı.",
+    "showAll": "Tümünü göster ({{n, number}})",
     "series": "Diziler",
     "recorded": "Kaydedilenler",
     "recordingNow": "Kaydediliyor",

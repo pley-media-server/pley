@@ -482,6 +482,7 @@
     "now": "Wird aufgenommen",
     "coming": "Demnächst",
     "nothingComing": "Keine Aufnahme geplant.",
+    "showAll": "Alle {{n, number}} anzeigen",
     "series": "Serien",
     "recorded": "Aufgenommen",
     "recordingNow": "Läuft",

@@ -542,6 +542,7 @@
     "now": "Nagrywane teraz",
     "coming": "Zaplanowane",
     "nothingComing": "Nic nie jest zaplanowane do nagrania.",
+    "showAll": "Pokaż wszystkie ({{n, number}})",
     "series": "Seriale",
     "recorded": "Nagrane",
     "recordingNow": "Nagrywanie",

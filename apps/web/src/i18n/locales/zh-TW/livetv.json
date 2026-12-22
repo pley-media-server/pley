@@ -452,6 +452,7 @@
     "now": "正在錄影",
     "coming": "即將錄影",
     "nothingComing": "沒有排定錄影。",
+    "showAll": "顯示全部 {{n, number}}",
     "series": "系列",
     "recorded": "已錄影",
     "recordingNow": "錄影中",
