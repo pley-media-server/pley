@@ -88,7 +88,7 @@
     "recording": "녹화 중",
     "someoneElse": "다른 사람",
     "people_other": "{{count}}명",
-    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "connectionsWatching_other": "사용 중인 연결 {{count}}개:",
     "takeOver": "대신 여기서 시청",
     "noneToTake": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요."
   },

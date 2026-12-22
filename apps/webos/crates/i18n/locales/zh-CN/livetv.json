@@ -85,7 +85,7 @@
     "heldByYou": "你，在另一台设备上",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "其 {{count}} 个连接正在观看：",
+    "connectionsWatching_other": "其 {{count}} 个连接正在使用：",
     "recording": "录制中",
     "takeOver": "改在此处观看",
     "noneToTake": "可加入正在观看的频道，或待其停止后再试。",

@@ -88,7 +88,7 @@
     "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count}}人",
-    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
+    "connectionsWatching_other": "{{count}}件の接続が使用中です：",
     "takeOver": "代わりにここで視聴",
     "noneToTake": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
   },

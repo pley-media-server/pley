@@ -176,8 +176,8 @@ public class LiveRulesTests
         Assert.Equal("Recording · Ann, Bo", LiveText.Holders(new BusyConnection { Recording = true, Watchers = new[] { "Ann", "Bo" }, People = 2 }));
         Assert.Equal("Recording · Someone else", LiveText.Holders(new BusyConnection { Recording = true, People = 1 }));
         Assert.Equal("Recording · 3 people", LiveText.Holders(new BusyConnection { Recording = true, People = 3 }));
-        Assert.Equal("Its one connection is watching:", LiveText.ConnectionsWatching(1));
-        Assert.Equal("Its 2 connections are watching:", LiveText.ConnectionsWatching(2));
+        Assert.Equal("Its one connection is in use:", LiveText.ConnectionsWatching(1));
+        Assert.Equal("Its 2 connections are in use:", LiveText.ConnectionsWatching(2));
     }
 
     [Fact]

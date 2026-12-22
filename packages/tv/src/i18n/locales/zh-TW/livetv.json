@@ -102,7 +102,7 @@
     "watchAgain": "重新觀看",
     "otherChannels": "其他頻道",
     "next": "接下來 {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}} 個連線正在觀看：",
+    "connectionsWatching_other": "{{count}} 個連線正在使用：",
     "watchHere": "改為在這裡觀看",
     "andMore": "還有 {{count}} 個",
     "joinHint": "正在被觀看的頻道可以加入觀看，或等其中一個停止後再試。",

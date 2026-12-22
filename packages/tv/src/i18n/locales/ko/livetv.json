@@ -102,7 +102,7 @@
     "watchAgain": "다시 시청",
     "otherChannels": "다른 채널",
     "next": "다음  {{time}} · {{title}}",
-    "connectionsWatching_other": "연결 {{count}}개에서 시청 중:",
+    "connectionsWatching_other": "사용 중인 연결 {{count}}개:",
     "watchHere": "대신 여기서 시청",
     "andMore": "외 {{count}}개",
     "joinHint": "이미 시청 중인 채널에 함께 접속하거나, 하나가 종료된 뒤 다시 시도하세요.",

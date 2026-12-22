@@ -73,7 +73,7 @@
     <string name="live_player_back_to_guide">편성표로 돌아가기</string>
     <string name="live_player_busy">모든 연결이 사용 중입니다</string>
     <plurals name="live_player_connections_watching">
-        <item quantity="other">연결 %1$d개에서 시청 중:</item>
+        <item quantity="other">사용 중인 연결 %1$d개:</item>
     </plurals>
     <string name="live_player_recording">녹화 중</string>
     <string name="live_player_held_by_you">나(다른 기기)</string>

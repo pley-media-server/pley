@@ -308,7 +308,7 @@ private struct TVTrouble: View {
                 .accessibilityIdentifier("live.trouble.title")
             Text(trouble.message).multilineTextAlignment(.center)
             if trouble.kind == .busy {
-                Text("Its \(trouble.connections.count) connections are watching:")
+                Text("Its \(trouble.connections.count) connections are in use:")
                 ForEach(trouble.connections, id: \.channelId) { connection in
                     HStack(spacing: 30) {
                         VStack(alignment: .leading, spacing: 4) {

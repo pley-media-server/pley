@@ -102,7 +102,7 @@
     "watchAgain": "もう一度視聴",
     "otherChannels": "他のチャンネル",
     "next": "次  {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}}件の接続が視聴中です：",
+    "connectionsWatching_other": "{{count}}件の接続が使用中です：",
     "watchHere": "代わりにここで視聴",
     "andMore": "他{{count}}件",
     "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。",

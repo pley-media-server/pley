@@ -106,7 +106,7 @@
     "recording": "録画中",
     "someoneElse": "他のユーザー",
     "people_other": "{{count, number}}人",
-    "connectionsWatching_other": "{{count, number}}件の接続が視聴中です：",
+    "connectionsWatching_other": "{{count, number}}件の接続が使用中です：",
     "joinHint": "すでに視聴中のチャンネルには参加できます。または、どれかが停止してから再試行してください。"
   },
   "recordings": {

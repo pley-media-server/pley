@@ -405,7 +405,7 @@ fn every_connection_in_use_offers_to_watch_here_instead() {
         pressed_at: 0.0,
     });
     assert!(app.until(|a| a.shows("All connections are in use")), "no busy card");
-    assert!(app.shows("Its one connection is watching:"));
+    assert!(app.shows("Its one connection is in use:"));
     assert!(app.shows("You, on another device"));
     assert!(app.shows("Try again") && app.shows("Other channels") && app.shows("Back to the guide"));
     let take = app.id(&["trouble"]).with(("take", 0_u64));

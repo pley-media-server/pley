@@ -102,7 +102,7 @@
     "watchAgain": "重新观看",
     "otherChannels": "其他频道",
     "next": "接下来 {{time}} · {{title}}",
-    "connectionsWatching_other": "{{count}} 个连接正在观看：",
+    "connectionsWatching_other": "{{count}} 个连接正在使用：",
     "watchHere": "改为在这里观看",
     "andMore": "还有 {{count}} 个",
     "joinHint": "正在被观看的频道可以加入观看，或等其中一个停止后再试。",

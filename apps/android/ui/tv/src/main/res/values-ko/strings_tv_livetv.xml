@@ -56,7 +56,7 @@
     <string name="tv_live_player_groups">채널 그룹</string>
     <string name="tv_live_player_change_group">그룹 변경</string>
     <plurals name="tv_live_player_connections_watching">
-        <item quantity="other">연결 %1$d개에서 시청 중:</item>
+        <item quantity="other">사용 중인 연결 %1$d개:</item>
     </plurals>
     <string name="tv_live_player_recording">녹화 중</string>
     <string name="tv_live_player_held_by_you">나(다른 기기)</string>

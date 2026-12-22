@@ -107,7 +107,7 @@
     "you": "你，在另一台设备上",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "它的 {{count}} 个连接正在观看：",
+    "connectionsWatching_other": "它的 {{count}} 个连接正在使用：",
     "watchHere": "改为在这里观看",
     "joinHint": "可以加入已在观看的频道，或等某个停止后再试。",
     "watchAgain": "重新观看",

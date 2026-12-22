@@ -106,7 +106,7 @@
     "recording": "녹화 중",
     "someoneElse": "다른 사람",
     "people_other": "{{count, number}}명",
-    "connectionsWatching_other": "연결 {{count, number}}개에서 시청 중:",
+    "connectionsWatching_other": "사용 중인 연결 {{count, number}}개:",
     "joinHint": "이미 시청 중인 채널은 함께 볼 수 있습니다. 또는 시청 중인 채널 하나가 중지된 뒤 다시 시도하세요."
   },
   "recordings": {

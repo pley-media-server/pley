@@ -196,7 +196,7 @@ public static class LiveText
     /// <summary>"No channel 123".</summary>
     public static string NoChannel(string digits) => Strings.T("livetv.player.noChannel", ("number", digits));
 
-    /// <summary>"Its one connection is watching:", "Its 2 connections are watching:".</summary>
+    /// <summary>"Its one connection is in use:", "Its 2 connections are in use:".</summary>
     public static string ConnectionsWatching(int count) => Strings.Count("livetv.player.connectionsWatching", count);
 
     /// <summary>What holds a connection: "Recording", with who watches it too, if anyone; else who watches it.</summary>

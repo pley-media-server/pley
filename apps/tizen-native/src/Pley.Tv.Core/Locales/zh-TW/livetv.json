@@ -88,7 +88,7 @@
     "recording": "錄影中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "它的 {{count}} 個連線正在觀看：",
+    "connectionsWatching_other": "它的 {{count}} 個連線正在使用：",
     "takeOver": "改在這裡觀看",
     "noneToTake": "正在觀看的頻道可以加入，或等其停止後再試。"
   },

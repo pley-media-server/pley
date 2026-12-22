@@ -92,8 +92,8 @@
     "someoneElse": "Someone else",
     "people_one": "{{count}} person",
     "people_other": "{{count}} people",
-    "connectionsWatching_one": "Its one connection is watching:",
-    "connectionsWatching_other": "Its {{count}} connections are watching:",
+    "connectionsWatching_one": "Its one connection is in use:",
+    "connectionsWatching_other": "Its {{count}} connections are in use:",
     "takeOver": "Watch here instead",
     "noneToTake": "A channel already being watched can be joined, or try again once one is stopped."
   },

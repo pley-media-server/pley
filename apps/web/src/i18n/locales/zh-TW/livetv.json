@@ -107,7 +107,7 @@
     "you": "你，在另一臺裝置上",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "它的 {{count}} 個連線正在觀看：",
+    "connectionsWatching_other": "它的 {{count}} 個連線正在使用：",
     "watchHere": "改為在這裡觀看",
     "joinHint": "可以加入已在觀看的頻道，或等某個停止後再試。",
     "watchAgain": "重新觀看",

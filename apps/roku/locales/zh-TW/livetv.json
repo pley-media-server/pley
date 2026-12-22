@@ -106,7 +106,7 @@
     "recording": "錄影中",
     "someoneElse": "其他人",
     "people_other": "{{count, number}} 人",
-    "connectionsWatching_other": "它的 {{count, number}} 個連線正在觀看：",
+    "connectionsWatching_other": "它的 {{count, number}} 個連線正在使用：",
     "joinHint": "正在被觀看的頻道可以加入觀看，或等其中一個停止後再試。"
   },
   "recordings": {

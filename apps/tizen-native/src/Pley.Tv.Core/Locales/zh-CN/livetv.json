@@ -88,7 +88,7 @@
     "recording": "录制中",
     "someoneElse": "其他人",
     "people_other": "{{count}} 人",
-    "connectionsWatching_other": "它的 {{count}} 个连接正在观看：",
+    "connectionsWatching_other": "它的 {{count}} 个连接正在使用：",
     "takeOver": "改在这里观看",
     "noneToTake": "正在观看的频道可以加入，或等其停止后再试。"
   },

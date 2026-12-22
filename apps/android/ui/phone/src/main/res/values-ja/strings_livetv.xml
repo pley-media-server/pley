@@ -76,7 +76,7 @@
     <string name="live_player_back_to_guide">番組表に戻る</string>
     <string name="live_player_busy">すべての接続が使用中です</string>
     <plurals name="live_player_connections_watching">
-        <item quantity="other">%1$d件の接続が視聴中です：</item>
+        <item quantity="other">%1$d件の接続が使用中です：</item>
     </plurals>
     <string name="live_player_recording">録画中</string>
     <string name="live_player_held_by_you">あなた（別のデバイス）</string>
