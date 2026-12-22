@@ -270,6 +270,7 @@
       "expireConfirm": "Zapisz i usuń",
       "roomTitle": "Zrobić miejsce na nowe nagrania?",
       "roomMessage": "Nagrania zajmują więcej niż ustawione maksimum: gdy zacznie się następne, najstarsze, których nikt nie zachowuje ani nie odtwarza, są usuwane, aż się zmieszczą.",
+      "roomNowMessage": "Nagrania zajmują o {{size}} więcej niż ustawione maksimum. Trwa nagrywanie: po zapisaniu nagrania, których nikt nie zachowuje ani nie odtwarza, zostaną usunięte, aż się zmieszczą. Najpierw zachowaj te, które chcesz, w Nagraniach.",
       "expireMessage_one": "{{count}} nagranie, którego nikt nie zachowuje ({{size}}), jest starsze i zostanie usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
       "expireMessage_few": "{{count}} nagrania, których nikt nie zachowuje ({{size}}), są starsze i zostaną usunięte po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",
       "expireMessage_many": "{{count}} nagrań, których nikt nie zachowuje ({{size}}), jest starszych i zostanie usuniętych po zapisaniu. Najpierw zachowaj te, które chcesz, w Nagraniach.",

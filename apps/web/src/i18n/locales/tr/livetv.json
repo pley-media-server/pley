@@ -254,6 +254,7 @@
       "expireConfirm": "Kaydet ve sil",
       "roomTitle": "Yeni kayıtlara yer açılsın mı?",
       "roomMessage": "Kayıtlar ayarlanan en fazla alandan çok yer kaplıyor: bir sonraki kayıt başladığında, kimsenin saklamadığı ya da oynatmadığı en eski kayıtlar sığana kadar silinir.",
+      "roomNowMessage": "Kayıtlar ayarlanan en fazla alandan {{size}} daha çok yer kaplıyor. Şu anda kayıt yapılıyor: kaydettiğinizde, kimsenin saklamadığı ya da oynatmadığı kayıtlar sığana kadar silinir. İstediklerinizi önce Kayıtlar’da saklayın.",
       "expireMessage_one": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın.",
       "expireMessage_other": "Kimsenin saklamadığı {{count}} kayıt ({{size}}) bundan daha eski ve kaydettiğinizde silinecek. İstediklerinizi önce Kayıtlar’da saklayın.",
       "folderAway": "Bulunamadı: diski bağlı mı?",

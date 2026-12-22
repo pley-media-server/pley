@@ -1,7 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LiveSettings } from "@/api/livetv";
+import { makeRecording } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders } from "@/test/render";
 import { LiveTvSettings } from "./LiveTvSettings";
 
@@ -222,6 +223,42 @@ describe("Live TV's recording options", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Recordings can't be written there");
     expect(await screen.findByText(/Enter a full path, from the root/)).toBeInTheDocument();
     expect(screen.queryByText(/must be an absolute path/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["recording", "Delete old recordings now?", /take 30(\.0)?\sGB more than the most space set\. Something is recording now/, "Save and delete"],
+    ["scheduled", "Make room for new recordings?", /when the next one starts/, "Save"],
+  ] as const)("says when making room deletes recordings, with one %s", async (state, title, message, button) => {
+    const user = userEvent.setup();
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
+    const requests = mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => ({ ...SETTINGS, recording_enabled: true, recordings_max_gb: 50 }),
+      "GET /api/users": () => [],
+      "GET /api/live/recordings": () => [makeRecording({ state })],
+      "GET /api/live/recordings/space": () => ({
+        used_bytes: 80 * 2 ** 30,
+        recordings: 40,
+        max_bytes: 50 * 2 ** 30,
+        could_take_bytes: null,
+        min_free_auto: true,
+        min_free_bytes: 10 * 2 ** 30,
+        keep_days: 0,
+        make_room: false,
+        folders: [],
+      }),
+      "PUT /api/live/settings": (req) => req.body,
+    });
+    renderWithProviders(<LiveTvSettings />);
+    await user.click(await screen.findByRole("switch", { name: "Make room for new recordings" }));
+    await waitFor(() => expect(requests.some((r) => r.path === "/api/live/recordings/space")).toBe(true));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const question = await screen.findByRole("dialog", { name: title });
+    expect(question).toHaveTextContent(message);
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+    await user.click(within(question).getByRole("button", { name: button }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({ recordings_make_room: true }));
   });
 
   it("keeps free space automatic until a size is chosen, and warns before old recordings go", async () => {

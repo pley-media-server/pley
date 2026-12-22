@@ -148,6 +148,9 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
   const recordings = useRecordings(recording).data;
   const space = useRecordingsSpace(recording).data;
   const expiring = recording ? expiringNow(form, saved, recordings) : null;
+  // Making room deletes as a recording is written: at once while one is. Which go isn't known here (those everyone who
+  // asked for them has watched go first), only how much they must free.
+  const underWay = recordings?.some((r) => r.state === "recording" && !r.waiting) ?? false;
   const overNow =
     recording &&
     form.recordings_make_room &&
@@ -192,8 +195,13 @@ function OptionsForm({ part, saved }: { part: "options" | "recording"; saved: Li
         open={asking === "room"}
         onClose={() => setAsking(null)}
         onConfirm={store}
-        title={t("settings.options.roomTitle")}
-        message={t("settings.options.roomMessage")}
+        title={underWay ? t("settings.options.expireTitle") : t("settings.options.roomTitle")}
+        message={
+          underWay && space
+            ? t("settings.options.roomNowMessage", { size: formatBytes(space.used_bytes - form.recordings_max_gb * GB) })
+            : t("settings.options.roomMessage")
+        }
+        confirmLabel={underWay ? t("settings.options.expireConfirm") : t("common:actions.save")}
         danger
       />
 

@@ -254,6 +254,7 @@
       "expireConfirm": "Save and delete",
       "roomTitle": "Make room for new recordings?",
       "roomMessage": "Recordings take more than the most space set: when the next one starts, the oldest nobody keeps or is playing are deleted until they fit.",
+      "roomNowMessage": "Recordings take {{size}} more than the most space set. Something is recording now: once you save, recordings nobody keeps or is playing are deleted until they fit. Keep the ones you want first, under Recordings.",
       "expireMessage_one": "{{count}} recording nobody keeps ({{size}}) is older than this and is deleted once you save. Keep the ones you want first, under Recordings.",
       "expireMessage_other": "{{count}} recordings nobody keeps ({{size}}) are older than this and are deleted once you save. Keep the ones you want first, under Recordings.",
       "folderAway": "Can’t be found: is its disk connected?",

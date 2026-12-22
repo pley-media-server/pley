@@ -254,6 +254,7 @@
       "expireConfirm": "Speichern und löschen",
       "roomTitle": "Platz für neue Aufnahmen schaffen?",
       "roomMessage": "Aufnahmen belegen mehr als den höchsten eingestellten Platz: Beginnt die nächste, werden die ältesten, die niemand behält oder abspielt, gelöscht, bis sie passen.",
+      "roomNowMessage": "Aufnahmen belegen {{size}} mehr als den höchsten eingestellten Platz. Gerade wird aufgenommen: Sobald du speicherst, werden Aufnahmen, die niemand behält oder abspielt, gelöscht, bis sie passen. Behalte die gewünschten vorher unter Aufnahmen.",
       "expireMessage_one": "{{count}} Aufnahme, die niemand behält ({{size}}), ist älter und wird beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen.",
       "expireMessage_other": "{{count}} Aufnahmen, die niemand behält ({{size}}), sind älter und werden beim Speichern gelöscht. Behalte die gewünschten vorher unter Aufnahmen.",
       "folderAway": "Nicht gefunden: Ist der Datenträger angeschlossen?",

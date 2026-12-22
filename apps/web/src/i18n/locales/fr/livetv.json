@@ -262,6 +262,7 @@
       "expireConfirm": "Appliquer et supprimer",
       "roomTitle": "Faire de la place aux nouveaux enregistrements ?",
       "roomMessage": "Les enregistrements occupent plus que l’espace maximal choisi : au prochain enregistrement, les plus anciens que personne ne garde ni ne regarde sont supprimés jusqu’à ce qu’ils tiennent.",
+      "roomNowMessage": "Les enregistrements occupent {{size}} de plus que l’espace maximal choisi. Un enregistrement est en cours : dès que ce réglage sera appliqué, ceux que personne ne garde ni ne regarde seront supprimés jusqu’à ce qu’ils tiennent. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
       "expireMessage_one": "{{count}} enregistrement que personne ne garde ({{size}}) est plus ancien et sera supprimé dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
       "expireMessage_many": "{{count}} d’enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",
       "expireMessage_other": "{{count}} enregistrements que personne ne garde ({{size}}) sont plus anciens et seront supprimés dès que ce réglage sera appliqué. Gardez d’abord ceux que vous voulez, dans Enregistrements.",

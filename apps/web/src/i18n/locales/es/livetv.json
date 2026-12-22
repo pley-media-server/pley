@@ -262,6 +262,7 @@
       "expireConfirm": "Guardar y eliminar",
       "roomTitle": "¿Hacer sitio para nuevas grabaciones?",
       "roomMessage": "Las grabaciones ocupan más que el espacio máximo elegido: cuando empiece la próxima, se eliminan las más antiguas que nadie conserva ni reproduce hasta que quepan.",
+      "roomNowMessage": "Las grabaciones ocupan {{size}} más que el espacio máximo elegido. Ahora se está grabando algo: al guardar, se eliminan las que nadie conserva ni reproduce hasta que quepan. Conserva antes las que quieras, en Grabaciones.",
       "expireMessage_one": "{{count}} grabación que nadie conserva ({{size}}) es más antigua y se eliminará al guardar. Conserva antes las que quieras, en Grabaciones.",
       "expireMessage_many": "{{count}} de grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones.",
       "expireMessage_other": "{{count}} grabaciones que nadie conserva ({{size}}) son más antiguas y se eliminarán al guardar. Conserva antes las que quieras, en Grabaciones.",
