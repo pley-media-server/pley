@@ -211,6 +211,9 @@ pub struct AppState {
     account_libraries_from: u64,
     home_task: Option<Pending<Result<Hubs, ApiError>>>,
     live_task: Option<Pending<Result<LiveSummary, ApiError>>>,
+    /// The channels or the recordings changed while Live TV's summary was on its way: it is asked
+    /// again once it lands, as it may be from before the change ([`AppState::reload_live`]).
+    live_again: bool,
     requests: RequestState,
     requests_task: Option<Pending<Result<RequestSummary, ApiError>>>,
     catch_up_task: Option<Pending<Result<RequestList, ApiError>>>,
@@ -310,6 +313,7 @@ impl AppState {
             account_libraries_from: 0,
             home_task: None,
             live_task: None,
+            live_again: false,
             requests: RequestState::default(),
             requests_task: None,
             catch_up_task: None,
@@ -790,6 +794,7 @@ impl AppState {
         self.account_again = false;
         self.home_task = None;
         self.live_task = None;
+        self.live_again = false;
         self.requests.reset();
         self.requests_task = None;
         self.catch_up_task = None;
@@ -1152,6 +1157,17 @@ impl AppState {
         self.live_task = Some(Pending { generation: self.generation, promise: self.spawn(|api| api.live_summary()) });
     }
 
+    /// Asks whether Live TV shows because its channels or recordings changed. With an ask already
+    /// on its way, which may have been answered before the change, it is asked again once that
+    /// lands.
+    fn reload_live(&mut self) {
+        if self.live_task.is_some() {
+            self.live_again = true;
+            return;
+        }
+        self.load_live();
+    }
+
     /// Asks for Home's rows.
     pub fn load_home(&mut self) {
         if self.home_task.is_some() || self.api.is_none() {
@@ -1445,11 +1461,11 @@ impl AppState {
             }
             ServerEvent::WatchlistChanged => self.refresh(),
             ServerEvent::LiveChannelsChanged => {
-                self.load_live();
+                self.reload_live();
                 self.out.push(AppEvent::LiveChanged);
             }
             ServerEvent::LiveRecordingsChanged => {
-                self.load_live();
+                self.reload_live();
                 self.out.push(AppEvent::RecordingsChanged);
             }
             ServerEvent::UserStateChanged { item_ids, children } => {
@@ -1819,11 +1835,15 @@ impl AppState {
         let Some(answer) = task.take() else {
             if task.promise.failed() {
                 self.live_task = None;
+                if std::mem::take(&mut self.live_again) {
+                    self.load_live();
+                }
             }
             return;
         };
         let generation = task.generation;
         self.live_task = None;
+        let again = std::mem::take(&mut self.live_again);
         if generation != self.generation {
             return;
         }
@@ -1846,6 +1866,9 @@ impl AppState {
             Err(e) => self.report_failure(&e),
         }
         self.casts_changed();
+        if again {
+            self.load_live();
+        }
     }
 
     fn collect_profiles(&mut self) {
