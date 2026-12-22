@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { LiveSettings } from "@/api/livetv";
 import { mockApi, renderWithProviders } from "@/test/render";
 import { LiveTvSettings } from "./LiveTvSettings";
@@ -40,6 +40,31 @@ const check = (path: string, more: object) => ({
   problem: null,
   hint: null,
   ...more,
+});
+
+describe("Live TV's settings", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("changes tab, and closes, in a browser whose scrollIntoView answers a promise", async () => {
+    const user = userEvent.setup();
+    // As Chrome's does since 159; jsdom has none.
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: () => Promise.resolve() });
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("sources"));
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: false }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => SETTINGS,
+      "GET /api/users": () => [],
+    });
+    const { unmount } = renderWithProviders(<LiveTvSettings />);
+    await user.click(await screen.findByRole("tab", { name: /Recording/ }));
+    expect(await screen.findByRole("switch", { name: "Record Live TV" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    expect(await screen.findByLabelText("Open to")).toBeInTheDocument();
+    expect(() => unmount()).not.toThrow();
+  });
 });
 
 describe("Live TV's recording options", () => {

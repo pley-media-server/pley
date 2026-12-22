@@ -61,7 +61,10 @@ export function LiveTvSettings() {
   const hasSources = (sources.data?.length ?? 0) > 0;
   const shownTab = useRef<HTMLButtonElement>(null);
   // On a narrow screen the tabs scroll: the one shown, opened by a link too, is in view.
-  useEffect(() => shownTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), [tab]);
+  // (In braces: a browser whose `scrollIntoView` answers a promise would have React call it as the effect's cleanup.)
+  useEffect(() => {
+    shownTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [tab]);
   return (
     <div className="space-y-5 pb-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
