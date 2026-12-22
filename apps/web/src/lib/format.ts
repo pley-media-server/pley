@@ -1,6 +1,7 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary, RangeFilter, Resolution, TranscodeInfo } from "@/api/types";
 import { currentLocale, t } from "@/i18n";
 import { writeDate, writeDateTime } from "@/i18n/dates";
+import { caseless } from "./caseless";
 import { languageName } from "./languages";
 
 /** `make`'s value for the locale shown (see `currentLocale`), made once for each. */
@@ -71,6 +72,12 @@ export function formatBytes(bytes: number | null | undefined): string {
     i++;
   }
   return `${fixed(v, v >= 100 || i === 0 ? 0 : 1)} ${t(`format.bytes.${BYTE_UNITS[i] ?? "B"}`)}`;
+}
+
+/** A share, from 0 to 100, in the language shown: one decimal below 10%, "12%" above. */
+export function formatPercent(n: number): string {
+  const digits = n === 0 || n >= 10 ? 0 : 1;
+  return new Intl.NumberFormat(currentLocale(), { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
 }
 
 /**
@@ -323,7 +330,9 @@ export function isForcedSubtitle(s: MediaStream): boolean {
  * title when it doesn't name the language ("Signs & Songs").
  */
 function subtitleTitleRest(title: string, lang: string): string {
-  const at = title.toLowerCase().indexOf(lang.toLowerCase());
+  // Folded alike, the dotted İ too ("İNGİLİZCE SDH" names "İngilizce"); the
+  // fold keeps every letter, so `at` is a place in the title as it is.
+  const at = caseless(title).indexOf(caseless(lang));
   // A title that doesn't name the language is shown whole, unless it only says "Forced".
   if (at < 0) return /[0-9a-zÀ-￿]/i.test(title.replace(/\bforced\b/gi, "")) ? title : "";
   return (title.slice(0, at) + " " + title.slice(at + lang.length))
@@ -526,6 +535,15 @@ export function progressFraction(item: Pick<ItemSummary, "user_state" | "duratio
   const pos = item.user_state?.position_ms ?? 0;
   if (!pos || !item.duration_ms) return 0;
   return Math.min(1, Math.max(0, pos / item.duration_ms));
+}
+
+/**
+ * How far a tile shows an item played. A video's place shows on a rewatch
+ * too: a place is always an unfinished play. Anything else's shows only
+ * until it's finished.
+ */
+export function playedFraction(item: Pick<ItemSummary, "kind" | "user_state" | "duration_ms">): number {
+  return isPlayableVideo(item) || !item.user_state.watched ? progressFraction(item) : 0;
 }
 
 export function unwatchedCount(item: ItemSummary): number {

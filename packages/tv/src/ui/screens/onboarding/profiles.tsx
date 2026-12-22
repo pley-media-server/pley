@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { errorMessage, isApiError, unreachable, unreachableReason } from "../../../api/client";
 import type { HouseholdProfile, User } from "../../../api/types";
 import { SignedOutError, TokenError } from "../../../auth/tokens";
-import { t } from "../../../i18n";
+import { smallFirst, t } from "../../../i18n";
 import { useUi } from "../../context";
 import { ProfileAvatar } from "../../kit/avatar";
 import { Pill, TextButton } from "../../kit/buttons";
@@ -33,7 +33,7 @@ const FIT = 6;
 export function switchRefusal(e: unknown): { message: string; locked?: boolean; approve?: boolean; letThrough?: boolean; offline?: boolean } {
   if (unreachable(e)) {
     const reason = unreachableReason(e);
-    return { message: t("onboarding.profiles.cantReach", { reason: `${reason.charAt(0).toLowerCase()}${reason.slice(1)}` }), offline: true };
+    return { message: t("onboarding.profiles.cantReach", { reason: smallFirst(reason) }), offline: true };
   }
   if (e instanceof TokenError) {
     const reason = e.oauth?.reason;
@@ -341,8 +341,9 @@ function ProfileRow(p: { profiles: HouseholdProfile[]; busy: number | null; init
             onSelect={() => p.onPick(x)}
           >
             <div class="profile-ring-box">
-              <ProfileAvatar name={x.name} color={x.avatar_color} picture={x.avatar_url} size={100} locked={x.needs === "pin"} />
+              {/* Behind the lock, which sits across it. */}
               <div class="profile-ring" />
+              <ProfileAvatar name={x.name} color={x.avatar_color} picture={x.avatar_url} size={100} locked={x.needs === "pin"} />
             </div>
             <div class="profile-name t-label">{x.name}</div>
           </F>

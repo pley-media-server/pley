@@ -10,7 +10,8 @@
 //!   keyframe. Starting to watch on a device (`client_id`, and the
 //!   `<client_id>-stream` its stream reader goes by) ends what that device
 //!   watched before, so changing channels on a one-connection account just
-//!   works.
+//!   works; its reads of one channel's stream opened together both stay
+//!   ([`OPENED_TOGETHER`]).
 //! - Channels served as HLS by the provider are read segment by segment and
 //!   handed on as one MPEG-TS stream, with the sound of an audio rendition
 //!   kept apart from the picture put in ([`audio`]).
@@ -52,6 +53,14 @@ const VIEWER_GONE: Duration = Duration::from_secs(45);
 const BACKLOG_BYTES: usize = 2 << 20;
 /// Chunks a slow reader may fall behind before it skips some.
 const CHANNEL_CHUNKS: usize = 2048;
+/// Seconds within which a device's readers of one channel's stream were
+/// opened together, and both stay: a TV's player opens the stream twice as
+/// it starts and keeps either, and a reader ended while its response goes on
+/// would leave the channel unwatched. The LG app opens the first as it is
+/// given the channel, before its player asks, which may take a while on a
+/// slow start. One opened before that is a reader the device left (a TV that
+/// slept with its connection open), and the new one takes its place.
+const OPENED_TOGETHER: i64 = 30;
 /// The provider sending nothing this long breaks the connection.
 const STALL: Duration = Duration::from_secs(15);
 /// How long a channel whose transcode failed isn't asked to be made again.
@@ -92,6 +101,8 @@ pub struct Played {
 
 /// How a provider refusing the account (not the channel) begins.
 const REFUSED: &str = "the provider refused it";
+/// How an HDHomeRun with no tuner free begins: the channel isn't offline.
+const NO_TUNER: &str = "no tuner is free";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -361,6 +372,37 @@ fn device_of(client: &str) -> &str {
     client.strip_suffix("-stream").unwrap_or(client)
 }
 
+/// A device asking to watch ([`Tuners::watch`]): `ids`, the channel and its
+/// copies; `at`, now (unix seconds).
+struct Asked<'a> {
+    user_id: i64,
+    client: &'a str,
+    kind: ViewerKind,
+    ids: &'a [i64],
+    at: i64,
+}
+
+impl Asked<'_> {
+    /// Whether viewer `v` ends as this device asks: what it watched before,
+    /// and its stream reader of another channel. Its reader of this
+    /// channel's stream opened with this one stays ([`OPENED_TOGETHER`]).
+    fn ends(&self, v: &Viewer) -> bool {
+        let Some(theirs) = v.client_id.as_deref() else { return false };
+        if v.user_id != self.user_id {
+            return false;
+        }
+        let this_channel = self.ids.contains(&v.channel_id);
+        if self.kind == ViewerKind::Stream
+            && v.kind == ViewerKind::Stream
+            && this_channel
+            && self.at - v.started_at <= OPENED_TOGETHER
+        {
+            return false;
+        }
+        theirs == self.client || (device_of(theirs) == device_of(self.client) && !this_channel)
+    }
+}
+
 /// What a viewer whose connection `taker` took over to watch `channel` is
 /// told. The taker is named, with the channel, only to their own devices
 /// and to someone else in the home when they are in it too (`home`, as it
@@ -421,6 +463,8 @@ struct Tuner {
     source_name: String,
     url: String,
     user_agent: String,
+    /// An HDHomeRun's channel ([`Tune::device`]).
+    device: bool,
     started_at: i64,
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
@@ -500,6 +544,8 @@ pub struct Tuners {
     transcoder: Arc<Transcoder>,
     events: EventBus,
     http: reqwest::Client,
+    /// HDHomeRuns' streams: redirects elsewhere aren't followed.
+    device_http: reqwest::Client,
     tuners: Mutex<HashMap<i64, Arc<Tuner>>>,
     viewers: Mutex<HashMap<String, Viewer>>,
     /// Decisions to start a tuner, one at a time (they count connections).
@@ -519,6 +565,9 @@ pub struct Tune<'a> {
     pub source_name: String,
     pub max_connections: i64,
     pub user_agent: String,
+    /// The source is an HDHomeRun ([`super::hdhomerun`]): its streams are
+    /// MPEG-TS from the device itself, and a `503` means no tuner is free.
+    pub device: bool,
 }
 
 impl Tuners {
@@ -526,12 +575,14 @@ impl Tuners {
         transcoder: Arc<Transcoder>,
         events: EventBus,
         http: reqwest::Client,
+        device_http: reqwest::Client,
         played: mpsc::UnboundedSender<Played>,
     ) -> Arc<Self> {
         Arc::new(Self {
             transcoder,
             events,
             http,
+            device_http,
             tuners: Mutex::default(),
             viewers: Mutex::default(),
             starting: tokio::sync::Mutex::new(()),
@@ -708,12 +759,19 @@ impl Tuners {
         // What this device watched before ends: its connection is free. Its
         // stream reader of another channel too, though that response may not
         // have closed yet (channels changed quickly would find them all in use).
-        // A copy of this channel isn't another channel.
+        // A copy of this channel isn't another channel. A reader of this
+        // channel's stream opened just now stays ([`OPENED_TOGETHER`]).
         if let Some(client) = client_id.as_deref().filter(|c| !c.is_empty()) {
+            let asked = Asked { user_id: user.id, client, kind, ids: &ids, at: now() };
             self.viewers.lock().retain(|_, v| {
-                let Some(theirs) = v.client_id.as_deref() else { return true };
-                let same = theirs == client || (device_of(theirs) == device_of(client) && !ids.contains(&v.channel_id));
-                !(v.user_id == user.id && same)
+                let ends = asked.ends(v);
+                // A reader of this channel replaced ends its response too:
+                // one left going would play uncounted, and the channel would
+                // stop under it once nobody else watched.
+                if ends && v.kind == ViewerKind::Stream && ids.contains(&v.channel_id) {
+                    v.stopped.cancel();
+                }
+                !ends
             });
         }
         let session_id = uuid::Uuid::new_v4().simple().to_string();
@@ -858,6 +916,7 @@ impl Tuners {
             source_name: tune.source_name.clone(),
             url: tune.channel.stream_url.clone(),
             user_agent: tune.user_agent.clone(),
+            device: tune.device,
             started_at: now(),
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
@@ -867,7 +926,8 @@ impl Tuners {
         });
         tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, source = %tuner.source_name, "live channel tuned");
         self.tuners.lock().insert(tuner.channel_id, tuner.clone());
-        let (http, t) = (self.http.clone(), tuner.clone());
+        let http = if tune.device { self.device_http.clone() } else { self.http.clone() };
+        let t = tuner.clone();
         tokio::spawn(async move { pull(t, http).await });
         Ok(tuner)
     }
@@ -1360,9 +1420,12 @@ impl Tuners {
         user: &AuthUser,
     ) -> Result<impl Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static + use<>, AppError> {
         let viewer = self.viewer(session_id, user)?;
+        // Before anything can fail: a reader whose stream can't be read isn't
+        // left counted. After the check that it is the asker's, so a session
+        // of someone else's is never ended here.
+        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         let tuner = self.tuner_of(&viewer)?;
         let stream = tuner.subscribe().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?;
-        let guard = Leaves { tuners: self.clone(), session_id: session_id.to_owned() };
         Ok(stream
             .map(move |chunk| {
                 let _watching = &guard;
@@ -1475,13 +1538,16 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             Err(why) => why,
         };
         refused = why.starts_with(REFUSED);
+        // A device with no tuner free says so: trying again soon won't change it.
+        let no_tuner = why.starts_with(NO_TUNER);
         tracing::info!(channel = tuner.channel_id, attempt = failures, "live channel's connection broke: {why}");
         {
             let mut state = tuner.state.lock();
             state.error = Some(why);
             state.connected = false;
         }
-        if failures >= ATTEMPTS {
+        if failures >= ATTEMPTS || no_tuner {
+            refused |= no_tuner;
             break;
         }
         let wait = Duration::from_millis(500 * (1 << failures.min(4)));
@@ -1492,7 +1558,10 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
     }
     let gave_nothing = tuner.state.lock().bytes_in == 0;
     // Nothing ever came for it, and not for want of a connection: offline.
-    if gave_nothing && !refused && !tuner.stop.is_cancelled() {
+    // Not a tuner's channel: an antenna's signal comes and goes, and with
+    // nothing trying its channels again (a try would take a tuner), it would
+    // stay hidden for good.
+    if gave_nothing && !refused && !tuner.device && !tuner.stop.is_cancelled() {
         let _ = tuner.played.send(Played { channel_id: tuner.channel_id, played: false });
     }
     tuner.state.lock().ended = true;
@@ -1510,6 +1579,12 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         .map_err(|_| "the provider didn't answer".to_owned())?
         .map_err(|e| super::describe(&e))?;
     let status = resp.status();
+    if tuner.device && !status.is_success() {
+        let header = resp.headers().get("x-hdhomerun-error").and_then(|v| v.to_str().ok());
+        if let Some(why) = super::hdhomerun::no_tuner(header) {
+            return Err(format!("{NO_TUNER}: {why}"));
+        }
+    }
     if !status.is_success() {
         return Err(match status.as_u16() {
             401 | 403 | 458 | 509 => {
@@ -1526,7 +1601,12 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         .unwrap_or_default()
         .to_ascii_lowercase();
     let url = resp.url().clone();
-    if content_type.contains("mpegurl") || url.path().to_ascii_lowercase().ends_with(".m3u8") {
+    // A tuner sends MPEG-TS: a playlist would send Pley on to addresses elsewhere.
+    let playlist_path = url.path().to_ascii_lowercase().ends_with(".m3u8");
+    if tuner.device && (content_type.contains("mpegurl") || content_type.contains("text") || playlist_path) {
+        return Err("the HDHomeRun didn't send a video stream".to_owned());
+    }
+    if content_type.contains("mpegurl") || playlist_path {
         let text = read_text(resp).await?;
         return pull_hls(tuner, http, url, text).await;
     }
@@ -1534,7 +1614,7 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
         match tokio::time::timeout(STALL, resp.chunk()).await {
             Ok(Ok(Some(chunk))) => {
                 // An HLS playlist served as something else.
-                if tuner.state.lock().bytes_in == 0 && chunk.starts_with(b"#EXTM3U") {
+                if !tuner.device && tuner.state.lock().bytes_in == 0 && chunk.starts_with(b"#EXTM3U") {
                     let mut text = String::from_utf8_lossy(&chunk).into_owned();
                     text.push_str(&read_text(resp).await?);
                     return pull_hls(tuner, http, url, text).await;
@@ -1878,6 +1958,40 @@ mod tests {
     fn a_stream_reader_is_its_device() {
         assert_eq!(device_of("android-1-stream"), "android-1");
         assert_eq!(device_of("android-1"), "android-1");
+    }
+
+    #[test]
+    fn asking_to_watch_ends_what_the_device_watched_before() {
+        let of = |client: &str, kind, channel_id, started_at| Viewer {
+            client_id: Some(client.into()),
+            kind,
+            channel_id,
+            started_at,
+            ..viewer(1)
+        };
+        let (stream, hls) = (ViewerKind::Stream, ViewerKind::Hls);
+        let ask = |client, kind| Asked { user_id: 1, client, kind, ids: &[1, 7], at: 100 };
+        let reader = ask("tv-stream", stream);
+        // A reader of this channel opened with this one stays (a TV's player
+        // opens the stream twice), also on a copy of it; one opened long
+        // before is one the device left.
+        assert!(!reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER)));
+        assert!(!reader.ends(&of("tv-stream", stream, 7, 95)));
+        assert!(reader.ends(&of("tv-stream", stream, 1, 100 - OPENED_TOGETHER - 1)));
+        // Its reader of another channel ends however new; the watch session
+        // it reads for doesn't, nor another device's, another account's, or
+        // one that gave no id.
+        assert!(reader.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!reader.ends(&of("tv", hls, 1, 0)));
+        assert!(!reader.ends(&of("phone-stream", stream, 2, 0)));
+        assert!(!reader.ends(&Viewer { user_id: 2, ..of("tv-stream", stream, 2, 0) }));
+        assert!(!reader.ends(&Viewer { client_id: None, ..of("tv-stream", stream, 2, 0) }));
+        // A watch session asked again ends the one before and the device's
+        // readers of other channels; its reader of this channel stays.
+        let session = ask("tv", hls);
+        assert!(session.ends(&of("tv", hls, 1, 100)));
+        assert!(session.ends(&of("tv-stream", stream, 2, 100)));
+        assert!(!session.ends(&of("tv-stream", stream, 1, 0)));
     }
 
     #[test]

@@ -9,8 +9,10 @@
       "invitations": "Einladungen",
       "requests": "Anfragen",
       "server": "Server",
+      "metadata": "Metadaten",
       "transcoder": "Transcoder",
-      "network": "Netzwerk"
+      "network": "Netzwerk",
+      "troubleshooting": "Fehlerbehebung"
     }
   },
   "form": {
@@ -35,55 +37,6 @@
     "serverNameHint": "Wird auf dem Anmeldebildschirm angezeigt.",
     "country": "Land",
     "countryHint": "Für die Altersfreigaben der Titel, die Altersgrenzen der Profile und die Liste „Bald im Kino“ unter „Entdecken“.",
-    "metadata": {
-      "title": "Metadaten",
-      "description": "Poster, Zusammenfassungen, Bewertungen, Besetzung und Folgentitel.",
-      "tmdbKey": "TMDB-API-Schlüssel",
-      "tmdbKeyHint": "Filme, Sammlungen und „Zuordnung korrigieren“ nutzen TMDB. Einen kostenlosen Schlüssel bekommst du unter <a>themoviedb.org/settings/api</a>. Ohne Schlüssel behalten Filme ihre Dateinamen und ihr lokales Bildmaterial oder das, was in ihren NFO-Dateien steht.",
-      "testTmdb": "TMDB-Schlüssel testen",
-      "tvShows": "Serien",
-      "tvShowsHint": "„Automatisch“ nutzt TMDB, wenn es einen Schlüssel dafür gibt, sonst TheTVDB, wenn es dafür einen gibt, ansonsten <a>TVmaze</a>, das keinen braucht. Wenn du die Quelle wechselst, werden alle Serien neu abgerufen.",
-      "automatic": "Automatisch ({{source}})",
-      "needsKey": "{{source}} (braucht einen API-Schlüssel)",
-      "tvmazeNoKey": "TVmaze (kein Schlüssel nötig)",
-      "testTvmaze": "TVmaze testen",
-      "tvdbKey": "TheTVDB-API-Schlüssel",
-      "tvdbKeyHint": "Nur nötig, wenn du TheTVDB für Serien nutzen willst. Einen Schlüssel bekommst du unter <a>thetvdb.com/api-information</a>.",
-      "tvdbPin": "TheTVDB-PIN",
-      "tvdbPinHint": "Von Nutzern unterstützte Schlüssel brauchen zusätzlich deine Abonnenten-PIN. Bei anderen Schlüsseln leer lassen.",
-      "testTvdb": "TheTVDB-Schlüssel testen",
-      "music": "Musik-Metadaten",
-      "musicHint": "Genres und Erscheinungsdaten von <a>MusicBrainz</a> und Cover aus dem Cover Art Archive für Alben, die keins haben. Tags in den Dateien haben Vorrang. Kein Schlüssel nötig; der erste Abruf dauert etwa eine Sekunde pro Album.",
-      "musicToggle": "Musik-Metadaten von MusicBrainz",
-      "testMusicBrainz": "MusicBrainz testen",
-      "fanartKey": "fanart.tv-API-Schlüssel",
-      "fanartKeyHint": "Bilder und Hintergründe von Künstlern, die MusicBrainz nicht hat. Einen kostenlosen persönlichen Schlüssel bekommst du unter <a>fanart.tv/get-an-api-key</a>. Bilder im Ordner eines Künstlers haben Vorrang.",
-      "testFanart": "fanart.tv-Schlüssel testen",
-      "books": "Hörbuch-Metadaten",
-      "booksHint": "Zusammenfassungen, Jahre und Cover von <openlibrary>Open Library</openlibrary>, nach Titel und Autor. Für Bücher, deren Dateien eine Audible-ASIN tragen, wie Libation und OpenAudible sie schreiben, auch Sprecher, Reihen und Genres von <audnexus>Audnexus</audnexus>. Tags in den Dateien haben Vorrang. Kein Schlüssel nötig.",
-      "booksToggle": "Hörbuch-Metadaten von Open Library und Audnexus",
-      "testBooks": "Open Library und Audnexus testen",
-      "nfo": "NFO-Dateien",
-      "nfoHint": "Die NFO-Dateien, die Kodi, Jellyfin, Radarr und Sonarr neben Filmen und Serien ablegen: Ihre IDs entscheiden die Zuordnung, und ihre Angaben haben Vorrang vor denen der Metadatenquelle. Deine Bearbeitungen haben Vorrang vor ihnen. Pley ändert sie nie.",
-      "nfoToggle": "NFO-Dateien lesen",
-      "language": "Titel und Zusammenfassungen",
-      "languageHint": "Für TMDB und TheTVDB. TVmaze ist auf Englisch.",
-      "attribution": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert. TV-Metadaten von <tvdb>TheTVDB</tvdb>. TV-Daten von TVmaze stehen unter der Lizenz <license>CC BY-SA</license>; Musikdaten von MusicBrainz und Hörbuchdaten von Open Library sind gemeinfrei; Hörbuchdaten und Cover von Audnexus sowie Künstlerbilder von fanart.tv gehören ihren Eigentümern."
-    },
-    "subtitles": {
-      "title": "Untertitel",
-      "description": "Untertitel für einen Film oder eine Folge auf OpenSubtitles suchen, im Untertitelmenü des Players.",
-      "key": "OpenSubtitles-API-Schlüssel",
-      "keyHint": "Jeder Server braucht seinen eigenen Schlüssel: Lege unter <a>opensubtitles.com/consumers</a> einen Consumer an. Ohne Schlüssel ist die Untertitelsuche aus.",
-      "account": "OpenSubtitles-Konto",
-      "accountHint": "Optional. Downloads zählen dann gegen das Tageskontingent dieses Kontos statt gegen das kleinere des Schlüssels.",
-      "username": "OpenSubtitles-Benutzername",
-      "usernamePlaceholder": "Benutzername",
-      "password": "OpenSubtitles-Passwort",
-      "passwordPlaceholder": "Passwort",
-      "passwordSaved": "Gespeichert",
-      "test": "OpenSubtitles testen"
-    },
     "scanning": {
       "title": "Mediatheken scannen",
       "watch": "Ordner auf Änderungen überwachen",
@@ -103,7 +56,11 @@
       "strmProbeToggle": "Medieninfos aus .strm-Dateien vorab laden",
       "markers": "Intros und Abspann erkennen",
       "markersHint": "Vergleicht im Hintergrund den Ton der Folgen, um „Intro überspringen“ und „Abspann überspringen“ anzubieten. Kapitel namens „Intro“ oder „Credits“ werden immer genutzt.",
+      "introdbOn": "Verwendet auch TheIntroDB, eingestellt unter <metadata>Einstellungen → Metadaten</metadata>.",
+      "introdbOff": "Du kannst auch TheIntroDB verwenden — schalte es unter <metadata>Einstellungen → Metadaten</metadata> ein.",
+      "introdbIdle": "TheIntroDB, eingeschaltet unter <metadata>Einstellungen → Metadaten</metadata>, braucht dies eingeschaltet.",
       "noChromaprint": "Diesem FFmpeg fehlt Chromaprint, daher können nur Kapitel Intros und Abspann markieren.",
+      "noChromaprintIntroDb": "Diesem FFmpeg fehlt Chromaprint, daher können nur Kapitel und TheIntroDB Intros und Abspann markieren.",
       "seekPreviews": "Spulvorschau",
       "seekPreviewsHint": "Erstellt die Vorschaubilder über der Zeitleiste im Hintergrund, wenn ein Film oder eine Folge zum ersten Mal geöffnet wird.",
       "wholeLibraries": "Vorschauen für ganze Mediatheken",
@@ -148,6 +105,70 @@
       "title": "Apps",
       "thirdParty": "Apps anderer Anbieter",
       "thirdPartyHint": "Die eigenen Apps von Pley können sich immer anmelden. Schalte das ein, damit Leute Apps anderer Anbieter zulassen können; ausschalten meldet diese ab."
+    }
+  },
+  "metadata": {
+    "documentTitle": "Metadaten-Einstellungen",
+    "title": "Metadaten",
+    "description": "Poster, Zusammenfassungen, Bewertungen, Besetzung, Folgentitel und Untertitel.",
+    "sections": {
+      "video": "Filme und Serien",
+      "music": "Musik",
+      "audiobooks": "Hörbücher",
+      "intros": "Intros und Abspann über TheIntroDB"
+    },
+    "tmdbKey": "TMDB-API-Schlüssel",
+    "tmdbKeyHint": "Filme, Sammlungen und „Zuordnung korrigieren“ nutzen TMDB. Einen kostenlosen Schlüssel bekommst du unter <a>themoviedb.org/settings/api</a>. Ohne Schlüssel behalten Filme ihre Dateinamen und ihr lokales Bildmaterial oder das, was in ihren NFO-Dateien steht.",
+    "testTmdb": "TMDB-Schlüssel testen",
+    "tvShows": "Serien",
+    "tvShowsHint": "„Automatisch“ nutzt TMDB, wenn es einen Schlüssel dafür gibt, sonst TheTVDB. TheTVDB und <a>TVmaze</a> brauchen keinen Schlüssel von dir. Wenn du die Quelle wechselst, werden alle Serien neu abgerufen.",
+    "automatic": "Automatisch ({{source}})",
+    "needsKey": "{{source}} (braucht einen API-Schlüssel)",
+    "testTvmaze": "TVmaze testen",
+    "tvdbKey": "TheTVDB-API-Schlüssel",
+    "tvdbKeyHint": "Dein eigener Schlüssel, der anstelle des Schlüssels von Pley genutzt wird. Leere das Feld, um wieder den von Pley zu nutzen.",
+    "tvdbKeyPlaceholder": "Schlüssel von Pley",
+    "tvdbPin": "TheTVDB-PIN",
+    "tvdbPinHint": "Optional. Deine Abonnenten-PIN, wenn du TheTVDB abonniert hast.",
+    "testTvdb": "TheTVDB testen",
+    "music": "Musik-Metadaten",
+    "musicHint": "Genres und Erscheinungsdaten von <a>MusicBrainz</a> und Cover aus dem Cover Art Archive für Alben, die keins haben. Tags in den Dateien haben Vorrang. Kein Schlüssel nötig; der erste Abruf dauert etwa eine Sekunde pro Album.",
+    "musicToggle": "Musik-Metadaten von MusicBrainz",
+    "testMusicBrainz": "MusicBrainz testen",
+    "fanartKey": "fanart.tv-API-Schlüssel",
+    "fanartKeyHint": "Bilder und Hintergründe von Künstlern, die MusicBrainz nicht hat. Einen kostenlosen persönlichen Schlüssel bekommst du unter <a>fanart.tv/get-an-api-key</a>. Bilder im Ordner eines Künstlers haben Vorrang.",
+    "testFanart": "fanart.tv-Schlüssel testen",
+    "books": "Hörbuch-Metadaten",
+    "booksHint": "Zusammenfassungen, Jahre und Cover von <openlibrary>Open Library</openlibrary>, nach Titel und Autor. Für Bücher, deren Dateien eine Audible-ASIN tragen, wie Libation und OpenAudible sie schreiben, auch Sprecher, Reihen und Genres von <audnexus>Audnexus</audnexus>. Tags in den Dateien haben Vorrang. Kein Schlüssel nötig.",
+    "booksToggle": "Hörbuch-Metadaten von Open Library und Audnexus",
+    "testBooks": "Open Library und Audnexus testen",
+    "nfo": "NFO-Dateien",
+    "nfoHint": "Die NFO-Dateien, die Kodi, Jellyfin, Radarr und Sonarr neben Filmen und Serien ablegen: Ihre IDs entscheiden die Zuordnung, und ihre Angaben haben Vorrang vor denen der Metadatenquelle. Deine Bearbeitungen haben Vorrang vor ihnen. Pley ändert sie nie.",
+    "nfoToggle": "NFO-Dateien lesen",
+    "language": "Titel und Zusammenfassungen",
+    "languageHint": "Für TMDB und TheTVDB. TVmaze ist auf Englisch.",
+    "attribution": "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert. TV-Metadaten von <tvdb>TheTVDB</tvdb>. TV-Daten von TVmaze stehen unter der Lizenz <license>CC BY-SA</license>; Musikdaten von MusicBrainz und Hörbuchdaten von Open Library sind gemeinfrei; Hörbuchdaten und Cover von Audnexus sowie Künstlerbilder von fanart.tv gehören ihren Eigentümern.",
+    "introdb": {
+      "label": "TheIntroDB verwenden",
+      "hint": "Von der Community eingetragene Zeiten für Folgen, die Pley nicht selbst markieren kann. Gesendet werden nur Serie und Folge.",
+      "key": "API-Schlüssel",
+      "keyHint": "Optional. Hebt die Grenze von 5.000 auf 100.000 Abfragen am Tag.",
+      "noKey": "Kein Schlüssel festgelegt, daher gilt die niedrigere Grenze.",
+      "needsDetection": "Braucht „Intros und Abspann erkennen“ unter <server>Einstellungen → Server</server>."
+    },
+    "subtitles": {
+      "title": "Untertitel",
+      "description": "Untertitel für einen Film oder eine Folge auf OpenSubtitles suchen, im Untertitelmenü des Players.",
+      "key": "OpenSubtitles-API-Schlüssel",
+      "keyHint": "Jeder Server braucht seinen eigenen Schlüssel: Lege unter <a>opensubtitles.com/consumers</a> einen Consumer an. Ohne Schlüssel ist die Untertitelsuche aus.",
+      "account": "OpenSubtitles-Konto",
+      "accountHint": "Optional. Downloads zählen dann gegen das Tageskontingent dieses Kontos statt gegen das kleinere des Schlüssels.",
+      "username": "OpenSubtitles-Benutzername",
+      "usernamePlaceholder": "Benutzername",
+      "password": "OpenSubtitles-Passwort",
+      "passwordPlaceholder": "Passwort",
+      "passwordSaved": "Gespeichert",
+      "test": "OpenSubtitles testen"
     }
   },
   "watchingHours": {
@@ -208,8 +229,8 @@
       "builds": {
         "windows": "das aus dem Windows-Installer von Pley, <gyan>der Full-Build von gyan.dev</gyan> oder <jellyfin>jellyfin-ffmpeg</jellyfin>",
         "linux": "das aus dem Docker-Image von Pley oder <jellyfin>jellyfin-ffmpeg</jellyfin>",
-        "macos": "ffmpeg-full von Homebrew",
-        "any": "das aus dem Docker-Image oder Windows-Installer von Pley, <gyan>der Full-Build von gyan.dev</gyan> unter Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> unter Windows und Linux oder ffmpeg-full von Homebrew auf einem Mac"
+        "macos": "das aus der Pley-App für Apple Silicon oder ffmpeg-full von Homebrew",
+        "any": "das aus dem Docker-Image, dem Windows-Installer oder der App für Apple Silicon von Pley, <gyan>der Full-Build von gyan.dev</gyan> unter Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> unter Windows und Linux oder ffmpeg-full von Homebrew auf einem Mac"
       }
     },
     "load": {
@@ -466,6 +487,24 @@
       "tmdbCollectionsOffTitle": "Sammlungen aus TMDB entfernen?",
       "tmdbCollectionsOffMessage": "Die Sammlungen aus TMDB in <name>{{name}}</name> werden entfernt, auch alle Änderungen, die du daran vorgenommen hast.",
       "nothingMounted": "Pley läuft in einem Container, und es ist noch kein Medienordner darin eingebunden. Binde deinen unter <path>/media</path> ein (mit Docker: <path>-v /your/media:/media:ro</path>) und starte den Container dann neu."
+    },
+    "cover": {
+      "action": "Cover…",
+      "title": "Cover für {{name}}",
+      "loading": "Cover wird geladen",
+      "custom": "Ein Bild, das du hochgeladen hast",
+      "drawn": "Von Pley aus den Titeln der Bibliothek gezeichnet",
+      "none": "Noch kein Cover",
+      "noneHint": "Pley zeichnet eines, sobald die Bibliothek Titel mit Poster enthält.",
+      "hint": "Apps, die für jede Bibliothek ein Bild zeigen, verwenden dieses.",
+      "shape": "Am besten passt ein breites Bild (16:9). Ein Bild in anderer Form wird um seine Mitte zugeschnitten.",
+      "formats": "JPEG, PNG, WebP oder GIF, bis 25 MB.",
+      "upload": "Bild hochladen",
+      "replace": "Bild ersetzen",
+      "uploading": "Wird hochgeladen…",
+      "useDrawn": "Gezeichnetes Cover verwenden",
+      "tooLarge": "Dieses Bild ist größer als 25 MB.",
+      "notPicture": "Pley kann diese Datei nicht als Bild lesen. Wähle ein JPEG, PNG, WebP oder GIF."
     }
   },
   "users": {
@@ -524,7 +563,7 @@
       "managedText": "Kein Passwort: ein Kind oder Gast, zu dem du von deinem Profil aus wechselst.",
       "administrator": "Administrator",
       "username": "Benutzername",
-      "usernameManagedHint": "Bei verwalteten Profilen nur intern genutzt.",
+      "usernameManagedHint": "Verwaltete Profile melden sich nicht damit an, Tools wie Tautulli können ihn aber anzeigen.",
       "displayName": "Anzeigename",
       "displayNameHint": "Wird im Profilwechsler und in Menüs angezeigt.",
       "password": "Passwort",
@@ -615,7 +654,7 @@
     "description": "Leute fragen Filme und Serien an, die nicht in den Mediatheken sind, gefunden auf TMDB. Du genehmigst oder lehnst jede Anfrage ab.",
     "take": "Anfragen annehmen",
     "takeHint": "„Entdecken“ und „Anfragen“ erscheinen im Menü jedes Kontos, das anfragen darf.",
-    "needsTmdb": "Braucht einen TMDB-API-Schlüssel: Füge einen unter <a>Server</a> hinzu.",
+    "needsTmdb": "Braucht einen TMDB-API-Schlüssel: Füge einen unter <a>Metadaten</a> hinzu.",
     "movies": "Filme pro 7 Tage",
     "moviesHint": "Wie viele jedes Konto innerhalb von 7 Tagen anfragen darf. Administratoren haben kein Limit.",
     "seasons": "Staffeln pro 7 Tage",
@@ -875,6 +914,176 @@
     "backUpNow": "Jetzt sichern",
     "backedUp": "Gesichert ({{size}})",
     "noBackups": "Noch keine Backups."
+  },
+  "troubleshooting": {
+    "title": "Fehlerbehebung",
+    "container": "in einem Container",
+    "up": "läuft seit {{time}}",
+    "statuses": {
+      "error": "Problem",
+      "warning": "Warnung",
+      "note": "Hinweis",
+      "unknown": "Unbekannt"
+    },
+    "titles": {
+      "database": "Datenbank",
+      "transcoder": "Transcoder",
+      "hardware": "Videoumwandlung",
+      "disk": "Speicherplatz",
+      "transcode_folder": "Transkodierungsordner",
+      "libraries": "Mediatheken",
+      "watching": "Überwachte Ordner",
+      "metadata": "Metadaten",
+      "live_tv": "Live-TV",
+      "backups": "Backups",
+      "network": "Netzwerk",
+      "memory": "Arbeitsspeicher",
+      "secret_key": "Geheimer Schlüssel"
+    },
+    "checks": {
+      "unanswered": "Keine Antwort in der vorgesehenen Zeit.",
+      "database": {
+        "ok": "Keine Schäden gefunden.",
+        "damaged": "Sie ist beschädigt. Stelle ein Backup wieder her.",
+        "checking": "Wird noch geprüft."
+      },
+      "transcoder": {
+        "ok": "Läuft, Version {{version}}.",
+        "down": "Er antwortet nicht, daher kann nichts umgewandelt werden.",
+        "starting": "Startet noch.",
+        "no_ffmpeg": "FFmpeg oder ffprobe fehlt.",
+        "other_api": "Version {{version}} funktioniert nicht mit diesem Server. Aktualisiere beide.",
+        "other_version": "Er hat Version {{version}}, der Server {{server}}. Aktualisiere beide."
+      },
+      "hardware": {
+        "ok": "Auf der Grafikkarte, mit {{name}}.",
+        "software": "Auf dem Prozessor, wie gewählt.",
+        "none_found": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um.",
+        "none_in_container": "Keine Grafikkarte gefunden: Der Prozessor wandelt Videos um. Ein Container sieht nur eine, die ihm übergeben wird.",
+        "unavailable": "{{name}} ist gewählt, kann hier aber nicht genutzt werden.",
+        "video_off": "Ausgeschaltet."
+      },
+      "disk": {
+        "data": "{{free}} von {{total}} frei, für die Daten von Pley.",
+        "transcodes": "{{free}} von {{total}} frei, für Transkodierungen."
+      },
+      "transcode_folder": {
+        "unusable": "{{path}} kann nicht genutzt werden. Pley nutzt stattdessen {{used}}."
+      },
+      "libraries": {
+        "ok": "Die letzten Scans hatten keine Probleme.",
+        "looked": "Pley kann alle Ordner der Mediatheken öffnen.",
+        "unseen": "Seit dem Start von Pley wurden noch nicht alle Mediatheken gescannt. Erneut prüfen sieht in ihren Ordnern nach.",
+        "none": "Es gibt noch keine.",
+        "unlisted": "Sie konnten nicht aus der Datenbank gelesen werden.",
+        "scan_failed": "{{library}}: Der letzte Scan ist fehlgeschlagen ({{when}}).",
+        "missing": "{{library}}: {{folder}} gibt es nicht.",
+        "unreadable": "{{library}}: {{folder}} ist nicht lesbar.",
+        "empty": "{{library}}: {{folder}} ist leer. Ist das Laufwerk angeschlossen?",
+        "stuck": "{{library}}: {{folder}} antwortet nicht. Ist das Laufwerk oder NAS eingeschaltet?",
+        "asleep": "{{library}}: {{folder}} hat noch nicht geantwortet. Vielleicht wacht das Laufwerk gerade auf.",
+        "offline": "{{library}}: Der letzte Scan konnte {{folder}} nicht erreichen ({{when}}).",
+        "partly_unreadable": "{{library}}: Der letzte Scan konnte einige Ordner in {{folder}} nicht lesen ({{when}})."
+      },
+      "watching": {
+        "ok": "Neue Dateien werden sofort erkannt.",
+        "off": "Ausgeschaltet: Nur Scans finden neue Dateien.",
+        "failed": "Einige Ordner können nicht überwacht werden: Dort finden nur Scans neue Dateien."
+      },
+      "metadata": {
+        "no_tmdb_key": "Kein TMDB-Schlüssel: Filme bekommen keine Poster und Beschreibungen.",
+        "key_refused": "{{name}} hat den Schlüssel abgelehnt: Von dort kommen keine neuen Details."
+      },
+      "live_tv": {
+        "ok": "Die letzten Aktualisierungen hatten keine Probleme.",
+        "channels": "{{source}}: Die Sender konnten nicht aktualisiert werden.",
+        "guide": "{{source}}: Der Programmführer konnte nicht aktualisiert werden."
+      },
+      "backups": {
+        "ok": "Das letzte wurde {{when}} erstellt.",
+        "old": "Das letzte wurde {{when}} erstellt. Es entstehen keine neuen.",
+        "none": "Es wurde noch keines erstellt."
+      },
+      "network": {
+        "ok": "Pley lauscht auf allen gewählten Adressen.",
+        "not_listening": "Pley kann nicht auf {{address}} lauschen.",
+        "this_computer_only": "Nur dieser Computer erreicht Pley.",
+        "container_network": "Pley läuft im eigenen Netzwerk von Docker: Geräte in deinem brauchen seine Adresse, um es zu finden.",
+        "port_left_out": "Ein Reverse-Proxy lässt den Port in Pleys Adresse weg, daher können sich Apps unter dieser nicht anmelden."
+      },
+      "memory": {
+        "ok": "{{percent}} belegt.",
+        "full": "{{percent}} belegt, seit einer Minute."
+      },
+      "secret_key": {
+        "ok": "Er kann genutzt werden.",
+        "unusable": "Pley kann secret.key nicht nutzen, daher lassen sich Authenticator-Apps weder einrichten noch prüfen."
+      }
+    },
+    "health": {
+      "title": "Zustand",
+      "again": "Erneut prüfen",
+      "noProblems": "Keine Probleme gefunden",
+      "fine": "In Ordnung ({{n}})",
+      "checked": "Geprüft: {{when}}.",
+      "foldersHint": "Erneut prüfen sieht auch in den Ordnern der Mediatheken nach."
+    },
+    "plays": {
+      "title": "Letzte Wiedergaben",
+      "none": "Seit dem Start von Pley wurde nichts abgespielt.",
+      "untitled": "Unbekannter Titel",
+      "failed": "Nicht gestartet",
+      "left": "Der Player war weg, bevor er eine Antwort bekam.",
+      "speed": "{{speed}}× Tempo",
+      "slow": "Die Umwandlung ist langsamer als die Wiedergabe: Es wird Pausen geben.",
+      "limit": "begrenzt auf {{bitrate}}",
+      "answered": "Antwort nach {{seconds}} s",
+      "again": "Erneut angefragt: {{why}}",
+      "after": {
+        "unplayable": "der Player konnte es nicht abspielen",
+        "audio_unplayable": "der Player konnte den Ton nicht abspielen",
+        "not_smooth": "die Wiedergabe lief nicht flüssig",
+        "seek_refused": "der Player konnte nicht zu einer Stelle springen"
+      }
+    },
+    "log": {
+      "title": "Protokoll",
+      "level": "Stufe",
+      "filters": {
+        "all": "Alles",
+        "info": "Info und höher",
+        "warn": "Warnungen und Fehler",
+        "error": "Fehler"
+      },
+      "search": "Protokoll durchsuchen",
+      "levels": {
+        "error": "Fehler",
+        "warn": "Warnung",
+        "info": "Info",
+        "debug": "Debug",
+        "trace": "Trace"
+      },
+      "older": "Ältere laden",
+      "shown": "Angezeigte Einträge: {{n, number}}",
+      "noneYet": "Nichts im neuesten Teil des Protokolls. Lade ältere, um weiter zurückzusehen.",
+      "noMatch": "Nichts im Protokoll passt dazu.",
+      "empty": "Das Protokoll ist leer.",
+      "debug": "Debug-Protokoll",
+      "debugHint": "Schreibt 30 Minuten lang mehr ins Protokoll, auch was alle öffnen. Der Teil des Transcoders bleibt gleich.",
+      "debugUntil": "An bis {{time}}.",
+      "noFile": "Dieser Server schreibt keine Protokolldatei.",
+      "downloadHint": "Das ganze Protokoll nennt Personen, Titel und Adressen. Teile es nur mit jemandem, dem du vertraust."
+    },
+    "report": {
+      "create": "Bericht erstellen",
+      "title": "Bericht",
+      "happened": "Was ist passiert?",
+      "happenedHint": "Optional. Was du getan hast, was du erwartet hast und was du gesehen hast.",
+      "log": "Warnungen und Fehler aus dem Protokoll einfügen",
+      "logHint": "Die neuesten.",
+      "private": "Pley lässt die Schlüssel, Adressen und Kontonamen weg, die es kennt. Titel oder Ordnernamen können bleiben: Lies ihn, bevor du ihn teilst.",
+      "couldntCopy": "Der Bericht konnte nicht kopiert werden"
+    }
   },
   "plexImport": {
     "title": "Aus Plex importieren",

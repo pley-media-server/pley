@@ -245,16 +245,31 @@ pub(crate) async fn start_watching(
     let twins = state.live.twins(&row).await?;
     let mut tunes = Vec::with_capacity(1 + twins.len());
     for channel in std::iter::once(&row).chain(&twins) {
-        let (source_name, max_connections, user_agent) = match state.live.source_of(channel).await {
+        let source = match state.live.source_of(channel).await {
             Ok(source) => source,
             // A copy whose source was deleted since the lineup was read isn't one.
             Err(AppError::NotFound(_)) if channel.id != row.id => continue,
             Err(err) => return Err(err),
         };
-        tunes.push(Tune { channel, source_name, max_connections, user_agent });
+        tunes.push(Tune {
+            channel,
+            source_name: source.name,
+            max_connections: source.max_connections,
+            user_agent: source.user_agent,
+            device: source.device,
+        });
     }
     let watching = state.live.tuners.watch(user, &tunes, how).await?;
-    state.live.watched(user.id, id).await;
+    if watching.kind == ViewerKind::Stream {
+        // Nothing waits between a stream reader counted and its response
+        // made, which ends it when dropped: a request dropped while this
+        // waited would leave it counted for good.
+        let live = state.live.clone();
+        let user_id = user.id;
+        tokio::spawn(async move { live.watched(user_id, id).await });
+    } else {
+        state.live.watched(user.id, id).await;
+    }
     Ok((watching, channel))
 }
 

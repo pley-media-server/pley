@@ -54,7 +54,10 @@
       "zh-CN": "简体中文",
       "zh-TW": "繁體中文",
       "pl": "Polski",
-      "de": "Deutsch"
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
     },
     "accountHint": "Die Sprache von Pley für dich, auf jedem Gerät, auf dem du dich anmeldest. „Automatisch“ folgt der Sprache des jeweiligen Geräts.",
     "serverHint": "Die Sprache der Texte des Servers selbst und der Geräte, deren Sprache Pley noch nicht hat. Jede Person kann auf der Seite „Konto“ ihre eigene wählen.",
@@ -206,7 +209,7 @@
     },
     "activity": {
       "label": "Aktivität aller sehen",
-      "hint": "Für Tools wie Tautulli."
+      "hint": "Für Tools wie Tautulli. Sie sehen jedes Konto und Profil mit Namen und Bild und was dort geschaut wird."
     },
     "manage": {
       "label": "Mediatheken verwalten",
@@ -385,7 +388,7 @@
       "off": "Anfragen sind aus",
       "offText": "Dieser Server nimmt keine Anfragen für Filme und Serien an.",
       "tmdbKey": "TMDB hat den Schlüssel dieses Servers abgelehnt",
-      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Server.",
+      "tmdbKeyManage": "Prüfe ihn unter Einstellungen → Metadaten.",
       "tmdbKeyText": "Ein Administrator muss ihn prüfen.",
       "tmdbDown": "TMDB antwortet nicht",
       "tmdbDownText": "Versuch es gleich noch mal.",

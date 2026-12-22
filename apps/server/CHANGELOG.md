@@ -11,16 +11,6 @@ describes how they are made.
 
 ### Added
 
-- German (`de`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
-- Releases have PleyServer, a Mac app in the menu bar, on a disk image
-  (`pley-server-<version>-macos-<arch>.dmg`).
-- Account → Language has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05
-  and more) and a Time format (24 or 12 hours), apart from the language;
-  Automatic writes English dates in the region's order.
-- Settings → General has a Date format and a Time format for every device:
-  each app's Automatic writes dates and times in them.
 - An administrator can delete a movie, a show, a season or an episode,
   files included, from its More menu in the web app, once **Delete titles**
   in Settings → Server says who deletes the files: Pley (it needs write
@@ -29,38 +19,255 @@ describes how they are made.
   what will go and can unmonitor the title in Radarr or Sonarr, or remove
   it, so it isn't downloaded again.
 
-### Changed
+## [0.1.33] - 2026-12-22
 
-- More Live TV channels get their guide, found by their name when their
-  guide id has none, such as ES| MTV HD finding ES| MTV.
-- A transcode that Rockchip's chip encodes and the CPU decodes says why on
-  the Dashboard and in Playback details.
+### Added
+
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
+- Settings > Troubleshooting shows what is wrong with the server and where
+  to set it right, how the last plays went and the log, and makes a report
+  to share with someone who can help.
+
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
 
 ### Fixed
 
-- A Live TV guide that breaks off partway keeps the programs it had, and
-  its source says the guide broke off.
-- A Live TV source's In the guide, in Settings, counts the channels people
-  see, not the hidden ones, and says how many of them have a guide, such as
-  47 of 2,765 channels.
-- In the Jellyfin-compatible API, a user's `Name` is the username they sign
-  in with, and Jellyfin apps show it.
-- In the Plex-compatible API, a TV library's Recently Added list holds its
-  newest episodes, as Plex's does, and every library's goes back page by
-  page past the newest 50. Recently Added across the server lists new
-  episodes by their seasons, and Tautulli's newsletter takes in shows that
-  got a new episode since it last ran.
-- On Rockchip boards whose RGA device has a group of its own, Docker's
-  `setup.sh` gives Pley that group, so video decodes on the chip.
-- Rockchip boards decode video on the chip whenever their start-up tests
-  show it can, testing with 720p video.
-- Rockchip's start-up tests run again once Pley is given the chip's
-  devices, and a test that fails by chance is retried.
-- Docker Compose no longer refuses to start Pley with Rockchip's Mali GPU
-  turned on where `/dev/mali0` has the same group as Rockchip's devices.
-- In the Jellyfin-compatible API, `/Library/MediaFolders` lists the
-  libraries the token's account may open, and LatestArr's library picker
-  shows them.
+- Files downloaded through the Jellyfin- and Plex-compatible APIs keep
+  accented letters and other scripts in their names.
+- A person's page counts and lists only the episodes the profile may see.
+- The server's log no longer holds the ids that open a stream, invitation
+  codes, or what people search for.
+- Another site's page can't sign you out of Pley in your browser.
+
+## [0.1.32] - 2026-12-21
+
+### Added
+
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
+- Tools that speak Jellyfin's API, such as HolyArrs, and Sonarr and
+  Radarr through their Emby / Jellyfin connection, can have Pley scan the
+  folders they just imported into, or every library, with a token that may
+  manage libraries.
+
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
+
+## [0.1.31] - 2026-12-20
+
+### Changed
+
+- TheTVDB no longer needs a key of your own, and Automatic uses it for TV
+  shows when there's no TMDB key. Those shows are fetched again once, which
+  can change their details and how specials are numbered; choose TVmaze to
+  keep them as they are.
+- Search finds movies and shows by a word in their summary as you type it,
+  from the fourth letter: "mart" finds "Martin".
+
+### Fixed
+
+- Search stays fast during and after a large library's first scan.
+
+## [0.1.30] - 2026-12-19
+
+### Added
+
+- Search also finds movies and shows by their tagline and summary.
+- Search ignores accents and letter forms: "coeur" finds "Cœur", and
+  "strasse" finds "Straße".
+
+### Changed
+
+- Backups are about an eighth smaller.
+- Search lists the title you typed first.
+
+### Fixed
+
+- Moonfin on Roku plays movies and episodes.
+- Search finds Korean, Japanese, Greek and Russian titles, whole or in part.
+
+## [0.1.29] - 2026-12-17
+
+### Added
+
+- Skip Intro and Skip Credits can come from TheIntroDB for episodes Pley
+  can't detect them in itself. Turn it on in Settings → Metadata.
+
+### Changed
+
+- Metadata and subtitle sources have a page of their own, Settings →
+  Metadata.
+
+### Fixed
+
+- Episodes TMDB hasn't translated yet show their English title and
+  summary.
+
+## [0.1.28] - 2026-12-16
+
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
+
+## [0.1.27] - 2026-12-13
+
+### Added
+
+- The Mac app for Apple silicon comes with its own FFmpeg, so you don't
+  need Homebrew's. It transcodes on the Mac's GPU.
+- NVIDIA GPUs keep more of the work on the GPU when burning in subtitles
+  or converting HDR to SDR.
+
+### Changed
+
+- HDR converted to SDR on a Mac looks sharper, with truer colors and more
+  detail in highlights.
+- FFmpeg is updated to 9.1 in the Docker image, the Windows installer and
+  the Mac app. Converting audio to AAC is five times faster, and DTS to
+  AC-3 a third faster.
+- Intel GPUs on Windows convert HDR10 to SDR two to three times faster.
+- Intel GPUs make better-looking H.264 at the same bitrate.
+
+### Fixed
+
+- Dim HDR video no longer shows black specks or a black picture when
+  converted to SDR.
+
+## [0.1.26] - 2026-12-12
+
+### Added
+
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
+
+### Changed
+
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
+
+### Fixed
+
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
+- HDR video whose file doesn't say its bit depth is 10-bit to the apps and
+  to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
+
+## [0.1.25] - 2026-12-10
+
+### Added
+
+- Turkish (`tr`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
+
+### Changed
+
+- The Windows archive comes with FFmpeg, the same as the installer's, in its
+  `ffmpeg` folder.
+
+### Fixed
+
+- More HDR video is decoded on the GPU, and is transcoded for players that
+  play no 10-bit video.
+- On a Rockchip board, a software encoder taking over from the chip's starts
+  at once, without a "GPU decoding failed" warning.
+- In the web app, Live TV's group search, and the one in Live TV's settings,
+  find a name with a dotted İ ("türkiye" finds "TÜRKİYE"), and in Turkish a
+  subtitle titled "İNGİLİZCE SDH" is listed as "İngilizce – SDH".
+
+## [0.1.24] - 2026-12-09
+
+### Added
+
+- Audiobook libraries sort by author, each author's books by series.
+
+### Changed
+
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
+
+### Fixed
+
+- A movie or episode stopped part way through a rewatch is in Continue
+  Watching, and Play resumes it where it was left.
+- Live TV channels keep playing past their first minute on LG TVs.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+- A subtitle track or cover whose FFmpeg hangs is given up on when its time runs out, rather than never.
+
+## [0.1.23] - 2026-12-06
+
+### Added
+
+- German, for the web app and the server's own words.
+- PleyServer, a Mac menu bar app, on a disk image
+  (`pley-server-<version>-macos-<arch>.dmg`).
+- A Date format and a Time format, apart from the language: yours under
+  Account → Language, a default for every device under Settings → General.
+
+### Changed
+
+- More Live TV channels find their guide by name, such as ES| MTV HD
+  finding ES| MTV.
+- The Dashboard and Playback details say why the CPU decodes a Rockchip
+  transcode.
+
+### Fixed
+
+- A Live TV guide that breaks off keeps the programs it had, and its
+  source says so.
+- A Live TV source's In the guide counts only the channels people see,
+  and says how many of them have a guide.
+- In the Plex-compatible API, Recently Added lists a TV library's newest
+  episodes, as Plex does, and goes back past the newest 50; Tautulli's
+  newsletter takes in shows that got a new episode.
+- In the Jellyfin-compatible API, a user's name is the username they sign
+  in with, LatestArr lists the libraries its account may open, and a token
+  that may See everyone's activity lists every account at `/Users`. Neither
+  it nor the Plex-compatible API lists disabled accounts.
+- Rockchip boards decode video on the chip whenever they can.
+- Docker's `setup.sh` gives Pley the group of Rockchip's RGA device, and
+  Docker Compose starts Pley with the Mali GPU turned on where
+  `/dev/mali0` has the same group as Rockchip's devices.
 
 ## [0.1.22] - 2026-12-04
 
@@ -1516,7 +1723,18 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01

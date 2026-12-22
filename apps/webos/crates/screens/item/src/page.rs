@@ -115,7 +115,7 @@ pub fn primary(d: &ItemDetail, on_deck: Option<&ItemSummary>, own_episodes: Opti
     let video = matches!(d.kind, ItemKind::Movie | ItemKind::Episode | ItemKind::Extra);
     let state = &d.user_state;
     if video {
-        let resumable = !state.watched && state.position_ms > 0;
+        let resumable = state.position_ms > 0;
         let kind = if d.files.is_empty() {
             PrimaryKind::Unavailable
         } else if resumable {
@@ -131,7 +131,7 @@ pub fn primary(d: &ItemDetail, on_deck: Option<&ItemSummary>, own_episodes: Opti
         return Primary { kind, episode: None, time_left, target: Some(d.id) };
     }
     if let Some(next) = on_deck {
-        let resuming = next.user_state.position_ms > 0 && !next.user_state.watched;
+        let resuming = next.user_state.position_ms > 0;
         let label = episode_label(next.parent_index, next.index);
         return Primary {
             kind: if resuming { PrimaryKind::Resume } else { PrimaryKind::Play },
@@ -262,6 +262,21 @@ pub fn meta(d: &ItemDetail, file: Option<&MediaFile>, seasons: &[ItemSummary]) -
         content_rating: d.content_rating.clone().filter(|r| !r.trim().is_empty()),
         rating: d.rating.filter(|r| *r > 0.0).map(|r| pley_i18n::decimal(r, 1)),
         badges: file.map(quality_badges).unwrap_or_default(),
+    }
+}
+
+/// The metadata line of an episode the info block shows: when it aired, its runtime and its
+/// critics' rating. The page's content rating is drawn with it; the quality badges are left out,
+/// as they are of the version the page plays.
+pub fn episode_meta(e: &ItemSummary) -> Meta {
+    Meta {
+        facts: [medium_date(e.release_date.as_deref()), format_runtime(e.duration_ms)]
+            .into_iter()
+            .filter(|f| !f.trim().is_empty())
+            .collect(),
+        content_rating: None,
+        rating: e.rating.filter(|r| *r > 0.0).map(|r| pley_i18n::decimal(r, 1)),
+        badges: Vec::new(),
     }
 }
 
@@ -599,6 +614,9 @@ mod tests {
         let p = primary(&d, None, None);
         assert_eq!(p.label(), "Resume");
         assert_eq!(p.time_left, "1h 39m left");
+        // Watched, then stopped part way through a rewatch: still Resume.
+        d.summary.user_state.watched = true;
+        assert_eq!(primary(&d, None, None).label(), "Resume");
         d.files.clear();
         assert_eq!(primary(&d, None, None).label(), "Unavailable");
     }
@@ -619,6 +637,9 @@ mod tests {
         };
         let p = primary(&show, Some(&next), None);
         assert_eq!((p.label(), p.target), ("Resume S1 · E3".to_string(), Some(20_003)));
+        let rewatch =
+            ItemSummary { user_state: UserState { watched: true, ..next.user_state.clone() }, ..next.clone() };
+        assert_eq!(primary(&show, Some(&rewatch), None).label(), "Resume S1 · E3");
         let fresh = ItemSummary { user_state: UserState::default(), ..next };
         assert_eq!(primary(&show, Some(&fresh), None).label(), "Play S1 · E3");
         // Before the server names the next episode the pill says Play, and plays what it names.
@@ -705,6 +726,24 @@ mod tests {
             ItemSummary { index: Some(2), year: Some(2024), ..ItemSummary::default() },
         ];
         assert_eq!(meta(&show, None, &seasons).facts, vec!["2 seasons".to_string(), "2021-2024".to_string()]);
+    }
+
+    #[test]
+    fn an_episode_in_the_info_block_has_its_own_metadata_line() {
+        let e = ItemSummary {
+            kind: ItemKind::Episode,
+            release_date: Some("2024-03-12".into()),
+            duration_ms: Some(58 * 60_000),
+            rating: Some(8.1),
+            ..ItemSummary::default()
+        };
+        let m = episode_meta(&e);
+        assert_eq!(m.facts, vec!["Mar 12, 2024".to_string(), "58 min".to_string()]);
+        assert_eq!(m.rating.as_deref(), Some("8.1"));
+        assert!(m.content_rating.is_none() && m.badges.is_empty());
+        // Nothing known, nothing said.
+        let bare = episode_meta(&ItemSummary { rating: Some(0.0), ..ItemSummary::default() });
+        assert_eq!(bare, Meta::default());
     }
 
     #[test]

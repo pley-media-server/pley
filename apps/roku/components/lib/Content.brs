@@ -93,9 +93,11 @@ function contentTile(item as object, server as string, wide as boolean) as objec
         watched = httpTrue(state.watched)
     end if
     duration = httpNumber(item.duration_ms, 0)
+    video = kind = "movie" or kind = "episode" or kind = "extra"
+    ' A watched video with a place is a rewatch stopped part way: its bar shows.
     progress = 0.0
-    if not watched then progress = fmtProgress(position, duration)
-    if progress > 0 and progress < 1 and (kind = "movie" or kind = "episode" or kind = "extra")
+    if video or not watched then progress = fmtProgress(position, duration)
+    if progress > 0 and progress < 1 and video
         left = fmtLeft(position, duration, not wide)
         if left <> ""
             subtitle = left
@@ -377,6 +379,7 @@ function contentEpisodes(children as dynamic, server as string) as object
     episodes = []
     ' Looked up once for the season, not once an episode.
     watchedWord = t("browse.title.watched")
+    day = CreateObject("roRegex", "^([0-9]{4})-([0-9]{2})-([0-9]{2})", "")
     for each item in httpArray(children)
         if GetInterface(item, "ifAssociativeArray") <> invalid and httpString(item.kind) = "episode"
             tile = contentTile(item, server, true)
@@ -392,9 +395,22 @@ function contentEpisodes(children as dynamic, server as string) as object
             else if duration <> ""
                 parts.Push(duration)
             end if
-            if tile.watched then parts.Push(watchedWord)
+            if tile.watched and tile.progress <= 0 then parts.Push(watchedWord)
             tile.subtitle = parts.Join(" · ")
             tile.summary = httpClean(item.summary, 300, false)
+            ' For the info block's line, in place of the page's: when it
+            ' aired, as the Date format writes it with its year, and its
+            ' rating. Its time is the note beside its name.
+            tile.aired = ""
+            groups = day.Match(httpString(item.release_date))
+            if groups.Count() = 4
+                month = groups[2].ToInt()
+                date = groups[3].ToInt()
+                if month >= 1 and month <= 12 and date >= 1 and date <= 31 then tile.aired = fmtWriteDate(groups[1].ToInt(), month, date, "full")
+            end if
+            tile.score = ""
+            score = httpNumber(item.rating, 0)
+            if score > 0 then tile.score = fmtOneDecimal(score)
             episodes.Push(tile)
         end if
     end for
@@ -434,12 +450,12 @@ sub contentKeepChip(row as object, at as integer, hadFocus as boolean)
 end sub
 
 ' Where a season's episodes ([{ progress, watched }], contentEpisodes')
-' start, as on Android TV: the first one begun and not finished, else the
-' first not watched, else the first.
+' start, as on Android TV: the first one begun and not finished (a rewatch
+' too), else the first not watched, else the first.
 function contentEpisodeToWatch(episodes as object) as integer
     for i = 0 to episodes.Count() - 1
         episode = episodes[i]
-        if episode.progress > 0 and episode.watched <> true then return i
+        if episode.progress > 0 and episode.progress < 1 then return i
     end for
     for i = 0 to episodes.Count() - 1
         if episodes[i].watched <> true then return i
@@ -843,10 +859,12 @@ function contentSubtitleName(track as object, language as string) as string
 end function
 
 ' Whether a track's name says it is forced, in English, French, Spanish,
-' German or Polish ("Forced", "English (Forced)", "Français (forcés)",
-' "Forzados", "Deutsch (erzwungen)", "Polski (wymuszone)").
+' German, Polish, Turkish, Chinese, Japanese or Korean ("Forced", "English
+' (Forced)", "Français (forcés)", "Forzados", "Deutsch (erzwungen)", "Polski
+' (wymuszone)", "Türkçe (Zorunlu)", "中文（强制）", "日本語（強制）",
+' "한국어(강제)"), as the catalogs write it.
 function contentSaysForced(name as string) as boolean
-    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey]|erzwungene?)($|[^a-z0-9])", "i")
+    re = CreateObject("roRegex", "(^|[^a-z0-9])(forced|forcée?s?|forzad[oa]s?|wymuszon[aey]|erzwungene?|zorunlu|強制|强制|강제)($|[^a-z0-9])", "i")
     return re.IsMatch(name)
 end function
 

@@ -8,14 +8,97 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-22
+
+### Fixed
+
+- Along a season's episodes, the line at the top of the details follows
+  the episode focus is on: its air date and rating, not the page's.
+
+## [0.1.24] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.23] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.22] - 2026-12-16
+
 ### Added
 
-- The app is in German too, in your profile's language or the one picked
-  with the globe, with dates, numbers and counts written the German way.
-- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and
-  more) and a Time format (24 or 12 hours), apart from the language;
-  Automatic follows the server's default date and time formats when
-  it has them, and else writes English dates in the region's order.
+- Pley plays the title, or tunes the Live TV channel, that a Roku deep
+  link names.
+
+### Changed
+
+- Needs Roku OS 15 or newer.
+
+### Fixed
+
+- Videos whose only audio is 5.1 AAC play with sound, and their audio track
+  is listed.
+
+## [0.1.21] - 2026-12-12
+
+### Added
+
+- The app is in Japanese too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Japanese way.
+  Titles, names and channels from your server show in Japanese with every
+  kana and the common kanji (JIS level 1), and with the curly quotes,
+  dashes, accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in
+  one weight of type.
+- The app is in Korean too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Korean way.
+  Titles, people, channels and profile names from the server show in
+  Korean in full, not as empty boxes, with the curly quotes, dashes,
+  accented letters (Ł, ğ, ő), Greek and Cyrillic English shows, in one
+  weight of type: Korean titles aren't bold.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes no space after 下午 or 上午 ("下午9:05"), as
+  the other apps do.
+- A message about requests in Chinese ends in "。", not ".".
+- In Chinese, why a video can't play and what you may still ask for follow
+  "。" with no space.
+- A forced subtitle track whose name says so in Chinese or Japanese ("中文（强制）")
+  isn't called forced a second time.
+
+## [0.1.20] - 2026-12-10
+
+### Added
+
+- The app is in Turkish too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Turkish way.
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+- Home's hero no longer shows time left for a track heard to its end and
+  played again part way; it plays from the start.
+
+## [0.1.19] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
+## [0.1.18] - 2026-12-06
+
+### Added
+
+- German, with dates, numbers and counts written the German way.
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
 
 ## [0.1.17] - 2026-12-04
 
@@ -823,7 +906,15 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

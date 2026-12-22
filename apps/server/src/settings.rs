@@ -18,7 +18,8 @@ const KEY: &str = "server";
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum TvMetadata {
-    /// TMDB when it has a key, else TheTVDB when it has one, else TVmaze.
+    /// TMDB when it has a key, else TheTVDB (with Pley's key when it has
+    /// none of its own).
     #[default]
     Auto,
     Tmdb,
@@ -95,8 +96,10 @@ pub struct Settings {
     /// metadata language's ([`crate::ratings::region_in`]).
     pub country: String,
     pub tv_metadata: TvMetadata,
+    /// The administrator's own TheTVDB key; empty uses Pley's.
     pub tvdb_api_key: String,
-    /// Subscriber PIN, for TheTVDB keys that need one.
+    /// TheTVDB subscriber PIN, sent with either key; a user-supported key
+    /// needs one.
     pub tvdb_pin: String,
     /// Look artists and albums up on MusicBrainz (covers from the Cover Art Archive).
     pub music_metadata: bool,
@@ -149,6 +152,14 @@ pub struct Settings {
     pub delete_with: DeleteWith,
     /// Find intros and credits (Skip Intro / Skip Credits) in the background.
     pub detect_markers: bool,
+    /// Ask TheIntroDB (<https://theintrodb.org>) for the intros and credits
+    /// Pley's own detection never finds (see [`crate::introdb`]). Off until
+    /// an administrator turns it on, since it sends shows' ids out.
+    pub introdb: bool,
+    /// TheIntroDB's API key: reading needs none, and a key raises what Pley
+    /// may ask from 30 requests in 10 s and 5,000 a day to 120 and 100,000.
+    /// Empty: none.
+    pub introdb_api_key: String,
     /// Make seek-bar preview thumbnails in the background.
     pub seek_previews: bool,
     /// Make them for whole libraries after scans, not only when a title is opened.
@@ -301,6 +312,8 @@ impl Default for Settings {
             watch_libraries: true,
             delete_with: DeleteWith::Off,
             detect_markers: true,
+            introdb: false,
+            introdb_api_key: String::new(),
             seek_previews: true,
             previews_in_background: true,
             library_work: LibraryWork::Auto,
@@ -423,7 +436,7 @@ impl Settings {
 }
 
 /// The name Settings shows for a hardware acceleration.
-fn accel_name(accel: HwAccel) -> &'static str {
+pub(crate) fn accel_name(accel: HwAccel) -> &'static str {
     match accel {
         HwAccel::Auto => "Automatic",
         HwAccel::None => "Software encoding",
@@ -540,7 +553,12 @@ pub const ACCELS: [HwAccel; 9] = [
 /// acceleration's, Automatic's first, else the software one. Vulkan's
 /// encoder is no transcoder encoder of its own (only its pipeline uses it),
 /// and HDR is encoded as Automatic encodes it.
-fn picked_encoder(caps: &Capabilities, codec: VideoCodec, hwaccel: HwAccel, main10: bool) -> Option<&EncoderInfo> {
+pub(crate) fn picked_encoder(
+    caps: &Capabilities,
+    codec: VideoCodec,
+    hwaccel: HwAccel,
+    main10: bool,
+) -> Option<&EncoderInfo> {
     let hwaccel = if main10 && hwaccel == HwAccel::Vulkan { HwAccel::Auto } else { hwaccel };
     let fits = |e: &&EncoderInfo| e.codec == codec && (e.main10 || !main10);
     let software = || caps.encoders.iter().filter(fits).find(|e| !e.hardware);
@@ -751,6 +769,8 @@ pub struct SettingsPatch {
     pub watch_libraries: Option<bool>,
     pub delete_with: Option<DeleteWith>,
     pub detect_markers: Option<bool>,
+    pub introdb: Option<bool>,
+    pub introdb_api_key: Option<String>,
     pub seek_previews: Option<bool>,
     pub previews_in_background: Option<bool>,
     pub library_work: Option<LibraryWork>,
@@ -894,9 +914,6 @@ impl SettingsStore {
             TvMetadata::Tmdb if next.tmdb_api_key.is_empty() => {
                 return Err(AppError::bad_request("TMDB needs an API key to be the TV source"));
             }
-            TvMetadata::Tvdb if next.tvdb_api_key.is_empty() => {
-                return Err(AppError::bad_request("TheTVDB needs an API key to be the TV source"));
-            }
             _ => {}
         }
         if let Some(v) = patch.hwaccel {
@@ -948,6 +965,20 @@ impl SettingsStore {
         }
         if let Some(v) = patch.detect_markers {
             next.detect_markers = v;
+        }
+        if let Some(v) = patch.introdb {
+            next.introdb = v;
+        }
+        if let Some(v) = patch.introdb_api_key {
+            // It's sent as a header's value: one that can't be would leave
+            // every request failing, unseen.
+            let v = v.trim().to_owned();
+            if v.len() > 128 || !v.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(AppError::bad_request(
+                    "TheIntroDB's key must be up to 128 ASCII characters, without spaces",
+                ));
+            }
+            next.introdb_api_key = v;
         }
         if let Some(v) = patch.seek_previews {
             next.seek_previews = v;
@@ -1268,22 +1299,40 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_tv_source_needs_its_key() {
+    async fn tmdb_needs_its_key_to_be_the_tv_source() {
         let (_dir, db, store) = store().await;
         let set = |json: serde_json::Value| store.update(&db, patch(json));
         assert!(set(serde_json::json!({"tv_metadata": "tmdb"})).await.is_err());
-        assert!(set(serde_json::json!({"tv_metadata": "tvdb"})).await.is_err());
         assert_eq!(set(serde_json::json!({"tv_metadata": "tvmaze"})).await.unwrap().tv_metadata, TvMetadata::Tvmaze);
+        // TheTVDB has Pley's key.
+        assert_eq!(set(serde_json::json!({"tv_metadata": "tvdb"})).await.unwrap().tv_metadata, TvMetadata::Tvdb);
+        let s = set(serde_json::json!({"tvdb_api_key": "key", "tvdb_pin": " 1234 "})).await.unwrap();
+        assert_eq!((s.tvdb_api_key.as_str(), s.tvdb_pin.as_str()), ("key", "1234"));
+        assert_eq!(set(serde_json::json!({"tvdb_api_key": "  "})).await.unwrap().tvdb_api_key, "");
         // A key and the source that needs it can come in one patch.
-        let s = set(serde_json::json!({"tv_metadata": "tvdb", "tvdb_api_key": "key", "tvdb_pin": " 1234 "})).await;
-        let s = s.unwrap();
-        assert_eq!((s.tv_metadata, s.tvdb_pin.as_str()), (TvMetadata::Tvdb, "1234"));
+        let s = set(serde_json::json!({"tv_metadata": "tmdb", "tmdb_api_key": "key"})).await.unwrap();
+        assert_eq!(s.tv_metadata, TvMetadata::Tmdb);
         // Removing the key of the source in use is refused.
-        assert!(set(serde_json::json!({"tvdb_api_key": "  "})).await.is_err());
-        assert_eq!(store.get().tvdb_api_key, "key");
+        assert!(set(serde_json::json!({"tmdb_api_key": "  "})).await.is_err());
+        assert_eq!(store.get().tmdb_api_key, "key");
         // Auto never needs a key.
-        let s = set(serde_json::json!({"tv_metadata": "auto", "tvdb_api_key": ""})).await.unwrap();
-        assert_eq!((s.tv_metadata, s.tvdb_api_key.as_str()), (TvMetadata::Auto, ""));
+        let s = set(serde_json::json!({"tv_metadata": "auto", "tmdb_api_key": ""})).await.unwrap();
+        assert_eq!((s.tv_metadata, s.tmdb_api_key.as_str()), (TvMetadata::Auto, ""));
+    }
+
+    #[tokio::test]
+    async fn theintrodbs_key_must_be_sendable() {
+        let (_dir, db, store) = store().await;
+        let set = |json: serde_json::Value| store.update(&db, patch(json));
+        assert_eq!(
+            set(serde_json::json!({"introdb_api_key": " intro-key "})).await.unwrap().introdb_api_key,
+            "intro-key"
+        );
+        for refused in ["two words", "k\u{e9}y", "k\ney", &"k".repeat(129)] {
+            assert!(set(serde_json::json!({ "introdb_api_key": refused })).await.is_err(), "{refused:?}");
+        }
+        assert_eq!(store.get().introdb_api_key, "intro-key");
+        assert_eq!(set(serde_json::json!({"introdb_api_key": ""})).await.unwrap().introdb_api_key, "");
     }
 
     #[tokio::test]
@@ -1313,6 +1362,8 @@ mod tests {
         assert_eq!(s.max_video_transcodes, 2, "saved before video had a limit of its own: the one it had");
         assert_eq!(s.tv_metadata, TvMetadata::Auto);
         assert!(s.music_metadata && s.read_nfo && s.seek_previews && s.previews_in_background && s.detect_markers);
+        assert!(!s.introdb, "saved before the setting: TheIntroDB isn't asked until an administrator turns it on");
+        assert!(s.introdb_api_key.is_empty(), "and without a key, as it needs none");
         assert!(!s.strm_files, "saved before the setting: .strm files stay off");
         assert!(!s.strm_probe, "nor does a scan ask what they name");
         assert_eq!((s.library_work, s.library_work_max_cpu), (LibraryWork::Auto, 50));

@@ -39,7 +39,7 @@ import { useAuth } from "@/auth";
 import { OfflineMark } from "@/components/Offline";
 import { Slider } from "@/components/Slider";
 import { useToast } from "@/components/Toast";
-import { canPlayNativeHls, videoCaps } from "@/lib/caps";
+import { canPlayNativeHls, videoCaps, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
 import { episodeLabel, fileResolution, formatBitrate, formatClock, streamLabel } from "@/lib/format";
@@ -500,7 +500,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const hasNext = isEpisode || !!queue;
   const findNext = () => (queue ? nextInQueue(qc, queue) : fetchNext(qc, item.id));
   const nextUrl = (next: ItemSummary) => {
-    const at = next.user_state.watched ? 0 : next.user_state.position_ms;
+    const at = next.user_state.position_ms;
     return queue ? queuePlayUrl(queue.queue, queue.index + 1, next.id, at) : playUrl(next.id, { startMs: at });
   };
   // Bonus material belongs to its movie or show.
@@ -845,7 +845,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             const Hls = await loadHls();
             if (cancelled) return;
             if (!Hls.isSupported()) {
-              if (!canPlayNativeHls(video)) throw new Error(t("video.errors.noHls"));
+              if (!canPlayNativeHls(video)) throw new Error(t(`noStreams.${whyNoStreams()}`));
               video.src = pinfo.url;
               seekOnLoad(startSec);
             } else {

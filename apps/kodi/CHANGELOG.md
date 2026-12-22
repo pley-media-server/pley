@@ -8,17 +8,73 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Added
+## [0.1.22] - 2026-12-22
 
-- The add-on is in German too, in your profile's language or the one chosen
-  in Screens → Language, with dates, numbers and counts written the German
-  way.
+### Fixed
+
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
+## [0.1.21] - 2026-12-19
 
 ### Changed
 
-- Times follow Kodi's Regional settings (12 or 24 hours) in every
-  language, and English dates take their order from Kodi's long date
-  format.
+- Search lists the title you typed first.
+
+## [0.1.20] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.19] - 2026-12-12
+
+### Added
+
+- Japanese, with dates, numbers and counts written the Japanese way
+  ("2026年12月5日", "3本"). Kodi shows Japanese with its "Arial based"
+  skin fonts.
+- Korean, with dates, times, numbers and counts written the Korean way
+  ("2026년 12월 5일", "오후 9:05" on a 12-hour clock). On
+  Kodi's default skin, set Settings → Interface → Skin → Fonts to Arial
+  based to read it.
+
+### Fixed
+
+- A message in Chinese that the add-on ends with a full stop ends in "。", not
+  ".".
+- Two sentences in Chinese about a request, such as why it was declined and
+  when you can ask again, follow one another with no space after "。".
+- On a 12-hour clock in a Chinese region, the Live TV guide writes "下午9:05",
+  as the other apps do, not "9:05 下午".
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+- In Chinese, the notice that a show's seasons are ready to watch puts the
+  show's name in its quotes, not the seasons'.
+
+## [0.1.18] - 2026-12-10
+
+### Added
+
+- Turkish, with dates, numbers and counts written the Turkish way, and
+  capitals with Turkish's dotted İ.
+
+## [0.1.17] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
+## [0.1.16] - 2026-12-06
+
+### Added
+
+- German, with dates, numbers and counts written the German way.
+
+### Changed
+
+- Times and English dates follow Kodi's Regional settings.
 
 ## [0.1.15] - 2026-12-04
 
@@ -352,7 +408,14 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bothFailed, seekError } from "../../src/player/engine";
 import { errorName, Recovery, type EngineError } from "../../src/player/recovery";
 
 const audio: EngineError = { kind: "unsupported", audio: true, container: false, detail: "audio" };
@@ -41,6 +42,32 @@ describe("an error that says nothing of what failed (AVPlay's)", () => {
   });
 });
 
+describe("a seek the TV's player failed, as the server's log says it", () => {
+  it("carries the player's error name, and only a name", () => {
+    expect(seekError("PLAYER_ERROR_SEEK_FAILED")).toBe("SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED");
+    expect(seekError("InvalidStateError")).toBe("SEEK_ERROR_InvalidStateError");
+    // Words that could hold the file's address and key are left out, as are names too long for the log.
+    expect(seekError("couldn't seek http://nas:7539/api/media/pley_mk_KEY/file.mkv")).toBe("SEEK_ERROR");
+    expect(seekError("[object Object]")).toBe("SEEK_ERROR");
+    expect(seekError("")).toBe("SEEK_ERROR");
+    expect(seekError("E".repeat(53))).toHaveLength(64);
+    expect(seekError("E".repeat(54))).toBe("SEEK_ERROR");
+  });
+
+  it("names both players' failures, AVPlay's first, within the 64 the server keeps", () => {
+    expect(bothFailed("SEEK_ERROR_InvalidStateError", "VIDEO_NOT_OPENED")).toBe("SEEK_ERROR_InvalidStateError_THEN_VIDEO_NOT_OPENED");
+    expect(bothFailed(null, "VIDEO_NOT_OPENED")).toBe("VIDEO_NOT_OPENED");
+    expect(bothFailed("SEEK_NOT_LANDED", null)).toBe("SEEK_NOT_LANDED");
+    expect(bothFailed(null, null)).toBe(null);
+    expect(bothFailed(seekError("E".repeat(53)), "SEEK_NOT_LANDED")).toHaveLength(64);
+    // Too long together: AVPlay's error goes without the start all its errors share, and the second name stays whole.
+    expect(bothFailed("SEEK_ERROR_PLAYER_ERROR_NOT_SUPPORTED_FORMAT", "SEEK_NOT_LANDED_NO_LENGTH")).toBe(
+      "SEEK_ERROR_NOT_SUPPORTED_FORMAT_THEN_SEEK_NOT_LANDED_NO_LENGTH",
+    );
+    expect(bothFailed("SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION", "NO_VIDEO_SETTING")).toBe("SEEK_ERROR_PLAYER_ERROR_INVALID_OPERATION_THEN_NO_VIDEO_SETTING");
+  });
+});
+
 describe("audio the TV fails to play", () => {
   it("is refused at once, in the same mode, once per codec", () => {
     const r = new Recovery();
@@ -61,6 +88,17 @@ describe("audio the TV fails to play", () => {
     const v = new Recovery();
     expect(v.decide(video, "direct", "h264", "eac3")).toEqual({ kind: "new_session", mode: "transcode", reason: "unplayable" });
     expect(v.refusedAudio).toEqual([]);
+  });
+
+  it("is refused in streams alone when a stream's failed, and forgotten for a new item", () => {
+    const r = new Recovery();
+    const streamed = { ...audio, streamed: true };
+    expect(r.decide(streamed, "remux", "hevc", "ac3")).toEqual({ kind: "new_session", mode: null, reason: "audio_unplayable" });
+    expect([r.refusedInStreams, r.refusedAudio]).toEqual([["ac3"], []]);
+    // Once per codec there too.
+    expect(r.decide(streamed, "remux", "hevc", "ac3")).toEqual({ kind: "new_session", mode: "transcode", reason: "unplayable" });
+    r.newItem();
+    expect(r.refusedInStreams).toEqual([]);
   });
 
   it("keeps a fallback's mode", () => {

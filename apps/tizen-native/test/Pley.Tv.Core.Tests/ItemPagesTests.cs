@@ -42,11 +42,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void A_watched_movie_plays_again_rather_than_resuming()
+    public void A_watched_movie_plays_again_and_resumes_a_rewatch_stopped_part_way()
     {
-        var p = Page(Movie(positionMs: 3_480_000, watched: true));
-        Assert.Equal(PrimaryKind.Play, p.Primary.Kind);
-        Assert.True(p.Watched);
+        var again = Page(Movie(watched: true));
+        Assert.Equal(PrimaryKind.Play, again.Primary.Kind);
+        Assert.True(again.Watched);
+        var rewatch = Page(Movie(positionMs: 3_480_000, watched: true));
+        Assert.Equal(PrimaryKind.Resume, rewatch.Primary.Kind);
+        Assert.True(rewatch.Watched);
     }
 
     [Fact]
@@ -186,6 +189,24 @@ public class ItemPagesTests
         Assert.Equal("Season 2 · Episode 5", p.Context?.EpisodeLongLabel);
         Assert.Equal(21L, p.Seasons?.Focus);
         Assert.Equal("5. Item 21", Assert.Single(p.Seasons!.Episodes!).Title);
+    }
+
+    [Fact]
+    public void Each_episode_has_its_own_metadata_line_for_the_info_block()
+    {
+        var season = new ItemDetail { Id = 30, LibraryId = 2, Kind = "season", Title = "Season 2", Index = 2, Year = 2024, ContentRating = "TV-14", Rating = 7.0 };
+        var episodes = new[]
+        {
+            Summary(21, "episode", index: 5, parentIndex: 2) with { ReleaseDate = "2024-03-12", Rating = 8.1 },
+            Summary(22, "episode", index: 6, parentIndex: 2, durationMs: null),
+        };
+        var lines = Page(season, i => i with { SelectedSeason = 30, Episodes = episodes }).Seasons!.Episodes!;
+        Assert.Equal(
+            new MetaPart[] { new MetaPart.Text("Mar 12, 2024"), new MetaPart.Text("58 min"), new MetaPart.ContentRating("TV-14"), new MetaPart.Rating("8.1") },
+            lines[0].Meta);
+        Assert.Equal("Season 2 · Episode 5", lines[0].LongLabel);
+        // Nothing of its own known: the page's content rating alone, never the season's rating.
+        Assert.Equal(new MetaPart[] { new MetaPart.ContentRating("TV-14") }, lines[1].Meta);
     }
 
     [Fact]

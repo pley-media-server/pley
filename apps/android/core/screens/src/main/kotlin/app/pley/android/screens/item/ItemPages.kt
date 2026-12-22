@@ -136,7 +136,7 @@ fun itemPage(input: PageInput): ItemPage {
     val kind = d.kind
     val video = kind == ItemKind.Movie || kind == ItemKind.Episode || kind == ItemKind.Extra
     val container = kind == ItemKind.Show || kind == ItemKind.Season
-    val resumable = video && !d.userState.watched && d.userState.positionMs > 0
+    val resumable = video && d.userState.positionMs > 0
     val primary = when {
         video && d.files.isEmpty() -> PrimaryAction(PrimaryAction.Kind.Unavailable)
         video && resumable -> PrimaryAction(
@@ -192,7 +192,7 @@ private fun containerPrimary(d: ItemDetail, onDeck: ItemSummary?, ownEpisodes: L
         }
         return PrimaryAction(if (nothing) PrimaryAction.Kind.Unavailable else PrimaryAction.Kind.Play)
     }
-    val resuming = onDeck.userState.positionMs > 0 && !onDeck.userState.watched
+    val resuming = onDeck.userState.positionMs > 0
     return PrimaryAction(
         kind = if (resuming) PrimaryAction.Kind.Resume else PrimaryAction.Kind.Play,
         episode = episodeLabel(onDeck, words).ifEmpty { null },
@@ -390,7 +390,7 @@ private fun seasons(input: PageInput, onDeck: ItemSummary?, words: FormatWords):
     return SeasonsSection(
         seasons = tabs,
         selected = input.selectedSeason,
-        episodes = input.episodes?.distinctBy { it.id }?.map { episodeLine(it, input.dates, words) },
+        episodes = input.episodes?.distinctBy { it.id }?.map { episodeLine(it, input.dates, words, d.contentRating, input.locale) },
         focus = focus,
         posters = seasonPosters(input.seasons.orEmpty()),
     )
@@ -405,19 +405,34 @@ private fun seasons(input: PageInput, onDeck: ItemSummary?, words: FormatWords):
 fun seasonPosters(seasons: List<ItemSummary>): Boolean =
     seasons.size > 1 && seasons.mapTo(HashSet()) { it.posterUrl?.takeIf(String::isNotEmpty) }.size > 1
 
-/** An episode's words for lists and rows, its dates as [dates] writes them, its runtime and numbers in [words]. */
-fun episodeLine(e: ItemSummary, dates: DateTimeWriter = DateTimes.writer(), words: FormatWords = AppLanguage.formatWords()): EpisodeLine {
+/**
+ * An episode's words for lists and rows, its dates as [dates] writes them,
+ * its runtime and numbers in [words], its rating in [locale]'s digits; its
+ * metadata line carries [contentRating], the page's.
+ */
+fun episodeLine(
+    e: ItemSummary,
+    dates: DateTimeWriter = DateTimes.writer(),
+    words: FormatWords = AppLanguage.formatWords(),
+    contentRating: String? = null,
+    locale: Locale = AppLanguage.locale,
+): EpisodeLine {
     val inProgress = isInProgress(e)
     val runtime = formatRuntime(e.durationMs, words)
     val length = if (inProgress) formatTimeLeft(e.userState.positionMs, e.durationMs, words) else runtime
+    val date = dates.date(e.releaseDate, DateForm.Full)
+    val meta = buildList {
+        listOf(date, runtime).filter { it.isNotBlank() }.forEach { add(MetaPart.Text(it)) }
+        contentRating?.takeIf { it.isNotBlank() }?.let { add(MetaPart.ContentRating(it)) }
+        e.rating?.takeIf { it > 0 }?.let { add(MetaPart.Rating(String.format(locale, "%.1f", it))) }
+    }
     return EpisodeLine(
         item = e,
         title = if (e.index != null) "${e.index}. ${e.title}" else e.title,
         length = length,
-        line = listOf(length, dates.date(e.releaseDate, DateForm.Full)).filter { it.isNotEmpty() }.joinToString(" · "),
-        aired = dates.date(e.releaseDate, DateForm.Long).ifEmpty { null },
+        line = listOf(length, date).filter { it.isNotEmpty() }.joinToString(" · "),
+        meta = meta,
         longLabel = episodeLongLabel(e.parentIndex, e.index, words),
-        runtime = runtime,
         summary = e.summary?.takeIf { it.isNotBlank() },
         progress = if (inProgress) progressFraction(e) else 0f,
         watched = e.userState.watched,
