@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
+import app.pley.android.auth.Needs
 import app.pley.android.common.TestTags
 import app.pley.android.data.Loadable
 import app.pley.android.data.RequestNotice
@@ -41,6 +42,7 @@ import app.pley.android.ui.tv.item.TV_ITEM_PAGE
 import app.pley.android.ui.tv.onboarding.LocalOnboardingSource
 import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +97,8 @@ class TvAppTest {
         override fun dismiss(notice: RequestNotice) = queue.update { it.filterNot { n -> n.notice.key == notice.key } }
 
         override val castRefused = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+
+        override val signedOut = MutableSharedFlow<String>(extraBufferCapacity = 4)
     }
 
     private lateinit var source: FakeSource
@@ -311,6 +315,103 @@ class TvAppTest {
         assertEquals(1, exits)
     }
 
+    /** Left to the rail from the page, up to the profile, and OK: "Who's watching?". */
+    private fun switchProfile() {
+        compose.press(Key.DirectionLeft)
+        repeat(MOST_ROWS_UP) { if (!onSwitchProfile()) compose.press(Key.DirectionUp) }
+        assertTrue(onSwitchProfile())
+        compose.press(Key.DirectionCenter)
+        waitFor("Who's watching?")
+        compose.onNode(hasTestTag(TestTags.TV_RAIL)).assertDoesNotExist()
+        compose.onNodeWithTag("pley.profiles.profile.1").assertIsFocused()
+    }
+
+    private fun onSwitchProfile() = compose.onAllNodes(hasText("Switch profile") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun backFromSwitchProfileGoesBackToThePageAsItWas() {
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        switchProfile()
+        back()
+        assertEquals(0, exits)
+        compose.onNodeWithText("Who's watching?").assertDoesNotExist()
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        // And Back goes on from there as before: to the rail, then out.
+        back()
+        railEntry("home").assertIsFocused()
+        assertEquals(0, exits)
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun backFromSwitchProfileGoesBackToAPageOpenedFromAnother() {
+        app()
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertExists()
+        switchProfile()
+        back()
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertExists()
+        back()
+        compose.focused().assertContentDescriptionEquals(HALF_LOOP)
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun aProfileChosenStartsOnAHomeOfItsOwn() {
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        switchProfile()
+        compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        // Nothing of before is left to go back to.
+        back()
+        railEntry("home").assertIsFocused()
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun backWaitsForASwitchUnderWay() {
+        val answered = CompletableDeferred<Unit>()
+        onboarding.signIn("http://s", Me(1, "anna", "Anna"))
+        onboarding.profiles = FakeOnboardingSource.household().map { if (it.id == 2L) it.copy(needs = Needs.NONE) else it }
+        onboarding.onSwitch = { _, _ -> answered.await() }
+        app()
+        switchProfile()
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        // Half switched: neither the page under it, as nobody in particular, nor out of the app.
+        back()
+        compose.onNodeWithText("Who's watching?").assertExists()
+        assertEquals(0, exits)
+        answered.complete(Unit)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasText("Play") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(2L to null), onboarding.switches)
+    }
+
+    @Test
+    fun whoIsWatchingAsTheAppStartsHasNothingToGoBackTo() {
+        app(StartFacts("http://s", true, profiles = 2))
+        back()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun signedOutWhileSwitchingProfileThereIsNoPageToGoBackTo() {
+        app()
+        switchProfile()
+        source.signedOut.tryEmit("http://s")
+        compose.waitForIdle()
+        compose.onNodeWithText("Who's watching?").assertExists()
+        back()
+        assertEquals(1, exits)
+    }
+
     @Test
     fun aPageLoadingLeavesTheRailClosed() {
         app()
@@ -464,6 +565,9 @@ class TvAppTest {
 
     private companion object {
         const val STARTS_WITHIN_MS = 5_000L
+
+        /** From Home's entry in the rail up to the profile, over Search. */
+        const val MOST_ROWS_UP = 3
 
         /** What the fixtures' tiles say to screen readers. */
         const val HALF_LOOP = "Half Loop, Severance, Season 1 Episode 2, 34 minutes left"

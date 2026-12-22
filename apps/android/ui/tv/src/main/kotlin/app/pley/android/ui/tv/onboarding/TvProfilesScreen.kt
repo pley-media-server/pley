@@ -136,6 +136,8 @@ internal fun TvProfilesContent(
     val reduced = reducedMotion()
     val step = state.step
     if (step !is ProfilesStep.Pick) BackHandler(onBack = onBack)
+    // While a switch is under way the screen stays: Back to the page under it would leave the app half switched.
+    BackHandler(enabled = state.busy != null) { }
     // The pad replaces the picker with a 200 ms crossfade.
     AnimatedContent(
         targetState = step::class,
