@@ -86,8 +86,11 @@ class LibraryParamsTest {
 
     @Test
     fun sortsHaveTheWebsDefaultOrders() {
-        assertEquals(SortOrder.Ascending, LibraryParams(sort = LibrarySort.Title).effectiveOrder)
-        for (sort in LibrarySort.entries - LibrarySort.Title) {
+        val names = setOf(LibrarySort.Title, LibrarySort.Author)
+        for (sort in names) {
+            assertEquals(sort.name, SortOrder.Ascending, LibraryParams(sort = sort).effectiveOrder)
+        }
+        for (sort in LibrarySort.entries - names) {
             assertEquals(sort.name, SortOrder.Descending, LibraryParams(sort = sort).effectiveOrder)
         }
         // Choosing a sort forgets the order chosen for the one before.
