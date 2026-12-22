@@ -9,6 +9,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-22
+
 ### Added
 
 - Each library has a cover, the wide picture Jellyfin's apps show for it:
@@ -17,6 +19,9 @@ describes how they are made.
   titles.
 - Pley can be installed with Homebrew on Macs with Apple silicon:
   `brew install pley-media-server/tap/pley`.
+- Settings > Troubleshooting shows what is wrong with the server and where
+  to set it right, how the last plays went and the log, and makes a report
+  to share with someone who can help.
 
 ### Security
 
@@ -28,8 +33,8 @@ describes how they are made.
 - Files downloaded through the Jellyfin- and Plex-compatible APIs keep
   accented letters and other scripts in their names.
 - A person's page counts and lists only the episodes the profile may see.
-- The server's log no longer holds the ids that open a stream on the
-  Jellyfin- and Plex-compatible APIs.
+- The server's log no longer holds the ids that open a stream, invitation
+  codes, or what people search for.
 - Another site's page can't sign you out of Pley in your browser.
 
 ## [0.1.32] - 2026-12-21
@@ -1708,7 +1713,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-21...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

@@ -12,22 +12,31 @@ describes how they are made.
 
 On Android TV:
 
+- A profile with a PIN asks for it when you come back to a video or a
+  channel after the system closed the app.
+- A video left open plays on from where it was after the system closed the
+  app.
+- A video left paused is still paused when you come back to it.
+
+On phones and tablets:
+
+- A video no longer starts playing when you turn the screen off as it opens.
+
+## [0.1.32] - 2026-12-22
+
+### Fixed
+
+On Android TV:
+
 - Along a season's episodes, the metadata line at the top follows the
   episode focus is on: its air date, runtime and rating, not the page's.
 - Back from Switch profile goes back to the page you were on instead of
   leaving the app.
 - A profile with a PIN asks for it when you come back after the system
-  closed the app, also to a video or a channel.
-- A video left open plays on from where it was after the system closed the
-  app.
-- A video left paused is still paused when you come back to it.
+  closed the app.
 - "Who's watching?" always starts on the profile in use.
 - On "Who's watching?", the focus ring no longer crosses a profile's lock,
   nor is it cut off while the profile opens.
-
-On phones and tablets:
-
-- A video no longer starts playing when you turn the screen off as it opens.
 
 ## [0.1.31] - 2026-12-20
 
@@ -1201,7 +1210,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-20...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
