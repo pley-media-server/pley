@@ -1976,6 +1976,44 @@ async fn a_series_recordings_to_come_follow_its_options() {
 }
 
 #[tokio::test]
+async fn a_series_changed_as_the_plan_is_made_records_as_it_is_now() {
+    let at = |start, numbers, new| Prog {
+        channel: "one",
+        start,
+        stop: start + 1800,
+        title: "Quiz",
+        numbers,
+        new,
+        ..Prog::default()
+    };
+    let (d, _) = dvr(vec![at(3600, Some("0.0."), true), at(9000, Some("0.1."), false)], 1).await;
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz", "new_only": false})).await;
+    let rule = format!("/api/live/rules/{}", rule.body["id"].as_i64().unwrap());
+    // Many accounts' series: the plan reads who may record between the
+    // series and the recordings, which takes it a while.
+    for sql in [
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400) \
+         INSERT INTO users (username, password_hash, created_at) SELECT 'viewer' || i, '', 1 FROM n",
+        "INSERT INTO live_recording_rules (user_id, title, title_key, created_at) \
+         SELECT id, 'Other', 'other', 1 FROM users WHERE username LIKE 'viewer%'",
+    ] {
+        sqlx::query(sql).execute(&d.app.state.db.write).await.unwrap();
+    }
+    for wait in [5, 10, 20, 30, 40] {
+        wait_for(&d.app, &d.admin, 20, |l| l.as_array().unwrap().len() == 2).await;
+        d.app.state.live.recordings_changed();
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        d.app.put(&rule, &d.admin, json!({"new_only": true})).await;
+        // The plan being made then is done, and the one after it.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+        assert_eq!(list.as_array().unwrap().len(), 1, "the repeat came back, changed after {wait} ms: {list:#}");
+        d.app.put(&rule, &d.admin, json!({"new_only": false})).await;
+    }
+    d.recorder.cancel();
+}
+
+#[tokio::test]
 async fn an_episode_canceled_then_asked_for_alone_stays_when_its_series_is_stopped() {
     let programs = vec![
         Prog { channel: "one", start: 3600, stop: 5400, title: "Quiz", numbers: Some("0.0."), ..Prog::default() },

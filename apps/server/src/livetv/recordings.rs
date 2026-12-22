@@ -928,7 +928,7 @@ impl LiveTv {
             sources: &sources,
             holding: &holding,
         });
-        let changed = self.apply(&changes, &by_id).await?;
+        let changed = self.apply(&changes, &rules, &by_id).await?;
         let mut placed = ids;
         placed.extend(changed.iter().copied());
         let cleaned = self.clean_up(at).await?;
@@ -939,8 +939,14 @@ impl LiveTv {
         Ok(placed)
     }
 
-    /// Does what the plan says: the recordings it changed.
-    async fn apply(&self, changes: &[Change], channels: &HashMap<i64, &ChannelRow>) -> Result<Vec<i64>, AppError> {
+    /// Does what the plan says, made of `rules` as they were read: the
+    /// recordings it changed.
+    async fn apply(
+        &self,
+        changes: &[Change],
+        rules: &[plan::Rule],
+        channels: &HashMap<i64, &ChannelRow>,
+    ) -> Result<Vec<i64>, AppError> {
         if changes.is_empty() {
             return Ok(Vec::new());
         }
@@ -1038,6 +1044,19 @@ impl LiveTv {
                     .map_err(internal)?;
                 }
                 Change::Schedule { airing, user_id, rule_id, padding_before, padding_after, conflict, place } => {
+                    // Its series was changed or stopped since it was read:
+                    // the next plan, which that asked for, has it as it is.
+                    let now: Option<(bool, i64, i64)> = sqlx::query_as(
+                        "SELECT new_only, padding_before, padding_after FROM live_recording_rules WHERE id = ?",
+                    )
+                    .bind(rule_id)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(internal)?;
+                    let read = rules.iter().find(|r| r.id == *rule_id);
+                    if now.is_none() || now != read.map(|r| (r.new_only, r.padding_before, r.padding_after)) {
+                        continue;
+                    }
                     let name =
                         channels.get(&airing.channel_id).map(|c| c.display_name().to_owned()).unwrap_or_default();
                     let padding = (*padding_before, *padding_after);
