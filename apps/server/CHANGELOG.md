@@ -14,6 +14,10 @@ describes how they are made.
 - Audiobook libraries sort by author with accents and case aside in every
   language (Émile with Emile, before Zola).
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
@@ -213,8 +217,7 @@ describes how they are made.
 
 ### Added
 
-- Audiobook libraries sort by author, each author's books by series, accents
-  and case aside in every language (Émile with Emile, before Zola).
+- Audiobook libraries sort by author, each author's books by series.
 
 ### Changed
 
