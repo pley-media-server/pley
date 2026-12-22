@@ -1769,6 +1769,9 @@ async fn pull_hls(
             place.next = Some(segment.sequence + 1);
             if broke.is_none() {
                 last_new = Instant::now();
+            } else if last_new.elapsed() >= stall {
+                // The provider hangs: the others would take as long each.
+                break;
             }
         }
         if let Some(why) = broke {
@@ -2212,6 +2215,29 @@ mod tests {
         assert_eq!(*read.lock(), expected);
         tuner.stop.cancel();
         pulling.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_provider_whose_segments_hang_isnt_waited_for_one_after_another() {
+        use axum::extract::Path;
+        use axum::routing::get;
+
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let segments = asked.clone();
+        let hang = move |Path(name): Path<String>| async move {
+            segments.lock().push(name);
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            axum::http::StatusCode::GATEWAY_TIMEOUT
+        };
+        let provider = axum::Router::new().route("/{segment}", get(hang));
+        let (url, tuner) = channel_of(provider, "/live.m3u8").await;
+        let (http, mut place) = (reqwest::Client::new(), Place::default());
+        for expected in [vec!["2.ts"], vec!["2.ts"], vec!["3.ts"]] {
+            let text = playlist_of(&(0..5));
+            let read = pull_hls(&tuner, &http, url.clone(), text, &mut place, Duration::from_millis(200)).await;
+            assert!(read.is_err());
+            assert_eq!(std::mem::take(&mut *asked.lock()), expected);
+        }
     }
 
     #[test]
