@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "Bu sunucuda altyazı arama ayarlanmamış.",
     "searchNeedsUpdate": "Bu sunucu altyazı arayamıyor: güncellenmesi gerekiyor.",
-    "setUp": "Ayarlar → Sunucu bölümünden ayarlayın",
+    "setUp": "Ayarlar → Meta veriler bölümünden ayarlayın",
     "language": "Altyazı dili",
     "fileLanguage": "Altyazıların dili",
     "searching": "Aranıyor…",

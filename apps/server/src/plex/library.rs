@@ -264,20 +264,13 @@ pub async fn refresh(
     // again, unless every file is. A path the library's folders don't hold
     // (as the tool sees the disk, not as Pley does), or that goes up a
     // folder with `..`, scans all of it.
-    let path = params
-        .get("path")
-        .filter(|path| path.len() <= MAX_PATH)
-        .map(std::path::PathBuf::from)
-        .filter(|path| !path.components().any(|part| part == std::path::Component::ParentDir));
-    match path.filter(|path| lib.paths().iter().any(|root| path.starts_with(root))) {
+    let path = params.get("path").and_then(crate::library::named_path);
+    match path.filter(|path| lib.holds(path)) {
         Some(path) if !params.flag("force") => state.scanner.enqueue_changes(lib.id, vec![path]),
         _ => state.scanner.enqueue(lib.id, params.flag("force")),
     }
     Ok(Node::container().attr("size", 0))
 }
-
-/// The longest folder a refresh names that is scanned alone.
-const MAX_PATH: usize = 4096;
 
 /// `/library/metadata/{key}/refresh`: an item's metadata is fetched again.
 /// Collections and playlists have none to fetch: they answer once found.
@@ -1199,11 +1192,10 @@ async fn search_rows(
     query: &str,
     section: Option<i64>,
 ) -> PlexResult<Vec<ItemRow>> {
-    let rows = crate::search::items(&state.db, user.id, query, 200).await?;
-    Ok(rows
-        .into_iter()
-        .filter(|r| libraries.iter().any(|l| l.id == r.library_id) && section.is_none_or(|s| s == r.library_id))
-        .collect())
+    // Narrowed before the limit, so titles found by their summary don't crowd out a section's.
+    let keep =
+        |r: &ItemRow| libraries.iter().any(|l| l.id == r.library_id) && section.is_none_or(|s| s == r.library_id);
+    Ok(crate::search::items_kept(&state.db, user.id, query, 200, &keep).await?)
 }
 
 pub async fn hub_search(State(state): State<AppState>, PlexUser(user): PlexUser, params: Params) -> PlexResult<Node> {

@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "La recherche de sous-titres n’est pas configurée sur ce serveur.",
     "searchNeedsUpdate": "Ce serveur ne peut pas rechercher de sous-titres : il doit être mis à jour.",
-    "setUp": "Configurez-la dans Paramètres → Serveur",
+    "setUp": "Configurez-la dans Paramètres → Métadonnées",
     "language": "Langue des sous-titres",
     "fileLanguage": "Langue des sous-titres",
     "searching": "Recherche…",

@@ -182,7 +182,7 @@ pub async fn matches(
         return Ok(Json(Candidates::Books(found)));
     }
     if !state.metadata.tmdb_enabled() {
-        return Err(AppError::bad_request("add a TMDB API key in Settings → Server to search for matches"));
+        return Err(AppError::bad_request("add a TMDB API key in Settings → Metadata to search for matches"));
     }
     let tv = match row.kind.as_str() {
         "movie" => false,
@@ -255,7 +255,7 @@ pub async fn artwork_options(
         return Ok(Json(state.metadata.book_covers(id).await.map_err(|e| AppError::bad_request(e.to_string()))?));
     }
     if !state.metadata.tmdb_enabled() {
-        return Err(AppError::bad_request("add a TMDB API key in Settings → Server to browse artwork"));
+        return Err(AppError::bad_request("add a TMDB API key in Settings → Metadata to browse artwork"));
     }
     Ok(Json(state.metadata.artwork_candidates(id, kind).await.map_err(|e| AppError::bad_request(e.to_string()))?))
 }
@@ -281,7 +281,7 @@ pub async fn choose_artwork(
     Ok(Json(detail(&state, user.id, id).await?))
 }
 
-const UPLOAD_MAX_BYTES: usize = 25 * 1024 * 1024;
+pub(crate) const UPLOAD_MAX_BYTES: usize = 25 * 1024 * 1024;
 
 /// Upload a picture (raw body) as the item's poster, backdrop or thumbnail.
 pub async fn upload_artwork(

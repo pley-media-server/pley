@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "このサーバーでは字幕の検索が設定されていません。",
     "searchNeedsUpdate": "このサーバーは字幕を検索できません。更新が必要です。",
-    "setUp": "設定 → サーバーで設定",
+    "setUp": "設定 → メタデータで設定",
     "language": "字幕の言語",
     "fileLanguage": "字幕ファイルの言語",
     "searching": "検索中…",

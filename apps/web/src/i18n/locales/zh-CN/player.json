@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "此服务器尚未设置字幕搜索。",
     "searchNeedsUpdate": "此服务器无法搜索字幕：需要更新。",
-    "setUp": "在「设置 → 服务器」中设置",
+    "setUp": "在「设置 → 元数据」中设置",
     "language": "字幕语言",
     "fileLanguage": "字幕的语言",
     "searching": "正在搜索…",

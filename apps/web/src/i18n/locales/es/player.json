@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor.",
     "searchNeedsUpdate": "Este servidor no puede buscar subtítulos: necesita una actualización.",
-    "setUp": "Configúrala en Ajustes → Servidor",
+    "setUp": "Configúrala en Ajustes → Metadatos",
     "language": "Idioma de los subtítulos",
     "fileLanguage": "Idioma de los subtítulos",
     "searching": "Buscando…",

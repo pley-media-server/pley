@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "Die Untertitelsuche ist auf diesem Server nicht eingerichtet.",
     "searchNeedsUpdate": "Dieser Server kann keine Untertitel suchen: Er braucht ein Update.",
-    "setUp": "Richte sie unter Einstellungen → Server ein",
+    "setUp": "Richte sie unter Einstellungen → Metadaten ein",
     "language": "Untertitelsprache",
     "fileLanguage": "Sprache der Untertitel",
     "searching": "Wird gesucht…",
