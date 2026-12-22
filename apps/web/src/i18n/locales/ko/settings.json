@@ -12,6 +12,7 @@
       "metadata": "메타데이터",
       "transcoder": "트랜스코더",
       "network": "네트워크",
+      "webhooks": "웹훅",
       "troubleshooting": "문제 해결"
     }
   },
@@ -1274,5 +1275,227 @@
     "paired": "{{date}}에 페어링함",
     "forget": "{{device}} 지우기",
     "forgotten": "{{device}} 기기를 지웠습니다"
+  },
+  "webhooks": {
+    "title": "웹훅",
+    "description": "Pley에서 일어나는 일을 다른 서비스에 알립니다. 영화가 추가되면 Discord에 메시지를 보내고, 재생이 시작되면 조명을 어둡게 하고, 누군가 TV 프로그램을 요청하면 휴대폰으로 알림을 보낼 수 있습니다.",
+    "add": "웹훅 추가",
+    "couldntLoad": "웹훅을 불러오지 못했습니다",
+    "unavailable": "웹훅에는 서버의 secret.key가 필요하지만 지금은 사용할 수 없습니다. 이유는 서버 로그에 있습니다.",
+    "atMost": "서버 한 대에 등록할 수 있는 웹훅은 최대 {{max}}개입니다.",
+    "empty": {
+      "title": "아직 웹훅이 없습니다",
+      "description": "Pley가 알릴 곳을 고르세요. 이벤트는 다음 단계에서 고르며, 저장하기 전에 테스트를 보낼 수 있습니다."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "채널에 메시지"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "채널에 메시지, Mattermost도 지원"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "봇이 보내는 메시지"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "휴대폰 푸시 알림"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Gotify 서버의 푸시 알림"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "자동화용 웹훅 트리거"
+      },
+      "pley": {
+        "name": "직접 지정",
+        "hint": "서명된 Pley JSON: n8n, Node-RED, 스크립트용"
+      }
+    },
+    "addressHelp": {
+      "discord": "Discord에서 채널 설정 → 연동 → 웹후크 → 새 웹후크 → 웹후크 URL 복사.",
+      "slack": "Slack에서 Incoming Webhooks를 켠 앱 → Add New Webhook to Workspace → Copy. Mattermost와 Rocket.Chat의 수신 웹훅도 사용할 수 있습니다.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, 토큰은 @BotFather가 봇에 발급한 것입니다.",
+      "ntfy": "ntfy.sh 또는 내 서버에 있는 토픽의 주소입니다: https://ntfy.sh/<topic>. 보호된 토픽에는 Authorization 헤더가 필요합니다(아래 '헤더').",
+      "gotify": "서버의 /message 주소에 애플리케이션 토큰을 붙입니다: https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "Home Assistant에서 웹훅 트리거가 있는 자동화를 만드세요. 주소는 http://<home assistant>:8123/api/webhook/<webhook id> 형식입니다.",
+      "pley": "웹훅을 받을 주소입니다. 모든 전송에는 서명이 붙습니다. 웹훅을 추가한 뒤 표시되는 비밀 키로 확인하세요."
+    },
+    "groups": {
+      "playback": "재생",
+      "library": "라이브러리",
+      "requests": "요청"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "재생이 시작될 때",
+          "short": "시작"
+        },
+        "paused": {
+          "label": "재생이 일시정지될 때",
+          "short": "일시정지"
+        },
+        "resumed": {
+          "label": "재생이 다시 시작될 때",
+          "short": "다시 시작"
+        },
+        "stopped": {
+          "label": "재생이 중지될 때",
+          "short": "중지"
+        },
+        "watched": {
+          "label": "작품이 끝까지 재생될 때",
+          "short": "끝까지 재생"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "작품이 추가될 때",
+          "short": "작품 추가"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "누군가 작품을 요청할 때",
+          "short": "요청"
+        },
+        "approved": {
+          "label": "요청이 승인될 때",
+          "short": "승인"
+        },
+        "declined": {
+          "label": "요청이 거절될 때",
+          "short": "거절"
+        },
+        "available": {
+          "label": "요청한 작품을 볼 수 있게 될 때",
+          "short": "시청 가능"
+        },
+        "failed": {
+          "label": "요청을 Radarr나 Sonarr로 보내지 못할 때",
+          "short": "전송 실패"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "테스트",
+          "short": "테스트"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "웹훅 추가",
+      "editTitle": "{{name}} 편집",
+      "createdTitle": "웹훅 준비 완료: {{name}}",
+      "newSecretTitle": "새 서명 비밀 키: {{name}}",
+      "sendTo": "보낼 곳",
+      "address": "주소",
+      "addressSaved": "{{origin}} 주소로 저장됨: 바꾸려면 새 주소를 입력하세요",
+      "addressHidden": "호스트만 표시됩니다. 주소의 나머지 부분에는 서비스의 키가 들어 있습니다.",
+      "addressUnreadable": "이 서버의 secret.key로 저장된 주소를 읽을 수 없습니다. 다시 입력하세요.",
+      "needAddress": "보낼 주소를 입력하세요.",
+      "plainHttp": "http로 보내면 Pley가 보내는 내용을 중간에서 읽을 수 있습니다. 인터넷 주소에는 https://를 사용하세요.",
+      "name": "이름",
+      "nameHint": "이 목록과 테스트 메시지에 표시되는 이름입니다.",
+      "needName": "웹훅 이름을 입력하세요.",
+      "events": "이벤트",
+      "eventsHint": "보낼 내용입니다.",
+      "noEvents": "이벤트를 하나 이상 고르세요.",
+      "limits": "일부 라이브러리나 사용자만",
+      "libraries": "라이브러리",
+      "allLibraries": "모든 라이브러리",
+      "librariesHint": "실시간 TV와 요청은 라이브러리에 속하지 않으므로 무엇을 고르든 전송됩니다.",
+      "people": "사용자",
+      "everyone": "모든 사용자",
+      "peopleHint": "재생과 요청을 보낼 사용자입니다.",
+      "pickOne": "라이브러리와 사용자를 각각 하나 이상 고르거나 모두 고르세요.",
+      "headers": "헤더",
+      "headersHint": "헤더에 키가 필요한 서비스를 위해 전송할 때마다 함께 보냅니다. 값은 다시 표시되지 않습니다.",
+      "addHeader": "헤더 추가",
+      "headerName": "헤더 이름",
+      "headerValue": "값",
+      "headerSaved": "저장됨: 입력하면 바뀝니다",
+      "removeHeader": "{{name}} 제거",
+      "needValue": "각 헤더의 값을 입력하세요.",
+      "retypeHeaders": "주소를 바꾸면 헤더 값을 다시 입력해야 합니다. 저장된 값은 저장된 주소로만 전송됩니다.",
+      "secret": "서명 비밀 키",
+      "secretHint": "받는 쪽에서 이 키로 각 전송의 서명을 확인합니다.",
+      "previousUntil": "이전 키의 서명이 끝나는 시각: {{when}}.",
+      "newSecret": "새 비밀 키",
+      "rotateTitle": "새 서명 비밀 키를 만들까요?",
+      "rotateMessage": "받는 쪽을 바꿀 수 있도록 현재 키도 24시간 동안 함께 서명합니다.",
+      "test": "테스트 보내기",
+      "testUnsigned": "아직 저장하지 않은 주소로 보내는 테스트에는 서명이 붙지 않습니다.",
+      "save": "저장",
+      "create": "웹훅 추가",
+      "saved": "웹훅을 저장했습니다",
+      "created": "추가됨: {{name}}"
+    },
+    "secretShown": {
+      "title": "서명 비밀 키 복사",
+      "text": "다시 표시되지 않습니다. 받는 쪽에서 이 키로 각 전송의 webhook-signature 헤더를 Standard Webhooks 라이브러리와 같은 방식으로 확인합니다:",
+      "notCopied": "복사하지 못했습니다. 비밀 키를 선택해 직접 복사하세요."
+    },
+    "result": {
+      "delivered": "전송됨",
+      "failed": "전송되지 않음",
+      "ms": "{{ms}}ms"
+    },
+    "failure": {
+      "unreachable": "연결하지 못했습니다: {{why}}",
+      "timeout": "10초 안에 응답이 없습니다",
+      "forbidden": "Pley가 웹훅을 보내지 않는 곳으로만 연결되는 주소입니다",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}: {{message}}",
+      "redirected": "HTTP {{status}}: Pley는 리디렉션을 따라가지 않습니다. 리디렉션되는 주소를 입력하세요.",
+      "sealed": "이 서버의 secret.key로 주소를 읽을 수 없습니다. 다시 입력하세요",
+      "expired": "알려야 할 시간 안에 보내지 못했습니다",
+      "dropped": "버려짐: 대기 중인 전송이 너무 많습니다",
+      "disabled": "보내지 않음: 웹훅이 꺼졌습니다",
+      "changed": "보내지 않음: 더 이상 이 웹훅의 대상이 아닙니다"
+    },
+    "list": {
+      "off": "꺼짐",
+      "delivered": "전송됨: {{when}}",
+      "nothingYet": "아직 보낸 것이 없습니다",
+      "failedInARow_other": "{{count}}번 연속 실패",
+      "waiting_other": "{{count}}개 전송 대기 중",
+      "unreadable": "이 서버의 secret.key로 주소를 읽을 수 없습니다. 편집해서 주소를 다시 입력하세요.",
+      "more": "+{{count}}",
+      "librariesGone_other": "삭제된 라이브러리 {{count}}개",
+      "usersGone_other": "삭제된 계정 {{count}}개",
+      "turnOn": "{{name}} 켜기",
+      "turnOff": "{{name}} 끄기",
+      "test": "테스트 보내기: {{name}}",
+      "deliveries": "전송 기록: {{name}}",
+      "edit": "{{name}} 편집",
+      "remove": "{{name}} 제거",
+      "removeTitle": "웹훅을 제거할까요? {{name}}",
+      "removeMessage": "더 이상 이벤트를 보내지 않으며, 지금까지 보낸 기록도 지워집니다.",
+      "removed": "제거됨: {{name}}"
+    },
+    "log": {
+      "title": "전송 기록 · {{name}}",
+      "subtitle": "{{origin}} 주소로 보낸 내용이 최신순으로 표시됩니다. 웹훅마다 최근 50개를 보관합니다.",
+      "couldntLoad": "전송 기록을 불러오지 못했습니다",
+      "empty": "아직 보낸 것이 없습니다",
+      "emptyHint": "테스트를 보내면 여기에 표시됩니다.",
+      "delivered": "전송됨",
+      "failed": "실패",
+      "pending": "대기 중",
+      "test": "테스트",
+      "attempts_other": "{{count}}번 시도",
+      "nextTry": "다음 시도: {{when}}",
+      "sendAgain": "다시 보내기",
+      "sentAgain": "다시 보내도록 대기열에 넣었습니다",
+      "show": "보낸 내용 보기",
+      "hide": "보낸 내용 숨기기"
+    }
   }
 }
