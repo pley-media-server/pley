@@ -9,7 +9,7 @@ Pick the guide for where Pley will run:
 | Windows | The installer: a service, or in the notification area | [windows/README.md](windows/README.md) |
 | Synology | A package, from Package Center's Manual Install | [synology/README.md](synology/README.md) |
 | Linux without Docker | The release archive and a systemd unit | [below](#linux-systemd) |
-| macOS | PleyServer, an app in the menu bar | [below](#macos) |
+| macOS | PleyServer, an app in the menu bar, or Homebrew | [below](#macos) |
 
 Whichever you pick, Pley prints a link with a one-time setup code when it
 first starts. Open it and create the administrator account; setup then asks
@@ -138,7 +138,9 @@ and `PLEY_FFPROBE=…` in the unit.
 
 ## macOS
 
-Pley for the Mac is PleyServer, an app in the menu bar.
+Pley for the Mac is PleyServer, an app in the menu bar. With Homebrew, Pley
+runs in the background instead and updates with the rest of your Homebrew
+([below](#homebrew)).
 
 1. Download `pley-server-<version>-macos-arm64.dmg`, open it, and drag
    PleyServer to Applications. It runs on Macs with Apple silicon, and
@@ -167,6 +169,35 @@ PleyServer; the data stays:
 ```sh
 launchctl bootout gui/$(id -u)/pley.server
 rm ~/Library/LaunchAgents/pley.server.plist
+```
+
+### Homebrew
+
+On Macs with Apple silicon, from Pley's own tap,
+[pley-media-server/homebrew-tap](https://github.com/pley-media-server/homebrew-tap):
+
+```sh
+brew install pley-media-server/tap/pley
+brew services start pley
+```
+
+It holds the archive's programs, pley-ffmpeg included, and macOS doesn't ask
+to open them. Pley starts when you log in and has no menu bar icon. It keeps
+its data where PleyServer does, so you can go from one to the other, but only
+one can run at a time: untick **Start Pley at login** and quit PleyServer
+first. Don't use `sudo` with `brew services`, which would run Pley as root.
+
+To set up a new server, open the link in its log:
+
+```sh
+grep -o 'http://.*/setup?code=[^ ]*' ~/Library/Application\ Support/pley/logs/pley.log | tail -1
+```
+
+To update, and then run the new version, as Homebrew doesn't restart it:
+
+```sh
+brew update && brew upgrade pley
+brew services restart pley
 ```
 
 ### From the archive (launchd)

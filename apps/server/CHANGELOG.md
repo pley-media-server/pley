@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- On Macs with Apple silicon, Pley installs and updates with Homebrew:
+  `brew install pley-media-server/tap/pley`.
+
 ### Security
 
 - Libraries the server and the web app are built with are updated for
