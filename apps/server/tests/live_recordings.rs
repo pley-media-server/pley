@@ -1464,6 +1464,45 @@ async fn a_recording_left_under_way_ends_with_what_it_had_when_recording_is_turn
 }
 
 #[tokio::test]
+async fn a_recording_the_server_was_killed_in_ends_with_its_clock() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Killed", ..Prog::default() }];
+    let (mut d, _) = dvr(programs, 1).await;
+    let id = record_now(&d.app, &d.admin, d.channels[0]).await;
+    wait_for(&d.app, &d.admin, 10, |l| holding(l, id)).await;
+    d.app.state.live.stop_recordings().await;
+    // What a kill leaves: a packet with the clock, others, one cut short,
+    // its time past when the server is back.
+    let token: String = sqlx::query_scalar("SELECT work_name FROM live_recordings WHERE id = ?")
+        .bind(id)
+        .fetch_one(&d.app.state.db.read)
+        .await
+        .unwrap();
+    let mut left = vec![0xff; 188 * 200 + 100];
+    for (i, packet) in left.chunks_mut(188).enumerate() {
+        packet[..4].copy_from_slice(&[0x47, 0x01, 0x00, 0x10 | (i % 16) as u8]);
+    }
+    left[3] = 0x30;
+    left[4..12].copy_from_slice(&[7, 0x10, 0, 1, 0x5f, 0x90, 0x7e, 0]);
+    std::fs::write(recordings(&d).join(format!(".pley-recordings/{id}-{token}.ts")), &left).unwrap();
+    sqlx::query("UPDATE live_recordings SET stop = ?, rec_stop = NULL, padding_after = 0 WHERE id = ?")
+        .bind(pley::util::now() - 1)
+        .bind(id)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    d.app.restart().await;
+    d.app.state.live.start_recordings(d.app.state.stopping.child_token());
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "done").await;
+    let file = std::fs::read(file_of(&d, id).await).unwrap();
+    assert_eq!(find(&list, id)["bytes"].as_u64().unwrap(), file.len() as u64);
+    assert_eq!(file.len(), 188 * 201, "the packet cut short gives way to the clock");
+    assert!(file[..188 * 200] == left[..188 * 200], "what was whole stays as it was");
+    let end = &file[188 * 200..];
+    assert_eq!(end[..4], [0x47, 0x01, 0x00, 0x20 | (199 % 16) as u8]);
+    assert_eq!(end[5..11], left[5..11], "the last clock it had");
+}
+
+#[tokio::test]
 async fn while_recording_is_off_a_library_may_hold_the_recordings_folder() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;

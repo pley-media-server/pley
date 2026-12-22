@@ -2301,6 +2301,7 @@ impl LiveTv {
             },
             None => 0,
         };
+        let bytes = if bytes > 0 { self.end_with_clock(row, &root).await.unwrap_or(bytes) } else { bytes };
         // Where it was being moved to when the server stopped, or the
         // database couldn't be written: there, or an empty file left there.
         let chosen = self.file_of(row);
@@ -2422,6 +2423,30 @@ impl LiveTv {
             }
         };
         self.done(row, &root, path, bytes, print, &outcome).await;
+    }
+
+    /// Ends the work file of recording `row`, below `root`, with its program
+    /// clock ([`timeline`]) when its writer couldn't, the server killed as it
+    /// recorded: its size, unless it can't be opened.
+    async fn end_with_clock(&self, row: &RecordingRow, root: &Path) -> Option<u64> {
+        let (id, root, token) = (row.id, root.to_owned(), row.work_name.clone());
+        let size = crate::util::blocking(move || {
+            use std::io::{Seek, SeekFrom, Write};
+            let (path, mut file) = paths::open_temp(&root, id, token.as_deref(), true)?;
+            let ended = timeline::end_of(&path).and_then(|missing| {
+                let Some((end, clock)) = missing else { return Ok(()) };
+                file.set_len(end)?;
+                file.seek(SeekFrom::Start(end))?;
+                file.write_all(&clock)?;
+                file.sync_all()
+            });
+            if let Err(err) = ended {
+                // As on a full disk: it's kept without.
+                tracing::warn!(recording = id, "a recording has no clock at its end: {err}");
+            }
+            Ok::<_, anyhow::Error>(file.metadata()?.len())
+        });
+        size.await.inspect_err(|err| tracing::warn!(recording = id, "a recording's file can't be opened: {err:#}")).ok()
     }
 
     /// Recording `row` is done, its file at `path` below `root`: it gets

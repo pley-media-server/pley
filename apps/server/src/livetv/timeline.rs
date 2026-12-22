@@ -419,15 +419,47 @@ fn streams(data: &[u8]) -> impl Iterator<Item = (u16, bool, i64)> + '_ {
     })
 }
 
+/// The end of the file at `path`, and where in it that starts.
+fn tail(path: &Path) -> std::io::Result<(u64, Vec<u8>)> {
+    let mut file = std::fs::File::open(path)?;
+    let start = file.metadata()?.len().saturating_sub(TAIL);
+    file.seek(SeekFrom::Start(start))?;
+    let mut data = Vec::new();
+    file.take(TAIL).read_to_end(&mut data)?;
+    Ok((start, data))
+}
+
 /// The timestamp the recording at `path` stops at, for more to be added to
 /// it: `None` when it has none.
 pub(super) fn last_of(path: &Path) -> std::io::Result<Option<i64>> {
-    let mut file = std::fs::File::open(path)?;
-    let length = file.metadata()?.len();
-    file.seek(SeekFrom::Start(length.saturating_sub(TAIL)))?;
-    let mut data = Vec::new();
-    file.take(TAIL).read_to_end(&mut data)?;
+    let (_, data) = tail(path)?;
     Ok(streams(&data).map(|(_, _, t)| t).max())
+}
+
+/// What the recording at `path` lacks to end with the program clock, as one
+/// does whose writer never finished it (the server was killed): where its
+/// last whole packet ends, and what goes there. `None` when it ends so, or
+/// has no clock.
+pub(super) fn end_of(path: &Path) -> std::io::Result<Option<(u64, [u8; PACKET])>> {
+    let (start, data) = tail(path)?;
+    let mut clock: Option<Clock> = None;
+    let (mut end, mut finished) = (0, false);
+    for at in packets(&data) {
+        end = at + PACKET;
+        let packet = &data[at..end];
+        let count = packet[3] & 0x0f;
+        let pcr = Times::of(packet).and_then(|times| times.pcr);
+        match (&mut clock, pcr) {
+            (_, Some(at)) => clock = Some(Clock { pid: pid(packet), at, count }),
+            (Some(clock), None) if clock.pid == pid(packet) => clock.count = count,
+            _ => {}
+        }
+        finished = pcr.is_some() && packet[3] & 0x30 == 0x20;
+    }
+    if finished && end == data.len() {
+        return Ok(None);
+    }
+    Ok(clock.map(|clock| (start + end as u64, clock.packet())))
 }
 
 #[cfg(test)]
@@ -566,6 +598,36 @@ mod tests {
         assert_eq!((pid(end), end[3]), (VIDEO, 0x26));
         assert_eq!(clocks(end), [START - SECOND + 49 * STEP]);
         assert_eq!(times(end, VIDEO), Vec::<i64>::new());
+    }
+
+    #[test]
+    fn a_file_its_writer_never_finished_gets_its_clock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("1.ts");
+        let end = |data: &[u8]| {
+            std::fs::write(&path, data).unwrap();
+            end_of(&path).unwrap()
+        };
+        let mut came = stream(700 * SECOND, 2.0);
+        let mut whole = Timeline::new(None);
+        let mut out = whole.push(&came);
+        out.extend(whole.finish());
+        assert_eq!(end(&out), None, "finished: nothing is missing");
+        // Killed as it wrote a picture's packet.
+        came.extend(packet(VIDEO, None, None));
+        let mut killed = Timeline::new(None).push(&came);
+        let cut = killed.len() - 100;
+        killed.truncate(cut);
+        let (at, clock) = end(&killed).expect("it has no clock at its end");
+        assert_eq!(at as usize, came.len() - PACKET, "the packet cut short gives way to it");
+        assert_eq!(clock[..], out[out.len() - PACKET..], "as its writer would have ended it");
+        // Ended with it, nothing is missing.
+        killed.truncate(at as usize);
+        killed.extend(clock);
+        assert_eq!(end(&killed), None);
+        // No clock to end with.
+        assert_eq!(end(b""), None);
+        assert_eq!(end(&[7; 1000]), None);
     }
 
     #[test]
