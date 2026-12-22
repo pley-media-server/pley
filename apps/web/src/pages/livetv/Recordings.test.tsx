@@ -194,6 +194,20 @@ describe("Recordings", () => {
     }
   });
 
+  it("finds an episode as people type it, and ß by ss", async () => {
+    serve(() => [
+      ...Array.from({ length: 8 }, (_, i) => makeRecording({ id: i + 1, title: `Quiz ${i + 1}`, state: "done", season: 2, episode: i + 10 })),
+      makeRecording({ id: 9, title: "Straße der Lichter", state: "done", season: 2, episode: 3 }),
+    ]);
+    renderWithProviders(<Recordings />, { user: viewer });
+    const box = await screen.findByRole("searchbox");
+    for (const typed of ["s2 e3", "S2E3", "S02E03", "strasse", "STRASSE", "Straße"]) {
+      fireEvent.change(box, { target: { value: typed } });
+      expect(screen.getAllByRole("row")).toHaveLength(2);
+      expect(screen.getByText("Straße der Lichter")).toBeInTheDocument();
+    }
+  });
+
   it("shows the next few to come, then all of them when asked", async () => {
     const user = userEvent.setup();
     serve(() => Array.from({ length: 12 }, (_, i) => makeRecording({ id: i + 1, title: `Bulletin ${i + 1}`, start: 1_900_000_000 + i * 3600 })));

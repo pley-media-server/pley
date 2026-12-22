@@ -517,11 +517,17 @@ const TABLE_WIDTH = 900;
 type SortKey = "title" | "channel" | "aired" | "size";
 
 /**
- * Letters to find a recording by: lowercase without accents, and Turkish's four i's (I, ı, İ, i) alike, so that a
- * title is found whatever its language and the one shown. (Lowercase as Turkish has it would tell them apart.)
+ * Letters to find a recording by: lowercase without accents, ß as ss, and Turkish's four i's (I, ı, İ, i) alike, so
+ * that a title is found whatever its language and the one shown. (Lowercase as Turkish has it would tell them apart.)
  */
 function foldText(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ı", "i");
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ı", "i").replaceAll("ß", "ss");
+}
+
+/** An episode as people type it: "s2 e3", "s2e3" or "s02e03". */
+function episodeWords(r: Recording): string {
+  const of = (digits: number) => [r.season != null ? `s${String(r.season).padStart(digits, "0")}` : "", r.episode != null ? `e${String(r.episode).padStart(digits, "0")}` : ""];
+  return [of(1).join(" "), of(1).join(""), of(2).join("")].join(" ");
 }
 
 /**
@@ -538,7 +544,7 @@ function RecordedTable({ recordings, today, canRecord }: { recordings: Recording
   const shown = recordings
     .filter((r) => {
       if (!words.length) return true;
-      const text = foldText([r.title, r.subtitle, r.channel_name, ...ownersOf(r), r.season != null ? `s${r.season}` : null, r.episode != null ? `e${r.episode}` : null].filter(Boolean).join(" "));
+      const text = foldText([r.title, r.subtitle, r.channel_name, ...ownersOf(r), episodeWords(r)].filter(Boolean).join(" "));
       return words.every((w) => text.includes(w));
     })
     .sort((a, b) => {
