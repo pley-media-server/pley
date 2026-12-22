@@ -44,6 +44,7 @@ import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, buttonClass, EmptyState, Select, Skeleton, Toggle } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useElementWidth } from "@/lib/hooks";
 import { formatBytes, formatDay } from "@/lib/format";
 import { playUrl } from "@/lib/usePlayItem";
 import { formatGuideDay, formatSpan, useNow } from "./common";
@@ -214,13 +215,16 @@ function Failing({ recordings, admin }: { recordings: Recording[]; admin: boolea
   );
 }
 
+/** Recordings, or series, one under the other. */
+const LIST = "divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-surface/40";
+
 /** `more` goes under the list. */
 function Section({ title, empty, more, children }: { title: string; empty?: string; more?: React.ReactNode; children: React.ReactNode[] }) {
   return (
     <section>
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{title}</h2>
       {children.length ? (
-        <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-surface/40">{children}</ul>
+        <ul className={LIST}>{children}</ul>
       ) : (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-subtle">{empty}</p>
       )}
@@ -385,7 +389,7 @@ function RecordingActions({ recording: r, canRecord, compact = false }: { record
         : t("recordings.letGoHint");
   const resume = playFrom(r) > 0;
   return (
-    <div className={cn("flex shrink-0 items-center", compact ? "justify-end gap-1" : "gap-2")}>
+    <div className={cn("flex items-center", compact ? "justify-end gap-1" : "flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap")}>
       {done && r.item_id != null ? (
         <Link to={playUrl(r.item_id, { startMs: playFrom(r) })} className={buttonClass("primary", "sm")}>
           <Play className="size-4 fill-current" /> {resume ? t("recordings.resume") : t("recordings.play")}
@@ -464,7 +468,7 @@ interface RowProps {
 const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord }: RowProps) {
   const { t } = useTranslation("livetv");
   const user = useAuth();
-  const episode = useEpisode(r);
+  const about = [useEpisode(r), r.subtitle].filter(Boolean).join(" · ");
   const owners = ownersOf(r);
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
@@ -473,14 +477,21 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
           <RecordingBadges recording={r} canRecord={canRecord} />
           <span className={cn("truncate font-medium", r.state === "scheduled" && !canRecord && "text-muted")}>{r.title}</span>
         </div>
-        <div className="mt-0.5 truncate text-sm text-muted">
-          {[episode, r.subtitle].filter(Boolean).join(" · ")}
-          {episode || r.subtitle ? " · " : ""}
-          <span className="tabular-nums">
-            {formatGuideDay(r.start, today)} · {formatSpan(r)}
+        {/* On a phone, when and where have a line of their own, which wraps: the channel is last. */}
+        <div className="mt-0.5 text-sm text-muted sm:truncate">
+          {about ? (
+            <>
+              <span className="block truncate sm:inline">{about}</span>
+              <span className="hidden sm:inline"> · </span>
+            </>
+          ) : null}
+          <span className="block sm:inline">
+            <span className="tabular-nums">
+              {formatGuideDay(r.start, today)} · {formatSpan(r)}
+            </span>
+            {" · "}
+            {r.channel_name}
           </span>
-          {" · "}
-          {r.channel_name}
         </div>
         <RecordingNotes recording={r} canRecord={canRecord} />
         {r.state === "done" && (r.bytes || r.expires_at) ? (
@@ -497,8 +508,11 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
   );
 });
 
-/** More recordings done than this, and they're a table that can be searched and sorted. */
+/** From this many recordings done, they can be searched, and are a table that sorts them where it has room. */
 const TABLE_FROM = 9;
+
+/** Where less wide than this, a table's last columns, Play among them, would be off its edge in some languages. */
+const TABLE_WIDTH = 900;
 
 type SortKey = "title" | "channel" | "aired" | "size";
 
@@ -510,9 +524,13 @@ function foldText(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ı", "i");
 }
 
-/** Recordings done, failed or deleted, as a table: searched by title, episode, channel or who asked, sorted by a column. */
+/**
+ * Recordings done, failed or deleted, searched by title, episode, channel or who asked: a table sorted by a column,
+ * or rows as elsewhere on a phone or small tablet.
+ */
 function RecordedTable({ recordings, today, canRecord }: { recordings: Recording[]; today: number; canRecord: boolean }) {
   const { t } = useTranslation(["livetv", "common"]);
+  const [box, width] = useElementWidth<HTMLDivElement>();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "aired", down: true });
   const words = foldText(search.trim()).split(/\s+/).filter(Boolean);
@@ -547,8 +565,8 @@ function RecordedTable({ recordings, today, canRecord }: { recordings: Recording
     </th>
   );
   return (
-    <div className="space-y-3">
-      <div className="relative max-w-sm">
+    <div ref={box} className="space-y-3">
+      <div className="relative sm:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
         <input
           type="search"
@@ -573,8 +591,15 @@ function RecordedTable({ recordings, today, canRecord }: { recordings: Recording
           </button>
         ) : null}
       </div>
-      {shown.length ? (
-        <div className="overflow-x-auto rounded-lg border border-border">
+      {shown.length && width > 0 && width < TABLE_WIDTH ? (
+        <ul className={LIST}>
+          {shown.map((r) => (
+            <RecordingRow key={r.id} recording={r} today={today} canRecord={canRecord} />
+          ))}
+        </ul>
+      ) : shown.length ? (
+        // `relative`: its words for screen readers are placed in it, not on the page, which they would widen.
+        <div className="relative overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[760px] text-left text-sm">
             <caption className="sr-only">{t("recordings.recorded")}</caption>
             <thead className="bg-surface-2 text-xs text-subtle">
@@ -679,8 +704,9 @@ function RuleRow({ rule, recordings, canRecord }: { rule: RecordingRule; recordi
             {canRecord && rule.new_only && rule.scheduled === 0 ? <p className="mt-0.5 text-xs text-subtle">{t("recordings.nothingNew", { option: t("recordings.newOnly") })}</p> : null}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-muted">
+        {/* On a phone the switch has a line of its own. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:shrink-0 sm:flex-nowrap">
+          <label className="flex w-full items-center gap-2 text-sm text-muted sm:w-auto">
             <Toggle checked={rule.new_only} disabled={!canRecord} onChange={(v) => update.mutate({ id: rule.id, new_only: v })} label={t("recordings.newOnly")} />
             <span aria-hidden>{t("recordings.newOnly")}</span>
           </label>

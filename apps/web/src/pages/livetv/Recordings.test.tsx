@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { liveKeys, type Recording } from "@/api/livetv";
 import { setLanguage } from "@/i18n";
 import { makeRecording, makeRecordingRule } from "@/test/fixtures";
@@ -176,6 +176,22 @@ describe("Recordings", () => {
     renderWithProviders(<Recordings />, { user: viewer });
     expect(await screen.findByText("Quiz Night")).toBeInTheDocument();
     expect(screen.queryByText(/turned off|isn't open/)).not.toBeInTheDocument();
+  });
+
+  it("shows many recordings as rows where a table would hide Play, still searched", async () => {
+    // A phone's page.
+    const measured = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
+    try {
+      serve(() => Array.from({ length: 9 }, (_, i) => makeRecording({ id: i + 1, title: `Quiz ${i + 1}`, state: "done", item_id: i + 1 })));
+      renderWithProviders(<Recordings />, { user: viewer });
+      expect(await screen.findByText("Quiz 9")).toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: "Play" })).toHaveLength(9);
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "quiz 3" } });
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    } finally {
+      measured.mockRestore();
+    }
   });
 
   it("shows the next few to come, then all of them when asked", async () => {
