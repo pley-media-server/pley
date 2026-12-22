@@ -121,7 +121,8 @@ In the web and desktop apps, on Android, and on iPhone, iPad and Mac.
   take, the free space they leave, the days they're kept, and whether
   watched and old ones are deleted to make room. Each person keeps the
   recordings they want and deletes theirs, and a series can keep only its
-  latest. The web app records and plays recordings for now.
+  latest. Every app plays recordings; recording, keeping and deleting
+  them are the web and desktop apps' for now.
 
 ## Watching
 

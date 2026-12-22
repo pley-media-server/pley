@@ -886,9 +886,20 @@ impl AppState {
         self.live.as_ref()
     }
 
-    /// Whether the rail shows Live TV.
+    /// Whether Live TV has channels for this profile (the guide, the channels, casting a channel).
     pub fn live_available(&self) -> bool {
         self.live.as_ref().is_some_and(|l| l.available)
+    }
+
+    /// Whether the rail shows Live TV: it has channels, or recordings to play.
+    pub fn live_shown(&self) -> bool {
+        self.live.as_ref().is_some_and(LiveSummary::shown)
+    }
+
+    /// Whether Live TV's summary is being asked for while none is known: its page waits for it
+    /// before loading channels a profile with recordings alone has none of.
+    pub fn live_unknown(&self) -> bool {
+        self.live.is_none() && self.live_task.is_some()
     }
 
     /// Home's rows, as last seen (saved, then the server's).
@@ -1436,6 +1447,10 @@ impl AppState {
             ServerEvent::LiveChannelsChanged => {
                 self.load_live();
                 self.out.push(AppEvent::LiveChanged);
+            }
+            ServerEvent::LiveRecordingsChanged => {
+                self.load_live();
+                self.out.push(AppEvent::RecordingsChanged);
             }
             ServerEvent::UserStateChanged { item_ids, children } => {
                 self.state_ids.extend(item_ids.iter().copied());

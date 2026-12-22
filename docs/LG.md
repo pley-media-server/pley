@@ -348,9 +348,9 @@ ends first.
 ### Live TV
 
 Live TV works as in the [Android app](ANDROID.md#live-tv): the rail shows
-it after Home only where `GET /api/live` says `available`, and it comes
-and goes with `live_channels_changed`. Recordings are the web app's
-alone for now. On LG:
+it after Home where `GET /api/live` says `available` or `has_recordings`,
+and it comes and goes with `live_channels_changed` and
+`live_recordings_changed`. On LG:
 
 - **Tuning:** `POST …/watch` with this TV's id (`pley.installId`,
   `webos-<32 hex digits>`) and `keyed_urls`, so the pipeline can play the
@@ -457,6 +457,28 @@ alone for now. On LG:
   stopped" with the server's words, and Watch again in place of Try again.
   The card stays when the app is hidden and shown again; nothing is tuned
   until Watch again.
+
+#### Recordings
+
+Live TV's Recordings view, beside Guide and Channels, lists the recordings
+and plays them, resuming where you stopped. Recording, keeping and
+deleting are done in the web app.
+
+- **The rows:** Recently recorded (the newest 20), Shows and Films, as
+  wide tiles, a row with nothing in it left out. Only recordings that are
+  done play. A show's tile has its newest recording's picture, how many
+  episodes it has, and the count of those not watched; OK opens its
+  episodes, newest first. The rules are the other apps' too, pinned by
+  `packages/tv/test/fixtures/recordings.json` (`crates/core/src/recordings.rs`).
+- **Playing:** OK plays a recording in the video player from where it was
+  stopped, or from the start once watched; it never opens the title's
+  page.
+- **Recordings without channels:** Live TV opens on the Recordings alone,
+  and asks for no channels and no guide.
+- **The view kept** is the guide or the cards: coming back to Live TV
+  opens that one, never the Recordings.
+- The view asks again on `live_recordings_changed`, and each time it shows
+  again: after a recording played, or back from a show's episodes.
 
 ### Music
 

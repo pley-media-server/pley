@@ -386,7 +386,7 @@ impl Shell {
             let from = EntriesFrom {
                 libraries: state.libraries().unwrap_or(&[]),
                 queued: state.music.as_ref().is_some_and(|m| m.queued()),
-                live: state.live_available(),
+                live: state.live_shown(),
                 requests: state.request_summary(),
                 // The drive's entry shows only while the app can read it: a drive the jail hides
                 // has nothing to open.
