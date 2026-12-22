@@ -11,10 +11,6 @@ describes how they are made.
 
 ### Fixed
 
-- A Live TV provider's playlists can't send the server to other machines on
-  your network. A source on your network still reaches the machine it's on,
-  and streams and guides a playlist names on other machines of your network
-  play once those machines are named in Settings > Live TV > Options.
 - A person's page counts and lists only the episodes the profile may see.
 - The server's log no longer holds the ids that open a stream on the
   Jellyfin- and Plex-compatible APIs.

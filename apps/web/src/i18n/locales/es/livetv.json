@@ -190,9 +190,6 @@
       "days_one": "{{count}} día",
       "days_many": "{{count}} días",
       "days_other": "{{count}} días",
-      "network": "Tu red",
-      "networkHosts": "Otros equipos",
-      "networkHostsHint": "Nombres o direcciones, uno por línea, a los que las listas de una fuente pueden enviar la TV en vivo, como un router que sirve sus transmisiones. Si no, la TV en vivo solo llega a los equipos donde están sus fuentes.",
       "unsaved": "Cambios sin guardar"
     },
     "sources": {

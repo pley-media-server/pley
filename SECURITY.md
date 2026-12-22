@@ -603,24 +603,9 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 - Pictures come only from the metadata services' hosts over HTTPS,
   redirects included, and are read up to 25 MB whatever their headers say.
   Live TV's channel logos and program pictures are the exception: they
-  come from wherever the provider's lists say that Live TV may reach
-  (below), plain HTTP included, as its streams do, up to 1 MB for a logo
-  and 4 MB for a picture, and are kept only when they are JPEG, PNG, WebP
-  or GIF.
-- What a Live TV provider's lists and answers name (streams, HLS playlists
-  and segments, logos, guides, redirects) reaches the internet, and of this
-  network or computer only the hosts an administrator typed as a source's
-  address or guide, or named in Live TV's settings (at most 32, host names
-  or addresses alone), on any port: a provider can't send Pley to another
-  machine here, or to a cloud's metadata at 169.254.169.254, and have a
-  viewer's `stream.ts` carry the answer back. Whether a host typed is here
-  is decided as the source is saved, and kept: a guide the playlist names
-  in place of one typed, or a provider's name that later resolves here,
-  adds no host, and a name decided here is held to this network. A host so
-  kept is reachable from every source's lists, not only its own. A
-  channel's own guide address isn't one of them: on this network, it must
-  be a source's host. With `HTTP_PROXY` or `HTTPS_PROXY` set, the proxy
-  looks names up, and only addresses written in numbers are checked.
+  come from wherever the provider's lists say, plain HTTP included, as its
+  streams do, up to 1 MB for a logo and 4 MB for a picture, and are kept
+  only when they are JPEG, PNG, WebP or GIF.
 - An HDHomeRun is reached only at the address an administrator typed,
   over plain HTTP as the device serves it, and no redirect is followed:
   its answers are read up to 64 KiB (`discover.json`) and 8 MiB (its

@@ -197,9 +197,6 @@
       "days_few": "{{count}} dni",
       "days_many": "{{count}} dni",
       "days_other": "{{count}} dnia",
-      "network": "Twoja sieć",
-      "networkHosts": "Inne urządzenia",
-      "networkHostsHint": "Nazwy lub adresy, po jednym w wierszu, do których listy źródła mogą kierować TV na żywo, np. router udostępniający jego strumienie. Poza nimi TV na żywo łączy się tylko z urządzeniami, na których są jej źródła.",
       "unsaved": "Niezapisane zmiany"
     },
     "sources": {

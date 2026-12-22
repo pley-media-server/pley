@@ -169,7 +169,7 @@ impl Rendition {
     /// Reads its playlist again, by `by`. Only one it can never read
     /// (fragmented MP4, encrypted) gives it up; one empty for a moment keeps
     /// the last.
-    pub(super) async fn refresh(&mut self, tuner: &Tuner, http: &super::Http, by: Instant) {
+    pub(super) async fn refresh(&mut self, tuner: &Tuner, http: &reqwest::Client, by: Instant) {
         if !self.active() {
             return;
         }
@@ -194,7 +194,7 @@ impl Rendition {
     pub(super) async fn take(
         &mut self,
         tuner: &Tuner,
-        http: &super::Http,
+        http: &reqwest::Client,
         sequence: u64,
         seconds: f64,
         by: Instant,

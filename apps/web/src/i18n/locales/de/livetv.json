@@ -183,9 +183,6 @@
       "guideDays": "TV-Programm im Voraus",
       "days_one": "{{count}} Tag",
       "days_other": "{{count}} Tage",
-      "network": "Dein Netzwerk",
-      "networkHosts": "Weitere Geräte",
-      "networkHostsHint": "Namen oder Adressen, eine pro Zeile, zu denen die Listen einer Quelle Live-TV schicken dürfen, etwa ein Router, der ihre Streams liefert. Sonst erreicht Live-TV nur die Geräte, auf denen seine Quellen liegen.",
       "unsaved": "Ungespeicherte Änderungen"
     },
     "sources": {

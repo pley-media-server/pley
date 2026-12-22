@@ -183,9 +183,6 @@
       "guideDays": "Önceden tutulan yayın akışı",
       "days_one": "{{count}} gün",
       "days_other": "{{count}} gün",
-      "network": "Ağınız",
-      "networkHosts": "Diğer cihazlar",
-      "networkHostsHint": "Bir kaynağın listelerinin Canlı TV’yi yönlendirebileceği adlar ya da adresler, her satıra bir tane; örneğin akışlarını sunan bir yönlendirici. Bunlar dışında Canlı TV yalnızca kaynaklarının bulunduğu cihazlara ulaşır.",
       "unsaved": "Kaydedilmemiş değişiklikler"
     },
     "sources": {

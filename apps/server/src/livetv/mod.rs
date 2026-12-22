@@ -11,7 +11,6 @@
 
 pub mod hdhomerun;
 pub mod m3u;
-pub mod reach;
 pub mod tuner;
 pub mod xmltv;
 pub mod xtream;
@@ -42,8 +41,6 @@ pub use tuner::Tuners;
 const SETTINGS_KEY: &str = "live_tv";
 /// A playlist larger than this isn't read (they run to tens of MB with films).
 const MAX_PLAYLIST_BYTES: usize = 200 << 20;
-/// The most hosts of this network an administrator may let Live TV reach.
-const MAX_NETWORK_HOSTS: usize = 32;
 /// A guide larger than this isn't read (gzipped ones are counted as they come).
 const MAX_GUIDE_BYTES: u64 = 3 << 30;
 /// How many guides a source's channels are given by address are read, at
@@ -129,10 +126,6 @@ pub struct LiveSettings {
     /// don't (administrators always do).
     pub allowed_users: Vec<i64>,
     pub denied_users: Vec<i64>,
-    /// Other machines of this network a provider's lists may name, such as
-    /// a router that serves its streams (udpxy): host names or addresses,
-    /// as [`reach::host`] keeps them.
-    pub network_hosts: Vec<String>,
 }
 
 impl Default for LiveSettings {
@@ -148,14 +141,12 @@ impl Default for LiveSettings {
             hide_offline: true,
             allowed_users: Vec::new(),
             denied_users: Vec::new(),
-            network_hosts: Vec::new(),
         }
     }
 }
 
 impl LiveSettings {
-    /// Checks the settings, and writes the network's hosts as they are held.
-    fn check(&mut self) -> Result<(), AppError> {
+    fn check(&self) -> Result<(), AppError> {
         if !(1..=60).contains(&self.timeshift_minutes) {
             return Err(AppError::bad_request("timeshift_minutes must be between 1 and 60"));
         }
@@ -168,19 +159,6 @@ impl LiveSettings {
         if self.max_height.is_some_and(|h| !(240..=2160).contains(&h)) {
             return Err(AppError::bad_request("max_height must be between 240 and 2160"));
         }
-        let mut hosts = Vec::new();
-        for entry in self.network_hosts.iter().filter(|entry| !entry.trim().is_empty()) {
-            let host = reach::host(entry).ok_or_else(|| {
-                AppError::bad_request(format!("network_hosts: {entry:?} isn't a host name or an address"))
-            })?;
-            if !hosts.contains(&host) {
-                hosts.push(host);
-            }
-        }
-        if hosts.len() > MAX_NETWORK_HOSTS {
-            return Err(AppError::bad_request(format!("network_hosts holds at most {MAX_NETWORK_HOSTS} hosts")));
-        }
-        self.network_hosts = hosts;
         Ok(())
     }
 }
@@ -541,16 +519,10 @@ pub struct LiveTv {
     db: Db,
     events: EventBus,
     settings: RwLock<Arc<LiveSettings>>,
-    /// For providers' addresses, held to where [`reach`] allows.
-    http: reach::Http,
+    http: reqwest::Client,
     /// For HDHomeRun tuners: their answers are read where they are, and a
     /// redirect elsewhere isn't followed.
-    device_http: reach::Http,
-    /// The hosts of this network that sources were saved with.
-    reach: Arc<reach::Reach>,
-    /// [`Self::hold_saved`], one at a time: a slower one doesn't undo a
-    /// later one's.
-    holding: tokio::sync::Mutex<()>,
+    device_http: reqwest::Client,
     pub tuners: Arc<Tuners>,
     /// Logos and program pictures, kept a while ([`PICTURE_FRESH`]).
     pictures: PathBuf,
@@ -760,9 +732,15 @@ impl LiveTv {
             .fetch_optional(&db.read)
             .await?;
         let settings: LiveSettings = stored.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-        let reach = Arc::new(reach::Reach::default());
-        let http = reach::Http::provider(&reach)?;
-        let device_http = reach::Http::device()?;
+        let http = reqwest::Client::builder()
+            .user_agent(concat!("pley/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(10))
+            .build()?;
+        let device_http = reqwest::Client::builder()
+            .user_agent(concat!("pley/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()?;
         let settings = RwLock::new(Arc::new(settings));
         let (played_tx, played) = tokio::sync::mpsc::unbounded_channel();
         let tuners = Tuners::new(transcoder, events.clone(), http.clone(), device_http.clone(), played_tx);
@@ -776,8 +754,6 @@ impl LiveTv {
             settings,
             http,
             device_http,
-            reach,
-            holding: tokio::sync::Mutex::default(),
             tuners,
             pictures,
             failed_pictures: Mutex::default(),
@@ -806,71 +782,7 @@ impl LiveTv {
                 live.mark_played(p).await;
             }
         });
-        live.hold_saved().await;
         Ok(live)
-    }
-
-    /// Holds, for [`reach`], the hosts of this network the enabled sources
-    /// were saved with, and SiliconDust's: their own lists may lead there. A
-    /// source saved before Pley kept them, or whose name couldn't be looked
-    /// up then, has them decided now, from what it has.
-    async fn hold_saved(&self) {
-        let _one = self.holding.lock().await;
-        // Each source's id, address, guide, and their hosts kept.
-        type Saved = (i64, String, String, Option<String>, Option<String>);
-        let saved: Vec<Saved> =
-            match sqlx::query_as("SELECT id, url, guide_url, url_inside, guide_inside FROM live_sources WHERE enabled")
-                .fetch_all(&self.db.read)
-                .await
-            {
-                Ok(saved) => saved,
-                Err(err) => {
-                    tracing::warn!("live TV sources not read: {err}");
-                    return;
-                }
-            };
-        let mut held = HashSet::new();
-        for (id, url, guide, url_inside, guide_inside) in saved {
-            let (url_inside, guide_inside) = match (url_inside, guide_inside) {
-                (Some(url_inside), Some(guide_inside)) => (Some(url_inside), Some(guide_inside)),
-                (url_inside, guide_inside) => {
-                    let decided = tokio::join!(
-                        kept_or_decided(url_inside, true, &url),
-                        kept_or_decided(guide_inside, true, &guide)
-                    );
-                    let stored = sqlx::query("UPDATE live_sources SET url_inside = ?, guide_inside = ? WHERE id = ?")
-                        .bind(&decided.0)
-                        .bind(&decided.1)
-                        .bind(id)
-                        .execute(&self.db.write)
-                        .await;
-                    if let Err(err) = stored {
-                        tracing::warn!("live TV source {id}'s hosts not kept: {err}");
-                    }
-                    decided
-                }
-            };
-            held.extend([url_inside, guide_inside].into_iter().flatten().filter(|host| !host.is_empty()));
-        }
-        if let Some(silicondust) = &self.silicondust
-            && let Some(host) = reach::inside(silicondust).await
-        {
-            held.insert(host);
-        }
-        held.extend(self.settings().network_hosts.iter().cloned());
-        held.remove("");
-        self.reach.hold(held);
-    }
-
-    /// The hosts source `id` was saved with ([`kept_or_decided`]), if it was.
-    async fn saved_inside(&self, id: i64) -> (Option<String>, Option<String>) {
-        sqlx::query_as("SELECT url_inside, guide_inside FROM live_sources WHERE id = ?")
-            .bind(id)
-            .fetch_optional(&self.db.read)
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default()
     }
 
     /// Something about the channels changed: they are read again when next
@@ -885,7 +797,7 @@ impl LiveTv {
         self.settings.read().clone()
     }
 
-    pub async fn save_settings(&self, mut settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
+    pub async fn save_settings(&self, settings: LiveSettings) -> Result<Arc<LiveSettings>, AppError> {
         settings.check()?;
         let json = serde_json::to_string(&settings).map_err(|e| AppError::Internal(e.into()))?;
         sqlx::query(
@@ -897,10 +809,7 @@ impl LiveTv {
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
         let settings = Arc::new(settings);
-        let before = std::mem::replace(&mut *self.settings.write(), settings.clone());
-        if before.network_hosts != settings.network_hosts {
-            self.hold_saved().await;
-        }
+        *self.settings.write() = settings.clone();
         self.changed();
         Ok(settings)
     }
@@ -1139,7 +1048,7 @@ impl LiveTv {
     /// Whether a channel's stream sends something within a few seconds.
     async fn plays(&self, url: &str, agent: &str) -> bool {
         let tried = async {
-            let mut req = self.http.get(url).ok()?;
+            let mut req = self.http.get(url);
             if !agent.is_empty() {
                 req = req.header(reqwest::header::USER_AGENT, agent);
             }
@@ -1295,12 +1204,10 @@ impl LiveTv {
     pub async fn add_source(self: &Arc<Self>, input: SourceInput) -> Result<Source, AppError> {
         Self::check_input(&input)?;
         let url = source_url(&input);
-        let (url_inside, guide_inside) =
-            tokio::join!(kept_or_decided(None, false, &url), kept_or_decided(None, false, &input.guide_url));
         let id: i64 = sqlx::query_scalar(
             "INSERT INTO live_sources (uid, name, kind, url, username, password, guide_url, user_agent, \
-             max_connections, enabled, sort_groups, failover, created_at, url_inside, guide_inside) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+             max_connections, enabled, sort_groups, failover, created_at) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
         )
         .bind(new_source_uid())
         .bind(input.name.trim())
@@ -1315,12 +1222,9 @@ impl LiveTv {
         .bind(input.sort_groups)
         .bind(input.failover)
         .bind(now())
-        .bind(url_inside)
-        .bind(guide_inside)
         .fetch_one(&self.db.write)
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
-        self.hold_saved().await;
         self.refresh_soon(id);
         self.source(id).await
     }
@@ -1336,17 +1240,9 @@ impl LiveTv {
             || password != before.password
             || input.guide_url.trim() != before.guide_url
             || (input.enabled && !before.enabled);
-        // A guide the playlist filled in comes back as it was: what was
-        // decided for the one typed stays.
-        let kept = self.saved_inside(id).await;
-        let (url_inside, guide_inside) = tokio::join!(
-            kept_or_decided(kept.0, url == before.url, &url),
-            kept_or_decided(kept.1, input.guide_url.trim() == before.guide_url, &input.guide_url)
-        );
         sqlx::query(
             "UPDATE live_sources SET name = ?, kind = ?, url = ?, username = ?, password = ?, guide_url = ?, \
-             user_agent = ?, max_connections = ?, enabled = ?, sort_groups = ?, failover = ?, url_inside = ?, \
-             guide_inside = ? WHERE id = ?",
+             user_agent = ?, max_connections = ?, enabled = ?, sort_groups = ?, failover = ? WHERE id = ?",
         )
         .bind(input.name.trim())
         .bind(input.kind.as_str())
@@ -1359,13 +1255,10 @@ impl LiveTv {
         .bind(input.enabled)
         .bind(input.sort_groups)
         .bind(input.failover)
-        .bind(url_inside)
-        .bind(guide_inside)
         .bind(id)
         .execute(&self.db.write)
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
-        self.hold_saved().await;
         // Before its tuners stop: a channel asked for meanwhile finds no copy on it.
         self.changed();
         if !input.enabled {
@@ -1389,7 +1282,6 @@ impl LiveTv {
         if done.rows_affected() == 0 {
             return Err(AppError::not_found(format!("live TV source {id} not found")));
         }
-        self.hold_saved().await;
         self.changed();
         Ok(())
     }
@@ -1439,22 +1331,6 @@ impl LiveTv {
             account: None,
             guide_next: None,
         };
-        // The addresses typed are an administrator's, held while they're
-        // tried; those a saved source has as they were keep what it has.
-        let (url_kept, guide_kept) = match saved {
-            Some(id) => {
-                let before = self.source_row(id).await?;
-                let kept = self.saved_inside(id).await;
-                ((kept.0, before.url == row.url), (kept.1, before.guide_url == row.guide_url))
-            }
-            None => ((None, false), (None, false)),
-        };
-        let tried = tokio::join!(
-            kept_or_decided(url_kept.0, url_kept.1, &row.url),
-            kept_or_decided(guide_kept.0, guide_kept.1, &row.guide_url)
-        );
-        let _trying =
-            self.reach.try_hosts([tried.0, tried.1].into_iter().flatten().filter(|host| !host.is_empty()).collect());
         let listed = self.list_channels(&row).await.map_err(|e| AppError::BadRequest(format!("{e:#}")))?;
         let groups: HashSet<&str> = listed.entries.iter().map(|e| e.group.as_str()).collect();
         Ok(SourceTest {
@@ -1662,7 +1538,6 @@ impl LiveTv {
     async fn device_json(&self, url: &url::Url, max: usize) -> anyhow::Result<serde_json::Value> {
         let mut resp = self
             .device_http
-            .client()
             .get(url.clone())
             .timeout(Duration::from_secs(20))
             .send()
@@ -2093,7 +1968,7 @@ impl LiveTv {
     }
 
     async fn download(&self, url: &str, user_agent: &str, max: usize) -> anyhow::Result<Vec<u8>> {
-        let mut req = self.http.get(url).map_err(anyhow::Error::msg)?.timeout(Duration::from_secs(120));
+        let mut req = self.http.get(url).timeout(Duration::from_secs(120));
         if !user_agent.is_empty() {
             req = req.header(reqwest::header::USER_AGENT, user_agent);
         }
@@ -2202,7 +2077,7 @@ impl LiveTv {
             }
             return Ok(path);
         }
-        let mut req = self.http.get(url).map_err(anyhow::Error::msg)?.timeout(Duration::from_secs(15 * 60));
+        let mut req = self.http.get(url).timeout(Duration::from_secs(15 * 60));
         if !source.user_agent.is_empty() {
             req = req.header(reqwest::header::USER_AGENT, &source.user_agent);
         }
@@ -3561,15 +3436,6 @@ enum OwnRead {
     Cleared(anyhow::Error),
 }
 
-/// The host of this network a source keeps for `address` ([`reach::inside`]):
-/// what it kept, while `same` address stays, else decided now.
-async fn kept_or_decided(kept: Option<String>, same: bool, address: &str) -> Option<String> {
-    match kept {
-        Some(kept) if same => Some(kept),
-        _ => reach::inside(address).await,
-    }
-}
-
 /// The address of a guide of its own `channel` was given, if it was.
 fn own_guide_address(channel: &ChannelRow) -> Option<&str> {
     channel.custom_guide_id.as_deref().map(str::trim).filter(|g| is_guide_address(g))
@@ -4684,17 +4550,5 @@ mod tests {
         assert!(LiveSettings::default().check().is_ok());
         assert!(LiveSettings { timeshift_minutes: 0, ..Default::default() }.check().is_err());
         assert!(LiveSettings { max_height: Some(100), ..Default::default() }.check().is_err());
-        let mut hosts = LiveSettings {
-            network_hosts: ["NAS.Local", " 192.168.1.1 ", "[fd00::1]", "", "nas.local"].map(String::from).to_vec(),
-            ..Default::default()
-        };
-        hosts.check().unwrap();
-        assert_eq!(hosts.network_hosts, ["nas.local", "192.168.1.1", "fd00::1"]);
-        for bad in ["http://router", "router:4022", "router/udp", "a b"] {
-            let mut settings = LiveSettings { network_hosts: vec![bad.into()], ..Default::default() };
-            assert!(settings.check().is_err(), "{bad}");
-        }
-        let many = (0..=MAX_NETWORK_HOSTS).map(|n| format!("tuner{n}")).collect();
-        assert!(LiveSettings { network_hosts: many, ..Default::default() }.check().is_err());
     }
 }
