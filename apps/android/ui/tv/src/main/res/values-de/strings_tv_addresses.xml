@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_settings_addresses">Adressen</string>
+    <string name="tv_settings_addresses_home">Zu Hause · %1$s</string>
+    <string name="tv_settings_addresses_away">Unterwegs · %1$s</string>
+    <string name="tv_addresses_hint">Pley wählt von selbst die beste.</string>
+    <string name="tv_addresses_too_old">Aktualisiere Pley auf deinem Server, um mehr als eine Adresse zu nutzen.</string>
+    <string name="tv_addresses_group_home">Zu Hause</string>
+    <string name="tv_addresses_group_away">Unterwegs</string>
+    <string name="tv_addresses_in_use">In Verwendung</string>
+    <string name="tv_addresses_ready">Bereit</string>
+    <string name="tv_addresses_other_device">Ein anderes Gerät antwortet</string>
+    <string name="tv_addresses_needs_network">Benötigt WLAN oder Ethernet</string>
+    <string name="tv_addresses_one">Füge eine weitere hinzu, um zu Hause und unterwegs abzuspielen.</string>
+    <string name="tv_addresses_add">Adresse hinzufügen</string>
+    <string name="tv_addresses_add_confirm">Hinzufügen</string>
+    <string name="tv_addresses_remove">Entfernen</string>
+    <string name="tv_addresses_remove_title">%1$s entfernen?</string>
+    <string name="tv_addresses_problem_internet">Internetadressen werden auf dem Server hinzugefügt.</string>
+    <string name="tv_addresses_problem_known">Bereits in der Liste.</string>
+</resources>

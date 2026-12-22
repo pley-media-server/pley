@@ -387,6 +387,14 @@
     "wouldStop": "Serwer Pley przestałby nasłuchiwać tam, skąd otwarto tę stronę: przestałaby ona działać.",
     "pageMoves": "Ta strona przejdzie na nowy port."
   },
+  "addresses": {
+    "title": "Adresy",
+    "hint": "Aplikacje same przełączają się między nimi. Adresy domowe są dodawane automatycznie.",
+    "automatic": "Automatyczny",
+    "addHere": "Dodaj adres, którego używasz",
+    "remove": "Usuń {{address}}",
+    "address": "Adres"
+  },
   "proxy": {
     "title": "Dostęp przez odwrotne proxy",
     "description": "Niektóre proxy przekazują adres bez portu (<code>$host</code> w nginx, Nginx Proxy Manager). Serwer Pley podaje wtedy swój adres bez portu, a aplikacje go odrzucają. Dodaj adresy z portem, pod którymi serwer Pley jest w ten sposób dostępny, albo skonfiguruj proxy tak, by przekazywało port (<code>proxy_set_header Host $http_host;</code>).",

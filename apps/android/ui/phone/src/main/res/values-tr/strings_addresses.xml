@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_addresses">Adresler</string>
+    <string name="account_addresses_home">Evde · %1$s</string>
+    <string name="account_addresses_away">Dışarıda · %1$s</string>
+    <string name="addresses_hint">Pley en iyisini kendisi seçer.</string>
+    <string name="addresses_too_old">Birden fazla adres kullanmak için sunucunuzdaki Pley’i güncelleyin.</string>
+    <string name="addresses_group_home">Evde</string>
+    <string name="addresses_group_away">Dışarıda</string>
+    <string name="addresses_in_use">Kullanımda</string>
+    <string name="addresses_ready">Hazır</string>
+    <string name="addresses_other_device">Başka bir cihaz yanıt veriyor</string>
+    <string name="addresses_needs_wifi">Wi-Fi gerekir</string>
+    <string name="addresses_one">Evde ve dışarıda oynatmak için bir tane daha ekleyin.</string>
+    <string name="addresses_add">Adres ekle</string>
+    <string name="addresses_add_confirm">Ekle</string>
+    <string name="addresses_remove">Kaldır</string>
+    <string name="addresses_remove_title">Kaldırılsın mı? %1$s</string>
+    <string name="addresses_problem_internet">İnternet adresleri sunucuda eklenir.</string>
+    <string name="addresses_problem_known">Zaten listede.</string>
+</resources>

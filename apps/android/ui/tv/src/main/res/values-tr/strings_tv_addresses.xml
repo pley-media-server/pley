@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_settings_addresses">Adresler</string>
+    <string name="tv_settings_addresses_home">Evde · %1$s</string>
+    <string name="tv_settings_addresses_away">Dışarıda · %1$s</string>
+    <string name="tv_addresses_hint">Pley en iyisini kendisi seçer.</string>
+    <string name="tv_addresses_too_old">Birden fazla adres kullanmak için sunucunuzdaki Pley’i güncelleyin.</string>
+    <string name="tv_addresses_group_home">Evde</string>
+    <string name="tv_addresses_group_away">Dışarıda</string>
+    <string name="tv_addresses_in_use">Kullanımda</string>
+    <string name="tv_addresses_ready">Hazır</string>
+    <string name="tv_addresses_other_device">Başka bir cihaz yanıt veriyor</string>
+    <string name="tv_addresses_needs_network">Wi-Fi veya Ethernet gerekir</string>
+    <string name="tv_addresses_one">Evde ve dışarıda oynatmak için bir tane daha ekleyin.</string>
+    <string name="tv_addresses_add">Adres ekle</string>
+    <string name="tv_addresses_add_confirm">Ekle</string>
+    <string name="tv_addresses_remove">Kaldır</string>
+    <string name="tv_addresses_remove_title">Kaldırılsın mı? %1$s</string>
+    <string name="tv_addresses_problem_internet">İnternet adresleri sunucuda eklenir.</string>
+    <string name="tv_addresses_problem_known">Zaten listede.</string>
+</resources>

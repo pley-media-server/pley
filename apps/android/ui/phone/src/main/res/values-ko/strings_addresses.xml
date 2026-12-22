@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_addresses">주소</string>
+    <string name="account_addresses_home">집 · %1$s</string>
+    <string name="account_addresses_away">외부 · %1$s</string>
+    <string name="addresses_hint">Pley가 가장 좋은 주소를 자동으로 고릅니다.</string>
+    <string name="addresses_too_old">주소를 두 개 이상 사용하려면 서버의 Pley를 업데이트하세요.</string>
+    <string name="addresses_group_home">집</string>
+    <string name="addresses_group_away">외부</string>
+    <string name="addresses_in_use">사용 중</string>
+    <string name="addresses_ready">사용 가능</string>
+    <string name="addresses_other_device">다른 기기가 응답합니다</string>
+    <string name="addresses_needs_wifi">Wi-Fi 필요</string>
+    <string name="addresses_one">하나 더 추가하면 집에서도 밖에서도 재생할 수 있습니다.</string>
+    <string name="addresses_add">주소 추가</string>
+    <string name="addresses_add_confirm">추가</string>
+    <string name="addresses_remove">제거</string>
+    <string name="addresses_remove_title">제거할까요? %1$s</string>
+    <string name="addresses_problem_internet">인터넷 주소는 서버에서 추가합니다.</string>
+    <string name="addresses_problem_known">이미 목록에 있습니다.</string>
+</resources>
