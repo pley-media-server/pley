@@ -205,7 +205,7 @@
       "whoRecordsAllowedNote": "Seuls les administrateurs et les personnes autorisées une à une regardent : ce réglage dit lesquels d'entre eux enregistrent.",
       "everyoneWhoWatches": "Tous ceux qui regardent",
       "folder": "Dossier des enregistrements",
-      "folderHint": "Laissez-le vide et les enregistrements vont dans le dossier de Pley indiqué ci-dessous (dans son dossier de données, sauf configuration contraire). Une heure en HD prend environ 8 Go : si ce disque est petit, choisissez un dossier sur un disque plus grand, comme /recordings.",
+      "folderHint": "Laissez-le vide et les enregistrements vont dans le dossier de Pley indiqué ci-dessous (dans son dossier de données, sauf configuration contraire). Une heure en HD prend environ 8 Go : si ce disque est petit, choisissez un dossier sur un disque plus grand, comme {{example}}.",
       "browse": "Parcourir",
       "checkFolder": "Vérifier",
       "folderWritable": "Les enregistrements peuvent être écrits ici",

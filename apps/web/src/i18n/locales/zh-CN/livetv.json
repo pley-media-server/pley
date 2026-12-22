@@ -191,7 +191,7 @@
       "whoRecordsAllowedNote": "只有管理员和被单独允许的用户可以观看：这里设置其中哪些人可以录制。",
       "everyoneWhoWatches": "所有观看者",
       "folder": "录制文件夹",
-      "folderHint": "留空时，录制内容存入下方显示的 Pley 自己的文件夹（除非另行设置，否则位于其数据文件夹中）。一小时高清内容约占 8 GB，如果该磁盘较小，请在更大的磁盘上选择文件夹，例如 /recordings。",
+      "folderHint": "留空时，录制内容存入下方显示的 Pley 自己的文件夹（除非另行设置，否则位于其数据文件夹中）。一小时高清内容约占 8 GB，如果该磁盘较小，请在更大的磁盘上选择文件夹，例如 {{example}}。",
       "browse": "浏览",
       "checkFolder": "检查",
       "folderWritable": "可以在此写入录制内容",

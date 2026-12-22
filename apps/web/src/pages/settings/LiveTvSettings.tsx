@@ -552,8 +552,10 @@ function RecordingsFolder({
   const found = check.data && check.variables?.path === (folder ?? "") ? check.data : null;
   // Pley's own, while no other is chosen and nothing else was checked.
   const shown = found ?? (!folder ? own.data : null) ?? null;
+  // Pley's own folder says how the server's system writes paths.
+  const example = own.data && /^([A-Za-z]:|\\)/.test(own.data.path) ? "D:\\recordings" : "/recordings";
   return (
-    <Row label={t("settings.options.folder")} hint={t("settings.options.folderHint")} htmlFor="live-folder">
+    <Row label={t("settings.options.folder")} hint={t("settings.options.folderHint", { example })} htmlFor="live-folder">
       <div className="space-y-2">
         <TextInput
           id="live-folder"

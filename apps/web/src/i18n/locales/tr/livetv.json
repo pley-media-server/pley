@@ -198,7 +198,7 @@
       "whoRecordsAllowedNote": "Yalnızca yöneticiler ve adıyla izin verilen kişiler izler: burada bunlardan kimlerin kaydedeceği seçilir.",
       "everyoneWhoWatches": "İzleyen herkes",
       "folder": "Kayıt klasörü",
-      "folderHint": "Boş bırakırsanız kayıtlar aşağıda gösterilen Pley klasörüne gider (aksi ayarlanmadıkça veri klasörünün içinde). HD'de bir saat yaklaşık 8 GB yer kaplar; bu disk küçükse daha büyük bir diskte bir klasör seçin, örneğin /recordings.",
+      "folderHint": "Boş bırakırsanız kayıtlar aşağıda gösterilen Pley klasörüne gider (aksi ayarlanmadıkça veri klasörünün içinde). HD'de bir saat yaklaşık 8 GB yer kaplar; bu disk küçükse daha büyük bir diskte bir klasör seçin, örneğin {{example}}.",
       "browse": "Göz at",
       "checkFolder": "Kontrol et",
       "folderWritable": "Kayıtlar buraya yazılabilir",

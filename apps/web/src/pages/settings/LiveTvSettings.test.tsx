@@ -137,6 +137,22 @@ describe("Live TV's recording options", () => {
     );
   });
 
+  it.each([
+    ["C:\\ProgramData\\Pley\\recordings", "such as D:\\recordings."],
+    ["/data/recordings", "such as /recordings."],
+  ])("names a folder as the server writes them: its own is %s", async (own, example) => {
+    localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true }),
+      "GET /api/live/sources": () => [],
+      "GET /api/live/settings": () => SETTINGS,
+      "GET /api/users": () => [],
+      "POST /api/live/settings/recordings/check": () => check(own, { writable: true }),
+    });
+    renderWithProviders(<LiveTvSettings />);
+    expect(await screen.findByText((text) => text.endsWith(example))).toBeInTheDocument();
+  });
+
   it("says how long recordings can be within the most they may take, not only what the disk has", async () => {
     const user = userEvent.setup();
     localStorage.setItem("pley.settings.live.tab", JSON.stringify("recording"));

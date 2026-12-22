@@ -198,7 +198,7 @@
       "whoRecordsAllowedNote": "Only administrators and the people let in by name watch: this says which of them record.",
       "everyoneWhoWatches": "Everyone who watches",
       "folder": "Recordings folder",
-      "folderHint": "Leave it empty and recordings go in Pley's own folder, shown below (in its data folder unless set up otherwise). An hour of HD takes about 8 GB, so where that disk is small, choose a folder on a larger one, such as /recordings.",
+      "folderHint": "Leave it empty and recordings go in Pley's own folder, shown below (in its data folder unless set up otherwise). An hour of HD takes about 8 GB, so where that disk is small, choose a folder on a larger one, such as {{example}}.",
       "browse": "Browse",
       "checkFolder": "Check",
       "folderWritable": "Recordings can be written here",
