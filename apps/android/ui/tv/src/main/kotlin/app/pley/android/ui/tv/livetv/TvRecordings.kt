@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -112,9 +115,14 @@ internal fun TvRecordings(
             )
             else -> {
                 val models = remember(rows, state.origin, writer) { TvRecordingModels.of(rows, state.origin, writer) }
+                // Once the rows have had focus, a new recording, first in its row, leaves it where it is.
+                var entered by remember { mutableStateOf(false) }
                 TvRowColumn(
-                    // Up from the rows goes to the Recordings tab, not the nearest of the tabs.
-                    modifier = Modifier.fillMaxSize().let { if (tabFocus != null) it.upTo(tabFocus) else it },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onFocusChanged { if (it.hasFocus) entered = true }
+                        // Up from the rows goes to the Recordings tab, not the nearest of the tabs.
+                        .let { if (tabFocus != null) it.upTo(tabFocus) else it },
                     headerY = RowsTop,
                     contentPadding = PaddingValues(top = RowsTop, bottom = RowsBottom),
                 ) {
@@ -132,7 +140,7 @@ internal fun TvRecordings(
                                     }
                                 },
                                 memory = memory,
-                                initialFocus = takeFocus && at == 0,
+                                initialFocus = takeFocus && !entered && at == 0,
                             )
                         }
                     }
@@ -145,7 +153,7 @@ internal fun TvRecordings(
 /** A row of the view: its key, heading and tiles. */
 private class TvRecordingRow(val key: String, val title: String, val tiles: List<ArtworkTileModel>)
 
-/** The view's rows as tiles, and what each tile stands for: the recordings by id, the shows by their newest recording's. */
+/** The view's rows as tiles, and what each tile stands for: the recordings by id, the shows by [RecordedShow.tileId]. */
 private class TvRecordingModels(val rows: List<TvRecordingRow>, val recordings: Map<Long, LiveRecording>, val shows: Map<Long, RecordedShow>) {
     companion object {
         fun of(rows: RecordingRows, origin: String, writer: TvRecordingWriter): TvRecordingModels {
@@ -154,7 +162,7 @@ private class TvRecordingModels(val rows: List<TvRecordingRow>, val recordings: 
                 if (rows.shows.isNotEmpty()) add(TvRecordingRow(SHOWS, writer.shows, rows.shows.map { writer.show(it, origin) }))
                 if (rows.films.isNotEmpty()) add(TvRecordingRow(FILMS, writer.films, rows.films.map { writer.tile(it, origin) }))
             }
-            return TvRecordingModels(out, (rows.recent + rows.films).associateBy { it.id }, rows.shows.associateBy { it.latest.id })
+            return TvRecordingModels(out, (rows.recent + rows.films).associateBy { it.id }, rows.shows.associateBy { it.tileId })
         }
     }
 }
@@ -321,7 +329,7 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
     fun show(s: RecordedShow, origin: String): ArtworkTileModel {
         val count = episodes(s.count)
         return ArtworkTileModel(
-            id = s.latest.id,
+            id = s.tileId,
             title = s.title,
             subtitle = count,
             image = image(s.latest, origin),

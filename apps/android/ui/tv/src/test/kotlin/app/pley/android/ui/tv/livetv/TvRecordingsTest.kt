@@ -291,6 +291,36 @@ class TvRecordingsTest {
         compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertIsFocused()
     }
 
+    private fun recorded(id: Long, title: String) =
+        LiveRecording(id = id, state = LiveRecording.DONE, itemId = 9100 + id, title = title, group = title.lowercase(), start = id, durationMs = 1_800_000)
+
+    /** A new recording of the show in focus, newest among them all: focus stays on the show, now first in its row. */
+    private fun aNewEpisodeKeepsFocusOnItsShow() {
+        compose.onNodeWithContentDescription("Evening News, 1 episode").requestFocus()
+        compose.waitForIdle()
+        live.recordings.value = Loadable.Ready(listOf(recorded(1, "Evening News"), recorded(2, "Morning Show"), recorded(3, "Evening News")), fresh = true)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Evening News, 2 episodes").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Morning Show, 1 episode").assertIsFocused()
+    }
+
+    @Test
+    fun `focus on a show stays on it as a new episode of it is recorded`() {
+        live.recordings.value = Loadable.Ready(listOf(recorded(1, "Evening News"), recorded(2, "Morning Show")), fresh = true)
+        page()
+        chooseRecordings()
+        aNewEpisodeKeepsFocusOnItsShow()
+    }
+
+    @Test
+    fun `focus on a show stays on it as a new episode of it is recorded, with recordings alone`() {
+        live.recordings.value = Loadable.Ready(listOf(recorded(1, "Evening News"), recorded(2, "Morning Show")), fresh = true)
+        recordingsOnly()
+        page()
+        aNewEpisodeKeepsFocusOnItsShow()
+    }
+
     @Test
     fun `without channels the page opens on Recordings alone, its first recording in focus, and OK plays it where it stopped`() {
         recordingsOnly()

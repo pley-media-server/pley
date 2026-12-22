@@ -10,6 +10,7 @@ import app.pley.android.data.valueOrNull
 import app.pley.android.model.LiveRecording
 import app.pley.android.player.PlayRequest
 import app.pley.android.screens.screensGraph
+import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,7 +32,14 @@ data class RecordedShow(
     val unwatched: Int,
     val latest: LiveRecording,
     val episodes: List<LiveRecording>,
-)
+) {
+    /**
+     * The show's id as a tile: its [group] as a number, not its newest
+     * recording's id, so the tile, and focus on it, stay the show's as
+     * episodes are recorded and deleted.
+     */
+    val tileId: Long = UUID.nameUUIDFromBytes(group.toByteArray()).mostSignificantBits
+}
 
 /**
  * Live TV's Recordings view, row by row: [recent] (Recently recorded),

@@ -131,7 +131,7 @@ internal fun PhoneRecordings(modifier: Modifier = Modifier, vm: LiveRecordingsVi
     }
 }
 
-/** The view's rows as tiles, and what each tile stands for: the recordings by id, the shows by their newest recording's. */
+/** The view's rows as tiles, and what each tile stands for: the recordings by id, the shows by [RecordedShow.tileId]. */
 private class RecordingModels(val rows: List<HubRowModel>, val recordings: Map<Long, LiveRecording>, val shows: Map<Long, RecordedShow>) {
     companion object {
         fun of(rows: RecordingRows, origin: String, writer: RecordingWriter): RecordingModels {
@@ -141,7 +141,7 @@ private class RecordingModels(val rows: List<HubRowModel>, val recordings: Map<L
                 if (rows.films.isNotEmpty()) add(HubRowModel(FILMS, writer.films, TileKind.Landscape, rows.films.map { writer.tile(it, origin) }))
             }
             val recordings = (rows.recent + rows.films).associateBy { it.id }
-            return RecordingModels(out, recordings, rows.shows.associateBy { it.latest.id })
+            return RecordingModels(out, recordings, rows.shows.associateBy { it.tileId })
         }
     }
 }
@@ -307,7 +307,7 @@ private class RecordingWriter(private val resources: Resources, private val word
     fun show(s: RecordedShow, origin: String): ArtworkTileModel {
         val count = episodes(s.count)
         return ArtworkTileModel(
-            id = s.latest.id,
+            id = s.tileId,
             title = s.title,
             subtitle = count,
             image = image(s.latest, origin),

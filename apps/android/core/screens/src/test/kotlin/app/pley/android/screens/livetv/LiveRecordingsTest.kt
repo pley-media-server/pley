@@ -116,6 +116,15 @@ class LiveRecordingsTest {
     }
 
     @Test
+    fun aShowsTileIsTheSameWhicheverRecordingIsItsNewest() {
+        fun recorded(id: Long, group: String) = LiveRecording(id = id, state = LiveRecording.DONE, itemId = 1000 + id, title = group, group = group, start = id)
+        val before = LiveRecordings.rows(listOf(recorded(1, "quiznight"), recorded(2, "eveningnews"))).shows.associate { it.group to it.tileId }
+        val after = LiveRecordings.rows(listOf(recorded(1, "quiznight"), recorded(2, "eveningnews"), recorded(3, "quiznight"))).shows.associate { it.group to it.tileId }
+        assertEquals(before, after)
+        assertEquals(2, before.values.toSet().size)
+    }
+
+    @Test
     fun theViewKeptIsNeverRecordings() {
         assertEquals(LiveView.Guide, LiveTv.keptView("Guide"))
         assertEquals(LiveView.Channels, LiveTv.keptView("Channels"))
