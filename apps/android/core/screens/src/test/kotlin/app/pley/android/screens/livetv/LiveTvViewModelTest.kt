@@ -222,8 +222,17 @@ class LiveTvViewModelTest {
         assertEquals(LiveView.Recordings, vm.state.value.view)
         // Kept: the channels, as before Recordings was chosen.
         assertEquals("Channels", views.kept.view)
-        assertEquals(LiveView.Channels, page(saved).state.value.view)
         assertEquals(LiveView.Channels, page().state.value.view)
+        // The page itself, restored after the system ended the app, is as it was.
+        val restored = page(saved)
+        assertEquals(LiveView.Recordings, restored.state.value.view)
+        // Gone since: the view kept, and not Recordings again when there are some.
+        recordings(false)
+        runCurrent()
+        recordings(true)
+        runCurrent()
+        assertEquals(LiveView.Channels, restored.state.value.view)
+        assertEquals(LiveView.Channels, page(saved).state.value.view)
 
         // Guide and Channels keep themselves as before.
         vm.setView(LiveView.Guide)

@@ -1092,7 +1092,8 @@ deleting are done in the web app ([API.md](API.md#recordings)).
   the one shown. Should the channels go, Recordings takes their place, with
   focus in its rows on TVs.
 - **The view kept** is the guide or the cards: coming back to Live TV
-  opens that one, never Recordings.
+  opens that one, never Recordings. Only the page Android brings back
+  after ending the app is on Recordings again, when it was.
 - **The last recording gone** while Recordings shows, its tab goes and the
   view kept takes its place, with focus in it on TVs, or on its tab when
   it has nothing to focus. Without channels either, it says that there are

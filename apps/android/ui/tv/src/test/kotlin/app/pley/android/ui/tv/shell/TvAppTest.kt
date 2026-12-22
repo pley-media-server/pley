@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.Lifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
@@ -57,6 +59,7 @@ import app.pley.android.ui.tv.kit.focused
 import app.pley.android.ui.tv.kit.press
 import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDED_SHOW
 import app.pley.android.ui.tv.livetv.TV_LIVE_RECORDINGS
+import app.pley.android.ui.tv.livetv.TV_LIVE_VIEW
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -830,6 +833,25 @@ class TvAppTest {
         // Back: the show's own tile.
         back()
         assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 3 episodes"))
+    }
+
+    @Test
+    fun aRecordedShowsPageRestoredGoesBackToTheRecordingsWithChannelsToo() {
+        recordings(twoShows)
+        liveTv.value = true
+        val restoration = restorable({ home })
+        railEntry("live-tv").performClick()
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodesWithTag(TV_LIVE_VIEW + "Recordings").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").requestFocus()
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        inTheRecordings()
+        openQuizNight()
+        restoration.comeBack()
+        compose.waitUntil(STARTS_WITHIN_MS) { focusedDescription().startsWith("S1 E2") }
+        back()
+        inTheRecordings()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
     }
 
     @Test

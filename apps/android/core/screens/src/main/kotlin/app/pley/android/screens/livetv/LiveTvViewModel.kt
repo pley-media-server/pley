@@ -122,12 +122,13 @@ sealed interface LiveTvEvent {
  * The category and the view are kept with the page's saved state and for
  * the profile ([LiveTvViews], as the web keeps them in the browser), with
  * the channel last watched: Live TV opens as it was left, after a restart
- * too. Recordings ([LiveRecordingsViewModel]) is never the view kept: it
- * shows until the page is left or the last recording goes, and Live TV
- * opens again on the guide or the channels. Recordings without channels
- * ([LiveSummary.recordingsOnly]) are the only view, and neither the groups nor
- * the channels are asked for; should channels come, the page stays on
- * them.
+ * too. Recordings ([LiveRecordingsViewModel]) is never the view kept for
+ * the profile: it shows until the page is left or the last recording
+ * goes, and Live TV opens again on the guide or the channels. The page
+ * itself, restored after the system ended the app, is on it again.
+ * Recordings without channels ([LiveSummary.recordingsOnly]) are the only
+ * view, and neither the groups nor the channels are asked for; should
+ * channels come, the page stays on them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
@@ -139,8 +140,8 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /** The view kept, Guide or Channels: shown unless Recordings is. */
     private val view = MutableStateFlow(LiveTv.keptView(saved[VIEW]) ?: LiveView.Guide)
 
-    /** Recordings shows over [view]: chosen, or alone. */
-    private val onRecordings = MutableStateFlow(false)
+    /** Recordings shows over [view]: chosen, or alone ([showRecordings]). */
+    private val onRecordings = MutableStateFlow(saved.get<Boolean>(RECORDINGS) == true)
 
     /**
      * Whether the channels are asked for: not until the summary says, nor
@@ -267,8 +268,8 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         viewModelScope.launch {
             deps.live.summary().mapNotNull { it.valueOrNull }.collect { summary ->
                 when {
-                    !summary.hasRecordings -> onRecordings.value = false
-                    summary.recordingsOnly -> onRecordings.value = true
+                    !summary.hasRecordings -> showRecordings(false)
+                    summary.recordingsOnly -> showRecordings(true)
                 }
             }
         }
@@ -288,13 +289,18 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /** Shows [value]; the guide and the channels are kept as the view to open on, the recordings never. */
     fun setView(value: LiveView) {
         if (value == LiveView.Recordings) {
-            onRecordings.value = true
+            showRecordings(true)
             return
         }
         view.value = value
-        onRecordings.value = false
+        showRecordings(false)
         saved[VIEW] = value.name
         deps.work.launch { deps.views.keep(view = value.name) }
+    }
+
+    private fun showRecordings(on: Boolean) {
+        onRecordings.value = on
+        saved[RECORDINGS] = on
     }
 
     /** Shows [value]'s channels; a search ends, as the web's does. */
@@ -354,6 +360,7 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
 
         private const val HALF_CHUNK = LiveTvRepository.GUIDE_CHUNK_S / 2
         private const val VIEW = "live.view"
+        private const val RECORDINGS = "live.recordings"
         private const val CATEGORY = "live.category"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
