@@ -112,8 +112,13 @@ extension BusyConnection {
     /// Whether the player offers to take it over: never one a recording holds.
     public var offersTakeOver: Bool { canTakeOver && !recording }
 
-    /// The line under the channel's name: "Recording" while a scheduled recording holds it.
-    public var holder: String? { recording ? localized("Recording") : nil }
+    /// The line under the channel's name: "Recording" while a scheduled recording holds it, then
+    /// who watches that channel too, where the server names them (to administrators).
+    public var holder: String? {
+        guard recording else { return nil }
+        return [localized("Recording"), watchers.joined(separator: ", ")].filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
 }
 
 extension PleyError {

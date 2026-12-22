@@ -153,6 +153,11 @@ private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
         let watched = BusyConnection(channelId: 3, channelName: "News", canTakeOver: true)
         let mixed = LiveTrouble(kind: .busy, message: "", connections: [recorded, watched])
         #expect(mixed.connections.map(\.offersTakeOver) == [false, true] && mixed.joinHint == nil)
+        // Who watches the channel too, where the server names them.
+        let joined = BusyConnection(channelId: 2, channelName: "Sport", watchers: ["anna", "ben"], people: 2,
+                                    recording: true)
+        #expect(joined.holder == "Recording · anna, ben")
+        #expect(recorded.holder == "Recording" && watched.holder == nil)
         #expect(LiveTrouble(kind: .stopped, message: "").joinHint == nil)
     }
 

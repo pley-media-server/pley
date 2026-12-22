@@ -678,7 +678,8 @@ behind it.
   and another channel closes them. When every
   connection of the channel's source is in use, the player says so, lists
   what they watch, with "Recording" under a channel whose connection a
-  scheduled recording holds, and offers **Watch here instead** on one it may
+  scheduled recording holds (and who else watches it, where the server names
+  them: to administrators), and offers **Watch here instead** on one it may
   take, never a recording's; when it may take none, it says a channel
   already watched can be joined, or to try again once one is stopped. A stall shows a spinner after 0.7
   seconds; a channel with no picture shows its logo and "Sound only".
