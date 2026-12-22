@@ -143,10 +143,11 @@ public enum RecordingRules {
     // MARK: Tiles
 
     /// The line under a recording's title: an episode's number and its
-    /// subtitle; else its subtitle; else its channel and day.
+    /// subtitle; else its subtitle; else its channel and day. A season the
+    /// guide gives without an episode numbers nothing.
     public static func line(_ recording: LiveRecording, zone: TimeZone = .current) -> String {
         let subtitle = recording.subtitle.flatMap { $0.isEmpty ? nil : $0 }
-        if recording.season != nil || recording.episode != nil {
+        if recording.episode != nil {
             return [Words.episodeLabel(season: recording.season, episode: recording.episode), subtitle ?? ""]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }
@@ -162,7 +163,7 @@ public enum RecordingRules {
 
     /// What VoiceOver says for a recording's line: the episode in words.
     static func spokenLine(_ recording: LiveRecording) -> String {
-        guard recording.season != nil || recording.episode != nil else { return line(recording) }
+        guard recording.episode != nil else { return line(recording) }
         let subtitle = recording.subtitle.flatMap { $0.isEmpty ? nil : $0 }
         return [Words.spokenEpisode(season: recording.season, episode: recording.episode), subtitle ?? ""]
             .filter { !$0.isEmpty }.joined(separator: ", ")

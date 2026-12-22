@@ -138,6 +138,13 @@ struct RecordingRulesTests {
                                   channelName: "Pley Movies")
         let day = DateFormats.date(Date(timeIntervalSince1970: 1_765_000_000), .weekday, zone: utc)
         #expect(RecordingRules.line(plain, zone: utc) == "Pley Movies · \(day)")
+        // A season without an episode numbers nothing, for VoiceOver either.
+        let season = LiveRecording(id: 5, itemId: 1005, title: "Quiz Night", subtitle: "Pilot", season: 2)
+        #expect(RecordingRules.line(season) == "Pilot" && RecordingRules.spokenLine(season) == "Pilot")
+        let bare = LiveRecording(id: 6, itemId: 1006, title: "Quiz Night", season: 2, start: 1_765_000_000,
+                                 channelName: "Pley Movies")
+        #expect(RecordingRules.line(bare, zone: utc) == "Pley Movies · \(day)")
+        #expect(RecordingRules.spokenLine(bare) == RecordingRules.line(bare))
     }
 
     @Test func tilesShowTheirPictureProgressAndMarks() throws {

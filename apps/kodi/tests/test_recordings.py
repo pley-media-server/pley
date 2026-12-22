@@ -164,6 +164,10 @@ class RuleTest(unittest.TestCase):
         episode, film, plain = support.RECORDINGS[1], support.RECORDINGS[2], support.recording(9, "Morning", NOW - 100)
         self.assertEqual(recordings.line(episode, NOW), "S1 · E2 · Finals")
         self.assertEqual(recordings.line(dict(episode, season=None, episode=None), NOW), "Finals")
+        # A season without an episode numbers nothing.
+        self.assertEqual(recordings.line(dict(episode, episode=None), NOW), "Finals")
+        self.assertEqual(recordings.line(dict(plain, season=2), NOW), "Pley News HD · Today")
+        self.assertEqual(recordings.line(dict(plain, episode=4), NOW), "E4")
         self.assertEqual(recordings.line(film, NOW), "Cinema 1 · %s" % livetv.day(film["start"], NOW))
         self.assertEqual(recordings.line(plain, NOW), "Pley News HD · Today")
 

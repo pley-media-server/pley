@@ -95,8 +95,10 @@ def show_of(found: list, group: str):
 
 
 def numbered(recording: dict) -> str:
-    """An episode's number and its own title: "S1 · E2 · Pilot"."""
-    number = words.episode_label(recording.get("season"), recording.get("episode"))
+    """An episode's number and its own title: "S1 · E2 · Pilot". A season
+    the guide gives without an episode numbers nothing."""
+    episode = recording.get("episode")
+    number = words.episode_label(recording.get("season"), episode) if episode is not None else ""
     return " · ".join(p for p in (number, recording.get("subtitle") or "") if p)
 
 
