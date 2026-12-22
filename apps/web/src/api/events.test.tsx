@@ -3,6 +3,7 @@ import { QueryClientProvider, type InfiniteData, type QueryClient } from "@tanst
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connectionLost, eventsLive } from "@/lib/connection";
+import { makeRecording } from "@/test/fixtures";
 import { apiError, mockApi, testQueryClient } from "@/test/render";
 import { makeDetail, makeRequest, makeRequestList, makeShowDetail, makeSummary, makeTitle } from "@/test/requests";
 import { LOST_AFTER_MS, onServerEvent, READING_REFRESH_MS, setReceiver, useServerEvents } from "./events";
@@ -525,6 +526,29 @@ describe("useServerEvents", () => {
       vi.advanceTimersByTime(300);
     });
     expect(invalidated(client, keys.item(9))).toBe(true);
+  });
+
+  it("refreshes Live TV's recordings when one of them was watched", () => {
+    const { client, source } = setup();
+    client.setQueryData(liveKeys.recordings, [makeRecording({ state: "done", item_id: 12 }), makeRecording({ id: 2 })]);
+    client.setQueryData(liveKeys.rules, []);
+
+    act(() => source().send({ type: "user_state_changed", item_ids: [5], children: false }));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(invalidated(client, liveKeys.recordings)).toBe(false);
+
+    // On a TV, say, and heard with its library's change, as when a play ends.
+    act(() => {
+      source().send({ type: "user_state_changed", item_ids: [12], children: false });
+      source().send({ type: "library_changed", library_id: 9 });
+    });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(invalidated(client, liveKeys.recordings)).toBe(true);
+    expect(invalidated(client, liveKeys.rules)).toBe(false);
   });
 
   it("leaves alone what was fetched since the change was heard", () => {
