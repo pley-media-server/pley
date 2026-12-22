@@ -13,6 +13,24 @@ describes how they are made.
 - Pley's id is now `media.pley.app`. It installs beside an earlier Pley, which
   you can then remove, and asks you to choose the server and sign in again.
 
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+
+## [0.1.24] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.23] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
 ## [0.1.22] - 2026-12-12
 
 ### Added
@@ -664,7 +682,9 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09

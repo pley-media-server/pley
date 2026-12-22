@@ -59,7 +59,8 @@ profile has no PIN. In a household of more than one profile it asks "Who's
 watching?" as it starts when that profile has a PIN, or while the TV
 doesn't know whether it has one. Phones open on the profile used last, and
 a sign-in on the profile picked while approving it. Switch profile opens
-"Who's watching?" at any time. A profile with a PIN shows a lock and asks
+"Who's watching?" at any time. Back from there keeps the profile in use
+and goes back to the page. A profile with a PIN shows a lock and asks
 it on a number pad: a wrong one clears the dots, too many say how long to
 wait, and a PIN locked after 100 wrong ones in a row stops the pad. Going
 on as the profile a TV was left on asks its PIN at a start. A
@@ -828,9 +829,12 @@ With reduced motion they change in place.
 
 Search asks the server for up to 200 titles, 200 people and 200 Live TV
 channels (`GET /api/search?limit=200`), the most it gives, and shows every
-one: a row per group (Movies, Shows, Seasons, Episodes, Artists, Albums,
-Tracks, Live TV, People) on phones and TVs, each scrolling sideways, with
-no See all. TMDB's Discover row comes after them ([Requests](#requests)).
+one: a row per group on phones and TVs, each scrolling sideways, with no
+See all. The groups of titles (Movies, Shows, Seasons, Episodes, Artists,
+Albums, Tracks, Books) come in the order the server first lists each kind,
+which puts the titles whose name was typed before those found by the
+words of their summary; Live TV and People follow them. TMDB's Discover
+row comes after them ([Requests](#requests)).
 
 ### Up Next
 

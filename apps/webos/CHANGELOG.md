@@ -8,19 +8,40 @@ describes how they are made.
 
 ## [Unreleased]
 
-## [1.0.25] - 2026-12-13
-
 ### Changed
 
 - Pley's id on LG TVs is now `media.pley.app`. It installs beside an earlier
   Pley, which you can then remove, and asks you to choose the server and sign
   in again.
 
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
 ### Fixed
 
 - Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
   sign-in and settings in its home folder instead of losing them at each
   restart.
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+
+## [0.1.26] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- An error about TMDB's key points to Settings → Metadata on the web.
+
+### Fixed
+
+- Skip Intro and Skip Credits act as soon as they're pressed, and the time
+  no longer jumps back after a seek.
 
 ## [0.1.24] - 2026-12-12
 
@@ -676,8 +697,9 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-13.2...HEAD
-[1.0.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13.2
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
