@@ -1223,6 +1223,9 @@ function RecordOn({
   const cancel = useDeleteRecording(sayError);
   if (!canRecord || !program) return null;
   const recording = recordingOf(recordings.data, channel.id, program.start);
+  // One stopped still records for a second or two, as the server finishes it: pressed again meanwhile, Stop would only
+  // be refused.
+  const stopping = cancel.isSuccess && cancel.variables.id === recording?.id;
   const label = !recording
     ? t("player.recordThis", { title: program.title })
     : recording.state === "recording"
@@ -1234,10 +1237,14 @@ function RecordOn({
       aria-label={label}
       title={label}
       aria-pressed={recording != null}
-      disabled={record.isPending || cancel.isPending}
+      disabled={record.isPending || cancel.isPending || stopping}
       onClick={() => {
         if (recording) cancel.mutate({ id: recording.id, state: recording.state });
-        else record.mutate({ channel_id: channel.id, now: true });
+        else {
+          // The same recording may start again.
+          cancel.reset();
+          record.mutate({ channel_id: channel.id, now: true });
+        }
       }}
       className={className}
     >
