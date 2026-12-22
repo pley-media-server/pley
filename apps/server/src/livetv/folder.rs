@@ -6,8 +6,8 @@
 //! a system folder, Pley's own data folder (or one inside or above it, told
 //! by identity on Unix so that a link, another case or the same folder bound
 //! twice into a container doesn't hide it) other than the recordings folder
-//! it has there, a path in a container that is on no mount (it would be lost
-//! with the container), and a folder inside or above a library's folder
+//! it has there, any other path in a container that is on no mount (it would
+//! be lost with the container), and a folder inside or above a library's folder
 //! (the library would show recordings that only Live TV is to show). Then a
 //! small file is written, made safe on disk and deleted, in the work folder
 //! recordings use, which goes again if the check made it. A folder that
@@ -59,7 +59,8 @@ pub struct Context<'a> {
     pub own: Option<&'a Path>,
     /// Every library's folders: recordings stay out of them.
     pub libraries: &'a [PathBuf],
-    /// In a container: the folders mounted into it.
+    /// In a container: the folders mounted into it, but for Pley's data
+    /// folder ([`crate::folders::mounts`]).
     pub mounts: Option<&'a [String]>,
 }
 
@@ -106,7 +107,10 @@ pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
     if !own && cx.protected.iter().any(|p| overlaps(&real_there, below.is_empty(), p)) {
         return refuse(out, "in_data_folder");
     }
-    if let Some(mounts) = cx.mounts
+    // The mounts leave the data folder's out: a folder in it is as safe as
+    // Pley's database.
+    let in_data_folder = own && cx.protected.iter().any(|p| real.starts_with(real_path(p)));
+    if let Some(mounts) = cx.mounts.filter(|_| !in_data_folder)
         && !mounts.iter().any(|m| real.starts_with(Path::new(m).canonicalize().unwrap_or_else(|_| m.into())))
     {
         return refuse(out, "not_mounted");
@@ -122,6 +126,10 @@ pub fn check(raw: &str, cx: &Context<'_>) -> FolderCheck {
     }
     if !real_there.is_dir() {
         return refuse(out, "missing");
+    }
+    // One that can't be made says so now, not once it is saved.
+    if !below.iter().all(|name| name_allowed(name)) {
+        return refuse(out, "write_failed");
     }
     // Only the folder itself, or its parent when it is to be made, is
     // written in: the work folder of recordings, or a hidden probe.
@@ -162,6 +170,12 @@ pub fn real_path(path: &Path) -> PathBuf {
 pub fn overlap(a: &Path, b: &Path) -> bool {
     let (a, b) = (real_path(a), real_path(b));
     a.starts_with(&b) || b.starts_with(&a)
+}
+
+/// Whether the system takes `name` for a folder: Windows refuses some
+/// characters.
+fn name_allowed(name: &std::ffi::OsStr) -> bool {
+    !cfg!(windows) || !name.to_string_lossy().contains(|c: char| c.is_control() || r#"<>:"|?*"#.contains(c))
 }
 
 /// What an error writing says of the folder.
@@ -409,6 +423,34 @@ mod tests {
         };
         assert_eq!(in_container(&dir.path().join("media/rec")), None);
         assert_eq!(in_container(&dir.path().join("layer")), Some("not_mounted"));
+    }
+
+    #[test]
+    fn a_container_takes_recordings_in_pleys_data_folder() {
+        let dir = crate::testing::tempdir();
+        let (config, layer) = (dir.path().join("config"), dir.path().join("layer"));
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::create_dir_all(&layer).unwrap();
+        // As a container has it: the media's folders, not the data folder's.
+        let mounted = [dir.path().join("media").to_string_lossy().into_owned()];
+        let protected = [config.clone()];
+        let problem = |own: &Path| {
+            let cx = Context { protected: &protected, own: Some(own), libraries: &[], mounts: Some(&mounted) };
+            check(own.to_str().unwrap(), &cx).problem
+        };
+        assert_eq!(problem(&config.join("recordings")), None);
+        // Put elsewhere by the configuration, it needs a mount as any other.
+        assert_eq!(problem(&layer.join("recordings")), Some("not_mounted"));
+    }
+
+    #[test]
+    fn a_name_the_system_refuses_is_refused_before_it_is_made() {
+        let dir = crate::testing::tempdir();
+        let cx = Context { protected: &[], own: None, libraries: &[], mounts: None };
+        let problem = |name: &str| check(dir.path().join(name).to_str().unwrap(), &cx).problem;
+        assert_eq!(problem("Recorded – 録画"), None);
+        let refused = if cfg!(windows) { Some("write_failed") } else { None };
+        assert_eq!((problem("bad|name"), problem("what?/below")), (refused, refused));
     }
 
     #[test]

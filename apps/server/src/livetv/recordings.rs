@@ -418,6 +418,17 @@ impl LiveTv {
     /// Starts the recorder's task, until `stopping`.
     pub fn start_recordings(self: &Arc<Self>, stopping: CancellationToken) {
         *self.recorder.stopping.lock() = stopping.clone();
+        // One chosen in the settings was checked then; the configuration's may
+        // be another since. On a task of its own: a share may take a while.
+        let this = self.clone();
+        tokio::spawn(async move {
+            if this.settings().recording_enabled {
+                let folder = this.recordings_dir();
+                if let Some(problem) = this.check_folder(&folder.to_string_lossy()).await.problem {
+                    tracing::warn!("the recordings folder {} doesn't take recordings: {problem}", folder.display());
+                }
+            }
+        });
         let this = self.clone();
         tokio::spawn(async move {
             this.fold_titles().await;

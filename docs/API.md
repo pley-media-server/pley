@@ -5170,7 +5170,8 @@ had. Recordings already made stay, listed and played as before.
   data folder or transcoder folder (or one inside or above either, told
   by the file's identity, so a link doesn't hide it; Pley's own
   recordings folder aside), a folder in a container that isn't on a
-  mount, and a folder inside or above a library's folder
+  mount (one in Pley's data folder is), and a folder inside or above a
+  library's folder
   (`library_folder`) are refused before anything is written. Then a
   small file is written, made safe on disk and deleted in the folder
   recordings use while they record, which goes again if the check made
