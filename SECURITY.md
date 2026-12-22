@@ -151,7 +151,8 @@ protect your server.
   list.
 - A session that is signed out, or whose account is disabled or changed,
   stops working at once, even one being checked at that moment. Its event
-  streams end within 30 seconds, when they check it again.
+  streams, and a Live TV channel's stream it is reading, end within 30
+  seconds, when they check it again.
 - Switching from a restricted profile to one that can see more (an
   administrator, a higher age limit, other libraries, fewer labels it
   never sees or more it always sees) takes that profile's PIN, or its

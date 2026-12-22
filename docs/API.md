@@ -4855,7 +4855,8 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 `allowed_users` and `denied_users` override both. Every route below but
 `GET /api/live` answers `403` to an account Live TV isn't open to. Taking
 Live TV from an account, disabling it or deleting it
-[stops](#stopping-a-stream) what it is watching.
+[stops](#stopping-a-stream) what it is watching. A `stream.ts` ends within
+30 seconds of its reader being signed out.
 
 | Method | Path | Who | What |
 |---|---|---|---|

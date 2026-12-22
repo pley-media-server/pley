@@ -515,13 +515,13 @@ pub async fn delete_user(
     if let Some(to) = told {
         state.requests.account_deleted(to);
     }
-    if let Some(Some(file)) = avatar {
-        let _ = tokio::fs::remove_file(accounts::avatars_dir(&state.config.data_dir).join(file)).await;
-    }
     state.auth.forget_user(id);
     // An app it was signing in gets nothing.
     state.oauth.forget_user(id);
     state.live.end_if_revoked(id).await;
+    if let Some(Some(file)) = avatar {
+        let _ = tokio::fs::remove_file(accounts::avatars_dir(&state.config.data_dir).join(file)).await;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
