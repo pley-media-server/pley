@@ -26,7 +26,8 @@ are only read, never moved or changed.
   backups/              database backups
   cache/                safe to delete; old files are removed (see Clean-up)
   transcode/            the managed transcoder's work folder
-  logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each)
+  logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each);
+                        read in Settings → Troubleshooting
 ```
 
 - **Pictures** (downloaded artwork, uploads, embedded album covers, people's
@@ -105,5 +106,7 @@ space used.
 | `cache/bif` | seek previews as Roku's player and Plex apps take them (BIF), cut from the previews when asked for | 30 days |
 | `cache/live/pictures` | Live TV channel logos and program pictures | fetched again after 7 days; removed after 30 days unused, or oldest first past 256 MB |
 | `cache/live/downloads` | guide files being read | emptied at every start |
+| `cache/live/silicondust` | each HDHomeRun's guide as last read from SiliconDust, read again until SiliconDust is asked the next day | replaced at each read; removed with its source |
 | `cache/collections` | collections' posters Pley draws from their items' posters | 30 days |
+| `cache/library-covers` | libraries' covers Pley draws from their titles' posters and backdrops (JPEG, 1280 × 720), one for each set of pictures shown | 30 days |
 | `cache/discover` | TMDB's pictures for Discover and requests, as `<size>/<file>` (TMDB's size and file name), with no database row | 30 days, or oldest first past 256 MB |

@@ -8,10 +8,36 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.32] - 2026-12-22
+
+### Fixed
+
+On Android TV:
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on instead of
+  leaving the app.
+- A profile with a PIN asks for it when you come back after the system
+  closed the app.
+- "Who's watching?" always starts on the profile in use.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock,
+  nor is it cut off while the profile opens.
+
+## [0.1.31] - 2026-12-20
+
+### Fixed
+
+On Android TV:
+
+- Pressing OK on Live TV's search box always opens the keyboard, and only OK
+  opens it.
+
+## [0.1.30] - 2026-12-19
+
 ### Changed
 
-- Search puts the group with the title you typed first, before titles found
-  by their summary.
+- Search lists the title you typed first.
 
 ## [0.1.29] - 2026-12-17
 
@@ -1170,7 +1196,10 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
