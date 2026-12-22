@@ -1,5 +1,6 @@
 import type { LiveRecording, LiveSummary } from "../api/types";
 import { episodeLabel, shortDate } from "../format/format";
+import { formatTime } from "./data";
 
 /**
  * Live TV's Recordings view, the same in every app: which recordings it
@@ -86,17 +87,22 @@ export function recordingProgress(r: LiveRecording): number {
 
 /**
  * A tile's line under the title: an episode's number with its subtitle
- * ("S2 · E5 · The Pilot"), else the subtitle, else the channel and the day.
+ * ("S2 · E5 · The Pilot"), else the subtitle, else the channel, the day and the time.
  */
-export function recordingLine(r: LiveRecording, now = Date.now()): string {
+export function recordingLine(r: LiveRecording, hours24: boolean, now = Date.now()): string {
   if (r.episode !== null) return [episodeLabel(r.season, r.episode), r.subtitle ?? ""].filter(Boolean).join(" · ");
   if (r.subtitle) return r.subtitle;
-  return whenRecorded(r, now);
+  return whenRecorded(r, hours24, now);
 }
 
-/** "BBC One · Dec 5": the channel it was recorded from and the day. */
-export function whenRecorded(r: LiveRecording, now = Date.now()): string {
-  return [r.channel_name, shortDate(r.start, now)].filter(Boolean).join(" · ");
+/**
+ * "BBC One · Dec 5": the channel it was recorded from and the day. With
+ * neither an episode's number nor a subtitle, the time too ("BBC One · Dec 5
+ * · 9:00 PM"): nothing else tells apart two of the news recorded that day.
+ */
+export function whenRecorded(r: LiveRecording, hours24: boolean, now = Date.now()): string {
+  const time = r.episode === null && !r.subtitle ? formatTime(r.start, hours24) : "";
+  return [r.channel_name, shortDate(r.start, now), time].filter(Boolean).join(" · ");
 }
 
 // ---- Live TV's views

@@ -11,6 +11,7 @@ import {
   recordingProgress,
   recordingRows,
   recordingStartMs,
+  whenRecorded,
 } from "../../src/live/recordings";
 import fixture from "../fixtures/recordings.json";
 
@@ -85,12 +86,18 @@ describe("a recording's tile", () => {
   // Noon on the TV's clock: the same day wherever the tests run.
   const at = new Date(2026, 11, 5, 12, 0).getTime() / 1000;
 
-  it("says an episode's number and subtitle, else the subtitle, else the channel and the day", () => {
-    expect(recordingLine({ ...base, season: 1, episode: 4, subtitle: "Pilot" })).toBe("S1 · E4 · Pilot");
-    expect(recordingLine({ ...base, season: null, episode: 4, subtitle: null })).toBe("E4");
-    expect(recordingLine({ ...base, season: null, episode: null, subtitle: "Pilot" })).toBe("Pilot");
-    const line = recordingLine({ ...base, season: null, episode: null, subtitle: null, channel_name: "Pley One", start: at }, new Date(2026, 11, 20).getTime());
-    expect(line).toBe("Pley One · Dec 5");
+  it("says an episode's number and subtitle, else the subtitle, else the channel, the day and the time", () => {
+    expect(recordingLine({ ...base, season: 1, episode: 4, subtitle: "Pilot" }, true)).toBe("S1 · E4 · Pilot");
+    expect(recordingLine({ ...base, season: null, episode: 4, subtitle: null }, true)).toBe("E4");
+    expect(recordingLine({ ...base, season: null, episode: null, subtitle: "Pilot" }, true)).toBe("Pilot");
+    const news = { ...base, season: null, episode: null, subtitle: null, channel_name: "Pley One", start: at };
+    const now = new Date(2026, 11, 20).getTime();
+    expect(recordingLine(news, true, now)).toBe("Pley One · Dec 5 · 12:00");
+    expect(recordingLine(news, false, now)).toBe("Pley One · Dec 5 · 12:00 PM");
+    expect(whenRecorded(news, true, now)).toBe("Pley One · Dec 5 · 12:00");
+    // An episode says which it is: the day is enough.
+    expect(whenRecorded({ ...news, episode: 4 }, true, now)).toBe("Pley One · Dec 5");
+    expect(whenRecorded({ ...news, subtitle: "Pilot" }, true, now)).toBe("Pley One · Dec 5");
   });
 
   it("has a resume line part way through, none once watched", () => {

@@ -43,8 +43,8 @@ function playRecording(ui: Ui, r: LiveRecording): void {
   openPlayer(ui, { itemId: r.item_id, startMs: recordingStartMs(r) });
 }
 
-function recordingTile(r: LiveRecording): TileModel {
-  return { title: r.title, subtitle: recordingLine(r), progress: recordingProgress(r), unwatched: 0, watched: r.watched, badges: [] };
+function recordingTile(r: LiveRecording, hours24: boolean): TileModel {
+  return { title: r.title, subtitle: recordingLine(r, hours24), progress: recordingProgress(r), unwatched: 0, watched: r.watched, badges: [] };
 }
 
 function showTile(s: RecordedShow): TileModel {
@@ -59,9 +59,9 @@ function showTile(s: RecordedShow): TileModel {
 }
 
 /** The rows, each tile with the words and marks it shows. */
-function tileRows(list: LiveRecording[]) {
+function tileRows(list: LiveRecording[], hours24: boolean) {
   const rows = recordingRows(list);
-  const recording = (r: LiveRecording) => ({ r, model: recordingTile(r) });
+  const recording = (r: LiveRecording) => ({ r, model: recordingTile(r, hours24) });
   return {
     recent: rows.recent.map(recording),
     shows: rows.shows.map((s) => ({ s, model: showTile(s) })),
@@ -79,9 +79,10 @@ function tileRows(list: LiveRecording[]) {
  */
 export function RecordingsView(p: { entry: Entry; initial: boolean; focusTabs: () => boolean }) {
   const ui = useUi();
+  const hours24 = useApp().clock24();
   const loaded = useRecordings();
   // Made once for a list: the page draws again on every move, and a tile only when its model is another one (kit/memo.ts).
-  const rows = useMemo(() => (loaded.data ? tileRows(loaded.data) : null), [loaded.data, currentLanguage()]);
+  const rows = useMemo(() => (loaded.data ? tileRows(loaded.data, hours24) : null), [loaded.data, currentLanguage(), hours24]);
   const rowIndex = (p.entry.state.recordingsIndex as Record<string, number> | undefined) ?? {};
   p.entry.state.recordingsIndex = rowIndex;
   if (!rows) {
@@ -184,10 +185,10 @@ const VIEW_H = 540 - LIST_TOP;
 /** Rows that fit whole in the list's box. */
 const ROWS_SHOWN = Math.floor(VIEW_H / ROW_H);
 
-/** An episode's two lines: its number and subtitle (else its title), then the channel and the day. */
-export function episodeLines(r: LiveRecording): [string, string] {
+/** An episode's two lines: its number and subtitle (else its title), then when and where it was recorded. */
+export function episodeLines(r: LiveRecording, hours24: boolean): [string, string] {
   const number = r.episode !== null ? episodeLabel(r.season, r.episode) : "";
-  return [[number, r.subtitle ?? ""].filter(Boolean).join(" · ") || r.title, whenRecorded(r)];
+  return [[number, r.subtitle ?? ""].filter(Boolean).join(" · ") || r.title, whenRecorded(r, hours24)];
 }
 
 /**
@@ -273,7 +274,7 @@ function EpisodeList(p: { entry: Entry; episodes: LiveRecording[]; onPlay: (r: L
 
 function EpisodeRow(p: { r: LiveRecording; index: number; initial: boolean; onFocus: () => void; onPlay: () => void }) {
   const r = p.r;
-  const [title, sub] = episodeLines(r);
+  const [title, sub] = episodeLines(r, useApp().clock24());
   const progress = recordingProgress(r);
   const length = progress > 0 ? formatTimeLeft(r.position_ms, r.duration_ms) : formatRuntime(r.duration_ms);
   return (
