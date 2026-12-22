@@ -45,6 +45,7 @@ import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.ScreensGraph
 import app.pley.android.testing.Fixtures
 import app.pley.android.testing.caps.FakeCapsGraph
+import app.pley.android.testing.data.FakeLiveTv
 import app.pley.android.ui.tv.home.TestHomeSources
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +80,9 @@ class TvTestGraph : ScreensGraph {
     val collectionList = MutableStateFlow<Loadable<List<CollectionSummary>>>(Loadable.Ready(emptyList(), fresh = true))
     val categoryList = MutableStateFlow<Loadable<List<CollectionCategory>>>(Loadable.Ready(emptyList(), fresh = true))
 
+    /** Live TV: the fixtures' channels and recordings, unless a test sets others. */
+    val live = FakeLiveTv()
+
     override val device = DeviceProfile(FormFactor.Tv, fireTv = false, tier = Tier.T2, model = "test", totalRamBytes = 4L shl 30, lowRam = false)
     override val auth: AuthGraph get() = unused("auth")
     // A title's page reads what the device plays to choose the version it shows: nothing known here.
@@ -97,6 +101,7 @@ class TvTestGraph : ScreensGraph {
         override val items = sources.items
         override val playItem = sources.playItem
         override val watchState = sources.watchState
+        override val liveTv = live
         override val liveUpdates = object : LiveUpdates {
             override val scans: StateFlow<List<ScanState>> = sources.scans
         }
