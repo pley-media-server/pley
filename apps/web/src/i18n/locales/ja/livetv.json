@@ -549,6 +549,7 @@
     "deleteTitle": "この録画を削除しますか？",
     "deleteMessage": "「{{title}}」はあなたの録画から消えます。ほかに予約した人や保護している人がいなければ、ファイルも削除されます。元に戻せません。",
     "deleteSharedMessage": "「{{title}}」はあなたの録画から消えます。{{names}}の録画には残ります。",
+    "othersHaveIt": "「{{title}}」は一覧に残ります。ほかの人がまだ持っています。",
     "deleteForEveryoneTitle": "この録画を全員分削除しますか？",
     "deleteForEveryoneMessage": "「{{title}}」は{{names}}が予約しました。全員分のファイルが削除されます。元に戻せません。",
     "deleteNobodysMessage": "「{{title}}」とそのファイルが削除されます。元に戻せません。",

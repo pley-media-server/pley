@@ -549,6 +549,7 @@
     "deleteTitle": "删除此录制内容？",
     "deleteMessage": "“{{title}}”将从你的录制中移除；除非还有其他人请求或保留它，否则其文件会被删除。此操作无法撤销。",
     "deleteSharedMessage": "“{{title}}”将从你的录制中移除。{{names}} 仍有这项录制。",
+    "othersHaveIt": "“{{title}}”仍在列表中：其他人仍有这项录制。",
     "deleteForEveryoneTitle": "为所有人删除此录制内容？",
     "deleteForEveryoneMessage": "“{{title}}”由 {{names}} 请求录制。其文件将为他们每个人删除。此操作无法撤销。",
     "deleteNobodysMessage": "“{{title}}”及其文件将被删除。此操作无法撤销。",

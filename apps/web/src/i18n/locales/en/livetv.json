@@ -582,6 +582,7 @@
     "deleteTitle": "Delete this recording?",
     "deleteMessage": "“{{title}}” leaves your recordings, and its file is deleted unless someone else asked for it or keeps it. This can't be undone.",
     "deleteSharedMessage": "“{{title}}” leaves your recordings. {{names}} still have it.",
+    "othersHaveIt": "“{{title}}” stays in the list: others still have it.",
     "deleteForEveryoneTitle": "Delete this recording for everyone?",
     "deleteForEveryoneMessage": "“{{title}}” was asked for by {{names}}. Its file is deleted for each of them. This can't be undone.",
     "deleteNobodysMessage": "“{{title}}” is deleted, and its file with it. This can't be undone.",

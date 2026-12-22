@@ -582,6 +582,7 @@
     "deleteTitle": "Diese Aufnahme löschen?",
     "deleteMessage": "„{{title}}“ verschwindet aus deinen Aufnahmen, und die Datei wird gelöscht, außer jemand anderes hat sie gewünscht oder behält sie. Das lässt sich nicht rückgängig machen.",
     "deleteSharedMessage": "„{{title}}“ verschwindet aus deinen Aufnahmen. Bei {{names}} bleibt sie.",
+    "othersHaveIt": "„{{title}}“ bleibt in der Liste: Andere haben die Aufnahme noch.",
     "deleteForEveryoneTitle": "Diese Aufnahme für alle löschen?",
     "deleteForEveryoneMessage": "„{{title}}“ wurde von {{names}} gewünscht. Die Datei wird für jeden von ihnen gelöscht. Das lässt sich nicht rückgängig machen.",
     "deleteNobodysMessage": "„{{title}}“ wird samt Datei gelöscht. Das lässt sich nicht rückgängig machen.",

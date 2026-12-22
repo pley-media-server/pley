@@ -582,6 +582,7 @@
     "deleteTitle": "Bu kayıt silinsin mi?",
     "deleteMessage": "“{{title}}” kayıtlarınızdan çıkar; başka biri istemediyse ya da saklamıyorsa dosyası da silinir. Bu geri alınamaz.",
     "deleteSharedMessage": "“{{title}}” kayıtlarınızdan çıkar. Hâlâ sahip olanlar: {{names}}.",
+    "othersHaveIt": "“{{title}}” listede kalıyor: başkalarında hâlâ var.",
     "deleteForEveryoneTitle": "Bu kayıt herkes için silinsin mi?",
     "deleteForEveryoneMessage": "“{{title}}” kaydını isteyenler: {{names}}. Dosyası her biri için silinir. Bu geri alınamaz.",
     "deleteNobodysMessage": "“{{title}}” dosyasıyla birlikte silinir. Bu geri alınamaz.",

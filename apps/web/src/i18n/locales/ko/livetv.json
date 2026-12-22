@@ -549,6 +549,7 @@
     "deleteTitle": "이 녹화를 삭제할까요?",
     "deleteMessage": "내 녹화에서 사라집니다: {{title}}. 다른 사람이 요청했거나 보관하지 않으면 파일도 삭제됩니다. 되돌릴 수 없습니다.",
     "deleteSharedMessage": "내 녹화에서 사라집니다: {{title}}. 다음 사람에게는 남아 있습니다: {{names}}.",
+    "othersHaveIt": "목록에는 남아 있습니다: {{title}}. 다른 사람이 아직 가지고 있습니다.",
     "deleteForEveryoneTitle": "모든 사람에게서 이 녹화를 삭제할까요?",
     "deleteForEveryoneMessage": "{{title}}: 요청한 사람 {{names}}. 모든 사람에게서 파일이 삭제됩니다. 되돌릴 수 없습니다.",
     "deleteNobodysMessage": "파일과 함께 삭제됩니다: {{title}}. 되돌릴 수 없습니다.",

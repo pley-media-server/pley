@@ -191,6 +191,41 @@ describe("Recordings", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 
+  it("says that a recording deleted stays in the list while others have it", async () => {
+    const user = userEvent.setup();
+    let mine = true;
+    const owners = [
+      { user_id: testUser.id, username: testUser.username, series: false, keep: false },
+      { user_id: 9, username: "sam", series: false, keep: false },
+    ];
+    const film = (more: Partial<Recording> = {}) => serve(() => [makeRecording({ state: "done", mine, ...more })], {
+      "DELETE /api/live/recordings/1": () => {
+        mine = false;
+        return undefined;
+      },
+    });
+    const confirm = async () => {
+      await user.click(await screen.findByRole("button", { name: "Delete" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    };
+    // Who else has it is said to administrators alone: others hear it once it's done.
+    film();
+    const own = renderWithProviders(<Recordings />, { user: viewer });
+    await confirm();
+    expect(await screen.findByText("“Quiz Night” stays in the list: others still have it.")).toBeInTheDocument();
+    own.unmount();
+
+    mine = true;
+    film({ owners });
+    renderWithProviders(<Recordings />);
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("leaves your recordings. sam still have it.");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.queryByText(/stays in the list/)).not.toBeInTheDocument();
+  });
+
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
     const user = userEvent.setup();
     const waiting = { state: "failed", reason: "not_moved" } as const;

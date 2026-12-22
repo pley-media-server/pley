@@ -615,6 +615,7 @@
     "deleteTitle": "¿Eliminar esta grabación?",
     "deleteMessage": "«{{title}}» sale de tus grabaciones, y su archivo se elimina salvo que alguien más la haya pedido o la conserve. No se puede deshacer.",
     "deleteSharedMessage": "«{{title}}» sale de tus grabaciones. Sigue en las de {{names}}.",
+    "othersHaveIt": "«{{title}}» sigue en la lista: otras personas aún la tienen.",
     "deleteForEveryoneTitle": "¿Eliminar esta grabación para todos?",
     "deleteForEveryoneMessage": "«{{title}}»: pedida por {{names}}. Su archivo se elimina para cada uno de ellos. No se puede deshacer.",
     "deleteNobodysMessage": "«{{title}}» se elimina, y su archivo con ella. No se puede deshacer.",

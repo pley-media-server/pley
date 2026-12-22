@@ -19,10 +19,12 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { currentLocale } from "@/i18n";
 import {
+  liveKeys,
   pastLatest,
   recordingError,
   useDeleteRecording,
@@ -36,6 +38,7 @@ import {
   type Recording,
   type RecordingRule,
 } from "@/api/livetv";
+import type { Id } from "@/api/types";
 import { useAuth } from "@/auth";
 import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
@@ -241,6 +244,11 @@ function ownersOf(r: Recording): string[] {
   return r.owners?.filter((o) => o.username).map((o) => o.username) ?? [];
 }
 
+/** Who else asked for it or keeps it, for administrators. */
+function othersOf(r: Recording, userId: Id): string[] {
+  return r.owners?.filter((o) => o.user_id !== userId && o.username).map((o) => o.username) ?? [];
+}
+
 /** Someone keeps it: the asker, or, for administrators, anyone. */
 function keptBy(r: Recording): boolean {
   return r.keep || (r.owners?.some((o) => o.keep) ?? false);
@@ -334,6 +342,7 @@ function RecordingActions({ recording: r, canRecord, compact = false }: { record
   const { t } = useTranslation("livetv");
   const user = useAuth();
   const toast = useToast();
+  const qc = useQueryClient();
   const sayError = (err: unknown) => toast.error(recordingError(err));
   const remove = useDeleteRecording(sayError);
   const keep = useKeepRecording(sayError);
@@ -350,11 +359,19 @@ function RecordingActions({ recording: r, canRecord, compact = false }: { record
   // What is asked first: whatever deletes a file, and whatever an
   // administrator does for everyone.
   const asks = does === "delete" || (actsForEveryone(r, user.is_admin) && ownersOf(r).length > 0);
-  // Stop and Cancel say which state they mean, so that neither deletes a recording that ended since.
   const letGo = () =>
     remove.mutate(
+      // Stop and Cancel say which state they mean, so that neither deletes a recording that ended since.
       { id: r.id, state: r.state === "recording" || r.state === "scheduled" ? r.state : undefined },
-      { onSettled: () => setAsking(false) },
+      {
+        onSuccess: () => {
+          // Still listed, as someone else's: it would look as if nothing was done. Only administrators' lists say
+          // beforehand who else has it, which the question then tells them.
+          const listed = qc.getQueryData<Recording[]>(liveKeys.recordings)?.find((o) => o.id === r.id);
+          if (r.mine && listed && !listed.mine && !(asks && othersOf(r, user.id).length)) toast.success(t("recordings.othersHaveIt", { title: r.title }));
+        },
+        onSettled: () => setAsking(false),
+      },
     );
   const keepLabel = keepTo ? t("recordings.keep") : t("recordings.letGo");
   const keepHint = keepTo
@@ -412,7 +429,7 @@ function AskFirst({ recording: r, loading, onClose, onConfirm }: { recording: Re
   const does = lettingGo(r);
   const forEveryone = actsForEveryone(r, user.is_admin);
   const owners = ownersOf(r);
-  const others = r.owners?.filter((o) => o.user_id !== user.id && o.username).map((o) => o.username) ?? [];
+  const others = othersOf(r, user.id);
   const title =
     does === "stop"
       ? t("recordings.stopForEveryoneTitle")

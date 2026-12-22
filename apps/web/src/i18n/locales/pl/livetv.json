@@ -648,6 +648,7 @@
     "deleteTitle": "Usunąć to nagranie?",
     "deleteMessage": "„{{title}}” zniknie z twoich nagrań, a jego plik zostanie usunięty, chyba że ktoś inny je zamówił albo zachowuje. Tego nie można cofnąć.",
     "deleteSharedMessage": "„{{title}}” zniknie z twoich nagrań. Nadal mają je: {{names}}.",
+    "othersHaveIt": "„{{title}}” zostaje na liście: inni nadal mają to nagranie.",
     "deleteForEveryoneTitle": "Usunąć to nagranie dla wszystkich?",
     "deleteForEveryoneMessage": "„{{title}}” – zamówione przez: {{names}}. Jego plik zostanie usunięty dla każdej z tych osób. Tego nie można cofnąć.",
     "deleteNobodysMessage": "„{{title}}” zostanie usunięte razem z plikiem. Tego nie można cofnąć.",

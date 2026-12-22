@@ -615,6 +615,7 @@
     "deleteTitle": "Supprimer cet enregistrement ?",
     "deleteMessage": "« {{title}} » quitte vos enregistrements, et son fichier est supprimé, sauf si quelqu'un d'autre l'a demandé ou le garde. C'est irréversible.",
     "deleteSharedMessage": "« {{title}} » quitte vos enregistrements. Il reste à {{names}}.",
+    "othersHaveIt": "« {{title}} » reste dans la liste : d'autres l'ont encore.",
     "deleteForEveryoneTitle": "Supprimer cet enregistrement pour tout le monde ?",
     "deleteForEveryoneMessage": "« {{title}} » a été demandé par {{names}}. Son fichier est supprimé pour chacun d'eux. C'est irréversible.",
     "deleteNobodysMessage": "« {{title}} » est supprimé, avec son fichier. C'est irréversible.",
