@@ -2,7 +2,8 @@
   "title": "Live-TV",
   "tabs": {
     "guide": "Programm",
-    "channels": "Sender"
+    "channels": "Sender",
+    "recordings": "Aufnahmen"
   },
   "categories": {
     "title": "Kategorien",
@@ -112,5 +113,15 @@
     "connectionsWatching_one": "Die einzige Verbindung ist belegt:",
     "connectionsWatching_other": "Alle {{count, number}} Verbindungen sind belegt:",
     "joinHint": "Du kannst einen Sender mitschauen, der schon läuft, oder es erneut versuchen, sobald einer gestoppt ist."
+  },
+  "recordings": {
+    "recent": "Zuletzt aufgenommen",
+    "shows": "Sendungen",
+    "films": "Filme",
+    "emptyTitle": "Noch nichts aufgenommen",
+    "emptyHint": "Sendungen, die im Programm der Web-App von Pley aufgenommen werden, erscheinen hier.",
+    "didntLoad": "Die Aufnahmen wurden nicht geladen",
+    "episodes_one": "{{count, number}} Folge",
+    "episodes_other": "{{count, number}} Folgen"
   }
 }

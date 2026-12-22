@@ -2,7 +2,8 @@
   "title": "Canlı TV",
   "tabs": {
     "guide": "Yayın akışı",
-    "channels": "Kanallar"
+    "channels": "Kanallar",
+    "recordings": "Kayıtlar"
   },
   "categories": {
     "title": "Kategoriler",
@@ -112,5 +113,15 @@
     "connectionsWatching_one": "Tek bağlantısını kullanan:",
     "connectionsWatching_other": "{{count, number}} bağlantısını kullananlar:",
     "joinHint": "Zaten izlenen bir kanala katılabilir ya da biri durdurulunca tekrar deneyebilirsiniz."
+  },
+  "recordings": {
+    "recent": "Son kaydedilenler",
+    "shows": "Programlar",
+    "films": "Filmler",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.",
+    "didntLoad": "Kayıtlar yüklenemedi",
+    "episodes_one": "{{count, number}} bölüm",
+    "episodes_other": "{{count, number}} bölüm"
   }
 }

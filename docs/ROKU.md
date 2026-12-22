@@ -548,11 +548,14 @@ the code is `components/lib/AutoQuality.brs`. On Roku:
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
-the web app's alone for now. On Roku
+Live TV works as in the [Android app](ANDROID.md#live-tv). On Roku
 (`components/screens/LiveTvScreen`, `LivePlayerScreen`,
 `components/lib/Live.brs`):
 
+- **Tabs:** Guide, Channels and Recordings, at the header's right as
+  Android TV's; Up from Search, or from the cards, reaches them. Live TV
+  opens on Guide or Channels, whichever was shown last, never on
+  Recordings.
 - **Paging:** channels come 50 at a time, and the guide only for those 50
   (`GET /api/live/guide?ids=`). A page of channels or a part of the guide
   that didn't load is asked for again once 10 s have passed, as the list
@@ -644,6 +647,29 @@ the web app's alone for now. On Roku
   while Up or Down changes channel, the change goes on, with no notice.
 - **Radio:** a channel with no picture keeps its card with what's on.
 
+#### Recordings
+
+Live TV's Recordings tab lists the recordings and plays them, resuming
+where you stopped; recording, keeping and deleting are done in the web
+app ([API.md](API.md#recordings)). On Roku
+(`components/lib/Recordings.brs`, `components/screens/RecordingShowScreen`):
+
+- **Rows**, as Home's, of wide tiles with the recording's picture:
+  Recently recorded (the newest 20), Shows (one tile a show, with how many
+  episodes and, in a badge, how many aren't watched) and Films. Under a
+  title, an episode's number and subtitle, else its subtitle, else the
+  channel and the day. A row with nothing in it isn't drawn.
+- **OK** (or Play) on a recording plays it, where it stopped unless it
+  was watched; on a show, its page lists its episodes newest first, as a
+  season's, and OK plays one. Neither opens the title's page. Up from the
+  rows, and Back, go to the tabs.
+- **Without channels**, Live TV is in the menu while there are recordings
+  (`has_recordings` in `GET /api/live`), and opens on them alone: no tabs,
+  and nothing of the channels or the guide is asked for.
+- **Up to date:** the list is asked for again back from the player, and
+  when the server says the recordings changed (`live_recordings_changed`)
+  or one was watched (`user_state_changed`).
+
 ### Remote control
 
 The Roku obeys the remote on the profile's other devices that have one
@@ -722,9 +748,9 @@ Down do. Music shows nothing of a command: Now Playing is its controls.
 the commands), the Roku is one of the devices the profile's remotes play
 things on ([API.md](API.md#casting)): the stream names it a receiver by
 the `client_id` its players send, a TV with the name its players give,
-taking titles and playlists (`casts=item`) and channels while the rail
-has Live TV (`live`), and switching to the profile of a remote of another
-profile that casts to it (`switch`), and opens again when Live TV comes or goes. What a
+taking titles and playlists (`casts=item`) and channels while the server
+has Live TV channels for the profile (`live`), and switching to the profile of a remote of another
+profile that casts to it (`switch`), and opens again when the channels come or go. What a
 remote sends plays as the Roku's own Play would, in place of what plays:
 
 - a movie or an episode in the player, from the place sent, else where
@@ -1314,7 +1340,10 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   that a server
   without requests is asked nothing but the summary, and that one without
   categories (`404`) shows a library's collections as a grid that opens
-  them. The fake server also
+  them. In Live TV's Recordings it plays a recording where it stopped and
+  a show's watched episode from its start, and on a server with
+  recordings and no channels it opens Live TV on the recordings alone,
+  asking nothing of the channels. The fake server also
   checks that a video's reports say which audio and subtitles play, and
   music's don't.
 - **brs-node limits:** its own fonts, no video or audio (Skip intro, Up

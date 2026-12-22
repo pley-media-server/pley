@@ -2,7 +2,8 @@
   "title": "Live TV",
   "tabs": {
     "guide": "Guide",
-    "channels": "Channels"
+    "channels": "Channels",
+    "recordings": "Recordings"
   },
   "categories": {
     "title": "Categories",
@@ -112,5 +113,15 @@
     "connectionsWatching_one": "Its one connection is watching:",
     "connectionsWatching_other": "Its {{count, number}} connections are watching:",
     "joinHint": "A channel already being watched can be joined, or try again once one is stopped."
+  },
+  "recordings": {
+    "recent": "Recently recorded",
+    "shows": "Shows",
+    "films": "Films",
+    "emptyTitle": "Nothing recorded yet",
+    "emptyHint": "Programs recorded from the guide in Pley's web app show here.",
+    "didntLoad": "The recordings didn't load",
+    "episodes_one": "{{count, number}} episode",
+    "episodes_other": "{{count, number}} episodes"
   }
 }
