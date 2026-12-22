@@ -1393,18 +1393,18 @@ impl MetadataAgent {
             )
             .await?;
         let region = self.region();
-        // The region's certification, else the US's, with its country.
+        // The region's certification, else the US's, with its country. TMDB
+        // lists many countries' releases with a blank one.
         let (certification, country) = details
             .release_dates
             .as_ref()
             .and_then(|rd| {
-                let c = rd
-                    .results
-                    .iter()
-                    .find(|c| c.iso_3166_1 == region)
-                    .or_else(|| rd.results.iter().find(|c| c.iso_3166_1 == "US"))?;
-                let found = c.release_dates.iter().map(|r| r.certification.trim()).find(|c| !c.is_empty())?;
-                Some((found.to_owned(), c.iso_3166_1.clone()))
+                let of = |country: &str| {
+                    let c = rd.results.iter().find(|c| c.iso_3166_1 == country)?;
+                    let found = c.release_dates.iter().map(|r| r.certification.trim()).find(|c| !c.is_empty())?;
+                    Some((found.to_owned(), country.to_owned()))
+                };
+                of(&region).or_else(|| of("US"))
             })
             .unzip();
         let poster = self.artwork(item.poster.as_deref(), details.poster_path.as_deref(), "w780").await;
@@ -1490,12 +1490,11 @@ impl MetadataAgent {
             .content_ratings
             .as_ref()
             .and_then(|r| {
-                r.results
-                    .iter()
-                    .find(|c| c.iso_3166_1 == region)
-                    .or_else(|| r.results.iter().find(|c| c.iso_3166_1 == "US"))
-                    .filter(|c| !c.rating.is_empty())
-                    .map(|c| (c.rating.clone(), c.iso_3166_1.clone()))
+                let of = |country: &str| {
+                    let c = r.results.iter().find(|c| c.iso_3166_1 == country && !c.rating.trim().is_empty())?;
+                    Some((c.rating.clone(), country.to_owned()))
+                };
+                of(&region).or_else(|| of("US"))
             })
             .unzip();
         let poster = self.artwork(item.poster.as_deref(), details.poster_path.as_deref(), "w780").await;
