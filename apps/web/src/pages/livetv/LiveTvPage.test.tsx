@@ -244,7 +244,7 @@ describe("LiveTvPage", () => {
     renderWithProviders(<LiveTvPage />);
     await user.click(await screen.findByRole("tab", { name: "Recordings" }));
     expect(await screen.findByText("Big Match")).toBeInTheDocument();
-    expect(screen.getByText(/Deleted on .* unless kept/)).toBeInTheDocument();
+    expect(screen.getByText(/Deletes on .* unless kept/)).toBeInTheDocument();
     expect(screen.getByText("Deleted")).toBeInTheDocument();
     expect(screen.getByText("Deleted to make room for a new recording.")).toBeInTheDocument();
     expect(screen.getByText("Missing")).toBeInTheDocument();

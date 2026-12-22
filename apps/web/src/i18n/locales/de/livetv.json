@@ -608,7 +608,7 @@
       "channel": "Sender",
       "aired": "Ausgestrahlt",
       "size": "Größe",
-      "deletedOn": "Wird gelöscht am",
+      "deletedOn": "Löschung am",
       "actions": "Aktionen",
       "noMatch": "Keine Aufnahme passt zu „{{search}}“.",
       "shown_one": "{{shown, number}} von {{count, number}} Aufnahme",
