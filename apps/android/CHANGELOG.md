@@ -13,6 +13,8 @@ describes how they are made.
 - Live TV has Recordings, beside Guide and Channels, once something is
   recorded: shows and films play from there, resuming where you stopped.
 
+## [0.1.32] - 2026-12-22
+
 ### Fixed
 
 On Android TV:
@@ -1199,7 +1201,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-20...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17

@@ -32,7 +32,8 @@ in Live TV alone.
   cache/                safe to delete; old files are removed (see Clean-up)
   transcode/            the managed transcoder's work folder
   recordings/           Live TV's recordings (see Recordings)
-  logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each)
+  logs/pley.log         the server log, then pley.log.1 to .3 (10 MB each);
+                        read in Settings → Troubleshooting
 ```
 
 - **Pictures** (downloaded artwork, uploads, embedded album covers, people's
