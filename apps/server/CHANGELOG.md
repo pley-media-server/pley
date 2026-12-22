@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A library asked to be scanned again during a scan shows as scanning until
+  the second scan is done.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
