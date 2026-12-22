@@ -1617,7 +1617,8 @@ async fn a_recording_not_moved_is_moved_later_as_it_ended_or_deleted_with_its_fi
     let mode = |mode| std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(mode)).unwrap();
     mode(0o555);
     let failed = |l: &Value, id| state_of(l, id) == "failed" && find(l, id)["reason"] == "not_moved";
-    wait_for(&d.app, &d.admin, 25, |l| failed(l, whole) && failed(l, unwanted)).await;
+    let list = wait_for(&d.app, &d.admin, 25, |l| failed(l, whole) && failed(l, unwanted)).await;
+    assert!(find(&list, whole)["bytes"].as_i64().unwrap() > 0, "what it takes is counted: {list:#}");
     let work = || std::fs::read_dir(folder.join(".pley-recordings")).unwrap().count();
     assert_eq!(work(), 2);
     // Let go of by the only one who asked: its file goes too.
@@ -1847,6 +1848,230 @@ async fn a_series_recordings_to_come_follow_its_options() {
     d.app.put(&rule, &d.admin, json!({"new_only": false, "padding_after": 60})).await;
     let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
     assert_eq!(padding(&list[1]), (0, 60), "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn an_episode_canceled_then_asked_for_alone_stays_when_its_series_is_stopped() {
+    let programs = vec![
+        Prog { channel: "one", start: 3600, stop: 5400, title: "Quiz", numbers: Some("0.0."), ..Prog::default() },
+        Prog { channel: "one", start: 9000, stop: 10_800, title: "Quiz", numbers: Some("0.1."), ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 1).await;
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz", "new_only": false})).await;
+    let rule = format!("/api/live/rules/{}", rule.body["id"].as_i64().unwrap());
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
+    let (first, start) = (list[0]["id"].as_i64().unwrap(), list[0]["start"].as_i64().unwrap());
+    let canceled = d.app.delete(&format!("/api/live/recordings/{first}?state=scheduled"), &d.admin).await;
+    assert_eq!(canceled.status, StatusCode::NO_CONTENT, "{:?}", canceled.body);
+    let again = record(&d, &d.admin, d.channels[0], start).await;
+    assert_eq!((again["id"].as_i64(), again["series"].as_bool()), (Some(first), Some(false)), "{again}");
+    assert_eq!(d.app.delete(&rule, &d.admin).await.status, StatusCode::NO_CONTENT);
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 1).await;
+    assert_eq!((list[0]["id"].as_i64(), state_of(&list, first)), (Some(first), "scheduled"));
+    d.recorder.cancel();
+}
+
+/// A stand-in transcoder that reads any file as H.264 in MPEG-TS, and the
+/// files it was asked the keyframes of.
+async fn transcoder() -> (String, Arc<parking_lot::Mutex<Vec<String>>>) {
+    use axum::Json;
+    use axum::routing::post;
+    use pley_transcoder_api as api;
+    let asked: Arc<parking_lot::Mutex<Vec<String>>> = Arc::default();
+    let keyframes = asked.clone();
+    let capabilities = api::Capabilities { ffmpeg_available: true, ffprobe_available: true, ..Default::default() };
+    let info = api::TranscoderInfo {
+        name: "pley-transcoder".into(),
+        version: "9.9.9".into(),
+        api_version: api::API_VERSION,
+        capabilities,
+        ..Default::default()
+    };
+    let video = api::MediaStream {
+        kind: api::StreamKind::Video,
+        codec: "h264".into(),
+        width: Some(1280),
+        height: Some(720),
+        bit_depth: Some(8),
+        ..Default::default()
+    };
+    let media = api::MediaInfo {
+        container: Some("mpegts".into()),
+        duration_ms: Some(1000),
+        streams: vec![video],
+        ..Default::default()
+    };
+    let app = Router::new()
+        .route("/v1/info", get(move || async move { Json(info) }))
+        .route("/v1/status", get(|| async { Json(api::TranscoderStatus { max_jobs: 8, ..Default::default() }) }))
+        .route("/v1/probe", post(move || async move { Json(media) }))
+        .route(
+            "/v1/keyframes",
+            post(move |Json(req): Json<api::KeyframesRequest>| async move {
+                keyframes.lock().push(req.path);
+                StatusCode::ACCEPTED
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, asked)
+}
+
+#[tokio::test]
+async fn a_recording_done_has_its_keyframes_read_for_its_first_play() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Film", ..Prog::default() }];
+    let (base, _) = provider(programs).await;
+    let (transcoder, asked) = transcoder().await;
+    let app = TestApp::with_config(|c| {
+        c.transcoder_url = Some(transcoder);
+        c.transcoder_token = Some("shared-secret".into());
+    })
+    .await;
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
+    let admin = app.setup_admin().await;
+    let source = json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1});
+    assert_eq!(app.post("/api/live/sources", &admin, source).await.status, StatusCode::CREATED);
+    wait_until_read(&app, &admin).await;
+    let recorder = turn_on(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let d = Dvr { app, admin, channels: [one; 3], recorder };
+    let id = record_and_stop(&d, one).await;
+    for _ in 0..50 {
+        if !asked.lock().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let asked: Vec<std::path::PathBuf> = asked.lock().iter().map(Into::into).collect();
+    assert_eq!(asked, [file_of(&d, id).await]);
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recording_is_deleted_only_as_the_asker_saw_it_and_remembered_from_then() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Long Ago", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let id = record_and_stop(&d, d.channels[0]).await;
+    let (uri, file) = (format!("/api/live/recordings/{id}"), file_of(&d, id).await);
+    // Asked to stop it, or to cancel it, once it is done: it stays.
+    for state in ["recording", "scheduled"] {
+        let late = d.app.delete(&format!("{uri}?state={state}"), &d.admin).await;
+        assert_eq!(
+            (late.status, late.body["code"].as_str()),
+            (StatusCode::CONFLICT, Some("state_changed")),
+            "{:?}",
+            late.body
+        );
+    }
+    assert!(file.is_file());
+    // Its folder away, the file may still be there: not deleted.
+    let (folder, away) = (recordings(&d), d.app.state.config.data_dir.join("away"));
+    std::fs::rename(&folder, &away).unwrap();
+    let refused = d.app.delete(&uri, &d.admin).await;
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("not_deleted")));
+    std::fs::rename(&away, &folder).unwrap();
+    // It aired long ago: once deleted it is remembered from now, so that its
+    // series doesn't record it again.
+    sqlx::query("UPDATE live_recordings SET start = start - 40 * 86400, stop = stop - 40 * 86400, ended_at = ended_at - 40 * 86400")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    assert_eq!(d.app.delete(&format!("{uri}?state=done"), &d.admin).await.status, StatusCode::NO_CONTENT);
+    assert!(!file.exists());
+    d.app.state.live.recordings_changed();
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    let deleted = d.app.get("/api/live/recordings?state=deleted", &d.admin).await.body;
+    assert_eq!(find(&deleted, id)["reason"], "removed", "{deleted:#}");
+    // Forgotten thirty days after.
+    sqlx::query("UPDATE live_recordings SET ended_at = ended_at - 31 * 86400")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    d.app.state.live.recordings_changed();
+    for _ in 0..50 {
+        if d.app.get("/api/live/recordings?state=deleted", &d.admin).await.body == json!([]) {
+            d.recorder.cancel();
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("not forgotten");
+}
+
+#[tokio::test]
+async fn a_recording_moved_as_the_server_stopped_is_done_and_one_in_anothers_place_is_read_anew() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Moved", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let first = record_and_stop(&d, d.channels[0]).await;
+    let file = file_of(&d, first).await;
+    // Tried again after it couldn't be moved, and moved as the server stopped.
+    sqlx::query("UPDATE live_recordings SET state = 'failed', reason = 'not_moved', cut_reason = 'stopped'")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    set(&d, json!({})).await;
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, first) == "done").await;
+    assert_eq!(find(&list, first)["reason"], "stopped", "{list:#}");
+
+    // Its file deleted by hand, its name goes to another recording, which
+    // has nothing of what was read of it.
+    sqlx::query("UPDATE media_files SET probed = 1, video_codec = 'before', duration_ms = 1")
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    std::fs::remove_file(&file).unwrap();
+    set(&d, json!({})).await;
+    wait_for(&d.app, &d.admin, 20, |l| state_of(l, first) == "missing").await;
+    let second = record_and_stop(&d, d.channels[0]).await;
+    assert_eq!(file_of(&d, second).await, file);
+    let read: Vec<(Option<String>, bool)> =
+        sqlx::query_as("SELECT video_codec, probed FROM media_files").fetch_all(&d.app.state.db.read).await.unwrap();
+    assert_eq!(read, [(None, false)]);
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_series_lets_go_of_none_its_owner_is_watching() {
+    let programs = vec![
+        Prog { channel: "one", start: -5, stop: 90, title: "Daily", ..Prog::default() },
+        Prog { channel: "two", start: -4, stop: 90, title: "Daily", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 2).await;
+    let older = record_and_stop(&d, d.channels[0]).await;
+    let latest = record_and_stop(&d, d.channels[1]).await;
+    set(&d, json!({"access": "everyone", "recording": "everyone"})).await;
+    let (bob, bob_id) = d.app.user(&d.admin, "bob", json!({})).await;
+    let rule = d.app.post("/api/live/rules", &bob, json!({"title": "Daily"})).await.body["id"].as_i64().unwrap();
+    sqlx::query("UPDATE live_recording_owners SET user_id = ?, rule_id = ?")
+        .bind(bob_id)
+        .bind(rule)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    let list = d.app.get("/api/live/recordings", &bob).await.body;
+    let item = find(&list, older)["item_id"].as_i64().unwrap();
+    let caps = json!({"containers": ["mpegts"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    let playing = d.app.post("/api/playback", &bob, json!({"item_id": item, "caps": caps})).await;
+    assert_eq!(playing.status, StatusCode::OK, "{:?}", playing.body);
+    let session = playing.body["session_id"].as_str().unwrap().to_owned();
+    // He watches the older one as his series comes to keep the latest alone.
+    d.app.put(&format!("/api/live/rules/{rule}"), &bob, json!({"keep_latest": 1})).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let list = d.app.get("/api/live/recordings", &bob).await.body;
+    assert_eq!((state_of(&list, older), state_of(&list, latest)), ("done", "done"), "{list:#}");
+    assert_eq!(d.app.get(&format!("/api/items/{item}"), &bob).await.status, StatusCode::OK);
+    // Once he is done, it goes, and says why.
+    assert!(d.app.delete(&format!("/api/playback/{session}"), &bob).await.status.is_success());
+    set(&d, json!({})).await;
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, older) == "deleted").await;
+    assert_eq!(
+        (find(&list, older)["reason"].as_str(), state_of(&list, latest)),
+        (Some("series_kept"), "done"),
+        "{list:#}"
+    );
     d.recorder.cancel();
 }
 

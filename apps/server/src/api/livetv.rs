@@ -675,13 +675,17 @@ pub async fn record(
     Ok((StatusCode::CREATED, Json(state.live.record_program(&user, input).await?)))
 }
 
+/// `DELETE /api/live/recordings/{id}`: lets go of a recording, only while it
+/// is in the state `?state=` names: one asked to stop that is done meanwhile
+/// isn't deleted.
 pub async fn delete_recording(
     State(state): State<AppState>,
     user: AuthUser,
     Path(id): Path<i64>,
+    Query(query): Query<RecordingsQuery>,
 ) -> ApiResult<StatusCode> {
     state.live.check_access(&user).await?;
-    state.live.delete_recording(&user, id).await?;
+    state.live.delete_recording(&user, id, query.state.as_deref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

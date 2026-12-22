@@ -4859,7 +4859,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[], can_record, has_recordings, why_not_record }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0), the 12 channels watched last, newest first, `can_record`: recording is on and this account may record, `has_recordings`: this account sees recordings, recording on or not, and `why_not_record`: why it can't, to say so: `off` (recording is turned off) or `not_allowed` (recording isn't open to this account), else null ([Recordings](#recordings)) |
+| GET | `/api/live` | `library` | `{ available, allowed, channels, sources, recent: Id[], can_record, has_recordings, why_not_record }`: whether to show Live TV (`allowed`: open to this account; `available`: and it has channels), the channel count, the sources set up (administrators; else 0), the 12 channels watched last, newest first, `can_record`: recording is on and this account may record, `has_recordings`: this account sees recordings, recording on or not, and `why_not_record`: why it can't, to say so: `off` (recording is turned off; administrators alone are told) or `not_allowed` (recording isn't open to this account), else null ([Recordings](#recordings)) |
 | GET | `/api/live/channels` | `library` | `LiveChannel[]`, the shown channels by number, each with what's on now and next |
 | GET | `/api/live/groups` | `library` | `{ total, favorites, recent, groups: LiveGroup[] }`: the groups in the order they first come in the lineup (a source with `sort_groups` has its own A to Z, in the places they take), and how many channels in all, marked and watched lately |
 | GET | `/api/live/browse` | `library` | `?category=all\|favorites\|recent\|group&group=&q=&offset=&limit=&around=` → `{ total, offset, channels: LiveChannel[] }`: a page (100 by default, 500 at most) of a category's channels matching `q` as search finds them (by name, slips too, a number's beginning, or the title of what's on), the closest first as in search (`recent` keeps the order they were watched); `around` gives the page with that channel in it |
@@ -4895,7 +4895,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes, found, on_data_disk }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say), whether the folder is there (`found: false`: its disk is away, and recordings fail `no_folder`), and whether it's on the data folder's disk (where Automatic takes at most half the disk) |
 | PUT | `/api/live/recordings/{id}` | `play` | `{ keep }` → `LiveRecording`: an owner keeps it, or stops keeping it; someone who may record and sees a recording done keeps it to own it too; an administrator who doesn't own it stops it being kept, for everyone (`403 not_yours` otherwise) |
 | POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
-| DELETE | `/api/live/recordings/{id}` | `play` | `204`: the asker lets go of it: one to come is canceled, and one under way stopped, once no owner is left; one done is deleted, its file too, once its last owner lets go; one failed, deleted or missing leaves the asker's list (everyone's, once no owner is left). An administrator who doesn't own it does so for everyone. `403 not_yours` for one the asker sees but doesn't own; `409 not_deleted` when its file can't be deleted ([Recordings](#recordings)) |
+| DELETE | `/api/live/recordings/{id}` | `play` | `?state=` → `204`: the asker lets go of it: one to come is canceled, and one under way stopped, once no owner is left; one done is deleted, its file too, once its last owner lets go; one failed, deleted or missing leaves the asker's list (everyone's, once no owner is left). An administrator who doesn't own it does so for everyone. `403 not_yours` for one the asker sees but doesn't own; `409 not_deleted` when its file can't be deleted; `409 state_changed`, nothing done, when it isn't in the `state` given any more: one asked to stop that is done meanwhile isn't deleted ([Recordings](#recordings)) |
 | GET | `/api/live/rules` | `play` | `LiveRecordingRule[]`: the asker's series |
 | POST | `/api/live/rules` | `play` | `{ title, channel_id?, new_only?, padding_before?, padding_after?, keep_latest? }` → `201 LiveRecordingRule`: records every airing titled so (on that channel only, with `channel_id`); the asker's series of that title and channel is changed instead when there is one |
 | PUT | `/api/live/rules/{id}` | `play` | `{ new_only?, padding_before?, padding_after?, keep_latest? }` → `LiveRecordingRule`; its recordings to come follow ([Recordings](#recordings)) |
@@ -5201,8 +5201,9 @@ had. Recordings already made stay, listed and played as before.
   list; recordings done are seen by others who watch Live TV as
   `recordings_seen_by` says: `owners` (no one else), `home` (the
   default: owners in Home share them with others in Home) or `everyone`.
-  Administrators see every recording, with its owners; a profile with an
-  age limit sees only its own.
+  Administrators see every recording, with its owners, in Pley's web app;
+  in the others, which have an app's token, they see their own and those
+  shared with them. A profile with an age limit sees only its own.
 - **Keeping.** An owner keeps a recording done
   (`PUT /api/live/recordings/{id}`): it isn't deleted for its age, for its
   series or to make room. Someone who may record keeps a recording they
@@ -5219,7 +5220,8 @@ had. Recordings already made stay, listed and played as before.
   when they delete it; one that couldn't be moved into the folder
   (`not_moved`) goes with what it recorded. Someone
   who sees a recording without owning it gets `403 not_yours`, and a
-  file that couldn't be deleted answers `409 not_deleted`.
+  file that couldn't be deleted, or whose folder can't be read (a disk
+  away), answers `409 not_deleted`.
 - **Series.** A series records the airings whose title folds to its own
   (letters and digits, case aside), on any channel or one. Each episode is
   recorded once: by the guide's id for it (`dd_progid`), else its season
@@ -5336,9 +5338,11 @@ had. Recordings already made stay, listed and played as before.
   (`409 too_many_recordings`) and 2,000 in all
   (`409 too_many_scheduled`); 500 series per account
   (`409 too_many_series`); a series' title has 300 characters at most.
-  Canceled, failed and deleted recordings are forgotten 30 days after,
-  except one not yet moved. A recording done whose owners' accounts are
-  all deleted stays, for administrators, until its file is deleted.
+  Canceled, failed and deleted recordings are forgotten 30 days after
+  they were, and no sooner than 30 days after they aired, except one not
+  yet moved. A recording under way whose owners' accounts are all
+  deleted goes on to its end, and one done stays, for administrators,
+  until its file is deleted.
 - **Only its own file.** Pley deletes only a recording's own file, for
   its last owner, an administrator, its age, its series or room alike:
   below the folder it was written in, a file, of the size it had and

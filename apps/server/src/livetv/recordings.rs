@@ -83,6 +83,8 @@ const KEPT: i64 = 30 * 86_400;
 const SWEEP_EVERY: Duration = Duration::from_secs(600);
 /// A file left in a work folder by no recording goes after this long.
 const ORPHAN_AFTER: Duration = Duration::from_secs(86_400);
+/// A file to be deleted that is still read is waited for this long.
+const LET_GO: Duration = Duration::from_secs(3);
 /// How many pages of 100 recordings making room looks through.
 const ROOM_PAGES: usize = 20;
 /// Recordings deleted at most at once to make room, then the space is
@@ -1046,7 +1048,8 @@ impl LiveTv {
     }
 
     /// Recordings nobody wants any more go: scheduled ones are canceled,
-    /// those over are forgotten, and canceled or failed ones a while after.
+    /// those over are forgotten, and canceled, failed or deleted ones a
+    /// while after they were ([`KEPT`]).
     async fn clean_up(&self, at: i64) -> Result<Vec<i64>, AppError> {
         let canceled: Vec<i64> = sqlx::query_scalar(
             "UPDATE live_recordings SET state = 'canceled', ended_at = ? WHERE state = 'scheduled' AND NOT EXISTS \
@@ -1063,7 +1066,7 @@ impl LiveTv {
             "DELETE FROM live_recordings WHERE COALESCE(reason, '') <> 'not_moved' AND \
              ((state IN ('failed', 'canceled', 'deleted') AND NOT EXISTS \
              (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = live_recordings.id)) \
-             OR (state IN ('failed', 'canceled', 'deleted') AND stop < ?))",
+             OR (state IN ('failed', 'canceled', 'deleted') AND MAX(stop, COALESCE(ended_at, 0)) < ?))",
         )
         .bind(at - KEPT)
         .execute(&self.db.write)
@@ -1524,16 +1527,28 @@ impl LiveTv {
     /// those it is for. Only Pley's own
     /// recording is deleted: below the folder it was written in, the same
     /// size, with the same fingerprint. A file not there, or not that one,
-    /// isn't deleted, and the recording is forgotten as missing.
+    /// isn't deleted, and the recording is forgotten as missing; one whose
+    /// disk is away is an error, as it may still be there.
     async fn delete_file_of(&self, row: &RecordingRow, why: &str, asked: bool) -> anyhow::Result<bool> {
         let Some(file) = self.file_of(row) else { return Ok(false) };
         if !asked && (self.is_played(row).await || self.is_kept(row.id).await?) {
             return Ok(false);
         }
+        if let Some(item_id) = row.item_id {
+            for id in self.files_of(item_id).await? {
+                self.recorder.trickplay.leave(id);
+            }
+        }
         let roots: Vec<PathBuf> = self.root_dir(row).into_iter().collect();
         let (size, print) = (row.file_size, row.file_print.clone());
         let removed = crate::util::blocking(move || {
-            Ok::<_, anyhow::Error>(remove_own_file(&file, &roots, size, print.as_deref())?)
+            let removed = once_let_go(|| remove_own_file(&file, &roots, size, print.as_deref()))?;
+            if removed == Removed::NotOurs
+                && file_seen(&file, roots.first().map(PathBuf::as_path), None) == Seen::Unknown
+            {
+                anyhow::bail!("its folder can't be read");
+            }
+            Ok(removed)
         })
         .await?;
         let state = match removed {
@@ -1541,12 +1556,18 @@ impl LiveTv {
             Removed::NotOurs => "missing",
         };
         // Missing too: a look over the files may have found it gone first.
-        sqlx::query("UPDATE live_recordings SET state = ?, reason = ? WHERE id = ? AND state IN ('done', 'missing')")
-            .bind(state)
-            .bind(if state == "deleted" { Some(why) } else { None })
-            .bind(row.id)
-            .execute(&self.db.write)
-            .await?;
+        // It ended now: remembered from when it was deleted.
+        sqlx::query(
+            "UPDATE live_recordings SET state = ?1, reason = ?2, \
+             ended_at = CASE WHEN ?1 = 'deleted' THEN ?3 ELSE ended_at END \
+             WHERE id = ?4 AND state IN ('done', 'missing')",
+        )
+        .bind(state)
+        .bind(if state == "deleted" { Some(why) } else { None })
+        .bind(now())
+        .bind(row.id)
+        .execute(&self.db.write)
+        .await?;
         // Its item goes with its file: watched, progress and previews too.
         if removed == Removed::Deleted
             && let Some(item_id) = row.item_id
@@ -1571,13 +1592,14 @@ impl LiveTv {
     /// Whether recording `row` is played now.
     async fn is_played(&self, row: &RecordingRow) -> bool {
         let Some(item_id) = row.item_id else { return false };
-        let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ?")
-            .bind(item_id)
-            .fetch_all(&self.db.read)
-            .await
-            .unwrap_or_default();
+        let files = self.files_of(item_id).await.unwrap_or_default();
         let played = self.played_files();
         files.iter().any(|id| played.contains(id))
+    }
+
+    /// The files of item `item_id`: a recording has one.
+    async fn files_of(&self, item_id: i64) -> sqlx::Result<Vec<i64>> {
+        sqlx::query_scalar("SELECT id FROM media_files WHERE item_id = ?").bind(item_id).fetch_all(&self.db.read).await
     }
 
     /// Recording `id`'s item `item_id`, which is the recordings library's, goes.
@@ -1616,6 +1638,11 @@ impl LiveTv {
             .await
             .map_err(internal)?;
             for id in past {
+                // Watched now, by them or another: let go of once it's over.
+                let Some(row) = self.recording_row(id).await.map_err(internal)? else { continue };
+                if self.is_played(&row).await {
+                    continue;
+                }
                 // Unless they keep it since.
                 let let_go = sqlx::query(
                     "UPDATE live_recording_owners SET canceled = 1 WHERE recording_id = ? AND rule_id = ? AND NOT keep",
@@ -1630,22 +1657,37 @@ impl LiveTv {
                 }
             }
         }
-        let gone: Vec<RecordingRow> = sqlx::query_as(
-            "SELECT * FROM live_recordings r WHERE state = 'done' \
-             AND EXISTS (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id) \
-             AND NOT EXISTS (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND NOT o.canceled) \
-             ORDER BY id LIMIT 20",
-        )
-        .fetch_all(&self.db.read)
-        .await
-        .map_err(internal)?;
-        for row in gone {
-            let why =
-                if self.recorder.series_let_go.lock().remove(&row.id) { reason::SERIES_KEPT } else { reason::REMOVED };
-            match self.delete_file_of(&row, why, false).await {
-                Ok(true) => tracing::info!(recording = row.id, "a recording everyone let go of was deleted"),
-                Ok(false) => {}
-                Err(err) => tracing::warn!(recording = row.id, "a recording let go of wasn't deleted: {err:#}"),
+        // Twenty at a time; those that can't go now (played, a share away)
+        // are passed over, so they never hold up the rest.
+        let (mut deleted, mut after) = (0, 0_i64);
+        for _ in 0..ROOM_PAGES {
+            let gone: Vec<RecordingRow> = sqlx::query_as(
+                "SELECT * FROM live_recordings r WHERE state = 'done' AND id > ? \
+                 AND EXISTS (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id) \
+                 AND NOT EXISTS (SELECT 1 FROM live_recording_owners o WHERE o.recording_id = r.id AND NOT o.canceled) \
+                 ORDER BY id LIMIT 100",
+            )
+            .bind(after)
+            .fetch_all(&self.db.read)
+            .await
+            .map_err(internal)?;
+            let Some(last) = gone.last() else { break };
+            after = last.id;
+            for row in gone {
+                if deleted >= 20 {
+                    return Ok(());
+                }
+                let series = self.recorder.series_let_go.lock().contains(&row.id);
+                let why = if series { reason::SERIES_KEPT } else { reason::REMOVED };
+                match self.delete_file_of(&row, why, false).await {
+                    Ok(true) => {
+                        tracing::info!(recording = row.id, "a recording everyone let go of was deleted");
+                        self.recorder.series_let_go.lock().remove(&row.id);
+                        deleted += 1;
+                    }
+                    Ok(false) => {}
+                    Err(err) => tracing::warn!(recording = row.id, "a recording let go of wasn't deleted: {err:#}"),
+                }
             }
         }
         Ok(())
@@ -1797,6 +1839,23 @@ impl LiveTv {
                 }
             }
         }
+        // Moved as the server stopped, when they were tried again: in their
+        // folder, their work file gone.
+        let moved: Vec<RecordingRow> = sqlx::query_as(
+            "SELECT * FROM live_recordings WHERE state = 'failed' AND reason = 'not_moved' AND path IS NOT NULL",
+        )
+        .fetch_all(&self.db.read)
+        .await
+        .map_err(internal)?;
+        for row in moved {
+            let (Some(path), Some(root)) = (self.file_of(&row), self.root_dir(&row)) else { continue };
+            let size = row.file_size.and_then(|s| u64::try_from(s).ok());
+            let seen = crate::util::blocking(move || Ok::<_, anyhow::Error>(file_seen(&path, Some(&root), size))).await;
+            if size.is_some() && matches!(seen, Ok(Seen::There)) {
+                let why = row.cut_reason.as_deref().and_then(reason::cut_short);
+                self.finish(&row, Outcome { why, ..Outcome::default() }).await;
+            }
+        }
         if !changed.is_empty() {
             self.tell_owners(&changed).await;
             self.tell_sharers().await;
@@ -1888,7 +1947,7 @@ impl LiveTv {
             })
             .await
         };
-        let (_, file) = match opened {
+        let (file, last) = match opened {
             Ok(opened) => opened,
             Err(err) => {
                 tracing::warn!(recording = id, "a recording's file can't be made: {err:#}");
@@ -2199,9 +2258,30 @@ impl LiveTv {
             }
         };
         let bytes = match &temp {
-            Some(temp) => {
-                tokio::fs::symlink_metadata(temp).await.map(|m| if m.is_file() { m.len() } else { 0 }).unwrap_or(0)
-            }
+            Some(temp) => match tokio::fs::symlink_metadata(temp).await {
+                Ok(m) => {
+                    if m.is_file() {
+                        m.len()
+                    } else {
+                        0
+                    }
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => 0,
+                // Its disk doesn't answer: the recording may be whole, so it
+                // stays there and is looked at again.
+                Err(err) => {
+                    tracing::warn!(
+                        recording = id,
+                        "a recording's file can't be read, and stays in its work folder: {err}"
+                    );
+                    let _ = sqlx::query("UPDATE live_recordings SET cut_reason = ? WHERE id = ?")
+                        .bind(outcome.cut_short())
+                        .bind(id)
+                        .execute(&self.db.write)
+                        .await;
+                    return self.fail(row, reason::NOT_MOVED).await;
+                }
+            },
             None => 0,
         };
         // Where it was being moved to when the server stopped, or the
@@ -2314,8 +2394,9 @@ impl LiveTv {
                 // may take it, so it's no longer this one's.
                 // Why it was cut short, if it was, is said once it's moved.
                 let _ = sqlx::query(
-                    "UPDATE live_recordings SET path = NULL, file_size = NULL, cut_reason = ? WHERE id = ?",
+                    "UPDATE live_recordings SET path = NULL, file_size = NULL, bytes = ?, cut_reason = ? WHERE id = ?",
                 )
+                .bind(bytes as i64)
                 .bind(outcome.cut_short())
                 .bind(id)
                 .execute(&self.db.write)
@@ -2433,7 +2514,8 @@ impl LiveTv {
             "INSERT INTO items (id, library_id, kind, key, title, sort_title, summary, genres, release_date, \
              duration_ms, added_at, updated_at, metadata_at, metadata_locked) \
              VALUES ((SELECT last + 1 FROM item_ids), ?, 'movie', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1) \
-             ON CONFLICT (library_id, key) DO UPDATE SET updated_at = excluded.updated_at RETURNING id",
+             ON CONFLICT (library_id, key) DO UPDATE SET updated_at = excluded.updated_at, \
+             duration_ms = excluded.duration_ms RETURNING id",
         )
         .bind(library_id)
         .bind(format!("recording:{}", row.id))
@@ -2448,12 +2530,24 @@ impl LiveTv {
         .bind(at)
         .fetch_one(&mut *tx)
         .await?;
+        // One whose file was deleted by hand, its name given to this one:
+        // nothing read of that file (its tracks, its previews) is this one's.
+        sqlx::query("DELETE FROM media_files WHERE path = ? AND library_id = ? AND item_id <> ?")
+            .bind(&shown)
+            .bind(library_id)
+            .bind(item_id)
+            .execute(&mut *tx)
+            .await?;
         sqlx::query(
             "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, \
              width, height, video_codec, dynamic_range, audio_codec, media_info, external_subs, probed, added_at, \
              updated_at) VALUES ((SELECT last + 1 FROM file_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?) \
              ON CONFLICT (path) DO UPDATE SET item_id = excluded.item_id, library_id = excluded.library_id, \
-             size = excluded.size, mtime = excluded.mtime, updated_at = excluded.updated_at",
+             size = excluded.size, mtime = excluded.mtime, updated_at = excluded.updated_at, \
+             container = excluded.container, duration_ms = excluded.duration_ms, bitrate = excluded.bitrate, \
+             width = excluded.width, height = excluded.height, video_codec = excluded.video_codec, \
+             dynamic_range = excluded.dynamic_range, audio_codec = excluded.audio_codec, \
+             media_info = excluded.media_info, probed = excluded.probed",
         )
         .bind(item_id)
         .bind(library_id)
@@ -2483,6 +2577,7 @@ impl LiveTv {
         if let Some(file) = crate::catalog::files_for_item(&self.db, item_id).await?.into_iter().next() {
             self.recorder.trickplay.request(&file);
         }
+        self.read_keyframes(info.as_ref(), &shown);
         self.keep_picture(row, item_id).await;
         Ok(())
     }
@@ -2526,7 +2621,23 @@ impl LiveTv {
         if let Some(file) = crate::catalog::files_for_item(&self.db, item_id).await?.into_iter().next() {
             self.recorder.trickplay.request(&file);
         }
+        self.read_keyframes(Some(&info), path);
         Ok(())
+    }
+
+    /// Has the transcoder read the keyframes of the recording at `path`, for
+    /// its first play to be remuxed: a title of a library has them read as
+    /// its page opens, and a recording has none.
+    fn read_keyframes(&self, info: Option<&MediaInfo>, path: &str) {
+        if !info.is_some_and(|i| crate::library::scanner::remux_candidate(i.container.as_deref(), &i.streams)) {
+            return;
+        }
+        let (transcoder, path) = (self.recorder.transcoder.clone(), path.to_owned());
+        tokio::spawn(async move {
+            if let Err(err) = transcoder.request_keyframes(&path).await {
+                tracing::debug!("a recording's keyframes weren't asked for: {err}");
+            }
+        });
     }
 
     /// The guide's picture of recording `row`'s program, stored as its
@@ -3135,7 +3246,7 @@ impl LiveTv {
                 expires_at: (row.state() == State::Done && keep_days > 0 && !owners.iter().any(|o| o.keep))
                     .then(|| row.ended_at.unwrap_or(row.stop) + i64::from(keep_days) * 86_400),
                 film: is_film(&row.categories()),
-                group: row.title_key.clone(),
+                group: group_of(&row.title_key, &row.title),
                 owners: listed,
             });
         }
@@ -3273,9 +3384,13 @@ impl LiveTv {
         .execute(&mut *tx)
         .await
         .map_err(internal)?;
+        // One canceled out of its series is asked for alone now: it stays when
+        // the series is stopped.
         sqlx::query(
             "INSERT INTO live_recording_owners (recording_id, user_id, rule_id, canceled, created_at) \
-             VALUES (?, ?, NULL, 0, ?) ON CONFLICT (recording_id, user_id) DO UPDATE SET canceled = 0",
+             VALUES (?, ?, NULL, 0, ?) ON CONFLICT (recording_id, user_id) DO UPDATE SET canceled = 0, \
+             rule_id = CASE WHEN canceled THEN NULL ELSE rule_id END, \
+             created_at = CASE WHEN canceled THEN excluded.created_at ELSE created_at END",
         )
         .bind(id)
         .bind(user.id)
@@ -3298,8 +3413,14 @@ impl LiveTv {
     /// everyone let go of it (refused while its file can't go: open on
     /// Windows); one failed or deleted leaves the list, and its series
     /// records the episode at another airing.
-    pub async fn delete_recording(&self, user: &AuthUser, id: i64) -> Result<(), AppError> {
+    pub async fn delete_recording(&self, user: &AuthUser, id: i64, only: Option<&str>) -> Result<(), AppError> {
         let (row, owners) = self.seen_recording(user, id).await?;
+        if only.is_some_and(|only| only != state_name(row.state())) {
+            return Err(AppError::ConflictAs(
+                "state_changed",
+                format!("the recording is {} now", state_name(row.state())),
+            ));
+        }
         let holding: Vec<i64> = owners.iter().filter(|o| !o.canceled).map(|o| o.user_id).collect();
         let owns = holding.contains(&user.id);
         if !owns && !user.is_admin {
@@ -3326,9 +3447,11 @@ impl LiveTv {
                         self.drop_item(id, item_id).await.map_err(internal)?;
                     }
                     sqlx::query(
-                        "UPDATE live_recordings SET state = 'deleted', reason = ? WHERE id = ? AND state = 'missing'",
+                        "UPDATE live_recordings SET state = 'deleted', reason = ?, ended_at = ? \
+                         WHERE id = ? AND state = 'missing'",
                     )
                     .bind(reason::REMOVED)
+                    .bind(now())
                     .bind(id)
                     .execute(&self.db.write)
                     .await
@@ -3459,7 +3582,8 @@ impl LiveTv {
             }
             sqlx::query(
                 "INSERT INTO live_recording_owners (recording_id, user_id, rule_id, canceled, keep, created_at) \
-                 VALUES (?, ?, NULL, 0, 1, ?) ON CONFLICT (recording_id, user_id) DO UPDATE SET canceled = 0, keep = 1",
+                 VALUES (?, ?, NULL, 0, 1, ?) ON CONFLICT (recording_id, user_id) DO UPDATE SET canceled = 0, keep = 1, \
+                 rule_id = CASE WHEN canceled THEN NULL ELSE rule_id END",
             )
             .bind(id)
             .bind(user.id)
@@ -3995,6 +4119,21 @@ fn remove_own_file(file: &Path, roots: &[PathBuf], size: Option<i64>, print: Opt
     Ok(Removed::Deleted)
 }
 
+/// Does `remove`, again for a while when Windows says the file is still open:
+/// what read it (its seek previews) was stopped, and takes a moment to end.
+fn once_let_go(remove: impl Fn() -> std::io::Result<Removed>) -> std::io::Result<Removed> {
+    const SHARING_VIOLATION: i32 = 32;
+    let until = Instant::now() + LET_GO;
+    loop {
+        match remove() {
+            Err(err) if cfg!(windows) && err.raw_os_error() == Some(SHARING_VIOLATION) && Instant::now() < until => {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            done => return done,
+        }
+    }
+}
+
 /// Whether a file is where it was.
 #[derive(Debug, PartialEq)]
 enum Seen {
@@ -4084,6 +4223,42 @@ mod tests {
         std::fs::write(&file, vec![0x47; 4096]).unwrap();
         assert_eq!(remove_own_file(&file, &roots, Some(4096), Some(&print)).unwrap(), Removed::Deleted);
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn shows_without_letters_or_digits_are_told_apart() {
+        let group = |title: &str| group_of(&plan::fold(title), title);
+        assert_eq!(group("The Show!"), "theshow");
+        assert_eq!(group("the show"), "theshow");
+        assert_ne!(group("!!!"), group("???"));
+        assert_eq!(group(" !!! "), group("!!!"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_still_read_is_deleted_once_let_go() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.ts");
+        std::fs::write(&file, vec![0x47; 4096]).unwrap();
+        // Read as FFmpeg reads it: others may read it, none delete it.
+        let open = || std::fs::OpenOptions::new().read(true).share_mode(1).open(&file).unwrap();
+        let roots = [dir.path().to_owned()];
+        let remove = || remove_own_file(&file, &roots, Some(4096), None);
+        let read = open();
+        assert!(remove().is_err());
+        let reader = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            drop(read);
+        });
+        assert_eq!(once_let_go(remove).unwrap(), Removed::Deleted);
+        assert!(!file.exists());
+        reader.join().unwrap();
+        // Read on, it stays.
+        std::fs::write(&file, vec![0x47; 4096]).unwrap();
+        let _read = open();
+        assert!(once_let_go(remove).is_err());
+        assert!(file.exists());
     }
 
     #[cfg(unix)]
