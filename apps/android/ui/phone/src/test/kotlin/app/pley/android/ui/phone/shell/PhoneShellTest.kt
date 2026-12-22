@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.drawable.ColorDrawable
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -198,7 +199,9 @@ class PhoneShellTest {
         // Me's "Switch profile" opens it over the tab's page, inside.
         compose.runOnIdle { navigation.open(PleyKey.Profiles()) }
         assertEquals(PleyPalette.Default.bg.toArgb(), window())
-        compose.runOnIdle { navigation.back() }
+        // The system's Back goes back to the page, in the profile's pick again.
+        compose.runOnIdle { (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed() }
+        compose.runOnIdle { assertEquals(PleyKey.Home, navigation.stack()?.lastOrNull()) }
         assertEquals(midday, window())
     }
 
@@ -496,6 +499,16 @@ class PhoneShellTest {
         signInPage().assertExists()
         assertEquals(listOf(PleyKey.SignIn(TestGraph.SERVER)), shell.navigation.root.toList())
         compose.onNodeWithText("You were signed out: sign in again.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "ja")
+    fun signedOutInJapaneseTheToastEndsInJapanesesStopOnce() {
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
+        compose.waitUntil(5_000) { "auth" in shell.graph.touched }
+        compose.runOnIdle { shell.graph.fakeAuth.signOut(TestGraph.SERVER, SignOutReason.ENDED) }
+        compose.waitUntil(5_000) { !shell.navigation.inside }
+        compose.onNodeWithText("サインアウトされました。もう一度サインインしてください。").assertExists()
     }
 
     @Test

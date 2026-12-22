@@ -610,7 +610,7 @@ function pagePlaylistEntries(entries as dynamic, server as string) as object
             else if duration <> ""
                 parts.Push(duration)
             end if
-            if tile.watched then parts.Push(watched)
+            if tile.watched and tile.progress <= 0 then parts.Push(watched)
             tile.subtitle = parts.Join(" · ")
             tile.summary = ""
             tile.entryId = httpNumber(entry.entry_id, 0)

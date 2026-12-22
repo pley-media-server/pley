@@ -35,6 +35,10 @@ sub test_content_movie_tiles_show_poster_year_and_progress()
     episode = contentTestEpisode()
     episode.user_state = { position_ms: 300000, watched: false }
     tkEqual(contentTile(episode, contentTestServer(), true).subtitle, "S1 E1 · 50 min left", "an episode keeps its number")
+    episode.user_state = { position_ms: 300000, watched: true }
+    rewatch = contentTile(episode, contentTestServer(), true)
+    tkEqual(rewatch.subtitle, "S1 E1 · 50 min left", "a rewatch stopped part way says what is left")
+    tkTrue(rewatch.progress > 0, "and shows its bar")
     tkEqual(tile.image, "http://nas:7539/api/items/12/images/poster?v=1729600000&w=220")
     tkEqual(tile.itemId, 12)
     tkEqual(tile.kind, "movie")
@@ -182,6 +186,13 @@ sub test_content_seasons_and_episodes()
     tkEqual(episodes[0].subtitle, "55 min · Watched")
     tkEqual(episodes[0].summary, "Mark leads a team.")
     tkEqual(episodes[1].subtitle, "40 min left")
+    tkEqual([episodes[0].aired, episodes[0].score], ["", ""], "nothing known, nothing said")
+
+    rated = contentTestEpisode()
+    rated.release_date = "2024-03-12"
+    rated.rating = 8.1
+    tile = contentEpisodes([rated], contentTestServer())[0]
+    tkEqual([tile.aired, tile.score], ["Mar 12, 2024", "8.1"], "the info block's line along the episodes")
 end sub
 
 sub test_content_details_offer_resume_and_start()
@@ -333,8 +344,27 @@ sub test_content_names_subtitles()
     tkEqual(contentSubtitleName({ title: "English (Forced)", forced: true }, "eng"), "English (Forced)", "said once")
     tkEqual(contentSubtitleName({ title: "FORCED", forced: true }, "eng"), "FORCED")
     tkEqual(contentSubtitleName({ title: "Forcedly", forced: true }, "eng"), "Forcedly (Forced)")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）", "Japanese's word, said once")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）", "Simplified Chinese's")
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unknown")
     tkEqual(contentSubtitleName({ forced: true }, "und"), "Forced")
+end sub
+
+sub test_content_knows_every_languages_word_for_forced()
+    tkTrue(contentSaysForced("日本語（強制）"), "Japanese's")
+    tkTrue(contentSaysForced("中文（强制）"), "Simplified Chinese's")
+    tkTrue(contentSaysForced("繁體中文（強制）"), "Traditional Chinese's")
+    tkTrue(contentSaysForced("한국어(강제)"), "Korean's")
+    tkTrue(contentSaysForced("한국어 강제 자막"), "Korean's, among other words")
+    tkFalse(contentSaysForced("日本語"))
+    tkFalse(contentSaysForced("한국어"))
+    ' A track named in another language than the one shown says it once too.
+    i18nUse("ko")
+    tkEqual(contentSubtitleName({ title: "日本語（強制）", forced: true }, "jpn"), "日本語（強制）")
+    tkEqual(contentSubtitleName({ title: "中文（强制）", forced: true }, "chi"), "中文（强制）")
+    i18nUse("ja")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)")
+    i18nUse("en")
 end sub
 
 sub test_content_rebuilds_only_the_home_rows_that_changed()
@@ -482,6 +512,36 @@ sub test_content_titles_in_german()
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unbekannt")
 end sub
 
+sub test_content_titles_in_turkish()
+    i18nUse("tr")
+    tkEqual(contentStarsLabel(1), "1 yıldız")
+    tkEqual(contentStarsLabel(5), "5 yıldız")
+    tkEqual(contentMediaLine(invalid), "Bit hızı bilinmiyor")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Özel bölümler")
+    tkEqual(seasons[1].title, "2. Sezon")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "İngilizce (Zorunlu)")
+    tkEqual(contentSubtitleName({ title: "Türkçe (Zorunlu)", forced: true }, "tur"), "Türkçe (Zorunlu)", "said once, in Turkish too")
+    tkEqual(contentSubtitleName({ title: "TÜRKÇE ZORUNLU", forced: true }, "tur"), "TÜRKÇE ZORUNLU", "in capitals too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Bilinmiyor")
+    i18nUse("en")
+end sub
+
+sub test_content_titles_in_korean()
+    i18nUse("ko")
+    tkEqual(contentStarsLabel(1), "별 1개")
+    tkEqual(contentStarsLabel(5), "별 5개")
+    tkEqual(contentMediaLine(invalid), "비트레이트 알 수 없음")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "스페셜")
+    tkEqual(seasons[1].title, "시즌 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "영어(강제)")
+    tkEqual(contentSubtitleName({ title: "한국어(강제)", forced: true }, "kor"), "한국어(강제)", "said once, in Korean too")
+    tkEqual(contentSubtitleName({ title: "한국어 강제 자막", forced: true }, "kor"), "한국어 강제 자막")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "알 수 없음")
+    i18nUse("en")
+end sub
+
 sub test_content_titles_in_spanish()
     i18nUse("es")
     show = ParseJson("{""id"":99,""kind"":""show"",""title"":""Severance"",""year"":2022,""child_count"":2,""user_state"":{""position_ms"":0,""watched"":false},""files"":[]}")
@@ -523,7 +583,8 @@ end sub
 sub test_content_episode_to_watch()
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.4, watched: false }, { progress: 0, watched: false }]), 1, "the one begun")
     tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: false }]), 1, "else the first not watched")
-    tkEqual(contentEpisodeToWatch([{ progress: 0.5, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0.5, watched: true }]), 1, "a rewatch begun")
+    tkEqual(contentEpisodeToWatch([{ progress: 0, watched: true }, { progress: 0, watched: true }]), 0, "all watched: the first")
     tkEqual(contentEpisodeToWatch([]), 0)
 end sub
 

@@ -19,6 +19,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offline. Listen's Audiobooks has a search, today's listening time and your streak,
   each book's time left in Continue Listening, and your downloaded books; an audiobook
   library sorts by author.
+- Shows and seasons have a Shuffle button after Watched, which plays their episodes in a random
+  order, each once, and Shuffle on… in Play on…; the player's Episodes menu has Previous, Next,
+  Shuffle and the season's episodes or the queue to jump to.
+- Make a Mix, in a music library and on iPhone in Listen, picks up to five artists and
+  makes a playlist of their songs and those of the artists most like them, on a server
+  that makes mixes.
+- A music library's Library tab lists its albums as well as its artists: Artists or Albums,
+  above the grid.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the
@@ -27,6 +35,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and Mac your recent searches as chips and Discover as a card.
 - A library's title is a menu that switches to another library, and Filter has a dot while a
   filter is on.
+- Movie and show libraries filter by resolution (4K, 1080p, 720p, SD) and dynamic range (Any
+  HDR, HDR including Dolby Vision and HDR+, Dolby Vision, HDR+, HLG, SDR) where they have more
+  than one, and posters carry their quality badges ("4K", "DV") while filtered by either or
+  sorted by bitrate.
 - A library's collections are grouped by category, with a filter by
   category, and a collection's page shows its category. A row's See
   all, and on iPhone, iPad and Mac its title, opens its collection, and
@@ -40,8 +52,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The remote offers Skip Intro and Skip Credits while what a device plays
   is in an intro or the credits, and its back button goes 30 seconds, as far
   as forward.
-- Pley in French, Spanish, German, Polish, and Simplified and Traditional
-  Chinese, as well as English: your account's language from Settings → Language,
+- Pley in French, Spanish, German, Polish, Turkish, Simplified and
+  Traditional Chinese, Japanese and Korean, as well as English: your account's language from Settings → Language,
   else the one picked with the globe before you sign in, else your
   device's, else your server's. Every screen on iPhone, iPad, Mac and Apple
   TV is in it, and so are dates, times, counts, the names of audio and
@@ -180,6 +192,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Search puts the group with the title you typed first, before titles found by their summary.
 - The remote bar says what plays first, then "Playing on" or "Paused on" the device.
 - The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
   playlists (video ones marked), artists and your music libraries.
@@ -223,7 +236,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Messages in Chinese end with "。" rather than an English full stop.
 - Coming back to Pley always brings its screens up to date.
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
 - A video playing on a TV through AirPlay goes on when you leave Pley or
   lock the iPhone or iPad.
 - Music playing here pauses once Play on… sends something to another
@@ -237,3 +253,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Simplified Chinese calls an artist 艺人 everywhere.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its
   actors, and a crew member without a named role is called 工作人员/工作人員.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "晚上9:05".

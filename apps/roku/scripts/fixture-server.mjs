@@ -163,6 +163,7 @@ const episodes = seasons.flatMap((season) => Array.from({ length: 9 }, (_, i) =>
   id: season.id + i + 1, library_id: 2, kind: "episode", title: `Episode ${i + 1}`, sort_title: `Episode ${i + 1}`,
   index: i + 1, parent_id: season.id, parent_title: season.title, parent_index: season.index,
   grandparent_id: 99, grandparent_title: "Severance", duration_ms: 3300000, added_at: 1700000000,
+  release_date: `${2021 + season.index}-02-${String(i + 10).padStart(2, "0")}`, rating: 7 + i / 10,
   thumb_url: `/api/items/${season.id + i + 1}/images/thumb?v=1`, summary: `What happens in episode ${i + 1}.`,
   user_state: season.index === 1 && i < 2 ? state(0, true) : season.index === 1 && i === 2 ? state(900000) : state(),
 })));
@@ -344,7 +345,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     const language = req.headers["accept-language"] ?? "";
     requests.push({ method: req.method, path: url.pathname + url.search, agent, auth: auth ? auth.slice(0, 20) : "", language, at: Date.now() });
     // The API task's requests (JSON) say the language the app shows.
-    if (req.headers.accept === "application/json" && !/^(en|fr|es|de|pl|zh-CN|zh-TW)$/.test(language)) problems.push(`${req.method} ${url.pathname}: Accept-Language ${JSON.stringify(language)}`);
+    if (req.headers.accept === "application/json" && !/^(en|fr|es|de|pl|tr|zh-CN|zh-TW|ja|ko)$/.test(language)) problems.push(`${req.method} ${url.pathname}: Accept-Language ${JSON.stringify(language)}`);
     if (!USER_AGENT.test(agent)) problems.push(`${req.method} ${url.pathname}: User-Agent ${JSON.stringify(agent)}`);
     if (url.searchParams.has("token")) problems.push(`${req.method} ${url.pathname}: a token in the address`);
 
@@ -493,7 +494,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       return { id: current.id, username: current.name.toLowerCase(), name: current.name, avatar_url: current.avatar_url, avatar_color: current.avatar_color, ...fixture.trackDefaults, language: fixture.language };
     };
     if (path === "/api/auth/me") return json(200, me());
-    // The account's language (docs/API.md, "Language"): one of the seven,
+    // The account's language (docs/API.md, "Language"): one of the ten,
     // or null for Automatic.
     if (path === "/api/me/language" && req.method === "PUT") {
       const asked = JSON.parse(body);
@@ -503,7 +504,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
         return json(404, { code: "not_found", message: "Not found" });
       }
       fixture.languagesSaved.push(asked.language);
-      if (asked.language !== null && !["en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
+      if (asked.language !== null && !["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
       fixture.language = asked.language;
       return json(200, me());
     }

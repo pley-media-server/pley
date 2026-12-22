@@ -166,7 +166,7 @@ pub enum RequestError {
     #[error("requests are off: an administrator can turn them on in Settings → Requests")]
     Off,
     /// `503 tmdb_key`, `setup: true`, `retry: false`.
-    #[error("TMDB refused this server's key: an administrator can check it in Settings → Server")]
+    #[error("TMDB refused this server's key: an administrator can check it in Settings → Metadata")]
     TmdbKey,
     /// `503 tmdb_down`, `setup: true`.
     #[error("TMDB isn't answering: try again in a moment")]
@@ -2914,7 +2914,7 @@ impl Requests {
                 .await?;
             }
             Err(err) => {
-                tracing::warn!("request {id}: {} wasn't added to {}: {err}", row.title, service.name());
+                tracing::warn!("request {id} wasn't added to {}: {err}", service.name());
                 self.fail(&row, not_answering(service, err)).await?;
             }
         }

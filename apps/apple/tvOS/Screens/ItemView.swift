@@ -8,8 +8,8 @@ import SwiftUI
 /// A title's page for the sofa (docs/APPLE.md, Item pages): the backdrop
 /// fills the screen behind the title, where it sits, its facts and summary,
 /// and a row of buttons: Play or Resume, From start, Request more seasons
-/// (a show some of whose seasons may still be asked for), Watched, My
-/// List, the trailer, the profile's rating, the version, audio and
+/// (a show some of whose seasons may still be asked for), Watched,
+/// Shuffle (a show or a season), My List, the trailer, the profile's rating, the version, audio and
 /// subtitles, and More. A movie or show someone asked for has its
 /// request's stage under its facts, with the download's bar while it
 /// comes. Below, rows: a show's seasons and episodes, extras, cast, More
@@ -201,6 +201,18 @@ struct ItemView: View {
                     .accessibilityLabel("Watched")
                     .accessibilityValue(page.watched ? "Watched" : "Not watched")
                     .accessibilityIdentifier("item.watched")
+                }
+                // A show's or a season's episodes in a random order, each once:
+                // after Watched, as on Android TV, a symbol as its neighbors are.
+                if model.canShuffle {
+                    Button {
+                        Task { play(await model.shuffleRequest()) }
+                    } label: {
+                        Image(systemName: "shuffle")
+                    }
+                    .buttonStyle(.pleyIcon)
+                    .accessibilityLabel("Shuffle")
+                    .accessibilityIdentifier("item.shuffle")
                 }
                 if let listed = page.myList {
                     Button {

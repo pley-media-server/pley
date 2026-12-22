@@ -341,7 +341,22 @@ struct PlaybackCommands: Commands {
             Button(player?.state.skipLabel ?? localized("Skip Intro")) { player?.skip() }
                 .disabled(player?.state.skipLabel == nil)
             Button(localized("Play Next")) { player?.playNext() }
-                .disabled(player?.state.upNext == nil)
+                .disabled(player?.state.upNext == nil && player?.state.hasNext != true)
+            Button(localized("Play Previous")) { player?.playPrevious() }
+                .disabled(player?.state.hasPrevious != true)
+            Toggle(localized("Shuffle"), isOn: Binding(get: { player?.state.shuffling ?? false },
+                                                       set: { _ in player?.toggleShuffle() }))
+                .disabled(player?.state.canShuffle != true)
+            // The season's episodes, or the queue's entries around what plays.
+            Menu(player?.state.episodes?.title ?? localized("Episodes")) {
+                ForEach(player?.state.episodes?.entries ?? []) { entry in
+                    Toggle(isOn: Binding(get: { entry.current }, set: { _ in player?.play(entry) })) {
+                        Text(entry.detail.isEmpty ? entry.title : "\(entry.title) — \(entry.detail)")
+                    }
+                    .disabled(entry.played)
+                }
+            }
+            .disabled(player?.state.episodes == nil)
             Divider()
             Menu(localized("Quality")) {
                 ForEach(player?.state.qualities ?? []) { choice in

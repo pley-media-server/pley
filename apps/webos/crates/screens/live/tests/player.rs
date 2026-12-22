@@ -262,8 +262,8 @@ fn text_top(app: &TestApp, text: &str) -> Option<f32> {
 
 #[test]
 fn sound_only_keeps_clear_of_the_controls() {
-    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::All);
-    // The simulator's player shows no picture: a channel plays as sound only.
+    // The server's plan says the radio channel has sound and no video.
+    let mut app = watching(ids::LIVE_RADIO_CHANNEL, LiveCategory::All);
     assert!(app.until(|a| a.shows("Sound only")), "the channel isn't sound only");
     let alone = text_top(&app, "Sound only").unwrap();
     app.frame(vec![InputEvent::Key(KeyEvent { key: Key::Ok, pressed: true, repeat: false, code: 0 })]);
@@ -274,7 +274,7 @@ fn sound_only_keeps_clear_of_the_controls() {
     assert!(app.until(|a| a.focused() == Some(channels)), "the controls' Channels hasn't focus");
     // Its caption and what's on rise above the bar's channel name, which they crowded.
     let caption = text_top(&app, "Sound only").unwrap();
-    let name = text_top(&app, "Voyage News").expect("the bar names the channel");
+    let name = text_top(&app, "Engine FM").expect("the bar names the channel");
     assert!(caption < alone, "the block didn't rise: {caption} from {alone}");
     let on = app.list.cmds.iter().filter_map(|c| match c {
         Cmd::Text { origin, layout, .. } if origin.y > caption && origin.y < name => Some(&*layout.text),

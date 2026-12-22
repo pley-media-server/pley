@@ -52,17 +52,21 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
 | `--jellyfin-bind` | `web` (Pley's own port) | [Jellyfin-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
-| `--ffmpeg`, `--ffprobe` | from `PATH` | Passed to the transcoder |
+| `--ffmpeg`, `--ffprobe` | `ffmpeg\bin` beside `pley`, where the Windows archive has them, else from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
 | `--web-dir` | | Serve the web app from a folder instead of the embedded copy |
-| `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log` |
+| `--log` | `info` | Log filter, e.g. `info,pley=debug`; also written to `logs/pley.log`, where Settings → Troubleshooting can add debug lines for 30 minutes |
 | `--no-tray` | | Never show the tray icon |
 | `--no-discovery` | | Don't answer apps looking for servers on the local network, nor announce Pley there by Bonjour |
 | `--no-bonjour` | | Keep Bonjour off, whatever Settings → Network says: Apple's apps need the server's address typed in |
 
 Everything else is set in the web app:
 
-- **Settings → Server**: the server name, metadata sources and keys, scanning.
+- **Settings → Server**: the server name, language and country, scanning,
+  sign-in and apps.
+- **Settings → Metadata**: where titles' details and subtitles come from,
+  with their keys, in sections for movies and TV shows, music, audiobooks,
+  intros and credits (TheIntroDB), and subtitles.
 - **Settings → Transcoder**: hardware acceleration, tone mapping, whether
   video is transcoded at all, and how many streams run at once (video
   transcodes, and all of them).
@@ -79,6 +83,10 @@ Everything else is set in the web app:
 - **Settings → Requests**: Discover and requests, their limits, and Radarr and
   Sonarr ([API.md](API.md#requests)); who may ask is in **Settings → Users**.
 
+**Settings → Troubleshooting** sets nothing but the debug log: it shows what
+is wrong with the server, how the last plays went, and the log, and makes a
+report to share with someone who can help ([API.md](API.md#troubleshooting)).
+
 Pley stops cleanly, giving playback a few seconds to finish, on Ctrl+C,
 `SIGTERM`, the tray's Quit and, on Windows, `taskkill` without `/F`, closing
 its console window, or signing out.
@@ -88,12 +96,14 @@ its console window, or signing out.
 | Library | Source | Key |
 |---|---|---|
 | Movies | [TMDB](https://www.themoviedb.org) | Free API key |
-| TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; TheTVDB's key (and subscriber PIN for user-supported keys); none for TVmaze |
+| TV shows | TMDB, [TheTVDB](https://thetvdb.com) or [TVmaze](https://www.tvmaze.com) | TMDB's key; none for TheTVDB, which has Pley's (a subscriber's PIN is optional); none for TVmaze |
 | Music | [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org); artists' pictures from [fanart.tv](https://fanart.tv) | None; fanart.tv's free personal key for artists' pictures |
 | Audiobooks | [Open Library](https://openlibrary.org), and [Audnexus](https://audnex.us) for books with an Audible ASIN | None |
 
-- *Automatic* uses TMDB for TV when it has a key, then TheTVDB, else TVmaze.
-  Changing the source fetches every show again.
+- *Automatic* uses TMDB for TV when it has a key, else TheTVDB. TVmaze is
+  used when chosen. Changing the source fetches every show again. Should
+  TheTVDB refuse Pley's key, choosing TVmaze or adding a TMDB key brings
+  shows' details back.
 - A title a source finds nothing for is looked up again a day later, then
   less and less often, up to once a month: one the source adds later gets
   its details by itself, and Refresh looks it up at once. A source that
@@ -202,7 +212,7 @@ the same item, with its watch state and its place in My List.
 Pley never writes NFO files. A file bigger than 1 MiB, or a link to
 anything but an NFO file, is skipped.
 
-Reading NFO files is on by default; Settings → Server's NFO files switch
+Reading NFO files is on by default; Settings → Metadata's NFO files switch
 (the `read_nfo` setting, [API.md](API.md#system-admin)) turns it off.
 Turning it on or off scans every library; turned off, what NFO files set
 goes back as when they are removed.

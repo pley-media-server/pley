@@ -479,6 +479,16 @@ import Testing
         #expect(poster.pictures == ["/api/items/9/images/poster"])
     }
 
+    @Test func aRewatchShowsItsProgressNotTheCheck() {
+        var movie = ItemSummary(id: 2, libraryId: 1, kind: .movie, title: "Arrival")
+        movie.durationMs = 6_000_000
+        movie.userState.watched = true
+        #expect(Tile(movie, shape: .poster).watched)
+        movie.userState.positionMs = 3_000_000
+        let tile = Tile(movie, shape: .poster)
+        #expect(!tile.watched && tile.progress == 0.5 && tile.subtitle == "50 min left")
+    }
+
     @Test func homeRowsCarryTheirSeeAll() {
         let row = HomeRow(Hub(key: "recently_added:3", title: "Recently Added in Movies", libraryId: 3,
                               items: [ItemSummary(id: 2, libraryId: 3, kind: .movie, title: "Arrival")]))

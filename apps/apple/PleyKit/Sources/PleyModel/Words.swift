@@ -263,7 +263,8 @@ public enum Words {
               found.lowercased() != code, found.lowercased() != base
         else { return english }
         // French, Spanish and Polish write languages in lower case ("allemand", "niemiecki"); a name on its
-        // own starts with a capital, as German's always do.
+        // own starts with a capital, as German's and Turkish's always do. The shown locale's rules make
+        // it: Turkish capitalizes "i" as "İ".
         return found.prefix(1).uppercased(with: locale) + found.dropFirst()
     }
 
@@ -378,6 +379,24 @@ public enum Words {
                 (media.size ?? 0) > 0 ? bytes(media.size!) : ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// What sets a title's files apart, on its poster in a listing sorted by
+    /// bitrate or filtered by resolution or dynamic range: `["4K", "DV"]`
+    /// (the web's `mediaBadges`). Only 4K of the resolutions, and no codec:
+    /// "1080p" on most posters says nothing worth the room. HDR10 and
+    /// HDR10+ read as plain "HDR" and "HDR+", as in the filters.
+    public static func mediaBadges(_ media: MediaSummary?) -> [String] {
+        guard let media else { return [] }
+        let range: String? = switch media.dynamicRange {
+        case "dolby_vision": "DV"
+        case "hdr10plus": "HDR+"
+        case "hdr10": "HDR"
+        case "hlg": "HLG"
+        default: nil
+        }
+        let uhd = resolutionBadge(width: media.width, height: media.height) == "4K" ? "4K" : nil
+        return [uhd, range].compactMap { $0 }
+    }
+
     /// "412 movies", "38 shows", "120 artists": what a library holds, by its kind.
     public static func libraryCount(_ library: Library) -> String {
         let n = library.itemCount
@@ -445,10 +464,11 @@ public enum Words {
         return shown.formatted(.list(type: .and).locale(ShownLanguage.locale))
     }
 
-    /// Started, not finished and not marked watched: its resume point is worth showing.
+    /// Started and not finished, a video's rewatch too: its resume point is worth showing.
     public static func isInProgress(_ item: ItemSummary) -> Bool {
         guard let duration = item.durationMs else { return false }
-        return !item.userState.watched && item.userState.positionMs > 0 && item.userState.positionMs < duration
+        let video = [ItemKind.movie, .episode, .extra].contains(item.kind)
+        return (video || !item.userState.watched) && item.userState.positionMs > 0 && item.userState.positionMs < duration
     }
 
     /// How much of `item` has been played, 0 to 1.

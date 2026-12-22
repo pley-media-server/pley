@@ -86,7 +86,8 @@ sub onContent()
     m.person = item.hasField("kind") and (item.kind = "person" or item.kind = "cast")
     m.progress = 0.0
     if item.hasField("progress") then m.progress = item.progress
-    m.watched.visible = item.hasField("watched") and item.watched = true
+    ' A rewatch stopped part way shows its bar, not the tick.
+    m.watched.visible = item.hasField("watched") and item.watched = true and m.progress <= 0
     m.title.text = item.title
     ' See all, a row's Try again or note, a grid's Look further and Request
     ' more seasons: their words in the well only.

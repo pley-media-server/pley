@@ -58,7 +58,8 @@ profile has no PIN. In a household of more than one profile it asks "Who's
 watching?" as it starts when that profile has a PIN, or while the TV
 doesn't know whether it has one. Phones open on the profile used last, and
 a sign-in on the profile picked while approving it. Switch profile opens
-"Who's watching?" at any time. A profile with a PIN shows a lock and asks
+"Who's watching?" at any time. Back from there keeps the profile in use
+and goes back to the page. A profile with a PIN shows a lock and asks
 it on a number pad: a wrong one clears the dots, too many say how long to
 wait, and a PIN locked after 100 wrong ones in a row stops the pad. Going
 on as the profile a TV was left on asks its PIN at a start. A
@@ -66,17 +67,18 @@ profile that can see more and has no PIN takes its password: a phone signs
 in again in the browser, and a TV shows a code to approve on a phone,
 where its owner picks it.
 
-A start never goes past a PIN: with Always start as, it opens "Who's
-watching?" on the PIN pad of the profile the TV was left on, and Back
-shows the other profiles. Whether that profile has a PIN is its `has_pin`
-from `GET /api/auth/me`, saved with the session, so the start reads it from
-the device; until the TV has heard it for that profile, the start asks
-"Who's watching?".
+A start never goes past a PIN, nor does a page Android restores after it
+ended the app: whoever is then chosen starts on Home. With Always start
+as, it opens "Who's watching?" on the PIN pad of the profile the TV was
+left on, and Back shows the other profiles. Whether that profile has a PIN
+is its `has_pin` from `GET /api/auth/me`, saved with the session, so the
+start reads it from the device; until the TV has heard it for that profile,
+the start asks "Who's watching?".
 
 ### Language
 
-Pley is in English, French, Spanish, German, Polish, Simplified Chinese
-and Traditional Chinese. The app shows the language of the account, else this device's
+Pley is in English, French, Spanish, German, Polish, Turkish, Simplified
+Chinese, Traditional Chinese, Japanese and Korean. The app shows the language of the account, else this device's
 (one picked with the globe, below, else the first of the device's
 languages that Pley has), else the server language, else English
 ([API.md](API.md#language)): `language` of `GET /api/auth/me` and of
@@ -84,7 +86,7 @@ languages that Pley has), else the server language, else English
 (no server chosen, or signed out of the one chosen), it shows this
 device's. A code Pley doesn't have counts as none, and a region doesn't
 count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish,
-`de-AT` German).
+`de-AT` German, `tr-TR` Turkish, `ja-JP` Japanese, `ko-KR` Korean).
 Chinese is the one pair a tag's region or script chooses: `zh-CN`,
 `zh-Hans` and plain `zh` are Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and
 `zh-MO` Traditional.
@@ -100,7 +102,7 @@ the top right of the code screen, on the logo's line: Down from the
 buttons, or Up from Change server, reaches it, and Left or Right never
 does. It opens **Automatic (English)** (the device's language where Pley
 has it, else English), then English, Français, Español, Deutsch,
-Polski, 简体中文 and 繁體中文, each named in itself,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself,
 the current choice checked: in a sheet on phones, in a side panel on TVs,
 as Settings' choices open. A pick shows at once and is this device's
 language, kept on the device and read before the first screen; Automatic
@@ -111,7 +113,7 @@ Settings has a **Language** row, on phones at the top and on TVs under
 Profile: **Automatic**, naming what that is on this device ("Automatic
 (Français)": this device's language, or the server's on a device in a
 language Pley doesn't have), then English, Français, Español, Deutsch,
-Polski, 简体中文 and 繁體中文, each named in itself. A choice is the account's, on every
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the account's, on every
 device it signs in on (`PUT /api/me/language`); it shows at once, and is
 put back, with a word, if the server refuses. A Pley from before languages
 keeps no account's language (its `GET /api/server` names none, and the route
@@ -828,9 +830,12 @@ With reduced motion they change in place.
 
 Search asks the server for up to 200 titles, 200 people and 200 Live TV
 channels (`GET /api/search?limit=200`), the most it gives, and shows every
-one: a row per group (Movies, Shows, Seasons, Episodes, Artists, Albums,
-Tracks, Live TV, People) on phones and TVs, each scrolling sideways, with
-no See all. TMDB's Discover row comes after them ([Requests](#requests)).
+one: a row per group on phones and TVs, each scrolling sideways, with no
+See all. The groups of titles (Movies, Shows, Seasons, Episodes, Artists,
+Albums, Tracks, Books) come in the order the server first lists each kind,
+which puts the titles whose name was typed before those found by the
+words of their summary; Live TV and People follow them. TMDB's Discover
+row comes after them ([Requests](#requests)).
 
 ### Up Next
 
@@ -1160,8 +1165,9 @@ and each does what its web page does. The server's settings, its network,
 the transcoder and Live TV's sources hold its keys and passwords, and stay
 in the web app: the server doesn't let apps read or change them. Requests'
 settings and Live TV's channels and tuners are managed there too, and the
-page says where they are. Moving from Plex, which signs in to Plex, and
-forgetting AirPlay pairings are done in the web app as well. The app asks
+page says where they are. Moving from Plex, which signs in to Plex,
+forgetting AirPlay pairings and troubleshooting, whose log can name
+anything, are done in the web app as well. The app asks
 for the `server` scope as it signs in, where the server offers it
 ([API.md](API.md#scopes)), and the administrator gives it by ticking
 "Manage the server" on the sign-in page. An administrator whose phone
@@ -1446,7 +1452,7 @@ last half minute of each track.
 
 "Hey Google, play … on Pley" plays the music playlist named so (by the
 name the Assistant heard, or said with a word for a playlist, as in "my
-Night Drive playlist", in English, French, Spanish, German and Polish), else the closest
+Night Drive playlist", in English, French, Spanish, German, Polish, Turkish, Japanese and Korean), else the closest
 artist (shuffled), album, track or book (where the profile is in it).
 Asked for as an artist, an album or a song ("play the album Night Drive
 by …"), as the Assistant tells apps, it plays the closest of that kind,
@@ -1738,11 +1744,17 @@ Rules the build keeps:
 Each module keeps the words people read in
 `src/main/res/values/strings_<area>.xml`, with the same file in
 `values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/`,
-`values-pl/` and `values-de/`; a count is a `<plurals>` (English and
-German one and other, French and Spanish one, many and other, Chinese only
-`other`, Polish one, few, many and other). Lint fails on a word, or a
-count's form, missing in one of them (`MissingTranslation`,
-`MissingQuantity`, set in `build-logic`).
+`values-pl/`, `values-de/`, `values-tr/`, `values-ja/` and `values-ko/`; a count is a
+`<plurals>` (English, German and Turkish one and other, French and
+Spanish one, many and other, Chinese, Japanese and Korean only `other`, Polish
+one, few, many and other). Lint
+fails on a word, or a count's form, missing in one of them
+(`MissingTranslation`, `MissingQuantity`, set in `build-logic`).
+Capitals the code makes of words (a badge or heading in upper case, an
+error's first letter) follow the language shown, so Turkish writes "i" as
+"İ"; codes, codecs and file extensions are cased without a language.
+A sentence the code ends (an error alone) takes the language's full
+stop: "。" in Japanese and Chinese, "." in the others.
 
 Words made where nothing is drawn (a ViewModel, an error, the player's
 messages) are a `UiText` (`:core:common`): a resource and its arguments,
