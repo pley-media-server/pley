@@ -59,6 +59,7 @@ export function ItemPage() {
   }
 
   const data = item.data;
+  if (data.live_recording) return <Navigate to="/live" replace />;
   // Key by id so local state (selected audio/subtitle, etc.) resets between items.
   switch (data.kind) {
     case "movie":

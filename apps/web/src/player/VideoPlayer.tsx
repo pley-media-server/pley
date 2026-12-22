@@ -503,8 +503,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     const at = next.user_state.position_ms;
     return queue ? queuePlayUrl(queue.queue, queue.index + 1, next.id, at) : playUrl(next.id, { startMs: at });
   };
-  // Bonus material belongs to its movie or show.
-  const home = itemUrl(item.kind === "extra" && item.parent_id ? item.parent_id : item.id);
+  // Bonus material belongs to its movie or show, a recording to Live TV.
+  const home = item.live_recording ? "/live" : itemUrl(item.kind === "extra" && item.parent_id ? item.parent_id : item.id);
   const endUrl = queue?.queue.returnTo ?? home;
   const title = isEpisode ? (item.grandparent_title ?? item.title) : item.year ? `${item.title} (${item.year})` : item.title;
   const subtitle = isEpisode ? [episodeLabel(item), item.title].filter(Boolean).join(" · ") : null;

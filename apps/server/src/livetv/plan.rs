@@ -11,7 +11,9 @@
 //!   skipped), or has the same airing on a copy of the channel.
 //! - Guide changes never cancel: a series' airing the guide moved (the same
 //!   title within two hours on that channel) is followed, only while the
-//!   guide has programs there; one asked for alone keeps its times.
+//!   guide has programs there; one asked for alone keeps its start. One
+//!   that ends at another time now, at the same start, records to its new
+//!   end, whoever asked for it; one under way is only ever made longer.
 //! - Each source records no more channels at once than its connections,
 //!   and the server no more than [`AT_ONCE`] recordings: those under way
 //!   first, then the oldest asked for, one asked for alone before a
@@ -182,6 +184,8 @@ pub enum Change {
     },
     /// The guide moved recording `id`'s airing to `to`.
     Move { id: i64, to: Airing },
+    /// The guide has recording `id`'s program end at `stop` now.
+    Stop { id: i64, stop: i64 },
     /// Recording `id` doesn't fit the tuners at its time, or fits again.
     Conflict { id: i64, conflict: bool },
     /// Recording `id` records from `channel_id` (its own or a copy), over
@@ -325,6 +329,31 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         }
     }
 
+    // Programs that end at another time now (a match gone long): recorded to
+    // their new end. One under way is never cut short by the guide.
+    let mut ends: HashMap<i64, i64> = HashMap::new();
+    for r in world.recordings {
+        let Some(channel) = r.channel_id else { continue };
+        if moved.contains_key(&r.id)
+            || !matches!(r.state, State::Scheduled | State::Recording)
+            || r.active_owners().next().is_none()
+        {
+            continue;
+        }
+        let episode = Episode::of_recording(r);
+        let now_ends = on_channel
+            .get(&channel)
+            .into_iter()
+            .flatten()
+            .find(|a| a.start == r.start && !Episode::of_airing(a).other(&episode))
+            .map(|a| a.stop)
+            .filter(|stop| *stop > r.stop || (r.state == State::Scheduled && *stop > r.start && *stop < r.stop));
+        if let Some(stop) = now_ends {
+            ends.insert(r.id, stop);
+            changes.push(Change::Stop { id: r.id, stop });
+        }
+    }
+
     // Each person's recordings, to tell the episodes they have apart.
     // Each recording's episode, folded once rather than for each airing.
     let mut theirs: HashMap<i64, Vec<(&Recording, Episode<'_>)>> = HashMap::new();
@@ -417,7 +446,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         }
         let (start, stop) = match moved.get(&r.id) {
             Some(to) => (to.start, to.stop),
-            None => (r.start, r.stop),
+            None => (r.start, ends.get(&r.id).copied().unwrap_or(r.stop)),
         };
         let padded = padded(start, stop, r.padding_before, r.padding_after);
         if padded.1 <= now {
@@ -583,7 +612,7 @@ type Scheduling<'a> = (Airing, i64, &'a Rule, bool, Option<(i64, (i64, i64))>);
 type Placed = (i64, (i64, i64));
 
 /// How many of `windows` overlap `window` at its busiest moment.
-fn overlapping(windows: &[(i64, i64)], window: (i64, i64)) -> usize {
+pub(super) fn overlapping(windows: &[(i64, i64)], window: (i64, i64)) -> usize {
     let mut busiest = 0;
     for at in std::iter::once(window.0).chain(windows.iter().map(|w| w.0)).filter(|t| *t >= window.0 && *t < window.1) {
         busiest = busiest.max(windows.iter().filter(|w| w.0 <= at && at < w.1).count());
@@ -872,6 +901,34 @@ mod tests {
         // One asked for alone keeps its times.
         let alone = recording(5, &a, State::Scheduled, &[(7, None)]);
         assert!(unplaced(run(&[], &[airing(1, 3600, "Other"), later], &[alone], &sources(1, 1))).is_empty());
+    }
+
+    #[test]
+    fn a_program_that_ends_at_another_time_now_is_recorded_to_its_new_end() {
+        let a = airing(1, 3600, "Match");
+        let ends = |state, owner: Option<i64>, by: i64| {
+            let r = recording(5, &a, state, &[(7, owner)]);
+            let now_ends = Airing { stop: a.stop + by, ..a.clone() };
+            unplaced(run(&[], &[now_ends], &[r], &sources(1, 1)))
+        };
+        // A series' or one asked for alone, later or sooner.
+        for owner in [None, Some(1)] {
+            assert_eq!(ends(State::Scheduled, owner, 1800), [Change::Stop { id: 5, stop: a.stop + 1800 }]);
+            assert_eq!(ends(State::Scheduled, owner, -600), [Change::Stop { id: 5, stop: a.stop - 600 }]);
+        }
+        // Under way: longer, never shorter.
+        assert_eq!(ends(State::Recording, None, 1800), [Change::Stop { id: 5, stop: a.stop + 1800 }]);
+        assert!(ends(State::Recording, None, -600).is_empty());
+        assert!(ends(State::Scheduled, None, 0).is_empty());
+        assert!(ends(State::Done, None, 1800).is_empty());
+        // Another program at its time says nothing of it.
+        let other = Airing { stop: a.stop + 1800, ..airing(1, 3600, "Other") };
+        let r = recording(5, &a, State::Scheduled, &[(7, None)]);
+        assert!(unplaced(run(&[], &[other], &[r], &sources(1, 1))).is_empty());
+        // It is placed for as long as it is on now, its padding after it.
+        let r = recording(5, &a, State::Scheduled, &[(7, None)]);
+        let longer = Airing { stop: a.stop + 1800, ..a };
+        assert_eq!(placed(&run(&[], &[longer], &[r], &sources(1, 1))), [(5, 1, (3540, 7380))]);
     }
 
     #[test]

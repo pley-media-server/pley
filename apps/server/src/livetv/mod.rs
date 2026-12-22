@@ -3817,6 +3817,18 @@ fn beside_in(ids: &[i64], id: i64, forward: bool) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn recording_is_off_on_a_new_server_and_an_updated_one() {
+        use super::LiveSettings;
+        assert!(!LiveSettings::default().recording_enabled);
+        // As a server kept them before Live TV recorded.
+        let before = r#"{"access":"everyone","age_limited":false,"deinterlace":true,"max_height":null,
+            "timeshift_minutes":5,"refresh_hours":24,"guide_days":7,"hide_offline":true,
+            "allowed_users":[],"denied_users":[]}"#;
+        let kept = LiveSettings::from_stored(before).expect("the settings kept are read");
+        assert!(!kept.recording_enabled && kept.timeshift_minutes == 5);
+    }
+
+    #[test]
     fn free_space_is_automatic_unless_chosen() {
         use super::LiveSettings;
         const GB: u64 = 1 << 30;

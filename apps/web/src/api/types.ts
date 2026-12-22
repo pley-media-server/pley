@@ -297,6 +297,8 @@ export interface ItemDetail extends ItemSummary {
   crew?: Credit[];
   /** On the user's My List (movies and shows). */
   in_watchlist?: boolean;
+  /** A Live TV recording: it plays, but has no page (Live TV's Recordings lists it). */
+  live_recording?: boolean;
   /** Who wrote and reads an audiobook, and its series (audiobooks only). */
   book?: Book;
 }

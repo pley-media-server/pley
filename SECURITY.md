@@ -562,10 +562,11 @@ other apps (`pley_ct_…`), never with a session's
   through a check of their own (`may_open_recording`): the account
   watches Live TV, and owns the recording or sees it as
   `recordings_seen_by` shares it; a profile with an age limit sees only
-  its own. Any other account gets `404`, as for an item that isn't there. A recording stops when its disk has less free
-  space, or recordings take more, than the settings let them, holds a
-  tuner only for owners who may still record, and each account has at
-  most 200 recordings to come and 500 series.
+  its own. Any other account gets `404`, as for an item that isn't there.
+  A recording stops when its disk has less free space, or recordings take
+  more, than the settings let them, holds a tuner only for owners who may
+  still record, and each account has at most 200 recordings to come and
+  500 series.
 - The data folder (database, backups, log, settings) is kept to Pley's
   account: mode 0700 on Unix. On Windows, a folder every account could use
   (one on `D:\`, say) is limited to Pley's account, SYSTEM and the

@@ -496,6 +496,10 @@ pub struct ItemDetail {
     pub crew: Vec<crate::people::Credit>,
     /// In the user's My List (movies and shows).
     pub in_watchlist: bool,
+    /// A Live TV recording: it plays, and has no page among the libraries'
+    /// titles (Live TV's Recordings lists it).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub live_recording: bool,
     /// Who wrote and reads an audiobook, and its series.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub book: Option<BookDetail>,
@@ -1254,6 +1258,7 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        live_recording: false,
         book,
     })
 }

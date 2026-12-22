@@ -313,7 +313,10 @@ pub async fn update(
     }
     if let Some(paths) = &body.paths {
         let paths = validate_paths(paths)?;
-        refuse_recordings_folder(&state, &paths).await?;
+        // Those it has already were taken when they were added.
+        let before = lib.paths();
+        let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
+        refuse_recordings_folder(&state, &added).await?;
         let json = serde_json::to_string(&paths).map_err(|e| AppError::Internal(e.into()))?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")

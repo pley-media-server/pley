@@ -79,7 +79,7 @@ pub struct Choice {
 /// `cast_within`) ends as one the device didn't play.
 pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: Cast) -> ApiResult<()> {
     let deadline = tokio::time::Instant::now() + state.config.cast_within;
-    let row = crate::api::items::item_or_404(state, user.id, cast.item_id).await?;
+    let row = crate::api::items::playable_or_404(state, user, cast.item_id).await?;
     // A cast that names no place starts where Play would, so it doesn't
     // start over and save the beginning over the place someone left off.
     if cast.start_ms.is_none() {
@@ -505,8 +505,10 @@ impl Attempt<'_> {
             _ => "application/x-mpegurl",
         };
         let fmp4 = session.transcode.as_ref().is_some_and(|spec| !spec.request.segment_format.is_ts());
-        let title =
-            crate::api::items::item_or_404(state, user.id, cast.item_id).await.map(|row| row.title).unwrap_or_default();
+        let title = crate::api::items::playable_or_404(state, user, cast.item_id)
+            .await
+            .map(|row| row.title)
+            .unwrap_or_default();
         // An AirPlay device finds its subtitles in the stream's playlist:
         // one that names them, beside the stream's own.
         let url = match (&subtitle, shown, device.protocol) {

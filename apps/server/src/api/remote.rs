@@ -252,7 +252,13 @@ async fn playing_live(state: &AppState, user: &AuthUser) -> ApiResult<Vec<Playin
 async fn playing_items(state: &AppState, user: &AuthUser) -> ApiResult<Vec<PlayingSession>> {
     let mut out = Vec::new();
     for session in state.sessions.listed().into_iter().filter(|s| s.user_id == user.id) {
-        let Some(row) = catalog::item(&state.db, user.id, session.item_id).await? else { continue };
+        // A recording is in no list, but its session began only once the
+        // playback routes let its viewer open it.
+        let row = match catalog::item(&state.db, user.id, session.item_id).await? {
+            Some(row) => Some(row),
+            None => catalog::recording_item(&state.db, user.id, session.item_id).await?,
+        };
+        let Some(row) = row else { continue };
         let file = catalog::file(&state.db, session.file_id).await?;
         let tracks = track_options(&file.as_ref().map(|f| f.streams()).unwrap_or_default());
         let qualities = file_qualities(file.as_ref(), state.settings.get().transcode_video);

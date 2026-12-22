@@ -327,6 +327,7 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
     let opened = d.app.get(&format!("/api/items/{item}"), &d.admin).await;
     assert_eq!(opened.status, StatusCode::OK, "{:?}", opened.body);
     assert_eq!(opened.body["title"], "The Show – Pilot: Part 1");
+    assert_eq!(opened.body["live_recording"], true, "it has no page among the libraries' titles");
     // Apps group it with its show, and show the guide's picture of it.
     assert_eq!((find(&list, id)["film"].as_bool(), find(&list, id)["group"].as_str()), (Some(false), Some("theshow")));
     let picture = d.app.get(&format!("/api/items/{item}/images/thumb"), &d.admin).await;
@@ -350,6 +351,18 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
     let jf = d.app.jellyfin_token(&d.admin).await;
     let found = d.app.jf_json("/Items?SearchTerm=show&Recursive=true", &jf).await;
     assert!(!found.to_string().contains("The Show"), "{found}");
+    // Nor is it scanned with the libraries, which would take it for gone.
+    let manager = d.app.compatibility_token(&d.admin, "manage").await;
+    let folders = d.app.jf_json("/Library/MediaFolders", &manager).await;
+    assert_eq!(folders["TotalRecordCount"], 0, "{folders}");
+    let changed = json!({"Updates": [{"Path": file, "UpdateType": "Modified"}]});
+    for (uri, body) in [("/Library/Refresh", None), ("/Library/Media/Updated", Some(changed))] {
+        let scan = d.app.jf_raw(Method::POST, uri, &[("x-emby-token", &manager)], body).await;
+        assert_eq!(scan.status, StatusCode::NO_CONTENT, "{uri}: {:?}", scan.body);
+    }
+    d.app.wait_for_scans().await;
+    assert_eq!(d.app.get(&format!("/api/items/{item}"), &d.admin).await.status, StatusCode::OK);
+    assert!(file.is_file());
     d.recorder.cancel();
 }
 
@@ -835,6 +848,25 @@ async fn file_of(d: &Dvr, id: i64) -> std::path::PathBuf {
     d.app.state.config.data_dir.join(root).join(path)
 }
 
+/// Makes the file of recording `id`, done, `size` long (sparse: it takes no
+/// disk), as though it had been recorded so.
+async fn grow(d: &Dvr, id: i64, size: i64) {
+    let file = file_of(d, id).await;
+    std::fs::OpenOptions::new().write(true).open(&file).unwrap().set_len(size as u64).unwrap();
+    sqlx::query("UPDATE live_recordings SET file_size = ?, file_print = ? WHERE id = ?")
+        .bind(size)
+        .bind(pley::store::fingerprint(&file).unwrap())
+        .bind(id)
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    // A look over the files between the two took it for another file, and
+    // the recording for missing: the next one finds it again.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    set(d, json!({})).await;
+    wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "done").await;
+}
+
 #[tokio::test]
 async fn recording_is_off_until_an_administrator_turns_it_on() {
     let programs = vec![Prog { channel: "one", start: 3600, stop: 7200, title: "Later", ..Prog::default() }];
@@ -961,15 +993,7 @@ async fn old_recordings_go_unless_kept_and_room_is_made_for_new_ones() {
     // The most recordings take, met by a big one (sparse: it takes no disk).
     set(&d, json!({"recordings_keep_days": 0, "recordings_max_gb": 2})).await;
     d.app.put(&format!("/api/live/recordings/{kept}"), &d.admin, json!({"keep": false})).await;
-    std::fs::OpenOptions::new().write(true).open(&kept_file).unwrap().set_len(1_800_000_000).unwrap();
-    let print = pley::store::fingerprint(&kept_file).unwrap();
-    sqlx::query("UPDATE live_recordings SET file_size = ?, file_print = ? WHERE id = ?")
-        .bind(1_800_000_000_i64)
-        .bind(print)
-        .bind(kept)
-        .execute(&d.app.state.db.write)
-        .await
-        .unwrap();
+    grow(&d, kept, 1_800_000_000).await;
     let space = d.app.get("/api/live/recordings/space", &d.admin).await.body;
     assert_eq!((space["used_bytes"].as_u64(), space["max_bytes"].as_u64()), (Some(1_800_000_000), Some(2 << 30)));
     assert!(space["folders"][0]["free_bytes"].as_u64().is_some(), "{space}");
@@ -1035,12 +1059,8 @@ async fn a_series_keeps_its_latest_and_room_is_made_with_what_was_watched_first(
     // though it's newer than the other.
     let item = find(&list, seen)["item_id"].as_i64().unwrap();
     d.app.post(&format!("/api/items/{item}/watched"), &d.admin, json!({})).await;
-    let seen_file = file_of(&d, seen).await;
-    std::fs::OpenOptions::new().write(true).open(&seen_file).unwrap().set_len(1_800_000_000).unwrap();
-    let print = pley::store::fingerprint(&seen_file).unwrap();
-    sqlx::query("UPDATE live_recordings SET file_size = ?, file_print = ?, ended_at = ended_at + 60 WHERE id = ?")
-        .bind(1_800_000_000_i64)
-        .bind(print)
+    grow(&d, seen, 1_800_000_000).await;
+    sqlx::query("UPDATE live_recordings SET ended_at = ended_at + 60 WHERE id = ?")
         .bind(seen)
         .execute(&d.app.state.db.write)
         .await
@@ -1268,5 +1288,211 @@ async fn a_recording_waits_for_a_viewers_connection_its_owner_may_not_take() {
     assert_eq!(d.app.delete(&format!("/api/live/sessions/{session}"), &bob).await.status, StatusCode::NO_CONTENT);
     wait_for(&d.app, &carol, 40, |l| state_of(l, carols) == "recording" && find(l, carols)["waiting"] == false).await;
     assert_eq!(provider.peak.load(Ordering::SeqCst), 1, "never more than the source's one connection");
+    d.recorder.cancel();
+}
+
+/// Records what's on `channel` now for the administrator, then stops it: done.
+async fn record_and_stop(d: &Dvr, channel: i64) -> i64 {
+    let id = record_now(&d.app, &d.admin, channel).await;
+    wait_for(&d.app, &d.admin, 20, |l| holding(l, id)).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let stopped = d.app.delete(&format!("/api/live/recordings/{id}"), &d.admin).await;
+    assert_eq!(stopped.status, StatusCode::NO_CONTENT, "{:?}", stopped.body);
+    wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "done" && find(l, id)["item_id"].is_i64()).await;
+    id
+}
+
+#[tokio::test]
+async fn a_recording_waiting_for_a_later_program_takes_no_ones_place() {
+    // Eight to come on One, back to back, asked for before the one on Two,
+    // which is on first.
+    let mut programs = vec![Prog { channel: "two", start: 8, stop: 14, title: "First", ..Prog::default() }];
+    let later = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    programs.extend((0..).zip(later).map(|(n, title)| Prog {
+        channel: "one",
+        start: 30 + n * 5,
+        stop: 35 + n * 5,
+        title,
+        ..Prog::default()
+    }));
+    let (d, _) = dvr(programs, 2).await;
+    for title in later {
+        record(&d, &d.admin, d.channels[0], start_of(&d, d.channels[0], title).await).await;
+    }
+    let first = record(&d, &d.admin, d.channels[1], start_of(&d, d.channels[1], "First").await).await;
+    let id = first["id"].as_i64().unwrap();
+    let list = wait_for(&d.app, &d.admin, 25, |l| matches!(state_of(l, id), "done" | "failed")).await;
+    assert_eq!((state_of(&list, id), &find(&list, id)["reason"]), ("done", &Value::Null), "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_program_that_goes_long_is_recorded_to_its_new_end() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 10, title: "Match", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let id = record_now(&d.app, &d.admin, d.channels[0]).await;
+    let list = wait_for(&d.app, &d.admin, 10, |l| holding(l, id)).await;
+    let stop = find(&list, id)["stop"].as_i64().unwrap() + 6;
+    // The guide, read again, has it end later.
+    sqlx::query("UPDATE live_programs SET stop = ?").bind(stop).execute(&d.app.state.db.write).await.unwrap();
+    d.app.state.live.recordings_changed();
+    wait_for(&d.app, &d.admin, 10, |l| find(l, id)["stop"] == stop).await;
+    let list = wait_for(&d.app, &d.admin, 30, |l| state_of(l, id) == "done").await;
+    assert_eq!(find(&list, id)["reason"], Value::Null, "{list:#}");
+    assert!(pley::util::now() >= stop, "to its new end");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_program_stopped_while_it_is_on_is_recorded_again_as_another() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Long", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let first = record_and_stop(&d, d.channels[0]).await;
+    let again = record_and_stop(&d, d.channels[0]).await;
+    assert_ne!(first, again);
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+    assert_eq!((state_of(&list, first), state_of(&list, again)), ("done", "done"), "{list:#}");
+    let (one, two) = (file_of(&d, first).await, file_of(&d, again).await);
+    assert!(one != two && one.is_file() && two.is_file(), "{one:?} {two:?}");
+    // Deleted, and asked for again: another too.
+    assert_eq!(d.app.delete(&format!("/api/live/recordings/{again}"), &d.admin).await.status, StatusCode::NO_CONTENT);
+    assert!(!two.exists());
+    let third = record_and_stop(&d, d.channels[0]).await;
+    assert!(third != first && third != again);
+    assert!(one.is_file(), "the first is untouched");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recording_whose_file_is_gone_leaves_every_list_once_nobody_wants_it() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Gone", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let id = record_and_stop(&d, d.channels[0]).await;
+    let item = find(&d.app.get("/api/live/recordings", &d.admin).await.body, id)["item_id"].as_i64().unwrap();
+    std::fs::remove_file(file_of(&d, id).await).unwrap();
+    set(&d, json!({})).await;
+    wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "missing").await;
+    let removed = d.app.delete(&format!("/api/live/recordings/{id}"), &d.admin).await;
+    assert_eq!(removed.status, StatusCode::NO_CONTENT, "{:?}", removed.body);
+    // An administrator sees everyone's: it isn't there either.
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+    assert_eq!(find(&list, id), &Value::Null, "{list:#}");
+    assert_eq!(d.app.get(&format!("/api/items/{item}"), &d.admin).await.status, StatusCode::NOT_FOUND);
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_hidden_channels_recordings_to_come_take_no_connection() {
+    let programs = vec![
+        Prog { channel: "one", start: 3600, stop: 7200, title: "Hidden", ..Prog::default() },
+        Prog { channel: "two", start: 3600, stop: 7200, title: "Shown", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 1).await;
+    record(&d, &d.admin, d.channels[0], start_of(&d, d.channels[0], "Hidden").await).await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let shown = record(&d, &d.admin, d.channels[1], start_of(&d, d.channels[1], "Shown").await).await;
+    let shown = shown["id"].as_i64().unwrap();
+    wait_for(&d.app, &d.admin, 10, |l| find(l, shown)["conflict"] == true).await;
+    let hide = d.app.patch("/api/live/lineup", &d.admin, json!({"ids": [d.channels[0]], "hidden": true})).await;
+    assert!(hide.status.is_success(), "{:?} {:?}", hide.status, hide.body);
+    d.app.state.live.recordings_changed();
+    wait_for(&d.app, &d.admin, 10, |l| find(l, shown)["conflict"] == false).await;
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_recording_left_under_way_ends_with_what_it_had_when_recording_is_turned_off() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 90, title: "Long", ..Prog::default() }];
+    let (mut d, _) = dvr(programs, 1).await;
+    let id = record_now(&d.app, &d.admin, d.channels[0]).await;
+    wait_for(&d.app, &d.admin, 10, |l| holding(l, id)).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    // The server stops as it records, and starts again with recording off.
+    d.app.state.live.stop_recordings().await;
+    set(&d, json!({"recording_enabled": false})).await;
+    d.app.restart().await;
+    d.app.state.live.start_recordings(d.app.state.stopping.child_token());
+    let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "done").await;
+    assert_eq!(find(&list, id)["reason"], "recording_off", "{list:#}");
+    assert!(find(&list, id)["bytes"].as_i64().unwrap() > 0 && file_of(&d, id).await.is_file());
+}
+
+#[tokio::test]
+async fn while_recording_is_off_a_library_may_hold_the_recordings_folder() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    // The data folder below a library's: nothing is recorded, so nothing is
+    // kept apart.
+    let data = app.state.config.data_dir.clone();
+    let made = app.post("/api/libraries", &admin, json!({"name": "All", "kind": "movies", "paths": [data]})).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
+    let library = format!("/api/libraries/{}", made.body["id"].as_i64().unwrap());
+    // Turned on, recordings would show in it.
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["recording_enabled"] = json!(true);
+    let refused = app.put("/api/live/settings", &admin, settings.clone()).await;
+    assert_eq!((refused.status, refused.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    // With them in another folder, the library still takes a new name, its
+    // folders sent with it as they are.
+    settings["recordings_folder"] = json!(app.media.path().join("dvr"));
+    let saved = app.put("/api/live/settings", &admin, settings).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+    let renamed = app.patch(&library, &admin, json!({"name": "Everything", "paths": [data]})).await;
+    assert_eq!((renamed.status, renamed.body["name"].as_str()), (StatusCode::OK, Some("Everything")));
+}
+
+#[tokio::test]
+async fn pleys_own_folder_on_another_disk_isnt_made_while_that_is_away() {
+    let (base, _) = provider(vec![Prog { channel: "one", start: -5, stop: 90, title: "Now", ..Prog::default() }]).await;
+    let disk = tempfile::tempdir().unwrap();
+    let own = disk.path().join("usb/recordings");
+    let app = TestApp::with_config(|config| config.recordings_dir = own.clone()).await;
+    let admin = app.setup_admin().await;
+    let source = json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "max_connections": 1});
+    assert_eq!(app.post("/api/live/sources", &admin, source).await.status, StatusCode::CREATED);
+    wait_until_read(&app, &admin).await;
+    std::fs::create_dir(disk.path().join("usb")).unwrap();
+    let recorder = turn_on(&app, &admin).await;
+    assert!(own.is_dir(), "made as recording is turned on");
+    // The disk goes away: recordings fail and say why, and nothing is
+    // written in its place.
+    std::fs::rename(disk.path().join("usb"), disk.path().join("away")).unwrap();
+    std::fs::create_dir(disk.path().join("usb")).unwrap();
+    let space = app.get("/api/live/recordings/space", &admin).await.body;
+    assert_eq!(space["folders"][0]["found"], false, "{space}");
+    let channel = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let id = record_now(&app, &admin, channel).await;
+    let list = wait_for(&app, &admin, 20, |l| state_of(l, id) == "failed").await;
+    assert_eq!(find(&list, id)["reason"], "no_folder", "{list:#}");
+    assert!(!own.exists());
+    recorder.cancel();
+}
+
+#[tokio::test]
+async fn as_many_old_recordings_go_as_a_new_one_needs() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 60, title: "New", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    // Eight of a gigabyte each (sparse: they take no disk).
+    let old = recordings(&d).join("Old");
+    std::fs::create_dir_all(&old).unwrap();
+    for n in 1..=8_i64 {
+        std::fs::File::create(old.join(format!("{n}.ts"))).unwrap().set_len(1 << 30).unwrap();
+        sqlx::query(
+            "INSERT INTO live_recordings (channel_name, title, title_key, start, stop, padding_before, padding_after, \
+             state, root, path, bytes, file_size, ended_at, created_at) \
+             VALUES ('One', 'Old', 'old', ?1, ?1, 0, 0, 'done', 'recordings', ?2, 1073741824, 1073741824, ?1, 0)",
+        )
+        .bind(n)
+        .bind(format!("Old/{n}.ts"))
+        .execute(&d.app.state.db.write)
+        .await
+        .unwrap();
+    }
+    // Two gigabytes at most: seven go, five and then two, the oldest first.
+    set(&d, json!({"recordings_max_gb": 2, "recordings_make_room": true})).await;
+    let id = record_now(&d.app, &d.admin, d.channels[0]).await;
+    wait_for(&d.app, &d.admin, 20, |l| holding(l, id)).await;
+    let left: Vec<bool> = (1..=8).map(|n| old.join(format!("{n}.ts")).exists()).collect();
+    assert_eq!(left, [false, false, false, false, false, false, false, true]);
     d.recorder.cancel();
 }
