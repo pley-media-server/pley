@@ -2221,12 +2221,11 @@ public final class PlaybackController: ObservableObject {
     }
 
     /// The app's lower-case texts as a sentence, the capital the language
-    /// shown's: Turkish writes "i" as "İ".
+    /// shown's: Turkish writes "i" as "İ". Chinese and Japanese end with "。".
     static func sentence(_ text: String, locale: Locale = ShownLanguage.locale) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = trimmed.first else { return trimmed }
-        let capital = String(first).uppercased(with: locale) + trimmed.dropFirst()
-        return ".…!?".contains(capital.last!) ? capital : capital + "."
+        return Language.fullStop(String(first).uppercased(with: locale) + trimmed.dropFirst())
     }
 }
 

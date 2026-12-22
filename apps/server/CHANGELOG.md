@@ -19,10 +19,177 @@ describes how they are made.
   every delivery and why one failed. Pley's own format is signed as
   Standard Webhooks sign theirs, and what can't be delivered is tried again.
 
+## [0.1.33] - 2026-12-22
+
+### Added
+
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
+- Settings > Troubleshooting shows what is wrong with the server and where
+  to set it right, how the last plays went and the log, and makes a report
+  to share with someone who can help.
+
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
+
 ### Fixed
 
+- Files downloaded through the Jellyfin- and Plex-compatible APIs keep
+  accented letters and other scripts in their names.
+- A person's page counts and lists only the episodes the profile may see.
+- The server's log no longer holds the ids that open a stream, invitation
+  codes, or what people search for.
+- Another site's page can't sign you out of Pley in your browser.
+
+## [0.1.32] - 2026-12-21
+
+### Added
+
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
+- Tools that speak Jellyfin's API, such as HolyArrs, and Sonarr and
+  Radarr through their Emby / Jellyfin connection, can have Pley scan the
+  folders they just imported into, or every library, with a token that may
+  manage libraries.
+
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
+
+## [0.1.31] - 2026-12-20
+
+### Changed
+
+- TheTVDB no longer needs a key of your own, and Automatic uses it for TV
+  shows when there's no TMDB key. Those shows are fetched again once, which
+  can change their details and how specials are numbered; choose TVmaze to
+  keep them as they are.
+- Search finds movies and shows by a word in their summary as you type it,
+  from the fourth letter: "mart" finds "Martin".
+
+### Fixed
+
+- Search stays fast during and after a large library's first scan.
+
+## [0.1.30] - 2026-12-19
+
+### Added
+
+- Search also finds movies and shows by their tagline and summary.
+- Search ignores accents and letter forms: "coeur" finds "Cœur", and
+  "strasse" finds "Straße".
+
+### Changed
+
+- Backups are about an eighth smaller.
+- Search lists the title you typed first.
+
+### Fixed
+
+- Moonfin on Roku plays movies and episodes.
+- Search finds Korean, Japanese, Greek and Russian titles, whole or in part.
+
+## [0.1.29] - 2026-12-17
+
+### Added
+
+- Skip Intro and Skip Credits can come from TheIntroDB for episodes Pley
+  can't detect them in itself. Turn it on in Settings → Metadata.
+
+### Changed
+
+- Metadata and subtitle sources have a page of their own, Settings →
+  Metadata.
+
+### Fixed
+
+- Episodes TMDB hasn't translated yet show their English title and
+  summary.
+
+## [0.1.28] - 2026-12-16
+
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
+
+## [0.1.27] - 2026-12-13
+
+### Added
+
+- The Mac app for Apple silicon comes with its own FFmpeg, so you don't
+  need Homebrew's. It transcodes on the Mac's GPU.
+- NVIDIA GPUs keep more of the work on the GPU when burning in subtitles
+  or converting HDR to SDR.
+
+### Changed
+
+- HDR converted to SDR on a Mac looks sharper, with truer colors and more
+  detail in highlights.
+- FFmpeg is updated to 9.1 in the Docker image, the Windows installer and
+  the Mac app. Converting audio to AAC is five times faster, and DTS to
+  AC-3 a third faster.
+- Intel GPUs on Windows convert HDR10 to SDR two to three times faster.
+- Intel GPUs make better-looking H.264 at the same bitrate.
+
+### Fixed
+
+- Dim HDR video no longer shows black specks or a black picture when
+  converted to SDR.
+
+## [0.1.26] - 2026-12-12
+
+### Added
+
+- Japanese (`ja`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page, named 日本語 in the language
+  lists. Pick it on your Account page or in Settings → General, or let Pley
+  follow your device's language. Dates are written the Japanese way
+  (2026年12月10日, 午後3:05), and PleyServer on a Mac asks in Japanese to
+  reach the local network.
+- Korean (`ko`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language. On a Mac
+  in Korean, the Mac app asks in Korean to reach the local network.
+
+### Changed
+
+- Rockchip boards decode Dolby Vision, phone video shown turned, and HDR
+  stored in 8 bits on the chip, and tone map Dolby Vision on the Mali GPU.
+
+### Removed
+
+- The downloads for Windows on Arm and for Intel Macs. Windows on Arm runs
+  the x86_64 installer and archive; an Intel Mac can run Pley in Docker.
+
+### Fixed
+
+- A message in Chinese that the web app ends with a full stop ends in "。", as
+  on the TV apps.
+- Two sentences in Chinese about a request, such as why it can't be made and
+  what to do, follow one another with no space after "。".
 - HDR video whose file doesn't say its bit depth is 10-bit to the apps and
   to players, as it is to the server.
+- In Chinese, an audiobook's writers and readers, and when you may ask for more
+  movies and seasons, are listed with "、" ("A、B、C"), not "A, B 和 C".
+- Edit details takes genres separated by "、" or "，" as well as by commas.
+- In Chinese, why a request was declined and when you can ask again, and the
+  hint under an age limit set by birthday, follow one another with no space
+  after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even in a
+  browser that has no Chinese names for months, rather than in English.
 
 ## [0.1.25] - 2026-12-10
 
@@ -1556,7 +1723,15 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-10...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
