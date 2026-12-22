@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Live TV has Recordings, above its categories: recorded shows and films
+  play from there, resuming where you stopped.
+
 ## [0.1.21] - 2026-12-19
 
 ### Changed

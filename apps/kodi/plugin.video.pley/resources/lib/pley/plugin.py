@@ -18,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import api, asking, books, categories, kodi, listing, livetv, playback, requests
+from . import api, asking, books, categories, kodi, listing, livetv, playback, recordings, requests
 
 PAGE = 300
 
@@ -252,9 +252,11 @@ class Plugin(asking.Asking):
             ids = hub.get("collection_ids") or []
             params = {"route": "collection", "ids": ",".join(str(i) for i in ids)} if ids else {"route": "hub", "key": hub["key"]}
             self.folder(hub["title"], params, "DefaultRecentlyAddedMovies.png")
-        if livetv.available(live):
-            # Where it has channels, after Home's rows as in the web's sidebar.
-            self.folder(kodi.text("live_tv"), {"route": "live"}, "DefaultPVRChannels.png")
+        if livetv.shown(live):
+            # Where it has channels or recordings, after Home's rows as in the
+            # web's sidebar: without channels, it is the recordings.
+            route = "live" if livetv.opens(live) == "kept" else "live_recordings"
+            self.folder(kodi.text("live_tv"), {"route": route}, "DefaultPVRChannels.png")
         icons = {"movies": "DefaultMovies.png", "shows": "DefaultTVShows.png", "music": "DefaultMusicAlbums.png", "audiobooks": "DefaultAudio.png"}
         for library in libraries:
             params = {"route": "library", "id": library["id"], "kind": library["kind"]}
@@ -523,10 +525,12 @@ class Plugin(asking.Asking):
     # --------------------------------------------------------------- Live TV
 
     def route_live(self) -> None:
-        """Live TV (livetv.py), by category: Favorites, Recently
-        watched and All channels, then the groups, those of a region
-        gathered under it. Nothing asks for more than a page of channels."""
+        """Live TV (livetv.py), by category: Recordings, Favorites,
+        Recently watched and All channels, then the groups, those of a
+        region gathered under it. Nothing asks for more than a page of
+        channels."""
         found = livetv.groups(self.client())
+        self.folder(kodi.text("recordings"), {"route": "live_recordings"}, "DefaultPVRRecordings.png", first=True)
         if not found.get("total"):
             li = xbmcgui.ListItem(kodi.text("no_channels"), offscreen=True)
             li.setArt({"icon": "DefaultIconInfo.png", "thumb": "DefaultIconInfo.png"})
@@ -666,6 +670,112 @@ class Plugin(asking.Asking):
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
         xbmcplugin.setContent(self.handle, "videos")
         self.end()
+
+    def route_live_recordings(self) -> None:
+        """Live TV's Recordings (recordings.py): Recently recorded, Shows and
+        Films as folders, those with something in them; `row`, one's
+        recordings, a show a folder of its episodes (`row=show` and its
+        `group`). Each plays
+        through the play route from where it was stopped."""
+        try:
+            found = recordings.fetch(self.client())
+        except api.ApiError as e:
+            if e.code in UNREACHABLE or e.code == "signed_out":
+                raise
+            kodi.log("recordings: %s %s" % (e.code, e.message), xbmc.LOGWARNING)
+            return self.notice(kodi.text("recordings_didnt_load"), e.message, "DefaultIconError.png")
+        model = recordings.rows(found)
+        row = self.params.get("row")
+        if row == "show":
+            # An empty group, of titles with no letter or number, isn't
+            # among the address's parameters as it is read.
+            show = recordings.show_of(found, self.params.get("group", ""))
+            self.recorded(show["episodes"] if show else [], in_show=True)
+            xbmcplugin.setContent(self.handle, "episodes")
+        elif row == "shows":
+            for show in model["shows"]:
+                self.recorded_show(show)
+            xbmcplugin.setContent(self.handle, "tvshows")
+        elif row in ("recent", "films"):
+            self.recorded(model[row])
+            xbmcplugin.setContent(self.handle, "movies" if row == "films" else "videos")
+        elif model["empty"]:
+            return self.notice(kodi.text("nothing_recorded"), kodi.text("nothing_recorded_hint"), "DefaultIconInfo.png")
+        else:
+            for key, name, icon in (
+                ("recent", "recently_recorded", "DefaultRecentlyAddedEpisodes.png"),
+                ("shows", "recorded_shows", "DefaultTVShows.png"),
+                ("films", "recorded_films", "DefaultMovies.png"),
+            ):
+                if model[key]:
+                    self.folder(kodi.text(name), {"route": "live_recordings", "row": key}, icon)
+        # In every app's order: newest first.
+        xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
+        self.end()
+
+    def notice(self, title: str, body: str, icon: str) -> None:
+        """A listing that says something instead (nothing recorded, a list
+        that didn't load): chosen, it lists again."""
+        li = xbmcgui.ListItem(title, offscreen=True)
+        li.setArt({"icon": icon, "thumb": icon})
+        li.getVideoInfoTag().setPlot(body)
+        xbmcplugin.addDirectoryItem(self.handle, self.url(route="retry"), li, isFolder=False)
+        self.end()
+
+    def recorded(self, found: list, in_show: bool = False) -> None:
+        """Recordings, each playing its item from where it was stopped: its
+        title (in a show, its number and own title), its picture, and its
+        episode, channel and day."""
+        base = self.proxy_base
+        entries = []
+        for recording in found:
+            numbered = recordings.numbered(recording)
+            li = xbmcgui.ListItem((numbered if in_show else "") or recording.get("title") or "", recordings.line(recording), offscreen=True)
+            picture = recordings.picture(base, recording, 640)
+            if picture:
+                li.setArt({"thumb": picture, "icon": picture, "fanart": picture})
+            tag = li.getVideoInfoTag()
+            film = bool(recording.get("film"))
+            tag.setMediaType("movie" if film else "episode")
+            tag.setTitle(numbered if in_show and numbered else recording.get("title") or "")
+            if not film:
+                tag.setTvShowTitle(recording.get("title") or "")
+                if recording.get("season") is not None:
+                    tag.setSeason(recording["season"])
+                if recording.get("episode") is not None:
+                    tag.setEpisode(recording["episode"])
+            plot = (recording.get("description") or "").strip()
+            tag.setPlot("[B]%s[/B]\n\n%s" % (recordings.aired(recording), plot) if plot else recordings.aired(recording))
+            seconds = (recording.get("duration_ms") or 0) // 1000
+            if seconds:
+                tag.setDuration(seconds)
+            tag.setPlaycount(1 if recording.get("watched") else 0)
+            # Said even when there is none: Kodi otherwise offers a resume
+            # point of its own, kept for this address from a playback before.
+            start = recordings.start_ms(recording)
+            tag.setResumePoint(start / 1000.0, float(seconds))
+            li.setProperty("IsPlayable", "true")
+            url = self.url(route="play", id=recording["item_id"], pos=start, kind=recordings.KIND)
+            entries.append((url, li, False))
+        xbmcplugin.addDirectoryItems(self.handle, entries, len(entries))
+
+    def recorded_show(self, show: dict) -> None:
+        """A recorded show, a folder of its episodes: its title, how many,
+        those not watched, and its newest recording's picture."""
+        li = xbmcgui.ListItem(show["title"], recordings.episodes(show["count"]), offscreen=True)
+        picture = recordings.picture(self.proxy_base, show["latest"], 640)
+        art = {"icon": "DefaultTVShows.png", "thumb": "DefaultTVShows.png"}
+        if picture:
+            art = {"thumb": picture, "icon": picture, "fanart": picture}
+        li.setArt(art)
+        tag = li.getVideoInfoTag()
+        tag.setMediaType("tvshow")
+        tag.setTitle(show["title"])
+        li.setProperty("TotalEpisodes", str(show["count"]))
+        li.setProperty("WatchedEpisodes", str(show["count"] - show["unwatched"]))
+        li.setProperty("UnWatchedEpisodes", str(show["unwatched"]))
+        url = self.url(route="live_recordings", row="show", group=show["group"])
+        xbmcplugin.addDirectoryItem(self.handle, url, li, isFolder=True)
 
     def route_live_info(self) -> None:
         """A program still to come, chosen: its info."""

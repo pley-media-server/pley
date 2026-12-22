@@ -72,7 +72,7 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
 ### Screens
 
 - **The rail:** the profile, Search, Home, Live TV (where the server has
-  channels), the first five libraries, Playlists, Collections and
+  channels or recordings), the first five libraries, Playlists, Collections and
   Settings. With more libraries, Libraries takes Collections' place. Its
   entries keep fixed places, nine of them over Settings at the other TV
   apps' size, so beside Live TV it lists four libraries.
@@ -259,17 +259,17 @@ and artwork cache); an older server gives none.
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
-the web app's alone for now. On Kodi:
+Live TV works as in the [Android app](ANDROID.md#live-tv). On Kodi:
 
-- **The page** (`livetv.py`): the categories, then the focused category's
-  channels (100 to a page) with what's on, then the focused channel's
-  program.
+- **The page** (`livetv.py`): the categories (Recordings atop them), then
+  the focused category's channels (100 to a page) with what's on, then the
+  focused channel's program.
 - **A channel:** Select watches it. Menu has Watch, the favorite and
   Schedule; Info is Schedule, the channel's next six hours. Number keys
   typed together go to that channel.
 - **Search channels** opens Kodi's keyboard.
-- **Kodi's lists** show Live TV after Home's rows, 300 channels to a page.
+- **Kodi's lists** show Live TV after Home's rows, 300 channels to a page,
+  with a Recordings folder first.
 - **Playing:** Kodi plays the provider's MPEG-TS passed through the server
   (`GET /api/live/channels/{id}/stream.ts`), not the server's HLS. Kodi
   deinterlaces it itself, surround reaches a receiver, the server converts
@@ -303,6 +303,32 @@ the web app's alone for now. On Kodi:
   session): it stops as when taken over, and the dialog says "Live TV was
   stopped from another device." or "Live TV was stopped by the server's
   administrator.", with their words on the next line.
+
+### Recordings
+
+Live TV's Recordings lists the programs recorded from the guide and plays
+them, each from where it was stopped (from its start once watched).
+Recording, keeping and deleting are done in the web app.
+
+- **The page** (`recordings.py`): Recently recorded (the newest 20), Shows
+  and Films, a row each of wide tiles, the rows with nothing in them left
+  out. A tile has the recording's picture, its title, and under it the
+  episode and its own title, or the channel and the day; a bar shows how
+  far it was watched, a tick that it was. A show's tile says how many
+  episodes it has, its count badge those not watched yet.
+- **Opening it:** Recordings atop Live TV's categories. Live TV opens on
+  the category it was left on, never on Recordings. Without channels, Live
+  TV is the Recordings page alone, and nothing of the guide or the
+  channels is asked for.
+- **A show** opens its episodes, newest first; one chosen plays.
+- **Nothing recorded yet**, or a list that didn't load, is said on the
+  page, the latter with Try again.
+- **Kodi's lists:** the Recordings folder holds Recently recorded, Shows
+  (a folder per show) and Films. Each recording plays through the play
+  route, Kodi offering to resume where it was stopped.
+- **Changes** made elsewhere (`live_recordings_changed`) show at once on
+  the page and in Kodi's lists, and the page asks for the list again back
+  from a show's episodes.
 
 ### Remote control
 

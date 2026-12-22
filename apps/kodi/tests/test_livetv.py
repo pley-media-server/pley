@@ -504,10 +504,12 @@ class RoutesTest(unittest.TestCase):
     def test_live_tv_lists_its_categories(self):
         items = self.run_route("route=live")
         labels = [c[2].label.split("  [COLOR")[0] for c in items]
-        self.assertEqual(labels, ["Favorites", "Recently watched", "All channels", "Search channels", "DE", "UK", "News", "Sport", "Radio", "US · Films"])
-        self.assertIn("(7)", items[2][2].label)
-        self.assertIn("category=favorites", items[0][1])
-        self.assertIn("route=live_region&region=UK", items[5][1])
+        self.assertEqual(labels, ["Recordings", "Favorites", "Recently watched", "All channels", "Search channels", "DE", "UK", "News", "Sport", "Radio", "US · Films"])
+        self.assertEqual(items[0][1], "plugin://plugin.video.pley/?route=live_recordings")
+        self.assertEqual(items[0][2].properties["SpecialSort"], "top")
+        self.assertIn("(7)", items[3][2].label)
+        self.assertIn("category=favorites", items[1][1])
+        self.assertIn("route=live_region&region=UK", items[6][1])
         del xbmcplugin.calls[:]
         items = self.run_route("route=live_region&region=UK")
         self.assertEqual([c[2].label.split("  [COLOR")[0] for c in items], ["Sport", "News"])
@@ -681,7 +683,7 @@ class LiveScreenTest(unittest.TestCase):
     def test_categories_and_the_channels_with_whats_on(self):
         self.screen.show(False)
         self.assertEqual(self.categories(), [
-            ("Search channels", "", ""), ("Favorites", "1", ""), ("Recently watched", "2", ""), ("All channels", "7", "1"),
+            ("Recordings", "", ""), ("Search channels", "", ""), ("Favorites", "1", ""), ("Recently watched", "2", ""), ("All channels", "7", "1"),
             ("DE", "0", ""), ("UK", "3", ""), ("News", "2", ""), ("Sport", "1", ""), ("Radio", "1", ""), ("US · Films", "0", ""),
         ])
         rows = self.rows()
@@ -710,19 +712,19 @@ class LiveScreenTest(unittest.TestCase):
         window.kodi.setting = lambda name: "srv" if name == "server_id" else ""
         self.addCleanup(lambda: (setattr(window.kodi, "remember", orig[0]), setattr(window.kodi, "setting", orig[1])))
         found = self.win.made[L.LIVE_CATEGORIES]
-        found.selected = 5
+        found.selected = 6
         self.screen.click(L.LIVE_CATEGORIES)
         labels = [c[0] for c in self.categories()]
-        self.assertEqual(labels[5:8], ["UK", "Sport", "News"])
-        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[5].properties["region"], "open")
-        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[6].properties["inner"], "1")
+        self.assertEqual(labels[6:9], ["UK", "Sport", "News"])
+        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[6].properties["region"], "open")
+        self.assertEqual(self.win.made[L.LIVE_CATEGORIES].items[7].properties["inner"], "1")
         # Focus resting on a category shows its channels.
-        found.selected = 6
+        found.selected = 7
         self.win.focused = L.LIVE_CATEGORIES
         self.screen.moved(L.LIVE_CATEGORIES, window.DOWN)
         self.assertEqual([r.label for r in self.rows()], ["201 SKY SPORTS 1", "202 SKY SPORTS 2"])
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "UK · Sport")
-        self.assertEqual(self.categories()[6][2], "1")
+        self.assertEqual(self.categories()[7][2], "1")
         self.assertEqual(stored, {"live_tab/srv/3": "group:UK| Sport"})
         # Played from it: Next and Previous stay in the group.
         self.screen.click(L.LIVE_LIST)
@@ -730,9 +732,9 @@ class LiveScreenTest(unittest.TestCase):
             "plugin://plugin.video.pley/?route=live_play&id=7&group=UK%7C+Sport", "plugin://plugin.video.pley/?route=live_play&id=8&group=UK%7C+Sport",
         ])
         # Closed again.
-        found.selected = 5
+        found.selected = 6
         self.screen.click(L.LIVE_CATEGORIES)
-        self.assertEqual([c[0] for c in self.categories()][5:7], ["UK", "News"])
+        self.assertEqual([c[0] for c in self.categories()][6:8], ["UK", "News"])
 
     def test_pages_come_as_the_list_is_scrolled(self):
         self.channels = [dict(RADIO, id=i, number=str(1000 + i), name="Channel %d" % i, group="Radio") for i in range(1, 251)]
@@ -768,7 +770,7 @@ class LiveScreenTest(unittest.TestCase):
         self.assertEqual(asked.shown[0][0], ["Watch", "Add to favorites", "Schedule"])
         self.assertEqual(self.favourites, [("PUT", "/api/live/channels/1/favorite")])
         self.assertEqual(self.rows()[0].properties["favorite"], "1")
-        self.assertEqual(self.categories()[1][:2], ("Favorites", "2"))
+        self.assertEqual(self.categories()[2][:2], ("Favorites", "2"))
         # The last favorite removed on Favorites: All channels again, and no Favorites.
         self.screen.choose(("favorites", None))
         for _ in range(2):
@@ -819,16 +821,16 @@ class LiveScreenTest(unittest.TestCase):
         with test_window.Dialogs(typed=["sky"]):
             self.screen.search()
         self.assertEqual([r.label for r in self.rows()], ["201 UK| SKY SPORTS 1", "202 UK| SKY SPORTS 2"])
-        self.assertEqual(self.categories()[0], ("“sky”", "2", "1"))
+        self.assertEqual(self.categories()[1], ("“sky”", "2", "1"))
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "“sky”")
         # From a group too, every channel; the groups that match follow it.
         self.screen.choose(("group", "Radio"))
         with test_window.Dialogs(typed=["news"]):
             self.screen.search()
         self.assertEqual([r.label for r in self.rows()], ["101 Pley News HD", "301 UK| BBC NEWS"])
-        self.assertEqual([c[0] for c in self.categories()][:3], ["“news”", "News", "UK · News"])
+        self.assertEqual([c[0] for c in self.categories()][:4], ["Recordings", "“news”", "News", "UK · News"])
         found = self.win.made[L.LIVE_CATEGORIES]
-        found.selected = 2
+        found.selected = 3
         self.screen.click(L.LIVE_CATEGORIES)
         self.assertEqual([r.label for r in self.rows()], ["301 BBC NEWS"])
         self.assertEqual(self.win.made[L.LIVE_HEADING].label, "UK · News")

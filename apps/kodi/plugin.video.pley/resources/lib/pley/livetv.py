@@ -55,9 +55,9 @@ QUEUED = 100
 
 def summary(client) -> dict:
     """GET /api/live: whether to show Live TV ({available, allowed,
-    channels, sources, recent}). {} from a server without Live TV, or one
-    that refuses it: no Live TV then. Out of reach, it raises, as the
-    calls beside it do."""
+    channels, sources, recent, has_recordings}). {} from a server without
+    Live TV, or one that refuses it: no Live TV then. Out of reach, it
+    raises, as the calls beside it do."""
     try:
         found = client.get(SUMMARY)
     except api.ApiError as e:
@@ -68,7 +68,32 @@ def summary(client) -> dict:
 
 
 def available(found: dict) -> bool:
+    """Whether there are channels to watch."""
     return bool((found or {}).get("available"))
+
+
+def shown(found: dict) -> bool:
+    """Whether to show Live TV (the rail's entry, Kodi's lists' folder):
+    channels to watch, or recordings to play without them (`has_recordings`)."""
+    return available(found) or bool((found or {}).get("has_recordings"))
+
+
+def views(found: dict) -> list:
+    """Live TV's views, as every app names them: the guide and the channels
+    (here, the Live page's categories and channels) where there are
+    channels, and Recordings, whenever Live TV shows."""
+    if available(found):
+        return ["guide", "channels", "recordings"]
+    return ["recordings"] if shown(found) else []
+
+
+def opens(found: dict):
+    """What Live TV opens on: "kept", the Live page as it was left (the
+    category kept for the profile, never Recordings); "recordings", the
+    recordings alone, without channels; None without Live TV."""
+    if available(found):
+        return "kept"
+    return "recordings" if shown(found) else None
 
 
 def groups(client) -> dict:
