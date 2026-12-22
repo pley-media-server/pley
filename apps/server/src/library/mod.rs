@@ -12,7 +12,7 @@ pub mod sidecar;
 pub mod walk;
 pub mod watcher;
 
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -94,6 +94,9 @@ pub struct LibraryRow {
     /// Pley makes collections from TMDB in it (a movie library's), unless an
     /// administrator turned that off for another tool to make them.
     pub tmdb_collections: bool,
+    /// The cover an administrator uploaded for it, a blob; without one Pley
+    /// draws a cover from its titles ([`crate::library_cover`]).
+    pub custom_cover: Option<String>,
 }
 
 impl LibraryRow {
@@ -104,12 +107,32 @@ impl LibraryRow {
     pub fn paths(&self) -> Vec<PathBuf> {
         serde_json::from_str::<Vec<String>>(&self.paths).unwrap_or_default().into_iter().map(PathBuf::from).collect()
     }
+
+    /// Whether one of the library's folders holds `path`.
+    pub fn holds(&self, path: &Path) -> bool {
+        self.paths().iter().any(|root| path.starts_with(root))
+    }
+}
+
+/// The longest path a tool names to have only that scanned again.
+const MOST_NAMED_PATH: usize = 4096;
+
+/// A path a tool names to have only that scanned again, as tools that put a
+/// title in its folder name it through the compatibility APIs: `None` when
+/// it is too long or goes up a folder with `..`, which a library's folders
+/// can't be trusted to hold.
+pub fn named_path(path: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(path);
+    (!path.as_os_str().is_empty() && path.as_os_str().len() <= MOST_NAMED_PATH)
+        .then_some(path)
+        .filter(|path| !path.components().any(|part| part == Component::ParentDir))
 }
 
 pub async fn get_library(db: &Db, id: i64) -> sqlx::Result<Option<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         WHERE id = ?",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
+                custom_cover
+         FROM libraries WHERE id = ?",
     )
     .bind(id)
     .fetch_optional(&db.read)
@@ -127,8 +150,9 @@ pub async fn home_positions(db: &Db) -> sqlx::Result<Vec<(i64, i64)>> {
 /// Every library, in the order administrators chose (see [`set_order`]).
 pub async fn list_libraries(db: &Db) -> sqlx::Result<Vec<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         ORDER BY position, name COLLATE NOCASE, id",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
+                custom_cover
+         FROM libraries ORDER BY position, name COLLATE NOCASE, id",
     )
     .fetch_all(&db.read)
     .await
