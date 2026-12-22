@@ -11,7 +11,7 @@ describes how they are made.
 
 ### Added
 
-- On Macs with Apple silicon, Pley installs and updates with Homebrew:
+- Pley can be installed with Homebrew on Macs with Apple silicon:
   `brew install pley-media-server/tap/pley`.
 
 ### Security

@@ -138,9 +138,8 @@ and `PLEY_FFPROBE=…` in the unit.
 
 ## macOS
 
-Pley for the Mac is PleyServer, an app in the menu bar. With Homebrew, Pley
-runs in the background instead and updates with the rest of your Homebrew
-([below](#homebrew)).
+Pley for the Mac is PleyServer, an app in the menu bar. You can also install
+Pley with [Homebrew](#homebrew).
 
 1. Download `pley-server-<version>-macos-arm64.dmg`, open it, and drag
    PleyServer to Applications. It runs on Macs with Apple silicon, and
@@ -173,27 +172,26 @@ rm ~/Library/LaunchAgents/pley.server.plist
 
 ### Homebrew
 
-On Macs with Apple silicon, from Pley's own tap,
-[pley-media-server/homebrew-tap](https://github.com/pley-media-server/homebrew-tap):
+On Macs with Apple silicon, Pley installs from
+[its own tap](https://github.com/pley-media-server/homebrew-tap). If you use
+PleyServer, untick **Start Pley at login** and quit it first: only one can
+run at a time. Your data stays.
 
 ```sh
 brew install pley-media-server/tap/pley
 brew services start pley
 ```
 
-It holds the archive's programs, pley-ffmpeg included, and macOS doesn't ask
-to open them. Pley starts when you log in and has no menu bar icon. It keeps
-its data where PleyServer does, so you can go from one to the other, but only
-one can run at a time: untick **Start Pley at login** and quit PleyServer
-first. Don't use `sudo` with `brew services`, which would run Pley as root.
+Pley runs in the background and starts when you log in. It has no menu bar
+icon. Don't use `sudo` here: Pley would run as root.
 
-To set up a new server, open the link in its log:
+To set up a new server, open the link this prints:
 
 ```sh
 grep -o 'http://.*/setup?code=[^ ]*' ~/Library/Application\ Support/pley/logs/pley.log | tail -1
 ```
 
-To update, and then run the new version, as Homebrew doesn't restart it:
+To update Pley and restart it:
 
 ```sh
 brew update && brew upgrade pley

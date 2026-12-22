@@ -58,13 +58,10 @@ pley-media-server/pley`).
   image is tagged once the web app's checks, the Rust jobs and the license
   check have passed.
 - [Pley's Homebrew tap](https://github.com/pley-media-server/homebrew-tap)
-  takes a release with the server by itself: its Update workflow looks every
-  hour at the repository's "Latest" release, checks that the macOS archive's
-  build provenance names the Release workflow, on master, at the tag's commit,
-  installs and runs it on a Mac, and commits its version to the formula. A
-  release without provenance isn't taken, and that workflow fails until the
-  next one. A change to the archive's files or their names
-  (`scripts/build.sh`) may need one in the formula too.
+  updates itself. Every hour, its Update workflow looks at the "Latest"
+  release, checks the macOS archive's build provenance, tests it on a Mac
+  and commits the new version. When `scripts/build.sh` changes what is in
+  that archive, check that the tap's formula still fits.
 - Publish tags and publishes nothing until every other job in the run has
   passed: a build that fails, or that GitHub cancels for want of a runner,
   holds back the whole release. **Re-run failed jobs** runs what didn't
