@@ -166,6 +166,45 @@ public class FocusTests
     }
 
     [Fact]
+    public void Rows_drawn_again_while_focus_is_elsewhere_are_come_back_to_at_the_tile_named()
+    {
+        var s = new Shell(3, 4);
+        Assert.Null(s.Page.LastItem);
+        s.Tree.Enter(s.Page);
+        s.Keys(Direction.Right, Direction.Down, Direction.Right, Direction.Right);
+        Assert.Equal("1.2", s.At);
+        s.Tree.Enter(s.Rail);
+        Assert.Equal("1.2", s.Page.LastItem?.Name);
+
+        // The rows drawn again, one more above and the tiles in another order.
+        void Draw(params string[][] rows)
+        {
+            s.Page.Clear();
+            foreach (var tiles in rows)
+            {
+                var row = s.Page.Add(new FocusGroup(Axis.Row));
+                foreach (var name in tiles) row.Add(new FocusItem(name));
+            }
+        }
+        var last = s.Page.LastItem!.Name!;
+        Draw(new[] { "new" }, new[] { "0.0", "0.1" }, new[] { "1.2", "1.0" });
+        // Cleared, the page would be entered at its first tile.
+        Assert.Null(s.Page.LastItem);
+        Assert.True(s.Page.RememberItem(last));
+        // Focus stays where it is until it comes back.
+        Assert.Equal("search", s.At);
+        s.Tree.Enter(s.Page);
+        Assert.Equal("1.2", s.At);
+
+        // Its tile gone: the first one.
+        s.Tree.Enter(s.Rail);
+        Draw(new[] { "new" }, new[] { "0.0", "0.1" });
+        Assert.False(s.Page.RememberItem(last));
+        s.Tree.Enter(s.Page);
+        Assert.Equal("new", s.At);
+    }
+
+    [Fact]
     public void A_part_drawn_again_shows_in_the_trees_items()
     {
         var s = new Shell(2, 2);

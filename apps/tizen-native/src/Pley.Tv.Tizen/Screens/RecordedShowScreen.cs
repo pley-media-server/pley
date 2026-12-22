@@ -66,17 +66,6 @@ static class RecordingsView
         Recordings(LiveText.FilmsRow, rows.Films);
         return column;
     }
-
-    /// <summary>The focus item named <paramref name="name"/> in <paramref name="group"/>: where focus was, on rows drawn again.</summary>
-    public static FocusItem? Find(FocusGroup group, string name)
-    {
-        foreach (var child in group.Children)
-        {
-            if (child is FocusItem item && item.Name == name) return item;
-            if (child is FocusGroup g && Find(g, name) is { } found) return found;
-        }
-        return null;
-    }
 }
 
 /// <summary>
@@ -167,7 +156,7 @@ sealed class RecordedShowScreen : ShellPage
         }
     }
 
-    /// <summary>The show's recordings in a row, focus staying on the one it was on.</summary>
+    /// <summary>The show's recordings in a row, focus staying on the one it was on, or coming back to it from the rail.</summary>
     void Episodes(RecordedShow show)
     {
         var now = model.Now;
@@ -178,8 +167,9 @@ sealed class RecordedShowScreen : ShellPage
         shown = key;
         Text.Show(heading, show.Title);
         Text.Show(count, LiveText.Episodes(show.Count));
-        var focusedName = Tree.Current != null && Within(Tree.Current, Group) ? Tree.Current.Name : null;
-        var waited = Tree.Current == Waiting;
+        // Focus on the page (waiting for them, too) or nowhere goes to them; elsewhere (the rail) it stays there.
+        var takesFocus = Tree.Current == null || Within(Tree.Current, Group);
+        var last = Group.LastItem?.Name;
         Clear();
         episodes = show.Episodes;
         var column = new RowColumnView(gate, RowTop, headerY: RowTop);
@@ -192,8 +182,8 @@ sealed class RecordedShowScreen : ShellPage
         body.Add(column);
         Group.Add(column.Group);
         Waited();
-        if (focusedName != null && RecordingsView.Find(column.Group, focusedName) is { } again) Tree.Focus(again);
-        else if (waited || focusedName != null || Tree.Current == null) Tree.Enter(column.Group);
+        if (last != null) column.Group.RememberItem(last);
+        if (takesFocus) Tree.Enter(column.Group);
     }
 
     /// <summary>Why there is nothing to show: the title in Section, the sentence in Body Muted, and Try again when there is something to try.</summary>

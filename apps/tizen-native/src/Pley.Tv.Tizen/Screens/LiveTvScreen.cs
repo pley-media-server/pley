@@ -484,7 +484,8 @@ sealed class LiveTvScreen : ShellPage
 
     /// <summary>
     /// The recordings as their state says: nothing while they load, why there are none, or their
-    /// rows, focus staying on the tile it was on when they come again.
+    /// rows, focus staying on the tile it was on when they come again, or coming back to it from
+    /// the rail or a show's page.
     /// </summary>
     void ShowRecordings(RecordingsState state)
     {
@@ -499,7 +500,7 @@ sealed class LiveTvScreen : ShellPage
         if (key == recordingsShown) return;
         var current = Tree.Current;
         var hadFocus = current != null && Within(current, recordingsGroup);
-        var focusedName = hadFocus ? current!.Name : null;
+        var last = recordingsGroup.LastItem?.Name;
         ClearRecordings();
         recordingsShown = key;
         switch (state)
@@ -521,9 +522,9 @@ sealed class LiveTvScreen : ShellPage
                 recordingsGroup.Add(column.Group);
                 break;
         }
-        if (focusedName != null && RecordingsView.Find(recordingsGroup, focusedName) is { } again) Tree.Focus(again);
+        if (last != null) recordingsGroup.RememberItem(last);
         // Sent here, it takes focus unless focus went elsewhere (the rail) meanwhile.
-        else if ((hadFocus || (toRecordings && (Tree.Current == null || InPage(Tree.Current)))) && recordingsGroup.CanTakeFocus)
+        if ((hadFocus || (toRecordings && (Tree.Current == null || InPage(Tree.Current)))) && recordingsGroup.CanTakeFocus)
         {
             if (Tree.Enter(recordingsGroup)) toRecordings = false;
         }

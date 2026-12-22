@@ -126,6 +126,25 @@ public class FocusGroup : FocusNode
         if (index >= 0 && index < children.Count) Last = index;
     }
 
+    /// <summary>The item coming back to the group lands on, in whichever group inside it; null when it remembers none.</summary>
+    public FocusItem? LastItem =>
+        Last < 0 || Last >= children.Count ? null : children[Last] as FocusItem ?? (children[Last] as FocusGroup)?.LastItem;
+
+    /// <summary>
+    /// Coming back lands on the item named <paramref name="name"/>, in whichever group inside it (rows
+    /// drawn again while focus is on another page or the rail); false when it has none.
+    /// </summary>
+    public bool RememberItem(string name)
+    {
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i] is FocusItem item ? item.Name != name : !((FocusGroup)children[i]).RememberItem(name)) continue;
+            Last = i;
+            return true;
+        }
+        return false;
+    }
+
     public IReadOnlyList<FocusNode> Children => children;
 
     /// <summary>
