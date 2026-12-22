@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use axum::extract::{Path, Request, State};
-use axum::http::{HeaderMap, HeaderValue, header};
+use axum::http::{HeaderMap, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use parking_lot::Mutex;
@@ -141,10 +141,8 @@ pub async fn part_file(
     };
     let mut response = served.map_err(PlexError::from)?;
     if params.flag("download") {
-        let name = crate::strm::download_name(&file).replace('"', "");
-        if let Ok(value) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
-            response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
-        }
+        let value = crate::strm::attachment(&crate::strm::download_name(&file));
+        response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
     }
     Ok(response)
 }
@@ -307,10 +305,10 @@ fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
     }
     let jobs: Vec<String> = sessions.iter().filter_map(|s| s.job_id()).collect();
     if !jobs.is_empty() {
-        let transcoder = state.transcoder.clone();
+        let (plays, transcoder) = (state.plays.clone(), state.transcoder.clone());
         tokio::spawn(async move {
             for job in jobs {
-                let _ = transcoder.delete_job(&job).await;
+                plays.end(&transcoder, &job).await;
             }
         });
     }

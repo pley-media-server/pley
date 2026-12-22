@@ -26,11 +26,9 @@ const KEYS = [
 
 const TV_SOURCES: Record<Exclude<TvMetadata, "auto">, string> = { tmdb: "TMDB", tvdb: "TheTVDB", tvmaze: "TVmaze" };
 
-/** The TV source "Automatic" stands for with these keys (the server decides the same way). */
+/** The TV source "Automatic" stands for (the server decides the same way): TheTVDB has Pley's key. */
 function automaticTvSource(form: Settings): Exclude<TvMetadata, "auto"> {
-  if (form.tmdb_api_key.trim()) return "tmdb";
-  if (form.tvdb_api_key.trim()) return "tvdb";
-  return "tvmaze";
+  return form.tmdb_api_key.trim() ? "tmdb" : "tvdb";
 }
 
 export function MetadataSettings() {
@@ -38,20 +36,21 @@ export function MetadataSettings() {
   useDocumentTitle(t("metadata.documentTitle"));
   const draft = useSettingsForm(KEYS);
   const { set, setForm } = draft;
-  // A source can't stay chosen once its key is gone.
-  const setKey = (key: "tmdb_api_key" | "tvdb_api_key", value: string) =>
+  // TMDB can't stay the TV source once its key is gone.
+  const setTmdbKey = (value: string) =>
     setForm((f) => {
       if (!f) return f;
-      const source: TvMetadata = key === "tmdb_api_key" ? "tmdb" : "tvdb";
-      const orphaned = !value.trim() && f.tv_metadata === source;
-      return { ...f, [key]: value, ...(orphaned ? { tv_metadata: "auto" as const } : {}) };
+      const orphaned = !value.trim() && f.tv_metadata === "tmdb";
+      return { ...f, tmdb_api_key: value, ...(orphaned ? { tv_metadata: "auto" as const } : {}) };
     });
 
   return (
     <SettingsForm draft={draft} title={t("metadata.title")} description={t("metadata.description")}>
       {(form) => {
         const hasTmdb = form.tmdb_api_key.trim() !== "";
-        const hasTvdb = form.tvdb_api_key.trim() !== "";
+        // Pley has its own TheTVDB key, so only a subscriber's PIN is asked
+        // for. A key of one's own saved before stays there, to be cleared.
+        const savedTvdbKey = (draft.settings.data?.tvdb_api_key ?? "").trim() !== "";
         return (
           <>
             <Group title={t("metadata.sections.video")}>
@@ -60,7 +59,7 @@ export function MetadataSettings() {
                 htmlFor="tmdb-key"
                 hint={<Trans t={t} i18nKey="metadata.tmdbKeyHint" components={{ a: <Link href="https://www.themoviedb.org/settings/api" /> }} />}
               >
-                <SecretInput id="tmdb-key" what="key" value={form.tmdb_api_key} onChange={(v) => setKey("tmdb_api_key", v)} />
+                <SecretInput id="tmdb-key" what="key" value={form.tmdb_api_key} onChange={setTmdbKey} />
                 <TestButton key={form.tmdb_api_key} label={t("metadata.testTmdb")} test={{ service: "tmdb", api_key: form.tmdb_api_key }} />
               </Row>
               <Row
@@ -73,20 +72,22 @@ export function MetadataSettings() {
                   <option value="tmdb" disabled={!hasTmdb}>
                     {hasTmdb ? TV_SOURCES.tmdb : t("metadata.needsKey", { source: TV_SOURCES.tmdb })}
                   </option>
-                  <option value="tvdb" disabled={!hasTvdb}>
-                    {hasTvdb ? TV_SOURCES.tvdb : t("metadata.needsKey", { source: TV_SOURCES.tvdb })}
-                  </option>
-                  <option value="tvmaze">{t("metadata.tvmazeNoKey")}</option>
+                  <option value="tvdb">{TV_SOURCES.tvdb}</option>
+                  <option value="tvmaze">{TV_SOURCES.tvmaze}</option>
                 </Select>
                 <TestButton label={t("metadata.testTvmaze")} test={{ service: "tvmaze" }} />
               </Row>
-              <Row
-                label={t("metadata.tvdbKey")}
-                htmlFor="tvdb-key"
-                hint={<Trans t={t} i18nKey="metadata.tvdbKeyHint" components={{ a: <Link href="https://thetvdb.com/api-information" /> }} />}
-              >
-                <SecretInput id="tvdb-key" what="key" value={form.tvdb_api_key} onChange={(v) => setKey("tvdb_api_key", v)} />
-              </Row>
+              {savedTvdbKey ? (
+                <Row label={t("metadata.tvdbKey")} htmlFor="tvdb-key" hint={t("metadata.tvdbKeyHint")}>
+                  <SecretInput
+                    id="tvdb-key"
+                    what="key"
+                    value={form.tvdb_api_key}
+                    placeholder={t("metadata.tvdbKeyPlaceholder")}
+                    onChange={(v) => set("tvdb_api_key", v)}
+                  />
+                </Row>
+              ) : null}
               <Row label={t("metadata.tvdbPin")} htmlFor="tvdb-pin" hint={t("metadata.tvdbPinHint")}>
                 <SecretInput id="tvdb-pin" what="pin" value={form.tvdb_pin} onChange={(v) => set("tvdb_pin", v)} />
                 <TestButton

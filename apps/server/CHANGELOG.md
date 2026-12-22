@@ -9,25 +9,83 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-22
+
 ### Added
 
-- Search also finds movies and shows by the words of their tagline and
-  summary, after the titles you typed.
-- Search finds words however their letters are written: "coeur" finds
-  "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
-  "ＳＰＥＣ".
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
+- Settings > Troubleshooting shows what is wrong with the server and where
+  to set it right, how the last plays went and the log, and makes a report
+  to share with someone who can help.
 
-### Changed
+### Security
 
-- Backups are about an eighth smaller: they leave out search's indexes,
-  which Pley makes again the first time it opens a restored backup.
-- Search puts the group with the title you typed first, before titles
-  found by their summary.
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
 
 ### Fixed
 
-- Search finds Korean, Japanese, Greek and Russian titles typed as they
-  are written, whole or in part ("기생" finds "기생충").
+- Files downloaded through the Jellyfin- and Plex-compatible APIs keep
+  accented letters and other scripts in their names.
+- A person's page counts and lists only the episodes the profile may see.
+- The server's log no longer holds the ids that open a stream, invitation
+  codes, or what people search for.
+- Another site's page can't sign you out of Pley in your browser.
+
+## [0.1.32] - 2026-12-21
+
+### Added
+
+- Live TV can play an HDHomeRun tuner's antenna or cable channels: in
+  Settings > Live TV, add a source of the HDHomeRun kind with its address
+  on your network. Its guide comes from SiliconDust unless you give
+  another.
+- Tools that speak Jellyfin's API, such as HolyArrs, and Sonarr and
+  Radarr through their Emby / Jellyfin connection, can have Pley scan the
+  folders they just imported into, or every library, with a token that may
+  manage libraries.
+
+### Changed
+
+- Search engines are asked not to list a Pley server's pages.
+
+## [0.1.31] - 2026-12-20
+
+### Changed
+
+- TheTVDB no longer needs a key of your own, and Automatic uses it for TV
+  shows when there's no TMDB key. Those shows are fetched again once, which
+  can change their details and how specials are numbered; choose TVmaze to
+  keep them as they are.
+- Search finds movies and shows by a word in their summary as you type it,
+  from the fourth letter: "mart" finds "Martin".
+
+### Fixed
+
+- Search stays fast during and after a large library's first scan.
+
+## [0.1.30] - 2026-12-19
+
+### Added
+
+- Search also finds movies and shows by their tagline and summary.
+- Search ignores accents and letter forms: "coeur" finds "Cœur", and
+  "strasse" finds "Straße".
+
+### Changed
+
+- Backups are about an eighth smaller.
+- Search lists the title you typed first.
+
+### Fixed
+
+- Moonfin on Roku plays movies and episodes.
+- Search finds Korean, Japanese, Greek and Russian titles, whole or in part.
 
 ## [0.1.29] - 2026-12-17
 
@@ -1655,7 +1713,11 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13

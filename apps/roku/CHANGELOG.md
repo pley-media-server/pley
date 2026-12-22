@@ -14,10 +14,18 @@ describes how they are made.
   Albums beside the sort. Its grid has five squares a row, each album's
   artist and year under its title.
 
+## [0.1.25] - 2026-12-22
+
+### Fixed
+
+- Along a season's episodes, the line at the top of the details follows
+  the episode focus is on: its air date and rating, not the page's.
+
+## [0.1.24] - 2026-12-19
+
 ### Changed
 
-- Search puts the row with the title you typed first, before titles found by
-  their summary.
+- Search lists the title you typed first.
 
 ## [0.1.23] - 2026-12-17
 
@@ -904,7 +912,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12

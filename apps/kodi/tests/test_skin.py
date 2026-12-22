@@ -116,6 +116,11 @@ class SkinTest(unittest.TestCase):
         squares = L.grid_list(L.LIBRARY_GRID, "square")
         downs = [(d.get("condition"), d.text) for d in row.findall("ondown")]
         self.assertEqual(downs, [("Control.IsVisible(%d)" % squares, str(squares)), ("!Control.IsVisible(%d)" % squares, str(L.grid_list(L.LIBRARY_GRID, "grid")))])
+    def test_the_ring_goes_behind_a_profiles_lock(self):
+        faces = next(c for c in parse(L.WINDOW).iter("control") if c.get("id") == str(L.PROFILES_LIST))
+        drawn = [c.findtext("texture") for c in faces.find("focusedlayout").iter("control") if c.get("type") == "image"]
+        # The ring, then the lock over it: its edge, its disc and its icon.
+        self.assertEqual(drawn[-4:], ["ring-circle.png", "circle.png", "circle.png", "icon-lock.png"])
 
     def test_library_posters_draw_their_quality_badges(self):
         from pley import window

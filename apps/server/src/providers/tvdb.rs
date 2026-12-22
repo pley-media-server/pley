@@ -1,7 +1,8 @@
-//! TheTVDB v4 (<https://thetvdb.github.io/v4-api/>): TV shows, with an API
-//! key and, for keys tied to a subscription, the subscriber's PIN. `POST
-//! /login` trades them for a token valid for a month; it is kept in memory
-//! and renewed when TheTVDB stops accepting it.
+//! TheTVDB v4 (<https://thetvdb.github.io/v4-api/>): TV shows, with Pley's
+//! own project key, or an administrator's key and, for keys tied to a
+//! subscription, the subscriber's PIN. `POST /login` trades them for a token
+//! valid for a month; it is kept in memory and renewed when TheTVDB stops
+//! accepting it.
 //!
 //! Written from TheTVDB's API documentation. Answers are read leniently
 //! (missing fields, `null` lists, numbers sent as text) so a field TheTVDB
@@ -15,12 +16,18 @@ use serde::de::DeserializeOwned;
 
 use super::tv::{EpisodeMeta, SeasonMeta, ShowMeta, ShowRow};
 use super::{
-    Api, ProviderError, Throttle, full_date, loose_id, loose_text, nullable, text, title_score, year_of, year_score,
+    Api, ProviderError, RefusedKey, Throttle, full_date, loose_id, loose_text, nullable, text, title_score, year_of,
+    year_score,
 };
 use crate::people::{self, NewCredit, PersonId, Role};
 use crate::settings::Settings;
 
 pub const API: &str = "https://api4.thetvdb.com/v4";
+/// Pley's project key. TheTVDB gives keys to projects, not to the people
+/// who use them, and this one needs no subscriber's PIN, so every
+/// server can use TheTVDB without a key of its own. Project keys ship in
+/// open-source servers' code; this one is no secret.
+pub const PROJECT_KEY: &str = "69c47db3-3735-442d-88d0-9aee61091465";
 const ARTWORK_HOST: &str = "https://artworks.thetvdb.com";
 /// Artwork types (`/artwork/types`).
 const POSTER: i64 = 2;
@@ -35,12 +42,25 @@ pub struct Tvdb {
     api: Api,
     base: String,
     token: tokio::sync::Mutex<Option<Token>>,
+    pub(super) refused: RefusedKey,
 }
 
 #[derive(Clone, PartialEq, Eq)]
 struct Credentials {
     key: String,
     pin: String,
+}
+
+impl Credentials {
+    /// The administrator's key, else Pley's, with the subscriber's PIN if
+    /// there is one. Pley's key signs in with a PIN or without one.
+    fn of(key: &str, pin: &str) -> Self {
+        let key = match key.trim() {
+            "" => PROJECT_KEY,
+            key => key,
+        };
+        Self { key: key.to_owned(), pin: pin.trim().to_owned() }
+    }
 }
 
 struct Token {
@@ -249,6 +269,7 @@ impl Tvdb {
             api: Api::new(http, "TheTVDB", throttle),
             base: base.trim_end_matches('/').to_owned(),
             token: tokio::sync::Mutex::new(None),
+            refused: RefusedKey::default(),
         }
     }
 
@@ -256,11 +277,7 @@ impl Tvdb {
     /// else by title and year; names and summaries in the metadata language
     /// when TheTVDB has them.
     pub async fn show(&self, show: &ShowRow, settings: &Settings) -> Result<ShowMeta, ProviderError> {
-        let auth =
-            Credentials { key: settings.tvdb_api_key.trim().to_owned(), pin: settings.tvdb_pin.trim().to_owned() };
-        if auth.key.is_empty() {
-            return Err(ProviderError::Unauthorized("TheTVDB"));
-        }
+        let auth = Credentials::of(&settings.tvdb_api_key, &settings.tvdb_pin);
         let lang = language(&settings.metadata_language);
         let id = match show.tvdb_id {
             Some(id) => id,
@@ -368,16 +385,13 @@ impl Tvdb {
         }
     }
 
-    /// Whether TheTVDB signs in with this key and PIN. The token pley uses
-    /// meanwhile is left alone.
+    /// Whether TheTVDB signs in with this key and PIN, or with Pley's key
+    /// when none is given. The token Pley uses meanwhile is left alone.
     pub async fn check(&self, key: &str, pin: &str) -> Result<(), ProviderError> {
-        let (key, pin) = (key.trim(), pin.trim());
-        if key.is_empty() {
-            return Err(ProviderError::Unauthorized("TheTVDB"));
-        }
-        let mut body = serde_json::json!({ "apikey": key });
-        if !pin.is_empty() {
-            body["pin"] = pin.into();
+        let auth = Credentials::of(key, pin);
+        let mut body = serde_json::json!({ "apikey": auth.key });
+        if !auth.pin.is_empty() {
+            body["pin"] = auth.pin.into();
         }
         let login: Envelope<Login> =
             self.api.json(self.api.http.post(format!("{}/login", self.base)).json(&body)).await?;
@@ -385,7 +399,7 @@ impl Tvdb {
             .data
             .and_then(|d| d.token)
             .filter(|t| !t.is_empty())
-            .map(|_| ())
+            .map(|_| self.refused.answered(&auth.key, true))
             .ok_or(ProviderError::Unauthorized("TheTVDB"))
     }
 
@@ -398,10 +412,15 @@ impl Tvdb {
         if !auth.pin.is_empty() {
             body["pin"] = auth.pin.clone().into();
         }
-        let login: Envelope<Login> =
-            self.api.json(self.api.http.post(format!("{}/login", self.base)).json(&body)).await?;
-        let value =
-            login.data.and_then(|d| d.token).filter(|t| !t.is_empty()).ok_or(ProviderError::Unauthorized("TheTVDB"))?;
+        let login: Result<Envelope<Login>, _> =
+            self.api.json(self.api.http.post(format!("{}/login", self.base)).json(&body)).await;
+        let value = login.and_then(|login| {
+            login.data.and_then(|d| d.token).filter(|t| !t.is_empty()).ok_or(ProviderError::Unauthorized("TheTVDB"))
+        });
+        if matches!(value, Ok(_) | Err(ProviderError::Unauthorized(_))) {
+            self.refused.answered(&auth.key, value.is_ok());
+        }
+        let value = value?;
         *cached = Some(Token { credentials: auth.clone(), value: value.clone() });
         Ok(value)
     }
