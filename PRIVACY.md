@@ -7,7 +7,7 @@ Google TV and Fire TV, published on Google Play and the Amazon Appstore by
 Form and Element), the Apple, Samsung, LG and Roku apps, and the Kodi
 add-on.
 
-Updated 29 November 2026.
+Updated 21 December 2026.
 
 ## In short
 
@@ -34,7 +34,8 @@ choose:
 
 - **Your sign-in**, on the server's own page in the browser, or as a code
   that you approve on that page. The app keeps only the tokens the server
-  gives it, encrypted, on the device.
+  gives it, on the device: encrypted on Android and Apple devices and in
+  the native Samsung app, and in the app's own storage in the others.
 - **The device**: its name, its kind, the app and its version, its
   language, and what it can play (formats, screen, HDR, surround sound).
 - **What you do in the app**: what you play and how far you get, what
@@ -47,8 +48,11 @@ only to addresses on a home network: a server on the internet needs
 HTTPS.
 
 On the device, an app keeps your settings, a copy of the pages and
-pictures it has shown so it opens quickly and, on phones and tablets, the
-downloads you make. Uninstalling the app removes them.
+pictures it has shown so it opens quickly and, on phones, tablets and
+computers, the downloads you make. Uninstalling the app removes them, with
+two exceptions: the desktop app's downloads stay in the `pley` folder of
+your Videos until you delete them, and an LG TV may keep what the app
+stored, so choose Settings → Sign out → Delete all local data first.
 
 ## What the server keeps
 
@@ -136,7 +140,8 @@ developers.
 ## Deleting your data
 
 - Signing out of an app ends its sign-in on the server; uninstalling it
-  removes what it kept on the device. Account → Devices and Apps sign
+  removes what it kept on the device, but for the two exceptions above.
+  Account → Devices and Apps sign
   out your other devices and apps.
 - An administrator deletes an account in Settings → Users, on the web or
   on a phone. That removes its profiles, what they watched, their lists
