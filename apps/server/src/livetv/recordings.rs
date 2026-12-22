@@ -2003,6 +2003,8 @@ impl LiveTv {
         let mut had_tuner = false;
         let began = now();
         'recording: loop {
+            // What it held gave nothing, and a copy of it wasn't tried yet.
+            let mut copy_left = false;
             let tunes = match row.channel_id {
                 Some(channel) => self.tunes_of(channel).await,
                 None => Err(AppError::not_found("the channel is gone")),
@@ -2179,6 +2181,7 @@ impl LiveTv {
                     outcome.gap |= held.gaps.load(std::sync::atomic::Ordering::Relaxed) != gaps;
                     if !came {
                         silent.push(held.channel_id);
+                        copy_left = tunes.is_ok_and(|on| on.iter().any(|(channel, _)| !silent.contains(&channel.id)));
                     }
                     running.holding.store(false, std::sync::atomic::Ordering::Relaxed);
                     self.tuners.unhold(held.channel_id, id);
@@ -2213,9 +2216,9 @@ impl LiveTv {
                     tokio::time::Instant::now() + Duration::from_secs(u64::try_from(until - now()).unwrap_or(0)),
                 );
             }
-            let handover = !had_tuner && now() <= began + HANDOVER;
+            let soon = copy_left || (!had_tuner && now() <= began + HANDOVER);
             tokio::select! {
-                () = tokio::time::sleep(if handover { Duration::from_secs(1) } else { RETRY_EVERY }) => {}
+                () = tokio::time::sleep(if soon { Duration::from_secs(1) } else { RETRY_EVERY }) => {}
                 () = &mut ended => break,
                 () = running.stop.cancelled() => {
                     outcome.why = running.why.lock().or(Some(reason::STOPPED));
