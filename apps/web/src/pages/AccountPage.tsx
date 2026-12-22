@@ -43,6 +43,7 @@ import { useDocumentTitle } from "@/lib/hooks";
 import { LanguageCard } from "./LanguageCard";
 import { ThemeCard } from "./ThemeCard";
 import { CompatibilityTokensCard } from "./CompatibilityTokensCard";
+import { useWithConfirmation } from "./ConfirmIdentity";
 import { SignInCard } from "./SignInCard";
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
@@ -277,11 +278,14 @@ export function PlaybackCard() {
   );
 }
 
-function PinCard() {
+export function PinCard() {
   const { t } = useTranslation("pages");
   const user = useAuth();
   const toast = useToast();
   const setPin = useSetPin();
+  // An account without a password confirms who it is another way.
+  const { run, dialog } = useWithConfirmation();
+  const withPassword = user.has_password;
   const [pin, setPinValue] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -298,18 +302,16 @@ function PinCard() {
   const submit = (next: string | null) => {
     setError(null);
     if (next !== null && !/^\d{4,8}$/.test(next)) return setError(t("account.pin.badPin"));
-    if (!password) return setError(t("account.pin.needPassword"));
-    setPin.mutate(
-      { pin: next, password },
-      {
-        onSuccess: () => {
+    if (withPassword && !password) return setError(t("account.pin.needPassword"));
+    run(
+      () =>
+        setPin.mutateAsync({ pin: next, ...(withPassword ? { password } : {}) }).then(() => {
           toast.success(next ? t("account.pin.saved") : t("account.pin.removed"));
           setPinValue("");
           setPassword("");
-        },
-        // The server says which: the password, or the PIN.
-        onError: (err) => setError(errorMessage(err)),
-      },
+        }),
+      // The server says which: the password, or the PIN.
+      (err) => setError(errorMessage(err)),
     );
   };
 
@@ -335,15 +337,17 @@ function PinCard() {
               onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
             />
           </Field>
-          <Field label={t("fields.yourPassword")} htmlFor="pin-password">
-            <TextInput
-              id="pin-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
+          {withPassword ? (
+            <Field label={t("fields.yourPassword")} htmlFor="pin-password">
+              <TextInput
+                id="pin-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Field>
+          ) : null}
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
@@ -357,6 +361,7 @@ function PinCard() {
           </Button>
         </div>
       </form>
+      {dialog}
     </Card>
   );
 }

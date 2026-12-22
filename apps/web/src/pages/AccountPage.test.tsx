@@ -7,7 +7,7 @@ import type { User } from "@/api/types";
 import { AudioPlayerProvider } from "@/audio/AudioPlayer";
 import { apiError, type FakeRequest, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { Route, Routes } from "react-router";
-import { ACCOUNT_SECTIONS, AccountIndex, AccountLayout, PlaybackCard } from "./AccountPage";
+import { ACCOUNT_SECTIONS, AccountIndex, AccountLayout, PinCard, PlaybackCard } from "./AccountPage";
 
 /** The last account change: queries refetched after it may come later. */
 function lastSave(requests: FakeRequest[]) {
@@ -17,6 +17,30 @@ function lastSave(requests: FakeRequest[]) {
 function serve() {
   return mockApi({ "PATCH /api/me": (req) => ({ ...testUser, ...(req.body as Partial<User>) }) });
 }
+
+describe("PinCard", () => {
+  it("sets a PIN on an account without a password once it confirmed another way", async () => {
+    const user = userEvent.setup();
+    let confirmed = false;
+    const requests = mockApi({
+      "GET /api/me/sign-in": () => ({ methods: [], public_addresses: ["https://pley.example.com"], confirm_with: ["provider"] }),
+      "PUT /api/me/pin": () => (confirmed ? undefined : apiError(403, "confirm", "confirm it's you first")),
+    });
+    renderWithProviders(<PinCard />, { user: { ...testUser, has_password: false } });
+
+    expect(screen.queryByLabelText("Your password")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("PIN"), "2468");
+    await user.click(screen.getByRole("button", { name: "Set PIN" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" });
+    expect(await within(dialog).findByText("Open Pley at https://pley.example.com to confirm.")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    confirmed = true;
+    await user.click(screen.getByRole("button", { name: "Set PIN" }));
+    expect(await screen.findByText(/PIN saved/)).toBeInTheDocument();
+    expect(requests.filter((r) => r.path === "/api/me/pin").map((r) => r.body)).toEqual([{ pin: "2468" }, { pin: "2468" }]);
+  });
+});
 
 describe("PlaybackCard", () => {
   it("saves the audio language and when subtitles come on", async () => {

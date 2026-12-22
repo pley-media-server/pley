@@ -326,7 +326,7 @@ export function useSetPin() {
   const qc = useQueryClient();
   return useMutation({
     // A wrong password must not look like an expired session.
-    mutationFn: (body: { pin: string | null; password: string }) =>
+    mutationFn: (body: { pin: string | null; password?: string }) =>
       api.put<void>("/api/me/pin", body, { noAuthRedirect: true }),
     onSuccess: (_data, body) => {
       qc.setQueryData<User | undefined>(keys.me, (u) => (u ? { ...u, has_pin: !!body.pin } : u));

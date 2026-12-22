@@ -188,7 +188,11 @@ export function ConfirmIdentity({
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-muted">{elsewhere ? t("signIn.confirm.openAt", { address: elsewhere }) : t("signIn.confirm.noWay")}</p>
+          {mine.isError ? (
+            <Problem>{errorMessage(mine.error)}</Problem>
+          ) : (
+            <p className="text-sm text-muted">{elsewhere ? t("signIn.confirm.openAt", { address: elsewhere }) : t("signIn.confirm.noWay")}</p>
+          )}
           <div className="flex justify-end">
             <Button onClick={onClose}>{t("common:actions.close")}</Button>
           </div>
