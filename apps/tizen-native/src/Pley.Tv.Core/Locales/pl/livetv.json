@@ -2,7 +2,20 @@
   "title": "TV na żywo",
   "tabs": {
     "guide": "Program TV",
-    "channels": "Kanały"
+    "channels": "Kanały",
+    "recordings": "Nagrania"
+  },
+  "recordings": {
+    "recent": "Ostatnio nagrane",
+    "shows": "Programy",
+    "films": "Filmy",
+    "emptyTitle": "Nic jeszcze nie nagrano",
+    "emptyHint": "Tu pojawiają się programy nagrane z Programu TV w aplikacji internetowej Pley.",
+    "didntLoad": "Nie udało się wczytać nagrań",
+    "episodes_one": "{{count}} odcinek",
+    "episodes_few": "{{count}} odcinki",
+    "episodes_many": "{{count}} odcinków",
+    "episodes_other": "{{count}} odcinka"
   },
   "page": {
     "failed": "Nie udało się wczytać TV na żywo",

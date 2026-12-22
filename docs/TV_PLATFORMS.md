@@ -172,9 +172,9 @@ it, for the native app too.
 
 ### Live TV
 
-Live TV works as in the [Android app](ANDROID.md#live-tv), recordings
-the web app's alone for now. The rail shows it after Home, remembered on
-the TV so it shows at launch. On this TV:
+Live TV works as in the [Android app](ANDROID.md#live-tv). The rail
+shows it after Home when there are channels, or recordings to play
+without them, remembered on the TV so it shows at launch. On this TV:
 
 - **Categories:** Left from the channels opens them, with Search at their
   head (the TV's own keyboard). Back leaves search results for the category
@@ -233,6 +233,14 @@ the TV so it shows at launch. On this TV:
   stopped" with the server's words, and Watch again in place of Try again.
   The card stays when the app is hidden and shown again; nothing is tuned
   until Watch again.
+- **Recordings:** Live TV's third view, beside Guide and Channels, lists
+  what has been recorded in rows of wide tiles: Recently recorded (the
+  newest 20), Shows (a tile a show, with its episodes and how many aren't
+  watched, opening them newest first) and Films. OK plays a recording,
+  resuming where you stopped. Live TV opens on Guide or Channels, as kept;
+  without channels, it shows the recordings alone. Recording, keeping and
+  deleting are done in the web app. `packages/tv/test/fixtures/recordings.json`
+  pins which recordings show, in which rows, and where they start.
 
 ### Remote control
 
@@ -976,9 +984,10 @@ page's address and QR code, signing out, and Appearance's themes and accents,
 [Appearance](#appearance)); Diagnostics (the TV's facts and
 what it tells the server it plays); Live TV's page (the categories and
 their search, the guide and the channels' tiles, a program's details
-and favorites) and its live player (changing channel, number keys, what's
-on, the channel list on OK and the controls on OK held, Playback details,
-and why a channel doesn't play); music's artist and
+and favorites, and the recordings and a recorded show's page) and its
+live player (changing channel, number keys, what's on, the channel list
+on OK and the controls on OK held, Playback details, and why a channel
+doesn't play); music's artist and
 album pages (Play, Shuffle, the albums, the tracks by disc) and Now Playing
 (the scrubber, the controls and the queue), with the
 music playing on behind the other pages, driven by the remote's media keys
@@ -1110,6 +1119,17 @@ Someone taking over a channel's connection (the server's
 TV stopped" with the server's words, Watch again first and focused. The
 card stays when the app is hidden and shown again; nothing is tuned until
 Watch again.
+
+Live TV's Recordings tab lists the profile's recordings and plays them in
+the app's player, resuming where they were stopped: Recently recorded,
+Shows and Films, each a row of wide tiles as Home's rows are. A show
+opens its own page, its episodes in a row, newest first. The tab is never
+the view kept: Live TV opens on Guide or Channels, as left. With
+recordings and no channels, Live TV is in the rail all the same and opens
+on Recordings alone, asking for no channels or guide. Recording, keeping
+and deleting are done in the web app. Which recordings show, in which
+rows, and when Live TV shows are pinned by
+`packages/tv/test/fixtures/recordings.json`, as in the other apps.
 
 The remote on the profile's other devices is obeyed as by the web app
 ([Remote control](#remote-control)) and Android TV's players: the player,

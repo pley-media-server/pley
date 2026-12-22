@@ -2,7 +2,18 @@
   "title": "Canlı TV",
   "tabs": {
     "guide": "Yayın akışı",
-    "channels": "Kanallar"
+    "channels": "Kanallar",
+    "recordings": "Kayıtlar"
+  },
+  "recordings": {
+    "recent": "Son kaydedilenler",
+    "shows": "Programlar",
+    "films": "Filmler",
+    "emptyTitle": "Henüz kayıt yok",
+    "emptyHint": "Pley web uygulamasının yayın akışından kaydedilen programlar burada görünür.",
+    "didntLoad": "Kayıtlar yüklenemedi",
+    "episodes_one": "{{count}} bölüm",
+    "episodes_other": "{{count}} bölüm"
   },
   "page": {
     "failed": "Canlı TV yüklenemedi",

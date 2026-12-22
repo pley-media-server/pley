@@ -173,6 +173,31 @@ describe("a live session", () => {
   });
 });
 
+describe("Live TV's recordings", () => {
+  it("reads whether the profile sees recordings, none from a server before them", async () => {
+    const summary = { available: false, allowed: true, channels: 0, sources: 0, recent: [] };
+    const answers: unknown[] = [{ ...summary, has_recordings: true, can_record: false }, summary, { ...summary, has_recordings: "yes" }];
+    const t = transport(() => ok(answers.shift()));
+    const api = new Api("https://pley.example.com", tokens, t.http);
+    expect((await api.liveSummary()).has_recordings).toBe(true);
+    expect((await api.liveSummary()).has_recordings).toBe(false);
+    expect((await api.liveSummary()).has_recordings).toBe(false);
+    expect(t.asked).toEqual(["GET /api/live", "GET /api/live", "GET /api/live"]);
+  });
+
+  it("lists them, leaving out what isn't one", async () => {
+    const done = { id: 4, state: "done", item_id: 40, title: "News", start: 100, group: "news", film: false, watched: false, position_ms: 0, keep: true };
+    const t = transport(() => ok([done, { id: 5, state: "unknown" }, "nothing", { ...done, id: 6, state: "recording", item_id: null }]));
+    const api = new Api("https://pley.example.com", tokens, t.http);
+    const list = await api.liveRecordings();
+    expect(list.map((r) => [r.id, r.state, r.item_id])).toEqual([
+      [4, "done", 40],
+      [6, "recording", null],
+    ]);
+    expect(t.asked).toEqual(["GET /api/live/recordings"]);
+  });
+});
+
 describe("what plays here", () => {
   it("plays on a TV, as the remote on the user's other devices is told, with what the player obeys", async () => {
     const bodies: Record<string, unknown>[] = [];

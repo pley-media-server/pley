@@ -247,20 +247,20 @@ sealed class TvShell : Sheet
         page.Enter();
     }
 
-    /// <summary>The rail's entries for the libraries, with Live TV while it has channels and Now Playing while music has a queue.</summary>
+    /// <summary>The rail's entries for the libraries, with Live TV while it has channels or recordings and Now Playing while music has a queue.</summary>
     void RailItems()
     {
-        railItems = Pley.Tv.Core.Ui.Rail.Items(state.Libraries.Value ?? Array.Empty<Library>(), nowPlaying: nowPlaying, liveTv: liveTv?.Channels.Value > 0, storage: storage,
+        railItems = Pley.Tv.Core.Ui.Rail.Items(state.Libraries.Value ?? Array.Empty<Library>(), nowPlaying: nowPlaying, liveTv: liveTv?.Shown.Value == true, storage: storage,
             requests: Pley.Tv.Core.Ui.Rail.RequestsItem(requests));
         Rail.SetItems(railItems);
         MarkCurrent();
     }
 
-    /// <summary>Live TV shows in the rail while <paramref name="entry"/> says it has channels.</summary>
+    /// <summary>Live TV shows in the rail while <paramref name="entry"/> says it has channels or recordings.</summary>
     public void Follow(LiveTvEntry entry)
     {
         liveTv = entry;
-        watches.Add(entry.Channels.Watch(_ => RailItems()));
+        watches.Add(entry.Shown.Watch(_ => RailItems()));
     }
 
     /// <summary>Now Playing shows in the rail while <paramref name="now"/> has a track; the rail changes only as it comes and goes.</summary>

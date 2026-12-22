@@ -64,6 +64,16 @@ public static class LiveText
     public static string Title => Strings.T("livetv.title");
     public static string Guide => Strings.T("livetv.tabs.guide");
     public static string Channels => Strings.T("livetv.tabs.channels");
+    public static string Recordings => Strings.T("livetv.tabs.recordings");
+    public static string RecentRow => Strings.T("livetv.recordings.recent");
+    public static string ShowsRow => Strings.T("livetv.recordings.shows");
+    public static string FilmsRow => Strings.T("livetv.recordings.films");
+    public static string NoRecordingsTitle => Strings.T("livetv.recordings.emptyTitle");
+    public static string NoRecordingsHint => Strings.T("livetv.recordings.emptyHint");
+    public static string RecordingsFailed => Strings.T("livetv.recordings.didntLoad");
+
+    /// <summary>"12 episodes", a recorded show's.</summary>
+    public static string Episodes(int count) => Strings.Count("livetv.recordings.episodes", count);
     public static string Failed => Strings.T("livetv.page.failed");
     public static string Retry => Strings.T("livetv.page.retry");
     public static string NotAllowedTitle => Strings.T("livetv.page.notAllowedTitle");

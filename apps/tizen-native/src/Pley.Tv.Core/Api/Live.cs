@@ -12,6 +12,7 @@ namespace Pley.Tv.Core.Api;
 /// <summary>
 /// GET /api/live: whether to show Live TV. <see cref="Allowed"/>: it is open to this profile;
 /// <see cref="Available"/>: and it has channels. <see cref="Recent"/>: the channels watched last, newest first.
+/// <see cref="HasRecordings"/>: this profile sees recordings, recording on or not (false from an older server).
 /// </summary>
 public sealed record LiveSummary
 {
@@ -21,6 +22,31 @@ public sealed record LiveSummary
     /// <summary>For administrators; 0 for the others.</summary>
     public int Sources { get; init; }
     public IReadOnlyList<long> Recent { get; init; } = Array.Empty<long>();
+    public bool HasRecordings { get; init; }
+}
+
+/// <summary>
+/// A recording of GET /api/live/recordings (docs/API.md, "Recordings"), the fields the apps read:
+/// one <see cref="State"/> "done" with an <see cref="ItemId"/> plays as that item.
+/// <see cref="Start"/> is the program's, unix seconds; <see cref="Group"/> is shared by the
+/// recordings of one show.
+/// </summary>
+public sealed record LiveRecording
+{
+    public long Id { get; init; }
+    public string State { get; init; } = "";
+    public long? ItemId { get; init; }
+    public string Title { get; init; } = "";
+    public string? Subtitle { get; init; }
+    public int? Season { get; init; }
+    public int? Episode { get; init; }
+    public long Start { get; init; }
+    public string ChannelName { get; init; } = "";
+    public bool Film { get; init; }
+    public string Group { get; init; } = "";
+    public long PositionMs { get; init; }
+    public bool Watched { get; init; }
+    public long? DurationMs { get; init; }
 }
 
 /// <summary>A program of the guide; <see cref="Image"/> is an address on the server, when the guide has a picture.</summary>

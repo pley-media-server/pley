@@ -2,6 +2,17 @@
   "title": "Live TV",
   "guideTab": "Guide",
   "channels": "Channels",
+  "recordings": {
+    "tab": "Recordings",
+    "recent": "Recently recorded",
+    "shows": "Shows",
+    "films": "Films",
+    "emptyTitle": "Nothing recorded yet",
+    "emptyHint": "Programs recorded from the guide in Pley's web app show here.",
+    "didntLoad": "The recordings didn't load",
+    "episodeCount_one": "{{count, number}} episode",
+    "episodeCount_other": "{{count, number}} episodes"
+  },
   "live": "Live",
   "marks": {
     "live": "LIVE",
