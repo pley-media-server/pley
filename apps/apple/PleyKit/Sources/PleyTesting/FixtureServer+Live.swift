@@ -6,7 +6,8 @@ import PleyModel
 /// server keeps them, a guide of half-hour programs made around the time
 /// asked for, and watching: sessions with keyed playlists, a source with
 /// one connection that answers `409` (Android's `live/busy.json`) until a
-/// take over, plans, and leaving.
+/// take over, plans, and leaving; and the recordings a test sets, which
+/// the summary's `has_recordings` follows.
 extension FixtureServer {
     /// A channel of the fixture's lineup.
     struct FixtureChannel: Sendable {
@@ -48,6 +49,10 @@ extension FixtureServer {
         var watchRefusal: Int?
         /// The plan is the fixture's own, or `null` (the server not knowing in time).
         var planKnown = true
+        /// `GET /api/live/recordings`'s answer, a JSON list; none by default.
+        var recordings = Data("[]".utf8)
+        var hasRecordings = false
+        var recordingsRefusal: Int?
         var nextSession = 1
     }
 
@@ -109,6 +114,27 @@ extension FixtureServer {
         state.withLock { $0.live.planKnown = known }
     }
 
+    /// The recordings the profile sees (`LiveRecording`s, as JSON objects):
+    /// `GET /api/live/recordings` lists them, and the summary's
+    /// `has_recordings` is true while there are some.
+    public func setLiveRecordings(_ recordings: [[String: Any]]) {
+        setLiveRecordings(json: (try? JSONSerialization.data(withJSONObject: recordings)) ?? Data("[]".utf8))
+    }
+
+    /// The recordings, as the JSON list the server answers.
+    public func setLiveRecordings(json data: Data) {
+        let some = ((try? JSONSerialization.jsonObject(with: data)) as? [Any])?.isEmpty == false
+        state.withLock { s in
+            s.live.recordings = data
+            s.live.hasRecordings = some
+        }
+    }
+
+    /// `GET /api/live/recordings` answers this status from now on (`nil`: normally).
+    public func refuseLiveRecordings(status: Int?) {
+        state.withLock { $0.live.recordingsRefusal = status }
+    }
+
     /// Stops session `id` from elsewhere: its plan and media answer `410` with `message`.
     public func stopLiveSession(_ id: String, message: String = "An administrator stopped this channel.") {
         state.withLock { $0.live.sessions[id]?.stopped = message }
@@ -143,6 +169,14 @@ extension FixtureServer {
         }
         return withToken(&s, request, scope: method == "GET" ? "library" : "play") { s, access in
             if parts.count == 2 && method == "GET" { return summary(s) }
+            // Recordings are listed whether or not Live TV's channels are open to the profile.
+            if parts.count == 3 && parts[2] == "recordings" && method == "GET" {
+                guard access.scope.split(separator: " ").contains("play") else {
+                    return json(403, ["code": "insufficient_scope", "message": "this app wasn't allowed that"])
+                }
+                if let status = s.live.recordingsRefusal { return json(status, ["code": "refused", "message": "not now"]) }
+                return Answer(status: 200, headers: ["Content-Type": "application/json"], body: s.live.recordings)
+            }
             guard s.live.allowed else {
                 return json(403, ["code": "forbidden", "message": "Live TV isn't open to this account"])
             }
@@ -196,7 +230,7 @@ extension FixtureServer {
     private static func summary(_ s: State) -> Answer {
         json(200, ["available": s.live.allowed && !s.live.channels.isEmpty, "allowed": s.live.allowed,
                    "channels": s.live.allowed ? s.live.channels.count : 0, "sources": 0,
-                   "recent": Array(s.live.recent.prefix(12))])
+                   "recent": Array(s.live.recent.prefix(12)), "has_recordings": s.live.hasRecordings])
     }
 
     private static func groups(_ s: State) -> [String: Any] {

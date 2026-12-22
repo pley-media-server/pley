@@ -6,7 +6,9 @@ import SwiftUI
 /// channels as the guide or as cards. The guide shows two hours at a time:
 /// moving the focus past its right edge moves it on half an hour, past its
 /// left edge back. A channel plays; a program opens what it is, with
-/// Watch now while it is on.
+/// Watch now while it is on. Recordings, the third view, has its rows in
+/// place of the categories and the channels; without channels, it is
+/// Live TV's only view.
 struct LiveTvView: View {
     @ObservedObject var app: AppModel
     @StateObject private var model: LiveTvModel
@@ -22,9 +24,7 @@ struct LiveTvView: View {
             .task { model.start() }
             .onAppear { model.visible(true) }
             .onDisappear { model.visible(false) }
-            .onChange(of: app.change) { _, change in
-                if change?.live == true || change?.everything == true { model.reload() }
-            }
+            .onChange(of: app.change) { _, change in model.heard(change) }
             .fullScreenCover(item: $program) { choice in
                 TVProgramView(app: app, model: model, channel: choice.channel, program: choice.program) {
                     program = nil
@@ -47,28 +47,43 @@ struct LiveTvView: View {
                                    action: nil))
         case .failed(let why):
             StateView(kind: .failed(title: localized("Live TV didn't load"), why: why) { model.reload() })
+        case .ready where model.tab == .recordings:
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                    .padding(.horizontal, Metrics.gutter)
+                    .focusSection()
+                TVRecordingsView(app: app, model: model.recordings)
+                    .focusSection()
+            }
         case .ready:
             HStack(alignment: .top, spacing: 40) {
                 TVCategories(model: model)
                     .frame(width: 440)
                     .focusSection()
                 VStack(alignment: .leading, spacing: 20) {
-                    HStack {
-                        Text(model.title).font(.title2.bold())
-                        Spacer()
-                        Picker("View", selection: Binding(get: { model.view }, set: { model.show($0) })) {
-                            ForEach(LiveViewKind.allCases, id: \.self) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: 420)
-                        .accessibilityIdentifier("live.view")
-                    }
-                    .focusSection()
+                    header
+                        .focusSection()
                     channels
                         .focusSection()
                 }
             }
             .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
+    /// The page's title, and the views when there are several.
+    private var header: some View {
+        HStack {
+            Text(model.pageTitle).font(.title2.bold())
+            Spacer()
+            if model.tabs.count > 1 {
+                Picker("View", selection: Binding(get: { model.tab }, set: { model.show(tab: $0) })) {
+                    ForEach(model.tabs, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 630)
+                .accessibilityIdentifier("live.view")
+            }
         }
     }
 

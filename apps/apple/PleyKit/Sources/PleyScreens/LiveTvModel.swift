@@ -7,9 +7,11 @@ import PleyModel
 /// the categories (Favorites, Recently watched, All channels, the
 /// regions and the other groups), the category's channels a page at a
 /// time (`paging`), the guide of the pages loaded, the search, and the
-/// view (guide or channels). The category, the view and the channel
-/// watched last are kept per server and profile, and the list opens again
-/// on that channel (`landing`).
+/// view (guide or channels, or the recordings). The category, the view
+/// (never Recordings) and the channel watched last are kept per server and
+/// profile, and the list opens again on that channel (`landing`). Without
+/// channels but with recordings, Live TV is its Recordings alone: no
+/// guide and no channels are read.
 @MainActor
 public final class LiveTvModel: ObservableObject {
     /// What the page shows in place of channels.
@@ -26,7 +28,12 @@ public final class LiveTvModel: ObservableObject {
     @Published public private(set) var status: Status = .loading
     @Published public private(set) var groups = LiveGroups()
     @Published public private(set) var category: LiveCategory
+    /// The view kept: the guide or the channels.
     @Published public private(set) var view: LiveViewKind
+    /// The views Live TV has (`RecordingRules.tabs`); none until the summary is read.
+    @Published public private(set) var tabs: [LiveTab] = []
+    /// The view showing: the kept one, or Recordings.
+    @Published public private(set) var tab: LiveTab
     @Published public private(set) var query = ""
     /// The guide's programs of the channels loaded, by channel.
     @Published public private(set) var programs: [Int: [LiveProgram]] = [:]
@@ -41,6 +48,8 @@ public final class LiveTvModel: ObservableObject {
 
     public let live: LiveTvRepository
     public let paging: ChannelPaging
+    /// The Recordings view, read when it first shows.
+    public let recordings: RecordingsModel
 
     private let settings: AppSettings
     private let origin: String
@@ -69,9 +78,12 @@ public final class LiveTvModel: ObservableObject {
         self.clock = clock
         self.toast = toast
         paging = ChannelPaging(live: live)
+        recordings = RecordingsModel(live: live)
         let kept = settings.liveView(origin: origin, profileId: profileId)
         category = LiveCategory.parse(kept.category ?? LiveCategory.all.key)
-        view = kept.view.flatMap(LiveViewKind.init(rawValue:)) ?? .guide
+        let view = kept.view.flatMap(LiveViewKind.init(rawValue:)) ?? .guide
+        self.view = view
+        tab = LiveTab(view)
         let now = clock()
         self.now = now
         let start = LiveTvRules.guideStart(now)
@@ -103,6 +115,14 @@ public final class LiveTvModel: ObservableObject {
             guard let self else { return }
             do {
                 let summary = try await self.live.summary()
+                if !summary.available && summary.hasRecordings {
+                    // Recordings alone: no guide and no channels to read.
+                    self.tabs = RecordingRules.tabs(available: false, hasRecordings: true)
+                    self.tab = .recordings
+                    self.status = .ready
+                    self.recordings.start()
+                    return
+                }
                 guard summary.allowed else {
                     self.status = .notAllowed
                     return
@@ -114,6 +134,8 @@ public final class LiveTvModel: ObservableObject {
                 self.groups = try await self.live.groups()
                 // A group gone, or Favorites emptied: All channels.
                 if !self.has(self.category) { self.category = .all }
+                self.tabs = RecordingRules.tabs(available: true, hasRecordings: summary.hasRecordings)
+                if !self.tabs.contains(self.tab) { self.tab = LiveTab(self.view) }
                 self.status = .ready
                 await self.land()
                 self.paging.show(self.category, query: self.query)
@@ -160,8 +182,36 @@ public final class LiveTvModel: ObservableObject {
     /// The guide or the channels, kept.
     public func show(_ view: LiveViewKind) {
         self.view = view
+        tab = LiveTab(view)
         settings.keepLiveView(origin: origin, profileId: profileId, view: view.rawValue)
         if view == .guide { pagesChanged(paging.pages) }
+    }
+
+    /// A view of `tabs`: the guide and the channels are kept, Recordings never.
+    public func show(tab: LiveTab) {
+        guard tabs.contains(tab) else { return }
+        if let view = tab.view {
+            show(view)
+        } else {
+            self.tab = tab
+            recordings.start()
+        }
+    }
+
+    /// Whether Live TV is its Recordings alone: no channels to show.
+    public var recordingsOnly: Bool { tabs == [.recordings] }
+
+    /// The page's title: the category's, or Recordings'.
+    public var pageTitle: String {
+        status != .ready ? localized("Live TV") : tab == .recordings ? RecordingWords.tab : title
+    }
+
+    /// The server said what changed: the lineup reads everything again,
+    /// and the recordings are read again once they showed.
+    public func heard(_ change: ServerChange?) {
+        guard let change else { return }
+        if change.live || change.everything { reload() }
+        recordings.heard(change)
     }
 
     /// Searches the category for `query` (a channel's name or number, or what's on).
