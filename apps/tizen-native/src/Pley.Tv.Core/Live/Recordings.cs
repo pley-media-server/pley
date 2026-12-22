@@ -139,13 +139,14 @@ public static class RecordingRules
 
     /// <summary>
     /// A recording's tile on its show's page, as an episode's: its episode and subtitle (else its
-    /// title), then how long it is (or is left), its channel and its day.
+    /// title), then its channel, its day and how long it is (or is left). The length is last: a line
+    /// too long for the tile is cut at its end, and the day says more.
     /// </summary>
     public static TileModel EpisodeTile(LiveRecording r, string origin, long now, LiveClock clock)
     {
         var title = Join(Episode(r), Subtitle(r));
         var length = Resumes(r) ? Format.TimeLeft(r.PositionMs, r.DurationMs) : Format.Runtime(r.DurationMs);
-        return Model(r, origin, title.Length > 0 ? title : r.Title, Join(length, r.ChannelName, clock.Day(r.Start, now)));
+        return Model(r, origin, title.Length > 0 ? title : r.Title, Join(r.ChannelName, clock.Day(r.Start, now), length));
     }
 
     static TileModel Model(LiveRecording r, string origin, string title, string line)

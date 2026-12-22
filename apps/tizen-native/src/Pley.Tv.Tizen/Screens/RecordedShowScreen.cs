@@ -71,7 +71,7 @@ static class RecordingsView
 /// <summary>
 /// A recorded show (the Android app's TvRecordedShowScreen): its title at the gutter and how many
 /// episodes it has under it, then its recordings newest first as an item page's episode row, each
-/// with what it is, how long it is (or is left), its channel and its day, its resume line or
+/// with what it is, its channel, its day and how long it is (or is left), its resume line or
 /// watched mark. OK plays one from where it was stopped. It asks again as the recordings change;
 /// once the show has none that plays, it says nothing is recorded.
 /// </summary>

@@ -136,13 +136,13 @@ public class RecordingRulesTests
         Assert.Equal(0f, watched.Progress);
         Assert.Equal(0f, RecordingRules.Tile(episode with { PositionMs = 0 }, FakeLive.Server, now, clock).Progress);
 
-        // On its show's page, as an episode: what it is, then how long, the channel and the day.
+        // On its show's page, as an episode: what it is, then the channel, the day and how long.
         var onPage = RecordingRules.EpisodeTile(episode, FakeLive.Server, now, clock);
         Assert.Equal("S1 E2 · The Final", onPage.Title);
-        Assert.Equal("20 min left · Pley News HD · Today", onPage.Subtitle);
+        Assert.Equal("Pley News HD · Today · 20 min left", onPage.Subtitle);
         var plain = RecordingRules.EpisodeTile(episode with { Season = null, Episode = null, Subtitle = null, PositionMs = 0 }, FakeLive.Server, now, clock);
         Assert.Equal("Quiz Night", plain.Title);
-        Assert.Equal("30 min · Pley News HD · Today", plain.Subtitle);
+        Assert.Equal("Pley News HD · Today · 30 min", plain.Subtitle);
     }
 
     [Fact]
