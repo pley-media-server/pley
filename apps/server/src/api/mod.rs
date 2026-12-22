@@ -471,8 +471,10 @@ pub(crate) fn wants_summaries(query: &HashMap<String, String>) -> bool {
 /// `refresh_token`, `device_code`, `user_code`). Bodies and the
 /// Authorization header are never logged.
 pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
-    // A keyed media address carries its session's key in the path.
-    let keyed = ["/api/media/", "/api/live/media/", "/api/strm/"]
+    // A keyed media address carries its session's key in the path, and a
+    // remote's command its session's id, which on the compatibility APIs
+    // opens the stream.
+    let keyed = ["/api/media/", "/api/live/media/", "/api/strm/", "/api/sessions/"]
         .into_iter()
         .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)));
     let path = match keyed {
@@ -589,6 +591,9 @@ mod tests {
         assert_eq!(loggable_uri(&uri), "/videos/0123456789abcdef0123456789abcdef/hls1/…/3.ts");
         let uri = "/video/:/transcode/universal/session/abc123/base/00001.ts".parse().unwrap();
         assert_eq!(loggable_uri(&uri), "/video/:/transcode/universal/session/…/base/00001.ts");
+        assert_eq!(loggable_uri(&"/api/sessions/abc123/command".parse().unwrap()), "/api/sessions/…/command");
+        assert_eq!(loggable_uri(&"/api/sessions/abc123".parse().unwrap()), "/api/sessions/…");
+        assert_eq!(loggable_uri(&"/api/sessions".parse().unwrap()), "/api/sessions");
     }
 
     #[test]
