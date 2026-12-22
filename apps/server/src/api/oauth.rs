@@ -38,8 +38,8 @@ use serde_json::{Value, json};
 use url::Url;
 
 use super::auth::{
-    NO_WAY_IN, NOT_ALLOWED, NOT_FROM_PROVIDER, NOT_FROM_TAILSCALE, PIN_LOCKED, PIN_NEEDED, SwitchError, SwitchTarget,
-    TICKET_SPENT, check_own_pin, check_switch, check_ticket_switch, switch_needs, switch_targets,
+    NO_WAY_IN, NOT_ALLOWED, NOT_FROM_TAILSCALE, PIN_LOCKED, PIN_NEEDED, SwitchError, SwitchTarget, TICKET_SPENT,
+    check_own_pin, check_switch, check_ticket_switch, switch_needs, switch_targets,
 };
 use crate::auth::grants::{self, GrantRow, IssueError, Issued, NewGrant, RefreshError, RefreshInput, SwitchInput};
 use crate::auth::scopes::{Scope, Scopes};
@@ -1325,10 +1325,9 @@ fn refused_switch(err: SwitchError) -> OAuthError {
     let (reason, description) = match err {
         SwitchError::NotFound | SwitchError::NotAllowed => ("not_allowed", NOT_ALLOWED.to_owned()),
         SwitchError::NoWayIn => ("not_allowed", NO_WAY_IN.to_owned()),
-        // An app allowed from a session that began a way administrators
-        // don't sign in with: the answer stays one apps know.
+        // An app allowed from a session Tailscale began: the answer stays
+        // one apps know.
         SwitchError::NotFromTailscale => ("not_allowed", NOT_FROM_TAILSCALE.to_owned()),
-        SwitchError::NotFromProvider => ("not_allowed", NOT_FROM_PROVIDER.to_owned()),
         SwitchError::Throttled(err) => ("throttled", err.to_string()),
         SwitchError::PinLocked => ("pin_locked", PIN_LOCKED.to_owned()),
         SwitchError::PinNeeded => ("wrong_pin", PIN_NEEDED.to_owned()),

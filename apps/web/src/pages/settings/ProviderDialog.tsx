@@ -8,7 +8,6 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { useToast } from "@/components/Toast";
 import { Button, Field, IconButton, TextInput } from "@/components/ui";
 import { copyText } from "@/lib/clipboard";
-import { Note } from "./SettingsForm";
 
 type ProviderStatus = Extract<MethodStatus, { kind: "provider" }>;
 
@@ -92,7 +91,6 @@ function ProviderForm({ status, onClose }: { status: ProviderStatus; onClose: ()
           className="font-mono"
           required
         />
-        {issuer.trim().toLowerCase().startsWith("http://") ? <Note notice>{t("signIn.provider.plainHttp")}</Note> : null}
       </Field>
       <Field label={t("signIn.provider.clientId")} htmlFor="provider-client-id">
         <TextInput

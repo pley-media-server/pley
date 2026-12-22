@@ -659,7 +659,6 @@
     "turnOnAndSwitch": "開啟並切換",
     "cantLoad": "載入設定檔失敗",
     "locked": "{{name}} 可檢視的內容比你更多：管理員可為其設定 PIN 碼以限制切換。",
-    "notFromProvider": "此裝置透過單一登入登入，而管理員在這裡不能使用單一登入。請先登出，再以 {{name}} 的身分登入。",
     "notFromTailscale": "此裝置透過 Tailscale 登入，而管理員不能使用 Tailscale。請先登出，再以 {{name}} 的身分登入。",
     "continueAs": "以 {{name}} 身分繼續"
   },

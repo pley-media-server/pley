@@ -909,11 +909,11 @@ async fn an_app_allowed_from_a_session_tailscale_began_stays_out_of_administrato
     app.state.auth.forget_user(sam_id);
     let (_, refresh) = app.tv_allowed_by(&by_tailscale).await;
     let (own_access, own_refresh) = app.tv_allowed_by(&by_password).await;
-    let begun: Vec<(bool, bool)> = sqlx::query_as("SELECT by_tailscale, by_plain_provider FROM app_grants ORDER BY id")
+    let begun: Vec<bool> = sqlx::query_scalar("SELECT by_tailscale FROM app_grants ORDER BY id")
         .fetch_all(&app.state.db.read)
         .await
         .unwrap();
-    assert_eq!(begun, [(true, false), (false, false)]);
+    assert_eq!(begun, [true, false]);
 
     let refused = async |refresh: &str, pin: Option<&str>| {
         let switch = app.app_switch(refresh, admin_id, pin).await;
@@ -990,32 +990,30 @@ async fn an_app_allowed_from_a_session_tailscale_began_stays_out_of_administrato
 
 #[tokio::test]
 async fn a_token_for_other_apps_ends_with_the_session_that_made_it_when_its_account_is_made_an_administrator() {
-    // Whoever reached Sam's linked device, or answers for a provider over
-    // plain HTTP, has his session and makes a token for other apps in it.
-    // It would act for an administrator once Sam is made one.
+    // Whoever reached Sam's linked device has his session and makes a token
+    // for other apps in it. It would act for an administrator once Sam is
+    // made one.
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let (by_password, sam_id) = app.user(&admin, "sam", json!({})).await;
     let (_, kim_id) = app.user(&admin, "kim", json!({})).await;
-    let begun = async |set: &'static str| {
-        let session = app.login("sam", "test-pass-1").await;
-        sqlx::query(set).bind(pley::auth::hash_token(&session)).execute(&app.state.db.write).await.unwrap();
-        session
-    };
-    let by_tailscale = begun("UPDATE sessions SET by_tailscale = 1 WHERE token_hash = ?").await;
-    let by_provider = begun("UPDATE sessions SET by_plain_provider = 1 WHERE token_hash = ?").await;
+    let by_tailscale = app.login("sam", "test-pass-1").await;
+    sqlx::query("UPDATE sessions SET by_tailscale = 1 WHERE token_hash = ?")
+        .bind(pley::auth::hash_token(&by_tailscale))
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
     app.state.auth.forget_user(sam_id);
     let works = async |token: &str| {
         app.jf_raw(Method::GET, "/UserViews", &[("x-emby-token", token)], None).await.status == StatusCode::OK
     };
     let own = app.compatibility_token(&by_password, "play").await;
-    let theirs =
-        [app.compatibility_token(&by_tailscale, "play").await, app.compatibility_token(&by_provider, "play").await];
+    let theirs = app.compatibility_token(&by_tailscale, "play").await;
     // One made on Kim's profile, in a session switched to it from Sam's.
-    let switched = app.post("/api/auth/switch", &by_provider, json!({"user_id": kim_id})).await;
+    let switched = app.post("/api/auth/switch", &by_tailscale, json!({"user_id": kim_id})).await;
     assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
     let on_kims = app.compatibility_token(switched.body["token"].as_str().unwrap(), "play").await;
-    for token in [&own, &theirs[0], &theirs[1], &on_kims] {
+    for token in [&own, &theirs, &on_kims] {
         assert!(works(token).await);
     }
 
@@ -1023,7 +1021,7 @@ async fn a_token_for_other_apps_ends_with_the_session_that_made_it_when_its_acco
         let made = app.patch(&format!("/api/users/{id}"), &admin, json!({"is_admin": true})).await;
         assert_eq!(made.status, StatusCode::OK, "{}", made.text());
     }
-    for token in [&theirs[0], &theirs[1], &on_kims] {
+    for token in [&theirs, &on_kims] {
         assert!(!works(token).await);
     }
     // The one a session Sam's password began made is his.

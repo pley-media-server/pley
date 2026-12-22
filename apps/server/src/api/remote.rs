@@ -27,8 +27,8 @@ use pley_transcoder_api::{MediaStream, StreamKind};
 use serde::{Deserialize, Serialize};
 
 use super::auth::{
-    CAST_ADMIN_TO_BROWSER, CAST_ADMIN_TO_PROVIDER, CAST_ADMIN_TO_TAILSCALE, CAST_NEEDS_PIN, PIN_NEEDED, SET_UP_FIRST,
-    check_own_pin, switch_target,
+    CAST_ADMIN_TO_BROWSER, CAST_ADMIN_TO_TAILSCALE, CAST_NEEDS_PIN, PIN_NEEDED, SET_UP_FIRST, check_own_pin,
+    switch_target,
 };
 use super::items::item_or_404;
 use crate::auth::scopes::Scope;
@@ -1369,9 +1369,8 @@ async fn has_pin(state: &AppState, id: i64) -> ApiResult<bool> {
 /// (`device_id`), whose tokens never have administrator rights, nor, once
 /// a cast switched it, that role's rights over others, whoever allowed the
 /// app ([`AuthUser::role_holds`]): a browser's or the desktop app's sign-in
-/// would stay one with them, and never to an app whose session began a way
-/// administrators don't sign in with ([`Began`]), which doesn't switch to
-/// one with a PIN either. The PIN itself is checked next.
+/// would stay one with them, and never to an app whose session Tailscale
+/// began ([`Began`]), which doesn't switch to one with a PIN either. The PIN itself is checked next.
 async fn check_cast_switch(state: &AppState, owner: i64, caster: i64, device_id: &str) -> ApiResult<()> {
     let (Some(device), Some(to)) =
         (switch_target(state, owner, owner).await?, switch_target(state, owner, caster).await?)
@@ -1390,12 +1389,8 @@ async fn check_cast_switch(state: &AppState, owner: i64, caster: i64, device_id:
             Some(grant) => grants::began(&state.db, grant).await?,
             None => None,
         };
-        match began.unwrap_or_default() {
-            Began::Tailscale => return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_TAILSCALE.to_owned())),
-            Began::PlainProvider => {
-                return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_PROVIDER.to_owned()));
-            }
-            Began::Otherwise => {}
+        if began == Some(Began::Tailscale) {
+            return Err(AppError::ForbiddenAs("not_allowed", CAST_ADMIN_TO_TAILSCALE.to_owned()));
         }
     }
     let max_age = if device.is_admin { None } else { device.max_age };

@@ -112,7 +112,6 @@
       "name": "이름",
       "nameHint": "로그인 버튼에 표시됩니다.",
       "issuer": "발급자",
-      "plainHttp": "암호화되지 않은 HTTP: 네트워크의 누구나 제공자인 척할 수 있습니다. 관리자는 이 제공자로 로그인할 수 없습니다.",
       "clientId": "클라이언트 ID",
       "clientSecret": "클라이언트 시크릿",
       "clientSecretHint": "공개 클라이언트는 비워 두세요.",

@@ -370,8 +370,15 @@ async fn the_providers_documents_are_bounded_and_checked() {
     }
     provider.behave(|b| b.discovery = None);
 
-    // An issuer on the internet over plain HTTP, or that isn't an address.
-    for issuer in ["http://id.example.com", "https://id.example.com/?x=1", "javascript:alert(1)"] {
+    // An issuer over plain HTTP, on the local network too, or that isn't an
+    // address.
+    for issuer in [
+        "http://id.example.com",
+        "http://192.168.1.20:9000",
+        "http://nas:9000",
+        "https://id.example.com/?x=1",
+        "javascript:alert(1)",
+    ] {
         let body = json!({"name": "Home ID", "issuer": issuer, "client_id": "pley"});
         assert_eq!(app.put("/api/sign-in-provider", &admin, body).await.status, StatusCode::BAD_REQUEST, "{issuer}");
     }
@@ -608,13 +615,6 @@ async fn an_invitation_makes_an_account_linked_to_the_provider() {
     assert_eq!(unlinked.status, StatusCode::CONFLICT, "{}", unlinked.text());
     let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
     assert_eq!(on.status, StatusCode::OK, "{}", on.text());
-    // The test provider is plain HTTP, whose word adds no passkey
-    // (a_plain_http_providers_word_adds_no_passkey), and she has no other
-    // way to confirm. From here on the session stands for one a provider
-    // over HTTPS confirmed.
-    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&carol), None).await;
-    assert_eq!(options.body["code"], "confirm_another_way", "{}", options.text());
-    sqlx::query("UPDATE sessions SET confirmed_by_plain_provider = 0").execute(&app.state.db.write).await.unwrap();
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&carol), None).await;
     assert_eq!(options.status, StatusCode::OK, "{}", options.text());
     let mut passkey = Passkey::new();
@@ -762,7 +762,7 @@ async fn the_provider_turns_on_only_once_set_up_at_a_public_address() {
 }
 
 #[tokio::test]
-async fn the_provider_isnt_removed_while_an_account_signs_in_with_it_alone() {
+async fn the_provider_isnt_removed_or_turned_off_while_an_account_signs_in_with_it_alone() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
     let admin = with_provider(&app, &provider).await;
@@ -772,6 +772,16 @@ async fn the_provider_isnt_removed_while_an_account_signs_in_with_it_alone() {
     location(&callback(&app, &provider.sign_in(&begun.url, "carol-sub"), Some(&begun.cookie)).await);
     let removed = app.delete("/api/sign-in-provider", &admin).await;
     assert_eq!(removed.status, StatusCode::CONFLICT, "{}", removed.text());
+    let off = app.put("/api/settings", &admin, json!({"provider_sign_in": false})).await;
+    assert_eq!(off.status, StatusCode::CONFLICT, "{}", off.text());
+    session(&sign_in(&app, &provider, "carol-sub").await);
+    // With a password, she isn't locked out.
+    let users = app.get("/api/users", &admin).await;
+    let carol = users.body.as_array().unwrap().iter().find(|u| u["username"] == "carol").unwrap()["id"].clone();
+    let given = app.patch(&format!("/api/users/{carol}"), &admin, json!({"password": "test-pass-1"})).await;
+    assert_eq!(given.status, StatusCode::OK, "{}", given.text());
+    let off = app.put("/api/settings", &admin, json!({"provider_sign_in": false})).await;
+    assert_eq!(off.status, StatusCode::OK, "{}", off.text());
 }
 
 #[tokio::test]
@@ -820,17 +830,8 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
     assert_eq!(wrong.status, StatusCode::UNAUTHORIZED, "{}", wrong.text());
     let done = page(&app, Method::POST, "/api/me/confirm", Some(&fresh), Some(json!({"code": code}))).await;
     assert_eq!(done.status, StatusCode::OK, "{}", done.text());
-    // The session is confirmed. The test provider is plain HTTP, whose
-    // word adds no passkey: his password is asked for, with why.
     let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&fresh), None).await;
-    assert_eq!(options.body["code"], "confirm", "{}", options.text());
-    assert!(options.body["message"].as_str().unwrap().contains("plain HTTP"), "{}", options.text());
-    let confirmed: bool = sqlx::query_scalar("SELECT confirmed_at IS NOT NULL FROM sessions WHERE token_hash = ?")
-        .bind(pley::auth::hash_token(&fresh))
-        .fetch_one(&app.state.db.read)
-        .await
-        .unwrap();
-    assert!(confirmed);
+    assert_eq!(options.status, StatusCode::OK, "{}", options.text());
 
     // Without a password, new recovery codes take a code too.
     sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
@@ -843,385 +844,31 @@ async fn confirming_at_the_provider_still_takes_the_second_step() {
 }
 
 #[tokio::test]
-async fn administrators_dont_use_a_plain_http_provider() {
-    // The test provider is plain HTTP, on this computer.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    confirm(&app, &admin, "secret-one").await;
-    let refused = page(&app, Method::POST, "/api/me/provider/link", Some(&admin), None).await;
-    assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.text());
-    assert_eq!(refused.body["code"], "not_for_administrators");
-
-    // Someone linked before becoming one signs in with it no more.
-    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    assert_eq!(link(&app, &provider, &bob, "bob-sub").await, "/account/security?provider=linked");
-    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    assert!(location(&sign_in(&app, &provider, "bob-sub").await).contains("provider_error=not_for_administrators"));
-    // Becoming one signed him out: his sessions may have come from it.
-    assert_eq!(app.get("/api/auth/me", &bob).await.status, StatusCode::UNAUTHORIZED);
-    let bob = app.login("bob", "test-pass-1").await;
-    let confirming = page(&app, Method::POST, "/api/me/provider/confirm", Some(&bob), None).await;
-    assert_eq!(confirming.body["code"], "not_for_administrators");
-    assert_eq!(mine(&app, &bob).await, Value::Null, "nor does Account show it");
-
-    // One that signs in only with it isn't made one.
-    let invite = app.post("/api/invites", &admin, json!({})).await;
-    let code = invite.body["code"].as_str().unwrap().to_owned();
-    let begun = started(&try_start(&app, json!({"purpose": "invite", "invite": code, "username": "carol"})).await);
-    let answer = callback(&app, &provider.sign_in(&begun.url, "carol-sub"), Some(&begun.cookie)).await;
-    let carol = session(&answer);
-    let carol_id = app.get("/api/auth/me", &carol).await.body["id"].as_i64().unwrap();
-    let refused = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.text());
-    assert_eq!(app.get("/api/auth/me", &carol).await.body["is_admin"], false);
-}
-
-#[tokio::test]
-async fn becoming_an_administrator_ends_what_a_plain_http_provider_signed_in() {
-    // The test provider is plain HTTP: whoever is on its network answers
-    // for it, and signed in as Bob and Carol before they were administrators.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    link(&app, &provider, &bob, "bob-sub").await;
-    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
-    assert_eq!(app.get("/api/auth/me", &theirs).await.body["username"], "bob");
-    let (their_app, their_refresh) = app.app_token(bob_id, "library play").await;
-
-    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    // Which sessions the provider began isn't kept: they all end, with the
-    // apps they allowed.
-    for token in [&theirs, &bob, &their_app] {
-        assert_eq!(app.get("/api/auth/me", token).await.status, StatusCode::UNAUTHORIZED);
-    }
-    let refresh = format!(
-        "grant_type=refresh_token&refresh_token={}&client_id={}",
-        common::encode(&their_refresh),
-        common::encode(common::ANDROID_APP)
-    );
-    assert_eq!(app.form_post("/api/oauth/token", &refresh, &[]).await.status, StatusCode::BAD_REQUEST);
-    let again = app.login("bob", "test-pass-1").await;
-    assert_eq!(app.get("/api/auth/me", &again).await.body["is_admin"], true);
-
-    // A sign-in waiting for its second step isn't finished as an
-    // administrator's.
-    let (carol, carol_id) = app.user(&admin, "carol", json!({})).await;
-    let (_, recovery) = app.turn_on_two_step(&carol, "test-pass-1").await;
-    let code = json!({"password": "test-pass-1", "code": recovery[0]});
-    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&carol), Some(code)).await;
-    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    link(&app, &provider, &carol, "carol-sub").await;
-    let waiting = sign_in(&app, &provider, "carol-sub").await;
-    let ticket = format!("__Host-pley_pending={}", cookies(&waiting)["__Host-pley_pending"]);
-    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    let late = go_on(&app, &ticket, json!({"code": recovery[1]})).await;
-    assert_eq!((late.status, late.body["code"].as_str()), (StatusCode::FORBIDDEN, Some("expired")), "{}", late.text());
-    assert!(!cookies(&late).contains_key("pley_token"));
-
-    // An account that isn't linked keeps its sessions when it becomes one.
-    let (dave, dave_id) = app.user(&admin, "dave", json!({})).await;
-    let made = app.patch(&format!("/api/users/{dave_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    assert_eq!(app.get("/api/auth/me", &dave).await.body["is_admin"], true);
-}
-
-#[tokio::test]
-async fn a_session_a_plain_http_provider_began_stays_out_of_administrators_profiles() {
-    // The test provider is plain HTTP: whoever is on its network answers
-    // for it, as Bob and Dave here, and knows the administrator's PIN.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    let admin_id = app.get("/api/auth/me", &admin).await.body["id"].as_i64().unwrap();
-    let pin = app.put("/api/me/pin", &admin, json!({"pin": "4321", "password": "secret-one"})).await;
-    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
-    let (bob, _) = app.user(&admin, "bob", json!({})).await;
-    let (_, carol_id) = app.user(&admin, "carol", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    link(&app, &provider, &bob, "bob-sub").await;
-    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
-
-    let refused = async |token: &str, pin: &str| {
-        let switch = app.post("/api/auth/switch", token, json!({"user_id": admin_id, "pin": pin})).await;
-        assert_eq!(switch.status, StatusCode::FORBIDDEN, "{}", switch.text());
-        // The same answer to a wrong PIN: nothing to guess it by.
-        assert_eq!(switch.body["code"], "not_from_provider", "{}", switch.text());
-        assert!(switch.headers.get("set-cookie").is_none() && switch.body.get("token").is_none());
-    };
-    refused(&theirs, "4321").await;
-    refused(&theirs, "0000").await;
-    // Nor from a profile it switched to: the session is still the one the
-    // provider began.
-    let switched = app.post("/api/auth/switch", &theirs, json!({"user_id": carol_id})).await;
-    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
-    let as_carol = switched.body["token"].as_str().unwrap().to_owned();
-    assert_eq!(app.get("/api/auth/me", &as_carol).await.body["username"], "carol");
-    refused(&as_carol, "4321").await;
-
-    // The second step after the provider doesn't change how it began.
-    let (dave, _) = app.user(&admin, "dave", json!({})).await;
-    let (_, recovery) = app.turn_on_two_step(&dave, "test-pass-1").await;
-    let code = json!({"password": "test-pass-1", "code": recovery[0]});
-    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code)).await;
-    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    link(&app, &provider, &dave, "dave-sub").await;
-    let waiting = sign_in(&app, &provider, "dave-sub").await;
-    let ticket = format!("__Host-pley_pending={}", cookies(&waiting)["__Host-pley_pending"]);
-    let done = go_on(&app, &ticket, json!({"code": recovery[1]})).await;
-    assert_eq!(done.status, StatusCode::OK, "{}", done.text());
-    refused(&session(&done), "4321").await;
-
-    // Carol, who isn't linked to the provider, is made an administrator:
-    // the session it began that switched to her profile ends, and the one
-    // her password began stays.
-    let hers = app.login("carol", "test-pass-1").await;
-    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    assert_eq!(app.get("/api/auth/me", &as_carol).await.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(app.get("/api/auth/me", &hers).await.body["is_admin"], true);
-
-    // A session Bob's password began switches there with the PIN.
-    let switched = app.post("/api/auth/switch", &bob, json!({"user_id": admin_id, "pin": "4321"})).await;
-    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
-    assert_eq!(switched.body["user"]["is_admin"], true);
-}
-
-#[tokio::test]
-async fn an_app_allowed_from_a_session_a_plain_http_provider_began_stays_out_of_administrators_profiles() {
-    // Whoever answers for the plain-HTTP provider signs in as Bob, allows a
-    // TV from that session, and knows the administrator's PIN.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    let admin_id = app.get("/api/auth/me", &admin).await.body["id"].as_i64().unwrap();
-    let pin = app.put("/api/me/pin", &admin, json!({"pin": "4321", "password": "secret-one"})).await;
-    assert_eq!(pin.status, StatusCode::NO_CONTENT, "{}", pin.text());
-    let (bob, _) = app.user(&admin, "bob", json!({})).await;
-    let (_, carol_id) = app.user(&admin, "carol", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    link(&app, &provider, &bob, "bob-sub").await;
-    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
-    let (_, refresh) = app.tv_allowed_by(&theirs).await;
-
-    let refused = async |refresh: &str, pin: &str| {
-        let switch = app.app_switch(refresh, admin_id, Some(pin)).await;
-        assert_eq!(switch.status, StatusCode::BAD_REQUEST, "{}", switch.text());
-        assert_eq!((&switch.body["error"], &switch.body["reason"]), (&json!("invalid_grant"), &json!("not_allowed")));
-        assert!(switch.body["error_description"].as_str().unwrap().contains("plain HTTP"), "{}", switch.text());
-        assert!(switch.body.get("access_token").is_none());
-    };
-    refused(&refresh, "4321").await;
-    refused(&refresh, "0000").await;
-    // Its refreshed tokens are the same grant's, and so is the grant on
-    // another profile.
-    let refreshed = app.app_refresh(&refresh).await;
-    assert_eq!(refreshed.status, StatusCode::OK, "{}", refreshed.text());
-    let refresh = refreshed.body["refresh_token"].as_str().unwrap().to_owned();
-    refused(&refresh, "4321").await;
-    let switched = app.app_switch(&refresh, carol_id, None).await;
-    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
-    let (as_carol, refresh) =
-        (switched.body["access_token"].as_str().unwrap(), switched.body["refresh_token"].as_str().unwrap());
-    refused(refresh, "4321").await;
-
-    // An app allowed from the session the provider began and switched to
-    // Carol's profile carries it too.
-    let switched = app.post("/api/auth/switch", &theirs, json!({"user_id": carol_id})).await;
-    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
-    let (_, from_hers) = app.tv_allowed_by(switched.body["token"].as_str().unwrap()).await;
-    refused(&from_hers, "4321").await;
-
-    // Carol, who isn't linked to the provider, is made an administrator:
-    // the apps on her profile that the provider's sessions allowed end.
-    let made = app.patch(&format!("/api/users/{carol_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    assert_eq!(app.get("/api/auth/me", as_carol).await.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(app.app_refresh(refresh).await.status, StatusCode::BAD_REQUEST);
-    assert_eq!(app.app_refresh(&from_hers).await.status, StatusCode::BAD_REQUEST);
-
-    // The TV a session Bob's password began allows switches there with
-    // the PIN.
-    let (_, own) = app.tv_allowed_by(&bob).await;
-    let switched = app.app_switch(&own, admin_id, Some("4321")).await;
-    assert_eq!(switched.status, StatusCode::OK, "{}", switched.text());
-}
-
-#[tokio::test]
-async fn a_plain_http_providers_word_adds_no_passkey() {
-    // The test provider is plain HTTP. Whoever answers for it signs in as
-    // Bob and confirms there, to add a passkey of their own: it would sign
-    // in by itself from then on, as an administrator once Bob is made one.
+async fn administrators_sign_in_and_confirm_with_the_provider() {
     let provider = Provider::start().await;
     let app = TestApp::new().await;
     let admin = with_provider(&app, &provider).await;
     let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
     assert_eq!(on.status, StatusCode::OK, "{}", on.text());
-    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    link(&app, &provider, &bob, "bob-sub").await;
-    let at_the_provider = async |token: &str, subject: &str| {
-        let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(token), None).await);
-        let back = callback(&app, &provider.sign_in(&confirming.url, subject), Some(&confirming.cookie)).await;
-        location(&back).to_owned()
-    };
-    let options = async |token: &str| page(&app, Method::POST, "/api/me/passkeys/options", Some(token), None).await;
-    let refused = async |token: &str| {
-        // Asked to confirm again, with the password this time.
-        let asked = options(token).await;
-        assert_eq!(asked.status, StatusCode::FORBIDDEN, "{}", asked.text());
-        assert_eq!(asked.body["code"], "confirm", "{}", asked.text());
-        assert!(asked.body["message"].as_str().unwrap().contains("plain HTTP"), "{}", asked.text());
-        // Nor is one added without asking first.
-        let made_up = json!({"challenge": "made-up", "credential": {}});
-        let added = page(&app, Method::POST, "/api/me/passkeys", Some(token), Some(made_up)).await;
-        assert!(added.status.is_client_error(), "{}", added.text());
-        assert_ne!(added.status, StatusCode::CREATED);
-    };
-
-    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
-    assert_eq!(options(&theirs).await.body["message"], "confirm it's you first");
-    assert_eq!(at_the_provider(&theirs, "bob-sub").await, "/account/security?provider=confirmed");
-    refused(&theirs).await;
-    // In a session Bob's password began too: it is the confirmation that
-    // counts.
-    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
-    assert_eq!(at_the_provider(&bob, "bob-sub").await, "/account/security?provider=confirmed");
-    refused(&bob).await;
-    // His password confirms him for one, in the session the provider began
-    // as well.
-    let mut passkey = Passkey::new();
-    for token in [&bob, &theirs] {
-        confirm(&app, token, "test-pass-1").await;
-        let asked = options(token).await;
-        assert_eq!(asked.status, StatusCode::OK, "{}", asked.text());
-    }
-    let asked = options(&bob).await;
-    let added =
-        page(&app, Method::POST, "/api/me/passkeys", Some(&bob), Some(passkey.register(&asked.body, ORIGIN))).await;
-    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
-    // And the passkey he has: the provider's word after it changes that
-    // back.
-    let asked = page(&app, Method::POST, "/api/auth/passkey/options", None, None).await;
-    let with_it = json!({"passkey": passkey.assert(&asked.body, ORIGIN)});
-    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&theirs), Some(with_it)).await;
-    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    assert_eq!(options(&theirs).await.status, StatusCode::OK);
-    assert_eq!(at_the_provider(&theirs, "bob-sub").await, "/account/security?provider=confirmed");
-    refused(&theirs).await;
-
-    // With two-step sign-in, the provider and the account's code are still
-    // the provider's word: whoever answers for it may have set the
-    // authenticator app up, on a server that requires one.
-    let (dave, _) = app.user(&admin, "dave", json!({})).await;
-    let (_, recovery) = app.turn_on_two_step(&dave, "test-pass-1").await;
-    let code = |n: usize| json!({"password": "test-pass-1", "code": recovery[n]});
-    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code(0))).await;
-    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    link(&app, &provider, &dave, "dave-sub").await;
-    sqlx::query("UPDATE sessions SET confirmed_at = NULL").execute(&app.state.db.write).await.unwrap();
-    assert_eq!(at_the_provider(&dave, "dave-sub").await, "/account/security?provider=second_step");
-    let finished = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(json!({"code": recovery[1]}))).await;
-    assert_eq!(finished.status, StatusCode::OK, "{}", finished.text());
-    refused(&dave).await;
-    let confirmed = page(&app, Method::POST, "/api/me/confirm", Some(&dave), Some(code(2))).await;
-    assert_eq!(confirmed.status, StatusCode::OK, "{}", confirmed.text());
-    assert_eq!(options(&dave).await.status, StatusCode::OK);
-
-    // Bob is made an administrator: the only passkey on his account is his.
-    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
-    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    let passkeys: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM passkeys WHERE user_id = ?")
-        .bind(bob_id)
-        .fetch_one(&app.state.db.read)
-        .await
-        .unwrap();
-    assert_eq!(passkeys, 1);
-}
-
-#[tokio::test]
-async fn a_plain_http_issuer_doesnt_pass_for_another_by_how_its_scheme_is_written() {
-    // What tells a plain-HTTP issuer apart reads the issuer as kept, and a
-    // provider may call itself anything: one that writes its scheme as a
-    // parser still reads it isn't saved, so administrators stay refused.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    for scheme in ["HTTP://", "Http://", "ht\ttp://", "http:/\n/"] {
-        let typed = provider.issuer.replace("http://", scheme);
-        let says = typed.clone();
-        provider.behave(|b| b.discovery = Some(Box::new(move |d| d["issuer"] = json!(says))));
-        let more = json!({"issuer": typed, "client_secret": oidc::CLIENT_SECRET});
-        let saved = set_up(&app, &admin, &provider, more).await;
-        assert_eq!(saved.status, StatusCode::BAD_REQUEST, "{scheme:?}: {}", saved.text());
-    }
-    provider.behave(|b| b.discovery = None);
-    let kept = provider_of(&app.get("/api/sign-in", &admin).await.body);
-    assert_eq!(kept["provider"]["issuer"], provider.issuer);
     confirm(&app, &admin, "secret-one").await;
-    let refused = page(&app, Method::POST, "/api/me/provider/link", Some(&admin), None).await;
-    assert_eq!(refused.body["code"], "not_for_administrators", "{}", refused.text());
-}
-
-#[tokio::test]
-async fn a_plain_http_providers_word_sets_no_pin() {
-    // Mallory is a member, and can answer for the provider on its network.
-    // She signs in as Bob, whose account has no password, and gives his
-    // profile a PIN she knows: with it she would switch to his profile from
-    // her own session, as an administrator once Bob is made one.
-    let provider = Provider::start().await;
-    let app = TestApp::new().await;
-    let admin = with_provider(&app, &provider).await;
-    let on = app.put("/api/settings", &admin, json!({"passkey_sign_in": true})).await;
-    assert_eq!(on.status, StatusCode::OK, "{}", on.text());
-    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
-    let (mallory, _) = app.user(&admin, "mallory", json!({})).await;
-    confirm(&app, &bob, "test-pass-1").await;
-    link(&app, &provider, &bob, "bob-sub").await;
-    let mut passkey = Passkey::new();
-    let asked = page(&app, Method::POST, "/api/me/passkeys/options", Some(&bob), None).await;
-    let added =
-        page(&app, Method::POST, "/api/me/passkeys", Some(&bob), Some(passkey.register(&asked.body, ORIGIN))).await;
-    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text());
-    // As an account the provider made would be.
-    let no_password = async || {
-        sqlx::query("UPDATE users SET password_hash = '!provider' WHERE id = ?")
-            .bind(bob_id)
-            .execute(&app.state.db.write)
-            .await
-            .unwrap();
-    };
-    no_password().await;
-    let theirs = session(&sign_in(&app, &provider, "bob-sub").await);
+    assert_eq!(link(&app, &provider, &admin, "ann-sub").await, "/account/security?provider=linked");
+    let theirs = session(&sign_in(&app, &provider, "ann-sub").await);
+    assert_eq!(app.get("/api/auth/me", &theirs).await.body["is_admin"], true);
+    // What it confirms adds a passkey, as a password does.
+    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&theirs), None).await;
+    assert_eq!(options.body["code"], "confirm", "{}", options.text());
     let confirming = started(&page(&app, Method::POST, "/api/me/provider/confirm", Some(&theirs), None).await);
-    let back = callback(&app, &provider.sign_in(&confirming.url, "bob-sub"), Some(&confirming.cookie)).await;
+    let back = callback(&app, &provider.sign_in(&confirming.url, "ann-sub"), Some(&confirming.cookie)).await;
     assert_eq!(location(&back), "/account/security?provider=confirmed");
+    let options = page(&app, Method::POST, "/api/me/passkeys/options", Some(&theirs), None).await;
+    assert_eq!(options.status, StatusCode::OK, "{}", options.text());
 
-    // Asked to confirm again, with the passkey the account has.
-    let set = app.put("/api/me/pin", &theirs, json!({"pin": "2468"})).await;
-    assert_eq!(set.status, StatusCode::FORBIDDEN, "{}", set.text());
-    assert_eq!(set.body["code"], "confirm", "{}", set.text());
-    assert!(set.body["message"].as_str().unwrap().contains("plain HTTP"), "{}", set.text());
-    // An account with the provider alone has no way to.
-    sqlx::query("DELETE FROM passkeys").execute(&app.state.db.write).await.unwrap();
-    let set = app.put("/api/me/pin", &theirs, json!({"pin": "2468"})).await;
-    assert_eq!(set.body["code"], "confirm_another_way", "{}", set.text());
-    // Taking a PIN off sets nothing.
-    let none = app.put("/api/me/pin", &theirs, json!({"pin": null})).await;
-    assert_eq!(none.status, StatusCode::NO_CONTENT, "{}", none.text());
-
-    // Bob is given a password, and made an administrator.
-    for change in [json!({"password": "another-pass-2"}), json!({"is_admin": true})] {
-        let made = app.patch(&format!("/api/users/{bob_id}"), &admin, change).await;
-        assert_eq!(made.status, StatusCode::OK, "{}", made.text());
-    }
-    let switched = app.post("/api/auth/switch", &mallory, json!({"user_id": bob_id, "pin": "2468"})).await;
-    assert_eq!(switched.status, StatusCode::FORBIDDEN, "{}", switched.text());
-    assert!(switched.body["message"].as_str().unwrap().contains("needs its password"), "{}", switched.text());
+    // Made an administrator, someone linked stays signed in.
+    let (bob, bob_id) = app.user(&admin, "bob", json!({})).await;
+    confirm(&app, &bob, "test-pass-1").await;
+    link(&app, &provider, &bob, "bob-sub").await;
+    let made = app.patch(&format!("/api/users/{bob_id}"), &admin, json!({"is_admin": true})).await;
+    assert_eq!(made.status, StatusCode::OK, "{}", made.text());
+    assert_eq!(app.get("/api/auth/me", &bob).await.body["is_admin"], true);
+    session(&sign_in(&app, &provider, "bob-sub").await);
 }

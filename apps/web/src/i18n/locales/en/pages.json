@@ -674,7 +674,6 @@
     "turnOnAndSwitch": "Turn on and switch",
     "cantLoad": "Couldn't load the profiles",
     "locked": "{{name}} can see more than your profile: an administrator can give it a PIN to switch to it.",
-    "notFromProvider": "This device signed in with single sign-on, which administrators can't use here. Sign out, then sign in as {{name}}.",
     "notFromTailscale": "This device signed in with Tailscale, which administrators can't use. Sign out, then sign in as {{name}}.",
     "continueAs": "Continue as {{name}}"
   },

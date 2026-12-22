@@ -114,7 +114,6 @@
       "name": "Nombre",
       "nameHint": "Se muestra en el botón de inicio de sesión.",
       "issuer": "Emisor",
-      "plainHttp": "HTTP sin cifrar: cualquiera en la red puede hacerse pasar por el proveedor. Los administradores no pueden iniciar sesión con él.",
       "clientId": "ID de cliente",
       "clientSecret": "Secreto de cliente",
       "clientSecretHint": "Vacío para un cliente público.",

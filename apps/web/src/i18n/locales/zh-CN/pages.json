@@ -659,7 +659,6 @@
     "turnOnAndSwitch": "开启并切换",
     "cantLoad": "加载配置文件失败",
     "locked": "{{name}} 可查看的内容比你更多：管理员可为其设置 PIN 码以限制切换。",
-    "notFromProvider": "此设备通过单点登录登录，而管理员在这里不能使用单点登录。请先退出，再以 {{name}} 的身份登录。",
     "notFromTailscale": "此设备通过 Tailscale 登录，而管理员不能使用 Tailscale。请先退出，再以 {{name}} 的身份登录。",
     "continueAs": "以 {{name}} 身份继续"
   },

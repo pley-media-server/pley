@@ -9,27 +9,25 @@ describes how they are made.
 
 ## [Unreleased]
 
-## [0.1.32] - 2026-12-21
-
 ### Added
 
 - Sign in with a passkey, single sign-on (an OpenID Connect provider such
   as Authentik, Keycloak or Pocket ID), or Tailscale from your own device
   on the server's tailnet. An administrator turns each on in Settings →
   Sign-in, where requiring two-step sign-in and apps by other publishers
-  now are too. People add passkeys and link their account in Account →
-  Sign-in and security, or accept an invitation with single sign-on.
-  Passkeys and single sign-on work at the public addresses listed in
-  Settings → Network, and Tailscale isn't offered to administrators. An
-  account linked to a provider over plain HTTP is signed out everywhere
-  when it is made an administrator, and a device that signed in with
-  Tailscale or such a provider can't switch to an administrator's profile,
-  nor can an app allowed from it, and a token for other apps made on it
-  ends when its account is made an administrator. Adding a passkey, or
-  setting a PIN on an account without a password, takes your password or
-  a passkey you have after confirming at such a provider.
+  now are too.
+- People add passkeys and link their account in Account → Sign-in and
+  security, or accept an invitation with single sign-on. Administrators
+  can't use Tailscale.
+- Passkeys and single sign-on work at the public addresses listed in
+  Settings → Network. A single sign-on provider must use HTTPS.
 - An administrator can remove someone's provider or Tailscale link in
   Users, which signs them out everywhere.
+
+## [0.1.32] - 2026-12-21
+
+### Added
+
 - Live TV can play an HDHomeRun tuner's antenna or cable channels: in
   Settings > Live TV, add a source of the HDHomeRun kind with its address
   on your network. Its guide comes from SiliconDust unless you give

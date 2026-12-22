@@ -10,9 +10,9 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
 use super::accounts::{create_invited, valid_invite};
-use super::auth::{can_set_up_two_step, login_response_by, owes_second_step, second_step};
+use super::auth::{can_set_up_two_step, login_response, owes_second_step, second_step};
 use super::sign_in::{SignInStatus, confirm_kinds, confirmed, reached, session_of, signs_in_by_itself, status_of};
-use crate::auth::{AdminUser, AuthUser, Began, ClientIp, CurrentToken, SourceIp, forwarded_https, validate_username};
+use crate::auth::{AdminUser, AuthUser, ClientIp, CurrentToken, SourceIp, forwarded_https, validate_username};
 use crate::error::{ApiResult, AppError};
 use crate::settings::SettingsPatch;
 use crate::sign_in::provider::{
@@ -34,39 +34,6 @@ const NO_PASSWORD: &str = "!provider";
 /// The longest display name an invitation accepted with the provider
 /// takes: as long as a username.
 const DISPLAY_NAME_MAX: usize = 64;
-const NOT_FOR_ADMINISTRATORS: &str =
-    "administrators can't sign in with a provider reached over plain HTTP: anyone on its network could answer for it";
-
-/// Whether `issuer` is reached over plain HTTP, where anyone on its network
-/// can answer for it: administrators don't sign in, link or confirm there.
-fn plain_http(issuer: &str) -> bool {
-    issuer.starts_with("http://")
-}
-
-/// How a session the provider at `issuer` signs in began: one from a
-/// provider over plain HTTP stays out of administrators' profiles.
-fn began_at(issuer: &str) -> Began {
-    if plain_http(issuer) { Began::PlainProvider } else { Began::Otherwise }
-}
-
-/// Whether `user_id` is an administrator's account.
-async fn is_admin(state: &AppState, user_id: i64) -> Result<bool, &'static str> {
-    sqlx::query_scalar::<_, bool>("SELECT is_admin FROM users WHERE id = ?")
-        .bind(user_id)
-        .fetch_optional(&state.db.read)
-        .await
-        .map_err(|_| "unavailable")
-        .map(|admin| admin.unwrap_or(false))
-}
-
-/// Refuses an administrator's account at a plain-HTTP provider.
-async fn not_an_administrator_over_http(state: &AppState, user: &AuthUser) -> ApiResult<()> {
-    if user.account_admin && state.providers.get().await?.is_some_and(|p| plain_http(&p.issuer)) {
-        return Err(AppError::ForbiddenAs("not_for_administrators", NOT_FOR_ADMINISTRATORS.into()));
-    }
-    Ok(())
-}
-
 /// A cookie's name: with `__Host-` at an https address, which pins it to
 /// this host (no subdomain can set it) and to HTTPS.
 fn cookie_name(base: &str, secure: bool) -> String {
@@ -408,18 +375,6 @@ pub async fn callback(
     // when the sign-in started.
     let issuer = pending.issuer.clone();
     let link = NewLink { issuer: &issuer, subject: &claims.subject, shown_as: claims.shown_as.as_deref() };
-    let over_http = plain_http(&issuer);
-    let admin_over_http = match &pending.purpose {
-        Purpose::Link { user_id, .. } | Purpose::Confirm { user_id, .. } if over_http => {
-            is_admin(&state, *user_id).await
-        }
-        _ => Ok(false),
-    };
-    match admin_over_http {
-        Ok(false) => {}
-        Ok(true) => return see_other(&failed_at(&pending, "not_for_administrators"), &cookies),
-        Err(code) => return see_other(&failed_at(&pending, code), &cookies),
-    }
     let done = match &pending.purpose {
         Purpose::SignIn => signed_in(&state, &pending, link, &headers, ip.as_deref(), source).await,
         Purpose::Link { user_id, session } => linked(&state, *user_id, session, link).await,
@@ -480,8 +435,8 @@ async fn signed_in(
     ip: Option<&str>,
     source: Option<std::net::IpAddr>,
 ) -> Done {
-    let row: Option<(i64, String, bool, bool)> = sqlx::query_as(
-        "SELECT u.id, u.username, u.disabled, u.is_admin FROM provider_links l JOIN users u ON u.id = l.user_id
+    let row: Option<(i64, String, bool)> = sqlx::query_as(
+        "SELECT u.id, u.username, u.disabled FROM provider_links l JOIN users u ON u.id = l.user_id
          WHERE l.issuer = ? AND l.subject = ?",
     )
     .bind(link.issuer)
@@ -489,16 +444,12 @@ async fn signed_in(
     .fetch_optional(&state.db.read)
     .await
     .map_err(|_| "unavailable")?;
-    let Some((user_id, username, disabled, admin)) = row else {
+    let Some((user_id, username, disabled)) = row else {
         tracing::info!("someone signed in at the provider whose account isn't linked to one of Pley's");
         return Err("not_linked");
     };
     if disabled {
         return Err("disabled");
-    }
-    if admin && plain_http(link.issuer) {
-        tracing::info!("'{username}' was refused the sign-in provider: it is plain HTTP, and they're an administrator");
-        return Err("not_for_administrators");
     }
     let _ = sqlx::query("UPDATE provider_links SET last_used_at = ?, shown_as = ? WHERE issuer = ? AND subject = ?")
         .bind(crate::util::now())
@@ -525,22 +476,15 @@ async fn go_on(
     let secure = is_https(&pending.address);
     // The provider is one factor, whatever it says of how the person
     // signed in there.
-    let began = began_at(&pending.issuer);
     if owes_second_step(state, user_id, Strength::One).await.map_err(|_| "unavailable")? {
-        let ticket = state
-            .providers
-            .ticket(user_id, username, pending.return_to.clone(), secure, began, source)
-            .map_err(|_| "busy")?;
+        let ticket =
+            state.providers.ticket(user_id, username, pending.return_to.clone(), secure, source).map_err(|_| "busy")?;
         let cookie = cookie(PENDING_COOKIE, &ticket, secure, "Strict", TICKET_LIFETIME);
         let location = format!("/login?continue=provider&next={}", encoded(&pending.return_to));
         return Ok((location, vec![cookie]));
     }
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
-    let token = state.auth.create_session_by(user_id, agent, ip, began).await.map_err(|err| match err {
-        // Made an administrator since the provider answered.
-        AppError::Forbidden(_) if began != Began::Otherwise => "not_for_administrators",
-        _ => "unavailable",
-    })?;
+    let token = state.auth.create_session(user_id, agent, ip).await.map_err(|_| "unavailable")?;
     tracing::info!("'{username}' signed in with the sign-in provider");
     let session = crate::auth::session_cookie(&token, secure || forwarded_https(headers));
     Ok((pending.return_to.clone(), vec![session]))
@@ -567,9 +511,7 @@ async fn linked(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>
 /// Confirms the session `session` of `user_id`, when `link`'s person is
 /// the one the account is linked to. The provider is one factor, as at
 /// sign-in: an account with two-step sign-in is only half confirmed, and
-/// gives its code to `POST /api/me/confirm` next, from Account. What a
-/// provider over plain HTTP confirms is marked so: it adds no passkey and
-/// sets no PIN.
+/// gives its code to `POST /api/me/confirm` next, from Account.
 async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLink<'_>) -> Done {
     let linked: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM provider_links l JOIN sessions s ON s.user_id = l.user_id
@@ -586,10 +528,10 @@ async fn confirmed_as(state: &AppState, user_id: i64, session: &str, link: NewLi
         return Err("not_linked");
     }
     if owes_second_step(state, user_id, Strength::One).await.map_err(|_| "unavailable")? {
-        state.providers.half_confirm(session, user_id, plain_http(link.issuer));
+        state.providers.half_confirm(session, user_id);
         return Ok((format!("{ACCOUNT}?provider=second_step"), Vec::new()));
     }
-    sign_in::confirm(&state.db, session, plain_http(link.issuer)).await.map_err(|_| "unavailable")?;
+    sign_in::confirm(&state.db, session).await.map_err(|_| "unavailable")?;
     Ok((format!("{ACCOUNT}?provider=confirmed"), Vec::new()))
 }
 
@@ -639,8 +581,7 @@ pub async fn continue_sign_in(
     .await?;
     state.providers.spend(&value);
     tracing::info!("'{}' signed in with the sign-in provider and a second step", ticket.username);
-    // The second step doesn't change how the sign-in began.
-    let mut response = login_response_by(&state, ticket.user_id, &headers, ip.as_deref(), codes, ticket.began).await?;
+    let mut response = login_response(&state, ticket.user_id, &headers, ip.as_deref(), codes).await?;
     if let Ok(clear) = HeaderValue::from_str(&clear(PENDING_COOKIE, secure)) {
         response.headers_mut().append(header::SET_COOKIE, clear);
     }
@@ -659,13 +600,9 @@ pub struct LinkDto {
 }
 
 /// The provider's name and whom at it `user`'s account is linked to, for
-/// `GET /api/me/sign-in`: `None` while no provider is on, and for an
-/// administrator at a plain-HTTP one.
+/// `GET /api/me/sign-in`: `None` while no provider is on.
 pub(crate) async fn mine(state: &AppState, user: &AuthUser) -> ApiResult<Option<(String, Option<LinkDto>)>> {
     let Ok(provider) = state.providers.active().await else { return Ok(None) };
-    if user.account_admin && plain_http(&provider.issuer) {
-        return Ok(None);
-    }
     let link: Option<LinkDto> =
         sqlx::query_as("SELECT shown_as, created_at, last_used_at FROM provider_links WHERE user_id = ?")
             .bind(user.id)
@@ -686,7 +623,6 @@ pub async fn link(
 ) -> ApiResult<Response> {
     let session = session_of(&user, token.as_deref())?;
     signs_in_by_itself(&state, &user).await?;
-    not_an_administrator_over_http(&state, &user).await?;
     confirmed(&state, &user, &session).await?;
     let address = reached(&state, &headers)?;
     let purpose = Purpose::Link { user_id: user.id, session };
@@ -715,7 +651,6 @@ pub async fn confirm(
     if !linked {
         return Err(AppError::not_found("this account isn't linked to the sign-in provider"));
     }
-    not_an_administrator_over_http(&state, &user).await?;
     // An account that signs in with its passkey confirms with it: the
     // provider and no code would be less than its sign-in takes.
     if state.providers.on() && !confirm_kinds(&state, &user).await?.contains(&"provider") {

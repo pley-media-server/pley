@@ -115,7 +115,6 @@
       "name": "Nazwa",
       "nameHint": "Widoczna na przycisku logowania.",
       "issuer": "Wystawca",
-      "plainHttp": "Zwykły HTTP: każdy w sieci może podszyć się pod dostawcę. Administratorzy nie mogą się przez niego logować.",
       "clientId": "Identyfikator klienta",
       "clientSecret": "Sekret klienta",
       "clientSecretHint": "Puste dla klienta publicznego.",

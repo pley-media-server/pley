@@ -639,9 +639,7 @@ information page shows only what lists carry (Kodi).
   - a managed profile without a PIN can't be switched to;
   - from a session begun with Tailscale, or switched to from one, an
     administrator's profile can't be switched to at all (`403
-    not_from_tailscale`): administrators don't sign in with Tailscale.
-    Nor from one begun with a sign-in provider over plain HTTP (`403
-    not_from_provider`);
+    not_from_tailscale`): administrators don't sign in with Tailscale;
   - while the server requires two-step sign-in, a profile with a password
     that doesn't use it yet: its password, whatever else it has and
     whoever switches (`403` without one). Then it sets two-step sign-in up
@@ -788,8 +786,7 @@ type Status =
   answers CORS. The sign-in page shows what it lists and nothing else, and
   starts none of them by itself.
 - `/api/me/sign-in` lists the password, then each way that is on. An
-  administrator at a plain-HTTP provider, and any administrator for
-  Tailscale, gets no entry for it. `here` (Tailscale) is who this
+  administrator gets no entry for Tailscale. `here` (Tailscale) is who this
   connection comes from, when it can link. `confirm_with` are the kinds
   the account confirms with (`password`, `passkey`, `provider`). A managed
   profile has no ways and confirms with none.
@@ -809,11 +806,11 @@ type Status =
 - `linked` counts the accounts linked to the provider or the tailnet;
   `redirect_uris` are what to register at the provider.
 - Turning a way off keeps what accounts have of it (passkeys, links),
-  which count for nothing until it is on again. Passkeys can't be turned
-  off while an account signs in with nothing else (`409`). Turned off on a
-  server that requires two-step sign-in, accounts left without a second
-  step are signed out, and set up an authenticator app at their next
-  sign-in.
+  which count for nothing until it is on again. No way can be turned off
+  while an account signs in with nothing else (`409`). When passkeys are
+  turned off on a server that requires two-step sign-in, accounts left
+  without a second step are signed out, and set up an authenticator app at
+  their next sign-in.
 
 #### Passkeys
 
@@ -847,10 +844,7 @@ type Status =
 - Adding and removing a passkey take a session confirmed within 5 minutes
   (`403 confirm` without); adding, Pley's page at a public address; never
   an app's token or a managed profile. An account keeps 20 at most; one
-  already added anywhere is `409`. A provider over plain HTTP confirms no
-  one for adding a passkey, with the account's code or not: `403 confirm`
-  again, with why, for an account with a password or a passkey to confirm
-  with, and `403 confirm_another_way` for one with neither.
+  already added anywhere is `409`.
 - Removing a passkey signs the account out everywhere but this session,
   its apps too, as a new password does. The last way an account signs in
   isn't removed (`409`); nor, while the server requires two-step sign-in,
@@ -887,8 +881,8 @@ or by accepting an invitation with it.
   `<issuer>/.well-known/openid-configuration`, naming itself exactly as
   typed (a slash at the end counts), with the authorization code flow and
   PKCE (`S256`). `400` says what is wrong. The issuer is `https`; plain
-  `http` only on this computer or the local network, and either scheme
-  is written so, in lower case. Without
+  `http` only on the server's own computer, and either scheme is written
+  so, in lower case. Without
   `client_secret` the secret kept stays; `""` removes it. The secret never
   comes back in an answer, and is kept sealed with a key derived from
   `secret.key`. The issuer doesn't change while accounts are linked to it
@@ -933,21 +927,13 @@ or by accepting an invitation with it.
   the provider said no), `unavailable`, `off`, `busy` (5 refused answers
   from an address in 15 minutes), `not_linked`, `disabled`, `signed_out`,
   `linked_elsewhere` (that person is linked to another account),
-  `already_linked`, `taken` (the username), `invite`,
-  `not_for_administrators` (an administrator, at a plain-HTTP issuer:
-  anyone on its network could answer for it; `link` and `confirm` are `403
-  not_for_administrators` there too). An account linked there that is
-  made an administrator is signed out everywhere, its apps too: its
-  sessions may have come from the provider. A session begun there doesn't
-  switch to an administrator's profile (`POST /api/auth/switch`: `403
-  not_from_provider`).
+  `already_linked`, `taken` (the username), `invite`.
 - `confirm` signs in again at the provider: when it is the person the
   account is linked to, the session is confirmed as `/api/me/confirm`
   does, and the answer goes on to `/account/security?provider=confirmed`.
   An account with two-step sign-in goes on to
   `/account/security?provider=second_step` instead, and sends
-  `/api/me/confirm` its `{ code }` within 5 minutes. At a plain-HTTP
-  issuer, what it confirms adds no [passkey](#passkeys) and sets no PIN.
+  `/api/me/confirm` its `{ code }` within 5 minutes.
 - `DELETE /api/me/provider` takes a confirmed session, and is `409` when
   the provider is the account's only way in. Signing out at the provider
   doesn't sign out of Pley, and removing someone there doesn't end their
@@ -1517,9 +1503,9 @@ apps allowed `profiles` move to another profile of the household. Send
   nothing.
 - The rules are the web app's [switch](#auth), from the rights of the
   profile the app acts as, without the administrators' exemption. An app
-  allowed from a session begun with Tailscale, or with a sign-in provider
-  over plain HTTP, is held to that session's rule: it never switches to an
-  administrator's profile, with a PIN or a cast's `ticket`.
+  allowed from a session begun with Tailscale is held to that session's
+  rule: it never switches to an administrator's profile, with a PIN or a
+  cast's `ticket`.
 - Switching to the current profile with its `pin` checks that PIN (a TV
   asking "Who's watching?" at start). It follows a switch's rules (the
   same wrong-PIN answers, throttle and lock, counted with switches to it);
@@ -1543,7 +1529,7 @@ apps allowed `profiles` move to another profile of the household. Send
 | `invalid_grant`, `"reason": "pin_locked"` | its PIN stopped working after 100 wrong ones in a row |
 | `invalid_grant`, `"reason": "throttled"` | too many wrong PINs for it lately (5 in 15 minutes) |
 | `invalid_grant`, `"reason": "browser"` | it can see more than the app's profile and has no PIN: sign in to the app again and pick it in the browser (apps never see passwords) |
-| `invalid_grant`, `"reason": "not_allowed"` | not a household profile, disabled, or can see more with neither PIN nor password; or an administrator's, for an app allowed from a session begun with Tailscale or a provider over plain HTTP |
+| `invalid_grant`, `"reason": "not_allowed"` | not a household profile, disabled, or can see more with neither PIN nor password; or an administrator's, for an app allowed from a session begun with Tailscale |
 | `invalid_grant`, `"reason": "ticket_spent"` | a cast's `ticket` that expired, was spent, or isn't this app's for this switch |
 | `invalid_grant` | the refresh token doesn't work, as for a refresh (a spent one ends the grant) |
 | `503 temporarily_unavailable` | Pley is too busy to check the PIN now: nothing is counted, try again |
@@ -4675,8 +4661,7 @@ would.
     receiver isn't an app (`device_id` `app-…`): a browser's or the desktop
     app's sign-in would stay one with administrator rights, where an app's
     tokens never have them; or is an administrator's and the receiver is
-    an app allowed from a session begun with Tailscale or a provider over
-    plain HTTP, which never acts as an administrator; then, when the
+    an app allowed from a session begun with Tailscale, which never acts as an administrator; then, when the
     caller's profile has a PIN, `403` `{ code: "pin_needed" }` without
     `pin`, `wrong_pin` for a wrong one, `pin_locked` once it is locked,
     `429` after too many wrong ones, counted and throttled with the
@@ -5624,7 +5609,8 @@ interface Settings {
                                     // and the sign-in provider work at these only
                                     // ([Ways to sign in](#ways-to-sign-in))
   passkey_sign_in: boolean;         // people sign in with passkeys ([Passkeys](#passkeys)); off by
-                                    // default. 409 to turn off while an account signs in with nothing else
+                                    // default. 409 to turn off this or either of the next two while an
+                                    // account signs in with nothing else
   provider_sign_in: boolean;        // people sign in with the provider set up
                                     // ([The sign-in provider](#the-sign-in-provider)); off by default. 400
                                     // to turn on with none set up, or with no public address

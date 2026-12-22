@@ -145,8 +145,8 @@ protect your server.
 
 - Off until an administrator turns them on (**Settings → Sign-in**). Off,
   an account's passkeys count for nothing: they sign nobody in, confirm
-  nothing and meet no requirement. They can't be turned off while an
-  account signs in with nothing else.
+  nothing and meet no requirement. No way to sign in can be turned off
+  while an account signs in with nothing else.
 - A passkey signs in by itself: it is discoverable and always verifies
   the person (a fingerprint, a face, the device's PIN), so it is two steps
   in one, and meets a server's requirement of two-step sign-in. It is
@@ -172,9 +172,7 @@ protect your server.
 - Adding or removing one takes what signing in takes, given within the
   last 5 minutes: the password and code, a passkey, or the provider and
   the account's code. Being on a linked Tailscale device confirms
-  nothing, and a provider over plain HTTP confirms no one for adding
-  one. Removing one signs the account out
-  everywhere else, its apps too. The last way an account signs in can't
+  nothing. Removing one signs the account out everywhere else, its apps too. The last way an account signs in can't
   be removed; `pley reset-password` stays the way back, and removes the
   account's passkeys with its two-step sign-in.
 - Failed passkeys are limited to 5 every 15 minutes from each address
@@ -202,30 +200,11 @@ protect your server.
 - Pley fetches the provider's discovery document, keys and tokens with no
   proxy, redirects or compression, with timeouts and size limits (64 KiB,
   the keys 256 KiB), from public addresses only, apart from the issuer's
-  own host, which an administrator typed. Plain HTTP only for an issuer on
-  the local network, and only to its private addresses. Keys are kept an
-  hour; an unknown key id fetches them again at most once a minute.
-- Over plain HTTP, anyone on that network can answer as the provider and
-  sign in as the people linked to it, so administrators don't: their
-  accounts can't link or confirm there, sign-ins refuse them, and an
-  account that signs in only that way isn't made an administrator. One
-  linked there that is made an administrator is signed out everywhere,
-  browsers and apps, since any of its sessions may have come from the
-  provider, and a sign-in there still waiting for its second step ends.
-  A session such a provider began, with a second step after it or not,
-  and one switched to from it, never switches to an administrator's
-  profile, PIN or not, and ends when the profile it is on is made an
-  administrator. No session that began so is ever written for an
-  administrator's account, whatever was checked before. An app allowed
-  from such a session, a TV at `/link` included, carries how it began
-  through every refresh and switch: it never acts as an administrator's
-  profile either, by a PIN or by a cast, and ends when the profile it is
-  on, or whoever allowed it, is made an administrator, as do the tokens
-  for other apps made in such a session. Such a provider's word, with the
-  account's code or not, adds no passkey either, and sets no PIN: a
-  passkey would sign in by itself from then on, a PIN switch to the
-  profile from another, and as an administrator once the account is made
-  one. The account's password, or a passkey it has, confirms it for that.
+  own host, which an administrator typed. HTTPS only, on the local
+  network too, since anyone on the network between could otherwise answer
+  as the provider and sign in as the people linked to it; plain HTTP only
+  to one on the server's own computer. Keys are kept an hour; an unknown
+  key id fetches them again at most once a minute.
 - An account is linked to someone at the provider by the issuer and
   subject only, from Account after confirming who one is, or by accepting
   an invitation with the provider. Never by an email address or name:
@@ -279,9 +258,12 @@ protect your server.
   administrator's, along with the sessions Tailscale began, and signing in
   refuses them. A session begun with Tailscale, and one switched to from
   it, never switches to an administrator's profile, PIN or not, and is
-  never written for an administrator's account; an app allowed from one,
-  and a token for other apps made in one, are held to what they are with
-  a provider over plain HTTP. Unlinking signs the account out everywhere
+  never written for an administrator's account. An app allowed from such
+  a session, a TV at `/link` included, carries how it began through every
+  refresh and switch: it never acts as an administrator's profile either,
+  by a PIN or by a cast. It ends when the profile it is on, or whoever
+  allowed it, is made an administrator, as do the tokens for other apps
+  made in such a session. Unlinking signs the account out everywhere
   else. An administrator can remove
   someone's provider and Tailscale links from Users, which signs them out;
   a new password leaves passkeys and links, as Account says. Accounts

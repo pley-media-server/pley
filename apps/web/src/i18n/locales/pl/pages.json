@@ -704,7 +704,6 @@
     "turnOnAndSwitch": "Włącz i przełącz",
     "cantLoad": "Nie udało się wczytać profili",
     "locked": "Profil {{name}} widzi więcej niż twój: administrator może nadać mu PIN, aby można było się na niego przełączyć.",
-    "notFromProvider": "To urządzenie zalogowało się przez logowanie jednokrotne, z którego administratorzy nie mogą tu korzystać. Wyloguj się, a potem zaloguj jako {{name}}.",
     "notFromTailscale": "To urządzenie zalogowało się przez Tailscale, z którego administratorzy nie mogą korzystać. Wyloguj się, a potem zaloguj jako {{name}}.",
     "continueAs": "Kontynuuj jako {{name}}"
   },

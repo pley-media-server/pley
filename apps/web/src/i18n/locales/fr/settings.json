@@ -114,7 +114,6 @@
       "name": "Nom",
       "nameHint": "Affiché sur le bouton de connexion.",
       "issuer": "Émetteur",
-      "plainHttp": "HTTP simple : n’importe qui sur le réseau peut se faire passer pour le fournisseur. Les administrateurs ne peuvent pas se connecter avec lui.",
       "clientId": "ID client",
       "clientSecret": "Secret client",
       "clientSecretHint": "Vide pour un client public.",

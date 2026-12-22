@@ -141,7 +141,7 @@ pub async fn put_settings(
 
 /// Refuses a change to how people sign in that can't work, or would lock
 /// someone out: the provider turned on with none set up or no public
-/// address for it to answer at, and passkeys turned off while an account
+/// address for it to answer at, and a way turned off while an account
 /// signs in with nothing else.
 async fn sign_in_can_change(
     state: &AppState,
@@ -160,23 +160,30 @@ async fn sign_in_can_change(
             ));
         }
     }
-    if patch.passkey_sign_in == Some(false) && before.passkey_sign_in {
-        let mut after = before.clone();
-        after.passkey_sign_in = false;
-        after.provider_sign_in = provider_on;
-        after.tailscale_sign_in = patch.tailscale_sign_in.unwrap_or(before.tailscale_sign_in);
+    let mut after = before.clone();
+    after.passkey_sign_in = patch.passkey_sign_in.unwrap_or(before.passkey_sign_in);
+    after.provider_sign_in = provider_on;
+    after.tailscale_sign_in = patch.tailscale_sign_in.unwrap_or(before.tailscale_sign_in);
+    let turned_off = (before.passkey_sign_in && !after.passkey_sign_in)
+        || (before.provider_sign_in && !after.provider_sign_in)
+        || (before.tailscale_sign_in && !after.tailscale_sign_in);
+    if turned_off {
         let mut conn = state.db.read.acquire().await?;
-        let with_passkeys: Vec<i64> =
-            sqlx::query_scalar("SELECT DISTINCT user_id FROM passkeys").fetch_all(&mut *conn).await?;
-        let mut only = 0;
-        for id in with_passkeys {
-            if crate::sign_in::ways_in(&mut conn, id, &after).await?.count() == 0 {
-                only += 1;
+        let without_password: Vec<i64> =
+            sqlx::query_scalar("SELECT id FROM users WHERE password_hash LIKE '!%' AND NOT managed AND NOT disabled")
+                .fetch_all(&mut *conn)
+                .await?;
+        let mut locked_out = 0;
+        for id in without_password {
+            if crate::sign_in::ways_in(&mut conn, id, before).await?.count() > 0
+                && crate::sign_in::ways_in(&mut conn, id, &after).await?.count() == 0
+            {
+                locked_out += 1;
             }
         }
-        if only > 0 {
+        if locked_out > 0 {
             return Err(AppError::conflict(format!(
-                "{only} account(s) sign in only with a passkey: give them a password first (Settings → Users)"
+                "{locked_out} account(s) would have no way to sign in: give them a password first (Settings → Users)"
             )));
         }
     }

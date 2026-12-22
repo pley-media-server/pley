@@ -1854,10 +1854,10 @@ async fn a_freer_profile_casts_to_another_profiles_device_only_with_its_pin() {
 }
 
 #[tokio::test]
-async fn an_administrator_doesnt_cast_to_an_app_begun_a_way_administrators_dont_sign_in() {
-    // The viewer's TV was allowed from a session Tailscale began, or a
-    // provider over plain HTTP: it never acts as an administrator, and a
-    // cast gets it there no more than the PIN does.
+async fn an_administrator_doesnt_cast_to_an_app_begun_with_tailscale() {
+    // The viewer's TV was allowed from a session Tailscale began: it never
+    // acts as an administrator, and a cast gets it there no more than the
+    // PIN does.
     let w = world().await;
     let app = &w.app;
     let admin_id = id_of(&w, &w.admin).await;
@@ -1865,28 +1865,24 @@ async fn an_administrator_doesnt_cast_to_an_app_begun_a_way_administrators_dont_
     assert_eq!(pinned.status, StatusCode::NO_CONTENT, "{}", pinned.text());
     let (access, refresh) = app.app_token(w.viewer_id, "library play profiles").await;
     let mut tv = stream(&w, &access, "receiver=tv-1&casts=item,switch").await;
-    let began = async |set: &'static str, on: bool| {
-        sqlx::query(set).bind(on).execute(&app.state.db.write).await.unwrap();
+    let by_tailscale = async |on: bool| {
+        sqlx::query("UPDATE app_grants SET by_tailscale = ?").bind(on).execute(&app.state.db.write).await.unwrap();
     };
-    let by_tailscale = "UPDATE app_grants SET by_tailscale = ?";
-    let by_plain_provider = "UPDATE app_grants SET by_plain_provider = ?";
     let body = json!({"item_id": w.film, "profile_id": w.viewer_id, "pin": "2468"});
-    for (column, words) in [(by_tailscale, "Tailscale"), (by_plain_provider, "plain HTTP")] {
-        began(column, true).await;
-        let refused = cast(&w, &w.admin, "tv-1", body.clone()).await;
-        assert_eq!((refused.status, &refused.body["code"]), (StatusCode::FORBIDDEN, &json!("not_allowed")));
-        assert!(refused.body["message"].as_str().unwrap().contains(words), "{}", refused.text());
-        // Another member's cast switches it, as any app.
-        let sent = cast(&w, &w.other, "tv-1", json!({"item_id": w.film, "profile_id": w.viewer_id})).await;
-        assert_eq!(sent.status, StatusCode::ACCEPTED, "{}", sent.text());
-        assert!(heard_cast(&mut tv).await["switch_ticket"].is_string());
-        began(column, false).await;
-    }
+    by_tailscale(true).await;
+    let refused = cast(&w, &w.admin, "tv-1", body.clone()).await;
+    assert_eq!((refused.status, &refused.body["code"]), (StatusCode::FORBIDDEN, &json!("not_allowed")));
+    assert!(refused.body["message"].as_str().unwrap().contains("Tailscale"), "{}", refused.text());
+    // Another member's cast switches it, as any app.
+    let sent = cast(&w, &w.other, "tv-1", json!({"item_id": w.film, "profile_id": w.viewer_id})).await;
+    assert_eq!(sent.status, StatusCode::ACCEPTED, "{}", sent.text());
+    assert!(heard_cast(&mut tv).await["switch_ticket"].is_string());
+    by_tailscale(false).await;
     // A ticket issued before doesn't switch it either.
     let sent = cast(&w, &w.admin, "tv-1", body).await;
     assert_eq!(sent.status, StatusCode::ACCEPTED, "{}", sent.text());
     let ticket = heard_cast(&mut tv).await["switch_ticket"].as_str().unwrap().to_owned();
-    began(by_tailscale, true).await;
+    by_tailscale(true).await;
     let admin = admin_id.to_string();
     let pairs = [
         ("grant_type", SWITCH),

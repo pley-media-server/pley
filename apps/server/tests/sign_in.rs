@@ -221,7 +221,7 @@ async fn an_account_without_a_password_confirms_before_changing_its_pin() {
 
     // Confirmed (as a passkey does), it may; five minutes later, no more.
     let session = pley::auth::hash_token(&bob);
-    pley::sign_in::confirm(&app.state.db, &session, false).await.unwrap();
+    pley::sign_in::confirm(&app.state.db, &session).await.unwrap();
     let set = app.put("/api/me/pin", &bob, json!({"pin": "1234"})).await;
     assert_eq!(set.status, StatusCode::NO_CONTENT, "{}", set.text());
     sqlx::query("UPDATE sessions SET confirmed_at = ? WHERE token_hash = ?")

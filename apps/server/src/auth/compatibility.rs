@@ -336,8 +336,8 @@ pub async fn create(
     // session, since whoever asked was checked.
     let row: Option<TokenRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "INSERT INTO compatibility_tokens (user_id, name, scope, allowed_from, token_hash, created_at, expires_at,
-                                           by_tailscale, by_plain_provider)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+                                           by_tailscale)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?
          WHERE NOT (? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))
          RETURNING {COLUMNS}"
     )))
@@ -349,7 +349,6 @@ pub async fn create(
     .bind(now)
     .bind(now + IDLE_SECS)
     .bind(began == Began::Tailscale)
-    .bind(began == Began::PlainProvider)
     .bind(began != Began::Otherwise)
     .bind(user_id)
     .fetch_optional(&mut *tx)
@@ -420,7 +419,7 @@ pub async fn delete_for_within(conn: &mut sqlx::SqliteConnection, user_id: i64) 
 /// transaction, as the account is made an administrator. Whoever commits it
 /// has the cache forget them ([`super::AuthService::forget_user`]).
 pub async fn delete_begun_for_within(conn: &mut sqlx::SqliteConnection, user_id: i64) -> Result<(), AppError> {
-    sqlx::query("DELETE FROM compatibility_tokens WHERE user_id = ? AND (by_tailscale OR by_plain_provider)")
+    sqlx::query("DELETE FROM compatibility_tokens WHERE user_id = ? AND by_tailscale")
         .bind(user_id)
         .execute(conn)
         .await?;
@@ -525,17 +524,15 @@ mod tests {
     async fn a_token_from_a_session_administrators_dont_sign_in_with_is_never_an_administrators() {
         let dir = crate::testing::tempdir();
         let db = database(dir.path()).await;
-        for began in [Began::Tailscale, Began::PlainProvider] {
-            // Ann is an administrator, Bob isn't.
-            assert!(matches!(create(&db, 1, &tool("play"), began).await, Err(AppError::Forbidden(_))));
-            create(&db, 2, &tool("play"), began).await.unwrap();
-        }
+        // Ann is an administrator, Bob isn't.
+        assert!(matches!(create(&db, 1, &tool("play"), Began::Tailscale).await, Err(AppError::Forbidden(_))));
+        create(&db, 2, &tool("play"), Began::Tailscale).await.unwrap();
         create(&db, 1, &tool("play"), Began::Otherwise).await.unwrap();
         let kept: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM compatibility_tokens ORDER BY id")
             .fetch_all(&db.read)
             .await
             .unwrap();
-        assert_eq!(kept, [2, 2, 1]);
+        assert_eq!(kept, [2, 1]);
         // Bob is made one: those end, and Ann's stays.
         let mut conn = db.write.acquire().await.unwrap();
         delete_begun_for_within(&mut conn, 2).await.unwrap();

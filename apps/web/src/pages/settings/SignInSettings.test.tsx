@@ -172,7 +172,6 @@ describe("SignInSettings", () => {
 
     await user.type(within(dialog).getByLabelText("Name"), "Home ID");
     await user.type(within(dialog).getByLabelText("Issuer"), "http://nowhere.example.com");
-    expect(within(dialog).getByText(/Plain HTTP: anyone on the network can pose as the provider/)).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Client ID"), "pley");
     await user.click(save);
     // What the server says of the issuer stays in the dialog.

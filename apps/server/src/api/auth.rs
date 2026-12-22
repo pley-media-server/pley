@@ -728,9 +728,6 @@ pub(crate) enum SwitchError {
     NoWayIn,
     /// An administrator's profile, from a session begun with Tailscale.
     NotFromTailscale,
-    /// An administrator's profile, from a session begun with a sign-in
-    /// provider over plain HTTP.
-    NotFromProvider,
     /// A freer profile without a PIN, and no password was given.
     PasswordNeeded,
     /// A profile that has to set up two-step sign-in, which the server
@@ -770,7 +767,6 @@ impl From<SwitchError> for AppError {
             SwitchError::WrongPin => AppError::ForbiddenAs("wrong_pin", "wrong PIN".to_owned()),
             SwitchError::NoWayIn => AppError::forbidden(NO_WAY_IN),
             SwitchError::NotFromTailscale => AppError::ForbiddenAs("not_from_tailscale", NOT_FROM_TAILSCALE.to_owned()),
-            SwitchError::NotFromProvider => AppError::ForbiddenAs("not_from_provider", NOT_FROM_PROVIDER.to_owned()),
             SwitchError::PasswordNeeded => {
                 AppError::forbidden("this profile can see more than yours: it needs its password")
             }
@@ -790,15 +786,11 @@ pub(crate) const NO_WAY_IN: &str =
     "this profile can see more than yours: an administrator can give it a PIN to switch to it";
 pub(crate) const NOT_FROM_TAILSCALE: &str = "this device signed in with Tailscale, which administrators don't: \
     sign out, then sign in to the administrator's account";
-pub(crate) const NOT_FROM_PROVIDER: &str = "this device signed in with a provider over plain HTTP, which \
-    administrators don't: sign out, then sign in to the administrator's account";
 pub(crate) const TICKET_SPENT: &str = "this cast's switch has expired or was used: cast again";
 pub(crate) const CAST_NEEDS_PIN: &str =
     "this device's profile can see less than yours: give your profile a PIN to cast to it";
 pub(crate) const CAST_ADMIN_TO_TAILSCALE: &str = "an administrator's profile isn't cast to a device that signed in \
     with Tailscale, which administrators don't: sign in to the administrator's account there";
-pub(crate) const CAST_ADMIN_TO_PROVIDER: &str = "an administrator's profile isn't cast to a device that signed in \
-    with a provider over plain HTTP, which administrators don't: sign in to the administrator's account there";
 pub(crate) const CAST_ADMIN_TO_BROWSER: &str = "an administrator's profile isn't cast to a browser or the desktop app, \
     which would stay signed in with its administrator rights: switch to it there";
 pub(crate) const SET_UP_FIRST: &str =
@@ -813,10 +805,9 @@ pub(crate) const SET_UP_FIRST: &str =
 /// a profile at least as free, until it gets a PIN. Attempts are throttled
 /// per profile (`profile:{id}`) and wrong PINs counted in a row
 /// (`users.pin_failures`), for the web app and apps alike. A session begun
-/// with Tailscale, which whoever reached a linked device has, or with a
-/// sign-in provider over plain HTTP, which anyone on its network can answer
-/// for (`began`), doesn't switch to an administrator's profile at all, nor
-/// does an app allowed from one: they sign in to it.
+/// with Tailscale, which whoever reached a linked device has (`began`),
+/// doesn't switch to an administrator's profile at all, nor does an app
+/// allowed from one: they sign in to it.
 ///
 /// While the server requires two-step sign-in, a profile that has to set it
 /// up takes its password whatever else it has, administrators' switches
@@ -889,7 +880,6 @@ pub(crate) async fn check_switch(
 fn not_held_back(began: Began) -> Result<(), SwitchError> {
     match began {
         Began::Tailscale => Err(SwitchError::NotFromTailscale),
-        Began::PlainProvider => Err(SwitchError::NotFromProvider),
         Began::Otherwise => Ok(()),
     }
 }

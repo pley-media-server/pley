@@ -204,8 +204,8 @@ pub async fn issue(db: &Db, grant: NewGrant) -> Result<(Issued, Vec<i64>), Issue
     // administrators don't sign in with stays out of their profiles too.
     let mut began = Began::Otherwise;
     if let Some(session_hash) = &grant.session_hash {
-        let signed_in: Option<(bool, bool)> = sqlx::query_as(
-            "SELECT by_tailscale, by_plain_provider FROM sessions
+        let signed_in: Option<bool> = sqlx::query_scalar(
+            "SELECT by_tailscale FROM sessions
              WHERE token_hash = ? AND user_id = ? AND expires_at > ?",
         )
         .bind(session_hash)
@@ -213,15 +213,15 @@ pub async fn issue(db: &Db, grant: NewGrant) -> Result<(Issued, Vec<i64>), Issue
         .bind(now)
         .fetch_optional(&mut *tx)
         .await?;
-        let Some((by_tailscale, by_plain_provider)) = signed_in else {
+        let Some(by_tailscale) = signed_in else {
             return Err(IssueError::SignedOut);
         };
-        began = Began::of(by_tailscale, by_plain_provider);
+        began = Began::of(by_tailscale);
     }
     let grant_id: i64 = sqlx::query_scalar(
         "INSERT INTO app_grants (id, user_id, approved_by, client_id, client_name, scope, created_at, last_used_at,
-                                 expires_at, ends_at, user_agent, last_ip, by_tailscale, by_plain_provider)
-         VALUES ((SELECT last + 1 FROM grant_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                 expires_at, ends_at, user_agent, last_ip, by_tailscale)
+         VALUES ((SELECT last + 1 FROM grant_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
     )
     .bind(grant.user_id)
     .bind(grant.approved_by)
@@ -235,7 +235,6 @@ pub async fn issue(db: &Db, grant: NewGrant) -> Result<(Issued, Vec<i64>), Issue
     .bind(agent(grant.user_agent.as_deref()))
     .bind(&grant.ip)
     .bind(began == Began::Tailscale)
-    .bind(began == Began::PlainProvider)
     .fetch_one(&mut *tx)
     .await?;
     let access_expires = capped(now + ACCESS_TOKEN_SECS, ends_at);
@@ -412,36 +411,21 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
     let now = now();
     let mut tx = db.write.begin().await?;
     #[allow(clippy::type_complexity)]
-    let row: Option<(
-        i64,
-        i64,
-        Option<i64>,
-        String,
-        String,
-        i64,
-        bool,
-        i64,
-        Option<i64>,
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-    )> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT t.grant_id, t.expires_at, t.used_at, g.client_id, g.scope, g.approved_by, g.by_cast,
-                    g.expires_at, g.ends_at, u.disabled, a.disabled, {} OR {}, g.by_tailscale,
-                    g.by_plain_provider
+    let row: Option<(i64, i64, Option<i64>, String, String, i64, bool, i64, Option<i64>, bool, bool, bool, bool)> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT t.grant_id, t.expires_at, t.used_at, g.client_id, g.scope, g.approved_by, g.by_cast,
+                    g.expires_at, g.ends_at, u.disabled, a.disabled, {} OR {}, g.by_tailscale
              FROM app_tokens t
              JOIN app_grants g ON g.id = t.grant_id
              JOIN users u ON u.id = g.user_id
              JOIN users a ON a.id = g.approved_by
              WHERE t.token_hash = ? AND t.kind = 'refresh'",
-        super::without_two_step("u"),
-        super::without_two_step("a")
-    )))
-    .bind(&key)
-    .fetch_optional(&mut *tx)
-    .await?;
+            super::without_two_step("u"),
+            super::without_two_step("a")
+        )))
+        .bind(&key)
+        .fetch_optional(&mut *tx)
+        .await?;
     let Some((
         grant_id,
         token_expires,
@@ -456,7 +440,6 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
         approver_off,
         no_two_step,
         by_tailscale,
-        by_plain_provider,
     )) = row
     else {
         return Err(RefreshError::Invalid("unknown refresh token"));
@@ -513,7 +496,7 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
         compatibility: None,
         shows_audiobooks: false,
     };
-    let began = Began::of(by_tailscale, by_plain_provider);
+    let began = Began::of(by_tailscale);
     Ok(Holder { grant_id, client_id: owner, scopes, approved_by, began, user })
 }
 
@@ -575,7 +558,7 @@ pub async fn switch_profile(db: &Db, input: SwitchInput) -> Result<(Issued, Vec<
     let row: Option<(String, Option<i64>)> = sqlx::query_as(
         "UPDATE app_grants SET user_id = ?, by_cast = ?, last_used_at = ?, expires_at = ?, user_agent = ?, last_ip = ?
          WHERE id = ?
-           AND NOT ((by_tailscale OR by_plain_provider) AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))
+           AND NOT (by_tailscale AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))
          RETURNING scope, ends_at",
     )
     .bind(input.user_id)
@@ -783,25 +766,22 @@ pub async fn delete_for_within(conn: &mut SqliteConnection, user_id: i64) -> Res
 /// commits it has the cache forget them
 /// ([`super::AuthService::forget_user`]).
 pub async fn delete_begun_for_within(conn: &mut SqliteConnection, user_id: i64) -> Result<(), AppError> {
-    sqlx::query(
-        "DELETE FROM app_grants WHERE (user_id = ? OR approved_by = ?) AND (by_tailscale OR by_plain_provider)",
-    )
-    .bind(user_id)
-    .bind(user_id)
-    .execute(conn)
-    .await?;
+    sqlx::query("DELETE FROM app_grants WHERE (user_id = ? OR approved_by = ?) AND by_tailscale")
+        .bind(user_id)
+        .bind(user_id)
+        .execute(conn)
+        .await?;
     Ok(())
 }
 
 /// How the session that allowed grant `grant_id` began; `None` when there
 /// is no such grant.
 pub async fn began(db: &Db, grant_id: i64) -> Result<Option<Began>, AppError> {
-    let by: Option<(bool, bool)> =
-        sqlx::query_as("SELECT by_tailscale, by_plain_provider FROM app_grants WHERE id = ?")
-            .bind(grant_id)
-            .fetch_optional(&db.read)
-            .await?;
-    Ok(by.map(|(tailscale, provider)| Began::of(tailscale, provider)))
+    let by_tailscale: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM app_grants WHERE id = ?")
+        .bind(grant_id)
+        .fetch_optional(&db.read)
+        .await?;
+    Ok(by_tailscale.map(Began::of))
 }
 
 /// Ends the grants of every app but `clients` (pley's own, when apps by

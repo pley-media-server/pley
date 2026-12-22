@@ -168,30 +168,14 @@ pub fn make_room<V>(waiting: &dashmap::DashMap<String, V>, max: usize, made: imp
     }
 }
 
-/// Marks the session `session_hash` as confirmed now: `by_plain_provider`
-/// when the word of a provider reached over plain HTTP is what confirmed
-/// it, with the account's code or not ([`confirmed_by_plain_provider`]).
-pub async fn confirm(db: &Db, session_hash: &str, by_plain_provider: bool) -> sqlx::Result<()> {
-    sqlx::query("UPDATE sessions SET confirmed_at = ?, confirmed_by_plain_provider = ? WHERE token_hash = ?")
+/// Marks the session `session_hash` as confirmed now.
+pub async fn confirm(db: &Db, session_hash: &str) -> sqlx::Result<()> {
+    sqlx::query("UPDATE sessions SET confirmed_at = ? WHERE token_hash = ?")
         .bind(now())
-        .bind(by_plain_provider)
         .bind(session_hash)
         .execute(&db.write)
         .await?;
     Ok(())
-}
-
-/// Whether the last confirmation of the session `session_hash` was a
-/// plain-HTTP provider's word, which anyone on its network can give: it
-/// adds no passkey and sets no PIN, which would work long after, and for an
-/// administrator once the account is made one.
-pub async fn confirmed_by_plain_provider(db: &Db, session_hash: &str) -> sqlx::Result<bool> {
-    let by: Option<bool> = sqlx::query_scalar("SELECT confirmed_by_plain_provider FROM sessions WHERE token_hash = ?")
-        .bind(session_hash)
-        .fetch_optional(&db.read)
-        .await?;
-    // No session is confirmed by nothing.
-    Ok(by.unwrap_or(true))
 }
 
 /// Whether the session `session_hash` of `user_id` was confirmed within
@@ -215,9 +199,7 @@ pub struct WaysIn {
     pub app: bool,
     /// Its passkeys, while passkeys are on.
     pub passkeys: i64,
-    /// Linked to someone at the sign-in provider, while it is on, for an
-    /// account that may sign in with it (an administrator's can't at a
-    /// plain-HTTP one).
+    /// Linked to someone at the sign-in provider, while it is on.
     pub provider: bool,
     /// Linked to someone on the server's tailnet, for an account that isn't
     /// an administrator's (they can't sign in with Tailscale), while
@@ -241,9 +223,7 @@ pub async fn ways_in(conn: &mut sqlx::SqliteConnection, user_id: i64, settings: 
         "SELECT password_hash NOT LIKE '!%' AS password,
                 EXISTS (SELECT 1 FROM two_step WHERE user_id = users.id) AS app,
                 CASE WHEN ?1 THEN (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) ELSE 0 END AS passkeys,
-                ?2 AND EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id)
-                    AND NOT (is_admin AND EXISTS (SELECT 1 FROM sign_in_provider WHERE issuer LIKE 'http://%'))
-                    AS provider,
+                ?2 AND EXISTS (SELECT 1 FROM provider_links WHERE user_id = users.id) AS provider,
                 ?3 AND NOT is_admin AND EXISTS (SELECT 1 FROM tailscale_links WHERE user_id = users.id) AS tailscale
          FROM users WHERE id = ?4",
     )

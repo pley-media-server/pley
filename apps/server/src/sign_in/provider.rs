@@ -18,8 +18,9 @@
 //!   `oauth/fetch.rs` fetches client documents: no proxy, no redirects, no
 //!   compression, timeouts, bounded answers (64 KiB, the JWK set 256 KiB),
 //!   and public addresses only, except the issuer's own host, which an
-//!   administrator typed. Plain HTTP only for an issuer on a private
-//!   address (and every address its name has must be private). Discovery's
+//!   administrator typed. HTTPS always, but for an issuer on this
+//!   computer: over plain HTTP, anyone on the network between could answer
+//!   as the provider and sign in as whoever is linked there. Discovery's
 //!   `issuer` must be the configured issuer byte for byte; it and the JWK
 //!   set are kept an hour, and a key id the set doesn't have fetches it
 //!   again at most once a minute.
@@ -55,7 +56,6 @@ use sha2::{Digest, Sha256};
 use url::Url;
 
 use super::jws::{self, Claims, Expected, Jwk};
-use crate::auth::Began;
 use crate::db::Db;
 use crate::error::AppError;
 use crate::oauth::fetch::is_public;
@@ -163,8 +163,6 @@ pub struct Started {
 #[derive(Debug, Clone, Copy)]
 struct Half {
     user_id: i64,
-    /// The provider was reached over plain HTTP.
-    plain_http: bool,
     at: Instant,
 }
 
@@ -176,8 +174,6 @@ pub struct Ticket {
     pub return_to: String,
     /// Whether its cookie is `__Host-`, at an https address.
     pub secure: bool,
-    /// How its session begins: at a provider over plain HTTP, or not.
-    pub began: Began,
     source: String,
     made: Instant,
     tries: u32,
@@ -663,7 +659,6 @@ impl Providers {
         username: &str,
         return_to: String,
         secure: bool,
-        began: Began,
         source: Option<IpAddr>,
     ) -> Result<String, AppError> {
         let source = super::source_of(source);
@@ -678,7 +673,6 @@ impl Providers {
             username: username.to_owned(),
             return_to,
             secure,
-            began,
             source,
             made: Instant::now(),
             tries: 0,
@@ -708,20 +702,17 @@ impl Providers {
     /// Remembers that the person using the session `session` of `user_id`
     /// signed in again at the provider as the one the account is linked to:
     /// half a confirmation, which the account's second step finishes within
-    /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]). `plain_http`: the
-    /// provider was reached over plain HTTP.
-    pub fn half_confirm(&self, session: &str, user_id: i64, plain_http: bool) {
+    /// [`TICKET_LIFETIME`] ([`Self::half_confirmed`]).
+    pub fn half_confirm(&self, session: &str, user_id: i64) {
         self.halves.retain(|_, half| half.at.elapsed() < TICKET_LIFETIME);
         super::make_room(&self.halves, MAX_PENDING, |half| half.at);
-        self.halves.insert(session.to_owned(), Half { user_id, plain_http, at: Instant::now() });
+        self.halves.insert(session.to_owned(), Half { user_id, at: Instant::now() });
     }
 
     /// Whether the session `session` of `user_id` is half confirmed by the
-    /// provider, waiting for its second step: `Some`, with whether the
-    /// provider was reached over plain HTTP.
-    pub fn half_confirmed(&self, session: &str, user_id: i64) -> Option<bool> {
-        let half = self.halves.get(session)?;
-        (half.user_id == user_id && half.at.elapsed() < TICKET_LIFETIME).then_some(half.plain_http)
+    /// provider, waiting for its second step.
+    pub fn half_confirmed(&self, session: &str, user_id: i64) -> bool {
+        self.halves.get(session).is_some_and(|half| half.user_id == user_id && half.at.elapsed() < TICKET_LIFETIME)
     }
 
     /// Forgets the half confirmation of `session`: it was finished.
@@ -864,8 +855,7 @@ fn plain_error(err: &reqwest::Error) -> String {
 }
 
 /// `value` as an issuer, or why it can't be one: an https address (plain
-/// HTTP only on this computer or the local network), with no query,
-/// fragment or user name. Kept as typed, since discovery's `issuer` and the
+/// HTTP only on this computer), with no query, fragment or user name. Kept as typed, since discovery's `issuer` and the
 /// ID token's `iss` must be the same bytes.
 pub fn issuer(value: &str) -> Result<String, String> {
     let value = value.trim();
@@ -884,42 +874,25 @@ pub fn issuer(value: &str) -> Result<String, String> {
     if !plain {
         return Err(wrong());
     }
-    // The scheme as typed is what tells a plain-HTTP issuer apart from
-    // then on, so it is written the one way everything writes it: a parser
-    // also reads `HTTP://` and a scheme with a tab in it as `http`.
+    // Written the one way everything writes it: a parser also reads
+    // `HTTPS://` and a scheme with a tab in it as `https`, which no
+    // provider's own issuer has.
     if !value.starts_with(&format!("{}://", url.scheme())) {
         return Err(wrong());
     }
     match url.scheme() {
         "https" => Ok(value.to_owned()),
-        "http" if private_host(&url) => Ok(value.to_owned()),
+        "http" if super::is_loopback_host(&url) => Ok(value.to_owned()),
         "http" => Err(format!(
-            "{value} is plain HTTP: a provider on the internet must use HTTPS (plain HTTP only for one on your own \
-             network)"
+            "{value} is plain HTTP: a sign-in provider must use HTTPS, or anyone on the network could pose as it"
         )),
         _ => Err(wrong()),
     }
 }
 
-/// Whether `url`'s host is on this computer or the local network by its
-/// address or its name: plain HTTP may go there. Every address the name
-/// has must be private too ([`Reach`]).
-fn private_host(url: &Url) -> bool {
-    match url.host() {
-        Some(url::Host::Ipv4(ip)) => !is_public(IpAddr::V4(ip)),
-        Some(url::Host::Ipv6(ip)) => !is_public(IpAddr::V6(ip)),
-        Some(url::Host::Domain(name)) => {
-            let name = name.trim_end_matches('.').to_ascii_lowercase();
-            !name.contains('.')
-                || [".local", ".lan", ".internal", ".home.arpa", ".localhost"].iter().any(|end| name.ends_with(end))
-        }
-        None => false,
-    }
-}
-
 /// Where fetches for one issuer may go: public addresses, and the issuer's
-/// own host, which an administrator typed (only private addresses when it
-/// is plain HTTP).
+/// own host, which an administrator typed (only this computer when it is
+/// plain HTTP).
 #[derive(Debug)]
 struct Reach {
     issuer_host: String,
@@ -952,7 +925,7 @@ impl Reach {
 
     /// Whether a fetch for `host` may connect to `ip`.
     fn may_connect(&self, host: &str, ip: IpAddr) -> bool {
-        if self.is_issuer_host(host) { !self.plain || !is_public(ip) } else { is_public(ip) }
+        if self.is_issuer_host(host) { !self.plain || ip.is_loopback() } else { is_public(ip) }
     }
 
     /// Whether `url` may be fetched: https (plain HTTP only at a plain
@@ -1108,22 +1081,26 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn issuers_are_https_or_on_the_local_network() {
+    fn issuers_are_https_or_on_this_computer() {
         for good in [
             "https://id.example.com",
             "https://id.example.com/",
             "https://id.example.com/realms/home",
-            "http://192.168.1.20:9000/application/o/pley/",
+            "https://192.168.1.20:9443/application/o/pley/",
             "http://localhost:8080",
-            "http://auth.home.arpa",
-            "http://nas:9000",
-            "http://[fd00::5]:8080",
+            "http://127.0.0.1:9000/application/o/pley/",
+            "http://[::1]:8080",
         ] {
             assert_eq!(issuer(&format!(" {good} ")).as_deref(), Ok(good), "{good}");
         }
         for bad in [
             "http://id.example.com",
             "http://8.8.8.8",
+            "http://192.168.1.20:9000/application/o/pley/",
+            "http://nas:9000",
+            "http://auth.home.arpa",
+            "http://pley.localhost",
+            "http://[fd00::5]:8080",
             "https://id.example.com/?a=b",
             "https://id.example.com/#x",
             "https://user@id.example.com",
@@ -1131,12 +1108,11 @@ mod tests {
             "id.example.com",
             "",
             // A scheme a parser reads as http or https, written another way.
-            "HTTP://192.168.1.20:9000",
-            "Http://localhost:8080",
-            "ht\ttp://192.168.1.20:9000",
-            "http:/\n/192.168.1.20:9000",
-            "http:\\\\192.168.1.20:9000",
-            "http:192.168.1.20:9000",
+            "HTTP://localhost:8080",
+            "ht\ttp://localhost:8080",
+            "http:/\n/localhost:8080",
+            "http:\\\\localhost:8080",
+            "http:localhost:8080",
             "HTTPS://id.example.com",
         ] {
             assert!(issuer(bad).is_err(), "{bad}");
@@ -1160,15 +1136,16 @@ mod tests {
         assert!(!public.may_connect("keys.example.net", "10.0.0.5".parse().unwrap()));
         assert!(public.may_connect("keys.example.net", "93.184.215.14".parse().unwrap()));
 
-        // A plain HTTP issuer on the local network: plain HTTP only to it,
-        // and only to its private addresses.
-        let local = Reach::of(&Url::parse("http://192.168.1.20:9000/").unwrap());
-        assert!(allows(&local, "http://192.168.1.20:9000/token"));
+        // A plain HTTP issuer on this computer: plain HTTP only to it, and
+        // only to this computer, wherever its name leads.
+        let local = Reach::of(&Url::parse("http://127.0.0.1:9000/").unwrap());
+        assert!(allows(&local, "http://127.0.0.1:9000/token"));
         assert!(!allows(&local, "http://192.168.1.21:9000/token"));
         assert!(!allows(&local, "https://10.0.0.1/jwks"));
-        let named = Reach::of(&Url::parse("http://nas:9000").unwrap());
-        assert!(named.may_connect("nas", "192.168.1.20".parse().unwrap()));
-        assert!(!named.may_connect("nas", "93.184.215.14".parse().unwrap()));
+        let named = Reach::of(&Url::parse("http://localhost:9000").unwrap());
+        assert!(named.may_connect("localhost", "127.0.0.1".parse().unwrap()));
+        assert!(!named.may_connect("localhost", "192.168.1.20".parse().unwrap()));
+        assert!(!named.may_connect("localhost", "93.184.215.14".parse().unwrap()));
     }
 
     #[test]
@@ -1247,46 +1224,36 @@ mod tests {
         let settings = Arc::new(SettingsStore::load(&db).await.unwrap());
         let providers = Providers::new(db, settings, None);
         let source: Option<IpAddr> = Some("192.0.2.1".parse().unwrap());
-        let value = providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).unwrap();
+        let value = providers.ticket(1, "sam", "/".into(), true, source).unwrap();
         for _ in 0..MAX_TICKET_TRIES {
             assert_eq!(providers.ticket_of(&value).map(|t| t.user_id), Some(1));
         }
         assert!(providers.ticket_of(&value).is_none());
         assert!(providers.ticket_of("another").is_none());
         for _ in 0..MAX_PER_ADDRESS {
-            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, source).unwrap();
         }
-        assert!(providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, source).is_err());
-        assert!(
-            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some("192.0.2.2".parse().unwrap())).is_ok()
-        );
+        assert!(providers.ticket(1, "sam", "/".into(), true, source).is_err());
+        assert!(providers.ticket(1, "sam", "/".into(), true, Some("192.0.2.2".parse().unwrap())).is_ok());
         // An IPv6 /64 is one address.
         for n in 0..MAX_PER_ADDRESS {
             let ip = format!("2001:db8:1:2::{:x}", n + 1).parse().unwrap();
-            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some(ip)).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
         }
-        assert!(
-            providers
-                .ticket(1, "sam", "/".into(), true, Began::Otherwise, Some("2001:db8:1:2:ffff::1".parse().unwrap()))
-                .is_err()
-        );
+        assert!(providers.ticket(1, "sam", "/".into(), true, Some("2001:db8:1:2:ffff::1".parse().unwrap())).is_err());
 
         // A flood from many addresses makes the oldest go, never refusing
         // someone new.
-        let first = providers
-            .ticket(3, "joe", "/".into(), true, Began::Otherwise, Some("198.51.100.1".parse().unwrap()))
-            .unwrap();
+        let first = providers.ticket(3, "joe", "/".into(), true, Some("198.51.100.1".parse().unwrap())).unwrap();
         for n in 0..MAX_PENDING {
             let ip = IpAddr::V4(std::net::Ipv4Addr::from(0x0a00_0000 + n as u32));
-            providers.ticket(1, "sam", "/".into(), true, Began::Otherwise, Some(ip)).unwrap();
+            providers.ticket(1, "sam", "/".into(), true, Some(ip)).unwrap();
         }
         assert!(providers.ticket_of(&first).is_none());
         assert!(providers.tickets.len() <= MAX_PENDING);
-        let late = providers
-            .ticket(4, "kim", "/".into(), true, Began::Otherwise, Some("198.51.100.2".parse().unwrap()))
-            .unwrap();
+        let late = providers.ticket(4, "kim", "/".into(), true, Some("198.51.100.2".parse().unwrap())).unwrap();
         assert_eq!(providers.ticket_of(&late).map(|t| t.user_id), Some(4));
-        let spent = providers.ticket(2, "ann", "/".into(), true, Began::Otherwise, None).unwrap();
+        let spent = providers.ticket(2, "ann", "/".into(), true, None).unwrap();
         providers.spend(&spent);
         assert!(providers.ticket_of(&spent).is_none());
     }

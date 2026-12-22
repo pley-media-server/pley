@@ -113,7 +113,6 @@
       "name": "Name",
       "nameHint": "Shown on the sign-in button.",
       "issuer": "Issuer",
-      "plainHttp": "Plain HTTP: anyone on the network can pose as the provider. Administrators can't sign in with it.",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
       "clientSecretHint": "Empty for a public client.",

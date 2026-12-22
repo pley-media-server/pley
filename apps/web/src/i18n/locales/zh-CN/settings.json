@@ -112,7 +112,6 @@
       "name": "名称",
       "nameHint": "显示在登录按钮上。",
       "issuer": "颁发者",
-      "plainHttp": "未加密的 HTTP：网络中的任何人都可以冒充提供方。管理员不能用它登录。",
       "clientId": "客户端 ID",
       "clientSecret": "客户端密钥",
       "clientSecretHint": "公共客户端请留空。",

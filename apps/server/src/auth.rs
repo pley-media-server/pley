@@ -66,32 +66,23 @@ pub struct AuthUser {
     pub shows_audiobooks: bool,
 }
 
-/// A way a session began that administrators don't sign in with, since
-/// someone else can answer it: such a session never switches to an
-/// administrator's profile, nor does one switched to from it, nor an app
-/// allowed from it, and they end when the profile they are on is made an
-/// administrator, with the tokens for other apps made in them
-/// (`by_tailscale` and `by_plain_provider`, of `sessions`, `app_grants`
-/// and `compatibility_tokens`).
+/// How a session began. One Tailscale began, which whoever reached a linked
+/// device has, never switches to an administrator's profile, nor does one
+/// switched to from it, nor an app allowed from it, and they end when the
+/// profile they are on is made an administrator, with the tokens for other
+/// apps made in them (`by_tailscale`, of `sessions`, `app_grants` and
+/// `compatibility_tokens`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Began {
     /// Another way: nothing is held back.
     #[default]
     Otherwise,
-    /// With Tailscale, which whoever reached a linked device has.
     Tailscale,
-    /// With a sign-in provider reached over plain HTTP, which anyone on its
-    /// network can answer for.
-    PlainProvider,
 }
 
 impl Began {
-    fn of(by_tailscale: bool, by_plain_provider: bool) -> Began {
-        match (by_tailscale, by_plain_provider) {
-            (true, _) => Began::Tailscale,
-            (false, true) => Began::PlainProvider,
-            (false, false) => Began::Otherwise,
-        }
+    fn of(by_tailscale: bool) -> Began {
+        if by_tailscale { Began::Tailscale } else { Began::Otherwise }
     }
 }
 
@@ -690,12 +681,11 @@ impl AuthService {
 
     /// How session `token` began, or the one it was switched to from.
     pub async fn began(&self, token: &str) -> Result<Began, AppError> {
-        let by: Option<(bool, bool)> =
-            sqlx::query_as("SELECT by_tailscale, by_plain_provider FROM sessions WHERE token_hash = ?")
-                .bind(hash_token(token))
-                .fetch_optional(&self.db.read)
-                .await?;
-        Ok(by.map(|(tailscale, provider)| Began::of(tailscale, provider)).unwrap_or_default())
+        let by_tailscale: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM sessions WHERE token_hash = ?")
+            .bind(hash_token(token))
+            .fetch_optional(&self.db.read)
+            .await?;
+        Ok(by_tailscale.map(Began::of).unwrap_or_default())
     }
 
     /// [`AuthService::create_session`], with tokens from `draw`.
@@ -714,8 +704,8 @@ impl AuthService {
         // may have been made one since whoever asked for it looked.
         let made = sqlx::query(
             "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip,
-                                   by_tailscale, by_plain_provider)
-             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+                                   by_tailscale)
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?
              WHERE NOT (? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))",
         )
         .bind(hash_token(&token))
@@ -726,7 +716,6 @@ impl AuthService {
         .bind(user_agent.map(|ua| ua.chars().take(200).collect::<String>()))
         .bind(ip)
         .bind(began == Began::Tailscale)
-        .bind(began == Began::PlainProvider)
         .bind(began != Began::Otherwise)
         .bind(user_id)
         .execute(&self.db.write)
@@ -1875,14 +1864,12 @@ mod tests {
     async fn a_session_begun_a_way_administrators_dont_sign_in_is_never_an_administrators() {
         let dir = crate::testing::tempdir();
         let (db, auth) = service_with_user(dir.path()).await;
-        for began in [Began::Tailscale, Began::PlainProvider] {
-            let kid = auth.create_session_by(1, None, None, began).await.unwrap();
-            assert_eq!(auth.began(&kid).await.unwrap(), began);
-            // Whatever whoever asked for it checked before.
-            assert!(matches!(auth.create_session_by(2, None, None, began).await, Err(AppError::Forbidden(_))));
-        }
+        let kid = auth.create_session_by(1, None, None, Began::Tailscale).await.unwrap();
+        assert_eq!(auth.began(&kid).await.unwrap(), Began::Tailscale);
+        // Whatever whoever asked for it checked before.
+        assert!(matches!(auth.create_session_by(2, None, None, Began::Tailscale).await, Err(AppError::Forbidden(_))));
         let sessions: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM sessions").fetch_all(&db.read).await.unwrap();
-        assert_eq!(sessions, [1, 1]);
+        assert_eq!(sessions, [1]);
         let usual = auth.create_session_by(2, None, None, Began::Otherwise).await.unwrap();
         assert_eq!(auth.began(&usual).await.unwrap(), Began::Otherwise);
         assert_eq!(auth.began("pley_no_such_session").await.unwrap(), Began::Otherwise);

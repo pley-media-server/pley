@@ -420,43 +420,23 @@ pub async fn update_user(
     // gets here (see the checks above): an app gives and takes no one's role.
     if let Some(is_admin) = body.is_admin {
         if is_admin && !current.is_admin {
-            // Administrators don't sign in with Tailscale (the link goes),
-            // nor with a provider over plain HTTP: not when that leaves the
-            // account no way in.
+            // Administrators don't sign in with Tailscale: the link goes,
+            // but not when that leaves the account no way in.
             let settings = state.settings.get();
             let before = crate::sign_in::ways_in(&mut tx, id, &settings).await?.count();
             sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
             // So do the sessions on it that Tailscale began, which whoever
-            // reached a linked device may have, or a provider over plain
-            // HTTP did: its own, and those switched to it from another
-            // profile.
-            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND (by_tailscale OR by_plain_provider)")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
+            // reached a linked device may have: its own, and those switched
+            // to it from another profile.
+            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND by_tailscale").bind(id).execute(&mut *tx).await?;
             // And the apps allowed from such sessions, on this profile or
             // allowed by it, with the tokens for other apps made in them.
             crate::auth::grants::delete_begun_for_within(&mut tx, id).await?;
             crate::auth::compatibility::delete_begun_for_within(&mut tx, id).await?;
-            // A provider over plain HTTP, which anyone on its network can
-            // answer for, may have begun or confirmed any of its sessions,
-            // and those allowed its apps: the account is signed out
-            // everywhere.
-            let over_http: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM provider_links WHERE user_id = ? AND issuer LIKE 'http://%')",
-            )
-            .bind(id)
-            .fetch_one(&mut *tx)
-            .await?;
-            if over_http {
-                crate::auth::sign_out_within(&mut tx, id, None).await?;
-                state.oauth.forget_user(id);
-            }
             sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
             if before > 0 && crate::sign_in::ways_in(&mut tx, id, &settings).await?.count() == 0 {
                 return Err(AppError::conflict(format!(
-                    "{} signs in only in ways administrators can't (Tailscale, or a provider over plain HTTP): give \
-                     them a password first",
+                    "{} signs in only with Tailscale, which administrators can't: give them a password first",
                     current.username
                 )));
             }
@@ -521,12 +501,6 @@ pub async fn update_user(
     // Its sessions, and every app and compatibility token acting as it or
     // allowed by it: what a new password ended, and what a new role changes.
     state.auth.forget_user(id);
-    if body.is_admin == Some(true) && !current.is_admin {
-        // A sign-in with the provider still waiting for its second step
-        // began before the account was an administrator's, maybe over
-        // plain HTTP: it ends.
-        state.providers.forget_user(id);
-    }
     if sees_otherwise {
         state.events.send(ServerEvent::OwnLibrariesChanged { user_id: id });
     }
@@ -937,24 +911,13 @@ pub async fn set_my_pin(
     CurrentToken(token): CurrentToken,
     Json(body): Json<PinChange>,
 ) -> ApiResult<StatusCode> {
-    let (managed, no_password): (bool, bool) =
-        sqlx::query_as("SELECT managed, password_hash LIKE '!%' FROM users WHERE id = ?")
-            .bind(user.id)
-            .fetch_one(&state.db.read)
-            .await?;
+    let managed: bool =
+        sqlx::query_scalar("SELECT managed FROM users WHERE id = ?").bind(user.id).fetch_one(&state.db.read).await?;
     if managed {
         return Err(AppError::forbidden("ask an administrator to change this profile's PIN"));
     }
     confirm_password(&state, &user, body.password, token.as_deref()).await?;
-    let pin = body.pin.filter(|p| !p.is_empty());
-    // An account without a password gave none: its session was confirmed.
-    // A PIN switches to the profile from any other at home, long after, and
-    // as an administrator once the account is made one, so a provider over
-    // plain HTTP, which anyone on its network can answer for, sets none.
-    if let (Some(_), true, Some(token)) = (&pin, no_password, &token) {
-        super::sign_in::not_a_plain_providers_word(&state, &user, &hash_token(token)).await?;
-    }
-    let hash = match pin {
+    let hash = match body.pin.filter(|p| !p.is_empty()) {
         Some(pin) => {
             accounts::validate_pin(&pin)?;
             Some(hash_password(pin).await?)

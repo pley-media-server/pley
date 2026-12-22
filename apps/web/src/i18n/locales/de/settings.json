@@ -113,7 +113,6 @@
       "name": "Name",
       "nameHint": "Steht auf der Schaltfläche zum Anmelden.",
       "issuer": "Aussteller",
-      "plainHttp": "Einfaches HTTP: Jeder im Netzwerk kann sich als Anbieter ausgeben. Administratoren können sich damit nicht anmelden.",
       "clientId": "Client-ID",
       "clientSecret": "Client-Geheimnis",
       "clientSecretHint": "Leer für einen öffentlichen Client.",

@@ -188,8 +188,7 @@ A token ends when:
 - the account's password changes (its owner's change, an administrator's
   or `pley reset-password`), it is signed out everywhere, or it is deleted;
 - the account is made an administrator, for a token made in a session
-  that began with Tailscale or a sign-in provider over plain HTTP, which
-  administrators don't sign in with ([SECURITY.md](../SECURITY.md)).
+  that began with Tailscale, which administrators don't sign in with ([SECURITY.md](../SECURITY.md)).
 
 It doesn't work while the account is disabled, and works again once the
 account is enabled. Requiring two-step sign-in ends the tokens of every

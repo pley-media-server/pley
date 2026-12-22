@@ -112,7 +112,6 @@
       "name": "名稱",
       "nameHint": "顯示在登入按鈕上。",
       "issuer": "簽發者",
-      "plainHttp": "未加密的 HTTP：網路中的任何人都可以冒充提供者。管理員不能用它登入。",
       "clientId": "用戶端 ID",
       "clientSecret": "用戶端密鑰",
       "clientSecretHint": "公開用戶端請留空。",
