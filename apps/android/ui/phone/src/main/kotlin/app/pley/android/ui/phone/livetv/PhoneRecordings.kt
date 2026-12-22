@@ -96,7 +96,7 @@ internal fun PhoneRecordings(modifier: Modifier = Modifier, vm: LiveRecordingsVi
             rows == null && state.error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ErrorState(stringResource(R.string.livetv_recordings_failed), state.error!!, onRetry = vm::retry)
             }
-            rows == null -> Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(RowGap)) {
+            rows == null -> Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 HubRow(HubRowModel(RECENT, stringResource(R.string.livetv_recordings_recent), TileKind.Landscape, null), onOpen = { }, skeleton = skeleton)
             }
             rows.empty -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -110,7 +110,7 @@ internal fun PhoneRecordings(modifier: Modifier = Modifier, vm: LiveRecordingsVi
                 val models = remember(rows, state.origin, writer) { RecordingModels.of(rows, state.origin, writer) }
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = PleyPhone.SectionGap),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = PleyPhone.SectionGap),
                     verticalArrangement = Arrangement.spacedBy(RowGap),
                 ) {
                     items(models.rows, key = { it.key }, contentType = { "row" }) { row ->
