@@ -750,6 +750,11 @@ class TvAppTest {
         compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag(TV_LIVE_RECORDINGS))).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** Waits for focus on the tile of [title], [saying] that too: the rows are worked out off the main thread. */
+    private fun waitForFocusOn(title: String, saying: String = "") = compose.waitUntil(STARTS_WITHIN_MS) {
+        focusedDescription().let { it.startsWith(title) && saying in it }
+    }
+
     private val twoShows = listOf(recorded(1, "Morning Show", 1), recorded(2, "Quiz Night", 1), recorded(3, "Quiz Night", 2))
 
     /** The page of the second of [twoShows], from its tile. */
@@ -757,7 +762,7 @@ class TvAppTest {
         compose.press(Key.DirectionDown)
         assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 2 episodes"))
         compose.press(Key.DirectionCenter)
-        compose.waitUntil(STARTS_WITHIN_MS) { focusedDescription().startsWith("S1 E2") }
+        waitForFocusOn("S1 E2")
     }
 
     @Test
@@ -765,8 +770,7 @@ class TvAppTest {
         onRecordings(twoShows)
         openQuizNight()
         recordings(twoShows.take(2))
-        compose.waitForIdle()
-        assertTrue(focusedDescription(), focusedDescription().startsWith("S1 E1"))
+        waitForFocusOn("S1 E1")
         recordings(twoShows.take(1))
         inTheRecordings()
         compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertDoesNotExist()
@@ -814,7 +818,7 @@ class TvAppTest {
         assertTrue(focusedDescription(), focusedDescription().startsWith("Paper Kites"))
         // Stopped where it was left, its tile is another: focus is still on it.
         throughThePlayer { testGraph.live.recordings.value = Loadable.Ready(recordings.map { if (it.id == 4L) recorded(4, "Paper Kites", positionMs = 600_000) else it }, fresh = true) }
-        assertTrue(focusedDescription(), focusedDescription().startsWith("Paper Kites") && "left" in focusedDescription())
+        waitForFocusOn("Paper Kites", saying = "left")
     }
 
     @Test
@@ -823,13 +827,13 @@ class TvAppTest {
         onRecordings(recordings)
         compose.press(Key.DirectionDown)
         compose.press(Key.DirectionCenter)
-        compose.waitUntil(STARTS_WITHIN_MS) { focusedDescription().startsWith("S1 E3") }
+        waitForFocusOn("S1 E3")
         compose.press(Key.DirectionRight)
         assertTrue(focusedDescription(), focusedDescription().startsWith("S1 E2"))
         compose.press(Key.DirectionCenter)
         assertEquals(listOf(9102L), testGraph.sources.played.map { it.itemId })
         throughThePlayer { testGraph.live.recordings.value = Loadable.Ready(recordings.map { if (it.id == 2L) recorded(2, "Quiz Night", 2, positionMs = 600_000) else it }, fresh = true) }
-        assertTrue(focusedDescription(), focusedDescription().startsWith("S1 E2"))
+        waitForFocusOn("S1 E2", saying = "left")
         // Back: the show's own tile.
         back()
         assertTrue(focusedDescription(), focusedDescription().startsWith("Quiz Night, 3 episodes"))
@@ -844,11 +848,12 @@ class TvAppTest {
         compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodesWithTag(TV_LIVE_VIEW + "Recordings").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").requestFocus()
         compose.press(Key.DirectionCenter)
+        compose.waitUntil(STARTS_WITHIN_MS) { compose.onAllNodes(hasContentDescription("Quiz Night, 2 episodes", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.press(Key.DirectionDown)
         inTheRecordings()
         openQuizNight()
         restoration.comeBack()
-        compose.waitUntil(STARTS_WITHIN_MS) { focusedDescription().startsWith("S1 E2") }
+        waitForFocusOn("S1 E2")
         back()
         inTheRecordings()
         compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
