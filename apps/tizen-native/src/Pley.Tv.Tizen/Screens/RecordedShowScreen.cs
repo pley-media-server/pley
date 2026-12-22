@@ -29,14 +29,14 @@ static class RecordingsView
 
     /// <summary>
     /// Recently recorded, Shows and Films, each a row of wide tiles with its heading, as Home's rows
-    /// (those without a recording aren't drawn), the first at <paramref name="top"/>. A recording
-    /// plays; a show opens its page. The rows go in <paramref name="made"/>, for the page to
-    /// dispose each one: a view's Dispose leaves its children.
+    /// (those without a recording aren't drawn), the first at <paramref name="top"/>, where the
+    /// others come up to with focus. A recording plays; a show opens its page. The rows go in
+    /// <paramref name="made"/>, for the page to dispose each one: a view's Dispose leaves its children.
     /// </summary>
     public static RowColumnView Rows(RecordingRows rows, RecordingsModel model, KeyRepeatGate gate, Images images, float top, Func<bool> toRail, Func<FocusItem, bool> focusItem,
         ICollection<RowView> made)
     {
-        var column = new RowColumnView(gate, top);
+        var column = new RowColumnView(gate, top, headerY: top);
         var origin = model.Origin;
         var now = model.Now;
         var clock = LiveClock.Local;
