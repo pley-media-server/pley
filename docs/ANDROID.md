@@ -31,6 +31,9 @@ Uninstall a debug build once before installing a release over it: they are
 signed with different keys. Earlier releases used the ids `app.pley.android`
 (the web view app, 0.1) and `com.formandelement.pley`: they stay installed
 beside this one, with their own servers and sign-ins, until you remove them.
+On a phone or tablet, remove them (their downloads go too) before you sign
+in: both answer the browser's return from sign-in, and one that didn't ask
+for it drops it.
 
 ## Using it
 

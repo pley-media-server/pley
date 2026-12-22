@@ -10,8 +10,9 @@ describes how they are made.
 
 ### Changed
 
-- Pley's id is now `media.pley.app`. It installs beside an earlier Pley, which
-  you can then remove, and asks you to choose the server and sign in again.
+- Pley's id is now `media.pley.app`. It installs beside an earlier Pley and
+  asks you to choose the server and sign in again. On a phone or tablet,
+  remove the earlier one, and the downloads in it, before you sign in.
 
 ### Fixed
 
