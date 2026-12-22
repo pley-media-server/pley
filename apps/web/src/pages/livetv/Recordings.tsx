@@ -447,9 +447,12 @@ const TABLE_FROM = 9;
 
 type SortKey = "title" | "channel" | "aired" | "size";
 
-/** Letters to find a recording by: its own, then lowercase without accents, in the language shown. */
+/**
+ * Letters to find a recording by: lowercase without accents, and Turkish's four i's (I, ı, İ, i) alike, so that a
+ * title is found whatever its language and the one shown. (Lowercase as Turkish has it would tell them apart.)
+ */
 function foldText(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(currentLocale());
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ı", "i");
 }
 
 /** Recordings done, failed or deleted, as a table: searched by title, episode, channel or who asked, sorted by a column. */

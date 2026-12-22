@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Recording } from "@/api/livetv";
+import { setLanguage } from "@/i18n";
 import { makeRecording, makeRecordingRule } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { Recordings } from "./Recordings";
@@ -108,6 +109,24 @@ describe("Recordings", () => {
     await user.selectOptions(keep, "3");
     await waitFor(() => expect(sent()).toHaveLength(2));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["en", "tr"] as const)("finds a title by any of its letters i, in %s", async (language) => {
+    await setLanguage(language);
+    try {
+      const titles = ["Interstellar", "İstanbul", "Işık", "One", "Two", "Three", "Four", "Five", "Six"];
+      serve(() => titles.map((title, i) => makeRecording({ id: i + 1, title, state: "done" })));
+      renderWithProviders(<Recordings />, { user: viewer });
+      const box = await screen.findByRole("searchbox");
+      const found = () => screen.getAllByRole("row").slice(1).map((row) => titles.find((title) => within(row).queryByText(title)));
+      const searches = { inter: "Interstellar", INTER: "Interstellar", istanbul: "İstanbul", İSTANBUL: "İstanbul", isik: "Işık", ışık: "Işık" };
+      for (const [typed, title] of Object.entries(searches)) {
+        fireEvent.change(box, { target: { value: typed } });
+        expect(found()).toEqual([title]);
+      }
+    } finally {
+      await setLanguage("en");
+    }
   });
 
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
