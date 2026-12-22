@@ -43,10 +43,10 @@ export function chooseFile(item: ItemDetail, requested: number | null | undefine
   return best ?? item.files[0] ?? null;
 }
 
-/** Where to start: as asked, else from the start when asked or watched, else the resume point. */
+/** Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too). */
 export function startMs(item: ItemDetail, req: PlayRequest): number {
   if (req.startMs != null) return Math.max(0, req.startMs);
-  if (req.fromStart || item.user_state.watched) return 0;
+  if (req.fromStart) return 0;
   return Math.max(0, item.user_state.position_ms);
 }
 
@@ -65,6 +65,17 @@ export function initialAudio(file: MediaFile | null, requested: number | null | 
 export function playingAudio(file: MediaFile | null, info: PlaybackInfo): MediaStream | null {
   const audio = audioStreams(file);
   return audio.filter((s) => s.index === info.audio_index)[0] ?? audio.filter((s) => s.default)[0] ?? audio[0] ?? null;
+}
+
+/**
+ * Whether `audio` is the track a player starts the file with by itself:
+ * the one flagged default, else the first; none plays when there is none.
+ */
+export function startsWith(file: MediaFile | null, audio: MediaStream | null): boolean {
+  if (!audio) return true;
+  const all = audioStreams(file);
+  const first = all.filter((s) => s.default)[0] ?? all[0];
+  return !first || first.index === audio.index;
 }
 
 /**
@@ -136,6 +147,28 @@ export function containerPlaysHere(file: MediaFile | null, caps: ClientCaps | nu
   if (!container || !caps) return true;
   const list = caps.containers.map((c) => c.toLowerCase());
   return list.indexOf(container) >= 0 || (container === "mkv" && list.indexOf("matroska") >= 0) || (container === "matroska" && list.indexOf("mkv") >= 0);
+}
+
+/**
+ * The capabilities a stream is asked for with: only the audio the player
+ * plays in a stream's segments, when it says (`hls.audio`), so the server
+ * converts the rest. `hls.audio_channels` bounds the AAC the server makes:
+ * with AC-3 or E-AC-3 still to pick, it makes surround in that, so the
+ * output's own channels stand. The fields stay the player's own.
+ */
+export function streamingCaps(caps: ClientCaps): ClientCaps {
+  const { audio, audio_channels: channels, ...hls } = caps.hls;
+  if (!audio && channels == null) return caps;
+  const plays = (list: string[]) => (audio ? list.filter((c) => audio.indexOf(c) >= 0) : list);
+  const dolby = plays(caps.audio_decode.concat(caps.audio_passthrough)).some((c) => c === "ac3" || c === "eac3");
+  return {
+    ...caps,
+    audio_codecs: plays(caps.audio_codecs),
+    audio_decode: plays(caps.audio_decode),
+    audio_passthrough: plays(caps.audio_passthrough),
+    audio_channels: channels != null && !dolby ? Math.min(caps.audio_channels, channels) : caps.audio_channels,
+    hls,
+  };
 }
 
 /** Whether the session will surely stream (HLS), before asking. */

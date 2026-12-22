@@ -3,7 +3,7 @@
 //! addresses apps reach it at (src/addresses.rs). Listening anew while pley
 //! runs is in lifecycle.rs.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode, header};
 use serde_json::{Value, json};

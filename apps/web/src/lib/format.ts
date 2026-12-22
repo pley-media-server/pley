@@ -1,5 +1,7 @@
 import type { DynamicRange, ItemSummary, MediaFile, MediaStream, MediaSummary, RangeFilter, Resolution, TranscodeInfo } from "@/api/types";
 import { currentLocale, t } from "@/i18n";
+import { writeDate, writeDateTime } from "@/i18n/dates";
+import { caseless } from "./caseless";
 import { languageName } from "./languages";
 
 /** `make`'s value for the locale shown (see `currentLocale`), made once for each. */
@@ -72,6 +74,12 @@ export function formatBytes(bytes: number | null | undefined): string {
   return `${fixed(v, v >= 100 || i === 0 ? 0 : 1)} ${t(`format.bytes.${BYTE_UNITS[i] ?? "B"}`)}`;
 }
 
+/** A share, from 0 to 100, in the language shown: one decimal below 10%, "12%" above. */
+export function formatPercent(n: number): string {
+  const digits = n === 0 || n >= 10 ? 0 : 1;
+  return new Intl.NumberFormat(currentLocale(), { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
+}
+
 /**
  * What sets a title's files apart, for its poster: `["4K", "DV"]`. Only 4K
  * of the resolutions, and no codec: "1080p" or "H.264" on most posters says
@@ -116,7 +124,10 @@ export function rangeFilterOf(value: string | null | undefined): RangeFilter | u
 /** The line under a title's poster: `"42 Mbps · 23.4 GB"`. */
 export function mediaLine(media: MediaSummary | null | undefined): string {
   if (!media) return "";
-  return [formatBitrate(media.bitrate), formatBytes(media.size)].filter(Boolean).join(" · ") || t("format.bitrateUnknown");
+  // A size of 0 is one not known yet (a .strm file's media before it is
+  // found): nothing to say, rather than "0 B".
+  if (media.size === 0 && !media.bitrate) return "";
+  return [formatBitrate(media.bitrate), media.size ? formatBytes(media.size) : ""].filter(Boolean).join(" · ") || t("format.bitrateUnknown");
 }
 
 /** Bits per second → "8.2 Mbps" / "320 kbps". */
@@ -165,29 +176,24 @@ export function formatRelative(ts: number | null | undefined): string {
   return "";
 }
 
-/** "2023-04-01" → localized date. */
+/** "2023-04-01" → the date, as the Date format writes it ("Apr 1, 2023"). */
 export function formatDate(date: string | null | undefined): string {
   if (!date) return "";
   const d = new Date(`${date}T00:00:00`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString(currentLocale(), { year: "numeric", month: "short", day: "numeric" });
+  return writeDate(d, "full");
 }
 
-/** Unix seconds → localized date ("Oct 23, 2026"). */
+/** Unix seconds → the day, as the Date format writes it ("Oct 23, 2026"). */
 export function formatDay(ts: number | null | undefined): string {
   if (!ts) return "";
-  return new Date(ts * 1000).toLocaleDateString(currentLocale(), { year: "numeric", month: "short", day: "numeric" });
+  return writeDate(new Date(ts * 1000), "full");
 }
 
+/** Unix seconds → the day and the time, as the Date format and Time format write them ("Oct 23, 2026, 9:05 PM"). */
 export function formatTimestamp(ts: number | null | undefined): string {
   if (!ts) return "";
-  return new Date(ts * 1000).toLocaleString(currentLocale(), {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return writeDateTime(new Date(ts * 1000));
 }
 
 export function formatUptime(secs: number): string {
@@ -249,6 +255,7 @@ const CODECS: Record<string, string> = {
   theora: "Theora",
   prores: "ProRes",
   aac: "AAC",
+  aac_latm: "AAC",
   ac3: "AC3",
   eac3: "EAC3",
   dts: "DTS",
@@ -323,7 +330,9 @@ export function isForcedSubtitle(s: MediaStream): boolean {
  * title when it doesn't name the language ("Signs & Songs").
  */
 function subtitleTitleRest(title: string, lang: string): string {
-  const at = title.toLowerCase().indexOf(lang.toLowerCase());
+  // Folded alike, the dotted İ too ("İNGİLİZCE SDH" names "İngilizce"); the
+  // fold keeps every letter, so `at` is a place in the title as it is.
+  const at = caseless(title).indexOf(caseless(lang));
   // A title that doesn't name the language is shown whole, unless it only says "Forced".
   if (at < 0) return /[0-9a-zÀ-￿]/i.test(title.replace(/\bforced\b/gi, "")) ? title : "";
   return (title.slice(0, at) + " " + title.slice(at + lang.length))
@@ -526,6 +535,15 @@ export function progressFraction(item: Pick<ItemSummary, "user_state" | "duratio
   const pos = item.user_state?.position_ms ?? 0;
   if (!pos || !item.duration_ms) return 0;
   return Math.min(1, Math.max(0, pos / item.duration_ms));
+}
+
+/**
+ * How far a tile shows an item played. A video's place shows on a rewatch
+ * too: a place is always an unfinished play. Anything else's shows only
+ * until it's finished.
+ */
+export function playedFraction(item: Pick<ItemSummary, "kind" | "user_state" | "duration_ms">): number {
+  return isPlayableVideo(item) || !item.user_state.watched ? progressFraction(item) : 0;
 }
 
 export function unwatchedCount(item: ItemSummary): number {

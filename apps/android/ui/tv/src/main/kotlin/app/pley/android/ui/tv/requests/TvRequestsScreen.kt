@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.pley.android.common.joinSentences
 import app.pley.android.data.summary
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyShape
@@ -521,7 +522,7 @@ private fun RequestCard(
     val pill = stagePill(request, manage)
     val what = request.seasons?.takeIf { request.kind == TitleKind.Show && it.isNotEmpty() }?.let(texts::seasons) ?: texts.kind(request.kind)
     val asked = texts.asked(request, manage)
-    val note = listOfNotNull(texts.pillLine(pill), request.note?.takeIf { manage && it.isNotBlank() }).joinToString(" ")
+    val note = joinSentences(texts.pillLine(pill), request.note?.takeIf { manage && it.isNotBlank() })
     val stage = texts.pill(pill)
     val said = listOfNotNull(request.title, request.year?.toString(), what, stage, note.ifEmpty { null }, asked).joinToString(", ")
     Row(
@@ -533,7 +534,7 @@ private fun RequestCard(
                 scaleX = s
                 scaleY = s
             }
-            .focusRing(8.dp) { focused }
+            .focusRing(8.dp, PleyColors.AccentBright) { focused }
             .background(if (focused) PleyColors.Surface3 else PleyColors.Surface, PleyShape.Control)
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = said }

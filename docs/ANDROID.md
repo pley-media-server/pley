@@ -103,7 +103,8 @@ profile has no PIN. In a household of more than one profile it asks "Who's
 watching?" as it starts when that profile has a PIN, or while the TV
 doesn't know whether it has one. Phones open on the profile used last, and
 a sign-in on the profile picked while approving it. Switch profile opens
-"Who's watching?" at any time. A profile with a PIN shows a lock and asks
+"Who's watching?" at any time. Back from there keeps the profile in use
+and goes back to the page. A profile with a PIN shows a lock and asks
 it on a number pad: a wrong one clears the dots, too many say how long to
 wait, and a PIN locked after 100 wrong ones in a row stops the pad. Going
 on as the profile a TV was left on asks its PIN at a start. A
@@ -111,26 +112,29 @@ profile that can see more and has no PIN takes its password: a phone signs
 in again in the browser, and a TV shows a code to approve on a phone,
 where its owner picks it.
 
-A start never goes past a PIN: with Always start as, it opens "Who's
-watching?" on the PIN pad of the profile the TV was left on, and Back
-shows the other profiles. Whether that profile has a PIN is its `has_pin`
-from `GET /api/auth/me`, saved with the session, so the start reads it from
-the device; until the TV has heard it for that profile, the start asks
-"Who's watching?".
+A start never goes past a PIN, nor does a page Android restores after it
+ended the app: whoever is then chosen starts on Home. With Always start
+as, it opens "Who's watching?" on the PIN pad of the profile the TV was
+left on, and Back shows the other profiles. Whether that profile has a PIN
+is its `has_pin` from `GET /api/auth/me`, saved with the session, so the
+start reads it from the device; until the TV has heard it for that profile,
+the start asks "Who's watching?".
 
 ### Language
 
-Pley is in English, French, Spanish, Simplified Chinese and Traditional
-Chinese. The app shows the language of the account, else this device's
+Pley is in English, French, Spanish, German, Polish, Turkish, Simplified
+Chinese, Traditional Chinese, Japanese and Korean. The app shows the language of the account, else this device's
 (one picked with the globe, below, else the first of the device's
 languages that Pley has), else the server language, else English
 ([API.md](API.md#language)): `language` of `GET /api/auth/me` and of
 `GET /api/server`, which the app asks while signed in. Without an account
 (no server chosen, or signed out of the one chosen), it shows this
 device's. A code Pley doesn't have counts as none, and a region doesn't
-count for the first three (`fr-CA` is French). Chinese is the one pair a
-tag's region or script chooses: `zh-CN`, `zh-Hans` and plain `zh` are
-Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and `zh-MO` Traditional.
+count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish,
+`de-AT` German, `tr-TR` Turkish, `ja-JP` Japanese, `ko-KR` Korean).
+Chinese is the one pair a tag's region or script chooses: `zh-CN`,
+`zh-Hans` and plain `zh` are Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and
+`zh-MO` Traditional.
 
 The screens shown before signing in have a globe, labeled with the
 language shown by its mark ("FR", or "简"/"繁" for the two Chineses) and
@@ -142,8 +146,8 @@ bottom right of "Choose your server", on the forget hint's line, and at
 the top right of the code screen, on the logo's line: Down from the
 buttons, or Up from Change server, reaches it, and Left or Right never
 does. It opens **Automatic (English)** (the device's language where Pley
-has it, else English), then English, Français, Español, 简体中文 and
-繁體中文, each named in itself,
+has it, else English), then English, Français, Español, Deutsch,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself,
 the current choice checked: in a sheet on phones, in a side panel on TVs,
 as Settings' choices open. A pick shows at once and is this device's
 language, kept on the device and read before the first screen; Automatic
@@ -153,8 +157,8 @@ Automatic means this one.
 Settings has a **Language** row, on phones at the top and on TVs under
 Profile: **Automatic**, naming what that is on this device ("Automatic
 (Français)": this device's language, or the server's on a device in a
-language Pley doesn't have), then English, Français, Español, 简体中文
-and 繁體中文, each named in itself. A choice is the account's, on every
+language Pley doesn't have), then English, Français, Español, Deutsch,
+Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the account's, on every
 device it signs in on (`PUT /api/me/language`); it shows at once, and is
 put back, with a word, if the server refuses. A Pley from before languages
 keeps no account's language (its `GET /api/server` names none, and the route
@@ -183,12 +187,31 @@ app keeps it itself, and remakes its screens when it changes. A player open then
 plays on: on Android 13 and later its words change where they are, below
 the next time it opens.
 
-Dates, times and numbers follow the language shown, in the device's
-region when the device is in that language (en-GB keeps its 24-hour
-clock, a zh-TW device its numbers). The app's requests to its server say
-the language shown
-(`Accept-Language`), in which the server writes the titles of Home's and
-the libraries' rows; they are asked for again when it changes.
+Settings has a **Date format** and a **Time format**, beside Language:
+on phones in their own group under it, on TVs under Profile right after
+it. Date format offers Automatic, then 5 Dec 2026, Dec 5, 2026,
+05.12.2026, 05/12/2026, 12/05/2026 and 2026-12-05, each written with
+today's date; Time format offers Automatic, 24-hour and 12-hour, each with
+the time now. Both are kept on the device, not for the account, and a pick
+shows at once wherever a date or a time is written: item pages, Live TV's
+guide and times, requests, the TV player's clock, the remote and the
+dashboard. Automatic writes a date as the language shown does, except
+English, whose order is the device's region's (the country of its first
+language): month first in the United States and the few regions that
+write it so, day first everywhere else. Automatic's clock is the device's
+12- or 24-hour setting, followed as it changes. When an administrator set
+the server's own Date format or Time format (`GET /api/server`'s
+`date_format` and `time_format`), Automatic writes with that instead, and
+its choice shows it; the app keeps the last the server said, for a start
+offline, and another server's are its own. [TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)
+has the rule every app shares, which
+`packages/tv/test/fixtures/date-format.json` holds each app to.
+
+Numbers follow the language shown, in the device's region when the device is
+in that language (a zh-TW device keeps its numbers). The app's requests to
+its server say the language shown (`Accept-Language`), in which the server
+writes the titles of Home's and the libraries' rows; they are asked for
+again when it changes.
 
 An open page follows a change at once: its words, and the runtimes, times
 left, "3 hours ago", episode numbers and track languages it writes. Tiles
@@ -200,6 +223,47 @@ quality the server converts to keeps its name in every language ("8 Mbps
 language shown does ("23,976 i/s" in French); Diagnostics writes frame
 rates as the decoder gives them, the same in every language.
 
+### Appearance
+
+Pley's nine themes and six accents ([THEMES.md](THEMES.md)) are in
+Settings: on phones the Appearance group's Theme row, which says the
+theme and accent shown ("Midday · Miami"); on TVs the Appearance section
+after Subtitles and display, whose Theme and Accent rows each say what is
+shown. Each opens Appearance: the themes, each a small preview of Pley in
+its colors with its name and caption, then the accents, Default (the
+theme's own) first, each a swatch in the color it would give the page. A
+phone shows two themes to a row held upright and three on a wider screen.
+A TV shows them five to a row, the whole page on one screen as on every
+Pley TV app, with each section's hint beside its name; focus starts on
+the theme in use, or on the accent in use from the Accent row, and Up and
+Down between the themes and the accents land on what is in use. The theme
+in use is outlined and checked, and the accent in use filled. A pick
+shows at once on every screen open, the players' too.
+
+The pick is kept for each profile on this phone or TV, in the app's own
+preferences, by its server and user id (one device can sign in to several
+servers, where ids repeat); nothing goes to the server. A profile with no
+pick on the device, or one this app doesn't know, shows Midnight in its
+own accent. Outside a profile (choosing a server, signing in, "Who's
+watching?" and its PIN), the app is Midnight in its own accent whatever
+was picked, and the profile's pick comes back once the app is inside it
+again; switching profile shows the new profile's pick at once. So that a
+start inside a profile is in its pick from the first frame, the device
+also keeps the palette to start in: the signed-in profile's pick while
+the app is inside it, Midnight once it is outside one or signed out.
+
+Colors come only from `packages/themes/themes.json`, which
+`PleyPaletteTest` holds every theme and accent to. In a light theme the
+players and Live TV's player, and all they draw over the picture, take
+the theme's dark twin in the same accent. The logo is in the theme's
+colors. Twilight's sunset, Moonlight's moon, Nightshade's light and
+Sunshine's bubbles are one small picture the window's background
+stretches, so neither scrolling nor focus draws them again, and the TV's
+open rail has Sunshine's rainbow; a phone's tab rail and bar don't. On a
+light theme a TV's backdrops are fainter, as the web's are. The system
+draws the window before the app starts in Midnight's color, so a light
+theme comes in after it.
+
 ### Phones and tablets
 
 - **Pictures**, here and on TVs: a title without one, or whose picture
@@ -210,8 +274,7 @@ rates as the decoder gives them, the same in every language.
   gradient alone. A tile's name is in its caption, not on its picture. The mark shows only
   where the title's name is by its picture (a caption, the line beside
   it): backdrops, people, Live TV's programs and a playlist's mosaic
-  keep the gradient alone, and the player's Up Next card too, as it
-  doesn't know its title's kind. The gradient and the mark are
+  keep the gradient alone. The gradient and the mark are
   `packages/placeholder`'s, which unit tests hold the app's copies to.
 - **The tabs** are a bar under the page on a phone held upright, with
   their names, and a rail beside it on a phone on its side, a tablet or
@@ -459,13 +522,13 @@ A device's controls, top to bottom:
 - the poster or the channel's logo, and what plays: an episode's show,
   season and number over its title, a track over its artist, a channel's
   number and name over Live TV, a movie over its year;
-- how far it is, estimated each second while it plays from the last
-  report, its age and the time since, by the phone's clock: a slider when
-  its player seeks, a bar otherwise. On Live TV, the program on, a thin
-  bar of how far it is by the phone's clock, from when it started to when
-  it ends (the channel's `now_start` and `now_stop`), its times as the
-  phone writes them ("20:00 – 21:00"), and **Next:** the program after
-  it; no seek bar;
+- how far it is, estimated each second while it plays from the last report,
+  its age and the time since, by the phone's clock: a slider when its player
+  seeks, a bar otherwise. On Live TV, the program on, a thin bar of how far
+  it is by the phone's clock, from when it started to when it ends (the
+  channel's `now_start` and `now_stop`), its times as Settings' Time format
+  writes them ("20:00 – 21:00"), and **Next:** the program after it; no seek
+  bar;
 - **Skip Intro** or **Skip Credits** at the end of the poster's row while
   what plays is in an intro or the credits of its file (the session's
   `markers`), from the start until a second before the end, where its
@@ -678,7 +741,8 @@ audio and subtitles cast (`audio_index`, `subtitle_index`, `-1` for none)
 in place of the profile's saved choices for that play, not saved, a track
 the file it plays doesn't have leaving the choice to them; a show or a
 season its next episode; a track, an album or an artist in the
-music player, shuffled with `shuffle`; a playlist from its first entry
+music player, shuffled with `shuffle`, else a track from `start_ms` when
+given; a playlist from its first entry
 (a random one with `shuffle`), video as a queue in the player and music
 in the music player; a channel in the live player, tuned as Watch on that
 channel would, on a phone or a TV, Fire TV included. What plays makes way,
@@ -788,12 +852,17 @@ Playing as the book plays.
 
 Books play in the app's music, as tracks do, at the books' own speed. Now
 Playing (phone, TV and the notification) has back 15 seconds and forward
-30 seconds in place of Shuffle and Repeat, and Speed (1 to 2 times, and
-0.8): a list on the phone, each Select the next speed on a TV, as the
-car's button does; the speed is kept on the device for every book, the
-car included. Previous and Next go from chapter to chapter in a file with
-chapters, then from part to part, and Now Playing and the bar of what
-plays are named for the chapter playing, the book under it.
+30 seconds in place of Shuffle and Repeat, and Speed (0.8, 1, 1.25, 1.5,
+1.8 and 2 times): a list on the phone, each Select the next speed on a
+TV; the car's button, and the notification's where it shows, goes
+through 1, 1.25 and 1.5 times only. The speed is kept on the device for
+every book, the car included. Previous and
+Next go from chapter to chapter in a file with chapters, then from part
+to part, and Now Playing and the bar of what plays are named for the
+chapter playing, the book under it. A book's
+parts play once, in their order: it never shuffles or repeats, whatever
+asks (a car's own controls, the Assistant), and Repeat set for the music
+before it ends as the book starts, as it does when the music stops.
 
 Now Playing moves from one track (or chapter) to the next, on phones and
 TVs alike: the cover stays until the next one has come and fades in over
@@ -805,14 +874,30 @@ With reduced motion they change in place.
 
 Search asks the server for up to 200 titles, 200 people and 200 Live TV
 channels (`GET /api/search?limit=200`), the most it gives, and shows every
-one: a row per group (Movies, Shows, Seasons, Episodes, Artists, Albums,
-Tracks, Live TV, People) on phones and TVs, each scrolling sideways, with
-no See all. TMDB's Discover row comes after them ([Requests](#requests)).
+one: a row per group on phones and TVs, each scrolling sideways, with no
+See all. The groups of titles (Movies, Shows, Seasons, Episodes, Artists,
+Albums, Tracks, Books) come in the order the server first lists each kind,
+which puts the titles whose name was typed before those found by the
+words of their summary; Live TV and People follow them. TMDB's Discover
+row comes after them ([Requests](#requests)).
 
 ### Up Next
 
-Skip Intro and Skip Credits show while an intro or the credits play, until
-a second before they end; nothing is skipped by itself. Up Next, what
+Skip Intro and Skip Credits are offered while an intro or the credits
+play, until a second before they end; nothing is skipped by itself. Skip
+shows by itself for 8 seconds from when it appears (the playhead playing
+or seeking into the segment, or the title starting in it), then fades
+out, so it doesn't sit over the whole intro; after that it shows only
+with the player's controls, where it sits with them, and hides with them.
+Entering a segment again, or the next one, starts a fresh 8 seconds;
+seeking inside the same one doesn't. On TVs Skip has focus while it shows
+by itself, so OK skips; when it goes, focus goes back to the video, and
+OK, the arrows and the rest do what they do with nothing on screen. In
+those 8 seconds, the keys that open the controls without a place of their
+own (Menu, Info) open them on Skip, and the controls closing give Skip its
+focus back; after them, the controls open on the scrubber, Up reaches
+Skip, and Skip goes as they close. Under Up Next's card Skip Credits
+doesn't show; after Cancel, its 8 seconds run from then. Up Next, what
 plays next with a 10 s countdown (none with Play the next episode by
 itself off), comes as credits that run to the end of their file begin,
 and otherwise at the end of the file. Credits run to the end when they end
@@ -821,7 +906,11 @@ as the player has it; with no length known, they don't. Credits that
 something follows, an after-credits scene or a show's last minutes, offer
 only Skip Credits, so the countdown never skips what comes after them. An
 episode goes on to the next one, and a title played from a playlist or a
-collection to the next title there, the same on phones and TVs.
+collection to the next title there, the same on phones and TVs. The card
+holds the next title's name and episode, without a picture, so it covers
+little of the credits; its countdown is in Play now, "Play now (7)" with a
+sweep filling the button smoothly, in steps of a second with reduced
+motion, the same on phones and TVs.
 
 ### Audio and subtitles
 
@@ -916,10 +1005,19 @@ connections are set up in the web app's Settings → Live TV
 On Android the player reads the channel's MPEG-TS (`stream.ts`) as it
 asks for the channel (`POST …/watch`), the server tuning for whichever
 comes first, then asks for the session's `plan`: a channel the server sends
-as it is plays that MPEG-TS from its first keyframe, as does one whose AC3
-or E-AC3 sound the server converts, where the device decodes it or sends it
-to its receiver as it is (Diagnostics lists both); anything else
-plays the server's HLS. Taking over a connection, it reads `stream.ts` only once
+as it is plays that MPEG-TS from its first keyframe, and so does any
+channel the device plays as the provider sends it
+([API.md](API.md#live-tv)), of which the server makes no transcode:
+H.264, HEVC or MPEG-2 video that one of the device's decoders
+takes at its bit depth, size and frame rate (8 bits when the plan gives
+none), with AAC, AC3, E-AC3 or MP3 sound the device decodes or sends to
+its receiver as it is (Diagnostics lists both), which is what Media3 reads
+from MPEG-TS and Android has decoders for. Interlaced video stays with
+the server while its Deinterlace setting is on, and so does MP2 sound, which the app doesn't look for a decoder of. Before the
+device's decoders are known, only a channel sent as it is plays so.
+Anything else plays the server's HLS, and so does a channel whose
+`stream.ts` fails.
+Taking over a connection, it reads `stream.ts` only once
 the watch has answered, as only the watch takes the connection. Leaving
 the player ends the session, unless it goes into picture in picture
 (below). A page of channels that didn't load is asked for again once
@@ -938,6 +1036,45 @@ server starts at its last keyframe. A channel that never played, or that
 stands still again within 2 minutes of being read again, plays the
 server's HLS instead. A provider that sends nothing isn't read again: the
 player waits for it.
+
+The live player says how the channel plays as the video player does:
+**Direct play** from `stream.ts`, **Direct stream** for HLS with its video
+copied (**Direct stream · Audio transcoding** when the server converts
+its sound), or **Transcoding**, in the same badge, after the channel's
+name on phones and beside **Live** on TVs. It has the video player's
+**Playback details** too, opened the same way: the badge on phones (an
+info button beside channel down and up on a car's screen, which has no
+badge), in the video player's sheet; **Info**, last in the controls, on
+TVs, in its side panel, which Up and Down scroll. They say how the
+channel plays and, for a channel on HLS, why it isn't played as sent
+(**Interlaced video is made progressive.**, **This device doesn't play
+HEVC 10-bit video.**, **This device doesn't play EAC3 audio.**; nothing
+when the device decodes a codec that Media3 doesn't read from MPEG-TS, or
+when `stream.ts` failed). Then the provider's video ("HEVC 10-bit ·
+3840×2160 · 50 fps", with "interlaced"), sound ("EAC3 5.1") and bitrate as
+it is now, each with what the server makes of it when it converts it ("→
+H.264 1080p", "→ AAC 2.0", the transcode's video bitrate), a transcode's
+encoder, and this device's side as for a video: the decoder, the
+picture, dropped frames, where the sound goes. The video's bit depth is
+said only above 8, in its row and in the reason, and a transcode's size
+is written as a video's ("4K", "1080p", "SD"), from its lines. A row whose
+value isn't known is left out. The badge comes from the plan the player
+asked for as it tuned, or asks for it once when a channel went to HLS
+without one. While the details show, the player asks for the session's
+`plan` again every 2.5 s, and for the next channel's when the channel
+changes; closed, it asks nothing. A channel on HLS whose plan the server
+doesn't give has no badge, and its details, where a button opens them,
+show waiting.
+
+**Settings → Playback details** keeps the video player's readout over a
+channel as over a video, at the top left while the channel plays and the
+controls are hidden: how it plays, then the rows of its details, and on
+TVs this TV's lines too (the decoder, the display, dropped frames, the
+buffer). It steps aside for the controls, the channel list and the
+details themselves, and picture in picture shows the picture alone. It
+asks for the `plan` as the details do while it shows, and shows what the
+badge knows until the server answers.
+
 Live TV has no pause, so another app's sound, a call's included, quiets
 the channel instead: its sound comes back once the other app is done, or,
 after music or a video, which take the sound for good, with the next
@@ -954,8 +1091,10 @@ player. The screen turning off lets the session go too, and the channel
 is tuned again in the small window once the screen is back on.
 
 On TVs, OK in the player opens the channel list, as Menu and Guide do;
-holding OK shows the controls (the channel list and the favorite's star) over
-what's on. Up and Down, Channel up and down, and Previous and Next change
+holding OK shows the controls (the channel list, the favorite's star and
+Info, for Playback details) over
+what's on, which says how the channel plays beside Live. Up and Down,
+Channel up and down, and Previous and Next change
 channel. In the guide, Left and Right go program by program, back
 through a program that began before the guide a screen at a time, and a
 half hour at a time on a channel without a guide; rewind and fast forward
@@ -1070,8 +1209,9 @@ and each does what its web page does. The server's settings, its network,
 the transcoder and Live TV's sources hold its keys and passwords, and stay
 in the web app: the server doesn't let apps read or change them. Requests'
 settings and Live TV's channels and tuners are managed there too, and the
-page says where they are. Moving from Plex, which signs in to Plex, and
-forgetting AirPlay pairings are done in the web app as well. The app asks
+page says where they are. Moving from Plex, which signs in to Plex,
+forgetting AirPlay pairings and troubleshooting, whose log can name
+anything, are done in the web app as well. The app asks
 for the `server` scope as it signs in, where the server offers it
 ([API.md](API.md#scopes)), and the administrator gives it by ticking
 "Manage the server" on the sign-in page. An administrator whose phone
@@ -1268,11 +1408,14 @@ Previous and Next go from part to part; in a part with chapters (an
 back to the start of the chapter after its first 3 seconds, and Now
 Playing is named for the chapter playing. In place of Shuffle and Repeat,
 a book has back 15 seconds, forward 30 seconds, and Speed, which goes
-through 1, 1.2, 1.5, 1.8, 2 and 0.8 times and shows the speed it plays at;
-the speed is the books' alone (music always plays as recorded) and is
-kept on the phone for the next drive. Where the profile is in each part
-goes to the server as for a track, so the web app's Continue Listening
-and its book pages follow, and the other way round.
+from 1 to 1.25 to 1.5 times and back to 1, few enough to reach in a press
+or two while driving, and shows the speed it plays at, written in Pley's
+own picture (a speed picked on the phone outside these goes on to the
+next above it, else to 1). The speed is the books' alone (music always
+plays as recorded) and is kept on the phone for the next drive. Where
+the profile is in each part goes to the server as for a track, so the
+web app's Continue Listening and its book pages follow, and the other
+way round.
 
 A server that doesn't give books (an older one) leaves the Books tab out.
 
@@ -1311,7 +1454,7 @@ the order it has, and Next on its last track and Previous on its first go
 round; a track that repeats plays again by itself, and Next and Previous
 still move, stopping at the queue's ends as they do without Repeat (on
 the phone as in the car). Repeat stays as another album plays, until the
-music stops.
+music stops or a book plays.
 
 A track is one entry of the car's Now Playing from the moment it is the
 queue's: its title, artist, cover and length as the library has them,
@@ -1339,11 +1482,10 @@ it (`keep_previous`, and `ahead`, so the server doesn't list it as
 playing yet) and waits after it in the player, which goes on to it as
 the track ends: it says it plays, and the session of the track that
 ended then ends, as at any end. Shuffle and Repeat ask again for the
-track that now comes next; the sleep timer set to the end of the track,
-Next, Previous and a pick from the queue let it go. The server forgets a
-session it doesn't hear from, so the one asked ahead is let go too after
-half a minute paused or a seek a minute or more from the end, and asked
-again once the music plays near the end. When the server refuses it (no
+track that now comes next; Next, Previous and a pick from the queue let
+it go. The server forgets a session it doesn't hear from, so the one
+asked ahead is let go too after half a minute paused or a seek a minute
+or more from the end, and asked again once the music plays near the end. When the server refuses it (no
 conversion free beside the track playing), the next track is asked for
 as the one playing ends, after a short wait; when the server is out of
 reach for a moment, it is asked again 10 seconds later. One the player can't read
@@ -1354,7 +1496,7 @@ last half minute of each track.
 
 "Hey Google, play … on Pley" plays the music playlist named so (by the
 name the Assistant heard, or said with a word for a playlist, as in "my
-Night Drive playlist", in English, French and Spanish), else the closest
+Night Drive playlist", in English, French, Spanish, German, Polish, Turkish, Japanese and Korean), else the closest
 artist (shuffled), album, track or book (where the profile is in it).
 Asked for as an artist, an album or a song ("play the album Night Drive
 by …"), as the Assistant tells apps, it plays the closest of that kind,
@@ -1558,8 +1700,8 @@ Samsung app; with nothing to focus (no ".." line) focus waits on that
 message, showing nothing, so the rail closes over the page and Left opens
 it. A video plays in Pley's player as it is, with no server, also while
 the server is out of reach, the way a download plays: seeking, the
-panels, the sleep timer and the subtitles' look are the same. The page is
-in the rail, which shows once the TV is signed in to a server.
+panels and the subtitles' look are the same. The page is in the rail,
+which shows once the TV is signed in to a server.
 
 - **The drive** is the first mounted volume of `StorageManager`'s that
   isn't the device's own, removable ones first (some TV builds don't mark a
@@ -1645,11 +1787,18 @@ Rules the build keeps:
 
 Each module keeps the words people read in
 `src/main/res/values/strings_<area>.xml`, with the same file in
-`values-fr/`, `values-es/`, `values-zh-rCN/` and `values-zh-rTW/`; a count
-is a `<plurals>` (English one and other, French and Spanish one, many and
-other, Chinese only `other`). Lint fails on a word, or a
-count's form, missing in one of them (`MissingTranslation`,
-`MissingQuantity`, set in `build-logic`).
+`values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/`,
+`values-pl/`, `values-de/`, `values-tr/`, `values-ja/` and `values-ko/`; a count is a
+`<plurals>` (English, German and Turkish one and other, French and
+Spanish one, many and other, Chinese, Japanese and Korean only `other`, Polish
+one, few, many and other). Lint
+fails on a word, or a count's form, missing in one of them
+(`MissingTranslation`, `MissingQuantity`, set in `build-logic`).
+Capitals the code makes of words (a badge or heading in upper case, an
+error's first letter) follow the language shown, so Turkish writes "i" as
+"İ"; codes, codecs and file extensions are cased without a language.
+A sentence the code ends (an error alone) takes the language's full
+stop: "。" in Japanese and Chinese, "." in the others.
 
 Words made where nothing is drawn (a ViewModel, an error, the player's
 messages) are a `UiText` (`:core:common`): a resource and its arguments,
@@ -1669,6 +1818,13 @@ its state. A ViewModel that keeps what they write combines
 `AppLanguage.shown`, so it builds its state again when the language
 changes.
 
+Dates and times of day are a `DateTimeWriter`'s (`:core:model`'s
+`DateFormats.kt`, the shared rule): `dateTimes()` in Compose,
+`DateTimes.writer()` (`:core:common`) where nothing is drawn. Each date is
+written in one of four forms: `Full` ("5 Dec 2026"), `Long` ("5 December
+2026"), `Short` ("5 Dec") or `Weekday` ("Sat 5 Dec"). A ViewModel that
+keeps dates combines `DateTimes.formats` too.
+
 ### Commands
 
 In `apps/android`, with JDK 17 or newer (on Windows, Android Studio's):
@@ -1680,9 +1836,16 @@ pwsh ..\..\scripts\check-android.ps1   # the release's libraries, native code an
 .\gradlew.bat :app:generateBaselineProfile   # by hand, on API 33 or later; commit the result
 ```
 
-- Two flavors: `store` (Google Play and the Amazon Appstore, no
-  self-updater) and `direct` (the APK to sideload, with an update check).
+- Two flavors: `store` (Google Play and the Amazon Appstore) and
+  `direct` (the APK to sideload, which adds Android Auto's parked videos).
+  Neither checks for updates.
 - Debug APKs: `app/build/outputs/apk/{store,direct}/debug/`.
+- Unit tests run on Robolectric's Android 16 (SDK 36, robolectric.properties)
+  and, where a test asks for it, 8.1 (SDK 27). Gradle fetches those runtimes
+  (`robolectric-android-all-*` in the version catalog) and the tests never
+  download them. A Robolectric update moves their versions too; a test on
+  another SDK needs its runtime added to the catalog and to
+  `build-logic`'s `Robolectric.kt`, or it fails with "no artifact for".
 - `-Ppley.composeReports=true` writes Compose compiler reports to each
   module's `build/compose/`.
 - Baseline and Startup Profiles live in

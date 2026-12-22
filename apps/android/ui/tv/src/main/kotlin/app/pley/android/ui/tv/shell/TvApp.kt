@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -34,6 +36,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -63,6 +66,8 @@ import app.pley.android.designsystem.PleyTv
 import app.pley.android.designsystem.PleyType
 import app.pley.android.designsystem.image.LocalArtworkHold
 import app.pley.android.designsystem.reducedMotion
+import app.pley.android.designsystem.theme.Appearance
+import app.pley.android.designsystem.theme.ThemedWindow
 import app.pley.android.player.CastFrom
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.requests.RequestsEntry
@@ -92,6 +97,7 @@ import app.pley.android.ui.tv.livetv.liveTvEntries
 import app.pley.android.ui.tv.playlists.playlistsEntries
 import app.pley.android.ui.tv.requests.requestsEntries
 import app.pley.android.ui.tv.search.searchEntries
+import app.pley.android.ui.tv.theme.TvPalette
 import app.pley.android.ui.tv.theme.TvTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -181,13 +187,26 @@ private fun TvShell(
     val rail = remember { RailState(content) }
     val offline = remember { TvOfflineState() }
     val overlays = remember { TvOverlays() }
-    val navigator = remember(backStack) { TvNavigator(backStack, rail, onExit) }
+    val switches = rememberSaveable { mutableIntStateOf(0) }
+    // The run of the app the pages are from: another one's come back after the system ended it.
+    var run by rememberSaveable { mutableStateOf(AppRun.id) }
+    val navigator = remember(backStack) {
+        TvNavigator(backStack, rail, switches, onExit).also {
+            if (run != AppRun.id) it.restored(start)
+            run = AppRun.id
+        }
+    }
     val tileActions = remember(backStack) { TvTileActionsState(content) { backStack.lastOrNull() } }
-    val pages = remember(rail) { RootUnderPages { rail.shown } }
+    val pages = remember(navigator) { RootUnderPages { navigator.inside } }
     val root = navigator.root ?: start
     rail.current = railCurrent(root, items + SettingsItem)
     // Signing in and choosing a profile are full screen.
-    rail.shown = root !is PleyKey.Servers && root !is PleyKey.Link && root !is PleyKey.SignIn && root !is PleyKey.Profiles
+    rail.shown = navigator.inside && !navigator.switchingProfile
+    // Outside a profile (those same screens), Midnight in its own accent; inside, the profile's pick.
+    val outside = !rail.shown
+    val palette = Appearance.paletteFor(outside)
+    val context = LocalContext.current
+    LaunchedEffect(outside) { Appearance.outside(context, outside) }
     val curtain = rememberCurtain(backStack.lastOrNull())
     // The screen the frame-rate counter's lines name, read outside composition.
     LaunchedEffect(backStack) { snapshotFlow { backStack.lastOrNull() }.collect { FrameRate.route = it } }
@@ -204,7 +223,7 @@ private fun TvShell(
     LaunchedEffect(source, offline) { source.serverAnswered.collect { offline.answered() } }
     // A refused sign-in (the server ended it, or forgot it): that server's sign-in again, as on phones.
     LaunchedEffect(source, navigator) {
-        source.signedOut.collect { issuer -> if (rail.shown) navigator.restart(PleyKey.Link(issuer)) }
+        source.signedOut.collect(navigator::signedOut)
     }
 
     // Music a remote cast here: Now Playing, as the TV's own Play opens it, saying where it came from.
@@ -237,85 +256,90 @@ private fun TvShell(
     val select: (PleyKey) -> Unit = { key ->
         if (navigator.root == key && backStack.size == 1) rail.backToContent() else navigator.restart(key)
     }
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .focusRequester(content)
-                .onFocusChanged { rail.contentFocused = it.hasFocus }
-                // No focusRestorer here: it would hand focus back to a page that is leaving.
-                // The rail saves and restores the page's focus itself.
-                .railOnLeftStopOnRight(if (rail.shown) rail else null, stopRight = false)
-                .focusGroup()
-                .drawWithContent {
-                    drawContent()
-                    // The open rail dims the page behind it, at once.
-                    if (rail.hasFocus) drawRect(RailDim)
-                    val a = curtain.value
-                    if (a > 0f) drawRect(PleyColors.Bg.copy(alpha = a))
-                },
-        ) {
-            CompositionLocalProvider(
-                LocalTvNavigator provides navigator,
-                LocalTvRailFocus provides rail.takeIf { it.shown },
-                LocalTvOffline provides offline,
-                LocalTvOverlays provides overlays,
-                LocalTvTileActions provides tileActions,
-            ) {
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { navigator.back() },
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
-                        rememberRootPageDecorator(backStack, pages),
-                    ),
-                    // The rail's page stays under the pages opened on it (RootUnderPages).
-                    sceneStrategies = listOf(pages, SinglePaneSceneStrategy()),
-                    // Screens change under the curtain, not with sliding or fading pages.
-                    transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                    popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                    predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                    entryProvider = entryProvider(fallback = { key -> NavEntry(key) { placeholder(it) } }) {
-                        onboardingEntries()
-                        homeEntries()
-                        libraryEntries()
-                        itemEntries()
-                        searchEntries()
-                        playlistsEntries()
-                        liveTvEntries()
-                        accountEntries()
-                        musicEntries()
-                        requestsEntries()
-                        driveEntries()
+    val entries = entryProvider(fallback = { key -> NavEntry(key) { placeholder(it) } }) {
+        onboardingEntries()
+        homeEntries()
+        libraryEntries()
+        itemEntries()
+        searchEntries()
+        playlistsEntries()
+        liveTvEntries()
+        accountEntries()
+        musicEntries()
+        requestsEntries()
+        driveEntries()
+    }
+    TvPalette(palette) {
+        // The window under the pages, in the same colors (docs/THEMES.md).
+        ThemedWindow(palette)
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .focusRequester(content)
+                    .onFocusChanged { rail.contentFocused = it.hasFocus }
+                    // No focusRestorer here: it would hand focus back to a page that is leaving.
+                    // The rail saves and restores the page's focus itself.
+                    .railOnLeftStopOnRight(if (rail.shown) rail else null, stopRight = false)
+                    .focusGroup()
+                    .drawWithContent {
+                        drawContent()
+                        // The open rail dims the page behind it, at once.
+                        if (rail.hasFocus) drawRect(palette.bg.copy(alpha = RAIL_DIM))
+                        val a = curtain.value
+                        if (a > 0f) drawRect(palette.bg.copy(alpha = a))
                     },
+            ) {
+                CompositionLocalProvider(
+                    LocalTvNavigator provides navigator,
+                    LocalTvRailFocus provides rail.takeIf { it.shown },
+                    LocalTvOffline provides offline,
+                    LocalTvOverlays provides overlays,
+                    LocalTvTileActions provides tileActions,
+                ) {
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { navigator.back() },
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                            rememberRootPageDecorator(backStack, pages),
+                        ),
+                        // The rail's page stays under the pages opened on it (RootUnderPages).
+                        sceneStrategies = listOf(pages, SinglePaneSceneStrategy()),
+                        // Screens change under the curtain, not with sliding or fading pages.
+                        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                        popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                        predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                        entryProvider = { key -> ofSwitch(navigator.generation, key, entries(key)) },
+                    )
+                }
+                // Signing in and choosing a profile say for themselves when the server can't be reached.
+                if (rail.shown) TvOfflineNotice(offline)
+                // Requests' news, once nothing else holds focus; not on the requests, which show it.
+                if (rail.shown && backStack.lastOrNull() !is PleyKey.Requests) {
+                    TvRequestNotices(source, content, rail, free = { !rail.hasFocus && !overlays.any }, onOpen = navigator::open)
+                }
+            }
+            // A tile's actions, over the page they were asked on.
+            TvTileActionsPanel(tileActions, page = backStack.lastOrNull(), navigator = navigator)
+            TvCastNotice(cast?.first, key = cast?.second)
+            if (rail.shown) {
+                TvRail(
+                    items = items,
+                    profile = profile,
+                    rail = rail,
+                    onSelect = { select(it.key) },
+                    onProfile = { navigator.open(PleyKey.Profiles()) },
+                    offline = offline.offline,
                 )
             }
-            // Signing in and choosing a profile say for themselves when the server can't be reached.
-            if (rail.shown) TvOfflineNotice(offline)
-            // Requests' news, once nothing else holds focus; not on the requests, which show it.
-            if (rail.shown && backStack.lastOrNull() !is PleyKey.Requests) {
-                TvRequestNotices(source, content, rail, free = { !rail.hasFocus && !overlays.any }, onOpen = navigator::open)
-            }
-        }
-        // A tile's actions, over the page they were asked on.
-        TvTileActionsPanel(tileActions, page = backStack.lastOrNull(), navigator = navigator)
-        TvCastNotice(cast?.first, key = cast?.second)
-        if (rail.shown) {
-            TvRail(
-                items = items,
-                profile = profile,
-                rail = rail,
-                onSelect = { select(it.key) },
-                onProfile = { select(PleyKey.Profiles()) },
-                offline = offline.offline,
-            )
         }
     }
 }
 
 /** The page under the open rail: [bg][PleyColors.Bg] at 50 %. */
-private val RailDim = PleyColors.Bg.copy(alpha = 0.5f)
+private const val RAIL_DIM = 0.5f
 
 /**
  * Another activity (the player) had the window: when it comes back, focus
@@ -323,15 +347,18 @@ private val RailDim = PleyColors.Bg.copy(alpha = 0.5f)
  * when that one is gone (Resume that became Play). Left to Compose, it
  * lands in the rail. Not when focus was in the rail already. While
  * requests' news shows, focus goes back to it, and the page's place saved
- * as it came stays saved for when it closes.
+ * as it came stays saved for when it closes. The first time the window has
+ * focus, nothing was left: focus stays where the page put it already.
  */
 @Composable
 private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnderPages) {
     val window = LocalWindowInfo.current
     LaunchedEffect(window, rail, content, pages) {
         var inRail = false
+        var left = window.isWindowFocused
         snapshotFlow { window.isWindowFocused }.drop(1).collect { focused ->
             if (!focused) {
+                left = true
                 inRail = rail.hasFocus
                 if (!inRail) {
                     pages.saveFocus()
@@ -340,6 +367,7 @@ private fun ReturnFocus(rail: RailState, content: FocusRequester, pages: RootUnd
                 }
             } else if (!inRail) {
                 withFrameNanos { }
+                if (!left && rail.contentFocused) return@collect
                 val notice = rail.notice
                 if (notice == null || !runCatching { notice.requestFocus() }.isSuccess) rail.backToContent()
             }

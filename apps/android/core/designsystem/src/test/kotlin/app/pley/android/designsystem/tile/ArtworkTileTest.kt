@@ -47,6 +47,7 @@ import app.pley.android.designsystem.image.TitleKey
 import app.pley.android.designsystem.image.TitleLayouts
 import app.pley.android.designsystem.image.artworkPlaceholder
 import app.pley.android.designsystem.image.shownArtwork
+import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.UserState
@@ -73,6 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -193,7 +195,7 @@ class ArtworkTileTest {
         }
         compose.waitForIdle()
         // No title's gradient while it comes back: the well, as under the picture.
-        assertNear(PleyColors.Surface2, pixel("tile", 14, 14))
+        assertNear(PleyPalette.Default.surface2, pixel("tile", 14, 14))
         assertEquals(0, textLines(compose.onNodeWithTag("tile").captureToImage().toPixelMap()))
     }
 
@@ -402,7 +404,7 @@ class ArtworkTileTest {
             }
         }
         compose.waitForIdle()
-        assertNear(PleyColors.Surface2, pixel("clear", 110, 165))
+        assertNear(PleyPalette.Default.surface2, pixel("clear", 110, 165))
         assertNear(Color(red), pixel("opaque", 110, 165))
     }
 
@@ -608,6 +610,24 @@ class ArtworkTileTest {
         // The mark a show's or an episode's tile shows without a picture: the TV of shows.
         assertEquals(MarkGlyph.Shows, poster.mark)
         assertEquals(MarkGlyph.Shows, row.mark)
+        // A book heard to its end has the tick, and is finished where a video is watched.
+        val book = ItemSummary(
+            id = 70, libraryId = 5, kind = ItemKind.Audiobook, title = "Harbor Lights", authors = listOf("Ilse Brandt"),
+            leafCount = 4, viewedLeafCount = 4, userState = UserState(watched = true),
+        )
+        val cover = ArtworkTileModel.of(book, TileKind.Square, origin, FormatWords.English, locale = java.util.Locale.US)
+        assertEquals("Ilse Brandt", cover.subtitle)
+        assertTrue(cover.watched)
+        assertEquals("Harbor Lights, Ilse Brandt, finished", cover.description)
+        assertEquals(MarkGlyph.Audiobooks, cover.mark)
+        // A watched episode stopped part way through a rewatch shows how far it got, not the tick.
+        val rewatch = ArtworkTileModel.of(
+            episode.copy(userState = UserState(positionMs = 1_920_000, watched = true)), TileKind.Landscape, origin, FormatWords.English,
+            locale = java.util.Locale.US,
+        )
+        assertEquals(1_920_000f / 3_480_000f, rewatch.progress, 0.0001f)
+        assertEquals("S2 · E5 · 26 min left", rewatch.subtitle)
+        assertFalse(rewatch.watched)
     }
 
     @Test
@@ -628,6 +648,12 @@ class ArtworkTileTest {
         val spanish = ArtworkTileModel.of(show, TileKind.Poster, origin, wordsIn("es"))
         assertEquals("2 temporadas", spanish.subtitle)
         assertEquals("Severance, 2 temporadas, 6 sin ver", spanish.description)
+        val book = ItemSummary(
+            id = 70, libraryId = 5, kind = ItemKind.Audiobook, title = "Harbor Lights", authors = listOf("Ilse Brandt"),
+            userState = UserState(watched = true),
+        )
+        assertEquals("Harbor Lights, Ilse Brandt, terminé", ArtworkTileModel.of(book, TileKind.Square, origin, wordsIn("fr")).description)
+        assertEquals("Harbor Lights, Ilse Brandt, 已听完", ArtworkTileModel.of(book, TileKind.Square, origin, wordsIn("zh-CN")).description)
         // In English, the words the format functions write without any.
         assertEquals(
             ArtworkTileModel.of(episode, TileKind.Landscape, origin, FormatWords.English),

@@ -17,6 +17,7 @@ struct MiniPlayer: View {
     /// In the tab bar's accessory, which draws its own background.
     var inAccessory = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.palette) private var palette
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -41,7 +42,12 @@ struct MiniPlayer: View {
         .accessibilityAction { open() }
         .accessibilityAction(named: page.playing ? Text("Pause") : Text("Play")) { music.toggle() }
         .accessibilityActions {
-            if page.hasNext { Button("Next") { music.next() } }
+            if page.isBook {
+                Button(BookWords.back(MusicPlayback.bookBack)) { music.skip(seconds: -MusicPlayback.bookBack) }
+                Button(BookWords.forward(MusicPlayback.bookForward)) { music.skip(seconds: MusicPlayback.bookForward) }
+            } else if page.hasNext {
+                Button("Next") { music.next() }
+            }
         }
         .accessibilityIdentifier("music.mini")
     }
@@ -65,8 +71,8 @@ struct MiniPlayer: View {
                 Button(action: open) {
                     HStack(spacing: 12) {
                         art(page, size: inAccessory ? 32 : 44)
+                        // Its words take all the room left: a Spacer beside them took half.
                         words(page, lines: 1)
-                        Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
                 }
@@ -81,20 +87,23 @@ struct MiniPlayer: View {
     }
 
     private func art(_ page: NowPlayingModel, size: CGFloat) -> some View {
-        ServerImage(app: app, path: page.artPath, width: size, symbol: "music.note")
+        ServerImage(app: app, path: page.artPath, width: size, symbol: page.isBook ? "book" : "music.note")
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
     private func words(_ page: NowPlayingModel, lines: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
+            // The theme's colors, not the glass's vibrant ones, which turn
+            // white over dark posters even where the accessory's glass stays light.
             Text(page.title)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette[.fg])
                 .lineLimit(lines)
                 .accessibilityIdentifier("music.mini.title")
             Text(page.error ?? page.byline)
                 .font(.footnote)
-                .foregroundStyle(page.error == nil ? Color.secondary : Color.red)
+                .foregroundStyle(palette[page.error == nil ? .muted : .danger])
                 .lineLimit(lines)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,6 +111,10 @@ struct MiniPlayer: View {
 
     private func buttons(_ page: NowPlayingModel) -> some View {
         HStack(spacing: 4) {
+            if page.isBook {
+                // A book's skips sit either side of Play, as on its player.
+                skip(-MusicPlayback.bookBack, symbol: "gobackward.15", id: "music.mini.back")
+            }
             Button { music.toggle() } label: {
                 Image(systemName: page.playing ? "pause.fill" : "play.fill")
                     .font(.title2)
@@ -110,18 +123,34 @@ struct MiniPlayer: View {
             }
             .accessibilityLabel(page.playing ? Text("Pause") : Text("Play"))
             .accessibilityIdentifier("music.mini.toggle")
-            Button { music.next() } label: {
-                Image(systemName: "forward.fill")
-                    .font(.title3)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+            if page.isBook {
+                skip(MusicPlayback.bookForward, symbol: "goforward.30", id: "music.mini.forward")
+            } else {
+                Button { music.next() } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.title3)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(!page.hasNext)
+                .accessibilityLabel("Next")
+                .accessibilityIdentifier("music.mini.next")
             }
-            .disabled(!page.hasNext)
-            .accessibilityLabel("Next")
-            .accessibilityIdentifier("music.mini.next")
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.primary)
+        .foregroundStyle(palette[.fg])
+    }
+
+    /// A book's skip of `seconds` (back when below 0).
+    private func skip(_ seconds: Int, symbol: String, id: String) -> some View {
+        Button { music.skip(seconds: seconds) } label: {
+            Image(systemName: symbol)
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(seconds < 0 ? BookWords.back(-seconds) : BookWords.forward(seconds))
+        .accessibilityIdentifier(id)
     }
 
     private func open() {
@@ -150,9 +179,9 @@ private struct MusicProgressLine: View {
 
 /// Now Playing (docs/APPLE.md, Music): the album art (600 px at most), the
 /// title with links to the artist and the album, a scrubber with the time
-/// played and left, Previous, Play/Pause and Next, Shuffle, the sleep
-/// timer, AirPlay, and Up next (a tap plays that track). A sheet on iPhone
-/// and iPad, a window of its own on the Mac.
+/// played and left, Previous, Play/Pause and Next, Shuffle, AirPlay, and
+/// Up next (a tap plays that track). A sheet on iPhone and iPad, a window
+/// of its own on the Mac.
 struct NowPlayingView: View {
     let app: AppModel
     @ObservedObject var music: MusicPlayback
@@ -170,31 +199,37 @@ struct NowPlayingView: View {
         let page = NowPlayingModel(music.state)
         Group {
             if music.state.active {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        art(page)
-                        heading(page)
-                        Scrubber(music: music, progress: music.progress)
-                        controls(page)
-                        extras(page)
-                        upNext(page)
+                if page.isBook {
+                    // A book's player has its own top: close, Now Playing and Chapters.
+                    BookPlayerView(app: app, close: close)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            art(page)
+                            heading(page)
+                            Scrubber(music: music, progress: music.progress)
+                            controls(page)
+                            extras(page)
+                            upNext(page)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 16)
+                        .frame(maxWidth: 640)
+                        .frame(maxWidth: .infinity)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: 640)
-                    .frame(maxWidth: .infinity)
                 }
             } else {
                 Text("Nothing is playing")
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .navigationTitle("Now Playing")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(page.isBook ? .hidden : .automatic, for: .navigationBar)
         .toolbar {
-            if let close {
+            if let close, !page.isBook {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done", action: close).accessibilityIdentifier("music.nowPlaying.done")
                 }
@@ -229,11 +264,11 @@ struct NowPlayingView: View {
             if let album = page.album {
                 link(album, id: page.albumId.map { Screen.album($0, track: music.state.track?.id) },
                      identifier: "music.nowPlaying.album")
-                    .foregroundStyle(.secondary)
+                    .mutedText()
             }
             if let error = page.error {
                 Text(error)
-                    .foregroundStyle(.red)
+                    .dangerText()
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("music.nowPlaying.error")
             }
@@ -287,29 +322,17 @@ struct NowPlayingView: View {
         .foregroundStyle(.primary)
     }
 
-    /// Shuffle, the sleep timer and AirPlay; under each other when the text is large.
+    /// Shuffle and AirPlay; under each other when the text is large.
     private func extras(_ page: NowPlayingModel) -> some View {
         let stack = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12))
             : AnyLayout(HStackLayout(spacing: 20))
-        return VStack(spacing: 10) {
-            stack {
-                Toggle(isOn: Binding(get: { page.shuffle }, set: { music.setShuffle($0) })) {
-                    Label("Shuffle", systemImage: "shuffle")
-                }
-                .toggleStyle(.button)
-                .accessibilityIdentifier("music.shuffle")
-                SleepMenu(music: music, page: page)
-                RoutePicker(video: false, id: "music.airplay")
+        return stack {
+            Toggle(isOn: Binding(get: { page.shuffle }, set: { music.setShuffle($0) })) {
+                Label("Shuffle", systemImage: "shuffle")
             }
-            if let notice = page.sleepNotice {
-                HStack(spacing: 12) {
-                    Text(notice).monospacedDigit()
-                    Button("Keep listening") { music.keepListening() }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("music.keepListening")
-                }
-                .accessibilityElement(children: .contain)
-            }
+            .toggleStyle(.button)
+            .accessibilityIdentifier("music.shuffle")
+            RoutePicker(video: false, id: "music.airplay")
         }
     }
 
@@ -334,12 +357,12 @@ struct NowPlayingView: View {
                                     if !row.byline.isEmpty {
                                         Text(row.byline)
                                             .font(.footnote)
-                                            .foregroundStyle(.secondary)
+                                            .mutedText()
                                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(row.duration).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(row.duration).font(.footnote.monospacedDigit()).mutedText()
                             }
                             .padding(.vertical, 8)
                             .contentShape(Rectangle())
@@ -393,33 +416,9 @@ private struct Scrubber: View {
                 Text(NowPlayingModel.left(Int(shown), progress.durationMs))
             }
             .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .mutedText()
             .accessibilityHidden(true)
         }
-    }
-}
-
-/// The sleep timer: Off, 15 to 90 minutes, or the end of this track, with
-/// what is left beside it.
-struct SleepMenu: View {
-    let music: MusicPlayback
-    let page: NowPlayingModel
-
-    var body: some View {
-        Menu {
-            Picker("Sleep Timer", selection: Binding(get: { page.sleep }, set: { music.setSleep($0) })) {
-                ForEach(SleepChoice.all) { choice in
-                    Text(choice.label(item: "track")).tag(choice)
-                }
-            }
-        } label: {
-            Label(page.sleepSummary ?? localized("Sleep Timer"), systemImage: page.sleep == .off ? "moon" : "moon.fill")
-                .monospacedDigit()
-        }
-        .accessibilityLabel("Sleep timer")
-        .accessibilityValue(page.sleepSummary
-                            ?? localized(keyed: LocalizedStringResource("sleepTimer.off", defaultValue: "Off")))
-        .accessibilityIdentifier("music.sleep")
     }
 }
 

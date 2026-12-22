@@ -2,15 +2,15 @@
 ' player's: what the player sets, nothing more. Sizes are its dp doubled.
 
 sub init()
+    m.c = uiPlayerColors()
+    ' The theme's shapes, which the players share with the pages (their
+    ' colors are their own).
+    m.shapes = uiShapes()
     m.controls = m.top.findNode("controls")
     m.title = m.top.findNode("title")
     m.line = m.top.findNode("line")
     m.clock = m.top.findNode("clock")
     m.method = m.top.findNode("method")
-    m.methodBack = m.top.findNode("methodBack")
-    m.methodTint = m.top.findNode("methodTint")
-    m.methodText = m.top.findNode("methodText")
-    m.endsAt = m.top.findNode("endsAt")
     m.elapsed = m.top.findNode("elapsed")
     m.remaining = m.top.findNode("remaining")
     m.played = m.top.findNode("played")
@@ -25,12 +25,14 @@ sub init()
     m.previewChapter = m.top.findNode("previewChapter")
     m.row = m.top.findNode("row")
     m.badge = m.top.findNode("badge")
+    m.top.findNode("badgeBack").uri = m.shapes.r12
     m.badgeText = m.top.findNode("badgeText")
     m.buffering = m.top.findNode("buffering")
     m.ring = m.top.findNode("ring")
     m.spin = m.top.findNode("spin")
     m.bufferingNote = m.top.findNode("bufferingNote")
     m.bufferingBack = m.top.findNode("bufferingBack")
+    m.bufferingBack.uri = m.shapes.r12
     m.bufferingLabel = m.top.findNode("bufferingLabel")
     m.fadeIn = m.top.findNode("fadeIn")
     m.fadeOut = m.top.findNode("fadeOut")
@@ -40,8 +42,6 @@ sub init()
     m.title.font = uiType("title")
     m.line.font = uiType("label")
     m.clock.font = uiType("label")
-    m.methodText.font = uiType("caption")
-    m.endsAt.font = uiType("label")
     m.elapsed.font = uiType("caption")
     m.remaining.font = uiType("caption")
     m.marker.font = uiType("caption")
@@ -61,29 +61,17 @@ end sub
 sub onTop()
     m.title.text = m.top.title
     m.line.text = m.top.line
-    ' The badge: success for a file played as it is, info for a stream
-    ' copied, the accent for a conversion, on bg at 80 %.
+    ' The badge (MethodBadge), in its kind's color.
     method = m.top.method
     m.method.visible = method <> ""
     if method <> ""
-        colors = { text: "0x38BDF8FF", tint: "0x38BDF833" }
-        if m.top.methodKind = "direct" then colors = { text: "0x3FB27FFF", tint: "0x3FB27F33" }
-        if m.top.methodKind = "remux" then colors = { text: "0x4C9AFFFF", tint: "0x4C9AFF33" }
-        m.methodText.text = method
-        m.methodText.color = colors.text
-        m.methodTint.blendColor = colors.tint
-        ' The label keeps no width of its own, as wide as its words: held to
-        ' the width it measured, Roku cut the last letters for an ellipsis.
-        m.methodText.width = 0
-        width = Int(m.methodText.boundingRect().width + 0.999) + 32
-        m.methodBack.width = width
-        m.methodTint.width = width
+        m.method.kind = m.top.methodKind
+        m.method.text = method
     end if
     onClock()
 end sub
 
-' The time of day at the right, the badge before it, and when it ends
-' while paused.
+' The time of day at the right, the badge before it.
 sub onClock()
     zone = fmtZoneSeconds()
     now = CreateObject("roDateTime").AsSeconds()
@@ -91,11 +79,7 @@ sub onClock()
     m.clock.width = 0
     clockWidth = Int(m.clock.boundingRect().width)
     m.clock.width = 400
-    if m.method.visible then m.method.translation = [1824 - clockWidth - 24 - m.methodBack.width, 54]
-    left = m.top.durationMs - m.top.positionMs
-    shown = m.top.paused and m.top.durationMs > 0 and left > 0
-    m.endsAt.visible = shown
-    if shown then m.endsAt.text = t("player.controls.endsAt", { time: fmtTimeOfDay(now + Int(left / 1000), zone) })
+    if m.method.visible then m.method.translation = [1824 - clockWidth - 24 - m.method.width, 54]
 end sub
 
 ' --- The scrubber ---
@@ -128,7 +112,6 @@ sub onTrack()
     m.thumbFocus.translation = [96 + x - 18, 832]
     showMarker(at)
     showPreview(at, x)
-    if m.endsAt.visible <> (m.top.paused and duration > at) then onClock()
 end sub
 
 ' "Intro" or "Credits" under the span of the marker playing.
@@ -160,7 +143,7 @@ sub onChapters()
             gap.translation = [96 + x - 2, 846]
             gap.width = 4
             gap.height = 8
-            gap.color = "0x16191EE6"
+            gap.color = themeAlpha(m.c.bg, "E6")
         end if
     end for
 end sub
@@ -200,9 +183,9 @@ sub onPreview()
     ' The well until a picture shows, then dark where the picture doesn't
     ' reach, as the video is letterboxed.
     if m.top.previewUri <> ""
-        m.previewWell.color = "0x16191EFF"
+        m.previewWell.color = m.c.bg
     else
-        m.previewWell.color = "0x262B35FF"
+        m.previewWell.color = m.c.surface2
     end if
     m.previewChapter.text = m.top.previewChapter
 end sub
@@ -254,20 +237,20 @@ sub placeRow(buttons as object, x as integer, gap as integer)
         group = m.row.createChild("Group")
         group.translation = [x, y]
         fill = group.createChild("Poster")
-        fill.uri = "pkg:/images/ui/r12.9.png"
+        fill.uri = m.shapes.r8
         fill.width = size
         fill.height = size
-        fill.blendColor = "0x38BDF8FF"
+        fill.blendColor = m.c.accent
         fill.visible = false
         icon = group.createChild("Poster")
         icon.width = iconSize
         icon.height = iconSize
         icon.translation = [(size - iconSize) / 2, (size - iconSize) / 2]
-        icon.blendColor = "0xEBEBEBFF"
+        icon.blendColor = m.c.fg
         icon.uri = "pkg:/images/ui/icon-" + button.icon + "-" + iconSize.ToStr() + ".png"
         label = group.createChild("Label")
         label.font = uiType("caption")
-        label.color = "0xEBEBEBFF"
+        label.color = m.c.fg
         label.text = button.label
         ' Its name 16 px under it, centered, while focused.
         textWidth = Int(label.boundingRect().width)
@@ -316,9 +299,9 @@ sub paintButton(node as object, focused as boolean)
     node.fill.visible = focused
     node.label.visible = focused and node.named
     if focused
-        node.icon.blendColor = "0x16191EFF"
+        node.icon.blendColor = m.c.accentFg
     else
-        node.icon.blendColor = "0xEBEBEBFF"
+        node.icon.blendColor = m.c.fg
     end if
 end sub
 

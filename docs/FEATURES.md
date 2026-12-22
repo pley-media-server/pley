@@ -7,7 +7,9 @@ Everything Pley does. The [README](../README.md) has the short version.
 - Movies, TV shows, music and audiobooks, scanned incrementally as files
   change: a change has only the folder of the title it's in scanned
   again, and the periodic scan goes through the whole library. A drive
-  that goes offline isn't treated as deleted.
+  that goes offline isn't treated as deleted, while a library folder
+  whose videos were deleted, all of them, loses their titles (on Windows,
+  outside Docker, a library folder left empty keeps its titles).
 - Files renamed or moved within a library, folders and all, keep what
   people did with their titles: progress, watched, ratings, history, My
   List, playlists, collections and added subtitles. A movie or episode
@@ -34,7 +36,8 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps only, for now.
+In the web and desktop apps, on Android and Kodi, and on iPhone, iPad and
+Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in
@@ -45,12 +48,16 @@ In the web and desktop apps only, for now.
   fix its match (an Open Library work, or an Audible recording by its
   ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
-- Skip back 15 s and forward 30 s, 0.75× to 3× speed, and a sleep timer.
+- Skip back 15 s and forward 30 s, and 0.75× to 3× speed (0.8× to 2× on
+  Android). Kodi has its own skip steps and no speed setting.
+- A library sorts by author, each author's books by series (on the server;
+  Pley for iPhone, iPad and Mac offers it).
 
 ## Metadata
 
-- Movies from TMDB (free API key), TV from TMDB, TheTVDB or TVmaze, music
-  from MusicBrainz, audiobooks from Open Library and Audnexus
+- Movies from TMDB (free API key); TV from TMDB, or from TheTVDB or TVmaze
+  without a key; music from MusicBrainz, with artists' pictures from
+  fanart.tv (free API key); audiobooks from Open Library and Audnexus
   ([Metadata sources](CONFIGURATION.md#metadata-sources)).
 - NFO files from Kodi, Jellyfin, Radarr, Sonarr and others decide the
   match and override online sources
@@ -63,14 +70,21 @@ In the web and desktop apps only, for now.
   shown ([QUALITY.md](QUALITY.md)).
 - Automatic quality adjusts to your connection while you watch, stepping
   down when playback stalls and back up when it recovers.
-- Hardware transcoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox) and
-  GPU tone mapping for HDR10, HLG and Dolby Vision.
+- Hardware transcoding (NVENC, Quick Sync, AMF, VAAPI, VideoToolbox,
+  Rockchip MPP) and GPU tone mapping for HDR10, HLG and Dolby Vision.
 - Image subtitles (PGS, VobSub, DVB) drawn by the apps instead of burned
   in, and subtitle timing adjustment on every player.
+- Find subtitles on OpenSubtitles from the player, with an API key of the
+  server's own, or upload a file in the web app.
 - Audio and subtitle defaults per profile, carried over to the next
   episode.
-- Resume, Up Next, Skip Intro, Skip Credits and seek-bar previews.
+- Resume, Up Next, Skip Intro, Skip Credits and seek-bar previews. Intros
+  and credits are found from a file's chapters and the sound a season's
+  episodes share, credits also from their text on black, and both from
+  TheIntroDB once it's turned on in Settings → Metadata.
 - Picture in picture in the web app and on Android phones and tablets.
+- Android Auto plays music, audiobooks and Live TV's channels as radio
+  ([ANDROID.md](ANDROID.md#android-auto)).
 - Android TV, Fire TV, Samsung and LG play videos from a USB drive, with no
   server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
 
@@ -89,15 +103,20 @@ In the web and desktop apps only, for now.
 
 ## Live TV
 
-- IPTV from M3U playlists and Xtream Codes, with XMLTV guides, on every
-  app. A channel its source's guide lacks can take a guide of its own by
-  its address, such as epg.pw's, or a country's from IPTV-EPG.org with the
+- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners on the
+  home network, with XMLTV guides, on every app. An HDHomeRun's channels
+  come from the device itself, as many at once as it has tuners, and its
+  guide from SiliconDust unless another is given.
+- A channel its source's guide lacks can take a guide of its own by its
+  address, such as epg.pw's, or a country's from IPTV-EPG.org with the
   channel named after `#`.
 - One connection per channel however many people watch, within the
   provider's limit. A channel several sources carry can play on another's
   connection when its own source's are all in use.
-- Channels play straight from the provider when the device can, through
-  the transcoder when it can't.
+- Channels play straight from the provider when the device decodes them
+  (HEVC, 10-bit, MPEG-2 and others), through the transcoder when it
+  can't; the transcode starts only for a player that needs it. Playback
+  details on the Live TV player say which, the codecs and the bitrate.
 - Groups in the provider's order, or A to Z for a provider that lists them
   in none.
 
@@ -106,10 +125,21 @@ In the web and desktop apps only, for now.
 - Progress, history, ratings, Continue Watching and Next Up, per user.
 - Recently Added, Recently Released, Top Rated and More Like This.
 - Search across titles, people and channels that handles typos and words
-  in any order.
+  in any order, ignores accents ("coeur" finds "Cœur"), and finds movies
+  and shows by their tagline and summary.
 - Collections from TMDB, hand-picked or smart, grouped into categories,
   with administrators choosing which appear on Home.
 - Playlists, ordered or smart.
+
+## Look and language
+
+- Nine themes, dark and light, and six accents over any of them, on every
+  app. Each profile picks its own on each device ([THEMES.md](THEMES.md)).
+- Every app and the server in English, French, Spanish, German, Polish,
+  Turkish, Simplified and Traditional Chinese, Japanese and Korean: the
+  account's language, or the device's.
+- A date format and a time format apart from the language, on every app but
+  Kodi, which has its own.
 
 ## Requests
 
@@ -137,8 +167,13 @@ In the web and desktop apps only, for now.
 - A live dashboard (the processors, memory and network over the last five
   minutes, and who Pley is sending to how fast), a Test button for every
   service, and daily database backups ([STORAGE.md](STORAGE.md)).
-- Manage libraries, users and invites from an Android phone
-  ([ANDROID.md](ANDROID.md)).
+- A troubleshooting page: what is wrong with the server and where to set it
+  right, why the last plays were converted or failed, the log, and a report
+  to share with someone who can help.
+- Turn video transcoding off, or limit how many streams transcode at once.
+- Manage libraries, users and invites, and see the dashboard, from an
+  Android phone, an iPhone or an iPad ([ANDROID.md](ANDROID.md),
+  [APPLE.md](APPLE.md#managing-the-server)).
 
 ## Compatibility APIs
 
@@ -146,6 +181,8 @@ In the web and desktop apps only, for now.
   `python-plexapi`.
 - A Jellyfin-compatible API for Jellyfin clients, with playback, subtitles,
   skip intro and watch state ([COMPATIBILITY.md](COMPATIBILITY.md)).
+- Sonarr, Radarr and tools like HolyArrs can have Pley scan what they just
+  imported.
 
 ## Offline
 

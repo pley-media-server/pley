@@ -13,8 +13,8 @@ use dashmap::DashMap;
 use futures::FutureExt;
 use futures::future::{BoxFuture, Shared};
 use pley_transcoder_api::{
-    AudioMode, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus, MediaInfo, MediaStream,
-    SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
+    AudioMode, CPU_DECODING_WARNING, ConversionState, ConversionStatus, FileContainer, JobRequest, JobStatus,
+    MediaInfo, MediaStream, SUBTITLES_COMPLETE_HEADER, SegmentFormat, StreamKind, VideoMode,
 };
 use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
@@ -29,9 +29,10 @@ use crate::events::ServerEvent;
 use crate::library::sidecar::EXTERNAL_INDEX_BASE;
 use crate::playback::{
     Decision, Delivery, Full, HLS_PTS_OFFSET_MS, Method, NOT_CONVERTED, PlaybackInfo, PlaybackRequest, Pool, Session,
-    SessionStatus, TranscodeInfo, TranscodeSpec, decide, decide_with_audio, may_draw_pictures, new_media_key,
-    picture_to_prepare, sentence, subtitle_tracks, transcode_info, video_range_shown,
+    SessionStatus, TranscodeInfo, TranscodeSpec, channel_label, codec_label, decide, decide_with_audio,
+    may_draw_pictures, new_media_key, picture_to_prepare, sentence, subtitle_tracks, transcode_info, video_range_shown,
 };
+use crate::plays::Noted;
 use crate::state::AppState;
 use crate::streams;
 use crate::subtitles::ADDED_INDEX_BASE;
@@ -175,21 +176,51 @@ pub async fn start(
     user: AuthUser,
     headers: HeaderMap,
     CurrentToken(token): CurrentToken,
-    Json(mut req): Json<PlaybackRequest>,
+    Json(req): Json<PlaybackRequest>,
 ) -> ApiResult<Json<PlaybackInfo>> {
+    let mut note = state.plays.begin(&user.username, &req);
+    let answer = start_noted(&state, user, headers, token, req, &mut note).await;
+    match &answer {
+        Ok(info) => note.plays(info.method),
+        Err(err) => note.failed(err),
+    }
+    answer.map(Json)
+}
+
+/// [`start`], with what it finds out noted for Settings → Troubleshooting.
+async fn start_noted(
+    state: &AppState,
+    user: AuthUser,
+    headers: HeaderMap,
+    token: Option<String>,
+    mut req: PlaybackRequest,
+    note: &mut Noted,
+) -> ApiResult<PlaybackInfo> {
     let began = Instant::now();
-    let row = item_or_404(&state, user.id, req.item_id).await?;
+    let row = item_or_404(state, user.id, req.item_id).await?;
+    note.title = Some(label(&row));
+    let device = super::remote::device_name(req.device_name.as_deref(), &headers);
+    let device_kind = super::remote::device_kind_of(req.device_kind, &user, super::remote::user_agent(&headers));
+    note.device = device.clone();
+    note.device_kind = Some(device_kind);
+    if let Some(why) = crate::playback::asked_again(&req) {
+        tracing::info!("playback of item {} {why}", row.id);
+    }
     // A transcoder older than master playlists can't name Dolby Vision
     // (or anything else) in one: the player gets what older servers gave.
     let master_ok = state.transcoder.info().is_some_and(|info| info.capabilities.hls_master_playlist);
     if !master_ok && let Some(hls) = req.caps.hls.as_mut() {
         hls.master_playlist = false;
     }
-    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10).
-    req.hdr_transcodes = state.transcoder.info().is_some_and(|info| info.capabilities.hdr_transcode);
+    let settings = state.settings.get();
+    // Transcodes keep HDR only with a transcoder that can (HEVC Main 10),
+    // where its encoder for it keeps up (`settings::keeps_hdr`).
+    req.hdr_transcodes = state
+        .transcoder
+        .info()
+        .is_some_and(|info| crate::settings::keeps_hdr(&info.capabilities, settings.hwaccel, settings.tonemapping));
     // fMP4 segments only from a transcoder that makes them.
     req.fmp4_segments = state.transcoder.info().is_some_and(|info| info.capabilities.fmp4_segments);
-    let settings = state.settings.get();
     // Music and audiobooks have no video: a track or part is converted as
     // ever, also one never analyzed, whose streams aren't known to be sound
     // alone.
@@ -207,7 +238,7 @@ pub async fn start(
     // before the session exists.
     let _starting = state.sessions.begin_start();
     // A `.strm` file's media is looked at the first time it is played.
-    let file = crate::strm::ready(&state, file).await?;
+    let file = crate::strm::ready(state, file).await?;
     let info = file.media_info();
     let streams = file.streams();
     // No audio track named: the one the user's choices pick, not just the
@@ -215,7 +246,9 @@ pub async fn start(
     // player plays best (as it is, then with the file as it is, then as it
     // sounds on its output), or for a file that streams anyway the one its
     // stream copies. `PlaybackInfo.audio_index` tells the player.
-    let decision = decide_picked(&state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    let decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    note.media = media_label(&file, info.as_ref(), decision.audio_index);
+    note.reasons.clone_from(&decision.reasons);
     // Before what the client plays now is ended: it goes on.
     if let Some(why) = unwanted_conversion(&req, &decision, info.as_ref()) {
         return Err(video_not_converted(why.into_iter()));
@@ -226,7 +259,7 @@ pub async fn start(
     let picture = if decision.method != Method::Direct && may_draw_pictures(&streams, &req.caps) {
         let chosen = match req.subtitle_index {
             Some(_) => None,
-            None => subtitles_picked(&state, user.id, &row, &streams).await?,
+            None => subtitles_picked(state, user.id, &row, &streams).await?,
         };
         picture_to_prepare(&streams, &req, &decision, chosen)
     } else {
@@ -241,10 +274,8 @@ pub async fn start(
     }
     let start_ms = req.start_ms.unwrap_or(0).max(0);
     let client_id = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128);
-    let device = super::remote::device_name(req.device_name.as_deref(), &headers);
     let device_id = req.device_id.clone().or_else(|| super::remote::device_id_of(&user, token.as_deref()));
-    let device_kind = super::remote::device_kind_of(req.device_kind, &user, super::remote::user_agent(&headers));
-    let subtitles_at_start = subtitles_shown(&state, user.id, &row, &streams, &decision).await?;
+    let subtitles_at_start = subtitles_shown(state, user.id, &row, &streams, &decision).await?;
 
     // A client plays one thing at a time: end what it played before (a
     // quality or audio switch, the next episode) so its transcode slot is
@@ -253,11 +284,15 @@ pub async fn start(
     if let Some(client) = client_id.as_ref().filter(|_| !req.keep_previous) {
         let previous = state.sessions.take_client_sessions(user.id, client);
         if !previous.is_empty() {
-            end_sessions(&state, previous);
+            end_sessions(state, previous);
         }
     }
 
     if decision.method == Method::Direct {
+        // An album's songs would leave no room for anything else.
+        if row.kind == "track" {
+            note.forget();
+        }
         let duration = file.duration_ms.or(row.duration_ms).unwrap_or(0);
         let mut session = Session::new(
             user.id,
@@ -296,7 +331,7 @@ pub async fn start(
             None => format!("/api/files/{}/stream", file.id),
         };
         tracing::info!("playback of item {} starts directly, answered in {} ms", row.id, began.elapsed().as_millis());
-        return Ok(Json(PlaybackInfo {
+        return Ok(PlaybackInfo {
             session_id: session.id.clone(),
             method: Method::Direct,
             url,
@@ -316,7 +351,7 @@ pub async fn start(
             live_bitrate: false,
             pts_offset_ms: None,
             original_only: req.copy_video_only,
-        }));
+        });
     }
 
     // Taken before the job is created (that takes seconds) and handed to the
@@ -329,9 +364,9 @@ pub async fn start(
         .reserve_transcode(pool, total as usize, video as usize)
         .map_err(|full| too_many_streams(pool, full, total, video))?;
     let job_request = JobRequest {
-        input: crate::strm::input(&state, &file).await?,
+        input: crate::strm::input(state, &file).await?,
         media: info,
-        label: Some(label(&row)),
+        label: note.title.clone(),
         owner: Some(user.username.clone()),
         video: decision.video.clone(),
         audio: decision.audio.clone(),
@@ -348,14 +383,20 @@ pub async fn start(
         },
         segment_format: decision.segment_format,
     };
-    let created = state.transcoder.create_job(&job_request).await.map_err(|err| for_viewer(&user, err))?;
+    let created = state.transcoder.create_job(&job_request).await.map_err(|err| {
+        note.because(&err.to_string());
+        for_viewer(&user, err)
+    })?;
     // A copy the transcoder can only make by converting (a file whose
     // keyframes it doesn't know yet): not on a server that converts no
     // video, and elsewhere as one of the video transcodes, while there is
     // room for one.
     if created.video.as_ref().is_some_and(|v| v.mode == VideoMode::Transcode) {
         let refused = if req.copy_video_only {
-            Some(video_not_converted(created.warnings.iter().map(|w| sentence(w))))
+            // Why the CPU would decode says how the job runs, not why its
+            // video must be converted.
+            let why = created.warnings.iter().filter(|w| !w.starts_with(CPU_DECODING_WARNING));
+            Some(video_not_converted(why.map(|w| sentence(w))))
         } else {
             state
                 .sessions
@@ -370,7 +411,7 @@ pub async fn start(
     }
     // Once the transcoder knows a playback starts: the copy waits for it.
     if let Some(index) = picture {
-        prepare_picture_track(&state, &file, index, start_ms);
+        prepare_picture_track(state, &file, index, start_ms);
     }
     let method = match (&created.video, &created.audio) {
         (Some(v), _) if v.mode == VideoMode::Copy => Method::Remux,
@@ -379,6 +420,12 @@ pub async fn start(
         _ => Method::Transcode,
     };
     reasons.extend(created.warnings.iter().map(|w| sentence(w)));
+    note.reasons.clone_from(&reasons);
+    if let Some(video) = created.video.as_ref().filter(|v| v.mode == VideoMode::Transcode) {
+        note.encoder.clone_from(&video.encoder);
+        note.decoder.clone_from(&video.decoder);
+    }
+    note.job = Some(created.id.clone());
     let burn = decision.burn_index;
     // Pin the effective video mode and segment format (audio-only jobs
     // stay MPEG-TS): the segment layout and names depend on them.
@@ -428,7 +475,7 @@ pub async fn start(
         created.id,
         began.elapsed().as_millis()
     );
-    Ok(Json(PlaybackInfo {
+    Ok(PlaybackInfo {
         session_id: session.id.clone(),
         method,
         url,
@@ -455,7 +502,23 @@ pub async fn start(
         // The MP4 muxer keeps the file's times as they are.
         pts_offset_ms: Some(if created.segment_format.is_ts() { HLS_PTS_OFFSET_MS } else { 0 }),
         original_only: req.copy_video_only,
-    }))
+    })
+}
+
+/// A file in a few words, with the audio track played: `MKV · HEVC 3840×2160
+/// HDR10 · AC3 5.1`.
+fn media_label(file: &catalog::FileRow, info: Option<&MediaInfo>, audio: Option<i64>) -> Option<String> {
+    let video = info.and_then(MediaInfo::video).map(|v| {
+        let size = v.width.zip(v.height).map(|(w, h)| format!(" {w}×{h}")).unwrap_or_default();
+        let range = if v.dynamic_range().is_hdr() { format!(" {}", v.dynamic_range_label()) } else { String::new() };
+        format!("{}{size}{range}", codec_label(&v.codec))
+    });
+    let audio = info.and_then(|i| audio.and_then(|index| i.stream(index)).or_else(|| i.default_audio())).map(|a| {
+        format!("{} {}", codec_label(&a.codec), a.channels.map(channel_label).unwrap_or_default()).trim().to_owned()
+    });
+    let container = file.container.as_deref().map(str::to_uppercase);
+    let parts: Vec<String> = [container, video, audio].into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 #[derive(Deserialize)]
@@ -725,14 +788,20 @@ pub(crate) fn stop_by(state: &AppState, user: &AuthUser, id: &str, message: Opti
 fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
     let jobs: Vec<String> = sessions.iter().filter_map(|s| s.job_id()).collect();
     if !jobs.is_empty() {
-        let transcoder = state.transcoder.clone();
+        let (plays, transcoder) = (state.plays.clone(), state.transcoder.clone());
         tokio::spawn(async move {
             for job in jobs {
-                let _ = transcoder.delete_job(&job).await;
+                plays.end(&transcoder, &job).await;
             }
         });
     }
     state.events.sessions_changed(sessions.iter().map(|s| s.user_id));
+}
+
+/// How a session is named in the log: on the compatibility APIs its id
+/// alone opens its stream.
+fn logged(session_id: &str) -> String {
+    crate::auth::hash_token(session_id)[..12].to_owned()
 }
 
 /// The transcoder forgot the job (restart, expiry): create it again with the
@@ -775,7 +844,7 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
     {
         let _ = state.transcoder.delete_job(&created.id).await;
         *session.job_id.lock() = None;
-        tracing::info!("transcode job for session {} cannot be recreated with the same layout", session.id);
+        tracing::info!("transcode job for session {} cannot be recreated with the same layout", logged(&session.id));
         return Err(AppError::not_found("playback session expired"));
     }
     // Stopped while the job was being created: nothing else will delete it.
@@ -783,15 +852,16 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
         let _ = state.transcoder.delete_job(&created.id).await;
         return Err(AppError::SessionStopped(stopped.message));
     }
-    tracing::info!("recreated transcode job for session {}", session.id);
+    tracing::info!("recreated transcode job for session {}", logged(&session.id));
     // At the bitrate its player asked for since.
     let bitrate = *session.bitrate.lock();
     if let Some(kbps) = bitrate
         && let Err(err) = state.transcoder.set_bitrate(&created.id, kbps).await
     {
-        tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", session.id);
+        tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", logged(&session.id));
     }
     *session.job_id.lock() = Some(created.id.clone());
+    state.plays.job_replaced(failed, &created.id);
     Ok(created.id)
 }
 
@@ -867,6 +937,8 @@ pub async fn convert(
         return Err(AppError::bad_request("only movies, episodes and extras are downloaded"));
     }
     let transcoder = state.transcoder.info();
+    // A download needn't keep up with a player: x265 keeps HDR where no GPU
+    // encodes HEVC Main 10.
     req.hdr_transcodes = transcoder.as_ref().is_some_and(|info| info.capabilities.hdr_transcode);
     req.download = true;
     req.copy_video_only = !state.settings.get().transcode_video;
@@ -1636,18 +1708,38 @@ pub(crate) async fn serve_library_file(
     method: &axum::http::Method,
     headers: &axum::http::HeaderMap,
 ) -> ApiResult<Response> {
-    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let named = PathBuf::from(path);
     let (file, meta) = tokio::task::spawn_blocking(move || crate::library::walk::open_of_its_kind(&named))
         .await
         .map_err(|e| AppError::Internal(e.into()))?
         .ok_or_else(|| AppError::not_found("file not found"))?;
+    let content_type = stream_type(std::path::Path::new(path));
+    serve_open_file(file, meta, content_type, method, headers, None).await.map_err(|e| AppError::Internal(e.into()))
+}
+
+/// An opened media file served as it is, with ranges. When `cache_control`
+/// is `None` (a library file), `ETag` and conditional requests apply; with
+/// one (a `.strm` file's media), the response carries that `Cache-Control`
+/// and no `ETag`.
+pub(crate) async fn serve_open_file(
+    file: std::fs::File,
+    meta: std::fs::Metadata,
+    content_type: &'static str,
+    method: &axum::http::Method,
+    headers: &axum::http::HeaderMap,
+    cache_control: Option<&'static str>,
+) -> std::io::Result<Response> {
+    use tokio::io::{AsyncReadExt, AsyncSeekExt};
     let len = meta.len();
-    let etag = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()));
+    let etag = cache_control
+        .is_none()
+        .then(|| {
+            meta.modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|since| format!("\"{len:x}-{:x}.{:x}\"", since.as_secs(), since.subsec_nanos()))
+        })
+        .flatten();
     let told = |name: header::HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
     if let (Some(etag), Some(kept)) = (&etag, told(header::IF_NONE_MATCH))
         && kept.split(',').map(|tag| tag.trim().trim_start_matches("W/")).any(|tag| tag == etag || tag == "*")
@@ -1676,18 +1768,20 @@ pub(crate) async fn serve_library_file(
         Body::empty()
     } else {
         let mut file = tokio::fs::File::from_std(file);
-        file.seek(std::io::SeekFrom::Start(first)).await.map_err(|e| AppError::Internal(e.into()))?;
+        file.seek(std::io::SeekFrom::Start(first)).await?;
         // Read 64 KiB at a time, as `ServeFile` does: 4 KiB reads would each
         // be a trip to a blocking thread.
         Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file.take(count), 64 * 1024))
     };
     let mut response = Response::new(body);
     *response.status_mut() = status;
-    let content_type = stream_type(std::path::Path::new(path));
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(count));
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    if let Some(cc) = cache_control {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cc));
+    }
     if let Some(value) = etag.as_deref().and_then(|tag| HeaderValue::from_str(tag).ok()) {
         headers.insert(header::ETAG, value);
     }

@@ -8,8 +8,144 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-22
+
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
+## [0.1.26] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- Errors about TMDB's key or subtitle search point to Settings → Metadata
+  on the web.
+
+## [0.1.24] - 2026-12-16
+
+### Changed
+
+- On TVs from 2020 on, a video played as it is that is resumed part way
+  starts at its place sooner: the TV's main player is told the place as it
+  opens the video, rather than moved there once it has.
+- On 2019 TVs, a video that can't be played as it is keeps surround
+  sound (AC-3 5.1) instead of stereo. Settings → Audio can turn that off,
+  for a TV that plays such videos without sound.
+
+### Fixed
+
+- A TV that learned to avoid seeks in videos or music played as they are
+  tries them again after the server is updated, so they keep their own
+  sound.
+- On TVs from before 2020, a short skip that the TV itself doesn't make in
+  a video gets there.
+
+## [0.1.23] - 2026-12-12
+
 ### Added
 
+- Pley is also in Japanese (日本語), picked with the globe or under
+  Settings → Profile → Language.
+- Pley is also in Korean (한국어), picked with the globe or under
+  Settings → Profile → Language.
+
+### Fixed
+
+- On TVs from before 2020, a video played as it is that is resumed part way,
+  or skipped in before it plays, starts at that place with its own sound,
+  rather than as a stream with stereo sound: the place is asked for again
+  once the video plays.
+- A skip or a resume in a kind of video the TV's main player refuses to seek
+  in keeps the video's own sound where the TV's other player can play it,
+  also once the TV has learned that such videos refuse seeks. What a TV had
+  learned of such videos before this version is forgotten once.
+- When such a seek starts a new session all the same, the server log also
+  says why the TV's other player didn't take the video.
+- On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
+  not "9:05 PM".
+- A message in Chinese that the app ends with a full stop ends in "。"
+  rather than ".".
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- In Chinese, why a request was declined and when you can ask again follow one
+  another with no space after "。".
+- In Chinese, a date in the Date format picked names its month "12月" even on a
+  TV that has no Chinese names for months, rather than in English.
+
+## [0.1.22] - 2026-12-10
+
+### Added
+
+- Pley is also in Turkish, picked with the globe or under Settings →
+  Profile → Language.
+
+### Changed
+
+- When a seek in a video played as it is starts a new session instead,
+  the server's log says how the TV's player failed it.
+
+### Fixed
+
+- A skip or a resume part way through a 4K HDR or Dolby Vision video
+  played as it is on a 2019 or older TV keeps the video's own sound
+  (Dolby, 5.1) where the TV's player can seek in it, rather than
+  converting it to stereo for the rest of the video, also on a TV that
+  had already learned it can't seek in such videos.
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+- Live TV no longer covers a channel's picture with the radio card when
+  the TV's player doesn't say how big the picture is.
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE"), and in Turkish a subtitle titled "İNGİLİZCE SDH" is listed
+  as "İngilizce – SDH".
+- On 2019 sets, rows scrolled up on Home, Discover, a library's Recommended
+  tab and the other pages of rows are hidden above the focused one, where
+  they stayed on screen over the text at the top.
+
+## [0.1.21] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.20] - 2026-12-04
+
+### Added
+
+- Pley is also in Polish, picked with the globe or under Settings →
+  Profile → Language.
+
+### Fixed
+
+- A video the TV's player refuses once is played as it is again, with its
+  own audio, before the server converts it.
+
+## [0.1.19] - 2026-12-03
+
+### Added
+
+- Releases include the app's unsigned package,
+  `pley-samsung-web-<version>.wgt`, to sign with your own Samsung
+  certificate.
+
+## [0.1.18] - 2026-12-01
+
+### Added
+
+- Settings › Playback › Player can play everything on AVPlay instead of
+  choosing a player for each file.
+- Themes and accents, under Settings → Appearance, kept for each profile
+  on the TV.
 - A library's Collections are grouped by category, and can be narrowed
   to one category; a collection's page shows its category.
 - A row's See all opens the collection it shows, and a Home row of
@@ -37,46 +173,7 @@ describes how they are made.
   a key is pressed on the TV.
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
-
-### Changed
-
-- Movies, shows and music without a picture show Pley's mark on their
-  placeholder instead of their title, which the caption under it shows,
-  with a clapperboard, a TV or notes in it for their kind of library.
-- English words are spelled the American way: color, favorite, program.
-- Recommended no longer ends with a row of every collection: it shows
-  the rows administrators chose.
-- The TV starts straight into Home as the profile it was left on when it
-  has no PIN, where a household of several profiles was asked "Who's
-  watching?" each time. A profile with a PIN still asks first, and Switch
-  profile still shows every profile. Settings' Always start as
-  calls this Profile used last, where it said Ask who's watching.
-
-### Security
-
-- A crafted file's picture subtitles (PGS, DVB, VobSub) can no longer keep
-  the app busy: decoding one moment of them stops after a set amount of
-  work, far more than real subtitles take, and that moment isn't shown.
-- A crafted file's picture subtitles can no longer run the app out of
-  memory: a track is read up to 100,000 samples and 512 MiB, a moment's
-  pictures are a 4K screen's pixels at most (2 pictures for PGS, 32 for
-  DVB), and the frames kept decoded hold 128 MiB besides the one showing.
-  Real subtitles show as before.
-- The token goes only to the server's own origin, never to an address
-  elsewhere that the server hands out.
-- Before the token goes to the server's address, the server proves it is
-  the one the TV signed in to, at that address: the access token waits for
-  a proof made on this network within the half hour, the refresh token and
-  a profile's PIN for one made then. Another device at the address on
-  another network gets nothing, nor does one passing the challenge on to
-  the server from elsewhere; the TV says "Another device answers there."
-  One that takes the address on the TV's own network may get an access
-  token (an hour's) within the half hour, never the refresh token. A
-  sign-in from before starts checking within the hour, as its token is
-  renewed.
-
-### Added
-
+- Live TV's player shows how a channel plays, as a film's player does.
 - Pley for Samsung TV is in French and Spanish as well as English: the
   account's language, else the TV's, else the server's. Settings → Profile
   → Language picks the account's, on all its devices, and the app changes
@@ -138,6 +235,30 @@ describes how they are made.
 
 ### Changed
 
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
+- The avatar at the top of the rail shows the profile's picture, or its
+  own color, under every theme.
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits. Its countdown is in Play now: "Play now (7)"
+  with a sweep that fills the button.
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+- Movies, shows and music without a picture show Pley's mark on their
+  placeholder instead of their title, which the caption under it shows,
+  with a clapperboard, a TV or notes in it for their kind of library.
+- English words are spelled the American way: color, favorite, program.
+- Recommended no longer ends with a row of every collection: it shows
+  the rows administrators chose.
+- The TV starts straight into Home as the profile it was left on when it
+  has no PIN, where a household of several profiles was asked "Who's
+  watching?" each time. A profile with a PIN still asks first, and Switch
+  profile still shows every profile. Settings' Always start as
+  calls this Profile used last, where it said Ask who's watching.
+- Skip Intro and Skip Credits show on their own for 8 seconds as an intro
+  or the credits begin, then only with the controls, so they don't sit
+  over the picture for the whole segment. Once they go, OK and the arrows
+  work as with nothing on screen.
 - Requests: a sign-in from before the app could ask says "Sign in again to ask for movies
   and shows" without a second line, and its button reads Sign in.
 - The app's icon is square, as the TV's menu draws the other apps, where
@@ -189,9 +310,17 @@ describes how they are made.
 
 - The player's Back 10 seconds and Forward 10 seconds buttons. Left and
   Right still seek.
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
 
 ### Fixed
 
+- Seeking and resuming work in files played as they are on 2019 and older
+  sets, and a stream on them keeps its sound.
+- Seeking in a song works when the TV won't seek in its file, and holding
+  a key on Now Playing seeks once.
+- A title whose size isn't known yet shows none, not "0 B".
 - Up Next no longer comes during credits that something follows (an
   after-credits scene, a show's last minutes); it comes at the end instead.
 - A video whose audio the TV can't decode plays with the audio converted
@@ -248,6 +377,29 @@ describes how they are made.
   a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre, 項目
   for an item and 設定檔 for a Dolby Vision profile, and quotes with 「」.
 
+### Security
+
+- A crafted file's picture subtitles (PGS, DVB, VobSub) can no longer keep
+  the app busy: decoding one moment of them stops after a set amount of
+  work, far more than real subtitles take, and that moment isn't shown.
+- A crafted file's picture subtitles can no longer run the app out of
+  memory: a track is read up to 100,000 samples and 512 MiB, a moment's
+  pictures are a 4K screen's pixels at most (2 pictures for PGS, 32 for
+  DVB), and the frames kept decoded hold 128 MiB besides the one showing.
+  Real subtitles show as before.
+- The token goes only to the server's own origin, never to an address
+  elsewhere that the server hands out.
+- Before the token goes to the server's address, the server proves it is
+  the one the TV signed in to, at that address: the access token waits for
+  a proof made on this network within the half hour, the refresh token and
+  a profile's PIN for one made then. Another device at the address on
+  another network gets nothing, nor does one passing the challenge on to
+  the server from elsewhere; the TV says "Another device answers there."
+  One that takes the address on the TV's own network may get an access
+  token (an hour's) within the half hour, never the refresh token. A
+  sign-in from before starts checking within the hour, as its token is
+  renewed.
+
 ## [0.0.1] - 2026-10-29
 
 ### Added
@@ -255,5 +407,15 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/7e14bb9d498d054a73b2176cd8949b6864ffacd9...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01.2
 [0.0.1]: https://github.com/pley-media-server/pley/tree/7e14bb9d498d054a73b2176cd8949b6864ffacd9

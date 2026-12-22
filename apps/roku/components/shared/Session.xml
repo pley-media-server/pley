@@ -25,6 +25,10 @@
              0 and "" until then. -->
         <field id="profileId" type="integer" />
         <field id="profileName" type="string" />
+        <!-- Its avatar, for the rail: { color, ink, initial } (Avatar.brs's
+             avatarOf) and picture, its avatar_url ("" for none); {} until
+             the server said. -->
+        <field id="profileAvatar" type="assocarray" />
         <!-- The language Pley is in for the account (GET /api/auth/me's
              language, "" for Automatic), once the server said for the
              profile signed in (accountHeard); and the server's own (GET
@@ -35,5 +39,11 @@
         <field id="accountHeard" type="boolean" />
         <field id="serverLanguage" type="string" />
         <field id="serverHeard" type="boolean" />
+        <!-- The server's default date and time formats (GET /api/server's
+             date_format and time_format; "auto" or "" for none), which
+             Settings' Automatic writes (Format.brs): the ones it said
+             last until it answers. -->
+        <field id="serverDateFormat" type="string" />
+        <field id="serverTimeFormat" type="string" />
     </interface>
 </component>

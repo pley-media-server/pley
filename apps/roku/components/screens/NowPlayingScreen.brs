@@ -2,15 +2,14 @@
 ' the queue with the track playing marked (Music.brs lists a long one a
 ' part at a time): OK on one plays it, and the queue goes on from there.
 ' Shuffle plays the other tracks after this one in a random order; Stop
-' shuffling puts the order back. The sleep timer's button steps through
-' its choices, and in the timer's last 30 s, while a line counts down, it
-' is Keep listening. The remote's play pauses or goes on, fast forward and
-' rewind go to the next track or back. Down goes from the buttons to Up
-' next, Up from its first track back; Up from the buttons goes to the
-' scrubber, where Left and Right move 10 s, as on Android TV. Its fields
-' are followed only while this screen shows.
+' shuffling puts the order back. The remote's play pauses or goes on, fast
+' forward and rewind go to the next track or back. Down goes from the
+' buttons to Up next, Up from its first track back; Up from the buttons
+' goes to the scrubber, where Left and Right move 10 s, as on Android TV.
+' Its fields are followed only while this screen shows.
 
 sub init()
+    m.c = uiColors()
     m.backdrop = m.top.findNode("backdrop")
     m.cover = m.top.findNode("cover")
     m.title = m.top.findNode("title")
@@ -18,7 +17,8 @@ sub init()
     m.track = m.top.findNode("track")
     m.fill = m.top.findNode("fill")
     m.scrubber = m.top.findNode("scrubber")
-    m.scrubFocus = m.top.findNode("scrubFocus")
+    m.thumb = m.top.findNode("thumb")
+    m.thumbFocus = m.top.findNode("thumbFocus")
     m.elapsed = m.top.findNode("elapsed")
     m.left = m.top.findNode("left")
     m.buttons = m.top.findNode("buttons")
@@ -30,11 +30,13 @@ sub init()
     m.upNextTitle.text = t("player.upNext.title")
     ' A small grey heading, as Android TV's.
     m.upNextTitle.font = uiType("label")
+    ' The scrubber's times as the video player's.
+    m.elapsed.font = uiType("caption")
+    m.queue.font = uiType("caption")
+    m.left.font = uiType("caption")
     m.watching = false
     m.labels = []
-    ' The buttons' words, and how wide each is: wide enough for either of
-    ' its words, as wide as English's at least, so the row stays still as
-    ' they change; the sleep timer's, as wide as what it says.
+    ' The buttons' names, under each round button while it has the focus.
     m.words = {
         shuffle: t("player.nowPlaying.shuffle"),
         unshuffle: t("player.nowPlaying.stopShuffling"),
@@ -52,8 +54,6 @@ sub init()
     m.part = invalid
     m.rows = CreateObject("roSGNode", "ContentNode")
     m.marked = -1
-    ' Whether the sleep timer's last 30 s were counting down.
-    m.noticing = false
     showButtons()
     m.buttons.focusIndex = 2
     m.buttons.observeField("chosen", "onButton")
@@ -65,7 +65,7 @@ sub onActive()
     music = m.global.music
     if not m.top.active
         if m.watching
-            for each field in ["track", "at", "state", "shuffled", "sleep", "positionMs", "message"]
+            for each field in ["track", "at", "state", "shuffled", "positionMs", "message"]
                 music.unobserveFieldScoped(field)
             end for
             m.watching = false
@@ -77,7 +77,6 @@ sub onActive()
         music.observeFieldScoped("at", "onAt")
         music.observeFieldScoped("state", "onMusicState")
         music.observeFieldScoped("shuffled", "showButtons")
-        music.observeFieldScoped("sleep", "onSleep")
         music.observeFieldScoped("positionMs", "onPosition")
         music.observeFieldScoped("message", "showStatus")
         m.watching = true
@@ -85,8 +84,9 @@ sub onActive()
     onTrack()
     onAt()
     onMusicState()
-    onSleep()
+    showStatus()
     onPosition()
+    showScrubFocus(false)
     m.buttons.setFocus(true)
 end sub
 
@@ -192,10 +192,9 @@ sub onMusicState()
     showButtons()
 end sub
 
-' Shuffle (or Stop shuffling), Previous, Pause (or Play, paused), Next,
-' Stop and the sleep timer, as Android TV's Now Playing: round icons, each
-' named under it while focused; a sleep timer running is a pill saying
-' what is left.
+' Shuffle (or Stop shuffling), Previous, Pause (or Play, paused), Next
+' and Stop, as Android TV's Now Playing: round icons, each named under it
+' while focused.
 sub showButtons()
     music = m.global.music
     words = m.words
@@ -203,21 +202,16 @@ sub showButtons()
     if music.shuffled then shuffle = words.unshuffle
     toggle = words.pause
     if music.state = "paused" then toggle = words.play
-    sleep = t("player.sleep.title")
-    if music.sleep <> invalid then sleep = music.sleep.button
-    labels = [shuffle, words.previousTrack, toggle, words.nextTrack, words.stopAll, sleep]
+    labels = [shuffle, words.previousTrack, toggle, words.nextTrack, words.stopAll]
     if FormatJson(labels) = FormatJson(m.labels) then return
     m.labels = labels
     playIcon = "pause"
     if music.state = "paused" then playIcon = "play"
-    icons = ["shuffle", "skip-back", playIcon, "skip-forward", "square", "moon"]
+    icons = ["shuffle", "skip-back", playIcon, "skip-forward", "square"]
     chips = []
     for i = 0 to labels.Count() - 1
         chips.Push({ label: "", icon: icons[i], name: labels[i], width: 0 })
     end for
-    ' Running, the timer's button says more than its name (MusicPlayer's
-    ' sleep is told whether or not one runs).
-    if sleep <> t("player.sleep.title") then chips[5] = { label: sleep, icon: "moon", width: 0 }
     m.buttons.chips = chips
 end sub
 
@@ -225,41 +219,35 @@ sub onPosition()
     music = m.global.music
     position = music.positionMs
     duration = music.durationMs
-    m.fill.width = Int(m.track.width * fmtProgress(position, duration))
+    x = Int(m.track.width * fmtProgress(position, duration))
+    m.fill.width = x
+    m.thumb.translation = [856 + x - 10, 324]
+    m.thumbFocus.translation = [856 + x - 18, 316]
     m.elapsed.text = fmtClock(position)
     m.left.text = ""
-    if duration > 0 then m.left.text = "-" + fmtClock(duration - position)
+    left = duration - position
+    if left < 0 then left = 0
+    if duration > 0 then m.left.text = t("player.controls.remaining", { time: fmtClock(left) })
 end sub
 
-' The sleep timer: its button says what is left. Keep listening takes the
-' focus as the last 30 s begin, while the buttons have it.
-sub onSleep()
-    sleep = m.global.music.sleep
-    noticing = sleep <> invalid and sleep.secondsLeft >= 0
-    showButtons()
-    if noticing and not m.noticing and m.buttons.hasFocus() then m.buttons.focusIndex = 5
-    m.noticing = noticing
-    showStatus()
+' Focused, the scrubber's thumb grows and takes its ring, as the video
+' player's.
+sub showScrubFocus(focused as boolean)
+    m.thumbFocus.visible = focused
+    m.thumb.visible = not focused
 end sub
 
-' The line under the album: "Pausing in 12 s" in the sleep timer's last
-' 30 s, else what went wrong with a track before.
+' The line under the album: what went wrong with a track before.
 sub showStatus()
-    music = m.global.music
-    if m.noticing
-        m.message.text = t("player.sleep.pausingIn", { seconds: music.sleep.secondsLeft })
-        m.message.color = "0xA1A9B6FF"
-    else
-        m.message.text = music.message
-        m.message.color = "0xEB6B70FF"
-    end if
+    m.message.text = m.global.music.message
+    m.message.color = m.c.danger
 end sub
 
 sub onButton(event as object)
     music = m.global.music
     shuffle = "shuffle"
     if music.shuffled then shuffle = "unshuffle"
-    actions = [shuffle, "previous", "toggle", "next", "stop", "sleep"]
+    actions = [shuffle, "previous", "toggle", "next", "stop"]
     music.control = actions[event.getData()]
 end sub
 
@@ -290,7 +278,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         end if
         if key = "down" or key = "back"
-            m.scrubFocus.visible = false
+            showScrubFocus(false)
             m.buttons.setFocus(true)
             return true
         end if
@@ -298,7 +286,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "up" and m.buttons.isInFocusChain() and m.global.music.durationMs > 0
         m.scrubber.setFocus(true)
-        m.scrubFocus.visible = true
+        showScrubFocus(true)
         return true
     end if
     if key = "down" and m.buttons.hasFocus() and m.upNext.visible

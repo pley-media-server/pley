@@ -296,6 +296,12 @@ impl Conversions {
             Some(media) => Arc::new(media),
             None => self.prober.probe(&input).await.context("probe failed")?,
         };
+        // Media info from before probes read the pixels' shape, which
+        // Rockchip's encoder leaves out of its stream and Pley writes in.
+        let rockchip =
+            self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
+        let media =
+            if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, false).await) } else { media };
         // Made at full speed, from the start.
         req.options.throttle = false;
         req.start_ms = None;
@@ -310,6 +316,23 @@ impl Conversions {
             }
             plan = Plan::build(&req, &media, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
         }
+        // tonemapx reads no HDR10 metadata: media info from before probes
+        // read the peak it is told has the first frames read for it, as a
+        // job's has (`Plan::wants_hdr10_peak`), and only that taken.
+        let media = match plan.wants_hdr10_peak(&media) {
+            Some(stream) => {
+                let mut read = (*media).clone();
+                let found = self.prober.read_first_frames_of(&input, &mut read, stream).await;
+                let mut known = (*media).clone();
+                let video = known.streams.iter_mut().find(|s| s.index == stream);
+                if let (true, Some(video), Some(said)) = (found, video, read.stream(stream)) {
+                    (video.hdr10_metadata, video.hdr10_peak) = (said.hdr10_metadata, said.hdr10_peak);
+                }
+                plan = Plan::build(&req, &known, &self.ff, Some(&first)).map_err(|err| anyhow!(err))?;
+                Arc::new(known)
+            }
+            None => media,
+        };
         let duration_ms = media.duration_ms.unwrap_or(0).max(1);
         conversion.update(|s| {
             s.state = ConversionState::Running;
@@ -339,7 +362,7 @@ impl Conversions {
             .video
             .as_ref()
             .filter(|v| !v.copy)
-            .map(|v| if v.preset == AUTO { SOFTWARE_PRESET } else { v.preset.as_str() });
+            .map(|v| if v.preset == AUTO { SOFTWARE_PRESET.to_owned() } else { v.preset.clone() });
 
         tokio::fs::create_dir_all(&self.dir).await?;
         let container = req.container.unwrap_or_default();
@@ -349,34 +372,93 @@ impl Conversions {
             input: &input,
             encoder: fallback,
             relative_split_times: self.ff.segment_times_relative,
-            preset,
+            preset: preset.as_deref(),
             shader_cache: self.shader_cache.as_deref(),
         };
-        let args = plan.file_args(&ctx, &media, &part, container);
-        tracing::debug!(conversion = %id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
-        let mut cmd = self.ff.command();
-        // A file for later: never at the cost of a playback.
-        background_priority(&mut cmd);
-        cmd.args(&args).current_dir(&self.dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-        let mut child = cmd.spawn().context("failed to start ffmpeg")?;
-        let stderr = child.stderr.take().ok_or_else(|| anyhow!("ffmpeg's error output is unavailable"))?;
-        let tail = Arc::new(Mutex::new(VecDeque::new()));
-        let reader = tokio::spawn(read_progress(stderr, duration_ms, tail.clone(), conversion.clone()));
-        let (status, removed) = tokio::select! {
-            status = child.wait() => (status?, false),
-            () = conversion.stopped() => {
-                let _ = child.start_kill();
-                (child.wait().await?, true)
+        // The Mali GPU's plan, kept while the CPU tone maps in its place.
+        let mut on_mali = None;
+        loop {
+            let args = plan.file_args(&ctx, &media, &part, container);
+            tracing::debug!(conversion = %id, "ffmpeg {}", args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
+            let mut cmd = self.ff.command();
+            // A file for later: never at the cost of a playback.
+            background_priority(&mut cmd);
+            cmd.args(&args).current_dir(&self.dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+            let mut child = cmd.spawn().context("failed to start ffmpeg")?;
+            let stderr = child.stderr.take().ok_or_else(|| anyhow!("ffmpeg's error output is unavailable"))?;
+            let tail = Arc::new(Mutex::new(VecDeque::new()));
+            let reader = tokio::spawn(read_progress(stderr, duration_ms, tail.clone(), conversion.clone()));
+            let (status, removed) = tokio::select! {
+                status = child.wait() => (status?, false),
+                () = conversion.stopped() => {
+                    let _ = child.start_kill();
+                    (child.wait().await?, true)
+                }
+            };
+            let _ = reader.await;
+            if removed {
+                let _ = tokio::fs::remove_file(&part).await;
+                bail!("removed");
             }
-        };
-        let _ = reader.await;
-        if removed {
-            let _ = tokio::fs::remove_file(&part).await;
-            bail!("removed");
-        }
-        if !status.success() {
+            if status.success() {
+                break;
+            }
             let _ = tokio::fs::remove_file(&part).await;
             let lines: Vec<String> = tail.lock().iter().cloned().collect();
+            // OpenCL on the Mali GPU failing before the first frame: the CPU
+            // tone maps in its place, as a job's next process does. Not
+            // where a software encoder stood in, whose frames came through
+            // memory.
+            if plan.tonemaps_on_mali() && fallback.is_none() && conversion.status.lock().progress <= 0.0 {
+                tracing::warn!(
+                    conversion = %id,
+                    "OpenCL failed to tone map on the Mali GPU ({}): tone mapping on the CPU",
+                    lines.join(" / ")
+                );
+                let on_cpu = plan.without_mali_tonemapping();
+                on_mali = Some(std::mem::replace(&mut plan, on_cpu));
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
+            // NVIDIA's or the Mac's own tone mapper failing before the first
+            // frame, or its own subtitle filter at any point (the first
+            // subtitle may come late): the CPU does them in its place, the
+            // frames through memory, made again from the start, as a job's
+            // next process does.
+            let own_tonemap_failed = plan.tonemaps_on_own_gpu() && conversion.status.lock().progress <= 0.0;
+            if (own_tonemap_failed || plan.burns_on_own_gpu()) && fallback.is_none() {
+                tracing::warn!(
+                    conversion = %id,
+                    "the GPU's own tone mapping or subtitles failed ({}): on the CPU instead",
+                    lines.join(" / ")
+                );
+                plan = plan.without_own_gpu_filters();
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
+            // Rockchip's decoder has no software fallback: where it failed
+            // before the first frame, once, the CPU decodes in its place, as
+            // a job's next process does. A failure later on is the file's,
+            // its share's or its disk's. Failing with the CPU in the Mali
+            // GPU's place, the first failure was the decoder's too: OpenCL
+            // tone maps the CPU's frames from memory, as without the route.
+            if plan.decodes_on_rkmpp() && conversion.status.lock().progress <= 0.0 {
+                tracing::warn!(conversion = %id, "Rockchip's decoder failed ({}): decoding on the CPU", lines.join(" / "));
+                plan = on_mali.take().unwrap_or(plan).without_rkmpp_decoding();
+                // Made again from the start: the first try's progress
+                // would pass for the second's.
+                conversion.update(|s| {
+                    s.video = plan.video_plan(&media, None);
+                    s.progress = 0.0;
+                });
+                continue;
+            }
             if lines.is_empty() {
                 bail!("ffmpeg exited with {status}");
             }
@@ -590,6 +672,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },
@@ -689,6 +772,7 @@ mod tests {
                     accel: HwAccel::None,
                     main10: false,
                     low_power: false,
+                    reorder_frames: None,
                 }],
                 ..Default::default()
             },

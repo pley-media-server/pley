@@ -466,12 +466,29 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("POST", "/api/live/channels/*/watch", play, watch),
         locked("GET", "/api/live/sessions/*/plan", play, |cx, state| {
             open(cx, state)?;
-            own_viewer(state, cx.value(0), cx.caller().profile)?;
+            let viewer = own_viewer(state, cx.value(0), cx.caller().profile)?;
+            let (started, channel) = (viewer.started_ms, viewer.channel);
+            // What the provider sends: not known in the session's first second, then a rate that
+            // moves from one second to the next, as a real one does.
+            let seconds = (cx.now_ms() - started).max(0) / 1000;
+            if channel == ids::LIVE_RADIO_CHANNEL {
+                let kbps = if seconds == 0 { 0 } else { 128 };
+                return Ok(json(
+                    200,
+                    &json!({
+                        "video_codec": null, "width": null, "height": null, "frame_rate": null, "interlaced": false,
+                        "bit_depth": null, "audio_codec": "aac", "audio_channels": 2, "video": "none", "audio": "copy",
+                        "out_height": null, "video_kbps": null, "kbps": kbps,
+                    }),
+                ));
+            }
+            let kbps = if seconds == 0 { 0 } else { 6_000 + seconds % 8 * 100 };
             Ok(json(
                 200,
                 &json!({
                     "video_codec": "h264", "width": 1920, "height": 1080, "frame_rate": 24.0, "interlaced": false,
-                    "audio_codec": "aac", "audio_channels": 2, "video": "copy", "audio": "copy",
+                    "bit_depth": 8, "audio_codec": "aac", "audio_channels": 2, "video": "copy", "audio": "copy",
+                    "out_height": null, "video_kbps": null, "kbps": kbps,
                 }),
             ))
         }),

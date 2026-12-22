@@ -12,8 +12,8 @@ use crate::accounts::{self, UserDto};
 use crate::auth::grants::APP_TOKEN_PREFIX;
 use crate::auth::{
     AuthUser, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
-    forwarded_https, hash_password, hash_token, session_cookie, token_from_parts, validate_password, validate_username,
-    verify_password,
+    forwarded_https, hash_password, hash_token, session_cookie, signs_out_from_another_site, token_from_parts,
+    validate_password, validate_username, verify_password,
 };
 use crate::error::{ApiResult, AppError};
 use crate::state::AppState;
@@ -101,6 +101,9 @@ pub async fn server_status(
         "name": settings.server_name,
         // The server language, for devices in a language Pley doesn't have.
         "language": crate::i18n::server_language(&settings.language),
+        // How devices write dates and times while theirs are Automatic.
+        "date_format": if settings.date_format.is_empty() { "auto" } else { settings.date_format.as_str() },
+        "time_format": if settings.time_format.is_empty() { "auto" } else { settings.time_format.as_str() },
         "version": crate::VERSION,
         "commit": crate::COMMIT,
         "source": crate::SOURCE,
@@ -409,6 +412,9 @@ pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password
 
 pub async fn logout(State(state): State<AppState>, request: axum::extract::Request) -> Response {
     let (parts, _) = request.into_parts();
+    if signs_out_from_another_site(&parts) {
+        return AppError::forbidden("this request didn't come from Pley's page").into_response();
+    }
     match token_from_parts(&parts) {
         // A tool signing out ends its compatibility token.
         Some(token) if token.starts_with(compatibility::PREFIX) => {

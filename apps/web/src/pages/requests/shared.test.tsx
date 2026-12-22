@@ -78,7 +78,7 @@ describe("StagePill", () => {
     expect(screen.getByText("Ready to watch").parentElement).toHaveClass("bg-success/15");
     unmount();
     renderWithProviders(<StagePill request={makeRequest({ status: "available", stage: "gone" })} manage={false} />);
-    expect(screen.getByText("No longer in a library").parentElement).toHaveClass("bg-white/10");
+    expect(screen.getByText("No longer in a library").parentElement).toHaveClass("bg-fg/10");
   });
 });
 
@@ -88,7 +88,7 @@ describe("ProblemState", () => {
   it("sends managers to fix TMDB's key, with no Retry", () => {
     renderWithProviders(<ProblemState error={refused} manage onRetry={() => {}} />);
     expect(screen.getByRole("heading", { name: "TMDB refused this server's key" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/server#tmdb-key");
+    expect(screen.getByRole("link", { name: "Check the key" })).toHaveAttribute("href", "/settings/metadata#tmdb-key");
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 

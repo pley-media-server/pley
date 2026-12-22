@@ -53,6 +53,9 @@ class MusicLibraryTest {
             MusicId.Track(51),
             MusicId.Track(51, MusicId.Album(50)),
             MusicId.Track(51, MusicId.Playlist(7)),
+            MusicId.Track(51, MusicId.Playlist(7), at = 2),
+            MusicId.Track(51, MusicId.Playlist(7), at = 0),
+            MusicId.Track(51, MusicId.Playlist(7), at = 999_999),
         )
         for (id in ids) assertEquals(id, MusicId.parse(id.text))
     }
@@ -60,6 +63,14 @@ class MusicLibraryTest {
     @Test
     fun idsFromElsewhereAreRefused() {
         for (text in listOf("", "album", "album:", "album:-1", "album:0", "album:1x", "album:99999999999999999999", "track:1@artist:2", "track:1@track:2", "movie:3", "track:1@")) {
+            assertNull(text, MusicId.parse(text))
+        }
+        // A place is a playlist's track's alone, and a number.
+        for (text in listOf("track:1@album:2#1", "track:1#1", "track:1@playlist:2#", "track:1@playlist:2#x", "track:1@playlist:2#-1", "track:1@playlist:2#1234567")) {
+            assertNull(text, MusicId.parse(text))
+        }
+        // It comes last, once: not twice, signed or spaced, before the playlist, or with anything after it.
+        for (text in listOf("track:1@playlist:2#3#4", "track:1@playlist:2#+3", "track:1@playlist:2# 3", "track:1#3@playlist:2", "track:1@playlist:2#3@album:4")) {
             assertNull(text, MusicId.parse(text))
         }
     }
@@ -392,6 +403,37 @@ class MusicLibraryTest {
     }
 
     @Test
+    fun aTrackAPlaylistHasTwicePlaysOnFromTheOnePicked() = runTest {
+        source.playlistTracks = listOf(52L, 51L, 52L, 56L)
+        val rows = library.children(MusicId.Playlist(7), 0, 50).map { it.mediaId }
+        // Each row has an id of its own: the track's again says where it is.
+        assertEquals(listOf("track:52@playlist:7", "track:51@playlist:7", "track:52@playlist:7#2", "track:56@playlist:7"), rows)
+        assertEquals(0, library.selection(MusicId.parse(rows[0])!!)!!.startIndex)
+        val again = library.selection(MusicId.parse(rows[2])!!)!!
+        assertEquals(listOf(52L, 51L, 52L, 56L), again.tracks.map { it.id })
+        assertEquals(2, again.startIndex)
+        assertEquals(rows[2], library.item(MusicId.parse(rows[2])!!)?.mediaId)
+        // The playlist changed since the car listed it, and the track is elsewhere in it: from where it comes first.
+        source.playlistTracks = listOf(51L, 52L)
+        assertEquals(1, library.selection(MusicId.parse(rows[2])!!)!!.startIndex)
+    }
+
+    @Test
+    fun aRepeatedTracksPlaceIsItsPlaceInTheWholePlaylistAndOnlyItsRowsCarryIt() = runTest {
+        source.playlistTracks = listOf(52L, 51L, 52L, 52L)
+        // Paged, a row says where it is in the playlist, not on its page: each of the three has an id of its own.
+        val later = library.children(MusicId.Playlist(7), 1, 2).map { it.mediaId }
+        assertEquals(listOf("track:52@playlist:7#2", "track:52@playlist:7#3"), later)
+        val last = library.selection(MusicId.parse(later[1])!!)!!
+        assertEquals(3, last.startIndex)
+        assertEquals("Night drive", last.title)
+        // The queue's rows name the track alone, as search's do: which of the three plays is its place in the queue.
+        assertEquals(listOf("track:52", "track:51", "track:52", "track:52"), last.tracks.map { library.queueItem(it).mediaId })
+        source.found = listOf(track(52, 50))
+        assertEquals(listOf("track:52"), library.search("track").map { it.mediaId })
+    }
+
+    @Test
     fun shuffleAnArtistPlaysAllTheirTracksShuffled() = runTest {
         val selection = library.selection(MusicId.ShuffleArtist(40))!!
         assertTrue(selection.shuffle)
@@ -472,6 +514,34 @@ class MusicLibraryTest {
             assertEquals(said, named.tracks.map { it.id }, library.selectionFor(said)?.tracks?.map { it.id })
         }
         assertEquals(named.tracks.map { it.id }, library.selectionFor("", playlist = "Night Drive")!!.tracks.map { it.id })
+    }
+
+    @Test
+    fun aKoreanPlaylistCalledSoIsTheOneOfThatNameWithOrWithoutTheEndingsFirstSyllable() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(7, "고양", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(9, "고양이", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(10, "여행 음악", PlaylistKind.Audio, itemCount = 2),
+        )
+        // The whole name when there is a playlist of it, else the name without the 이 of 이라는.
+        assertEquals("고양이", library.selectionFor("고양이라는 재생목록")!!.title)
+        assertEquals("여행 음악", library.selectionFor("여행 음악이라는 플레이리스트")!!.title)
+        assertEquals("고양", library.selectionFor("고양이라는 재생목록", playlist = "고양")!!.title)
+    }
+
+    @Test
+    fun theNameWithoutTheEndingsFirstSyllableNamesAKoreanPlaylistOnlyExactly() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(7, "아침 음악", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(9, "여행", PlaylistKind.Audio, itemCount = 2),
+        )
+        // "아" is held by "아침 음악", but it is only a guess at the name: nothing plays.
+        assertNull(library.selectionFor("아이라는 재생목록"))
+        // The whole name still finds a playlist that holds it.
+        source.audioPlaylists = source.audioPlaylists + PlaylistSummary(10, "아이 노래", PlaylistKind.Audio, itemCount = 2)
+        assertEquals("아이 노래", library.selectionFor("아이라는 재생목록")!!.title)
     }
 
     @Test
@@ -563,15 +633,88 @@ class MusicLibraryTest {
     }
 
     @Test
+    fun aJapanesePlaylistNamedFromAParticleIsFoundWhole() = runTest {
+        source.found = emptyList()
+        source.audioPlaylists = listOf(
+            PlaylistSummary(9, "じめて日記", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(7, "はじめて", PlaylistKind.Audio, itemCount = 2),
+            PlaylistSummary(11, "夜のドライブ", PlaylistKind.Audio, itemCount = 2),
+        )
+        // "は" is the name's first letter, not a particle: はじめて, not a playlist holding じめて.
+        library.selectionFor("プレイリスト はじめて")
+        assertEquals(7L, source.opened.last())
+        // The name without a particle before it is found when a playlist is titled so.
+        library.selectionFor("プレイリストから夜のドライブ")
+        assertEquals(11L, source.opened.last())
+        // Never by a part of its title: "じめて" alone doesn't find じめて日記.
+        source.audioPlaylists = listOf(PlaylistSummary(9, "じめて日記", PlaylistKind.Audio, itemCount = 2))
+        assertNull(library.selectionFor("プレイリストはじめて"))
+    }
+
+    @Test
     fun aPlaylistSaidIsItsNameAlone() {
-        assertEquals("Night Drive", playlistNamed("my Night Drive playlist"))
-        assertEquals("Night Drive", playlistNamed("Playlist Night Drive"))
-        assertEquals("road trip", playlistNamed("ma liste de lecture road trip"))
-        assertEquals("road trip", playlistNamed("mis lista road trip"))
+        fun named(said: String) = playlistNamed(said)?.name
+        assertEquals("Night Drive", named("my Night Drive playlist"))
+        assertEquals("Night Drive", named("Playlist Night Drive"))
+        assertEquals("road trip", named("ma liste de lecture road trip"))
+        assertEquals("road trip", named("mis lista road trip"))
+        // Polish says the word as the sentence needs it.
+        assertEquals("Night Drive", named("moją playlistę Night Drive"))
+        assertEquals("road trip", named("mojej playlisty road trip"))
+        assertEquals("road trip", named("listę odtwarzania road trip"))
+        assertEquals("road trip", named("mojej listy odtwarzania road trip"))
+        assertEquals("Night Drive", named("swoją listę Night Drive"))
+        assertEquals("Night Drive", named("meine Playlist Night Drive"))
+        assertEquals("road trip", named("die Wiedergabeliste road trip"))
+        assertEquals("Night Drive", named("meiner Playlist Night Drive"))
+        // Turkish says the word after the name, with its ending, and may say "called" between them.
+        assertEquals("Night Drive", named("Night Drive çalma listemi"))
+        assertEquals("road trip", named("benim road trip çalma listem"))
+        assertEquals("Night Drive", named("Night Drive adlı çalma listesini"))
+        assertEquals("Yol Şarkıları", named("Yol Şarkıları isimli oynatma listemi"))
+        assertEquals("Night Drive", named("Night Drive Çalma Listesi"))
+        assertEquals("road trip", named("road trip playlistimi"))
+        // Japanese writes no space, and says the name before the word, or after it.
+        assertEquals("Night Drive", named("Night Driveのプレイリスト"))
+        assertEquals("夜のドライブ", named("夜のドライブというプレイリスト"))
+        assertEquals("夜のドライブ", named("「夜のドライブ」のプレイリスト"))
+        assertEquals("road trip", named("road trip プレイリスト"))
+        assertEquals("Night Drive", named("プレイリスト Night Drive"))
+        assertNull(named("プレイリスト"))
+        // A particle or a comma after the word isn't the name, and neither is "my" before it.
+        assertEquals("夜のドライブ", named("プレイリスト、夜のドライブ"))
+        assertEquals("夜のドライブ", named("プレイリストを 夜のドライブ"))
+        assertEquals("夜のドライブ", named("プレイリストの「夜のドライブ」"))
+        // A particle right before the name may be the name's first letter: the name is heard whole, and without it.
+        assertEquals(PlaylistSaid("の夜のドライブ", "夜のドライブ"), playlistNamed("プレイリストの夜のドライブ"))
+        assertEquals(PlaylistSaid("から夜のドライブ", "夜のドライブ"), playlistNamed("プレイリストから夜のドライブ"))
+        assertEquals(PlaylistSaid("はじめて", "じめて"), playlistNamed("プレイリスト はじめて"))
+        assertEquals(PlaylistSaid("のんびり", "んびり"), playlistNamed("プレイリストのんびり"))
+        assertEquals(PlaylistSaid("はじめて"), playlistNamed("プレイリストは はじめて"))
+        assertEquals("夜のドライブ", named("プレイリスト「夜のドライブ」"))
+        assertEquals("夜のドライブ", named("マイプレイリスト 夜のドライブ"))
+        assertEquals("夜のドライブ", named("私のプレイリスト、夜のドライブ"))
+        assertEquals("夜のドライブ", named("夜のドライブのマイプレイリスト"))
+        assertEquals("夜のドライブ", named("夜のドライブ、というプレイリスト"))
+        assertNull(named("マイプレイリスト"))
+        assertNull(named("プレイリストの"))
+        assertNull(named("プレイリスト、"))
+        // Korean says the word after the name too, with or without its ending, and "called" as an ending on the name.
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("내 Night Drive 재생목록"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive 플레이리스트를"))
+        assertEquals(PlaylistSaid("드라이브 음악"), playlistNamed("나의 드라이브 음악 재생 목록을"))
+        assertEquals(PlaylistSaid("Night Drive"), playlistNamed("Night Drive라는 재생목록"))
+        // "Called" is 라는 after a vowel and 이라는 after a consonant: a name before 이라는 may end in that 이 or not.
+        assertEquals(PlaylistSaid("여행 음악이", "여행 음악"), playlistNamed("여행 음악이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("고양이", "고양"), playlistNamed("고양이라는 재생목록"))
+        assertEquals(PlaylistSaid("놀이", "놀"), playlistNamed("놀이라는 플레이리스트"))
+        assertEquals(PlaylistSaid("아이", "아"), playlistNamed("아이라는 재생목록"))
+        assertEquals(PlaylistSaid("이"), playlistNamed("이라는 재생목록"))
+        assertEquals(PlaylistSaid("고양이"), playlistNamed("내 고양이 재생목록을"))
         // Not a playlist said: nothing to take from it, a name with the word inside it included.
-        assertNull(playlistNamed("Night Drive"))
-        assertNull(playlistNamed("Setlists"))
-        assertNull(playlistNamed("playlist"))
+        assertNull(named("Night Drive"))
+        assertNull(named("Setlists"))
+        assertNull(named("playlist"))
     }
 
     @Test
@@ -892,10 +1035,16 @@ class MusicLibraryTest {
 
         override suspend fun playlist(playlistId: Long) = PlaylistDetail(
             id = playlistId,
-            title = "Night drive",
+            title = audioPlaylists.firstOrNull { it.id == playlistId }?.title ?: "Night drive",
             kind = PlaylistKind.Audio,
-            entries = listOf(PlaylistEntry(1, track(52, 50)), PlaylistEntry(2, track(51, 50))),
-        )
+            entries = playlistTracks.mapIndexed { at, id -> PlaylistEntry(at + 1L, tracks.values.flatten().first { it.id == id }) },
+        ).also { opened += playlistId }
+
+        /** The playlists opened, in order. */
+        val opened = mutableListOf<Long>()
+
+        /** The playlist's tracks, in its order. */
+        var playlistTracks = listOf(52L, 51L)
 
         val searched = mutableListOf<String>()
 

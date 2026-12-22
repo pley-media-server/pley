@@ -21,7 +21,7 @@ import {
   systemChoices,
   toggleId,
 } from "@/lib/access";
-import { currentLocale } from "@/i18n";
+import { currentLocale, joinSentences } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { inBoth } from "@/lib/labels";
 import { LabelPicker } from "./LabelPicker";
@@ -87,7 +87,7 @@ export function AccessFields({
         : t(value.max_age === 0 ? "accessFields.ageHintAllAges" : "accessFields.ageHint", { age: formatAge(value.max_age) });
   const hint =
     born && value.birth_month && value.max_age != null
-      ? `${limitHint} ${t("accessFields.birthdayHint", { month: monthNames()[born.month - 1], end: birthdayLimitEnd(value.birth_month) })}`
+      ? joinSentences(limitHint, t("accessFields.birthdayHint", { month: monthNames()[born.month - 1], end: birthdayLimitEnd(value.birth_month) }))
       : limitHint;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: BIRTHDAY_LIMIT_ENDS + 1 }, (_, i) => thisYear - i);
@@ -150,7 +150,7 @@ export function AccessFields({
                 <label
                   key={lib.id}
                   htmlFor={`${idPrefix}-lib-${lib.id}`}
-                  className="flex cursor-pointer items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-white/5"
+                  className="flex cursor-pointer items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-fg/5"
                 >
                   <input
                     id={`${idPrefix}-lib-${lib.id}`}

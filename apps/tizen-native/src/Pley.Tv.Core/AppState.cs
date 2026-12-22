@@ -94,11 +94,18 @@ public sealed record Settings
     public GridDensity GridDensity { get; init; } = GridDensity.Medium;
     /// <summary>Move less, whatever the TV says.</summary>
     public bool ReduceMotion { get; init; }
+    /// <summary>How dates are written, apart from the language: one of <see cref="DateFormats.Dates"/>, Automatic until one is picked.</summary>
+    public string DateFormat { get; init; } = DateFormats.Automatic;
+    /// <summary>A 24- or 12-hour clock, apart from the TV's: one of <see cref="DateFormats.Times"/>, Automatic (the TV's) until one is picked.</summary>
+    public string TimeFormat { get; init; } = DateFormats.Automatic;
 
     /// <summary>The passthrough choice for <paramref name="format"/> ("eac3"…).</summary>
     public PassthroughMode PassthroughOf(string format) => Passthrough.TryGetValue(format, out var mode) ? mode : PassthroughMode.Auto;
 
-    /// <summary>These settings as they may be: a size or a raise not offered is the nearest one offered, a format not offered goes.</summary>
+    /// <summary>
+    /// These settings as they may be: a size or a raise not offered is the nearest one offered, a
+    /// sound format not offered goes, a date or time format not offered is Automatic.
+    /// </summary>
     public Settings Allowed() => this with
     {
         Quality = string.IsNullOrWhiteSpace(Quality) ? Automatic : Quality,
@@ -107,7 +114,18 @@ public sealed record Settings
             .ToDictionary(p => p.Key, p => p.Value),
         SubtitleSize = SubtitleSizes.OrderBy(s => Math.Abs(s - SubtitleSize)).First(),
         SubtitleRaise = SubtitleRaises.OrderBy(s => Math.Abs(s - SubtitleRaise)).First(),
+        DateFormat = DateFormats.DateOf(DateFormat),
+        TimeFormat = DateFormats.TimeOf(TimeFormat),
     };
+}
+
+/// <summary>
+/// A server's Date format and Time format, for the TVs whose own is Automatic: each one of
+/// <see cref="DateFormats.Dates"/> and <see cref="DateFormats.Times"/>, Automatic when the server has none.
+/// </summary>
+public sealed record ServerFormats(string Date, string Time)
+{
+    public static readonly ServerFormats None = new ServerFormats(DateFormats.Automatic, DateFormats.Automatic);
 }
 
 /// <summary>A server this TV signed in to or chose, newest first on the server list.</summary>
@@ -184,6 +202,16 @@ public sealed class AppState
     const string LanguageKey = "pley.language";
     /// <summary>The language picked on this TV with the globe, under the web apps' key.</summary>
     const string DeviceLanguageKey = "pley.deviceLanguage";
+    /// <summary>Each profile's theme and accent on this TV, under the web apps' keys with its server and id.</summary>
+    const string ThemeKey = "pley.theme";
+    const string AccentKey = "pley.accent";
+
+    /// <summary>
+    /// The server's Date format and Time format, as last heard and when it has them; kept per
+    /// server, for the next start to write in before the server answers.
+    /// </summary>
+    const string ServerDateFormatKey = "pley.serverDateFormat";
+    const string ServerTimeFormatKey = "pley.serverTimeFormat";
 
     static readonly JsonSerializerOptions Camel = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     static readonly JsonSerializerOptions SettingsJson = new JsonSerializerOptions
@@ -222,7 +250,7 @@ public sealed class AppState
     long? lastSync;
     /// <summary>
     /// What each server said of its language in this launch (GET /api/server), by its address, as it
-    /// named it: a later Pley may name one this app doesn't have ("de"). Null: none, as a Pley from
+    /// named it: a later Pley may name one this app doesn't have ("it"). Null: none, as a Pley from
     /// before languages.
     /// </summary>
     readonly Dictionary<string, string?> serverLanguages = new Dictionary<string, string?>();
@@ -244,13 +272,15 @@ public sealed class AppState
         this.scheduler = scheduler ?? new ContextScheduler();
         store = platform.Storage;
         Settings = new Signal<Settings>(Read<Settings>(SettingsKey, SettingsJson)?.Allowed() ?? new Settings());
+        Theme = new Signal<Ui.ThemePick>(Ui.ThemePick.Default);
         Me.Changed += _ => ChooseLanguage();
+        Me.Changed += _ => ShowTheme();
         var server = store.Get(ServerKey);
         if (!string.IsNullOrEmpty(server)) Use(server!);
     }
 
     /// <summary>
-    /// The language the app shows ("en", "fr", "es", "zh-CN" or "zh-TW"): the account's own, else the one picked on
+    /// The language the app shows ("en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" or "ko"): the account's own, else the one picked on
     /// this TV, else the TV's that Pley has, else the server's, else English (<see cref="Languages.Pick"/>). It starts as the last one
     /// shown, and changes once the account or the server says otherwise; requests ask for answers
     /// in it (<c>Accept-Language</c>).
@@ -282,6 +312,38 @@ public sealed class AppState
         if (Server.Value is { } server) noLanguageRoute.Add(server);
     }
 
+    /// <summary>
+    /// The Date format and Time format of the server in use, for a TV whose own is Automatic
+    /// (<see cref="DateFormats.DateWith"/>): as it last said (GET /api/server), kept from one start
+    /// to the next. Automatic when it has none, and with no server.
+    /// </summary>
+    public Signal<ServerFormats> ServerDefaults { get; } = new Signal<ServerFormats>(ServerFormats.None);
+
+    /// <summary>
+    /// A server answered GET /api/server: the app shows its language when the account has none,
+    /// and writes dates and times in its formats while this TV's are Automatic.
+    /// </summary>
+    public void HeardServer(ServerInfo info)
+    {
+        var home = Addresses.Origin(info.Url);
+        if (home == null) return;
+        Keep($"{ServerDateFormatKey}.{home}", DateFormats.DateOf(info.DateFormat));
+        Keep($"{ServerTimeFormatKey}.{home}", DateFormats.TimeOf(info.TimeFormat));
+        if (home == Server.Value) ShowServerFormats(home);
+        HeardServer(home, info.Language);
+    }
+
+    /// <summary>A server's format as last heard; Automatic, which a server from before them has too, keeps nothing.</summary>
+    void Keep(string key, string format)
+    {
+        if (format != DateFormats.Automatic) store.Set(key, format);
+        else store.Remove(key);
+    }
+
+    /// <summary>The formats kept from <paramref name="home"/>, the server in use, are the ones Automatic writes in.</summary>
+    void ShowServerFormats(string home) =>
+        ServerDefaults.Value = new ServerFormats(DateFormats.DateOf(store.Get($"{ServerDateFormatKey}.{home}")), DateFormats.TimeOf(store.Get($"{ServerTimeFormatKey}.{home}")));
+
     /// <summary><paramref name="url"/>'s server said what its language is (GET /api/server): the app shows it when the account has none.</summary>
     public void HeardServer(string url, string? language)
     {
@@ -291,14 +353,17 @@ public sealed class AppState
         ChooseLanguage();
     }
 
-    /// <summary>Asks the server in use for its language (GET /api/server, no token); out of reach, the language shown stays.</summary>
+    /// <summary>
+    /// Asks the server in use for its language and its date and time formats (GET /api/server, no
+    /// token); out of reach, the language shown and the formats last heard stay.
+    /// </summary>
     public async Task LoadServer()
     {
         var server = Server.Value;
         if (server == null) return;
         try
         {
-            if (await Servers.Probe(http, server) is { } info) HeardServer(server, info.Language);
+            if (await Servers.Probe(http, server) is { } info) HeardServer(info);
         }
         catch (Exception)
         {
@@ -494,7 +559,8 @@ public sealed class AppState
         SignedOut.Value = false;
         profile = long.TryParse(store.Get($"{ProfileKey}.{home}"), out var id) ? id : null;
         ShowSaved();
-        // Another server: its own language, or its account's, as far as they are known.
+        // Another server: its own language, or its account's, as far as they are known, and its formats as last heard.
+        ShowServerFormats(home);
         ChooseLanguage();
     }
 
@@ -699,6 +765,8 @@ public sealed class AppState
         ForgetSaved(home);
         store.Remove($"{HouseholdKey}.{home}");
         store.Remove($"{ProfilesKey}.{home}");
+        store.Remove($"{ServerDateFormatKey}.{home}");
+        store.Remove($"{ServerTimeFormatKey}.{home}");
         try
         {
             await those.SignOut();
@@ -721,6 +789,8 @@ public sealed class AppState
         Api.Value = null;
         tokens = null;
         profile = null;
+        // No server: Automatic is the TV's own again.
+        ServerDefaults.Value = ServerFormats.None;
     }
 
     /// <summary>What was shown from the server in use goes: another one comes, or none.</summary>
@@ -766,6 +836,56 @@ public sealed class AppState
         Write(SettingsKey, Settings.Value, SettingsJson);
     }
 
+    /// <summary>
+    /// The theme and accent this TV shows (docs/THEMES.md), kept on the TV for each profile and never
+    /// sent to the server: inside a profile, its pick on this TV, Midnight in its own accent where it
+    /// picked none here; outside one (<see cref="ShowingOutside"/>: the servers, signing in, Who's
+    /// watching?), and until who is watching is known, Midnight in its own accent. A start with the
+    /// profile saved is in its pick from the first page. An id this app doesn't know shows as
+    /// Midnight, or the theme's own accent.
+    /// </summary>
+    public Signal<Ui.ThemePick> Theme { get; }
+
+    /// <summary>A screen outside a profile shows: Midnight in its own accent, whoever was watching.</summary>
+    bool outside;
+
+    /// <summary>
+    /// A screen outside a profile shows (true: the servers, signing in, Who's watching? with its PIN
+    /// and approval) or the profile's pages (false): the theme follows.
+    /// </summary>
+    public void ShowingOutside(bool value)
+    {
+        outside = value;
+        ShowTheme();
+    }
+
+    /// <summary>Shows <paramref name="theme"/> for the profile, keeping the accent picked, and keeps it on this TV.</summary>
+    public void ChooseTheme(string theme) => KeepTheme(Ui.ThemePick.Of(theme, Theme.Value.Accent));
+
+    /// <summary>Shows <paramref name="accent"/> over the theme's own (null: the theme's own again), and keeps it as a theme is kept.</summary>
+    public void ChooseAccent(string? accent) => KeepTheme(Ui.ThemePick.Of(Theme.Value.Theme, accent));
+
+    /// <summary>Kept for the profile inside which it was picked; outside one, there is none to keep it for.</summary>
+    void KeepTheme(Ui.ThemePick pick)
+    {
+        if (outside || Server.Value is not { } server || Me.Value is not { } me) return;
+        store.Set(SavedKey(ThemeKey, server, me.Id), pick.Theme);
+        if (pick.Accent is { } accent) store.Set(SavedKey(AccentKey, server, me.Id), accent);
+        else store.Remove(SavedKey(AccentKey, server, me.Id));
+        ShowTheme();
+    }
+
+    /// <summary>The profile's pick inside it, Midnight in its own accent outside one or before it is known.</summary>
+    void ShowTheme()
+    {
+        if (outside || Server.Value is not { } server || Me.Value is not { } me)
+        {
+            Theme.Value = Ui.ThemePick.Default;
+            return;
+        }
+        var theme = store.Get(SavedKey(ThemeKey, server, me.Id));
+        Theme.Value = theme == null ? Ui.ThemePick.Default : Ui.ThemePick.Of(theme, store.Get(SavedKey(AccentKey, server, me.Id)));
+    }
     // ---- what the server has
 
     /// <summary>

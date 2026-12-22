@@ -175,7 +175,7 @@ class MusicLibrary(
         MusicId.LiveTv, is MusicId.LiveList, is MusicId.Channel -> live?.item(id)
         is MusicId.Artist -> source.item(id.id)?.takeIf { it.kind == ItemKind.Artist }?.let(::artist)
         is MusicId.Album -> source.item(id.id)?.takeIf { it.kind == ItemKind.Album }?.let(::album)
-        is MusicId.Track -> source.item(id.id)?.takeIf { it.kind == ItemKind.Track || it.kind == ItemKind.Part }?.let { track(it, id.from, numbered = id.from is MusicId.Album) }
+        is MusicId.Track -> source.item(id.id)?.takeIf { it.kind == ItemKind.Track || it.kind == ItemKind.Part }?.let { track(it, id.from, numbered = id.from is MusicId.Album, at = id.at) }
         is MusicId.Playlist -> musicPlaylists().firstOrNull { it.id == id.id }?.let(::playlist)
         is MusicId.LibraryArtists, is MusicId.ShuffleArtist -> null
     }
@@ -184,7 +184,7 @@ class MusicLibrary(
     suspend fun children(id: MusicId, page: Int, pageSize: Int): List<MediaItem> {
         val size = pageSize.coerceIn(1, MAX_PAGE)
         val all: List<MediaItem> = when (id) {
-            MusicId.Root -> tabs()
+            MusicId.Root -> tabs(given = true)
             MusicId.Recent -> recent()
             MusicId.Artists -> {
                 // A row among the artists, its icon at an icon's size rather than a picture's.
@@ -210,7 +210,11 @@ class MusicLibrary(
                 listOf(shuffle(id, albums).styled(GRID)) + albums.map { album(it, onArtist = true).let { row -> if (row.mediaMetadata.isPlayable == true) row.styled(GRID) else row } }
             }
             is MusicId.Album -> albumTracks(id)
-            is MusicId.Playlist -> source.playlist(id.id).entries.map { it.item }.filter { it.kind == ItemKind.Track }.map { track(it, from = id) }
+            is MusicId.Playlist -> {
+                // A track the playlist has again says where it is: picked, the playlist plays on from there.
+                val seen = HashSet<Long>()
+                tracksIn(source.playlist(id.id)).mapIndexed { at, it -> track(it, from = id, at = if (seen.add(it.id)) null else at) }
+            }
             MusicId.LiveTv, is MusicId.LiveList -> live?.children(id).orEmpty()
             is MusicId.ShuffleArtist, is MusicId.Track, is MusicId.Channel, is MusicId.Book -> emptyList()
         }
@@ -296,7 +300,8 @@ class MusicLibrary(
         val said = query.trim()
         // "Play the album Night Drive" is the album, before a playlist of that name or an artist whose name holds it.
         if (spoken == null) focused(focus, said)?.let { return it }
-        val names = listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }, playlistNamed(said)).distinctBy { it.lowercase() }
+        val heard = playlistNamed(said)
+        val names = listOfNotNull(spoken, said.takeIf { it.isNotEmpty() }, heard?.name).distinctBy { it.lowercase() }
         // The profile's own playlists first: the search doesn't list them, and "my Road Trip playlist" names one exactly.
         val playlists = try {
             musicPlaylists()
@@ -305,7 +310,9 @@ class MusicLibrary(
         } catch (_: Exception) {
             emptyList()
         }
-        for (name in names) {
+        // A name without the particle heard after "プレイリスト", or the 이 heard before 이라는, is only taken as a whole
+        // title: the particle may be the name's, and a guess at where the name ends would be held by many titles.
+        for (name in (names + listOfNotNull(heard?.withoutParticle)).distinctBy { it.lowercase() }) {
             playlists.firstOrNull { it.title.trim().equals(name, ignoreCase = true) }?.let { named -> selection(MusicId.Playlist(named.id))?.let { return it } }
         }
         val best = if (said.isEmpty()) null else source.search(query).firstOrNull { it.kind in SPOKEN }
@@ -407,7 +414,8 @@ class MusicLibrary(
             else -> null to null
         }
         if (tracks != null) {
-            val at = tracks.indexOfFirst { it.id == id.id }
+            // Where the row picked said it is, while it is still there: a playlist may have the track before that too.
+            val at = id.at?.takeIf { tracks.getOrNull(it)?.id == id.id } ?: tracks.indexOfFirst { it.id == id.id }
             if (at >= 0) return MusicSelection(tracks, at, title = title)
         }
         // A search's track, or one no longer where it was: its album plays on from it; a book's part, its book.
@@ -451,8 +459,12 @@ class MusicLibrary(
      * heard. What can't be read now (the server out of reach) is shown, but
      * books, which a server may not give the car at all. Cars show four
      * tabs: with five, Playlists goes first in the artists' tab, named Music.
+     * [given] to a car as its tabs, they say where Playlists is listed from
+     * then on ([playlistsInArtists]); read for one tab's node alone, they
+     * leave that as the car was last shown it, and name the artists' tab
+     * as it was shown then.
      */
-    private suspend fun tabs(): List<MediaItem> = coroutineScope {
+    private suspend fun tabs(given: Boolean = false): List<MediaItem> = coroutineScope {
         val l = look()
         val music = async { known { source.libraries() } }
         val playlists = async { known { musicPlaylists() } }
@@ -471,8 +483,9 @@ class MusicLibrary(
             liveTab.await(),
         )
         val fold = all.size > MAX_TABS && hasMusic && hasPlaylists
-        playlistsInArtists = fold
-        if (!fold) return@coroutineScope all
+        if (given) playlistsInArtists = fold
+        // A tab's node read alone is the tab as the car was last given it: named Music while Playlists is in it.
+        if (!(if (given) fold else playlistsInArtists)) return@coroutineScope all
         all.filter { it.mediaId != MusicId.Playlists.text }.map { tab ->
             if (tab.mediaId != MusicId.Artists.text) return@map tab
             tab.buildUpon().setMediaMetadata(tab.mediaMetadata.buildUpon().setTitle(l.music).setDisplayTitle(l.music).build()).build()
@@ -701,9 +714,10 @@ class MusicLibrary(
      * and [numbered], its number before its title ("1. Make Them Cry") when
      * it has one, as the album's page lists it. Elsewhere (a playlist,
      * search, the queue), its artist and cover, and its title alone: what
-     * plays is named by its title.
+     * plays is named by its title. [at] is where it is in a playlist that
+     * has it more than once ([MusicId.Track.at]).
      */
-    private fun track(item: ItemSummary, from: MusicId?, numbered: Boolean = false): MediaItem {
+    private fun track(item: ItemSummary, from: MusicId?, numbered: Boolean = false, at: Int? = null): MediaItem {
         // A book's part, in the queue: under its book's title.
         val part = item.kind == ItemKind.Part
         val artist = if (part) item.parentTitle else item.grandparentTitle
@@ -726,7 +740,7 @@ class MusicLibrary(
             .setIsPlayable(true)
             .setMediaType(if (part) MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER else MediaMetadata.MEDIA_TYPE_MUSIC)
             .build()
-        return MediaItem.Builder().setMediaId(MusicId.Track(item.id, from).text).setMediaMetadata(metadata).build()
+        return MediaItem.Builder().setMediaId(MusicId.Track(item.id, from, at).text).setMediaMetadata(metadata).build()
     }
 
     /**
@@ -901,19 +915,89 @@ internal fun heardIn(parts: List<ItemSummary>): Heard? {
 }
 
 /**
- * The name in a request that says it is a playlist, as people put it in
- * English, French and Spanish ("my Night Drive playlist", "la playlist
- * Night Drive", "mi lista Night Drive"); `null` when [said] doesn't.
+ * A playlist's name in a request ([playlistNamed]), and the same without the
+ * particle it may hold: the one Japanese may say right after its word for a
+ * playlist ("プレイリストから夜のドライブ"), which may as well be the name's
+ * own first letter ("プレイリストはじめて"), or the 이 of Korean's 이라는
+ * ("called" after a consonant), which may as well be the name's last
+ * ("고양이라는 재생목록" names 고양이, "음악이라는 재생목록" 음악).
+ * [withoutParticle] only finds a playlist of exactly that title: "아" from
+ * "아이라는" would be held by any title with that syllable.
  */
-internal fun playlistNamed(said: String): String? {
-    val found = PLAYLIST_SAID.matchEntire(said.trim()) ?: return null
-    return (found.groupValues[1].ifEmpty { found.groupValues[2] }).trim().takeIf { it.isNotEmpty() }
+internal data class PlaylistSaid(val name: String, val withoutParticle: String? = null)
+
+/**
+ * The name in a request that says it is a playlist, as people put it in
+ * English, French, Spanish, German, Polish, Turkish, Japanese and Korean
+ * ("my Night Drive playlist", "la playlist Night Drive", "mi lista Night
+ * Drive", "moją playlistę Night Drive", "meine Playlist Night Drive",
+ * "Night Drive adlı çalma listemi", "Night Driveのプレイリスト", "내 Night
+ * Drive 재생목록"); `null` when [said] doesn't.
+ */
+internal fun playlistNamed(said: String): PlaylistSaid? {
+    val words = said.trim()
+    PLAYLIST_SAID.matchEntire(words)?.let { found ->
+        val name = nameOf(found.groupValues[1].ifEmpty { found.groupValues[2] }) ?: return null
+        // Korean's "called" is 라는 after a vowel and 이라는 after a consonant: the name may end in that 이 or not.
+        val called = found.groups[3] != null
+        return PlaylistSaid(name, if (called && name.endsWith('이')) nameOf(name.dropLast(1)) else null)
+    }
+    JAPANESE_WORD_FIRST.matchEntire(words)?.let { found ->
+        val rest = found.groupValues[1]
+        val particle = JAPANESE_PARTICLE.find(rest)?.value ?: return nameOf(rest)?.let(::PlaylistSaid)
+        val after = rest.removePrefix(particle)
+        val apart = after.trimStart { it.isWhitespace() || it in JAPANESE_COMMAS }
+        when {
+            // The particle alone names nothing: "プレイリストの".
+            after.isEmpty() -> Unit
+            // A space, a comma or a quote after it: a particle ("プレイリストを 夜のドライブ").
+            apart != after || after.first() in "「『" -> return nameOf(apart)?.let(::PlaylistSaid)
+            else -> return nameOf(rest)?.let { PlaylistSaid(it, nameOf(after)) }
+        }
+    }
+    return JAPANESE_NAME_FIRST.matchEntire(words)?.let { nameOf(it.groupValues[1]) }?.let(::PlaylistSaid)
 }
 
-/** The words for a playlist, longest first, and a possessive or article said before them. */
-private const val PLAYLIST_WORDS = "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the"
+/** [said] as a name: Japanese may quote it, 「Night Drive」のプレイリスト; `null` for nothing. */
+private fun nameOf(said: String): String? =
+    said.trim().removeSurrounding("「", "」").removeSurrounding("『", "』").trim().takeIf { it.isNotEmpty() }
+
+/**
+ * The words for a playlist, longest first, and a possessive or article said
+ * before them. Polish says the word as the sentence needs it: "playlistę"
+ * after "włącz", "playlisty" after "posłuchaj"; Turkish puts the word after
+ * the name, with its ending ("çalma listemi" after "çal"), and may name it
+ * with "adlı" or "isimli" ("called") between them. Korean puts the word
+ * after the name too, maybe with its object ending ("재생목록을"), and says
+ * "called" as an ending on the name ("Night Drive라는 재생목록").
+ */
+private const val PLAYLIST_WORDS =
+    "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
+        "listy odtwarzania|wiedergabeliste|çalma listesini|çalma listesi|çalma listemi|çalma listem|" +
+        "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
+        "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy|" +
+        "플레이리스트를|플레이리스트|재생 목록을|재생 목록|재생목록을|재생목록"
+private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
 private val PLAYLIST_SAID = Regex(
-    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?) (?:$PLAYLIST_WORDS))$",
+    "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),
+)
+
+/**
+ * Japanese writes no space between words: the name comes before the word,
+ * with "の" or "という" ("called") or nothing between them
+ * ("Night Driveのプレイリスト"), or after it, where a particle or a comma
+ * may come first ("プレイリスト Night Drive", "プレイリストの夜のドライブ",
+ * "プレイリスト、夜のドライブ"). "マイ" or "私の" ("my") before the word is
+ * not the name, as "my" isn't in English. A particle right after the word,
+ * with nothing between it and the name, may be the name's first letter
+ * ("プレイリストはじめて"): [playlistNamed] gives the name with and without it.
+ */
+private const val JAPANESE_MY = "マイ|私の"
+private const val JAPANESE_COMMAS = "、，,：:・"
+private const val JAPANESE_BREAK = "[\\s　$JAPANESE_COMMAS]"
+private val JAPANESE_WORD_FIRST = Regex("^(?:$JAPANESE_MY)?プレイリスト$JAPANESE_BREAK*+(.+)$")
+private val JAPANESE_PARTICLE = Regex("^(?:の|を|から|は|って|という)")
+private val JAPANESE_NAME_FIRST = Regex(
+    "^(?!(?:$JAPANESE_MY)プレイリスト$)(.+?)$JAPANESE_BREAK*(?:という|って|の)?\\s*(?:$JAPANESE_MY)?プレイリスト$",
 )

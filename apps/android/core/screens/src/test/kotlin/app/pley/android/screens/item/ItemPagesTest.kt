@@ -47,9 +47,18 @@ class ItemPagesTest {
     }
 
     @Test
-    fun `a watched movie plays again rather than resuming`() {
-        val p = page(movie(positionMs = 3_480_000, watched = true))
+    fun `a watched movie plays again`() {
+        val p = page(movie(positionMs = 0, watched = true))
         assertEquals(PrimaryAction.Kind.Play, p.primary.kind)
+        assertTrue(p.watched)
+    }
+
+    @Test
+    fun `a watched movie stopped part way through a rewatch resumes`() {
+        val p = page(movie(positionMs = 3_480_000, durationMs = 9_060_000, watched = true))
+        assertEquals(PrimaryAction.Kind.Resume, p.primary.kind)
+        assertTrue(p.fromStart)
+        assertEquals("1h 33m left", p.primary.timeLeft)
         assertTrue(p.watched)
     }
 
@@ -186,6 +195,20 @@ class ItemPagesTest {
         assertEquals("Season 2 · Episode 5", p.context?.episodeLongLabel)
         assertEquals(21L, p.seasons?.focus)
         assertEquals("5. Item 21", p.seasons?.episodes?.single()?.title)
+    }
+
+    @Test
+    fun `each episode has its own metadata line for the TV's info block`() {
+        val season = ItemDetail(id = 30, libraryId = 2, kind = ItemKind.Season, title = "Season 2", index = 2, year = 2024, contentRating = "TV-14", rating = 7.0)
+        val episodes = listOf(
+            summary(21, ItemKind.Episode, index = 5, parentIndex = 2).copy(releaseDate = "2024-03-12", rating = 8.1),
+            summary(22, ItemKind.Episode, index = 6, parentIndex = 2, durationMs = null),
+        )
+        val lines = page(season) { copy(selectedSeason = 30, episodes = episodes) }.seasons!!.episodes!!
+        assertEquals(listOf("Mar 12, 2024", "58 min", MetaPart.ContentRating("TV-14"), MetaPart.Rating("8.1")), shown(lines[0].meta))
+        assertEquals("Season 2 · Episode 5", lines[0].longLabel)
+        // Nothing of its own known: the page's content rating alone, never the season's rating.
+        assertEquals(listOf(MetaPart.ContentRating("TV-14")), shown(lines[1].meta))
     }
 
     @Test

@@ -8,6 +8,176 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-22
+
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
+### Fixed
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on, instead of
+  leaving the app.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
+## [0.1.26] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.25] - 2026-12-17
+
+### Changed
+
+- An error about TMDB's key points to Settings → Metadata on the web.
+
+### Fixed
+
+- Skip Intro and Skip Credits act as soon as they're pressed, and the time
+  no longer jumps back after a seek.
+
+## [0.1.24] - 2026-12-12
+
+### Added
+
+- Japanese (日本語), for your account or on this TV.
+- Korean (한국어), for your account or on this TV.
+
+### Fixed
+
+- On a 12-hour clock, Chinese writes 下午 or 上午 before the time ("下午9:05"), as
+  the other apps do.
+- A request's note in Chinese, such as why it couldn't be sent and when it is
+  tried again, has no space after "。".
+- Audio Guidance in Chinese pauses between what it reads with "。", not ". "
+  after it.
+
+## [0.1.23] - 2026-12-10
+
+### Added
+
+- Turkish (Türkçe), for your account or on this TV.
+
+## [0.1.22] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+- Live TV no longer shows Sound only over a channel's picture when the
+  TV's player doesn't say how big the picture is.
+
+## [0.1.21] - 2026-12-08
+
+### Fixed
+
+- The app no longer stays on its launch picture on a newly set up 2026 TV.
+- Dolby Vision MKVs, Dolby Vision with HDR10+ included, play in Dolby Vision
+  on webOS 5 to 24, where they showed as HDR10.
+- Playback details shows how far ahead the video is buffered, where it
+  said 0 s, and a wait with plenty buffered is no longer taken for the
+  network running dry.
+- Playback details shows long lines whole, the server's reasons included,
+  rather than cutting them off, and says what a converted video and its
+  sound are converted to.
+- The loading ring turns while a Live TV channel starts.
+- Subtitles wait for the picture as a video starts and after a seek, rather
+  than showing over a black screen.
+- A single press of an arrow moves focus one step, rather than sometimes
+  jumping over the next tile or button.
+- Down from a show's buttons goes to its season tabs, and the tabs line up
+  with the buttons and episodes. Down from a season goes to the episode you
+  were last on in it, else the one to watch, else the first.
+
+On webOS 11:
+
+- Opening Pley while it runs goes back to where you were, rather than
+  starting it over.
+
+### Changed
+
+- Holding Left or Right in the player scrubs smoothly, and Left and Right
+  seek as soon as they are let go rather than waiting for OK.
+- Leaving Now Playing stops the music.
+- Side panels have square corners, and the menu's entries and its fade into
+  the page match the Android TV app's.
+- The shades over artwork and video fade out softly, with no visible edge.
+- A show's episodes sit further below its season tabs, as on Android TV.
+- The app's icon shows the name Pley under its logo, as the Samsung app's
+  does.
+
+## [0.1.20] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.19] - 2026-12-04
+
+### Added
+
+- Choose Polish (Polski) as the app's language, for your account or on this
+  TV.
+
+## [0.1.18] - 2026-12-01
+
+### Changed
+
+- The player's Previous, Play/Pause and Next show no name under them when
+  focused: their icons say what they do. The other buttons keep theirs.
+
+## [0.1.17] - 2026-11-28
+
+### Added
+
+- Settings → Appearance picks a theme and an accent, as on the web, kept for
+  each profile on this TV.
+
+### Changed
+
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits. Its countdown is in Play now: "Play now (7)"
+  with a sweep that fills the button.
+- Skip Intro and Skip Credits show on their own for 8 seconds, then only
+  with the player's controls, so they don't sit over the whole intro or
+  credits and hold the remote's OK.
+
+### Removed
+
+- The player's controls no longer say "Ends at" with a time under the
+  clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos and music.
+
+### Fixed
+
+- The avatar at the top of the side menu is in the profile's own color, as
+  on "Who's watching?" and the web, in every theme, instead of a gray circle
+  for a profile without a six-digit color.
+
+## [0.1.16] - 2026-11-27
+
+### Added
+
+- Live TV plays HEVC and 10-bit channels as sent where the TV decodes
+  them, and shows how a channel plays as a video does.
+
+### Changed
+
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+- Chinese says 隔行扫描 / 隔行掃描 for interlaced video.
+
+## [0.1.15] - 2026-11-25
+
 ### Fixed
 
 - A Live TV channel played as it is plays on after a few seconds when its
@@ -523,7 +693,20 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-24...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-08
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20

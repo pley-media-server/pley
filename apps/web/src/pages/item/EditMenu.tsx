@@ -171,7 +171,8 @@ function EditDetailsDialog({ item, onClose }: { item: ItemDetail; onClose: () =>
         }
         if (values[key] === initial[key]) continue;
         const v = values[key].trim();
-        if (key === "genres") body[key] = v.split(",").map((g) => g.trim()).filter(Boolean);
+        // Chinese and Japanese list with 、 or a full-width comma.
+        if (key === "genres") body[key] = v.split(/[,、，]/).map((g) => g.trim()).filter(Boolean);
         else if (NAME_LISTS.includes(key)) body[key] = v.split("\n").map((n) => n.trim()).filter(Boolean);
         else if (key === "year") body[key] = v === "" ? null : Number(v);
         // Not a number: sent as typed, for the server to say what it takes.
@@ -679,7 +680,7 @@ function ArtworkGrid({
           type="button"
           disabled={disabled}
           onClick={() => onPick(o.url)}
-          className="group relative overflow-hidden rounded-md bg-surface-3 ring-1 ring-white/5 transition hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
+          className="group relative overflow-hidden rounded-md bg-surface-3 ring-1 ring-fg/5 transition hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
         >
           <img
             src={o.preview_url}

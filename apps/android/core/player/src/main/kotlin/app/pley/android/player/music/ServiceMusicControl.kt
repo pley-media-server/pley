@@ -22,9 +22,8 @@ import app.pley.android.player.PlayerEngine
 import app.pley.android.player.music.library.signInRead
 import app.pley.android.player.session.SessionReporter
 import app.pley.android.player.session.clientIdOf
-import app.pley.android.player.sleep.SleepChoice
-import app.pley.android.player.sleep.SleepState
 import com.google.common.util.concurrent.ListenableFuture
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -114,12 +113,6 @@ class ServiceMusicControl(
         playback.returnAfterLeave(playOn)
         connect()
     }
-
-    override val sleep: StateFlow<SleepState> get() = playback.sleep
-
-    override fun setSleep(choice: SleepChoice) = onMain { playback.setSleep(choice) }
-
-    override fun keepListening() = onMain { playback.keepListening() }
 
     /**
      * Binds to the service, which then shows the session; once per run of
@@ -243,10 +236,14 @@ class ServiceMusicControl(
             return resume
         }
 
-        /** The speed books played at last on this device, and each new one kept as it is chosen, wherever. */
+        /**
+         * The speed books played at last on this device, and each new one kept as it is chosen, wherever. One
+         * no longer offered (1.2×, kept by an older version) plays as the nearest that is.
+         */
         private fun keepingSpeed(context: Context, playback: MusicPlayback, main: CoroutineScope) {
             val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            preferences.getFloat(BOOK_SPEED, 1f).takeIf { it in BOOK_SPEEDS }?.let(playback::setBookSpeed)
+            val kept = preferences.getFloat(BOOK_SPEED, 1f)
+            playback.setBookSpeed(BOOK_SPEEDS.minBy { abs(it - kept) })
             main.launch { playback.bookSpeed.drop(1).collect { preferences.edit().putFloat(BOOK_SPEED, it).apply() } }
         }
 

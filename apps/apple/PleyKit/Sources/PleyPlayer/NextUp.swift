@@ -12,8 +12,6 @@ public enum NextUp {
     public static let countdownSeconds = 10
     /// Up Next is looked up from this share of the media on, when nothing marks the credits.
     public static let lookAheadShare = 0.9
-    /// The width the card's picture is asked for at.
-    public static let imageWidth = 480
 
     /// Whether `kind`, played through `queue`, can have something next, before asking.
     public static func hasNext(_ kind: ItemKind, queue: PlayQueue? = nil) -> Bool {
@@ -32,9 +30,9 @@ public enum NextUp {
         return try await api.next(itemId)
     }
 
-    /// Where `next` starts: from the start when watched, else its resume point.
+    /// Where `next` starts: its resume point, a rewatch's too, else the start.
     public static func startOf(_ next: ItemSummary) -> Int {
-        next.userState.watched ? 0 : max(next.userState.positionMs, 0)
+        max(next.userState.positionMs, 0)
     }
 
     /// The card's heading: "Up next · S1 E2" for an episode, else "Up next".

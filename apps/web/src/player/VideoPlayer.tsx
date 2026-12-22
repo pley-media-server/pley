@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type HlsType from "hls.js";
 import type { ErrorData, FragLoadedData, FragParsedData, InitPTSFoundData, LevelSwitchedData, ManifestParsedData } from "hls.js";
@@ -12,7 +12,6 @@ import {
   Minimize,
   Pause,
   Play,
-  ServerOff,
   SkipForward,
   TriangleAlert,
   Volume1,
@@ -37,9 +36,10 @@ import type {
 } from "@/api/types";
 import { useOptionalAudioPlayer } from "@/audio/AudioPlayer";
 import { useAuth } from "@/auth";
+import { OfflineMark } from "@/components/Offline";
 import { Slider } from "@/components/Slider";
 import { useToast } from "@/components/Toast";
-import { canPlayNativeHls, videoCaps } from "@/lib/caps";
+import { canPlayNativeHls, videoCaps, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
 import { episodeLabel, fileResolution, formatBitrate, formatClock, streamLabel } from "@/lib/format";
@@ -62,13 +62,13 @@ import { AutoQuality, ORIGINAL_ID, storedMemory, type AutoMemory, type AutoStep 
 import { autoLadder, chooseQuality, modeFor, namedFor, ORIGINAL, qualitiesFor, qualityById, qualityLabel } from "./quality";
 import { heardOriginalOnly, networkStart, reportCeiling, serverOriginalOnly } from "./network";
 import { ChaptersMenu } from "./ChaptersMenu";
+import { enterFullscreen, videoOnlyFullscreen } from "./fullscreen";
 import type { SubtitleSources } from "./FindSubtitles";
 import { SeekBar } from "./SeekBar";
 import { methodLabel, PlaybackDetails } from "./PlaybackDetails";
 import { SettingsPopover } from "./SettingsPopover";
 import { speedLabel, stepSpeed } from "./speed";
-import { fileMarkers, SkipButton, skipTarget, useSkipMarkers } from "./SkipButton";
-import { carriedSleepTimer, sleepChoice, SleepNotice, useSleepTimer } from "./sleepTimer";
+import { activeMarker, fileMarkers, SkipButton, skipTarget, useSkipAlone, useSkipMarkers } from "./SkipButton";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { PictureSubtitleOverlay, usePictureTrack, type PictureTrackHooks } from "./PictureSubtitleOverlay";
 import { hlsLeadMs, hlsShiftMs, picturePath } from "./pictures";
@@ -107,16 +107,6 @@ function videoControls(next: boolean, audioTracks: number): Control[] {
   if (audioTracks > 1) controls.push("audio");
   controls.push("subtitles", "quality");
   return controls;
-}
-
-type WebkitVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-
-/**
- * Full screen is the video element's own player only (the iPhone's
- * Safari): it shows the video alone, so nothing pley draws over it shows.
- */
-function videoOnlyFullscreen(): boolean {
-  return typeof document.documentElement.requestFullscreen !== "function" && "webkitEnterFullscreen" in HTMLVideoElement.prototype;
 }
 
 function rangesOf(tr: TimeRanges): [number, number][] {
@@ -510,7 +500,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const hasNext = isEpisode || !!queue;
   const findNext = () => (queue ? nextInQueue(qc, queue) : fetchNext(qc, item.id));
   const nextUrl = (next: ItemSummary) => {
-    const at = next.user_state.watched ? 0 : next.user_state.position_ms;
+    const at = next.user_state.position_ms;
     return queue ? queuePlayUrl(queue.queue, queue.index + 1, next.id, at) : playUrl(next.id, { startMs: at });
   };
   // Bonus material belongs to its movie or show.
@@ -519,24 +509,6 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const title = isEpisode ? (item.grandparent_title ?? item.title) : item.year ? `${item.title} (${item.year})` : item.title;
   const subtitle = isEpisode ? [episodeLabel(item), item.title].filter(Boolean).join(" · ") : null;
   useDocumentTitle(isEpisode ? `${title} ${episodeLabel(item)}` : item.title);
-
-  // The sleep timer starts off, but goes on to the next episode while it runs.
-  const location = useLocation();
-  const [carriedSleep] = useState(() => carriedSleepTimer(location.state));
-  const sleep = useSleepTimer({
-    initial: carriedSleep,
-    mediaLeft: duration > 0 ? duration - current : Number.POSITIVE_INFINITY,
-    onSleep: () => {
-      videoRef.current?.pause();
-      // Asleep: the next episode doesn't start on its own either.
-      setUpNext(null);
-    },
-  });
-  const sleepEndLabel = isEpisode
-    ? t("video.sleepEnd.episode")
-    : item.kind === "movie"
-      ? t("video.sleepEnd.movie")
-      : t("video.sleepEnd.video");
 
   const destroyHls = () => {
     hlsRef.current?.destroy();
@@ -632,7 +604,6 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     unfreeze();
     setPlaying(false);
     setUpNext(null);
-    sleep.clear();
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     invalidateWatchState(qc);
   });
@@ -874,7 +845,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             const Hls = await loadHls();
             if (cancelled) return;
             if (!Hls.isSupported()) {
-              if (!canPlayNativeHls(video)) throw new Error(t("video.errors.noHls"));
+              if (!canPlayNativeHls(video)) throw new Error(t(`noStreams.${whyNoStreams()}`));
               video.src = pinfo.url;
               seekOnLoad(startSec);
             } else {
@@ -1075,11 +1046,6 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     void done.then(() => invalidateWatchState(qc));
     if (!hasNext) {
       void done.then(() => navigate(endUrl, { replace: true }));
-      return;
-    }
-    if (sleep.atEnd) {
-      // The sleep timer was for this one: nothing plays next.
-      sleep.clear();
       return;
     }
     findNext()
@@ -1623,12 +1589,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     const el = containerRef.current;
     if (!el || (!fullscreenOffered && !document.fullscreenElement)) return;
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else if (el.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
-    else {
-      // iOS Safari only has fullscreen on the video element itself.
-      const video: WebkitVideo | null = videoRef.current;
-      video?.webkitEnterFullscreen?.();
-    }
+    else enterFullscreen(el, videoRef.current);
   };
 
   /**
@@ -1731,9 +1692,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         if (!remote) toast.info(queue ? t("video.lastInQueue") : t("video.lastEpisode"));
         return;
       }
-      // A running sleep timer goes on with the next one.
-      const timer = sleep.timer && "endsAt" in sleep.timer ? sleep.timer : null;
-      void navigate(nextUrl(next), { replace: true, state: timer ? { sleep: timer } : null });
+      void navigate(nextUrl(next), { replace: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -1854,7 +1813,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     durationMs: item.files.find((f) => f.id === markersFileId)?.duration_ms || duration * 1000,
     enabled: !!info && !loading && !error && !ended,
     onCredits: () => {
-      if (!hasNext || upNext || sleep.atEnd) return;
+      if (!hasNext || upNext) return;
       findNext()
         .then((next) => {
           if (next) setUpNext(next);
@@ -1865,6 +1824,11 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   const skipMarker = () => {
     if (marker) seekTo(Math.min(skipTarget(marker) / 1000, duration));
   };
+  // Skip shows by itself for a few seconds as a segment begins (or as Up Next
+  // goes, at credits), then only with the controls. Timed from the playhead,
+  // so a seek inside the segment that reloads the stream doesn't start it over,
+  // and counted from when Skip can show, so a slow start takes nothing from it.
+  const skipAlone = useSkipAlone(info && !upNext ? activeMarker(markers, current * 1000) : null, marker !== null);
 
   const retry = () => {
     setError(null);
@@ -1985,6 +1949,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   return (
     <div
       ref={containerRef}
+      data-dark
       className={cn("fixed inset-0 z-50 select-none overflow-hidden bg-black text-white", !showControls && "cursor-none")}
       onPointerMove={(e) => {
         if (e.pointerType === "mouse") poke();
@@ -2068,7 +2033,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         </div>
       ) : error ? (
         <div role="alert" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-black/85 p-6 text-center">
-          {unreachable ? <ServerOff className="size-12 text-accent" /> : <TriangleAlert className="size-12 text-accent" />}
+          {unreachable ? <OfflineMark className="mb-3 size-14" /> : <TriangleAlert className="size-12 text-accent" />}
           <div className="max-w-lg">
             <div className="text-lg font-semibold">{unreachable ? t("video.unreachable") : t("video.errorTitle")}</div>
             <p className="mt-1 text-sm text-white/70">{error}</p>
@@ -2257,10 +2222,6 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
             onSubtitleFileRefused={(message) => toast.error(message)}
             speed={speed}
             onSpeed={setSpeed}
-            sleep={sleepChoice(sleep.timer)}
-            sleepLeft={sleep.timer && "endsAt" in sleep.timer ? sleep.secondsLeft : null}
-            sleepEndLabel={sleepEndLabel}
-            onSleep={sleep.choose}
           />
           {fullscreenOffered || fullscreen ? (
             <button
@@ -2276,10 +2237,9 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
         </div>
       </div>
 
-      {marker && !upNext && !ended ? <SkipButton marker={marker} onSkip={skipMarker} lifted={active || !playing} /> : null}
-
-      {sleep.notice !== null && !stopped && !error && !ended ? (
-        <SleepNotice seconds={sleep.notice} onKeepWatching={sleep.keepWatching} lifted={active || !playing} />
+      {/* Skip sits above the bottom bar whenever it shows, whatever keeps it there. */}
+      {marker && !upNext && !ended && (skipAlone || showControls) ? (
+        <SkipButton marker={marker} onSkip={skipMarker} lifted={showControls} onHover={setHoveringControls} />
       ) : null}
 
       {!stopped && !error ? <QualityNotice notice={qualityNotice} /> : null}

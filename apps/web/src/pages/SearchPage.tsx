@@ -18,8 +18,19 @@ import { problemWords } from "@/lib/requests";
 import { discoverUrl } from "@/lib/urls";
 import { ScrollRowSkeleton, TitleCards } from "./requests/shared";
 
-/** The groups of results, in order, each titled in `search.groups`. */
+/** The kinds of results shown in groups, each titled in `search.groups`. */
 const GROUPS = ["movie", "show", "season", "episode", "artist", "album", "track", "audiobook"] as const satisfies readonly ItemKind[];
+type Group = (typeof GROUPS)[number];
+
+/**
+ * The groups that have results, in the order their kind first comes in the
+ * server's list. It lists the best first, titles named by the query before
+ * those found by their summary, so the group of the title typed leads.
+ */
+function groupsOf(results: ItemSummary[]): Group[] {
+  const shown = new Set<ItemKind>(GROUPS);
+  return [...new Set(results.map((r) => r.kind))].filter((kind): kind is Group => shown.has(kind));
+}
 
 /** Rows of a group shown until it's opened: the closest matches come first. */
 const SHOWN_ROWS = 2;
@@ -68,7 +79,7 @@ function ResultSection<T>({
               aria-controls={`${id}-results`}
               aria-describedby={`${id}-title`}
               onClick={toggle}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {open ? t("search.showFewer") : t("search.showAll", { n: items.length })}
               <ChevronDown className={cn("size-4 transition-transform duration-200", open && "rotate-180")} aria-hidden />
@@ -150,7 +161,7 @@ function ChannelResults({ channels }: { channels: Channel[] }) {
                     {on ? (
                       <>
                         <div className="truncate text-xs text-muted">{on.title}</div>
-                        <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-fg/10">
                           <div className="h-full bg-accent" style={{ width: `${programProgress(on, now) * 100}%` }} />
                         </div>
                       </>
@@ -283,8 +294,9 @@ export function SearchPage() {
         <h1 className="text-xl font-semibold tracking-tight">{t("search.resultsFor", { q })}</h1>
         {search.isFetching ? <Spinner className="size-4" /> : null}
       </div>
-      {/* The libraries' titles, then Live TV, then people (the server puts the closest first in each). */}
-      {GROUPS.map((kind) => {
+      {/* The libraries' titles, a group by kind in the order the server first lists each (the best first),
+          then Live TV, then people (the server puts the closest first in each). */}
+      {groupsOf(results).map((kind) => {
         const items = results.filter((r) => r.kind === kind);
         // Keyed by the query too: a new search starts with every group closed.
         // Each group's key is its own: siblings sharing one leave an old group on the page.

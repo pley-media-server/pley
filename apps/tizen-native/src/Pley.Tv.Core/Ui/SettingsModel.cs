@@ -13,6 +13,8 @@ public enum SettingsCategory
     Playback,
     Audio,
     Display,
+    /// <summary>The theme and accent this TV shows (<see cref="AppearancePage"/>).</summary>
+    Appearance,
     Server,
     Diagnostics,
     About,
@@ -60,6 +62,18 @@ public abstract record SettingPick
         public override string RowKey => "row-language";
     }
 
+    /// <summary>How dates are written, kept on this TV (<see cref="Settings.DateFormat"/>).</summary>
+    public sealed record DateFormat : SettingPick
+    {
+        public override string RowKey => "row-date-format";
+    }
+
+    /// <summary>A 24- or 12-hour clock, kept on this TV (<see cref="Settings.TimeFormat"/>).</summary>
+    public sealed record TimeFormat : SettingPick
+    {
+        public override string RowKey => "row-time-format";
+    }
+
     public sealed record Quality : SettingPick
     {
         public override string RowKey => "row-quality";
@@ -104,10 +118,10 @@ public abstract record SettingAction
     /// <summary>Toggles the switch (<see cref="SettingsModel.Toggle"/>).</summary>
     public sealed record Toggle(SettingSwitch Switch) : SettingAction;
 
-    /// <summary>Opens a page on the back stack: Watch history, Libraries, Diagnostics.</summary>
+    /// <summary>Opens a page over Settings: Watch history, Libraries, Diagnostics, Who's watching? (Switch profile).</summary>
     public sealed record Open(PageKey Key) : SettingAction;
 
-    /// <summary>Starts over at a page: Who's watching? (Switch profile), the servers (Switch server).</summary>
+    /// <summary>Starts over at a page: the servers (Switch server).</summary>
     public sealed record Restart(PageKey Key) : SettingAction;
 
     /// <summary>
@@ -202,6 +216,9 @@ public interface ISettingsSource
 
     /// <summary>The language picked on this TV with the globe before signing in, which Automatic is when there is one.</summary>
     string? DeviceLanguage { get; }
+
+    /// <summary>The theme and accent this TV shows.</summary>
+    ThemePick Theme { get; }
 }
 
 /// <summary>Settings' source in the app: <see cref="AppState"/>, with the TV's facts the Tizen app reads.</summary>
@@ -234,6 +251,8 @@ public sealed class AppSettingsSource : ISettingsSource
     public IReadOnlyList<string> TvLanguages => app.TvLanguages;
 
     public string? DeviceLanguage => app.DeviceLanguage;
+
+    public ThemePick Theme => app.Theme.Value;
 }
 
 /// <summary>
@@ -312,6 +331,7 @@ public sealed class SettingsModel : IDisposable
         SettingsCategory.Playback => "row-quality",
         SettingsCategory.Audio => "row-passthrough-" + Settings.PassthroughFormats[0],
         SettingsCategory.Display => "row-subtitle-size",
+        SettingsCategory.Appearance => "row-theme",
         SettingsCategory.Server => "row-server",
         SettingsCategory.Diagnostics => "row-diagnostics",
         SettingsCategory.About => "row-version",
@@ -332,11 +352,11 @@ public sealed class SettingsModel : IDisposable
             {
                 items.Add(new SettingsItem.ProfileHeader(me.Profile));
                 if (me.Profile?.CanSwitch == true)
-                    items.Add(new SettingsItem.Row("row-switch", SettingsText.SwitchProfile, new SettingAction.Restart(new PageKey.Profiles()), Icon: "users", Chevron: true));
+                    items.Add(new SettingsItem.Row("row-switch", SettingsText.SwitchProfile, new SettingAction.Open(new PageKey.Profiles()), Icon: "users", Chevron: true));
                 var defaults = me.TrackDefaults;
                 var editable = defaults?.Editable == true;
                 var webOnly = editable ? "" : " · " + SettingsText.ChangeOnWeb;
-                SettingAction Edit(SettingPick pick) => editable ? new SettingAction.Pick(pick) : new SettingAction.Web("/account");
+                SettingAction Edit(SettingPick pick) => editable ? new SettingAction.Pick(pick) : new SettingAction.Web("/account?section=language");
                 items.Add(new SettingsItem.Row("row-audio", SettingsText.AudioLanguage, Edit(new SettingPick.AudioLanguage()),
                     defaults == null ? null : (TrackLanguages.NameOf(defaults.Defaults.AudioLanguage) ?? SettingsText.FileDefault) + webOnly, "audio-lines"));
                 items.Add(new SettingsItem.Row("row-subtitles", SettingsText.Subtitles, Edit(new SettingPick.SubtitleMode()),
@@ -346,8 +366,14 @@ public sealed class SettingsModel : IDisposable
                         (TrackLanguages.NameOf(defaults.Defaults.SubtitleLanguage) ?? SettingsText.SameAsAudio) + webOnly, "captions"));
                 if (me.Language is { } language)
                     items.Add(new SettingsItem.Row("row-language", SettingsText.Language,
-                        language.Editable ? new SettingAction.Pick(new SettingPick.Language()) : new SettingAction.Web("/account"),
+                        language.Editable ? new SettingAction.Pick(new SettingPick.Language()) : new SettingAction.Web("/account?section=language"),
                         LanguageLabel(language.Code, language.OnDevice) + (language.Editable ? "" : " · " + SettingsText.ChangeOnWeb), "languages"));
+                // Right after the language, and this TV's own: each says today's date or the time now as it writes them.
+                var now = DateTime.Now;
+                items.Add(new SettingsItem.Row("row-date-format", SettingsText.DateFormat, new SettingAction.Pick(new SettingPick.DateFormat()),
+                    SettingsText.DateFormatLabel(s.DateFormat, now), "calendar"));
+                items.Add(new SettingsItem.Row("row-time-format", SettingsText.TimeFormat, new SettingAction.Pick(new SettingPick.TimeFormat()),
+                    SettingsText.TimeFormatLabel(s.TimeFormat, now), "clock"));
                 items.Add(new SettingsItem.Row("row-history", SettingsText.History, new SettingAction.Open(new PageKey.History()), Icon: "history", Chevron: true));
                 // The Libraries page sorts them; with three or fewer, the rail lists them and has no way there.
                 items.Add(new SettingsItem.Row("row-sort-libraries", SettingsText.SortLibraries, new SettingAction.Open(new PageKey.Libraries()), SettingsText.SortLibrariesValue, "arrow-up-down", Chevron: true));
@@ -376,6 +402,12 @@ public sealed class SettingsModel : IDisposable
                 items.Add(new SettingsItem.Row("row-subtitle-font", SettingsText.SubtitleFont, new SettingAction.Pick(new SettingPick.SubtitleFont()), SettingsText.FontLabel(s.SubtitleFont), "pencil"));
                 items.Add(new SettingsItem.Row("row-subtitle-position", SettingsText.SubtitlePosition, new SettingAction.Pick(new SettingPick.SubtitleRaise()), SettingsText.RaiseLabel(s.SubtitleRaise), "arrow-up"));
                 items.Add(new SettingsItem.Row("row-reduce-motion", SettingsText.ReduceMotion, new SettingAction.Toggle(SettingSwitch.ReduceMotion), SettingsText.ReduceMotionHint, "sparkles", s.ReduceMotion));
+                break;
+            case SettingsCategory.Appearance:
+                // Both open the picker, at the themes or at the accents; their icons are every TV app's (docs/THEMES.md).
+                var theme = source.Theme;
+                items.Add(new SettingsItem.Row("row-theme", ThemeText.Theme, new SettingAction.Open(new AppearancePage()), ThemeText.Name(theme.Theme), "palette", Chevron: true));
+                items.Add(new SettingsItem.Row("row-accent", ThemeText.Accent, new SettingAction.Open(new AppearancePage(Accents: true)), ThemeText.AccentName(theme.Accent), "droplet", Chevron: true));
                 break;
             case SettingsCategory.Server:
                 items.Add(new SettingsItem.Row("row-server", server != null ? SettingsText.HostPort(server) : SettingsText.ServerUnknown, new SettingAction.None(), SettingsText.ServerValue, "server"));
@@ -419,6 +451,7 @@ public sealed class SettingsModel : IDisposable
         var state = State.Value;
         var s = state.Settings;
         var defaults = state.Me.TrackDefaults?.Defaults;
+        var now = DateTime.Now;
         (string Title, IReadOnlyList<(string Label, string? Hint)> Choices, int Current) p = pick switch
         {
             SettingPick.AudioLanguage => (SettingsText.AudioLanguage, TrackChoices(SettingsText.FileDefault), LanguageIndex(defaults?.AudioLanguage)),
@@ -428,6 +461,10 @@ public sealed class SettingsModel : IDisposable
             SettingPick.Language => (SettingsText.Language,
                 new[] { LanguageLabel(null, state.Me.Language?.OnDevice == true) }.Concat(Languages.All.Select(Languages.NameOf)).Select(l => (l, (string?)null)).ToList(),
                 state.Me.Language?.Code is { } code ? Index(Languages.All, code) + 1 : 0),
+            SettingPick.DateFormat => (SettingsText.DateFormat, DateFormats.Dates.Select(f => (SettingsText.DateFormatLabel(f, now), (string?)null)).ToList(),
+                Math.Max(0, Index(DateFormats.Dates, s.DateFormat))),
+            SettingPick.TimeFormat => (SettingsText.TimeFormat, DateFormats.Times.Select(f => (SettingsText.TimeFormatLabel(f, now), (string?)null)).ToList(),
+                Math.Max(0, Index(DateFormats.Times, s.TimeFormat))),
             SettingPick.AlwaysStartAs => (SettingsText.AlwaysStartAs,
                 new[] { (SettingsText.UsedLast, (string?)null) }.Concat(state.Profiles.Select(x => (x.Name, (string?)null))).ToList(),
                 state.AlwaysStartAs is { } id ? state.Profiles.Select((x, n) => (x, n)).Where(x => x.x.Id == id).Select(x => x.n + 1).FirstOrDefault() : 0),
@@ -460,6 +497,12 @@ public sealed class SettingsModel : IDisposable
                 break;
             case SettingPick.Language when index <= Languages.All.Count:
                 Me.SetLanguage(index == 0 ? null : Languages.All[index - 1]);
+                break;
+            case SettingPick.DateFormat when index < DateFormats.Dates.Count:
+                Update(s => s with { DateFormat = DateFormats.Dates[index] });
+                break;
+            case SettingPick.TimeFormat when index < DateFormats.Times.Count:
+                Update(s => s with { TimeFormat = DateFormats.Times[index] });
                 break;
             case SettingPick.AlwaysStartAs:
                 var profiles = State.Value.Profiles;

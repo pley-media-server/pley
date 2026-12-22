@@ -4,7 +4,12 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.drawable.ColorDrawable
+import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertiesAndroid
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,6 +33,9 @@ import app.pley.android.common.TestTags
 import app.pley.android.data.OtherDevice
 import app.pley.android.data.RemoteSession
 import app.pley.android.data.SessionState
+import app.pley.android.designsystem.theme.Appearance
+import app.pley.android.designsystem.theme.PleyPalette
+import app.pley.android.designsystem.theme.PleyTheme
 import app.pley.android.model.CastKind
 import app.pley.android.model.DeviceKind
 import app.pley.android.model.PlayingChannel
@@ -45,6 +53,7 @@ import app.pley.android.ui.phone.player.CarSized
 import app.pley.android.ui.phone.remote.REMOTE_BAR
 import app.pley.android.ui.phone.remote.REMOTE_BUTTON
 import app.pley.android.ui.phone.theme.PhoneTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,6 +90,16 @@ class PhoneShellTest {
     private fun shows(text: String) {
         compose.waitUntil(SHOWN_WITHIN_MS) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(text).assertExists()
+    }
+
+    /**
+     * The mini player, once the music playing reaches it: the shell starts
+     * listening to the music after the first frame, off the main thread,
+     * which waiting for the main thread to be idle doesn't wait for.
+     */
+    private fun showsMiniPlayer() {
+        compose.waitUntil(SHOWN_WITHIN_MS) { compose.onAllNodesWithTag(MINI_PLAYER).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(MINI_PLAYER).assertExists()
     }
 
     /** An item page, still loading its details. */
@@ -120,6 +139,76 @@ class PhoneShellTest {
     class Shell(val graph: TestGraph) {
         lateinit var state: PhoneShellState
         lateinit var navigation: PhoneNavigation
+    }
+
+    /** The window's color in the shell started at [start]: the page's, which ThemedWindow sets as the shell draws. */
+    private fun windowColor(start: PhoneStart): Int {
+        val graph = TestGraph(start.server)
+        TestApplication.graph = graph
+        lateinit var view: View
+        compose.setContent {
+            view = LocalView.current
+            PhoneTheme {
+                CompositionLocalProvider(LocalOnboardingSource provides FakeOnboardingSource()) { PhoneShell(start, { graph }) }
+            }
+        }
+        compose.waitForIdle()
+        return compose.runOnIdle { (view.rootView.background as ColorDrawable).color }
+    }
+
+    /** Midday picked on this phone: a theme without a glow, so the window is its plain color. */
+    private fun pickMidday() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        Appearance.attach(context)
+        Appearance.pick(context, PleyTheme.Midday)
+    }
+
+    @After
+    fun midnightAgain() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        Appearance.attach(context)
+    }
+
+    @Test
+    fun signingInIsMidnightWhateverThePick() {
+        pickMidday()
+        assertEquals(PleyPalette.Default.bg.toArgb(), windowColor(PhoneStart(TestGraph.SERVER, signedIn = false)))
+        signInPage().assertExists()
+    }
+
+    @Test
+    fun whosWatchingFromInsideIsMidnightWhateverThePick() {
+        pickMidday()
+        val graph = TestGraph(TestGraph.SERVER)
+        TestApplication.graph = graph
+        lateinit var view: View
+        lateinit var navigation: PhoneNavigation
+        compose.setContent {
+            view = LocalView.current
+            PhoneTheme {
+                CompositionLocalProvider(LocalOnboardingSource provides FakeOnboardingSource()) {
+                    PhoneShell(PhoneStart(TestGraph.SERVER, signedIn = true), { graph }) { _, shown -> navigation = shown }
+                }
+            }
+        }
+        val window = { compose.runOnIdle { (view.rootView.background as ColorDrawable).color } }
+        val midday = PleyPalette.of(PleyTheme.Midday, null).bg.toArgb()
+        assertEquals(midday, window())
+        // Me's "Switch profile" opens it over the tab's page, inside.
+        compose.runOnIdle { navigation.open(PleyKey.Profiles()) }
+        assertEquals(PleyPalette.Default.bg.toArgb(), window())
+        // The system's Back goes back to the page, in the profile's pick again.
+        compose.runOnIdle { (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed() }
+        compose.runOnIdle { assertEquals(PleyKey.Home, navigation.stack()?.lastOrNull()) }
+        assertEquals(midday, window())
+    }
+
+    @Test
+    fun aStartInsideAProfileIsInItsPick() {
+        pickMidday()
+        assertEquals(PleyPalette.of(PleyTheme.Midday, null).bg.toArgb(), windowColor(PhoneStart(TestGraph.SERVER, signedIn = true)))
     }
 
     @Test
@@ -254,8 +343,7 @@ class PhoneShellTest {
         showsHome()
         compose.onAllNodesWithTag(MINI_PLAYER).assertCountEquals(0)
         graph.music.value = NowPlaying(503, "Song 3", "Harbour Lights", playing = true, album = "Deep Water", count = 12, index = 2, durationMs = 180_000)
-        compose.waitForIdle()
-        compose.onNodeWithTag(MINI_PLAYER).assertExists()
+        showsMiniPlayer()
 
         // Asked for, Now Playing isn't there yet and the bar still is: it goes once the page has drawn.
         compose.mainClock.autoAdvance = false
@@ -284,7 +372,7 @@ class PhoneShellTest {
         val shell = show(PhoneStart(server = TestGraph.SERVER, signedIn = true), graph)
         showsHome()
         graph.music.value = NowPlaying(503, "Song 3", "Harbour Lights", playing = true, album = "Deep Water", count = 12, index = 2, durationMs = 180_000)
-        compose.waitForIdle()
+        showsMiniPlayer()
 
         compose.runOnUiThread { shell.navigation.open(PleyKey.NowPlaying) }
         compose.waitForIdle()
@@ -411,6 +499,16 @@ class PhoneShellTest {
         signInPage().assertExists()
         assertEquals(listOf(PleyKey.SignIn(TestGraph.SERVER)), shell.navigation.root.toList())
         compose.onNodeWithText("You were signed out: sign in again.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "ja")
+    fun signedOutInJapaneseTheToastEndsInJapanesesStopOnce() {
+        val shell = show(PhoneStart(TestGraph.SERVER, signedIn = true))
+        compose.waitUntil(5_000) { "auth" in shell.graph.touched }
+        compose.runOnIdle { shell.graph.fakeAuth.signOut(TestGraph.SERVER, SignOutReason.ENDED) }
+        compose.waitUntil(5_000) { !shell.navigation.inside }
+        compose.onNodeWithText("サインアウトされました。もう一度サインインしてください。").assertExists()
     }
 
     @Test

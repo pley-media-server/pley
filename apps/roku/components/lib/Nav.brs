@@ -23,6 +23,7 @@ function navScreen(name as string) as string
         player: "PlayerScreen",
         search: "SearchScreen",
         settings: "SettingsScreen",
+        appearance: "AppearanceScreen",
         history: "HistoryScreen",
         diagnostics: "TextScreen",
         licences: "TextScreen",
@@ -36,6 +37,13 @@ function navScreen(name as string) as string
     }
     if not screens.DoesExist(name) then return ""
     return screens[name]
+end function
+
+' Whether a screen comes before Pley can be used: Choose your server, the
+' sign-in and "Who's watching?" (its PIN pad too), where the person at the
+' TV has to answer first.
+function navBeforeUse(route as string) as boolean
+    return route = "servers" or route = "link" or route = "profiles"
 end function
 
 ' Where a menu's focus goes as it is built again (keys: its entries'):

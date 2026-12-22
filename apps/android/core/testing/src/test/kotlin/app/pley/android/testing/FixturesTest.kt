@@ -183,6 +183,7 @@ class FixturesTest {
         "live/groups.json" to LiveGroups.serializer(),
         "live/browse.json" to LiveChannelPage.serializer(),
         "live/plan.json" to LivePlan.serializer(),
+        "live/plan_hevc.json" to LivePlan.serializer(),
         "events/requests_changed.json" to ServerEvent.Serializer,
         "events/request_available.json" to ServerEvent.Serializer,
         "events/request_decided.json" to ServerEvent.Serializer,

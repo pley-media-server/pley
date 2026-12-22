@@ -14,6 +14,168 @@ describes how they are made.
   answers, at home and away, and moves between them by itself, without
   signing in again, even while something plays. Me → Addresses (on TVs,
   Settings → Server) shows them, and adds one at home.
+
+## [0.1.32] - 2026-12-22
+
+### Fixed
+
+On Android TV:
+
+- Along a season's episodes, the metadata line at the top follows the
+  episode focus is on: its air date, runtime and rating, not the page's.
+- Back from Switch profile goes back to the page you were on instead of
+  leaving the app.
+- A profile with a PIN asks for it when you come back after the system
+  closed the app.
+- "Who's watching?" always starts on the profile in use.
+- On "Who's watching?", the focus ring no longer crosses a profile's lock,
+  nor is it cut off while the profile opens.
+
+## [0.1.31] - 2026-12-20
+
+### Fixed
+
+On Android TV:
+
+- Pressing OK on Live TV's search box always opens the keyboard, and only OK
+  opens it.
+
+## [0.1.30] - 2026-12-19
+
+### Changed
+
+- Search lists the title you typed first.
+
+## [0.1.29] - 2026-12-17
+
+### Changed
+
+- An error about TMDB's key points to Settings → Metadata on the web.
+
+## [0.1.28] - 2026-12-12
+
+### Added
+
+- Japanese (日本語).
+- Korean (한국어).
+
+### Fixed
+
+- The month a birthday age limit ends is written as the language writes it,
+  "2030年12月" in Chinese and Japanese, "2030년 12월" in Korean, as on the
+  web.
+- An error shown alone in Chinese, and the phone's notice that it was signed
+  out, end with "。", not ".".
+- In Chinese, the dashboard's note that the server can't be reached and a
+  request's note on the TV follow "。" with no space.
+- In Chinese, an audiobook's writers and readers are listed with "、" ("A、B、C"),
+  not "A, B 和 C".
+- In Chinese, the hint under an age limit set by birthday and the libraries'
+  note on their order follow "。" with no space.
+
+## [0.1.27] - 2026-12-10
+
+### Added
+
+- Turkish (Türkçe).
+
+### Fixed
+
+- Live TV's group search finds a name with a dotted İ ("türkiye" finds
+  "TÜRKİYE").
+
+## [0.1.26] - 2026-12-09
+
+### Fixed
+
+- Play resumes a movie or episode stopped part way through a rewatch, and
+  its tile shows how far it got.
+
+On phones and tablets:
+
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+
+## [0.1.25] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.24] - 2026-12-04
+
+### Added
+
+- Choose Polish (Polski) as the app's language, for your account or on
+  this device.
+
+## [0.1.23] - 2026-12-03
+
+### Changed
+
+- In the car, a book's Speed button goes through 1×, 1.25× and 1.5×, with
+  a clearer icon. On the phone and TV, 1.25× replaces 1.2×.
+
+## [0.1.22] - 2026-12-01
+
+### Changed
+
+- On TVs, the player's Previous, Play/Pause and Next show no name under
+  them when focused: their icons say what they do. The other buttons
+  keep theirs.
+
+## [0.1.21] - 2026-11-28
+
+### Added
+
+- Themes: Settings → Appearance on phones and TVs picks one of the nine
+  themes and an accent over it, kept for each profile on this phone or
+  TV.
+
+### Changed
+
+- Up Next's card shows the next title's name without its picture, so it
+  covers less of the credits, and its countdown fills smoothly instead of
+  a step each second. On TVs the countdown is in Play now as on phones,
+  "Play now (7)" with a sweep across the button, in place of a ring.
+- Skip Intro and Skip Credits show by themselves for 8 seconds, then only
+  with the player's controls, instead of over the whole intro or credits.
+  On TVs, OK and the arrows act on the video again once Skip has gone.
+- A profile's avatar is in its own color in every theme, the TV's side
+  menu included, with its initial while its picture loads or when it
+  doesn't.
+
+### Removed
+
+- On TVs, the player's controls no longer say "Ends at" with a time under
+  the clock while paused: the time left stays by the scrubber.
+- The sleep timer is gone, from videos, music and audiobooks.
+
+### Fixed
+
+- Up Next's countdown stays in Play now when the episode ends during it.
+
+## [0.1.20] - 2026-11-27
+
+### Added
+
+- Live TV plays a channel as its provider sends it when the device
+  decodes it, and the live player has Playback details.
+
+### Changed
+
+- Playback details name Rockchip MPP when a Rockchip server's video
+  engines made the transcode.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+
+## [0.1.19] - 2026-11-25
+
+### Added
+
 - Audiobooks on phones and TVs: book libraries, Continue Listening on
   Home, books in search and history, and a page for each book with who
   wrote and reads it, how far you are, Play where you left off on any
@@ -117,6 +279,8 @@ With Android Auto:
   the title and every control in view.
 - A Live TV channel played as it is plays on after a few seconds when its
   provider's stream starts over.
+- A track cast to a phone or TV through the API with a place to start at
+  (`start_ms`) starts there.
 
 ## [0.1.18] - 2026-11-24
 
@@ -1039,7 +1203,21 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-24...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
+[0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20

@@ -6,8 +6,9 @@
 //!
 //! OK opens the languages in a side panel, as Settings shows its choices: Automatic, with what
 //! that is on this TV (its own language where Pley has it, else the server's, else English), then
-//! English, Français and Español, each named in itself, the choice in force checked. A choice
-//! shows at once and is kept on the TV; Automatic forgets it.
+//! English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each
+//! named in itself, the choice in force checked. A choice shows at once and is kept on the TV;
+//! Automatic forgets it.
 
 use pley_base::{Icon, Point, TextOpts};
 use pley_i18n::{Language, t};
@@ -119,7 +120,7 @@ impl Globe {
                 title,
                 &theme::TITLE,
                 &TextOpts::wrap(area.w - 16.0, 2),
-                theme::FG,
+                theme::fg(),
             );
             let top = area.y + 8.0 + h.h + 12.0;
             let view = pley_base::Rect::new(area.x, top, area.w, area.bottom() - top);

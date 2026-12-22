@@ -4,7 +4,7 @@
 //! their scopes allow from where their origins allow, never administer
 //! accounts, and end with the account's other sign-ins.
 
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
@@ -339,7 +339,7 @@ async fn each_scope_sees_and_changes_what_it_allows() {
     let policy = &app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &activity)], None).await.body["Policy"];
     assert_eq!(policy["IsAdministrator"], json!(true));
     let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &activity)], None).await.body;
-    assert_eq!(users.as_array().map(Vec::len), Some(1), "the caller alone");
+    assert_eq!(users.as_array().map(Vec::len), Some(2), "everyone, as /accounts lists them");
 }
 
 #[tokio::test]
@@ -360,15 +360,33 @@ async fn administrators_scopes_are_an_administrators_and_go_with_the_role() {
     let tool = app.compatibility_token(&w.bob, "activity manage").await;
     assert_eq!(count(&app.plex_json("/status/sessions/history/all", &tool).await), 2);
     assert_eq!(app.plex_json("/accounts", &tool).await["size"], json!(2));
+    let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(2));
     let refresh = format!("/library/sections/{}/refresh", w.movies);
     assert_eq!(app.plex(Method::GET, &refresh, &tool, &[]).await.status, StatusCode::OK);
+    // Jellyfin's refreshes scan every library, so they go with the role too.
+    let jf_refreshes = [
+        ("/Library/Refresh", None),
+        ("/Library/Media/Updated", Some(json!({"Updates": [{"Path": "/elsewhere/Film", "UpdateType": "Created"}]}))),
+    ];
+    for (uri, body) in &jf_refreshes {
+        let reply = app.jf_raw(Method::POST, uri, &[("x-emby-token", &tool)], body.clone()).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{uri}");
+    }
+    app.wait_for_scans().await;
 
     // Not any more: at once, though the token was made with them.
     let demoted = app.patch(&format!("/api/users/{}", w.bob_id), &w.admin, json!({"is_admin": false})).await;
     assert_eq!(demoted.status, StatusCode::OK, "{:?}", demoted.body);
     assert_eq!(app.plex(Method::GET, &refresh, &tool, &[]).await.status, StatusCode::FORBIDDEN);
+    for (uri, body) in &jf_refreshes {
+        let reply = app.jf_raw(Method::POST, uri, &[("x-emby-token", &tool)], body.clone()).await;
+        assert_eq!(reply.status, StatusCode::FORBIDDEN, "{uri}");
+    }
     assert_eq!(count(&app.plex_json("/status/sessions/history/all", &tool).await), 1, "his own");
     assert_eq!(app.plex_json("/accounts", &tool).await["size"], json!(1));
+    let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(1), "his own on Jellyfin's API too");
     let sections = app.plex_json("/library/sections", &tool).await;
     assert_eq!(sections["Directory"][0]["Location"][0]["path"], "movies");
     assert_eq!(w.delete_bobs_play(&tool).await, StatusCode::OK, "his own play is his to delete");

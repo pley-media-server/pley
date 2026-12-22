@@ -47,6 +47,11 @@ const PROBE_CONCURRENCY: usize = 6;
 const WRITE_BATCH: usize = 64;
 /// Rows changed per transaction when a scan applies what changed.
 const CHANGE_BATCH: usize = 500;
+/// How often, at most, a scan writing titles has the query planner's
+/// statistics refreshed (see [`crate::db::Db::optimize`]): those of a
+/// library a tenth the size make searches during a first scan take seconds,
+/// long enough to keep the scan itself waiting for the database.
+const STATISTICS_EVERY: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ScanStatus {
@@ -151,6 +156,8 @@ pub struct Scanner {
     /// Home ticks them off until the last is done.
     first_done: Mutex<Vec<ScanStatus>>,
     failures: Mutex<ScanFailures>,
+    /// What the last scan of all of each library couldn't reach.
+    unreached: Mutex<HashMap<i64, Unreached>>,
     /// Libraries whose scans leave copies of a movie unmerged
     /// ([`super::merge`]) and show folders in their shows ([`super::shows`]),
     /// while an import holds the ids of their titles (see [`MergesHeld`]).
@@ -221,14 +228,36 @@ fn took(duration: Duration) -> String {
     }
 }
 
+/// What a scan of a whole library couldn't reach, for Settings →
+/// Troubleshooting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Unreached {
+    /// When it looked, in Unix seconds.
+    pub at: i64,
+    /// Library folders that weren't there, or were empty when they held
+    /// media before (a drive not mounted).
+    pub offline: Vec<PathBuf>,
+    /// Folders within the others that couldn't be read.
+    pub unreadable: Vec<PathBuf>,
+}
+
 /// Libraries whose last scan failed. `walked_at` only moves when a scan
 /// succeeds, so without this a library that cannot be scanned (a full disk, a
 /// read-only or damaged database) would be walked and probed again every
 /// minute.
 #[derive(Debug, Default)]
 pub struct ScanFailures {
-    /// Library → when its last scan failed, and how many failed in a row.
-    failed: HashMap<i64, (i64, u32)>,
+    failed: HashMap<i64, Failed>,
+}
+
+#[derive(Debug, Clone)]
+struct Failed {
+    /// When the last scan failed.
+    at: i64,
+    /// How many failed in a row.
+    times: u32,
+    /// The last one's error.
+    error: String,
 }
 
 impl ScanFailures {
@@ -239,18 +268,27 @@ impl ScanFailures {
         if interval > 0 { delay.min(interval) } else { delay }
     }
 
-    pub fn record(&mut self, library_id: i64, ok: bool, at: i64) {
-        if ok {
-            self.failed.remove(&library_id);
-        } else {
-            let failures = self.failed.get(&library_id).map_or(0, |&(_, n)| n);
-            self.failed.insert(library_id, (at, failures + 1));
+    /// When a library's last scan failed and why, if it did.
+    pub fn last(&self, library_id: i64) -> Option<(i64, String)> {
+        self.failed.get(&library_id).map(|failed| (failed.at, failed.error.clone()))
+    }
+
+    /// A scan ended at `at`: with `error`, or well.
+    pub fn record(&mut self, library_id: i64, error: Option<String>, at: i64) {
+        match error {
+            Some(error) => {
+                let times = self.failed.get(&library_id).map_or(0, |failed| failed.times) + 1;
+                self.failed.insert(library_id, Failed { at, times, error });
+            }
+            None => {
+                self.failed.remove(&library_id);
+            }
         }
     }
 
     /// Whether a library whose last scan failed should not be scanned yet.
     pub fn backing_off(&self, library_id: i64, interval: i64, now: i64) -> bool {
-        self.failed.get(&library_id).is_some_and(|&(at, n)| now - at < Self::retry_delay(n, interval))
+        self.failed.get(&library_id).is_some_and(|failed| now - failed.at < Self::retry_delay(failed.times, interval))
     }
 
     /// Whether the periodic scan of `lib`, every `interval` seconds since it
@@ -258,7 +296,7 @@ impl ScanFailures {
     /// known), is due.
     pub fn due(&self, lib: &LibraryRow, interval: i64, now: i64) -> bool {
         match self.failed.get(&lib.id) {
-            Some(&(at, n)) => now - at >= Self::retry_delay(n, interval),
+            Some(failed) => now - failed.at >= Self::retry_delay(failed.times, interval),
             None => lib.walked_at.or(lib.scanned_at).is_none_or(|t| now - t >= interval),
         }
     }
@@ -287,6 +325,7 @@ impl Scanner {
             status: Mutex::default(),
             first_done: Mutex::default(),
             failures: Mutex::default(),
+            unreached: Mutex::default(),
             merges_held: Mutex::default(),
             show_nfos: Mutex::default(),
         });
@@ -310,6 +349,13 @@ impl Scanner {
     /// Whether a library whose last scan failed should not be scanned yet.
     pub fn backing_off(&self, library_id: i64, interval: i64) -> bool {
         self.failures.lock().backing_off(library_id, interval, now())
+    }
+
+    /// When the last scan of a library failed and why, if it did, and what
+    /// the last one of all of it couldn't reach (`None`: there was none
+    /// since the server started).
+    pub fn trouble(&self, library_id: i64) -> (Option<(i64, String)>, Option<Unreached>) {
+        (self.failures.lock().last(library_id), self.unreached.lock().get(&library_id).cloned())
     }
 
     /// Scans a library: its files, then metadata for what has none.
@@ -448,7 +494,8 @@ impl Scanner {
             // waits on.
             let in_part = matches!(&result, Ok(Some((_, phases))) if phases.changed.is_some());
             if (scanned && !in_part) || result.is_err() {
-                self.failures.lock().record(req.library_id, scanned, now());
+                let error = result.as_ref().err().map(|err| format!("{err:#}"));
+                self.failures.lock().record(req.library_id, error, now());
             }
             match result {
                 Ok(Some((t, p))) => tracing::info!(
@@ -668,11 +715,14 @@ impl Scanner {
         // Sidecar files are indexed once: matching them file by file against
         // the whole library made every scan quadratic in its size.
         phase = Instant::now();
-        let (mut walked, sidecars, scope) = {
+        let (mut walked, sidecars, scope, folder_ids) = {
             let roots = roots.clone();
             let known: Vec<String> =
                 if scope.is_some() { existing.iter().map(|file| file.path.clone()).collect() } else { Vec::new() };
             crate::util::blocking(move || {
+                // Of the library folders that were the same folders before
+                // and after the walk (not mounted or unmounted meanwhile).
+                let before: Vec<_> = roots.iter().map(|root| super::walk::folder_id(root)).collect();
                 let mut scope = scope;
                 let mut walked = match &scope {
                     Some(scope) => walk_part(&roots, kind, scope.parts()),
@@ -687,7 +737,15 @@ impl Scanner {
                     walked = walk(&roots, kind);
                 }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
-                Ok((walked, Arc::new(sidecars), scope.map(Arc::new)))
+                let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
+                    .iter()
+                    .zip(before)
+                    .filter_map(|(root, before)| {
+                        let id = before?;
+                        (super::walk::folder_id(root) == Some(id)).then(|| (root.clone(), id))
+                    })
+                    .collect();
+                Ok((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids))
             })
             .await?
         };
@@ -734,19 +792,87 @@ impl Scanner {
             }
             seen.insert(key);
         }
-        // A root that suddenly holds no media at all is far more likely an
-        // unmounted drive (the mount point exists but is empty) than a library
-        // whose every file was deleted: keep its items. A scan of part of the
-        // library takes the files it left as they were to be there (a folder
-        // that went may well have held all the media of what was looked at),
-        // and says nothing of a library folder it didn't list.
+        // A root that suddenly holds no media at all may be an unmounted
+        // drive: the mount point, another folder, exists but is empty. Its
+        // items are kept, unless it is the folder in which media was found
+        // before, emptied (where that can't be told, they are kept too). A
+        // scan of part of the library takes the files it left as they were
+        // to be there (a folder that went may well have held all the media
+        // of what was looked at), and says nothing of a library folder it
+        // didn't list.
+        let known_ids: HashMap<String, super::walk::FolderId> = sqlx::query_as::<_, (String, i64, i64, Option<i64>)>(
+            "SELECT path, device, inode, created FROM library_folders WHERE library_id = ?",
+        )
+        .bind(library_id)
+        .fetch_all(&self.db.read)
+        .await?
+        .into_iter()
+        .map(|(path, device, inode, created)| (path, super::walk::FolderId { device, inode, created }))
+        .collect();
         let listed = |root: &PathBuf| scope.is_none() || walked.listed.contains_key(root);
         let empty: Vec<&PathBuf> = roots.iter().filter(|root| !holds_media.contains(root) && listed(root)).collect();
         for root in empty {
             if !walked.offline_roots.contains(root) && existing.iter().any(|f| Path::new(&f.path).starts_with(root)) {
-                tracing::warn!("library folder {} is empty; assuming its drive is not mounted", root.display());
-                walked.offline_roots.push(root.clone());
+                let known = known_ids.get(&path_str(root));
+                if folder_ids.get(root).zip(known).is_some_and(|(id, known)| id.same_folder(known)) {
+                    tracing::info!("library folder {} was emptied; its titles go", root.display());
+                } else {
+                    tracing::warn!("library folder {} is empty; assuming its drive is not mounted", root.display());
+                    walked.offline_roots.push(root.clone());
+                }
             }
+        }
+        if scope.is_none() {
+            let (offline, unreadable) = (walked.offline_roots.clone(), walked.unreadable.clone());
+            self.unreached.lock().insert(library_id, Unreached { at: now(), offline, unreadable });
+        }
+        // The folders media was found in this time are those to tell apart
+        // next time, if it was all on their own device. Media on another (a
+        // drive mounted in the folder, or one a link leads to) can go while
+        // the folder stays the same: such a folder is never taken for
+        // emptied. Only a scan of the whole library sees all of a folder's
+        // media; any scan forgets a folder found to hold some elsewhere.
+        // Only what changed is written.
+        let mut found_in: HashMap<&PathBuf, bool> = HashMap::new();
+        for file in &walked.media {
+            let own = folder_ids.get(&file.root).is_some_and(|id| file.device == Some(id.device));
+            *found_in.entry(&file.root).or_insert(true) &= own;
+        }
+        let changed: Vec<(String, super::walk::FolderId)> = folder_ids
+            .iter()
+            .filter(|(root, _)| scope.is_none() && found_in.get(root) == Some(&true))
+            .map(|(root, id)| (path_str(root), *id))
+            .filter(|(path, id)| known_ids.get(path) != Some(id))
+            .collect();
+        let paths: HashSet<String> = roots.iter().map(|root| path_str(root)).collect();
+        let elsewhere: HashSet<String> =
+            found_in.iter().filter(|(_, own)| !**own).map(|(root, _)| path_str(root)).collect();
+        let dropped: Vec<&String> =
+            known_ids.keys().filter(|path| !paths.contains(*path) || elsewhere.contains(*path)).collect();
+        if !changed.is_empty() || !dropped.is_empty() {
+            let mut tx = self.db.write.begin().await?;
+            for (path, id) in &changed {
+                sqlx::query(
+                    "INSERT INTO library_folders (library_id, path, device, inode, created) VALUES (?, ?, ?, ?, ?)
+                     ON CONFLICT (library_id, path)
+                     DO UPDATE SET device = excluded.device, inode = excluded.inode, created = excluded.created",
+                )
+                .bind(library_id)
+                .bind(path)
+                .bind(id.device)
+                .bind(id.inode)
+                .bind(id.created)
+                .execute(&mut *tx)
+                .await?;
+            }
+            for path in dropped {
+                sqlx::query("DELETE FROM library_folders WHERE library_id = ? AND path = ?")
+                    .bind(library_id)
+                    .bind(path)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            tx.commit().await?;
         }
         let vanished: Vec<&KnownFile> = existing
             .iter()
@@ -898,6 +1024,7 @@ impl Scanner {
         let mut processed = 0u64;
         let mut last_emit = Instant::now();
         let mut last_flush = Instant::now();
+        let mut last_statistics = Instant::now();
         let transcoder = self.transcoder.clone();
         // Bonus material goes in after the movies and shows it belongs to.
         let (extras, regular): (Vec<FoundFile>, Vec<FoundFile>) =
@@ -950,6 +1077,10 @@ impl Scanner {
                 if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
                     let flushing = Instant::now();
                     self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                    if last_statistics.elapsed() > STATISTICS_EVERY {
+                        self.db.optimize().await;
+                        last_statistics = Instant::now();
+                    }
                     writing += flushing.elapsed();
                     last_flush = Instant::now();
                 }
@@ -3010,13 +3141,21 @@ fn find_nfo(
 }
 
 /// The entry of an NFO file that describes `row`: the movie, show or season
-/// it holds, or the link to its page (a movie's mustn't name a show); of a
+/// it holds, or the link to its page (a movie's mustn't name a show), else
+/// for a movie the first episode's entry ([`Nfo::as_movie`]); of a
 /// multi-episode file, the episode with the item's season and number.
 fn entry_for(row: &NfoRow, entries: Vec<Nfo>) -> Option<Nfo> {
     let mut entries = entries.into_iter();
     match row.kind.as_str() {
-        "movie" => entries
-            .find(|e| e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))),
+        "movie" => {
+            let (movies, others): (Vec<Nfo>, Vec<Nfo>) = entries.partition(|e| {
+                e.kind == NfoKind::Movie || (e.kind == NfoKind::Link && e.links_to != Some(NfoKind::TvShow))
+            });
+            movies
+                .into_iter()
+                .next()
+                .or_else(|| others.into_iter().find(|e| e.kind == NfoKind::Episode).map(Nfo::as_movie))
+        }
         "show" => entries.find(is_show_entry),
         "season" => entries.find(|e| e.kind == NfoKind::Season),
         "episode" => {
@@ -3245,6 +3384,7 @@ mod tests {
             walked_at: scanned_at,
             labels_pending: false,
             tmdb_collections: true,
+            custom_cover: None,
         }
     }
 
@@ -3356,6 +3496,70 @@ mod tests {
         assert_eq!(ids(Some(8077), None, None, None).without_nfo("episode", &gone, ItemIds::default), None);
     }
 
+    fn nfo_row(kind: &str, season: Option<i64>, idx: Option<i64>) -> NfoRow {
+        NfoRow {
+            id: 1,
+            kind: kind.into(),
+            path: None,
+            idx,
+            parent_id: None,
+            grandparent_id: None,
+            season,
+            title: String::new(),
+            ids: ItemIds::default(),
+            metadata_locked: false,
+            rematched: false,
+            nfo_path: None,
+            nfo_size: None,
+            nfo_mtime: None,
+            nfo_ids: None,
+            nfo_fields: None,
+            nfo_locked: None,
+        }
+    }
+
+    /// Some tools write `<episodedetails>` for every video they keep: beside
+    /// a movie it describes the movie, but its ids, an episode's, aren't
+    /// taken.
+    #[test]
+    fn a_movie_takes_an_episodes_entry_without_its_ids() {
+        let written = nfo::parse(
+            br#"<?xml version="1.0"?>
+<episodedetails>
+  <title>Title my movie</title>
+  <premiered>2026-05-13</premiered>
+  <plot>undefined
+my content
+</plot>
+  <uniqueid type="tmdb">62085</uniqueid>
+  <season>1</season>
+  <episode>2</episode>
+  <lockdata>true</lockdata>
+</episodedetails>"#,
+        );
+        let movie = entry_for(&nfo_row("movie", None, None), written.clone()).unwrap();
+        let f = &movie.fields;
+        assert_eq!(f.title.as_deref(), Some("Title my movie"));
+        assert_eq!((f.year, f.release_date.as_deref()), (Some(2026), Some("2026-05-13")));
+        assert_eq!(f.summary.as_deref(), Some("undefined\nmy content"));
+        assert_eq!((movie.ids, movie.season, movie.episode), (NfoIds::default(), None, None));
+        assert!(movie.locked);
+        // An episode's file is its own, ids and all.
+        let episode = entry_for(&nfo_row("episode", Some(1), Some(2)), written).unwrap();
+        assert_eq!(episode.ids.tmdb, Some(62085));
+
+        // A movie's entry wins, wherever it is; of several episodes', the first.
+        let movie = |xml: &[u8]| entry_for(&nfo_row("movie", None, None), nfo::parse(xml)).and_then(|e| e.fields.title);
+        let both = b"<episodedetails><title>An episode</title></episodedetails><movie><title>A movie</title></movie>";
+        assert_eq!(movie(both).as_deref(), Some("A movie"));
+        let two =
+            b"<episodedetails><title>One</title></episodedetails><episodedetails><title>Two</title></episodedetails>";
+        assert_eq!(movie(two).as_deref(), Some("One"));
+        // A show's or a season's doesn't describe a movie.
+        assert_eq!(movie(b"<tvshow><title>A show</title></tvshow>"), None);
+        assert_eq!(movie(b"<season><title>Season 1</title></season>"), None);
+    }
+
     /// An NFO file's ids are applied only to the ids the scan saw; when they
     /// changed meanwhile (a refresh), nothing of the file is kept, so that
     /// the next scan reads it again rather than taking it as known.
@@ -3421,18 +3625,20 @@ mod tests {
         let t = 100 * HOUR;
         let lib = library(1, Some(t - 7 * HOUR));
         assert!(failures.due(&lib, interval, t));
-        failures.record(1, false, t);
+        failures.record(1, Some("disk full".into()), t);
+        assert_eq!(failures.last(1), Some((t, "disk full".into())));
         // `scanned_at` is old: it used to be due again a minute later.
         assert!(!failures.due(&lib, interval, t + 60));
         assert!(failures.backing_off(1, interval, t + 60));
         assert!(failures.due(&lib, interval, t + 300));
-        failures.record(1, false, t + 300);
+        failures.record(1, Some("disk full".into()), t + 300);
         assert!(!failures.due(&lib, interval, t + 300 + 599));
         assert!(failures.due(&lib, interval, t + 300 + 600));
         assert!(!failures.backing_off(2, interval, t + 60), "other libraries are not held back");
 
         // A scan that works: the interval counts again.
-        failures.record(1, true, t + 1000);
+        failures.record(1, None, t + 1000);
+        assert_eq!(failures.last(1), None);
         let lib = library(1, Some(t + 1000));
         assert!(!failures.backing_off(1, interval, t + 1001));
         assert!(!failures.due(&lib, interval, t + 1000 + interval - 1));

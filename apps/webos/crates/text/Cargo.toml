@@ -10,11 +10,14 @@ publish = false
 [dependencies]
 pley-base = { path = "../base" }
 ab_glyph_rasterizer = "0.1.10"
+harfrust = "0.16.2"
 memmap2 = "0.9.12"
-rustybuzz = "0.20.1"
+read-fonts = { version = "0.47.0", default-features = false, features = ["std"] }
 unicode-bidi = "0.3.18"
 unicode-linebreak = "0.1.5"
 unicode-script = "0.5.8"
 
 [dev-dependencies]
+# The catalogs, to check that the bundled faces draw every letter they write.
+pley-i18n = { path = "../i18n" }
 miniz_oxide = "0.8.9"

@@ -60,27 +60,6 @@
     "originalHint": "Calidad máxima. Puede detenerse a cargar con una conexión lenta.",
     "automaticHint": "Se adapta a las condiciones."
   },
-  "sleep": {
-    "title": "Temporizador",
-    "titleNow": "Temporizador: {{state}}",
-    "off": "Desactivado",
-    "minutes": "{{minutes}} min",
-    "minutesLeft_one": "Queda {{count}} min",
-    "minutesLeft_many": "Quedan {{count}} min",
-    "minutesLeft_other": "Quedan {{count}} min",
-    "secondsLeft_one": "Queda {{count}} s",
-    "secondsLeft_many": "Quedan {{count}} s",
-    "secondsLeft_other": "Quedan {{count}} s",
-    "end": {
-      "episode": "Fin del episodio",
-      "movie": "Fin de la película",
-      "track": "Fin de la pista",
-      "video": "Fin del video"
-    },
-    "pausingIn": "Se pausará en {{seconds}} s",
-    "keepWatching": "Seguir viendo",
-    "keepListening": "Seguir escuchando"
-  },
   "find": {
     "title": "Buscar subtítulos",
     "language": "Idioma de los subtítulos",
@@ -98,7 +77,7 @@
     "downloads_other": "{{count, number}} descargas",
     "adding": "Añadiendo {{name}}…",
     "noTrack": "El servidor no devolvió los subtítulos.",
-    "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor. Un administrador la configura en la web, en Ajustes → Servidor.",
+    "notSetUp": "La búsqueda de subtítulos no está configurada en este servidor. Un administrador la configura en la web, en Ajustes → Metadatos.",
     "needsNewer": "Buscar subtítulos requiere un servidor Pley más reciente.",
     "unreachable": "No se puede conectar con el servidor.",
     "failed": "Algo salió mal. Vuelve a intentarlo."
@@ -233,7 +212,6 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "info": "Información",
-    "endsAt": "Termina a las {{time}}",
     "remaining": "−{{time}}",
     "intro": "Intro",
     "credits": "Créditos",

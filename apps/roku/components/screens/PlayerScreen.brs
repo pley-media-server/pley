@@ -11,8 +11,8 @@
 ' the buttons, whose panels have the file's subtitles (every track,
 ' pictures too, with subtitle sync for text ones or pictures drawn here,
 ' SubtitleSync.brs, and Find subtitles…), its audio, Quality, its
-' chapters, the sleep timer (Sleep.brs) and the playback's details
-' (Details.brs). Subtitles (or audio) the person picks are remembered on the server
+' chapters and the playback's details (Details.brs). Subtitles (or audio)
+' the person picks are remembered on the server
 ' for the show or the movie (Tracks.brs), so the next episode starts with
 ' matching ones; the user's remote, on another device, picks them as the
 ' menu does. The quality is the one chosen in Settings or the menu (the
@@ -24,6 +24,15 @@
 ' server burns them in only where it can't make those.
 
 sub init()
+    m.c = uiPlayerColors()
+    ' The page dimmed behind the panel, in the theme's shade.
+    m.top.findNode("menuScrim").color = themeShade(m.c, 0.5)
+    ' Up Next's card, the sync card and the toasts in the theme's shapes
+    ' (Sunshine's rounder).
+    shapes = uiShapes()
+    for each id in ["upNextBack", "syncBack", "toastBack"]
+        m.top.findNode(id).uri = shapes.r12
+    end for
     ' What holds the focus while nothing else does: the player's keys come
     ' to it (onKeyEvent). The screen itself can't take the focus back from
     ' a part of it that has it.
@@ -32,7 +41,6 @@ sub init()
     m.skip = m.top.findNode("skip")
     m.controls = m.top.findNode("controls")
     m.upNext = m.top.findNode("upNext")
-    m.nextImage = m.top.findNode("nextImage")
     m.nextTitle = m.top.findNode("nextTitle")
     m.nextLine = m.top.findNode("nextLine")
     m.countdown = m.top.findNode("countdown")
@@ -42,6 +50,9 @@ sub init()
     m.noticeText = m.top.findNode("noticeText")
     m.noticeButtons = m.top.findNode("noticeButtons")
     m.countdownTimer = m.top.findNode("countdownTimer")
+    m.skipTimer = m.top.findNode("skipTimer")
+    m.skipTimer.duration = playerSkipAloneMs() / 1000
+    m.skipTimer.observeField("fire", "updateSkip")
     m.sync = m.top.findNode("sync")
     m.syncValue = m.top.findNode("syncValue")
     m.syncButtons = m.top.findNode("syncButtons")
@@ -57,7 +68,7 @@ sub init()
     m.menuText.font = uiType("body")
     m.menuHint.font = uiType("caption")
     ' What the panel shows ("subtitles", "audio", "quality", "chapters",
-    ' "sleep", "details", "finding", "found"…), the button that opened it
+    ' "details", "finding", "found"…), the button that opened it
     ' (focused again as it closes), and the values of its rows: a choice's,
     ' or the action of a row that isn't one ("sync", "find").
     m.menuKind = ""
@@ -111,12 +122,13 @@ sub init()
     m.restarts = []
     ' The caption mode before pley turned captions on for its subtitles.
     m.captionMode = invalid
-    ' The file's intro and credits, and the one the playhead is in; a part
-    ' just skipped keeps its button away until the playhead is past it.
+    ' The file's intro and credits, and the one the playhead is in; Skip
+    ' for it (Player.brs's playerSkipNew): when it first showed, and a part
+    ' just skipped, which keeps its button away until the playhead is past
+    ' it.
     m.markers = []
     m.skipMarker = invalid
-    m.skipKey = ""
-    m.skipDismissed = false
+    m.skipState = playerSkipNew()
     ' Subtitle sync: the file's offset, under what it is remembered, the
     ' offset when the panel opened, and how many text tracks there are.
     m.syncMs = 0
@@ -149,25 +161,6 @@ sub init()
     m.toastTimer.observeField("fire", "onToastTimer")
     m.autoTimer = m.top.findNode("autoTimer")
     m.autoTimer.observeField("fire", "onAutoTick")
-    ' The sleep timer, off until set in the menu, for the whole time the
-    ' player shows; when it paused the video (clock ms), -1 otherwise.
-    m.sleep = sleepNew(0, 0#)
-    m.sleepPausedAt = -1#
-    m.sleepNotice = m.top.findNode("sleepNotice")
-    m.sleepText = m.top.findNode("sleepText")
-    m.sleepButtons = m.top.findNode("sleepButtons")
-    keepWatching = t("player.sleep.keepWatching")
-    m.sleepButtons.buttons = [keepWatching]
-    ' Longer words ("Continuer à regarder") make the button wider than its
-    ' least, and the notice behind it with it.
-    button = textWidth(keepWatching, uiType("label")) + 64
-    if button < m.sleepButtons.minWidth then button = m.sleepButtons.minWidth
-    back = m.top.findNode("sleepBack")
-    width = m.sleepButtons.translation[0] + button + 8
-    if width > back.width then back.width = width
-    m.sleepButtons.observeField("buttonSelected", "onKeepWatching")
-    m.sleepTimer = m.top.findNode("sleepTimer")
-    m.sleepTimer.observeField("fire", "onSleepTick")
     m.pausedTimer = m.top.findNode("pausedTimer")
     m.pausedTimer.duration = playerPausedReportEveryMs() / 1000
     m.pausedTimer.observeField("fire", "onPausedTick")
@@ -189,6 +182,7 @@ sub init()
     m.pictureShown = -1
     m.pictureFrames = [m.top.findNode("pictureA"), m.top.findNode("pictureB")]
     m.pictureFront = 0
+    m.pictureLayer = m.top.findNode("pictures")
     for each frame in m.pictureFrames
         frame.setHttpAgent(uiHttpAgent(false))
         frame.observeField("loadStatus", "onPictureLoad")
@@ -268,7 +262,7 @@ sub styleOverlays()
     fonts = {
         bannerTitle: "title", bannerLine: "label", upNextTitle: "caption", nextTitle: "section", nextLine: "label",
         countdown: "caption", syncTitle: "caption", syncValue: "section", syncHint: "caption", noticeTitle: "pageTitle",
-        noticeText: "bodyLarge", sleepText: "label", toastText: "label"
+        noticeText: "bodyLarge", toastText: "label"
     }
     for each id in fonts
         m.top.findNode(id).font = uiType(fonts[id])
@@ -473,8 +467,8 @@ sub open(itemId as dynamic, startMs as integer, item as dynamic, mode as string)
     m.seenMs = -1
     m.markers = []
     m.skipMarker = invalid
-    m.skipKey = ""
-    m.skipDismissed = false
+    m.skipState = playerSkipNew()
+    m.skipTimer.control = "stop"
     m.textTracks = 0
     m.tracksFrom = -1
     endQuiet()
@@ -1084,22 +1078,18 @@ sub onState(event as object)
     if state <> "paused" then m.pausedTimer.control = "stop"
     if state <> "playing" then hideBanner()
     m.controls.playing = state <> "paused"
-    m.controls.paused = state = "paused"
     if state = "buffering" then setLoading(true)
     if state = "playing"
         m.againPending = false
         m.played = true
         m.everPlayed = true
+        ' A launch with a deep link is complete once its video plays.
+        uiLaunchPlayed()
         ' Played again, by anyone: the remote's pause is over.
         endQuiet()
         endReconnect()
         setLoading(false)
         if m.bannerDue then showBanner()
-        ' Played again after the sleep timer's pause: the player stays.
-        if m.sleepPausedAt >= 0
-            m.sleepPausedAt = -1#
-            if m.sleep.minutes = 0 then m.sleepTimer.control = "stop"
-        end if
         if m.tracksFrom < 0 then m.tracksFrom = m.clock.TotalMilliseconds() + tracksSettleMs()
         restartHide()
         if m.paused or m.reportAtPlay
@@ -1117,9 +1107,8 @@ sub onState(event as object)
         report("paused")
         m.pausedTimer.control = "start"
         setLoading(false)
-        ' The person's pause shows where it is, and when it would end; the
-        ' remote's and the sleep timer's don't.
-        if not m.remoteQuiet and m.sleepPausedAt < 0
+        ' The person's pause shows where it is; the remote's doesn't.
+        if not m.remoteQuiet
             focus = m.focusKey
             if not m.controls.shown or focus = "" then focus = "scrubber"
             showControls(focus)
@@ -1162,30 +1151,33 @@ sub onPosition(event as object)
         report("playing")
     end if
     if m.controls.shown then m.controls.positionMs = m.positionMs
-    if m.next <> invalid and not m.upNextShown and m.upNextAt > 0 and m.positionMs >= m.upNextAt and not sleepEndsWith(m.sleep, urlValue(m.itemId)) then showUpNext()
+    if m.next <> invalid and not m.upNextShown and m.upNextAt > 0 and m.positionMs >= m.upNextAt then showUpNext()
     updateSkip()
     followPictures()
     drawPictures()
 end sub
 
 ' Skip Intro or Skip Credits while the playhead is in one and the video
-' plays.
+' plays: on its own for 8 s from when it appears, with the focus, then
+' only while the controls show. Entering a marker again starts a fresh
+' 8 s; a seek inside it doesn't.
 sub updateSkip()
     marker = playerSkipFor(m.markers, m.positionMs, m.next <> invalid and not m.upNextCancelled)
-    key = ""
-    if marker <> invalid then key = marker.key
-    if key <> m.skipKey
-        m.skipKey = key
-        m.skipDismissed = false
-        if marker <> invalid then m.skip.text = playerSkipLabel(marker)
+    if playerSkipEnter(m.skipState, marker)
+        m.skipTimer.control = "stop"
+        m.skip.text = playerSkipLabel(marker)
     end if
     m.skipMarker = marker
-    shown = marker <> invalid and not m.skipDismissed and m.video.state = "playing" and not m.upNext.visible and not m.notice.visible and not m.sync.visible and not m.menu.visible
+    now = m.clock.TotalMilliseconds()
+    look = playerSkipLook(m.skipState, now, m.controls.shown)
+    shown = look.shown and m.video.state = "playing" and not m.upNext.visible and not m.notice.visible and not m.sync.visible and not m.menu.visible
+    ' Its 8 s run from here, and it hides by itself at their end.
+    if shown and playerSkipShown(m.skipState, now) then m.skipTimer.control = "start"
     if shown = m.skip.visible then return
     if shown
         m.skip.visible = true
         ' The controls keep the focus while they show.
-        if not m.controls.shown and not m.sleepButtons.isInFocusChain() then m.skip.setFocus(true)
+        if look.focused then m.skip.setFocus(true)
     else
         hideSkip()
     end if
@@ -1207,7 +1199,7 @@ sub onSkip()
     marker = m.skipMarker
     if marker = invalid then return
     ' Until the playhead is past it, the button stays away.
-    m.skipDismissed = true
+    m.skipState.dismissed = true
     hideSkip()
     target = playerSkipTarget(marker, m.durationMs)
     if target < 0
@@ -1287,11 +1279,6 @@ sub ended()
     if m.durationMs > 0 then m.positionMs = m.durationMs
     report("stopped")
     endSession()
-    ' The sleep timer's end: nothing plays after this one.
-    if sleepEndsWith(m.sleep, urlValue(m.itemId))
-        uiNavigate({ back: true })
-        return
-    end if
     if m.next = invalid
         uiNavigate({ back: true })
         return
@@ -1340,9 +1327,7 @@ sub finish()
     m.reportAtPlay = false
     endQuiet()
     m.countdownTimer.control = "stop"
-    m.sleepTimer.control = "stop"
     m.pausedTimer.control = "stop"
-    m.sleepNotice.visible = false
     m.stallTimer.control = "stop"
     m.detailsTimer.control = "stop"
     endReconnect()
@@ -1409,7 +1394,7 @@ sub broken()
         text = t("player.errors.unplayable")
         if m.info <> invalid
             reason = httpSentence(m.info.reason)
-            if reason <> "" then text = text + " " + reason
+            text = i18nJoinSentences(text, reason)
         end if
         notice(t("player.errors.cantPlay"), text, ["back"])
         return
@@ -1605,9 +1590,8 @@ sub showUpNext()
     m.upNextShown = true
     m.nextTitle.text = m.next.title
     m.nextLine.text = m.next.line
-    m.nextImage.setHttpAgent(m.top.getScene().getHttpAgent())
-    m.nextImage.uri = m.next.image
     m.upNext.visible = true
+    liftPictures()
     m.nextButtons.focusButton = 0
     m.nextButtons.setFocus(true)
     ' Turned off in Settings, the next episode waits for Play now.
@@ -1621,6 +1605,25 @@ end sub
 sub hideUpNext()
     m.countdownTimer.control = "stop"
     m.upNext.visible = false
+    liftPictures()
+end sub
+
+' A picture subtitle Up Next's card would cover rises to end above it
+' while the card shows, never past the screen's top, and goes back down
+' after: the credits' last lines stay readable.
+sub liftPictures()
+    lift = 0
+    if m.upNext.visible and m.pictureShown >= 0
+        front = m.pictureFrames[m.pictureFront]
+        card = m.upNext.translation
+        top = card[1] - 24
+        bottom = front.translation[1] + front.height
+        if front.translation[0] + front.width > card[0] and bottom > top
+            lift = bottom - top
+            if lift > front.translation[1] then lift = front.translation[1]
+        end if
+    end if
+    m.pictureLayer.translation = [0, -lift]
 end sub
 
 sub onCountdown()
@@ -1676,10 +1679,9 @@ sub playNext(finished = true as boolean)
     open(nextEpisode.itemId, nextEpisode.startMs, invalid, "auto")
 end sub
 
-' The keys, as the Android TV player's (TvPlayerKeys.kt). While the sleep
-' timer's Keep watching, a panel, subtitle sync or Up Next shows, they are
-' theirs: Back closes them, and play, fast forward and rewind act on the
-' video. Otherwise:
+' The keys, as the Android TV player's (TvPlayerKeys.kt). While a panel,
+' subtitle sync or Up Next shows, they are theirs: Back closes them, and
+' play, fast forward and rewind act on the video. Otherwise:
 ' - Controls hidden: OK, Up and Left or Right bring them up on the
 '   scrubber (Left and Right seeking from there), Down on Play/Pause, and
 '   Back leaves the player (the scene), which closes the session.
@@ -1701,13 +1703,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' Any key of the person's own: the remote's pause is theirs now.
     if m.remoteQuiet then endQuiet()
     if m.holdKey <> "" and key <> m.holdKey then endHold()
-    ' The sleep timer's Keep watching takes OK; Back leaves it to count
-    ' down, and the other keys do as they would without it.
-    if m.sleepButtons.isInFocusChain()
-        if key = "OK" then return false
-        focusKeys()
-        if key = "back" then return true
-    end if
     if m.menu.visible
         if key = "back" or key = "left"
             menuBack()
@@ -1898,14 +1893,13 @@ sub fillControls()
     m.controls.buttons = controlButtons()
 end sub
 
-' The row, as the Android TV player's: Chapters (for two or more) and the
-' sleep timer at the left; Previous, Play/Pause and Next in the middle
-' (Previous and Next for an episode, a queue or chapters); Subtitles,
-' Audio (for a file with tracks), Quality and Info at the right.
+' The row, as the Android TV player's: Chapters (for two or more) at the
+' left; Previous, Play/Pause and Next in the middle (Previous and Next for
+' an episode, a queue or chapters); Subtitles, Audio (for a file with
+' tracks), Quality and Info at the right.
 function controlButtons() as object
     buttons = []
     if m.chapterList.Count() > 1 then buttons.Push({ id: "chapters", icon: "list-video", label: t("player.menu.chapters"), group: "left" })
-    buttons.Push({ id: "sleep", icon: "moon", label: t("player.sleep.title"), group: "left" })
     previousNext = m.chapterList.Count() > 1 or m.queue <> invalid or httpString(m.item.kind) = "episode"
     if previousNext then buttons.Push({ id: "previous", icon: "skip-back", label: t("player.controls.previous"), group: "center" })
     buttons.Push({ id: "playPause", icon: "pause", label: t("player.controls.pause"), group: "center" })
@@ -1930,14 +1924,14 @@ sub showControls(focus as string)
     if m.info = invalid or m.notice.visible or m.upNext.visible or m.menu.visible then return
     m.controls.positionMs = m.positionMs
     m.controls.playing = m.video.state <> "paused"
-    m.controls.paused = m.video.state = "paused"
     focusControl(focus)
     m.controls.shown = true
-    if m.skip.hasFocus() or m.sleepButtons.isInFocusChain() then m.keys.setFocus(true)
+    if m.skip.hasFocus() then m.keys.setFocus(true)
     hideBanner()
     restartHide()
     placeSkip()
-    placeSleepNotice()
+    ' Past its 8 s, Skip comes back with them, Up from the scrubber away.
+    updateSkip()
 end sub
 
 sub hideControls()
@@ -1950,9 +1944,8 @@ sub hideControls()
         showTarget()
     end if
     placeSkip()
-    placeSleepNotice()
     updateSkip()
-    if m.skip.visible and not m.sleepButtons.isInFocusChain() then m.skip.setFocus(true)
+    if m.skip.visible then m.skip.setFocus(true)
 end sub
 
 ' Whatever seek is on its way ends: a held key, the presses waiting, the
@@ -1984,23 +1977,13 @@ sub onHideTimer()
     hideControls()
 end sub
 
-' Skip's right edge at the safe area's, its bottom at y 978, or over the
-' scrubber while the controls show (Android TV's).
+' Skip's right edge at the safe area's, its bottom at y 978, or at 710 over
+' the scrubber while the controls show (Android TV's).
 sub placeSkip()
     if m.controls.shown
-        m.skip.translation = [1544, 650]
+        m.skip.translation = [1544, 638]
     else
-        m.skip.translation = [1544, 918]
-    end if
-end sub
-
-' The sleep timer's notice at the bottom left, above the controls while
-' they show.
-sub placeSleepNotice()
-    if m.controls.shown
-        m.sleepNotice.translation = [96, 672]
-    else
-        m.sleepNotice.translation = [96, 890]
+        m.skip.translation = [1544, 906]
     end if
 end sub
 
@@ -2028,8 +2011,7 @@ sub pressButton(id as string)
     end if
 end sub
 
-' Play or pause; the person's pause brings up the controls, with when it
-' ends.
+' Play or pause; the person's pause brings up the controls.
 sub togglePlay()
     if m.video.state = "paused"
         m.video.control = "resume"
@@ -2279,8 +2261,6 @@ sub openPanel(kind as string, button as string)
         openQualities()
     else if kind = "chapters"
         openChapters()
-    else if kind = "sleep"
-        openSleep()
     else
         openDetails()
     end if
@@ -2449,27 +2429,13 @@ sub openChapters()
     showMenuChoices(items, detChapterAt(chapters, m.positionMs))
 end sub
 
-' Off, minutes, or the end of what plays; the one set checked.
-sub openSleep()
-    m.menuKind = "sleep"
-    m.menuTitle.text = t("player.sleep.title")
-    items = []
-    m.menuValues = []
-    current = 0
-    for each choice in sleepChoices(playingKind())
-        if choice.minutes = m.sleep.minutes then current = items.Count()
-        items.Push({ title: choice.label })
-        m.menuValues.Push(choice.minutes)
-    end for
-    showMenuChoices(items, current)
-    if m.sleep.minutes <> 0 then m.menuHint.text = sleepLabel(m.sleep, sleepNow(), playingKind())
-end sub
-
 ' The panel's rows, the choice made (current, -1 for none) checked and
 ' focused.
 sub showMenuChoices(items as object, current as integer)
+    ' In the player's colors (PanelRow's dark).
     for i = 0 to items.Count() - 1
         items[i].checked = i = current
+        items[i].dark = true
     end for
     m.menuList.content = nodesContent(items)
     at = current
@@ -2486,8 +2452,8 @@ sub onMenuChoiceFocused()
 end sub
 
 ' A row chosen: a track, a quality (kept as the Roku's: Settings shows it,
-' and the title opens again at it where it was), a chapter gone to, the
-' sleep timer set; Subtitle sync and Find subtitles… go on from there.
+' and the title opens again at it where it was), a chapter gone to;
+' Subtitle sync and Find subtitles… go on from there.
 sub onMenuChoice(event as object)
     at = event.getData()
     kind = m.menuKind
@@ -2526,10 +2492,6 @@ sub onMenuChoice(event as object)
         if m.trackCurrent = invalid or value <> m.trackCurrent then pickTrack(kind, value)
         return
     end if
-    if kind = "sleep"
-        setSleep(value)
-        return
-    end if
     ' Original alone is offered where it alone plays: the quality kept stays
     ' as it is, for servers that convert.
     if m.originalOnly or value = aqChoice(playbackSection()) then return
@@ -2547,75 +2509,6 @@ sub chooseQuality(value as string)
     if seconds <> invalid and seconds > 0 then position = Int(seconds * 1000)
     newTitle()
     open(m.itemId, position, m.item, m.mode)
-end sub
-
-' --- The sleep timer ---
-
-' What plays, as the sleep timer names its end.
-function playingKind() as string
-    if m.item = invalid then return ""
-    return httpString(m.item.kind)
-end function
-
-function clockMs() as double
-    return m.clock.TotalMilliseconds() * 1#
-end function
-
-' What the timer says now.
-function sleepNow() as object
-    left = -1#
-    if m.played and m.durationMs > 0 then left = (m.durationMs - m.positionMs) * 1#
-    return sleepState(m.sleep, clockMs(), left, urlValue(m.itemId))
-end function
-
-' Set from the menu (minutes; 0 for Off, -1 for the end of what plays).
-sub setSleep(minutes as integer)
-    m.sleep = sleepNew(minutes, clockMs())
-    hideSleepNotice()
-    if minutes = 0 and m.sleepPausedAt < 0
-        m.sleepTimer.control = "stop"
-    else
-        m.sleepTimer.control = "start"
-    end if
-end sub
-
-' Once a second: the notice in the last 30 s, the pause at the end, and
-' the player left 10 minutes into that pause.
-sub onSleepTick()
-    if m.sleepPausedAt >= 0
-        if clockMs() - m.sleepPausedAt >= sleepLeaveAfterMs() then uiNavigate({ back: true })
-        return
-    end if
-    state = sleepNow()
-    if state.fire
-        m.sleep = sleepNew(0, 0#)
-        hideSleepNotice()
-        m.sleepPausedAt = clockMs()
-        m.video.control = "pause"
-        return
-    end if
-    if state.secondsLeft < 0
-        hideSleepNotice()
-        return
-    end if
-    m.sleepText.text = t("player.sleep.pausingIn", { seconds: state.secondsLeft })
-    if not m.sleepNotice.visible
-        m.sleepNotice.visible = true
-        ' The button takes the focus while nothing else is up.
-        if ((m.keys.hasFocus() or m.top.hasFocus()) and not m.controls.shown) or m.skip.hasFocus() then m.sleepButtons.setFocus(true)
-    end if
-end sub
-
-sub hideSleepNotice()
-    if m.sleepButtons.isInFocusChain() then focusKeys()
-    m.sleepNotice.visible = false
-end sub
-
-' Keep watching: the same time again, or this title plays to its end and
-' the next one's end stops.
-sub onKeepWatching()
-    sleepExtend(m.sleep, urlValue(m.itemId))
-    hideSleepNotice()
 end sub
 
 ' How the stream plays, and for a conversion what the server makes of it
@@ -2820,6 +2713,7 @@ sub drawPictures()
             m.pictureFrames[m.pictureFront].opacity = 0
         end if
         m.pictureFrames[1 - m.pictureFront].opacity = 0
+        liftPictures()
     end if
     if plan.preload >= 0 then loadPicture(m.pictureFrames[1 - m.pictureFront], base + m.pictures.cues[plan.preload].image)
 end sub
@@ -2890,9 +2784,9 @@ sub onSubtitlesFound(event as object)
     m.menuKind = "found"
     ' The Language row first, then the results, each with what it is under
     ' it; the first result in focus.
-    items = [{ title: ssLanguageEntry(m.findLanguage), description: t("player.find.languageHint") }]
+    items = [{ title: ssLanguageEntry(m.findLanguage), description: t("player.find.languageHint"), dark: true }]
     for each result in m.found
-        items.Push({ title: result.label, description: result.hint })
+        items.Push({ title: result.label, description: result.hint, dark: true })
     end for
     m.menuList.content = nodesContent(items)
     if m.found.Count() > 0

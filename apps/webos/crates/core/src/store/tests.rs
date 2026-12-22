@@ -71,6 +71,7 @@ fn forgetting_a_server_forgets_only_what_is_its() {
         s.remember_server(server, "x", None, 1).unwrap();
         s.set(&keys::tokens(server), "secret").unwrap();
         s.set_last_profile(server, 2).unwrap();
+        s.set_server_formats(server, (pley_i18n::DateFormat::DmyDots, pley_i18n::TimeFormat::Hours24)).unwrap();
         s.set(&keys::library_view(server, 2, 7), &crate::model::LibraryQuery::default()).unwrap();
         s.remember_search(server, 2, "matrix").unwrap();
     }
@@ -91,6 +92,21 @@ fn households_and_profiles_are_kept_per_server() {
     s.set_household(server, std::slice::from_ref(&kid)).unwrap();
     assert_eq!(s.household(server), [kid]);
     assert!(s.household("http://other:7539").is_empty());
+}
+
+#[test]
+fn a_servers_default_formats_are_kept_per_server() {
+    use pley_i18n::{DateFormat, TimeFormat};
+    let s = store("store-formats");
+    let server = "http://nas:7539";
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
+    s.set_server_formats(server, (DateFormat::DmyDots, TimeFormat::Hours24)).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::DmyDots, TimeFormat::Hours24));
+    assert_eq!(s.get::<serde_json::Value>(&keys::formats(server)), Some(serde_json::json!(["dmy-dots", "24"])));
+    assert_eq!(s.server_formats("http://other:7539"), (DateFormat::Auto, TimeFormat::Auto));
+    // Ids a later version kept, which this one doesn't know: Automatic.
+    s.set(&keys::formats(server), &("dd.mm.yyyy", "24h")).unwrap();
+    assert_eq!(s.server_formats(server), (DateFormat::Auto, TimeFormat::Auto));
 }
 
 #[test]
@@ -135,7 +151,13 @@ fn automatics_memory_lasts_30_minutes() {
 fn settings_keep_only_what_differs_from_the_defaults() {
     let s = store("store-settings");
     assert_eq!(Settings::load(&s), Settings::default());
-    let mut settings = Settings { quality: "8m".into(), subtitle_size: SubtitleSize::Huge, ..Settings::default() };
+    let mut settings = Settings {
+        quality: "8m".into(),
+        subtitle_size: SubtitleSize::Huge,
+        date_format: pley_i18n::DateFormat::DmyDots,
+        time_format: pley_i18n::TimeFormat::Hours12,
+        ..Settings::default()
+    };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
     settings.set_always_start_as("http://nas:7539", Some(4));
     settings.save(&s).unwrap();
@@ -146,6 +168,8 @@ fn settings_keep_only_what_differs_from_the_defaults() {
             "quality": "8m",
             "passthrough": {"truehd": "on"},
             "subtitle_size": "huge",
+            "date_format": "dmy-dots",
+            "time_format": "12",
             "always_start_as": {"http://nas:7539": 4}
         })
     );
@@ -161,7 +185,9 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "autoplay_next": "yes",
         "subtitle_font": "comic",
         "reduce_motion": true,
-        "passthrough": {"dts": "sometimes", "ac3": "off"}
+        "passthrough": {"dts": "sometimes", "ac3": "off"},
+        "date_format": "dd-mm",
+        "time_format": "24"
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -170,6 +196,38 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert!(s.reduce_motion);
     assert_eq!(s.passthrough.get(PassthroughFormat::Dts), PassthroughChoice::Auto);
     assert_eq!(s.passthrough.get(PassthroughFormat::Ac3), PassthroughChoice::Off);
+    assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
+    assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
+}
+
+/// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.
+#[test]
+fn each_profile_keeps_its_own_theme() {
+    let s = store("settings-themes");
+    let mut settings = Settings::default();
+    settings.save(&s).unwrap();
+    assert_eq!(s.get::<serde_json::Value>(keys::SETTINGS).unwrap(), serde_json::json!({}));
+    let pick = |theme: &str, accent: Option<&str>| ThemePick { theme: theme.into(), accent: accent.map(Into::into) };
+    settings.set_theme("http://nas:7539", 2, pick("sunshine", Some("mint")));
+    settings.set_theme("http://nas:7539", 3, pick("blacklight", None));
+    assert_eq!(settings.theme_of("http://nas:7539", 2), pick("sunshine", Some("mint")));
+    assert_eq!(settings.theme_of("http://nas:7539", 3), pick("blacklight", None));
+    // A profile new to the TV, or the same id on another server, shows Midnight in its own accent.
+    assert_eq!(settings.theme_of("http://nas:7539", 4), ThemePick::default());
+    assert_eq!(settings.theme_of("http://den:7539", 2), pick("midnight", None));
+    // The same profile id on another server keeps a pick of its own.
+    settings.set_theme("http://den:7539", 2, pick("greenlight", Some("violet")));
+    assert_eq!(settings.theme_of("http://den:7539", 2), pick("greenlight", Some("violet")));
+    assert_eq!(settings.theme_of("http://nas:7539", 2), pick("sunshine", Some("mint")));
+    settings.save(&s).unwrap();
+    let kept: serde_json::Value = s.get(keys::SETTINGS).unwrap();
+    let nas =
+        serde_json::json!({"2": {"theme": "sunshine", "accent": "mint"}, "3": {"theme": "blacklight", "accent": null}});
+    assert_eq!(kept["themes"]["http://nas:7539"], nas);
+    assert_eq!(Settings::load(&s), settings);
+    // A shape this version doesn't know keeps none.
+    let read = Settings::from_json(&serde_json::json!({"themes": {"http://nas:7539": "sunshine"}}));
+    assert_eq!(read.theme_of("http://nas:7539", 2), ThemePick::default());
 }
 
 #[test]

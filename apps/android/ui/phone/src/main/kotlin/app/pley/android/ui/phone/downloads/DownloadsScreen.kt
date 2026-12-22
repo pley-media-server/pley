@@ -184,9 +184,10 @@ private fun DownloadRow(
     val size = formatBytes(entry.sizeBytes, words)
     val line = when (entry.state) {
         DownloadState.Done -> when {
-            entry.watched -> stringResource(R.string.downloads_watched, size)
+            // Time left first: a rewatch stopped part way shows how far it got.
             entry.positionMs > 0 && (entry.durationMs ?: 0) > entry.positionMs ->
                 stringResource(R.string.downloads_left, size, formatRuntime((entry.durationMs ?: 0) - entry.positionMs, words))
+            entry.watched -> stringResource(R.string.downloads_watched, size)
             else -> listOfNotNull(entry.year?.takeIf { entry.kind == ItemKind.Movie }?.toString(), size).joinToString(" · ")
         }
         DownloadState.Downloading -> stringResource(R.string.downloads_progress, (entry.fraction * 100).toInt(), size)
@@ -244,14 +245,15 @@ private fun DownloadRow(
 /** A 3 dp bar: accent for what is down, fg 20 % for the rest. */
 @Composable
 private fun ProgressLine(fraction: Float) {
+    val palette = PleyColors.palette
     Box(
         Modifier
             .fillMaxWidth()
             .height(3.dp)
             .drawBehind {
                 val r = CornerRadius(size.height / 2f)
-                drawRoundRect(PleyColors.Fg.copy(alpha = 0.2f), cornerRadius = r)
-                drawRoundRect(PleyColors.Accent, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
+                drawRoundRect(palette.fg.copy(alpha = 0.2f), cornerRadius = r)
+                drawRoundRect(palette.accent, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
             },
     )
 }

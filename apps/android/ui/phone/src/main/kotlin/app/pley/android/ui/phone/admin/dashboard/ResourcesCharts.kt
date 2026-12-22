@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pley.android.designsystem.PleyColors
+import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.model.admin.DashboardResources
 import app.pley.android.model.admin.ResourceSample
@@ -43,10 +44,6 @@ import app.pley.android.model.format.FormatWords
 import app.pley.android.model.format.formatBytes
 import app.pley.android.screens.admin.dashboard.percentText
 import app.pley.android.ui.phone.R
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 
 /*
@@ -106,6 +103,7 @@ internal fun ResourcesCharts(data: DashboardResources) {
 
 @Composable
 private fun Chart(title: String, detail: String, data: DashboardResources, words: FormatWords, series: List<Series>) {
+    val palette = PleyColors.palette
     // The sample pointed at, by its time: new samples move the others along.
     var pointedAt by remember { mutableStateOf<Long?>(null) }
     val samples = data.samples
@@ -123,13 +121,13 @@ private fun Chart(title: String, detail: String, data: DashboardResources, words
     } else {
         stringResource(R.string.admin_dashboard_no_readings, title)
     }
-    val timeFormat = remember(words.locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(words.locale) }
+    val dates = dateTimes()
 
     DashboardCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = PleyColors.Fg, modifier = Modifier.weight(1f))
             Text(
-                if (pointed != null) timeFormat.format(Instant.ofEpochMilli(pointed.at).atZone(ZoneId.systemDefault())) else detail,
+                if (pointed != null) dates.timeOfMillis(pointed.at, seconds = true) else detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = PleyColors.Subtle,
             )
@@ -179,7 +177,7 @@ private fun Chart(title: String, detail: String, data: DashboardResources, words
                     val grid = 1.dp.toPx()
                     val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     onDrawBehind {
-                        for (v in listOf(0f, 0.5f, 1f)) drawLine(PleyColors.Surface4, Offset(0f, y(v)), Offset(w, y(v)), grid)
+                        for (v in listOf(0f, 0.5f, 1f)) drawLine(palette.border, Offset(0f, y(v)), Offset(w, y(v)), grid)
                         for ((color, line, area) in drawn) {
                             drawPath(area, color.copy(alpha = 0.1f))
                             drawPath(line, color, style = stroke)
@@ -189,10 +187,10 @@ private fun Chart(title: String, detail: String, data: DashboardResources, words
                 .drawBehind {
                     val at = pointed ?: return@drawBehind
                     val x = ((at.at - start).toFloat() / WINDOW_MS) * size.width
-                    drawLine(PleyColors.Muted, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                    drawLine(palette.muted, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
                     for (s in series) {
                         val y = size.height - s.value(at).coerceIn(0f, 1f) * size.height
-                        drawCircle(PleyColors.Surface, 6.dp.toPx(), Offset(x, y))
+                        drawCircle(palette.surface, 6.dp.toPx(), Offset(x, y))
                         drawCircle(s.color, 4.dp.toPx(), Offset(x, y))
                     }
                 },

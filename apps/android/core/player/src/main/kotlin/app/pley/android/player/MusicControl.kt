@@ -3,8 +3,6 @@ package app.pley.android.player
 import app.pley.android.model.Chapter
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
-import app.pley.android.player.sleep.SleepChoice
-import app.pley.android.player.sleep.SleepState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -188,10 +186,10 @@ interface MusicControl {
     /** Plays the queue's track at [index]. */
     fun jumpTo(index: Int) {}
 
-    /** Shuffles what is left of the queue around the current track, or puts it back in order. */
+    /** Shuffles what is left of the queue around the current track, or puts it back in order; never a book's parts. */
     fun setShuffle(shuffle: Boolean) {}
 
-    /** Repeats the queue, the track playing, or nothing; kept until the music stops. */
+    /** Repeats the queue, the track playing, or nothing; kept until the music stops or a book plays, which never repeats. */
     fun setRepeat(repeat: MusicRepeat) {}
 
     /** Stops and forgets the queue (signing out). */
@@ -221,23 +219,27 @@ interface MusicControl {
      * [playOn], unless it was played, paused or changed meanwhile.
      */
     fun returnAfterLeave(playOn: Boolean) {}
-
-    /** The sleep timer of the music. */
-    val sleep: StateFlow<SleepState> get() = NO_SLEEP
-
-    /** Sets the sleep timer (not remembered after the music stops). */
-    fun setSleep(choice: SleepChoice) {}
-
-    /** "Keep listening" during the sleep timer's notice: the same time again. */
-    fun keepListening() {}
 }
 
 /**
- * The speeds a book plays at, in the order the car's Speed button goes
- * through them (each has Media3's icon that says it); the app's pages list
- * them slowest first.
+ * The speeds a book plays at, in the order a TV's Speed goes through them;
+ * the phone lists them slowest first.
  */
-val BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 0.8f)
+val BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.25f, 1.5f, 1.8f, 2.0f, 0.8f)
+
+/**
+ * The speeds the media session's Speed button (a car's Now Playing, the
+ * system's media controls) goes through: few, so a driver is at the one
+ * they want in a press or two.
+ */
+val CAR_BOOK_SPEEDS: List<Float> = listOf(1.0f, 1.25f, 1.5f)
+
+/**
+ * The speed the session's Speed button goes to from [speed]: the next of
+ * [CAR_BOOK_SPEEDS] above it, else back to 1× (from 1.5×, or from a
+ * speed picked on the phone that the button doesn't go through).
+ */
+fun nextCarBookSpeed(speed: Float): Float = CAR_BOOK_SPEEDS.firstOrNull { it > speed } ?: CAR_BOOK_SPEEDS.first()
 
 /**
  * Which of [chapters] (by start) [positionMs] is in, -1 before the first:
@@ -255,4 +257,3 @@ const val BOOK_FORWARD_MS = 30_000L
 
 private val NO_QUEUE: StateFlow<MusicQueueState> = MutableStateFlow(MusicQueueState()).asStateFlow()
 private val NO_SPEED: StateFlow<Float> = MutableStateFlow(1f).asStateFlow()
-private val NO_SLEEP: StateFlow<SleepState> = MutableStateFlow(SleepState()).asStateFlow()

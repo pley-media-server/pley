@@ -3,7 +3,7 @@
 //! API and of the Jellyfin-compatible API, and never show up in lists, hubs,
 //! search or history.
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -44,6 +44,11 @@ async fn world() -> World {
     {
         app.set_rating(title, Some(rating)).await;
     }
+    // A word in every summary, for search to find them by.
+    sqlx::query("UPDATE items SET summary = 'A zeppelin drifts over town.' WHERE kind IN ('movie', 'show')")
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
     let (kid, kid_id) = app
         .user(&admin, "kid", json!({"all_libraries": false, "library_ids": [movies, tv, music], "max_age": 12}))
         .await;
@@ -264,9 +269,12 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
     let home = app.get("/api/hubs/home", kid).await;
     assert!(!home.mentions("Secret") && !home.mentions("Private"), "{}", home.text());
     assert_eq!(app.get("/api/search?q=secret", kid).await.body["items"], json!([]));
+    let about = app.get("/api/search?q=zeppelin", kid).await.body;
+    assert_eq!(titles(&about["items"]), ["Family Film", "Kids Show"], "by their summary, within the age limit too");
 
     // The Jellyfin-compatible API: views, listings, home rows and search.
     assert_eq!(jf_names(&app.jf_json("/UserViews", kid).await), ["Movies", "TV", "Music"]);
+    assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", kid).await), ["Movies", "Music", "TV"]);
     assert_eq!(jf_names(&app.jf_json("/Items", kid).await), ["Movies", "TV", "Music"]);
     let private = app.jf_library(w.private);
     for uri in [
@@ -302,6 +310,7 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
     assert_eq!(jf_names(&both), ["Family Film"]);
     // The administrator sees it everywhere.
     assert!(app.jf(Method::GET, "/UserViews", &w.admin, None).await.mentions("Private"));
+    assert!(app.jf(Method::GET, "/Library/MediaFolders", &w.admin, None).await.mentions("Private"));
 }
 
 #[tokio::test]
@@ -314,7 +323,7 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
     // with a label it never sees; and one without.
     let patched = app.patch(&format!("/api/users/{}", w.kid_id), &w.admin, json!({"hide_labels": ["Scary"]})).await;
     assert_eq!(patched.status, StatusCode::OK, "{:?}", patched.body);
-    let (teen, _) = app.user(&w.admin, "teen", json!({"all_libraries": true, "hide_labels": ["Scary"]})).await;
+    let (teen, teen_id) = app.user(&w.admin, "teen", json!({"all_libraries": true, "hide_labels": ["Scary"]})).await;
     let (grown, _) = app.user(&w.admin, "grown", json!({"all_libraries": true})).await;
     // A Plex import brings its labels to Movies.
     sqlx::query("UPDATE libraries SET labels_pending = 1 WHERE id = ?")
@@ -323,7 +332,11 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
         .await
         .unwrap();
 
-    for (token, names) in [(w.kid.as_str(), vec!["TV", "Music"]), (&teen, vec!["TV", "Music", "Private"])] {
+    let waiting = [
+        (w.kid.as_str(), vec!["TV", "Music"], vec!["Kids Show"]),
+        (&teen, vec!["TV", "Music", "Private"], vec!["Secret", "Grown Show", "Kids Show"]),
+    ];
+    for (token, names, about) in waiting {
         let libraries = app.get("/api/libraries", token).await;
         let shown: Vec<&str> = libraries.body.as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap()).collect();
         assert_eq!(shown, names);
@@ -331,7 +344,13 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
         all_hidden(app, token, family, file, "Family Film").await;
         assert!(!app.get("/api/hubs/home", token).await.mentions("Family Film"));
         assert_eq!(app.get("/api/search?q=family", token).await.body["items"], json!([]));
+        let found = app.get("/api/search?q=zeppelin", token).await;
+        assert_eq!(found.status, StatusCode::OK, "{}", found.text());
+        assert_eq!(titles(&found.body["items"]), about, "nor by its summary");
         assert_eq!(jf_names(&app.jf_json("/UserViews", token).await), names);
+        let mut sorted = names.clone();
+        sorted.sort_by_key(|name| name.to_lowercase());
+        assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", token).await), sorted);
         let films = app.jf_json("/Items?Recursive=true&IncludeItemTypes=Movie", token).await;
         assert!(!jf_names(&films).contains(&"Family Film".to_owned()));
     }
@@ -343,6 +362,12 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
         let refused = app.put("/api/me/libraries/order", token, json!({"ids": with_it})).await;
         assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.text());
     }
+
+    // From an app as from the web: by summary, only what the profile sees.
+    let (teen_app, _) = app.app_token(teen_id, "library").await;
+    let found = app.app_call(Method::GET, "/api/search?q=zeppelin", &teen_app, None).await;
+    assert_eq!(found.status, StatusCode::OK, "{}", found.text());
+    assert_eq!(titles(&found.body["items"]), ["Secret", "Grown Show", "Kids Show"]);
 
     // Without such a label, nothing waits; nor for the administrator, even
     // with one, from an app as from the web.
@@ -480,6 +505,30 @@ async fn people_are_listed_only_through_titles_the_user_can_see() {
     assert_eq!(jf_names(&app.jf_json(&credited, &w.admin).await), ["Adult Film"]);
     let photo = format!("/Items/{}/Images/Primary", person(dan));
     assert_eq!(app.jf(Method::GET, &photo, kid, None).await.status, StatusCode::OK);
+
+    // An episode hidden on its own, in a show the kid sees, adds nothing to
+    // the person's credits there; one credited only in it doesn't exist.
+    let shows = app.ids(w.tv, &w.admin).await;
+    let season = app.children(shows["Kids Show"], &w.admin).await["Season 1"];
+    let hello = app.children(season, &w.admin).await["Hello"];
+    let eve = credit(3, "Eve Everywhere", Role::Actor, "dan");
+    people::replace(&app.state.db, shows["Kids Show"], std::slice::from_ref(&eve)).await.unwrap();
+    people::replace(&app.state.db, hello, &[eve, credit(4, "Gus Guest", Role::Actor, "dan")]).await.unwrap();
+    let id = |name: &'static str| async move {
+        sqlx::query_scalar::<_, i64>("SELECT id FROM people WHERE name = ?")
+            .bind(name)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    let (eve, gus) = (id("Eve Everywhere").await, id("Gus Guest").await);
+    let episodes = |body: &serde_json::Value| body["credits"][0]["roles"][0]["episodes"].clone();
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), kid).await.body), json!(1));
+    app.set_rating("Hello", Some("TV-MA")).await;
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), kid).await.body), json!(null));
+    assert_eq!(episodes(&app.get(&format!("/api/people/{eve}"), &w.admin).await.body), json!(1));
+    assert_eq!(app.get(&format!("/api/people/{gus}"), kid).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.get(&format!("/api/people/{gus}"), &w.admin).await.status, StatusCode::OK);
 }
 
 #[tokio::test]
@@ -716,6 +765,8 @@ async fn label_rules_show_titles_above_the_age_limit_and_hide_others() {
     assert_eq!(app.get(&format!("/api/items/{adult}"), kid).await.status, StatusCode::OK);
     all_hidden(app, kid, family, app.file_of(family).await, "Family Film").await;
     assert_eq!(app.get("/api/search?q=family", kid).await.body["items"], json!([]));
+    let about = app.get("/api/search?q=zeppelin", kid).await.body;
+    assert_eq!(titles(&about["items"]), ["Adult Film", "Home Video", "Kids Show"], "by their summary too");
     let count = app.get(&format!("/api/libraries/{}", w.movies), kid).await;
     assert_eq!(count.body["item_count"], json!(2));
 

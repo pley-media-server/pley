@@ -8,8 +8,9 @@ import SwiftUI
 /// of its own on the Mac: the channel's picture, and over it, for 3
 /// seconds after a tap, Close, the channel's logo, number and name, what's
 /// on with its progress and what's next, the star, channel up and down,
-/// the Channels list, Watch on… (another of the profile's devices), AirPlay
-/// and "Live". Live can't pause or seek. Digits on a keyboard tune a
+/// the Channels list, Details (how the channel plays, in a sheet named as
+/// the player's Details are), Watch on… (another of the profile's devices),
+/// AirPlay and "Live". Live can't pause or seek. Digits on a keyboard tune a
 /// number, ↑ and ↓ change channel. A cast from another device says where
 /// it came from at the top.
 struct LivePlayerScreen: View {
@@ -20,6 +21,7 @@ struct LivePlayerScreen: View {
     @State private var controlsShown = true
     @State private var hiding: Task<Void, Never>?
     @State private var channelsShown = false
+    @State private var detailsShown = false
     @State private var stalled = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -84,6 +86,10 @@ struct LivePlayerScreen: View {
                 model.tune(channel)
                 show()
             }
+            .sheetThemed()
+        }
+        .sheet(isPresented: $detailsShown) {
+            LiveDetailsSheet(model: model).sheetThemed()
         }
         .onAppear { show() }
         .accessibilityElement(children: .contain)
@@ -163,6 +169,11 @@ struct LivePlayerScreen: View {
                 }
                 .accessibilityLabel("Channels")
                 .accessibilityIdentifier("live.channels")
+                Button { detailsShown = true } label: {
+                    Image(systemName: "info.circle").font(.title2).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Details")
+                .accessibilityIdentifier("live.details")
                 if let channelId = model.channelId {
                     PlayOnMenu(remote: app.remote, target: .channel(channelId), prefix: "live", iconOnly: true)
                         .menuStyle(.button)
@@ -278,7 +289,7 @@ struct TroubleView: View {
                             Spacer()
                             if connection.canTakeOver {
                                 Button("Watch here instead") { model.takeOver(connection.channelId) }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(.themedProminent)
                                     .accessibilityIdentifier("live.takeOver")
                             }
                         }
@@ -289,7 +300,7 @@ struct TroubleView: View {
             HStack(spacing: 12) {
                 if trouble.canRetry && trouble.kind != .busy {
                     Button("Try again") { model.retry() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .accessibilityIdentifier("live.retry")
                 }
                 Button("Close", action: close)
@@ -314,6 +325,39 @@ struct TroubleView: View {
     }
 }
 
+/// Details over the player, named and laid out as the player's Details:
+/// how the channel plays, the provider's video and audio and what the
+/// server makes of them, and what the provider sends now, asked for again
+/// while the sheet shows. Another channel closes it.
+struct LiveDetailsSheet: View {
+    @ObservedObject var model: LivePlayerModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LiveDetailsView(plan: model.plan)
+                    .padding()
+            }
+            .navigationTitle("Details")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
+        .frame(minWidth: 360, idealWidth: 420, minHeight: 300, idealHeight: 360)
+        #endif
+        .onAppear { model.showDetails() }
+        .onDisappear { model.hideDetails() }
+        .onValueChange(of: model.channelId) { _ in dismiss() }
+        .accessibilityIdentifier("live.details.sheet")
+    }
+}
+
 /// The Channels list over the player: the category's channels, another
 /// category to choose, and a channel to tune.
 struct LiveChannelsSheet: View {
@@ -334,34 +378,38 @@ struct LiveChannelsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
-                    Group {
-                        if let channel = paging.pages[index] {
-                            Button { tune(channel) } label: {
-                                HStack(spacing: 12) {
-                                    ChannelLogo(app: app, channel: channel, size: 40)
-                                    VStack(alignment: .leading) {
-                                        Text(channel.numberedName)
-                                        if let on = channel.on(at: model.now) {
-                                            Text(on.title).font(.caption).foregroundStyle(.secondary)
+                Group {
+                    ForEach(0..<(paging.pages.total ?? 0), id: \.self) { index in
+                        Group {
+                            if let channel = paging.pages[index] {
+                                Button { tune(channel) } label: {
+                                    HStack(spacing: 12) {
+                                        ChannelLogo(app: app, channel: channel, size: 40)
+                                        VStack(alignment: .leading) {
+                                            Text(channel.numberedName)
+                                            if let on = channel.on(at: model.now) {
+                                                Text(on.title).font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        if channel.id == model.channelId {
+                                            Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
                                         }
                                     }
-                                    Spacer()
-                                    if channel.id == model.channelId {
-                                        Image(systemName: "speaker.wave.2.fill").accessibilityLabel("Playing")
-                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("live.list.\(channel.id)")
+                            } else {
+                                Color.secondary.opacity(0.08).frame(height: 44)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("live.list.\(channel.id)")
-                        } else {
-                            Color.secondary.opacity(0.08).frame(height: 44)
                         }
+                        .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                     }
-                    .onAppear { paging.showingRows(first: index - 15, last: index + 15) }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(LiveTvRules.categoryName(model.category, groups: groups))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

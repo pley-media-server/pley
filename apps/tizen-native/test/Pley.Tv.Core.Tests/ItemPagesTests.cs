@@ -42,11 +42,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void A_watched_movie_plays_again_rather_than_resuming()
+    public void A_watched_movie_plays_again_and_resumes_a_rewatch_stopped_part_way()
     {
-        var p = Page(Movie(positionMs: 3_480_000, watched: true));
-        Assert.Equal(PrimaryKind.Play, p.Primary.Kind);
-        Assert.True(p.Watched);
+        var again = Page(Movie(watched: true));
+        Assert.Equal(PrimaryKind.Play, again.Primary.Kind);
+        Assert.True(again.Watched);
+        var rewatch = Page(Movie(positionMs: 3_480_000, watched: true));
+        Assert.Equal(PrimaryKind.Resume, rewatch.Primary.Kind);
+        Assert.True(rewatch.Watched);
     }
 
     [Fact]
@@ -189,6 +192,24 @@ public class ItemPagesTests
     }
 
     [Fact]
+    public void Each_episode_has_its_own_metadata_line_for_the_info_block()
+    {
+        var season = new ItemDetail { Id = 30, LibraryId = 2, Kind = "season", Title = "Season 2", Index = 2, Year = 2024, ContentRating = "TV-14", Rating = 7.0 };
+        var episodes = new[]
+        {
+            Summary(21, "episode", index: 5, parentIndex: 2) with { ReleaseDate = "2024-03-12", Rating = 8.1 },
+            Summary(22, "episode", index: 6, parentIndex: 2, durationMs: null),
+        };
+        var lines = Page(season, i => i with { SelectedSeason = 30, Episodes = episodes }).Seasons!.Episodes!;
+        Assert.Equal(
+            new MetaPart[] { new MetaPart.Text("Mar 12, 2024"), new MetaPart.Text("58 min"), new MetaPart.ContentRating("TV-14"), new MetaPart.Rating("8.1") },
+            lines[0].Meta);
+        Assert.Equal("Season 2 · Episode 5", lines[0].LongLabel);
+        // Nothing of its own known: the page's content rating alone, never the season's rating.
+        Assert.Equal(new MetaPart[] { new MetaPart.ContentRating("TV-14") }, lines[1].Meta);
+    }
+
+    [Fact]
     public void Crew_lines_stop_at_four_names_then_say_how_many_more()
     {
         var writers = Enumerable.Range(1, 6).Select(i => new Credit { Id = i, Name = $"Writer {i}", Role = "writer" });
@@ -260,11 +281,14 @@ public class ItemPagesTests
     }
 
     [Fact]
-    public void Dates_follow_the_order_of_the_language()
+    public void Dates_are_written_as_the_Date_format_writes_them()
     {
         Assert.Equal("Apr 1, 2023", ItemFormat.Date("2023-04-01", Us));
         Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", Us));
-        Assert.Equal("12 March 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        // English's order is the TV's region's, not its culture's: with none, the month comes first (DateFormatInUseTests has a region's).
+        Assert.Equal("March 12, 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("en-GB")));
+        Assert.Equal("12. März 2024", ItemFormat.LongDate("2024-03-12", new CultureInfo("de-DE")));
+        Assert.Equal("1. Apr. 2023", ItemFormat.Date("2023-04-01", new CultureInfo("de-DE")));
         Assert.Equal("soon", ItemFormat.Date("soon", Us));
     }
 

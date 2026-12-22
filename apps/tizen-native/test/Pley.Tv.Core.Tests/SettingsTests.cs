@@ -75,6 +75,8 @@ sealed class FakeAccount : IMeSource, ISettingsSource
     public void LanguageRouteMissing() => KeepsLanguage = false;
 
     public void ChooseDeviceLanguage(string? language) => DeviceLanguage = language;
+
+    public ThemePick Theme { get; set; } = ThemePick.Default;
 }
 
 /// <summary>The Me page: the Android app's MeViewModelTest.</summary>
@@ -181,26 +183,45 @@ public class SettingsModelTests
     public void The_categories_are_androids_in_its_order()
     {
         Assert.Equal(
-            new[] { "Profile", "Playback", "Audio", "Subtitles and display", "Server", "Diagnostics", "About", "Sign out" },
+            new[] { "Profile", "Playback", "Audio", "Subtitles and display", "Appearance", "Server", "Diagnostics", "About", "Sign out" },
             SettingsModel.Categories.Select(SettingsText.CategoryLabel));
         Assert.Equal("log-out", SettingsText.CategoryIcon(SettingsCategory.SignOut));
+        Assert.Equal("palette", SettingsText.CategoryIcon(SettingsCategory.Appearance));
+    }
+
+    [Fact]
+    public void Appearance_says_the_theme_and_accent_shown_and_opens_the_picker_at_either()
+    {
+        var m = Model();
+        Assert.Equal(new[] { "row-theme", "row-accent" }, Keys(m.Items(SettingsCategory.Appearance)));
+        Assert.Equal("row-theme", m.FirstRow(SettingsCategory.Appearance));
+        Assert.Equal("Midnight", Row(m, SettingsCategory.Appearance, "row-theme").Value);
+        Assert.Equal("Default", Row(m, SettingsCategory.Appearance, "row-accent").Value);
+        Assert.Equal(new SettingAction.Open(new AppearancePage()), Row(m, SettingsCategory.Appearance, "row-theme").Action);
+        Assert.Equal(new SettingAction.Open(new AppearancePage(Accents: true)), Row(m, SettingsCategory.Appearance, "row-accent").Action);
+        // Lucide's palette and droplet, as every TV app has them (docs/THEMES.md).
+        Assert.Equal("palette", Row(m, SettingsCategory.Appearance, "row-theme").Icon);
+        Assert.Equal("droplet", Row(m, SettingsCategory.Appearance, "row-accent").Icon);
+        account.Theme = new ThemePick("greenlight", "amber");
+        Assert.Equal("Greenlight", Row(m, SettingsCategory.Appearance, "row-theme").Value);
+        Assert.Equal("Amber", Row(m, SettingsCategory.Appearance, "row-accent").Value);
     }
 
     [Fact]
     public void Profile_has_switching_the_track_defaults_and_the_ways_to_the_rest()
     {
         var m = Model();
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-history", "row-sort-libraries", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("row-switch", m.FirstRow(SettingsCategory.Profile));
         Assert.Equal("English", Row(m, SettingsCategory.Profile, "row-audio").Value);
         Assert.Equal("Only for foreign dialogue", Row(m, SettingsCategory.Profile, "row-subtitles").Value);
-        Assert.Equal(new SettingAction.Restart(new PageKey.Profiles()), Row(m, SettingsCategory.Profile, "row-switch").Action);
+        Assert.Equal(new SettingAction.Open(new PageKey.Profiles()), Row(m, SettingsCategory.Profile, "row-switch").Action);
 
         // Subtitles in a language to read add their language; a household adds Always start as.
         account.Profiles.AddRange(new[] { new HouseholdProfile { Id = 7, Name = "Ann" }, new HouseholdProfile { Id = 8, Name = "Bo" } });
         m = Model(mode: "foreign");
-        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
+        Assert.Equal(new[] { "profile-header", "row-switch", "row-audio", "row-subtitles", "row-subtitle-language", "row-language", "row-date-format", "row-time-format", "row-history", "row-sort-libraries", "row-start-as", "row-web" },
             Keys(m.Items(SettingsCategory.Profile)));
         Assert.Equal("Same as the audio language", Row(m, SettingsCategory.Profile, "row-subtitle-language").Value);
         Assert.Equal("Profile used last", Row(m, SettingsCategory.Profile, "row-start-as").Value);
@@ -208,7 +229,7 @@ public class SettingsModelTests
         // Without the play scope the defaults say so and open the web.
         m = Model(scope: "library");
         Assert.Equal("English · change on the web", Row(m, SettingsCategory.Profile, "row-audio").Value);
-        Assert.Equal(new SettingAction.Web("/account"), Row(m, SettingsCategory.Profile, "row-audio").Action);
+        Assert.Equal(new SettingAction.Web("/account?section=language"), Row(m, SettingsCategory.Profile, "row-audio").Action);
         Assert.Equal("row-audio", m.FirstRow(SettingsCategory.Profile));
     }
 
@@ -283,11 +304,11 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's language, in itself, before the server's.
         Assert.Equal("Automatic (English)", row.Value);
-        account.TvLanguages = new[] { "de-DE", "es-MX" };
+        account.TvLanguages = new[] { "it-IT", "es-MX" };
         account.ServerLanguage = "fr";
         Assert.Equal("Automatic (Español)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // A TV in a language Pley doesn't have: the server's.
-        account.TvLanguages = new[] { "de-DE" };
+        account.TvLanguages = new[] { "it-IT" };
         Assert.Equal("Automatic (Français)", Row(m, SettingsCategory.Profile, "row-language").Value);
         // The one picked on this TV with the globe, before the TV's.
         account.DeviceLanguage = "en";
@@ -296,7 +317,7 @@ public class SettingsModelTests
 
         var panel = m.Panel(new SettingPick.Language());
         Assert.Equal("Language", panel.Title);
-        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "简体中文", "繁體中文" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(0, panel.Focus);
         Assert.Equal("row-language", panel.Pick.RowKey);
 
@@ -326,7 +347,7 @@ public class SettingsModelTests
         var m = Model(scope: "library");
         var row = Row(m, SettingsCategory.Profile, "row-language");
         Assert.Equal("Automatic (English) · change on the web", row.Value);
-        Assert.Equal(new SettingAction.Web("/account"), row.Action);
+        Assert.Equal(new SettingAction.Web("/account?section=language"), row.Action);
 
         m = Model();
         var told = new List<string>();
@@ -339,7 +360,7 @@ public class SettingsModelTests
         account.SaveFailure = new ApiException(403, "forbidden", "the play scope is needed");
         m.Choose(new SettingPick.Language(), 2);
         Assert.False(m.State.Value.Me.Language!.Editable);
-        Assert.Equal(new SettingAction.Web("/account"), Row(m, SettingsCategory.Profile, "row-language").Action);
+        Assert.Equal(new SettingAction.Web("/account?section=language"), Row(m, SettingsCategory.Profile, "row-language").Action);
     }
 
     [Fact]
@@ -357,7 +378,7 @@ public class SettingsModelTests
         Assert.Equal(new SettingAction.Pick(new SettingPick.Language()), row.Action);
         // Automatic is the TV's own language, not the one picked.
         var panel = m.Panel(new SettingPick.Language());
-        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "简体中文", "繁體中文" }, panel.Choices.Select(c => c.Label));
+        Assert.Equal(new[] { "Automatic (English)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어" }, panel.Choices.Select(c => c.Label));
         Assert.Equal(3, panel.Focus);
         m.Choose(new SettingPick.Language(), 2);
         Assert.Equal("fr", account.DeviceLanguage);

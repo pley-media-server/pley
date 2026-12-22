@@ -7,7 +7,7 @@ using Pley.Tv.Core.Api;
 namespace Pley.Tv.Core.Live;
 
 /// <summary>
-/// Times of day as the TV writes them: "20:00" or "8:00 PM" by its culture, in its time zone
+/// Times of day as Settings' Time format writes them: "20:00" or "8:00 PM", in the TV's time zone
 /// (the Android app's rememberClock and dayOf). Times are unix seconds.
 /// </summary>
 public sealed class LiveClock
@@ -27,13 +27,13 @@ public sealed class LiveClock
 
     DateTime At(long seconds) => TimeZoneInfo.ConvertTimeFromUtc(DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime, zone);
 
-    /// <summary>"20:00", "8:00 PM".</summary>
-    public string Time(long seconds) => At(seconds).ToString("t", culture);
+    /// <summary>"20:00", "8:00 PM": the Time format picked, else the TV's clock (<see cref="DateFormats"/>).</summary>
+    public string Time(long seconds) => DateFormats.Time(At(seconds), culture);
 
     /// <summary>"20:00 – 21:00".</summary>
     public string Span(LiveProgram program) => $"{Time(program.Start)} – {Time(program.Stop)}";
 
-    /// <summary>"Today", "Tomorrow", "Yesterday", or the date in the culture's words: "Fri 30 Oct", "ven. 30 oct.".</summary>
+    /// <summary>"Today", "Tomorrow", "Yesterday", or the day as the Date format writes it with its weekday: "Fri 30 Oct", "ven. 30 oct.".</summary>
     public string Day(long seconds, long now)
     {
         var day = At(seconds).Date;
@@ -41,7 +41,7 @@ public sealed class LiveClock
         if (day == today) return LiveText.Today;
         if (day == today.AddDays(1)) return LiveText.Tomorrow;
         if (day == today.AddDays(-1)) return LiveText.Yesterday;
-        return At(seconds).ToString("ddd d MMM", culture);
+        return DateFormats.Date(At(seconds), DateForm.Weekday, culture);
     }
 
     /// <summary>Whether <paramref name="seconds"/> is midnight where the TV is: the guide's time header names the day there.</summary>
@@ -141,6 +141,18 @@ public static class LiveText
     public static string StartedLate => Strings.T("livetv.engine.late");
     public static string StreamEnded => Strings.T("livetv.engine.ended");
     public static string Stalled => Strings.T("livetv.engine.stalled");
+
+    /// <summary>Playback details: why a channel plays from its HLS, not as the provider sends it (Android's live_why_interlaced…).</summary>
+    public static string WhyInterlaced => Strings.T("livetv.details.whyInterlaced");
+
+    /// <summary>"This device doesn't play HEVC 10-bit video."</summary>
+    public static string WhyVideo(string codec) => Strings.T("livetv.details.whyVideo", ("codec", codec));
+
+    /// <summary>"This device doesn't play DTS audio."</summary>
+    public static string WhyAudio(string codec) => Strings.T("livetv.details.whyAudio", ("codec", codec));
+
+    /// <summary>After a channel's picture in its Playback details: "MPEG-2 · 720×576 · 25 fps · interlaced".</summary>
+    public static string Interlaced => Strings.T("livetv.details.interlaced");
 
     /// <summary>"The TV's player said: it stalled".</summary>
     public static string PlayerSaid(string detail) => Strings.T("livetv.engine.said", ("detail", detail));

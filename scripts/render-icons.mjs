@@ -15,7 +15,9 @@
 //   apps/desktop/src-tauri/icons/icon.ico   32 px first: Windows takes the first
 //                                           for the window, the taskbar and Alt-Tab
 //   apps/desktop/src-tauri/icons/icon.icns  on Apple's grid (an 824 plate in 1024,
-//                                           a soft shadow), as macOS draws its apps
+//                                           a soft shadow), as macOS draws its apps;
+//                                           the same as apps/server/assets/pley.icns,
+//                                           PleyServer.app's
 //   apps/apple/Pley/Assets.xcassets/AppIcon.appiconset/
 //                                           iPhone's and iPad's 1024 px, full bleed and
 //                                           opaque (the system rounds it), and the Mac's
@@ -36,9 +38,8 @@
 //                                           its top right corner: a profiling build's (its
 //                                           project packages it in the other's place)
 //   apps/webos/assets/icon.png, largeIcon.png
-//                                           LG's 80 and 130 px, full bleed on the
-//                                           tile's color, which appinfo.json's
-//                                           iconColor gives the TV's own tile
+//                                           LG's 80 and 130 px, the native Samsung
+//                                           app's named icon, full bleed
 //   apps/webos/assets/splash.png            LG's launch picture, 1920×1080
 //   apps/kodi/plugin.video.pley/resources/icon.png
 //                                           512 square, the tile's color out to the
@@ -76,6 +77,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { renderer } from "./svg-render.mjs";
+import { broadcastSafe } from "../apps/roku/scripts/broadcast-safe.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const logo = readFileSync(join(root, "apps/web/public/favicon.svg"), "utf8");
@@ -292,11 +294,27 @@ function icns(chunks) {
 }
 
 /**
+ * A pixel's color within Roku's broadcast-safe range, which Roku's
+ * certification (6.4) asks of its store artwork and splash screen
+ * (apps/roku/scripts/broadcast-safe.mjs): [r, g, b] in, [r, g, b] out.
+ */
+const safeColors = new Map();
+function broadcastSafePixel(r, g, b) {
+  const hex = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+  if (!safeColors.has(hex)) {
+    const safe = broadcastSafe(hex);
+    safeColors.set(hex, [1, 3, 5].map((at) => parseInt(safe.slice(at, at + 2), 16)));
+  }
+  return safeColors.get(hex);
+}
+
+/**
  * An opaque PNG from the browser (8-bit RGB or RGBA) again as a 24-bit RGB
  * PNG marked 72 dpi, as Samsung asks for its icons. Refuses a picture with
- * any pixel that isn't opaque, rather than dropping it.
+ * any pixel that isn't opaque, rather than dropping it. With [pixel], each
+ * pixel's color goes through it (Roku's broadcastSafePixel).
  */
-function rgb72(png) {
+function rgb72(png, pixel = null) {
   let at = 8;
   let width = 0;
   let height = 0;
@@ -334,6 +352,15 @@ function rgb72(png) {
   }
   if (channels === 4) {
     for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) throw new Error("a picture meant to be opaque has see-through pixels");
+  }
+  if (pixel) {
+    for (let i = 0; i < width * height; i++) {
+      const at = i * channels;
+      const [r, g, b] = pixel(pixels[at], pixels[at + 1], pixels[at + 2]);
+      pixels[at] = r;
+      pixels[at + 1] = g;
+      pixels[at + 2] = b;
+    }
   }
   // RGB rows, each as differences from the pixel on its left (filter 1), which suits flat color.
   const rowBytes = width * 3 + 1;
@@ -402,22 +429,21 @@ try {
 
   const mac = {};
   for (const size of [16, 32, 64, 128, 256, 512, 1024]) mac[size] = await r.png(MAC, size);
-  writeFileSync(
-    join(icons, "icon.icns"),
-    icns([
-      { type: "icp4", png: mac[16] },
-      { type: "icp5", png: mac[32] },
-      { type: "icp6", png: mac[64] },
-      { type: "ic07", png: mac[128] },
-      { type: "ic08", png: mac[256] },
-      { type: "ic09", png: mac[512] },
-      { type: "ic10", png: mac[1024] },
-      { type: "ic11", png: mac[32] },
-      { type: "ic12", png: mac[64] },
-      { type: "ic13", png: mac[256] },
-      { type: "ic14", png: mac[512] },
-    ]),
-  );
+  const macIcon = icns([
+    { type: "icp4", png: mac[16] },
+    { type: "icp5", png: mac[32] },
+    { type: "icp6", png: mac[64] },
+    { type: "ic07", png: mac[128] },
+    { type: "ic08", png: mac[256] },
+    { type: "ic09", png: mac[512] },
+    { type: "ic10", png: mac[1024] },
+    { type: "ic11", png: mac[32] },
+    { type: "ic12", png: mac[64] },
+    { type: "ic13", png: mac[256] },
+    { type: "ic14", png: mac[512] },
+  ]);
+  writeFileSync(join(icons, "icon.icns"), macIcon);
+  writeFileSync(join(root, "apps/server/assets/pley.icns"), macIcon);
 
   // Apple's: iPhone and iPad round the full-bleed picture themselves, as the web app's apple-touch-icon;
   // the Mac's are icon.icns's, one file for each size and scale the asset catalog names.
@@ -454,12 +480,12 @@ try {
   writeFileSync(join(native, "shared/res/icon.png"), rgb72(await r.png(named(512), 512, 512)));
   writeFileSync(join(native, "icon-debug.png"), rgb72(await r.png(named(512, 512, ribbon("DEBUG", "#facc15", "#0a1622")), 512, 512)));
 
-  // LG's: the logo at full size without its rounded corners, on the color appinfo.json's iconColor
-  // gives the TV's tile; and the launch picture with the mark's middle (32, 32 of the logo's 64)
-  // in the middle, 200 px wide.
+  // LG's: the native Samsung app's icon, the mark above the name, as the TV's apps bar shows the
+  // others' names; and the launch picture with the mark's middle (32, 32 of the logo's 64) in the
+  // middle, 200 px wide.
   const webos = join(root, "apps/webos/assets");
-  writeFileSync(join(webos, "icon.png"), rgb72(await r.png(maskable(80, 80 / 64), 80)));
-  writeFileSync(join(webos, "largeIcon.png"), rgb72(await r.png(maskable(130, 130 / 64), 130)));
+  writeFileSync(join(webos, "icon.png"), rgb72(await r.png(named(80), 80, 80)));
+  writeFileSync(join(webos, "largeIcon.png"), rgb72(await r.png(named(130), 130, 130)));
   writeFileSync(join(webos, "splash.png"), rgb72(await r.png(onTile(1920, 1080, 5, 960 - 32 * 5, 540 - 32 * 5), 1920, 1080)));
 
   // Kodi's: the favicon's mark where it is, in the Android icon's colors, without the rounded corners; the fanart a JPEG (Kodi's
@@ -468,13 +494,14 @@ try {
   writeFileSync(join(kodi, "icon.png"), rgb72(await r.png(maskable(512, 8, tvGlyph), 512)));
   writeFileSync(join(kodi, "fanart.jpg"), await r.jpeg(banner(1920, 1080), 1920, 1080, 90));
 
-  // Roku's home screen tiles, and splash screens on the app's background (components/shared/Ui.brs),
-  // as the manifest's splash_color.
+  // Roku's home screen tiles (its store artwork) and splash screens on Midnight's background, as the
+  // manifest's splash_color: every pixel within the broadcast-safe range Roku's certification asks of
+  // them (broadcastSafePixel), which apps/roku/scripts/broadcast-check.mjs holds them to.
   const roku = join(root, "apps/roku/images");
-  writeFileSync(join(roku, "icon_focus_fhd.png"), rgb72(await r.png(named(540, 405), 540, 405)));
-  writeFileSync(join(roku, "icon_focus_hd.png"), rgb72(await r.png(named(290, 218), 290, 218)));
+  writeFileSync(join(roku, "icon_focus_fhd.png"), rgb72(await r.png(named(540, 405), 540, 405), broadcastSafePixel));
+  writeFileSync(join(roku, "icon_focus_hd.png"), rgb72(await r.png(named(290, 218), 290, 218), broadcastSafePixel));
   for (const [name, width, height] of [["splash_fhd.png", 1920, 1080], ["splash_hd.png", 1280, 720], ["splash_sd.png", 720, 480]]) {
-    writeFileSync(join(roku, name), rgb72(await r.png(splash(width, height, "#16191e"), width, height)));
+    writeFileSync(join(roku, name), rgb72(await r.png(splash(width, height, "#0b0d10"), width, height), broadcastSafePixel));
   }
   // The Android TV app's banner, sharp on a 4K TV's home screen too.
   const res = join(root, "apps/android/app/src/main/res");

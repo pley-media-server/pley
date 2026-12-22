@@ -220,6 +220,7 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     // library
     ("GET", "/api/libraries", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}", Need::Scope(Library)),
+    ("GET", "/api/libraries/{id}/images/{kind}", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/items", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/filters", Need::Scope(Library)),
     ("GET", "/api/libraries/{id}/hubs", Need::Scope(Library)),
@@ -259,6 +260,7 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("POST", "/api/live/channels/{id}/watch", Need::Scope(Play)),
     ("GET", "/api/live/channels/{id}/stream.ts", Need::Scope(Play)),
     ("GET", "/api/live/sessions/{session}/plan", Need::Scope(Play)),
+    ("POST", "/api/live/sessions/{session}/smaller", Need::Scope(Play)),
     ("GET", "/api/live/sessions/{session}/{file}", Need::Scope(Play)),
     ("DELETE", "/api/live/sessions/{session}", Need::Scope(Play)),
     ("PUT", "/api/live/channels/{id}/favorite", Need::Scope(Play)),
@@ -370,6 +372,9 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     ("PATCH", "/api/libraries/{id}", Need::Scope(Server)),
     ("DELETE", "/api/libraries/{id}", Need::Scope(Server)),
     ("POST", "/api/libraries/{id}/scan", Need::Scope(Server)),
+    ("GET", "/api/libraries/{id}/artwork/cover", Need::Scope(Server)),
+    ("DELETE", "/api/libraries/{id}/artwork/cover", Need::Scope(Server)),
+    ("POST", "/api/libraries/{id}/artwork/cover/upload", Need::Scope(Server)),
     ("POST", "/api/fs", Need::Scope(Server)),
     // accounts and invitations
     ("GET", "/api/users", Need::Scope(Server)),
@@ -460,7 +465,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 135);
+        assert_eq!(APP_ROUTES.len(), 140);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

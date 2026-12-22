@@ -5,9 +5,10 @@ import { errorMessage } from "@/api/client";
 import { useResources } from "@/api/hooks";
 import type { ResourceClient, ResourceSample, Resources } from "@/api/types";
 import { SectionTitle, Skeleton } from "@/components/ui";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
+import { writeTime } from "@/i18n/dates";
 import { cn } from "@/lib/cn";
-import { formatBitrate, formatBytes } from "@/lib/format";
+import { formatBitrate, formatBytes, formatPercent } from "@/lib/format";
 
 /** What the charts span, as the server keeps it. */
 const WINDOW_MS = 5 * 60_000;
@@ -30,12 +31,6 @@ interface Series {
   text: (s: ResourceSample) => string;
   title?: string;
 }
-
-/** A share in the language shown: one decimal below 10%, "12%" above. */
-const percent = (n: number) => {
-  const digits = n === 0 || n >= 10 ? 0 : 1;
-  return new Intl.NumberFormat(currentLocale(), { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
-};
 
 /** Bytes a second, in bits as network speeds are given: "8.2 Mbps", "0 kbps". */
 const speed = (bytes: number) => formatBitrate(bytes * 8) || t("format.kbps", { n: 0 });
@@ -82,7 +77,7 @@ function Chart({
   detail,
   data,
   series,
-  marks = [percent(100), percent(50)],
+  marks = [formatPercent(100), formatPercent(50)],
 }: {
   title: string;
   detail: ReactNode;
@@ -212,7 +207,7 @@ function Chart({
               )}
               style={{ left: `${(x(shown.at) / W) * 100}%` }}
             >
-              <div className="mb-1 text-subtle tabular-nums">{new Date(shown.at).toLocaleTimeString(currentLocale())}</div>
+              <div className="mb-1 text-subtle tabular-nums">{writeTime(new Date(shown.at), undefined, { seconds: true })}</div>
               {series.map((s) => (
                 <div key={s.label} className="flex items-center gap-2">
                   <LineKey color={s.color} />
@@ -320,8 +315,8 @@ export function ResourcesSection() {
           detail={t("resources.processors", { count: data.cpus })}
           data={data}
           series={[
-            { label: "Pley", color: PLEY, value: (s) => s.pley_cpu / 100, text: (s) => percent(s.pley_cpu), title: pleyHint },
-            { label: system, color: SYSTEM, value: (s) => s.cpu / 100, text: (s) => percent(s.cpu) },
+            { label: "Pley", color: PLEY, value: (s) => s.pley_cpu / 100, text: (s) => formatPercent(s.pley_cpu), title: pleyHint },
+            { label: system, color: SYSTEM, value: (s) => s.cpu / 100, text: (s) => formatPercent(s.cpu) },
           ]}
         />
         <Chart

@@ -8,6 +8,84 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-22
+
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
+
+## [0.1.17] - 2026-12-16
+
+### Fixed
+
+- Video plays on Linux: the .deb and .rpm packages install GStreamer's
+  plugins.
+
+## [0.1.16] - 2026-12-12
+
+### Added
+
+- Japanese, for the server picker, downloads and notifications.
+- Korean, for the server picker, downloads and notifications.
+
+### Fixed
+
+- A notification in Chinese that gives the server's reason ends in "。", not
+  ".".
+
+## [0.1.15] - 2026-12-10
+
+### Added
+
+- Turkish, for the server picker, downloads and notifications.
+
+## [0.1.14] - 2026-12-06
+
+### Added
+
+- German, for the server picker, downloads and notifications.
+
+## [0.1.13] - 2026-12-04
+
+### Added
+
+- Polish for the server picker, the downloads and the request
+  notifications, in the language of the computer or the server's pages.
+
+## [0.1.12] - 2026-12-01
+
+### Fixed
+
+- macOS no longer says Pley is damaged when it is opened after it is
+  downloaded; it asks once, under Privacy & Security, to open it anyway.
+
+## [0.1.11] - 2026-11-28
+
+### Added
+
+- The window's title bar and icon follow the theme and accent the server's
+  web app shows, and are Midnight's on the list of servers.
+
+### Removed
+
+- The sleep timer is gone, from videos and audiobooks.
+
+## [0.1.10] - 2026-11-27
+
+### Added
+
+- Live TV plays HEVC and 10-bit channels as the provider sends them when
+  the computer decodes them, and has Playback details.
+- The sidebar can be narrowed to its icons by the button at its foot,
+  beside Settings, and stays as it was left. Narrowed, its icons show their
+  names in a tip on hover, as the remote's button and Sort libraries now do.
+
+### Fixed
+
+- A title whose size isn't known yet shows none, not "0 B".
+
+## [0.1.9] - 2026-11-25
+
 ### Changed
 
 - Where Dolby Vision needs another FFmpeg, the transcoder settings name
@@ -137,7 +215,17 @@ On a Mac:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-24...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
+[0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
+[0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
+[0.1.11]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
+[0.1.10]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
+[0.1.9]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-25
 [0.1.8]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24
 [0.1.7]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-22
 [0.1.6]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-20

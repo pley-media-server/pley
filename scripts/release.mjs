@@ -199,7 +199,7 @@ const LATEST = /(<!-- latest releases:[^\n]*-->\n)[\s\S]*?(\n<!-- \/latest relea
 /**
  * Each released unit's latest release, as README.md's pills: its short name
  * and its version, linked to the release that has it, in HTML as the badges
- * over them are. A unit with no release yet (the web Samsung app) has none. `texts` has a unit's CHANGELOG where it
+ * over them are. A unit with no release yet has none. `texts` has a unit's CHANGELOG where it
  * isn't the one on disk: the unit being bumped.
  */
 export function latestReleases(root = ROOT, texts = {}) {

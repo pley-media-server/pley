@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaLibraryInfo
 import androidx.media3.common.util.UnstableApi
 import app.pley.android.auth.Needs
+import app.pley.android.common.DateTimes
 import app.pley.android.common.UiText
 import app.pley.android.common.errorSentence
 import app.pley.android.common.perf.FrameRate
@@ -57,11 +60,16 @@ import app.pley.android.data.SubtitleFont
 import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyTv
 import app.pley.android.designsystem.PleyType
+import app.pley.android.designsystem.R as DesignR
 import app.pley.android.designsystem.TvSafeArea
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.formatWords
+import app.pley.android.designsystem.text.shownLocale
+import app.pley.android.designsystem.theme.Appearance
+import app.pley.android.designsystem.theme.accentNameRes
+import app.pley.android.designsystem.theme.nameRes
 import app.pley.android.model.SubtitleMode
 import app.pley.android.player.subtitles.CaptionLook
 import app.pley.android.screens.PleyGraphOwner
@@ -76,6 +84,7 @@ import app.pley.android.screens.account.SUBTITLE_MODES
 import app.pley.android.screens.account.TrackLanguages
 import app.pley.android.screens.diagnostics.DiagnosticsViewModel
 import app.pley.android.screens.onboarding.ProfileTile
+import app.pley.android.screens.settings.DateTimeLabels
 import app.pley.android.screens.settings.LanguageUiState
 import app.pley.android.screens.settings.LanguageViewModel
 import app.pley.android.screens.settings.SettingsUiState
@@ -96,6 +105,7 @@ internal enum class Category(val icon: PleyIcon) {
     Playback(PleyIcons.Play),
     Audio(PleyIcons.AudioLines),
     Display(PleyIcons.Captions),
+    Appearance(PleyIcons.Palette),
     Server(PleyIcons.Server),
     Diagnostics(PleyIcons.Activity),
     About(PleyIcons.Info),
@@ -105,6 +115,8 @@ internal enum class Category(val icon: PleyIcon) {
 /** The choice whose side panel is open. */
 private sealed interface Picking {
     data object Language : Picking
+    data object DateFormat : Picking
+    data object TimeFormat : Picking
     data object AudioLanguage : Picking
     data object SubtitleMode : Picking
     data object SubtitleLanguage : Picking
@@ -120,7 +132,7 @@ private sealed interface Picking {
 
 /**
  * The TV's settings, in two panes (design spec §4.8): the categories on
- * the left (Profile, Playback, Audio, Display, Server, Diagnostics,
+ * the left (Profile, Playback, Audio, Display, Appearance, Server, Diagnostics,
  * About, Sign out), the focused category's rows on the right. Focus on a
  * category shows its rows; Right or Select goes into them. Choices open a
  * side panel; switches toggle on Select. Sign out asks first, and "Manage
@@ -143,6 +155,8 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
     val memory = rememberFocusMemory()
     var shown by rememberSaveable { mutableStateOf(start) }
     var picking by remember { mutableStateOf<Picking?>(null) }
+    // Made again as a panel opens: its choices write the time it opened.
+    val dates = rememberDateTimeLabels(picking)
     var lastPicking by remember { mutableStateOf<Picking?>(null) }
     var web by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
@@ -251,6 +265,7 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
                         settingsModel,
                         language,
                         addresses,
+                        dates,
                         memory = memory,
                         requester = ::requester,
                         pick = pick,
@@ -271,7 +286,7 @@ internal fun TvSettingsScreen(start: Category = Category.Profile) {
                 )
             }
         }
-        Panels(picking, lastPicking, meState, settings, me, settingsModel, language, languageModel, onClose = { picking = null }, returnTo = lastPicking?.let { requester(rowKeyOf(it)) })
+        Panels(picking, lastPicking, meState, settings, me, settingsModel, language, languageModel, dates, onClose = { picking = null }, returnTo = lastPicking?.let { requester(rowKeyOf(it)) })
         web?.let { path ->
             // The address in use: away from home, a phone can't open a home address signed in at.
             val server = addresses.inUseUrl ?: meState.profile?.server.orEmpty()
@@ -304,6 +319,7 @@ private fun firstRowOf(c: Category, me: MeUiState): String = when (c) {
     Category.Playback -> "row-quality"
     Category.Audio -> "row-passthrough-${Settings.PASSTHROUGH_FORMATS.first()}"
     Category.Display -> "row-subtitle-size"
+    Category.Appearance -> "row-appearance"
     Category.Server -> "row-server"
     Category.Diagnostics -> "row-diagnostics"
     Category.About -> "row-version"
@@ -313,6 +329,8 @@ private fun firstRowOf(c: Category, me: MeUiState): String = when (c) {
 /** The row each panel goes back to. */
 private fun rowKeyOf(p: Picking): String = when (p) {
     Picking.Language -> "row-language"
+    Picking.DateFormat -> "row-date-format"
+    Picking.TimeFormat -> "row-time-format"
     Picking.AudioLanguage -> "row-audio"
     Picking.SubtitleMode -> "row-subtitles"
     Picking.SubtitleLanguage -> "row-subtitle-language"
@@ -334,6 +352,7 @@ private fun LazyListScope.pane(
     model: SettingsViewModel,
     language: LanguageUiState,
     addresses: AddressesUiState,
+    dates: DateTimeLabels,
     memory: app.pley.android.ui.tv.kit.FocusMemory,
     requester: (String) -> FocusRequester,
     pick: (Picking) -> Unit,
@@ -355,7 +374,7 @@ private fun LazyListScope.pane(
             val profile = me.profile
             if (profile?.canSwitch == true) {
                 item(key = "row-switch", contentType = SETTING_ROW) {
-                    TvSettingRow(stringResource(R.string.tv_account_switch_profile), onClick = { onRestart(PleyKey.Profiles()) }, icon = PleyIcons.Users, chevron = true, modifier = keyed("row-switch"))
+                    TvSettingRow(stringResource(R.string.tv_account_switch_profile), onClick = { onOpen(PleyKey.Profiles()) }, icon = PleyIcons.Users, chevron = true, modifier = keyed("row-switch"))
                 }
             }
             val defaults = me.trackDefaults
@@ -366,7 +385,7 @@ private fun LazyListScope.pane(
                     stringResource(R.string.tv_account_audio_language),
                     value = if (defaults == null) null else (TrackLanguages.nameOf(defaults.defaults.audioLanguage, formatWords()) ?: stringResource(R.string.tv_account_file_default)) + if (editable) "" else " · $webOnly",
                     icon = PleyIcons.AudioLines,
-                    onClick = { if (editable) pick(Picking.AudioLanguage) else onWeb("/account") },
+                    onClick = { if (editable) pick(Picking.AudioLanguage) else onWeb("/account?section=language") },
                     modifier = keyed("row-audio"),
                 )
             }
@@ -376,7 +395,7 @@ private fun LazyListScope.pane(
                     stringResource(R.string.tv_account_subtitles),
                     value = defaults?.let { stringResource(modeLabel(it.defaults.subtitleMode)) + if (editable) "" else " · $webOnly" },
                     icon = PleyIcons.Captions,
-                    onClick = { if (editable) pick(Picking.SubtitleMode) else onWeb("/account") },
+                    onClick = { if (editable) pick(Picking.SubtitleMode) else onWeb("/account?section=language") },
                     modifier = keyed("row-subtitles"),
                 )
             }
@@ -387,7 +406,7 @@ private fun LazyListScope.pane(
                         stringResource(R.string.tv_account_subtitle_language),
                         value = (TrackLanguages.nameOf(defaults.defaults.subtitleLanguage, formatWords()) ?: stringResource(R.string.tv_account_same_as_audio)) + if (editable) "" else " · $webOnly",
                         icon = PleyIcons.Captions,
-                        onClick = { if (editable) pick(Picking.SubtitleLanguage) else onWeb("/account") },
+                        onClick = { if (editable) pick(Picking.SubtitleLanguage) else onWeb("/account?section=language") },
                         modifier = keyed("row-subtitle-language"),
                     )
                 }
@@ -403,6 +422,25 @@ private fun LazyListScope.pane(
                         modifier = keyed("row-language"),
                     )
                 }
+            }
+            // How dates and times are written, on this TV alone.
+            item(key = "row-date-format", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(ScreensR.string.dates_date_format),
+                    value = dates.date(s.dateFormat),
+                    icon = PleyIcons.CalendarDays,
+                    onClick = { pick(Picking.DateFormat) },
+                    modifier = keyed("row-date-format"),
+                )
+            }
+            item(key = "row-time-format", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(ScreensR.string.dates_time_format),
+                    value = dates.time(s.timeFormat),
+                    icon = PleyIcons.Clock,
+                    onClick = { pick(Picking.TimeFormat) },
+                    modifier = keyed("row-time-format"),
+                )
             }
             item(key = "row-history", contentType = SETTING_ROW) {
                 TvSettingRow(stringResource(R.string.tv_account_history), onClick = { onOpen(PleyKey.History) }, icon = PleyIcons.History, chevron = true, modifier = keyed("row-history"))
@@ -565,6 +603,29 @@ private fun LazyListScope.pane(
                 )
             }
         }
+        Category.Appearance -> {
+            // Both open its page, the themes as previews then the accents (docs/THEMES.md); Accent with focus on them.
+            item(key = "row-appearance", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(DesignR.string.appearance_theme),
+                    value = stringResource(Appearance.theme.nameRes),
+                    icon = PleyIcons.Palette,
+                    chevron = true,
+                    onClick = { onOpen(PleyKey.Appearance()) },
+                    modifier = keyed("row-appearance"),
+                )
+            }
+            item(key = "row-accent", contentType = SETTING_ROW) {
+                TvSettingRow(
+                    stringResource(DesignR.string.appearance_accent),
+                    value = stringResource(accentNameRes(Appearance.accent)),
+                    icon = PleyIcons.Droplet,
+                    chevron = true,
+                    onClick = { onOpen(PleyKey.Appearance(accent = true)) },
+                    modifier = keyed("row-accent"),
+                )
+            }
+        }
         Category.Server -> {
             item(key = "row-server", contentType = SETTING_ROW) {
                 TvSettingRow(
@@ -695,6 +756,20 @@ private fun DeviceFacts() {
     }
 }
 
+/**
+ * The Date and Time format choices' words, with today's date and the time now; made again as [open], the language
+ * shown, the server's default formats (Automatic's) or the device's clock setting changes.
+ */
+@Composable
+private fun rememberDateTimeLabels(open: Picking?): DateTimeLabels {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = shownLocale()
+    val server by DateTimes.serverFormats.collectAsState()
+    val clock = DateTimes.writing.collectAsState().value.clockChanges
+    return remember(context, resources, locale, open, server, clock) { DateTimeLabels(resources, context, locale, server) }
+}
+
 /** The side panels of the choices; [shown] stays drawn while the panel slides away. */
 @Composable
 private fun Panels(
@@ -706,6 +781,7 @@ private fun Panels(
     settings: SettingsViewModel,
     language: LanguageUiState,
     languageModel: LanguageViewModel,
+    dates: DateTimeLabels,
     onClose: () -> Unit,
     returnTo: FocusRequester?,
 ) {
@@ -721,6 +797,24 @@ private fun Panels(
             language.choices.map { TvChoice(it, language.label(it).asString()) },
             language.chosen,
             languageModel::choose,
+            onClose,
+            returnTo,
+        )
+        Picking.DateFormat -> TvChoicePanel(
+            visible,
+            stringResource(ScreensR.string.dates_date_format),
+            dates.dateStyles.map { TvChoice(it, dates.date(it)) },
+            s.dateFormat,
+            settings::setDateFormat,
+            onClose,
+            returnTo,
+        )
+        Picking.TimeFormat -> TvChoicePanel(
+            visible,
+            stringResource(ScreensR.string.dates_time_format),
+            dates.timeStyles.map { TvChoice(it, dates.time(it)) },
+            s.timeFormat,
+            settings::setTimeFormat,
             onClose,
             returnTo,
         )
@@ -834,6 +928,7 @@ private fun categoryLabel(c: Category): String = stringResource(
         Category.Playback -> R.string.tv_settings_playback
         Category.Audio -> R.string.tv_settings_audio
         Category.Display -> R.string.tv_settings_display
+        Category.Appearance -> DesignR.string.appearance_title
         Category.Server -> R.string.tv_settings_server
         Category.Diagnostics -> R.string.tv_settings_diagnostics
         Category.About -> R.string.tv_settings_about

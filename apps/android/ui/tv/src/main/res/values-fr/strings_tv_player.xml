@@ -10,7 +10,6 @@
     <string name="tv_player_chapters">Chapitres</string>
     <string name="tv_player_info">Infos</string>
 
-    <string name="tv_player_ends_at">Se termine à %1$s</string>
     <string name="tv_player_intro">Intro</string>
     <string name="tv_player_credits">Générique</string>
     <string name="tv_player_seek_back">−%1$d s</string>
@@ -37,6 +36,7 @@
     </plurals>
 
     <string name="tv_player_play_now">Lire maintenant</string>
+    <string name="tv_player_play_now_in">Lire maintenant (%1$d)</string>
     <string name="tv_player_cancel">Annuler</string>
     <string name="tv_player_next_in">Suivant dans %1$d</string>
 

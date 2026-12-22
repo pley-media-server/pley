@@ -15,6 +15,7 @@ Read the doc for the part you touch; they say how things work and why.
 | Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md) |
 | Transcoder and its protocol | [docs/TRANSCODER.md](docs/TRANSCODER.md) |
 | Quality, Automatic, playback decisions | [docs/QUALITY.md](docs/QUALITY.md) |
+| Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
 | Data folder, caches, backups | [docs/STORAGE.md](docs/STORAGE.md) |
 | Plex- and Jellyfin-compatible APIs, tokens for other apps | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
 | Android, Kodi, Roku, Samsung and LG apps | [docs/ANDROID.md](docs/ANDROID.md), [docs/KODI.md](docs/KODI.md), [docs/ROKU.md](docs/ROKU.md), [docs/TV_PLATFORMS.md](docs/TV_PLATFORMS.md) (Samsung), [docs/LG.md](docs/LG.md) |
@@ -45,29 +46,41 @@ too, each app's workflow when that app changes.
 | Docker image | built and checked by CI (`.github/workflows/server.yml`) |
 
 **Languages.** The server and every app (web and desktop, Samsung, LG,
-Android, Apple, Kodi and Roku) are in English, French, Spanish and Simplified
-and Traditional Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`; Apple's catalogs
-use `zh-Hans` and `zh-Hant`). As the last step of a change, put every word
-people read in each language: no text written into the code. Where each keeps
-its words:
+Android, Apple, Kodi and Roku) are in English, French, Spanish, German,
+Polish, Turkish, Simplified and Traditional Chinese, Japanese and Korean
+(`en`, `fr`, `es`, `de`, `pl`, `tr`, `zh-CN`, `zh-TW`, `ja`, `ko`; Apple's catalogs use
+`zh-Hans` and `zh-Hant`). As the last step of a change, put every word people read in each
+language: no text written into the code. Where each keeps its words:
 
 | App | Words | How |
 |---|---|---|
-| Web and desktop | `apps/web/src/i18n/locales/<language>/<namespace>.json`, `apps/desktop/src/locales/<language>.json` | i18next: `t("key")`, `{{name}}` for values, `_one`/`_other` for counts, plus `_many` in French and Spanish; in `<Trans>`, tags named for what they mark, such as `<settings>`, since HTML's `<link>` reads as empty |
+| Web and desktop | `apps/web/src/i18n/locales/<language>/<namespace>.json`, `apps/desktop/src/locales/<language>.json` | i18next: `t("key")`, `{{name}}` for values, `_one`/`_other` for counts, plus `_many` in French and Spanish and `_few` and `_many` in Polish; in `<Trans>`, tags named for what they mark, such as `<settings>`, since HTML's `<link>` reads as empty |
 | Server | `apps/server/locales/<language>.json` | `i18n::t(language, "key")`; `t_with` for `{{name}}` values, `t_count` for counts |
 | Samsung, web | `packages/tv/src/i18n/locales/<language>/<area>.json` | its own `t("key")` and `<Trans>`, in i18next's format |
 | Samsung, native | `apps/tizen-native/src/Pley.Tv.Core/Locales/<language>/<area>.json` | `Strings.T`, `Strings.Count`, in i18next's format |
 | LG | `apps/webos/crates/i18n/locales/<language>/<area>.json` | `pley_i18n::t!("area.key")`, checked against the English catalogs as the code builds; `t!("key", name = value)` for `{{name}}`, `count = n` for counts (in i18next's format) |
-| Android | `apps/android/**/src/main/res/values{,-fr,-es,-zh-rCN,-zh-rTW}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish; only other in Chinese); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
-| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,zh_cn,zh_tw}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: three ids in a row, one, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
+| Android | `apps/android/**/src/main/res/values{,-fr,-es,-de,-pl,-tr,-zh-rCN,-zh-rTW,-ja,-ko}/strings_<area>.xml` | Android resources: `stringResource`, `pluralStringResource` (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese, Japanese and Korean); `UiText` for words made where nothing is drawn; the format functions' words from `formatWords` |
+| Kodi | `apps/kodi/plugin.video.pley/resources/language/resource.language.{en_gb,fr_fr,es_es,de_de,pl_pl,tr_tr,zh_cn,zh_tw,ja_jp,ko_kr}/strings.po` | Kodi's .po files, read by the add-on itself (`i18n.py`): `kodi.text("name")` by the names in `kodi.TEXT`, `kodi.count("name", n)` for counts (`kodi.COUNTS`: four ids in a row, one, few, many and other); `%s` for values, `{name}` where languages order them differently; the windows' XML through `layout.WORDS` |
 | Roku | `apps/roku/locales/<language>/<area>.json` | its own `t("area.key")` (`components/lib/I18n.brs`), in i18next's format; component XML sets no text, the code does |
-| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish; only other in Chinese); `python3 apps/apple/scripts/check-strings.py` checks them |
+| Apple | `apps/apple/{Pley,tvOS,TopShelf}/Localizable.xcstrings`, and `Localizable.xcstrings` in each PleyKit module with words | String Catalogs, the English the key: SwiftUI's literals (`Text("…")`, and `Text("…", bundle: .module)` in a module), `localized("…")` for words made in code, plural variations for counts (one and other, plus many in French and Spanish, few and many in Polish; only other in Chinese, Japanese and Korean); `python3 apps/apple/scripts/check-strings.py` checks them |
 
 Write English first, then the other languages as a native speaker would
 put them, in Pley's tone, and check that they fit where the TVs' fixed
-layouts show them. Chinese counts every number the same way: one `other`
-form in each app, the same words in Kodi's three count ids. Dates and
-numbers go through the language shown:
+layouts show them. Chinese, Japanese and Korean count every number the
+same way: one `other` form in each app, the same words in Kodi's four count
+ids. Japanese puts the counter in the words ("{{count}}話",
+"アルバム{{count}}枚"), writes 。 and 「」 in sentences, and no space beside
+"Pley". Korean puts the counter in the words ("영화 {{count}}편"), and
+never a particle right after a `{{value}}`, whose last sound decides it
+(은/는, 이/가, 을/를): it rewords instead ("로그인됨: {{name}}"). Polish counts in
+four forms, as CLDR has them: one (1), few (2–4, 22–24…, but not 12–14), many
+(0, 5–21, 25…) and other (a fraction); where English has `_one` and `_other`,
+Polish has all four. German counts as English does, in `one` and `other`
+(Kodi's four count ids: one, other, other, other). Turkish counts so too,
+but keeps the noun singular after a number ("5 bölüm"), so its two forms are
+often the same words; it never puts a suffix on a `{{value}}`, whose ending
+it can't know ("Son eklenenler: {{library}}"). Dates and numbers go
+through the language shown:
 `currentLocale()` (`@/i18n`) on the web, `formatNumber`/`formatDate` in
 `packages/tv`, `Strings.Culture` in the native app, `pley_i18n::number`
 and `decimal` in the LG app, `shownLocale()` and `formatWords` on
@@ -132,6 +145,16 @@ Contributor License Agreement ([CONTRIBUTING.md](CONTRIBUTING.md),
   bounded and checked: sizes, paths, formats. Pictures are served only as
   JPEG, PNG, WebP or GIF, never SVG or HTML from Pley's address.
 - No secrets, tokens or personal data in logs, code, tests or docs.
+
+**Themes** ([docs/THEMES.md](docs/THEMES.md)). Every theme must be
+readable by everyone, balanced and considered down to its last detail. The
+web app draws only in the theme's colors (white and black only on pictures
+and video), and `palettes.test.ts` holds every theme to WCAG's contrast. A
+new theme or a color change keeps it passing, and gets looked at over
+pictures in a dark and a light theme. Each profile keeps its own theme on
+each device. Every app that offers themes, TV apps included, draws the same
+themes and accents from `packages/themes/themes.json`, which its tests hold
+it to; one that doesn't says so in its doc.
 
 **Every app.** A feature people see is expected on every app (web and
 desktop, Android phone and TV, Samsung, LG, Kodi, Roku), the same way,
@@ -256,5 +279,11 @@ no area fits, and say why in the pull request.
 
 - On Windows, run `cargo` from PowerShell: Git Bash's `link` can shadow
   MSVC's linker.
+- When `mbx` is on `PATH` (mr boxington, a build cache for Rust:
+  [DEVELOPMENT.md](docs/DEVELOPMENT.md#requirements)), build, check, lint
+  and test Rust through it: `mbx clippy`, `mbx test`, `mbx nextest run` take
+  Cargo's arguments. A worktree then takes the crates another one already
+  compiled from mbx's store instead of compiling them again. `cargo fmt` stays
+  `cargo`; without `mbx`, run the checks' `cargo` commands as they are.
 - Debug builds of the server read the web app from `apps/web/dist`, so
   `bun run build` shows up without recompiling the server.

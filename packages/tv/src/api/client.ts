@@ -1,6 +1,6 @@
 import { atHome, origin } from "../auth/addresses";
 import { NOT_YOUR_SERVER, SignedOutError, type Tokens } from "../auth/tokens";
-import { language, t, type Language } from "../i18n";
+import { capitalFirst, language, t, type Language } from "../i18n";
 import { Cancel, NetworkError, TIMED_OUT, withQuery, type HttpRequest, type HttpResponse, type Transport } from "../net/transport";
 import type {
   Collection,
@@ -41,6 +41,7 @@ import type {
   RequestList,
   RequestStatus,
   RequestSummary,
+  SessionPlan,
   SessionStatus,
   SubtitleMode,
   SubtitleResult,
@@ -104,7 +105,7 @@ export function isApiError(e: unknown, status?: number): e is ApiError {
 /** What to show for an error, as a sentence. */
 export function errorMessage(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  return text ? capitalFirst(text) : text;
 }
 
 /**
@@ -646,6 +647,19 @@ export class Api {
         if (isApiError(e, 410)) return e.message;
         throw e;
       },
+    );
+  }
+
+  /**
+   * What the channel a session watches is, and what the transcoder makes of
+   * it, for the player's details: null while the transcoder hasn't said.
+   * The server waits up to 3 s the first time; asked again it answers at
+   * once, with the provider's bitrate as it is now. What an older server
+   * leaves out reads as not known.
+   */
+  livePlan(session: string, cancel?: Cancel): Promise<SessionPlan | null> {
+    return this.get<Partial<SessionPlan> | null>(`/api/live/sessions/${encodeURIComponent(session)}/plan`, { cancel, timeoutMs: 8_000 }).then((plan) =>
+      plan ? ({ bit_depth: null, out_height: null, video_kbps: null, kbps: 0, ...plan } as SessionPlan) : null,
     );
   }
 

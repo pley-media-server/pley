@@ -50,6 +50,14 @@ private func group(_ name: String, _ count: Int = 1) -> LiveGroup {
         #expect(one.regions.isEmpty && one.others.count == 3)
     }
 
+    @Test func aSearchFindsTurkishsDottedAndDotlessIWithAPlainIOrI() {
+        let turkish = [group("TR| İSTANBUL", 3), group("TR| Işıklar", 2)]
+        #expect(LiveTvRules.foundGroups(turkish, query: "istanbul").map(\.label) == ["İSTANBUL"])
+        #expect(LiveTvRules.foundGroups(turkish, query: "IŞIK").map(\.label) == ["Işıklar"])
+        #expect(LiveTvRules.foundGroups([group("TÜRKİYE")], query: "türkiye").count == 1)
+        #expect(LiveTvRules.foundGroups(turkish, query: " ").isEmpty)
+    }
+
     @Test func regionsAreSplitAsProvidersWriteThem() {
         #expect(LiveTvRules.splitRegion("UK| Sport")! == ("UK", "Sport"))
         #expect(LiveTvRules.splitRegion("[FR] Info")! == ("FR", "Info"))
@@ -139,8 +147,11 @@ private func group(_ name: String, _ count: Int = 1) -> LiveGroup {
         #expect(await eventually { paging.pages[0] != nil })
         #expect(paging.pages[0]?.favorite == false)
         server.refuseLiveFavorite(status: 500)
+        // The refusal waits until the favorite has shown: a server this near answers within a poll.
+        server.hold(path: "/api/live/channels/1/favorite", method: "PUT")
         let saving = Task { try? await live.setFavorite(1, true) }
         #expect(await eventually { paging.pages[0]?.favorite == true })
+        server.release(path: "/api/live/channels/1/favorite", method: "PUT")
         await saving.value
         #expect(await eventually { paging.pages[0]?.favorite == false })
     }
@@ -332,6 +343,32 @@ private func group(_ name: String, _ count: Int = 1) -> LiveGroup {
         #expect(await eventually { server.liveSessions.values.sorted() == [1] })
         model.close()
         #expect(await eventually { server.liveSessions.isEmpty })
+    }
+
+    @Test func playbackDetailsShowThePlanOnceTheServerKnowsIt() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let live = try await liveRepository(server)
+        let playback = LivePlayback(live: live, clientId: "apple-test", engines: { QuietLiveEngine() })
+        let model = LivePlayerModel(request: LiveRequest(channelId: 1, category: .all), live: live,
+                                    playback: playback, planEvery: .milliseconds(50))
+        defer { model.close() }
+        #expect(await eventually { playback.sessionId != nil })
+        #expect(model.plan == nil)
+        // The server doesn't know it yet: nothing to show, and it is asked again.
+        server.setLivePlanKnown(false)
+        model.showDetails()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(model.plan == nil)
+        server.setLivePlanKnown(true)
+        #expect(await eventually { model.plan?.video == "copy" })
+        // Another channel: the plan is its own session's.
+        let first = playback.sessionId
+        let other = try await live.channel(2)
+        model.tune(other)
+        #expect(await eventually { playback.sessionId != nil && playback.sessionId != first })
+        #expect(await eventually { model.plan?.video == "copy" })
+        model.hideDetails()
     }
 
     @Test func liveAndVideoAreNeverOpenTogether() async throws {

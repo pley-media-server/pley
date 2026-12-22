@@ -25,7 +25,7 @@ use crate::metrics::Metrics;
 use crate::mks;
 use crate::plan::{
     MAX_DURATION_MS, PLACEBO_CURVE, PLACEBO_FALLBACK_PEAK, PLACEBO_STATIC_PEAK, TextSource, ZSCALE_TONEMAP,
-    placebo_still_options, untagged_hdr_fix,
+    placebo_still_options, tonemapx_still, untagged_hdr_fix,
 };
 use crate::probe::Prober;
 use crate::util::{MEDIA_INPUT_OPTIONS, file_key, input_arg, input_options, secs, touch, write_atomically};
@@ -172,7 +172,7 @@ impl Extractor {
             Some(d) if d > 2_000 => at.clamp(0, d - 1_000),
             _ => at.max(0),
         };
-        let width = req.width.unwrap_or(640).clamp(64, 1920);
+        let width = req.width.unwrap_or(640).clamp(64, 1920) & !1;
         let plain = Picture::plain(width);
         let picture = if req.hdr {
             Picture::hdr(width, media.as_deref().and_then(MediaInfo::video), &self.ff.caps)
@@ -1790,10 +1790,12 @@ impl Picture {
     }
 
     /// HDR tone-mapped to SDR the best way available. Dolby Vision without a
-    /// compatible base layer (profile 5) only gets its colors right through
-    /// libplacebo, which applies the RPU; other HDR is cheaper on the CPU with
-    /// zimg, given the color properties it needs. libplacebo tone maps as it
-    /// does the video ([`PLACEBO_FALLBACK_PEAK`]).
+    /// compatible base layer (profile 5) gets its colors right through
+    /// libplacebo, which applies the RPU, or else `tonemapx`, which does
+    /// too; other HDR is cheaper on the CPU, with tonemapx at the picture's
+    /// size as transcodes tone map it, or with zimg, given the color
+    /// properties it needs. libplacebo tone maps as it does the video
+    /// ([`PLACEBO_FALLBACK_PEAK`]).
     fn hdr(width: u32, video: Option<&MediaStream>, caps: &Capabilities) -> Self {
         let placebo = caps.tonemappers.contains(&Tonemapper::Libplacebo);
         let zscale = caps.tonemappers.contains(&Tonemapper::Zscale);
@@ -1807,6 +1809,14 @@ impl Picture {
                 ),
                 tone_mapped: true,
             };
+        }
+        if zscale && caps.tonemapx {
+            let filters: Vec<String> = video
+                .and_then(untagged_hdr_fix)
+                .into_iter()
+                .chain([format!("scale={width}:-2:flags=bicubic"), tonemapx_still(video, caps)])
+                .collect();
+            return Self { init: &[], vf: filters.join(","), tone_mapped: true };
         }
         if zscale {
             let filters: Vec<String> = video
@@ -1868,30 +1878,76 @@ const MAX_CAPTURE_LOG: usize = 1 << 20;
 /// pictures are tens of megabytes).
 const MAX_EXTRACTED: u64 = 512 << 20;
 
+/// How long a capture waits for the rest of FFmpeg's output and log once
+/// FFmpeg has ended by itself: what's left in the pipes comes at once,
+/// unless a program it started holds them open.
+const CAPTURE_DRAIN_WAIT: Duration = Duration::from_secs(2);
+
 /// Run ffmpeg, returning stdout. Non-zero exit becomes `ApiError::Failed`;
 /// output past [`MAX_CAPTURE`] stops it.
 pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Duration) -> ApiResult<(Vec<u8>, String)> {
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    crate::util::ProcessTree::prepare(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {e}")))?;
+    // Whatever ends this (a stop below, or the caller giving up) ends what
+    // FFmpeg started too.
+    let mut tree = crate::util::ProcessTree::of(&child);
     let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
         return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg's output isn't piped")));
     };
     // The log is read on its own, so that a full pipe never holds ffmpeg up.
-    let log = tokio::spawn(read_capped(stderr, MAX_CAPTURE_LOG, true));
+    let mut log = tokio::spawn(async move {
+        let mut log = Vec::new();
+        read_capped(stderr, MAX_CAPTURE_LOG, true, &mut log).await.map(|_| log)
+    });
+    let mut out = Vec::new();
+    // Its output, its exit status and whether it wrote too much. FFmpeg's
+    // end is watched for alongside its output: a program it started (on
+    // Windows, any: it takes every handle FFmpeg can pass on) may hold the
+    // output open after it, and the output is then taken as it is.
     let run = async {
-        let (stdout, over) = read_capped(stdout, MAX_CAPTURE, false).await?;
-        if over {
-            let _ = child.kill().await;
-            return Ok((stdout, None));
-        }
-        child.wait().await.map(|status| (stdout, Some(status)))
+        let read = read_capped(stdout, MAX_CAPTURE, false, &mut out);
+        tokio::pin!(read);
+        let (status, over) = tokio::select! {
+            over = &mut read => (None, over?),
+            status = child.wait() => {
+                let status = status?;
+                tree.ended();
+                let over = tokio::time::timeout(CAPTURE_DRAIN_WAIT, &mut read).await.unwrap_or(Ok(false))?;
+                (Some(status), over)
+            }
+        };
+        let status = match (status, over) {
+            (_, true) => None,
+            (Some(status), false) => Some(status),
+            (None, false) => {
+                let status = child.wait().await?;
+                tree.ended();
+                Some(status)
+            }
+        };
+        Ok::<_, std::io::Error>(status)
     };
     let result = tokio::time::timeout(timeout, run).await;
-    let stderr = match log.await {
-        Ok(Ok((log, _))) => String::from_utf8_lossy(&log).trim().to_owned(),
-        _ => String::new(),
+    // The log is read only when FFmpeg ended by itself, and for a while.
+    // Out of time, over the most kept or its output unreadable, it's
+    // stopped with what it started and its log isn't waited for: a program
+    // it started may hold it open until that ends (never, if it hangs).
+    let stderr = if matches!(result, Ok(Ok(Some(_)))) {
+        match tokio::time::timeout(CAPTURE_DRAIN_WAIT, &mut log).await {
+            Ok(Ok(Ok(log))) => String::from_utf8_lossy(&log).trim().to_owned(),
+            _ => String::new(),
+        }
+    } else {
+        tree.kill();
+        let _ = child.start_kill();
+        // Its end is waited for, a while: until then, on Windows, the
+        // caller can't remove the files it wrote (a pass's `.part`).
+        let _ = tokio::time::timeout(CAPTURE_DRAIN_WAIT, child.wait()).await;
+        String::new()
     };
-    let (stdout, status) = result
+    log.abort();
+    let status = result
         .map_err(|_| ApiError::Timeout("ffmpeg took too long".into()))?
         .map_err(|e: std::io::Error| ApiError::Internal(e.into()))?;
     let Some(status) = status else {
@@ -1901,29 +1957,30 @@ pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Durat
         let message = stderr.lines().last().unwrap_or("ffmpeg failed").to_owned();
         return Err(ApiError::Failed(message));
     }
-    Ok((stdout, stderr))
+    Ok((out, stderr))
 }
 
-/// What `reader` gives, up to `max` bytes: and whether there was more, which
-/// is read and dropped with `drain`, else left (the writer is stopped).
+/// Reads `reader` into `kept`, up to `max` bytes: and says whether there was
+/// more, which is read and dropped with `drain`, else left (the writer is
+/// stopped). What was read stays in `kept` when this is dropped unfinished.
 async fn read_capped(
     mut reader: impl tokio::io::AsyncRead + Unpin,
     max: usize,
     drain: bool,
-) -> std::io::Result<(Vec<u8>, bool)> {
+    kept: &mut Vec<u8>,
+) -> std::io::Result<bool> {
     use tokio::io::AsyncReadExt;
-    let mut kept = Vec::new();
     let mut chunk = vec![0; 64 << 10];
     let mut over = false;
     loop {
         let n = reader.read(&mut chunk).await?;
         if n == 0 {
-            return Ok((kept, over));
+            return Ok(over);
         }
         if kept.len() + n > max {
             over = true;
             if !drain {
-                return Ok((kept, true));
+                return Ok(true);
             }
         } else {
             kept.extend_from_slice(&chunk[..n]);
@@ -2091,8 +2148,38 @@ mod tests {
         };
         let placebo = caps(&[Tonemapper::Libplacebo]);
         assert!(Picture::hdr(640, Some(&fel), &placebo).vf.ends_with(":apply_dolbyvision=0"));
-        let mel = MediaStream { dv_el: Some(pley_transcoder_api::DolbyVisionLayer::Mel), ..fel };
+        let mel = MediaStream { dv_el: Some(pley_transcoder_api::DolbyVisionLayer::Mel), ..fel.clone() };
         assert!(!Picture::hdr(640, Some(&mel), &placebo).vf.contains("apply_dolbyvision"));
+
+        // tonemapx, where FFmpeg has it, at the picture's size, as
+        // transcodes tone map: by the peak HDR10's metadata gives, profile 7's
+        // base layer alone. Profile 5 still goes to libplacebo where it is,
+        // and to tonemapx, which reshapes it, where it isn't.
+        let tonemapx = |tonemappers: &[Tonemapper]| Capabilities { tonemapx: true, ..caps(tonemappers) };
+        let curve = "tonemapx=tonemap=bt2390:desat=0:t=bt709:m=bt709:p=bt709:r=tv";
+        let bright = MediaStream { hdr10_metadata: Some(true), hdr10_peak: Some(4000), ..hdr10.clone() };
+        let picture = Picture::hdr(640, Some(&bright), &tonemapx(&[Tonemapper::Libplacebo, Tonemapper::Zscale]));
+        assert_eq!(picture.vf, format!("scale=640:-2:flags=bicubic,{curve}:peak=400:apply_dovi=0:format=yuv420p"));
+        assert!(picture.init.is_empty() && picture.tone_mapped);
+        let fel = MediaStream { hdr10_peak: Some(1000), ..fel };
+        let picture = Picture::hdr(640, Some(&fel), &tonemapx(&[Tonemapper::Zscale]));
+        assert!(picture.vf.ends_with(":peak=100:apply_dovi=0:format=yuv420p"), "{picture:?}");
+        let both = tonemapx(&[Tonemapper::Libplacebo, Tonemapper::Zscale]);
+        assert!(Picture::hdr(640, Some(&p5), &both).vf.starts_with("libplacebo="));
+        let picture = Picture::hdr(640, Some(&p5), &tonemapx(&[Tonemapper::Zscale]));
+        assert_eq!(
+            picture.vf,
+            format!(
+                "setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc,scale=640:-2:flags=bicubic,\
+                 {curve}:format=yuv420p"
+            )
+        );
+
+        // tonemap_lut where FFmpeg has it, as transcodes; profile 5 still
+        // reshaped by tonemapx.
+        let lut = Capabilities { tonemap_lut: true, ..tonemapx(&[Tonemapper::Zscale]) };
+        assert_eq!(Picture::hdr(640, Some(&bright), &lut).vf, "scale=640:-2:flags=bicubic,tonemap_lut=format=yuv420p");
+        assert!(Picture::hdr(640, Some(&p5), &lut).vf.ends_with(&format!("{curve}:format=yuv420p")));
     }
 
     /// An extractor whose FFmpeg is `ffmpeg` and whose ffprobe doesn't exist.
@@ -2167,6 +2254,90 @@ mod tests {
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
         path
+    }
+
+    /// A program in `dir` that runs `unix`, a shell script's body, or
+    /// `windows`, a `.cmd`'s.
+    fn program(dir: &Path, unix: &str, windows: &str) -> PathBuf {
+        let (path, script) = if cfg!(windows) {
+            (dir.join("program.cmd"), format!("@echo off\r\n{}\r\n", windows.replace('\n', "\r\n")))
+        } else {
+            (dir.join("program"), format!("#!/bin/sh\n{unix}\n"))
+        };
+        std::fs::write(&path, script).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
+    }
+
+    #[tokio::test]
+    async fn a_capture_that_hangs_is_stopped_when_its_time_runs_out() {
+        let dir = crate::testing::tempdir();
+        let path = program(dir.path(), "exec sleep 10", "ping -n 11 127.0.0.1 > nul");
+        let started = Instant::now();
+        let result = run_capture(crate::util::command(path), Duration::from_secs(1)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        assert!(started.elapsed() < Duration::from_secs(5), "{:?}", started.elapsed());
+    }
+
+    #[tokio::test]
+    async fn a_program_left_holding_the_output_doesnt_hold_up_a_capture() {
+        // It ends at once, but what it started holds its output and log
+        // open for 30 s (on Windows, `ping` takes them however its own
+        // output is sent).
+        let dir = crate::testing::tempdir();
+        let path =
+            program(dir.path(), "echo made\nsleep 30 &", "echo made\nstart /b ping -n 31 127.0.0.1 > nul\nexit /b 0");
+        let started = Instant::now();
+        let (out, _) = run_capture(crate::util::command(path), Duration::from_secs(30)).await.unwrap();
+        assert_eq!(String::from_utf8_lossy(&out).trim(), "made");
+        assert!(started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+    }
+
+    /// A stopped capture has let go of what it wrote by the time it returns,
+    /// so its caller can remove it: on Windows a file a program still holds
+    /// can't be.
+    #[tokio::test]
+    async fn a_stopped_capture_has_let_go_of_its_files() {
+        let dir = crate::testing::tempdir();
+        let held = dir.path().join("held.part");
+        let cmd = if cfg!(windows) {
+            let mut cmd = crate::util::command("powershell");
+            let open = format!("$f = [IO.File]::Open('{}', 'Create'); Start-Sleep 30", held.display());
+            cmd.args(["-NoProfile", "-NonInteractive", "-Command", &open]);
+            cmd
+        } else {
+            let mut cmd = crate::util::command("sh");
+            cmd.args(["-c", &format!("exec sleep 30 > '{}'", held.display())]);
+            cmd
+        };
+        let result = run_capture(cmd, Duration::from_secs(5)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        assert!(held.exists(), "the program never opened the file");
+        std::fs::remove_file(&held).unwrap();
+    }
+
+    /// A stop takes what the program started with it. (Windows's job
+    /// object is shown by the tests above: the stand-ins' `ping` would
+    /// otherwise hold their runtime up as it shuts down.)
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stopped_capture_stops_what_it_started() {
+        let dir = crate::testing::tempdir();
+        let ticks = dir.path().join("ticks");
+        let script = format!("( while :; do echo tick >> '{}'; sleep 0.1; done ) &\nexec sleep 10", ticks.display());
+        let path = program(dir.path(), &script, "");
+        let result = run_capture(crate::util::command(path), Duration::from_secs(1)).await;
+        assert!(matches!(result, Err(ApiError::Timeout(_))), "{result:?}");
+        let size = || std::fs::metadata(&ticks).map(|m| m.len()).unwrap_or_default();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let stopped = size();
+        assert!(stopped > 0, "the started program never ran");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(size(), stopped, "the started program still runs");
     }
 
     /// The streams each run of the stand-in FFmpeg in `dir` was given.
@@ -2455,7 +2626,10 @@ Hi
         slow.pass_time = |_| Duration::from_secs(2);
         let slow = Arc::new(slow);
         let (name, _) = movie_in(&slow, dir.path(), &unplaced_movie());
+        let started = Instant::now();
         assert!(matches!(slow.subtitle(&name, Some(2)).await, Err(ApiError::Timeout(_))));
+        // Told when its time runs out, not when the stand-in would end (10 s).
+        assert!(started.elapsed() < Duration::from_secs(8), "{:?}", started.elapsed());
         assert_eq!(ffmpeg_runs(dir.path()), [vec![2, 4]]);
     }
 

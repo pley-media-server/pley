@@ -32,9 +32,8 @@ extension Admin {
 }
 
 /// Apple TV's music steps: an album played from its page, the Now Playing
-/// tab, Next, Shuffle and the sleep timer, and a music playlist played from
-/// an entry, then paused with the remote's Play/Pause; each checked on the
-/// server.
+/// tab, Next, Shuffle, and a music playlist played from an entry, then
+/// paused with the remote's Play/Pause; each checked on the server.
 extension Walk {
     static let musicPlaylist = "UI Music"
 
@@ -54,7 +53,7 @@ extension Walk {
         wait(element("album.title"), "the album's page")
         shot("29-album")
         select(button("album.play"), "the album's Play", first: [.left, .up])
-        XCTAssertTrue(app.tabBars.buttons["Now Playing"].waitForExistence(timeout: 20), "the Now Playing tab")
+        XCTAssertTrue(railButtons["Now Playing"].waitForExistence(timeout: 20), "the Now Playing tab")
         await nowPlaying(says: "First")
         var first = ""
         await eventually("the dashboard shows First playing") {
@@ -72,13 +71,6 @@ extension Walk {
 
         select(button("music.shuffle"), "Shuffle", first: [.down, .left])
         XCTAssertTrue(valueBecomes(button("music.shuffle"), "On"), "Shuffle is on")
-        select(button("music.sleep"), "the sleep timer", first: [.right, .down])
-        select(menuItem("15 minutes"), "15 minutes", first: [.down])
-        XCTAssertTrue(valueBecomes(button("music.sleep"), "15 min left"), "the sleep timer says 15 min left")
-        shot("31-now-playing-sleep")
-        select(button("music.sleep"), "the sleep timer", first: [.right, .down])
-        select(menuItem("Off"), "Off", first: [.up])
-        XCTAssertTrue(valueBecomes(button("music.sleep"), "Off"), "the sleep timer is off")
 
         // A music playlist of the album's tracks: its second entry plays.
         let tracks = await Admin.tracks(music: music, artist: "Test Artist")
@@ -91,8 +83,8 @@ extension Walk {
             XCTFail("UI Music has \(entries.count) entries, not 2")
             return
         }
-        openPlaylists(first: [.up, .left])
-        select(button("tile.playlist.\(id)"), "UI Music in Playlists", first: [.down, .right])
+        openPlaylists(first: [.left, .up])
+        select(button("tile.playlist.\(id)"), "UI Music in Listen", first: [.down, .right])
         wait(element("playlist.title"), "UI Music's page")
         select(button("playlist.entry.\(entries[1])"), "UI Music's second entry", first: [.down, .right])
         await nowPlaying(says: "Second")
