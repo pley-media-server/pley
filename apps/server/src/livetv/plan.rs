@@ -126,6 +126,12 @@ pub struct Recording {
 }
 
 impl Recording {
+    /// Of another program than `airing`: another title, or another episode
+    /// of it as far as can be told.
+    pub fn is_other(&self, airing: &Airing) -> bool {
+        Episode::of_recording(self).other(&Episode::of_airing(airing))
+    }
+
     fn active_owners(&self) -> impl Iterator<Item = &Owner> {
         self.owners.iter().filter(|o| !o.canceled)
     }
@@ -397,8 +403,11 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             }
             // The airing has a recording already: theirs, canceled by them,
             // one done or failed, or another program's (asked for alone
-            // before the guide changed): not joined.
-            if let Some(r) = by_airing.get(&(a.channel_id, a.start)) {
+            // before the guide changed): not joined. One canceled or failed
+            // of another program gives up its place.
+            if let Some(r) = by_airing.get(&(a.channel_id, a.start))
+                && !(matches!(r.state, State::Canceled | State::Failed) && r.is_other(a))
+            {
                 let mine = r.owners.iter().any(|o| o.user_id == rule.user_id);
                 if mine || !matches!(r.state, State::Scheduled | State::Canceled) || r.title_key != a.title_key {
                     continue;
@@ -830,6 +839,21 @@ mod tests {
         let theirs = recording(5, &a, State::Scheduled, &[(7, Some(1))]);
         let changes = run(&[rule(1, 7, "Show"), rule(2, 8, "Show")], &[a], &[theirs], &sources(1, 1));
         assert_eq!(scheduled(&changes), [(1, 600, 8, false)]);
+    }
+
+    #[test]
+    fn a_program_canceled_or_failed_gives_its_place_to_the_one_the_guide_has_there_now() {
+        for state in [State::Canceled, State::Failed] {
+            let mut before = recording(5, &airing(1, 600, "Before"), state, &[(7, None)]);
+            before.owners[0].canceled = true;
+            let show = airing(1, 600, "Show");
+            let changes = run(&[rule(1, 7, "Show")], &[show], &[before], &sources(1, 1));
+            assert_eq!(scheduled(&changes), [(1, 600, 7, false)], "{state:?}");
+        }
+        // One done keeps its place.
+        let done = recording(5, &airing(1, 600, "Before"), State::Done, &[(7, None)]);
+        let changes = run(&[rule(1, 7, "Show")], &[airing(1, 600, "Show")], &[done], &sources(1, 1));
+        assert!(scheduled(&changes).is_empty());
     }
 
     #[test]

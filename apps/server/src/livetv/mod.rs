@@ -449,7 +449,8 @@ pub struct Program {
     pub is_new: bool,
     pub is_live: bool,
     pub rating: Option<String>,
-    /// The asker's recording of it: `scheduled`, `recording` or `conflict`.
+    /// The asker's recording of it: `scheduled`, `recording`, `waiting` (under
+    /// way, but with no connection yet) or `conflict`.
     pub recording: Option<&'static str>,
     /// One of the asker's series records it.
     pub series_rule: bool,
@@ -2012,6 +2013,17 @@ impl LiveTv {
                 .await?;
             }
             tx.commit().await?;
+        }
+        // Whether it marks anything new: one that marks nothing has a series
+        // of new episodes record each episode once. One read in part only
+        // says it does.
+        let marks_new = programs.iter().any(|p| p.is_new);
+        if marks_new || (main_failed.is_none() && !programs.is_empty()) {
+            sqlx::query("UPDATE live_sources SET guide_marks_new = ? WHERE id = ?")
+                .bind(marks_new)
+                .bind(id)
+                .execute(&self.db.write)
+                .await?;
         }
         // A source's guide that failed is read again soon, as it was before
         // channels had guides of their own: its time stays.

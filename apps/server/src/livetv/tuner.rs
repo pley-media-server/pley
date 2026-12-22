@@ -41,6 +41,7 @@ use super::{ChannelRow, LiveSettings};
 use crate::auth::AuthUser;
 use crate::error::AppError;
 use crate::events::{EventBus, ServerEvent};
+use crate::i18n;
 use crate::playback::{CommandWindow, Controls, DeviceKind};
 use crate::transcoder::Transcoder;
 use crate::util::{now, now_ms};
@@ -78,6 +79,10 @@ const PUSH_BYTES: usize = 64 << 10;
 /// How long a provider's HLS playlist and segments may take.
 const PLAYLIST_WAIT: Duration = Duration::from_secs(10);
 const SEGMENT_WAIT: Duration = Duration::from_secs(20);
+/// How long a new connection waits at most for the ones it takes the place
+/// of to close, and how long after that, for the provider to have noticed.
+const CLOSING_WAIT: Duration = Duration::from_secs(2);
+const CLOSED_HEARD: Duration = Duration::from_millis(200);
 /// Connection attempts in a row before a channel is given up on.
 const ATTEMPTS: u32 = 5;
 /// Bytes after which a connection counts as having worked (its failures
@@ -158,6 +163,8 @@ struct Viewer {
     /// The most lines its picture has, where its player asked for fewer
     /// than the channel is made with ([`Tuners::smaller`]).
     max_height: Option<u32>,
+    /// The language it is told in ([`WatchAs::language`]).
+    language: &'static str,
 }
 
 impl Viewer {
@@ -282,6 +289,9 @@ pub struct WatchAs {
     pub device_id: Option<String>,
     /// What kind of device it is ([`crate::api::remote::device_kind_of`]).
     pub device_kind: DeviceKind,
+    /// The language its viewer is told in why it ended
+    /// ([`crate::i18n::for_user`]).
+    pub language: &'static str,
 }
 
 /// A connection of a source whose connections are all in use, as someone
@@ -448,23 +458,26 @@ struct Taker<'a> {
     admin: bool,
 }
 
-/// What a viewer whose connection a recording took is told.
-const TAKEN_FOR_RECORDING: &str = "A recording needed this channel's connection.";
+/// What a viewer whose connection a recording took is told, in their
+/// language.
+fn taken_for_recording(viewer: &Viewer) -> String {
+    i18n::t(viewer.language, "live.takenForRecording")
+}
 
 /// What a viewer whose connection `taker` took over to watch `channel` is
-/// told. The taker is named, with the channel, only to their own devices
+/// told, in their language. The taker is named, with the channel, only to their own devices
 /// and to someone else in the home when they are in it too (`home`, as it
 /// is at the take-over); anyone else learns only that the connection was
 /// needed.
 fn taken_over_why(viewer: &Viewer, taker: i64, home: Option<&InHome>, channel: &str) -> String {
     if viewer.user_id == taker {
-        return format!("Watching moved to {channel} on another device.");
+        return i18n::t_with(viewer.language, "live.movedToDevice", &[("channel", channel)]);
     }
     match home {
         Some(home) if home.accounts.contains(&viewer.user_id) => {
-            format!("{} is watching {channel} now, on the connection this channel used.", home.name)
+            i18n::t_with(viewer.language, "live.takenInHome", &[("channel", channel), ("name", &home.name)])
         }
-        _ => "Someone else needed this channel's connection to watch another channel.".to_owned(),
+        _ => i18n::t(viewer.language, "live.takenOver"),
     }
 }
 
@@ -520,6 +533,8 @@ struct Tuner {
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
     stop: CancellationToken,
+    /// Canceled once its connection to the provider is closed.
+    gone: CancellationToken,
     /// The transcoder's live jobs, once an HLS viewer came, by the lines
     /// their players asked for ([`Viewer::max_height`]): `None` is the
     /// channel's own, at the size the settings make it when it starts.
@@ -591,6 +606,12 @@ impl Tuner {
     }
 }
 
+/// Whether the provider may still count a connection let go at `at`, `gone`
+/// once closed here.
+fn may_be_open(gone: &CancellationToken, at: Instant) -> bool {
+    !gone.is_cancelled() || at.elapsed() < CLOSED_HEARD
+}
+
 pub struct Tuners {
     transcoder: Arc<Transcoder>,
     events: EventBus,
@@ -605,6 +626,10 @@ pub struct Tuners {
     /// ([`Tuners::record`]), each with what an administrator stopping the
     /// channel cancels.
     holds: Mutex<HashMap<i64, HashMap<i64, CancellationToken>>>,
+    /// Tuners let go whose connections may not be closed yet, or only just
+    /// ([`Tuner::gone`]), by source, with when they were let go: another
+    /// waits for them where they are counted.
+    closing: Mutex<Vec<(i64, CancellationToken, Instant)>>,
     /// Counts the tuners made ([`Tuner::serial`]).
     made: std::sync::atomic::AtomicU64,
     /// Sessions ended from elsewhere (taken over, or stopped): their
@@ -644,6 +669,7 @@ impl Tuners {
             viewers: Mutex::default(),
             starting: tokio::sync::Mutex::new(()),
             holds: Mutex::default(),
+            closing: Mutex::default(),
             made: std::sync::atomic::AtomicU64::new(0),
             ended: Mutex::default(),
             ended_keys: Mutex::default(),
@@ -752,6 +778,9 @@ impl Tuners {
     fn stop_tuner(&self, tuner: &Arc<Tuner>) {
         if !tuner.stop.is_cancelled() {
             tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, "live channel let go");
+            let mut closing = self.closing.lock();
+            closing.retain(|(_, gone, at)| may_be_open(gone, *at));
+            closing.push((tuner.source_id, tuner.gone.clone(), Instant::now()));
         }
         tuner.close();
         let (transcoder, tuner) = (self.transcoder.clone(), tuner.clone());
@@ -842,7 +871,19 @@ impl Tuners {
         tunes: &[Tune<'_>],
         how: WatchAs,
     ) -> Result<Watching, AppError> {
-        let WatchAs { client_id, kind, keyed, admin, take_over, home, controls, device, device_id, device_kind } = how;
+        let WatchAs {
+            client_id,
+            kind,
+            keyed,
+            admin,
+            take_over,
+            home,
+            controls,
+            device,
+            device_id,
+            device_kind,
+            language,
+        } = how;
         let ids: Vec<i64> = tunes.iter().map(|t| t.channel.id).collect();
         // What this device watched before ends: its connection is free. Its
         // stream reader of another channel too, though that response may not
@@ -908,6 +949,7 @@ impl Tuners {
                     volume: None,
                     stopped: CancellationToken::new(),
                     max_height: None,
+                    language,
                 },
             );
             tuner
@@ -969,7 +1011,7 @@ impl Tuners {
         for tune in tunes {
             let on_source = self.on_source(tune.channel.source_id);
             if let Some(taken) = on_source.iter().find(|t| self.may_take_over(taker.id, taker.admin, t.channel_id)) {
-                self.take_over(taken, taker.name, Some("recording"), |_| TAKEN_FOR_RECORDING.to_owned());
+                self.take_over(taken, taker.name, Some("recording"), taken_for_recording);
                 return Ok(self.tune(tune));
             }
         }
@@ -1078,7 +1120,10 @@ impl Tuners {
         Ok(self.tune(tune))
     }
 
-    /// Makes a tuner for `tune` and starts pulling its channel.
+    /// Makes a tuner for `tune` and starts pulling its channel: once the
+    /// connections its source had are closed, where all it allows would be
+    /// open otherwise. A provider counting two of one, or an HDHomeRun whose
+    /// tuner isn't free yet, would refuse it.
     fn tune(&self, tune: &Tune<'_>) -> Arc<Tuner> {
         let tuner = Arc::new(Tuner {
             serial: self.made.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1,
@@ -1093,14 +1138,42 @@ impl Tuners {
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
             stop: CancellationToken::new(),
+            gone: CancellationToken::new(),
             hls: tokio::sync::Mutex::default(),
             played: self.played.clone(),
         });
         tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, source = %tuner.source_name, "live channel tuned");
+        let open = self.on_source(tuner.source_id).len();
         self.tuners.lock().insert(tuner.channel_id, tuner.clone());
+        let closing: Vec<CancellationToken> = {
+            let closing = self.closing.lock();
+            closing
+                .iter()
+                .filter(|(s, gone, at)| *s == tuner.source_id && may_be_open(gone, *at))
+                .map(|c| c.1.clone())
+                .collect()
+        };
+        let full = tune.max_connections > 0 && (open + closing.len()) as i64 >= tune.max_connections;
         let http = if tune.device { self.device_http.clone() } else { self.http.clone() };
         let t = tuner.clone();
-        tokio::spawn(async move { pull(t, http).await });
+        tokio::spawn(async move {
+            // Said however it ends.
+            let _gone = t.gone.clone().drop_guard();
+            if full && !closing.is_empty() {
+                let closed = async {
+                    for gone in &closing {
+                        gone.cancelled().await;
+                    }
+                    // The provider hears of it a moment later.
+                    tokio::time::sleep(CLOSED_HEARD).await;
+                };
+                tokio::select! {
+                    _ = tokio::time::timeout(CLOSING_WAIT, closed) => {}
+                    () = t.stop.cancelled() => {}
+                }
+            }
+            pull(t, http).await;
+        });
         tuner
     }
 
@@ -2096,6 +2169,7 @@ mod tests {
             volume: None,
             stopped: CancellationToken::new(),
             max_height: None,
+            language: "en",
         }
     }
 
@@ -2245,6 +2319,7 @@ mod tests {
             device: None,
             device_id: None,
             device_kind: DeviceKind::Other,
+            language: "en",
         }
     }
 
@@ -2288,11 +2363,12 @@ mod tests {
         let (tuners, mut heard, url) = tuners().await;
         let (one, two) = (channel(1, 1, &url), channel(2, 1, &url));
         // Account 2, not an administrator, watches channel 1 on a one-connection source.
-        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        let french = WatchAs { language: "fr", ..watch_as(false, None) };
+        tuners.watch(&account(2, false), &[tune(&one, 1)], french).await.unwrap();
         // Another's recording, not an administrator's, takes nothing.
         let refused = tuners.record(recording(10, 3, false), &[tune(&two, 1)]).await;
         assert!(matches!(refused, Err(AppError::ConflictWith(..))));
-        // An administrator's does, and the viewer is told why.
+        // An administrator's does, and the viewer is told why, in their language.
         let held = tuners.record(recording(11, 1, true), &[tune(&two, 1)]).await.unwrap();
         assert_eq!(held.channel_id, 2);
         let told = loop {
@@ -2302,7 +2378,10 @@ mod tests {
                 Err(err) => panic!("the viewer wasn't told: {err}"),
             }
         };
-        assert_eq!(told, (2, Some("recording"), TAKEN_FOR_RECORDING.to_owned()));
+        assert_eq!(
+            told,
+            (2, Some("recording"), "Un enregistrement avait besoin de la connexion de cette chaîne.".into())
+        );
         // Never another recording's, an administrator's or not.
         let refused = tuners.record(recording(12, 1, true), &[tune(&one, 1)]).await;
         assert!(matches!(refused, Err(AppError::ConflictWith(..))));
@@ -2324,6 +2403,68 @@ mod tests {
         let held = tuners.record(recording(11, 2, false), &[tune(&two, 1)]).await.unwrap();
         assert_eq!(held.channel_id, 2);
         assert!(tuners.playing(2).is_empty());
+    }
+
+    /// A provider that counts the streams open at once, as strict ones do:
+    /// its address, and the most it saw.
+    async fn counting() -> (String, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (open, most, opened) =
+            (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let (seen, count) = (most.clone(), opened.clone());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let (open, most, opened) = (open.clone(), seen.clone(), count.clone());
+                tokio::spawn(async move {
+                    let mut asked = [0; 1024];
+                    let _ = socket.read(&mut asked).await;
+                    opened.fetch_add(1, SeqCst);
+                    most.fetch_max(open.fetch_add(1, SeqCst) + 1, SeqCst);
+                    let _ = socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\n\r\n").await;
+                    // Open until the other end closes it.
+                    while socket.read(&mut asked).await.is_ok_and(|n| n > 0) {}
+                    open.fetch_sub(1, SeqCst);
+                });
+            }
+        });
+        (url, most, opened)
+    }
+
+    #[tokio::test]
+    async fn a_connection_taken_over_is_closed_before_the_next_opens() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (tuners, _, _) = tuners().await;
+        let (url, most, opened) = counting().await;
+        let until = async |n: usize| {
+            tokio::time::timeout(Duration::from_secs(10), async {
+                while opened.load(SeqCst) < n {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("the channel is pulled");
+        };
+        let (one, two, three) = (channel(1, 1, &url), channel(2, 1, &url), channel(3, 1, &url));
+        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        until(1).await;
+        // An administrator's recording takes the viewer's, and once it's let
+        // go, a viewer's channel takes the recording's.
+        tuners.record(recording(10, 1, true), &[tune(&two, 1)]).await.unwrap();
+        until(2).await;
+        tuners.unhold(2, 10);
+        tuners.watch(&account(2, false), &[tune(&three, 1)], watch_as(false, None)).await.unwrap();
+        until(3).await;
+        assert_eq!(most.load(SeqCst), 1, "never two streams on one connection");
+        // One closed just now counts as open still: the provider may not have
+        // heard. A moment later it doesn't.
+        let just_now = CancellationToken::new();
+        just_now.cancel();
+        assert!(may_be_open(&just_now, Instant::now()));
+        assert!(!may_be_open(&just_now, Instant::now() - CLOSED_HEARD * 2));
+        assert!(may_be_open(&CancellationToken::new(), Instant::now() - CLOSED_HEARD * 2));
     }
 
     #[tokio::test]

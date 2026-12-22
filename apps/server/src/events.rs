@@ -208,6 +208,10 @@ pub enum ServerEvent {
     LiveRecordingsChanged {
         #[serde(skip)]
         user_id: i64,
+        /// They see it as others share it: administrators are told once,
+        /// with its owners.
+        #[serde(skip)]
+        shared: bool,
     },
     /// A request changed (made, followed, decided, sent, failed, ready,
     /// withdrawn, deleted, or its stage), to its maker, its followers and
@@ -348,7 +352,7 @@ impl ServerEvent {
             | ServerEvent::PlayerCommand { user_id, .. }
             | ServerEvent::Cast { user_id, .. }
             | ServerEvent::LiveTakenOver { user_id, .. }
-            | ServerEvent::LiveRecordingsChanged { user_id }
+            | ServerEvent::LiveRecordingsChanged { user_id, .. }
             | ServerEvent::ImportChanged { user_id } => Some(*user_id),
             ServerEvent::RequestsSettingsChanged { user_id } => *user_id,
             _ => None,
@@ -373,7 +377,7 @@ impl ServerEvent {
             self,
             ServerEvent::SessionsChanged { .. }
                 | ServerEvent::ImportChanged { .. }
-                | ServerEvent::LiveRecordingsChanged { .. }
+                | ServerEvent::LiveRecordingsChanged { shared: false, .. }
         )
     }
 

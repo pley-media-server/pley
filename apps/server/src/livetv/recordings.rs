@@ -123,6 +123,13 @@ pub mod reason {
     /// Recorded, but not yet given its name (a folder it couldn't write
     /// in): it stays in its work folder, tried again in a while.
     pub const NOT_MOVED: &str = "not_moved";
+
+    /// The reason a recording done was cut short for, as it is kept.
+    pub fn cut_short(kept: &str) -> Option<&'static str> {
+        [NO_TUNER, CHANNEL_GONE, DISK_FULL, WRITE_FAILED, NO_FOLDER, INTERRUPTED, STOPPED, RECORDING_OFF, OVER_LIMIT]
+            .into_iter()
+            .find(|why| *why == kept)
+    }
 }
 
 pub struct Recorder {
@@ -276,6 +283,8 @@ pub struct RecordingRow {
     pub item_id: Option<i64>,
     /// The guide's picture of its program, kept when it was scheduled.
     pub image: Option<String>,
+    /// Why one not yet moved into its folder was cut short, if it was.
+    pub cut_reason: Option<String>,
 }
 
 impl RecordingRow {
@@ -288,6 +297,28 @@ impl RecordingRow {
             "deleted" => State::Deleted,
             "missing" => State::Missing,
             _ => State::Scheduled,
+        }
+    }
+
+    /// As the plan looks at it, with its owners.
+    fn planned(&self, owners: Vec<plan::Owner>) -> plan::Recording {
+        plan::Recording {
+            id: self.id,
+            channel_id: self.channel_id,
+            start: self.start,
+            stop: self.stop,
+            padding_before: self.padding_before,
+            padding_after: self.padding_after,
+            state: self.state(),
+            conflict: self.conflict,
+            title_key: self.title_key.clone(),
+            subtitle: self.subtitle.clone(),
+            season: self.season,
+            episode: self.episode,
+            program_key: self.program_key.clone(),
+            owners,
+            tune_channel_id: self.tune_channel_id,
+            rec: self.rec_start.zip(self.rec_stop),
         }
     }
 
@@ -355,6 +386,10 @@ pub(crate) fn is_film(categories: &[String]) -> bool {
     categories.iter().any(|c| matches!(c.trim().to_lowercase().as_str(), "movie" | "movies" | "film" | "films"))
 }
 
+fn not_deleted() -> AppError {
+    AppError::ConflictAs("not_deleted", "the recording's file couldn't be deleted".into())
+}
+
 fn internal(e: impl Into<anyhow::Error>) -> AppError {
     AppError::Internal(e.into())
 }
@@ -370,6 +405,13 @@ struct Outcome {
     never: Option<&'static str>,
     /// The server is stopping: nothing is finished.
     shutdown: bool,
+}
+
+impl Outcome {
+    /// Why parts of the recording are missing, if any are.
+    fn cut_short(&self) -> Option<&'static str> {
+        self.why.or(self.gap.then_some(reason::INTERRUPTED))
+    }
 }
 
 impl LiveTv {
@@ -458,7 +500,25 @@ impl LiveTv {
             }
         }
         for user_id in users {
-            self.events.send(ServerEvent::LiveRecordingsChanged { user_id });
+            self.events.send(ServerEvent::LiveRecordingsChanged { user_id, shared: false });
+        }
+    }
+
+    /// Tells those who see others' recordings done (as
+    /// [`LiveTv::sharing`] says) that they changed: one more, or one gone.
+    async fn tell_sharers(&self) {
+        let sql = match self.settings().recordings_seen_by {
+            SeenBy::Owners => return,
+            SeenBy::Home => "SELECT id FROM users WHERE home AND max_age IS NULL",
+            SeenBy::Everyone => "SELECT id FROM users WHERE max_age IS NULL",
+        };
+        match sqlx::query_scalar::<_, i64>(sql).fetch_all(&self.db.read).await {
+            Ok(users) => {
+                for user_id in users {
+                    self.events.send(ServerEvent::LiveRecordingsChanged { user_id, shared: true });
+                }
+            }
+            Err(err) => tracing::warn!("those who see recordings weren't told of a change: {err}"),
         }
     }
 
@@ -702,26 +762,16 @@ impl LiveTv {
                 since: o.created_at,
             });
         }
-        let recordings: Vec<plan::Recording> = rows
-            .iter()
-            .map(|r| plan::Recording {
-                id: r.id,
-                channel_id: r.channel_id,
-                start: r.start,
-                stop: r.stop,
-                padding_before: r.padding_before,
-                padding_after: r.padding_after,
-                state: r.state(),
-                conflict: r.conflict,
-                title_key: r.title_key.clone(),
-                subtitle: r.subtitle.clone(),
-                season: r.season,
-                episode: r.episode,
-                program_key: r.program_key.clone(),
-                owners: owners.remove(&r.id).unwrap_or_default(),
-                tune_channel_id: r.tune_channel_id,
-                rec: r.rec_start.zip(r.rec_stop),
-            })
+        let recordings: Vec<plan::Recording> =
+            rows.iter().map(|r| r.planned(owners.remove(&r.id).unwrap_or_default())).collect();
+        // The sources whose guides mark nothing new: a series of new episodes
+        // only would record nothing there, so each airing counts as new, and
+        // the plan records each episode once.
+        let unmarked: HashSet<i64> = sqlx::query_scalar("SELECT id FROM live_sources WHERE guide_marks_new = 0")
+            .fetch_all(&self.db.read)
+            .await
+            .map_err(internal)?
+            .into_iter()
             .collect();
         // The guide: the series' titles from now on, and around the
         // recordings to come and under way, by the channels shown.
@@ -784,7 +834,7 @@ impl LiveTv {
                     season: p.season,
                     episode: p.episode,
                     program_key: p.program_key.clone(),
-                    is_new: p.is_new,
+                    is_new: p.is_new || unmarked.contains(&p.source_id),
                     image: p.image.clone(),
                 });
             }
@@ -913,6 +963,7 @@ impl LiveTv {
                     let name =
                         channels.get(&airing.channel_id).map(|c| c.display_name().to_owned()).unwrap_or_default();
                     let padding = (*padding_before, *padding_after);
+                    free_slot(&mut tx, airing).await?;
                     let id = upsert(&mut tx, airing, &name, padding, *conflict, *place, at).await?;
                     sqlx::query(
                         "INSERT INTO live_recording_owners (recording_id, user_id, rule_id, canceled, created_at) \
@@ -1034,10 +1085,13 @@ impl LiveTv {
             let owners = self.owners(row.id).await.map_err(internal)?;
             let wanted = owners.iter().any(|o| !o.canceled);
             let passed = row.window().1 <= at;
-            if row.state() == State::Recording && (passed || !wanted || self.taker(row.id).await.is_none()) {
+            // Stopped before it went on after a restart ([`Self::stop_waiting`]).
+            let stopped = row.reason.as_deref() == Some(reason::STOPPED);
+            if row.state() == State::Recording && (stopped || passed || !wanted || self.taker(row.id).await.is_none()) {
                 // Recording when the server stopped, and over since, let go,
                 // or for nobody who may record now: what was written is kept.
-                let outcome = Outcome { gap: true, why: (!passed).then_some(reason::STOPPED), ..Outcome::default() };
+                let why = (stopped || !passed).then_some(reason::STOPPED);
+                let outcome = Outcome { gap: true, why, ..Outcome::default() };
                 self.run(row, |this, row, _| async move { this.finish(&row, outcome).await });
                 continue;
             }
@@ -1121,6 +1175,22 @@ impl LiveTv {
             }
             None => false,
         }
+    }
+
+    /// Stops recording `id`, under way with nothing recording it now (the
+    /// server restarted, or as many record as may): it doesn't go on, and
+    /// what was written is kept.
+    async fn stop_waiting(&self, id: i64) -> Result<(), AppError> {
+        sqlx::query("UPDATE live_recordings SET reason = ? WHERE id = ? AND state = 'recording'")
+            .bind(reason::STOPPED)
+            .bind(id)
+            .execute(&self.db.write)
+            .await
+            .map_err(internal)?;
+        // Its task may have begun meanwhile.
+        self.stop_recording(id, reason::STOPPED);
+        self.recordings_changed();
+        Ok(())
     }
 
     async fn set_state(&self, id: i64, state: &str, reason: Option<&str>) {
@@ -1417,6 +1487,7 @@ impl LiveTv {
             self.drop_item(row.id, item_id).await?;
         }
         self.tell_owners(&[row.id]).await;
+        self.tell_sharers().await;
         Ok(removed == Removed::Deleted)
     }
 
@@ -1628,8 +1699,14 @@ impl LiveTv {
                         if self.recorder.salvaged.lock().insert(id) {
                             tracing::info!(recording = id, "a recording left in its work folder is given its name");
                         }
-                        self.finish(&r, Outcome { gap: true, why: Some(reason::INTERRUPTED), ..Outcome::default() })
-                            .await;
+                        // One recorded that couldn't be moved ended as it
+                        // did then; another was cut short.
+                        let why = if r.reason.as_deref() == Some(reason::NOT_MOVED) {
+                            r.cut_reason.as_deref().and_then(reason::cut_short)
+                        } else {
+                            Some(reason::INTERRUPTED)
+                        };
+                        self.finish(&r, Outcome { why, ..Outcome::default() }).await;
                     }
                     _ if age >= ORPHAN_AFTER => {
                         // Looked at again just before: the same work folder,
@@ -1655,6 +1732,7 @@ impl LiveTv {
         }
         if !changed.is_empty() {
             self.tell_owners(&changed).await;
+            self.tell_sharers().await;
         }
         Ok(())
     }
@@ -2161,10 +2239,14 @@ impl LiveTv {
                 );
                 // The name it was to take is free again: another recording
                 // may take it, so it's no longer this one's.
-                let _ = sqlx::query("UPDATE live_recordings SET path = NULL, file_size = NULL WHERE id = ?")
-                    .bind(id)
-                    .execute(&self.db.write)
-                    .await;
+                // Why it was cut short, if it was, is said once it's moved.
+                let _ = sqlx::query(
+                    "UPDATE live_recordings SET path = NULL, file_size = NULL, cut_reason = ? WHERE id = ?",
+                )
+                .bind(outcome.cut_short())
+                .bind(id)
+                .execute(&self.db.write)
+                .await;
                 return self.fail(row, reason::NOT_MOVED).await;
             }
         };
@@ -2183,7 +2265,7 @@ impl LiveTv {
         outcome: &Outcome,
     ) {
         let id = row.id;
-        let why = outcome.why.or(outcome.gap.then_some(reason::INTERRUPTED));
+        let why = outcome.cut_short();
         let result = sqlx::query(
             "UPDATE live_recordings SET state = 'done', reason = ?, path = ?, bytes = ?, file_size = ?, \
              file_print = ?, ended_at = ? WHERE id = ?",
@@ -2197,8 +2279,15 @@ impl LiveTv {
         .bind(id)
         .execute(&self.db.write)
         .await;
-        if let Err(err) = result {
-            tracing::warn!(recording = id, "a recording's state wasn't saved: {err}");
+        match result {
+            Ok(saved) if saved.rows_affected() == 0 => {
+                // Its last owner removed it as it was moved: its file goes too.
+                tracing::info!(recording = id, "a recording removed as it was moved: its file is deleted");
+                let _ = tokio::fs::remove_file(&path).await;
+                return;
+            }
+            Ok(_) => {}
+            Err(err) => tracing::warn!(recording = id, "a recording's state wasn't saved: {err}"),
         }
         tracing::info!(recording = id, bytes, "recording done");
         let row = self.recording_row(id).await.ok().flatten();
@@ -2211,6 +2300,7 @@ impl LiveTv {
             tracing::warn!(recording = id, "a recording's item wasn't made: {err:#}");
         }
         self.tell_owners(&[id]).await;
+        self.tell_sharers().await;
     }
 
     /// Recording `row`, done, has its item in the recordings library, its
@@ -2423,6 +2513,10 @@ const SEEN: &str = "(? OR EXISTS (SELECT 1 FROM live_recording_owners o WHERE o.
         WHERE o.recording_id = r.id AND NOT o.canceled)) \
     OR (? AND EXISTS (SELECT 1 FROM live_recording_owners o JOIN users u ON u.id = o.user_id \
         WHERE o.recording_id = r.id AND NOT o.canceled AND u.home)))))";
+
+/// SQL: recording `r` is worth listing. One someone deleted isn't news to
+/// them: it's kept only so that its series doesn't record it again.
+const NEWS: &str = "NOT (r.state = 'deleted' AND r.reason = 'removed')";
 
 /// `path` as kept in the database: relative to `base` when it's in it, so it
 /// moves with it, else as it is. A relative one has `/` between its folders
@@ -2746,7 +2840,9 @@ impl LiveTv {
     /// Whether `user` has recordings to list: those they see.
     pub async fn has_recordings(&self, user: &AuthUser) -> bool {
         let sharing = self.sharing(user).await;
-        let sql = format!("SELECT EXISTS (SELECT 1 FROM live_recordings r WHERE r.state <> 'canceled' AND {SEEN})");
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM live_recordings r WHERE r.state <> 'canceled' AND {NEWS} AND {SEEN})"
+        );
         sqlx::query_scalar::<_, bool>(sqlx::AssertSqlSafe(sql.as_str()))
             .bind(sharing.admin)
             .bind(user.id)
@@ -2786,6 +2882,13 @@ impl LiveTv {
         }
     }
 
+    /// The recordings under way that have their connection.
+    fn connected(&self) -> HashSet<i64> {
+        let running = self.recorder.running.lock();
+        let held = running.iter().filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed));
+        held.map(|(id, _)| *id).collect()
+    }
+
     /// Marks the programs the asker records or whose series they record.
     pub(crate) async fn mark_recordings(
         &self,
@@ -2796,8 +2899,8 @@ impl LiveTv {
         if programs.is_empty() || !self.settings().recording_enabled {
             return Ok(());
         }
-        let theirs: Vec<(i64, i64, String, bool)> = sqlx::query_as(
-            "SELECT r.channel_id, r.start, r.state, r.conflict FROM live_recordings r \
+        let theirs: Vec<(i64, i64, i64, String, bool)> = sqlx::query_as(
+            "SELECT r.id, r.channel_id, r.start, r.state, r.conflict FROM live_recordings r \
              JOIN live_recording_owners o ON o.recording_id = r.id \
              WHERE o.user_id = ? AND o.canceled = 0 AND r.state IN ('scheduled', 'recording') AND r.channel_id IS NOT NULL",
         )
@@ -2814,11 +2917,13 @@ impl LiveTv {
         if theirs.is_empty() && rules.is_empty() {
             return Ok(());
         }
+        let connected = self.connected();
         let marks: HashMap<(i64, i64), &'static str> = theirs
             .into_iter()
-            .map(|(channel, start, state, conflict)| {
+            .map(|(id, channel, start, state, conflict)| {
                 let mark = match (state.as_str(), conflict) {
-                    ("recording", _) => "recording",
+                    ("recording", _) if connected.contains(&id) => "recording",
+                    ("recording", _) => "waiting",
                     (_, true) => "conflict",
                     _ => "scheduled",
                 };
@@ -2855,8 +2960,9 @@ impl LiveTv {
             }
         };
         let list = vec!["?"; states.len()].join(", ");
+        let news = if state.is_none() { NEWS } else { "TRUE" };
         let sql = format!(
-            "SELECT * FROM live_recordings r WHERE r.state IN ({list}) AND {SEEN} \
+            "SELECT * FROM live_recordings r WHERE r.state IN ({list}) AND {news} AND {SEEN} \
              ORDER BY r.state IN ('scheduled', 'recording') DESC, \
              CASE WHEN r.state IN ('scheduled', 'recording') THEN r.start ELSE -r.start END LIMIT ?"
         );
@@ -2881,15 +2987,7 @@ impl LiveTv {
         let mut out = Vec::with_capacity(rows.len());
         let mut names: HashMap<i64, String> = HashMap::new();
         let keep_days = self.settings().recordings_keep_days;
-        // Those under way that have their connection.
-        let held: HashSet<i64> = self
-            .recorder
-            .running
-            .lock()
-            .iter()
-            .filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed))
-            .map(|(id, _)| *id)
-            .collect();
+        let held = self.connected();
         for row in rows {
             let owners: Vec<OwnerRow> =
                 self.owners(row.id).await.map_err(internal)?.into_iter().filter(|o| !o.canceled).collect();
@@ -3086,6 +3184,7 @@ impl LiveTv {
         .execute(&mut *tx)
         .await
         .map_err(internal)?;
+        free_slot(&mut tx, &airing).await?;
         let id = upsert(&mut tx, &airing, row.display_name(), (padding_before, padding_after), false, None, at).await?;
         // A failed one whose time hasn't passed is tried again.
         sqlx::query(
@@ -3133,19 +3232,57 @@ impl LiveTv {
         // Stopped by its last owner, or an administrator: those who asked
         // for it keep what it recorded.
         if state == State::Recording && last {
-            self.stop_recording(id, reason::STOPPED);
+            if !self.stop_recording(id, reason::STOPPED) {
+                self.stop_waiting(id).await?;
+            }
             self.tell(&holding);
             return Ok(());
         }
         // Its file goes first: a recording whose file can't go stays as it was.
         if state == State::Done && last {
             match self.delete_file_of(&row, reason::REMOVED, true).await {
-                Ok(_) => tracing::info!(recording = id, "a recording everyone let go of was deleted"),
+                Ok(true) => tracing::info!(recording = id, "a recording everyone let go of was deleted"),
+                // Its file was gone already: deleted all the same.
+                Ok(false) => {
+                    if let Some(item_id) = row.item_id {
+                        self.drop_item(id, item_id).await.map_err(internal)?;
+                    }
+                    sqlx::query(
+                        "UPDATE live_recordings SET state = 'deleted', reason = ? WHERE id = ? AND state = 'missing'",
+                    )
+                    .bind(reason::REMOVED)
+                    .bind(id)
+                    .execute(&self.db.write)
+                    .await
+                    .map_err(internal)?;
+                    tracing::info!(recording = id, "a recording whose file was gone was deleted");
+                }
                 Err(err) => {
                     tracing::warn!(recording = id, "a recording's file wasn't deleted: {err:#}");
-                    return Err(AppError::ConflictAs("not_deleted", "the recording's file couldn't be deleted".into()));
+                    return Err(not_deleted());
                 }
             }
+        }
+        // One recorded that couldn't be moved goes with its work file, lest
+        // it be moved later, for nobody.
+        if state == State::Failed && last && row.reason.as_deref() == Some(reason::NOT_MOVED) {
+            if let Err(err) = self.remove_work_file(&row).await {
+                tracing::warn!(recording = id, "a recording's work file wasn't deleted: {err:#}");
+                return Err(not_deleted());
+            }
+            let gone = sqlx::query("DELETE FROM live_recordings WHERE id = ? AND state = 'failed'")
+                .bind(id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+            // Moved just now, after all: asked again, it goes as one done.
+            if gone.rows_affected() == 0 {
+                return Err(not_deleted());
+            }
+            tracing::info!(recording = id, "a recording not moved into its folder was deleted");
+            self.tell(&holding);
+            self.recordings_changed();
+            return Ok(());
         }
         // One that failed or is gone is let go rather than canceled: its
         // series records the episode at another airing.
@@ -3182,6 +3319,23 @@ impl LiveTv {
         Ok(())
     }
 
+    /// Deletes the file recording `row` was written in, in its work folder:
+    /// its own alone. None there is as good.
+    async fn remove_work_file(&self, row: &RecordingRow) -> anyhow::Result<()> {
+        let Some(root) = self.root_dir(row) else { return Ok(()) };
+        let (id, token) = (row.id, row.work_name.clone());
+        crate::util::blocking(move || {
+            // A folder that isn't there (a disk away) may still hold it.
+            std::fs::metadata(&root)?;
+            if let Some(file) = paths::work_folder(&root)?.and_then(|dir| paths::work_file(&dir, id, token.as_deref()))
+            {
+                std::fs::remove_file(file)?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
     /// `user_id` lets recording `id` go (everyone, when none): canceled, or
     /// forgotten when `forget`.
     async fn let_go(&self, id: i64, user_id: Option<i64>, forget: bool) -> Result<(), AppError> {
@@ -3202,7 +3356,7 @@ impl LiveTv {
     /// Tells `users` their recordings changed.
     fn tell(&self, users: &[i64]) {
         for user_id in users {
-            self.events.send(ServerEvent::LiveRecordingsChanged { user_id: *user_id });
+            self.events.send(ServerEvent::LiveRecordingsChanged { user_id: *user_id, shared: false });
         }
     }
 
@@ -3489,15 +3643,37 @@ impl LiveTv {
     }
 
     async fn after_rules(&self, user: &AuthUser) {
-        self.events.send(ServerEvent::LiveRecordingsChanged { user_id: user.id });
+        self.events.send(ServerEvent::LiveRecordingsChanged { user_id: user.id, shared: false });
         self.recordings_changed();
         // What a series keeps is looked at soon.
         self.settings_changed();
     }
 }
 
+/// A canceled or failed recording in the slot of `airing`, of another
+/// program the guide had there before, gives up its place: `airing` is
+/// recorded as itself, not under the other's name and to its end.
+async fn free_slot(tx: &mut sqlx::SqliteConnection, airing: &plan::Airing) -> Result<(), AppError> {
+    let there: Option<RecordingRow> = sqlx::query_as(
+        "SELECT * FROM live_recordings WHERE channel_id = ? AND start = ? AND state IN ('canceled', 'failed')",
+    )
+    .bind(airing.channel_id)
+    .bind(airing.start)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(internal)?;
+    if let Some(row) = there.filter(|r| r.planned(Vec::new()).is_other(airing)) {
+        sqlx::query("UPDATE live_recordings SET channel_id = NULL WHERE id = ?")
+            .bind(row.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(internal)?;
+    }
+    Ok(())
+}
+
 /// Makes the recording of `airing`, or takes up the one there: a canceled
-/// one is scheduled again. Its id.
+/// one is scheduled again, as the guide has it now. Its id.
 async fn upsert(
     tx: &mut sqlx::SqliteConnection,
     airing: &plan::Airing,
@@ -3516,6 +3692,14 @@ async fn upsert(
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?) \
          ON CONFLICT (channel_id, start) DO UPDATE SET \
          image = COALESCE(excluded.image, image), \
+         title = CASE WHEN state = 'canceled' THEN excluded.title ELSE title END, \
+         subtitle = CASE WHEN state = 'canceled' THEN excluded.subtitle ELSE subtitle END, \
+         description = CASE WHEN state = 'canceled' THEN excluded.description ELSE description END, \
+         categories = CASE WHEN state = 'canceled' THEN excluded.categories ELSE categories END, \
+         season = CASE WHEN state = 'canceled' THEN excluded.season ELSE season END, \
+         episode = CASE WHEN state = 'canceled' THEN excluded.episode ELSE episode END, \
+         program_key = CASE WHEN state = 'canceled' THEN excluded.program_key ELSE program_key END, \
+         stop = CASE WHEN state = 'canceled' THEN excluded.stop ELSE stop END, \
          conflict = CASE WHEN state = 'canceled' THEN excluded.conflict ELSE conflict END, \
          tune_channel_id = CASE WHEN state = 'canceled' THEN excluded.tune_channel_id ELSE tune_channel_id END, \
          rec_start = CASE WHEN state = 'canceled' THEN excluded.rec_start ELSE rec_start END, \
@@ -3802,6 +3986,7 @@ mod tests {
             file_print: None,
             work_name: None,
             item_id: None,
+            cut_reason: None,
         }
     }
 

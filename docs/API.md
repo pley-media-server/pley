@@ -4846,7 +4846,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
 | DELETE | `/api/live/tuners/{channel}` | `admin` | `204`: stops pulling the channel, for everyone watching it, and the recordings of it ([Recordings](#recordings)) |
-| GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed\|deleted\|missing` → `LiveRecording[]`: those the asker sees: theirs, and those done that others own as `recordings_seen_by` shares them (administrators: everyone's, and those nobody owns any more; a profile with an age limit: its own alone), those to come first by start, then the rest newest first, 1,000 at most |
+| GET | `/api/live/recordings` | `play` | `?state=scheduled\|recording\|done\|failed\|deleted\|missing` → `LiveRecording[]`: those the asker sees: theirs, and those done that others own as `recordings_seen_by` shares them (administrators: everyone's, and those nobody owns any more; a profile with an age limit: its own alone), but for those someone deleted (`removed`), which only `state=deleted` lists; those to come first by start, then the rest newest first, 1,000 at most |
 | GET | `/api/live/recordings/space` | `admin` | `{ used_bytes, recordings, max_bytes, could_take_bytes, min_free_auto, min_free_bytes, keep_days, make_room, folders: { path, free_bytes, total_bytes, min_free_bytes, found, on_data_disk }[] }`: what recordings done and under way take, the most they may (`null`: Automatic), what they could take now when that's automatic (what they take, and each disk's free space beyond what it keeps, each disk once; `null`: a disk doesn't say), whether free space is automatic, what a disk of no known size keeps free, and the space on each disk recordings go to now, with what it keeps free (`null`: the disk doesn't say), whether the folder is there (`found: false`: its disk is away, and recordings fail `no_folder`), and whether it's on the data folder's disk (where Automatic takes at most half the disk) |
 | PUT | `/api/live/recordings/{id}` | `play` | `{ keep }` → `LiveRecording`: an owner keeps it, or stops keeping it; someone who may record and sees a recording done keeps it to own it too; an administrator who doesn't own it stops it being kept, for everyone (`403 not_yours` otherwise) |
 | POST | `/api/live/recordings` | `play` | `{ channel_id, start?, now?, padding_before?, padding_after? }` → `201 LiveRecording`: records the guide's program on the channel starting at `start`, or on now with `now: true`; see Recordings |
@@ -4875,7 +4875,7 @@ interface LiveProgram {
   subtitle: string | null; description: string | null; categories: string[];
   image: string | null; season: number | null; episode: number | null;
   is_new: boolean; is_live: boolean; rating: string | null;
-  recording: "scheduled" | "recording" | "conflict" | null; // the asker's recording of it
+  recording: "scheduled" | "recording" | "waiting" | "conflict" | null; // the asker's recording of it; waiting: under way, but with no connection yet
   series_rule: boolean;                // one of the asker's series records its title on this channel
 }
 interface LiveRecording {
@@ -4919,7 +4919,7 @@ interface FolderCheck {
 interface LiveRecordingRule {
   id: Id; title: string;
   channel_id: Id | null; channel_name: string | null; // null: every channel
-  new_only: boolean /* true */;        // only airings the guide marks new
+  new_only: boolean /* true */;        // only airings the guide marks new, where it marks any
   padding_before: number; padding_after: number; // 0-3600 s; the settings' when not given
   keep_latest: number /* 0 */;         // its latest recordings done kept, 1-100; 0: all of them
   scheduled: number;                   // its recordings to come
@@ -5043,7 +5043,7 @@ interface LiveTuner {                  // a connection in use
   of their own.
 - **Taken over.** Each viewer ended by a take-over gets
   `live_taken_over` (`session_id`, `channel_id`, `message`) on their event
-  streams at once, and its session answers `410` with the same `message`
+  streams at once, in their language, and its session answers `410` with the same `message`
   after it, at its keyed address too (the server remembers up to 500
   sessions ended so or [stopped](#stopping-a-stream), until it
   restarts). Every player of that channel on the account stops (a player
@@ -5059,7 +5059,9 @@ interface LiveTuner {                  // a connection in use
   needed this channel's connection to watch another channel."). A
   recording that takes a connection ([Recordings](#recordings)) tells its
   viewers "A recording needed this channel's connection." with `reason:
-  "recording"`, which apps word in their own language.
+  "recording"`, by which an app can word it itself. Where a source's
+  connections are counted, the next stream opens once the one before it is
+  closed (2 s later at most), so a provider that allows one never sees two.
 - **The stream.** H.264 is sent as it is; other video, and interlaced
   video while `deinterlace` is on, is made H.264 by the transcoder; audio
   that isn't AAC is made AAC stereo. Every player of a channel reads the
@@ -5164,9 +5166,12 @@ had. Recordings already made stay, listed and played as before.
   come is canceled, and one under way stopped, once no owner is left;
   what it recorded stays for its owners. One done is deleted, its file
   too, once its last owner lets go, and an administrator who doesn't own
-  it deletes it for everyone; it stays listed for administrators,
-  `deleted` (`removed`), so a series doesn't record it again. One that
-  failed, or was deleted or is missing, leaves the asker's list. Someone
+  it deletes it for everyone; it's off every list, but remembered
+  (`state=deleted`, `removed`), so a series doesn't record it again. One
+  deleted for its age or for room stays listed for its owners, saying why.
+  One that failed, was deleted so or is missing leaves the asker's list
+  when they delete it; one that couldn't be moved into the folder
+  (`not_moved`) goes with what it recorded. Someone
   who sees a recording without owning it gets `403 not_yours`, and a
   file that couldn't be deleted answers `409 not_deleted`.
 - **Series.** A series records the airings whose title folds to its own
@@ -5174,7 +5179,8 @@ had. Recordings already made stay, listed and played as before.
   recorded once: by the guide's id for it (`dd_progid`), else its season
   and episode, else its subtitle; an airing with none of these is always
   recorded. With `new_only` (the default) only airings the guide marks new
-  are. An airing the guide moves within two hours is followed. A program
+  are; where a source's guide marks none, as many do, each episode is
+  recorded once, new or not. An airing the guide moves within two hours is followed. A program
   that ends at another time in the guide now is recorded to its new end,
   one asked for alone too (one under way is only made longer). An episode
   canceled isn't scheduled again at another time; one that failed, or

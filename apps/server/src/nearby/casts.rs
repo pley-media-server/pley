@@ -202,8 +202,10 @@ pub async fn start_channel(state: &AppState, user: &AuthUser, device: Found, cha
     // The viewer starts before the cast takes the device: a source with
     // every connection in use leaves what loads there alone, and a cast
     // that gives way, or doesn't play, always knows which viewer to end.
+    let server = state.settings.get().language.clone();
+    let language = crate::i18n::for_user(&state.db, user.id, &server, &axum::http::HeaderMap::new()).await?;
     let (watching, channel) =
-        crate::api::livetv::start_watching(state, user, channel_id, watch_as(&device)).await.map_err(full)?;
+        crate::api::livetv::start_watching(state, user, channel_id, watch_as(&device, language)).await.map_err(full)?;
     let session_id = watching.session_id.clone();
     let key = device.key();
     let commands = state.events.subscribe();
@@ -263,7 +265,7 @@ fn change_channel(
 
 /// The viewer of a channel's cast: the device's own, with its name, kind
 /// and controls, and keyed addresses it opens without signing in.
-fn watch_as(device: &Found) -> WatchAs {
+fn watch_as(device: &Found, language: &'static str) -> WatchAs {
     WatchAs {
         client_id: Some(device.key()),
         kind: ViewerKind::Hls,
@@ -276,6 +278,7 @@ fn watch_as(device: &Found) -> WatchAs {
         device: Some(device.name.clone()),
         device_id: Some(device.key()),
         device_kind: device.kind(),
+        language,
     }
 }
 

@@ -304,6 +304,11 @@ pub(crate) async fn start_watching(
     Ok((watching, channel))
 }
 
+/// The language `user`'s player is told in, as every answer to it is.
+async fn language_of(state: &AppState, user: &AuthUser, headers: &HeaderMap) -> ApiResult<&'static str> {
+    crate::i18n::for_user(&state.db, user.id, &state.settings.get().language, headers).await
+}
+
 /// Starts watching a channel: its live HLS playlist's address.
 pub async fn watch(
     State(state): State<AppState>,
@@ -325,6 +330,7 @@ pub async fn watch(
         device: super::remote::device_name(body.device_name.as_deref(), &headers),
         device_id: super::remote::device_id_of(&user, token.as_deref()),
         device_kind: super::remote::device_kind_of(body.device_kind, &user, super::remote::user_agent(&headers)),
+        language: language_of(&state, &user, &headers).await?,
     };
     let (watching, channel) = start_watching(&state, &user, id, how).await?;
     Ok(Json(WatchInfo { watching, channel }))
@@ -361,6 +367,7 @@ pub async fn stream(
         device: super::remote::device_name(None, &parts.headers),
         device_id: super::remote::device_id_of(&user, token.as_deref()),
         device_kind: super::remote::device_kind_of(device_kind, &user, super::remote::user_agent(&parts.headers)),
+        language: language_of(&state, &user, &parts.headers).await?,
     };
     let (watching, _) = start_watching(&state, &user, id, how).await?;
     let body = state.live.tuners.stream(&watching.session_id, &user)?;
