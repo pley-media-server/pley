@@ -65,6 +65,7 @@
       "notInLibrary": "{{file}}はライブラリのフォルダー内にないため、Pleyは削除しません",
       "noWrite": "Pleyはこのライブラリのフォルダーに書き込めないため、ファイルを削除できません",
       "busy": "このタイトルはすでに削除中です",
+      "partly_one": "{{count}}個中{{deleted}}個のファイルを削除したところで停止しました：{{why}}",
       "partly_other": "{{count}}個中{{deleted}}個のファイルを削除したところで停止しました：{{why}}",
       "arrAfter": "ファイルは削除されましたが、その後RadarrまたはSonarrでエラーが発生しました：{{why}}"
     }
