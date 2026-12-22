@@ -193,7 +193,7 @@ internal fun PhoneRecordedShowScreen(
 /**
  * An episode on a show's page, as the item page's episode rows: its 128 by
  * 72 still with its progress or tick and a play circle, then its episode
- * and subtitle, and how long it is, its channel and its day. Tapping it
+ * and subtitle, and its channel, its day and how long it is. Tapping it
  * plays it.
  */
 @Composable
@@ -286,8 +286,8 @@ private class RecordingWriter(private val resources: Resources, private val word
     /** An episode's own name on its show's page: its episode and subtitle, else the recording's title. */
     fun episodeTitle(r: LiveRecording): String = listOfNotNull(episode(r), subtitle(r)).joinToString(" · ").ifEmpty { r.title }
 
-    /** Under it: how long it is (or is left), and when it [aired]. */
-    fun episodeLine(r: LiveRecording): String = listOf(length(r), aired(r)).filter { it.isNotEmpty() }.joinToString(" · ")
+    /** Under it: when it [aired], which tells episodes apart, then how long it is (or is left). */
+    fun episodeLine(r: LiveRecording): String = listOf(aired(r), length(r)).filter { it.isNotEmpty() }.joinToString(" · ")
 
     private fun resumes(r: LiveRecording): Boolean = !r.watched && r.positionMs > 0
 

@@ -243,10 +243,10 @@ class PhoneRecordingsTest {
         live.recordings.value = Loadable.Ready(news(), fresh = true)
         val vm = held("show") { RecordedShowViewModel("theworldtonight", deps) }
         show { PhoneRecordedShowScreen("theworldtonight", "The World Tonight", vm) }
-        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2 · 1:07 PM").assertExists()
-        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2 · 1:19 PM").assertExists()
+        compose.onNodeWithText("Pley News · Fri, Jan 2 · 1:07 PM · 6 min").assertExists()
+        compose.onNodeWithText("Pley News · Fri, Jan 2 · 1:19 PM · 6 min").assertExists()
         // One with a subtitle is told by it.
-        compose.onNodeWithText("6 min · Pley News · Fri, Jan 2").assertExists()
+        compose.onNodeWithText("Pley News · Fri, Jan 2 · 6 min").assertExists()
     }
 
     @Test

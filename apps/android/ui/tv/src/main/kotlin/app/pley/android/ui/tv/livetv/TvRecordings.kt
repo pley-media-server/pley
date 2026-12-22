@@ -43,7 +43,9 @@ import app.pley.android.designsystem.image.MarkGlyph
 import app.pley.android.designsystem.text.dateTimes
 import app.pley.android.designsystem.text.formatWords
 import app.pley.android.designsystem.tile.ArtworkTileModel
+import app.pley.android.designsystem.tile.CaptionFit
 import app.pley.android.designsystem.tile.TileKind
+import app.pley.android.designsystem.tile.rememberCaptionFit
 import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.model.ItemKind
@@ -255,12 +257,19 @@ private fun rememberRecordingWriter(): TvRecordingWriter {
     val resources = LocalResources.current
     val words = formatWords()
     val dates = dateTimes()
+    val captions = rememberCaptionFit()
     // The day a recording was made is told against today, as the guide tells its programs'.
-    return remember(resources, words, dates) { TvRecordingWriter(resources, words, dates, System.currentTimeMillis() / 1000) }
+    return remember(resources, words, dates, captions) { TvRecordingWriter(resources, words, dates, captions, System.currentTimeMillis() / 1000) }
 }
 
 /** The same lines as the phone's: Live TV's rules for a recording's tile (packages/tv's recordings). */
-private class TvRecordingWriter(private val resources: Resources, private val words: FormatWords, private val dates: DateTimeWriter, private val now: Long) {
+private class TvRecordingWriter(
+    private val resources: Resources,
+    private val words: FormatWords,
+    private val dates: DateTimeWriter,
+    private val captions: CaptionFit,
+    private val now: Long,
+) {
     val recent: String = resources.getString(R.string.tv_livetv_recordings_recent)
     val shows: String = resources.getString(R.string.tv_livetv_recordings_shows)
     val films: String = resources.getString(R.string.tv_livetv_recordings_films)
@@ -281,23 +290,24 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
     private fun subtitle(r: LiveRecording): String? = r.subtitle?.takeIf { it.isNotBlank() }
 
     /**
-     * The channel and the day; for a recording with neither an episode's
-     * number nor a subtitle, the time it aired too, which alone tells it
-     * from the day's others.
+     * The day; for a recording with neither an episode's number nor a
+     * subtitle, the time it aired too, which alone tells it from the day's
+     * others.
      */
-    private fun aired(r: LiveRecording): String {
-        val time = if (episode(r) == null && subtitle(r) == null) dates.time(r.start) else ""
-        return listOf(r.channelName, day(r.start), time).filter { it.isNotEmpty() }.joinToString(" · ")
-    }
+    private fun aired(r: LiveRecording): String =
+        if (episode(r) == null && subtitle(r) == null) line(day(r.start), dates.time(r.start)) else day(r.start)
 
-    /** Under a tile's title: the episode and its subtitle, else the subtitle, else when it [aired]. */
+    /** [parts], those that say something, on one line. */
+    private fun line(vararg parts: String): String = parts.filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** Under a tile's title: the episode and its subtitle, else the subtitle, else its channel and when it [aired]. */
     private fun line(r: LiveRecording): String {
         val episode = episode(r)
         val subtitle = subtitle(r)
         return when {
             episode != null -> listOfNotNull(episode, subtitle).joinToString(" · ")
             subtitle != null -> subtitle
-            else -> aired(r)
+            else -> line(r.channelName, aired(r))
         }
     }
 
@@ -309,7 +319,8 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
     private fun image(r: LiveRecording, origin: String): ArtworkImage? =
         r.itemId?.let { ArtworkImage(listOf(ArtworkCandidates.itemImage(it, ArtworkKind.Thumb, origin))) }
 
-    private fun model(r: LiveRecording, origin: String, title: String, line: String): ArtworkTileModel {
+    /** A tile of [kind]; in one too narrow for [line], the channel's name is shortened before when it [aired] is cut. */
+    private fun model(r: LiveRecording, origin: String, title: String, line: String, kind: TileKind): ArtworkTileModel {
         val state = when {
             resumes(r) -> spokenTimeLeft(r.positionMs, r.durationMs, words)
             r.watched -> words.watched
@@ -318,7 +329,7 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
         return ArtworkTileModel(
             id = r.id,
             title = title,
-            subtitle = line,
+            subtitle = captions.fit(line, kept = " · " + aired(r), width = kind.tvWidth),
             image = image(r, origin),
             progress = if (resumes(r)) progressFraction(r.positionMs, r.durationMs) else 0f,
             watched = r.watched,
@@ -328,17 +339,18 @@ private class TvRecordingWriter(private val resources: Resources, private val wo
     }
 
     /** A recording's tile in the view: its title, and its line. */
-    fun tile(r: LiveRecording, origin: String): ArtworkTileModel = model(r, origin, r.title, line(r))
+    fun tile(r: LiveRecording, origin: String): ArtworkTileModel = model(r, origin, r.title, line(r), TileKind.Landscape)
 
     /**
      * A recording's tile on its show's page, as an episode's: its episode
-     * and subtitle (else its title), then how long it is (or is left), and
-     * when it [aired].
+     * and subtitle (else its title), then its channel, when it [aired] and
+     * how long it is (or is left): the day tells episodes apart, so it
+     * comes before the length, should the line be cut.
      */
     fun episodeTile(r: LiveRecording, origin: String): ArtworkTileModel {
         val title = listOfNotNull(episode(r), subtitle(r)).joinToString(" · ").ifEmpty { r.title }
         val length = if (resumes(r)) formatTimeLeft(r.positionMs, r.durationMs, words) else formatRuntime(r.durationMs, words)
-        return model(r, origin, title, listOf(length, aired(r)).filter { it.isNotEmpty() }.joinToString(" · "))
+        return model(r, origin, title, line(r.channelName, aired(r), length), TileKind.Episode)
     }
 
     /** A show's tile: its newest recording's picture, its title, "N episodes", and how many aren't watched as the count badge. */
