@@ -152,11 +152,9 @@ public static class Caption
     {
         var fitted = fit(text, "");
         var at = string.IsNullOrEmpty(kept) ? -1 : text.IndexOf(kept, StringComparison.Ordinal);
-        if (at < 0) return fitted;
+        if (at < 0 || fitted == text) return fitted;
+        // What is after it goes whole: a length cut ("1:19 PM · 4…") says nothing.
         var upTo = text.Substring(0, at + kept!.Length);
-        if (fitted.StartsWith(upTo, StringComparison.Ordinal))
-            // Cut after it only with something left of what follows, not its separator alone ("1:19 PM ·…").
-            return fitted.Substring(upTo.Length).Trim(' ', '·', '…').Length == 0 ? upTo : fitted;
         return fit(upTo, "") == upTo ? upTo : fit(text.Substring(0, at), kept) + kept;
     }
 }
