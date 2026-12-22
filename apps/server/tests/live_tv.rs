@@ -2037,6 +2037,11 @@ struct Device {
     /// Guides asked of the stand-in SiliconDust (`/api/xmltv`), with the
     /// device's key.
     silicondust: AtomicUsize,
+    /// Every request to the stand-in SiliconDust, answered or refused.
+    silicondust_asked: AtomicUsize,
+    /// The stand-in SiliconDust refuses the device (`403`), as it does a
+    /// device it doesn't know.
+    silicondust_refuses: AtomicBool,
 }
 
 /// A stand-in HDHomeRun with two tuners, as SiliconDust documents it:
@@ -2102,7 +2107,10 @@ async fn hdhomerun() -> (String, Arc<Device>) {
                     >| {
                         let guide = silicondust_guide.clone();
                         async move {
-                            if query.get("DeviceAuth").map(String::as_str) != Some("device-auth-not-to-show") {
+                            device.silicondust_asked.fetch_add(1, Ordering::SeqCst);
+                            if device.silicondust_refuses.load(Ordering::SeqCst)
+                                || query.get("DeviceAuth").map(String::as_str) != Some("device-auth-not-to-show")
+                            {
                                 return StatusCode::FORBIDDEN.into_response();
                             }
                             device.silicondust.fetch_add(1, Ordering::SeqCst);
@@ -2280,4 +2288,48 @@ async fn an_hdhomeruns_guide_comes_from_silicondust_once_a_day() {
     assert_eq!(device.silicondust.load(Ordering::SeqCst), 1);
     let sources = app.get("/api/live/sources", &admin).await.body.to_string();
     assert!(!sources.contains("device-auth-not-to-show"));
+}
+
+/// SiliconDust refusing an HDHomeRun's guide isn't asked again within the
+/// hour, whatever asks: a refresh or a channel set by hand gives the same
+/// error meanwhile.
+#[tokio::test]
+async fn silicondust_isnt_asked_again_within_the_hour_after_it_refused() {
+    let (base, device) = hdhomerun().await;
+    device.silicondust_refuses.store(true, Ordering::SeqCst);
+    let guide = format!("{base}/api/xmltv");
+    let app = TestApp::with_config(|c| c.silicondust = Some(guide)).await;
+    let admin = app.setup_admin().await;
+    let host = base.trim_start_matches("http://");
+    let added = app.post("/api/live/sources", &admin, json!({"name": "Tuner", "kind": "hdhomerun", "url": host})).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let id = added.body["id"].as_i64().unwrap();
+    let failed = || async {
+        for _ in 0..100 {
+            let s = app.get("/api/live/sources", &admin).await.body[0].clone();
+            if s["guide_error"].is_string() && !s["refreshing"].as_bool().unwrap_or(true) {
+                return s;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        panic!("the guide's read didn't fail");
+    };
+    let source = failed().await;
+    assert!(source["guide_error"].as_str().unwrap().contains("403"), "{source:?}");
+    assert_eq!(device.silicondust_asked.load(Ordering::SeqCst), 1);
+
+    assert_eq!(
+        app.post(&format!("/api/live/sources/{id}/refresh"), &admin, json!({})).await.status,
+        StatusCode::ACCEPTED
+    );
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let source = failed().await;
+    assert!(source["guide_error"].as_str().unwrap().contains("403"), "{source:?}");
+    let seven = app.get("/api/live/channels", &admin).await.body[2]["id"].as_i64().unwrap();
+    let set = app.patch("/api/live/lineup", &admin, json!({"ids": [seven], "guide_id": "k.test"})).await;
+    assert_eq!(set.status, StatusCode::NO_CONTENT);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    failed().await;
+    assert_eq!(device.silicondust_asked.load(Ordering::SeqCst), 1, "SiliconDust isn't asked again within the hour");
+    assert!(!app.get("/api/live/sources", &admin).await.body.to_string().contains("device-auth-not-to-show"));
 }

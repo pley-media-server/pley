@@ -650,6 +650,10 @@ pub struct LiveTv {
     kept_guides: PathBuf,
     /// Where SiliconDust's guide is ([`crate::config::Config::silicondust`]).
     silicondust: Option<String>,
+    /// When SiliconDust was last asked for each HDHomeRun's guide, and why
+    /// it failed if it did: it isn't asked again within the hour, whatever
+    /// asks ([`LiveTv::silicondust_guide`]).
+    silicondust_asked: Mutex<HashMap<i64, (Instant, Option<String>)>>,
     /// Sources being read now, and when each was last tried.
     refreshing: Mutex<HashSet<i64>>,
     /// Sources read once more when their read ends, their channels too when
@@ -889,6 +893,7 @@ impl LiveTv {
             downloads,
             kept_guides,
             silicondust,
+            silicondust_asked: Mutex::default(),
             refreshing: Mutex::default(),
             again: Mutex::default(),
             tried: Mutex::default(),
@@ -1418,6 +1423,7 @@ impl LiveTv {
         self.stop_recordings_of(None, Some(id));
         self.tuners.stop_source(id).await;
         let _ = tokio::fs::remove_file(self.kept_guides.join(format!("{id}.xml"))).await;
+        self.silicondust_asked.lock().remove(&id);
         let done = sqlx::query("DELETE FROM live_sources WHERE id = ?")
             .bind(id)
             .execute(&self.db.write)
@@ -2136,24 +2142,40 @@ impl LiveTv {
     /// last time), or when an administrator asks (`scheduled` false) and it
     /// wasn't asked in the last hour. Otherwise the copy kept from the last
     /// time is read again, so that channels set since find their programs.
-    /// It is read with the key the device gives just then (the key changes
-    /// daily), which no error or log carries.
+    /// Whatever asks, it isn't asked twice within the hour: after a read that
+    /// failed, that failure is given again meanwhile. It is read with the key
+    /// the device gives just then (the key changes daily), which no error or
+    /// log carries.
     async fn silicondust_guide(&self, source: &SourceRow, scheduled: bool) -> anyhow::Result<PathBuf> {
+        const HOUR: Duration = Duration::from_secs(3600);
         let kept = self.kept_guides.join(format!("{}.xml", source.id));
         let kept_age =
             tokio::fs::metadata(&kept).await.ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok());
-        let ask = if scheduled {
-            source.guide_next.is_none_or(|t| now() >= t)
-        } else {
-            kept_age.is_none_or(|age| age >= Duration::from_secs(3600))
-        };
+        // Asked within the hour, and the error if that failed.
+        let lately = self
+            .silicondust_asked
+            .lock()
+            .get(&source.id)
+            .filter(|(at, _)| at.elapsed() < HOUR)
+            .map(|(_, failed)| failed.clone());
+        let ask = lately.is_none()
+            && if scheduled {
+                source.guide_next.is_none_or(|t| now() >= t)
+            } else {
+                kept_age.is_none_or(|age| age >= HOUR)
+            };
         if !ask {
             tokio::fs::create_dir_all(&self.downloads).await?;
             let path = self.downloads.join(format!("{}.xml", uuid::Uuid::new_v4().simple()));
             if tokio::fs::copy(&kept, &path).await.is_ok() {
                 return Ok(path);
             }
-            // None kept (the cache was emptied): asked again.
+            match lately {
+                Some(Some(failed)) => bail!("{failed}"),
+                Some(None) => bail!("SiliconDust's guide wasn't kept: it is asked for again within the hour"),
+                // None kept (the cache was emptied): asked again.
+                None => {}
+            }
         }
         let asked: anyhow::Result<PathBuf> = async {
             let base = hdhomerun::base(&source.url).context("the HDHomeRun's address isn't one")?;
@@ -2164,6 +2186,9 @@ impl LiveTv {
             self.download_guide(&url, source, &auth).await
         }
         .await;
+        self.silicondust_asked
+            .lock()
+            .insert(source.id, (Instant::now(), asked.as_ref().err().map(|e| format!("{e:#}"))));
         // Asked again a day on, or in an hour after it failed, whatever the
         // guide turns out to hold.
         let next = now() + if asked.is_ok() { hdhomerun::next_guide_in() } else { 3600 };
