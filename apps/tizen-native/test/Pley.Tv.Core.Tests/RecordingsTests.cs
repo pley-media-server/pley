@@ -171,6 +171,8 @@ public class RecordingRulesTests
         // On its show's page the length goes first, then the end of the channel's name.
         Assert.Equal("Pley News HD · Today · 1:19 PM · 30 min", Shown(late, 60, onPage: true));
         Assert.Equal("Pley News HD · Today · 1:19 PM · 30…", Shown(late, 36, onPage: true));
+        // With room for the length's separator alone, that goes too.
+        Assert.Equal("Pley News HD · Today · 1:19 PM", Shown(late, 33, onPage: true));
         Assert.Equal("Pley News HD · Today · 1:19 PM", Shown(late, 30, onPage: true));
         Assert.Equal("Pley New… · Today · 1:19 PM", Shown(late, 27, onPage: true));
 
