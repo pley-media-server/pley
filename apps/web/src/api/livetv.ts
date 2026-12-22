@@ -711,9 +711,13 @@ export function useRecordingRules(enabled = true) {
   return useQuery({ ...liveQueries.rules(), enabled });
 }
 
-/** Recordings changed: they, the series and the guide's marks are fetched again. */
+/**
+ * Recordings changed: they, the series and the guide's marks are fetched again, and the summary, which says whether
+ * there are any: Live TV's Recordings tab, and Live TV itself without channels, come and go with them.
+ */
 export function invalidateRecordings(qc: ReturnType<typeof useQueryClient>) {
   return Promise.all([
+    qc.invalidateQueries({ queryKey: liveKeys.summary }),
     qc.invalidateQueries({ queryKey: liveKeys.recordings }),
     qc.invalidateQueries({ queryKey: liveKeys.rules }),
     qc.invalidateQueries({ queryKey: ["live", "guide"] }),

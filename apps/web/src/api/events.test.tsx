@@ -8,6 +8,7 @@ import { makeDetail, makeRequest, makeRequestList, makeShowDetail, makeSummary, 
 import { LOST_AFTER_MS, onServerEvent, READING_REFRESH_MS, setReceiver, useServerEvents } from "./events";
 import { keys, useActivity } from "./hooks";
 import { listKeys } from "./lists";
+import { liveKeys } from "./livetv";
 import { EVERY_REQUEST, requestKeys, type DiscoverPage, type DiscoverTitle } from "./requests";
 import type { Activity, Library, ServerEvent } from "./types";
 
@@ -542,6 +543,18 @@ describe("useServerEvents", () => {
     });
     expect(invalidated(client, keys.homeHubs)).toBe(false);
     expect(invalidated(client, keys.item(5))).toBe(true);
+  });
+
+  it("refreshes the recordings, and whether there are any, when they changed", () => {
+    const { client, source } = setup();
+    client.setQueryData(liveKeys.summary, { has_recordings: false });
+    client.setQueryData(liveKeys.recordings, []);
+    client.setQueryData(liveKeys.groups, { groups: [] });
+
+    act(() => source().send({ type: "live_recordings_changed" }));
+    expect(invalidated(client, liveKeys.summary)).toBe(true);
+    expect(invalidated(client, liveKeys.recordings)).toBe(true);
+    expect(invalidated(client, liveKeys.groups)).toBe(false);
   });
 
   it("refreshes a library change heard with a watch state change once, at once", () => {
