@@ -458,6 +458,11 @@ public sealed class ProfilesModel
         {
             Unreachable(e);
         }
+        catch (AuthException e)
+        {
+            // An answer that can't be read, or tokens the TV can't keep: the pad waits no longer.
+            Failed(tile, e.Message);
+        }
     }
 
     /// <summary>The server refused the switch: by its reason.</summary>

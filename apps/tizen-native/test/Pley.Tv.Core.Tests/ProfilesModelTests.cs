@@ -320,6 +320,21 @@ public class ProfilesModelTests
     }
 
     [Fact]
+    public async Task A_PIN_check_that_goes_wrong_says_so_and_Back_works_again()
+    {
+        var (model, source) = await Profiles(gate: true, setUp: s => s.Me = new User { Id = 1, Name = "Anna", HasPin = true });
+        await model.Pick(1);
+        source.OnPinCheck = (_, _) => Task.FromException<PinCheck>(new AuthException("The server's answer can't be read."));
+        await Type(model, "1234");
+        await model.Submit();
+        var pad = Pad(model);
+        Assert.False(pad.Busy);
+        Assert.Equal("The server's answer can't be read.", pad.Error);
+        Assert.True(model.Back());
+        Assert.IsType<ProfilesStep.Pick>(model.State.Value.Step);
+    }
+
+    [Fact]
     public async Task Servers_that_cant_check_the_PIN_let_it_through()
     {
         var (model, _) = await Profiles(gate: true, setUp: s =>

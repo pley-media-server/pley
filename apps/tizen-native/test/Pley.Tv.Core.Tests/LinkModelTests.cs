@@ -167,12 +167,25 @@ public class LinkModelTests
         source.Who = new TaskCompletionSource<string?>();
         model.Started();
         Assert.False(model.Approved);
+        source.Report!(new DevicePoll.Keeping());
+        Assert.True(model.Approved);
         source.Report!(new DevicePoll.SignedIn(Server));
         Assert.True(model.Approved);
         Assert.IsType<LinkStatus.Waiting>(model.State.Value.Status);
         source.Who.SetResult("Sam");
         clock.Advance(LinkModel.SignedInMs);
         Assert.True(done);
+    }
+
+    [Fact]
+    public void An_approval_that_cant_be_kept_lets_go_of_the_way_back()
+    {
+        var (model, source, _) = Link(switching: true);
+        model.Started();
+        source.Report!(new DevicePoll.Keeping());
+        source.Report!(new DevicePoll.Failed("not kept"));
+        Assert.False(model.Approved);
+        Assert.Equal(new LinkStatus.Failed("Not kept."), model.State.Value.Status);
     }
 
     [Fact]

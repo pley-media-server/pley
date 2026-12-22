@@ -748,6 +748,12 @@ impl Screen for ProfilesScreen {
     fn modal(&self) -> bool {
         !matches!(self.step, Step::Pick)
     }
+
+    /// Every word is drawn as it goes: a switch on its way stays, as only its answer says whose
+    /// the TV is, and so does an approval's code.
+    fn relabel(&mut self, _cx: &mut AppCx) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]
@@ -942,6 +948,8 @@ mod tests {
         assert!(rig.cx(|cx| s.back(cx)));
         rig.advance(&mut s, 0.3);
         assert!(s.modal() && rig.says("Enter Sam's PIN"));
+        // Nor does another language, heard meanwhile.
+        assert!(rig.cx(|cx| s.relabel(cx)), "the screen would be made again without its switch");
         assert!(rig.until(&mut s, |rig| rig.reset_to(&Route::Home)), "the switch was dropped");
         assert_eq!(rig.state.profile(), Some(SAM));
 
