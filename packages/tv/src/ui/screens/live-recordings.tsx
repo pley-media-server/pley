@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { markGlyph } from "pley-placeholder";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { isApiError } from "../../api/client";
 import type { LiveRecording } from "../../api/types";
 import { episodeLabel, formatRuntime, formatTimeLeft } from "../../format/format";
@@ -44,7 +44,8 @@ function playRecording(ui: Ui, r: LiveRecording): void {
 }
 
 function recordingTile(r: LiveRecording, hours24: boolean): TileModel {
-  return { title: r.title, subtitle: recordingLine(r, hours24), progress: recordingProgress(r), unwatched: 0, watched: r.watched, badges: [] };
+  const [subtitle, kept] = recordingLine(r, hours24);
+  return { title: r.title, subtitle, kept, progress: recordingProgress(r), unwatched: 0, watched: r.watched, badges: [] };
 }
 
 function showTile(s: RecordedShow): TileModel {
@@ -83,8 +84,25 @@ export function RecordingsView(p: { entry: Entry; initial: boolean; focusTabs: (
   const loaded = useRecordings();
   // Made once for a list: the page draws again on every move, and a tile only when its model is another one (kit/memo.ts).
   const rows = useMemo(() => (loaded.data ? tileRows(loaded.data, hours24) : null), [loaded.data, currentLanguage(), hours24]);
+  const root = useRef<HTMLDivElement>(null);
   const rowIndex = (p.entry.state.recordingsIndex as Record<string, number> | undefined) ?? {};
   p.entry.state.recordingsIndex = rowIndex;
+  // What had focus was deleted, and its row with it, or while its page or the player was open over this one: the tile
+  // now in its place takes focus, in the row above once its row is gone.
+  useLayoutEffect(() => {
+    if (!rows || rows.empty || ui.focus.current?.isConnected) return;
+    const fids: [string, string[]][] = [
+      ["recent", rows.recent.map(({ r }) => `recent/${r.id}`)],
+      ["shows", rows.shows.map(({ s }) => `shows/${s.group}`)],
+      ["films", rows.films.map(({ r }) => `films/${r.id}`)],
+    ];
+    const was = fids.findIndex(([key]) => key === p.entry.state.recordingsSection);
+    const [key, row] = fids.filter(([, r], i) => r.length > 0 && i <= was).pop() ?? fids.filter(([, r]) => r.length > 0)[0]!;
+    const fid = row[Math.min(rowIndex[key] ?? 0, row.length - 1)]!;
+    const all = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-fid]") ?? []);
+    const el = all.filter((e) => e.getAttribute("data-fid") === fid)[0];
+    if (el) ui.claim(el, fid, true);
+  }, [rows]);
   if (!rows) {
     if (loaded.error) {
       return (
@@ -162,7 +180,7 @@ export function RecordingsView(p: { entry: Entry; initial: boolean; focusTabs: (
     section("films", t("livetv.recordings.films"), rows.films, ({ r }) => r.id, one("films")),
   ].filter((s): s is Section => s !== null);
   return (
-    <div class="live-recordings">
+    <div class="live-recordings" ref={root}>
       <SectionPage
         sections={sections}
         top={ROWS_TOP}
@@ -255,7 +273,7 @@ function EpisodeList(p: { entry: Entry; episodes: LiveRecording[]; onPlay: (r: L
         key={r.id}
         r={r}
         index={i}
-        initial={i === at}
+        initial={i === Math.min(at, count - 1)}
         onFocus={() => {
           setAt(i);
           p.entry.state.index = i;

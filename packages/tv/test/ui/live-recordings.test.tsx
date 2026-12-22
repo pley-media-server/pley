@@ -294,6 +294,46 @@ describe("Live TV with recordings and no channels", () => {
     expect(t.closed.count).toBe(1);
   });
 
+  it("moves focus to what is left when the last of a list goes, on the page and on a show's", async () => {
+    let list = RECORDINGS;
+    const t = setup({ summary: RECORDINGS_ONLY, recordings: () => Promise.resolve(list) });
+    const without = async (id: number) => {
+      list = list.filter((r) => r.id !== id);
+      act(() => t.hear({ type: "live_recordings_changed" }));
+      await t.settle();
+    };
+    t.open();
+    await t.settle();
+    // The only film: its row goes with it, and the row above takes focus.
+    act(() => void t.focus.focus(t.el("films/3")));
+    await without(3);
+    expect(t.focused()).toBe("shows/quiznight");
+    const entry: Entry = { key: { name: "liveShow", group: "quiznight", title: "Quiz Night" }, id: 2, memory: null, state: {} };
+    act(() => render(null, root!));
+    t.show(<RecordedShowScreen entry={entry} group="quiznight" title="Quiz Night" />);
+    await t.settle();
+    act(() => void t.focus.focus(t.el("episode/1")));
+    await without(1);
+    expect(t.focused()).toBe("episode/2");
+  });
+
+  it("focuses the tile now in its place when what was opened is gone on Back", async () => {
+    let list = RECORDINGS;
+    const t = setup({ summary: WITH_CHANNELS, recordings: () => Promise.resolve(list) });
+    const entry = t.open();
+    await t.settle();
+    t.press(t.el("tab/recordings")!);
+    await t.settle();
+    act(() => void t.focus.focus(t.el("shows/eveningnews")));
+    // Its page closed itself, its last recording deleted.
+    act(() => render(null, root!));
+    t.focus.blur();
+    list = RECORDINGS.filter((r) => r.title !== "Evening News");
+    t.show(<LiveTvScreen entry={entry} />);
+    await t.settle();
+    expect(t.focused()).toBe("shows/quiznight");
+  });
+
   it("reads the recordings again when they change on the server", async () => {
     let list = RECORDINGS;
     const t = setup({ summary: RECORDINGS_ONLY, recordings: () => Promise.resolve(list) });

@@ -24,6 +24,8 @@ export const TILES: Record<TileKind, { w: number; h: number; gap: number; round:
 export interface TileModel {
   title: string;
   subtitle: string;
+  /** The line's end after the subtitle, whole where the line is cut. */
+  kept?: string;
   progress: number;
   unwatched: number;
   watched: boolean;
@@ -134,7 +136,7 @@ function TileBody(p: ModelTileProps) {
       style={`width:${spec.w}px;${p.style ?? ""}`}
       fid={p.fid}
       initial={p.initial}
-      label={[m.title, m.subtitle].filter(Boolean).join(", ")}
+      label={[m.title, m.subtitle + (m.kept ?? "")].filter(Boolean).join(", ")}
       onSelect={p.onSelect}
       onLongSelect={p.onActions}
       onMenu={p.onActions}
@@ -168,16 +170,23 @@ function TileBody(p: ModelTileProps) {
         </div>
         <div class="tile-ring" />
       </div>
-      <TileCaption title={m.title} subtitle={m.subtitle} />
+      <TileCaption title={m.title} subtitle={m.subtitle} kept={m.kept} />
     </F>
   );
 }
 
-export function TileCaption(p: { title: string; subtitle: string }) {
+export function TileCaption(p: { title: string; subtitle: string; kept?: string }) {
   return (
     <div class="tile-caption" aria-hidden="true">
       <div class="title t-caption one-line">{p.title}</div>
-      {p.subtitle && <div class="sub t-caption one-line">{p.subtitle}</div>}
+      {p.kept ? (
+        <div class="sub t-caption sub-kept">
+          <div class="one-line">{p.subtitle}</div>
+          <div class="kept">{p.kept}</div>
+        </div>
+      ) : (
+        p.subtitle && <div class="sub t-caption one-line">{p.subtitle}</div>
+      )}
     </div>
   );
 }

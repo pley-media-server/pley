@@ -87,13 +87,15 @@ describe("a recording's tile", () => {
   const at = new Date(2026, 11, 5, 12, 0).getTime() / 1000;
 
   it("says an episode's number and subtitle, else the subtitle, else the channel, the day and the time", () => {
-    expect(recordingLine({ ...base, season: 1, episode: 4, subtitle: "Pilot" }, true)).toBe("S1 · E4 · Pilot");
-    expect(recordingLine({ ...base, season: null, episode: 4, subtitle: null }, true)).toBe("E4");
-    expect(recordingLine({ ...base, season: null, episode: null, subtitle: "Pilot" }, true)).toBe("Pilot");
+    expect(recordingLine({ ...base, season: 1, episode: 4, subtitle: "Pilot" }, true)).toEqual(["S1 · E4 · Pilot", ""]);
+    expect(recordingLine({ ...base, season: null, episode: 4, subtitle: null }, true)).toEqual(["E4", ""]);
+    expect(recordingLine({ ...base, season: null, episode: null, subtitle: "Pilot" }, true)).toEqual(["Pilot", ""]);
     const news = { ...base, season: null, episode: null, subtitle: null, channel_name: "Pley One", start: at };
     const now = new Date(2026, 11, 20).getTime();
-    expect(recordingLine(news, true, now)).toBe("Pley One · Dec 5 · 12:00");
-    expect(recordingLine(news, false, now)).toBe("Pley One · Dec 5 · 12:00 PM");
+    // The day and the time stay whole where a long channel's name is cut.
+    expect(recordingLine(news, true, now)).toEqual(["Pley One", " · Dec 5 · 12:00"]);
+    expect(recordingLine(news, false, now)).toEqual(["Pley One", " · Dec 5 · 12:00 PM"]);
+    expect(recordingLine({ ...news, channel_name: "" }, true, now)).toEqual(["Dec 5 · 12:00", ""]);
     expect(whenRecorded(news, true, now)).toBe("Pley One · Dec 5 · 12:00");
     // An episode says which it is: the day is enough.
     expect(whenRecorded({ ...news, episode: 4 }, true, now)).toBe("Pley One · Dec 5");

@@ -86,13 +86,16 @@ export function recordingProgress(r: LiveRecording): number {
 }
 
 /**
- * A tile's line under the title: an episode's number with its subtitle
- * ("S2 · E5 · The Pilot"), else the subtitle, else the channel, the day and the time.
+ * A tile's line under the title, and its end, which stays where the line
+ * is cut: an episode's number with its subtitle ("S2 · E5 · The Pilot"),
+ * else the subtitle, else the channel, then the day and the time, which
+ * tell apart two of the news recorded that day.
  */
-export function recordingLine(r: LiveRecording, hours24: boolean, now = Date.now()): string {
-  if (r.episode !== null) return [episodeLabel(r.season, r.episode), r.subtitle ?? ""].filter(Boolean).join(" · ");
-  if (r.subtitle) return r.subtitle;
-  return whenRecorded(r, hours24, now);
+export function recordingLine(r: LiveRecording, hours24: boolean, now = Date.now()): [string, string] {
+  if (r.episode !== null) return [[episodeLabel(r.season, r.episode), r.subtitle ?? ""].filter(Boolean).join(" · "), ""];
+  if (r.subtitle) return [r.subtitle, ""];
+  const when = whenRecorded({ ...r, channel_name: "" }, hours24, now);
+  return r.channel_name ? [r.channel_name, ` · ${when}`] : [when, ""];
 }
 
 /**
