@@ -151,7 +151,6 @@ function PlayerWithEvents() {
 function serve(more: Parameters<typeof mockApi>[0] = {}): FakeRequest[] {
   let n = 0;
   return mockApi({
-    ...more,
     "GET /api/live/channels/5": () => news,
     "POST /api/live/channels/5/watch": () => {
       n++;
@@ -159,6 +158,7 @@ function serve(more: Parameters<typeof mockApi>[0] = {}): FakeRequest[] {
     },
     "DELETE /api/live/sessions/s1": () => undefined,
     "DELETE /api/live/sessions/s2": () => undefined,
+    ...more,
   });
 }
 
@@ -1297,6 +1297,7 @@ describe("LivePlayerPage in full screen", () => {
   });
   afterEach(() => {
     Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+    Reflect.deleteProperty(document, "fullscreenElement");
     Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -1313,6 +1314,30 @@ describe("LivePlayerPage in full screen", () => {
     await user.click(button);
     expect(requestFullscreen).toHaveBeenCalledTimes(1);
     expect(requestFullscreen.mock.contexts[0]).toContainElement(button);
+  });
+
+  it("says why Record didn't go on the player itself, which hides the page's messages", async () => {
+    const user = userEvent.setup();
+    const at = Math.floor(Date.now() / 1000);
+    const match = { title: "Cup Final", start: at - 600, stop: at + 3600 } as Channel["now"];
+    serve({
+      "GET /api/live": () => ({ allowed: true, available: true, can_record: true }),
+      "GET /api/live/recordings": () => [],
+      "GET /api/live/channels/5": () => ({ ...news, now: match }),
+      "POST /api/live/recordings": () => apiError(409, "too_many_recordings", "an account has at most 200 recordings to come"),
+    });
+    const { container } = renderWithProviders(<PlayerWithEvents />, { route: "/live/5" });
+    const record = await screen.findByRole("button", { name: /Cup Final/ });
+    await user.click(record);
+    // In the page, a message as anywhere else.
+    expect(container).not.toContainElement(await screen.findByRole("alert"));
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: container.firstElementChild });
+    await user.click(record);
+    const said = await screen.findByRole("alert");
+    expect(container.firstElementChild).toContainElement(said);
+    expect(said).toHaveTextContent("as many recordings to come as it can");
   });
 
   it("fills it with the video alone on the iPhone, whose browsers have nothing else", async () => {

@@ -301,6 +301,8 @@ function LivePlayer({
   const [banner, setBanner] = useState(false);
   const [digits, setDigits] = useState("");
   const [notFound, setNotFound] = useState<string | null>(null);
+  // Why Record or Stop recording didn't go, in full screen.
+  const [notRecorded, setNotRecorded] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => setLastWatched(channel.id), [channel.id]);
@@ -846,6 +848,11 @@ function LivePlayer({
     const id = window.setTimeout(() => setNotFound(null), 2000);
     return () => window.clearTimeout(id);
   }, [notFound]);
+  useEffect(() => {
+    if (!notRecorded) return;
+    const id = window.setTimeout(() => setNotRecorded(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [notRecorded]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -976,6 +983,13 @@ function LivePlayer({
           </div>
         ) : null}
 
+        {/* Below Record, and there when the controls have gone. */}
+        {notRecorded ? (
+          <div role="alert" className="absolute right-3 top-16 z-20 max-w-sm rounded-lg bg-black/85 px-4 py-3 text-sm shadow-2xl animate-pop-in sm:right-6 sm:top-20">
+            {notRecorded}
+          </div>
+        ) : null}
+
         {/* Top bar */}
         <div
           className={cn(
@@ -1003,7 +1017,7 @@ function LivePlayer({
           >
             <Star className={cn("size-5", channel.favorite && "fill-accent text-accent")} />
           </button>
-          <RecordOn channel={channel} program={on} className={button} />
+          <RecordOn channel={channel} program={on} className={button} onError={setNotRecorded} />
           {/* The channel moves to the device: this one leaves it, for the remote on the device to show. */}
           <PlayOn
             kind="live"
@@ -1184,14 +1198,29 @@ function keepPicture(video: HTMLVideoElement) {
   }
 }
 
-/** Records what's on now, or stops its recording: for those who may record. */
-function RecordOn({ channel, program, className }: { channel: Channel; program: Program | null | undefined; className: string }) {
+/**
+ * Records what's on now, or stops its recording: for those who may record.
+ * `onError` says why it didn't go in full screen, which shows the player
+ * alone and none of the page's toasts.
+ */
+function RecordOn({
+  channel,
+  program,
+  className,
+  onError,
+}: {
+  channel: Channel;
+  program: Program | null | undefined;
+  className: string;
+  onError: (why: string) => void;
+}) {
   const { t } = useTranslation("livetv");
   const toast = useToast();
   const canRecord = useLiveSummary().data?.can_record ?? false;
   const recordings = useRecordings(canRecord);
-  const record = useRecord();
-  const cancel = useDeleteRecording();
+  const sayError = (err: unknown) => (document.fullscreenElement ? onError : toast.error)(recordingError(err));
+  const record = useRecord(sayError);
+  const cancel = useDeleteRecording(sayError);
   if (!canRecord || !program) return null;
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const label = !recording
@@ -1207,9 +1236,8 @@ function RecordOn({ channel, program, className }: { channel: Channel; program: 
       aria-pressed={recording != null}
       disabled={record.isPending || cancel.isPending}
       onClick={() => {
-        const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
-        if (recording) cancel.mutate({ id: recording.id, state: recording.state }, onError);
-        else record.mutate({ channel_id: channel.id, now: true }, onError);
+        if (recording) cancel.mutate({ id: recording.id, state: recording.state });
+        else record.mutate({ channel_id: channel.id, now: true });
       }}
       className={className}
     >
