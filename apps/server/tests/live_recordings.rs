@@ -1226,8 +1226,11 @@ async fn a_recording_goes_to_a_copy_on_another_source_when_its_own_is_full() {
         wait_for(&app, &admin, 20, |l| holding(l, first) && holding(l, second) && find(l, third)["conflict"] == true)
             .await;
     assert_eq!(find(&list, second)["conflict"], false, "{list:#}");
-    let list = wait_for(&app, &admin, 45, |l| state_of(l, first) == "done" && state_of(l, second) == "done").await;
-    assert_eq!(find(&list, third)["state"], "failed", "{list:#}");
+    // All three end in the same second, in any order.
+    wait_for(&app, &admin, 45, |l| {
+        state_of(l, first) == "done" && state_of(l, second) == "done" && state_of(l, third) == "failed"
+    })
+    .await;
     assert_eq!(first_provider.peak.load(Ordering::SeqCst), 1, "source A's one connection");
     assert_eq!(second_provider.peak.load(Ordering::SeqCst), 1, "source B's one connection");
     recorder.cancel();
