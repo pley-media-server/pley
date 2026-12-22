@@ -22,6 +22,12 @@ describes how they are made.
   and whether watched and old ones are deleted to make room. Anyone who
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
+- Each library has a cover, the wide picture Jellyfin's apps show for it:
+  one an administrator uploads in Settings › Libraries (a library's menu,
+  Cover), or, without one, one Pley draws from the posters of the library's
+  titles.
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
 
 ### Security
 

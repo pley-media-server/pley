@@ -94,6 +94,9 @@ pub struct LibraryRow {
     /// Pley makes collections from TMDB in it (a movie library's), unless an
     /// administrator turned that off for another tool to make them.
     pub tmdb_collections: bool,
+    /// The cover an administrator uploaded for it, a blob; without one Pley
+    /// draws a cover from its titles ([`crate::library_cover`]).
+    pub custom_cover: Option<String>,
 }
 
 impl LibraryRow {
@@ -132,8 +135,9 @@ pub const RECORDINGS: &str = "recordings";
 /// A library, unless it's the recordings library, which is Live TV's alone.
 pub async fn get_library(db: &Db, id: i64) -> sqlx::Result<Option<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         WHERE id = ? AND kind <> 'recordings'",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
+                custom_cover
+         FROM libraries WHERE id = ? AND kind <> 'recordings'",
     )
     .bind(id)
     .fetch_optional(&db.read)
@@ -152,8 +156,9 @@ pub async fn home_positions(db: &Db) -> sqlx::Result<Vec<(i64, i64)>> {
 /// less the recordings library.
 pub async fn list_libraries(db: &Db) -> sqlx::Result<Vec<LibraryRow>> {
     sqlx::query_as(
-        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections FROM libraries
-         WHERE kind <> 'recordings' ORDER BY position, name COLLATE NOCASE, id",
+        "SELECT id, name, kind, paths, created_at, scanned_at, walked_at, labels_pending, tmdb_collections,
+                custom_cover
+         FROM libraries WHERE kind <> 'recordings' ORDER BY position, name COLLATE NOCASE, id",
     )
     .fetch_all(&db.read)
     .await

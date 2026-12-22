@@ -23,12 +23,13 @@ CREATE TABLE libraries_new (
     labels_pending   INTEGER NOT NULL DEFAULT 0,
     home_position    INTEGER,
     tmdb_collections INTEGER NOT NULL DEFAULT 1,
-    walked_at        INTEGER
+    walked_at        INTEGER,
+    custom_cover     TEXT
 );
 INSERT INTO libraries_new (id, name, kind, paths, created_at, scanned_at, position, labels_pending, home_position,
-                           tmdb_collections, walked_at)
+                           tmdb_collections, walked_at, custom_cover)
     SELECT id, name, kind, paths, created_at, scanned_at, position, labels_pending, home_position, tmdb_collections,
-           walked_at
+           walked_at, custom_cover
     FROM libraries;
 DROP TABLE libraries;
 ALTER TABLE libraries_new RENAME TO libraries;

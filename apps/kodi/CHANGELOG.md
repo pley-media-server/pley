@@ -13,6 +13,10 @@ describes how they are made.
 - Live TV has Recordings, above its categories, while there are some:
   recorded shows and films play from there, resuming where you stopped.
 
+### Fixed
+
+- On "Who's watching?", the focus ring no longer crosses a profile's lock.
+
 ## [0.1.21] - 2026-12-19
 
 ### Changed

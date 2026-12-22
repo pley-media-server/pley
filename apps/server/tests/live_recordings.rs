@@ -339,6 +339,15 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
     // Nothing else shows it: no library, search, list or compatibility API.
     let libraries = d.app.get("/api/libraries", &d.admin).await.body;
     assert_eq!(libraries.as_array().map(Vec::len), Some(0), "{libraries}");
+    // Nor a library's cover, which is drawn from its titles' pictures.
+    let hidden = pley::library::recordings_library(&d.app.state.db).await.unwrap();
+    for cover in ["images/cover", "artwork/cover"] {
+        let cover = d.app.get(&format!("/api/libraries/{hidden}/{cover}"), &d.admin).await;
+        assert_eq!(cover.status, StatusCode::NOT_FOUND, "{:?}", cover.body);
+    }
+    let upload = format!("/api/libraries/{hidden}/artwork/cover/upload");
+    let uploaded = d.app.send_body(Method::POST, &upload, &d.admin, "image/png", crate::live_tv::PNG.to_vec()).await;
+    assert_eq!(uploaded.status, StatusCode::NOT_FOUND, "{:?}", uploaded.body);
     assert_eq!(d.app.get("/api/search?q=pilot", &d.admin).await.body["items"], json!([]));
     assert_eq!(d.app.get(&format!("/api/items/{item}/children"), &d.admin).await.status, StatusCode::NOT_FOUND);
     let plex = d.app.plex_token(&d.admin).await;
