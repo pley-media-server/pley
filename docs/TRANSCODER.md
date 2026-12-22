@@ -336,12 +336,13 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
   answers holds no more than four threads, however often it is asked.
 - A file that can't be read to its end (its share drops, a bad sector, a
   cloud mount that errors) answers `internal` too, and what was made of it
-  is removed: FFmpeg itself exits as if the set were whole. The file is
+  is removed: FFmpeg itself exits as if the set were whole. For 10 minutes
+  the file isn't read again, however often it is asked for, and it is
   probed again for the next set, as its length may be wrong too. The third
-  time, errors less than 10 minutes apart counted once, the set is kept as
-  far as it goes, with a warning in the log, so that a bad sector isn't
-  read again at every scan. The count is forgotten once a set is kept, and
-  when the transcoder restarts. This goes by what FFmpeg 6.1 and later log.
+  time, the set is kept as far as it goes, with a warning in the log, so
+  that a bad sector isn't read again at every scan. The count is forgotten
+  once a set is kept, and when the transcoder restarts. This goes by what
+  FFmpeg 6.1 and later log.
   A set of a file that ends early (a partial copy) is kept the first time.
 - Sheets are JPEGs at FFmpeg's quality 7. `version` says how a set was
   made: it goes up whenever sets are made otherwise (1: quality 7 rather

@@ -72,9 +72,10 @@ const READ_ERROR: &str = "Error during demuxing";
 /// when it is asked for again. The next is kept as far as it goes: a bad
 /// sector would otherwise be read again at every scan.
 const READ_ERROR_TRIES: u32 = 2;
-/// Read errors closer together than this count as one: a server asks again
-/// as each library's scan ends, and a player every 20 seconds, so that a
-/// share's short trouble would soon use up every try.
+/// A file isn't read again for its previews this soon after a read error: a
+/// server asks again as each library's scan ends, and a player every 20
+/// seconds, so that a share's short trouble would soon use up every try, and
+/// a failing disk would be read over and over while the file plays from it.
 const READ_ERRORS_APART: Duration = Duration::from_secs(10 * 60);
 
 pub struct Trickplay {
@@ -104,7 +105,7 @@ pub struct Trickplay {
 /// The read errors that cut a file's sets short ([`READ_ERRORS_APART`]).
 struct ReadErrors {
     count: u32,
-    /// When the last one counted was met.
+    /// When the last one was met.
     at: Instant,
 }
 
@@ -253,16 +254,24 @@ impl Trickplay {
     /// Counts a read error that cut a set of the file `key` short; whether
     /// the set is given up for it, to be made when it is asked for again.
     fn given_up(&self, key: &str) -> bool {
-        let now = Instant::now();
         let mut files = self.read_errors.lock();
         if files.len() >= MAX_TRACKED && !files.contains_key(key) {
             files.clear();
         }
-        let errors = files.entry(key.to_owned()).or_insert(ReadErrors { count: 0, at: now });
-        if errors.count == 0 || now - errors.at >= READ_ERRORS_APART {
-            *errors = ReadErrors { count: errors.count + 1, at: now };
+        let count = files.get(key).map_or(0, |errors| errors.count) + 1;
+        files.insert(key.to_owned(), ReadErrors { count, at: Instant::now() });
+        count <= READ_ERROR_TRIES
+    }
+
+    /// Refuses the file `key` for a while after a read error
+    /// ([`READ_ERRORS_APART`]).
+    fn readable(&self, key: &str) -> ApiResult<()> {
+        match self.read_errors.lock().get(key) {
+            Some(errors) if errors.at.elapsed() < READ_ERRORS_APART => Err(ApiError::Internal(anyhow::anyhow!(
+                "the file couldn't be read to its end a few minutes ago: it is read again later"
+            ))),
+            _ => Ok(()),
         }
-        errors.count <= READ_ERROR_TRIES
     }
 
     pub async fn generate(&self, req: &TrickplayRequest) -> ApiResult<TrickplayInfo> {
@@ -281,6 +290,7 @@ impl Trickplay {
             Some(found) => found?,
             None => return Err(ApiError::NotFound(format!("file not found: {}", req.path))),
         };
+        self.readable(&key)?;
         let media = self.prober.probe(path).await.map_err(probe_error)?;
         let video = media.video().ok_or_else(|| ApiError::BadRequest("the file has no video".into()))?;
         let duration =
@@ -304,6 +314,8 @@ impl Trickplay {
             return Ok(info);
         }
         let _permit = self.limiter.acquire().await.map_err(|e| ApiError::Internal(e.into()))?;
+        // The run this one waited for may have met one.
+        self.readable(&key)?;
 
         let range = video.dynamic_range();
         let caps = &self.ff.caps;
@@ -712,7 +724,7 @@ mod tests {
         matches!(&made, Err(ApiError::Internal(err)) if err.to_string().contains(READ_ERROR)) && clean
     }
 
-    /// Time goes on by [`READ_ERRORS_APART`] for what counts read errors.
+    /// Time goes on by [`READ_ERRORS_APART`].
     async fn later() {
         tokio::time::pause();
         tokio::time::advance(READ_ERRORS_APART).await;
@@ -723,10 +735,7 @@ mod tests {
     async fn a_set_a_read_error_cuts_short_is_kept_only_the_third_time() {
         let dir = crate::testing::tempdir();
         let (trickplay, _, req) = with_ffmpeg(dir.path(), cut_short(dir.path()));
-        // Asked for again within minutes, it is still the same trouble.
-        for _ in 0..3 {
-            assert!(given_up(&trickplay, &req).await);
-        }
+        assert!(given_up(&trickplay, &req).await);
         later().await;
         assert!(given_up(&trickplay, &req).await);
         // The file can't be read, now as then: what was made of it is kept.
@@ -744,6 +753,12 @@ mod tests {
         let (trickplay, _, req) = with_ffmpeg(dir.path(), cut_short(dir.path()));
         assert!(given_up(&trickplay, &req).await);
         std::fs::write(dir.path().join("readable"), b"").unwrap();
+        // Not read again at once, however often it is asked for.
+        for _ in 0..3 {
+            assert!(matches!(trickplay.generate(&req).await, Err(ApiError::Internal(_))));
+            assert_eq!(std::fs::read_dir(&trickplay.dir).unwrap().count(), 0);
+        }
+        later().await;
         assert_eq!(trickplay.generate(&req).await.unwrap().sheets, 2);
         assert!(trickplay.read_errors.lock().is_empty(), "the next read error is a first one");
     }
