@@ -71,10 +71,15 @@ describe("Live TV's recording options", () => {
     await user.click(on);
 
     const folder = screen.getByLabelText("Recordings folder");
-    // Empty: Pley's own, its space in hours of recording (80 GB at 8 GB an hour).
+    // Empty: Pley's own, its space in hours of recording (80 GB, 10 kept free, at 8 GB an hour).
     await waitFor(() => expect(folder).toHaveAttribute("placeholder", "/data/recordings"));
-    expect(screen.getByText(/about 10 hours of recording/)).toBeInTheDocument();
+    expect(screen.getByText(/about 8 hours of recording/)).toBeInTheDocument();
     expect(screen.getByText(/This is Pley's own folder/)).toBeInTheDocument();
+    // More kept free than there is: nothing could record, said before it's saved.
+    await user.selectOptions(screen.getByLabelText("Keep free"), "100");
+    expect(screen.getByText(/Nothing can record now: 80(\.0)? GB is free, and 100(\.0)? GB is kept free/)).toBeInTheDocument();
+    expect(screen.queryByText(/hours of recording/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Keep free"), "auto");
     await user.type(folder, "/media/rec");
     await user.click(screen.getByRole("button", { name: "Check" }));
     expect(await screen.findByText(/This folder is read-only/)).toBeInTheDocument();

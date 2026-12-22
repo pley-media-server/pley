@@ -199,6 +199,7 @@
       "freeOf": "여유 공간 {{free}} / 전체 {{total}}",
       "freeOnly": "여유 공간 {{free}}",
       "freeUnknown": "여유 공간 알 수 없음",
+      "noRoom": "지금은 녹화할 수 없습니다. 남은 공간: {{free}}, 비워 둘 공간: {{keep}}. 공간을 확보하거나 다른 디스크의 폴더를 선택하거나 비워 둘 공간을 줄이세요.",
       "folderProblems": {
         "not_absolute": "루트부터 시작하는 전체 경로를 입력하세요.",
         "too_long": "경로가 너무 깁니다.",
@@ -501,6 +502,7 @@
     "anyChannel": "모든 채널",
     "toCome_other": "예정 {{count, number}}개",
     "newOnly": "새 에피소드만",
+    "nothingNew": "편성표에 아직 새 방송이 없습니다. 재방송도 녹화하려면 끄세요: {{option}}",
     "stopSeries": "시리즈 녹화 중지",
     "record": "녹화",
     "recordSeries": "시리즈 녹화",
@@ -511,6 +513,7 @@
     "marks": {
       "scheduled": "녹화 예정",
       "recording": "지금 녹화 중",
+      "waiting": "연결 대기 중",
       "conflict": "연결이 비어야만 녹화됨"
     },
     "errors": {

@@ -199,6 +199,7 @@
       "freeOf": "可用 {{free}}，共 {{total}}",
       "freeOnly": "可用 {{free}}",
       "freeUnknown": "可用空間未知",
+      "noRoom": "目前無法錄影：可用空間為 {{free}}，需保留 {{keep}}。請清出空間、選擇其他磁碟上的資料夾，或減少保留的空間。",
       "folderProblems": {
         "not_absolute": "請輸入從根目錄開始的完整路徑。",
         "too_long": "此路徑太長。",
@@ -501,6 +502,7 @@
     "anyChannel": "所有頻道",
     "toCome_other": "即將錄影 {{count, number}} 個",
     "newOnly": "僅新集數",
+    "nothingNew": "節目表中暫時沒有新節目。要一併錄製重播，請關閉「{{option}}」。",
     "stopSeries": "停止錄影系列",
     "record": "錄影",
     "recordSeries": "錄影系列",
@@ -511,6 +513,7 @@
     "marks": {
       "scheduled": "將會錄影",
       "recording": "正在錄影",
+      "waiting": "正在等待連線",
       "conflict": "只有連線空出時才會錄影"
     },
     "errors": {

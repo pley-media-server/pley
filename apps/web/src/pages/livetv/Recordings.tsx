@@ -596,6 +596,7 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
                 .filter(Boolean)
                 .join(" · ")}
             </div>
+            {rule.new_only && rule.scheduled === 0 ? <p className="mt-0.5 text-xs text-subtle">{t("recordings.nothingNew", { option: t("recordings.newOnly") })}</p> : null}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">

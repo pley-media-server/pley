@@ -220,6 +220,7 @@
       "freeOf": "Wolne: {{free}} z {{total}}",
       "freeOnly": "Wolne: {{free}}",
       "freeUnknown": "Nie wiadomo, ile jest wolnego miejsca",
+      "noRoom": "Teraz nic nie da się nagrać: wolne miejsce to {{free}}, a zostawiane wolne to {{keep}}. Zwolnij miejsce, wybierz folder na innym dysku albo zostawiaj mniej wolnego miejsca.",
       "folderProblems": {
         "not_absolute": "Wpisz pełną ścieżkę, od katalogu głównego.",
         "too_long": "Ta ścieżka jest za długa.",
@@ -600,6 +601,7 @@
     "toCome_many": "{{count, number}} zaplanowanych",
     "toCome_other": "{{count, number}} zaplanowanego",
     "newOnly": "Tylko nowe odcinki",
+    "nothingNew": "W przewodniku nie ma jeszcze nic nowego. Aby nagrywać też powtórki, wyłącz „{{option}}”.",
     "stopSeries": "Przestań nagrywać serial",
     "record": "Nagraj",
     "recordSeries": "Nagrywaj serial",
@@ -610,6 +612,7 @@
     "marks": {
       "scheduled": "Zostanie nagrane",
       "recording": "Nagrywane teraz",
+      "waiting": "Czeka na połączenie",
       "conflict": "Nagra się tylko, jeśli zwolni się połączenie"
     },
     "errors": {

@@ -436,7 +436,7 @@ function ProgramCell({
                 role="img"
                 aria-label={t(`recordings.marks.${program.recording}`, { ns: "livetv" })}
                 title={t(`recordings.marks.${program.recording}`, { ns: "livetv" })}
-                className={cn("size-2 shrink-0 rounded-full", program.recording === "conflict" ? "bg-warning" : "bg-danger")}
+                className={cn("size-2 shrink-0 rounded-full", program.recording === "conflict" || program.recording === "waiting" ? "bg-warning" : "bg-danger")}
               />
             ) : null}
             <span className={cn("truncate text-sm", airing ? "font-semibold" : "font-medium")}>{program.title}</span>

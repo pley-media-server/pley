@@ -213,6 +213,7 @@
       "freeOf": "{{free}} libres sur {{total}}",
       "freeOnly": "{{free}} libres",
       "freeUnknown": "Espace libre inconnu",
+      "noRoom": "Rien ne peut être enregistré pour l’instant : {{free}} sont libres, et {{keep}} doivent le rester. Libérez de l’espace, choisissez un dossier sur un autre disque ou gardez moins d’espace libre.",
       "folderProblems": {
         "not_absolute": "Saisissez un chemin complet, depuis la racine.",
         "too_long": "Ce chemin est trop long.",
@@ -567,6 +568,7 @@
     "toCome_many": "{{count, number}} à venir",
     "toCome_other": "{{count, number}} à venir",
     "newOnly": "Nouveaux épisodes uniquement",
+    "nothingNew": "Le guide n’annonce encore rien de nouveau. Pour enregistrer aussi les rediffusions, désactivez « {{option}} ».",
     "stopSeries": "Arrêter la série",
     "record": "Enregistrer",
     "recordSeries": "Enregistrer la série",
@@ -577,6 +579,7 @@
     "marks": {
       "scheduled": "Sera enregistré",
       "recording": "En cours d'enregistrement",
+      "waiting": "En attente d’une connexion",
       "conflict": "Enregistré seulement si une connexion se libère"
     },
     "errors": {

@@ -206,6 +206,7 @@
       "freeOf": "{{free}} von {{total}} frei",
       "freeOnly": "{{free}} frei",
       "freeUnknown": "Freier Platz unbekannt",
+      "noRoom": "Zurzeit kann nichts aufgenommen werden: {{free}} sind frei, und {{keep}} bleiben frei. Gib Speicherplatz frei, wähle einen Ordner auf einem anderen Laufwerk oder lass weniger frei.",
       "folderProblems": {
         "not_absolute": "Gib einen vollständigen Pfad ein, ab dem Stammverzeichnis.",
         "too_long": "Dieser Pfad ist zu lang.",
@@ -534,6 +535,7 @@
     "toCome_one": "{{count, number}} geplant",
     "toCome_other": "{{count, number}} geplant",
     "newOnly": "Nur neue Folgen",
+    "nothingNew": "Im Programm steht noch nichts Neues. Um auch Wiederholungen aufzunehmen, schalte „{{option}}“ aus.",
     "stopSeries": "Serie beenden",
     "record": "Aufnehmen",
     "recordSeries": "Serie aufnehmen",
@@ -544,6 +546,7 @@
     "marks": {
       "scheduled": "Wird aufgenommen",
       "recording": "Wird gerade aufgenommen",
+      "waiting": "Wartet auf eine Verbindung",
       "conflict": "Wird nur aufgenommen, wenn eine Verbindung frei wird"
     },
     "errors": {

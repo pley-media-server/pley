@@ -206,6 +206,7 @@
       "freeOf": "{{free}} free of {{total}}",
       "freeOnly": "{{free}} free",
       "freeUnknown": "Free space unknown",
+      "noRoom": "Nothing can record now: {{free}} is free, and {{keep}} is kept free. Free some space, choose a folder on another disk or keep less free.",
       "folderProblems": {
         "not_absolute": "Enter a full path, from the root.",
         "too_long": "This path is too long.",
@@ -534,6 +535,7 @@
     "toCome_one": "{{count, number}} to come",
     "toCome_other": "{{count, number}} to come",
     "newOnly": "New episodes only",
+    "nothingNew": "The guide has nothing new of it yet. To record reruns too, turn off {{option}}.",
     "stopSeries": "Stop series",
     "record": "Record",
     "recordSeries": "Record series",
@@ -544,6 +546,7 @@
     "marks": {
       "scheduled": "Will be recorded",
       "recording": "Recording now",
+      "waiting": "Waiting for a connection",
       "conflict": "Records only if a connection comes free"
     },
     "errors": {

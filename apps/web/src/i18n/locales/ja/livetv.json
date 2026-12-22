@@ -199,6 +199,7 @@
       "freeOf": "空き{{free}}（全{{total}}）",
       "freeOnly": "空き{{free}}",
       "freeUnknown": "空き容量は不明",
+      "noRoom": "現在は録画できません。空き容量は{{free}}で、{{keep}}を空けておく設定です。空き容量を増やすか、別のディスクのフォルダを選ぶか、空けておく容量を減らしてください。",
       "folderProblems": {
         "not_absolute": "ルートからの完全なパスを入力してください。",
         "too_long": "このパスは長すぎます。",
@@ -501,6 +502,7 @@
     "anyChannel": "すべてのチャンネル",
     "toCome_other": "予定{{count, number}}件",
     "newOnly": "新しいエピソードのみ",
+    "nothingNew": "番組表に新しい放送はまだありません。再放送も録画するには「{{option}}」をオフにします。",
     "stopSeries": "シリーズ録画をやめる",
     "record": "録画",
     "recordSeries": "シリーズを録画",
@@ -511,6 +513,7 @@
     "marks": {
       "scheduled": "録画予定",
       "recording": "録画中",
+      "waiting": "接続の空き待ち",
       "conflict": "接続が空いたときだけ録画されます"
     },
     "errors": {

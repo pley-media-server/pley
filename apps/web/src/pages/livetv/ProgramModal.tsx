@@ -159,13 +159,22 @@ function RecordButtons({ channel, program }: { channel: Channel; program: Progra
   const onError = { onError: (err: unknown) => toast.error(recordingError(err)) };
   const recording = recordingOf(recordings.data, channel.id, program.start);
   const rule = ruleOf(rules.data, program.title, channel.id);
-  const state = recording ? (recording.state === "recording" ? "recording" : recording.conflict ? "conflict" : "scheduled") : program.recording;
+  const state = recording
+    ? recording.state === "recording"
+      ? recording.waiting
+        ? "waiting"
+        : "recording"
+      : recording.conflict
+        ? "conflict"
+        : "scheduled"
+    : program.recording;
+  const held = state === "conflict" || state === "waiting";
   return (
     <div className="mt-5 space-y-2">
       {state ? (
         <p className="flex items-center gap-1.5 text-sm">
-          {state === "conflict" ? <TriangleAlert className="size-4 text-warning" /> : <CircleDot className="size-4 text-danger" />}
-          <span className={state === "conflict" ? "text-warning" : "text-fg"}>{t(`recordings.marks.${state}`)}</span>
+          {held ? <TriangleAlert className="size-4 text-warning" /> : <CircleDot className="size-4 text-danger" />}
+          <span className={held ? "text-warning" : "text-fg"}>{t(`recordings.marks.${state}`)}</span>
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

@@ -55,7 +55,10 @@ export function LiveTvPage() {
   // Recordings for those who may record, and for those who have some, even
   // with recording off (administrators see everyone's).
   const records = (summary.data?.can_record ?? false) || (summary.data?.has_recordings ?? false);
-  const view: View = storedView === "recordings" && !records ? "guide" : storedView;
+  // Recordings outlast the channels they came from: without any, they are
+  // all Live TV has.
+  const alone = summary.data ? !summary.data.available && summary.data.has_recordings : false;
+  const view: View = alone ? "recordings" : storedView === "recordings" && !records ? "guide" : storedView;
   const [stored, setStored] = useLocalStorage("pley.live.category", "all");
   // The categories down the side, put away for a wider guide on large
   // screens; the category is then picked as on small ones.
@@ -114,7 +117,7 @@ export function LiveTvPage() {
       </Page>
     );
   }
-  if (summary.data && !summary.data.available) {
+  if (summary.data && !summary.data.available && !alone) {
     return (
       <Page>
         <EmptyState
@@ -140,41 +143,45 @@ export function LiveTvPage() {
     <Page
       actions={
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setRailHidden((hidden) => !hidden)}
-            aria-expanded={!railHidden}
-            aria-controls="live-categories"
-            aria-label={railHidden ? t("page.showCategories") : t("page.hideCategories")}
-            title={railHidden ? t("page.showCategories") : t("page.hideCategories")}
-            className={buttonClass("ghost", "sm", "hidden size-9 px-0 lg:inline-flex")}
-          >
-            {railHidden ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </button>
-          <div role="tablist" aria-label={t("page.view")} className="flex rounded-lg border border-border bg-surface p-0.5">
-            {(
-              [
-                ["guide", t("page.guide"), CalendarDays],
-                ["channels", t("channels"), LayoutGrid],
-                ...(records ? ([["recordings", t("recordings.tab"), CircleDot]] as const) : []),
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={view === key}
-                aria-label={label}
-                onClick={() => setView(key)}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
-                  view === key ? "bg-surface-3 text-fg shadow-sm" : "text-muted hover:text-fg",
-                )}
-              >
-                <Icon className="size-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </button>
-            ))}
-          </div>
+          {view === "recordings" ? null : (
+            <button
+              type="button"
+              onClick={() => setRailHidden((hidden) => !hidden)}
+              aria-expanded={!railHidden}
+              aria-controls="live-categories"
+              aria-label={railHidden ? t("page.showCategories") : t("page.hideCategories")}
+              title={railHidden ? t("page.showCategories") : t("page.hideCategories")}
+              className={buttonClass("ghost", "sm", "hidden size-9 px-0 lg:inline-flex")}
+            >
+              {railHidden ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </button>
+          )}
+          {alone ? null : (
+            <div role="tablist" aria-label={t("page.view")} className="flex rounded-lg border border-border bg-surface p-0.5">
+              {(
+                [
+                  ["guide", t("page.guide"), CalendarDays],
+                  ["channels", t("channels"), LayoutGrid],
+                  ...(records ? ([["recordings", t("recordings.tab"), CircleDot]] as const) : []),
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={view === key}
+                  aria-label={label}
+                  onClick={() => setView(key)}
+                  className={cn(
+                    "flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
+                    view === key ? "bg-surface-3 text-fg shadow-sm" : "text-muted hover:text-fg",
+                  )}
+                >
+                  <Icon className="size-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {user.is_admin ? (
             <Link to="/settings/livetv" className={buttonClass("ghost", "sm", "size-9 px-0")} aria-label={t("settingsTitle")} title={t("settingsTitle")}>
               <Settings2 className="size-4" />

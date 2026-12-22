@@ -41,8 +41,8 @@ export interface Program {
   is_new: boolean;
   is_live: boolean;
   rating: string | null;
-  /** This account's recording of it. */
-  recording: "scheduled" | "recording" | "conflict" | null;
+  /** This account's recording of it; `waiting`: under way, but with no connection yet. */
+  recording: "scheduled" | "recording" | "waiting" | "conflict" | null;
   /** One of this account's series records its title on this channel. */
   series_rule: boolean;
 }

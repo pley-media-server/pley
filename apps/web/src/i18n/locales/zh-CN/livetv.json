@@ -199,6 +199,7 @@
       "freeOf": "可用 {{free}}，共 {{total}}",
       "freeOnly": "可用 {{free}}",
       "freeUnknown": "可用空间未知",
+      "noRoom": "现在无法录制：可用空间为 {{free}}，需保留 {{keep}}。请清理空间、选择其他磁盘上的文件夹，或减少保留的空间。",
       "folderProblems": {
         "not_absolute": "请输入从根目录开始的完整路径。",
         "too_long": "此路径太长。",
@@ -501,6 +502,7 @@
     "anyChannel": "所有频道",
     "toCome_other": "即将录制 {{count, number}} 个",
     "newOnly": "仅新剧集",
+    "nothingNew": "节目指南中暂时没有新节目。要同时录制重播，请关闭“{{option}}”。",
     "stopSeries": "停止录制系列",
     "record": "录制",
     "recordSeries": "录制系列",
@@ -511,6 +513,7 @@
     "marks": {
       "scheduled": "将被录制",
       "recording": "正在录制",
+      "waiting": "正在等待连接",
       "conflict": "只有连接空出时才会录制"
     },
     "errors": {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CircleCheck, CircleDot, FolderOpen, FolderTree, HardDriveDownload, ListVideo, Save, SlidersHorizontal, Tv2, Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -59,6 +59,9 @@ export function LiveTvSettings() {
   }, [asked, setTab, setParams]);
   const sources = useLiveSources();
   const hasSources = (sources.data?.length ?? 0) > 0;
+  const shownTab = useRef<HTMLButtonElement>(null);
+  // On a narrow screen the tabs scroll: the one shown, opened by a link too, is in view.
+  useEffect(() => shownTab.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), [tab]);
   return (
     <div className="space-y-5 pb-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -77,6 +80,7 @@ export function LiveTvSettings() {
           <button
             key={key}
             role="tab"
+            ref={tab === key ? shownTab : undefined}
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             disabled={!WITHOUT_SOURCES.includes(key) && !hasSources}
@@ -572,7 +576,7 @@ function RecordingsFolder({
         <div role="status" aria-live="polite" className="space-y-2">
           {check.isError ? <Note notice>{errorMessage(check.error)}</Note> : null}
           {(folder ?? null) !== (saved.recordings_folder ?? null) && saved.recording_enabled ? <Note>{t("settings.options.folderStaysNote")}</Note> : null}
-          {shown ? <FolderResult result={shown} /> : null}
+          {shown ? <FolderResult result={shown} keep={keptFree(form, shown.total_bytes)} /> : null}
           {!folder && shown?.problem == null && shown?.in_data_folder ? <Note>{t("settings.options.folderOwnNote")}</Note> : null}
         </div>
       </div>
@@ -589,8 +593,16 @@ function RecordingsFolder({
   );
 }
 
-/** What a folder check found: writable and its space, or why not and what to change. */
-function FolderResult({ result: r }: { result: FolderCheck }) {
+/** What's kept free of a disk with these settings. */
+function keptFree(form: LiveSettings, total: number | null): number {
+  return form.recordings_min_free_auto ? autoFree(total) : form.recordings_min_free_gb * GB;
+}
+
+/**
+ * What a folder check found: writable and its space, or why not and what to
+ * change. `keep` is what stays free there: a disk with less records nothing.
+ */
+function FolderResult({ result: r, keep }: { result: FolderCheck; keep: number }) {
   const { t } = useTranslation("livetv");
   const space =
     r.free_bytes != null
@@ -598,15 +610,19 @@ function FolderResult({ result: r }: { result: FolderCheck }) {
         ? t("settings.options.freeOf", { free: formatBytes(r.free_bytes), total: formatBytes(r.total_bytes) })
         : t("settings.options.freeOnly", { free: formatBytes(r.free_bytes) })
       : t("settings.options.freeUnknown");
+  const left = r.free_bytes != null ? r.free_bytes - keep : null;
   if (r.writable && !r.problem) {
     return (
-      <p className="flex items-start gap-1.5 text-xs text-fg/80">
-        <CircleCheck className="mt-px size-3.5 shrink-0 text-success" />
-        <span>
-          <span className="break-all font-mono">{r.path}</span> · {r.will_create ? t("settings.options.folderMade") : t("settings.options.folderWritable")} · {space}
-          {r.free_bytes != null ? <> · {t("settings.options.aboutHours", { count: Math.floor(r.free_bytes / HOUR_BYTES) })}</> : null}
-        </span>
-      </p>
+      <>
+        <p className="flex items-start gap-1.5 text-xs text-fg/80">
+          <CircleCheck className="mt-px size-3.5 shrink-0 text-success" />
+          <span>
+            <span className="break-all font-mono">{r.path}</span> · {r.will_create ? t("settings.options.folderMade") : t("settings.options.folderWritable")} · {space}
+            {left != null && left > 0 ? <> · {t("settings.options.aboutHours", { count: Math.floor(left / HOUR_BYTES) })}</> : null}
+          </span>
+        </p>
+        {left != null && left <= 0 ? <Note notice>{t("settings.options.noRoom", { free: formatBytes(r.free_bytes), keep: formatBytes(keep) })}</Note> : null}
+      </>
     );
   }
   return (

@@ -206,6 +206,7 @@
       "freeOf": "Boş: {{free}} / {{total}}",
       "freeOnly": "Boş: {{free}}",
       "freeUnknown": "Boş alan bilinmiyor",
+      "noRoom": "Şu anda hiçbir şey kaydedilemez. Boş alan: {{free}}, boş bırakılan: {{keep}}. Yer açın, başka bir diskte bir klasör seçin veya daha az boş alan bırakın.",
       "folderProblems": {
         "not_absolute": "Kökten başlayan tam bir yol girin.",
         "too_long": "Bu yol çok uzun.",
@@ -534,6 +535,7 @@
     "toCome_one": "{{count, number}} sırada",
     "toCome_other": "{{count, number}} sırada",
     "newOnly": "Yalnızca yeni bölümler",
+    "nothingNew": "Rehberde henüz yeni bir şey yok. Tekrarları da kaydetmek için şunu kapatın: {{option}}.",
     "stopSeries": "Diziyi durdur",
     "record": "Kaydet",
     "recordSeries": "Diziyi kaydet",
@@ -544,6 +546,7 @@
     "marks": {
       "scheduled": "Kaydedilecek",
       "recording": "Şimdi kaydediliyor",
+      "waiting": "Bağlantı bekleniyor",
       "conflict": "Yalnızca bir bağlantı boşalırsa kaydedilir"
     },
     "errors": {

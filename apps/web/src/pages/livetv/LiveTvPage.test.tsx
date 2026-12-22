@@ -257,4 +257,45 @@ describe("LiveTvPage", () => {
     await user.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ keep: true }));
   });
+
+  it("shows the recordings alone when there are no channels any more", async () => {
+    const requests = mockApi({
+      "GET /api/live": () => ({ allowed: true, available: false, can_record: false, has_recordings: true }),
+      "GET /api/live/recordings": () => [],
+      "GET /api/live/rules": () => [],
+    });
+    renderWithProviders(<LiveTvPage />);
+    expect(await screen.findByRole("heading", { name: "Live TV" })).toBeInTheDocument();
+    await waitFor(() => expect(requests.some((r) => r.path.startsWith("/api/live/recordings"))).toBe(true));
+    expect(screen.queryByText("Set up Live TV")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Guide" })).not.toBeInTheDocument();
+    expect(requests.some((r) => r.path.startsWith("/api/live/groups"))).toBe(false);
+  });
+
+  it("says why a series of new episodes has nothing to come", async () => {
+    const user = userEvent.setup();
+    const rule = (id: number, title: string, more = {}) => ({
+      id,
+      title,
+      channel_id: null,
+      channel_name: null,
+      new_only: true,
+      padding_before: 60,
+      padding_after: 180,
+      keep_latest: 0,
+      scheduled: 0,
+      ...more,
+    });
+    mockApi({
+      "GET /api/live": () => ({ allowed: true, available: true, can_record: true, has_recordings: false }),
+      "GET /api/live/groups": () => ({ favorites: 0, recent: 0, total: 0, groups: [] }),
+      "GET /api/live/browse": () => ({ channels: [], total: 0, offset: 0 }),
+      "GET /api/live/recordings": () => [],
+      "GET /api/live/rules": () => [rule(1, "Quiz Night"), rule(2, "Late Show", { scheduled: 2 }), rule(3, "Reruns", { new_only: false })],
+    });
+    renderWithProviders(<LiveTvPage />);
+    await user.click(await screen.findByRole("tab", { name: "Recordings" }));
+    expect(await screen.findByText("Quiz Night")).toBeInTheDocument();
+    expect(screen.getAllByText(/The guide has nothing new of it yet/)).toHaveLength(1);
+  });
 });
