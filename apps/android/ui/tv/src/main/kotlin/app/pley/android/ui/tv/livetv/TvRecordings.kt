@@ -66,6 +66,7 @@ import app.pley.android.screens.livetv.RecordedShow
 import app.pley.android.screens.livetv.RecordedShowViewModel
 import app.pley.android.screens.livetv.RecordingRows
 import app.pley.android.ui.tv.R
+import app.pley.android.ui.tv.kit.LastRowRoom
 import app.pley.android.ui.tv.kit.TvRow
 import app.pley.android.ui.tv.kit.TvRowColumn
 import app.pley.android.ui.tv.kit.rememberFocusMemory
@@ -373,7 +374,7 @@ private class TvRecordingWriter(
 private val RowsTop = 80.dp
 
 /** Room under the last row, so it too comes up to [RowsTop]. */
-private val RowsBottom = 180.dp
+private val RowsBottom = LastRowRoom + PleyTv.FocusedRowHeaderY - RowsTop
 
 private const val RECENT = "recordings.recent"
 private const val SHOWS = "recordings.shows"

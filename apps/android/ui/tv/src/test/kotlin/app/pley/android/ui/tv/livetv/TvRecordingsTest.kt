@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
@@ -344,6 +345,16 @@ class TvRecordingsTest {
         // Up goes to the Recordings tab.
         press(Key.DirectionUp)
         compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+    }
+
+    @Test
+    fun `the last row comes up to where the first began`() {
+        recordingsOnly()
+        page()
+        fun top(row: Int) = compose.onNodeWithText(string(row)).getUnclippedBoundsInRoot().top.value
+        val header = top(R.string.tv_livetv_recordings_recent)
+        repeat(2) { press(Key.DirectionDown) }
+        assertEquals(header, top(R.string.tv_livetv_recordings_films), 1f)
     }
 
     @Test
