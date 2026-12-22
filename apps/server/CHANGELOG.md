@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Fixed
 
+- A library added just as the server starts is scanned once, not twice.
 - A library asked to be scanned again during a scan shows as scanning until
   the second scan is done.
 
