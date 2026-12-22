@@ -126,7 +126,7 @@ struct RecordingRulesTests {
         #expect(RecordingRules.request(LiveRecording(id: 8, state: "missing", itemId: 1008)) == nil)
     }
 
-    @Test func aTilesLineIsTheEpisodeTheSubtitleOrTheChannelAndDay() {
+    @Test func aTilesLineIsTheEpisodeTheSubtitleOrTheChannelDayAndTime() {
         let episode = LiveRecording(id: 1, itemId: 1001, title: "Quiz Night", subtitle: "Pilot", season: 1, episode: 1)
         #expect(RecordingRules.line(episode) == "S1 · E1 · Pilot")
         let numbered = LiveRecording(id: 2, itemId: 1002, title: "Quiz Night", season: 1, episode: 2)
@@ -136,14 +136,21 @@ struct RecordingRulesTests {
         let utc = TimeZone(identifier: "UTC")!
         let plain = LiveRecording(id: 4, itemId: 1004, title: "The Long Film", start: 1_765_000_000,
                                   channelName: "Pley Movies")
-        let day = DateFormats.date(Date(timeIntervalSince1970: 1_765_000_000), .weekday, zone: utc)
-        #expect(RecordingRules.line(plain, zone: utc) == "Pley Movies · \(day)")
+        let start = Date(timeIntervalSince1970: 1_765_000_000)
+        let day = DateFormats.date(start, .weekday, zone: utc)
+        let time = DateFormats.time(start, zone: utc)
+        #expect(RecordingRules.line(plain, zone: utc) == "Pley Movies · \(day) · \(time)")
+        // Under an episode or a subtitle, its show's page has the channel and the day alone.
+        let titled = LiveRecording(id: 7, itemId: 1007, title: "Evening News", subtitle: "Late edition",
+                                   start: 1_765_000_000, channelName: "Pley Movies")
+        #expect(RecordingRules.aired(titled, zone: utc) == "Pley Movies · \(day)")
+        #expect(RecordingRules.aired(plain, zone: utc) == RecordingRules.line(plain, zone: utc))
         // A season without an episode numbers nothing, for VoiceOver either.
         let season = LiveRecording(id: 5, itemId: 1005, title: "Quiz Night", subtitle: "Pilot", season: 2)
         #expect(RecordingRules.line(season) == "Pilot" && RecordingRules.spokenLine(season) == "Pilot")
         let bare = LiveRecording(id: 6, itemId: 1006, title: "Quiz Night", season: 2, start: 1_765_000_000,
                                  channelName: "Pley Movies")
-        #expect(RecordingRules.line(bare, zone: utc) == "Pley Movies · \(day)")
+        #expect(RecordingRules.line(bare, zone: utc) == "Pley Movies · \(day) · \(time)")
         #expect(RecordingRules.spokenLine(bare) == RecordingRules.line(bare))
     }
 

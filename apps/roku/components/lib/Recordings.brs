@@ -173,7 +173,7 @@ end function
 
 ' The line under a recording's title: an episode's number and its
 ' subtitle ("S1 E2 · Pilot"), else its subtitle, else "" (recLine adds the
-' channel and the day).
+' channel, the day and the time).
 function recEpisodeLine(recording as object) as string
     parts = []
     code = fmtEpisode(recording.season, recording.episode)
@@ -182,15 +182,25 @@ function recEpisodeLine(recording as object) as string
     return parts.Join(" · ")
 end function
 
-' The line under a tile's title: recEpisodeLine, else the channel and the
-' day it was recorded ("Pley News · Nov 4"), as the Date format writes it.
+' The channel and the day it was recorded, as the Date format writes it
+' (["Pley News", "Nov 4"]); with neither an episode's number nor a
+' subtitle, the time too, or two of one day would read the same.
+function recAired(recording as object, now as integer, zone as integer) as object
+    parts = []
+    if recording.channelName <> "" then parts.Push(recording.channelName)
+    if recording.start > 0
+        parts.Push(fmtDay(recording.start, now, zone))
+        if recEpisodeLine(recording) = "" then parts.Push(fmtTimeOfDay(recording.start, zone))
+    end if
+    return parts
+end function
+
+' The line under a tile's title: recEpisodeLine, else recAired ("Pley News
+' · Nov 4 · 1:19 PM").
 function recLine(recording as object, now as integer, zone as integer) as string
     line = recEpisodeLine(recording)
     if line <> "" then return line
-    parts = []
-    if recording.channelName <> "" then parts.Push(recording.channelName)
-    if recording.start > 0 then parts.Push(fmtDay(recording.start, now, zone))
-    return parts.Join(" · ")
+    return recAired(recording, now, zone).Join(" · ")
 end function
 
 ' How far along a recording started and not watched is, from 0 to 1.
@@ -265,7 +275,7 @@ end function
 
 ' A show's page (group): its title, as its newest recording's, and its
 ' episodes newest first as rows (EpisodeRow): what each is ("S1 E2 ·
-' Pilot", its subtitle, else the show's title), then the channel, the day,
+' Pilot", its subtitle, else the show's title), then recAired's parts,
 ' how long it runs or has left, and Watched. { title, episodeCount, rows };
 ' no rows once the show has none left.
 function recShowPage(list as dynamic, group as string, server as string, now as integer, zone as integer) as object
@@ -282,9 +292,7 @@ function recShowPage(list as dynamic, group as string, server as string, now as 
     for each recording in shown.episodes
         title = recEpisodeLine(recording)
         if title = "" then title = recording.title
-        parts = []
-        if recording.channelName <> "" then parts.Push(recording.channelName)
-        if recording.start > 0 then parts.Push(fmtDay(recording.start, now, zone))
+        parts = recAired(recording, now, zone)
         progress = recProgress(recording)
         if progress > 0
             left = fmtLeft(recording.positionMs, recording.durationMs)

@@ -143,8 +143,8 @@ public enum RecordingRules {
     // MARK: Tiles
 
     /// The line under a recording's title: an episode's number and its
-    /// subtitle; else its subtitle; else its channel and day. A season the
-    /// guide gives without an episode numbers nothing.
+    /// subtitle; else its subtitle; else its channel, day and time. A season
+    /// the guide gives without an episode numbers nothing.
     public static func line(_ recording: LiveRecording, zone: TimeZone = .current) -> String {
         let subtitle = recording.subtitle.flatMap { $0.isEmpty ? nil : $0 }
         if recording.episode != nil {
@@ -156,9 +156,14 @@ public enum RecordingRules {
     }
 
     /// Its channel and the day it was recorded: "Pley One · Fri 30 Oct".
+    /// With neither an episode's number nor a subtitle, the time too, or two
+    /// of one day would read the same: "Pley One · Fri 30 Oct · 1:19 PM".
     public static func aired(_ recording: LiveRecording, zone: TimeZone = .current) -> String {
-        let day = DateFormats.date(Date(timeIntervalSince1970: TimeInterval(recording.start)), .weekday, zone: zone)
-        return [recording.channelName, day].filter { !$0.isEmpty }.joined(separator: " · ")
+        let start = Date(timeIntervalSince1970: TimeInterval(recording.start))
+        let named = recording.episode != nil || recording.subtitle?.isEmpty == false
+        return [recording.channelName, DateFormats.date(start, .weekday, zone: zone),
+                named ? "" : DateFormats.time(start, zone: zone)]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// What VoiceOver says for a recording's line: the episode in words.

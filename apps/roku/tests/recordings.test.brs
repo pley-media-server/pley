@@ -160,14 +160,18 @@ sub test_recordings_tiles_and_their_lines()
     watched = recShowTile({ group: "g", title: "Seen", episodeCount: 3, unwatched: 0, latest: recRecording({ id: 1, item_id: 5 }) }, "")
     tkEqual(watched.badge, "", "every one watched: no badge")
     tkTrue(watched.watched, "but the mark")
-    ' Neither an episode nor a subtitle: the channel and the day.
+    ' Neither an episode nor a subtitle: the channel, the day and the time,
+    ' as the app's clock tells it.
     at = recordingsTestLocal(2026, 11, 4)
-    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4")
+    fmtUse("auto", "12")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 12:00 PM")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at + 4740 }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 1:19 PM", "another of that day")
+    fmtUse("auto", "24")
     tkEqual(recLine({ season: -1, episode: -1, subtitle: "Final", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Final", "a subtitle")
     tkEqual(recLine({ season: -1, episode: 3, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "E3")
-    tkEqual(recLine({ season: 2, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4", "a season without an episode numbers nothing")
-    fmtUse("dmy-dots", "auto")
-    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · 04.11.", "the Date format chosen")
+    tkEqual(recLine({ season: 2, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · Nov 4 · 12:00", "a season without an episode numbers nothing")
+    fmtUse("dmy-dots", "24")
+    tkEqual(recLine({ season: -1, episode: -1, subtitle: "", channelName: "Pley One", start: at }, at, fmtZoneSeconds()), "Pley One · 04.11. · 12:00", "the Date format chosen")
     tkEqual(recTileRows([], "", 0, 0), [], "nothing recorded: no rows")
 end sub
 
@@ -212,6 +216,15 @@ sub test_recordings_show_page()
     tkEqual(recNav(page.rows[0]), { to: "player", params: { itemId: 1002, startMs: 600000 } })
     news = recShowPage(fixture.cases[0].recordings, "eveningnews", "", 10000, 0)
     tkEqual(news.rows[0].title, "Evening News", "neither episode nor subtitle: the show's title")
+    at = recordingsTestLocal(2026, 11, 4)
+    fmtUse("auto", "24")
+    twice = []
+    for each start in [at, at + 4740]
+        twice.Push({ id: start, state: "done", item_id: 9, title: "Evening News", start: start, channel_name: "Pley One", group: "eveningnews", duration_ms: 1800000 })
+    end for
+    news = recShowPage(twice, "eveningnews", "", at, fmtZoneSeconds())
+    tkEqual(news.rows[0].subtitle, "Pley One · Nov 4 · 13:19 · 30 min", "and the time, which tells two of a day apart")
+    tkEqual(news.rows[1].subtitle, "Pley One · Nov 4 · 12:00 · 30 min")
     gone = recShowPage(fixture.cases[0].recordings, "morningshow", "", 10000, 0)
     tkEqual(gone.rows.Count(), 0, "a show with nothing that plays has no page")
     films = recShowPage(fixture.cases[0].recordings, "thelongfilm", "", 10000, 0)

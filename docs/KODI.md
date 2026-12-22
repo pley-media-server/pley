@@ -316,10 +316,10 @@ Recording, keeping and deleting are done in the web app.
 - **The page** (`recordings.py`): Recently recorded (the newest 20), Shows
   and Films, a row each of wide tiles, the rows with nothing in them left
   out. A tile has the recording's picture, its title, and under it the
-  episode and its own title, or the channel and the day; a bar shows how
-  far it was watched, a tick that it was. A show's tile says how many
-  episodes it has, its count badge those not watched yet, or the tick once
-  all are.
+  episode and its own title, or the channel, the day and the time; a bar
+  shows how far it was watched, a tick that it was. A show's tile says how
+  many episodes it has, its count badge those not watched yet, or the tick
+  once all are.
 - **Opening it:** Recordings atop Live TV's categories, while there are
   recordings (`has_recordings` in `GET /api/live`). Live TV opens on the
   category it was left on, never on Recordings. Without channels, Live TV is

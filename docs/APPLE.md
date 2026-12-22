@@ -633,8 +633,8 @@ behind it.
   recordings that play in rows, as Home draws them: Recently recorded
   (the newest 20), Shows (a tile per show, with its episode count and
   how many aren't watched) and Films, each recording with its picture,
-  its episode and subtitle (or its channel and day), and its progress or
-  check. A recording plays where it was stopped, unless it was watched,
+  its episode and subtitle (or its channel, day and time), and its progress
+  or check. A recording plays where it was stopped, unless it was watched,
   and never opens its item's page; a show opens its page of episodes,
   newest first. Without channels but with recordings, Live TV is its
   Recordings alone, with no guide or channels read. The list is read
