@@ -1088,7 +1088,9 @@ deleting are done in the web app ([API.md](API.md#recordings)).
   (`LiveRecordings` in `:core:screens`).
 - **Playing:** a recording plays in the video player from where it was
   stopped, or from the start once watched; it never opens the title's
-  page.
+  page. What would open that page (a recording playing on the
+  administrator's dashboard) opens Live TV on Recordings instead, as the
+  server marks it (`live_recording`), and Back goes to where it was opened.
 - **Recordings without channels:** Live TV opens on Recordings alone, with
   no Guide or Channels tab, and asks for no channels and no guide. Should
   channels come while it is open, their tabs do too, and Recordings stays

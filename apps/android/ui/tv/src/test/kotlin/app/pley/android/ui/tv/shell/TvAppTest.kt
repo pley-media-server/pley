@@ -43,6 +43,8 @@ import app.pley.android.data.Settings
 import app.pley.android.designsystem.theme.Appearance
 import app.pley.android.designsystem.theme.PleyPalette
 import app.pley.android.designsystem.theme.PleyTheme
+import app.pley.android.model.ItemDetail
+import app.pley.android.model.ItemKind
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LiveRecording
@@ -857,6 +859,23 @@ class TvAppTest {
         back()
         inTheRecordings()
         compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+    }
+
+    @Test
+    fun aRecordingsItemPageIsTheRecordingsAndBackIsThePageBefore() {
+        recordings(twoShows)
+        testGraph.sources.detail(104).value =
+            Loadable.Ready(ItemDetail(id = 104, libraryId = 9, kind = ItemKind.Movie, title = "Paper Kites", liveRecording = true), fresh = true)
+        app()
+        compose.press(Key.DirectionDown, times = 2)
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        compose.press(Key.DirectionCenter)
+        inTheRecordings()
+        compose.onNodeWithTag(TV_ITEM_PAGE).assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+        back()
+        compose.focused().assertContentDescriptionEquals(DUNE)
+        assertEquals(0, exits)
     }
 
     @Test

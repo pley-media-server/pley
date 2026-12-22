@@ -125,13 +125,19 @@ sealed interface LiveTvEvent {
  * too. Recordings ([LiveRecordingsViewModel]) is never the view kept for
  * the profile: it shows until the page is left or the last recording
  * goes, and Live TV opens again on the guide or the channels. The page
- * itself, restored after the system ended the app, is on it again.
+ * itself, restored after the system ended the app, is on it again, and one
+ * opened for them ([openOnRecordings], [app.pley.android.screens.PleyKey.Recordings])
+ * starts on it.
  * Recordings without channels ([LiveSummary.recordingsOnly]) are the only
  * view, and neither the groups nor the channels are asked for; should
  * channels come, the page stays on them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
+class LiveTvViewModel(
+    private val deps: LiveTvDeps,
+    private val saved: SavedStateHandle = SavedStateHandle(),
+    openOnRecordings: Boolean = false,
+) : ViewModel() {
     /** `null` until what was kept for the profile is read: nothing is asked for before. */
     private val chosen = MutableStateFlow(saved.get<String>(CATEGORY)?.let(LiveCategory::parse))
     private val category: Flow<LiveCategory> = chosen.filterNotNull()
@@ -141,7 +147,7 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     private val view = MutableStateFlow(LiveTv.keptView(saved[VIEW]) ?: LiveView.Guide)
 
     /** Recordings shows over [view]: chosen, or alone ([showRecordings]). */
-    private val onRecordings = MutableStateFlow(saved.get<Boolean>(RECORDINGS) == true)
+    private val onRecordings = MutableStateFlow(saved.get<Boolean>(RECORDINGS) ?: openOnRecordings)
 
     /**
      * Whether the channels are asked for: not until the summary says, nor
@@ -363,8 +369,13 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
         private const val RECORDINGS = "live.recordings"
         private const val CATEGORY = "live.category"
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { LiveTvViewModel(LiveTvDeps.of(screensGraph()), createSavedStateHandle()) }
+        val Factory: ViewModelProvider.Factory = factory(openOnRecordings = false)
+
+        /** Live TV opened on Recordings. */
+        val OnRecordings: ViewModelProvider.Factory = factory(openOnRecordings = true)
+
+        private fun factory(openOnRecordings: Boolean): ViewModelProvider.Factory = viewModelFactory {
+            initializer { LiveTvViewModel(LiveTvDeps.of(screensGraph()), createSavedStateHandle(), openOnRecordings) }
         }
     }
 }

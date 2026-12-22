@@ -93,6 +93,10 @@ sealed interface PleyKey : NavKey {
     @Serializable
     data object LiveTv : PleyKey
 
+    /** Live TV opened on its Recordings: where a recording's item page leads. */
+    @Serializable
+    data object Recordings : PleyKey
+
     /** A show in Live TV's Recordings: its episodes, by the recordings' [group]; [title], until they load and once they are gone. */
     @Serializable
     data class RecordedShow(val group: String, val title: String) : PleyKey

@@ -100,9 +100,9 @@ class LiveTvViewModelTest {
     /** 15:40 UTC, while the fixtures' briefing is on. */
     private var clock = 1_761_752_400_000L
 
-    private fun TestScope.page(saved: SavedStateHandle = SavedStateHandle()): LiveTvViewModel {
+    private fun TestScope.page(saved: SavedStateHandle = SavedStateHandle(), openOnRecordings: Boolean = false): LiveTvViewModel {
         val deps = LiveTvDeps(live, launcher, flowOf("http://nas:7539"), clock = { clock }, compute = main.dispatcher, work = backgroundScope, views = views)
-        val vm = held { LiveTvViewModel(deps, saved) }
+        val vm = held { LiveTvViewModel(deps, saved, openOnRecordings) }
         backgroundScope.launch(main.dispatcher) { vm.state.collect { } }
         backgroundScope.launch(main.dispatcher) { vm.channels.collect { } }
         backgroundScope.launch(main.dispatcher) { vm.guide.collect { } }
@@ -239,6 +239,23 @@ class LiveTvViewModelTest {
         runCurrent()
         assertEquals(LiveView.Guide, vm.state.value.view)
         assertEquals("Guide", views.kept.view)
+    }
+
+    @Test
+    fun `opened on Recordings, it shows them until another view is chosen, and keeps the view as it was`() = liveTest {
+        views.kept = LiveTvView("all", "Channels", null)
+        val saved = SavedStateHandle()
+        val vm = page(saved, openOnRecordings = true)
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+        // Another view chosen, the page restored is on that one.
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, page(saved, openOnRecordings = true).state.value.view)
+
+        // Without recordings, the view kept.
+        recordings(false)
+        assertEquals(LiveView.Guide, page(openOnRecordings = true).state.value.view)
     }
 
     private fun recordings(some: Boolean) {
