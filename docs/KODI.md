@@ -331,7 +331,8 @@ Recording, keeping and deleting are done in the web app.
 - **Kodi's lists:** the Recordings folder holds Recently recorded, Shows
   (a folder per show) and Films. An episode has its show, number and own
   title in its name, as the library's do. Each recording plays through the
-  play route, Kodi offering to resume where it was stopped.
+  play route, Kodi offering to resume where it was stopped, and its menu
+  marks it watched or not.
 - **Changes** made elsewhere (`live_recordings_changed`) show at once on
   the page and in Kodi's lists, and the page asks for the list again back
   from a show's episodes. A show's page closes with its last recording,

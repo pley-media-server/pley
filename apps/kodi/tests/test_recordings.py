@@ -821,6 +821,9 @@ class RoutesTest(unittest.TestCase):
         self.assertEqual(url, "plugin://plugin.video.pley/?route=play&id=1002&pos=600000&kind=movie")
         self.assertEqual(items[2][1], "plugin://plugin.video.pley/?route=play&id=1001&pos=0&kind=movie")
         self.assertEqual(li.properties["IsPlayable"], "true")
+        # Kodi's own "Mark as watched" isn't told to the server.
+        mark = "RunPlugin(plugin://plugin.video.pley/?route=watched&id=%d&value=%d)"
+        self.assertEqual([c[2].menu for c in items[::2]], [[("Mark as watched", mark % (1002, 1))], [("Mark as unwatched", mark % (1001, 0))]])
         self.assertEqual(li.label2, "S1 · E2 · Finals")
         self.assertEqual(li.art["thumb"], self.server.url + "/s3cret/api/items/1002/images/thumb?w=640")
         self.assertEqual(li.video.values["setResumePoint"], (600.0, 1800.0))

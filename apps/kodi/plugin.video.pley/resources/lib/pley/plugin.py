@@ -107,15 +107,20 @@ class Plugin(asking.Asking):
         if content:
             xbmcplugin.setContent(self.handle, content)
 
+    def mark(self, item_id: int, watched: bool, names=("mark_watched", "mark_unwatched")) -> tuple:
+        """Marking it watched, or not: Kodi's own entry changes nothing on
+        the server."""
+        return kodi.text(names[bool(watched)]), "RunPlugin(%s)" % self.url(route="watched", id=item_id, value="0" if watched else "1")
+
     def menu(self, item: dict) -> list:
         entries = []
         if item["kind"] not in listing.AUDIO or item["kind"] == "audiobook":
             watched = (item.get("user_state") or {}).get("watched")
-            name, value = ("mark_unwatched", "0") if watched else ("mark_watched", "1")
             if item["kind"] == "audiobook":
                 # Every part heard, or none: a book is finished, not watched.
-                name = "mark_unfinished" if watched else "mark_finished"
-            entries.append((kodi.text(name), "RunPlugin(%s)" % self.url(route="watched", id=item["id"], value=value)))
+                entries.append(self.mark(item["id"], watched, ("mark_finished", "mark_unfinished")))
+            else:
+                entries.append(self.mark(item["id"], watched))
         if item["kind"] in ("movie", "show"):
             if self.params.get("key") == "my_list":
                 entries.append((kodi.text("remove_from_list"), "RunPlugin(%s)" % self.url(route="my_list", id=item["id"], value="0")))
@@ -761,6 +766,7 @@ class Plugin(asking.Asking):
             start = recordings.start_ms(recording)
             tag.setResumePoint(start / 1000.0, float(seconds))
             li.setProperty("IsPlayable", "true")
+            li.addContextMenuItems([self.mark(recording["item_id"], recording.get("watched"))])
             url = self.url(route="play", id=recording["item_id"], pos=start, kind=recordings.KIND)
             entries.append((url, li, False))
         xbmcplugin.addDirectoryItems(self.handle, entries, len(entries))
