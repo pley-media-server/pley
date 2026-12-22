@@ -4898,7 +4898,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/recordings/{id}` | `play` | `204`: the asker lets go of it: one to come is canceled, and one under way stopped, once no owner is left; one done is deleted, its file too, once its last owner lets go; one failed, deleted or missing leaves the asker's list (everyone's, once no owner is left). An administrator who doesn't own it does so for everyone. `403 not_yours` for one the asker sees but doesn't own; `409 not_deleted` when its file can't be deleted ([Recordings](#recordings)) |
 | GET | `/api/live/rules` | `play` | `LiveRecordingRule[]`: the asker's series |
 | POST | `/api/live/rules` | `play` | `{ title, channel_id?, new_only?, padding_before?, padding_after?, keep_latest? }` → `201 LiveRecordingRule`: records every airing titled so (on that channel only, with `channel_id`); the asker's series of that title and channel is changed instead when there is one |
-| PUT | `/api/live/rules/{id}` | `play` | `{ new_only?, padding_before?, padding_after?, keep_latest? }` → `LiveRecordingRule` |
+| PUT | `/api/live/rules/{id}` | `play` | `{ new_only?, padding_before?, padding_after?, keep_latest? }` → `LiveRecordingRule`; its recordings to come follow ([Recordings](#recordings)) |
 | DELETE | `/api/live/rules/{id}` | `play` | `204`: its recordings to come are canceled; one under way goes on |
 
 ```ts
@@ -4937,7 +4937,7 @@ interface LiveRecording {
         | "interrupted" | "stopped" | "recording_off" // why it failed, or was cut short (done)
         | "expired" | "made_room" | "removed" | "series_kept" | null; // why it was deleted
   conflict: boolean;                   // the connections are taken by recordings before it
-  waiting: boolean;                    // under way, but waiting for a connection (Connections, in Recordings)
+  waiting: boolean;                    // under way, but refused a connection: it waits for one (Connections, in Recordings)
   bytes: number;                       // its file's size, once done
   item_id: Id | null;                  // its item once done: it plays through /api/items/{id} and /api/playback;
                                        // /api/items/{id}/images/thumb is the guide's picture of it, or a frame of it
@@ -5226,15 +5226,21 @@ had. Recordings already made stay, listed and played as before.
   and episode, else its subtitle; an airing with none of these is always
   recorded. With `new_only` (the default) only airings the guide marks new
   are; where a source's guide marks none, as many do, each episode is
-  recorded once, new or not. An airing the guide moves within two hours is followed. A program
-  that ends at another time in the guide now is recorded to its new end,
-  one asked for alone too (one under way is only made longer). An episode
+  recorded once, new or not. An airing the guide moves within two hours
+  is followed. An episode that can't be recorded as scheduled any more,
+  its channel gone or hidden or another program in its place, is recorded
+  at its next airing once the guide has one. A program that ends at
+  another time in the guide now is recorded to its new end, one asked for
+  alone too (one under way is only made longer), and what the guide says
+  of it later (its episode, its subtitle) is said of the recording. An episode
   canceled isn't scheduled again at another time; one that failed, or
   was taken off the list after it failed, is. A series stopped and asked
-  for again schedules its airings again. With `keep_latest`, its owner
-  lets go of its recordings done past the latest so many (by airing),
-  except those they keep; a recording nobody else owns is then deleted
-  (`series_kept`).
+  for again schedules its airings again. One changed has its recordings to
+  come follow: their padding (never less than others who asked for the
+  same recording have), and with `new_only` the repeats let go of. With
+  `keep_latest`, its owner lets go of its recordings done past the latest
+  so many (by airing), except those they keep and those being watched; a
+  recording nobody else owns is then deleted (`series_kept`).
 - **Padding.** A recording starts `padding_before` seconds before its
   program and ends `padding_after` seconds after it, the settings'
   `recordings_padding_before` and `recordings_padding_after` (60 and 180)
@@ -5249,9 +5255,11 @@ had. Recordings already made stay, listed and played as before.
   recording's connection: a `409`'s connections say `recording: true` and
   `can_take_over: false`, and `take_over` of it answers `403`. Recordings
   beyond a source's connections at the same time, or beyond 8 at once
-  (padding aside), are marked `conflict`, those asked for last first (one
-  under way never is, and one asked for alone goes before a series'). A
-  hidden channel's recordings to come take no connection. A recording starts only
+  (padding aside), are marked `conflict`: one under way never is, one
+  asked for alone goes before a series', and of the rest those asked for
+  last give way (a series' are as old as the series). A program over
+  gives the time left of its padding to one that is on. A hidden
+  channel's recordings take no connection. A recording starts only
   once the plan has placed it, so one asked for when every connection is
   taken is a conflict, never a recording waiting. A conflict leaves the
   connections to the recordings placed before it: it starts once there is

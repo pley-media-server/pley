@@ -979,8 +979,8 @@ async fn a_recordings_folder_is_checked_then_recordings_go_there() {
 #[tokio::test]
 async fn old_recordings_go_unless_kept_and_room_is_made_for_new_ones() {
     let programs = vec![
-        Prog { channel: "one", start: -5, stop: 6, title: "Kept", ..Prog::default() },
-        Prog { channel: "two", start: -5, stop: 6, title: "Old", ..Prog::default() },
+        Prog { channel: "one", start: -5, stop: 10, title: "Kept", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 10, title: "Old", ..Prog::default() },
         Prog { channel: "three", start: 20, stop: 120, title: "New", ..Prog::default() },
     ];
     let (d, _) = dvr(programs, 3).await;
@@ -1031,9 +1031,9 @@ async fn old_recordings_go_unless_kept_and_room_is_made_for_new_ones() {
 #[tokio::test]
 async fn a_series_keeps_its_latest_and_room_is_made_with_what_was_watched_first() {
     let programs = vec![
-        Prog { channel: "one", start: -5, stop: 6, title: "Daily", ..Prog::default() },
-        Prog { channel: "two", start: -5, stop: 6, title: "Daily", ..Prog::default() },
-        Prog { channel: "three", start: -5, stop: 6, title: "Seen", ..Prog::default() },
+        Prog { channel: "one", start: -5, stop: 10, title: "Daily", ..Prog::default() },
+        Prog { channel: "two", start: -5, stop: 10, title: "Daily", ..Prog::default() },
+        Prog { channel: "three", start: -5, stop: 10, title: "Seen", ..Prog::default() },
         Prog { channel: "one", start: 30, stop: 120, title: "New", ..Prog::default() },
     ];
     let (d, _) = dvr(programs, 3).await;
@@ -1132,6 +1132,18 @@ fn holding(list: &Value, id: i64) -> bool {
     state_of(list, id) == "recording" && find(list, id)["waiting"] == false
 }
 
+/// Waits until `count` recordings hold a tuner.
+async fn wait_held(app: &TestApp, admin: &str, count: i64) {
+    for _ in 0..100 {
+        let tuners = app.get("/api/live/tuners", admin).await.body;
+        if tuners.as_array().unwrap().iter().filter_map(|t| t["recordings"].as_i64()).sum::<i64>() == count {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("not {count} held");
+}
+
 /// Records what's on now on `channel`, with no padding after.
 async fn record_now(app: &TestApp, token: &str, channel: i64) -> i64 {
     let body = json!({"channel_id": channel, "now": true, "padding_after": 0});
@@ -1189,6 +1201,7 @@ async fn recordings_take_no_more_than_an_hdhomeruns_tuners() {
         (find(&list, first)["conflict"].as_bool(), find(&list, second)["conflict"].as_bool()),
         (Some(false), Some(false))
     );
+    wait_held(&app, &admin, 2).await;
     // A viewer can't have a tuner while both record.
     let refused =
         app.post(&format!("/api/live/channels/{}/watch", channels[2]), &admin, json!({"client_id": "tv"})).await;
@@ -1688,5 +1701,190 @@ async fn subtitles_added_to_a_recording_are_deleted_by_whoever_added_them() {
     assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
     let index = added.body["index"].as_i64().unwrap();
     assert_eq!(d.app.delete(&format!("{uri}/{index}"), &d.admin).await.status, StatusCode::NO_CONTENT);
+    d.recorder.cancel();
+}
+
+/// The recordings to come or done of the administrator, by title and channel.
+fn told(list: &Value) -> Vec<(&str, i64)> {
+    list.as_array().unwrap().iter().map(|r| (r["title"].as_str().unwrap(), r["channel_id"].as_i64().unwrap())).collect()
+}
+
+/// Changes the guide as though it were read again, and has the plan made.
+async fn guide_says(d: &Dvr, sql: &str) {
+    let changed = sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&d.app.state.db.write).await.unwrap();
+    assert!(changed.rows_affected() > 0, "{sql}");
+    d.app.state.live.recordings_changed();
+}
+
+#[tokio::test]
+async fn an_episode_put_off_or_told_of_later_is_recorded_when_it_is_on() {
+    let quiz =
+        |start, numbers| Prog { channel: "one", start, stop: start + 1800, title: "Quiz", numbers, ..Prog::default() };
+    let programs = vec![
+        quiz(3600, Some("0.4.")),
+        // Days ahead, the guide has a title alone.
+        quiz(7200, None),
+        Prog { channel: "two", title: "Later", ..quiz(36_000, None) },
+    ];
+    let (d, _) = dvr(programs, 2).await;
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz"})).await;
+    assert_eq!(rule.status, StatusCode::CREATED, "{:?}", rule.body);
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
+    let untold = list[1]["id"].as_i64().unwrap();
+    // It says which episode the second is: the recording does too.
+    let start = list[1]["start"].as_i64().unwrap();
+    guide_says(
+        &d,
+        &format!("UPDATE live_programs SET season = 1, episode = 6, subtitle = 'Six' WHERE start = {start}"),
+    )
+    .await;
+    let list = wait_for(&d.app, &d.admin, 10, |l| find(l, untold)["episode"] == 6).await;
+    assert_eq!((find(&list, untold)["season"].as_i64(), &find(&list, untold)["subtitle"]), (Some(1), &json!("Six")));
+    // A match takes the first's place, and it is on much later, on another
+    // channel: recorded there, not the match under its name.
+    let start = list[0]["start"].as_i64().unwrap();
+    let programs = "UPDATE live_programs SET title = CASE WHEN title = 'Later' THEN 'Quiz' ELSE 'The Match' END, \
+                    title_key = CASE WHEN title = 'Later' THEN 'quiz' ELSE 'thematch' END, season = 1, episode = 5";
+    guide_says(&d, &format!("{programs} WHERE title = 'Later' OR start = {start}")).await;
+    let list =
+        wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().iter().any(|r| r["channel_id"] == d.channels[1]))
+            .await;
+    assert_eq!(told(&list), [("Quiz", d.channels[0]), ("Quiz", d.channels[1])], "{list:#}");
+    assert_eq!((list[0]["id"].as_i64(), list[1]["episode"].as_i64()), (Some(untold), Some(5)));
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn one_asked_for_alone_goes_before_a_series() {
+    let programs = vec![
+        Prog { channel: "one", start: 3600, stop: 7200, title: "Series", ..Prog::default() },
+        Prog { channel: "two", start: 3600, stop: 7200, title: "The Film", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 1).await;
+    d.app.post("/api/live/rules", &d.admin, json!({"title": "Series"})).await;
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 1).await;
+    let series = list[0]["id"].as_i64().unwrap();
+    assert_eq!(list[0]["conflict"], false);
+    // Asked for later than the series was.
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let film = record(&d, &d.admin, d.channels[1], start_of(&d, d.channels[1], "The Film").await).await;
+    let film = film["id"].as_i64().unwrap();
+    let list = wait_for(&d.app, &d.admin, 10, |l| find(l, series)["conflict"] == true).await;
+    assert_eq!(find(&list, film)["conflict"], false, "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_program_asked_for_by_name_isnt_recorded_as_the_one_the_guide_had_there() {
+    let programs = vec![Prog { channel: "one", start: 3600, stop: 5400, title: "News", ..Prog::default() }];
+    let (d, _) = dvr(programs, 1).await;
+    let start = start_of(&d, d.channels[0], "News").await;
+    let news = record(&d, &d.admin, d.channels[0], start).await["id"].as_i64().unwrap();
+    guide_says(&d, "UPDATE live_programs SET title = 'The Film', title_key = 'thefilm', stop = stop + 3600").await;
+    set(&d, json!({"access": "everyone", "recording": "everyone"})).await;
+    let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
+    let film = record(&d, &bob, d.channels[0], start).await;
+    assert_eq!((film["title"].as_str(), film["stop"].as_i64()), (Some("The Film"), Some(start + 5400)), "{film}");
+    // One recording of what is on then, for both.
+    assert_eq!(film["id"].as_i64(), Some(news));
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+    assert_eq!(told(&list), [("The Film", d.channels[0])], "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_hidden_channels_recording_takes_no_connection_at_its_time_either() {
+    let programs = vec![
+        Prog { channel: "one", start: 9, stop: 60, title: "Hidden", ..Prog::default() },
+        Prog { channel: "two", start: 12, stop: 60, title: "Shown", ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 1).await;
+    let hidden = record(&d, &d.admin, d.channels[0], start_of(&d, d.channels[0], "Hidden").await).await;
+    let hidden = hidden["id"].as_i64().unwrap();
+    let hide = d.app.patch("/api/live/lineup", &d.admin, json!({"ids": [d.channels[0]], "hidden": true})).await;
+    assert!(hide.status.is_success(), "{:?} {:?}", hide.status, hide.body);
+    let shown = record(&d, &d.admin, d.channels[1], start_of(&d, d.channels[1], "Shown").await).await;
+    let shown = shown["id"].as_i64().unwrap();
+    wait_for(&d.app, &d.admin, 20, |l| state_of(l, hidden) == "recording").await;
+    d.app.state.live.recordings_changed();
+    let list = wait_for(&d.app, &d.admin, 20, |l| holding(l, shown)).await;
+    assert_eq!(find(&list, hidden)["waiting"], true, "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_series_recordings_to_come_follow_its_options() {
+    let at = |start, numbers, new| Prog {
+        channel: "one",
+        start,
+        stop: start + 1800,
+        title: "Quiz",
+        numbers,
+        new,
+        ..Prog::default()
+    };
+    let (d, _) = dvr(vec![at(3600, Some("0.0."), true), at(9000, Some("0.1."), false)], 1).await;
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz", "new_only": false})).await;
+    let rule = format!("/api/live/rules/{}", rule.body["id"].as_i64().unwrap());
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
+    let first = list[0]["id"].as_i64().unwrap();
+    // Someone else asks for the first, with more time after it.
+    set(&d, json!({"access": "everyone", "recording": "everyone"})).await;
+    let (bob, _) = d.app.user(&d.admin, "bob", json!({})).await;
+    let more =
+        json!({"channel_id": d.channels[0], "start": list[0]["start"], "padding_before": 0, "padding_after": 900});
+    assert_eq!(d.app.post("/api/live/recordings", &bob, more).await.body["id"].as_i64(), Some(first));
+    let changed = d.app.put(&rule, &d.admin, json!({"padding_before": 0, "padding_after": 600})).await;
+    assert_eq!(changed.status, StatusCode::OK, "{:?}", changed.body);
+    let list = d.app.get("/api/live/recordings", &d.admin).await.body;
+    let padding = |r: &Value| (r["padding_before"].as_i64().unwrap(), r["padding_after"].as_i64().unwrap());
+    // Never less than bob asked for.
+    assert_eq!((padding(&list[0]), padding(&list[1])), ((60, 900), (0, 600)), "{list:#}");
+    // Only new ones: the repeat goes, and comes back with them.
+    d.app.put(&rule, &d.admin, json!({"new_only": true})).await;
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 1).await;
+    assert_eq!(list[0]["id"].as_i64(), Some(first));
+    d.app.put(&rule, &d.admin, json!({"new_only": false, "padding_after": 60})).await;
+    let list = wait_for(&d.app, &d.admin, 10, |l| l.as_array().unwrap().len() == 2).await;
+    assert_eq!(padding(&list[1]), (0, 60), "{list:#}");
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn recordings_whose_channel_is_gone_take_no_ones_place() {
+    let programs = vec![Prog { channel: "one", start: -5, stop: 120, title: "On now", ..Prog::default() }];
+    let (d, _) = dvr(programs, 0).await;
+    // Eight under way when their source's channels went (its address changed):
+    // each waits for its channel until its program is over. Put there with
+    // whom they are for at once: one for nobody is let go of.
+    let at = pley::util::now();
+    let mut tx = d.app.state.db.write.begin().await.unwrap();
+    for n in 0..8 {
+        let id: i64 = sqlx::query_scalar(
+            "INSERT INTO live_recordings (channel_name, title, title_key, start, stop, padding_before, padding_after, \
+             state, started_at, created_at) \
+             VALUES ('Gone', 'Gone ' || ?1, 'gone' || ?1, ?2 - 5, ?2 + 120, 0, 0, 'recording', ?2 - 5, ?2 - 5) \
+             RETURNING id",
+        )
+        .bind(n)
+        .bind(at)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO live_recording_owners (recording_id, user_id, created_at) \
+             SELECT ?, id, ? FROM users WHERE is_admin",
+        )
+        .bind(id)
+        .bind(at)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    }
+    tx.commit().await.unwrap();
+    let waiting = |l: &Value| l.as_array().unwrap().iter().filter(|r| r["waiting"] == true).count();
+    wait_for(&d.app, &d.admin, 20, |l| waiting(l) == 8).await;
+    let id = record_now(&d.app, &d.admin, d.channels[0]).await;
+    wait_for(&d.app, &d.admin, 20, |l| holding(l, id)).await;
     d.recorder.cancel();
 }

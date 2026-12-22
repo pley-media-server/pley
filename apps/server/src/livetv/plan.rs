@@ -8,20 +8,26 @@
 //!   episode once for each person: an airing is skipped when its owner has
 //!   that episode recorded or to come, told by the guide's program id, else
 //!   its season and episode, else its subtitle (none of them known: none
-//!   skipped), or has the same airing on a copy of the channel.
+//!   skipped), or has the same airing on a copy of the channel. One to come
+//!   that can't happen as scheduled (its channel gone or hidden, another
+//!   program in its place in the guide) gives way to the episode's next
+//!   airing, once the guide has one.
 //! - Guide changes never cancel: a series' airing the guide moved (the same
 //!   title within two hours on that channel) is followed, only while the
 //!   guide has programs there; one asked for alone keeps its start. One
 //!   that ends at another time now, at the same start, records to its new
-//!   end, whoever asked for it; one under way is only ever made longer.
+//!   end, whoever asked for it; one under way is only ever made longer, its
+//!   program found again when the guide shifts it once it has started. What
+//!   the guide says of the program later (its episode, its subtitle) is told
+//!   of the recording too.
 //! - Each source records no more channels at once than its connections,
 //!   and the server no more than [`AT_ONCE`] recordings: those under way
-//!   first, then the oldest asked for, one asked for alone before a
-//!   series'. What must fit is the program itself; its padding is had where
-//!   a connection is free for it, trimmed where another recording needs
-//!   the connection (two programs back to back on one tuner both record).
-//!   The ones that don't fit are conflicts, still scheduled, looked at again
-//!   each time.
+//!   first, then those asked for alone, then the series', the oldest asked
+//!   for first. What must fit is what is left of the program itself; its
+//!   padding is had where a connection is free for it, trimmed where another
+//!   recording needs the connection (two programs back to back on one tuner
+//!   both record). The ones that don't fit are conflicts, still scheduled,
+//!   looked at again each time.
 //! - Each recording is placed on a channel: its own or a copy on another
 //!   source, the one it holds when under way. The recorder asks for that
 //!   one first, so what records is what the plan fitted.
@@ -97,7 +103,8 @@ pub struct Owner {
     pub rule_id: Option<i64>,
     /// They canceled it before it was done.
     pub canceled: bool,
-    /// When they asked for it: the oldest asked for fits first.
+    /// When they asked for it, or for the series it came from: the oldest
+    /// asked for fits first.
     pub since: i64,
 }
 
@@ -115,6 +122,7 @@ pub struct Recording {
     pub conflict: bool,
     pub title_key: String,
     pub subtitle: Option<String>,
+    pub description: Option<String>,
     pub season: Option<i64>,
     pub episode: Option<i64>,
     pub program_key: Option<String>,
@@ -135,6 +143,28 @@ impl Recording {
     fn active_owners(&self) -> impl Iterator<Item = &Owner> {
         self.owners.iter().filter(|o| !o.canceled)
     }
+
+    /// This recording as the guide tells `airing`, its program, now: the
+    /// episode on then when that is another, else with what it didn't say
+    /// before. What the guide no longer says is kept.
+    fn told(&self, airing: &Airing) -> Recording {
+        let mut told = self.clone();
+        if self.is_other(airing) {
+            told.subtitle.clone_from(&airing.subtitle);
+            told.description.clone_from(&airing.description);
+            (told.season, told.episode) = (airing.season, airing.episode);
+            told.program_key.clone_from(&airing.program_key);
+            return told;
+        }
+        let newer = |now: &Option<String>, before: &Option<String>| now.clone().or_else(|| before.clone());
+        told.subtitle = newer(&airing.subtitle, &self.subtitle);
+        told.description = newer(&airing.description, &self.description);
+        told.program_key = newer(&airing.program_key, &self.program_key);
+        if airing.episode.is_some() || self.episode.is_none() {
+            (told.season, told.episode) = (airing.season.or(self.season), airing.episode);
+        }
+        told
+    }
 }
 
 /// When a program of `start` to `stop` records with its padding: no longer
@@ -144,9 +174,11 @@ pub fn padded(start: i64, stop: i64, padding_before: i64, padding_after: i64) ->
     (from, (stop + padding_after).min(from + MAX_LENGTH))
 }
 
-/// The program itself, no longer than [`MAX_LENGTH`].
-fn core(start: i64, stop: i64) -> (i64, i64) {
-    (start, stop.min(start + MAX_LENGTH).max(start))
+/// What is left at `now` of the program itself, no longer than
+/// [`MAX_LENGTH`]: nothing once it is over and only its padding records.
+fn core(start: i64, stop: i64, now: i64) -> (i64, i64) {
+    let from = start.max(now);
+    (from, stop.min(start + MAX_LENGTH).max(from))
 }
 
 /// Where a channel can be recorded: its source, then its copies on others
@@ -192,6 +224,19 @@ pub enum Change {
     Move { id: i64, to: Airing },
     /// The guide has recording `id`'s program end at `stop` now.
     Stop { id: i64, stop: i64 },
+    /// The guide says more, or something else, of recording `id`'s program
+    /// now.
+    Tell {
+        id: i64,
+        subtitle: Option<String>,
+        description: Option<String>,
+        season: Option<i64>,
+        episode: Option<i64>,
+        program_key: Option<String>,
+    },
+    /// Recording `id` can't happen as scheduled and `user_id`'s series
+    /// records its episode at another airing: it is no longer theirs.
+    LetGo { id: i64, user_id: i64 },
     /// Recording `id` doesn't fit the tuners at its time, or fits again.
     Conflict { id: i64, conflict: bool },
     /// Recording `id` records from `channel_id` (its own or a copy), over
@@ -283,8 +328,6 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
     // The airings taken, moved recordings' new times among them.
     let mut taken: HashSet<(i64, i64)> =
         world.recordings.iter().filter_map(|r| r.channel_id.map(|c| (c, r.start))).collect();
-    let by_airing: HashMap<(i64, i64), &Recording> =
-        world.recordings.iter().filter_map(|r| r.channel_id.map(|c| ((c, r.start), r))).collect();
     let mut on_channel: HashMap<i64, Vec<&Airing>> = HashMap::new();
     for a in world.airings {
         on_channel.entry(a.channel_id).or_default().push(a);
@@ -335,10 +378,55 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         }
     }
 
+    // What the guide says of their programs now: days ahead it often has a
+    // title alone, and what is on at its time is what a recording records.
+    let recordings: Vec<Recording> = world
+        .recordings
+        .iter()
+        .map(|r| {
+            let there = r
+                .channel_id
+                .filter(|_| !moved.contains_key(&r.id) && matches!(r.state, State::Scheduled | State::Recording))
+                .and_then(|c| on_channel.get(&c))
+                .and_then(|on| on.iter().find(|a| a.start == r.start && a.title_key == r.title_key));
+            let Some(airing) = there else { return r.clone() };
+            let told = r.told(airing);
+            if told != *r {
+                changes.push(Change::Tell {
+                    id: r.id,
+                    subtitle: told.subtitle.clone(),
+                    description: told.description.clone(),
+                    season: told.season,
+                    episode: told.episode,
+                    program_key: told.program_key.clone(),
+                });
+            }
+            told
+        })
+        .collect();
+    let recordings = recordings.as_slice();
+    let by_airing: HashMap<(i64, i64), &Recording> =
+        recordings.iter().filter_map(|r| r.channel_id.map(|c| ((c, r.start), r))).collect();
+
+    // Those to come that can't happen as scheduled: their channel is gone or
+    // hidden, or the guide has another program at their time.
+    let lost: HashSet<i64> = recordings
+        .iter()
+        .filter(|r| r.state == State::Scheduled && !moved.contains_key(&r.id))
+        .filter(|r| {
+            let Some(channel) = r.channel_id.filter(|c| world.channels.contains_key(c)) else { return true };
+            let on = on_channel.get(&channel).map(Vec::as_slice).unwrap_or_default();
+            on.iter().any(|a| a.start <= r.start && a.stop > r.start)
+                && !on.iter().any(|a| a.title_key == r.title_key && a.start < r.stop && a.stop > r.start)
+        })
+        .map(|r| r.id)
+        .collect();
+
     // Programs that end at another time now (a match gone long): recorded to
-    // their new end. One under way is never cut short by the guide.
+    // their new end. One under way is never cut short by the guide, and is
+    // followed when the guide has its program start at another time now.
     let mut ends: HashMap<i64, i64> = HashMap::new();
-    for r in world.recordings {
+    for r in recordings {
         let Some(channel) = r.channel_id else { continue };
         if moved.contains_key(&r.id)
             || !matches!(r.state, State::Scheduled | State::Recording)
@@ -347,11 +435,16 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             continue;
         }
         let episode = Episode::of_recording(r);
-        let now_ends = on_channel
-            .get(&channel)
-            .into_iter()
-            .flatten()
+        let on = on_channel.get(&channel).map(Vec::as_slice).unwrap_or_default();
+        let now_ends = on
+            .iter()
             .find(|a| a.start == r.start && !Episode::of_airing(a).other(&episode))
+            .or_else(|| {
+                on.iter()
+                    .filter(|a| r.state == State::Recording && a.start < r.stop && a.stop > r.start)
+                    .filter(|a| !Episode::of_airing(a).other(&episode))
+                    .min_by_key(|a| (a.start - r.start).abs())
+            })
             .map(|a| a.stop)
             .filter(|stop| *stop > r.stop || (r.state == State::Scheduled && *stop > r.start && *stop < r.stop));
         if let Some(stop) = now_ends {
@@ -363,7 +456,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
     // Each person's recordings, to tell the episodes they have apart.
     // Each recording's episode, folded once rather than for each airing.
     let mut theirs: HashMap<i64, Vec<(&Recording, Episode<'_>)>> = HashMap::new();
-    for r in world.recordings {
+    for r in recordings {
         if matches!(r.state, State::Failed | State::Canceled) {
             continue;
         }
@@ -372,7 +465,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         }
     }
     let mut declined: HashMap<i64, Vec<Episode<'_>>> = HashMap::new();
-    for r in world.recordings {
+    for r in recordings {
         for o in r.owners.iter().filter(|o| o.canceled) {
             declined.entry(o.user_id).or_default().push(Episode::of_recording(r));
         }
@@ -383,7 +476,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         scheduled_by.insert(*user, list.iter().filter(|(r, _)| r.state == State::Scheduled).count());
     }
     let mut scheduled =
-        world.recordings.iter().filter(|r| r.state == State::Scheduled && r.active_owners().next().is_some()).count();
+        recordings.iter().filter(|r| r.state == State::Scheduled && r.active_owners().next().is_some()).count();
 
     // The series' airings, oldest series first, each airing in time order.
     let mut rules: Vec<&Rule> = world.rules.iter().collect();
@@ -392,6 +485,8 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
     airings.sort_by_key(|a| (a.start, a.channel_id));
     // What each person gets in this plan: `(user, airing)`.
     let mut planned: Vec<(i64, &Airing, &Rule)> = Vec::new();
+    // The lost ones their series records at another airing: `(recording, user)`.
+    let mut let_go: HashSet<(i64, i64)> = HashSet::new();
     for rule in rules {
         for a in &airings {
             if a.title_key != rule.title_key
@@ -419,10 +514,17 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             let declined = declined.get(&rule.user_id).into_iter().flatten().any(|e| e.same(&episode));
             let have = declined
                 || theirs.get(&rule.user_id).into_iter().flatten().any(|(r, e)| {
-                    e.same(&episode)
-                        || (to_come(r)
-                            && r.start == a.start
-                            && r.channel_id.is_some_and(|c| copies.iter().any(|(id, _)| *id == c)))
+                    !lost.contains(&r.id)
+                        && (e.same(&episode)
+                            || (to_come(r)
+                                && r.start == a.start
+                                && r.channel_id.is_some_and(|c| copies.iter().any(|(id, _)| *id == c)))
+                            // Under way, and shifted by the guide since it started.
+                            || (r.state == State::Recording
+                                && r.channel_id == Some(a.channel_id)
+                                && a.start < r.stop
+                                && a.stop > r.start
+                                && !e.other(&episode)))
                 });
             let planned_now = planned.iter().any(|(user, b, _)| {
                 *user == rule.user_id
@@ -442,14 +544,21 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
                 scheduled += 1;
             }
             planned.push((rule.user_id, a, rule));
+            for (r, e) in theirs.get(&rule.user_id).into_iter().flatten().filter(|(r, _)| lost.contains(&r.id)) {
+                let series = r.active_owners().any(|o| o.user_id == rule.user_id && o.rule_id.is_some());
+                let it = e.same(&episode) || (r.start == a.start && r.title_key == a.title_key);
+                if series && it && let_go.insert((r.id, rule.user_id)) {
+                    changes.push(Change::LetGo { id: r.id, user_id: rule.user_id });
+                }
+            }
         }
     }
 
-    // What fits the tuners: those under way first, then the oldest asked
-    // for, one asked for alone before a series'.
+    // What fits the tuners: those under way first, then those asked for
+    // alone, then the series', the oldest asked for first.
     let mut wanted: Vec<Wanted> = Vec::new();
-    for r in world.recordings {
-        let active = r.active_owners().next().is_some();
+    for r in recordings {
+        let active = r.active_owners().any(|o| !let_go.contains(&(r.id, o.user_id)));
         if !active || !to_come(r) {
             continue;
         }
@@ -461,12 +570,12 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         if padded.1 <= now {
             continue;
         }
-        let first = r.active_owners().min_by_key(|o| (o.since, o.rule_id.is_some()));
+        let first = r.active_owners().min_by_key(|o| (o.rule_id.is_some(), o.since));
         wanted.push(Wanted {
             id: Some(r.id),
             schedule: None,
             channel_id: r.channel_id,
-            core: core(start, stop),
+            core: core(start, stop, now),
             padded,
             prefer: world.holding.get(&r.id).copied().or(r.tune_channel_id),
             under_way: r.state == State::Recording,
@@ -488,7 +597,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
             id: existing.map(|r| r.id),
             schedule: Some(schedules.len()),
             channel_id: Some(a.channel_id),
-            core: core(a.start, a.stop),
+            core: core(a.start, a.stop, now),
             padded: padded(a.start, a.stop, rule.padding_before, rule.padding_after),
             prefer: existing.and_then(|r| r.tune_channel_id),
             under_way: false,
@@ -499,7 +608,7 @@ pub fn plan(world: &World<'_>) -> Vec<Change> {
         });
         schedules.push(((*a).clone(), *user, rule, false, None));
     }
-    wanted.sort_by_key(|w| (!w.under_way, w.since, !w.alone, w.padded.0));
+    wanted.sort_by_key(|w| (!w.under_way, !w.alone, w.since, w.padded.0));
 
     // The programs first: each on the first of its channels with a
     // connection for it, the one it is on now first.
@@ -686,6 +795,7 @@ mod tests {
             conflict: false,
             title_key: a.title_key.clone(),
             subtitle: a.subtitle.clone(),
+            description: a.description.clone(),
             season: a.season,
             episode: a.episode,
             program_key: a.program_key.clone(),
@@ -873,6 +983,10 @@ mod tests {
         alone.owners[0].since = 1;
         let mut series = recording(11, &airings[0], State::Scheduled, &[(7, Some(3))]);
         series.owners[0].since = 1;
+        let changes = unplaced(run(&[], &[], &[series.clone(), alone.clone()], &sources(1, 1)));
+        assert_eq!(changes, [Change::Conflict { id: 11, conflict: true }]);
+        // Though the series was asked for long before.
+        alone.owners[0].since = 50;
         let changes = unplaced(run(&[], &[], &[series, alone], &sources(1, 1)));
         assert_eq!(changes, [Change::Conflict { id: 11, conflict: true }]);
         // No limit: everything fits; a conflict that fits again says so.
@@ -1050,6 +1164,112 @@ mod tests {
             .collect();
         // The second first: the first moves to the time it left.
         assert_eq!(moves, [(2, 7200, Some("EP2".into())), (1, 5400, Some("EP1".into()))]);
+    }
+
+    /// Season 1's episode `n` of `title`.
+    fn numbered(channel_id: i64, start: i64, title: &str, n: i64) -> Airing {
+        Airing { season: Some(1), episode: Some(n), ..airing(channel_id, start, title) }
+    }
+
+    #[test]
+    fn an_episode_put_off_is_recorded_when_the_guide_has_it_now() {
+        let friday = numbered(1, 3600, "Quiz", 5);
+        let r = recording(5, &friday, State::Scheduled, &[(7, Some(1)), (8, None)]);
+        let rules = [rule(1, 7, "Quiz")];
+        let match_on = Airing { stop: NOW + 3600 + 7200, ..airing(1, 3000, "Match") };
+        let day_after = numbered(1, 3600 + 86_400, "Quiz", 5);
+        let changes = run(&rules, &[match_on.clone(), day_after.clone()], std::slice::from_ref(&r), &sources(4, 4));
+        // The series takes it the day after; whoever asked for it alone keeps it.
+        assert_eq!(scheduled(&changes), [(1, 3600 + 86_400, 7, false)]);
+        assert!(changes.contains(&Change::LetGo { id: 5, user_id: 7 }), "{changes:?}");
+        assert!(!changes.iter().any(|c| matches!(c, Change::LetGo { user_id: 8, .. })), "{changes:?}");
+        // Not on again as far as the guide goes: kept as it is.
+        assert!(unplaced(run(&rules, &[match_on], std::slice::from_ref(&r), &sources(4, 4))).is_empty());
+        // Nothing in the guide at its time (it failed, or is stale): kept, and not recorded twice.
+        assert!(unplaced(run(&rules, &[day_after], &[r], &sources(4, 4))).is_empty());
+    }
+
+    #[test]
+    fn an_episode_of_a_channel_gone_or_hidden_is_recorded_from_another() {
+        let a = numbered(1, 3600, "Quiz", 5);
+        let mut gone = recording(5, &a, State::Scheduled, &[(7, Some(1))]);
+        gone.channel_id = None;
+        // Channel 30 isn't among those that can be recorded: hidden.
+        let hidden = recording(5, &Airing { channel_id: 30, ..a.clone() }, State::Scheduled, &[(7, Some(1))]);
+        for r in [gone, hidden] {
+            let changes = run(&[rule(1, 7, "Quiz")], &[numbered(2, 3600, "Quiz", 5)], &[r], &sources(1, 1));
+            assert_eq!(scheduled(&changes), [(2, 3600, 7, false)]);
+            assert!(changes.contains(&Change::LetGo { id: 5, user_id: 7 }), "{changes:?}");
+        }
+        // An episode nothing tells apart, at the same time on a channel added again.
+        let mut untold = recording(5, &airing(1, 3600, "Quiz"), State::Scheduled, &[(7, Some(1))]);
+        untold.channel_id = None;
+        let changes = run(&[rule(1, 7, "Quiz")], &[airing(2, 3600, "Quiz")], &[untold], &sources(1, 1));
+        assert_eq!(scheduled(&changes), [(2, 3600, 7, false)]);
+        assert!(changes.contains(&Change::LetGo { id: 5, user_id: 7 }), "{changes:?}");
+    }
+
+    #[test]
+    fn what_the_guide_says_later_is_told_of_the_recording() {
+        let tell = |subtitle: Option<&str>, episode: Option<i64>| Change::Tell {
+            id: 5,
+            subtitle: subtitle.map(str::to_owned),
+            description: None,
+            season: episode.map(|_| 1),
+            episode,
+            program_key: None,
+        };
+        let plain = recording(5, &airing(1, 3600, "Quiz"), State::Scheduled, &[(7, Some(1))]);
+        let fifth = Airing { subtitle: Some("Five".into()), ..numbered(1, 3600, "Quiz", 5) };
+        for state in [State::Scheduled, State::Recording] {
+            let r = Recording { state, ..plain.clone() };
+            let changes = unplaced(run(&[], std::slice::from_ref(&fifth), &[r], &sources(1, 1)));
+            assert_eq!(changes, [tell(Some("Five"), Some(5))]);
+        }
+        // Known then as that episode: not recorded again at another time.
+        let again = numbered(2, 90_000, "Quiz", 5);
+        let changes = run(&[rule(1, 7, "Quiz")], &[fifth.clone(), again], &[plain], &sources(1, 1));
+        assert!(scheduled(&changes).is_empty(), "{changes:?}");
+        // Another episode at its time: that one, and its own at its next airing.
+        let was = recording(5, &numbered(1, 3600, "Quiz", 4), State::Scheduled, &[(7, Some(1))]);
+        let next = numbered(1, 90_000, "Quiz", 4);
+        let changes = run(&[rule(1, 7, "Quiz")], &[fifth.clone(), next], &[was], &sources(1, 1));
+        assert!(changes.contains(&tell(Some("Five"), Some(5))), "{changes:?}");
+        assert_eq!(scheduled(&changes), [(1, 90_000, 7, false)]);
+        // What the guide no longer says is kept, and one done keeps what it had.
+        let had = recording(5, &fifth, State::Scheduled, &[(7, Some(1))]);
+        assert!(unplaced(run(&[], &[airing(1, 3600, "Quiz")], &[had], &sources(1, 1))).is_empty());
+        let done = recording(5, &airing(1, 3600, "Quiz"), State::Done, &[(7, Some(1))]);
+        assert!(unplaced(run(&[], &[fifth], &[done], &sources(1, 1))).is_empty());
+    }
+
+    #[test]
+    fn a_program_shifted_once_it_records_is_followed_to_its_end_and_not_recorded_twice() {
+        let r = recording(5, &airing(1, -300, "Match"), State::Recording, &[(7, Some(1))]);
+        let shifted = airing(1, 300, "Match");
+        let changes = unplaced(run(&[rule(1, 7, "Match")], &[shifted], std::slice::from_ref(&r), &sources(1, 1)));
+        assert_eq!(changes, [Change::Stop { id: 5, stop: NOW + 300 + 1800 }]);
+        // The next one, right after it, is another airing.
+        let after = [airing(1, -300, "Match"), airing(1, 1500, "Match")];
+        let changes = unplaced(run(&[rule(1, 7, "Match")], &after, std::slice::from_ref(&r), &sources(1, 1)));
+        assert_eq!(scheduled(&changes), [(1, 1500, 7, false)]);
+        assert_eq!(changes.len(), 1, "{changes:?}");
+        // Also when the guide no longer lists what started before now.
+        let changes = unplaced(run(&[rule(1, 7, "Match")], &after[1..], &[r], &sources(1, 1)));
+        assert_eq!(changes.len(), 1, "{changes:?}");
+    }
+
+    #[test]
+    fn a_program_over_gives_its_padding_to_one_that_is_on() {
+        // Over a minute ago, in its three minutes of padding.
+        let over = recording(1, &airing(1, -1860, "A"), State::Recording, &[(7, None)]);
+        // On since before that one ended.
+        let on = recording(2, &airing(2, -900, "B"), State::Scheduled, &[(7, None)]);
+        let changes = run(&[], &[], &[over.clone(), on], &sources(1, 1));
+        assert!(!changes.iter().any(|c| matches!(c, Change::Conflict { .. })), "{changes:?}");
+        assert_eq!(placed(&changes), [(1, 1, (-1920, 0)), (2, 2, (0, 1080))]);
+        // Nothing else wanted: it keeps its padding.
+        assert_eq!(placed(&run(&[], &[], &[over], &sources(1, 1))), [(1, 1, (-1920, 120))]);
     }
 
     #[test]

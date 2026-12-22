@@ -182,6 +182,9 @@ struct Running {
     held: Arc<Mutex<Option<(i64, i64)>>>,
     /// It holds the tuner now.
     holding: Arc<std::sync::atomic::AtomicBool>,
+    /// It was refused a tuner since it last held one: it waits for one.
+    /// Until then it is only being given it.
+    refused: Arc<std::sync::atomic::AtomicBool>,
     /// When its program is on: counted among the [`plan::AT_ONCE`] only
     /// with those on at the same time, as the plan counts them (not in its
     /// padding, nor while it waits for a later program).
@@ -197,6 +200,7 @@ impl Running {
             channel_id,
             held: Arc::default(),
             holding: Arc::default(),
+            refused: Arc::default(),
         }
     }
 }
@@ -317,6 +321,7 @@ impl RecordingRow {
             conflict: self.conflict,
             title_key: self.title_key.clone(),
             subtitle: self.subtitle.clone(),
+            description: self.description.clone(),
             season: self.season,
             episode: self.episode,
             program_key: self.program_key.clone(),
@@ -776,11 +781,13 @@ impl LiveTv {
             // (the recorder doesn't start theirs): as if they had let it go,
             // for this plan only.
             let may = o.canceled || self.may_record_cached(&mut allowed, o.user_id).await?;
+            // A series' as old as the series, scheduled or about to be.
+            let series = o.rule_id.and_then(|id| all_rules.iter().find(|r| r.id == id));
             owners.entry(o.recording_id).or_default().push(plan::Owner {
                 user_id: o.user_id,
                 rule_id: o.rule_id,
                 canceled: o.canceled || !may,
-                since: o.created_at,
+                since: series.map_or(o.created_at, |r| r.created_at),
             });
         }
         let recordings: Vec<plan::Recording> =
@@ -860,19 +867,28 @@ impl LiveTv {
                 });
             }
         }
+        // The channel each recording under way holds the tuner of.
+        let holding: HashMap<i64, i64> = self
+            .recorder
+            .running
+            .lock()
+            .iter()
+            .filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed))
+            .filter_map(|(id, r)| r.held.lock().map(|(channel, _)| (*id, channel)))
+            .collect();
         // Where each channel can be recorded, and each source's connections.
         let mut channels: HashMap<i64, plan::Placement> = HashMap::new();
-        let under_way: HashSet<i64> =
-            recordings.iter().filter(|r| r.state == State::Recording).filter_map(|r| r.channel_id).collect();
+        let held: HashSet<i64> =
+            recordings.iter().filter(|r| holding.contains_key(&r.id)).filter_map(|r| r.channel_id).collect();
         let involved = airings.iter().map(|a| a.channel_id).chain(recordings.iter().filter_map(|r| r.channel_id));
         for id in involved {
             if channels.contains_key(&id) {
                 continue;
             }
             let Some(c) = by_id.get(&id) else { continue };
-            // Hidden: nothing records it (one under way goes on), so it
-            // takes no connection.
-            if c.hidden && !under_way.contains(&id) {
+            // Hidden: nothing records it (one that has its connection goes
+            // on), so it takes no connection.
+            if c.hidden && !held.contains(&id) {
                 continue;
             }
             let on = std::iter::once(*c).chain(lineup.twins(c)).map(|c| (c.id, c.source_id)).collect();
@@ -885,15 +901,6 @@ impl LiveTv {
             .into_iter()
             .filter(|s| s.enabled)
             .map(|s| (s.id, s.max_connections))
-            .collect();
-        // The channel each recording under way holds the tuner of.
-        let holding: HashMap<i64, i64> = self
-            .recorder
-            .running
-            .lock()
-            .iter()
-            .filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed))
-            .filter_map(|(id, r)| r.held.lock().map(|(channel, _)| (*id, channel)))
             .collect();
         let changes = plan::plan(&plan::World {
             now: at,
@@ -950,6 +957,39 @@ impl LiveTv {
                     .bind(to.episode)
                     .bind(&to.program_key)
                     .bind(id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(internal)?;
+                    changed.push(*id);
+                }
+                Change::Tell { id, subtitle, description, season, episode, program_key } => {
+                    sqlx::query(
+                        "UPDATE live_recordings SET subtitle = ?, description = ?, season = ?, episode = ?, program_key = ? \
+                         WHERE id = ? AND state IN ('scheduled', 'recording')",
+                    )
+                    .bind(subtitle)
+                    .bind(description)
+                    .bind(season)
+                    .bind(episode)
+                    .bind(program_key)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(internal)?;
+                    changed.push(*id);
+                }
+                Change::LetGo { id, user_id } => {
+                    tracing::info!(
+                        recording = id,
+                        "a series records an episode at another airing: this one can't happen"
+                    );
+                    // Not canceled by them: the series goes on recording it.
+                    sqlx::query(
+                        "DELETE FROM live_recording_owners WHERE recording_id = ? AND user_id = ? AND rule_id IS NOT NULL \
+                         AND canceled = 0 AND recording_id IN (SELECT id FROM live_recordings WHERE state = 'scheduled')",
+                    )
+                    .bind(id)
+                    .bind(user_id)
                     .execute(&mut *tx)
                     .await
                     .map_err(internal)?;
@@ -1130,7 +1170,13 @@ impl LiveTv {
             if row.conflict && row.state() == State::Scheduled {
                 continue;
             }
-            let programs: Vec<(i64, i64)> = self.recorder.running.lock().values().map(|r| r.program).collect();
+            // One waiting for a connection takes no place: the plan keeps it one
+            // while its channel is there, and none once it's gone.
+            let programs: Vec<(i64, i64)> = {
+                let running = self.recorder.running.lock();
+                let recording = running.values().filter(|r| !r.refused.load(std::sync::atomic::Ordering::Relaxed));
+                recording.map(|r| r.program).collect()
+            };
             if plan::overlapping(&programs, (row.start.max(at), row.stop.max(at + 1))) >= plan::AT_ONCE {
                 continue;
             }
@@ -1937,6 +1983,9 @@ impl LiveTv {
                     had_tuner = true;
                     after = Some(held.serial);
                     running.holding.store(true, std::sync::atomic::Ordering::Relaxed);
+                    if running.refused.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                        self.tell_owners(&[id]).await;
+                    }
                     let mut chunks = std::mem::take(&mut held.backlog).into_iter();
                     let mut space = tokio::time::interval_at(
                         tokio::time::Instant::now() + SPACE_EVERY.saturating_sub(space_checked.elapsed()),
@@ -2073,6 +2122,9 @@ impl LiveTv {
                         outcome.never = Some(why);
                     }
                     tracing::info!(recording = id, "a recording has no tuner now: {err}");
+                    if !running.refused.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                        self.tell_owners(&[id]).await;
+                    }
                 }
             }
             // Again in a while, unless its time is up or it is stopped. Its
@@ -2903,11 +2955,15 @@ impl LiveTv {
         }
     }
 
-    /// The recordings under way that have their connection.
+    /// The recordings under way that have their connection, or are being
+    /// given it: none was refused them.
     fn connected(&self) -> HashSet<i64> {
         let running = self.recorder.running.lock();
-        let held = running.iter().filter(|(_, r)| r.holding.load(std::sync::atomic::Ordering::Relaxed));
-        held.map(|(id, _)| *id).collect()
+        let connected = running.iter().filter(|(_, r)| {
+            r.holding.load(std::sync::atomic::Ordering::Relaxed)
+                || !r.refused.load(std::sync::atomic::Ordering::Relaxed)
+        });
+        connected.map(|(id, _)| *id).collect()
     }
 
     /// Marks the programs the asker records or whose series they record.
@@ -3206,6 +3262,7 @@ impl LiveTv {
         .await
         .map_err(internal)?;
         free_slot(&mut tx, &airing).await?;
+        retitle(&mut tx, &airing).await?;
         let id = upsert(&mut tx, &airing, row.display_name(), (padding_before, padding_after), false, None, at).await?;
         // A failed one whose time hasn't passed is tried again.
         sqlx::query(
@@ -3556,6 +3613,7 @@ impl LiveTv {
         .map_err(internal)?;
         let id = match there {
             Some(id) => {
+                let was = self.own_rule(user, id).await?;
                 sqlx::query(
                     "UPDATE live_recording_rules SET new_only = ?, padding_before = ?, padding_after = ?, \
                      keep_latest = ? WHERE id = ?",
@@ -3568,6 +3626,7 @@ impl LiveTv {
                 .execute(&self.db.write)
                 .await
                 .map_err(internal)?;
+                self.follow_rule(&was, &self.own_rule(user, id).await?).await?;
                 id
             }
             None => {
@@ -3627,9 +3686,77 @@ impl LiveTv {
         .execute(&self.db.write)
         .await
         .map_err(internal)?;
-        self.after_rules(user).await;
+        let was = rule;
         let rule = self.own_rule(user, id).await?;
+        self.follow_rule(&was, &rule).await?;
+        self.after_rules(user).await;
         self.rule_out(rule).await
+    }
+
+    /// The recordings to come of a series follow its options, `was` before
+    /// and `now` changed: its padding (never less than others of a recording
+    /// they share asked for), and only new ones, the airings its guide marks
+    /// as repeats let go of.
+    async fn follow_rule(&self, was: &RuleRow, now: &RuleRow) -> Result<(), AppError> {
+        if (was.padding_before, was.padding_after) != (now.padding_before, now.padding_after) {
+            sqlx::query(
+                "UPDATE live_recordings SET \
+                 padding_before = CASE WHEN shared THEN MAX(padding_before, ?2) ELSE ?2 END, \
+                 padding_after = CASE WHEN shared THEN MAX(padding_after, ?3) ELSE ?3 END \
+                 FROM (SELECT o.recording_id AS theirs, EXISTS (SELECT 1 FROM live_recording_owners x \
+                       WHERE x.recording_id = o.recording_id AND x.user_id <> o.user_id AND NOT x.canceled) AS shared \
+                       FROM live_recording_owners o WHERE o.rule_id = ?1 AND NOT o.canceled) \
+                 WHERE id = theirs AND state = 'scheduled'",
+            )
+            .bind(now.id)
+            .bind(now.padding_before)
+            .bind(now.padding_after)
+            .execute(&self.db.write)
+            .await
+            .map_err(internal)?;
+        }
+        if !now.new_only || was.new_only {
+            return Ok(());
+        }
+        let to_come: Vec<RecordingRow> = sqlx::query_as(
+            "SELECT r.* FROM live_recordings r JOIN live_recording_owners o ON o.recording_id = r.id \
+             WHERE o.rule_id = ? AND NOT o.canceled AND r.state = 'scheduled'",
+        )
+        .bind(now.id)
+        .fetch_all(&self.db.read)
+        .await
+        .map_err(internal)?;
+        for row in to_come {
+            let Some(channel) = row.channel_id else { continue };
+            let Ok(channel) = self.channel_row(channel).await else { continue };
+            let Some(key) = channel.guide_key() else { continue };
+            // As the plan has it: where a guide marks none, all are new.
+            let repeat: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM live_programs p JOIN live_sources s ON s.id = p.source_id \
+                 WHERE p.source_id = ? AND p.guide_id = ? AND p.start = ? AND p.title_key = ? AND NOT p.is_new \
+                 AND s.guide_marks_new <> 0)",
+            )
+            .bind(channel.source_id)
+            .bind(key)
+            .bind(row.start)
+            .bind(&row.title_key)
+            .fetch_one(&self.db.read)
+            .await
+            .map_err(internal)?;
+            if !repeat {
+                continue;
+            }
+            sqlx::query("DELETE FROM live_recording_owners WHERE recording_id = ? AND rule_id = ? AND canceled = 0")
+                .bind(row.id)
+                .bind(now.id)
+                .execute(&self.db.write)
+                .await
+                .map_err(internal)?;
+            if self.owners(row.id).await.map_err(internal)?.iter().all(|o| o.canceled) {
+                self.stop_recording(row.id, reason::STOPPED);
+            }
+        }
+        Ok(())
     }
 
     /// Stops recording one of the asker's series: its recordings to come
@@ -3693,6 +3820,51 @@ async fn free_slot(tx: &mut sqlx::SqliteConnection, airing: &plan::Airing) -> Re
     Ok(())
 }
 
+/// A recording to come or under way in the slot of `airing`, of another
+/// program the guide had there before, is of `airing` from now on: that is
+/// what is on then, and someone asks for it by its name. A series whose
+/// title it no longer has lets go of one to come.
+async fn retitle(tx: &mut sqlx::SqliteConnection, airing: &plan::Airing) -> Result<(), AppError> {
+    let there: Option<RecordingRow> = sqlx::query_as(
+        "SELECT * FROM live_recordings WHERE channel_id = ? AND start = ? AND state IN ('scheduled', 'recording')",
+    )
+    .bind(airing.channel_id)
+    .bind(airing.start)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(internal)?;
+    let Some(row) = there.filter(|r| r.planned(Vec::new()).is_other(airing)) else { return Ok(()) };
+    if row.state() == State::Scheduled && row.title_key != airing.title_key {
+        sqlx::query(
+            "DELETE FROM live_recording_owners WHERE recording_id = ? AND rule_id IS NOT NULL AND canceled = 0",
+        )
+        .bind(row.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(internal)?;
+    }
+    sqlx::query(
+        "UPDATE live_recordings SET title = ?, title_key = ?, subtitle = ?, description = ?, categories = ?, season = ?, \
+         episode = ?, program_key = ?, image = ?, \
+         stop = CASE WHEN state = 'recording' THEN MAX(stop, ?10) ELSE ?10 END WHERE id = ?11",
+    )
+    .bind(&airing.title)
+    .bind(&airing.title_key)
+    .bind(&airing.subtitle)
+    .bind(&airing.description)
+    .bind((!airing.categories.is_empty()).then(|| serde_json::to_string(&airing.categories).unwrap_or_default()))
+    .bind(airing.season)
+    .bind(airing.episode)
+    .bind(&airing.program_key)
+    .bind(&airing.image)
+    .bind(airing.stop)
+    .bind(row.id)
+    .execute(&mut *tx)
+    .await
+    .map_err(internal)?;
+    Ok(())
+}
+
 /// Makes the recording of `airing`, or takes up the one there: a canceled
 /// one is scheduled again, as the guide has it now. Its id.
 async fn upsert(
@@ -3727,8 +3899,10 @@ async fn upsert(
          rec_stop = CASE WHEN state = 'canceled' THEN excluded.rec_stop ELSE rec_stop END, \
          reason = CASE WHEN state = 'canceled' THEN NULL ELSE reason END, \
          state = CASE WHEN state = 'canceled' THEN 'scheduled' ELSE state END, \
-         padding_before = MAX(padding_before, excluded.padding_before), \
-         padding_after = MAX(padding_after, excluded.padding_after) \
+         padding_before = CASE WHEN state = 'canceled' THEN excluded.padding_before \
+                          ELSE MAX(padding_before, excluded.padding_before) END, \
+         padding_after = CASE WHEN state = 'canceled' THEN excluded.padding_after \
+                         ELSE MAX(padding_after, excluded.padding_after) END \
          RETURNING id",
     )
     .bind(airing.channel_id)
