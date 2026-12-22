@@ -13,6 +13,11 @@ describes how they are made.
 - Live TV has Recordings, beside Guide and Channels, once something is
   recorded: shows and films play from there, resuming where you stopped.
 
+### Fixed
+
+- Lists no longer stay out of date when several things change at once, such
+  as recordings deleted together.
+
 ## [0.1.32] - 2026-12-22
 
 ### Fixed
