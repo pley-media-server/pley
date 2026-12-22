@@ -652,7 +652,7 @@ class RoutesTest(unittest.TestCase):
         self.addCleanup(self.server.close)
         kodi.set_property(kodi.PROXY, self.server.url + "/s3cret")
         self.addCleanup(kodi.clear_property, kodi.PROXY)
-        del xbmcplugin.calls[:]
+        del xbmcplugin.calls[:], xbmcplugin.sorts[:]
 
     def handle(self, request):
         path = request.path[len("/s3cret") :].partition("?")[0]
@@ -693,7 +693,10 @@ class RoutesTest(unittest.TestCase):
 
     def test_a_row_plays_each_from_where_it_was_stopped(self):
         items = self.run_route("route=live_recordings&row=recent")
-        self.assertEqual([c[2].label for c in items], ["Quiz Night", "The Long Film", "Quiz Night"])
+        # The number and its own title in the label, which the sort has Kodi
+        # write: it puts the length in place of label2.
+        self.assertEqual([c[2].label for c in items], ["Quiz Night · S1 · E2 · Finals", "The Long Film", "Quiz Night · S1 · E1 · Pilot"])
+        self.assertEqual(xbmcplugin.sorts, [(xbmcplugin.SORT_METHOD_UNSORTED, "%L", "")])
         url, li, folder = items[0][1:]
         self.assertFalse(folder)
         self.assertEqual(url, "plugin://plugin.video.pley/?route=play&id=1002&pos=600000&kind=movie")

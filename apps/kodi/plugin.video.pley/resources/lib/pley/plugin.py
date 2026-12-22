@@ -711,8 +711,9 @@ class Plugin(asking.Asking):
             ):
                 if model[key]:
                     self.folder(kodi.text(name), {"route": "live_recordings", "row": key}, icon)
-        # In every app's order: newest first.
-        xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
+        # In every app's order: newest first. Kodi writes a sorted list's rows
+        # from its sort's mask: their labels, where it would take the titles.
+        xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED, "%L")
         self.end()
 
     def notice(self, title: str, body: str, icon: str) -> None:
@@ -726,22 +727,25 @@ class Plugin(asking.Asking):
 
     def recorded(self, found: list, in_show: bool = False) -> None:
         """Recordings, each playing its item from where it was stopped: its
-        title (in a show, its number and own title), its picture, and its
-        episode, channel and day."""
+        title, number and own title (in a show, without the show's), as the
+        library's episodes have in their label, since Kodi writes the length
+        in place of label2; its picture, and its channel and day."""
         base = self.proxy_base
         entries = []
         for recording in found:
+            title = recording.get("title") or ""
             numbered = recordings.numbered(recording)
-            li = xbmcgui.ListItem((numbered if in_show else "") or recording.get("title") or "", recordings.line(recording), offscreen=True)
+            label = numbered or title if in_show else " · ".join(p for p in (title, numbered) if p)
+            li = xbmcgui.ListItem(label, recordings.line(recording), offscreen=True)
             picture = recordings.picture(base, recording, 640)
             if picture:
                 li.setArt({"thumb": picture, "icon": picture, "fanart": picture})
             tag = li.getVideoInfoTag()
             film = bool(recording.get("film"))
             tag.setMediaType("movie" if film else "episode")
-            tag.setTitle(numbered if in_show and numbered else recording.get("title") or "")
+            tag.setTitle(numbered if in_show and numbered else title)
             if not film:
-                tag.setTvShowTitle(recording.get("title") or "")
+                tag.setTvShowTitle(title)
                 if recording.get("season") is not None:
                     tag.setSeason(recording["season"])
                 if recording.get("episode") is not None:

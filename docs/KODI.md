@@ -329,8 +329,9 @@ Recording, keeping and deleting are done in the web app.
 - **Nothing recorded yet**, or a list that didn't load, is said on the
   page, the latter with Try again.
 - **Kodi's lists:** the Recordings folder holds Recently recorded, Shows
-  (a folder per show) and Films. Each recording plays through the play
-  route, Kodi offering to resume where it was stopped.
+  (a folder per show) and Films. An episode has its show, number and own
+  title in its name, as the library's do. Each recording plays through the
+  play route, Kodi offering to resume where it was stopped.
 - **Changes** made elsewhere (`live_recordings_changed`) show at once on
   the page and in Kodi's lists, and the page asks for the list again back
   from a show's episodes. Once the last recording is gone, the page (or a
