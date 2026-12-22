@@ -477,15 +477,15 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
           <RecordingBadges recording={r} canRecord={canRecord} />
           <span className={cn("truncate font-medium", r.state === "scheduled" && !canRecord && "text-muted")}>{r.title}</span>
         </div>
-        {/* On a phone, when and where have a line of their own, which wraps: the channel is last. */}
-        <div className="mt-0.5 text-sm text-muted sm:truncate">
+        {/* When and where have a line of their own, which wraps, but on wide screens: the channel is last. */}
+        <div className="mt-0.5 text-sm text-muted xl:truncate">
           {about ? (
             <>
-              <span className="block truncate sm:inline">{about}</span>
-              <span className="hidden sm:inline"> · </span>
+              <span className="block truncate xl:inline">{about}</span>
+              <span className="hidden xl:inline"> · </span>
             </>
           ) : null}
-          <span className="block sm:inline">
+          <span className="block xl:inline">
             <span className="tabular-nums">
               {formatGuideDay(r.start, today)} · {formatSpan(r)}
             </span>
