@@ -511,8 +511,8 @@ const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord
 /** From this many recordings done, they can be searched, and are a table that sorts them where it has room. */
 const TABLE_FROM = 9;
 
-/** Where less wide than this, a table's last columns, Play among them, would be off its edge in some languages. */
-const TABLE_WIDTH = 900;
+/** Less wide than this, a table would leave its titles too little room, or its buttons off its edge. */
+const TABLE_WIDTH = 960;
 
 type SortKey = "title" | "channel" | "aired" | "size";
 
@@ -606,7 +606,7 @@ function RecordedTable({ recordings, today, canRecord }: { recordings: Recording
       ) : shown.length ? (
         // `relative`: its words for screen readers are placed in it, not on the page, which they would widen.
         <div className="relative overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">{t("recordings.recorded")}</caption>
             <thead className="bg-surface-2 text-xs text-subtle">
               <tr>
@@ -644,7 +644,8 @@ const RecordedTableRow = memo(function RecordedTableRow({ recording: r, today, c
   const owners = ownersOf(r);
   return (
     <tr className="align-top">
-      <td className="max-w-80 px-3 py-2.5">
+      {/* Takes what the others leave, and cuts a long title off to it, so that the buttons stay in sight. */}
+      <td className="w-full max-w-0 px-3 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <RecordingBadges recording={r} canRecord={canRecord} />
           <span className="truncate font-medium" title={r.title}>
