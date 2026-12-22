@@ -48,6 +48,7 @@ describes how they are made.
 
 ### Fixed
 
+- A library added just as the server starts is scanned once, not twice.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
