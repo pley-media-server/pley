@@ -76,8 +76,11 @@
     "episodeOnly": "E{{episode}}",
     "added": {
       "one": "{{library}}に追加：{{title}}",
+      "many_one": "{{library}}に新しいタイトルが{{count}}件",
       "many_other": "{{library}}に新しいタイトルが{{count}}件",
+      "episodes_one": "{{show}}：新しいエピソード{{count}}話",
       "episodes_other": "{{show}}：新しいエピソード{{count}}話",
+      "more_one": "他{{count}}件",
       "more_other": "他{{count}}件"
     },
     "request": {
@@ -90,6 +93,7 @@
       "failed": "{{title}}をダウンロードに送信できませんでした",
       "askedBy": "リクエスト：{{user}}さん",
       "reason": "理由：{{reason}}",
+      "seasons_one": "シーズン{{seasons}}",
       "seasons_other": "シーズン{{seasons}}",
       "allSeasons": "すべてのシーズン"
     },

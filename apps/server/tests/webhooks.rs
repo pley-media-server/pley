@@ -3,7 +3,7 @@
 //! deliveries are signed as Standard Webhooks sign theirs; and playback and
 //! titles added reach them.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};

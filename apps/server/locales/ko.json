@@ -76,8 +76,11 @@
     "episodeOnly": "E{{episode}}",
     "added": {
       "one": "{{library}}에 추가됨: {{title}}",
+      "many_one": "{{library}}: 새 작품 {{count}}개",
       "many_other": "{{library}}: 새 작품 {{count}}개",
+      "episodes_one": "{{show}}: 새 에피소드 {{count}}개",
       "episodes_other": "{{show}}: 새 에피소드 {{count}}개",
+      "more_one": "외 {{count}}개",
       "more_other": "외 {{count}}개"
     },
     "request": {
@@ -90,6 +93,7 @@
       "failed": "다운로드하도록 보내지 못했습니다: {{title}}",
       "askedBy": "요청한 사용자: {{user}}",
       "reason": "이유: {{reason}}",
+      "seasons_one": "시즌 {{seasons}}",
       "seasons_other": "시즌 {{seasons}}",
       "allSeasons": "모든 시즌"
     },

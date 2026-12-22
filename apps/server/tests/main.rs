@@ -69,6 +69,7 @@ mod tv_apps;
 mod two_step;
 mod two_step_required;
 mod user_state;
+mod webhooks;
 
 /// Files of `tests/` that are binaries of their own, each a `[[test]]` of
 /// Cargo.toml, not modules of this one.
