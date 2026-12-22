@@ -23,6 +23,10 @@ describes how they are made.
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
 
+### Fixed
+
+- A library added just as the server starts is scanned once, not twice.
+
 ## [0.1.33] - 2026-12-22
 
 ### Added
