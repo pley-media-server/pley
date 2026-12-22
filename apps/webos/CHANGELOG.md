@@ -8,14 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Security
-
-- Libraries the app is built with are updated for their security fixes.
-
 ### Added
 
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
+
+## [0.1.27] - 2026-12-22
+
+### Security
+
+- Libraries the app is built with are updated for their security fixes.
 
 ### Fixed
 
@@ -696,7 +698,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-19...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12

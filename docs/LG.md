@@ -1105,7 +1105,7 @@ keep a release's.
   subtitles are searched for and downloaded only.
 - **No audiobooks:** the server gives the app no audiobook library, nor
   their books on Home, in search or in history. They are in the web and
-  desktop apps.
+  desktop apps, on Android and Kodi, and in the Apple apps.
 
 ## References
 

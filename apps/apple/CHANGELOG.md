@@ -8,8 +8,6 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- A movie's or show's page and Home's banner show its title logo when it has one (an
-  episode's, in the banner, is its show's).
 - Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
   plays, with Stop, the server's load and network, the transcoder, everyone's plays and
   storage), the libraries, accounts and profiles, and invitations.
@@ -191,6 +189,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offers only Original.
 - On Apple TV:
   - Home shows the backdrop of the title you rest on behind the page.
+- A movie's or show's page and Home's banner show its title logo when it has one (an
+  episode's, in the banner, is its show's).
 
 ### Changed
 
