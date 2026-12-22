@@ -1944,7 +1944,13 @@ impl LiveTv {
             let (root, token) = (root.clone(), token.clone());
             crate::util::blocking(move || {
                 let (path, file) = paths::open_temp(&root, id, token.as_deref(), resumed)?;
-                let last = if resumed { timeline::last_of(&path).ok().flatten() } else { None };
+                let mut last = None;
+                if resumed && let Ok((at, end)) = timeline::last_of(&path) {
+                    use std::io::Seek;
+                    last = at;
+                    file.set_len(end)?;
+                    (&file).seek(std::io::SeekFrom::End(0))?;
+                }
                 Ok::<_, anyhow::Error>((file, last))
             })
             .await

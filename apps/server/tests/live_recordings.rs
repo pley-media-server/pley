@@ -566,6 +566,8 @@ async fn a_restart_mid_recording_records_the_rest() {
         .await
         .unwrap();
     assert_eq!(row, "recording");
+    // The power went as it wrote a packet: what comes after isn't put out of place by it.
+    std::fs::File::options().write(true).open(&temp).unwrap().set_len(before - 100).unwrap();
     d.app.restart().await;
     d.app.state.live.start_recordings(d.app.state.stopping.child_token());
     let list = wait_for(&d.app, &d.admin, 20, |l| state_of(l, id) == "done").await;
@@ -573,6 +575,8 @@ async fn a_restart_mid_recording_records_the_rest() {
     assert_eq!(done["reason"], "interrupted", "{done}");
     assert!(done["bytes"].as_u64().unwrap() > before + 188 * 10 * 10, "the rest was added: {done} after {before}");
     assert!(!temp.exists());
+    let file = std::fs::read(file_of(&d, id).await).unwrap();
+    assert!(file.len() % 188 == 0 && file.chunks(188).all(|packet| packet[0] == 0x47), "whole packets, end to end");
 }
 
 #[tokio::test]

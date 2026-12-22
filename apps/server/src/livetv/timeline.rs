@@ -430,10 +430,13 @@ fn tail(path: &Path) -> std::io::Result<(u64, Vec<u8>)> {
 }
 
 /// The timestamp the recording at `path` stops at, for more to be added to
-/// it: `None` when it has none.
-pub(super) fn last_of(path: &Path) -> std::io::Result<Option<i64>> {
-    let (_, data) = tail(path)?;
-    Ok(streams(&data).map(|(_, _, t)| t).max())
+/// it (`None` when it has none), and where: at the end of its last whole
+/// packet, one cut short after it (the power went) being of no use.
+pub(super) fn last_of(path: &Path) -> std::io::Result<(Option<i64>, u64)> {
+    let (start, data) = tail(path)?;
+    let end = packets(&data).last().map_or(0, |at| at + PACKET);
+    let end = if data.len() - end < PACKET { end } else { data.len() };
+    Ok((streams(&data).map(|(_, _, t)| t).max(), start + end as u64))
 }
 
 /// What the recording at `path` lacks to end with the program clock, as one
@@ -636,12 +639,18 @@ mod tests {
         let path = dir.path().join("work.ts");
         let begun = written(None, &[stream(700 * SECOND, 2.0)], 1316);
         std::fs::write(&path, &begun).unwrap();
-        let last = last_of(&path).unwrap();
-        assert_eq!(last, times(&begun, VIDEO).last().copied());
+        let (last, end) = last_of(&path).unwrap();
+        assert_eq!((last, end), (times(&begun, VIDEO).last().copied(), begun.len() as u64));
+        // Stopped as it wrote a packet: from the end of the one before.
+        std::fs::write(&path, [&begun[..], &begun[..88]].concat()).unwrap();
+        assert_eq!(last_of(&path).unwrap(), (last, end));
         let more = written(last, &[stream(3 * SECOND, 2.0)], 1316);
         runs_on(&[begun, more].concat(), START);
         std::fs::write(&path, b"nothing of a stream").unwrap();
-        assert_eq!(last_of(&path).unwrap(), None);
+        assert_eq!(last_of(&path).unwrap(), (None, 0));
+        // Not MPEG-TS: all of it stays.
+        std::fs::write(&path, [7; 1000]).unwrap();
+        assert_eq!(last_of(&path).unwrap(), (None, 1000));
     }
 
     #[test]
