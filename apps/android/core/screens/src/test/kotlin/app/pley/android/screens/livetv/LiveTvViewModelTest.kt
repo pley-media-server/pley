@@ -312,6 +312,21 @@ class LiveTvViewModelTest {
     }
 
     @Test
+    fun `opened on recordings alone, Live TV stays on them as channels come`() = liveTest {
+        live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
+        views.kept = LiveTvView("all", "Channels", null)
+        val vm = page()
+        recordings(true)
+        runCurrent()
+        assertEquals(listOf(LiveView.Guide, LiveView.Channels, LiveView.Recordings), vm.state.value.views)
+        assertEquals(LiveView.Recordings, vm.state.value.view)
+        assertEquals("Channels", views.kept.view)
+        vm.setView(LiveView.Guide)
+        runCurrent()
+        assertEquals(LiveView.Guide, vm.state.value.view)
+    }
+
+    @Test
     fun `with neither channels nor recordings, a page still open says there are no channels`() = liveTest {
         live.summary.value = Loadable.Ready(LiveSummary(available = false, allowed = true, hasRecordings = true), fresh = true)
         live.lineup.value = emptyList()

@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -125,7 +126,8 @@ sealed interface LiveTvEvent {
  * shows until the page is left or the last recording goes, and Live TV
  * opens again on the guide or the channels. Recordings without channels
  * ([LiveSummary.recordingsOnly]) are the only view, and neither the groups nor
- * the channels are asked for.
+ * the channels are asked for; should channels come, the page stays on
+ * them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStateHandle = SavedStateHandle()) : ViewModel() {
@@ -137,7 +139,7 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
     /** The view kept, Guide or Channels: shown unless Recordings is. */
     private val view = MutableStateFlow(LiveTv.keptView(saved[VIEW]) ?: LiveView.Guide)
 
-    /** Recordings was chosen over [view]. */
+    /** Recordings shows over [view]: chosen, or alone. */
     private val onRecordings = MutableStateFlow(false)
 
     /**
@@ -261,8 +263,14 @@ class LiveTvViewModel(private val deps: LiveTvDeps, private val saved: SavedStat
             if (chosen.value == null) chosen.value = kept.category?.let(LiveCategory::parse) ?: LiveCategory.All
         }
         // The last recording gone, Recordings goes, and isn't come back to by itself when there are some again.
+        // Alone, they stay the view shown should channels come.
         viewModelScope.launch {
-            deps.live.summary().collect { if (it.valueOrNull?.hasRecordings == false) onRecordings.value = false }
+            deps.live.summary().mapNotNull { it.valueOrNull }.collect { summary ->
+                when {
+                    !summary.hasRecordings -> onRecordings.value = false
+                    summary.recordingsOnly -> onRecordings.value = true
+                }
+            }
         }
         // What's on moves on: a program listed as now that ended asks for the pages again.
         viewModelScope.launch {
