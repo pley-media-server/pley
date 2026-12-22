@@ -9,18 +9,20 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Security
-
-- Libraries the server and the web app are built with are updated for
-  their security fixes.
-
 ### Added
 
+- Pley can be installed with Homebrew on Macs with Apple silicon:
+  `brew install pley-media-server/tap/pley`.
 - A movie's or show's page and Home's banner show its title logo when it
   has one; an administrator picks another with Choose title logo. Logos
   come from TMDB, else TheTVDB or fanart.tv (with its key), and a
   `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
   and tools see and set them too.
+
+### Security
+
+- Libraries the server and the web app are built with are updated for
+  their security fixes.
 
 ### Fixed
 
