@@ -335,7 +335,9 @@ Recording, keeping and deleting are done in the web app.
 - **Changes** made elsewhere (`live_recordings_changed`) show at once on
   the page and in Kodi's lists, and the page asks for the list again back
   from a show's episodes. Once the last recording is gone, the page (or a
-  show's) gives way to Live TV's channels, on the category it was left on.
+  show's) gives way to Live TV's channels, on the category it was left on,
+  or, without channels, says there are none. When the channels go and
+  recordings stay, the Recordings page takes their place.
 
 ### Remote control
 

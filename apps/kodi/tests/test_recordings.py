@@ -408,12 +408,79 @@ class WindowTest(unittest.TestCase):
         self.assertIs(self.win.screen, page)
         self.assertEqual(self.win.made[L.RECORDINGS_EMPTY_TITLE].label, "Nothing recorded yet")
 
-    def test_without_channels_the_page_stays_and_says_so(self):
+    def test_without_channels_the_last_recording_gone_there_are_no_channels(self):
         page = self.recordings_page()
         self.server.recordings = []
         self.changed(has_recordings=False)
+        self.assertIsInstance(self.win.screen, window.Notice)
+        self.assertEqual(self.win.made[L.NOTICE_TITLE].label, "No channels yet")
+        self.assertEqual(self.win.stack, [])
+        self.assertFalse(self.win.made[L.SCREENS[page.name]].visible)
+
+    def test_without_channels_a_shows_page_gives_way_to_the_same(self):
+        page = self.recordings_page()
+        page.leave()
+        show = window.RecordedShow(self.win, page.model["shows"][0])
+        show.load()
+        self.win.stack, self.win.screen = [page], show
+        self.win.show(show)
+        self.server.recordings = []
+        self.changed(has_recordings=False)
+        self.assertIsInstance(self.win.screen, window.Notice)
+        self.assertEqual(self.win.made[L.NOTICE_TITLE].label, "No channels yet")
+        self.assertEqual(self.win.stack, [])
+
+    def test_the_channels_gone_recordings_take_their_place(self):
+        live = self.live_page(True)
+        self.win.focused = L.LIVE_LIST
+        self.server.channels = False
+        self.changed(available=False)
+        page = self.win.screen
+        self.assertIsInstance(page, window.Recordings)
+        self.assertEqual(self.win.stack, [])
+        self.assertFalse(self.win.made[L.SCREENS[live.name]].visible)
+        self.assertEqual(len(self.row(0).items), 3)
+        self.assertEqual(self.win.focused, L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
+        self.assertIsNone(live.timer)
+        # The channels back: Recordings stays, as in every app.
+        self.server.channels = True
+        self.changed(available=True)
         self.assertIs(self.win.screen, page)
-        self.assertEqual(self.win.made[L.RECORDINGS_EMPTY_TITLE].label, "Nothing recorded yet")
+
+    def test_the_channels_gone_from_under_recordings(self):
+        _, page = self.over_live()
+        self.server.channels = False
+        self.changed(available=False)
+        self.assertIs(self.win.screen, page)
+        self.assertEqual(self.win.stack, [])
+
+    def test_the_channels_gone_under_another_page(self):
+        live = self.live_page(True)
+        live.leave()
+        over = window.Notice(self.win, "Something else", "")
+        self.win.stack, self.win.screen = [live], over
+        self.win.show(over)
+        self.server.channels = False
+        self.changed(available=False)
+        self.assertIs(self.win.screen, over)
+        # Back: the recordings, which weren't drawn yet.
+        self.win.back()
+        self.assertIsInstance(self.win.screen, window.Recordings)
+        self.assertEqual(len(self.row(0).items), 3)
+
+    def test_someone_in_the_rail_stays_there_as_the_channels_go(self):
+        self.live_page(True)
+        self.win.focused = L.RAIL_LIVE
+        self.server.channels = False
+        self.changed(available=False)
+        self.assertIsInstance(self.win.screen, window.Recordings)
+        self.assertEqual(self.win.focused, L.RAIL_LIVE)
+
+    def test_the_server_away_as_the_channels_go_the_page_stays(self):
+        live = self.live_page(True)
+        with mock.patch.object(self.server, "get", side_effect=api.ApiError(0, "unreachable", "no answer")):
+            self.changed(available=False)
+        self.assertIs(self.win.screen, live)
 
     def test_the_rows_and_their_tiles(self):
         self.recordings_page()

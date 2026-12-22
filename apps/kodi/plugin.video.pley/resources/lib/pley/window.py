@@ -494,7 +494,7 @@ class Window(xbmcgui.WindowXML):
                     lambda: livetv.summary(self.session.client),
                 )
                 self.take_libraries(libraries, live)
-                self.leave_recordings()
+                self.follow_live()
                 self.screen.refresh()
             except api.ApiError as e:
                 kodi.log("refreshing %s: %s" % (self.screen.name, e.message), xbmc.LOGWARNING)
@@ -502,17 +502,33 @@ class Window(xbmcgui.WindowXML):
                 # Someone in the rail stays there, whatever the page redrew.
                 self.setFocusId(rail)
 
-    def leave_recordings(self) -> None:
-        """The last recording went: Recordings, and a show's page over it,
-        give way to the Live TV they were opened from, on the category it
-        was left on. Without channels there is none under them, and
-        Recordings stays, saying nothing is recorded."""
-        if "recordings" in livetv.views(self.live) or not any(isinstance(screen, Live) for screen in self.stack):
+    def follow_live(self) -> None:
+        """Live TV's pages as its channels or its recordings go. The last
+        recording gone, Recordings, and a show's page over it, give way to
+        the Live TV they were opened from, on the category it was left on;
+        opened without channels, to the notice that there are none. The
+        channels gone while recordings stay, Recordings takes their place."""
+        views = livetv.views(self.live)
+        if "recordings" not in views:
+            gone = (Recordings, RecordedShow)
+        elif views == ["recordings"]:
+            gone = (Live,)
+        else:
             return
-        self.stack = [screen for screen in self.stack if not isinstance(screen, (Recordings, RecordedShow))]
-        if isinstance(self.screen, (Recordings, RecordedShow)):
+        pages = self.stack + [self.screen]
+        at = next((i for i, screen in enumerate(pages) if isinstance(screen, gone)), None)
+        if at is None:
+            return
+        pages = [screen for screen in pages if not isinstance(screen, gone)]
+        if not any(isinstance(screen, (Live, Recordings)) for screen in pages):
+            live = Live(self)
+            if views:
+                live.load()
+            pages.insert(at, live.instead())
+        self.stack = pages[:-1]
+        if pages[-1] is not self.screen:
             self.screen.leave()
-            self.screen = self.stack.pop()
+            self.screen = pages[-1]
             self.show(self.screen, back=True)
 
     def settings_changed(self) -> None:
