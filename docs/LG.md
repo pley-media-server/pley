@@ -25,7 +25,10 @@ Use the package attached to an LG release (`pley-lg-<version>.ipk`), or
 build one ([The TV build](#the-tv-build)). Its id is `media.pley.app`.
 Earlier releases used `app.pley.tv`, as did the earlier LG web app:
 those stay installed beside it, with what they kept (servers, sign-ins,
-settings), until you remove them. Choose the server and sign in again.
+settings). Before you remove an earlier Pley, choose Settings → Sign out →
+Delete all local data in it: what it kept is outside its own folder, so
+removing the app may leave it on the TV. Then choose the server and sign in
+again in this one.
 
 ### In Developer Mode
 

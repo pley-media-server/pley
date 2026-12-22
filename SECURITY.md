@@ -889,8 +889,9 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
   each hop (a collection's picture), so a token never follows one
   elsewhere. It keeps each server's tokens in its data folder on the TV,
   which only the app's own user can read (folders 0700, files 0600),
-  never in its install folder, and writes each file whole (a temporary
-  file, then a rename). Refreshes run one at a time and the new pair is
+  never in its install folder unless the TV makes that the app's home and
+  offers no other, and writes each file whole (a temporary file, then a
+  rename). Refreshes run one at a time and the new pair is
   saved before it is used. A server that grants more than the app asked
   for has the grant revoked and the TV signed out. Signing out revokes the
   tokens on the server; while the server can't prove itself at its

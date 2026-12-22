@@ -5,7 +5,7 @@ name: LG TV
 # The host job formats, lints and tests it and checks its licenses; the TV job
 # cross-builds it for the TV's ARMv7 with the webOS toolchain, checks the
 # binary and packs the .ipk that a TV in Developer Mode or the Homebrew
-# Channel installs (LG's store takes no native apps). The Release workflow
+# Channel installs (it isn't in LG's store yet). The Release workflow
 # calls it with `release: true`, which adds that .ipk as the release's file.
 # Its tests read the web TV app's shared fixtures (sign-in, the rail, the
 # remote) and the Android app's sample media, and the app builds in the themes'

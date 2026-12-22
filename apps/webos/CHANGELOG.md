@@ -13,8 +13,8 @@ describes how they are made.
 ### Changed
 
 - Pley's id on LG TVs is now `media.pley.app`. It installs beside an earlier
-  Pley, which you can then remove, and asks you to choose the server and sign
-  in again.
+  Pley and asks you to choose the server and sign in again. Before you remove
+  the earlier one, choose Settings → Sign out → Delete all local data in it.
 
 ### Security
 

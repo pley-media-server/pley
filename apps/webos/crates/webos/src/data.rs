@@ -31,7 +31,7 @@ pub fn candidates(root: &Path, app_id: &str, home: Option<&Path>) -> Vec<(PathBu
         (root.join("media/developer/temp").join(format!("{app_id}-data")), true),
     ];
     // `/` would put the data at the jail's top, and `/tmp` is the last resort's.
-    if let Some(home) = home.filter(|h| h.is_absolute() && h.parent().is_some() && !h.starts_with("/tmp")) {
+    if let Some(home) = home.filter(|h| h.has_root() && h.parent().is_some() && !h.starts_with("/tmp")) {
         let home = root.join(home.strip_prefix("/").unwrap_or(home));
         folders.push((home.join(format!(".{app_id}-data")), true));
     }
