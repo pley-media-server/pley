@@ -76,9 +76,9 @@ import app.pley.android.ui.tv.shell.failedTitle
  * stopped; on a show, opens its page ([TvRecordedShowScreen]). Recording,
  * keeping and deleting are the web app's.
  *
- * [takeFocus]: the page opened on it (without channels, the only view),
- * so its first tile takes focus; chosen from its tab, focus stays there,
- * which [tabFocus] is, for an empty view to leave it on.
+ * [takeFocus]: the page opened on it, or the channels went (without them,
+ * the only view), so its first tile takes focus; chosen from its tab, focus
+ * stays there, which [tabFocus] is, for an empty view to leave it on.
  */
 @Composable
 internal fun TvRecordings(

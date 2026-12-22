@@ -246,6 +246,40 @@ class TvRecordingsTest {
     }
 
     @Test
+    fun `the channels gone while recordings stay, their rows take focus, a tab chosen before or not`() {
+        val vm = page()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Channels").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals(LiveView.Channels, vm.state.value.view)
+        recordingsOnly()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsSelected()
+        compose.onAllNodesWithContentDescription("Quiz Night, S1 E2 · The Final Round", substring = true)[0].assertIsFocused()
+    }
+
+    @Test
+    fun `the channels gone while Recordings shows, focus stays on its tab, and on the page from theirs`() {
+        page()
+        chooseRecordings()
+        recordingsOnly()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Guide").assertDoesNotExist()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+
+        // Channels come: Recordings stays, and so does focus.
+        recordings(true)
+        compose.onNodeWithTag(TV_LIVE_RECORDINGS).assertExists()
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Recordings").assertIsFocused()
+
+        compose.onNodeWithTag(TV_LIVE_VIEW + "Channels").requestFocus()
+        compose.waitForIdle()
+        recordingsOnly()
+        compose.waitForIdle()
+        compose.onNode(isFocused() and hasAnyAncestor(hasTestTag(TV_LIVE_TV))).assertExists()
+    }
+
+    @Test
     fun `the last recording gone without channels, the guide's tab says there are none, and takes focus`() {
         recordingsOnly()
         live.lineup.value = emptyList()

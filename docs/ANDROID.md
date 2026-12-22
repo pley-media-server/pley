@@ -1086,7 +1086,8 @@ deleting are done in the web app ([API.md](API.md#recordings)).
 - **Recordings without channels:** Live TV opens on Recordings alone, with
   no Guide or Channels tab, and asks for no channels and no guide. Should
   channels come while it is open, their tabs do too, and Recordings stays
-  the one shown.
+  the one shown. Should the channels go, Recordings takes their place, with
+  focus in its rows on TVs.
 - **The view kept** is the guide or the cards: coming back to Live TV
   opens that one, never Recordings.
 - **The last recording gone** while Recordings shows, its tab goes and the
