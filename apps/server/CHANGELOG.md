@@ -38,6 +38,9 @@ describes how they are made.
   are transcoded on the processor.
 - Failed sign-ins over IPv6 count by network, so changing address within one
   gives no more tries, and no made-up username can use up another account's.
+- When a drive mounted in a library folder is disconnected, its titles stay
+  in the library. Settings > Troubleshooting can remove them if it won't
+  come back.
 - In the web player, the dark box behind subtitles follows each line, and
   subtitles stay as bright as chosen while the controls show. On a phone
   held upright they no longer break words in two.
