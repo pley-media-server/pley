@@ -403,6 +403,35 @@ private func liveRepository(_ server: FixtureServer) async throws -> LiveTvRepos
         #expect(model.show("thelongfilm") == nil)
     }
 
+    /// A show's page closes once the list came without it, never for a list still to come or refused.
+    @Test func aShowIsGoneWithItsLastRecording() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let film: [String: Any] = ["id": 3, "state": "done", "item_id": 1003, "title": "The Long Film", "start": 3000,
+                                   "film": true, "group": "thelongfilm"]
+        let episode: [String: Any] = ["id": 2, "state": "done", "item_id": 1002, "title": "Quiz Night", "start": 5000,
+                                      "film": false, "group": "quiznight"]
+        server.setLiveRecordings([episode, film])
+        let live = try await liveRepository(server)
+        let model = RecordingsModel(live: live)
+        #expect(!model.isGone("quiznight"))
+        model.start()
+        #expect(await eventually { model.status == .ready })
+        #expect(!model.isGone("quiznight"))
+        server.setLiveRecordings([film])
+        model.heard(ServerChange(recordings: true))
+        #expect(await eventually { model.isGone("quiznight") })
+        #expect(!model.isEmpty)
+        server.refuseLiveRecordings(status: 500)
+        let failing = RecordingsModel(live: live)
+        failing.start()
+        #expect(await eventually {
+            if case .failed = failing.status { return true }
+            return false
+        })
+        #expect(!failing.isGone("quiznight"))
+    }
+
     @Test func theEventReadsTheRecordingsAndTheSummaryAgain() async throws {
         let server = try await started()
         defer { server.stop() }

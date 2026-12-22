@@ -636,9 +636,10 @@ behind it.
   its episode and subtitle (or its channel, day and time), and its progress
   or check. A recording plays where it was stopped, unless it was watched,
   and never opens its item's page; a show opens its page of episodes,
-  newest first. Without channels but with recordings, Live TV is its
-  Recordings alone, with no guide or channels read. The list is read
-  again when the server says the recordings changed, or one was watched.
+  newest first, which closes with its last recording. Without channels
+  but with recordings, Live TV is its Recordings alone, with no guide or
+  channels read. The list is read again when the server says the
+  recordings changed, or one was watched.
   Recording, keeping and deleting are done in the web app.
 - **The live player**: full screen on iPhone and iPad, a window of its own
   on the Mac. It asks the server for the channel with this install's

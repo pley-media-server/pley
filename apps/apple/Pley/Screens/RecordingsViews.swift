@@ -68,6 +68,7 @@ struct RecordingsView: View {
 
 /// A show of Live TV's recordings: its episodes, newest first, each a row
 /// with its picture, progress or check, and what it is. Choosing one plays it.
+/// It closes with its last recording.
 struct RecordingShowView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: RecordingsModel
@@ -90,6 +91,7 @@ struct RecordingShowView: View {
             .task { model.start() }
             .reloads(app) { model.reload() }
             .onValueChange(of: app.change) { model.heard($0) }
+            .onValueChange(of: model.isGone(group)) { gone in if gone { app.shell.close(.recordingShow(group)) } }
     }
 
     @ViewBuilder private var content: some View {
@@ -114,7 +116,7 @@ struct RecordingShowView: View {
                 .refreshable { model.reload() }
                 .accessibilityIdentifier("live.recordings.show")
             } else {
-                StateView(kind: .empty(symbol: "recordingtape", text: RecordingWords.empty, action: nil))
+                Color.clear
             }
         }
     }

@@ -69,6 +69,10 @@ public final class RecordingsModel: ObservableObject {
         rows.shows.first { $0.group == group }
     }
 
+    /// Whether the show of `group` has nothing left, now that the recordings
+    /// were read: its page closes.
+    public func isGone(_ group: String) -> Bool { status == .ready && show(group) == nil }
+
     /// What plays `recording`: its item, where it was stopped unless watched.
     public func request(_ recording: LiveRecording) -> PlayRequest? {
         RecordingRules.request(recording)

@@ -68,7 +68,7 @@ struct TVRecordingsView: View {
 
 /// A show of Live TV's recordings on Apple TV: its title and episode
 /// count, then its episodes newest first as cards, as a season lists its
-/// episodes. Select or Play/Pause plays one.
+/// episodes. Select or Play/Pause plays one. It closes with its last recording.
 struct TVRecordingShowView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: RecordingsModel
@@ -84,6 +84,7 @@ struct TVRecordingShowView: View {
         content
             .task { model.start() }
             .onChange(of: app.change) { _, change in model.heard(change) }
+            .onChange(of: model.isGone(group)) { _, gone in if gone { app.shell.close(.recordingShow(group)) } }
     }
 
     @ViewBuilder private var content: some View {
@@ -125,7 +126,7 @@ struct TVRecordingShowView: View {
                 .scrollClipDisabled()
                 .accessibilityIdentifier("live.recordings.show")
             } else {
-                StateView(kind: .empty(symbol: "recordingtape", text: RecordingWords.empty, action: nil))
+                Color.clear
             }
         }
     }

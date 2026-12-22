@@ -457,6 +457,14 @@ public final class ShellModel: ObservableObject {
         paths[section] = path
     }
 
+    /// `screen` off the section it is on top of, showing or not: what it
+    /// showed is gone.
+    public func close(_ screen: Screen) {
+        for (section, path) in paths where path.last == screen {
+            paths[section] = Array(path.dropLast())
+        }
+    }
+
     /// The section showing, back at its start.
     public func popToRoot() {
         paths[section] = []
