@@ -1,4 +1,4 @@
--- A recording done is an item of the recordings library (0082): the item
+-- A recording done is an item of the recordings library (0089): the item
 -- its file is. Its path is kept relative to its folder (`root`, none for
 -- the data folder's `recordings`), so moving the data folder moves them.
 ALTER TABLE live_recordings ADD COLUMN item_id INTEGER REFERENCES items(id) ON DELETE SET NULL;
