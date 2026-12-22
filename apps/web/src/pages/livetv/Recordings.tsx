@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { currentLocale } from "@/i18n";
 import {
+  pastLatest,
   recordingError,
   useDeleteRecording,
   useDeleteRule,
@@ -92,7 +93,7 @@ export function Recordings() {
       {rules.data.length ? (
         <Section title={t("recordings.series")}>
           {rules.data.map((rule) => (
-            <RuleRow key={rule.id} rule={rule} />
+            <RuleRow key={rule.id} rule={rule} recordings={list} />
           ))}
         </Section>
       ) : null}
@@ -586,13 +587,16 @@ const KEEP_LATEST = [0, 1, 2, 3, 5, 10, 20] as const;
 /** Minutes a series records before and after each program. */
 const PADDING_MINUTES = [0, 1, 2, 5, 10, 15, 30] as const;
 
-function RuleRow({ rule }: { rule: RecordingRule }) {
+/** A series, with its options. Keeping fewer of its latest asks first when that deletes some at once. */
+function RuleRow({ rule, recordings }: { rule: RecordingRule; recordings: Recording[] }) {
   const { t } = useTranslation(["livetv", "common"]);
   const toast = useToast();
   const sayError = (err: unknown) => toast.error(recordingError(err));
   const update = useUpdateRule(sayError);
   const remove = useDeleteRule(sayError);
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<{ latest: number; count: number; bytes: number } | null>(null);
+  const keepLatest = (latest: number) => update.mutate({ id: rule.id, keep_latest: latest }, { onSettled: () => setAsking(null) });
   // A padding the menu doesn't offer, set before, stays offered.
   const minutes = (seconds: number) => [...new Set([...PADDING_MINUTES, Math.round(seconds / 60)])].sort((a, b) => a - b);
   const keeps = [...new Set([...KEEP_LATEST, rule.keep_latest])].sort((a, b) => a - b);
@@ -643,8 +647,13 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
           <label className="space-y-1">
             <span className="block text-xs text-subtle">{t("recordings.keepLatest")}</span>
             <Select
-              value={rule.keep_latest}
-              onChange={(e) => update.mutate({ id: rule.id, keep_latest: Number(e.target.value) })}
+              value={asking?.latest ?? rule.keep_latest}
+              onChange={(e) => {
+                const latest = Number(e.target.value);
+                const gone = pastLatest(recordings, rule, latest);
+                if (gone.length) setAsking({ latest, count: gone.length, bytes: gone.reduce((n, r) => n + r.bytes, 0) });
+                else keepLatest(latest);
+              }}
               className="w-full"
             >
               {keeps.map((n) => (
@@ -684,6 +693,18 @@ function RuleRow({ rule }: { rule: RecordingRule }) {
           </label>
           <p className="text-xs text-subtle sm:col-span-3">{t("recordings.keepLatestHint")}</p>
         </div>
+      ) : null}
+      {asking ? (
+        <ConfirmModal
+          open
+          onClose={() => setAsking(null)}
+          onConfirm={() => keepLatest(asking.latest)}
+          title={t("settings.options.expireTitle")}
+          message={t("recordings.fewerMessage", { count: asking.count, title: rule.title, size: formatBytes(asking.bytes) })}
+          confirmLabel={t("recordings.delete")}
+          danger
+          loading={update.isPending}
+        />
       ) : null}
     </li>
   );

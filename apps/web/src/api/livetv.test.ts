@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { StreamCaps } from "@/lib/caps";
+import { makeRecording, makeRecordingRule } from "@/test/fixtures";
 import { ApiError } from "./client";
-import { foldTitle, notAsSent, playsAsSent, recordingError, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
+import { foldTitle, notAsSent, pastLatest, playsAsSent, recordingError, recordingOf, ruleOf, type Recording, type RecordingRule, type SessionPlan } from "./livetv";
 
 /** A 1080p HEVC channel with AAC sound, as the server plans it: its video transcoded. */
 const hevc = (plan: Partial<SessionPlan> = {}): SessionPlan => ({
@@ -100,6 +101,22 @@ describe("playsAsSent", () => {
 });
 
 describe("recordings", () => {
+  it("knows which recordings a series lets go of when it keeps fewer", () => {
+    const done = (id: number, more: Partial<Recording> = {}) => makeRecording({ id, start: id * 1000, state: "done", series: true, ...more });
+    const ids = (list: Recording[]) => list.map((r) => r.id);
+    const list = [done(1), done(4), done(2), done(3), done(5, { keep: true }), done(6, { mine: false })];
+    const all = makeRecordingRule({ title: "Quiz Night!" });
+    expect(ids(pastLatest(list, all, 2))).toEqual([2, 1]);
+    expect(pastLatest(list, all, 0)).toEqual([]);
+    expect(pastLatest(undefined, all, 1)).toEqual([]);
+    // It kept no more than that already.
+    expect(pastLatest(list, { ...all, keep_latest: 2 }, 3)).toEqual([]);
+    expect(ids(pastLatest(list, { ...all, keep_latest: 3 }, 2))).toEqual([2, 1]);
+    // On its channel alone, by its name once it's gone.
+    const channels = [done(1), done(2, { channel_id: 2, channel_name: "Films" }), done(3, { channel_id: null }), done(4)];
+    expect(ids(pastLatest(channels, { ...all, channel_id: 1, channel_name: "News" }, 1))).toEqual([3, 1]);
+  });
+
   const rec = (over: Partial<Recording>): Recording => ({
     id: 1,
     channel_id: 3,

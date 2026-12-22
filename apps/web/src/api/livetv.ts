@@ -241,6 +241,22 @@ export function ruleOf(rules: RecordingRule[] | undefined, title: string, channe
   return rules?.find((r) => foldTitle(r.title) === key && (r.channel_id == null || r.channel_id === channelId));
 }
 
+/**
+ * This account's recordings done that its series `rule` lets go of at once when it keeps only its `latest` (0: all of
+ * them), oldest last: those kept don't count, as on the server. None when it kept no more than that already.
+ */
+export function pastLatest(recordings: Recording[] | undefined, rule: RecordingRule, latest: number): Recording[] {
+  if (!recordings || !latest || (rule.keep_latest && latest >= rule.keep_latest)) return [];
+  const group = foldTitle(rule.title);
+  // Recordings don't name their series: a channel gone since is known by its name.
+  const onItsChannel = (r: Recording) =>
+    rule.channel_id == null || (r.channel_id == null ? r.channel_name === rule.channel_name : r.channel_id === rule.channel_id);
+  return recordings
+    .filter((r) => r.state === "done" && r.mine && r.series && !r.keep && r.group === group && onItsChannel(r))
+    .sort((a, b) => b.start - a.start || b.id - a.id)
+    .slice(latest);
+}
+
 export interface RecordingRule {
   id: Id;
   title: string;

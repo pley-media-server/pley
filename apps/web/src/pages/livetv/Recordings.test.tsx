@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Recording } from "@/api/livetv";
-import { makeRecording } from "@/test/fixtures";
+import { makeRecording, makeRecordingRule } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
 import { Recordings } from "./Recordings";
 
@@ -60,6 +60,54 @@ describe("Recordings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("the recording changed meanwhile");
     expect(deletes(requests)).toEqual(["/api/live/recordings/1?state=recording"]);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("asks before a series keeps fewer of its latest, when that deletes some now", async () => {
+    const user = userEvent.setup();
+    const gb = 2 ** 30;
+    const quiz = (id: number, more: Partial<Recording> = {}) => makeRecording({ id, start: id * 100_000, state: "done", series: true, bytes: gb, ...more });
+    let keep_latest = 0;
+    const requests = serve(
+      () => [
+        quiz(1, { bytes: 3 * gb }),
+        quiz(2, { bytes: 2 * gb }),
+        quiz(3),
+        quiz(4),
+        // None of the series' latest: one kept, one asked for by hand, one to come, another show's.
+        quiz(9, { keep: true }),
+        quiz(8, { series: false }),
+        quiz(7, { state: "scheduled" }),
+        quiz(6, { title: "Late Night", group: "latenight" }),
+      ],
+      {
+        "GET /api/live/rules": () => [makeRecordingRule({ id: 3, keep_latest })],
+        "PUT /api/live/rules/3": (req) => {
+          keep_latest = (req.body as { keep_latest: number }).keep_latest;
+          return makeRecordingRule({ id: 3, keep_latest });
+        },
+      },
+    );
+    renderWithProviders(<Recordings />, { user: viewer });
+    await user.click(await screen.findByRole("button", { name: "Options" }));
+    const keep = screen.getByRole("combobox", { name: "Keep" });
+    const sent = () => requests.filter((r) => r.method === "PUT").map((r) => r.body);
+
+    await user.selectOptions(keep, "2");
+    expect(screen.getByRole("dialog")).toHaveTextContent("2 older recordings of “Quiz Night” (5.0 GB) leave your recordings");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(sent()).toEqual([]);
+    expect(keep).toHaveValue("0");
+
+    await user.selectOptions(keep, "2");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(sent()).toEqual([{ keep_latest: 2 }]));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(keep).toHaveValue("2"));
+
+    // Keeping more deletes nothing: nothing to ask.
+    await user.selectOptions(keep, "3");
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {
