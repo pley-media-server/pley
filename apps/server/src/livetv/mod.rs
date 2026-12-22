@@ -958,9 +958,9 @@ impl LiveTv {
         .await
         .map_err(|e| AppError::Internal(e.into()))?;
         let settings = Arc::new(settings);
-        *self.settings.write() = settings.clone();
+        let was = std::mem::replace(&mut *self.settings.write(), settings.clone());
         self.changed();
-        self.settings_changed();
+        self.settings_changed(was.recordings_seen_by).await;
         self.recordings_changed();
         Ok(settings)
     }

@@ -529,7 +529,12 @@ impl LiveTv {
     /// Tells those who see others' recordings done (as
     /// [`LiveTv::sharing`] says) that they changed: one more, or one gone.
     async fn tell_sharers(&self) {
-        let sql = match self.settings().recordings_seen_by {
+        self.tell_those_seeing(self.settings().recordings_seen_by).await;
+    }
+
+    /// Tells those who see others' recordings when `seen_by` do.
+    async fn tell_those_seeing(&self, seen_by: SeenBy) {
+        let sql = match seen_by {
             SeenBy::Owners => return,
             SeenBy::Home => "SELECT id FROM users WHERE home AND max_age IS NULL",
             SeenBy::Everyone => "SELECT id FROM users WHERE max_age IS NULL",
@@ -700,9 +705,13 @@ impl LiveTv {
     }
 
     /// The settings changed: the files are looked over again soon, as the
-    /// days recordings are kept may have.
-    pub(crate) fn settings_changed(&self) {
+    /// days recordings are kept may have, and those who see others'
+    /// recordings since, or no more (who does `was` another), are told.
+    pub(crate) async fn settings_changed(&self, was: SeenBy) {
         *self.recorder.swept.lock() = None;
+        if was != self.settings().recordings_seen_by {
+            self.tell_those_seeing(SeenBy::Everyone).await;
+        }
     }
 
     /// Folds the titles of programs read before titles were folded, once:
@@ -3969,7 +3978,7 @@ impl LiveTv {
         self.events.send(ServerEvent::LiveRecordingsChanged { user_id: user.id, shared: false });
         self.recordings_changed();
         // What a series keeps is looked at soon.
-        self.settings_changed();
+        *self.recorder.swept.lock() = None;
     }
 }
 

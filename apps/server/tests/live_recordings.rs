@@ -1723,14 +1723,15 @@ async fn those_who_see_others_recordings_are_told_of_them() {
         }
         any
     };
-    // Only their owners see them: bob isn't told.
+    // Only their owners see them since, which bob is told: then of none.
     set(&d, json!({"recordings_seen_by": "owners"})).await;
+    assert!(told(bob), "he sees them no more");
     let id = record_and_stop(&d, d.channels[0]).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!told(bob));
     // Everyone does: told of one gone, and of one more.
     set(&d, json!({"recordings_seen_by": "everyone"})).await;
-    told(bob);
+    assert!(told(bob), "he sees them since");
     assert_eq!(d.app.delete(&format!("/api/live/recordings/{id}"), &d.admin).await.status, StatusCode::NO_CONTENT);
     assert!(told(bob), "one deleted");
     record_and_stop(&d, d.channels[0]).await;
