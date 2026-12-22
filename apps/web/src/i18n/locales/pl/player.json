@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "Wyszukiwanie napisów nie jest skonfigurowane na tym serwerze.",
     "searchNeedsUpdate": "Ten serwer nie może wyszukiwać napisów: wymaga aktualizacji.",
-    "setUp": "Skonfiguruj je w Ustawieniach → Serwer",
+    "setUp": "Skonfiguruj je w Ustawieniach → Metadane",
     "language": "Język napisów",
     "fileLanguage": "Język napisów",
     "searching": "Wyszukiwanie…",

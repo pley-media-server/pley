@@ -310,11 +310,13 @@ nor their books on Home, in search or in history.
 ### Search
 
 Search is typed on the Roku's keyboard and asked once typing rests half a
-second. What the libraries have comes in rows by kind, in the other apps'
-order: Movies, Shows, Seasons, Episodes, Artists, Albums, Tracks, Live TV
-(cards: OK watches the channel, and Up and Down in the player go through
-what was found) and People, the closest matches first in each; then
-Discover for those who may ask (below). Each row holds all that was found
+second. What the libraries have comes in rows by kind, as on the other
+apps: Movies, Shows, Seasons, Episodes, Artists, Albums and Tracks in the
+order the server first lists them, so the row with the title typed comes
+before titles found by their summary; then Live TV (cards: OK watches the
+channel, and Up and Down in the player go through what was found) and
+People, the closest matches first in each; then Discover for those who may
+ask (below). Each row holds all that was found
 of its kind, up to 200 (`limit=200`), and scrolls sideways.
 Right from the keyboard's last column reaches them.
 
@@ -500,6 +502,13 @@ its name, but Previous, Play/Pause and Next, whose icons say what they do.
 - **No font choice:** the other apps offer the fonts their device has,
   and a Roku has none for apps beyond its own sans-serif. The app bundles
   Roboto, and Noto Sans cut to its own words, so subtitles are in Roboto.
+- **Multichannel audio** the Roku doesn't decode is converted by the
+  server. The app tells it the most channels each codec decodes
+  (`audio_decode_channels`, from `CanDecodeAudio` asked with `ChCnt`), and
+  AAC in stereo only, as Roku's media spec lists it: a Roku Ultra plays
+  5.1 AAC with no sound and no audio track, or closes the app. 5.1 AAC
+  becomes E-AC-3 5.1 with a receiver that takes it, else stereo AAC, the
+  video copied.
 - **PGS subtitles** are drawn by the app over the video
   (`components/lib/Pictures.brs`), so the file plays as it is and HDR stays
   HDR. The app reports `hdmv_pgs_subtitle` in `subtitle_codecs` with

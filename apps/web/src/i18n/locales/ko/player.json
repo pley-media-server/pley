@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "이 서버에는 자막 검색이 설정되지 않았습니다.",
     "searchNeedsUpdate": "이 서버는 자막을 검색할 수 없습니다. 업데이트가 필요합니다.",
-    "setUp": "설정 → 서버에서 설정하세요",
+    "setUp": "설정 → 메타데이터에서 설정하세요",
     "language": "자막 언어",
     "fileLanguage": "자막의 언어",
     "searching": "검색하는 중…",

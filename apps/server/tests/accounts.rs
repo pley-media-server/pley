@@ -3,7 +3,7 @@
 //! usable, PINs and profile switching, invitations, devices and login
 //! throttling.
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 
@@ -723,6 +723,41 @@ async fn pages_and_answers_carry_the_security_headers() {
     assert_eq!(jellyfin.headers["x-content-type-options"], "nosniff");
     assert_eq!(jellyfin.headers["x-frame-options"], "DENY");
     assert!(jellyfin.headers["content-security-policy"].to_str().unwrap().contains("sandbox"));
+}
+
+#[tokio::test]
+async fn search_engines_are_asked_not_to_index_the_server() {
+    let web = common::tempdir();
+    std::fs::write(web.path().join("index.html"), "<!doctype html><title>pley</title>").unwrap();
+    let dir = web.path().to_path_buf();
+    let app = TestApp::with_config(move |config| config.web_dir = Some(dir)).await;
+
+    // Without signing in, and before the web app's pages, which answer any path.
+    let robots = app.call(Method::GET, "/robots.txt", None, None, &[]).await;
+    assert_eq!(robots.status, StatusCode::OK);
+    assert_eq!(robots.text(), "User-agent: *\nDisallow: /\n");
+    assert!(robots.headers[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/plain"));
+
+    let tag = |reply: &Reply| reply.headers.get("x-robots-tag").map(|v| v.to_str().unwrap().to_owned());
+    // Pages, a public answer, one that needs a sign-in, and one for nothing.
+    for uri in ["/", "/login", "/robots.txt", "/api/health", "/api/libraries", "/api/no-such-endpoint"] {
+        let reply = app.call(Method::GET, uri, None, None, &[]).await;
+        assert_eq!(tag(&reply).as_deref(), Some("noindex, nofollow"), "{uri}: {}", reply.status);
+        if uri == "/api/libraries" {
+            assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+        }
+    }
+    let page = app.call(Method::GET, "/", None, None, &[]).await;
+    assert!(page.text().contains("<title>pley</title>"), "the web app's page");
+
+    // The compatibility APIs, on pley's port and on their own.
+    let plex = app.call(Method::GET, "/identity", None, None, &[]).await;
+    assert!(plex.text().contains("MediaContainer"), "Plex's answer, not the web app's page");
+    assert_eq!(tag(&plex).as_deref(), Some("noindex, nofollow"), "Plex on pley's port");
+    let plex = app.plex.clone().oneshot(Request::get("/identity").body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(plex.headers()["x-robots-tag"], "noindex, nofollow", "Plex on its own port");
+    let jellyfin = app.jf(Method::GET, "/System/Info/Public", "", None).await;
+    assert_eq!(tag(&jellyfin).as_deref(), Some("noindex, nofollow"), "Jellyfin on its own port");
 }
 
 #[tokio::test]

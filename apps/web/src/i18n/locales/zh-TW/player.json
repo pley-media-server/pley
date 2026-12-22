@@ -162,7 +162,7 @@
   "find": {
     "notSetUp": "此伺服器尚未設定字幕搜尋。",
     "searchNeedsUpdate": "此伺服器無法搜尋字幕：需要更新。",
-    "setUp": "在「設定 → 伺服器」中設定",
+    "setUp": "在「設定 → 中介資料」中設定",
     "language": "字幕語言",
     "fileLanguage": "字幕的語言",
     "searching": "正在搜尋…",
