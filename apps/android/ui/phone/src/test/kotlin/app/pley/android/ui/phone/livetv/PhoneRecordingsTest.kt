@@ -188,13 +188,13 @@ class PhoneRecordingsTest {
         assertEquals(listOf(9002L to 600_000L), played.map { it.itemId to it.startMs })
         // The show: its tile says how many episodes.
         compose.onNodeWithContentDescription("Quiz Night, 2 episodes").performClick()
-        assertEquals(listOf<PleyKey>(PleyKey.RecordedShow("quiznight")), opened)
+        assertEquals(listOf<PleyKey>(PleyKey.RecordedShow("quiznight", "Quiz Night")), opened)
     }
 
     @Test
     fun aShowsPageListsItsEpisodesNewestFirstAndPlaysThem() {
         val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
-        show { PhoneRecordedShowScreen("quiznight", vm) }
+        show { PhoneRecordedShowScreen("quiznight", "Quiz Night", vm) }
         compose.onNodeWithText("Quiz Night").assertExists()
         compose.onNodeWithText("2 episodes").assertExists()
         compose.onNodeWithTag(LIVE_TV_RECORDING + 7).assertExists()
@@ -202,6 +202,18 @@ class PhoneRecordingsTest {
         // Watched: from the start.
         assertEquals(listOf(9000L to 0L), played.map { it.itemId to it.startMs })
         assertEquals(emptyList<PleyKey>(), opened)
+    }
+
+    @Test
+    fun aShowsPageHasItsTitleBeforeItsEpisodesLoadAndOnceTheyAreGone() {
+        live.recordings.value = Loadable.Loading
+        val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
+        show { PhoneRecordedShowScreen("quiznight", "Quiz Night", vm) }
+        compose.onNodeWithText("Quiz Night").assertExists()
+        live.recordings.value = Loadable.Ready(emptyList(), fresh = true)
+        compose.waitForIdle()
+        compose.onNodeWithText("Quiz Night").assertExists()
+        compose.onNodeWithText("Nothing recorded yet").assertExists()
     }
 
     @Test

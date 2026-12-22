@@ -16,7 +16,7 @@ import app.pley.android.ui.tv.shell.Placeholder
  */
 fun EntryProviderScope<NavKey>.liveTvEntries() {
     entry<PleyKey.LiveTv> { key -> WithGraph(key) { TvLiveTvScreen() } }
-    entry<PleyKey.RecordedShow> { key -> WithGraph(key) { TvRecordedShowScreen(key.group) } }
+    entry<PleyKey.RecordedShow> { key -> WithGraph(key) { TvRecordedShowScreen(key.group, key.title) } }
 }
 
 /**

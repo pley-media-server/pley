@@ -350,14 +350,14 @@ class TvRecordingsTest {
         page()
         compose.onNodeWithContentDescription("Quiz Night, 2 episodes").performClick()
         compose.waitForIdle()
-        assertEquals(listOf<NavKey>(PleyKey.LiveTv, PleyKey.RecordedShow("quiznight")), backStack)
+        assertEquals(listOf<NavKey>(PleyKey.LiveTv, PleyKey.RecordedShow("quiznight", "Quiz Night")), backStack)
         assertEquals(emptyList<PlayRequest>(), played)
     }
 
     @Test
     fun `a show's page has its episodes newest first, the newest in focus, and OK plays one`() {
         val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
-        show { TvRecordedShowScreen("quiznight", vm) }
+        show { TvRecordedShowScreen("quiznight", "Quiz Night", vm) }
         compose.onNodeWithTag(TV_LIVE_RECORDED_SHOW).assertExists()
         compose.onNodeWithText("Quiz Night").assertExists()
         compose.onNodeWithText("2 episodes").assertExists()
@@ -367,6 +367,18 @@ class TvRecordingsTest {
         compose.onNodeWithContentDescription("S1 E1", substring = true).assertIsFocused()
         press(Key.DirectionCenter)
         assertEquals(listOf(9000L to 0L), played.map { it.itemId to it.startMs })
+    }
+
+    @Test
+    fun `a show's page has its title before its episodes load, and once they are gone`() {
+        live.recordings.value = Loadable.Loading
+        val vm = held("show") { RecordedShowViewModel("quiznight", deps) }
+        show { TvRecordedShowScreen("quiznight", "Quiz Night", vm) }
+        compose.onNodeWithText("Quiz Night").assertExists()
+        live.recordings.value = Loadable.Ready(emptyList(), fresh = true)
+        compose.waitForIdle()
+        compose.onNodeWithText("Quiz Night").assertExists()
+        compose.onNodeWithText(string(R.string.tv_livetv_recordings_empty_title)).assertExists()
     }
 
     @Test

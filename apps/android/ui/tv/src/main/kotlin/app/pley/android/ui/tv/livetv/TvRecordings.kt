@@ -135,7 +135,7 @@ internal fun TvRecordings(
                                 kind = TileKind.Landscape,
                                 onOpen = { tile ->
                                     when (row.key) {
-                                        SHOWS -> models.shows[tile.id]?.let { navigator.open(PleyKey.RecordedShow(it.group)) }
+                                        SHOWS -> models.shows[tile.id]?.let { navigator.open(PleyKey.RecordedShow(it.group, it.title)) }
                                         else -> models.recordings[tile.id]?.let(vm::play)
                                     }
                                 },
@@ -187,7 +187,12 @@ private fun SkeletonRow() {
  * Recordings view, on the show's tile.
  */
 @Composable
-internal fun TvRecordedShowScreen(group: String, vm: RecordedShowViewModel = viewModel(key = "recorded:$group", factory = RecordedShowViewModel.factory(group))) {
+internal fun TvRecordedShowScreen(
+    group: String,
+    /** The show's title as its tile had it, shown while it has no episodes to say. */
+    title: String,
+    vm: RecordedShowViewModel = viewModel(key = "recorded:$group", factory = RecordedShowViewModel.factory(group)),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val memory = rememberFocusMemory()
     val writer = rememberRecordingWriter()
@@ -196,7 +201,7 @@ internal fun TvRecordedShowScreen(group: String, vm: RecordedShowViewModel = vie
     Column(Modifier.fillMaxSize().testTag(TV_LIVE_RECORDED_SHOW)) {
         Column(Modifier.fillMaxWidth().padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = TvSafeArea.Vertical)) {
             BasicText(
-                show?.title.orEmpty(),
+                show?.title ?: title,
                 style = PleyType.Tv.PageTitle.copy(color = PleyColors.Fg),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

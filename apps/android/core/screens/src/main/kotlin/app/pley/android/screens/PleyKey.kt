@@ -93,9 +93,9 @@ sealed interface PleyKey : NavKey {
     @Serializable
     data object LiveTv : PleyKey
 
-    /** A show in Live TV's Recordings: its episodes, by the recordings' [group]. */
+    /** A show in Live TV's Recordings: its episodes, by the recordings' [group]; [title], until they load and once they are gone. */
     @Serializable
-    data class RecordedShow(val group: String) : PleyKey
+    data class RecordedShow(val group: String, val title: String) : PleyKey
 
     // Requests.
 

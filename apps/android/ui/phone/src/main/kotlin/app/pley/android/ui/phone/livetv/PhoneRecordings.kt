@@ -118,7 +118,7 @@ internal fun PhoneRecordings(modifier: Modifier = Modifier, vm: LiveRecordingsVi
                             row,
                             onOpen = { tile ->
                                 when (row.key) {
-                                    SHOWS -> models.shows[tile.id]?.let { navigator.open(PleyKey.RecordedShow(it.group)) }
+                                    SHOWS -> models.shows[tile.id]?.let { navigator.open(PleyKey.RecordedShow(it.group, it.title)) }
                                     else -> models.recordings[tile.id]?.let(vm::play)
                                 }
                             },
@@ -152,14 +152,19 @@ private class RecordingModels(val rows: List<HubRowModel>, val recordings: Map<L
  * where it was stopped.
  */
 @Composable
-internal fun PhoneRecordedShowScreen(group: String, vm: RecordedShowViewModel = viewModel(key = "recorded:$group", factory = RecordedShowViewModel.factory(group))) {
+internal fun PhoneRecordedShowScreen(
+    group: String,
+    /** The show's title as its tile had it, shown while it has no episodes to say. */
+    title: String,
+    vm: RecordedShowViewModel = viewModel(key = "recorded:$group", factory = RecordedShowViewModel.factory(group)),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val navigator = LocalPhoneNavigator.current
     val metrics = LocalPhoneMetrics.current
     val writer = rememberRecordingWriter()
     val show = state.show
     Column(Modifier.fillMaxSize().testTag(LIVE_TV_RECORDED_SHOW)) {
-        PleyTopAppBar(title = show?.title.orEmpty(), onBack = navigator::back)
+        PleyTopAppBar(title = show?.title ?: title, onBack = navigator::back)
         when {
             show == null && state.error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ErrorState(stringResource(R.string.livetv_recordings_failed), state.error!!, onRetry = vm::retry)
