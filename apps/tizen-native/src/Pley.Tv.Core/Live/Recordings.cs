@@ -114,7 +114,7 @@ public static class RecordingRules
 
     /// <summary>
     /// The line under a recording's title: an episode's number and its subtitle; else the subtitle;
-    /// else the channel and the day it was recorded, as Live TV's guide says days.
+    /// else the channel and when it aired, as Live TV's guide says days and times.
     /// </summary>
     public static string Line(LiveRecording r, long now, LiveClock clock)
     {
@@ -122,7 +122,17 @@ public static class RecordingRules
         var subtitle = Subtitle(r);
         if (episode != null) return subtitle != null ? $"{episode} · {subtitle}" : episode;
         if (subtitle != null) return subtitle;
-        return Join(r.ChannelName, clock.Day(r.Start, now));
+        return Join(r.ChannelName, When(r, now, clock));
+    }
+
+    /// <summary>
+    /// The day it aired, and the time with neither an episode's number nor a subtitle: a news
+    /// program's two airings of one day would look the same.
+    /// </summary>
+    static string When(LiveRecording r, long now, LiveClock clock)
+    {
+        var day = clock.Day(r.Start, now);
+        return Episode(r) == null && Subtitle(r) == null ? Join(day, clock.Time(r.Start)) : day;
     }
 
     static string Join(params string?[] parts) => string.Join(" · ", parts.Where(s => !string.IsNullOrEmpty(s)));
@@ -135,21 +145,23 @@ public static class RecordingRules
     static bool Resumes(LiveRecording r) => !r.Watched && r.PositionMs > 0;
 
     /// <summary>A recording's tile in the view: its title and its line, the resume line part way, the watched mark once watched.</summary>
-    public static TileModel Tile(LiveRecording r, string origin, long now, LiveClock clock) => Model(r, origin, r.Title, Line(r, now, clock));
+    public static TileModel Tile(LiveRecording r, string origin, long now, LiveClock clock) => Model(r, origin, r.Title, Line(r, now, clock), When(r, now, clock));
 
     /// <summary>
     /// A recording's tile on its show's page, as an episode's: its episode and subtitle (else its
-    /// title), then its channel, its day and how long it is (or is left). The length is last: a line
-    /// too long for the tile is cut at its end, and the day says more.
+    /// title), then its channel, when it aired and how long it is (or is left). The length is last: a
+    /// line too long for the tile is cut at its end, and the day says more.
     /// </summary>
     public static TileModel EpisodeTile(LiveRecording r, string origin, long now, LiveClock clock)
     {
         var title = Join(Episode(r), Subtitle(r));
         var length = Resumes(r) ? Format.TimeLeft(r.PositionMs, r.DurationMs) : Format.Runtime(r.DurationMs);
-        return Model(r, origin, title.Length > 0 ? title : r.Title, Join(r.ChannelName, clock.Day(r.Start, now), length));
+        var when = When(r, now, clock);
+        return Model(r, origin, title.Length > 0 ? title : r.Title, Join(r.ChannelName, when, length), when);
     }
 
-    static TileModel Model(LiveRecording r, string origin, string title, string line)
+    /// <param name="when">When it aired: a line that says it after the channel's name keeps it whole, the name cut instead.</param>
+    static TileModel Model(LiveRecording r, string origin, string title, string line, string when)
     {
         var state = Resumes(r) ? Format.SpokenTimeLeft(r.PositionMs, r.DurationMs) : r.Watched ? Strings.T("format.tile.watched") : "";
         return new TileModel(
@@ -162,7 +174,8 @@ public static class RecordingRules
             0,
             Array.Empty<string>(),
             string.Join(", ", new[] { title, line, state }.Where(s => s.Length > 0)),
-            r.Film ? "movie" : "episode");
+            r.Film ? "movie" : "episode",
+            Kept: " · " + when);
     }
 
     /// <summary>

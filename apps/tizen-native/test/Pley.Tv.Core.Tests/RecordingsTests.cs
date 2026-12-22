@@ -110,7 +110,7 @@ public class RecordingRulesTests
     }
 
     [Fact]
-    public void A_tile_says_the_episode_and_its_subtitle_else_the_subtitle_else_the_channel_and_the_day()
+    public void A_tile_says_the_episode_and_its_subtitle_else_the_subtitle_else_the_channel_and_when_it_aired()
     {
         const long now = 1_761_825_600; // 30 Oct 2025, 12:00 UTC
         var clock = new LiveClock(CultureInfo.GetCultureInfo("en-GB"), TimeZoneInfo.Utc);
@@ -120,8 +120,8 @@ public class RecordingRulesTests
         Assert.Equal("E2", RecordingRules.Line(episode with { Season = null, Subtitle = null }, now, clock));
         Assert.Equal("The Final", RecordingRules.Line(episode with { Episode = null }, now, clock));
         Assert.Equal("The Final", RecordingRules.Line(episode with { Season = null, Episode = null }, now, clock));
-        Assert.Equal("Pley News HD · Today", RecordingRules.Line(episode with { Season = null, Episode = null, Subtitle = null }, now, clock));
-        Assert.Equal("Pley News HD · Yesterday", RecordingRules.Line(episode with { Season = null, Episode = null, Subtitle = null, Start = now - 86_400 }, now, clock));
+        Assert.Equal("Pley News HD · Today · 11:00", RecordingRules.Line(episode with { Season = null, Episode = null, Subtitle = null }, now, clock));
+        Assert.Equal("Pley News HD · Yesterday · 12:00", RecordingRules.Line(episode with { Season = null, Episode = null, Subtitle = null, Start = now - 86_400 }, now, clock));
 
         var tile = RecordingRules.Tile(episode, FakeLive.Server, now, clock);
         Assert.Equal("Quiz Night", tile.Title);
@@ -142,7 +142,44 @@ public class RecordingRulesTests
         Assert.Equal("Pley News HD · Today · 20 min left", onPage.Subtitle);
         var plain = RecordingRules.EpisodeTile(episode with { Season = null, Episode = null, Subtitle = null, PositionMs = 0 }, FakeLive.Server, now, clock);
         Assert.Equal("Quiz Night", plain.Title);
-        Assert.Equal("Pley News HD · Today · 30 min", plain.Subtitle);
+        Assert.Equal("Pley News HD · Today · 11:00 · 30 min", plain.Subtitle);
+    }
+
+    [Fact]
+    public void Two_airings_of_a_day_are_told_apart_by_their_time_and_the_tile_never_cuts_it()
+    {
+        const long now = 1_761_825_600; // 30 Oct 2025, 12:00 UTC
+        var clock = new LiveClock(CultureInfo.GetCultureInfo("en-US"), TimeZoneInfo.Utc);
+        var early = FakeLive.Recording(1, 1001, "The World Tonight", now + 4_020);
+        var late = early with { Id = 2, ItemId = 1002, Start = now + 4_740 };
+        // A tile as wide as so many letters.
+        string Shown(LiveRecording r, int width, bool onPage = false)
+        {
+            string Fit(string text, string beside)
+            {
+                var room = width - beside.Length;
+                return text.Length <= room ? text : text.Substring(0, room - 1).TrimEnd() + "…";
+            }
+            var tile = onPage ? RecordingRules.EpisodeTile(r, FakeLive.Server, now, clock) : RecordingRules.Tile(r, FakeLive.Server, now, clock);
+            return Caption.Fit(tile.Subtitle, tile.Kept, Fit);
+        }
+        Assert.Equal("Pley News HD · Today · 1:07 PM", Shown(early, 60));
+        Assert.Equal("Pley News HD · Today · 1:19 PM", Shown(late, 60));
+        Assert.Equal("Pley New… · Today · 1:07 PM", Shown(early, 27));
+        Assert.Equal("Pley New… · Today · 1:19 PM", Shown(late, 27));
+
+        // On its show's page the length goes first, then the end of the channel's name.
+        Assert.Equal("Pley News HD · Today · 1:19 PM · 30 min", Shown(late, 60, onPage: true));
+        Assert.Equal("Pley News HD · Today · 1:19 PM · 30…", Shown(late, 36, onPage: true));
+        Assert.Equal("Pley News HD · Today · 1:19 PM", Shown(late, 30, onPage: true));
+        Assert.Equal("Pley New… · Today · 1:19 PM", Shown(late, 27, onPage: true));
+
+        // One with a number or a subtitle keeps its line, and a season alone is no number.
+        Assert.Equal("E2", Shown(late with { Episode = 2 }, 60));
+        Assert.Equal("Late Edition", Shown(late with { Subtitle = "Late Edition" }, 60));
+        Assert.Equal("Pley News HD · Today · 30 min", Shown(late with { Episode = 2 }, 60, onPage: true));
+        Assert.Equal("Pley News HD · Today · 30 min", Shown(late with { Subtitle = "Late Edition" }, 60, onPage: true));
+        Assert.Equal("Pley News HD · Today · 1:19 PM", Shown(late with { Season = 2 }, 60));
     }
 
     [Fact]
