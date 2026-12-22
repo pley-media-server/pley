@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router";
 import {
   Check,
@@ -51,8 +51,12 @@ export function Recordings() {
   const user = useAuth();
   const recordings = useRecordings();
   const rules = useRecordingRules();
-  if (recordings.isError || rules.isError) {
-    const failed = recordings.isError ? recordings : rules;
+  const canRecord = useLiveSummary().data?.can_record ?? false;
+  // The rows, a thousand at most, name their days by it: they are drawn again when it changes, not at every tick.
+  const today = new Date(useNow(30_000) * 1000).setHours(0, 0, 0, 0) / 1000;
+  // One asked for again that failed leaves what is shown.
+  const failed = recordings.isLoadingError ? recordings : rules.isLoadingError ? rules : null;
+  if (failed) {
     return (
       <EmptyState
         icon={<CircleDot />}
@@ -68,7 +72,7 @@ export function Recordings() {
   }
   if (!recordings.data || !rules.data) return <Skeleton className="h-80 w-full rounded-lg" />;
   const list = recordings.data;
-  const now = list.filter((r) => r.state === "recording");
+  const running = list.filter((r) => r.state === "recording");
   const coming = list.filter((r) => r.state === "scheduled");
   const done = list.filter((r) => r.state !== "recording" && r.state !== "scheduled");
   if (!list.length && !rules.data.length) {
@@ -78,16 +82,16 @@ export function Recordings() {
     <div className="space-y-8">
       <Failing recordings={list} admin={user.is_admin} />
       {user.is_admin ? <Space /> : null}
-      {now.length ? (
+      {running.length ? (
         <Section title={t("recordings.now")}>
-          {now.map((r) => (
-            <RecordingRow key={r.id} recording={r} />
+          {running.map((r) => (
+            <RecordingRow key={r.id} recording={r} today={today} canRecord={canRecord} />
           ))}
         </Section>
       ) : null}
       <Section title={t("recordings.coming")} empty={t("recordings.nothingComing")}>
         {coming.map((r) => (
-          <RecordingRow key={r.id} recording={r} />
+          <RecordingRow key={r.id} recording={r} today={today} canRecord={canRecord} />
         ))}
       </Section>
       {rules.data.length ? (
@@ -100,12 +104,12 @@ export function Recordings() {
       {done.length >= TABLE_FROM ? (
         <section>
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-subtle">{t("recordings.recorded")}</h2>
-          <RecordedTable recordings={done} />
+          <RecordedTable recordings={done} today={today} canRecord={canRecord} />
         </section>
       ) : done.length ? (
         <Section title={t("recordings.recorded")}>
           {done.map((r) => (
-            <RecordingRow key={r.id} recording={r} />
+            <RecordingRow key={r.id} recording={r} today={today} canRecord={canRecord} />
           ))}
         </Section>
       ) : null}
@@ -297,14 +301,13 @@ const joinNames = (list: string[]) => new Intl.ListFormat(currentLocale(), { typ
  * stops or deletes it for everyone. In a table (`compact`), all but Play
  * are icons with their names for screen readers.
  */
-function RecordingActions({ recording: r, compact = false }: { recording: Recording; compact?: boolean }) {
+function RecordingActions({ recording: r, canRecord, compact = false }: { recording: Recording; canRecord: boolean; compact?: boolean }) {
   const { t } = useTranslation("livetv");
   const user = useAuth();
   const toast = useToast();
   const sayError = (err: unknown) => toast.error(recordingError(err));
   const remove = useDeleteRecording(sayError);
   const keep = useKeepRecording(sayError);
-  const canRecord = useLiveSummary().data?.can_record ?? false;
   const [asking, setAsking] = useState(false);
   const done = r.state === "done";
   const kept = keptBy(r);
@@ -405,10 +408,16 @@ function AskFirst({ recording: r, loading, onClose, onConfirm }: { recording: Re
   return <ConfirmModal open onClose={onClose} onConfirm={onConfirm} title={title} message={message} confirmLabel={confirmLabel} danger loading={loading} />;
 }
 
-function RecordingRow({ recording: r }: { recording: Recording }) {
+interface RowProps {
+  recording: Recording;
+  /** When today started, to name its day. */
+  today: number;
+  canRecord: boolean;
+}
+
+const RecordingRow = memo(function RecordingRow({ recording: r, today, canRecord }: RowProps) {
   const { t } = useTranslation("livetv");
   const user = useAuth();
-  const now = useNow(30_000);
   const episode = useEpisode(r);
   const owners = ownersOf(r);
   return (
@@ -422,7 +431,7 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
           {[episode, r.subtitle].filter(Boolean).join(" · ")}
           {episode || r.subtitle ? " · " : ""}
           <span className="tabular-nums">
-            {formatGuideDay(r.start, now)} · {formatSpan(r)}
+            {formatGuideDay(r.start, today)} · {formatSpan(r)}
           </span>
           {" · "}
           {r.channel_name}
@@ -437,10 +446,10 @@ function RecordingRow({ recording: r }: { recording: Recording }) {
         ) : null}
         {owners.length && user.is_admin ? <p className="mt-1 text-xs text-subtle">{t("recordings.askedBy", { names: joinNames(owners) })}</p> : null}
       </div>
-      <RecordingActions recording={r} />
+      <RecordingActions recording={r} canRecord={canRecord} />
     </li>
   );
-}
+});
 
 /** More recordings done than this, and they're a table that can be searched and sorted. */
 const TABLE_FROM = 9;
@@ -456,9 +465,8 @@ function foldText(text: string): string {
 }
 
 /** Recordings done, failed or deleted, as a table: searched by title, episode, channel or who asked, sorted by a column. */
-function RecordedTable({ recordings }: { recordings: Recording[] }) {
+function RecordedTable({ recordings, today, canRecord }: { recordings: Recording[]; today: number; canRecord: boolean }) {
   const { t } = useTranslation(["livetv", "common"]);
-  const user = useAuth();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "aired", down: true });
   const words = foldText(search.trim()).split(/\s+/).filter(Boolean);
@@ -539,7 +547,7 @@ function RecordedTable({ recordings }: { recordings: Recording[] }) {
             </thead>
             <tbody className="divide-y divide-border/60 bg-surface/40">
               {shown.map((r) => (
-                <RecordedTableRow key={r.id} recording={r} admin={user.is_admin} />
+                <RecordedTableRow key={r.id} recording={r} today={today} canRecord={canRecord} />
               ))}
             </tbody>
           </table>
@@ -552,9 +560,9 @@ function RecordedTable({ recordings }: { recordings: Recording[] }) {
   );
 }
 
-function RecordedTableRow({ recording: r, admin }: { recording: Recording; admin: boolean }) {
+const RecordedTableRow = memo(function RecordedTableRow({ recording: r, today, canRecord }: RowProps) {
   const { t } = useTranslation("livetv");
-  const now = useNow(30_000);
+  const admin = useAuth().is_admin;
   const episode = useEpisode(r);
   const owners = ownersOf(r);
   return (
@@ -572,17 +580,17 @@ function RecordedTableRow({ recording: r, admin }: { recording: Recording; admin
       </td>
       <td className="whitespace-nowrap px-3 py-2.5 text-muted">{r.channel_name}</td>
       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">
-        {formatGuideDay(r.start, now)}
+        {formatGuideDay(r.start, today)}
         <div className="text-xs text-subtle">{formatSpan(r)}</div>
       </td>
       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">{r.state === "done" && r.bytes ? formatBytes(r.bytes) : "—"}</td>
       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted">{r.state === "done" && r.expires_at ? formatDay(r.expires_at) : "—"}</td>
       <td className="px-3 py-2">
-        <RecordingActions recording={r} compact />
+        <RecordingActions recording={r} canRecord={canRecord} compact />
       </td>
     </tr>
   );
-}
+});
 
 /** How many of a series' latest recordings it keeps: 0 for all of them. */
 const KEEP_LATEST = [0, 1, 2, 3, 5, 10, 20] as const;

@@ -1,7 +1,7 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { Recording } from "@/api/livetv";
+import { liveKeys, type Recording } from "@/api/livetv";
 import { setLanguage } from "@/i18n";
 import { makeRecording, makeRecordingRule } from "@/test/fixtures";
 import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
@@ -127,6 +127,20 @@ describe("Recordings", () => {
     } finally {
       await setLanguage("en");
     }
+  });
+
+  it("keeps the list when asking for it again fails", async () => {
+    let down = false;
+    const requests = serve(() => [], {
+      "GET /api/live/recordings": () => (down ? apiError(502, "bad_gateway", "no answer") : [makeRecording()]),
+    });
+    const { client } = renderWithProviders(<Recordings />);
+    expect(await screen.findByText("Quiz Night")).toBeInTheDocument();
+    down = true;
+    await act(() => client.invalidateQueries({ queryKey: liveKeys.recordings }));
+    expect(requests.filter((r) => r.path === "/api/live/recordings")).toHaveLength(2);
+    expect(client.getQueryState(liveKeys.recordings)?.status).toBe("error");
+    expect(screen.getByText("Quiz Night")).toBeInTheDocument();
   });
 
   it("asks before deleting a recording that wasn't moved into its folder, for its owner and for everyone", async () => {

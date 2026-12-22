@@ -108,8 +108,9 @@ export function LiveTvPage() {
       </Page>
     );
   }
-  if (summary.isError || groups.isError) {
-    const failed = summary.isError ? summary : groups;
+  // One asked for again that failed leaves what is shown.
+  if (summary.isLoadingError || groups.isLoadingError) {
+    const failed = summary.isLoadingError ? summary : groups;
     return (
       <Page>
         <EmptyState
