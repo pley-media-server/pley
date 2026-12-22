@@ -18,7 +18,7 @@ use pley_i18n::t;
 use pley_kit::{ColumnState, Message, MessageStyle, Row, RowColumn, RowState, Section, Tile, TileKind, TileSlot};
 use pley_shell::{AppCx, Load, PlayRequest, Resource};
 use pley_ui::theme;
-use pley_ui::{Id, Ui};
+use pley_ui::{Group, Id, Ui};
 
 use crate::clock::Clock;
 
@@ -141,12 +141,16 @@ impl Recordings {
         let column_id = id.with("rows");
         let (recent, shows, films) = (&mut self.recent, &mut self.shows, &mut self.films);
         let mut action = None;
-        let r = RowColumn::new(top).clip_above(Some(top - theme::ROWS_CLIP_ABOVE)).show(
-            ui,
-            column_id,
-            &mut self.column,
-            &sections,
-            |ui, i, y| {
+        // Down from the page's tabs goes to the newest recording, then to the tile left. The tabs are
+        // at the right edge: the tile nearest them is a later one, and the row would slide the newest
+        // away.
+        let mut group = Group::free();
+        if let Some(newest) = rows.recent.first().filter(|_| ui.remembered(id).is_none()) {
+            group = group.enter_at(column_id.with(RECENT).with("row").with(newest.id as u64));
+        }
+        let column = RowColumn::new(top).clip_above(Some(top - theme::ROWS_CLIP_ABOVE));
+        let r = ui.group(id, group, |ui| {
+            column.show(ui, column_id, &mut self.column, &sections, |ui, i, y| {
                 let row_id = column_id.with(sections[i].key).with("row");
                 match sections[i].key {
                     RECENT => {
@@ -195,8 +199,8 @@ impl Recordings {
                         }
                     }
                 }
-            },
-        );
+            })
+        });
         self.focused = r.focused.is_some();
         out.action = action;
         out.content = Some(column_id);

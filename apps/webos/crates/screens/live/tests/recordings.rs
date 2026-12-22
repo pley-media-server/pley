@@ -212,6 +212,21 @@ fn the_kept_view_is_never_the_recordings() {
 }
 
 #[test]
+fn down_from_the_tab_goes_to_the_newest_recording_then_to_the_tile_left() {
+    let mut app = recordings();
+    let tab = app.id(&["tabs", "recordings"]);
+    let recent = app.id(&["recordings", "rows"]).with(1u64).with("row");
+    // The news, the newest, at the row's start; not the tile under the tab, at the right.
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(recent.with(4u64)), "not on the newest recording");
+    app.press(Key::Right);
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(tab));
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(recent.with(3u64)), "not on the tile left");
+}
+
+#[test]
 fn back_from_the_rows_goes_to_their_tab_then_leaves() {
     let mut app = recordings();
     app.press(Key::Down);
