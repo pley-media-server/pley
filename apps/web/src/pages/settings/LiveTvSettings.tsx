@@ -88,7 +88,7 @@ export function LiveTvSettings() {
             onClick={() => setTab(key)}
             disabled={!WITHOUT_SOURCES.includes(key) && !hasSources}
             className={cn(
-              "-mb-px flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors disabled:opacity-40",
+              "-mb-px flex h-10 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors disabled:opacity-40",
               tab === key ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
             )}
           >
