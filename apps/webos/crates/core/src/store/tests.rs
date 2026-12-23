@@ -377,9 +377,24 @@ fn a_sign_in_is_sealed_and_nothing_else_is() {
     assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-1"));
     // Without the seal it is absent, not nonsense.
     assert_eq!(Store::open(&dir).unwrap().get::<String>(&tokens), None);
+}
 
-    // A seal that fails doesn't cost the sign-in.
+#[test]
+fn a_sign_in_that_cant_be_sealed_lasts_while_the_app_runs() {
+    let dir = scratch_dir("store-unsealed");
+    let tokens = keys::tokens("http://nas:7539");
+    let sealed = Store::open_sealed(&dir, Box::new(Turned(false))).unwrap();
+    sealed.set(&tokens, "refresh-1").unwrap();
+
     let s = Store::open_sealed(&dir, Box::new(Turned(true))).unwrap();
     s.set(&tokens, "refresh-2").unwrap();
     assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-2"));
+    assert_eq!(s.keys(), std::slice::from_ref(&tokens));
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "neither the token nor the one before is on the disk");
+    s.remove(&tokens).unwrap();
+    assert_eq!(s.get::<String>(&tokens), None);
+
+    s.set(&tokens, "refresh-3").unwrap();
+    s.clear();
+    assert!(s.get::<String>(&tokens).is_none() && s.keys().is_empty());
 }

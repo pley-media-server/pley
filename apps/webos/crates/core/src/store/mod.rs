@@ -12,10 +12,11 @@
 mod settings;
 mod snapshots;
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use pley_base::product;
 use serde::de::DeserializeOwned;
@@ -168,6 +169,9 @@ struct Inner {
     durable: bool,
     /// What the keys of [`keys::secret`] are kept through.
     seal: Option<Box<dyn Seal>>,
+    /// Secrets the seal failed on, by their key: they last as long as the app runs, and are never
+    /// written as they are.
+    unsealed: Mutex<HashMap<String, Vec<u8>>>,
     writing: Mutex<()>,
 }
 
@@ -297,7 +301,7 @@ impl Store {
 
     fn open_with(dir: PathBuf, durable: bool, seal: Option<Box<dyn Seal>>) -> io::Result<Store> {
         make_dir(&dir)?;
-        Ok(Store { inner: Arc::new(Inner { dir, durable, seal, writing: Mutex::new(()) }) })
+        Ok(Store { inner: Arc::new(Inner { dir, durable, seal, unsealed: Mutex::default(), writing: Mutex::new(()) }) })
     }
 
     /// The folder the values are in.
@@ -314,8 +318,15 @@ impl Store {
         self.inner.dir.join(format!("{}.json", file_name(key)))
     }
 
+    fn unsealed(&self) -> MutexGuard<'_, HashMap<String, Vec<u8>>> {
+        self.inner.unsealed.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// A value's bytes, as given to [`Store::set_raw`].
     pub fn get_raw(&self, key: &str) -> Option<Vec<u8>> {
+        if let Some(bytes) = self.unsealed().get(key) {
+            return Some(bytes.clone());
+        }
         let bytes = fs::read(self.path(key)).ok()?;
         match bytes.strip_prefix(SEALED) {
             Some(sealed) => self.inner.seal.as_ref()?.open(sealed),
@@ -336,16 +347,28 @@ impl Store {
 
     /// Keeps `bytes` under `key`, atomically.
     pub fn set_raw(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
-        // One that can't be sealed is kept as it is, in the app's own folder, which no other app
-        // reads: better than signing in at every start.
-        let sealed = self.inner.seal.as_ref().filter(|_| keys::secret(key)).and_then(|s| s.seal(bytes));
-        let sealed = sealed.map(|sealed| [SEALED, &sealed].concat());
+        let Some(seal) = self.inner.seal.as_ref().filter(|_| keys::secret(key)) else {
+            return self.write(key, bytes);
+        };
+        let Some(sealed) = seal.seal(bytes) else {
+            // The one kept before is of no more use.
+            self.remove(key)?;
+            self.unsealed().insert(key.into(), bytes.into());
+            return Ok(());
+        };
+        self.write(key, &[SEALED, &sealed].concat())?;
+        self.unsealed().remove(key);
+        Ok(())
+    }
+
+    fn write(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
-        write_atomic(&self.path(key), sealed.as_deref().unwrap_or(bytes))
+        write_atomic(&self.path(key), bytes)
     }
 
     /// Forgets `key`.
     pub fn remove(&self, key: &str) -> io::Result<()> {
+        self.unsealed().remove(key);
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
         match fs::remove_file(self.path(key)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -355,10 +378,11 @@ impl Store {
 
     /// Every key kept.
     pub fn keys(&self) -> Vec<String> {
-        let Ok(entries) = fs::read_dir(&self.inner.dir) else { return Vec::new() };
+        let entries = fs::read_dir(&self.inner.dir).into_iter().flatten();
         let mut keys: Vec<String> = entries
             .filter_map(|e| e.ok())
             .filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".json")).and_then(key_of))
+            .chain(self.unsealed().keys().cloned())
             .collect();
         keys.sort();
         keys
@@ -375,6 +399,7 @@ impl Store {
 
     /// Forgets everything ("Delete all local data").
     pub fn clear(&self) {
+        self.unsealed().clear();
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
         if let Ok(entries) = fs::read_dir(&self.inner.dir) {
             for e in entries.filter_map(|e| e.ok()) {
