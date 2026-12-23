@@ -151,6 +151,29 @@ fn pictures_that_nobody_says_are_keyframes() {
     seeks(name, &server, 0.0011);
 }
 
+/// A file that says it lasts longer than it does, as one cut short: past its end is its last keyframe,
+/// however far that is.
+#[test]
+fn seeking_past_an_end_that_comes_early() {
+    let size = [element(0xB0, &[1, 0]), element(0xBA, &[1, 0])].concat();
+    let video = vec![element(0x83, &[1]), element(0x86, b"V_VP8"), element(0xE0, &size)];
+    // Keyframes in the first half minute alone.
+    let picture = |n: u64| element(0xA3, &block(1, 0, if n < 30 { 0x80 } else { 0 }, &[u8::from(n >= 30)]));
+    let clusters: Vec<_> = (0..100).map(|n| (n * 1000, vec![picture(n)])).collect();
+    let mut data = matroska(&[video], &clusters);
+    let length = element(0x4489, &7_200_000f64.to_be_bytes());
+    let info = data.windows(4).position(|w| w == [0x15, 0x49, 0xA9, 0x66]).unwrap();
+    data[info - 1] += length.len() as u8;
+    data[info + 7] += length.len() as u8;
+    data.splice(info + 8..info + 8, length);
+    let mut demuxer = file(data);
+    assert_eq!(demuxer.info().duration, Some(ticks(7200.0)));
+    for to in [7000.0, 95.0, 7200.0] {
+        assert_eq!(demuxer.seek(ticks(to)), Ok(ticks(29.0)), "to {to}");
+        assert_eq!(demuxer.next().unwrap().unwrap().pts, ticks(29.0));
+    }
+}
+
 /// Several keyframes in one cluster, each with a cue of its own: a jump lands at the last one before
 /// its time, and what is before that isn't passed on.
 #[test]

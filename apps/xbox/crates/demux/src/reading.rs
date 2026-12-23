@@ -599,12 +599,12 @@ impl<C: Container> Reading<C> {
 
     fn go_to(&mut self, to: Ticks) -> Result<Ticks> {
         let to = if self.tracks.anything { 0 } else { to };
-        let mut back = 0;
+        let (mut from, mut back) = (to, 0);
         loop {
             self.tracks.jump(to);
             self.ended = false;
             let before = self.meter.read();
-            let sure = self.container.seek(&mut self.tracks, (to - back).max(0))?;
+            let sure = self.container.seek(&mut self.tracks, (from - back).max(0))?;
             // From further back, a later one may still come.
             let settles = (!sure || back > 0) && self.tracks.video_index().is_some();
             self.tracks.settling = settles.then_some(to + SECOND / 2000);
@@ -628,8 +628,12 @@ impl<C: Container> Reading<C> {
             // A place found without an index may lie past the last keyframe before it: from
             // further back, then.
             let late = landed.is_none_or(|at| at > to + self.container.late());
-            if !late || back >= 40 * SECOND || back >= to {
+            if !late || back >= 40 * SECOND && landed.is_some() || back >= from {
                 return Ok(landed.unwrap_or(to));
+            }
+            if landed.is_none() {
+                // Past the end, from which it is as far back as from there.
+                from = self.tracks.info.duration.map_or(from, |end| from.min(end));
             }
             back = (back * 2).max(2 * SECOND);
         }

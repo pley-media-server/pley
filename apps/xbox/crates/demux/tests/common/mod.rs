@@ -262,7 +262,7 @@ pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
     let info = demuxer.info().clone();
     let (video, audio) = (videos(&info)[0].0, audios(&info)[0].0);
     let (pictures, sounds) = (from_zero(name, 0), from_zero(name, 1));
-    for to in [2.6, 0.0, 1.4, 0.5005, 0.6, 2.99, 10.0, 0.2] {
+    for to in [2.6, 0.0, 1.4, 0.5005, 0.6, 2.99, 10.0, 10_000.0, 0.2] {
         let landed = seconds(demuxer.seek(ticks(to)).unwrap());
         let key = keyframe_before(&pictures, to);
         assert!((landed - key).abs() < off, "{name}, to {to}: landed at {landed}, not {key}");
