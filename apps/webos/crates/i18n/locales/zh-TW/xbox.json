@@ -12,6 +12,7 @@
       "lostOnRestart": "Xbox 重新啟動後遺失"
     },
     "lines": {
+      "panel": "電視：{{panel}}",
       "tv": "Xbox：{{model}}"
     }
   },

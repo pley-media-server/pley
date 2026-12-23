@@ -12,6 +12,7 @@
       "lostOnRestart": "Beim Neustart der Xbox verloren"
     },
     "lines": {
+      "panel": "TV: {{panel}}",
       "tv": "Xbox: {{model}}"
     }
   },

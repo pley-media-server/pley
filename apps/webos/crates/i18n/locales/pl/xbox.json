@@ -12,6 +12,7 @@
       "lostOnRestart": "Tracone po ponownym uruchomieniu konsoli"
     },
     "lines": {
+      "panel": "Telewizor: {{panel}}",
       "tv": "Xbox: {{model}}"
     }
   },

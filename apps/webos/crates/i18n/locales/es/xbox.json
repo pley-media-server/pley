@@ -12,6 +12,7 @@
       "lostOnRestart": "Se pierden al reiniciar la Xbox"
     },
     "lines": {
+      "panel": "TV: {{panel}}",
       "tv": "Xbox: {{model}}"
     }
   },

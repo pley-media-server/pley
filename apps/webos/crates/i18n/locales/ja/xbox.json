@@ -12,6 +12,7 @@
       "lostOnRestart": "Xboxの再起動で消去"
     },
     "lines": {
+      "panel": "テレビ：{{panel}}",
       "tv": "Xbox：{{model}}"
     }
   },

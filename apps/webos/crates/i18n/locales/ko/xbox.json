@@ -12,6 +12,7 @@
       "lostOnRestart": "Xbox를 다시 시작하면 사라짐"
     },
     "lines": {
+      "panel": "TV: {{panel}}",
       "tv": "Xbox: {{model}}"
     }
   },
