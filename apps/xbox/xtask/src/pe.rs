@@ -42,9 +42,9 @@ pub fn imports(data: &[u8]) -> Result<Imports> {
 }
 
 /// Checks the binary: a 64-bit Windows app that is marked to run in an app container, calls only
-/// functions `apis` has, has no section that can be written and run or that programs share, names
-/// none of `private_paths` (the build machine's folders, which `--remap-path-prefix` replaces) and
-/// fits `budget`.
+/// functions `apis` has and none from a library a console may lack, has no section that can be
+/// written and run or that programs share, names none of `private_paths` (the build machine's
+/// folders, which `--remap-path-prefix` replaces) and fits `budget`.
 pub fn check(data: &[u8], apis: &Apis, private_paths: &[String], budget: u64) -> Result<Vec<String>> {
     let file = PeFile64::parse(data)?;
     let mut wrong = Vec::new();
@@ -72,6 +72,9 @@ pub fn check(data: &[u8], apis: &Apis, private_paths: &[String], budget: u64) ->
         }
     }
     for (library, functions) in imports(data)? {
+        if optional(&library) {
+            wrong.push(format!("it doesn't start on a Windows without {library}, which is optional ({functions:?})"));
+        }
         for function in functions.iter().filter(|f| !apis.has(&library, f)) {
             wrong.push(format!("it calls {library}'s {function}, which {}", apis.refusal(&library)));
         }
@@ -87,6 +90,12 @@ pub fn check(data: &[u8], apis: &Apis, private_paths: &[String], budget: u64) ->
         wrong.push(format!("it is {} bytes, over the budget of {budget}", data.len()));
     }
     Ok(wrong)
+}
+
+/// Whether a library is an extension API set, which Windows doesn't promise on every device. The
+/// Store allows some, but a program that needs one that isn't there is never started.
+fn optional(library: &str) -> bool {
+    library.starts_with("ext-")
 }
 
 fn contains(data: &[u8], text: &[u8]) -> bool {
@@ -121,6 +130,12 @@ mod tests {
         has("kernel32.dll's CloseHandle");
         assert!(!wrong.iter().any(|w| w.contains("CreateFileW") || w.contains("/NXCOMPAT")), "{wrong:?}");
         assert!(check(b"not a program", &apis, &[], 1024).is_err());
+    }
+
+    #[test]
+    fn a_library_a_console_may_lack_is_one() {
+        assert!(optional("ext-ms-win-uiacore-l1-1-1.dll"));
+        assert!(!optional("api-ms-win-core-com-l1-1-0.dll") && !optional("uiautomationcore.dll"));
     }
 
     #[test]
