@@ -21,7 +21,7 @@ use pley_core::model::PlaybackMethod;
 use pley_core::model::{SubtitleResult, TrickplayInfo};
 use pley_core::store::SubtitleBackground;
 use pley_core::{Settings, Tasks};
-use pley_gfx::{ImageCache, ImageCacheConfig, Renderer, screenshot};
+use pley_gfx::{GlGpu, ImageCache, ImageCacheConfig, Renderer, screenshot};
 use pley_i18n::t;
 use pley_platform::Platform;
 use pley_platform::desktop::{DesktopOptions, DesktopPlatform};
@@ -460,7 +460,8 @@ fn main() {
     let fonts = pley_host::assets_dir().join("fonts");
     let engine = Arc::new(TextEngine::new(FontSet::load(&fonts, &pley_text::system_font_dirs())));
     let (w, h) = platform.surface_size();
-    let renderer = Renderer::new(platform.gl(), engine.clone(), (w, h), platform.scale()).expect("a renderer");
+    let gpu = GlGpu::new(platform.gl()).expect("start GL");
+    let renderer = Renderer::new(Box::new(gpu), engine.clone(), (w, h), platform.scale()).expect("a renderer");
     let images = ImageCache::new(Arc::new(Pictures), platform.waker(), ImageCacheConfig::default());
     let mut events = Vec::new();
     platform.wait_events(Some(Duration::ZERO), &mut events);
