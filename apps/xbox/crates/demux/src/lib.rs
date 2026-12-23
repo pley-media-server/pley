@@ -1,0 +1,273 @@
+//! Reads a video or a song into the samples Media Foundation's decoders take: Matroska, MP4,
+//! MPEG-TS and the server's HLS, from an address read with byte ranges.
+//!
+//! The app reads files itself because the console's own readers don't say enough: they never
+//! name Dolby Vision to the display, read Matroska slowly over a network, and tell nobody how
+//! much they hold. The console's decoders do the decoding.
+
+use std::fmt;
+use std::io::Read;
+use std::sync::Arc;
+
+/// A time or a length in units of 100 ns, Media Foundation's.
+pub type Ticks = i64;
+
+/// A second in [`Ticks`].
+pub const SECOND: Ticks = 10_000_000;
+
+/// Why something couldn't be read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// The server didn't answer, or the connection broke: worth trying again.
+    Network(String),
+    /// The server refused, with its HTTP status.
+    Status(u16),
+    /// The file isn't what it says it is, or is damaged past reading on.
+    Format(String),
+    /// A container, or a feature of one, that isn't read here.
+    Unsupported(String),
+    /// The caller gave up ([`Fetch`] says so when its request is canceled).
+    Canceled,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Network(e) => write!(f, "network: {e}"),
+            Error::Status(s) => write!(f, "HTTP {s}"),
+            Error::Format(e) => write!(f, "damaged: {e}"),
+            Error::Unsupported(e) => write!(f, "not read here: {e}"),
+            Error::Canceled => f.write_str("canceled"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Reads addresses for the demuxers: the app's own HTTP client, a file in the tests.
+pub trait Fetch: Send + Sync {
+    /// The bytes of `url` from `from` on, `len` of them (to the end when none).
+    fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body>;
+}
+
+/// An answer being read.
+pub struct Body {
+    pub read: Box<dyn Read + Send>,
+    /// Where the bytes start: 0 when the server ignored the range.
+    pub from: u64,
+    /// The whole resource's length, when the server says.
+    pub total: Option<u64>,
+    pub content_type: Option<String>,
+    /// The address that answered, after redirects: what a playlist's own addresses are relative to.
+    pub url: String,
+}
+
+/// What is known of an address before it is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A file, told by its first bytes.
+    File,
+    /// A master or media playlist with an end.
+    Hls,
+    /// A playlist that goes on growing, played from its live edge.
+    LiveHls,
+    /// An MPEG-TS without an end, played as it comes.
+    LiveTs,
+}
+
+#[derive(Clone, Debug)]
+pub struct Options {
+    /// Where to start: the first sample is the keyframe at or before it (the live edge for live).
+    pub start: Ticks,
+    /// Rewrite Dolby Vision profile 7 as 8.1: its enhancement layer left out and its metadata
+    /// made over for a player of the base layer alone.
+    pub dovi7_to_81: bool,
+    /// The most bytes held of the file ahead of what was asked for.
+    pub read_ahead: usize,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options { start: 0, dovi7_to_81: true, read_ahead: 8 << 20 }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum VideoCodec {
+    H264,
+    Hevc,
+    Vp8,
+    Vp9,
+    Av1,
+    Mpeg2,
+    /// MPEG-4 Part 2 (DivX, Xvid).
+    Mpeg4,
+    /// VC-1 advanced profile.
+    Vc1,
+    /// VC-1 simple and main profiles (Windows Media Video 9).
+    Wmv3,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AudioCodec {
+    Aac,
+    Ac3,
+    Eac3,
+    TrueHd,
+    Dts,
+    Flac,
+    Alac,
+    Mp3,
+    Mp2,
+    Opus,
+    Vorbis,
+    /// Little-endian interleaved integers.
+    Pcm,
+    /// Little-endian interleaved floats.
+    PcmFloat,
+}
+
+/// Colors as ISO/IEC 23091-2 numbers them (2: not said).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Color {
+    pub primaries: u8,
+    pub transfer: u8,
+    pub matrix: u8,
+    pub full_range: bool,
+}
+
+impl Default for Color {
+    fn default() -> Color {
+        Color { primaries: 2, transfer: 2, matrix: 2, full_range: false }
+    }
+}
+
+/// SMPTE ST 2086 and CTA-861.3 metadata, in the units HEVC's SEI and DXGI use: chromaticities in
+/// 0.00002, luminances in 0.0001 cd/m², light levels in cd/m².
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Hdr10 {
+    pub red: (u16, u16),
+    pub green: (u16, u16),
+    pub blue: (u16, u16),
+    pub white: (u16, u16),
+    pub max_luminance: u32,
+    pub min_luminance: u32,
+    pub max_cll: u16,
+    pub max_fall: u16,
+}
+
+/// The Dolby Vision configuration record, as it plays (8.1 for a profile 7 made over).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Dovi {
+    pub profile: u8,
+    pub level: u8,
+    /// `dv_bl_signal_compatibility_id`: 1 HDR10, 2 SDR, 4 HLG, 0 none.
+    pub compatibility: u8,
+    /// The profile the file holds.
+    pub source_profile: u8,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct VideoTrack {
+    pub codec: VideoCodec,
+    /// The coded picture without its cropping.
+    pub width: u32,
+    pub height: u32,
+    /// Pixel aspect ratio, width over height.
+    pub par: (u32, u32),
+    /// Frames a second, as a fraction, when the file says or its first samples show.
+    pub fps: Option<(u32, u32)>,
+    pub interlaced: bool,
+    pub bit_depth: u8,
+    pub profile: Option<u32>,
+    pub level: Option<u32>,
+    pub color: Color,
+    pub hdr10: Option<Hdr10>,
+    pub hdr10plus: bool,
+    pub dovi: Option<Dovi>,
+    /// What the decoder needs before the first sample: H.264's and HEVC's parameter sets with
+    /// start codes, MPEG-2's sequence header, VC-1's sequence and entry point headers…
+    pub header: Vec<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AudioTrack {
+    /// Its place among the file's audio tracks, from 0.
+    pub ordinal: usize,
+    pub codec: AudioCodec,
+    pub sample_rate: u32,
+    pub channels: u32,
+    pub bits: u32,
+    /// Bits a second, when known.
+    pub bitrate: Option<u32>,
+    /// E-AC-3 with Atmos objects (JOC), TrueHD with Atmos.
+    pub atmos: bool,
+    /// ISO 639, as the file says it.
+    pub language: Option<String>,
+    pub title: Option<String>,
+    pub default: bool,
+    /// What the decoder needs: AAC's AudioSpecificConfig, FLAC's `fLaC` and STREAMINFO, ALAC's
+    /// magic cookie, `OpusHead`, Vorbis' three headers in Xiph lacing.
+    pub header: Vec<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Track {
+    Video(VideoTrack),
+    Audio(AudioTrack),
+}
+
+/// What an address holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MediaInfo {
+    /// `mkv`, `mp4`, `ts`, `hls`.
+    pub container: &'static str,
+    pub duration: Option<Ticks>,
+    /// Tracks by the id their samples carry. Those of codecs not read here are left out.
+    pub tracks: Vec<(u32, Track)>,
+}
+
+/// One access unit, as its decoder takes it: H.264 and HEVC with start codes, their parameter
+/// sets before every keyframe; whole audio frames.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sample {
+    pub track: u32,
+    /// When it shows, on the file's timeline (a live channel's starts at 0).
+    pub pts: Ticks,
+    /// When it is decoded, where the container says.
+    pub dts: Option<Ticks>,
+    pub duration: Option<Ticks>,
+    pub keyframe: bool,
+    /// The first after a gap: the decoder's state doesn't carry over.
+    pub discontinuity: bool,
+    pub data: Vec<u8>,
+}
+
+/// Reads one source in its own order. Calls wait on the network: they run on a thread of their own.
+pub trait Demuxer: Send {
+    fn info(&self) -> &MediaInfo;
+
+    /// Which tracks [`Demuxer::next`] gives samples of; the others are passed over.
+    fn select(&mut self, video: Option<u32>, audio: Option<u32>);
+
+    /// The next sample of a chosen track; none at the end. After [`Error::Network`] it may be
+    /// asked again, and goes on where it was.
+    fn next(&mut self) -> Result<Option<Sample>>;
+
+    /// Moves to the keyframe at or before `to` and says where it landed: the next sample of the
+    /// video is that keyframe, and the audio starts at or just before it.
+    fn seek(&mut self, to: Ticks) -> Result<Ticks>;
+
+    /// What changed in [`Demuxer::info`] since the last sample, once: a live channel's new
+    /// format, an HLS discontinuity.
+    fn changed(&mut self) -> bool {
+        false
+    }
+}
+
+/// Opens `url` and reads far enough to know its tracks.
+pub fn open(_fetch: Arc<dyn Fetch>, _url: &str, _kind: Kind, _options: Options) -> Result<Box<dyn Demuxer>> {
+    Err(Error::Unsupported("nothing is read yet".into()))
+}
