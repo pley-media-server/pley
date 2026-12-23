@@ -23,6 +23,12 @@ const SETTLED: Ticks = SECOND / 2;
 /// The player that has less than this left is about to stand.
 const SPENT: Ticks = SECOND / 2;
 
+/// What is left to play at least, wherever playing starts.
+const SHORT: Ticks = SECOND / 4;
+
+/// How long a player that waits for samples may take to jump: some 20 ms, on a busy computer more.
+const PATIENCE: Duration = Duration::from_millis(200);
+
 /// What is read ahead at least, also of a stream that is about to end.
 const LEAST: Ticks = 4 * SECOND;
 
@@ -149,8 +155,10 @@ struct State {
     /// Where the player is to start, until it does.
     goal: Option<Ticks>,
     /// Between a jump being asked of the player and its start there: what it asks for meanwhile
-    /// is still of the place before.
-    held: bool,
+    /// is still of the place before, and isn't answered.
+    held: Option<Instant>,
+    /// The player hasn't started anew since, answered or not.
+    awaited: bool,
     /// Nothing is given until this much is there, counted from the first.
     filling: Option<(Ticks, Ticks)>,
     position: Ticks,
@@ -168,7 +176,11 @@ struct State {
     /// Whether pictures are counted ([`SETTLED`]).
     counting: bool,
     counts: Counts,
+    /// Whether the player was given anything of this source, and the end of it since it started.
     gave: bool,
+    gave_all: bool,
+    /// How many samples it took.
+    taken: u64,
 }
 
 /// The pictures given to the decoder, and those of them that came after their time: it is too slow
@@ -245,7 +257,8 @@ impl Feed {
         drop(state);
         self.net.stop();
         self.wake.notify_all();
-        drop(asks);
+        // One that is never answered keeps the player from taking its next source.
+        give(asks.into_iter().flatten().map(|answer| (answer, Given::End)).collect());
     }
 
     pub fn kbps(&self) -> Option<f64> {
@@ -283,6 +296,9 @@ impl Feed {
     pub fn at(&self, position: Ticks) -> Ticks {
         let mut state = self.state();
         let full = self.full(&state);
+        // It says where it was until it plays from where it started: reading would stop before that
+        // for being far ahead.
+        let position = state.started.map_or(state.position, |started| position.max(started));
         state.position = position;
         for queue in state.queues.iter_mut().flatten() {
             queue.tidy(position, self.plan.bytes / 4);
@@ -300,6 +316,15 @@ impl Feed {
         self.wake.notify_all();
     }
 
+    /// The place nearest to `to` that can be started from.
+    pub fn within(&self, to: Ticks) -> Ticks {
+        let state = self.state();
+        match state.window {
+            Some((oldest, end)) => to.min(end).max(oldest),
+            None => before_the_end(to, &state.info),
+        }
+    }
+
     /// Reads on from `to`, from what is held where it holds it.
     ///
     /// The player makes one jump at a time, and none before the last one's first picture came. One
@@ -307,12 +332,8 @@ impl Feed {
     /// those it waits for.
     pub fn go(&self, to: Ticks) {
         let mut state = self.state();
-        let to = match state.window {
-            Some((oldest, end)) => to.min(end).max(oldest),
-            None => to.max(0),
-        };
         state.goal = Some(to);
-        state.shift = state.started.filter(|_| !state.held).map_or(0, |started| started - to);
+        state.shift = state.started.filter(|_| state.held.is_none()).map_or(0, |started| started - to);
         self.turn(&mut state, to);
         let answers = self.answers(&mut state);
         drop(state);
@@ -365,29 +386,65 @@ impl Feed {
     /// The player was asked to jump: until it starts anew, it asks for what comes after the place
     /// it was at.
     pub fn hold(&self) {
-        self.state().held = true;
+        let mut state = self.state();
+        (state.held, state.awaited) = (Some(Instant::now()), true);
     }
 
     /// Whether it hasn't started anew since.
-    pub fn is_held(&self) -> bool {
-        self.state().held
+    pub fn is_awaited(&self) -> bool {
+        self.state().awaited
+    }
+
+    /// Answers a player that waits for samples before it jumps, as it does until its first
+    /// picture came: with those of the new place, as [`Feed::go`] says.
+    pub fn let_on(&self, now: Instant) {
+        let state = self.state();
+        let waits = state.asks.iter().any(Option::is_some);
+        if !waits || state.held.is_none_or(|since| now.saturating_duration_since(since) < PATIENCE) {
+            return;
+        }
+        log::debug!("the player waits, and doesn't jump");
+        self.release(state);
+    }
+
+    /// The player says that it jumped, and didn't start anew: it is given the samples of the new
+    /// place, as if they were those of where it is.
+    pub fn go_on(&self) {
+        let mut state = self.state();
+        state.awaited = false;
+        self.release(state);
+    }
+
+    fn release(&self, mut state: MutexGuard<'_, State>) {
+        state.held = None;
+        state.shift = state.started.zip(state.goal).map_or(0, |(started, goal)| started - goal);
+        let answers = self.answers(&mut state);
+        drop(state);
+        self.wake.notify_all();
+        give(answers);
+    }
+
+    /// A new source of the system's plays it from here on, which was given nothing yet.
+    pub fn renewed(&self) {
+        let mut state = self.state();
+        (state.started, state.gave, state.gave_all) = (None, false, false);
     }
 
     /// The player starts anew at `at`, or where it is when it doesn't say. Says where it is to
     /// start: where the last jump goes, if it goes elsewhere by now.
     pub fn starting(&self, at: Option<Ticks>) -> Ticks {
         let mut state = self.state();
-        (state.held, state.shift) = (false, 0);
+        (state.held, state.awaited, state.shift, state.gave_all) = (None, false, 0, false);
         // What it asked for before a jump is nobody's any more. When it goes on after a pause, it
         // still waits for it.
         let asks = if at.is_some() { std::mem::take(&mut state.asks) } else { [None, None] };
-        let start = match (state.goal.take(), at) {
-            (Some(goal), _) => goal,
-            (None, Some(at)) => {
-                self.turn(&mut state, at);
-                at
+        // Also where it is to go already: some of that may have been given ([`Feed::let_on`]).
+        let start = match state.goal.take().or(at) {
+            Some(start) => {
+                self.turn(&mut state, start);
+                start
             }
-            (None, None) => state.position,
+            None => state.position,
         };
         state.started = Some(start);
         let answers = self.answers(&mut state);
@@ -403,18 +460,30 @@ impl Feed {
         self.state().started
     }
 
+    /// Whether the player waits for samples.
+    pub fn is_asked(&self) -> bool {
+        self.state().asks.iter().any(Option::is_some)
+    }
+
+    /// How many samples the player took so far.
+    pub fn taken(&self) -> u64 {
+        self.state().taken
+    }
+
     /// Whether the player was given anything.
     pub fn gave(&self) -> bool {
         self.state().gave
     }
 
+    /// Whether it was told that no more comes: a song's player is then on its way into the next.
+    pub fn gave_all(&self) -> bool {
+        self.state().gave_all
+    }
+
     /// Asks for the next sample of `stream`, answered now or once there is one.
     pub fn ask(&self, stream: Stream, answer: Answer) {
         let mut state = self.state();
-        if state.closed {
-            return;
-        }
-        if state.open && state.queues[stream as usize].is_none() {
+        if state.closed || state.open && state.queues[stream as usize].is_none() {
             drop(state);
             return answer(Given::End);
         }
@@ -438,7 +507,7 @@ impl Feed {
         state.playing = Playing::of(&state.info, sound);
         state.queues = queues(&state.playing);
         state.asks = [None, None];
-        state.ended = false;
+        (state.ended, state.gave, state.gave_all) = (false, false, false);
         let start = first.as_ref().map_or(state.position, |s| s.pts);
         (state.goal, state.position, state.from, state.started) = (Some(start), start, Some(start), None);
         state.filling = Some((start, self.plan.start));
@@ -453,7 +522,7 @@ impl Feed {
     /// What can be answered now.
     fn answers(&self, state: &mut State) -> Answers {
         let mut out = Vec::new();
-        if state.held || !state.open {
+        if state.held.is_some() || !state.open {
             return out;
         }
         if let Some((from, level)) = state.filling {
@@ -480,9 +549,13 @@ impl Feed {
                     sample.pts += state.shift;
                     sample.dts = sample.dts.map(|dts| dts + state.shift);
                     state.gave = true;
+                    state.taken += 1;
                     out.push((answer, Given::Sample(sample)));
                 }
-                None if state.ended || hopeless || queue.is_none() => out.push((answer, Given::End)),
+                None if state.ended || hopeless || queue.is_none() => {
+                    state.gave_all = true;
+                    out.push((answer, Given::End));
+                }
                 None => {
                     let end = queue.as_ref().and_then(Queue::end).unwrap_or(state.position);
                     // The player holds some itself, and more of the sound than of the picture:
@@ -502,7 +575,7 @@ impl Feed {
     /// The failure to tell: once the player waits for what won't come.
     fn failure(&self, state: &mut State) -> Option<Error> {
         let waits = state.asks.iter().any(Option::is_some) || !state.open;
-        let failed = state.failed.clone().filter(|_| waits && !state.told && !state.held && !state.closed)?;
+        let failed = state.failed.clone().filter(|_| waits && !state.told && state.held.is_none() && !state.closed)?;
         state.told = true;
         Some(failed)
     }
@@ -611,7 +684,8 @@ impl Feed {
         state.window = demuxer.window();
         state.open = true;
         let picture = first.iter().find(|s| state.playing.video.as_ref().is_none_or(|v| v.0 == s.track)).map(|s| s.pts);
-        let goal = state.goal.unwrap_or_default();
+        let asked = state.goal.unwrap_or_default();
+        let goal = before_the_end(asked, &state.info);
         let start = match (self.kind, picture) {
             (Kind::LiveHls | Kind::LiveTs, Some(at)) => at,
             // A file goes on from the picture it was left at, or just before: what lies between
@@ -622,6 +696,10 @@ impl Feed {
         };
         (state.goal, state.position, state.from) = (Some(start), start, Some(start));
         state.filling = Some((start, self.plan.start));
+        if asked > goal && !self.is_live() {
+            // Opened past its end: what is read goes on from before that.
+            self.jump(&mut state, start, None);
+        }
         for sample in first {
             push(&mut state, sample);
         }
@@ -715,6 +793,12 @@ impl Feed {
     }
 }
 
+/// `to`, or a little before the end when it is later: the system's player that starts at the end is
+/// told to play nothing, stands there for good, and takes no other source.
+fn before_the_end(to: Ticks, info: &MediaInfo) -> Ticks {
+    info.duration.map_or(to, |end| to.min(end - SHORT)).max(0)
+}
+
 fn queues(playing: &Playing) -> [Option<Queue>; 2] {
     [playing.video.as_ref().map(|v| Queue::new(v.0, true)), playing.audio.as_ref().map(|a| Queue::new(a.0, false))]
 }
@@ -742,26 +826,74 @@ fn first_samples(demuxer: &mut dyn Demuxer, video: Option<u32>) -> pley_demux::R
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pley_core::http::{NetError, Request, Streamed, Transport};
     use pley_demux::AudioCodec;
+
+    struct Nowhere;
+
+    impl Transport for Nowhere {
+        fn open(&self, _: Request) -> Result<Streamed, NetError> {
+            Err(NetError::Cancelled)
+        }
+    }
+
+    fn song(codec: AudioCodec) -> Playing {
+        let track = AudioTrack {
+            ordinal: 0,
+            codec,
+            sample_rate: 48_000,
+            channels: 2,
+            bits: 0,
+            bitrate: None,
+            atmos: false,
+            language: None,
+            title: None,
+            default: false,
+            header: Vec::new(),
+        };
+        Playing { video: None, audio: Some((1, track)) }
+    }
+
+    #[test]
+    fn a_player_that_doesnt_say_yet_where_it_started_is_read_for() {
+        let (start, playing) = (3000 * SECOND, song(AudioCodec::Flac));
+        let state = State {
+            open: true,
+            queues: queues(&playing),
+            playing,
+            goal: Some(start),
+            from: Some(start),
+            position: start,
+            ..State::default()
+        };
+        let feed = Feed {
+            net: Arc::new(Net::new(Http::new(Arc::new(Nowhere), "test"))),
+            plan: Plan { bytes: 1 << 20, ahead: 50 * SECOND, start: SECOND, restart: SECOND },
+            kind: Kind::File,
+            state: Mutex::new(state),
+            wake: Condvar::new(),
+            news: Box::new(|_| ()),
+        };
+        assert_eq!(feed.starting(Some(0)), start);
+        let sample = Sample {
+            track: 1,
+            pts: start,
+            dts: None,
+            duration: Some(SECOND),
+            keyframe: true,
+            discontinuity: false,
+            trim: (0, 0),
+            data: vec![0; 9],
+        };
+        push(&mut feed.state(), sample);
+        assert_eq!(feed.at(0), SECOND);
+        assert!(!feed.full(&feed.state()), "a second isn't enough");
+        assert_eq!(feed.at(start + SECOND / 2), SECOND / 2);
+    }
 
     #[test]
     fn sound_that_isnt_decoded_keeps_its_speed() {
-        let speed = |codec| {
-            let track = AudioTrack {
-                ordinal: 0,
-                codec,
-                sample_rate: 48_000,
-                channels: 2,
-                bits: 0,
-                bitrate: None,
-                atmos: false,
-                language: None,
-                title: None,
-                default: false,
-                header: Vec::new(),
-            };
-            Playing { video: None, audio: Some((1, track)) }.speed(1.5)
-        };
+        let speed = |codec| song(codec).speed(1.5);
         assert_eq!([AudioCodec::Aac, AudioCodec::Eac3].map(speed), [1.5, 1.5]);
         assert_eq!([AudioCodec::TrueHd, AudioCodec::Dts].map(speed), [1.0, 1.0]);
         assert_eq!(Playing::default().speed(1.5), 1.5);

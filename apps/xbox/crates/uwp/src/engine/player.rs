@@ -47,6 +47,18 @@ const NOTICED: Duration = Duration::from_millis(250);
 /// some 10 ms, and asks for nothing.
 const ASIDE: Ticks = SECOND / 20;
 const BUFFERED_EVERY: Duration = Duration::from_millis(500);
+/// A jump the player hasn't begun by now it won't make: it is on its way into the next song, say.
+const JUMP_LIMIT: Duration = Duration::from_millis(1500);
+/// What lies between a jump and a change of speed at least: the player starts anew for both, and one
+/// that is told of the second on its way there may stand for good.
+const APART: Duration = Duration::from_millis(150);
+/// How long the player may stand that waits for nothing, and takes nothing, before what plays is
+/// opened again, and how often at most in one load. A receiver takes a while until it hears sound of
+/// another kind.
+const STUCK: Duration = Duration::from_secs(4);
+const REOPENINGS: u32 = 2;
+/// How long it is let alone when it says that it jumped, and didn't.
+const JUMP_AGAIN: Duration = Duration::from_millis(100);
 
 /// The graphics device was removed, hung or reset, or Media Foundation wants another.
 const GRAPHICS_LOST: [HRESULT; 5] = [
@@ -241,15 +253,32 @@ struct Session {
     told_playing: Option<bool>,
     /// The jump the player makes now, and the one asked for since.
     jumping: Option<(Ticks, u64)>,
+    /// Since when it tries, and how often it said that it jumped and hadn't, until it does.
+    jumps_since: Instant,
+    missed: u32,
+    /// The next is not made before.
+    jumps_at: Instant,
     next_jump: Option<(Ticks, u64)>,
+    /// The player isn't told yet how fast it is to play, and not before then ([`APART`]).
+    new_speed: bool,
+    speeds_at: Instant,
     /// Since when it stands for want of data, and whether that was told.
     waits: Option<Instant>,
     told_waiting: bool,
     told_buffered: Option<Instant>,
     /// Where it started, by the player.
     began: Option<Ticks>,
+    /// Where the player was last and what it had taken, and since when it stands ([`STUCK`]).
+    at: (Ticks, u64),
+    stuck: Option<Instant>,
+    reopenings: u32,
     /// It was opened again after the player lost its graphics.
     reopened: bool,
+    /// The player played it to its end. It is opened again to play on: from there the player only
+    /// stands, and takes no other source.
+    ended: bool,
+    /// The load it went on from: what was asked of that one meanwhile is for this one.
+    follows: Option<u64>,
 }
 
 impl Session {
@@ -266,19 +295,36 @@ impl Session {
             shown: false,
             told_playing: None,
             jumping: None,
+            jumps_since: Instant::now(),
+            missed: 0,
+            jumps_at: Instant::now(),
             next_jump: None,
+            new_speed: false,
+            speeds_at: Instant::now(),
             waits: None,
             told_waiting: false,
             told_buffered: None,
             began: None,
+            at: (0, 0),
+            stuck: None,
+            reopenings: 0,
             reopened: false,
+            ended: false,
+            follows: None,
         }
     }
 
     /// One that goes on from `last`, playing as that did.
     fn following(load: Load, last: &Session) -> Session {
         let load = Load { rate: last.load.rate, ..load };
-        Session { wants: last.wants, shown: true, told_playing: last.told_playing, ..Session::new(load) }
+        Session {
+            wants: last.wants,
+            shown: true,
+            new_speed: last.new_speed,
+            speeds_at: Instant::now() + APART,
+            follows: Some(last.load.serial),
+            ..Session::new(load)
+        }
     }
 
     /// The engine's view is of this one from here on, and not of `last`.
@@ -290,6 +336,10 @@ impl Session {
             view.feed = Some(self.load.feed.clone());
             view.stats = EngineStats::default();
             view.clock.read(position, self.rate(), Instant::now());
+            if self.playing.video.is_none() {
+                // A jump that was asked for as the last song ended was in that one.
+                view.clock.arrived();
+            }
             view.events.push(EngineEvent::Next);
             self.introduce(&mut view);
         }
@@ -409,7 +459,7 @@ impl Room {
         loop {
             let wait = match &self.session {
                 Some(_) if self.beside.as_ref().is_some_and(|b| b.seat.is_some()) => SOON,
-                Some(s) if s.source.is_some() && !s.shown => SOON,
+                Some(s) if s.source.is_some() && (!s.shown || s.new_speed || s.next_jump.is_some()) => SOON,
                 Some(_) => TICK,
                 None => self.give_back.map_or(Duration::MAX, |at| at.saturating_duration_since(Instant::now())),
             };
@@ -444,6 +494,8 @@ impl Room {
                     self.place();
                 } else if self.session(serial).is_some() {
                     self.asked(ask);
+                } else if self.session.as_ref().is_some_and(|s| s.follows == Some(serial)) {
+                    self.asked_late(ask);
                 } else if let Ask::Swap(Some(load)) | Ask::Queue(Some(load)) = ask {
                     // What it was to go on from is gone.
                     load.feed.close();
@@ -544,6 +596,11 @@ impl Room {
         let done = match ask {
             Ask::Play(on) => {
                 session.wants = on;
+                if on && session.ended {
+                    session.tell(|view| view.clock.go(0));
+                    self.open_again();
+                    return;
+                }
                 match system {
                     Some(seat) if !on => seat.player.Pause(),
                     Some(seat) if session.from.is_none() => seat.player.Play(),
@@ -553,8 +610,8 @@ impl Room {
             Ask::Jump(to, number) => return self.jump(to, number),
             Ask::Rate(rate) => {
                 session.load.rate = rate;
-                session.tell_speed();
-                system.map_or(Ok(()), |seat| seat.playing.SetPlaybackRate(session.rate()))
+                session.new_speed = true;
+                return session.tell_speed();
             }
             Ask::Sound(ordinal) => return self.listen(ordinal),
             Ask::Delay(delay) => {
@@ -583,6 +640,22 @@ impl Room {
         };
         if let Err(e) = done {
             log::warn!("the player refused: {e}");
+        }
+    }
+
+    /// Asked of what played as this went on from it.
+    fn asked_late(&mut self, ask: Ask) {
+        let video = self.session.as_ref().is_some_and(|s| s.playing.video.is_some());
+        match ask {
+            // Another stream of the same video is at the same place; another song isn't.
+            Ask::Jump(..) if !video => {}
+            Ask::Swap(next) | Ask::Queue(next) => {
+                if let Some(load) = next {
+                    load.feed.close();
+                }
+            }
+            Ask::Sound(_) => {}
+            ask => self.asked(ask),
         }
     }
 
@@ -723,12 +796,18 @@ impl Room {
 
     /// Takes back what was to follow, of a song that plays on.
     fn take_back(&mut self) {
-        let begun = self.behind.as_ref().is_some_and(|b| b.load.feed.started().is_some());
+        let leaves = self.leaves();
         self.unqueue();
-        if begun {
-            // The player is on its way into it, and goes there even when it is taken from its row.
+        if leaves {
             self.open_again();
         }
+    }
+
+    /// Whether the player is on its way into the song that is to follow, having all of this one: it
+    /// goes there even when that is taken from its row, or it is asked to jump.
+    fn leaves(&self) -> bool {
+        self.behind.as_ref().is_some_and(|b| b.source.is_some())
+            && self.session.as_ref().is_some_and(|s| s.is_open() && s.load.feed.gave_all())
     }
 
     /// The song to follow knows what it holds. False when the player can't go on into it, or not
@@ -802,10 +881,18 @@ impl Room {
     }
 
     fn jump(&mut self, to: Ticks, number: u64) {
+        if self.leaves() {
+            return self.take_back();
+        }
+        if self.session.as_ref().is_some_and(|s| s.ended) {
+            self.open_again();
+            return;
+        }
         let Some(session) = &mut self.session else { return };
         if !session.load.feed.can_jump() {
             return;
         }
+        let to = session.load.feed.within(to);
         let Some(seat) = self.seat.as_ref().filter(|_| session.is_open()) else {
             // The player isn't there yet: what it starts with is read from there.
             if matches!(session.stage, Stage::Opening) {
@@ -813,15 +900,24 @@ impl Room {
             }
             return session.load.feed.go(to);
         };
-        if session.jumping.is_some() {
-            // The player ends one jump before it makes another, and needs samples for that: it
-            // gets those of the next.
+        if session.missed == 0 && session.jumping.is_none() && session.jumps_at > Instant::now() {
+            session.next_jump = Some((to, number));
+            return;
+        }
+        let video = session.playing.video.is_some();
+        if session.jumping.is_some() || session.load.feed.started().is_none() || video && !session.load.feed.gave() {
+            // The player ends one jump before it makes another, and makes none before its first
+            // picture. It needs samples for both: it gets those of the new place. One that hasn't
+            // started, as a song opened paused, starts there.
             session.next_jump = Some((to, number));
             return session.load.feed.go(to);
         }
         session.load.feed.hold();
         session.load.feed.go(to);
-        session.jumping = Some((to, number));
+        (session.jumping, session.next_jump) = (Some((to, number)), None);
+        if session.missed == 0 {
+            session.jumps_since = Instant::now();
+        }
         seat.jump(to);
     }
 
@@ -850,11 +946,10 @@ impl Room {
         source.listen(session.playing.audio.as_ref().map(|(id, _)| *id));
         let Some(place) = source.sound(ordinal) else { return };
         let chosen = source.item().AudioTracks().and_then(|tracks| tracks.SetSelectedIndex(place as i32));
-        let rated = match self.seat.as_ref().filter(|_| session.is_open() && session.rate() != rate) {
-            Some(seat) => seat.playing.SetPlaybackRate(session.rate()),
-            None => Ok(()),
-        };
-        if let Err(e) = chosen.and(rated) {
+        if session.rate() != rate {
+            (session.new_speed, session.speeds_at) = (true, Instant::now() + APART);
+        }
+        if let Err(e) = chosen {
             log::warn!("the sound isn't switched: {e}");
         }
         self.describe();
@@ -1005,20 +1100,30 @@ impl Room {
         match event {
             Event::Opened => self.ready(),
             Event::Failed(_, code, _) if self.reopens(code) => {}
-            Event::Failed(error, _, why) => {
-                let audio = if self.undecoded() == Some("audio") { "audio: " } else { "" };
-                let code = match error {
-                    MediaPlayerError::NetworkError => code::NETWORK,
-                    MediaPlayerError::SourceNotSupported => code::SOURCE,
-                    _ => code::DECODE,
-                };
-                self.fail(code, &format!("{audio}{why}"));
-            }
+            Event::Failed(error, _, why) => self.refused(error, &why),
             Event::Ended => self.ended(),
             Event::Jumped => self.jumped(),
             Event::WentOn => self.went_on(),
-            Event::NextFailed => self.take_back(),
+            Event::SongFailed(item, error, code) => {
+                let of = |source: Option<&Source>| source.is_some_and(|s| *s.item() == item);
+                if of(self.session.as_ref().and_then(|s| s.source.as_ref())) {
+                    self.refused(error, &format!("the song isn't played ({code:?})"));
+                } else if of(self.behind.as_ref().and_then(|b| b.source.as_ref())) {
+                    self.take_back();
+                }
+            }
         }
+    }
+
+    /// The system's player gives up on what is on.
+    fn refused(&mut self, error: MediaPlayerError, why: &str) {
+        let audio = if self.undecoded() == Some("audio") { "audio: " } else { "" };
+        let code = match error {
+            MediaPlayerError::NetworkError => code::NETWORK,
+            MediaPlayerError::SourceNotSupported => code::SOURCE,
+            _ => code::DECODE,
+        };
+        self.fail(code, &format!("{audio}{why}"));
     }
 
     /// Which stream of what plays the system has no decoder for.
@@ -1044,10 +1149,20 @@ impl Room {
 
     /// Hands the player what plays once more, to go on where it is.
     fn open_again(&mut self) -> bool {
+        self.let_go();
         let Some(session) = &mut self.session else { return false };
-        let at = session.load.engine.view().clock.now(Instant::now());
-        (session.source, session.jumping, session.next_jump) = (None, None, None);
+        let mut place = None;
+        session.tell(|view| {
+            // Where it is, or where a jump goes: that is shown until the player is there again.
+            let at = view.clock.now(Instant::now());
+            view.clock.go(at);
+            place = Some((at, view.jump));
+        });
+        let Some((at, _)) = place else { return false };
+        (session.source, session.jumping, session.next_jump, session.began) = (None, None, place, None);
+        (session.missed, session.ended) = (0, false);
         session.load.feed.hold();
+        session.load.feed.renewed();
         session.load.feed.go(at);
         self.open().is_ok()
     }
@@ -1059,6 +1174,7 @@ impl Room {
         }
         let (Some(session), Some(seat)) = (&mut self.session, &self.seat) else { return };
         session.stage = Stage::Open;
+        session.new_speed = false;
         let mut told = Ok(());
         if (session.rate() - 1.0).abs() > f64::EPSILON {
             told = seat.playing.SetPlaybackRate(session.rate());
@@ -1069,26 +1185,36 @@ impl Room {
         if let Err(e) = told {
             log::warn!("the player refused: {e}");
         }
-        if let Some((to, number)) = session.next_jump.take() {
-            self.jump(to, number);
-        }
     }
 
     /// The player is where a jump went.
     fn jumped(&mut self) {
         let Some(session) = &mut self.session else { return };
         let done = session.jumping.take();
-        if session.load.feed.is_held()
+        if session.load.feed.is_awaited()
             && let Some((to, number)) = session.next_jump.take().or(done)
         {
             // It didn't move, and what comes next is to be of the new place.
+            session.missed += 1;
+            if session.missed > 1 {
+                // It has something else to finish, which it may need samples for.
+                session.next_jump = Some((to, number));
+                session.jumps_at = Instant::now() + JUMP_AGAIN;
+                session.load.feed.go(to);
+                return session.load.feed.go_on();
+            }
             let here = self.seat.as_ref().and_then(Seat::place).map_or(to, |(at, _)| at);
             let aside = if here > ASIDE { here - ASIDE } else { here + ASIDE };
             return self.jump(if (to - here).abs() < ASIDE { aside } else { to }, number);
         }
+        if done.is_some() {
+            session.missed = 0;
+        }
+        session.speeds_at = Instant::now() + APART;
         if let Some((to, number)) = session.next_jump.take() {
             if session.load.feed.started() == Some(to) {
                 // It was sent there on its way.
+                session.missed = 0;
                 return self.arrived(number);
             }
             return self.jump(to, number);
@@ -1125,7 +1251,7 @@ impl Room {
             return;
         }
         session.told_playing = Some(false);
-        session.wants = false;
+        (session.wants, session.ended) = (false, true);
         session.event(EngineEvent::Ended);
     }
 
@@ -1168,19 +1294,58 @@ impl Room {
                 log::warn!("the player refused: {e}");
             }
         }
+        session.load.feed.let_on(now);
+        let tries = session.jumping.is_some() && session.load.feed.is_awaited() || session.missed > 1;
+        if tries && now - session.jumps_since > JUMP_LIMIT {
+            log::warn!("the player doesn't jump: it opens again");
+            self.open_again();
+            return;
+        }
         let Some((position, runs)) = seat.place() else { return };
+        let settled = session.shown && session.jumping.or(session.next_jump).is_none();
+        if session.new_speed && settled && session.speeds_at <= now {
+            (session.new_speed, session.jumps_at) = (false, now + APART);
+            if let Err(e) = seat.playing.SetPlaybackRate(session.rate()) {
+                log::warn!("the player refused: {e}");
+            }
+        }
+        let at = (position, session.load.feed.taken());
+        let moved = std::mem::replace(&mut session.at, at) != at;
+        let plays = session.wants && session.from.is_none() && !seat.is_paused();
+        let stands = plays && !moved && !session.load.feed.is_asked();
+        session.stuck = session.stuck.filter(|_| stands).or(stands.then_some(now));
+        if session.stuck.is_some_and(|since| now - since > STUCK) {
+            session.stuck = None;
+            session.reopenings += 1;
+            if session.reopenings > REOPENINGS {
+                return self.fail(code::DECODE, "the player stands still");
+            }
+            log::warn!("the player stands still: it opens again");
+            self.open_again();
+            return;
+        }
         let began = *session.began.get_or_insert(position);
+        if session.jumping.is_none() && session.next_jump.is_some() && session.jumps_at <= now {
+            // Asked for before the player could.
+            let moves = if session.wants && session.from.is_none() { runs && position > began } else { !runs };
+            let can = session.playing.video.is_none() || session.load.feed.gave() && moves;
+            if can && session.load.feed.started().is_some() {
+                return self.jumped();
+            }
+        }
         // A picture is there once the clock runs, or once the player stands ready with it. A song has
         // none to be ready with: the player asks for nothing of it until it is to play.
         let ready = session.playing.video.is_none() || session.load.feed.gave();
         let first = !session.shown && (runs && position > began || !session.wants && !runs && ready);
         session.shown |= first;
         if first {
+            session.speeds_at = now + APART;
             self.last = None;
         }
-        let ahead = if session.jumping.is_none() { session.load.feed.at(position) } else { 0 };
+        let jumping = session.jumping.or(session.next_jump).is_some();
+        let ahead = if jumping { 0 } else { session.load.feed.at(position) };
         // Standing without being told to: the network, or a decoder that isn't fast enough.
-        let stands = session.shown && session.wants && !runs && session.from.is_none() && session.jumping.is_none();
+        let stands = session.shown && session.wants && !runs && session.from.is_none() && !jumping;
         session.waits = session.waits.filter(|_| stands).or(stands.then_some(now));
         let waiting = session.waits.is_some_and(|since| now - since >= NOTICED);
         let wait_changed = std::mem::replace(&mut session.told_waiting, waiting) != waiting;
@@ -1192,7 +1357,7 @@ impl Room {
         }
         let counts = session.load.feed.counts();
         let rate = if runs { session.rate() } else { 0.0 };
-        let (jumping, has_video) = (session.jumping.is_some(), session.playing.video.is_some());
+        let has_video = session.playing.video.is_some();
         session.tell(|view| {
             if !jumping {
                 view.clock.read(position, rate, now);

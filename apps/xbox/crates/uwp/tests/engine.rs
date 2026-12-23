@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -22,6 +22,8 @@ const LIMIT: Duration = Duration::from_secs(30);
 
 /// A song made here: longer than what the system gathers at once, as the test files aren't.
 const MINUTE: &str = "minute.wav";
+/// A song that says its samples have one bit each, which no decoder takes.
+const BROKEN: &str = "broken.flac";
 /// How many bytes the server sends in one go.
 const PART: usize = 512;
 
@@ -37,6 +39,13 @@ fn minute() -> Vec<u8> {
     wav.extend(bytes.to_le_bytes());
     wav.resize(wav.len() + bytes as usize, 0);
     wav
+}
+
+/// The song in FLAC, its header damaged where it has how many bits a sample is.
+fn broken(media: &Path) -> std::io::Result<Vec<u8>> {
+    let mut song = std::fs::read(media.join("song.flac"))?;
+    (song[20], song[21]) = (song[20] & 0xFE, song[21] & 0x0F);
+    Ok(song)
 }
 
 /// One player at a time, as in the app: the decoders are few.
@@ -90,7 +99,11 @@ fn answer(mut stream: &TcpStream, slow: Duration) -> Option<()> {
     let head = String::from_utf8(head).ok()?;
     let name = head.split(' ').nth(1)?.trim_start_matches('/');
     let media = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../demux/tests/media");
-    let all = if name == MINUTE { Ok(minute()) } else { std::fs::read(media.join(name)) };
+    let all = match name {
+        MINUTE => Ok(minute()),
+        BROKEN => broken(&media),
+        name => std::fs::read(media.join(name)),
+    };
     let Ok(all) = all else {
         return stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n").ok();
     };
@@ -315,7 +328,12 @@ fn a_next_stream_that_cant_be_opened_changes_nothing() {
 impl Rig {
     /// Plays `first`, with `next` to follow it. False when the computer can't play the first.
     fn queues(&mut self, first: &str, next: &str) -> bool {
-        self.load(first, |_| {});
+        self.queues_from(first, 0, next)
+    }
+
+    /// As [`Rig::queues`], the first from `start` on.
+    fn queues_from(&mut self, first: &str, start: u64, next: &str) -> bool {
+        self.load(first, |request| request.start_ms = start);
         let plays = self.plays(first);
         let next = LoadRequest::new(format!("{}/{next}", self.server), MediaKind::File);
         plays && self.engine.queue_next(Some(next))
@@ -358,23 +376,175 @@ fn a_song_that_cant_follow_leaves_the_one_before_to_end() {
     }
 }
 
+/// Where the first song's end nears: the player has the next one, has all of the first one, and
+/// goes on.
+const NEAR_THE_END: [u64; 6] = [2300, 2550, 2650, 2750, 2850, 2950];
+
 #[test]
 fn a_song_taken_back_doesnt_follow() {
     let _one = alone();
     let mut rig = Rig::new();
-    if !rig.queues("song.flac", "song.mp3") {
-        return;
-    }
-    // Once the player has it, and once it is about to go on into it.
-    for at in [1500, 2950] {
-        if at > 1500 {
-            assert!(rig.queues("song.flac", "song.mp3"));
+    for at in NEAR_THE_END {
+        if !rig.queues_from("song.flac", 2000, "song.mp3") {
+            return;
         }
         rig.until("the song's end to come near", |rig| rig.engine.position_ms() > at);
         assert!(rig.engine.queue_next(None));
         let gone_on = rig.heard(&EngineEvent::Next);
-        assert_eq!(rig.ends(), usize::from(gone_on), "{:?}", rig.said);
+        assert_eq!(rig.ends(), usize::from(gone_on), "at {at}: {:?}", rig.said);
     }
+}
+
+#[test]
+fn a_song_gone_back_in_near_its_end_plays_on() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    for at in NEAR_THE_END {
+        if !rig.queues_from("song.flac", 2000, "song.mp3") {
+            return;
+        }
+        rig.until("the song's end to come near", |rig| rig.engine.position_ms() > at);
+        // As the music player does: what is to follow is taken back once its turn isn't near.
+        rig.engine.seek(1700);
+        assert!(rig.engine.queue_next(None));
+        let gone_on = rig.heard(&EngineEvent::Next);
+        past(&mut rig, 2100);
+        assert_eq!(rig.ends(), usize::from(gone_on), "at {at}: {:?}", rig.said);
+    }
+}
+
+#[test]
+fn what_is_asked_as_a_song_goes_into_the_next_is_heeded() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    let next = |rig: &Rig| rig.heard(&EngineEvent::Next);
+    let goes_on = |rig: &mut Rig, wait: u64| {
+        let plays = rig.queues_from("song.flac", 2300, "song.mp3");
+        plays && rig.until("the song's end", |rig| rig.engine.position_ms() > 3050 || next(rig)) && {
+            std::thread::sleep(Duration::from_millis(wait));
+            true
+        }
+    };
+    for wait in [0, 15, 30, 45, 60, 90, 120] {
+        if !goes_on(&mut rig, wait) {
+            return;
+        }
+        rig.engine.pause();
+        std::thread::sleep(Duration::from_millis(400));
+        let events = rig.engine.events();
+        rig.said.extend(events);
+        let told = |event| rig.said.iter().rposition(|e| *e == event);
+        // Paused is the last that is told, and of the song that is on.
+        let paused = told(EngineEvent::Paused);
+        assert!(paused > told(EngineEvent::Next).max(told(EngineEvent::Playing)), "after {wait}: {:?}", rig.said);
+        let at = rig.engine.position_ms();
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(rig.engine.position_ms(), at, "after {wait}, it stands");
+    }
+    // A jump asked for then was in the song before.
+    for wait in [0, 15, 30, 45, 60, 90, 120] {
+        assert!(goes_on(&mut rig, wait));
+        rig.engine.seek(1000);
+        past(&mut rig, 1500);
+    }
+}
+
+#[test]
+fn a_song_that_cant_be_decoded_says_so() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    let ended = |rig: &Rig| rig.heard(&EngineEvent::Ended);
+    // TrueHD, for which only a receiver has the decoder.
+    rig.load("mkv-sounds.mka", |request| request.audio_ordinal = Some(3));
+    if let Some(lacks) = rig.lacks {
+        println!("skipped: {lacks}");
+        return;
+    }
+    rig.until("its end, or the refusal", ended);
+    assert_eq!(rig.engine.stats().audio_codec.as_deref(), Some("truehd"));
+    rig.load(BROKEN, |_| {});
+    assert!(!rig.until("the refusal", ended), "{:?}", rig.said);
+    // As the next one it leaves the one before to its end.
+    if rig.queues("song.flac", BROKEN) {
+        assert_eq!(rig.ends(), 0, "{:?}", rig.said);
+    }
+}
+
+#[test]
+fn a_jump_asked_for_as_it_opens_is_made() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    let opened = |rig: &Rig| rig.said.iter().any(|e| matches!(e, EngineEvent::Loaded { .. }));
+    for (file, to) in [("mkv-h264.mkv", 1500), (MINUTE, 20_000), ("hls-ts/index.m3u8", 1500)] {
+        for wait in [0, 5, 10, 20, 40, 80, 160] {
+            for plays in [true, false] {
+                rig.load(file, |request| request.autoplay = plays);
+                if let Some(lacks) = rig.lacks {
+                    println!("skipped: {lacks}");
+                    return;
+                }
+                rig.until("the file", opened);
+                std::thread::sleep(Duration::from_millis(wait));
+                rig.engine.seek(to);
+                if !plays {
+                    std::thread::sleep(Duration::from_millis(300));
+                    let at = rig.engine.position_ms();
+                    assert!(at.abs_diff(to) < 100, "{file} after {wait} stands at {at}");
+                    rig.engine.play();
+                }
+                past(&mut rig, to + 300);
+                let at = rig.engine.position_ms();
+                assert!(at < to + 1500, "{file} after {wait} is at {at}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_speed_changed_beside_a_jump_plays_on() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    for (file, to) in [("mkv-h264.mkv", 2000), ("song.flac", 1800), (MINUTE, 58_800)] {
+        for wait in [0, 10, 20, 30, 50] {
+            for jumps_first in [true, false] {
+                rig.load(file, |_| ());
+                if !rig.plays(file) {
+                    return;
+                }
+                for jumps in [jumps_first, !jumps_first] {
+                    if jumps {
+                        rig.engine.seek(to);
+                    } else {
+                        assert!(rig.engine.set_rate(1.5));
+                    }
+                    std::thread::sleep(Duration::from_millis(wait));
+                }
+                past(&mut rig, to + 400);
+            }
+        }
+    }
+}
+
+#[test]
+fn what_a_jump_past_the_end_ends_plays_again_and_the_next_opens() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    for file in ["mkv-h264.mkv", "song.flac"] {
+        rig.load(file, |_| ());
+        if !rig.plays(file) {
+            return;
+        }
+        rig.engine.seek(60_000);
+        assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)));
+        rig.engine.play();
+        rig.until("the start", |rig| rig.engine.reported_ms().is_some_and(|at| at < 1000));
+        past(&mut rig, 500);
+    }
+    // Opened past its end as well, as one is that was left there.
+    rig.load("mkv-h264.mkv", |request| request.start_ms = 60_000);
+    assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)));
+    rig.load("mkv-h264.mkv", |_| ());
+    assert!(rig.plays("the next"));
 }
 
 #[test]

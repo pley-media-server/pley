@@ -7,8 +7,8 @@ use pley_demux::Ticks;
 use windows::Foundation::{Size, TimeSpan, TypedEventHandler};
 use windows::Media::Playback::{
     CurrentMediaPlaybackItemChangedEventArgs, MediaPlaybackItem, MediaPlaybackItemChangedReason,
-    MediaPlaybackItemFailedEventArgs, MediaPlaybackList, MediaPlaybackSession, MediaPlaybackState, MediaPlayer,
-    MediaPlayerError, MediaPlayerFailedEventArgs, MediaPlayerSurface,
+    MediaPlaybackItemErrorCode, MediaPlaybackItemFailedEventArgs, MediaPlaybackList, MediaPlaybackSession,
+    MediaPlaybackState, MediaPlayer, MediaPlayerError, MediaPlayerFailedEventArgs, MediaPlayerSurface,
 };
 use windows::UI::Composition::{Compositor, ICompositionSurface};
 use windows::core::{HRESULT, IInspectable, Ref, Result};
@@ -22,12 +22,14 @@ pub enum Event {
     Jumped,
     /// It went on to the next song of its row.
     WentOn,
-    /// The next song of its row can't be opened.
-    NextFailed,
+    /// This song of its row can't be played, be it the one that is on or the next.
+    SongFailed(MediaPlaybackItem, MediaPlayerError, HRESULT),
 }
 
 /// Numbers the sources of all players.
 static SOURCE: AtomicU64 = AtomicU64::new(1);
+/// The number events have that a source tells after it was left.
+const LEFT: u64 = 0;
 
 pub struct Seat {
     pub player: MediaPlayer,
@@ -100,12 +102,17 @@ impl Seat {
                 Ok(())
             },
         ))?;
-        let (tell, first) = (self.tell.clone(), item.clone());
+        let tell = self.tell.clone();
+        // The player itself says nothing of a song in a row.
         row.ItemFailed(&TypedEventHandler::new(move |_, args: Ref<MediaPlaybackItemFailedEventArgs>| {
-            // The player itself tells of the first.
-            if args.ok()?.Item()? != first {
-                tell(Event::NextFailed);
-            }
+            let args = args.ok()?;
+            let error = args.Error()?;
+            let kind = match error.ErrorCode()? {
+                MediaPlaybackItemErrorCode::NetworkError => MediaPlayerError::NetworkError,
+                MediaPlaybackItemErrorCode::SourceNotSupportedError => MediaPlayerError::SourceNotSupported,
+                _ => MediaPlayerError::DecodingError,
+            };
+            tell(Event::SongFailed(args.Item()?, kind, error.ExtendedError()?));
             Ok(())
         }))?;
         self.source.store(SOURCE.fetch_add(1, Ordering::SeqCst), Ordering::SeqCst);
@@ -142,14 +149,19 @@ impl Seat {
         self.row.as_ref().and_then(|row| row.CurrentItem().ok()).is_some_and(|on| on == *item)
     }
 
-    /// Whether the source numbered `source` is the one it has.
+    /// Whether it is paused, be it by the system.
+    pub fn is_paused(&self) -> bool {
+        self.playing.PlaybackState() == Ok(MediaPlaybackState::Paused)
+    }
+
+    /// Whether the source numbered `source` is the one it has: not the last one, once it was left.
     pub fn has(&self, source: u64) -> bool {
-        self.source.load(Ordering::SeqCst) == source
+        source != LEFT && self.source.load(Ordering::SeqCst) == source
     }
 
     /// Stops, the picture staying. Its events are nobody's any more.
     pub fn leave(&self) {
-        self.source.store(0, Ordering::SeqCst);
+        self.source.store(LEFT, Ordering::SeqCst);
         let _ = self.player.Pause();
     }
 
