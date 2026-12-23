@@ -67,10 +67,17 @@ In a player:
 
 | Button | What it does |
 |---|---|
+| D-pad or left stick, left and right | Choose where to go in the video, 10 seconds a press, faster the longer it is held |
 | Triggers | Go back and on, as ◀◀ and ▶▶ do on a TV's remote |
 | Left bumper | The start of the video or chapter, the previous song; on Live TV, a channel down |
 | Right bumper | The next episode, or a movie's next chapter; the next song; on Live TV, a channel up |
 | View | Shows and hides the controls; on Live TV, the channel list |
+
+The time and the picture where the video would go show over the scrubber. A
+goes there; without it, the video goes by itself 5 seconds after the last
+press, or after a held button is let go. Until then B stays where it was,
+and up opens the chapters at that spot. The triggers and bumpers don't wait
+for A.
 
 While Pley's own keyboard is open, X deletes and Y types a space. The globe
 key opens the Xbox's keyboard, which writes every language.
