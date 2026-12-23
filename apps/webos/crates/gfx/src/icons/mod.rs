@@ -86,6 +86,7 @@ pub const ALL: &[Icon] = &[
     Icon::Repeat1,
     Icon::Rewind,
     Icon::RotateCcw,
+    Icon::RotateCw,
     Icon::Save,
     Icon::Search,
     Icon::Server,
