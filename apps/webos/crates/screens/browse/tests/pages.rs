@@ -168,7 +168,7 @@ fn a_music_playlist_opens_the_album_of_the_entry_played() {
 #[test]
 fn down_from_the_library_tab_reaches_the_sort_chip() {
     let mut app = TestApp::start();
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     let first = app.id(&[]).with(("grid", 0u64)).with(0u64);
     assert!(app.until(|a| a.focused() == Some(first)));
     // Right along the grid's first row, then Up twice: the chips, then the tab shown.
@@ -243,7 +243,7 @@ fn add_to_playlist_scrolls_to_every_playlist() {
 #[test]
 fn a_library_lists_whole_and_sorts_from_its_panel() {
     let mut app = TestApp::start();
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     let first = app.id(&[]).with(("grid", 0u64)).with(0u64);
     assert!(app.until(|a| a.focused() == Some(first)), "the grid's first title takes focus");
     // The A–Z jump shows only once the whole listing is held: the head, then two pages of 1,000.
@@ -289,9 +289,24 @@ fn a_library_of_audiobooks_recommends_the_books_being_heard_which_can_leave() {
 }
 
 #[test]
+fn a_library_opens_on_recommended_then_on_the_tab_it_was_left_on() {
+    let mut app = TestApp::start();
+    let movies = Route::Library { id: ids::MOVIES, tab: None, sort: None };
+    app.open(movies.clone());
+    assert!(app.until(|a| a.shows("Recently Added")), "Recommended's rows, not the whole grid");
+    assert!(!app.shows("1,500 movies"));
+    // Up to the tabs, Right to Library.
+    press(&mut app, &[Key::Up, Key::Right, Key::Ok]);
+    assert!(app.until(|a| a.shows("1,500 movies")));
+    app.press(Key::Back);
+    app.open(movies);
+    assert!(app.until(|a| a.shows("1,500 movies")), "it didn't come back to the tab it was left on");
+}
+
+#[test]
 fn unwatched_counts_what_is_left() {
     let mut app = TestApp::start();
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     assert!(app.until(|a| a.shows("1,500 movies")));
     // Up to the chips, Right twice to Unwatched.
     press(&mut app, &[Key::Up, Key::Right, Key::Right, Key::Ok]);
@@ -306,7 +321,7 @@ fn times(app: &TestApp, text: &str) -> usize {
 #[test]
 fn resolution_and_dynamic_range_filter_from_the_filter_panel_and_badge_the_posters() {
     let mut app = TestApp::start();
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     assert!(app.until(|a| a.shows("1,500 movies")));
     // By title, the posters carry no quality badges, though the listing has each title's media.
     assert!(!app.shows("4K") && !app.shows("HDR"), "badges on a grid that isn't about quality");
@@ -325,7 +340,7 @@ fn resolution_and_dynamic_range_filter_from_the_filter_panel_and_badge_the_poste
     assert!(app.until(|a| times(a, "4K") > 1 && a.shows("HDR")), "no chip or no badges");
 
     // The view is kept: the library opens in it again.
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     assert!(app.until(|a| a.shows_part(" of 1,500 movies") && times(a, "4K") > 1), "the filter wasn't kept");
 
     // The chip opens its panel on the choice: All resolutions clears it, the badges go, and so
@@ -368,7 +383,7 @@ fn open_in(app: &mut TestApp, view: LibraryQuery) {
     assert!(app.until(|a| a.state.profile().is_some()), "no profile");
     let (server, profile) = (app.state.server().unwrap().to_string(), app.state.profile().unwrap());
     app.state.store().set(&keys::library_view(&server, profile, ids::MOVIES), &view).unwrap();
-    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
     assert!(app.until(|a| a.shows("Dolby Vision") && a.shows("No matches")), "the kept view didn't show");
     app.advance(0.5);
 }

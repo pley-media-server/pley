@@ -109,6 +109,8 @@ profile in use and goes back to the page. What differs on LG:
   the focused line while the rows slide under it. The pictures of what
   goes by load once the key is let go. With Reduce motion everything
   steps. Backdrops and details follow focus once it has rested 400 ms.
+- **A library opens** on Recommended the first time, then on the tab it
+  was left on.
 - **A held arrow stops at the end of a list**, where a press goes on, as
   in the Samsung app: a held Left stops at the start of a row, list or
   grid and only a press opens the rail; in a library's grid a held Up or
