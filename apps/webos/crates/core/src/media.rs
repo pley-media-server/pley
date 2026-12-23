@@ -136,6 +136,9 @@ pub enum EngineEvent {
     /// What [`PlayerEngine::queue_next`] or [`PlayerEngine::swap`] was given plays now, without a
     /// gap: positions and events are its own from here on.
     Next,
+    /// The sound plays at normal speed alone, whatever [`PlayerEngine::set_rate`] was told before
+    /// the engine knew it: it goes to a receiver as it is.
+    KeepsSpeed,
     /// The engine failed. `before_first_picture`: the load itself failed.
     Error {
         code: i32,

@@ -563,6 +563,11 @@ impl SimHandle {
         self.sim().can_rate = can;
     }
 
+    /// The sound of what opened turns out to play at normal speed alone.
+    pub fn keeps_speed(&self) {
+        self.sim().events.push_back(EngineEvent::KeepsSpeed);
+    }
+
     /// Whether it goes on into a source given ahead, as Xbox's engine does and LG's can't.
     pub fn set_can_queue(&self, can: bool) {
         self.sim().can_queue = can;

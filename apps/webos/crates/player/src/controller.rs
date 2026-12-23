@@ -1809,6 +1809,7 @@ impl PlaybackController {
                 self.view.buffered_end = Some(self.engine.position_ms() as i64 + ahead_ms as i64);
             }
             EngineEvent::Next => self.swapped(),
+            EngineEvent::KeepsSpeed => self.normal_speed_only(),
             EngineEvent::Ended => {
                 self.view.playing = false;
                 self.set_status(EngineStatus::Ended);
@@ -2719,10 +2720,18 @@ impl PlaybackController {
         }
     }
 
-    /// Plays what was just opened or switched to at the speed picked. Sound that a receiver decodes
-    /// may not play at any but the normal one: the title goes on at that, and says so.
+    /// Plays what was just opened or switched to at the speed picked, where its sound can.
     fn keep_speed(&mut self) {
         if self.state.speed != 1.0 && !self.engine.set_rate(self.state.speed) {
+            self.normal_speed_only();
+        }
+    }
+
+    /// The sound that plays, which a receiver decodes, plays at normal speed alone: the title goes on
+    /// at that, and says so.
+    fn normal_speed_only(&mut self) {
+        if self.state.speed != 1.0 {
+            self.engine.set_rate(1.0);
             self.state.speed = 1.0;
             self.notice(t!("player.speed.notOffered"));
         }

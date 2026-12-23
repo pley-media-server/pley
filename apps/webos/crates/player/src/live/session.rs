@@ -1171,7 +1171,7 @@ impl LiveSession {
                 self.waits();
                 self.watch_stall();
             }
-            EngineEvent::Next => {}
+            EngineEvent::Next | EngineEvent::KeepsSpeed => {}
             // A stream.ts that ends before it plays: its HLS now, not after the wait.
             EngineEvent::Ended if self.direct && !self.state.shown => {
                 self.on_engine_error(EngineError::Other { detail: t!("livetv.engine.directEnded").into() });
