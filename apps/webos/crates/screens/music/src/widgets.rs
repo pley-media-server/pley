@@ -106,7 +106,9 @@ pub struct Covers {
 impl Covers {
     /// Heads for `wanted`; call once a frame, before [`cover_well`] or [`faint_covers`] draws it.
     pub fn show(&mut self, ui: &mut Ui, id: Id, wanted: &Cover) {
-        if self.top.as_ref().is_none_or(|top| top.art != wanted.art) {
+        // Without a cover, two tracks differ in what their placeholders are drawn from.
+        let same = |top: &Cover| if wanted.art.is_empty() { top == wanted } else { top.art == wanted.art };
+        if !self.top.as_ref().is_some_and(same) {
             if wanted.art.is_empty() {
                 self.under = None;
             } else if let Some(top) = self.top.take().filter(|t| !t.art.is_empty() && self.fade >= 1.0) {
@@ -325,6 +327,10 @@ mod tests {
         wanted = cover("");
         let f = after!(0.0);
         assert!(pictures(&f).is_empty() && placeholder_shows(&f));
+        // The next without one has a placeholder of its own.
+        wanted.seed = "another".into();
+        after!(0.0);
+        assert_eq!(covers.top.as_ref(), Some(&wanted), "the track before kept its placeholder");
     }
 
     #[test]
