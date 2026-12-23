@@ -9,7 +9,8 @@ use pley_fixtures::{FixtureServer, Options};
 /// use. The server must live as long as the app.
 pub fn sign_in_to_fixtures(store: &Store, http: &Http) -> Result<FixtureServer, String> {
     // Tokens kept from an earlier run sign in again; the device grant asks for polls a second apart.
-    let options = Options { adopt_unknown_tokens: true, device_interval_secs: 1, ..Options::default() };
+    let options =
+        Options { adopt_unknown_tokens: true, device_interval_secs: 1, audiobooks: true, ..Options::default() };
     let server = FixtureServer::start_with(options).map_err(|e| format!("the fake server didn't start: {e}"))?;
     let url = server.url().to_string();
     log::info!("the fake server listens at {url}");

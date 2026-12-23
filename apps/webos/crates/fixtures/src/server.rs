@@ -247,6 +247,12 @@ impl Cx<'_> {
         matches!(self.query("summaries"), Some("1" | "true"))
     }
 
+    /// The app says it shows audiobooks (`X-Pley-Features: audiobooks`):
+    /// without it, its lists have none.
+    pub fn books(&self) -> bool {
+        self.req.header("x-pley-features").is_some_and(|f| f.split(',').any(|f| f.trim() == "audiobooks"))
+    }
+
     pub fn now(&self) -> i64 {
         self.shared.now()
     }
