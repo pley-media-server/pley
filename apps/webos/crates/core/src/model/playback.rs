@@ -114,8 +114,7 @@ pub struct PlaybackRequest {
     /// The remote's commands this player obeys; left out: none, only Stop.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<Control>,
-    /// Always a TV from this app: remotes tell the TVs among the user's devices by it. The server
-    /// names the TV from the `User-Agent`, webOS giving the app no name of the set's own.
+    /// Always a TV from this app: remotes tell the TVs among the user's devices by it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_kind: Option<DeviceKind>,
     #[serde(default, deserialize_with = "nd")]
