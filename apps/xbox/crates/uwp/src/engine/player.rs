@@ -726,8 +726,7 @@ impl Room {
             return Ok(false);
         };
         // A receiver takes one sound at a time, and nothing can be mixed into it.
-        let whole = |playing: &Playing| playing.audio.as_ref().is_some_and(|(_, a)| formats::passed_through(a.codec));
-        if whole(&beside.playing) || self.session.as_ref().is_some_and(|s| whole(&s.playing)) {
+        if beside.playing.passes_sound() || self.session.as_ref().is_some_and(|s| s.playing.passes_sound()) {
             return Ok(false);
         }
         // The display stays as it is: a change of modes is black. SDR shows right in all of them.

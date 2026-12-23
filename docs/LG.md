@@ -123,24 +123,26 @@ profile in use and goes back to the page. What differs on LG:
   grid's last row always stay.
 - **In the player** the keys follow the Samsung app's, but for when Left
   and Right seek: on LG they seek once let go rather than on OK, as the
-  TV's remote repeats a held key late and unevenly. With the controls
-  hidden, OK and Up show them on the scrubber and Down on Play/Pause. Left
-  and Right show them and step 10 s, and a held key scrubs faster the
-  longer it is held (from 20×, doubling every 1.5 s, up to a whole video
-  in 10 s), the scrubber gliding with every frame rather than jumping with
-  each of the remote's repeats. Presses add up and seek once, 400 ms after
-  the last is let go (OK seeks at once, and Back lets it go); a held key
-  seeks where it got to as soon as it is let go. The Play/Pause key only
-  plays or pauses. ◀◀ and ▶▶ (30 s) seek 400 ms after the last press. The
-  control row has no Back 10 or Forward 10, as in the Android TV app: Left
-  and Right seek. Up on the scrubber while a seek waits, or the Chapters
-  button, opens the chapters as a row of cards over it: Left and Right go
-  through them, OK goes to one, Down or Back closes them. As each item
-  begins playing, its title shows at the top for 4 s, unless Playback
-  details show there (Settings → Playback). Each stream's first picture
-  fades in from black over 200 ms, at once with Reduce motion. The media
-  keys act while a video starts, before its first picture, as in the
-  Android TV app; while an error shows, Stop is the only one that acts.
+  TV's remote repeats a held key late and unevenly
+  ([on Xbox](XBOX.md#controller) they wait for A, as on Android TV). With
+  the controls hidden, OK and Up show them on the scrubber and Down on
+  Play/Pause. Left and Right show them and step 10 s, and a held key
+  scrubs faster the longer it is held (from 20×, doubling every 1.5 s, up
+  to a whole video in 10 s), the scrubber gliding with every frame rather
+  than jumping with each of the remote's repeats. Presses add up and seek
+  once, 400 ms after the last is let go (OK seeks at once, and Back lets it
+  go); a held key seeks where it got to as soon as it is let go. The
+  Play/Pause key only plays or pauses. ◀◀ and ▶▶ (30 s) seek 400 ms
+  after the last press. The control row has no Back 10 or Forward 10, as
+  in the Android TV app: Left and Right seek. Up on the scrubber while a
+  seek waits, or the Chapters button, opens the chapters as a row of
+  cards over it: Left and Right go through them, OK goes to one, Down or
+  Back closes them. As each item begins playing, its title shows at the
+  top for 4 s, unless Playback details show there (Settings → Playback).
+  Each stream's first picture fades in from black over 200 ms, at once
+  with Reduce motion. The media keys act while a video starts, before
+  its first picture, as in the Android TV app; while an error shows,
+  Stop is the only one that acts.
 - **Up Next's countdown** is in Play now, as in the Android TV app: the
   button reads "Play now (7)" and a sweep crosses it from the left over
   the 10 s, under the label and inside the button's shape, full as the
@@ -381,10 +383,11 @@ A show's page and its episodes':
 - **Info** says, under How it plays, the server's Speed and beside it
   the TV's network speed: the fastest second of the last 10 s of what the
   TV's network interfaces received (`/proc/net/dev`, read at most once a
-  second while Info shows), as in the Samsung app, since LG's pipeline
-  doesn't say how fast its own downloads go. A stalling video whose server
-  keeps up has a network that can't carry it. Where the jail hides the
-  file, the row isn't shown.
+  second while Info or the readout shows), as in the Samsung app, since
+  LG's pipeline doesn't say how fast its own downloads go. The readout over
+  the picture (Settings → Playback details) says it beside the buffer. A
+  stalling video whose server keeps up has a network that can't carry it.
+  Where the jail hides the file, neither says it.
 
 ### Quality
 
@@ -483,7 +486,7 @@ and it comes and goes with `live_channels_changed` and
 - **The player:** Up and Down, CH+ and CH−, Next and Previous change
   channel within the category; digits tune a number. OK, the menu or the
   guide key opens the channel list beside the picture, which moves aside
-  to make room; holding OK shows the controls, as in the Samsung app:
+  to make room; holding OK shows the controls, as in the Android TV app:
   the channel list and the favorite at the left, and Info at the right
   end of their row, where the video player has it.
 - **Playback details:** Info in the controls opens the video player's

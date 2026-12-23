@@ -44,6 +44,20 @@ fn a_dolby_vision_profile_7_file_on_a_drive_plays_as_it_is() {
 }
 
 #[test]
+fn sound_a_receiver_decodes_stays_at_normal_speed_with_no_server_to_convert_it() {
+    let mut film = file();
+    film.streams[1].codec = "truehd".into();
+    let mut w = on_drive(film, &[]);
+    w.sim.set_passes(&["truehd"]);
+    w.start();
+    w.open();
+    w.c.set_speed(1.5);
+    w.settle();
+    assert_eq!((w.c.state().speed, w.fake.requests().len(), w.sim.loads().len()), (1.0, 1, 1));
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+}
+
+#[test]
 fn a_dolby_vision_mkv_on_a_tv_before_webos_25_asks_for_no_remux() {
     let mut w = on_drive(dv_file(8, "mkv"), &["mp4", "ts"]);
     w.start();

@@ -20,15 +20,32 @@ pub struct Output {
 }
 
 impl Output {
+    /// The mode `now` with the range the TV is sent, for the lines over the picture:
+    /// "3840×2160 at 23.976 Hz · HDR10".
+    pub fn display(&self, now: Option<Mode>) -> Option<String> {
+        let ((_, sent), now) = (self.ranges?, now?);
+        Some(format!("{} · {}", mode_name(now), range_name(sent)))
+    }
+
+    /// Who decodes the sound: "Passed through as TrueHD".
+    pub fn decoded(&self) -> Option<String> {
+        self.sound.map(|codec| {
+            if formats::passed_through(codec) {
+                t!("player.info.passedThrough", codec = codec_label(formats::audio_name(codec)))
+            } else {
+                t!("player.info.decodedHere").into()
+            }
+        })
+    }
+
     /// Labels and values, in the order of Android TV's, on a TV in the mode `now`: none on a
     /// computer, whose screen says nothing of itself.
     pub fn lines(&self, now: Option<Mode>) -> Vec<(String, String)> {
         let mut lines = Vec::new();
         if let (Some((held, sent)), Some(now)) = (self.ranges, now) {
-            let mode = t!("player.info.displayMode", width = now.width, height = now.height, hz = hertz(now.hz));
             let switched = self.before.is_some_and(|before| before != now);
             let why = if switched { t!("player.info.displaySwitched") } else { t!("player.info.displayKept") };
-            lines.push((t!("player.info.display").into(), format!("{mode} · {why}")));
+            lines.push((t!("player.info.display").into(), format!("{} · {why}", mode_name(now))));
             let hdr = match (dynamic_range_label(Some(held), None, None, None, None, None), sent) {
                 (None, _) => t!("player.info.hdrSdr").into(),
                 (Some(held), Range::Sdr) => t!("player.info.hdrUnsupported", range = held),
@@ -36,16 +53,14 @@ impl Output {
             };
             lines.push((t!("player.info.hdrOutput").into(), hdr));
         }
-        if let Some(codec) = self.sound {
-            let decoded = if formats::passed_through(codec) {
-                t!("player.info.passedThrough", codec = codec_label(formats::audio_name(codec)))
-            } else {
-                t!("player.info.decodedHere").into()
-            };
-            lines.push((t!("player.info.audioOutput").into(), decoded));
-        }
+        lines.extend(self.decoded().map(|decoded| (t!("player.info.audioOutput").into(), decoded)));
         lines
     }
+}
+
+/// "3840×2160 at 23.976 Hz".
+fn mode_name(mode: Mode) -> String {
+    t!("player.info.displayMode", width = mode.width, height = mode.height, hz = hertz(mode.hz))
 }
 
 /// "23.976", "60"; "23,976" in French.
@@ -102,7 +117,23 @@ mod tests {
     fn sound_alone_and_a_computers_screen() {
         let song = Output { sound: Some(AudioCodec::TrueHd), ..Output::default() };
         assert_eq!(lines(&song, Some(mode(60.0, false))), ["Audio output: Passed through as TrueHD"]);
+        assert_eq!(song.display(Some(mode(60.0, false))), None);
         let video = Output { ranges: Some((DynamicRange::Sdr, Range::Sdr)), sound: None, ..Output::default() };
         assert!(lines(&video, None).is_empty());
+        assert_eq!((video.display(None), video.decoded()), (None, None));
+    }
+
+    #[test]
+    fn over_the_picture_the_display_s_mode_ends_with_what_it_is_sent() {
+        let video = Output {
+            before: None,
+            ranges: Some((DynamicRange::Hdr10Plus, Range::Hdr10)),
+            sound: Some(AudioCodec::Dts),
+        };
+        with_product(Product::Xbox, || {
+            let shown = video.display(Some(mode(23.976_02, true)));
+            assert_eq!(shown.as_deref(), Some("3840×2160 at 23.976 Hz · HDR10"));
+            assert_eq!(video.decoded().as_deref(), Some("Passed through as DTS"));
+        });
     }
 }

@@ -221,6 +221,10 @@ impl PlayerEngine for XboxEngine {
         true
     }
 
+    fn speeds_passed_sound(&self) -> bool {
+        false
+    }
+
     fn select_audio(&mut self, ordinal: usize) -> bool {
         let there = {
             let view = self.shared.view();
@@ -257,7 +261,13 @@ impl PlayerEngine for XboxEngine {
     }
 
     fn swap(&mut self, next: Option<LoadRequest>) -> bool {
-        if !self.engines.two || self.feed().is_none() {
+        let Some(feed) = self.feed().filter(|_| self.engines.two) else { return false };
+        // A receiver takes one sound at a time: a stream with such a sound, or after one, is loaded
+        // in the last one's place at once, rather than once this found out.
+        let passed = |req: &LoadRequest| {
+            feed.playing().passes_sound() || req.audio.as_ref().is_some_and(|a| formats::passed_by_name(&a.codec))
+        };
+        if next.as_ref().is_some_and(passed) {
             return false;
         }
         let next = next.map(|req| self.open(req, true));
@@ -296,7 +306,12 @@ impl PlayerEngine for XboxEngine {
         // As the TV is now: its mode may be another than the one the video asked for.
         let now = self.engines.display.modes().now;
         let view = self.shared.view();
-        EngineStats { extra: view.output.lines(now), ..view.stats.clone() }
+        EngineStats {
+            display: view.output.display(now),
+            audio_output: view.output.decoded(),
+            extra: view.output.lines(now),
+            ..view.stats.clone()
+        }
     }
 
     fn network_bps(&self) -> Option<u64> {

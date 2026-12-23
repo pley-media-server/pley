@@ -40,6 +40,7 @@ describes how they are made.
 - The Subtitles panel offers size, background, font and position only for
   text subtitles.
 - Skip Intro makes way for the chapters' cards.
+- Playback details over the picture show the TV's network speed too.
 - Shuffle's button shows when it is on.
 - Home's backdrop and title follow the tile you move to at once.
 - A library opens on Recommended the first time.

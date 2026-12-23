@@ -11,7 +11,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use pley_core::Http;
-use pley_core::media::{EngineEvent, LoadRequest, MediaKind, PlayerEngine};
+use pley_core::media::{AudioFacts, EngineEvent, LoadRequest, MediaKind, PlayerEngine};
 use pley_uwp::{Engines, XboxEngine};
 use windows::Media::Devices::{AudioDeviceRole, MediaDevice};
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
@@ -323,6 +323,27 @@ fn a_next_stream_that_cant_be_opened_changes_nothing() {
     assert!(rig.engine.swap(Some(next)));
     assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
     assert!(!rig.heard(&EngineEvent::Next));
+}
+
+#[test]
+fn a_stream_with_sound_for_a_receiver_is_loaded_in_the_last_ones_place() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    assert!(!rig.engine.speeds_passed_sound());
+    let next = |codec: &str| {
+        let mut next = LoadRequest::new("http://127.0.0.1:1/next.mkv", MediaKind::File);
+        next.audio = Some(AudioFacts { codec: codec.into(), ..AudioFacts::default() });
+        Some(next)
+    };
+    // AAC, then TrueHD, by their places in the file.
+    for (sound, goes_on) in [(0, true), (3, false)] {
+        rig.load("mkv-sounds.mka", |request| request.autoplay = false);
+        assert!(rig.engine.select_audio(sound));
+        assert!(rig.until("the file", |rig| rig.said.iter().any(|e| matches!(e, EngineEvent::Loaded { .. }))));
+        assert_eq!(rig.engine.swap(next("aac")), goes_on, "sound {sound}");
+        assert!(!rig.engine.swap(next("truehd")), "sound {sound}");
+        assert!(rig.engine.swap(None), "sound {sound}");
+    }
 }
 
 impl Rig {

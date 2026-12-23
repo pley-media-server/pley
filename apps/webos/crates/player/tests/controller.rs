@@ -10,10 +10,11 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
+use pley_core::CapsReport;
 use pley_core::media::MediaKind;
 use pley_core::model::{
-    AudioChoice, ClientCaps, Control, DeviceKind, DynamicRange, ItemKind, ItemSummary, PlaybackMethod, PlaybackMode,
-    PlaybackRequest, ServerEvent, SubtitleResult, SubtitleTrack,
+    AudioChoice, ClientCaps, Control, DeviceKind, DynamicRange, ItemKind, ItemSummary, PlaybackInfo, PlaybackMethod,
+    PlaybackMode, PlaybackRequest, ServerEvent, SubtitleResult, SubtitleTrack,
 };
 use pley_core::store::FrameRateMatching;
 use pley_player::autoquality::Remembered;
@@ -943,13 +944,10 @@ fn dropped_frames_arent_counted_as_a_track_switch_drops_them() {
 }
 
 #[test]
-fn the_tvs_network_speed_is_read_for_info_alone_not_all_through_playback() {
+fn the_tvs_network_speed_is_read_for_playback_details_alone_not_all_through_playback() {
     let mut w = counting();
     w.drop_frames(10, 0);
     // The frames are sampled every 2 s; LG's network speed reads a file, so they leave it.
-    assert_eq!(w.sim.network_asks(), 0);
-    // Nor does Playback details' readout, which shows no network speed.
-    let _ = w.c.readout_stats();
     assert_eq!(w.sim.network_asks(), 0);
     let _ = w.c.engine_stats();
     assert_eq!(w.sim.network_asks(), 1);
@@ -1692,6 +1690,214 @@ fn sound_that_plays_at_normal_speed_alone_says_so() {
     w.advance(100);
     assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 2));
     assert_eq!(w.sim.commands().last().map(String::as_str), Some("rate 1"));
+}
+
+/// An episode whose first sound, TrueHD, a receiver decodes, and after it the same in AC-3, on an
+/// Xbox's engine: it goes to the receiver as it is at normal speed alone. The server converts it
+/// where the TrueHD isn't among what the TV plays.
+fn passed_through(more: impl Fn(&PlaybackRequest, &mut PlaybackInfo) + Send + Sync + 'static) -> World {
+    let mut film = file();
+    film.streams[1] = stream(1, "audio", "truehd", Some("eng"), true, |s| s.channels = Some(8));
+    film.streams[2] = stream(2, "audio", "ac3", Some("eng"), false, |s| s.channels = Some(6));
+    let mut detail = item(film);
+    detail.summary.kind = ItemKind::Episode;
+    let fake = Fake::new(detail, move |req| {
+        info(|i| {
+            i.audio_index = req.audio_index.or(Some(1));
+            if i.audio_index == Some(1) && !req.caps.plays_audio("truehd") {
+                i.session_id = "converted".into();
+                i.method = PlaybackMethod::Remux;
+                i.hls = true;
+                i.audio_converted = true;
+                i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+            }
+            more(req, i);
+        })
+    });
+    let mut w = World::new(fake, |env| {
+        let caps = ClientCaps {
+            audio_codecs: ["aac", "ac3", "truehd"].map(String::from).to_vec(),
+            audio_decode: ["aac", "ac3"].map(String::from).to_vec(),
+            audio_passthrough: vec!["truehd".into()],
+            ..lg()
+        };
+        env.caps = Arc::new(move || Some(CapsReport { caps: caps.clone(), ..CapsReport::default() }));
+    });
+    w.sim.set_passes(&["truehd", "dts"]);
+    w.sim.set_keeps_picture(true);
+    w.sim.set_can_swap(true);
+    w.start();
+    w.open();
+    w.fake.clear_calls();
+    w
+}
+
+/// The rates the engine was told, in order.
+fn rates(w: &World) -> Vec<String> {
+    w.sim.commands().into_iter().filter(|c| c.starts_with("rate")).collect()
+}
+
+#[test]
+fn another_speed_has_the_server_convert_sound_a_receiver_decodes_and_normal_passes_it_again() {
+    let mut w = passed_through(|_, _| ());
+    w.c.select_subtitle(Some(4));
+    w.advance(60_000);
+    let at = w.sim.position() as i64;
+    w.fake.hold_segments();
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.requests().len() == 2 && w.fake.calls().iter().any(|c| c.starts_with("HEAD")));
+    // The one playing plays on meanwhile, at its own speed; the speed picked shows.
+    assert_eq!((w.c.state().speed, w.sim.loads().len(), w.sim.playing()), (1.5, 1, true));
+    let asked = w.fake.requests()[1].clone();
+    assert!(!asked.caps.plays_audio("truehd") && asked.caps.plays_audio("ac3"), "{:?}", asked.caps.audio_codecs);
+    assert!(asked.caps.audio_passthrough.is_empty());
+    // The same sound at the same place, not the AC-3 beside it, though nobody picked it.
+    assert_eq!((asked.audio_index, asked.start_ms, asked.keep_previous), (Some(1), Some(at), true));
+    // A third speed meanwhile takes no other session.
+    w.c.set_speed(2.0);
+    w.settle();
+    assert_eq!(w.fake.requests().len(), 2);
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+    w.open();
+    let load = w.sim.loads()[1].clone();
+    assert_eq!((load.kind, load.start_ms as i64, load.audio), (MediaKind::Hls, at, None));
+    assert_eq!((w.c.state().speed, rates(&w).last().map(String::as_str)), (2.0, Some("rate 2")));
+    assert_eq!(selected(&w.c.state().audio), [Some(1)]);
+    assert_eq!(selected(&w.c.state().subtitles), [Some(4)]);
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+    let on = w.sim.position();
+    w.advance(1_000);
+    assert_eq!(w.sim.position(), on + 2_000, "it doesn't play at the speed picked");
+
+    // Another speed the converted sound plays at as it is.
+    w.c.set_speed(1.25);
+    w.settle();
+    assert_eq!((w.fake.requests().len(), w.c.state().speed), (2, 1.25));
+    // Back at Normal, the receiver gets the TrueHD again, from where it got to.
+    let at = w.sim.position() as i64;
+    w.c.set_speed(1.0);
+    w.settle();
+    w.open();
+    let asked = w.fake.requests()[2].clone();
+    assert!(asked.caps.plays_audio("truehd"));
+    assert_eq!((asked.audio_index, asked.start_ms, asked.keep_previous), (None, Some(at), true));
+    let load = w.sim.loads()[2].clone();
+    assert_eq!((load.kind, load.audio.map(|a| a.codec)), (MediaKind::File, Some("truehd".into())));
+    assert_eq!((w.c.state().speed, w.sim.loads().len()), (1.0, 3));
+    assert_eq!(selected(&w.c.state().subtitles), [Some(4)]);
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn a_speed_for_sound_the_tv_decodes_itself_takes_no_other_session() {
+    let mut w = passed_through(|_, _| ());
+    w.c.select_audio(2);
+    w.settle();
+    w.c.set_speed(1.5);
+    w.c.set_speed(1.0);
+    w.settle();
+    assert_eq!((w.fake.requests().len(), rates(&w)), (1, vec!["rate 1.5".to_string(), "rate 1".to_string()]));
+    // At another speed, the TrueHD picked comes converted at once.
+    w.c.set_speed(1.5);
+    w.c.select_audio(1);
+    w.settle();
+    let asked = w.fake.requests()[1].clone();
+    assert_eq!((asked.audio_index, asked.caps.plays_audio("truehd")), (Some(1), false));
+    w.advance(10_000);
+    assert!(w.sim.source().is_some_and(|url| url.ends_with("master.m3u8")), "{:?}", w.sim.source());
+    assert_eq!((w.c.state().speed, w.sim.playing()), (1.5, true));
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn normal_again_before_the_converted_sound_is_there_lets_that_go() {
+    let mut w = passed_through(|_, _| ());
+    w.fake.hold_segments();
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.calls().iter().any(|c| c.starts_with("HEAD")));
+    w.c.set_speed(1.0);
+    w.settle();
+    w.fake.release_segment();
+    w.advance(1_000);
+    assert_eq!((w.fake.requests().len(), w.sim.loads().len()), (2, 1), "what played wasn't left alone");
+    assert!(w.fake.calls().contains(&"delete converted".to_string()), "{:?}", w.fake.calls());
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    assert_eq!((w.c.state().speed, w.sim.playing()), (1.0, true));
+}
+
+#[test]
+fn a_server_that_cant_convert_the_sound_leaves_it_playing_at_normal_speed_and_says_so() {
+    // Away, and with every transcode taken: ending the file as it is would free none.
+    for away in [true, false] {
+        let mut w = passed_through(|_, _| ());
+        if away {
+            w.fake.set_down(true)
+        } else {
+            w.fake.set_busy(true)
+        }
+        w.c.set_speed(1.5);
+        w.settle();
+        assert_eq!((w.c.state().speed, w.sim.loads().len(), w.sim.playing()), (1.0, 1, true));
+        assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+        assert!(!w.c.state().reconnecting && w.c.state().phase == Phase::Playing);
+        assert!(w.fake.calls().iter().all(|c| !c.starts_with("delete")), "{:?}", w.fake.calls());
+        // Another time it can.
+        w.fake.set_down(false);
+        w.fake.set_busy(false);
+        w.c.set_speed(1.5);
+        w.settle();
+        w.open();
+        assert_eq!((w.c.state().speed, w.sim.loads().len()), (1.5, 2));
+    }
+}
+
+#[test]
+fn sound_the_server_sends_as_it_is_all_the_same_plays_at_normal_speed_and_says_so() {
+    let mut w = passed_through(|_, i| *i = info(|i| i.audio_index = Some(1)));
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    assert_eq!((w.fake.requests().len(), w.c.state().speed), (2, 1.0));
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+}
+
+#[test]
+fn a_quality_picked_at_another_speed_asks_for_sound_the_tv_decodes() {
+    let mut w = passed_through(|req, i| {
+        if req.max_bitrate.is_some() {
+            i.method = PlaybackMethod::Transcode;
+            i.hls = true;
+            i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+        }
+    });
+    w.fake.hold_segments();
+    // Asked for at Normal, and again as the speed is picked before it plays.
+    w.c.select_quality("4m");
+    w.until(|w| w.fake.requests().len() == 2);
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.requests().len() == 3);
+    w.fake.release_segment();
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+    w.open();
+    let asked: Vec<_> = w.fake.requests().iter().map(|r| (r.max_bitrate, r.caps.plays_audio("truehd"))).collect();
+    assert_eq!(asked, [(None, true), (Some(4000), true), (Some(4000), false)]);
+    assert_eq!(w.c.state().speed, 1.5);
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn the_next_title_starts_at_normal_speed_with_its_sound_passed_through() {
+    let mut w = passed_through(|_, _| ());
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    w.fake.set_next(Some(ItemSummary { id: 71, kind: ItemKind::Episode, ..ItemSummary::default() }));
+    w.c.play_next();
+    w.settle();
+    let asked = w.fake.requests().last().unwrap().clone();
+    assert_eq!((asked.item_id, asked.caps.plays_audio("truehd"), w.c.state().speed), (71, true, 1.0));
 }
 
 // ---- the subtitles' look, and the sound moved against the picture

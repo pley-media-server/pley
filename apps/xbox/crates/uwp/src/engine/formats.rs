@@ -212,6 +212,11 @@ pub fn passed_through(codec: AudioCodec) -> bool {
     matches!(codec, AudioCodec::TrueHd | AudioCodec::Dts)
 }
 
+/// [`passed_through`], of a codec by the server's name for it.
+pub fn passed_by_name(codec: &str) -> bool {
+    [AudioCodec::TrueHd, AudioCodec::Dts].into_iter().any(|c| audio_name(c).eq_ignore_ascii_case(codec))
+}
+
 /// Whether the system's player goes on into a song in this codec, or on from one, as if they were
 /// one piece. A second song in Vorbis it decodes as noise.
 pub fn joins(codec: AudioCodec) -> bool {
@@ -349,6 +354,12 @@ pub fn decoders() -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_servers_names_say_what_a_receiver_decodes() {
+        assert_eq!(["truehd", "dts", "DTS"].map(passed_by_name), [true; 3]);
+        assert_eq!(["ac3", "eac3", "aac", "flac", "opus", ""].map(passed_by_name), [false; 6]);
+    }
 
     #[test]
     fn wide_colors_that_dont_name_their_curve_are_hdr10() {

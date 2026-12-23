@@ -175,6 +175,12 @@ pub struct EngineStats {
     /// last ten, where the engine doesn't say how fast its own downloads go. None while unknown,
     /// and from [`PlayerEngine::stats`]: [`PlayerEngine::network_bps`] says it.
     pub network_bps: Option<u64>,
+    /// The mode the TV is in and the range it is sent, "3840×2160 at 23.976 Hz · HDR10", when the
+    /// engine can tell (LG's pipeline can't).
+    pub display: Option<String>,
+    /// Who decodes the sound, "Passed through as TrueHD", when the engine can tell (LG's pipeline
+    /// can't).
+    pub audio_output: Option<String>,
     /// Anything else worth a line: label, value.
     pub extra: Vec<(String, String)>,
 }
@@ -191,6 +197,11 @@ pub trait PlayerEngine: Send {
     fn seek(&mut self, position_ms: u64);
     /// Plays at `rate` with sound; false when the engine can't.
     fn set_rate(&mut self, rate: f32) -> bool;
+    /// Whether sound that goes to a receiver as it is plays at other speeds than 1 too. Where it
+    /// doesn't, the server converts that sound for them.
+    fn speeds_passed_sound(&self) -> bool {
+        true
+    }
     /// Switches to the file's `ordinal`-th audio track; false when it can't.
     fn select_audio(&mut self, ordinal: usize) -> bool;
     /// Where the picture goes: none for the full screen, or a rectangle in dp

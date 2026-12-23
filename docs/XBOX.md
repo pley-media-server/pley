@@ -68,10 +68,17 @@ In a player:
 
 | Button | What it does |
 |---|---|
+| D-pad or left stick, left and right | Choose where to go in the video, 10 seconds a press, faster the longer it is held |
 | Triggers | Go back and on, as ◀◀ and ▶▶ do on a TV's remote |
 | Left bumper | The start of the video or chapter, the previous song; on Live TV, a channel down |
 | Right bumper | The next episode, or a movie's next chapter; the next song; on Live TV, a channel up |
 | View | Shows and hides the controls; on Live TV, the channel list |
+
+The time and the picture where the video would go show over the scrubber. A
+goes there; without it, the video goes by itself 5 seconds after the last
+press, or after a held button is let go. Until then B stays where it was,
+and up opens the chapters at that spot. The triggers and bumpers don't wait
+for A.
 
 While Pley's own keyboard is open, X deletes and Y types a space. The globe
 key opens the Xbox's keyboard, which writes every language.
@@ -107,8 +114,10 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 - **Dolby Vision** (Settings → Playback, with a TV that shows it): off, it
   plays as HDR10.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
-  are for a receiver that takes them from the console. Such sound plays at
-  normal speed only.
+  are for a receiver that takes them from the console. A receiver plays
+  them at normal speed only, so at another speed the server converts the
+  sound, and at Normal the receiver gets it again; from a USB drive, such
+  sound stays at Normal.
 - **Language**: Automatic is the console's own language.
 
 ### Videos on a USB drive
@@ -175,19 +184,23 @@ shows the report.
   FFmpeg's was reported to play without sound on an Xbox.
 - **Subtitles:** the app draws them all, as on LG.
 
-A change of quality or of audio track keeps the picture on screen, so
-Automatic goes both down and back up ([QUALITY.md](QUALITY.md)). From the
-Xbox One X on, a new quality opens beside the old one, and playback goes on
-into it without a break. On the One and One S, which have little to spare
-beside one video, the last picture stays, without sound, while the new
-stream loads; so it does on every console while a receiver gets TrueHD or
-DTS. A change from SDR to HDR is black for a moment, as the TV changes its
-mode. A file that drops over 1 % of its frames in 10 seconds, or 10 in a
-row, is converted instead.
+A change of quality or of audio track, or a speed that has the sound
+converted, keeps the picture on screen, so Automatic goes both down and
+back up ([QUALITY.md](QUALITY.md)). From the Xbox One X on, a new quality
+opens beside the old one, and playback goes on into it without a break. On
+the One and One S, which have little to spare beside one video, the last
+picture stays, without sound, while the new stream loads; so it does on
+every console while a receiver gets TrueHD or DTS. A change from SDR to HDR
+is black for a moment, as the TV changes its mode. A file that drops over
+1 % of its frames in 10 seconds, or 10 in a row, is converted instead.
 
 **Playback details** add the mode the TV is in and whether the video changed
 it, the HDR it is sent, whether the Xbox decodes the sound or a receiver
-does, and how fast the player's downloads come in.
+does, and how fast the player's downloads come in. The lines over the
+picture say so too: the display's mode ends with what the TV is sent
+(HDR10, Dolby Vision or SDR), the sound's line with who decodes it, and the
+buffer's with the download speed. Windows doesn't say which decoder plays a
+video, so they don't name it.
 
 Songs follow each other without a gap in FLAC, ALAC, WAV, AAC and Opus. MP3
 leaves a hundredth of a second between them, and any other format a short
