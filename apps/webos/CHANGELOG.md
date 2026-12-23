@@ -43,6 +43,7 @@ describes how they are made.
   subtitles and chapters.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
+- Now Playing's buttons are level with Play.
 
 ## [0.1.27] - 2026-12-22
 

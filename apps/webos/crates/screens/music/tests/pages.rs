@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::TestApp;
 use pley_base::product::with_product;
-use pley_base::{Key, Product};
+use pley_base::{Cmd, Icon, Key, Product};
 use pley_core::model::{BookQueue, ProgressReport, ProgressState, parts_of};
 use pley_fixtures::{CastBody, Mode, ServerEvent, ids};
 use pley_music::{book_now, play_book};
@@ -151,6 +151,28 @@ fn leaving_now_playing_stops_the_music() {
     app.shell.navigate(NavCommand::Reset(Route::Home), &mut app.state, &mut app.ui);
     app.frame(Vec::new());
     assert!(app.music().is_none(), "the music played on behind Home");
+}
+
+/// The middle of `icon` on the screen, down it.
+fn middle(app: &TestApp, icon: Icon) -> f32 {
+    let drawn = app.list.cmds.iter().find_map(|c| match c {
+        Cmd::Icon { rect, icon: i, .. } if *i == icon => Some(rect.center().y),
+        _ => None,
+    });
+    drawn.unwrap_or_else(|| panic!("no {icon:?} on the page"))
+}
+
+#[test]
+fn now_playings_buttons_are_level_with_its_play_button() {
+    let mut app = TestApp::start();
+    album(&mut app, None);
+    app.press(Key::Ok);
+    assert!(playing(&mut app));
+    app.advance(1.0);
+    let play = middle(&app, Icon::Pause);
+    for icon in [Icon::Shuffle, Icon::SkipBack, Icon::SkipForward, Icon::Repeat] {
+        assert_eq!(middle(&app, icon), play, "{icon:?} isn't level with Pause");
+    }
 }
 
 #[test]

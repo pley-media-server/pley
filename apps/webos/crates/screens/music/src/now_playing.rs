@@ -42,14 +42,15 @@ const THUMB: f32 = 10.0;
 const THUMB_FOCUSED: f32 = 12.0;
 const RING_GAP: f32 = 1.0;
 const RING: f32 = 2.0;
-/// The controls' row: 64 dp and the round buttons' labels; the round buttons 8 dp down, 16 apart.
-const CONTROLS_HEIGHT: f32 = 64.0 + theme::BUTTON_LABEL_ROOM;
+/// The controls' row: Play/Pause and the round buttons' labels; the round buttons 16 apart, as far
+/// down as puts their middles at its middle (`BESIDE_PLAY`).
+const CONTROLS_HEIGHT: f32 = PLAY + theme::BUTTON_LABEL_ROOM;
 const CONTROLS_GAP: f32 = 16.0;
-const ROUND_DROP: f32 = 8.0;
+const ROUND_DROP: f32 = (PLAY - theme::BUTTON_HEIGHT) / 2.0;
 /// Between the cover and a button's label.
 const COVER_GAP: f32 = 4.0;
-const PLAY: f32 = 64.0;
-const PLAY_GLYPH: f32 = 32.0;
+const PLAY: f32 = 56.0;
+const PLAY_GLYPH: f32 = 28.0;
 /// Queue lines drawn beyond the box's edges.
 const QUEUE_OVERSCAN: usize = 3;
 /// How far from the line focused last frame the focused line is looked for first.
@@ -430,7 +431,7 @@ fn scrubber(ui: &mut Ui, rect: Rect, position: i64, duration: i64, buffered: i64
     }
 }
 
-/// Play/Pause: a 64 dp circle with a 32 dp glyph (`PlayPause`); true when selected.
+/// Play/Pause: a 56 dp circle with a 28 dp glyph (`PlayPause`); true when selected.
 fn play_pause(ui: &mut Ui, id: Id, rect: Rect, pause: bool) -> bool {
     // Audio Guidance names it by what it does, as the round buttons beside it are named by their
     // labels.
