@@ -348,8 +348,10 @@ pub async fn stream(
     tokio::spawn({
         let ended = ended.clone();
         async move {
+            // However the check ends, the stream does.
+            let _ends = ended.clone().drop_guard();
             tokio::select! {
-                () = no_longer_allowed(state, user, token) => ended.cancel(),
+                () = no_longer_allowed(state, user, token) => {}
                 () = ended.cancelled() => {}
             }
         }
