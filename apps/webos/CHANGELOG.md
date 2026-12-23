@@ -30,6 +30,8 @@ describes how they are made.
 - Shuffle's button shows when it is on.
 - Home's backdrop and title follow the tile you move to at once.
 - A library opens on Recommended the first time.
+- In Now Playing, the cover and the title change smoothly from one track to
+  the next.
 - A track that can't be played says so for 5 seconds, then the next one
   plays.
 - Music that was playing when the TV closed the app waits in Now Playing,

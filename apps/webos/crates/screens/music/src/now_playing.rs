@@ -2,7 +2,9 @@
 //! behind the page; the cover; the title, "Artist · Album" and a status line; the scrubber with
 //! its times; Shuffle, Previous, Play/Pause, Next and Repeat; and the queue, "Up next". A book has
 //! the chapter playing for its title, and back 15 seconds, Previous, Play/Pause, Next, forward 30
-//! and Speed, as audiobook apps do.
+//! and Speed, as audiobook apps do. As the track changes, the cover stays until the next one fades
+//! in over it ([`Covers`]), and the title and the line under it give way to the next track's
+//! ([`Words`]).
 //! Focus starts on Play/Pause. The scrubber takes Left and Right (10 s) and OK (play or pause);
 //! the remote's media keys work anywhere on the page. On an Xbox the music plays on when the page
 //! is left; on an LG TV it stops (the shell's `apply`).
@@ -10,7 +12,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use pley_base::{Icon, ImageRequest, Key, MarkGlyph, Point, Rect, Size, TextOpts};
+use pley_base::{Icon, Key, Point, Rect, Size, TextOpts};
 use pley_core::format::format_clock;
 use pley_core::model::ItemSummary;
 use pley_i18n::t;
@@ -20,11 +22,11 @@ use pley_player::speed::speed_value;
 use pley_shell::{AppCx, Chrome, Screen};
 use pley_ui::theme::focus::{self, ControlLook};
 use pley_ui::theme::{self, radius};
-use pley_ui::{Dir, Dirs, Edge, FocusOpts, Group, Id, Ui, nudge};
+use pley_ui::{Dir, Dirs, Easing, Edge, FocusOpts, Group, Id, Motion, Ui, nudge};
 
 use crate::pages::{self, QUEUE_LINE, QUEUE_PITCH, SEEK_STEP_MS};
 use crate::player::{self, MusicPlayer};
-use crate::widgets::{FAINT_ART_PX, art_well, faint_art, message, register};
+use crate::widgets::{Cover, Covers, FAINT_ART_PX, cover_well, faint_covers, message, register};
 
 /// The cover: 300 dp at (96, 58), 8 dp corners; the column 32 dp to its right, to the safe edge.
 const ART: Rect = Rect::new(theme::GUTTER, 58.0, 300.0, 300.0);
@@ -72,14 +74,10 @@ fn play_look() -> ControlLook {
 /// What the page shows of a track that changes only with the track, or a book's chapter.
 struct TrackArt {
     key: TrackKey,
-    faint: Vec<ImageRequest>,
-    cover: Vec<ImageRequest>,
+    faint: Cover,
+    cover: Cover,
     title: String,
     byline: String,
-    /// What picks the placeholder's gradient: the album, else the title.
-    seed: String,
-    /// The glyph of the mark on the placeholder: the track's kind's.
-    mark: MarkGlyph,
 }
 
 /// The track, the chapter playing (and whether the chapters are read), and the pictures' widths.
@@ -88,17 +86,91 @@ type TrackKey = (i64, Option<usize>, u32, u32);
 impl TrackArt {
     fn new(cx: &AppCx, track: &ItemSummary, (title, byline): (String, String), key: TrackKey) -> TrackArt {
         let cover = pages::cover_of(track);
-        let at = |w: u32| cover.as_deref().and_then(|p| cx.image(p, w)).into_iter().collect();
+        let mark = track.kind.mark_glyph();
+        let at = |w: u32, seed: String| Cover {
+            art: cover.as_deref().and_then(|p| cx.image(p, w)).into_iter().collect(),
+            seed,
+            mark,
+        };
         TrackArt {
             key,
-            faint: at(key.2),
-            cover: at(key.3),
+            faint: at(key.2, title.clone()),
+            // The album picks the placeholder's gradient, else the title.
+            cover: at(key.3, track.parent_title.clone().unwrap_or_else(|| track.title.clone())),
             title,
             byline,
-            seed: track.parent_title.clone().unwrap_or_else(|| track.title.clone()),
-            mark: track.kind.mark_glyph(),
         }
     }
+}
+
+/// How the words change with the track (`TrackChange.kt`): the last one's fade out while the next
+/// one's come in from the side it is on in the queue, a tenth of their width; the rest of the
+/// column follows the title's height. In place with Reduce motion.
+const WORDS_OUT: f32 = 0.140;
+const WORDS_IN: f32 = 0.260;
+const WORDS_CHANGE: Motion = Motion::new(WORDS_OUT / 2.0 + WORDS_IN, Easing::LINEAR);
+const WORDS_SLIDE: f32 = COLUMN_W / 10.0;
+
+/// Where a change of words is `at` seconds in: how far the last words are out and the next ones in,
+/// each with its opacity and the share of [`WORDS_SLIDE`] left to go.
+fn change_at(at: f32) -> ((f32, f32), (f32, f32)) {
+    let out = (at / WORDS_OUT).clamp(0.0, 1.0);
+    let slid = (at / WORDS_IN).clamp(0.0, 1.0);
+    let seen = ((at - WORDS_OUT / 2.0) / WORDS_IN).clamp(0.0, 1.0);
+    ((1.0 - out, out.powi(3)), (seen, (1.0 - slid).powi(3)))
+}
+
+/// The title and the line under it, giving way to the next track's.
+#[derive(Default)]
+struct Words {
+    now: Option<(String, String)>,
+    /// The words before, while they leave.
+    last: Option<(String, String)>,
+    /// Where the track (or the chapter) is in the queue: the next one's words come from its side.
+    place: (usize, usize),
+    forward: bool,
+    changes: u32,
+}
+
+impl Words {
+    /// Draws the words of what is at `place` of the queue from `at` down; the height they take.
+    fn show(&mut self, ui: &mut Ui, id: Id, at: Point, place: (usize, usize), title: &str, byline: &str) -> f32 {
+        if self.now.as_ref().is_none_or(|(t, b)| t != title || b != byline) {
+            self.last = self.now.replace((title.to_owned(), byline.to_owned()));
+            // Words that change where they are (a book's chapters come) change in place.
+            if self.last.is_none() || self.place == place {
+                self.last = None;
+            } else {
+                self.forward = place >= self.place;
+                self.changes = self.changes.wrapping_add(1);
+            }
+        }
+        self.place = place;
+        let done = match &self.last {
+            Some(_) => ui.animate_from(id.with(("words", self.changes)), 0.0, 1.0, WORDS_CHANGE),
+            None => 1.0,
+        };
+        if done >= 1.0 {
+            self.last = None;
+        }
+        let ((out, left), (seen, to_go)) = change_at(done * WORDS_CHANGE.duration);
+        let side = if self.forward { WORDS_SLIDE } else { -WORDS_SLIDE };
+        let before = self.last.as_ref().map(|last| {
+            ui.opacity(out, |ui| ui.translate(Point::new(-side * left, 0.0), |ui| draw_words(ui, at, last)))
+        });
+        let Some(now) = &self.now else { return 0.0 };
+        let height = ui.opacity(seen, |ui| ui.translate(Point::new(side * to_go, 0.0), |ui| draw_words(ui, at, now)));
+        before.map_or(height, |before| height + (before - height) * to_go)
+    }
+}
+
+/// The title, up to two lines, and the line under it; the height they take.
+fn draw_words(ui: &mut Ui, at: Point, (title, byline): &(String, String)) -> f32 {
+    let title_opts = TextOpts::wrap(COLUMN_W, 2).balanced();
+    let y = ui.text(at, title, &theme::PAGE_TITLE, &title_opts, theme::fg()).h + 4.0;
+    let line = Point::new(at.x, at.y + y);
+    ui.text(line, byline, &theme::BODY_LARGE, &TextOpts::line(COLUMN_W), theme::muted());
+    y + theme::BODY_LARGE.line_height
 }
 
 /// What a queue line says, worked out once per queue.
@@ -112,6 +184,9 @@ struct QueueText {
 #[derive(Default)]
 pub struct NowPlayingScreen {
     art: Option<TrackArt>,
+    faint: Covers,
+    cover: Covers,
+    words: Words,
     queue: Vec<QueueText>,
     /// The music's version the queue's texts were checked at, and the queue they were made for.
     queue_version: Option<u64>,
@@ -191,17 +266,17 @@ impl Screen for NowPlayingScreen {
         self.queue_texts(m.version(), m.list());
         let Some(art) = self.art.take() else { return };
 
-        faint_art(ui, &art.faint, &art.title, FAINT);
-        art_well(ui, ART, &art.cover, &art.seed, art.mark, radius::DIALOG);
+        let changing = ui.id("change");
+        self.faint.show(ui, changing.with("faint"), &art.faint);
+        faint_covers(ui, &self.faint, FAINT);
+        self.cover.show(ui, changing.with("cover"), &art.cover);
+        cover_well(ui, ART, &self.cover, radius::DIALOG);
 
         // The title, the byline and the status line.
         let x = COLUMN_X;
         let mut y = ART.y;
-        let title_opts = TextOpts::wrap(COLUMN_W, 2).balanced();
-        y += ui.text(Point::new(x, y), &art.title, &theme::PAGE_TITLE, &title_opts, theme::fg()).h;
-        y += 4.0;
-        ui.text(Point::new(x, y), &art.byline, &theme::BODY_LARGE, &TextOpts::line(COLUMN_W), theme::muted());
-        y += theme::BODY_LARGE.line_height;
+        let place = (index, chapter.unwrap_or(0));
+        y += self.words.show(ui, changing, Point::new(x, y), place, &art.title, &art.byline);
         let (status, failed) = m.status();
         if !status.is_empty() {
             let color = if failed { theme::danger() } else { theme::subtle() };
@@ -444,4 +519,56 @@ fn play_pause(ui: &mut Ui, id: Id, rect: Rect, pause: bool) -> bool {
         ui.icon(glyph, if pause { Icon::Pause } else { Icon::Play }, s.content);
     });
     r.activated
+}
+
+#[cfg(test)]
+mod tests {
+    use pley_base::Cmd;
+    use pley_ui::testing::Harness;
+
+    use super::*;
+
+    /// The titles drawn and where along x, `secs` into the change to `title`.
+    fn drawn(h: &mut Harness, words: &mut Words, secs: f64, place: (usize, usize), title: &str) -> Vec<(String, f32)> {
+        let mut draw = |ui: &mut Ui| {
+            words.show(ui, Id::new("words"), Point::new(COLUMN_X, 58.0), place, title, "Artist");
+        };
+        h.idle(&mut draw);
+        h.wait(secs, &mut draw);
+        let f = h.idle(&mut draw);
+        let (mut titles, mut moved) = (Vec::new(), 0.0);
+        for c in &f.list.cmds {
+            match c {
+                Cmd::PushTransform { offset, .. } => moved = offset.x,
+                Cmd::PopTransform => moved = 0.0,
+                Cmd::Text { layout, origin, .. } if *layout.text != *"Artist" => {
+                    titles.push((layout.text.to_string(), origin.x + moved));
+                }
+                _ => {}
+            }
+        }
+        titles
+    }
+
+    #[test]
+    fn the_next_tracks_words_come_in_from_its_side() {
+        let (mut h, mut words) = (Harness::new(), Words::default());
+        let at = |name: &str| (name.to_string(), COLUMN_X);
+        assert_eq!(drawn(&mut h, &mut words, 0.0, (0, 0), "One"), [at("One")], "the first words are just there");
+
+        // On to the next: the last one's leave to the left as the next one's come from the right.
+        let on = drawn(&mut h, &mut words, 0.1, (1, 0), "Two");
+        assert_eq!(on.iter().map(|t| t.0.as_str()).collect::<Vec<_>>(), ["One", "Two"]);
+        assert!(on[0].1 < COLUMN_X && on[1].1 > COLUMN_X, "{on:?}");
+        assert_eq!(drawn(&mut h, &mut words, 0.5, (1, 0), "Two"), [at("Two")]);
+        // Back: the other way.
+        let back = drawn(&mut h, &mut words, 0.1, (0, 0), "One");
+        assert!(back[0].1 > COLUMN_X && back[1].1 < COLUMN_X, "{back:?}");
+        assert_eq!(drawn(&mut h, &mut words, 0.5, (0, 0), "One"), [at("One")]);
+
+        // Words that change where they are change in place, and so does everything with Reduce motion.
+        assert_eq!(drawn(&mut h, &mut words, 0.1, (0, 0), "One (live)"), [at("One (live)")]);
+        h.state.set_reduced_motion(true);
+        assert_eq!(drawn(&mut h, &mut words, 0.0, (1, 0), "Two"), [at("Two")]);
+    }
 }

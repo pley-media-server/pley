@@ -535,7 +535,9 @@ play, pause and Stop (which pauses), play/pause, next, previous, and ◀◀
 and ▶▶ 10 s.
 
 Now Playing has Shuffle, Previous, Play/Pause, Next and Repeat, which
-goes from the queue to the track to off. Each track plays in a session of
+goes from the queue to the track to off. As one track gives way to the
+next, the cover stays until the next one fades in over it, and the title
+and artist come in from the side the track is on in the queue. Each track plays in a session of
 its own, a repeated one too, and the next is asked for as the one before
 ends: LG's pipeline takes no second source, so there is no gapless
 playback. A track that can't be played says so for 5 seconds, counting
