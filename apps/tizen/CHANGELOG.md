@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- After the first sign-in on a TV, the app follows what changes on the server
+  at once, not only once it's opened again.
+
 ## [0.1.27] - 2026-12-22
 
 ### Fixed
