@@ -22,6 +22,7 @@ use pley_base::{Fetch, FetchError, ImageId, ImageProvider, ImageRequest, ImageSt
 
 use self::decode::Picture;
 use self::disk::DiskCache;
+use crate::gpu::Texture;
 
 /// How the picture cache is sized.
 #[derive(Clone, Debug)]
@@ -144,7 +145,7 @@ enum Entry {
 #[derive(Debug)]
 struct Resident {
     req: ImageRequest,
-    texture: glow::Texture,
+    texture: Texture,
     bytes: usize,
     last_used: u64,
 }
@@ -160,7 +161,7 @@ pub struct ImageCache {
     resident: HashMap<ImageId, Resident>,
     gpu_bytes: usize,
     /// Textures evicted or forgotten, for the renderer to delete.
-    dead: Vec<glow::Texture>,
+    dead: Vec<Texture>,
     next_id: u32,
     tick: u64,
     config: ImageCacheConfig,
@@ -291,7 +292,7 @@ impl ImageCache {
     }
 
     /// Records that `req`'s picture is on the GPU as `texture`.
-    pub(crate) fn install(&mut self, req: ImageRequest, texture: glow::Texture, width: u32, height: u32) -> ImageId {
+    pub(crate) fn install(&mut self, req: ImageRequest, texture: Texture, width: u32, height: u32) -> ImageId {
         let id = ImageId(self.next_id);
         self.next_id = self.next_id.wrapping_add(1).max(1);
         let bytes = width as usize * height as usize * 4;
@@ -304,7 +305,7 @@ impl ImageCache {
 
     /// A picture's texture and size, if it is on the GPU; records that it was
     /// drawn.
-    pub(crate) fn texture(&mut self, id: ImageId) -> Option<(glow::Texture, u32, u32)> {
+    pub(crate) fn texture(&mut self, id: ImageId) -> Option<(Texture, u32, u32)> {
         let tick = self.tick;
         let r = self.resident.get_mut(&id)?;
         r.last_used = tick;
@@ -317,7 +318,7 @@ impl ImageCache {
     /// Takes textures over the GPU budget out, least recently drawn first,
     /// never one drawn or asked for in this frame. Returns every texture the
     /// renderer must now delete.
-    pub(crate) fn evict(&mut self) -> Vec<glow::Texture> {
+    pub(crate) fn evict(&mut self) -> Vec<Texture> {
         if self.gpu_bytes > self.config.gpu_budget {
             let mut by_age: Vec<(u64, ImageId)> = self
                 .resident
@@ -548,8 +549,8 @@ mod tests {
         out
     }
 
-    fn tex(n: u32) -> glow::Texture {
-        glow::NativeTexture(NonZeroU32::new(n).unwrap())
+    fn tex(n: u32) -> Texture {
+        Texture(NonZeroU32::new(n).unwrap())
     }
 
     fn cache(server: Arc<FakeServer>, wakes: Arc<AtomicUsize>, config: ImageCacheConfig) -> ImageCache {

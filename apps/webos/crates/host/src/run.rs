@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use pley_base::time;
 use pley_base::{DisplayList, Point, PointerEvent, TextShaper, Tier};
 use pley_core::{Device, Http, Store, Tasks};
-use pley_gfx::{DiskCacheConfig, ImageCache, ImageCacheConfig, Renderer};
+use pley_gfx::{DiskCacheConfig, Gpu, ImageCache, ImageCacheConfig, Renderer};
 use pley_platform::{Platform, PlatformEvent};
 use pley_shell::{AppEvent, AppState, NavCommand, Route, Shell};
 use pley_text::{FontSet, TextEngine};
@@ -36,20 +36,20 @@ const EXIT_FLUSH: Duration = Duration::from_secs(1);
 pub fn assets_dir() -> PathBuf {
     let beside = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|d| d.join("assets")));
     match beside {
-        Some(dir) if cfg!(feature = "tv") || dir.join("fonts").is_dir() => dir,
+        Some(dir) if cfg!(feature = "packaged") || dir.join("fonts").is_dir() => dir,
         _ => repository_assets(),
     }
 }
 
 /// The repository's `apps/webos/assets`, for the simulator and the tests.
-#[cfg(not(feature = "tv"))]
+#[cfg(not(feature = "packaged"))]
 fn repository_assets() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets")
 }
 
-/// The TV's build never names this machine's folders (`cargo xtask check` fails on them): its
+/// A packaged build never names this machine's folders (`cargo xtask check` fails on them): its
 /// assets are beside the binary, else in the working folder.
-#[cfg(feature = "tv")]
+#[cfg(feature = "packaged")]
 fn repository_assets() -> PathBuf {
     PathBuf::from("assets")
 }
@@ -69,7 +69,7 @@ struct FrameCost {
     /// The display list's builds (one to three) and the time they took, in ms.
     builds: usize,
     build: f64,
-    /// The renderer's quads, then its GL calls, in ms.
+    /// The renderer's quads, then the GPU's calls, in ms.
     batch: f64,
     submit: f64,
     draw_calls: usize,
@@ -114,7 +114,7 @@ impl Stats {
             ms(|f| f.build),
             ms(|f| f.batch + f.submit)
         );
-        println!("  renderer's quads: {}; its GL calls: {}", ms(|f| f.batch), ms(|f| f.submit));
+        println!("  renderer's quads: {}; the GPU's calls: {}", ms(|f| f.batch), ms(|f| f.submit));
         let most = |of: fn(&FrameCost) -> usize| self.frames.iter().map(of).max().unwrap_or(0);
         let rebuilt = self.frames.iter().filter(|f| f.builds > 1).count();
         println!(
@@ -129,7 +129,7 @@ impl Stats {
         slowest.sort_by(|a, b| b.1.total().total_cmp(&a.1.total()));
         for (i, f) in slowest.into_iter().take(5) {
             println!(
-                "  frame {i}: {:.2} ms: {} build(s) {:.2} ms, quads {:.2} ms, GL {:.2} ms, {} draws, {} uploads ({} KiB)",
+                "  frame {i}: {:.2} ms: {} build(s) {:.2} ms, quads {:.2} ms, GPU {:.2} ms, {} draws, {} uploads ({} KiB)",
                 f.total(),
                 f.builds,
                 f.build,
@@ -176,20 +176,24 @@ fn first_pages(state: &AppState, asked: Option<&str>) -> Result<(Route, Option<R
     Ok(if route.is_rail_page() || start != Route::Home { (route, None) } else { (start, Some(route)) })
 }
 
-/// Runs `app` on `platform` until it is left or closed. `plug` plugs the drive in or pulls it out
-/// for the script's `drive:in` and `drive:out` (the simulator's drive; nothing on the TV).
-#[allow(clippy::too_many_arguments)]
-pub fn run(
-    app: &App,
-    mut platform: impl Platform,
-    device: Arc<dyn Device>,
-    store: Store,
-    http: Http,
-    args: &Args,
-    started: f64,
-    left: Arc<AtomicBool>,
-    plug: &dyn Fn(bool),
-) -> Result<(), String> {
+/// What the frame loop starts with.
+pub struct Start<'a> {
+    pub device: Arc<dyn Device>,
+    pub store: Store,
+    pub http: Http,
+    pub args: &'a Args,
+    /// When the app started, on its clock.
+    pub started: f64,
+    /// Set once the app is left by itself.
+    pub left: Arc<AtomicBool>,
+    /// Plugs the drive in or pulls it out for the script's `drive:in` and `drive:out` (the
+    /// simulator's drive; nothing elsewhere).
+    pub plug: &'a dyn Fn(bool),
+}
+
+/// Runs `app` on `platform`, drawing with `gpu`, until it is left or closed.
+pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Start) -> Result<(), String> {
+    let Start { device, store, http, args, started, left, plug } = start;
     let waker = platform.waker();
     let tier = args.tier.unwrap_or_else(|| device.tier());
     // This thread draws: the language it shows is the app's, on every thread.
@@ -210,8 +214,7 @@ pub fn run(
             std::thread::Builder::new().name("pley-fonts".into()).spawn(move || engine.fonts().index_system_fonts());
     }
     let (w, h) = platform.surface_size();
-    let mut renderer =
-        Renderer::new(platform.gl(), engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
+    let mut renderer = Renderer::new(gpu, engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
     let config = ImageCacheConfig {
         gpu_budget: gpu_budget(tier),
         disk: Some(DiskCacheConfig {

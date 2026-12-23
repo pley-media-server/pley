@@ -1,14 +1,15 @@
 //! What runs Pley for LG TV: the frame loop, the start on the TV and in the simulator, and the
 //! simulator's command line. The `pley` binary (pley-lg) runs it with every screen; each screen
-//! crate's `sim` example runs it with that crate's screens alone.
+//! crate's `sim` example runs it with that crate's screens alone. Pley for Xbox (`apps/xbox`) has a
+//! start of its own and runs the same frame loop ([`run::run`]).
 //!
 //! On a computer (the default `desktop` feature) it opens a window and plays the TV's part with a
 //! fake device; `--fixtures` starts the fake Pley server and signs in to it. On the TV (the `tv`
 //! feature) the window, the device and the media pipeline are `pley-webos`'s.
 
-mod args;
-mod logger;
-mod run;
+pub mod args;
+pub mod logger;
+pub mod run;
 mod script;
 #[cfg(feature = "desktop")]
 mod sim;
@@ -63,13 +64,15 @@ mod desktop {
 
     use pley_core::addresses::origin;
     use pley_core::{Device, Http, Store};
+    use pley_gfx::GlGpu;
     use pley_platform::Platform;
     use pley_platform::desktop::{DesktopOptions, DesktopPlatform};
 
     use crate::App;
     use crate::args::{Args, DriveArg};
+    use crate::logger;
+    use crate::run::{self, Start};
     use crate::sim::{SimDevice, sign_in_to_fixtures};
-    use crate::{logger, run};
 
     /// The simulator: a window, a fake TV keeping its data under `--data`, and the server asked for.
     pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
@@ -114,7 +117,9 @@ mod desktop {
         device.set_waker(platform.waker());
         let left = device.left();
         let plugged = device.clone();
-        run::run(app, platform, device, store, http, args, started, left, &move |on| plugged.plug(on))
+        let gpu = GlGpu::new(platform.gl()).map_err(|e| format!("no GL: {e}"))?;
+        let plug = move |on| plugged.plug(on);
+        run::run(app, platform, Box::new(gpu), Start { device, store, http, args, started, left, plug: &plug })
     }
 
     fn open_store(dir: PathBuf, durable: bool) -> Result<Store, String> {
