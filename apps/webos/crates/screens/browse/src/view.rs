@@ -162,10 +162,16 @@ pub fn tab_label(tab: LibraryTab) -> &'static str {
 }
 
 /// The tab a library opens on: the one asked for (See all asks for Library), else the one it was
-/// left on, else Recommended, its rows rather than the whole grid; one the library hasn't is
-/// Library.
-pub fn opening_tab(tabs: &[LibraryTab], asked: Option<LibraryTab>, kept: Option<LibraryTab>) -> LibraryTab {
-    let wanted = asked.or(kept).unwrap_or(LibraryTab::Recommended);
+/// left on, else Library when it was left sorted or filtered (`viewed`), else Recommended, its rows
+/// rather than the whole grid; one the library hasn't is Library.
+pub fn opening_tab(
+    tabs: &[LibraryTab],
+    asked: Option<LibraryTab>,
+    kept: Option<LibraryTab>,
+    viewed: bool,
+) -> LibraryTab {
+    let left = if viewed { LibraryTab::Library } else { LibraryTab::Recommended };
+    let wanted = asked.or(kept).unwrap_or(left);
     if tabs.contains(&wanted) { wanted } else { LibraryTab::Library }
 }
 
@@ -415,13 +421,15 @@ mod tests {
     }
 
     #[test]
-    fn libraries_open_on_the_tab_asked_then_kept_then_library() {
+    fn libraries_open_on_the_tab_asked_then_kept_then_the_one_they_were_left_in_a_view_of() {
         let movies = tabs_for(LibraryKind::Movies);
         let music = tabs_for(LibraryKind::Music);
-        assert_eq!(opening_tab(movies, None, None), LibraryTab::Recommended);
-        assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections)), LibraryTab::Collections);
-        assert_eq!(opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended)), LibraryTab::Library);
-        assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections)), LibraryTab::Library);
+        assert_eq!(opening_tab(movies, None, None, false), LibraryTab::Recommended);
+        assert_eq!(opening_tab(movies, None, None, true), LibraryTab::Library, "left sorted or filtered");
+        assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections), true), LibraryTab::Collections);
+        let see_all = opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended), false);
+        assert_eq!(see_all, LibraryTab::Library);
+        assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections), false), LibraryTab::Library);
         assert_eq!(tabs_for(LibraryKind::Audiobooks), music);
         assert_eq!(see_all_sort("recently_added:1"), Some(LibrarySort::Added));
         assert_eq!(see_all_sort("top_rated:1"), Some(LibrarySort::Rating));
