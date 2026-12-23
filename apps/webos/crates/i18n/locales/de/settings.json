@@ -96,6 +96,16 @@
     "subtitleBackground": "Untertitelhintergrund",
     "subtitleFont": "Untertitelschrift",
     "subtitlePosition": "Untertitelposition",
+    "banner": {
+      "label": "Banner auf Start",
+      "hint": "Empfohlene Titel oben auf der Startseite",
+      "resume": "Als Nächstes ansehen",
+      "resumeHint": "Der Titel, mit dem es weitergeht",
+      "featured": "Empfohlene Titel",
+      "featuredHint": "Neue Titel, deine Liste und Bestbewertetes im Wechsel",
+      "off": "Aus",
+      "offHint": "Start öffnet sich mit den Reihen"
+    },
     "reduceMotion": "Bewegung reduzieren",
     "reduceMotionHint": "Kein Zoomen, Gleiten oder Überblenden: Alles ändert sich an Ort und Stelle",
     "sizes": {

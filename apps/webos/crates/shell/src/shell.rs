@@ -488,10 +488,12 @@ impl Shell {
         if !video {
             pley_kit::theme_glow(ui);
         }
+        let covered = panel_open || asking || self.dimmed || self.notices.showing();
         let entry = &mut self.stack[top];
         let group = Group::free().edge(Dir::Left, Edge::Out);
         let modal = {
             let mut cx = AppCx::new(state, &mut self.requests, now);
+            cx.covered = covered;
             ui.group(entry.group_id(), group, |ui| entry.screen.ui(ui, &mut cx));
             entry.screen.modal()
         };

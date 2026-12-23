@@ -14,6 +14,8 @@ describes how they are made.
   and history, and a page for each book with how far you are, Play where
   you left off on any device, and its parts or chapters.
 - Show frame rate, in Settings → Diagnostics.
+- Home banner, in Settings → Subtitles and display: what to watch next, as
+  now, featured titles that take turns, or no banner.
 
 ### Changed
 

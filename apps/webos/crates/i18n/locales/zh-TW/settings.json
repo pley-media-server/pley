@@ -96,6 +96,16 @@
     "subtitleBackground": "字幕背景",
     "subtitleFont": "字幕字型",
     "subtitlePosition": "字幕位置",
+    "banner": {
+      "label": "首頁橫幅",
+      "hint": "在首頁頂部顯示精選內容",
+      "resume": "接下來看什麼",
+      "resumeHint": "可以接著看的內容",
+      "featured": "精選內容",
+      "featuredHint": "輪流顯示新內容、你的片單和評分最高的內容",
+      "off": "關",
+      "offHint": "首頁直接顯示各列內容"
+    },
     "reduceMotion": "減少動態效果",
     "reduceMotionHint": "無縮放、滑動或淡入淡出：內容原地變化",
     "sizes": {

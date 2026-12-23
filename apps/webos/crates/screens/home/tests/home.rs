@@ -4,9 +4,9 @@
 mod common;
 
 use common::TestApp;
-use pley_base::Key;
+use pley_base::{Key, Priority};
 use pley_core::model::ItemDetail;
-use pley_core::store::snapshot_keys;
+use pley_core::store::{HomeBanner, snapshot_keys};
 use pley_fixtures::{Mode, ids};
 use pley_home::HomeScreen;
 use pley_shell::{ITEM_TTL, Route};
@@ -309,4 +309,133 @@ fn the_heros_saved_details_show_while_the_server_is_away() {
     // The hero waits the moment they take to read: its buttons never show without them.
     assert!(app.until(|a| a.shows("Resume")), "no hero");
     assert!(app.shows(&rating), "the hero showed before its saved details");
+}
+
+/// Home with the banner featuring titles, and what it features: their ids, in turn.
+fn featuring() -> (TestApp, Vec<i64>) {
+    let mut app = TestApp::start();
+    app.state.update_settings(|s| s.home_banner = HomeBanner::Featured);
+    assert!(app.until(|a| a.shows("NEW IN MOVIES")), "Home features nothing");
+    // What is new is known at once; the top rated come after it.
+    assert!(app.until(|a| a.focused() == Some(resume(a))), "focus is on {:?}", app.focused());
+    let hubs = app.state.home().unwrap().to_vec();
+    let newest = hubs.iter().find(|h| h.key.starts_with("recently_added")).unwrap();
+    (app, newest.items.iter().map(|i| i.id).collect())
+}
+
+/// The title of the item `id`, from Home's rows.
+fn title(app: &TestApp, id: i64) -> String {
+    let hubs = app.state.home().unwrap();
+    hubs.iter().flat_map(|h| &h.items).find(|i| i.id == id).unwrap().title.clone()
+}
+
+#[test]
+fn the_banner_turns_to_the_next_title_and_starts_over_on_play() {
+    let (mut app, newest) = featuring();
+    let first = title(&app, newest[0]);
+    assert!(app.shows(&first));
+    // The next title's backdrop is on its way before its turn.
+    let shows = app.state.home().unwrap().iter().filter(|h| h.key.starts_with("recently_added")).nth(1).unwrap();
+    let next = format!("/items/{}/images/backdrop", shows.items[0].id);
+    assert!(app.images.requests().iter().any(|(r, p)| r.url.contains(&next) && *p == Priority::Prefetch));
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(app.id(&["hero", "info"])));
+    // A press starts the title's time over.
+    app.advance(8.0);
+    app.press(Key::Right);
+    let list = app.id(&["hero", "list"]);
+    assert_eq!(app.focused(), Some(list));
+    app.advance(8.0);
+    assert!(app.shows("NEW IN MOVIES"), "it turned before its time");
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(list), "Right left the last button");
+    app.advance(9.6);
+    assert!(!app.shows("NEW IN MOVIES") && app.shows("NEW IN TV SHOWS"), "it didn't turn to the next library's title");
+    assert_eq!(app.focused(), Some(resume(&app)));
+}
+
+#[test]
+fn the_dashes_turn_the_titles_and_down_goes_back_to_play() {
+    let (mut app, _) = featuring();
+    app.press(Key::Right);
+    app.press(Key::Up);
+    let dashes = app.id(&["hero", "dashes"]);
+    assert_eq!(app.focused(), Some(dashes), "Up from the buttons");
+    app.press(Key::Right);
+    assert!(app.shows("NEW IN TV SHOWS"), "Right didn't turn to the next title");
+    app.press(Key::Left);
+    assert!(app.shows("NEW IN MOVIES"), "Left didn't turn back");
+    app.press(Key::Ok);
+    assert!(app.shows("NEW IN TV SHOWS"), "OK didn't turn to the next title");
+    // The titles go on turning under them.
+    app.advance(9.6);
+    assert!(!app.shows("NEW IN TV SHOWS"));
+    assert_eq!(app.focused(), Some(dashes));
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(resume(&app)));
+}
+
+#[test]
+fn the_banner_has_top_rated_titles_among_the_new_ones() {
+    let (mut app, _) = featuring();
+    app.press(Key::Up);
+    // Left from the first is the last, a top rated title's place.
+    assert!(app.until(|a| {
+        a.press(Key::Left);
+        a.list.texts().any(|t| t.starts_with("TOP RATED IN "))
+    }));
+}
+
+#[test]
+fn the_banner_stands_still_in_the_rows_under_a_dialog_and_with_less_motion() {
+    let (mut app, _) = featuring();
+    app.press(Key::Down);
+    app.advance(12.0);
+    app.press(Key::Up);
+    assert!(app.shows("NEW IN MOVIES"), "it turned while focus was in the rows");
+    // "Exit Pley?" over the page: Back twice from the hero.
+    app.press(Key::Back);
+    app.press(Key::Back);
+    assert!(app.until(|a| a.shows("Exit Pley?")));
+    app.advance(12.0);
+    assert!(app.shows("NEW IN MOVIES"), "it turned under a dialog");
+    app.press(Key::Back);
+    app.ui.set_reduced_motion(true);
+    app.advance(12.0);
+    assert!(app.shows("NEW IN MOVIES"), "it turned with Reduce motion on");
+}
+
+#[test]
+fn the_banners_title_goes_on_my_list_and_off_it() {
+    let (mut app, newest) = featuring();
+    let path = format!("/api/watchlist/{}", newest[0]);
+    app.press(Key::Right);
+    app.press(Key::Right);
+    assert!(app.shows("Add to My List"));
+    app.press(Key::Ok);
+    assert!(app.shows("In My List"), "the button doesn't say so at once");
+    assert!(app.until(|a| !a.server.writes("PUT", &path).is_empty()), "the server wasn't told");
+    app.press(Key::Ok);
+    assert!(app.until(|a| !a.server.writes("DELETE", &path).is_empty()));
+    assert!(app.until(|a| a.shows("Add to My List")));
+}
+
+#[test]
+fn without_a_banner_home_opens_on_its_rows() {
+    let mut app = TestApp::start();
+    app.state.update_settings(|s| s.home_banner = HomeBanner::Off);
+    assert!(app.until(|a| a.shows("Continue Watching")));
+    let first = app.state.home().unwrap()[0].items[0].clone();
+    let held = tile(&app, "continue_watching", first.id);
+    assert!(app.until(|a| a.focused() == Some(held)), "focus is on {:?}", app.focused());
+    assert!(!app.shows("Info") && !app.list.texts().any(|t| t == "Resume"), "the hero is still there");
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(held), "Up left the first row");
+    // Back goes to the rail as from any other page of rows, and Right comes back to the tile.
+    app.press(Key::Back);
+    app.advance(0.3);
+    assert!(app.shell.rail_open());
+    app.press(Key::Right);
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(held));
 }

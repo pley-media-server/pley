@@ -1244,8 +1244,10 @@ dependencies = [
  "pley-i18n",
  "pley-item",
  "pley-kit",
+ "pley-live",
  "pley-shell",
  "pley-ui",
+ "serde_json",
 ]
 
 [[package]]

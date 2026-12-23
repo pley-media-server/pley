@@ -96,6 +96,16 @@
     "subtitleBackground": "Fond des sous-titres",
     "subtitleFont": "Police des sous-titres",
     "subtitlePosition": "Position des sous-titres",
+    "banner": {
+      "label": "Bannière de l’accueil",
+      "hint": "Des titres à la une en haut de l’accueil",
+      "resume": "À regarder ensuite",
+      "resumeHint": "Le titre à reprendre",
+      "featured": "Titres à la une",
+      "featuredHint": "Les nouveautés, votre liste et les mieux notés, à tour de rôle",
+      "off": "Désactivée",
+      "offHint": "L’accueil s’ouvre sur ses rangées"
+    },
     "reduceMotion": "Réduire les animations",
     "reduceMotionHint": "Ni zoom, ni glissement, ni fondu : tout change sur place",
     "sizes": {

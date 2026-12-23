@@ -96,6 +96,16 @@
     "subtitleBackground": "字幕の背景",
     "subtitleFont": "字幕のフォント",
     "subtitlePosition": "字幕の位置",
+    "banner": {
+      "label": "ホームのバナー",
+      "hint": "ホームの上部に注目のタイトルを表示",
+      "resume": "次に見る作品",
+      "resumeHint": "続きから見られる作品",
+      "featured": "注目のタイトル",
+      "featuredHint": "新着、マイリスト、高評価の作品を順番に表示",
+      "off": "オフ",
+      "offHint": "ホームは一覧から始まります"
+    },
     "reduceMotion": "動きを減らす",
     "reduceMotionHint": "ズーム、スライド、フェードなし。その場で切り替わります",
     "sizes": {

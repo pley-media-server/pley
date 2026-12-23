@@ -474,6 +474,7 @@ dependencies = [
  "pley-core",
  "pley-i18n",
  "pley-kit",
+ "pley-live",
  "pley-shell",
  "pley-ui",
 ]

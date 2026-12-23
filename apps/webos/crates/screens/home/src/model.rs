@@ -141,6 +141,8 @@ pub struct Facts {
     pub year: Option<i64>,
     pub rating: Option<f64>,
     pub duration_ms: Option<i64>,
+    /// On the profile's My List.
+    pub in_list: bool,
 }
 
 impl Facts {
@@ -153,6 +155,7 @@ impl Facts {
             year: detail.summary.year,
             rating: detail.summary.rating,
             duration_ms: detail.summary.duration_ms,
+            in_list: detail.in_watchlist,
         }
     }
 }
@@ -178,6 +181,8 @@ pub struct HomeInfo {
     pub time_left: String,
     pub in_progress: bool,
     pub watched: bool,
+    /// On the profile's My List, as the details say.
+    pub in_list: bool,
 }
 
 /// What the hero and the info block say of `item`, with its details' `facts` once they came.
@@ -223,6 +228,7 @@ pub fn home_info(item: &ItemSummary, facts: Option<&Facts>) -> HomeInfo {
         },
         in_progress,
         watched: item.user_state.watched,
+        in_list: facts.is_some_and(|f| f.in_list),
     }
 }
 

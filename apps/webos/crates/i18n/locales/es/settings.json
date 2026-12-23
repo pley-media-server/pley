@@ -96,6 +96,16 @@
     "subtitleBackground": "Fondo de los subtítulos",
     "subtitleFont": "Fuente de los subtítulos",
     "subtitlePosition": "Posición de los subtítulos",
+    "banner": {
+      "label": "Banner de Inicio",
+      "hint": "Títulos destacados en la parte superior de Inicio",
+      "resume": "Lo siguiente para ver",
+      "resumeHint": "El título para continuar",
+      "featured": "Títulos destacados",
+      "featuredHint": "Novedades, tu lista y los mejor valorados, por turnos",
+      "off": "Desactivado",
+      "offHint": "Inicio se abre en sus filas"
+    },
     "reduceMotion": "Reducir el movimiento",
     "reduceMotionHint": "Sin zoom, deslizamientos ni fundidos: todo cambia en su sitio",
     "sizes": {

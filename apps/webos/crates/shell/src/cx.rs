@@ -94,13 +94,16 @@ pub struct AppCx<'a> {
     pub state: &'a mut AppState,
     /// The frame's time ([`pley_base::time::now`]).
     pub now: f64,
+    /// Something shows over the page (a dialog, a tile's actions, a notice) or the screen is
+    /// dimmed: what moves on the page by itself waits.
+    pub covered: bool,
     requests: &'a mut Requests,
 }
 
 impl<'a> AppCx<'a> {
     /// The context of a frame at `now`.
     pub fn new(state: &'a mut AppState, requests: &'a mut Requests, now: f64) -> AppCx<'a> {
-        AppCx { state, now, requests }
+        AppCx { state, now, covered: false, requests }
     }
 
     /// The current server's API as the current sign-in; `None` before a server is chosen.
