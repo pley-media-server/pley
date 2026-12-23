@@ -28,8 +28,8 @@ pub(crate) struct Count {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Shown {
     /// Whether counting starts anew with it, at 0.
-    anew: bool,
-    count: Option<i64>,
+    pub anew: bool,
+    pub count: Option<i64>,
     /// How many fields it has, and how many the next count is later.
     fields: i64,
     each: i64,

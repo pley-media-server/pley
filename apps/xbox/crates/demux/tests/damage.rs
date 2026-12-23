@@ -167,6 +167,26 @@ fn check(name: &str, kind: Kind) {
     }
 }
 
+/// The same of a file that is made here.
+fn check_data(name: &str, data: &[u8]) {
+    for seed in 1..=rounds() {
+        let case = format!("{name}, seed {seed}");
+        let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ name.len() as u64);
+        let mut data = data.to_vec();
+        mangle(&mut data, &mut dice);
+        let length = data.len() as u64;
+        let server = Arc::new(Server::with("a", data));
+        let _named = Named(case.clone());
+        let before = HELD.get();
+        MOST.set(before);
+        exercise(&server, "a", Kind::File, &mut dice);
+        let most = MOST.get() - before;
+        assert!(most < 64 << 20, "{case}: {} MB held", most >> 20);
+        let sent = *server.sent.lock().unwrap();
+        assert!(sent < 400 * length + (1 << 20), "{case}: {sent} bytes read of {length}");
+    }
+}
+
 /// Dolby Vision metadata that is wrong, and says of itself that it is right.
 #[test]
 fn metadata() {
@@ -362,6 +382,34 @@ fn keyframes_shown_long_after_they_are_decoded() {
     }));
 }
 
+/// A table of an AVI with millions of chunks, all of them nothing, and all in one place.
+#[test]
+fn an_avi_of_empty_chunks() {
+    let (streams, chunks) = common::avi::taken_apart(&read("avi-mpeg4.avi"));
+    let first = common::avi::Table::Old(common::avi::From::List);
+    let mut data = common::avi::avi(&streams, &chunks[..1], first, 0);
+    let listed = data.windows(4).rposition(|w| w == b"idx1").unwrap();
+    let entry = [&data[listed + 8..listed + 20], &[0; 4]].concat();
+    data.truncate(listed + 4);
+    data.extend((16 * 2_000_000u32).to_le_bytes());
+    data.extend(entry.repeat(2_000_000));
+    soon(data);
+}
+
+/// Chunks of a video that say they are as large as chunks get.
+#[test]
+fn an_avi_of_chunks_larger_than_the_file() {
+    let (streams, chunks) = common::avi::taken_apart(&read("avi-mpeg4.avi"));
+    let mut data = common::avi::avi(&streams, &chunks, common::avi::Table::Old(common::avi::From::List), 0);
+    for at in 0..data.len() - 8 {
+        if data[at..].starts_with(b"00dc") {
+            data[at + 4..at + 8].fill(0xFF);
+        }
+    }
+    let most = held(Kind::File, data);
+    assert!(most < 8, "{most} MB");
+}
+
 /// Video in small packets, each with a time and none with a new picture in it.
 #[test]
 fn a_picture_that_never_ends() {
@@ -403,6 +451,24 @@ fn mp4() {
 fn fragmented_mp4() {
     for name in ["fmp4-bare.mp4", "fmp4-mfra.mp4", "fmp4-sidx.mp4"] {
         check(name, Kind::File);
+    }
+}
+
+#[test]
+fn avi() {
+    for name in ["avi-mpeg4.avi", "avi-h264.avi", "avi-mpeg2.avi", "avi-sounds.avi"] {
+        check(name, Kind::File);
+    }
+}
+
+/// Every other way an AVI's chunks are found.
+#[test]
+fn avi_tables() {
+    let (streams, chunks) = common::avi::taken_apart(&read("avi-mpeg4.avi"));
+    use common::avi::{From, Table};
+    for table in [Table::None, Table::Old(From::Elsewhere), Table::Parts(40), Table::Direct] {
+        let data = common::avi::avi(&streams, &chunks, table, 9);
+        check_data(&format!("{table:?}"), &data);
     }
 }
 

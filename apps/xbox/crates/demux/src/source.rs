@@ -347,6 +347,54 @@ impl Reader {
     }
 }
 
+/// The readers of a file whose tracks may lie apart in it: one goes through it from front to back,
+/// and up to two more read what is elsewhere.
+pub(crate) struct Readers {
+    pub first: Reader,
+    others: Vec<Reader>,
+    /// Which of them each track reads from, the first being 0.
+    of: Vec<Option<usize>>,
+}
+
+impl Readers {
+    pub fn new(first: Reader) -> Readers {
+        Readers { first, others: Vec::new(), of: Vec::new() }
+    }
+
+    /// Back to the one, for a jump.
+    pub fn together(&mut self) {
+        self.others.clear();
+        self.of.clear();
+    }
+
+    /// The reader for a track that goes on at `offset`, standing there: one that is near, else one
+    /// of the track's own.
+    pub fn at(&mut self, track: usize, offset: u64) -> &mut Reader {
+        if self.of.len() <= track {
+            self.of.resize(track + 1, None);
+        }
+        let count = 1 + self.others.len();
+        let near = |n: &usize| n.checked_sub(1).map_or(&self.first, |other| &self.others[other]).near(offset);
+        let own = self.of[track];
+        let near = own.filter(near).or_else(|| (0..count).find(near));
+        let taken = |n: usize| self.of.iter().enumerate().any(|(other, reads)| other != track && *reads == Some(n));
+        let which = near.or(own.filter(|n| !taken(*n))).or_else(|| (0..count).find(|n| !taken(*n)));
+        let which = which.unwrap_or_else(|| {
+            if self.others.len() < 2 {
+                self.others.push(self.first.another());
+            }
+            self.others.len()
+        });
+        self.of[track] = Some(which);
+        let reader = match which.checked_sub(1) {
+            Some(other) => &mut self.others[other],
+            None => &mut self.first,
+        };
+        reader.seek(offset);
+        reader
+    }
+}
+
 fn cut_short() -> Error {
     Error::Format("the file is cut short".into())
 }

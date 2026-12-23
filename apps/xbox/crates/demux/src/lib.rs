@@ -1,5 +1,5 @@
 //! Reads a video or a song into the samples Media Foundation's decoders take: Matroska, MP4,
-//! MPEG-TS and the server's HLS, from an address read with byte ranges.
+//! MPEG-TS, AVI and the server's HLS, from an address read with byte ranges.
 //!
 //! The app reads files itself because the console's own readers don't say enough: they never
 //! name Dolby Vision to the display, read Matroska slowly over a network, and tell nobody how
@@ -7,6 +7,7 @@
 
 mod audio;
 mod avc;
+mod avi;
 mod bits;
 mod codecs;
 mod dovi;
@@ -24,6 +25,7 @@ mod search;
 mod source;
 mod track;
 mod ts;
+mod vfw;
 
 use std::fmt;
 use std::io::Read;
@@ -264,7 +266,7 @@ pub enum Track {
 /// What an address holds.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MediaInfo {
-    /// `mkv`, `mp4`, `ts`, `hls`; of songs `flac`, `mp3`, `aac`, `ac3`, `dts`, `ogg` or `wav`.
+    /// `mkv`, `mp4`, `ts`, `avi`, `hls`; of songs `flac`, `mp3`, `aac`, `ac3`, `dts`, `ogg` or `wav`.
     pub container: &'static str,
     pub duration: Option<Ticks>,
     /// Tracks by the id their samples carry. Those of codecs not read here are left out.
@@ -342,6 +344,10 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
             {
                 let (mp4, tracks) = mp4::Mp4::open(reader, options.dovi7_to_81)?;
                 return Ok(Box::new(Reading::open(mp4, tracks, options.start, meter)?));
+            }
+            if head.starts_with(b"RIFF") && head.get(8..) == Some(b"AVI ") {
+                let (avi, tracks) = avi::Avi::open(reader, options.dovi7_to_81)?;
+                return Ok(Box::new(Reading::open(avi, tracks, options.start, meter)?));
             }
             if let Some(layout) = ts::layout(reader.peek_more(16 << 10)?) {
                 let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, false)?;

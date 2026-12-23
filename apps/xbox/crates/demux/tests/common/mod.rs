@@ -1,6 +1,7 @@
 //! A server for the tests: files held in memory, answered as HTTP would, with its faults.
 #![allow(dead_code)]
 
+pub mod avi;
 pub mod dual;
 
 use std::collections::{HashMap, VecDeque};
@@ -293,7 +294,7 @@ pub fn broken_among(name: &str, serve: &dyn Fn() -> Arc<Server>) {
     let whole = all(&mut *open_with(&serve(), name, kind(name), Options::default()).unwrap());
     for each in [1u64, 100, 3_000, 12_345] {
         let server = serve();
-        server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
+        server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 200));
         let mut demuxer = open_with(&server, name, kind(name), Options::default()).unwrap();
         let refused = name.replace("index.m3u8", if name.contains("mp4") { "1.m4s" } else { "1.ts" });
         // Refused at first, and then every other time it is asked for the rest.

@@ -15,7 +15,8 @@ describes how they are made.
 - 4K, HDR10 and Dolby Vision, on a console and a TV that show them.
 - The picture stays on screen while Automatic changes the quality.
 - Songs follow each other without a gap, in most formats.
-- Videos on a USB drive plugged into the console, without a server.
+- Videos on a USB drive plugged into the console, AVI among them, without
+  a server.
 - Works with the controller, a media remote or a keyboard.
 - Sign-in with a code from your phone, and "Who's watching?" for the
   household's profiles.
