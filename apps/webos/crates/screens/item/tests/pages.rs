@@ -691,6 +691,21 @@ fn an_extra_resumes_where_it_was_left() {
 }
 
 #[test]
+fn details_have_a_heading_only_over_facts() {
+    let headings = |studio: Option<&str>| {
+        let mut app = TestApp::start();
+        app.state.keep_item(ItemDetail { studio: studio.map(str::to_owned), ..two_versions() });
+        app.open(Route::Item { id: TWO_VERSIONS });
+        assert!(app.until(|a| a.shows("Two Versions")), "the page never showed");
+        app.press(Key::Down);
+        assert!(app.until(|a| a.shows("Versions")), "the versions never showed");
+        app.shows("Details")
+    };
+    assert!(headings(Some("Northlight Films")));
+    assert!(!headings(None), "nothing is under Details");
+}
+
+#[test]
 fn an_episode_page_names_its_show_and_place() {
     let mut app = TestApp::start();
     app.open(Route::Item { id: ids::SHOW_S1E2 });
