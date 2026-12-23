@@ -186,6 +186,55 @@ fn the_first_samples_in_the_index_and_the_rest_in_fragments() {
     broken_among(name, &|| Arc::new(Server::with(name, mixed())));
 }
 
+/// The clip with every two of its fragments made one, with two keyframes in it, and at the end where
+/// each starts.
+fn long_fragments() -> Vec<u8> {
+    let data = read("fmp4-bare.mp4");
+    let word = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+    let mut moofs: Vec<usize> =
+        (4..data.len() - 4).filter(|at| &data[*at..at + 4] == b"moof").map(|at| at - 4).collect();
+    let mut out = data[..moofs[0]].to_vec();
+    let mut starts = Vec::new();
+    moofs.push(data.len());
+    // Their headers, and how long the rest of their index is.
+    let (head, index) = (24, |at: usize| word(at) - 24);
+    for pair in moofs[..moofs.len() - 1].chunks(2) {
+        let whole = head + pair.iter().map(|at| index(*at)).sum::<usize>();
+        let (mut inside, mut samples) = (data[pair[0] + 8..pair[0] + head].to_vec(), Vec::new());
+        for at in pair {
+            let (moof, mdat) = (&data[*at..at + word(*at)], at + word(*at));
+            let moved = whole + samples.len();
+            let made = made_over(moof, &|name, body| {
+                (name == b"trun").then(|| {
+                    let place = u32::from_be_bytes(body[8..12].try_into().unwrap()) as usize - moof.len() + moved;
+                    [&body[..8], &words([place as u32]), &body[12..]].concat()
+                })
+            });
+            inside.extend(&made[head..]);
+            samples.extend(&data[mdat + 8..mdat + word(mdat)]);
+        }
+        let mut times = Vec::new();
+        places(&data, pair[0], pair[0] + word(pair[0]), b"tfdt", &mut times);
+        // Its first picture is shown two frames after it is decoded.
+        starts.push([&words([word(times[0] + 8) as u32 + 2002, out.len() as u32])[..], &[1; 3]].concat());
+        out.extend([&words([whole as u32]), &b"moof"[..], &inside].concat());
+        out.extend([&words([samples.len() as u32 + 8]), &b"mdat"[..], &samples].concat());
+    }
+    let index = [words([0, 1, 0, starts.len() as u32]), starts.concat()].concat();
+    let size = index.len() as u32 + 8;
+    let index = [words([size + 24]), b"mfra".to_vec(), words([size]), b"tfra".to_vec(), index];
+    [out, index.concat(), words([16]), b"mfro".to_vec(), words([0, size + 24])].concat()
+}
+
+#[test]
+fn fragments_with_several_keyframes() {
+    let name = "fmp4-bare.mp4";
+    let server = Arc::new(Server::with(name, long_fragments()));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert!(all(&mut *demuxer) == all(&mut *play(name)));
+    seeks(name, &server, 0.0002);
+}
+
 /// A fragment that says its samples last longer than numbers go.
 #[test]
 fn a_length_no_one_can_show() {

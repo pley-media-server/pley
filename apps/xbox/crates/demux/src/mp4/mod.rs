@@ -771,6 +771,30 @@ impl Mp4 {
         self.readers[0].seek(from);
     }
 
+    /// Reads which samples the next fragment has, and passes over its video up to the last keyframe
+    /// at or before `to`. Whether there is one.
+    fn start_in_fragment(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
+        let video = tracks.video_index().and_then(|v| self.movie.lanes.iter().position(|l| l.index == v));
+        while self.fragments.pieces.is_empty() {
+            let at = self.readers[0].position();
+            if !self.fragments.read_box(at, &mut self.movie, &mut self.readers[0], tracks)? {
+                return Ok(true);
+            }
+        }
+        let Some(video) = video else { return Ok(true) };
+        let lane = &self.movie.lanes[video];
+        let shown = |p: &Piece| lane.ticks(p.dts.saturating_add(i64::from(p.shown)));
+        let pieces = &mut self.fragments.pieces;
+        let of_video = || pieces.iter().filter(|p| p.lane == video);
+        if of_video().all(|p| p.key) {
+            // Some writers don't say which are none: a fragment starts with one, as a rule.
+            return Ok(of_video().next().is_none_or(|first| shown(first) <= to));
+        }
+        let key = of_video().filter(|p| p.key && shown(p) <= to).map(|p| p.dts).max();
+        pieces.retain(|p| p.lane != video || key.is_none_or(|key| p.dts >= key));
+        Ok(key.is_some())
+    }
+
     /// Which reader reads a track at `offset`: one that is near, else one of the track's own.
     fn reader_for(&mut self, lane: usize, offset: u64) -> usize {
         let own = self.movie.lanes[lane].reader;
@@ -984,9 +1008,15 @@ impl Container for Mp4 {
                 })?
             }
         };
-        let sure = !fragments.is_empty();
         self.read_fragments(at);
-        Ok(sure)
+        // Reading on tells what is wrong with a damaged one, and finds the next.
+        match self.start_in_fragment(tracks, to + SECOND / 2000) {
+            Err(Error::Format(_)) => {
+                self.read_fragments(at);
+                Ok(false)
+            }
+            other => other,
+        }
     }
 }
 

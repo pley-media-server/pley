@@ -605,7 +605,9 @@ impl<C: Container> Reading<C> {
             self.ended = false;
             let before = self.meter.read();
             let sure = self.container.seek(&mut self.tracks, (to - back).max(0))?;
-            self.tracks.settling = (!sure && self.tracks.video_index().is_some()).then_some(to + SECOND / 2000);
+            // From further back, a later one may still come.
+            let settles = (!sure || back > 0) && self.tracks.video_index().is_some();
+            self.tracks.settling = settles.then_some(to + SECOND / 2000);
             while self.tracks.landed().is_none() || self.tracks.settling.is_some() {
                 if !self.step()? {
                     self.ended = true;
