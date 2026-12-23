@@ -1,5 +1,7 @@
 //! The fake server for `--fixtures`, and the sign-in to it through the device code, as a TV does.
 
+use std::path::PathBuf;
+
 use pley_core::auth::{DeviceSignIn, LinkEnd, LinkState, Tokens};
 use pley_core::{Api, Cancel, Http, Store};
 use pley_fixtures::{FixtureServer, Options};
@@ -7,10 +9,17 @@ use pley_fixtures::{FixtureServer, Options};
 /// Starts the fake server and signs in to it as a TV does: a device code, approved at once by the
 /// fake household, polled for the tokens, which are kept in `store`; the server becomes the one in
 /// use. The server must live as long as the app.
-pub fn sign_in_to_fixtures(store: &Store, http: &Http) -> Result<FixtureServer, String> {
+///
+/// `media`: the folder of its sample videos, where the app can't read the repository's.
+pub fn sign_in_to_fixtures(store: &Store, http: &Http, media: Option<PathBuf>) -> Result<FixtureServer, String> {
     // Tokens kept from an earlier run sign in again; the device grant asks for polls a second apart.
-    let options =
-        Options { adopt_unknown_tokens: true, device_interval_secs: 1, audiobooks: true, ..Options::default() };
+    let options = Options {
+        adopt_unknown_tokens: true,
+        device_interval_secs: 1,
+        audiobooks: true,
+        media_dir: media,
+        ..Options::default()
+    };
     let server = FixtureServer::start_with(options).map_err(|e| format!("the fake server didn't start: {e}"))?;
     let url = server.url().to_string();
     log::info!("the fake server listens at {url}");

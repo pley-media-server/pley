@@ -37,11 +37,17 @@ pub fn lay_out(ws: &Workspace, binary: &Path, manifest: &Manifest, notices: &str
     copy_folder(&shared.join("licenses"), &folder.join("assets/licenses"))
 }
 
-fn copy_folder(from: &Path, to: &Path) -> Result<()> {
+/// Copies all that is in `from`, its folders too.
+pub fn copy_folder(from: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
         let entry = entry?;
-        fs::copy(entry.path(), to.join(entry.file_name()))?;
+        let (from, to) = (entry.path(), to.join(entry.file_name()));
+        if from.is_dir() {
+            copy_folder(&from, &to)?;
+        } else {
+            fs::copy(from, to)?;
+        }
     }
     Ok(())
 }

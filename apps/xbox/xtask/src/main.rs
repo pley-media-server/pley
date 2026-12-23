@@ -43,6 +43,9 @@ const XBOX: App = App {
     features: None,
 };
 
+/// The fake server's videos, in the repository.
+const SAMPLES: &str = "apps/android/testing/fixtures/src/main/resources/app/pley/android/fixtures/media";
+
 const USAGE: &str = "\
 usage: cargo xtask <task>
 
@@ -241,6 +244,8 @@ fn install(ws: &Workspace, debug: bool, arguments: &[String]) -> Result<()> {
     if debug {
         // Windows starts apps without a command line, so a debug build reads this.
         fs::write(folder.join("args.txt"), arguments.join("\n"))?;
+        // An app container reads none of the repository, where the fake server's videos are.
+        package::copy_folder(&ws.repo.join(SAMPLES), &folder.join("media"))?;
     }
     let mut register = sdk::powershell();
     register.args(["-Command", "Add-AppxPackage -Register $env:PLEY_MANIFEST -ForceUpdateFromAnyVersion"]);

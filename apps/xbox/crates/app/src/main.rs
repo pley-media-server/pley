@@ -107,7 +107,11 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
     let app = App { version: VERSION, screens: screens::registry };
     let args = args(&device.data_dir())?;
     #[cfg(feature = "fixtures")]
-    let _fixtures = if args.fixtures { Some(pley_host::fake::sign_in_to_fixtures(&store, &http)?) } else { None };
+    let _fixtures = if args.fixtures {
+        Some(pley_host::fake::sign_in_to_fixtures(&store, &http, beside("media").ok())?)
+    } else {
+        None
+    };
     let left = Arc::new(AtomicBool::new(false));
     run::run(&app, window, Box::new(gpu), Start { device, store, http, args: &args, started, left, plug: &|_| {} })
 }
@@ -117,12 +121,17 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
 /// for go in the app's `data` folder, the one it may write in.
 #[cfg(debug_assertions)]
 fn args(data: &std::path::Path) -> std::result::Result<Args, String> {
-    let file = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("args.txt");
-    let Ok(text) = std::fs::read_to_string(file) else { return Ok(Args::default()) };
+    let Ok(text) = std::fs::read_to_string(beside("args.txt")?) else { return Ok(Args::default()) };
     let lines = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
     let mut args = pley_host::args::parse(lines)?.unwrap_or_default();
     args.screenshot = args.screenshot.map(|name| data.join(name));
     Ok(args)
+}
+
+/// A file or folder of the package, beside the app.
+#[cfg(debug_assertions)]
+fn beside(name: &str) -> std::result::Result<std::path::PathBuf, String> {
+    Ok(std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(name))
 }
 
 #[cfg(not(debug_assertions))]
