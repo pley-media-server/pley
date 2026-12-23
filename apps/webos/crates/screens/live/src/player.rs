@@ -22,7 +22,7 @@ use pley_base::{Align, Color, Icon, Key, Point, Rect, TextOpts};
 use pley_core::format::FactBlock;
 use pley_core::http::sentence;
 use pley_core::model::{BusyConnection, LiveCategory, LiveChannel, LiveChannelPage, ServerEvent};
-use pley_core::{ApiError, Device, Promise};
+use pley_core::{Announced, ApiError, Device, Promise};
 use pley_i18n::t;
 use pley_kit::button::ROUND_SIZE;
 use pley_kit::{Button, LoadingRing, RoundButton, SidePanel, bar_group, inert};
@@ -245,6 +245,8 @@ pub struct LivePlayerScreen {
     logged: bool,
     /// Whether the screen saver was last held off (none: ask again, the TV let it go while hidden).
     awake: Option<bool>,
+    /// What plays, for the system's media controls.
+    announced: Announced,
     /// The TV hid the app.
     hidden: bool,
     /// The TV writes the time in 24 hours: read as the player opens and shows again.
@@ -288,6 +290,7 @@ impl LivePlayerScreen {
             plan_asked_at: None,
             logged: false,
             awake: None,
+            announced: Announced::default(),
             hidden: false,
             hours24: None,
         }
@@ -729,6 +732,15 @@ impl Screen for LivePlayerScreen {
             }
             self.awake = Some(awake);
         }
+        match &channel {
+            // Watched as it airs, so never paused; Next and Previous change channel.
+            Some(c) if awake => {
+                let on = c.on_at(clock.now).map_or("", |p| p.title.as_str());
+                let name = channel_name(c, Some(&page_category(&self.category)));
+                self.announced.video(cx.device(), &name, on, false, true, true);
+            }
+            _ => self.announced.end(),
+        }
         if let Some((version, s)) = &state {
             if *version != self.seen {
                 self.seen = *version;
@@ -977,6 +989,7 @@ impl Screen for LivePlayerScreen {
                     s.suspend();
                 }
                 self.aside = None;
+                self.announced.end();
                 self.hidden = true;
                 // A channel up or down still being found isn't tuned in the background.
                 self.stepping = None;

@@ -132,6 +132,56 @@ pub struct NowPlaying {
     pub previous: bool,
 }
 
+/// What a player's page has the device show as playing: told only as it changes, and none once the
+/// page lets go or is gone.
+#[derive(Default)]
+pub struct Announced {
+    device: Option<Arc<dyn Device>>,
+    told: Option<NowPlaying>,
+}
+
+impl Announced {
+    /// A video or a channel plays, or is paused. Quick enough to ask every frame.
+    pub fn video(
+        &mut self,
+        device: &Arc<dyn Device>,
+        title: &str,
+        subtitle: &str,
+        paused: bool,
+        next: bool,
+        previous: bool,
+    ) {
+        let same = self.told.as_ref().is_some_and(|t| {
+            t.title == title
+                && t.subtitle == subtitle
+                && (t.paused, t.next, t.previous) == (paused, next, previous)
+        });
+        if same {
+            return;
+        }
+        let what =
+            NowPlaying { music: false, title: title.into(), subtitle: subtitle.into(), paused, next, previous };
+        device.now_playing(Some(&what));
+        self.device.get_or_insert_with(|| device.clone());
+        self.told = Some(what);
+    }
+
+    /// Nothing plays here any more.
+    pub fn end(&mut self) {
+        if self.told.take().is_some()
+            && let Some(d) = &self.device
+        {
+            d.now_playing(None);
+        }
+    }
+}
+
+impl Drop for Announced {
+    fn drop(&mut self) {
+        self.end();
+    }
+}
+
 /// The device. Every method is quick; none waits on the network.
 pub trait Device: Send + Sync {
     /// Maker, model, `webOS 23`, firmware, app version, user agent.
@@ -366,6 +416,7 @@ pub struct FakeDevice {
     ipv4: Mutex<Option<Ipv4Addr>>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     spoken: Mutex<Vec<String>>,
+    now_playing: Mutex<Vec<Option<NowPlaying>>>,
     drive: Mutex<Option<Drive>>,
     drive_space: Mutex<Option<DriveSpace>>,
     drive_name: Mutex<Option<String>>,
@@ -393,6 +444,7 @@ impl FakeDevice {
             ipv4: Mutex::new(Some(Ipv4Addr::new(192, 168, 1, 50))),
             subscribers: Mutex::new(Vec::new()),
             spoken: Mutex::new(Vec::new()),
+            now_playing: Mutex::new(Vec::new()),
             drive: Mutex::new(None),
             drive_space: Mutex::new(None),
             drive_name: Mutex::new(None),
@@ -402,6 +454,11 @@ impl FakeDevice {
     /// What Audio Guidance read since the last call, oldest first.
     pub fn take_spoken(&self) -> Vec<String> {
         std::mem::take(&mut *self.spoken.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// What the app said plays since the last call, oldest first.
+    pub fn take_now_playing(&self) -> Vec<Option<NowPlaying>> {
+        std::mem::take(&mut *self.now_playing.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
     /// Shared, as the app holds its device.
@@ -531,6 +588,10 @@ impl Device for FakeDevice {
 
     fn speak(&self, text: &str) {
         self.spoken.lock().unwrap_or_else(|e| e.into_inner()).push(text.to_string());
+    }
+
+    fn now_playing(&self, what: Option<&NowPlaying>) {
+        self.now_playing.lock().unwrap_or_else(|e| e.into_inner()).push(what.cloned());
     }
 
     fn keep_awake(&self, on: bool) {
