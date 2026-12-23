@@ -26,4 +26,4 @@ describes how they are made.
 - The version of the builds made by hand before the app had releases.
 
 [Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
-[0.0.1]: https://github.com/pley-media-server/pley/tree/433617650755d0f40ef92379648150fa01606665
+[0.0.1]: https://github.com/pley-media-server/pley/tree/a7803020cf3da15d7395da35888b04aa70322a25
