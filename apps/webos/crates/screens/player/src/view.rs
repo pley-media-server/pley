@@ -5,7 +5,7 @@
 //! Playback details, Skip and Up Next, the seek badge, the buffering ring, the panels, the error
 //! and the toast.
 
-use pley_base::{Color, Icon, Key, KeyEvent, Point, Rect};
+use pley_base::{Color, Icon, Key, KeyEvent, Point, Product, Rect, product};
 use pley_core::Settings;
 use pley_core::format::FactBlock;
 use pley_core::model::SubtitleResult;
@@ -425,12 +425,17 @@ impl PlayerView {
             return true;
         }
         if self.controls {
-            let skip = self.skip_shown_with(s, false);
-            self.controls = false;
-            self.ask = Some(hidden_focus(skip));
+            self.hide(s);
             return true;
         }
         false
+    }
+
+    /// The controls go, and focus with them to what is left.
+    fn hide(&mut self, s: &PlayerState) {
+        let skip = self.skip_shown_with(s, false);
+        self.controls = false;
+        self.ask = Some(hidden_focus(skip));
     }
 
     /// One frame: the playback runs, then the keys, then the layers; what to do comes back.
@@ -719,6 +724,11 @@ impl PlayerView {
                 Key::Info | Key::Guide if !self.controls && first => {
                     self.show(if skip { Target::Skip } else { Target::Scrubber });
                 }
+                // A controller's View, which opened them, closes them too.
+                Key::Guide if first && product() == Product::Xbox => {
+                    self.seeker.cancel();
+                    self.hide(p.state());
+                }
                 _ => {}
             }
         }
@@ -814,6 +824,7 @@ impl PlayerView {
         } else if let Some(t) = next_chapter_start(&s.chapters, at) {
             self.seeker.cancel();
             p.seek_to(t);
+            self.show_bumper();
         }
     }
 
@@ -824,6 +835,14 @@ impl PlayerView {
         let to = previous_chapter_start(&p.state().chapters, at);
         self.seeker.cancel();
         p.seek_to(to);
+        self.show_bumper();
+    }
+
+    /// A controller's bumpers are easily touched: the controls say where one went.
+    fn show_bumper(&mut self) {
+        if product() == Product::Xbox && !self.controls && self.panel.is_none() {
+            self.show(Target::Scrubber);
+        }
     }
 
     /// The subtitles key (`toggleCaptions`): off, remembering the track; or back on with it,
@@ -1376,9 +1395,7 @@ impl PlayerView {
         if self.controls && self.panel.is_none() && self.strip.is_none() && !kept && !self.seeker.pending() {
             let at = self.last_input + HIDE_AFTER_MS;
             if now >= at {
-                let skip = self.skip_shown_with(s, false);
-                self.controls = false;
-                self.ask = Some(hidden_focus(skip));
+                self.hide(s);
                 ui.request_repaint();
             } else {
                 ui.repaint_after(secs(at - now));
