@@ -161,30 +161,27 @@ fn a_broken_network_is_read_past() {
     broken_among("ogg", &|| Arc::new(Server::with("ogg", ogg.clone())));
 }
 
+/// A page of Ogg, with its number, its flags and the number of its last sample; `whole` when its last
+/// packet ends there.
+fn ogg_page(n: u32, flags: u8, last: i64, packets: &[Vec<u8>], whole: bool) -> Vec<u8> {
+    let mut sizes: Vec<u8> = Vec::new();
+    for packet in packets {
+        sizes.extend(std::iter::repeat_n(255, packet.len() / 255));
+        sizes.push((packet.len() % 255) as u8);
+    }
+    if !whole {
+        sizes.pop();
+    }
+    let numbers = [&last.to_le_bytes()[..], &7u32.to_le_bytes(), &n.to_le_bytes(), &[0; 4]].concat();
+    [&b"OggS\0"[..], &[flags], &numbers, &[sizes.len() as u8], &sizes, &packets.concat()].concat()
+}
+
+const OPUS_HEAD: &[u8] = b"OpusHead\x01\x02\x38\x01\x80\xBB\0\0\0\0\0";
+
 /// An Opus of `count` pages of a second, each with a packet that goes on on the next page.
 fn long_ogg(count: u32) -> Vec<u8> {
-    let mut data = Vec::new();
-    let mut page = |n: u32, flags: u8, last: i64, packets: &[Vec<u8>], whole: bool| {
-        data.extend(b"OggS\0");
-        data.push(flags);
-        data.extend(last.to_le_bytes());
-        data.extend(7u32.to_le_bytes());
-        data.extend(n.to_le_bytes());
-        data.extend([0; 4]);
-        let mut sizes: Vec<u8> = Vec::new();
-        for packet in packets {
-            sizes.extend(std::iter::repeat_n(255, packet.len() / 255));
-            sizes.push((packet.len() % 255) as u8);
-        }
-        if !whole {
-            sizes.pop();
-        }
-        data.push(sizes.len() as u8);
-        data.extend(sizes);
-        packets.iter().for_each(|packet| data.extend(packet));
-    };
-    page(0, 2, 0, &[b"OpusHead\x01\x02\x38\x01\x80\xBB\0\0\0\0\0".to_vec()], true);
-    page(1, 0, 0, &[b"OpusTags\0\0\0\0\0\0\0\0".to_vec()], true);
+    let mut data = ogg_page(0, 2, 0, &[OPUS_HEAD.to_vec()], true);
+    data.extend(ogg_page(1, 0, 0, &[b"OpusTags\0\0\0\0\0\0\0\0".to_vec()], true));
     // 20 ms each; the last one on a page but the last goes on.
     let packet = |n: u32, size: usize| [&[0xFC][..], &n.to_be_bytes(), &vec![0x4F; size - 5]].concat();
     for n in 0..count {
@@ -197,7 +194,7 @@ fn long_ogg(count: u32) -> Vec<u8> {
             packets.insert(0, vec![0x4F; 90]);
         }
         let ended = i64::from(n) * 48_000 + if end { 47_500 } else { 47_040 };
-        page(n + 2, u8::from(n > 0) | if end { 4 } else { 0 }, ended, &packets, end);
+        data.extend(ogg_page(n + 2, u8::from(n > 0) | if end { 4 } else { 0 }, ended, &packets, end));
     }
     data
 }
@@ -225,6 +222,28 @@ fn finding_a_place_in_a_long_ogg() {
     assert_eq!(samples.len(), 20_000);
     assert!(samples.iter().enumerate().all(|(n, s)| number(s) == n as u32 && !s.discontinuity));
     assert_eq!((samples[49].data.len(), samples[0].trim.0, samples[19_999].trim.1), (600, 312, 500));
+}
+
+/// Tags with a picture in them, longer than a page: the sound starts where they end.
+#[test]
+fn an_ogg_with_long_tags() {
+    let plain = long_ogg(3);
+    let head = ogg_page(0, 2, 0, &[OPUS_HEAD.to_vec()], true);
+    let first = 1 + plain[1..].windows(4).position(|w| w == b"OggS").unwrap();
+    let sound = first + 1 + plain[first + 1..].windows(4).position(|w| w == b"OggS").unwrap();
+    let tags = [b"OpusTags".to_vec(), vec![0; 502]].concat();
+    let tagged = [
+        &head[..],
+        &ogg_page(1, 0, -1, &[tags], false),
+        &ogg_page(2, 1, -1, &[vec![0; 510]], false),
+        &ogg_page(3, 1, 0, &[vec![0; 90]], true),
+        &plain[sound..],
+    ];
+    let read = |data: Vec<u8>| {
+        let mut demuxer = open_with(&Arc::new(Server::with("a", data)), "a", Kind::File, Options::default()).unwrap();
+        (demuxer.info().clone(), all(&mut *demuxer))
+    };
+    assert!(read(tagged.concat()) == read(plain));
 }
 
 /// A FLAC of frames of nothing in particular, `count` of 4096 samples at 44.1 kHz.

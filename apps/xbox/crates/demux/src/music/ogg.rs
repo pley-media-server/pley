@@ -101,7 +101,8 @@ impl Ogg {
         let mut headers: Vec<Vec<u8>> = Vec::new();
         let mut begun = false;
         let mut needed = 1;
-        while headers.len() < needed {
+        // The last one may go on on the next page as well.
+        while headers.len() < needed || begun && headers.len() == needed {
             if reader.position() > MAX_START {
                 return Err(unknown());
             }
@@ -123,11 +124,6 @@ impl Ogg {
                     None => headers.push(data.to_vec()),
                 }
                 begun = n + 1 == count && !page.whole;
-            }
-            // Of the last one a part may be missing.
-            needed += usize::from(begun && headers.len() == needed);
-            if begun && headers.len() < needed {
-                continue;
             }
         }
         let (serial, mut track) = found.ok_or_else(unknown)?;
