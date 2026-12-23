@@ -9,8 +9,8 @@ use std::rc::Rc;
 use common::{TestApp, device, fixtures, http, registry, sign_in, store};
 use pley_base::{Key, KeyEvent};
 use pley_core::device::Drive;
-use pley_core::model::ServerEvent;
-use pley_shell::{NavCommand, Rail, Registry, Route, placeholder_text};
+use pley_core::model::{LiveCategory, ServerEvent};
+use pley_shell::{NavCommand, PlayRequest, Rail, Registry, Route, placeholder_text};
 use pley_ui::InputEvent;
 
 fn heard() -> common::Heard {
@@ -256,6 +256,107 @@ fn a_held_left_stops_at_the_page_s_edge_and_a_press_opens_the_rail() {
     app.advance(0.3);
     app.press(Key::Left);
     assert!(app.shell.rail_open());
+}
+
+#[test]
+fn view_opens_and_closes_the_rail_from_which_back_leaves() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device.clone(), store, http, registry(&heard(), &[]));
+    let button = app.button();
+    assert!(!device.left_by_back());
+    app.press(Key::Rail);
+    assert!(app.shell.rail_open());
+    assert_eq!(app.focused(), Some(Rail::entry_focus_id("home")));
+    // The system may answer the next Back itself, by leaving the app.
+    assert!(device.left_by_back());
+    app.press(Key::Rail);
+    assert!(!app.shell.rail_open() && !device.left_by_back());
+    assert_eq!(app.focused(), Some(button));
+    // Hidden with the rail open, the app comes back on its page.
+    app.press(Key::Rail);
+    let now = app.time;
+    app.shell.visible(false, &mut app.state, &mut app.ui, now);
+    app.shell.visible(true, &mut app.state, &mut app.ui, now);
+    app.advance(0.1);
+    assert!(!app.shell.rail_open());
+    // A panel keeps focus to itself.
+    app.press(Key::Menu);
+    app.press(Key::Rail);
+    assert!(!app.shell.rail_open());
+}
+
+#[test]
+fn y_searches_over_the_page_and_back_returns_to_it() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let search = Route::Search { query: String::new() };
+    app.press(Key::Ok);
+    app.press(Key::Search);
+    assert_eq!(app.shell.routes(), [&Route::Home, &Route::Item { id: 1 }, &search]);
+    app.press(Key::Search);
+    assert_eq!(app.shell.depth(), 3, "Search opened over Search");
+    app.press(Key::Back);
+    assert_eq!(app.shell.top_route(), Some(&Route::Item { id: 1 }));
+}
+
+#[test]
+fn a_page_across_stops_at_the_edge_and_never_opens_the_rail() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let button = app.button();
+    app.press(Key::PageRight);
+    app.advance(0.3);
+    assert_ne!(app.focused(), Some(button));
+    app.press(Key::PageLeft);
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(button));
+    assert!(!app.shell.rail_open());
+}
+
+#[test]
+fn in_a_player_the_paging_keys_are_the_media_keys() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let mut heard = |route: Route, key: Key| {
+        app.shell.navigate(NavCommand::Push(route), &mut app.state, &mut app.ui);
+        let mut events = vec![InputEvent::Key(KeyEvent { key, pressed: true, repeat: false, code: 0 })];
+        app.shell.filter_input(&mut events, app.time);
+        match events[..] {
+            [InputEvent::Key(k)] => k.key,
+            _ => panic!("{events:?}"),
+        }
+    };
+    let live = || Route::LivePlayer { channel_id: 1, category: LiveCategory::All, pressed_at: 0.0 };
+    let video = || Route::Player(PlayRequest::item(1));
+    for (route, key, does) in [
+        (video(), Key::PageUp, Key::Rewind),
+        (video(), Key::PageDown, Key::FastForward),
+        (video(), Key::PageLeft, Key::Previous),
+        (video(), Key::PageRight, Key::Next),
+        (video(), Key::Rail, Key::Guide),
+        (live(), Key::PageDown, Key::FastForward),
+        (live(), Key::PageLeft, Key::ChannelDown),
+        (live(), Key::PageRight, Key::ChannelUp),
+        (Route::NowPlaying, Key::PageRight, Key::Next),
+        (Route::NowPlaying, Key::Rail, Key::Rail),
+        (Route::Home, Key::PageRight, Key::PageRight),
+        (video(), Key::Ok, Key::Ok),
+    ] {
+        let what = format!("{key:?} on {route:?}");
+        assert_eq!(heard(route, key), does, "{what}");
+    }
 }
 
 #[test]

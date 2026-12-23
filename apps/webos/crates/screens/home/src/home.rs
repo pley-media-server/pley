@@ -481,7 +481,8 @@ impl HomeScreen {
         self.last_pointer = pointer;
         if self.in_rows {
             let line = theme::FOCUSED_ROW_HEADER_Y - theme::ROWS_CLIP_ABOVE;
-            let zone = Rect::new(theme::RAIL_COLLAPSED, 0.0, theme::CANVAS_W - theme::RAIL_COLLAPSED, line);
+            let left = theme::rail().collapsed;
+            let zone = Rect::new(left, 0.0, theme::CANVAS_W - left, line);
             if ui.clickable(page.with("hero-zone"), zone).hovered && pointer_moved {
                 // The rows draw the hero's buttons while the first row has focus; further down,
                 // they are brought back as Back does.
