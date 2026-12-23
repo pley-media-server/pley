@@ -732,6 +732,7 @@ fn profile_entry(ui: &mut Ui, view: &RailView, o: Opening) -> Option<pley_ui::Re
 #[cfg(test)]
 mod tests {
     use pley_base::product::with_product;
+    use pley_kit::TileKind;
 
     use super::*;
 
@@ -1037,6 +1038,19 @@ mod tests {
             assert!(left() + ENTRY_W < theme::rail().clear_from && theme::rail().clear_from < theme::GUTTER);
         });
         assert_eq!((open_width(OPEN_PILL_LEAST), open_width(OPEN_PILL_MOST)), (240.0, 320.0));
+    }
+
+    #[test]
+    fn the_rails_fade_is_dark_under_the_icons_and_leaves_a_focused_tiles_ring() {
+        for product in [Product::Lg, Product::Xbox] {
+            with_product(product, || {
+                let icon = left() + (ENTRY_W + ICON) / 2.0;
+                let grown = TileKind::Landscape.size().w * (theme::focus::TILE_SCALE - 1.0) / 2.0;
+                let ring = theme::GUTTER - grown - theme::focus::RING_OFFSET;
+                let dark = |x| f32::from(theme::rail_fade().at(x).a) / 255.0;
+                assert!(dark(icon) > 0.75 && dark(ring) < 0.1, "{product:?}: {} {}", dark(icon), dark(ring));
+            });
+        }
     }
 
     /// A rail of fourteen entries: Search, Home, Discover, Live TV, six libraries, Libraries,
