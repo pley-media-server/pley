@@ -11,7 +11,8 @@ describes how they are made.
 
 ### Added
 
-- Pley for Xbox signs in with a code, like Pley's other TV apps.
+- Pley for Xbox signs in with a code, like Pley's other TV apps, and
+  surround sound it can't play is converted to AC-3 5.1.
 
 ### Fixed
 
