@@ -45,6 +45,17 @@ fn the_factory_draws_its_pages_only() {
 }
 
 #[test]
+fn someone_in_the_cast_without_a_photo_shows_their_initials() {
+    let mut app = TestApp::start();
+    app.open(Route::Item { id: ids::SAMPLE_1080P });
+    app.until(|a| a.focused() == Some(a.id(&["buttons", "play"])));
+    app.press(Key::Down);
+    assert!(app.until(|a| a.shows("Priya Gallo")), "the cast never showed");
+    assert!(app.shows("PG"), "Priya Gallo has no photo and no initials");
+    assert!(app.shows("Umar Duval") && !app.shows("UD"), "initials over someone's photo");
+}
+
+#[test]
 fn a_movie_in_progress_resumes_or_starts_over() {
     let mut app = TestApp::start();
     open_movie(&mut app);

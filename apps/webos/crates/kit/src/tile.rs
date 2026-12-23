@@ -298,9 +298,15 @@ impl<'a> Tile<'a> {
             Well::Art => {
                 let shown = first_art(ui, self.art, priority);
                 // A person's circle is Surface2 (Android's `TvPersonScreen.kt`, the Samsung app's
-                // `TileView.cs`): the gradient is for a title, and a person shows none.
+                // `TileView.cs`): the gradient is for a title. Once no photo will come, it holds
+                // their initials, as on their page and on the web.
                 if shown.is_some_and(|s| s.opaque()) || self.kind.round() {
                     ui.fill(rect, theme::surface2(), r);
+                    if self.kind == TileKind::Person && shown.is_none() {
+                        let layout = ui.layout(&avatar::initials(self.title), &theme::PAGE_TITLE, &TextOpts::default());
+                        let at = rect.place(layout.size, 0.5, 0.5);
+                        ui.draw_text(Point::new(at.x, at.y), layout, theme::fg().alpha(0.8));
+                    }
                 } else {
                     // No title on it: the caption names the tile.
                     placeholder(ui, rect, self.seed, "", self.mark.filter(|_| shown.is_none()), r);
