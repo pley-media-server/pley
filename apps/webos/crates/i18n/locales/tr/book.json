@@ -12,7 +12,7 @@
   "pages": {
     "notFound": "Kitap bulunamadı",
     "failed": "Bu kitap yüklenemedi",
-    "nothingToPlay": "Oynatılacak bir şey yok: bu kitabın hiç bölümü yok.",
+    "nothingToPlay": "Oynatılacak bir şey yok: bu kitabın hiç kısmı yok.",
     "by": "Yazar: {{names}}",
     "readBy": "Seslendiren: {{names}}",
     "and": "ve",
