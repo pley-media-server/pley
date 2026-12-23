@@ -136,8 +136,10 @@ pub(crate) struct Mkv {
     scale: u64,
     lanes: Vec<Lane>,
     seek_head: HashMap<u32, u64>,
-    /// Read when first asked for; empty when there are none.
+    /// Read when first asked for; empty when there are none. They are of one track, and read again
+    /// when another is played.
     cues: Option<Vec<Cue>>,
+    cues_of: Option<u32>,
     first_cluster: u64,
     cluster: Option<Cluster>,
     duration: Option<Ticks>,
@@ -162,6 +164,7 @@ impl Mkv {
             lanes: Vec::new(),
             seek_head: HashMap::new(),
             cues: None,
+            cues_of: None,
             first_cluster: segment,
             cluster: None,
             duration: None,
@@ -302,7 +305,8 @@ impl Mkv {
 
     /// Keeps the cues of the track that jumps go by: the video's, else the sound's.
     fn read_cues(&mut self, body: &[u8], tracks: &Tracks) {
-        let wanted = tracks.streams.iter().find(|s| s.is_video()).or(tracks.streams.first()).map(|s| u64::from(s.id));
+        self.cues_of = played(tracks);
+        let wanted = self.cues_of.map(u64::from);
         let mut cues = Vec::new();
         let mut others = Vec::new();
         for (_, point) in children(body).filter(|(id, _)| *id == 0xBB) {
@@ -594,11 +598,12 @@ impl Container for Mkv {
     }
 
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
-        if self.cues.is_none() {
+        if self.cues.is_none() || self.cues_of != played(tracks) {
             match self.elsewhere(id::CUES, MAX_CUES)? {
                 Some(body) => self.read_cues(&body, tracks),
-                None => self.cues = Some(Vec::new()),
+                None => drop(self.cues.get_or_insert_default()),
             }
+            self.cues_of = played(tracks);
         }
         self.cluster = None;
         // Rounded as the file's own times are.
@@ -630,6 +635,12 @@ impl Mkv {
         self.reader.seek(at);
         self.reader.peek(4).is_ok_and(|head| head == id::CLUSTER.to_be_bytes() || head == id::CUES.to_be_bytes())
     }
+}
+
+/// The track that jumps go by: the video that is played, else the first, else the sound.
+fn played(tracks: &Tracks) -> Option<u32> {
+    let video = tracks.video_index().or_else(|| tracks.streams.iter().position(|s| s.is_video()));
+    tracks.streams.get(video.unwrap_or(0)).map(|s| s.id)
 }
 
 /// Reads the header of the element that must come next.

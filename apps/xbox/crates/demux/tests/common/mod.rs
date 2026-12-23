@@ -344,6 +344,27 @@ pub fn alone(name: &str) {
             seconds(whole)
         );
     }
+    // After a jump too, to the end.
+    let tracks = videos(&info).into_iter().map(|v| (Some(v.0), None));
+    for (video, audio) in tracks.chain(audios(&info).into_iter().map(|a| (None, Some(a.0)))) {
+        let whole = read(video, audio);
+        let to = whole[whole.len() / 2].pts;
+        let mut demuxer = play(name);
+        demuxer.select(video, audio);
+        demuxer.seek(to).unwrap();
+        let rest = all(&mut *demuxer);
+        let first = rest.first().unwrap().pts;
+        assert!(first <= to + SECOND / 1000, "{name}, {video:?} {audio:?}: {} for {}", seconds(first), seconds(to));
+        let Some(place) = whole.iter().position(|s| s.pts == first) else {
+            // Plain numbers may be cut elsewhere, but are the same ones.
+            let numbers = |samples: &[Sample]| samples.iter().flat_map(|s| s.data.clone()).collect::<Vec<u8>>();
+            assert!(numbers(&whole).ends_with(&numbers(&rest)), "{name}, {video:?} {audio:?}");
+            continue;
+        };
+        // Pictures shown before the keyframe they come after lean on others before it.
+        let expected = whole[place..].iter().filter(|s| s.pts >= first);
+        assert!(rest.iter().map(|s| &s.data).eq(expected.map(|s| &s.data)), "{name}, {video:?} {audio:?}");
+    }
 }
 
 /// Whether what every sound of a file decodes to, less what isn't to be heard, lasts exactly
