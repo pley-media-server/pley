@@ -10,9 +10,16 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - A movie's or show's page and Home's hero show its title logo when it
   has one, and an episode's or season's its show's; listings give skins
   the logo as Kodi's clearlogo.
+
+### Fixed
+
+- Kodi no longer freezes for a minute when its Live TV channel is taken
+  over, or the server stops what it plays.
 
 ## [0.1.22] - 2026-12-22
 
