@@ -1909,6 +1909,11 @@ fn media_row(open: bool) -> ListRow<'static> {
     ListRow::new(t!("item.details.mediaInfo")).icon(icon).supporting(t!("item.details.mediaInfoHint"))
 }
 
+/// Whether Versions heads the details, there being no facts to show before them.
+fn versions_head(m: &Model) -> bool {
+    m.facts.is_empty() && !m.versions.is_empty()
+}
+
 /// Measures the details: the facts card, Versions, Media info and, while open, its cards.
 fn measure_details(ui: &Ui, m: &Model, media_open: bool) -> DetailsLayout {
     let w = DETAILS_W;
@@ -1924,7 +1929,9 @@ fn measure_details(ui: &Ui, m: &Model, media_open: bool) -> DetailsLayout {
     }
     let mut bottoms = Vec::new();
     if !m.versions.is_empty() {
-        y += 20.0 + theme::TITLE.line_height + 8.0;
+        if !versions_head(m) {
+            y += 20.0 + theme::TITLE.line_height + 8.0;
+        }
         for v in &m.versions {
             y += ListRow::new(&v.label).checked(v.selected).height(ui, w);
             bottoms.push(y);
@@ -1986,7 +1993,8 @@ fn draw_details(
 ) {
     let x = theme::GUTTER;
     let w = DETAILS_W;
-    ui.text(Point::new(x, top), t!("item.details.title"), &theme::SECTION, &TextOpts::line(w), theme::fg());
+    let title = if versions_head(m) { t!("item.details.versions") } else { t!("item.details.title") };
+    ui.text(Point::new(x, top), title, &theme::SECTION, &TextOpts::line(w), theme::fg());
     let mut y = top + theme::ROW_HEADER_HEIGHT + theme::HEADER_TO_TILES;
     if !m.facts.is_empty() {
         let card_h = 32.0 + l.facts.iter().sum::<f32>();
@@ -2004,9 +2012,11 @@ fn draw_details(
     ui.group(ids.details, group, |ui| {
         let mut bottoms = l.bottoms.iter().map(|b| top + b);
         if !m.versions.is_empty() {
-            y += 20.0;
-            ui.text(Point::new(x, y), t!("item.details.versions"), &theme::TITLE, &TextOpts::line(w), theme::fg());
-            y += theme::TITLE.line_height + 8.0;
+            if !versions_head(m) {
+                y += 20.0;
+                ui.text(Point::new(x, y), t!("item.details.versions"), &theme::TITLE, &TextOpts::line(w), theme::fg());
+                y += theme::TITLE.line_height + 8.0;
+            }
             for v in &m.versions {
                 let row = ListRow::new(&v.label).checked(v.selected);
                 if row.show(ui, ids.details.with(("version", v.id)), Point::new(x, y), w).activated {
