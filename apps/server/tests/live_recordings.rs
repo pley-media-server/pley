@@ -164,16 +164,18 @@ async fn provider(programs: Vec<Prog>) -> (String, Arc<Provider>) {
          #EXTINF:-1 tvg-id=\"three\" tvg-chno=\"3\",Three\n{base}/live/3.ts\n"
     );
     let at = base.clone();
+    // The same channels at new addresses, as after a new password or domain.
+    let moved = playlist.replace("/live/", "/moved/");
+    let stream = get(|State(counts): State<Arc<Provider>>, Path(_n): Path<String>| async move {
+        ([(header::CONTENT_TYPE, "video/mp2t")], packets(counts.opened())).into_response()
+    });
     let app = Router::new()
         .route("/picture.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], crate::live_tv::PNG) }))
         .route("/list.m3u", get(move || async move { playlist }))
+        .route("/moved.m3u", get(move || async move { moved }))
         .route("/guide.xml", guide_route(move |now| guide(&programs, now).replace("BASE", &at)))
-        .route(
-            "/live/{n}",
-            get(|State(counts): State<Arc<Provider>>, Path(_n): Path<String>| async move {
-                ([(header::CONTENT_TYPE, "video/mp2t")], packets(counts.opened())).into_response()
-            }),
-        )
+        .route("/live/{n}", stream.clone())
+        .route("/moved/{n}", stream)
         .with_state(counts.clone());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     (base, counts)
@@ -2320,5 +2322,40 @@ async fn recordings_whose_channel_is_gone_take_no_ones_place() {
     wait_for(&d.app, &d.admin, 20, |l| waiting(l) == 8).await;
     let id = record_now(&d.app, &d.admin, d.channels[0]).await;
     wait_for(&d.app, &d.admin, 20, |l| holding(l, id)).await;
+    d.recorder.cancel();
+}
+
+#[tokio::test]
+async fn a_source_at_a_new_address_keeps_its_channels_and_their_recordings() {
+    let programs = vec![
+        Prog { channel: "one", start: 12, stop: 20, title: "Soon", ..Prog::default() },
+        Prog { channel: "two", start: 3600, stop: 5400, title: "Later", ..Prog::default() },
+        Prog { channel: "two", start: 7200, stop: 9000, title: "Weekly", new: true, ..Prog::default() },
+    ];
+    let (d, _) = dvr(programs, 2).await;
+    let [one, two, _] = d.channels;
+    let soon = record(&d, &d.admin, one, start_of(&d, one, "Soon").await).await["id"].as_i64().unwrap();
+    let later = record(&d, &d.admin, two, start_of(&d, two, "Later").await).await["id"].as_i64().unwrap();
+    let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Weekly", "channel_id": two})).await;
+    assert_eq!(rule.status, StatusCode::CREATED, "{:?}", rule.body);
+    let liked = d.app.put(&format!("/api/live/channels/{two}/favorite"), &d.admin, json!({})).await;
+    assert_eq!(liked.status, StatusCode::NO_CONTENT);
+
+    let source = d.app.get("/api/live/sources", &d.admin).await.body[0].clone();
+    let id = source["id"].as_i64().unwrap();
+    let moved = source["url"].as_str().unwrap().replace("list.m3u", "moved.m3u");
+    let input = json!({"name": "P", "kind": "m3u", "url": moved, "max_connections": 2});
+    let saved = d.app.put(&format!("/api/live/sources/{id}"), &d.admin, input).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    wait_until_read(&d.app, &d.admin).await;
+
+    let listed = d.app.get("/api/live/channels", &d.admin).await.body;
+    let list = wait_for(&d.app, &d.admin, 40, |l| !matches!(state_of(l, soon), "scheduled" | "recording")).await;
+    assert_eq!(state_of(&list, soon), "done", "{list:#}");
+    let ids: Vec<i64> = listed.as_array().unwrap().iter().map(|c| c["id"].as_i64().unwrap()).collect();
+    assert_eq!(ids, d.channels, "the same channels");
+    assert_eq!(listed[1]["favorite"], true, "{listed:#}");
+    assert_eq!(find(&list, later)["channel_id"], two);
     d.recorder.cancel();
 }

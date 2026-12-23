@@ -20,7 +20,7 @@ pub mod tuner;
 pub mod xmltv;
 pub mod xtream;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -1752,6 +1752,7 @@ impl LiveTv {
         let listed = self.list_channels(&source).await?;
         let at = now();
         let mut tx = self.db.write.begin().await?;
+        keep_moved_channels(&mut tx, id, &listed.entries).await?;
         sqlx::query("UPDATE live_channels SET missing_since = COALESCE(missing_since, ?) WHERE source_id = ?")
             .bind(at)
             .bind(id)
@@ -3201,6 +3202,44 @@ fn source_url(input: &SourceInput) -> String {
     }
 }
 
+/// Has the channels of source `id` that are listed at another address now
+/// (a playlist names a channel by it: a new password or domain changes them
+/// all) go on as the channels they were, with who likes them, what they are
+/// set to and the recordings scheduled on them: a new one of the same name,
+/// guide id and group as one no longer listed takes its place, in order
+/// where several are alike.
+async fn keep_moved_channels(tx: &mut sqlx::SqliteConnection, id: i64, listed: &[m3u::Entry]) -> sqlx::Result<()> {
+    let known: Vec<(i64, String, String, String, String)> = sqlx::query_as(
+        "SELECT id, key, name, guide_id, group_name FROM live_channels WHERE source_id = ? \
+         ORDER BY missing_since IS NOT NULL, position",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let still: HashSet<&str> = listed.iter().map(|e| e.key.as_str()).collect();
+    let mut gone: HashMap<(&str, &str, &str), VecDeque<i64>> = HashMap::new();
+    for (channel, key, name, guide_id, group) in &known {
+        if !still.contains(key.as_str()) {
+            gone.entry((name, guide_id, group)).or_default().push_back(*channel);
+        }
+    }
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let had: HashSet<&str> = known.iter().map(|(_, key, ..)| key.as_str()).collect();
+    for e in listed.iter().filter(|e| !had.contains(e.key.as_str())) {
+        let alike = gone.get_mut(&(e.name.as_str(), e.guide_id.as_str(), e.group.as_str()));
+        if let Some(channel) = alike.and_then(VecDeque::pop_front) {
+            sqlx::query("UPDATE live_channels SET key = ? WHERE id = ?")
+                .bind(&e.key)
+                .bind(channel)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    Ok(())
+}
+
 /// A short id for a new source: six hex digits, like those given to the
 /// sources there were before ids.
 fn new_source_uid() -> String {
@@ -3871,6 +3910,37 @@ fn beside_in(ids: &[i64], id: i64, forward: bool) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn channels_at_new_addresses_are_the_ones_they_were() {
+        use super::{Db, keep_moved_channels, m3u};
+        let dir = tempfile::tempdir().unwrap();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let insert =
+            "INSERT INTO live_sources (id, name, kind, url, uid, created_at) VALUES (1, 'P', 'm3u', 'a', 'u', 0)";
+        sqlx::query(insert).execute(&db.write).await.unwrap();
+        // Two alike, one that stays, one gone, and one of the same name missing for longer.
+        for (id, key, name, missing) in [
+            (1, "old/1", "Twin", None),
+            (2, "old/2", "Twin", None),
+            (3, "same/3", "Stays", None),
+            (4, "old/4", "Gone", None),
+            (5, "older/1", "Twin", Some(5)),
+        ] {
+            let insert = "INSERT INTO live_channels (id, source_id, key, name, stream_url, position, missing_since) \
+                          VALUES (?1, 1, ?2, ?3, ?2, ?1, ?4)";
+            sqlx::query(insert).bind(id).bind(key).bind(name).bind(missing).execute(&db.write).await.unwrap();
+        }
+        let entry = |key: &str, name: &str| m3u::Entry { key: key.into(), name: name.into(), ..Default::default() };
+        let listed =
+            [entry("new/1", "Twin"), entry("same/3", "Stays"), entry("new/2", "Twin"), entry("new/9", "Another")];
+        let mut tx = db.write.begin().await.unwrap();
+        keep_moved_channels(&mut tx, 1, &listed).await.unwrap();
+        tx.commit().await.unwrap();
+        let keys: Vec<String> =
+            sqlx::query_scalar("SELECT key FROM live_channels ORDER BY id").fetch_all(&db.read).await.unwrap();
+        assert_eq!(keys, ["new/1", "new/2", "same/3", "old/4", "older/1"]);
+    }
+
     #[test]
     fn recording_is_off_on_a_new_server_and_an_updated_one() {
         use super::LiveSettings;
