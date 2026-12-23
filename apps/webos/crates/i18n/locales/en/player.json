@@ -80,6 +80,9 @@
     "sync": "Sync",
     "syncHint": "OK resets"
   },
+  "audio": {
+    "delay": "Audio delay"
+  },
   "find": {
     "searching": "Searching…",
     "adding": "Adding…",

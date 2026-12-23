@@ -1472,6 +1472,65 @@ fn plays_at_the_speed_picked_only_those_offered_and_keeps_it_for_the_titles_next
     assert_eq!(rates(&w), ["rate 1.5", "rate 1.5"]);
 }
 
+// ---- the subtitles' look, and the sound moved against the picture
+
+#[test]
+fn only_text_subtitles_have_a_look_to_choose() {
+    let mut w = playing();
+    assert!(!w.c.state().subtitle_styled, "off");
+    w.c.select_subtitle(Some(4));
+    assert!(w.c.state().subtitle_styled, "text");
+    w.c.select_subtitle(Some(3));
+    assert!(!w.c.state().subtitle_styled, "pictures");
+    w.c.select_subtitle(None);
+    assert!(!w.c.state().subtitle_styled, "off again");
+}
+
+#[test]
+fn a_player_that_cant_move_the_sound_offers_no_delay() {
+    let mut w = playing();
+    assert_eq!(w.c.state().audio_delay_ms, None);
+    w.c.set_audio_delay(250);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (None, None));
+}
+
+#[test]
+fn the_sounds_delay_stays_for_the_title_through_its_new_sessions() {
+    let mut w = World::new(Fake::new(item(file()), answer), |_| ());
+    w.sim.set_can_delay(true);
+    w.start();
+    w.open();
+    assert_eq!(w.c.state().audio_delay_ms, Some(0));
+    w.c.set_audio_delay(275);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (Some(300), Some(300)));
+    w.c.set_audio_delay(-90_000);
+    assert_eq!(w.sim.delay(), Some(-5_000));
+    // Another quality is another session: the engine is told again once it has it.
+    w.c.select_quality("4m");
+    w.advance(500);
+    let commands = w.sim.commands();
+    let loaded = commands.iter().rposition(|c| c.starts_with("load Hls")).expect("loaded");
+    assert!(commands[loaded..].contains(&"delay -5000".to_string()), "{commands:?}");
+    assert_eq!(w.c.state().audio_delay_ms, Some(-5_000));
+}
+
+#[test]
+fn frames_dropped_while_the_picture_waits_for_a_later_sound_arent_counted() {
+    let mut f = file();
+    f.streams.truncate(2);
+    let mut w = World::new(Fake::new(item(f), |_| info(|_| ())), |_| ());
+    w.sim.set_can_delay(true);
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
+    w.drop_frames(4, 0);
+    w.c.set_audio_delay(5_000);
+    // 8 s: the delay's 5 and 3 more.
+    w.drop_frames(8, 400);
+    w.drop_frames(6, 0);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto]);
+}
+
 // ---- picture subtitles
 
 #[test]

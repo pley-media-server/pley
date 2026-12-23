@@ -45,6 +45,8 @@ pub trait Playback {
     fn add_found_subtitle(&mut self, result: &SubtitleResult);
     /// Moves the subtitles by `ms` (Sync), kept for the file and profile.
     fn set_subtitle_offset(&mut self, ms: i64);
+    /// Plays the sound `ms` later than the picture (Audio delay), for this title.
+    fn set_audio_delay(&mut self, ms: i64);
     /// Plays at `rate` (1: normal).
     fn set_speed(&mut self, rate: f32);
     /// Plays at the quality of the Quality menu's `id`.
@@ -140,6 +142,10 @@ impl Playback for PlaybackController {
 
     fn set_subtitle_offset(&mut self, ms: i64) {
         PlaybackController::set_subtitle_offset(self, ms)
+    }
+
+    fn set_audio_delay(&mut self, ms: i64) {
+        PlaybackController::set_audio_delay(self, ms)
     }
 
     fn set_speed(&mut self, rate: f32) {

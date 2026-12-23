@@ -822,6 +822,32 @@ fn sync_steps_a_tenth_of_a_second_and_ok_puts_it_back() {
 }
 
 #[test]
+fn audio_delay_steps_50_ms_and_ok_puts_it_back() {
+    let mut f = Fake::episode();
+    f.state.audio.truncate(1);
+    let mut pl = Player::new(f);
+    // One track and a sound the TV can't move: the audio key has nothing to open.
+    pl.press(Key::Audio);
+    assert_eq!(pl.view.panel(), None);
+    pl.p.state.audio_delay_ms = Some(0);
+    pl.press(Key::Audio);
+    pl.wait(0.3);
+    assert_eq!(pl.view.panel(), Some(Panel::Audio));
+    assert!(text_at(&pl.idle(), "Audio delay").is_some());
+    // From the track playing up to the delay.
+    pl.press(Key::Up);
+    pl.press(Key::Right);
+    pl.press(Key::Right);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(100)));
+    assert!(text_at(&pl.idle(), "+0.1 s").is_some());
+    pl.press(Key::Left);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(50)));
+    pl.press(Key::Ok);
+    assert_eq!(pl.p.calls.last(), Some(&Call::Delay(0)));
+    assert_eq!(pl.view.panel(), Some(Panel::Audio), "the delay keeps the panel open");
+}
+
+#[test]
 fn notices_and_quality_notes_become_toasts() {
     let mut pl = Player::new(Fake::movie());
     pl.p.state.notice = Some("Subtitles added".into());
