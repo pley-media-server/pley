@@ -56,7 +56,7 @@ Installing a newer package replaces the app and keeps its data.
 |---|---|
 | D-pad, left stick | Move focus. Held, it moves on by itself |
 | A | Chooses. Held on a title, opens its actions |
-| B | Closes what the page has open, then goes back. On a first page it opens the rail, and from the open rail, or on a first page without one, it leaves the app, as on every Xbox app |
+| B | Closes what the page has open, then goes back; on a first page, opens the rail, then leaves the app |
 | X | Plays or pauses |
 | Y | Opens Search, as the open rail says beside it |
 | Menu | A title's actions |
@@ -118,6 +118,8 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
   them at normal speed only, so at another speed the server converts the
   sound, and at Normal the receiver gets it again; from a USB drive, such
   sound stays at Normal.
+- **Home banner** (Settings → Subtitles and display) is on, with featured
+  titles, or off, as it starts.
 - **Language**: Automatic is the console's own language.
 
 ### Videos on a USB drive
@@ -140,9 +142,8 @@ its games isn't one of them: apps can't see it.
 
 ### Leaving and coming back
 
-Pley asks for the memory and the decoder that 4K and HDR need, and a console
-gives them to an app only when no game runs. Starting Pley closes the game,
-and starting a game closes Pley, so its music doesn't play on behind a game.
+4K and HDR need memory and a decoder that a console gives an app only when no
+game runs, so starting Pley closes a game, and starting a game closes Pley.
 
 Music plays on behind Pley's other pages. It pauses when you leave Pley for
 the console's Home or another app, and goes on when you come back. Now
@@ -236,10 +237,9 @@ pause.
   (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
   its surface anew and draws on.
 - **Narrator** (`crates/uwp/src/narrator.rs`). As the app draws its own
-  interface, Narrator sees one element, the window's. What Pley has to say
-  is raised on it as a UI Automation notification
-  (`UiaRaiseNotificationEvent`), and nothing is while no screen reader
-  listens (`UiaClientsAreListening`).
+  interface, Narrator sees one element, the window's. Pley's words are
+  raised on it as UI Automation notifications, only while a screen reader
+  listens.
 - **Store rules.** The app runs in an app container and calls only the
   functions Windows offers there. Rust's standard library calls a few
   others; `crates/app/src/shims.rs` makes those from allowed ones, and

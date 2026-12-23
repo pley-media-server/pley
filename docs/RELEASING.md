@@ -184,7 +184,7 @@ workflow's `on.paths` has the exact list.
 | Samsung TV | `apps/tizen`, `packages/tv` and the packages they are built with, the root `package.json` and `bun.lock`, `scripts/commit.mjs` |
 | Samsung TV (native) | `apps/tizen-native`, `packages/tv/test/fixtures`, `scripts/check-nuget-licenses.mjs`, `scripts/commit.mjs` |
 | LG TV | `apps/webos`, `deny.toml`, `rustfmt.toml`, the license and version scripts |
-| Xbox | `apps/xbox`, `apps/webos/crates` (what both apps use of it), `deny.toml`, `rustfmt.toml`, the license and version scripts |
+| Xbox | `apps/xbox`, what it uses of `apps/webos` and `packages`, `deny.toml`, `rustfmt.toml`, the license and version scripts |
 | Kodi | `apps/kodi`, and the server's Rust code: its end-to-end test runs against a server built from the same commit (a pull request that changes the server alone runs only that test) |
 | Roku | `apps/roku`, the root `package.json` (Bun's version) |
 | Apple | `apps/apple` (not its Markdown) |
@@ -290,10 +290,7 @@ before stripping (`lg-symbols`) as artifacts. A release adds the package
 as `pley-lg-<version>.ipk` ([LG.md](LG.md#releases)).
 
 Xbox checks its version, formats, lints and tests `apps/xbox`, checks its
-licenses and builds its package. A release adds it as
-`pley-xbox-<version>.msixbundle`, and the Store's upload,
-`pley-xbox-<version>.msixupload`, once the app has its identity there
-([XBOX.md](XBOX.md)).
+licenses and builds its package ([XBOX.md](XBOX.md#publishing)).
 
 Samsung TV checks its version, type-checks and tests the app and builds
 it; a release adds its unsigned .wgt as `pley-samsung-web-<version>.wgt`

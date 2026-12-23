@@ -3079,10 +3079,8 @@ reports still send the version 1 fields: `containers` always counts;
     outputs; a stereo source stays stereo).
 
   A player that sends `audio_convert` gets E-AC-3 or AC-3 made for it only
-  when the list has it, and AAC otherwise, listed or not. The list says
-  nothing of tracks played or copied as they are: an Xbox plays a file's
-  E-AC-3, and sends `["ac3", "aac"]` to get AC-3 5.1 for a TrueHD track,
-  since FFmpeg's E-AC-3 was reported to play there without sound.
+  when the list has it, and AAC otherwise, listed or not. Tracks played or
+  copied as they are don't follow the list.
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 
