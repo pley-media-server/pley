@@ -1,7 +1,7 @@
 //! H.264's parameter sets: `avcC`, and what a sequence parameter set says of the picture.
 
 use crate::bits::{Bits, Bytes};
-use crate::nal::{START_CODE, unescape};
+use crate::nal::{START_CODE, unescape, unescaped};
 use crate::order::Count;
 use crate::picture::{Picture, aspect_ratio};
 use crate::{Color, VideoCodec};
@@ -172,7 +172,7 @@ pub(crate) fn starts_picture(unit: &[u8]) -> bool {
 
 /// Whether a slice is intra coded throughout (I or SI), as far as its header says.
 pub(crate) fn intra_slice(unit: &[u8]) -> bool {
-    let head = unescape(unit.get(1..).unwrap_or_default(), 16);
+    let head = unescaped::<16>(unit.get(1..).unwrap_or_default());
     let mut b = Bits::new(&head);
     b.ue().and_then(|_| b.ue()).is_some_and(|kind| matches!(kind, 2 | 4 | 7 | 9))
 }

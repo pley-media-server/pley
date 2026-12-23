@@ -156,7 +156,8 @@ fn check(name: &str, kind: Kind) {
         MOST.set(before);
         exercise(&server, name, kind, &mut dice);
         let most = MOST.get() - before;
-        assert!(most < 48 << 20, "{case}: {} MB held", most >> 20);
+        // The most samples a fragment may have take 60 MB.
+        assert!(most < 64 << 20, "{case}: {} MB held", most >> 20);
         let sent = *server.sent.lock().unwrap();
         if only.is_some() {
             println!("{case}: {sent} of {length}, {:?}", server.requests.lock().unwrap());

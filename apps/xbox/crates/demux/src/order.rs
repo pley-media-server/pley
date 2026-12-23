@@ -2,7 +2,7 @@
 //! order they are decoded in, and their own headers count them in the order they are shown in.
 
 use crate::bits::Bits;
-use crate::nal::unescape;
+use crate::nal::unescaped;
 use crate::{VideoCodec, avc, codecs, hevc};
 
 /// Times are kept in 33 bits, and count 90,000 to a second.
@@ -64,7 +64,7 @@ impl Order {
             (VideoCodec::H264, kind) if kind & 0x1F == 7 => avc::read_sequence(unit),
             (VideoCodec::Hevc, kind) if kind >> 1 & 0x3F == 33 => hevc::read_sequence(unit),
             (VideoCodec::Hevc, kind) if kind >> 1 & 0x3F == 34 => {
-                let head = unescape(unit.get(2..).unwrap_or_default(), 16);
+                let head = unescaped::<16>(unit.get(2..).unwrap_or_default());
                 let mut b = Bits::new(&head);
                 if let (Some(_), Some(_), Some(flags)) = (b.ue(), b.ue(), b.read(5)) {
                     (self.output, self.extra) = (flags & 8 != 0, flags as usize & 7);
@@ -82,6 +82,7 @@ impl Order {
             _ => None,
         };
         if let Some((picture, count)) = read {
+            self.by_one &= self.count == count;
             (self.fps, self.count) = (picture.fps, count);
         }
     }
@@ -102,14 +103,14 @@ impl Order {
     }
 
     fn h264(&mut self, unit: &[u8]) -> Option<Shown> {
-        let Count { bits, number, fields, planes } = self.count;
-        let head = unescape(unit.get(1..)?, 32);
+        let Count { bits, number, fields: may_be_fields, planes } = self.count;
+        let head = unescaped::<32>(unit.get(1..)?);
         let mut b = Bits::new(&head);
         for _ in 0..3 {
             b.ue()?;
         }
         b.skip(number + if planes { 2 } else { 0 })?;
-        let field = fields && b.flag()?;
+        let field = may_be_fields && b.flag()?;
         if field {
             b.flag()?;
         }
@@ -120,12 +121,13 @@ impl Order {
         let fields = if field { 1 } else { 2 };
         let Some(bits) = bits else { return Some(Shown { fields, ..Shown::default() }) };
         let count = self.whole(b.read(bits)?, bits, anew, unit[0] & 0x60 != 0);
-        self.by_one |= !field && count & 1 == 1;
+        // Of a frame that is two fields, the one shown first may be the odd one.
+        self.by_one |= !may_be_fields && count & 1 == 1;
         Some(Shown { anew, count: Some(count), fields, each: if self.by_one { 2 } else { 1 } })
     }
 
     fn hevc(&mut self, unit: &[u8]) -> Option<Shown> {
-        let head = unescape(unit.get(2..)?, 32);
+        let head = unescaped::<32>(unit.get(2..)?);
         let mut b = Bits::new(&head);
         let kind = unit[0] >> 1 & 0x3F;
         b.skip(if (16..=23).contains(&kind) { 2 } else { 1 })?;
@@ -253,6 +255,18 @@ mod tests {
         assert_eq!(times.of(Some((6000, None)), Shown::default(), fps), Some((6000, 6000)));
         assert_eq!(times.of(None, Shown::default(), fps), Some((9000, 9000)));
         assert_eq!(times.of(None, Shown { fields: 1, ..Shown::default() }, fps), Some((10500, 10500)));
+    }
+
+    /// H.264 counts fields, but some encoders frames: an odd one tells, unless there may be fields.
+    #[test]
+    fn frames_that_count_by_one() {
+        // Three numbers of a bit each, the frame's of four, whether it is a field, and the count.
+        for (fields, slice, each) in [(false, [0x41, 0xE0, 0x20], 2), (true, [0x41, 0xE0, 0x10], 1)] {
+            let count = Count { bits: Some(4), number: 4, fields, planes: false };
+            let mut order = Order { count, ..Order::default() };
+            let shown = order.picture(VideoCodec::H264, &slice);
+            assert_eq!(shown, Shown { anew: false, count: Some(1), fields: 2, each });
+        }
     }
 
     #[test]

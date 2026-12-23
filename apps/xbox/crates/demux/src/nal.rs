@@ -43,6 +43,19 @@ pub(crate) fn unescape(unit: &[u8], most: usize) -> Vec<u8> {
     out
 }
 
+/// The first `N` bytes of what [`unescape`] makes of a unit, zeros after its end: enough for the
+/// beginning of a picture's header.
+pub(crate) fn unescaped<const N: usize>(unit: &[u8]) -> [u8; N] {
+    let (mut out, mut zeros) = ([0; N], 0);
+    let mut bytes = unit.iter().filter(|byte| {
+        let escape = zeros >= 2 && **byte == 3;
+        zeros = if **byte == 0 { zeros + 1 } else { 0 };
+        !escape
+    });
+    out.iter_mut().zip(&mut bytes).for_each(|(to, from)| *to = *from);
+    out
+}
+
 /// What a NAL unit is, as far as passing it on goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Unit {
@@ -250,6 +263,8 @@ mod tests {
     fn escapes_go() {
         assert_eq!(unescape(&[1, 0, 0, 3, 1, 0, 0, 3, 0, 0, 3], 99), [1, 0, 0, 1, 0, 0, 0, 0]);
         assert_eq!(unescape(&[1, 0, 0, 3, 1], 3), [1, 0, 0]);
+        assert_eq!(unescaped(&[1, 0, 0, 3, 1, 0, 0, 3, 0, 0, 3]), [1, 0, 0, 1, 0, 0, 0, 0, 0]);
+        assert_eq!(unescaped(&[0, 0, 0, 3, 3, 1]), [0, 0, 0, 3]);
     }
 
     #[test]

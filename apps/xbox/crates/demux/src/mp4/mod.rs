@@ -21,7 +21,7 @@ const MAX_FRAGMENT: u64 = 16 << 20;
 /// how much of its end is read first, and at most.
 const TAIL: u64 = 512 << 10;
 const MAX_TAIL: u64 = 8 << 20;
-/// How many boxes are looked at between `moov` and the first fragment, and for the last one.
+/// How many boxes are looked at between `moov` and the first fragment.
 const MAX_BETWEEN: usize = 32;
 /// More samples in one fragment than any holds, and those that are kept: of sound that is plain
 /// numbers many are read as one.
@@ -394,7 +394,7 @@ impl Movie {
 
     /// How long a fragment's video lasts, else its first track.
     fn fragment_length(&self, moof: &[u8]) -> Ticks {
-        let mut found = 0;
+        let (mut found, mut video) = (0, 0i64);
         for (_, traf) in boxes(moof).filter(|(name, _)| *name == b"traf") {
             let Some(tfhd) = find(traf, b"tfhd") else { continue };
             let Some(lane) = self.lanes.iter().find(|l| Some(l.id) == be32(tfhd, 4)) else { continue };
@@ -416,10 +416,10 @@ impl Movie {
                 length = length.saturating_add(more);
             }
             if lane.video {
+                video = video.saturating_add(length);
                 // Shown as much later than decoded as its edit list makes up for.
-                return scaled(length, lane.scale) - lane.shift.min(0);
-            }
-            if found == 0 {
+                found = scaled(video, lane.scale) - lane.shift.min(0);
+            } else if found == 0 {
                 found = scaled(length, lane.scale);
             }
         }
@@ -525,9 +525,10 @@ fn frame_rate(table: &Table, scale: u32) -> Option<(u32, u32)> {
     even.then(|| crate::picture::frame_rate(f64::from(longest.1) / f64::from(scale))).flatten()
 }
 
-/// Where an index says fragments start.
+/// Where an index says fragments start, and the last one ends.
 struct Index {
     fragments: Vec<(Ticks, u64)>,
+    end: u64,
 }
 
 pub(crate) struct Mp4 {
@@ -646,7 +647,7 @@ impl Mp4 {
         if whole {
             fragments.iter_mut().for_each(|(time, _)| *time = time.saturating_add(shift));
             self.movie.duration = self.movie.duration.or(Some(until).filter(|end| (1..FAR).contains(end)));
-            self.index = Some(Index { fragments });
+            self.index = Some(Index { fragments, end });
         }
     }
 
@@ -655,7 +656,7 @@ impl Mp4 {
         if self.index.is_some() {
             return Ok(());
         }
-        let mut fragments = Vec::new();
+        let (mut fragments, mut end) = (Vec::new(), u64::MAX);
         let mut reader = self.readers[0].another();
         if let Some(len) = reader.len().filter(|len| *len > 16) {
             reader.seek(len - 16);
@@ -666,9 +667,10 @@ impl Mp4 {
                 reader.seek(len - size);
                 let body = reader.read(size, 64 << 20)?;
                 fragments = find(&body, b"mfra").map(|mfra| self.random_access(mfra)).unwrap_or_default();
+                end = len - size;
             }
         }
-        self.index = Some(Index { fragments });
+        self.index = Some(Index { fragments, end });
         Ok(())
     }
 
@@ -709,9 +711,10 @@ impl Mp4 {
         let len = reader.len()?;
         let mut last = None;
         let ends = |time: Ticks, moof: &[u8]| Some(time.saturating_add(self.movie.fragment_length(moof)));
-        if let Some((_, at)) = self.index.as_ref().and_then(|index| index.fragments.last()) {
+        if let Some((Index { end, .. }, (_, at))) = self.index.as_ref().and_then(|i| Some((i, i.fragments.last()?))) {
+            // Those after it, which the index may leave out when none of them has a keyframe.
             reader.seek(*at);
-            for _ in 0..MAX_BETWEEN {
+            while reader.position() < at.saturating_add(MAX_TAIL).min(*end) {
                 let at = reader.position();
                 let Some((_, name, head, Some(size))) = box_header(reader.peek(16).ok()?) else { break };
                 let (fragment, after) = (name == b"moof", at.saturating_add(size));
@@ -721,10 +724,7 @@ impl Mp4 {
                 if fragment && size <= MAX_FRAGMENT {
                     reader.consume(head);
                     let moof = reader.read(size - head as u64, MAX_FRAGMENT).ok()?;
-                    last = self.movie.fragment_time(&moof).and_then(|time| ends(time, &moof));
-                }
-                if last.is_some() || after >= len {
-                    break;
+                    last = last.max(self.movie.fragment_time(&moof).and_then(|time| ends(time, &moof)));
                 }
                 reader.seek(after);
             }
@@ -860,7 +860,7 @@ impl Mp4 {
         let of_video = || pieces.iter().filter(|p| p.lane == video);
         if of_video().all(|p| p.key) {
             // Some writers don't say which are none: a fragment starts with one, as a rule.
-            return Ok(of_video().next().is_none_or(|first| shown(first) <= to));
+            return Ok(of_video().next().is_some_and(|first| shown(first) <= to));
         }
         let key = of_video().filter(|p| p.key && shown(p) <= to).map(|p| p.dts).max();
         pieces.retain(|p| p.lane != video || key.is_none_or(|key| p.dts >= key));
@@ -1074,6 +1074,8 @@ impl Container for Mp4 {
         }
         self.find_index()?;
         let fragments = self.index.as_ref().map(|i| &i.fragments[..]).unwrap_or_default();
+        // Where nothing says where the last one before it is, reading on tells.
+        let found = !fragments.is_empty() || self.readers[0].len().is_some();
         let next = fragments.partition_point(|(time, _)| *time <= to + SECOND / 2000);
         let at = match next.checked_sub(1) {
             Some(n) => fragments[n].1,
@@ -1094,7 +1096,7 @@ impl Container for Mp4 {
                 self.read_fragments(at);
                 Ok(false)
             }
-            other => other,
+            starts => starts.map(|starts| starts && found),
         }
     }
 }

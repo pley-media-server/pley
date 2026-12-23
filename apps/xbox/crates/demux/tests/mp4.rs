@@ -219,8 +219,8 @@ fn the_first_samples_in_the_index_and_the_rest_in_fragments() {
 }
 
 /// The clip with every two of its fragments made one, with two keyframes in it, and at the end where
-/// each starts.
-fn long_fragments() -> Vec<u8> {
+/// the first so many of them start.
+fn long_fragments(listed: usize) -> Vec<u8> {
     let data = read("fmp4-bare.mp4");
     let word = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as usize;
     let mut moofs: Vec<usize> =
@@ -252,6 +252,7 @@ fn long_fragments() -> Vec<u8> {
         out.extend([&words([whole as u32]), &b"moof"[..], &inside].concat());
         out.extend([&words([samples.len() as u32 + 8]), &b"mdat"[..], &samples].concat());
     }
+    starts.truncate(listed);
     let index = [words([0, 1, 0, starts.len() as u32]), starts.concat()].concat();
     let size = index.len() as u32 + 8;
     let index = [words([size + 24]), b"mfra".to_vec(), words([size]), b"tfra".to_vec(), index];
@@ -261,9 +262,13 @@ fn long_fragments() -> Vec<u8> {
 #[test]
 fn fragments_with_several_keyframes() {
     let name = "fmp4-bare.mp4";
-    let server = Arc::new(Server::with(name, long_fragments()));
+    let server = Arc::new(Server::with(name, long_fragments(3)));
     let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
     assert!(all(&mut *demuxer) == all(&mut *play(name)));
+    // The file ends with the last of them, listed or not.
+    let some = Arc::new(Server::with(name, long_fragments(1)));
+    let some = open_with(&some, name, Kind::File, Options::default()).unwrap();
+    assert_eq!([some.info().duration, demuxer.info().duration], [play(name).info().duration; 2]);
     seeks(name, &server, 0.0002);
 }
 
@@ -287,8 +292,11 @@ fn a_length_no_one_can_show() {
 #[test]
 fn seeking() {
     for name in ["mp4-h264.mp4", "fmp4-sidx.mp4", "fmp4-mfra.mp4", "fmp4-bare.mp4"] {
-        let server = Arc::new(Server::with(name, read(name)));
-        seeks(name, &server, 0.0002);
+        for without_lengths in [false, true] {
+            let mut server = Server::with(name, read(name));
+            server.without_lengths = without_lengths;
+            seeks(name, &Arc::new(server), 0.0002);
+        }
     }
 }
 

@@ -26,6 +26,7 @@ pub struct Server {
     /// Statuses the next requests of an address get instead of an answer; 200 gets one.
     pub refusals: Mutex<HashMap<String, VecDeque<u16>>>,
     pub without_ranges: bool,
+    pub without_lengths: bool,
     /// Time waited, which no test waits for.
     pub waited: Mutex<Duration>,
     /// Called at every wait: a live playlist's time goes by.
@@ -113,7 +114,7 @@ impl Fetch for Server {
         Ok(Body {
             read: Box::new(Answer { data, at: from, end, breaks, sent }),
             from: from as u64,
-            total: Some(total as u64),
+            total: (!self.without_lengths).then_some(total as u64),
             content_type: None,
             url: url.to_owned(),
         })

@@ -21,18 +21,29 @@ pub(crate) fn last_before(
     let (mut low, mut high) = (places.start, places.end);
     let mut low_time = 0;
     let mut high_time = duration;
-    for round in 0..48 {
-        if high.saturating_sub(low) <= near {
+    // How wide it was before, for how many rounds it didn't halve, and which way the next guess errs.
+    let (mut before, mut slow, mut after) = (u64::MAX, 0, false);
+    for _ in 0..64 {
+        let wide = high.saturating_sub(low);
+        if wide <= near {
             break;
         }
-        let wide = high - low;
-        // Where the time would be if the bitrate were even, a little before; every other time the
-        // middle, which halves whatever the bitrate.
-        let guess = high_time.filter(|t| round % 2 == 0 && *t > low_time && to >= low_time).map(|high_time| {
+        slow = if wide > before / 2 { slow + 1 } else { 0 };
+        before = wide;
+        // Where the time would be if the bitrate were even: a little before that and a little after
+        // in turn, since it is between the two as a rule. Where that doesn't help the middle, which
+        // halves whatever the bitrate.
+        let guess = high_time.filter(|t| slow < 2 && *t > low_time && to >= low_time).map(|high_time| {
             let share = (to - low_time) as f64 / (high_time - low_time) as f64;
-            low + (wide as f64 * (share - 0.02).clamp(0.0, 0.98)) as u64
+            let (at, off) = (low + (wide as f64 * share.min(1.0)) as u64, (wide / 64).max(near / 8));
+            after = !after;
+            if after { at.saturating_sub(off) } else { at + off }
         });
-        let from = guess.unwrap_or(low + wide / 2).max(low + 1);
+        let from = guess.unwrap_or_else(|| {
+            slow = 0;
+            low + wide / 2
+        });
+        let from = from.clamp(low + 1, high - 1);
         match first(from, high)? {
             Some((at, time)) if time <= to => {
                 if at == low {
@@ -79,7 +90,7 @@ mod tests {
             });
             let expected = units.iter().rev().find(|(_, time)| *time <= to).unwrap().0;
             assert_eq!(found, Ok(expected), "{to}");
-            assert!(reads < 40, "{reads} reads");
+            assert!(reads < 20, "{reads} reads");
         }
     }
 }
