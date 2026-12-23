@@ -1257,6 +1257,24 @@ fn up_while_a_seek_waits_opens_the_chapters_as_cards_and_ok_goes_to_one() {
 }
 
 #[test]
+fn skip_makes_way_for_the_chapter_cards() {
+    let mut pl = Player::new(Fake::episode());
+    pl.press(Key::Up);
+    pl.offer_skip("Skip Intro", true);
+    pl.wait(0.3);
+    assert!(pl.texts().contains(&"Skip Intro".to_string()));
+    pl.press(Key::Right);
+    pl.press(Key::Up);
+    assert_eq!(pl.focus(), Some(Target::Chapters));
+    pl.wait(0.3);
+    assert!(!pl.texts().contains(&"Skip Intro".to_string()));
+    pl.press(Key::Down);
+    pl.wait(0.3);
+    assert_eq!(pl.focus(), Some(Target::Scrubber));
+    assert!(pl.texts().contains(&"Skip Intro".to_string()));
+}
+
+#[test]
 fn a_seek_from_the_remote_closes_the_chapter_cards() {
     let mut pl = Player::new(Fake::episode());
     pl.press(Key::Down);

@@ -20,6 +20,7 @@ describes how they are made.
   closed the app while it was hidden.
 - The Subtitles panel offers size, background, font and position only for
   text subtitles.
+- Skip Intro makes way for the chapters' cards.
 
 ## [0.1.27] - 2026-12-22
 

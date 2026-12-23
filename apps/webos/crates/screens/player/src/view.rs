@@ -464,14 +464,15 @@ impl PlayerView {
     }
 
     /// Whether Skip shows with the controls shown or not: on its own for its first 8 s in a
-    /// marker (`skip_alone`), then only with the controls.
+    /// marker (`skip_alone`), then only with the controls. Never over a seek's preview or the
+    /// chapters' cards.
     fn skip_shown_with(&self, s: &PlayerState, controls: bool) -> bool {
         s.skip_label.is_some()
             && (s.skip_alone || controls)
             && s.up_next.is_none()
             && !matches!(s.phase, Phase::Error { .. })
             && !s.switching
-            && !(controls && self.seeker.pending())
+            && !(controls && (self.seeker.pending() || self.strip.is_some()))
     }
 
     /// Acts on what changed in the playback: its notices become toasts, and what the user's
