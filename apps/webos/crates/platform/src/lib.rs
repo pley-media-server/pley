@@ -6,6 +6,7 @@
 //! `pley-webos`, Xbox's in `apps/xbox`; the desktop one (winit and glutin) is
 //! [`desktop::DesktopPlatform`], behind the `desktop` feature.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use pley_base::{KeyEvent, PointerEvent, Rect, RgbaImage, Waker};
@@ -33,16 +34,18 @@ pub enum PlatformEvent {
     Resized(u32, u32),
     /// The surface was made anew, as after the GPU was reset: nothing drawn with before is left.
     Remade,
+    /// The system asks the app to play this file: it was opened from outside the app.
+    Open(PathBuf),
     /// The window was closed or the system asked the app to end.
     Quit,
 }
 
-/// The window the app draws in and its input.
-pub trait Platform {
-    /// The drawable's size in device pixels.
 /// Waits for something to be done, for the time it is given at most.
 pub type Finish = Box<dyn Fn(Duration) + Send + Sync>;
 
+/// The window the app draws in and its input.
+pub trait Platform {
+    /// The drawable's size in device pixels.
     fn surface_size(&self) -> (u32, u32);
 
     /// Waits until an event arrives, the waker is called or `timeout` passes
@@ -67,9 +70,6 @@ pub type Finish = Box<dyn Fn(Duration) + Send + Sync>;
     /// types): it writes every language, which the interface's doesn't.
     fn show_keyboard(&mut self) {}
 
-    /// Ends the app the way the platform expects; `wait_events` then reports
-    /// [`PlatformEvent::Quit`].
-    fn quit(&mut self);
     /// Has `finish` called, on any thread, before the system freezes a hidden app, with the time
     /// it may take: what was on its way to the server goes out. A platform that doesn't freeze
     /// apps never calls it.
@@ -77,6 +77,9 @@ pub type Finish = Box<dyn Fn(Duration) + Send + Sync>;
         let _ = finish;
     }
 
+    /// Ends the app the way the platform expects; `wait_events` then reports
+    /// [`PlatformEvent::Quit`].
+    fn quit(&mut self);
 
     /// Device pixels per dp: the 960×540 canvas fitted to the surface.
     fn scale(&self) -> f32 {

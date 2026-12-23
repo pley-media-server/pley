@@ -4,6 +4,7 @@
 mod common;
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use common::{TestApp, device, fixtures, http, registry, sign_in, store};
@@ -211,6 +212,48 @@ fn left_at_the_page_s_edge_opens_the_rail_and_right_comes_back() {
     app.press(Key::Menu);
     app.press(Key::Left);
     assert!(!app.shell.rail_open());
+}
+
+#[test]
+fn a_file_opened_from_outside_plays_over_the_page_and_over_another_video() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    let open = |app: &mut TestApp, name: &str| {
+        let waits = app.shell.open_file(PathBuf::from("E:/Films").join(name), &mut app.state, &mut app.ui);
+        assert_eq!(waits, None, "{name}");
+        match app.shell.top_route() {
+            Some(Route::Player(PlayRequest { file: Some(file), .. })) => Some(file.clone()),
+            _ => None,
+        }
+    };
+    assert_eq!(open(&mut app, "Arrival.srt"), None, "a subtitle file only opens the app");
+    assert_eq!(open(&mut app, "Arrival.mkv"), Some(PathBuf::from("E:/Films/Arrival.mkv")));
+    assert_eq!(open(&mut app, "Sicario.mp4"), Some(PathBuf::from("E:/Films/Sicario.mp4")));
+    assert_eq!(app.shell.depth(), 2, "one player, over Home");
+}
+
+#[test]
+fn a_file_opened_from_outside_waits_until_it_is_known_who_watches() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    let film = PathBuf::from("E:/Films/Arrival.mkv");
+    let mut app = TestApp::new(device.clone(), store.clone(), http.clone(), registry(&heard(), &[]));
+    assert_eq!(app.shell.open_file(film.clone(), &mut app.state, &mut app.ui), None, "nobody is signed in");
+    assert_eq!(app.shell.depth(), 1);
+    drop(app);
+
+    sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+    let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+    app.shell.navigate(NavCommand::Push(Route::Profiles), &mut app.state, &mut app.ui);
+    assert_eq!(app.shell.open_file(film.clone(), &mut app.state, &mut app.ui), Some(film.clone()));
+    assert_eq!(app.shell.top_route(), Some(&Route::Profiles));
+    app.shell.navigate(NavCommand::Pop, &mut app.state, &mut app.ui);
+    assert_eq!(app.shell.open_file(film, &mut app.state, &mut app.ui), None);
+    assert!(matches!(app.shell.top_route(), Some(Route::Player(PlayRequest { file: Some(_), .. }))));
 }
 
 #[test]

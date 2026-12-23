@@ -12,12 +12,16 @@
 //!
 //! [`cast`]: crate::cast
 
+use std::path::PathBuf;
+
 use pley_base::{ImageRequest, Key, Product, product};
 use pley_core::model::{Library, LiveCategory, RequestSummary, ServerEvent};
 use pley_core::store::ThemePick;
 use pley_core::{ApiError, DeviceEvent, Promise};
 use pley_i18n::t;
 use pley_kit::{Dialog, DialogButton};
+use pley_local::folder::is_video;
+use pley_local::server::ITEM_ID;
 use pley_player::music::{SavedMusic, saved_music};
 use pley_ui::theme::{self, Accent, Palette, Theme};
 use pley_ui::{Dir, Edge, Group, Id, InputEvent, PageMemory, Ui, UiState};
@@ -810,6 +814,28 @@ impl Shell {
         let text = notice(from);
         self.requests.toasts.push(ToastRequest { text, error: false, seconds: Some(CAST_NOTICE_SECONDS) });
         self.carry_out(state, ui, now);
+    }
+
+    /// Plays the video at `path`, opened from outside the app. It must be on the drive plugged in:
+    /// the player says so otherwise. Given back while it isn't known who watches; not played
+    /// before the app is signed in, when nothing says whose app it is.
+    pub fn open_file(&mut self, path: PathBuf, state: &mut AppState, ui: &mut UiState) -> Option<PathBuf> {
+        if !path.file_name().is_some_and(|name| is_video(&name.to_string_lossy())) {
+            return None;
+        }
+        let asks_who = |route: &Route| matches!(route, Route::Profiles | Route::Pin { .. });
+        match state.start_route() {
+            start if asks_who(&start) || self.top_route().is_some_and(asks_who) => return Some(path),
+            Route::Home => {}
+            _ => return None,
+        }
+        // The app may just have started: the drive is looked for first.
+        let _ = state.device().drive_at_start();
+        let play =
+            Route::Player(PlayRequest { file: Some(path), pressed_at: state.now(), ..PlayRequest::item(ITEM_ID) });
+        let over = matches!(self.top_route(), Some(Route::Player(_) | Route::LivePlayer { .. }));
+        self.navigate(if over { NavCommand::Replace(play) } else { NavCommand::Push(play) }, state, ui);
+        None
     }
 
     /// Carries out a navigation from outside a frame (the simulator's `--route`).

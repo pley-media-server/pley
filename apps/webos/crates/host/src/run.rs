@@ -274,6 +274,8 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
     let mut probed = false;
     let mut quiet_since: Option<f64> = None;
     let mut script_done_at: Option<f64> = None;
+    // A file the system asked for that waits to be played.
+    let mut opened: Option<PathBuf> = None;
 
     loop {
         // "Exit Pley?" answered Exit: the app ends here (LG's guide has an app's own exit popup
@@ -326,6 +328,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
                         quit = true;
                     }
                 }
+                PlatformEvent::Open(path) => opened = Some(path),
                 PlatformEvent::Quit => quit = true,
             }
         }
@@ -344,6 +347,9 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
             if s.done() && script_done_at.is_none() {
                 script_done_at = Some(now);
             }
+        }
+        if let Some(path) = opened.take() {
+            opened = shell.open_file(path, &mut state, &mut ui_state);
         }
         shell.filter_input(&mut input, now);
         shell.update(&mut state, &mut ui_state, now);
