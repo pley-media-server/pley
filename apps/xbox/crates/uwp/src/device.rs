@@ -1,7 +1,7 @@
 //! The console as the app sees it: its model and system, folders, network address, language and
 //! clock, what plays on it, and leaving it.
 
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
@@ -36,6 +36,7 @@ use crate::display::Display;
 use crate::drives::{self, Plugged};
 use crate::engine::{self, Engines};
 use crate::files::AppFiles;
+use crate::fonts;
 use crate::narrator::Narrator;
 use crate::window::{BackLeaves, XboxWindow};
 
@@ -141,9 +142,11 @@ impl Address {
         said.flatten()
     }
 
-    fn set(&self, ipv4: Option<Ipv4Addr>) {
-        *self.said.lock().unwrap_or_else(PoisonError::into_inner) = Some(ipv4);
+    /// The address now; whether it is another than was said.
+    fn set(&self, ipv4: Option<Ipv4Addr>) -> bool {
+        let before = self.said.lock().unwrap_or_else(PoisonError::into_inner).replace(ipv4);
         self.there.notify_all();
+        before != Some(ipv4)
     }
 
     /// The first answer, unless the network changed while it was on its way.
@@ -181,13 +184,13 @@ impl XboxDevice {
             model,
         };
         let display = Display::new(CoreWindow::GetForCurrentThread()?.Dispatcher()?);
-        let shown = display.clone();
-        window.on_shown(move || shown.shown());
         // Videos have connections of their own: none waits for a page's pictures.
         let http = Http::network(&info.user_agent);
         let picture = window.stage().picture();
         let two = console.plays_two();
         let engines = Engines::new(http, window.waker(), picture, display.clone(), window.surface_size(), two);
+        let players = engines.clone();
+        window.on_suspend(move |limit| players.wait_idle(limit));
         let device = XboxDevice {
             inner: Arc::new(Inner {
                 info,
@@ -215,28 +218,35 @@ impl XboxDevice {
                 inner.send(DeviceEvent::Display);
             }
         });
-        device.watch_network()?;
+        let weak = Arc::downgrade(&device.inner);
+        window.on_shown(move |visible| {
+            let Some(inner) = weak.upgrade() else { return };
+            inner.engines.shown(visible);
+            if visible {
+                inner.display.shown();
+                // The system tells a suspended app nothing of its network.
+                ask_address(&inner, Inner::network_is);
+            }
+        });
+        device.watch_network();
         Ok(device)
     }
 
-    fn watch_network(&self) -> Result<()> {
+    fn watch_network(&self) {
         let weak = Arc::downgrade(&self.inner);
-        NetworkInformation::NetworkStatusChanged(&NetworkStatusChangedEventHandler::new(move |_| {
+        let changed = NetworkStatusChangedEventHandler::new(move |_| {
             let Some(inner) = weak.upgrade() else { return Ok(()) };
             // Another network, maybe: the server proves itself again before its next token.
             pley_core::auth::network_may_have_changed();
-            let ipv4 = address();
-            inner.network.set(ipv4);
-            inner.send(DeviceEvent::Network { connected: ipv4.is_some(), ipv4 });
+            inner.network_is(address());
             Ok(())
-        }))?;
-        let inner = self.inner.clone();
-        let asked = thread::Builder::new().name("pley-address".into()).spawn(move || inner.network.begin(address()));
-        if let Err(e) = asked {
-            log::warn!("the console's address isn't asked for: {e}");
+        });
+        if let Err(e) = NetworkInformation::NetworkStatusChanged(&changed) {
+            log::warn!("the network isn't followed: {e}");
+        }
+        if !ask_address(&self.inner, |inner, ipv4| inner.network.begin(ipv4)) {
             self.inner.network.begin(None);
         }
-        Ok(())
     }
 
     /// Follows the USB drive plugged in from now on.
@@ -263,7 +273,21 @@ impl XboxDevice {
     }
 }
 
+/// Asks for the console's address on a thread of its own, for `tell`; whether it could.
+fn ask_address(inner: &Arc<Inner>, tell: impl FnOnce(&Inner, Option<Ipv4Addr>) + Send + 'static) -> bool {
+    let inner = inner.clone();
+    let asked = thread::Builder::new().name("pley-address".into()).spawn(move || tell(&inner, address()));
+    asked.inspect_err(|e| log::warn!("the console's address isn't asked for: {e}")).is_ok()
+}
+
 impl Inner {
+    /// The console's address now, told where it is another than before.
+    fn network_is(&self, ipv4: Option<Ipv4Addr>) {
+        if self.network.set(ipv4) {
+            self.send(DeviceEvent::Network { connected: ipv4.is_some(), ipv4 });
+        }
+    }
+
     /// What is plugged in now.
     fn plugged(&self, drive: Option<Drive>) {
         if self.drive.set(drive.clone()) {
@@ -292,9 +316,8 @@ impl Device for XboxDevice {
         self.inner.cache.clone()
     }
 
-    /// Windows keeps its fonts where every app may read them.
     fn font_dirs(&self) -> Vec<PathBuf> {
-        vec![PathBuf::from("C:\\Windows\\Fonts")]
+        fonts::places()
     }
 
     fn tier(&self) -> Tier {
@@ -422,8 +445,25 @@ fn system_build() -> Option<String> {
     Some(format!("{}.{}.{}.{}", part(48), part(32), part(16), part(0)))
 }
 
-/// The console's address on the network its way to the internet goes through, else on any.
+/// The console's address, as the system lists it or, where it doesn't, as a connection has it.
 fn address() -> Option<Ipv4Addr> {
+    listed_address().or_else(own_address)
+}
+
+/// The address a connection to the outside would come from. A UDP socket that is told where to send
+/// picks it, and sends nothing.
+fn own_address() -> Option<Ipv4Addr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    // Reserved for examples: any address outside shows the way there.
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    match socket.local_addr().ok()?.ip() {
+        IpAddr::V4(ip) if !ip.is_unspecified() && !ip.is_loopback() && !ip.is_link_local() => Some(ip),
+        _ => None,
+    }
+}
+
+/// The console's address on the network its way to the internet goes through, else on any.
+fn listed_address() -> Option<Ipv4Addr> {
     let main = NetworkInformation::GetInternetConnectionProfile()
         .and_then(|p| p.NetworkAdapter())
         .and_then(|a| a.NetworkAdapterId())
@@ -458,10 +498,11 @@ mod tests {
         });
         assert_eq!(address.get(), Some(old));
         asking.join().unwrap();
-        address.set(Some(new));
+        assert!(address.set(Some(new)));
         address.begin(Some(old));
         assert_eq!(address.get(), Some(new));
-        address.set(None);
+        assert!(!address.set(Some(new)), "the same address isn't news");
+        assert!(address.set(None));
         assert_eq!(address.get(), None, "no network, and nothing to wait for");
     }
 }

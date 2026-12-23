@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use pley_base::{Key, KeyEvent, Point, PointerEvent, RgbaImage, Waker};
 use pley_d3d::Screen;
-use pley_platform::{Platform, PlatformEvent, VideoWindow};
+use pley_platform::{Finish, Platform, PlatformEvent, VideoWindow};
 use windows::ApplicationModel::Core::CoreApplication;
 use windows::ApplicationModel::SuspendingEventArgs;
 use windows::Foundation::{EventHandler, TypedEventHandler};
@@ -88,8 +88,10 @@ struct Inbox {
     settling: Condvar,
     /// The system resumed the app, which may not show yet.
     resumed: AtomicBool,
-    /// Told that the app shows again, before the main loop is.
-    shown: OnceLock<Box<dyn Fn() + Send + Sync>>,
+    /// Told that the app shows again or is hidden, before the main loop is.
+    shown: OnceLock<Box<dyn Fn(bool) + Send + Sync>>,
+    /// What is waited for before the system freezes the app, each for the time it is given.
+    finish: Mutex<Vec<Finish>>,
 }
 
 impl Inbox {
@@ -102,8 +104,8 @@ impl Inbox {
     fn visible(&self, visible: bool) {
         if self.hidden.swap(!visible, Ordering::SeqCst) == visible {
             *self.settled.lock().unwrap_or_else(PoisonError::into_inner) = false;
-            if let Some(tell) = self.shown.get().filter(|_| visible) {
-                tell();
+            if let Some(tell) = self.shown.get() {
+                tell(visible);
             }
             self.push(PlatformEvent::Visible(visible));
         }
@@ -119,9 +121,16 @@ impl Inbox {
         self.settling.notify_all();
     }
 
+    /// Waits until the main loop has let go, and then for what it left to finish.
     fn wait_settled(&self, limit: Duration) {
-        let settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
-        let _ = self.settling.wait_timeout_while(settled, limit, |settled| !*settled);
+        let until = Instant::now() + limit;
+        {
+            let settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+            let _ = self.settling.wait_timeout_while(settled, limit, |settled| !*settled);
+        }
+        for finish in self.finish.lock().unwrap_or_else(PoisonError::into_inner).iter() {
+            finish(until.saturating_duration_since(Instant::now()));
+        }
     }
 
     fn key(&self, key: Key, pressed: bool, repeat: bool, code: i32) {
@@ -232,9 +241,14 @@ impl XboxWindow {
         self.narrator.clone()
     }
 
-    /// Calls `tell` when the app shows again, on any thread.
-    pub fn on_shown(&self, tell: impl Fn() + Send + Sync + 'static) {
+    /// Calls `tell` when the app shows again or is hidden, on any thread.
+    pub fn on_shown(&self, tell: impl Fn(bool) + Send + Sync + 'static) {
         let _ = self.inbox.shown.set(Box::new(tell));
+    }
+
+    /// Calls `finish` before the system freezes the app, with the time it may take.
+    pub fn on_suspend(&self, finish: impl Fn(Duration) + Send + Sync + 'static) {
+        self.inbox.finish.lock().unwrap_or_else(PoisonError::into_inner).push(Box::new(finish));
     }
 
     pub fn keys(&self) -> Keys {
@@ -245,16 +259,21 @@ impl XboxWindow {
     fn listen(&mut self) -> Result<()> {
         let w = &self.window;
         let last_b = Arc::new(Mutex::new(None::<Instant>));
+        // The app took the press of B that is on: its end is the app's too.
+        let took_b = Arc::new(AtomicBool::new(false));
         {
             let (inbox, leaves, last_b) = (self.inbox.clone(), self.back_leaves.clone(), last_b.clone());
+            let took_b = took_b.clone();
             w.KeyDown(&TypedEventHandler::<CoreWindow, KeyEventArgs>::new(move |_, args| {
                 let args = args.ok()?;
                 let (code, repeat) = (args.VirtualKey()?.0, args.KeyStatus()?.WasKeyDown);
                 if code == GAMEPAD_B {
                     // Held down since a page before, B goes back no further than the app's first.
                     if leaves.get() && !repeat {
+                        took_b.store(false, Ordering::Relaxed);
                         return Ok(());
                     }
+                    took_b.store(true, Ordering::Relaxed);
                     *last_b.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
                 }
                 inbox.key(key_of(code), true, repeat, code);
@@ -262,11 +281,16 @@ impl XboxWindow {
             }))?;
         }
         {
-            let inbox = self.inbox.clone();
+            let (inbox, last_b) = (self.inbox.clone(), last_b.clone());
             w.KeyUp(&TypedEventHandler::<CoreWindow, KeyEventArgs>::new(move |_, args| {
                 let args = args.ok()?;
                 let code = args.VirtualKey()?.0;
                 inbox.key(key_of(code), false, false, code);
+                if code == GAMEPAD_B && took_b.swap(false, Ordering::Relaxed) {
+                    // A Back the system makes of a long press comes as B is let go.
+                    *last_b.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+                    return args.SetHandled(true);
+                }
                 Ok(())
             }))?;
         }
@@ -544,6 +568,10 @@ impl Platform for XboxWindow {
             Ok(false) => log::info!("the system shows no keyboard"),
             Err(e) => log::warn!("the system's keyboard: {e}"),
         }
+    }
+
+    fn before_suspend(&mut self, finish: Finish) {
+        self.on_suspend(finish);
     }
 
     fn quit(&mut self) {

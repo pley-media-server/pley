@@ -449,6 +449,11 @@ impl AppState {
         &mut self.players
     }
 
+    /// Where the playback reports go, for a thread that waits for them.
+    pub fn reporter(&self) -> pley_player::Reporter {
+        self.players.reporter()
+    }
+
     /// Waits up to `timeout` for the playback reports queued so far to go out: on leaving the
     /// app, so the server hears that a playback ended. Blocks.
     pub fn flush_reports(&self, timeout: Duration) -> bool {

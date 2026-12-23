@@ -164,6 +164,10 @@ enum Message {
     Matched(u64, Matched),
     /// From the system's player, playing its source of this number.
     Player(u64, Event),
+    /// The app shows again, or is hidden.
+    Shown(bool),
+    /// To be answered once what was asked before is done.
+    Idle(Sender<()>),
 }
 
 /// What the thread is set up with.
@@ -217,6 +221,19 @@ impl Player {
 
     pub fn ask(&self, serial: u64, ask: Ask) {
         let _ = self.asks.send(Message::Ask(serial, ask));
+    }
+
+    /// The app shows again, or is hidden: the display is given back at once then.
+    pub fn shown(&self, visible: bool) {
+        let _ = self.asks.send(Message::Shown(visible));
+    }
+
+    /// Waits up to `limit` for what was asked so far to be done.
+    pub fn wait_idle(&self, limit: Duration) {
+        let (done, waits) = mpsc::channel();
+        if self.asks.send(Message::Idle(done)).is_ok() && waits.recv_timeout(limit).is_err() {
+            log::warn!("the player wasn't done before the system froze the app");
+        }
     }
 
     pub fn desk(&self, serial: u64) -> Desk {
@@ -434,6 +451,8 @@ struct Room {
     /// Which video has the display, and when it is given back.
     holder: Option<u64>,
     give_back: Option<Instant>,
+    /// The app is hidden.
+    hidden: bool,
 }
 
 impl Room {
@@ -452,6 +471,7 @@ impl Room {
             before: None,
             holder: None,
             give_back: None,
+            hidden: false,
         }
     }
 
@@ -527,6 +547,15 @@ impl Room {
             {
                 self.next_happened(&event);
             }
+            Message::Shown(visible) => {
+                self.hidden = !visible;
+                if self.hidden && self.give_back.is_some() {
+                    self.free_display();
+                }
+            }
+            Message::Idle(done) => {
+                let _ = done.send(());
+            }
             Message::News(..) | Message::Matched(..) | Message::Player(..) => {}
         }
     }
@@ -566,6 +595,9 @@ impl Room {
             let _ = picture.show(false);
         }
         self.give_back = self.holder.map(|_| Instant::now() + LINGER);
+        if self.hidden {
+            self.free_display();
+        }
     }
 
     fn free_display(&mut self) {

@@ -39,11 +39,12 @@ the Store: Dev Home, its first page, has **Leave Dev Mode** to go back.
 4. In Dev Home, open **Remote Access Settings**, turn on **Enable Xbox
    Device Portal**, and set a user name and password. Dev Home shows the
    portal's address.
-5. Open the address in a browser on the same network. The portal's
+5. Sign in to the console with a user, whom every installation needs.
+6. Open the address in a browser on the same network. The portal's
    certificate is the console's own, so the browser warns first. Under
    **My games & apps**, choose **Add**, pick the package and start the
    installation. It needs nothing else beside it.
-6. Pley is in Dev Home's list. Start it with A.
+7. Pley is in Dev Home's list. Start it with A.
 
 Installing a newer package replaces the app and keeps its data.
 
@@ -215,7 +216,8 @@ pause.
 - **Suspending.** The console suspends an app that is off the screen, and
   ends one that doesn't answer within 5 seconds. It holds the window's
   thread meanwhile, so another one answers, once the app has let go of what
-  played (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
+  played and the server has heard where it stopped, or after 2 seconds
+  (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
   its surface anew and draws on.
 - **Narrator** (`crates/uwp/src/narrator.rs`). As the app draws its own
   interface, Narrator sees one element, the window's. What Pley has to say
@@ -236,6 +238,9 @@ pause.
   it does a server's. When the drive is pulled out, the video plays what was
   read ahead, up to 50 seconds; the player then says that it can't be read,
   without waiting for the drive as it does for a server.
+- **Fonts** (`crates/uwp/src/fonts.rs`). The app brings its Latin typeface;
+  other scripts are drawn with the console's own, found in its fonts folder
+  or, where an app isn't shown that folder, through DirectWrite.
 - **The network** and sign-in are [LG's](LG.md#how-it-works). The app says
   `pleyXbox/<version> (Xbox OS <build>; <model>)` as its User-Agent and
   signs in with a code as Pley for Xbox, which the server has to know: an
@@ -401,6 +406,8 @@ for it when there is none.
   functions Windows has for apps drop the dot.
 - **No channel numbers to press:** a controller has no digits.
 - **No subtitle upload or delete**, as on LG.
+- **No Continue Watching on the console's Home:** an app has only its icon
+  there.
 
 ## References
 

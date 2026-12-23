@@ -11,6 +11,7 @@ mod display;
 mod drives;
 mod engine;
 mod files;
+mod fonts;
 mod input;
 mod narrator;
 mod seal;

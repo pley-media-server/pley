@@ -21,7 +21,7 @@ mod source;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use pley_base::{Rect, Waker};
 use pley_core::Http;
@@ -91,6 +91,16 @@ impl Engines {
     /// the other plays.
     pub fn engine(&self) -> XboxEngine {
         XboxEngine { engines: self.clone(), shared: Shared::new(self.waker.clone()), rate: 1.0, delay: 0 }
+    }
+
+    /// The app shows again, or is hidden.
+    pub fn shown(&self, visible: bool) {
+        self.player.shown(visible);
+    }
+
+    /// Waits up to `limit` for the player to let go of what it was asked to.
+    pub fn wait_idle(&self, limit: Duration) {
+        self.player.wait_idle(limit);
     }
 
     /// The person's choice for Dolby Vision, for the next source.

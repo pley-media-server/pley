@@ -40,6 +40,9 @@ pub enum PlatformEvent {
 /// The window the app draws in and its input.
 pub trait Platform {
     /// The drawable's size in device pixels.
+/// Waits for something to be done, for the time it is given at most.
+pub type Finish = Box<dyn Fn(Duration) + Send + Sync>;
+
     fn surface_size(&self) -> (u32, u32);
 
     /// Waits until an event arrives, the waker is called or `timeout` passes
@@ -67,6 +70,13 @@ pub trait Platform {
     /// Ends the app the way the platform expects; `wait_events` then reports
     /// [`PlatformEvent::Quit`].
     fn quit(&mut self);
+    /// Has `finish` called, on any thread, before the system freezes a hidden app, with the time
+    /// it may take: what was on its way to the server goes out. A platform that doesn't freeze
+    /// apps never calls it.
+    fn before_suspend(&mut self, finish: Finish) {
+        let _ = finish;
+    }
+
 
     /// Device pixels per dp: the 960×540 canvas fitted to the surface.
     fn scale(&self) -> f32 {

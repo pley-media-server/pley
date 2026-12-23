@@ -226,8 +226,10 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
     {
         // The TV's other faces are indexed off the main thread, before a title needs one.
         let engine = engine.clone();
-        let _ =
-            std::thread::Builder::new().name("pley-fonts".into()).spawn(move || engine.fonts().index_system_fonts());
+        let _ = std::thread::Builder::new().name("pley-fonts".into()).spawn(move || {
+            let faces = engine.fonts().index_system_fonts();
+            log::info!("the system has {faces} faces for other scripts");
+        });
     }
     let (w, h) = platform.surface_size();
     let mut renderer =
@@ -245,6 +247,12 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
 
     let (device_tx, device_rx) = mpsc::channel();
     device.subscribe(device_tx);
+    let reporter = state.reporter();
+    platform.before_suspend(Box::new(move |limit| {
+        if !reporter.flush(limit) {
+            log::warn!("a report was still on its way to the server");
+        }
+    }));
 
     let mut shell = Shell::new((app.screens)());
     let (first, over) = first_pages(&state, args.route.as_deref())?;
