@@ -174,6 +174,11 @@ seconds, or 10 in a row, is converted instead.
   has, so before one opens the app asks for a mode with the video's range
   (HDR10, Dolby Vision) and frame rate, at the size the TV has, and goes
   back after the last one (`crates/uwp/src/display.rs`).
+- **Suspending.** The console suspends an app that is off the screen, and
+  ends one that doesn't answer within 5 seconds. It holds the window's
+  thread meanwhile, so another one answers, once the app has let go of what
+  played (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
+  its surface anew and draws on.
 - **Narrator** (`crates/uwp/src/narrator.rs`). As the app draws its own
   interface, Narrator sees one element, the window's. What Pley has to say
   is raised on it as a UI Automation notification

@@ -15,7 +15,7 @@ impl Seal for DataProtection {
         on_a_thread(bytes, |plain| {
             DataProtectionProvider::CreateOverloadExplicit(h!("LOCAL=user"))?.ProtectAsync(plain)?.join()
         })
-        .inspect_err(|e| log::warn!("the sign-in is kept as it is: {e}"))
+        .inspect_err(|e| log::warn!("the sign-in lasts only until the app closes: {e}"))
         .ok()
     }
 
