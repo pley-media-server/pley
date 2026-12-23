@@ -1666,6 +1666,24 @@ fn plays_at_the_speed_picked_only_those_offered_and_keeps_it_for_the_titles_next
     assert_eq!(rates(&w), ["rate 1.5", "rate 1.5"]);
 }
 
+#[test]
+fn sound_that_plays_at_normal_speed_alone_says_so() {
+    let mut w = playing();
+    w.sim.set_can_rate(false);
+    w.c.set_speed(1.5);
+    w.settle();
+    assert_eq!(w.c.state().speed, 1.0);
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+    // So does a track switched to while the title plays faster.
+    w.sim.set_can_rate(true);
+    w.c.set_speed(1.5);
+    w.sim.set_can_rate(false);
+    let said = w.c.state().notice_id;
+    w.c.select_audio(2);
+    w.settle();
+    assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 1));
+}
+
 // ---- the subtitles' look, and the sound moved against the picture
 
 #[test]

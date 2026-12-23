@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "Normal",
-    "notOffered": "Not on this TV: it plays at normal speed only."
+    "notOffered": "This sound plays at normal speed only."
   },
   "quality": {
     "original": "Original",

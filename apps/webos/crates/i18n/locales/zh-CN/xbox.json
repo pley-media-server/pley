@@ -57,9 +57,6 @@
       "network": "Xbox 网速",
       "thisTv": "此 Xbox"
     },
-    "speed": {
-      "notOffered": "此 Xbox 不支持：只能以正常速度播放。"
-    },
     "subtitles": {
       "syncHint": "按 A 重置"
     }

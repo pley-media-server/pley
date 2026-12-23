@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "보통",
-    "notOffered": "이 TV에서는 사용할 수 없습니다. 보통 속도로만 재생됩니다."
+    "notOffered": "이 오디오는 보통 속도로만 재생됩니다."
   },
   "quality": {
     "original": "원본",

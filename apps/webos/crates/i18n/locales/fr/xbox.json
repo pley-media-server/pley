@@ -57,9 +57,6 @@
       "network": "Débit réseau de la Xbox",
       "thisTv": "Cette Xbox"
     },
-    "speed": {
-      "notOffered": "Indisponible sur cette Xbox : elle ne lit qu’à vitesse normale."
-    },
     "subtitles": {
       "syncHint": "A pour réinitialiser"
     }

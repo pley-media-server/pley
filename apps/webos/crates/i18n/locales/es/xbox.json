@@ -57,9 +57,6 @@
       "network": "Velocidad de red de la Xbox",
       "thisTv": "Esta Xbox"
     },
-    "speed": {
-      "notOffered": "No disponible en esta Xbox: solo reproduce a velocidad normal."
-    },
     "subtitles": {
       "syncHint": "A para restablecer"
     }

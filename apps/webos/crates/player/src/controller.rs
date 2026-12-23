@@ -1515,10 +1515,7 @@ impl PlaybackController {
         let req = self.load_request(&info, self.audio.as_ref(), asked.at_ms);
         self.view = EngineView { status: EngineStatus::Buffering, ..EngineView::default() };
         self.engine.load(req);
-        let speed = self.state.speed;
-        if speed != 1.0 {
-            self.engine.set_rate(speed);
-        }
+        self.keep_speed();
         let offered = self.engine.set_audio_delay(self.audio_delay).then_some(self.audio_delay);
         if self.state.audio_delay_ms != offered {
             self.state.audio_delay_ms = offered;
@@ -2587,6 +2584,7 @@ impl PlaybackController {
             if self.switch_audio(ordinal, chosen.language.as_deref()) {
                 self.quiet_frames();
                 self.tracks_now.audio = Some(index);
+                self.keep_speed();
                 return;
             }
             // A new session would load the same file on a drive again and switch nothing.
@@ -2716,6 +2714,17 @@ impl PlaybackController {
         if self.engine.set_rate(rate) {
             self.state.speed = rate;
             self.changed();
+        } else {
+            self.notice(t!("player.speed.notOffered"));
+        }
+    }
+
+    /// Plays what was just opened or switched to at the speed picked. Sound that a receiver decodes
+    /// may not play at any but the normal one: the title goes on at that, and says so.
+    fn keep_speed(&mut self) {
+        if self.state.speed != 1.0 && !self.engine.set_rate(self.state.speed) {
+            self.state.speed = 1.0;
+            self.notice(t!("player.speed.notOffered"));
         }
     }
 

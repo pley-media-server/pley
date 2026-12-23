@@ -47,7 +47,7 @@
   },
   "speed": {
     "normal": "標準",
-    "notOffered": "このテレビでは使えません。標準速度でのみ再生できます。"
+    "notOffered": "この音声は標準速度でのみ再生できます。"
   },
   "quality": {
     "original": "オリジナル",
