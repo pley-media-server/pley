@@ -8,3 +8,7 @@ rustflags = [
     "-C", "link-arg=/NODEFAULTLIB:libucrt.lib",
     "-C", "link-arg=/DEFAULTLIB:ucrt.lib",
 ]
+
+[alias]
+# `cargo xtask build|package|install|check|licenses` (docs/XBOX.md).
+xtask = "run --package pley-xbox-xtask --"

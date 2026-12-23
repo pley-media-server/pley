@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Renders the icons the web app, the desktop app, the server, the transcoder,
-// the Apple apps and the TV apps (Samsung, LG, Kodi, Roku) ship from the logo
+// the Apple apps and the TV apps (Samsung, LG, Xbox, Kodi, Roku) ship from the logo
 // (apps/web/public/favicon.svg, its mark the <g> on the tile), through a
 // headless Chrome or Edge:
 //
@@ -41,6 +41,9 @@
 //                                           LG's 80 and 130 px, the native Samsung
 //                                           app's named icon, full bleed
 //   apps/webos/assets/splash.png            LG's launch picture, 1920×1080
+//   apps/xbox/package/pictures/             the Xbox app's tiles, small icons, Store logo and
+//                                           launch picture, each at Windows' scales and the
+//                                           small icon at its target sizes too
 //   apps/kodi/plugin.video.pley/resources/icon.png
 //                                           512 square, the tile's color out to the
 //                                           corners: Kodi's add-on checker refuses
@@ -488,6 +491,32 @@ try {
   writeFileSync(join(webos, "largeIcon.png"), rgb72(await r.png(named(130), 130, 130)));
   writeFileSync(join(webos, "splash.png"), rgb72(await r.png(onTile(1920, 1080, 5, 960 - 32 * 5, 540 - 32 * 5), 1920, 1080)));
 
+  // The Xbox app's, named as Windows picks them by (docs/XBOX.md): the tiles with the name as the TVs'
+  // icons have it, the ones too small for it with the mark alone, and LG's launch picture, its mark 100
+  // of the 960 units across that a TV is. A computer shows the small icon unplated in its taskbar.
+  const xbox = join(root, "apps/xbox/package/pictures");
+  mkdirSync(xbox, { recursive: true });
+  const xboxPictures = [
+    ["StoreLogo", 50, 50, (w) => maskable(w, w / 64, tvGlyph)],
+    ["Square44x44Logo", 44, 44, (w) => maskable(w, w / 64, tvGlyph)],
+    ["Square71x71Logo", 71, 71, (w) => maskable(w, w / 64, tvGlyph)],
+    ["Square150x150Logo", 150, 150, (w) => named(w)],
+    ["Square310x310Logo", 310, 310, (w) => named(w)],
+    ["Wide310x150Logo", 310, 150, (w, h) => banner(w, h)],
+    ["SplashScreen", 620, 300, (w, h) => onTile(w, h, w / 248, w / 2 - (32 * w) / 248, h / 2 - (32 * w) / 248)],
+  ];
+  for (const [name, width, height, draw] of xboxPictures) {
+    for (const scale of [100, 125, 150, 200, 400]) {
+      const [w, h] = [width, height].map((side) => Math.round((side * scale) / 100));
+      writeFileSync(join(xbox, `${name}.scale-${scale}.png`), rgb72(await r.png(draw(w, h), w, h)));
+    }
+  }
+  for (const size of [16, 24, 32, 48, 256]) {
+    const small = join(xbox, `Square44x44Logo.targetsize-${size}`);
+    writeFileSync(`${small}.png`, rgb72(await r.png(maskable(size, size / 64, tvGlyph), size)));
+    writeFileSync(`${small}_altform-unplated.png`, await r.png(logo, size));
+  }
+
   // Kodi's: the favicon's mark where it is, in the Android icon's colors, without the rounded corners; the fanart a JPEG (Kodi's
   // checker takes up to 1000 KB).
   const kodi = join(root, "apps/kodi/plugin.video.pley/resources");
@@ -522,7 +551,7 @@ try {
   // WizardSmallImageFile): the logo flush in it would touch the window's edge, so it's inset.
   const setup = join(root, "deploy/windows");
   for (const size of [58, 77, 97, 116, 124, 143, 159]) writeFileSync(join(setup, `setup-small-${size}.png`), await r.png(inset(size, 0.7), size));
-  console.log("rendered the web's icons and PNG favicon, the desktop's PNGs, .ico and .icns, the server's and transcoder's .ico and the tray's, the Apple apps' icons and Top Shelf pictures, the Samsung and LG apps' icons and LG's splash, Kodi's icon and fanart, Roku's icons and splash screens, the Android TV banner, the stores' pictures, and the Windows installer's");
+  console.log("rendered the web's icons and PNG favicon, the desktop's PNGs, .ico and .icns, the server's and transcoder's .ico and the tray's, the Apple apps' icons and Top Shelf pictures, the Samsung and LG apps' icons and LG's splash, the Xbox app's pictures, Kodi's icon and fanart, Roku's icons and splash screens, the Android TV banner, the stores' pictures, and the Windows installer's");
 } finally {
   r.close();
 }
