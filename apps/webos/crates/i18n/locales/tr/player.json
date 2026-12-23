@@ -80,6 +80,9 @@
     "sync": "Eşitleme",
     "syncHint": "OK sıfırlar"
   },
+  "audio": {
+    "delay": "Ses gecikmesi"
+  },
   "find": {
     "searching": "Aranıyor…",
     "adding": "Ekleniyor…",

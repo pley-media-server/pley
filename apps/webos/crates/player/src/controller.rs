@@ -49,6 +49,7 @@ use pley_core::{ApiError, CapsReport};
 use pley_i18n::t;
 use pley_subs::{Fetch, PictureAnswer, PictureTrack, Presenter, Shown, TrackKind, Trouble, clamp_offset};
 
+use crate::audio_delay::{AUDIO_DELAY_QUIET_MS, clamp_audio_delay};
 use crate::autoquality::{AutoOptions, AutoQuality, AutoStep, FIRST_MINUTE_MS, LiveStream, Remembered};
 use crate::details::{self, DetailsInput, PlaybackDetails};
 use crate::env::{PlayerEnv, ThroughShared};
@@ -260,6 +261,9 @@ pub struct PlayerState {
     pub subtitle_sync: bool,
     /// The subtitles shown are text, which the look's choices change: none do for pictures.
     pub subtitle_styled: bool,
+    /// How much later than the picture the sound plays (earlier below 0), for this title; none
+    /// where the TV's player can't move it, and before it was asked.
+    pub audio_delay_ms: Option<i32>,
     /// How fast it plays (1: normal), for this title.
     pub speed: f32,
     /// The speeds offered; empty when only normal.
@@ -310,6 +314,7 @@ impl Default for PlayerState {
             subtitle_offset_ms: 0,
             subtitle_sync: false,
             subtitle_styled: false,
+            audio_delay_ms: None,
             speed: 1.0,
             speeds: Vec::new(),
             stopped_by_server: false,
@@ -614,6 +619,8 @@ pub struct PlaybackController {
     /// The server has no `.mks` of picture subtitles: they are burned in.
     pictures_unavailable: bool,
     offset: i32,
+    /// How much later than the picture the sound plays, for this title.
+    audio_delay: i32,
     /// Something has played: a lost server is waited for from now on, rather than failing at once.
     shown_once: bool,
     outage: Option<Outage>,
@@ -720,6 +727,7 @@ impl PlaybackController {
             stopped: false,
             pictures_unavailable: false,
             offset: 0,
+            audio_delay: 0,
             shown_once: false,
             outage: None,
             outages: 0,
@@ -1486,6 +1494,12 @@ impl PlaybackController {
         if speed != 1.0 {
             self.engine.set_rate(speed);
         }
+        let offered = self.engine.set_audio_delay(self.audio_delay).then_some(self.audio_delay);
+        if self.state.audio_delay_ms != offered {
+            self.state.audio_delay_ms = offered;
+            self.changed();
+        }
+        self.quiet_for_delay();
         self.apply_tracks();
     }
 
@@ -1617,6 +1631,15 @@ impl PlaybackController {
     fn quiet_frames(&mut self) {
         self.frames_quiet_until = self.now + TRACK_SWITCH_QUIET_MS;
         self.struggle.reset();
+    }
+
+    /// The picture jumped (a start, a seek, a new delay) and waits for a sound that plays later
+    /// than it: the frames that drops aren't counted.
+    fn quiet_for_delay(&mut self) {
+        if self.audio_delay > 0 {
+            let until = self.now + i64::from(self.audio_delay) + AUDIO_DELAY_QUIET_MS;
+            self.frames_quiet_until = self.frames_quiet_until.max(until);
+        }
     }
 
     /// The server can't make the `.mks` (an older server or transcoder): picture subtitles are burned in from now on.
@@ -2380,6 +2403,7 @@ impl PlaybackController {
         self.started_at_ms = target;
         self.recovery.on_jump();
         self.struggle.reset();
+        self.quiet_for_delay();
         if let Some(a) = &mut self.auto {
             a.interrupted();
         }
@@ -2542,6 +2566,27 @@ impl PlaybackController {
             self.state.speed = rate;
             self.changed();
         }
+    }
+
+    /// Plays the sound `ms` later than the picture (earlier below 0), in steps of 50 ms and at
+    /// most 5 s, until the next title; only where the TV's player can.
+    pub fn set_audio_delay(&mut self, ms: i64) {
+        let moved = clamp_audio_delay(ms);
+        if self.closed || self.stopped || self.state.audio_delay_ms.is_none_or(|now| now == moved) {
+            return;
+        }
+        if !self.engine.set_audio_delay(moved) {
+            return;
+        }
+        self.audio_delay = moved;
+        self.state.audio_delay_ms = Some(moved);
+        // The picture jumps to the sound's new place: a wait or frames dropped for it aren't the video's.
+        self.struggle.reset();
+        self.quiet_for_delay();
+        if let Some(a) = &mut self.auto {
+            a.interrupted();
+        }
+        self.changed();
     }
 
     /// A quality picked in the menu, kept for the next titles. Automatic picked
@@ -2888,11 +2933,16 @@ impl PlaybackController {
         if self.state.speed != 1.0 {
             self.engine.set_rate(1.0);
         }
+        // And in sync.
+        if std::mem::take(&mut self.audio_delay) != 0 {
+            self.engine.set_audio_delay(0);
+        }
         let s = &self.state;
         self.state = PlayerState {
             item_id: target.id,
             title: s.title.clone(),
             speeds: s.speeds.clone(),
+            audio_delay_ms: s.audio_delay_ms.map(|_| 0),
             notice_id: s.notice_id,
             remote_notice_id: s.remote_notice_id,
             // A pause goes on into the next title: the remote's is still the remote's.

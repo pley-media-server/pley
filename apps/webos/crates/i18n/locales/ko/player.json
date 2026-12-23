@@ -80,6 +80,9 @@
     "sync": "싱크",
     "syncHint": "확인을 누르면 초기화"
   },
+  "audio": {
+    "delay": "오디오 지연"
+  },
   "find": {
     "searching": "검색하는 중…",
     "adding": "추가하는 중…",

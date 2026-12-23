@@ -13,6 +13,7 @@ use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, Subti
 use pley_i18n::t;
 use pley_kit::feedback::{BUFFERING_DELAY, HANDOFF_DELAY};
 use pley_kit::{ListState, LoadingRing, Message, MessageStyle, SidePanel, inert};
+use pley_player::audio_delay::AUDIO_DELAY_STEP_MS;
 use pley_player::controller::{SeekPreview, SubtitleSearch, UpNextCard, next_chapter_start, previous_chapter_start};
 use pley_player::seeker::{MEDIA_STEP_MS, SETTLE_MS, STEP_MS, Seeker, WAIT_MS};
 use pley_player::{Phase, PlayerState};
@@ -203,6 +204,8 @@ enum Act {
     Pick(Pick),
     Sync(i32),
     SyncReset,
+    Delay(i32),
+    DelayReset,
     ClosePanel,
     Details(bool),
 }
@@ -845,11 +848,11 @@ impl PlayerView {
         }
     }
 
-    /// The audio key opens the Audio panel over the controls, with two tracks or more; it changes
-    /// nothing by itself (`openAudio`).
+    /// The audio key opens the Audio panel over the controls, with two tracks or more, or where
+    /// the panel can move the sound; it changes nothing by itself (`openAudio`).
     fn open_audio(&mut self, p: &mut dyn Playback) {
         let s = p.state();
-        if s.audio.len() < 2 || matches!(s.phase, Phase::Error { .. }) || s.up_next.is_some() {
+        if (s.audio.len() < 2 && s.audio_delay_ms.is_none()) || matches!(s.phase, Phase::Error { .. }) || s.up_next.is_some() {
             return;
         }
         if self.panel == Some(Panel::Audio) {
@@ -1090,7 +1093,7 @@ impl PlayerView {
         let options = RowOptions {
             previous_next: text::shows_previous_next(s.subtitle.as_deref(), s.chapters.len()),
             subtitles: !s.subtitles.is_empty() || (self.can_find && s.kind.is_some()),
-            audio: !s.audio.is_empty(),
+            audio: !s.audio.is_empty() || s.audio_delay_ms.is_some(),
             quality: !s.qualities.is_empty(),
             chapters: s.chapters.len() > 1,
         };
@@ -1221,6 +1224,12 @@ impl PlayerView {
             if a.sync_reset {
                 acts.push(Act::SyncReset);
             }
+            if let Some(step) = a.delay {
+                acts.push(Act::Delay(step));
+            }
+            if a.delay_reset {
+                acts.push(Act::DelayReset);
+            }
         }
 
         let info = self.panel == Some(Panel::Info);
@@ -1296,6 +1305,11 @@ impl PlayerView {
                 p.set_subtitle_offset(offset + i64::from(step) * i64::from(pley_subs::SYNC_STEP_MS));
             }
             Act::SyncReset => p.set_subtitle_offset(0),
+            Act::Delay(step) => {
+                let delay = i64::from(p.state().audio_delay_ms.unwrap_or(0));
+                p.set_audio_delay(delay + i64::from(step) * i64::from(AUDIO_DELAY_STEP_MS));
+            }
+            Act::DelayReset => p.set_audio_delay(0),
             Act::ClosePanel => self.close_panel(),
             Act::Details(open) => p.set_details_open(open),
         }

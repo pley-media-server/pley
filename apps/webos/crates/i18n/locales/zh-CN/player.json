@@ -80,6 +80,9 @@
     "sync": "同步",
     "syncHint": "按 OK 重置"
   },
+  "audio": {
+    "delay": "音频延迟"
+  },
   "find": {
     "searching": "搜索中…",
     "adding": "添加中…",

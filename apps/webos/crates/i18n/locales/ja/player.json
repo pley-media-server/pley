@@ -80,6 +80,9 @@
     "sync": "同期",
     "syncHint": "OKでリセット"
   },
+  "audio": {
+    "delay": "音声の遅延"
+  },
   "find": {
     "searching": "検索中…",
     "adding": "追加中…",

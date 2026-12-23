@@ -13,6 +13,7 @@ use pley_core::store::{SubtitleBackground, SubtitleFont, SubtitlePosition, Subti
 use pley_i18n::t;
 use pley_kit::{Heading, List, ListRow, ListState, Stepper, Trailing};
 use pley_player::PlayerState;
+use pley_player::audio_delay::{AUDIO_DELAY_MAX_MS, audio_delay_label};
 use pley_player::controller::SubtitleSearch;
 use pley_player::details::{SubtitleDelivery, burned_in};
 use pley_player::live::LiveDetails;
@@ -94,6 +95,8 @@ pub enum Row {
     Note(String),
     /// The subtitle Sync row, with its value.
     Sync(i32),
+    /// The Audio delay row, with its value.
+    AudioDelay(i32),
     Choice {
         pick: Pick,
         label: String,
@@ -129,7 +132,7 @@ impl Row {
 
     /// Whether focus can land on it.
     fn focusable(&self) -> bool {
-        matches!(self, Row::Sync(_) | Row::Choice { enabled: true, .. })
+        matches!(self, Row::Sync(_) | Row::AudioDelay(_) | Row::Choice { enabled: true, .. })
     }
 
     fn checked(&self) -> bool {
@@ -233,6 +236,9 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
         }
         Panel::Audio => {
             out.push(Row::Title(t!("player.controls.audio").into()));
+            if let Some(ms) = s.audio_delay_ms {
+                out.push(Row::AudioDelay(ms));
+            }
             for t in &s.audio {
                 if let Some(index) = t.index {
                     out.push(Row::choice(Pick::Audio(index), &t.label, t.selected));
@@ -297,6 +303,9 @@ pub struct PanelAnswer {
     /// Sync's steps, or `Some(0)` to put it back.
     pub sync: Option<i32>,
     pub sync_reset: bool,
+    /// Audio delay's steps, and whether to put it back.
+    pub delay: Option<i32>,
+    pub delay_reset: bool,
 }
 
 fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
@@ -304,7 +313,7 @@ fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
         Row::Title(t) => Heading::PanelTitle.height(ui, t, width),
         Row::Heading(t) => Heading::Section.height(ui, t, width),
         Row::Note(t) => Heading::Note.height(ui, t, width),
-        Row::Sync(_) => (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
+        Row::Sync(_) | Row::AudioDelay(_) => (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
         Row::Choice { label, hint, icon, checked, .. } => list_row(label, hint, *icon, *checked).height(ui, width),
     }
 }
@@ -352,6 +361,16 @@ pub fn draw(ui: &mut Ui, list: Id, area: Rect, rows: &[Row], state: &mut ListSta
                         answer.sync = Some(r.step);
                     }
                     answer.sync_reset |= r.reset;
+                }
+                Row::AudioDelay(ms) => {
+                    let r = Stepper::new(t!("player.audio.delay"), &audio_delay_label(*ms))
+                        .hint(t!("player.subtitles.syncHint"))
+                        .limits(*ms > -AUDIO_DELAY_MAX_MS, *ms < AUDIO_DELAY_MAX_MS)
+                        .show(ui, slot.id, at, w);
+                    if r.step != 0 {
+                        answer.delay = Some(r.step);
+                    }
+                    answer.delay_reset |= r.reset;
                 }
                 Row::Choice { pick, label, hint, checked, icon, enabled } => {
                     let r = list_row(label, hint, *icon, *checked).enabled(*enabled).show(ui, slot.id, at, w);
@@ -680,6 +699,25 @@ mod tests {
         s.subtitle_sync = false;
         let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
         assert!(matches!(&r[initial(&r)], Row::Choice { pick: Pick::Find, .. }));
+    }
+
+    #[test]
+    fn audio_offers_its_delay_first_where_the_player_can_move_the_sound() {
+        let mut s = PlayerState {
+            audio: vec![track(Some(1), "English (AAC 2.0)", false), track(Some(2), "French (AC-3 5.1)", true)],
+            ..PlayerState::default()
+        };
+        let settings = Settings::default();
+        let r = rows(Panel::Audio, &input(&s, &settings, &[]));
+        assert!(matches!(&r[1], Row::Choice { pick: Pick::Audio(1), .. }));
+        assert_eq!((r.len(), initial(&r)), (3, 2));
+        s.audio_delay_ms = Some(-150);
+        let r = rows(Panel::Audio, &input(&s, &settings, &[]));
+        assert_eq!(r[1], Row::AudioDelay(-150));
+        // Focus starts on the track playing; on the delay when there is no track to choose.
+        assert_eq!(initial(&r), 3);
+        s.audio.clear();
+        assert_eq!(initial(&rows(Panel::Audio, &input(&s, &settings, &[]))), 1);
     }
 
     #[test]
