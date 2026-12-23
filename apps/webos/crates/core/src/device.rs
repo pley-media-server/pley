@@ -361,6 +361,7 @@ pub struct FakeDevice {
     languages: Mutex<Vec<String>>,
     awake: AtomicBool,
     exited: AtomicBool,
+    back_leaves: AtomicBool,
     os_major: AtomicU32,
     ipv4: Mutex<Option<Ipv4Addr>>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
@@ -387,6 +388,7 @@ impl FakeDevice {
             languages: Mutex::new(vec!["en-US".into()]),
             awake: AtomicBool::new(false),
             exited: AtomicBool::new(false),
+            back_leaves: AtomicBool::new(false),
             os_major: AtomicU32::new(22),
             ipv4: Mutex::new(Some(Ipv4Addr::new(192, 168, 1, 50))),
             subscribers: Mutex::new(Vec::new()),
@@ -464,6 +466,11 @@ impl FakeDevice {
         self.exited.load(Ordering::SeqCst)
     }
 
+    /// Whether the last frame said Back leaves the app.
+    pub fn left_by_back(&self) -> bool {
+        self.back_leaves.load(Ordering::SeqCst)
+    }
+
     /// Whether the app keeps the screen awake now.
     pub fn awake(&self) -> bool {
         self.awake.load(Ordering::SeqCst)
@@ -532,6 +539,10 @@ impl Device for FakeDevice {
 
     fn exit(&self) {
         self.exited.store(true, Ordering::SeqCst);
+    }
+
+    fn back_leaves(&self, leaves: bool) {
+        self.back_leaves.store(leaves, Ordering::SeqCst);
     }
 
     fn engine(&self) -> Box<dyn PlayerEngine> {

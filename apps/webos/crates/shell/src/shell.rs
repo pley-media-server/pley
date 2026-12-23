@@ -284,6 +284,12 @@ impl Shell {
         if std::mem::take(&mut self.dimmed) {
             events.retain(|e| !matches!(e, InputEvent::Key(_)));
         }
+        let Some(route) = self.stack.last().map(|e| &e.route) else { return };
+        for e in events {
+            if let InputEvent::Key(k) = e {
+                k.key = player_key(route, k.key);
+            }
+        }
     }
 
     /// Runs what isn't drawn: the state's answers and timers (telling the pages what they say),
@@ -328,6 +334,8 @@ impl Shell {
             self.dimmed = false;
         } else {
             self.casts.cancel();
+            // Left from the open rail, the app comes back on its page.
+            self.rail.close();
         }
         self.deliver(AppEvent::Visible(visible), state, ui, now);
     }
@@ -459,6 +467,21 @@ impl Shell {
             ui.request_repaint();
         }
 
+        // A controller's View opens and closes the rail, and its Y searches from any page.
+        let free = !self.notices.showing() && !asking && !panel_open && !self.stack[top].screen.modal();
+        let mut view_to_rail = false;
+        if ui.take_key(Key::Rail) {
+            if self.rail.is_open() {
+                self.rail.close();
+            } else {
+                view_to_rail = rail_shown && free;
+            }
+        }
+        if ui.take_key(Key::Search) && rail_shown && free && !matches!(self.stack[top].route, Route::Search { .. }) {
+            self.rail.close();
+            self.requests.nav.push(NavCommand::Push(Route::Search { query: String::new() }));
+        }
+
         if !video {
             pley_kit::theme_glow(ui);
         }
@@ -490,8 +513,8 @@ impl Shell {
         // Back the page didn't take, and what the page asked: the rail, or Back's next steps.
         // Left from a page's first column opens the rail on a press of its own: a held Left stops
         // there, so scrolling back along a row never opens it by itself.
-        let mut to_rail =
-            ui.failed_move() == Some(Dir::Left) && !ui.failed_move_held() && !modal && !self.rail.is_open();
+        let mut to_rail = view_to_rail
+            || (ui.failed_move() == Some(Dir::Left) && !ui.failed_move_held() && !modal && !self.rail.is_open());
         if !self.notices.showing() && !asking && ui.take_key(Key::Back) {
             self.requests.nav.push(NavCommand::Back);
         }
@@ -541,6 +564,7 @@ impl Shell {
         }
 
         self.exit_dialog(ui);
+        state.device().back_leaves(self.rail.is_open() && !self.notices.showing() && !self.exit_asked);
 
         let chrome = self.chrome();
         // Ready-to-watch news: never over a video, a panel or dialog, the open rail or Your
@@ -909,4 +933,25 @@ impl Shell {
 /// [`Device::exit`]: pley_core::Device::exit
 fn asks_before_leaving(os_major: u32) -> bool {
     os_major >= 6
+}
+
+/// What a controller's paging keys and View are in a player on `route`, by what Xbox's own video
+/// apps do: the triggers go back and on through a video, the bumpers to the one before and the
+/// next, or down and up the channels, and View shows the controls or the channels' list. Any
+/// other key, and every key elsewhere, is itself.
+fn player_key(route: &Route, key: Key) -> Key {
+    let live = matches!(route, Route::LivePlayer { .. });
+    if !live && !matches!(route, Route::Player(_) | Route::NowPlaying) {
+        return key;
+    }
+    match key {
+        Key::PageUp => Key::Rewind,
+        Key::PageDown => Key::FastForward,
+        Key::PageLeft if live => Key::ChannelDown,
+        Key::PageRight if live => Key::ChannelUp,
+        Key::PageLeft => Key::Previous,
+        Key::PageRight => Key::Next,
+        Key::Rail if *route != Route::NowPlaying => Key::Guide,
+        key => key,
+    }
 }

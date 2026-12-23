@@ -81,7 +81,9 @@ pub struct Row<'a> {
 
 /// The view a row's pointer nudges keep tiles whole in: right of the closed rail to the screen's
 /// edge (`nudge` in the TV app's `kit/row.tsx`).
-const POINTER_VIEW: (f32, f32) = (theme::RAIL_COLLAPSED, theme::CANVAS_W);
+fn pointer_view() -> (f32, f32) {
+    (theme::rail().collapsed, theme::CANVAS_W)
+}
 
 impl<'a> Row<'a> {
     /// A row of `kind` tiles with its top at `y`.
@@ -195,7 +197,7 @@ impl<'a> Row<'a> {
             state.offset = self.offset_for(state.index, len);
             state.started = true;
         } else if focused_now && ui.pointer_mode() {
-            state.offset = nudge(state.offset, lo, lo + size.w, POINTER_VIEW.0, POINTER_VIEW.1, 0.0, max);
+            state.offset = nudge(state.offset, lo, lo + size.w, pointer_view().0, pointer_view().1, 0.0, max);
         } else if focused_now {
             state.offset = self.offset_for(state.index, len);
         }

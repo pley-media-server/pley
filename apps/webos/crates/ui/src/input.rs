@@ -66,6 +66,8 @@ pub struct KeyGate {
     holding: bool,
     /// The direction moving focus by itself; `None` while the wheel holds.
     held: Option<Key>,
+    /// The moves left of a page ([`KeyGate::page`]).
+    paging: u8,
     next_move: f64,
     last_move: f64,
     last_key: f64,
@@ -103,6 +105,7 @@ impl KeyGate {
             pressed_at: f64::NEG_INFINITY,
             holding: false,
             held: None,
+            paging: 0,
             next_move: f64::NEG_INFINITY,
             last_move: f64::NEG_INFINITY,
             last_key: f64::NEG_INFINITY,
@@ -114,6 +117,7 @@ impl KeyGate {
     /// key the gate didn't see go down counts as its press; a repeat early in a press doesn't
     /// start the hold before [`KeyGate::HOLD_DELAY`].
     pub fn admit(&mut self, key: Key, pressed: bool, now: f64) -> bool {
+        self.paging = 0;
         if !pressed {
             self.down.retain(|k| *k != key);
             if self.pressed == Some(key) {
@@ -169,7 +173,28 @@ impl KeyGate {
         // a burst.
         self.next_move = (self.next_move + KeyGate::MOVE_INTERVAL).max(now + KeyGate::MOVE_INTERVAL / 2.0);
         self.last_move = now;
+        if self.paging > 0 {
+            self.paging -= 1;
+            if self.paging == 0 {
+                self.holding = false;
+                self.held = None;
+            }
+        }
         Some(key)
+    }
+
+    /// A page towards `key`'s direction: `moves` moves of focus at a held key's pace, so what
+    /// moves glides as under one. Another while it runs adds nothing (a controller's trigger held
+    /// goes on page after page); a direction key ends it.
+    pub fn page(&mut self, key: Key, moves: u8, now: f64) {
+        if self.paging > 0 && self.held == Some(key) {
+            return;
+        }
+        self.down.clear();
+        self.pressed = None;
+        self.last_key = now;
+        self.paging = moves;
+        self.hold(key, now);
     }
 
     fn hold(&mut self, key: Key, now: f64) {
@@ -235,6 +260,7 @@ impl KeyGate {
         if self.down() && now - self.last_key >= KeyGate::LOST_KEY_UP - KeyGate::EPS {
             self.holding = false;
             self.held = None;
+            self.paging = 0;
             self.pressed = None;
             self.down.clear();
             self.last_move = self.last_key;
@@ -292,6 +318,28 @@ mod tests {
         g.admit(Key::Left, false, 1.3);
         assert_eq!(g.tick(1.8), None);
         assert!(!g.holding(1.8));
+    }
+
+    #[test]
+    fn a_page_is_a_few_moves_at_the_held_pace() {
+        let mut g = KeyGate::new();
+        let mut moves = |g: &mut KeyGate, from: f64, frames: usize| {
+            (0..frames).filter(|i| g.tick(from + *i as f64 / 60.0).is_some()).count()
+        };
+        g.page(Key::Down, 3, 1.0);
+        assert!(g.holding(1.0));
+        // The trigger held asks again while it runs.
+        g.page(Key::Down, 3, 1.02);
+        assert_eq!(moves(&mut g, 1.0, 60), 3);
+        assert!(!g.down());
+        assert!(g.rested(2.0));
+        // Another way takes over at once, and a direction key ends it.
+        g.page(Key::Down, 3, 3.0);
+        assert_eq!(g.tick(3.0), Some(Key::Down));
+        g.page(Key::Up, 3, 3.01);
+        assert_eq!(g.tick(3.02), Some(Key::Up));
+        assert!(g.admit(Key::Left, true, 3.03));
+        assert_eq!(moves(&mut g, 3.04, 15), 0);
     }
 
     #[test]

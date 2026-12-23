@@ -503,6 +503,15 @@ impl UiState {
             self.direction(dir, e);
             return;
         }
+        if let Some((dir, moves)) = page_of(e.key) {
+            let takes = self.focus.focused.and_then(|f| self.prev.get(f)).is_some_and(|i| self.prev.takes(i, dir));
+            if takes {
+                self.ev.keys.push(e);
+            } else if e.pressed {
+                self.gate.page(dir.key(), moves, self.time);
+            }
+            return;
+        }
         if e.key == Key::Menu {
             // The menu acts once, on key-up, however long it is held.
             if e.pressed {
@@ -755,6 +764,19 @@ impl UiState {
         let dir = if notch < 0 { Dir::Up } else { Dir::Down };
         self.step(dir, KeyEvent { key: dir.key(), pressed: true, repeat, code: 0 });
     }
+}
+
+/// Where a page key goes and in how many moves of focus: about a screen's rows down or up, most of
+/// one's tiles across. An element that takes the direction itself (a guide, a long text) gets the
+/// key, and pages its own way.
+fn page_of(key: Key) -> Option<(Dir, u8)> {
+    Some(match key {
+        Key::PageUp => (Dir::Up, 3),
+        Key::PageDown => (Dir::Down, 3),
+        Key::PageLeft => (Dir::Left, 4),
+        Key::PageRight => (Dir::Right, 4),
+        _ => return None,
+    })
 }
 
 /// Local coordinates to the screen's: scaled by `s`, then moved by `t`.
