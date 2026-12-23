@@ -15,6 +15,11 @@ describes how they are made.
 - The version of a movie or an episode you pick is remembered, and a movie's
   default version is marked in the Version list.
 
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
+
 ## [0.1.27] - 2026-12-22
 
 ### Security
