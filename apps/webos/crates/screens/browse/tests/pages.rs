@@ -258,6 +258,37 @@ fn a_library_lists_whole_and_sorts_from_its_panel() {
 }
 
 #[test]
+fn a_library_of_audiobooks_has_three_sorts_and_no_filters_nor_collections() {
+    let mut app = TestApp::start_with_books();
+    app.open(Route::Library { id: ids::AUDIOBOOKS, tab: Some(LibraryTab::Library), sort: None });
+    let first = app.id(&[]).with(("grid", 0u64)).with(0u64);
+    assert!(app.until(|a| a.focused() == Some(first)), "the first book takes focus");
+    assert!(app.until(|a| a.shows("7 books")), "the library never said how many it has");
+    assert!(app.shows("Recommended") && !app.shows("Collections"));
+    // By title, without its article: "The Harbor Bell" first, its writers under it.
+    assert!(app.shows("The Harbor Bell") && app.shows("Ines Carrow, Paul Ferrant"));
+    assert!(!app.shows("Unwatched") && !app.shows("Filters"));
+    press(&mut app, &[Key::Up, Key::Ok]);
+    assert!(app.until(|a| a.shows("Sort by") && a.shows("Order")));
+    assert!(app.shows("Year") && app.shows("Date added") && !app.shows("Rating") && !app.shows("Duration"));
+    press(&mut app, &[Key::Back, Key::Down, Key::Ok]);
+    assert_eq!(app.route(), Some(&Route::Book { id: ids::BOOK_FINISHED }));
+}
+
+#[test]
+fn a_library_of_audiobooks_recommends_the_books_being_heard_which_can_leave() {
+    let mut app = TestApp::start_with_books();
+    app.open(Route::Library { id: ids::AUDIOBOOKS, tab: Some(LibraryTab::Recommended), sort: None });
+    assert!(app.until(|a| a.shows("Continue Listening")));
+    let key = format!("continue_listening:{}", ids::AUDIOBOOKS);
+    let book = app.id(&["rows"]).with(0u64).with(key.as_str()).with(ids::BOOK as u64);
+    assert!(app.until(|a| a.focused() == Some(book)), "{:?} is not {book:?}", app.focused());
+    // The page under the panel isn't this crate's: what was asked for is what counts.
+    app.press(Key::Menu);
+    assert_eq!(app.route(), Some(&Route::ItemActions { id: ids::BOOK, continue_watching: true }));
+}
+
+#[test]
 fn unwatched_counts_what_is_left() {
     let mut app = TestApp::start();
     app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });

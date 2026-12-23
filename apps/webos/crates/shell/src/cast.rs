@@ -162,8 +162,8 @@ pub fn notice(from: Option<&str>) -> String {
 /// where Play resumes it; a track its album from that track; an album, an artist
 /// (album after album) or an audio playlist its tracks, shuffled from a random one with
 /// `shuffle`; a book its parts from where the profile is in it, a part its book from that part; a
-/// video playlist its first entry (a random one shuffled), the playlist going on as
-/// its queue; a channel live. `seed` picks the random start. Blocking: it runs on the task pool.
+/// video playlist its first entry (a random one shuffled), the playlist going on as its queue; a
+/// channel live. `seed` picks the random start. Blocking: it runs on the task pool.
 pub fn resolve(api: &Api, cast: &Cast, seed: f64) -> Result<CastPlay, ApiError> {
     let start_ms = cast.start_ms.map(|ms| ms.max(0));
     if let Some(channel) = cast.channel_id {
@@ -223,13 +223,15 @@ pub fn resolve(api: &Api, cast: &Cast, seed: f64) -> Result<CastPlay, ApiError> 
             book(BookQueue::resumed(&item, parts, api.on_deck(id)?.as_ref()))
         }
         ItemKind::Part => {
-            // The book from it, where it was left; a part without a book alone.
+            // The book from it, at the place sent, else where it was left; a part without a book
+            // alone.
             let parts = match item.parent_id {
                 Some(book) => parts_of(&api.children(book)?.items),
                 None => Vec::new(),
             };
             let parts = if parts.iter().any(|p| p.id == id) { parts } else { vec![item.summary.clone()] };
-            book(BookQueue::resumed(&item, parts, Some(&item)))
+            let queue = BookQueue::resumed(&item, parts, Some(&item));
+            book(queue.map(|q| BookQueue { from_ms: start_ms.unwrap_or(q.from_ms), ..q }))
         }
         ItemKind::Unknown => CastPlay::Nothing,
     })
