@@ -120,6 +120,38 @@ fn a_blu_ray() {
     }
 }
 
+/// Films' TrueHD comes with an AC-3 for older receivers on the same PID.
+#[test]
+fn truehd_and_the_ac3_inside_it() {
+    let frames = |codec: AudioCodec| {
+        let mut demuxer = play("mkv-sounds.mka");
+        let id = audios(demuxer.info()).iter().find(|(_, a)| a.codec == codec).unwrap().0;
+        demuxer.select(None, Some(id));
+        all(&mut *demuxer).into_iter().map(|s| s.data).collect::<Vec<_>>()
+    };
+    let (lossless, core) = (frames(AudioCodec::TrueHd), frames(AudioCodec::Ac3));
+    let unit = |part: u8, every: i64| {
+        move |(n, data): (i64, &Vec<u8>)| {
+            let time = 90_000 + n * every;
+            Unit { pid: 0x1100, times: Some((time, time)), data: data.clone(), part: Some(part) }
+        }
+    };
+    let mut units: Vec<Unit> = (0..).zip(&lossless).map(unit(0x72, 75)).collect();
+    units.extend((0..).zip(&core).map(unit(0x76, 2880)));
+    units.sort_by_key(|unit| unit.times);
+    let about = [&[0x05, 4][..], b"HDMV"].concat();
+    let packets = mux(&[(0x83, 0x1100, &about)], &units);
+    let disc: Vec<u8> = packets.chunks(188).flat_map(|packet| [&[0; 4], packet].concat()).collect();
+    let demuxer = file(disc.clone());
+    let tracks = audios(demuxer.info()).into_iter().map(|(id, a)| (id, a.codec, a.ordinal)).collect::<Vec<_>>();
+    let [(first, AudioCodec::TrueHd, 0), (second, AudioCodec::Ac3, 1)] = tracks[..] else { panic!("{tracks:?}") };
+    for (id, frames) in [(first, lossless), (second, core)] {
+        let mut demuxer = file(disc.clone());
+        demuxer.select(None, Some(id));
+        assert!(all(&mut *demuxer).iter().map(|s| &s.data).eq(&frames), "{id}");
+    }
+}
+
 #[test]
 fn a_clock_that_wraps() {
     let data = read("ts-h264.ts");
