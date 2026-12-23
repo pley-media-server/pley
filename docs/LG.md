@@ -108,8 +108,9 @@ profile in use and goes back to the page. What differs on LG:
   Collections, playlists, a collection's page) one ring stays still on
   the focused line while the rows slide under it. The pictures of what
   goes by load once the key is let go. With Reduce motion everything
-  steps. On Home the backdrop and the words at the top follow a press at
-  once and a held arrow where it lands; details that take a request come
+  steps. On Home and a show's page the words at the top follow a press at
+  once and a held arrow where it lands, and so does Home's backdrop. A
+  season shows its episodes after 150 ms; details that take a request come
   once focus has rested 400 ms.
 - **A library opens** on Recommended the first time, then on the tab it
   was left on.
@@ -306,6 +307,43 @@ a dialog or a tile's actions, on a dimmed screen and under another page.
 With Reduce motion only the dashes turn them. The top rated titles are asked
 of the libraries only while the banner features titles
 (`crates/screens/home/src/banner.rs`).
+
+### A title's page
+
+What follows the buttons shows whole above the screen's bottom edge with
+the page at rest: a show's season posters with their names and episode
+counts, the episodes with their titles, or a movie's first row with its
+names. For that the room under the buttons closes up, by 28 dp at the most;
+then the description gives up its third line; then the line of who made it
+goes, before the description's second. Where Cast & Crew follows the
+buttons, that line is left to it.
+
+A show's page and its episodes':
+
+- **Seasons with posters of their own** are a row of posters, each with its
+  name and episode count; a season without one has the show's. When none
+  has one they are tabs. Down from the buttons and Up from the episodes go
+  to the season shown, which a thin ring and a bold name mark. Another shows
+  once focus rests on it 150 ms, its episodes under the row. OK on a poster
+  goes down into them, on the episode to watch, and OK held opens the
+  season's actions; OK on a tab shows its season. A season's own page has no
+  row of posters, so Down from its buttons goes to its episodes.
+- **An episode's page** marks its own episode in its season's row, with the
+  same ring and bold name, and OK on it plays it, as Play does. Another
+  episode's page takes this one's place, so Back goes to the show, where
+  the first was opened from.
+- Over the episodes, the title and metadata at the top follow the episode in
+  focus at once, and where a held key lands. On the seasons they are the
+  show's, with no summary.
+- The two seasons on each side of the one shown have their episodes loaded
+  ahead, one at a time, the next season's first, so they show with the
+  season. Nothing is loaded ahead while a key is held.
+- **Seasons** are listed first season first; a show with more than 12 lists
+  the newest first, Specials last. The page opens on the season of the next
+  episode while the show is being watched (an episode started, or some
+  watched and some not). A show not started, or watched to its end, opens
+  on the first season listed, the newest of a long show, since the server's
+  next episode is then only its first.
 
 ### Audio and subtitles
 

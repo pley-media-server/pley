@@ -19,9 +19,22 @@ describes how they are made.
 - Repeat in Now Playing: the queue, the track, or off.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and
   films play from there, resuming where you stopped.
+- An episode's page marks its own episode among its season's. OK on it plays
+  it, and Back from another episode opened there goes to the show.
+- A show whose seasons have posters of their own shows them as a row of
+  posters. OK on one goes down into its episodes, and holding OK opens the
+  season's actions.
 
 ### Changed
 
+- A title's page starts higher and gives its title and description more room.
+  What follows its buttons (a show's seasons or episodes, a movie's cast) is
+  no longer cut off at the screen's bottom edge.
+- Moving along a show's seasons shows each one's episodes sooner, and moving
+  along its episodes shows each one's details at once.
+- A show with more than 12 seasons lists them newest first, Specials last.
+- A show you haven't started, or have watched to its end, opens on the first
+  season listed.
 - The video or channel you were watching opens again where it was if the TV
   closed the app while it was hidden.
 - The Subtitles panel offers size, background, font and position only for

@@ -406,6 +406,11 @@ impl UiState {
         self.focus.focused
     }
 
+    /// Where the last frame drew the element or group `id`, if it did (for tests).
+    pub fn rect(&self, id: Id) -> Option<Rect> {
+        self.prev.get(id).map(|i| self.prev.node(i).rect)
+    }
+
     /// Whether Audio Guidance is on: controls name themselves ([`Ui::name`]) and frames say what
     /// to read ([`UiState::take_speech`]) only then.
     pub fn set_speaking(&mut self, on: bool) {
@@ -1272,6 +1277,24 @@ impl<'a> Ui<'a> {
         let r = self.st.gate.rested(self.st.time);
         self.want_gate |= !r;
         r
+    }
+
+    /// Whether focus has rested for `seconds`, less than the 400 ms of [`Ui::rested`], for what
+    /// shows at once when it does: a season whose episodes were asked for ahead. Never while a key
+    /// is held. A frame is drawn when it becomes true.
+    pub fn rested_for(&mut self, seconds: f64) -> bool {
+        match self.st.gate.rests_in(seconds, self.st.time) {
+            Some(left) if left <= 0.0 => true,
+            Some(left) => {
+                self.repaint_after(left);
+                false
+            }
+            // The key-up brings the next frame, or the gate itself should it be lost.
+            None => {
+                self.want_gate = true;
+                false
+            }
+        }
     }
 
     /// Where the pointer is on screen while it shows.
