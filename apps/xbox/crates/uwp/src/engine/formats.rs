@@ -201,6 +201,13 @@ fn chromaticities(light: &Hdr10) -> Vec<u8> {
         .collect()
 }
 
+/// Whether the system's player goes on into a song in this codec, or on from one, as if they were
+/// one piece. A second song in Vorbis it decodes as noise.
+pub fn joins(codec: AudioCodec) -> bool {
+    use AudioCodec::{Aac, Alac, Flac, Mp3, Opus, Pcm, PcmFloat};
+    matches!(codec, Aac | Alac | Flac | Mp3 | Opus | Pcm | PcmFloat)
+}
+
 /// What a sound's decoder is told.
 pub fn audio(a: &AudioTrack) -> Result<AudioEncodingProperties> {
     let (rate, channels) = (a.sample_rate, a.channels);

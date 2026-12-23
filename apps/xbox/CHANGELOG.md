@@ -14,6 +14,7 @@ describes how they are made.
   audiobooks, Live TV and its recordings, from your Pley server.
 - 4K, HDR10 and Dolby Vision, on a console and a TV that show them.
 - Automatic quality changes without a black screen.
+- Songs follow each other without a gap, in most formats.
 - Videos on a USB drive plugged into the console, without a server.
 - Works with the controller, a media remote or a keyboard.
 - Sign-in with a code from your phone, and "Who's watching?" for the

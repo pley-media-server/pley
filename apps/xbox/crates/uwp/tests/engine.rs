@@ -282,3 +282,68 @@ fn a_next_stream_that_cant_be_opened_changes_nothing() {
     assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
     assert!(!rig.heard(&EngineEvent::Next));
 }
+
+impl Rig {
+    /// Plays `first`, with `next` to follow it. False when the computer can't play the first.
+    fn queues(&mut self, first: &str, next: &str) -> bool {
+        self.load(first, |_| {});
+        let plays = self.plays(first);
+        let next = LoadRequest::new(format!("{}/{next}", self.server), MediaKind::File);
+        plays && self.engine.queue_next(Some(next))
+    }
+
+    /// Waits for the last song's end. How many went on into another before it.
+    fn ends(&mut self) -> usize {
+        assert!(self.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", self.said);
+        self.said.iter().filter(|e| **e == EngineEvent::Next).count()
+    }
+}
+
+#[test]
+fn a_song_goes_on_into_the_next_ones() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    if !rig.queues("song.flac", "song.mp3") {
+        return;
+    }
+    let next = |rig: &Rig| rig.said.iter().filter(|e| **e == EngineEvent::Next).count();
+    assert!(rig.until("the next song", |rig| next(rig) == 1), "{:?}", rig.said);
+    assert!(rig.engine.position_ms() < 1500, "{}", rig.engine.position_ms());
+    let at = rig.said.iter().position(|e| *e == EngineEvent::Next).unwrap();
+    assert!(matches!(rig.said[at + 1], EngineEvent::Loaded { duration_ms: Some(3100) }), "{:?}", rig.said);
+    // A third follows the second as that did the first.
+    assert!(rig.engine.queue_next(Some(LoadRequest::new(format!("{}/song.flac", rig.server), MediaKind::File))));
+    assert_eq!(rig.ends(), 2);
+    assert!(!rig.said.iter().any(|e| matches!(e, EngineEvent::Waiting(_) | EngineEvent::Paused)), "{:?}", rig.said);
+}
+
+#[test]
+fn a_song_that_cant_follow_leaves_the_one_before_to_end() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    for next in ["song.ogg", "none.flac", "mkv-h264.mkv"] {
+        if !rig.queues("song.flac", next) {
+            return;
+        }
+        assert_eq!(rig.ends(), 0, "{next}");
+    }
+}
+
+#[test]
+fn a_song_taken_back_doesnt_follow() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    if !rig.queues("song.flac", "song.mp3") {
+        return;
+    }
+    // Once the player has it, and once it is about to go on into it.
+    for at in [1500, 2950] {
+        if at > 1500 {
+            assert!(rig.queues("song.flac", "song.mp3"));
+        }
+        rig.until("the song's end to come near", |rig| rig.engine.position_ms() > at);
+        assert!(rig.engine.queue_next(None));
+        let gone_on = rig.heard(&EngineEvent::Next);
+        assert_eq!(rig.ends(), usize::from(gone_on), "{:?}", rig.said);
+    }
+}

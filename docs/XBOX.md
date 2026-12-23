@@ -178,6 +178,10 @@ new stream plays, so Automatic goes both down and back up
 ([QUALITY.md](QUALITY.md)). A file that drops over 1 % of its frames in 10
 seconds, or 10 in a row, is converted instead.
 
+Songs follow each other without a gap in FLAC, ALAC, WAV, AAC and Opus. MP3
+leaves a hundredth of a second between them, and any other format a short
+pause.
+
 ## How it works
 
 - **The window.** A `CoreWindow`, without XAML. Windows composes two layers

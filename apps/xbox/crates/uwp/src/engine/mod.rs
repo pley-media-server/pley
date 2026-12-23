@@ -244,6 +244,17 @@ impl PlayerEngine for XboxEngine {
         true
     }
 
+    fn queue_next(&mut self, next: Option<LoadRequest>) -> bool {
+        if next.is_some() && self.feed().is_none() {
+            return false;
+        }
+        // It is known only once it is read whether it can follow without a gap. One that can't is
+        // let go, and loaded as any other once this one ends.
+        let next = next.map(|req| self.open(req, false));
+        self.ask(Ask::Queue(next));
+        true
+    }
+
     fn download_kbps(&self) -> Option<f64> {
         self.feed().and_then(|feed| feed.kbps())
     }

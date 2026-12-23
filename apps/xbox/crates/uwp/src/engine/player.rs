@@ -136,6 +136,8 @@ pub enum Ask {
     Rect(Option<Rect>),
     /// To go on with this stream of the same video, or with none.
     Swap(Option<Box<Load>>),
+    /// To go on with this one at the end, or with none.
+    Queue(Option<Box<Load>>),
     Unload,
     /// The engine is gone.
     Gone,
@@ -271,6 +273,28 @@ impl Session {
         }
     }
 
+    /// One that goes on from `last`, playing as that did.
+    fn following(load: Load, last: &Session) -> Session {
+        let load = Load { rate: last.load.rate, ..load };
+        Session { wants: last.wants, shown: true, told_playing: last.told_playing, ..Session::new(load) }
+    }
+
+    /// The engine's view is of this one from here on, and not of `last`.
+    fn take_view(&self, last: &Session, position: Ticks) {
+        let mut view = self.load.engine.view();
+        // Something else was loaded, whose message is on its way: it closes this.
+        if view.serial == last.load.serial {
+            view.serial = self.load.serial;
+            view.feed = Some(self.load.feed.clone());
+            view.stats = EngineStats::default();
+            view.clock.read(position, self.load.rate, Instant::now());
+            view.events.push(EngineEvent::Next);
+            self.introduce(&mut view);
+        }
+        drop(view);
+        self.load.engine.waker.wake();
+    }
+
     fn tell(&self, change: impl FnOnce(&mut View)) {
         self.load.engine.tell(self.load.serial, change);
     }
@@ -316,6 +340,14 @@ impl Session {
     }
 }
 
+/// The song that is to follow the one that plays.
+struct Behind {
+    load: Load,
+    playing: Playing,
+    /// Once the player has it.
+    source: Option<Source>,
+}
+
 /// The thread's own.
 struct Room {
     setup: Setup,
@@ -327,6 +359,8 @@ struct Room {
     session: Option<Session>,
     /// What is to go on from the session.
     beside: Option<Beside>,
+    /// What is to follow it.
+    behind: Option<Behind>,
     /// How long a player took to start, the last time it was seen to.
     lead: Option<Ticks>,
     /// The player's last source, kept until the next one's first picture: with it goes its own.
@@ -346,6 +380,7 @@ impl Room {
             rect: None,
             session: None,
             beside: None,
+            behind: None,
             lead: None,
             last: None,
             holder: None,
@@ -392,6 +427,9 @@ impl Room {
                     self.place();
                 } else if self.session(serial).is_some() {
                     self.asked(ask);
+                } else if let Ask::Swap(Some(load)) | Ask::Queue(Some(load)) = ask {
+                    // What it was to go on from is gone.
+                    load.feed.close();
                 } else if matches!(ask, Ask::Gone) && self.session.is_none() {
                     self.free_display();
                 }
@@ -404,6 +442,13 @@ impl Room {
                 let opened = if news == News::Opened { self.next_opened() } else { Ok(false) };
                 if !matches!(opened, Ok(true)) {
                     self.let_go();
+                }
+            }
+            Message::News(serial, news) if self.behind.as_ref().is_some_and(|b| b.load.serial == serial) => {
+                let follows = if news == News::Opened { self.behind_opened() } else { Ok(false) };
+                if !matches!(follows, Ok(true)) {
+                    log::debug!("the next song waits for this one's end: {news:?}");
+                    self.take_back();
                 }
             }
             Message::Matched(serial, matched) if self.session(serial).is_some() => self.matched(matched),
@@ -426,6 +471,7 @@ impl Room {
     /// Stops what plays, its last picture staying on screen.
     fn leave(&mut self) {
         self.let_go();
+        self.unqueue();
         let Some(session) = self.session.take() else { return };
         session.load.feed.close();
         if session.source.is_some() {
@@ -440,7 +486,7 @@ impl Room {
     fn unload(&mut self) {
         self.leave();
         if self.last.take().is_some()
-            && let Some(seat) = &self.seat
+            && let Some(seat) = &mut self.seat
         {
             seat.clear();
         }
@@ -469,6 +515,9 @@ impl Room {
     }
 
     fn asked(&mut self, ask: Ask) {
+        if let Ask::Queue(next) = ask {
+            return self.queue(next.map(|load| *load));
+        }
         if !matches!(ask, Ask::Rect(_)) {
             // What comes next is made for playing on as it was.
             self.let_go();
@@ -512,7 +561,7 @@ impl Room {
                 self.unload();
                 return self.free_display();
             }
-            Ask::Load(_) | Ask::Rect(_) => Ok(()),
+            Ask::Load(_) | Ask::Rect(_) | Ask::Queue(_) => Ok(()),
         };
         if let Err(e) = done {
             log::warn!("the player refused: {e}");
@@ -531,7 +580,7 @@ impl Room {
     fn let_go(&mut self) {
         let Some(beside) = self.beside.take() else { return };
         beside.load.feed.close();
-        if let Some(seat) = beside.seat {
+        if let Some(mut seat) = beside.seat {
             seat.clear();
             self.spare = Some(seat);
         }
@@ -617,7 +666,8 @@ impl Room {
     fn take_over(&mut self) {
         let Some(mut beside) = self.beside.take() else { return };
         self.lead = Some(beside.chase.lead());
-        let (Some(last), Some(seat), Some(before)) = (self.session.take(), beside.seat.take(), self.seat.take()) else {
+        let (Some(last), Some(seat), Some(mut before)) = (self.session.take(), beside.seat.take(), self.seat.take())
+        else {
             return;
         };
         let _ = seat.player.SetVolume(self.setup.volume);
@@ -629,24 +679,9 @@ impl Room {
             playing: beside.playing,
             source: beside.source,
             matched: last.matched,
-            wants: true,
-            shown: true,
-            told_playing: Some(true),
-            ..Session::new(beside.load)
+            ..Session::following(beside.load, &last)
         };
-        {
-            let mut view = session.load.engine.view();
-            // Something else was loaded, whose message is on its way: it closes this.
-            if view.serial == last.load.serial {
-                view.serial = session.load.serial;
-                view.feed = Some(session.load.feed.clone());
-                view.stats = EngineStats::default();
-                view.clock.read(position, session.load.rate, Instant::now());
-                view.events.push(EngineEvent::Next);
-                session.introduce(&mut view);
-            }
-        }
-        session.load.engine.waker.wake();
+        session.take_view(&last, position);
         last.load.feed.close();
         self.session = Some(session);
         if let Err(e) = self.show() {
@@ -655,6 +690,80 @@ impl Room {
         self.describe();
         before.clear();
         self.spare = Some(before);
+    }
+
+    /// Has `next` follow the song that plays, or nothing.
+    fn queue(&mut self, next: Option<Load>) {
+        self.take_back();
+        self.behind = next.map(|load| Behind { load, playing: Playing::default(), source: None });
+    }
+
+    /// Takes back what was to follow, of a song that plays on.
+    fn take_back(&mut self) {
+        let begun = self.behind.as_ref().is_some_and(|b| b.load.feed.started().is_some());
+        self.unqueue();
+        if begun {
+            // The player is on its way into it, and goes there even when it is taken from its row.
+            self.open_again();
+        }
+    }
+
+    /// The song to follow knows what it holds. False when the player can't go on into it, or not
+    /// from what plays.
+    fn behind_opened(&mut self) -> Result<bool> {
+        let (Some(behind), Some(session), Some(seat)) = (&mut self.behind, &self.session, &self.seat) else {
+            return Ok(false);
+        };
+        let song = |playing: &Playing| match (&playing.video, &playing.audio) {
+            (None, Some((_, a))) => formats::joins(a.codec),
+            _ => false,
+        };
+        behind.playing = behind.load.feed.playing();
+        if !session.is_open() || !song(&session.playing) || !song(&behind.playing) {
+            return Ok(false);
+        }
+        let source = Source::new(behind.load.feed.clone(), false, behind.load.delay)?;
+        let follows = seat.follow(source.item())?;
+        behind.source = Some(source);
+        Ok(follows)
+    }
+
+    /// Takes back what was to follow.
+    fn unqueue(&mut self) {
+        let Some(behind) = self.behind.take() else { return };
+        if let (Some(source), Some(seat)) = (&behind.source, &self.seat) {
+            seat.end_row(source.item());
+        }
+        behind.load.feed.close();
+    }
+
+    /// The player went on into the song that was to follow.
+    fn went_on(&mut self) {
+        let at = |b: &&mut Behind| {
+            let item = b.source.as_ref().map(Source::item);
+            item.is_some_and(|item| self.seat.as_ref().is_some_and(|seat| seat.is_at(item)))
+        };
+        if self.behind.as_mut().filter(at).is_none() {
+            return;
+        }
+        let (Some(behind), Some(last)) = (self.behind.take(), self.session.take()) else { return };
+        // It has only begun: anything else is still the last song's place.
+        let position = self.seat.as_ref().and_then(Seat::place).map_or(0, |(at, _)| at);
+        let position = if position < SECOND { position } else { 0 };
+        let session = Session {
+            stage: Stage::Open,
+            playing: behind.playing,
+            source: behind.source,
+            matched: last.matched,
+            ..Session::following(behind.load, &last)
+        };
+        session.take_view(&last, position);
+        last.load.feed.close();
+        self.session = Some(session);
+        self.describe();
+        if self.undecoded().is_some() {
+            self.fail(code::DECODE, "audio: this device has no decoder for it");
+        }
     }
 
     /// Jumps to where it is.
@@ -816,10 +925,10 @@ impl Room {
             }
         }
         let source = Source::new(session.load.feed.clone(), shown == Range::DolbyVision, session.load.delay)?;
-        seat.open(source.item())?;
+        let pictures = session.playing.video.is_some();
+        if pictures || session.load.feed.is_live() { seat.open(source.item()) } else { seat.open_row(source.item()) }?;
         session.source = Some(source);
         session.stage = Stage::Opening;
-        let pictures = session.playing.video.is_some();
         if pictures {
             self.show()?;
         }
@@ -869,6 +978,8 @@ impl Room {
             }
             Event::Ended => self.ended(),
             Event::Jumped => self.jumped(),
+            Event::WentOn => self.went_on(),
+            Event::NextFailed => self.take_back(),
         }
     }
 
@@ -890,6 +1001,11 @@ impl Room {
         for seat in [self.seat.take(), self.spare.take()].into_iter().flatten() {
             seat.close();
         }
+        self.open_again()
+    }
+
+    /// Hands the player what plays once more, to go on where it is.
+    fn open_again(&mut self) -> bool {
         let Some(session) = &mut self.session else { return false };
         let at = session.load.engine.view().clock.now(Instant::now());
         (session.source, session.jumping, session.next_jump) = (None, None, None);
@@ -958,6 +1074,7 @@ impl Room {
 
     fn ended(&mut self) {
         self.let_go();
+        self.unqueue();
         let Some(session) = &mut self.session else { return };
         if session.load.feed.renew() {
             // A channel goes on in another format, which needs a source of its own.
@@ -994,6 +1111,8 @@ impl Room {
 
     fn tick(&mut self, now: Instant) {
         self.chase();
+        // Before its place is read, which is of the next song already.
+        self.went_on();
         if self.give_back.is_some_and(|at| at <= now) && self.session.is_none() {
             self.free_display();
         }
