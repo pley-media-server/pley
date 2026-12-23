@@ -46,6 +46,8 @@
   },
   "player": {
     "errors": {
+      "driveCantConvert": "此 Xbox 无法按原样播放此文件，且 U 盘中的文件没有服务器来转码",
+      "driveStuck": "此 Xbox 无法播放此文件：画面始终没有开始。没有服务器转码，请尝试其他副本。",
       "playerGaveUp": "Xbox 的播放器已放弃。",
       "playerGaveUpWith": "Xbox 的播放器已放弃（{{detail}}）。",
       "serverTooOld": "此服务器版本过旧，无法在此 Xbox 上播放：请更新。"
@@ -130,6 +132,11 @@
       "forgetBody": "Pley 会将此 Xbox 从该服务器退出登录，并删除从它保存的内容。",
       "forgetHint": "在已保存的服务器上按住 A 即可忘记它。",
       "noneFound": "未找到服务器。请确保此 Xbox 和服务器在同一网络中。"
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "将 U 盘插入 Xbox，即可在此播放其中的视频。"
     }
   }
 }

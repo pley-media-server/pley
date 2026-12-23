@@ -739,8 +739,10 @@ dependencies = [
  "pley-d3d",
  "pley-demux",
  "pley-i18n",
+ "pley-local",
  "pley-platform",
  "windows",
+ "windows-collections",
  "windows-core",
  "windows-numerics",
 ]

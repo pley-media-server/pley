@@ -65,6 +65,9 @@ impl Net {
 impl Fetch for Net {
     fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body> {
         let cancel = self.cancel().clone();
+        if let Some(from_disk) = crate::files::answer(url, from, len, &cancel) {
+            return from_disk;
+        }
         let mut url = url.to_owned();
         for _ in 0..=REDIRECTS {
             let mut request = Request::get(&url)

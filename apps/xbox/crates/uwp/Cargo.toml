@@ -17,9 +17,11 @@ pley-demux = { path = "../demux" }
 log = "0.4.29"
 # `implement` names it.
 windows-core = "0.62.2"
+windows-collections = "0.3.2"
 windows-numerics = "0.3.1"
 windows = { version = "0.62.2", features = [
     "ApplicationModel_Core",
+    "Devices_Enumeration",
     "Devices_Input",
     "Foundation",
     "Foundation_Collections",
@@ -36,6 +38,7 @@ windows = { version = "0.62.2", features = [
     "Security_Cryptography",
     "Security_Cryptography_DataProtection",
     "Storage",
+    "Storage_FileProperties",
     "Storage_Search",
     "Storage_Streams",
     "System",
@@ -49,6 +52,8 @@ windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Gaming",
     "Win32_Graphics_Dxgi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_WinRT",
     "Win32_System_WinRT_Composition",
@@ -56,3 +61,6 @@ windows = { version = "0.62.2", features = [
     "Win32_System_Variant",
     "Win32_UI_Accessibility",
 ] }
+
+[dev-dependencies]
+pley-local = { path = "../../../webos/crates/local" }

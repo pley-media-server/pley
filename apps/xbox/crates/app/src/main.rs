@@ -6,6 +6,7 @@
 mod screens;
 mod shims;
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -14,6 +15,8 @@ use pley_core::{Device, Http, Store};
 use pley_d3d::D3dGpu;
 use pley_gfx::Gpu;
 use pley_host::args::Args;
+#[cfg(feature = "fixtures")]
+use pley_host::args::DriveArg;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
 use pley_i18n::t;
@@ -40,7 +43,7 @@ fn main() -> Result<()> {
     // multithreaded.
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
     let folder = ApplicationData::Current()?.LocalFolder()?.Path()?;
-    logger::init(Some(&std::path::Path::new(&folder.to_os_string()).join("logs")), cfg!(debug_assertions));
+    logger::init(Some(&Path::new(&folder.to_os_string()).join("logs")), cfg!(debug_assertions));
     log::info!("Pley for Xbox {VERSION}");
     let view: IFrameworkViewSource = Source { started }.into();
     CoreApplication::Run(&view)
@@ -103,14 +106,20 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
     log::debug!("window ready");
     let surface = window.surface();
     let gpu = move || D3dGpu::new(surface.now()).map(|gpu| Box::new(gpu) as Box<dyn Gpu>);
-    let device: Arc<dyn Device> = Arc::new(XboxDevice::new(VERSION, &window).map_err(|e| format!("no device: {e}"))?);
+    let console = XboxDevice::new(VERSION, &window).map_err(|e| format!("no device: {e}"))?;
+    let args = args(&console.data_dir())?;
+    let stand_in = stand_in(&args, &console.data_dir())?;
+    match &stand_in {
+        Some(_) => console.stand_in_drive(stand_in.clone()),
+        None => console.follow_drives(),
+    }
+    let device: Arc<dyn Device> = Arc::new(console.clone());
     let info = device.info();
     log::info!("{} · {}", info.model, info.os);
     let store = Store::open_sealed(device.data_dir().join("store"), Box::new(DataProtection))
         .map_err(|e| format!("the data folder can't be used: {e}"))?;
     let http = Http::network(&info.user_agent).on_device(&info.model);
     let app = App { version: VERSION, screens: screens::registry };
-    let args = args(&device.data_dir())?;
     #[cfg(feature = "fixtures")]
     let _fixtures = if args.fixtures {
         Some(pley_host::fake::sign_in_to_fixtures(&store, &http, beside("media").ok())?)
@@ -118,7 +127,8 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
         None
     };
     let left = Arc::new(AtomicBool::new(false));
-    run::run(&app, window, &gpu, Start { device, store, http, args: &args, started, left, plug: &|_| {} })
+    let plug = move |on: bool| console.stand_in_drive(stand_in.clone().filter(|_| on));
+    run::run(&app, window, &gpu, Start { device, store, http, args: &args, started, left, plug: &plug })
 }
 
 /// Says that the app couldn't start, in the console's language, and closes it once that is read.
@@ -138,7 +148,7 @@ fn say_it_failed() -> Result<()> {
 /// system starts apps without a command line; nothing in the app people get. Pictures it is asked
 /// for go in the app's `data` folder, the one it may write in.
 #[cfg(debug_assertions)]
-fn args(data: &std::path::Path) -> std::result::Result<Args, String> {
+fn args(data: &Path) -> std::result::Result<Args, String> {
     let Ok(text) = std::fs::read_to_string(beside("args.txt")?) else { return Ok(Args::default()) };
     let lines = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
     let mut args = pley_host::args::parse(lines)?.unwrap_or_default();
@@ -146,13 +156,29 @@ fn args(data: &std::path::Path) -> std::result::Result<Args, String> {
     Ok(args)
 }
 
+/// The folder that stands in for a USB drive (`--drive`), in the app's `data` folder unless its
+/// whole path is given.
+#[cfg(feature = "fixtures")]
+fn stand_in(args: &Args, data: &Path) -> std::result::Result<Option<PathBuf>, String> {
+    Ok(match &args.drive {
+        Some(DriveArg::Folder(dir)) => Some(data.join(dir)),
+        Some(DriveArg::Fixtures) => Some(pley_host::fake::sample_drive(data)?),
+        None => None,
+    })
+}
+
+#[cfg(not(feature = "fixtures"))]
+fn stand_in(_args: &Args, _data: &Path) -> std::result::Result<Option<PathBuf>, String> {
+    Ok(None)
+}
+
 /// A file or folder of the package, beside the app.
 #[cfg(debug_assertions)]
-fn beside(name: &str) -> std::result::Result<std::path::PathBuf, String> {
+fn beside(name: &str) -> std::result::Result<PathBuf, String> {
     Ok(std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(name))
 }
 
 #[cfg(not(debug_assertions))]
-fn args(_data: &std::path::Path) -> std::result::Result<Args, String> {
+fn args(_data: &Path) -> std::result::Result<Args, String> {
     Ok(Args::default())
 }

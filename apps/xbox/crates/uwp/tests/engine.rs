@@ -114,7 +114,8 @@ impl Rig {
 
     fn load(&mut self, file: &str, change: impl FnOnce(&mut LoadRequest)) {
         let kind = if file.ends_with(".m3u8") { MediaKind::Hls } else { MediaKind::File };
-        let mut request = LoadRequest::new(format!("{}/{file}", self.server), kind);
+        let address = if file.starts_with("file:") { file.to_owned() } else { format!("{}/{file}", self.server) };
+        let mut request = LoadRequest::new(address, kind);
         change(&mut request);
         self.said.clear();
         self.engine.load(request);
@@ -149,6 +150,35 @@ impl Rig {
         }
         plays
     }
+}
+
+/// The address of one of the demuxer's test files on the disk, as a USB drive's has it.
+fn on_disk(name: &str) -> String {
+    let media = PathBuf::from(env!("CARGO_MANIFEST_DIR")).with_file_name("demux").join("tests\\media").join(name);
+    format!("file:///{}", media.to_string_lossy().replace('\\', "/").replace(' ', "%20"))
+}
+
+#[test]
+fn a_video_on_a_drive_opens_jumps_and_ends_without_a_server() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    rig.load(&on_disk("mkv-h264.mkv"), |_| {});
+    if !rig.plays("H.264 from a drive") {
+        return;
+    }
+    rig.engine.seek(1_000);
+    assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
+}
+
+#[test]
+fn a_video_whose_drive_is_gone_says_so_at_once() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    let begun = Instant::now();
+    rig.load(&on_disk("gone.mkv"), |_| {});
+    assert!(!rig.until("the refusal", |_| false));
+    assert!(matches!(rig.said.last(), Some(EngineEvent::Error { code: 410, .. })), "{:?}", rig.said);
+    assert!(begun.elapsed() < Duration::from_secs(5), "it isn't asked for again and again");
 }
 
 #[test]

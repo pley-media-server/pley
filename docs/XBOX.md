@@ -109,6 +109,24 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
   are for a receiver that takes them from the console.
 - **Language**: Automatic is the console's own language.
 
+### Videos on a USB drive
+
+While a USB drive with a file system the console reads is plugged in, the
+rail ends with **USB drive**, and its page lists the drive's folders and
+videos as [on LG](LG.md#videos-on-a-usb-drive): MKV, WebM, MP4, M4V, MOV,
+TS, M2TS and MTS. Hidden files aren't listed.
+
+A video plays straight from the drive, without a server. Nothing converts
+it, so it plays only when the console decodes its picture and its sound
+([What an Xbox plays](#what-an-xbox-plays)); otherwise the player says so.
+Its subtitles are an MKV's own and the SRT and VTT files beside it. Pley
+keeps where each video stopped on the console and writes nothing to the
+drive.
+
+With several drives plugged in, the page shows the first that can be read. A
+drive the console formatted for its games isn't one of them: apps can't see
+it.
+
 ### Leaving and coming back
 
 Pley asks for the memory and the decoder that 4K and HDR need, and a console
@@ -191,6 +209,14 @@ seconds, or 10 in a row, is converted instead.
   functions Windows offers there. Rust's standard library calls a few
   others; `crates/app/src/shims.rs` makes those from allowed ones, and
   `cargo xtask check` reads the binary for any that is left.
+- **A USB drive** (`crates/uwp/src/drives.rs`). Windows tells the app when a
+  drive comes or goes. Until it has done so once, the app also compares the
+  drive letters every 3 seconds, as Microsoft doesn't promise that a console
+  tells. Windows' own list of removable drives then says which it is, its
+  name and how full it is. Files are opened with the functions Windows has for
+  apps (`crates/uwp/src/files.rs`, the `FromApp` ones), since the ordinary
+  ones are refused there, and the player reads a video in ranges as it does
+  a server's. A drive pulled out ends the video at once.
 - **The network** and sign-in are [LG's](LG.md#how-it-works). The app says
   `pleyXbox/<version> (Xbox OS <build>; <model>)` as its User-Agent and
   signs in with a code as Pley for Xbox, which the server has to know: an
@@ -215,7 +241,12 @@ Everything else is in `../webos/crates` ([the list](LG.md#how-it-works)).
 |---|---|
 | `internetClient` | A server reached over the internet |
 | `privateNetworkClientServer` | A server on the same network, and finding it |
+| `removableStorage` | The videos on a USB drive. Windows shows the app only files of the types the manifest names |
 | `hevcPlayback` | 4K, HDR and 3.25 GB of memory. Restricted: the Store wants a reason |
+
+The types are those the USB drive's page lists, and the subtitle files beside
+them. Naming them also makes Windows offer Pley to open such a file from
+another app: Pley then starts as usual and doesn't open the file.
 
 It runs on consoles from system version 10.0.19041 and names the ten
 languages of `../webos/crates/i18n/locales`. The pictures in
@@ -264,6 +295,8 @@ A `--debug` build takes the [simulator's options](LG.md#the-simulator) after
 `--`. Its pictures (`--screenshot home.png`) go into `LocalState`. An app
 container can't reach the computer it runs on, so `--fixtures` starts the
 fake server inside the app; a real server has to be on another computer.
+`--drive <folder>` takes a folder in `LocalState`, which the app may read,
+for a USB drive.
 
 ### Tasks
 
@@ -343,8 +376,8 @@ for it when there is none.
 - **No HDR10+ and no HLG output** on any Xbox.
 - **TrueHD and DTS** only with a receiver that takes them; the console
   decodes neither.
-- **No drives:** the Store lets no app browse what is plugged into a
-  console, so there is no USB drive page.
+- **A video on a USB drive is never converted**, and pictures and music on
+  one aren't listed.
 - **No channel numbers to press:** a controller has no digits.
 - **No subtitle upload or delete**, as on LG.
 
@@ -356,4 +389,6 @@ for it when there is none.
   [controller and remote](https://learn.microsoft.com/windows/apps/design/input/gamepad-and-remote-interactions)
 - [Capabilities](https://learn.microsoft.com/windows/uwp/packaging/app-capability-declarations),
   [Store Policies](https://learn.microsoft.com/windows/apps/publish/store-policies)
+- [Access to files](https://learn.microsoft.com/windows/uwp/files/file-access-permissions),
+  [what an Xbox leaves out](https://learn.microsoft.com/uwp/extension-sdks/uwp-limitations-on-xbox)
 - [Microsoft Store Developer CLI](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview)

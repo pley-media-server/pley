@@ -81,7 +81,7 @@ mod desktop {
 
     use crate::App;
     use crate::args::{Args, DriveArg};
-    use crate::fake::sign_in_to_fixtures;
+    use crate::fake::{sample_drive, sign_in_to_fixtures};
     use crate::gl_gpu;
     use crate::logger;
     use crate::run::{self, Start};
@@ -103,11 +103,7 @@ mod desktop {
         let drive = match &args.drive {
             Some(DriveArg::Folder(dir)) if dir.is_dir() => Some(dir.clone()),
             Some(DriveArg::Folder(dir)) => return Err(format!("--drive: {} isn't a folder", dir.display())),
-            Some(DriveArg::Fixtures) => {
-                let dir = root.join("drive");
-                pley_fixtures::write_sample_drive(&dir).map_err(|e| format!("the sample drive wasn't made: {e}"))?;
-                Some(dir)
-            }
+            Some(DriveArg::Fixtures) => Some(sample_drive(&root)?),
             None => None,
         };
         let device = Arc::new(SimDevice::new(root, args.tier, app.version));

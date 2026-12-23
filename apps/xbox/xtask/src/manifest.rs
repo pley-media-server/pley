@@ -11,7 +11,11 @@ use crate::xml::{escape, tags};
 
 /// What the app asks for. `hevcPlayback` is restricted: the Store wants to be told what for
 /// (docs/XBOX.md), and would for another.
-const CAPABILITIES: &[&str] = &["internetClient", "privateNetworkClientServer", "hevcPlayback"];
+const CAPABILITIES: &[&str] = &["internetClient", "privateNetworkClientServer", "removableStorage", "hevcPlayback"];
+
+/// The types of file it opens, which are all that `removableStorage` shows it of a USB drive: the
+/// videos and subtitles of the drive's page (`pley-uwp` tests that they are the page's).
+const FILE_TYPES: &[&str] = &[".mkv", ".webm", ".mp4", ".m4v", ".mov", ".ts", ".m2ts", ".mts", ".srt", ".vtt"];
 
 /// The pictures the manifest names, with their size at 100 %.
 const PICTURES: &[(&str, u32, u32)] = &[
@@ -106,6 +110,11 @@ impl Manifest {
         tags(&self.0).iter().filter(|t| t.name == element).filter_map(|t| t.get(attribute)).collect()
     }
 
+    /// The types of file the app opens, as `.mkv`.
+    fn file_types(&self) -> Vec<&str> {
+        self.0.split("<uap:FileType>").skip(1).filter_map(|rest| rest.split('<').next()).collect()
+    }
+
     /// The version, as `1.2.3.0`.
     pub fn version(&self) -> &str {
         self.get("Identity", "Version").unwrap_or_default()
@@ -137,8 +146,15 @@ impl Manifest {
         }
         let asked = tags(&self.0);
         let asked = asked.iter().filter(|t| t.name.ends_with("Capability")).filter_map(|t| t.get("Name"));
-        for capability in asked.filter(|c| !CAPABILITIES.contains(c)) {
+        for capability in asked.clone().filter(|c| !CAPABILITIES.contains(c)) {
             wrong.push(format!("the manifest asks for {capability}, which the app doesn't use"));
+        }
+        for capability in CAPABILITIES.iter().filter(|c| !asked.clone().any(|a| a == **c)) {
+            wrong.push(format!("the manifest doesn't ask for {capability}, which the app uses"));
+        }
+        let types = self.file_types();
+        if types != FILE_TYPES {
+            wrong.push(format!("the manifest opens {}, and the app {}", types.join(" "), FILE_TYPES.join(" ")));
         }
         for (picture, ..) in PICTURES {
             if !self.0.contains(&format!("pictures\\{picture}.png")) {
@@ -231,9 +247,12 @@ mod tests {
     fn a_manifest_that_disagrees_is_refused() {
         let manifest = Manifest::read(&locate()).unwrap().for_computer().unwrap();
         let asks = "<Capability Name=\"internetClient\"/>";
-        let manifest = Manifest(manifest.0.replace(asks, &format!("{asks}<rescap:Capability Name=\"runFullTrust\"/>")));
+        let more = format!("{asks}<rescap:Capability Name=\"runFullTrust\"/>");
+        let manifest = manifest.0.replace(asks, &more).replace("removableStorage", "videosLibrary");
+        let manifest = Manifest(manifest.replace(".webm", ".avi"));
         let wrong = manifest.problems("other", "9.9.9", &["en".to_owned()]);
-        for part in ["version is", "9.9.9.0", "Windows.Xbox", "other.exe", "speaks en", "runFullTrust"] {
+        let parts = ["version is", "9.9.9.0", "Windows.Xbox", "other.exe", "speaks en", "for runFullTrust"];
+        for part in parts.into_iter().chain(["for videosLibrary", "for removableStorage", "opens .mkv .avi"]) {
             assert!(wrong.iter().any(|w| w.contains(part)), "{part}: {wrong:?}");
         }
     }

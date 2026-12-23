@@ -2,7 +2,7 @@
 //! clock, what plays on it, and leaving it.
 
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::thread;
@@ -10,7 +10,9 @@ use std::time::Duration;
 
 use pley_base::{Tier, Waker};
 use pley_core::device::{NowPlaying, Place};
-use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Http, PlayerEngine};
+use pley_core::{
+    CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveFiles, DriveSpace, Http, PlayerEngine,
+};
 use pley_platform::Platform;
 use windows::ApplicationModel::Core::CoreApplication;
 use windows::Networking::Connectivity::{NetworkInformation, NetworkStatusChangedEventHandler};
@@ -31,7 +33,9 @@ use windows::core::Result;
 use crate::caps::{Facts, xbox_caps};
 use crate::controls::Controls;
 use crate::display::Display;
+use crate::drives::{self, Plugged};
 use crate::engine::{self, Engines};
+use crate::files::AppFiles;
 use crate::narrator::Narrator;
 use crate::window::{BackLeaves, XboxWindow};
 
@@ -107,6 +111,7 @@ struct Inner {
     awake: Mutex<(Option<Awake>, bool)>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     network: Address,
+    drive: Plugged,
     display: Display,
     /// The window's pixels.
     screen: (u32, u32),
@@ -192,6 +197,7 @@ impl XboxDevice {
                 awake: Mutex::new((DisplayRequest::new().ok().map(Awake), false)),
                 subscribers: Mutex::new(Vec::new()),
                 network: Address::default(),
+                drive: Plugged::default(),
                 display,
                 screen: window.surface_size(),
                 decoders: OnceLock::new(),
@@ -229,9 +235,35 @@ impl XboxDevice {
         }
         Ok(())
     }
+
+    /// Follows the USB drive plugged in from now on.
+    pub fn follow_drives(&self) {
+        let weak = Arc::downgrade(&self.inner);
+        let followed = drives::follow(move |drive| weak.upgrade().map(|inner| inner.plugged(drive)).is_some());
+        if let Err(e) = followed {
+            log::warn!("drives aren't followed: {e}");
+            self.inner.drive.set(None);
+        }
+    }
+
+    /// Makes `drive` the USB drive plugged in, where none is followed: a folder that stands in for
+    /// one.
+    #[doc(hidden)]
+    pub fn stand_in_drive(&self, drive: Option<PathBuf>) {
+        self.inner.plugged(drive.map(|root| Drive { root, hidden: false }));
+    }
 }
 
 impl Inner {
+    /// What is plugged in now.
+    fn plugged(&self, drive: Option<Drive>) {
+        if self.drive.set(drive.clone()) {
+            let words = drive.as_ref().map_or("no drive", |d| if d.readable() { "a drive" } else { "a hidden drive" });
+            log::info!("{words} is plugged in");
+            self.send(DeviceEvent::Drive(drive));
+        }
+    }
+
     fn send(&self, event: DeviceEvent) {
         self.subscribers.lock().unwrap_or_else(PoisonError::into_inner).retain(|tx| tx.send(event.clone()).is_ok());
         self.waker.wake();
@@ -348,6 +380,26 @@ impl Device for XboxDevice {
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
         self.inner.subscribers.lock().unwrap_or_else(PoisonError::into_inner).push(tx);
+    }
+
+    fn drive(&self) -> Option<Drive> {
+        self.inner.drive.now()
+    }
+
+    fn drive_at_start(&self) -> Option<Drive> {
+        self.inner.drive.at_start()
+    }
+
+    fn drive_space(&self, root: &Path) -> Option<DriveSpace> {
+        drives::space(root)
+    }
+
+    fn drive_name(&self, root: &Path) -> Option<String> {
+        drives::name(root)
+    }
+
+    fn drive_files(&self) -> Arc<dyn DriveFiles> {
+        Arc::new(AppFiles)
     }
 }
 

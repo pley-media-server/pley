@@ -46,12 +46,40 @@
           Square310x310Logo="pictures\Square310x310Logo.png"/>
         <uap:SplashScreen Image="pictures\SplashScreen.png" BackgroundColor="#0a1622"/>
       </uap:VisualElements>
+      <!-- What the app reads of a USB drive (apps/webos/crates/local/src/folder.rs): the system
+           shows it no other files there. -->
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="video">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.mkv</uap:FileType>
+              <uap:FileType>.webm</uap:FileType>
+              <uap:FileType>.mp4</uap:FileType>
+              <uap:FileType>.m4v</uap:FileType>
+              <uap:FileType>.mov</uap:FileType>
+              <uap:FileType>.ts</uap:FileType>
+              <uap:FileType>.m2ts</uap:FileType>
+              <uap:FileType>.mts</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="subtitles">
+            <uap:SupportedFileTypes>
+              <uap:FileType>.srt</uap:FileType>
+              <uap:FileType>.vtt</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
     <Capability Name="internetClient"/>
     <!-- A server on the same network, and finding it there. -->
     <Capability Name="privateNetworkClientServer"/>
+    <!-- The videos on a USB drive, and the subtitles beside them. -->
+    <uap:Capability Name="removableStorage"/>
     <!-- 4K, HDR and the memory for them. The Store asks what for. -->
     <rescap:Capability Name="hevcPlayback"/>
   </Capabilities>

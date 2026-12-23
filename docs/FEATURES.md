@@ -90,8 +90,8 @@ iPhone, iPad and Mac.
 - Picture in picture in the web app and on Android phones and tablets.
 - Android Auto plays music, audiobooks and Live TV's channels as radio
   ([ANDROID.md](ANDROID.md#android-auto)).
-- Android TV, Fire TV, Samsung and LG play videos from a USB drive, with no
-  server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
+- Android TV, Fire TV, Samsung, LG and Xbox play videos from a USB drive,
+  with no server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
 
 ## Remote and casting
 
