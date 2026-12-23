@@ -548,7 +548,7 @@ fn book(app: &mut TestApp, book: i64, start: usize, from_ms: i64) {
 
 #[test]
 fn a_book_goes_by_its_chapters_and_its_own_controls() {
-    let mut app = TestApp::start();
+    let mut app = TestApp::start_with_books();
     book(&mut app, ids::BOOK_SHORT_CHAPTERS, 0, 0);
     assert!(playing(&mut app));
     let chapter = |a: &mut TestApp| a.player().unwrap().chapter().map(|(i, _)| i);
@@ -586,7 +586,7 @@ fn a_book_goes_by_its_chapters_and_its_own_controls() {
 
 #[test]
 fn a_book_brought_back_goes_to_where_the_profile_is_in_it() {
-    let mut app = TestApp::start();
+    let mut app = TestApp::start_with_books();
     // Played before the server has said who is signed in, it is kept once that is known.
     book(&mut app, ids::BOOK, 3, 60_000);
     assert!(app.until(|a| a.state.profile().is_some()) && playing(&mut app));
@@ -610,7 +610,7 @@ fn a_book_brought_back_goes_to_where_the_profile_is_in_it() {
 
 #[test]
 fn a_book_the_server_cant_place_waits_where_it_was() {
-    let mut app = TestApp::start();
+    let mut app = TestApp::start_with_books();
     book(&mut app, ids::BOOK, 3, 60_000);
     assert!(app.until(|a| a.state.profile().is_some()) && playing(&mut app));
     let part = app.now_playing().unwrap().0;
