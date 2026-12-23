@@ -1,0 +1,309 @@
+//! MPEG-TS and M2TS against what ffprobe says of the same files.
+
+mod common;
+
+use std::sync::Arc;
+
+use common::*;
+use pley_demux::*;
+
+#[test]
+fn h264_and_aac() {
+    let name = "ts-h264.ts";
+    let mut demuxer = play(name);
+    let info = demuxer.info().clone();
+    assert_eq!(info.container, "ts");
+    assert!((seconds(info.duration.unwrap()) - 3.02).abs() < 0.01, "{:?}", info.duration);
+    let (video, v) = videos(&info)[0];
+    assert_eq!((v.codec, v.width, v.height, v.fps), (VideoCodec::H264, 128, 72, Some((24000, 1001))));
+    assert!(v.header.starts_with(&[0, 0, 0, 1, 0x67]));
+    let (audio, a) = audios(&info)[0];
+    assert_eq!((a.codec, a.sample_rate, a.channels), (AudioCodec::Aac, 48_000, 1));
+    assert_eq!((a.language.as_deref(), a.header.len()), (Some("fre"), 2));
+    let samples = all(&mut *demuxer);
+    same("video", &of(&samples, video), &from_zero(name, 0), 0, 0);
+    same("audio", &of(&samples, audio), &from_zero(name, 1), 0, 7);
+    assert!(samples.iter().all(|s| !s.discontinuity));
+}
+
+#[test]
+fn hevc_and_eac3() {
+    let name = "ts-hevc.ts";
+    let mut demuxer = play(name);
+    let info = demuxer.info().clone();
+    let (video, v) = videos(&info)[0];
+    assert_eq!((v.codec, v.width, v.height, v.bit_depth), (VideoCodec::Hevc, 128, 72, 10));
+    assert_eq!((v.color.transfer, v.hdr10.unwrap().max_cll, v.fps), (16, 1000, Some((24000, 1001))));
+    let (audio, a) = audios(&info)[0];
+    assert_eq!((a.codec, a.sample_rate, a.channels), (AudioCodec::Eac3, 48_000, 6));
+    let samples = all(&mut *demuxer);
+    same("video", &of(&samples, video), &from_zero(name, 0), 0, 0);
+    same("audio", &of(&samples, audio), &from_zero(name, 1), 0, 0);
+}
+
+#[test]
+fn mpeg2_and_mp2() {
+    let name = "ts-mpeg2.ts";
+    let mut demuxer = play(name);
+    let info = demuxer.info().clone();
+    let (video, v) = videos(&info)[0];
+    assert_eq!((v.codec, v.width, v.height, v.fps), (VideoCodec::Mpeg2, 128, 72, Some((24000, 1001))));
+    assert!(v.header.starts_with(&[0, 0, 1, 0xB3]));
+    let (audio, a) = audios(&info)[0];
+    assert_eq!((a.codec, a.sample_rate, a.channels, a.bitrate), (AudioCodec::Mp2, 48_000, 1, Some(32_000)));
+    let samples = all(&mut *demuxer);
+    same("video", &of(&samples, video), &from_zero(name, 0), 0, 0);
+    same("audio", &of(&samples, audio), &from_zero(name, 1), 0, 0);
+}
+
+#[test]
+fn every_audio_codec() {
+    use AudioCodec::*;
+    for (name, expected) in [("ts-sounds.ts", &[Aac, Ac3, Dts, Mp3, Mp2, Eac3][..]), ("ts-latm.ts", &[Aac])] {
+        let info = play(name).info().clone();
+        assert_eq!(info.tracks.len(), expected.len());
+        for (n, ((id, a), codec)) in audios(&info).into_iter().zip(expected).enumerate() {
+            assert_eq!((a.codec, a.ordinal, a.channels, a.sample_rate), (*codec, n, 2, 48_000), "{name} {n}");
+            let mut demuxer = play(name);
+            demuxer.select(None, Some(id));
+            let samples = all(&mut *demuxer);
+            let what = format!("{name} {codec:?}");
+            let samples = samples.iter().collect::<Vec<_>>();
+            match (codec, name) {
+                (Aac, "ts-sounds.ts") => same(&what, &samples, &from_zero(name, n), 0, 7),
+                (Aac, _) => assert_eq!(samples.len(), packets(name, n).len()),
+                _ => same(&what, &samples, &from_zero(name, n), 0, 0),
+            }
+            assert!(samples.iter().all(|s| s.duration.is_some()), "{what}");
+        }
+    }
+}
+
+#[test]
+fn seeking() {
+    for name in ["ts-h264.ts", "ts-hevc.ts", "ts-mpeg2.ts"] {
+        let server = Arc::new(Server::with(name, read(name)));
+        seeks(name, &server, 0.0011);
+    }
+}
+
+#[test]
+fn a_broken_network_is_read_past() {
+    broken("ts-h264.ts");
+}
+
+/// Opens an MPEG-TS made on the spot.
+fn file(data: Vec<u8>) -> Box<dyn Demuxer> {
+    open_with(&Arc::new(Server::with("made", data)), "made", Kind::File, Options::default()).unwrap()
+}
+
+fn live(server: &Arc<Server>) -> Box<dyn Demuxer> {
+    open_with(server, "live", Kind::LiveTs, Options::default()).unwrap()
+}
+
+#[test]
+fn a_blu_ray() {
+    use AudioCodec::*;
+    let name = "bluray.m2ts";
+    let info = play(name).info().clone();
+    let codecs: Vec<_> = audios(&info).iter().map(|(_, a)| (a.codec, a.ordinal)).collect();
+    // The AC-3 inside TrueHD counts, though this one has none.
+    assert_eq!(codecs, [(TrueHd, 0), (Ac3, 1), (Pcm, 2), (Dts, 3), (Ac3, 4)]);
+    for (n, (id, a)) in audios(&info).into_iter().enumerate().filter(|(n, _)| *n != 1) {
+        assert_eq!((a.sample_rate, a.channels), (48_000, 2));
+        let mut demuxer = play(name);
+        demuxer.select(None, Some(id));
+        let samples = all(&mut *demuxer);
+        let mut packets = from_zero(name, n);
+        packets.iter_mut().zip(&samples).for_each(|(p, s)| p.keyframe = s.keyframe);
+        same(&format!("{:?}", a.codec), &samples.iter().collect::<Vec<_>>(), &packets, 0, if n == 2 { 4 } else { 0 });
+    }
+}
+
+#[test]
+fn a_clock_that_wraps() {
+    let data = read("ts-h264.ts");
+    let whole = all(&mut *file(data.clone()));
+    // Two seconds in.
+    let wrapping = shifted(&data, (1 << 33) - 300_000);
+    let server = Arc::new(Server::with("made", wrapping));
+    let mut demuxer = open_with(&server, "made", Kind::File, Options::default()).unwrap();
+    assert!((seconds(demuxer.info().duration.unwrap()) - 3.02).abs() < 0.01);
+    assert!(all(&mut *demuxer) == whole);
+    let landed = seconds(demuxer.seek(ticks(2.7)).unwrap());
+    let key = keyframe_before(&from_zero("ts-h264.ts", 0), 2.7);
+    assert!((landed - key).abs() < 0.001, "{landed}, not {key}");
+}
+
+#[test]
+fn a_clock_that_jumps() {
+    let data = read("ts-h264.ts");
+    let whole = all(&mut *file(data.clone()));
+    for by in [5_000_000, -100_000, 1 << 32] {
+        let mut demuxer = file([data.clone(), shifted(&data, by)].concat());
+        let (video, audio) = (videos(demuxer.info())[0].0, audios(demuxer.info())[0].0);
+        let samples = all(&mut *demuxer);
+        assert_eq!(samples.len(), 2 * whole.len());
+        for track in [video, audio] {
+            let samples = of(&samples, track);
+            let half = samples.len() / 2;
+            let gaps: Vec<usize> = (0..samples.len()).filter(|n| samples[*n].discontinuity).collect();
+            assert_eq!(gaps, [half], "by {by}");
+            let dts = |n: usize| seconds(samples[n].dts.unwrap_or(samples[n].pts));
+            let step = dts(half) - dts(half - 1);
+            assert!((-0.05..0.1).contains(&step), "by {by}: {step}");
+            for n in 1..half {
+                assert!((dts(half + n) - dts(half) - dts(n) + dts(0)).abs() < 1e-4);
+            }
+        }
+    }
+}
+
+/// What a channel is joined at is its next keyframe, and the sound that goes with it.
+#[test]
+fn a_channel_starts_at_its_next_keyframe() {
+    let data = read("ts-h264.ts");
+    let server = Arc::new(Server::with("live", data[data.len() / 5 / 188 * 188 + 77..].to_vec()));
+    let mut demuxer = live(&server);
+    let (video, audio) = (videos(demuxer.info())[0].0, audios(demuxer.info())[0].0);
+    assert_eq!((demuxer.info().duration, demuxer.window()), (None, None));
+    let samples = all(&mut *demuxer);
+    let pictures = of(&samples, video);
+    assert_eq!((pictures[0].pts, pictures[0].keyframe), (0, true));
+    let keys = from_zero("ts-h264.ts", 0).iter().filter(|p| p.keyframe).count();
+    assert!(pictures.iter().filter(|p| p.keyframe).count() < keys);
+    let first = seconds(of(&samples, audio)[0].pts);
+    assert!((-0.022..0.03).contains(&first), "{first}");
+    assert!(matches!(demuxer.seek(0), Err(Error::Unsupported(_))));
+}
+
+#[test]
+fn a_channel_goes_on_after_its_connection_broke() {
+    let data = read("ts-h264.ts");
+    let server = Arc::new(Server::with("live", data.clone()));
+    server.breaks.lock().unwrap().push_back(data.len() as u64 / 2 + 50);
+    let mut demuxer = live(&server);
+    let video = videos(demuxer.info())[0].0;
+    let mut samples = Vec::new();
+    // The sender is further on by then.
+    server.put("live", shifted(&data, 123_456_789));
+    server.refusals.lock().unwrap().insert("live".into(), [0].into());
+    let mut errors = 0;
+    loop {
+        match demuxer.next() {
+            Ok(Some(sample)) => samples.push(sample),
+            Ok(None) => break,
+            Err(Error::Network(_)) => errors += 1,
+            Err(e) => panic!("{e}"),
+        }
+    }
+    assert_eq!(errors, 1);
+    let pictures = of(&samples, video);
+    let gaps: Vec<_> = pictures.iter().enumerate().filter(|(_, s)| s.discontinuity).collect();
+    assert_eq!(gaps.len(), 1);
+    assert!(gaps[0].1.keyframe);
+    assert!(pictures.windows(2).all(|w| (w[1].dts.unwrap() - w[0].dts.unwrap()) < SECOND / 5), "no hole");
+}
+
+#[test]
+fn a_channel_that_changes_its_format() {
+    let data = [read("ts-h264.ts"), shifted(&read("ts-mpeg2.ts"), 270_000)].concat();
+    let server = Arc::new(Server::with("live", data));
+    let mut demuxer = live(&server);
+    let mut codecs = vec![videos(demuxer.info())[0].1.codec];
+    let mut pictures = [0, 0];
+    while let Some(sample) = demuxer.next().unwrap() {
+        if demuxer.changed() {
+            codecs.push(videos(demuxer.info())[0].1.codec);
+            assert_eq!(audios(demuxer.info())[0].1.codec, AudioCodec::Mp2);
+        }
+        if sample.track == 0x100 {
+            let mpeg2 = sample.data.starts_with(&[0, 0, 1]);
+            assert_eq!(mpeg2, *codecs.last().unwrap() == VideoCodec::Mpeg2, "at {}", seconds(sample.pts));
+            pictures[usize::from(mpeg2)] += 1;
+        }
+    }
+    assert!(codecs.starts_with(&[VideoCodec::H264, VideoCodec::Mpeg2]), "{codecs:?}");
+    assert_eq!(pictures, [72, 72]);
+}
+
+#[test]
+fn what_is_damaged_is_passed_over() {
+    let data = read("ts-h264.ts");
+    let whole = all(&mut *file(data.clone()));
+    let middle = data.len() / 2 / 188 * 188;
+    let garbage: Vec<u8> = (0..5000u32).map(|n| ((n * n) >> 3) as u8 | 1).collect();
+    let cases = [
+        [&data[..middle], &garbage, &data[middle..]].concat(),
+        [&data[..middle], &data[middle + 188 * 3..]].concat(),
+        [&data[..middle + 50], &data[middle + 111..]].concat(),
+    ];
+    for (n, data) in cases.into_iter().enumerate() {
+        let samples = all(&mut *file(data));
+        let lost = whole.len() - samples.len();
+        assert!(lost < 20, "case {n}: {lost} lost");
+        assert!(samples.last().unwrap().pts == whole.last().unwrap().pts, "case {n}");
+    }
+}
+
+/// Pictures that start anywhere in their packets, as old broadcasts have them.
+#[test]
+fn pictures_and_packets_that_start_apart() {
+    let whole = all(&mut *file(read("ts-mpeg2.ts")));
+    let pictures = of(&whole, 0x100);
+    let (mut stream, mut starts) = (Vec::new(), Vec::new());
+    for picture in &pictures {
+        starts.push((stream.len(), picture.pts * 9 / 1000 + 9000, picture.dts.unwrap() * 9 / 1000 + 9000));
+        stream.extend_from_slice(&picture.data);
+    }
+    // Of the many that start in one packet when they are long, only the first has a time.
+    for size in [150, 1000] {
+        let mut units = Vec::new();
+        for (n, part) in stream.chunks(size).enumerate() {
+            let first = starts.iter().find(|s| (n * size..n * size + part.len()).contains(&s.0));
+            units.push(Unit { pid: 0x100, times: first.map(|s| (s.1, s.2)), data: part.to_vec() });
+        }
+        let samples = all(&mut *file(mux(&[(2, 0x100, &[])], &units)));
+        assert_eq!(samples.len(), pictures.len());
+        // A zero between two may belong to either.
+        let bytes = |samples: &mut dyn Iterator<Item = &Sample>| samples.map(|s| s.data.len()).sum::<usize>();
+        assert_eq!(bytes(&mut samples.iter()), stream.len());
+        let shift = samples[0].dts.unwrap() - pictures[0].dts.unwrap();
+        for (got, expected) in samples.iter().zip(&pictures) {
+            assert!(got.data.len().abs_diff(expected.data.len()) < 2 && got.keyframe == expected.keyframe);
+            let off = seconds(got.dts.unwrap() - expected.dts.unwrap() - shift);
+            assert!(off.abs() < if size == 150 { 0.0001 } else { 0.1 }, "{size}: off by {off}");
+        }
+    }
+}
+
+/// VC-1, for which there is no free encoder: headers as its standard writes them, and frames of
+/// nothing in particular.
+#[test]
+fn vc1() {
+    // Advanced profile, level 3, 1920 by 1080, progressive.
+    let mut bits = String::from("1101101000000000");
+    for (value, size) in [(959, 12), (539, 12), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (1, 1)]
+    {
+        bits += &format!("{value:0size$b}");
+    }
+    let bytes: Vec<u8> =
+        bits.as_bytes().chunks(8).map(|b| b.iter().enumerate().fold(0, |n, (i, b)| n | (b & 1) << (7 - i))).collect();
+    let sequence = [&[0, 0, 1, 0x0F][..], &bytes].concat();
+    let entry = [0, 0, 1, 0x0E, 0x48, 0x10, 0x20];
+    let units: Vec<Unit> = (0..30i64)
+        .map(|n| {
+            let frame = [&[0, 0, 1, 0x0D][..], &[n as u8 | 0x40; 300]].concat();
+            let data = if n % 10 == 0 { [&sequence[..], &entry, &frame].concat() } else { frame };
+            Unit { pid: 0x1011, times: Some((90_000 + n * 3750, 90_000 + n * 3750)), data }
+        })
+        .collect();
+    let mut demuxer = file(mux(&[(0xEA, 0x1011, b"\x05\x04VC-1")], &units));
+    let info = demuxer.info().clone();
+    let v = videos(&info)[0].1;
+    assert_eq!((v.codec, v.width, v.height, v.fps), (VideoCodec::Vc1, 1920, 1080, Some((24, 1))));
+    assert!(v.header.starts_with(&sequence) && v.header.ends_with(&entry), "{:x?}", v.header);
+    let samples = all(&mut *demuxer);
+    assert!(samples.iter().zip(&units).all(|(s, u)| s.data == u.data));
+    assert_eq!(samples.iter().filter(|s| s.keyframe).count(), 3);
+}

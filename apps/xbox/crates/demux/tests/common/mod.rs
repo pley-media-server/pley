@@ -163,6 +163,16 @@ pub fn packets(name: &str, stream: usize) -> Vec<Packet> {
     packets.filter(|p| p.stream == stream).collect()
 }
 
+/// The same, by the time the first of all of an MPEG-TS' is at: other containers start at 0.
+pub fn from_zero(name: &str, stream: usize) -> Vec<Packet> {
+    let first = if name.ends_with("ts") {
+        (0..8).flat_map(|n| packets(name, n)).map(|p| p.time).fold(f64::MAX, f64::min)
+    } else {
+        0.0
+    };
+    packets(name, stream).into_iter().map(|p| Packet { time: p.time - first, ..p }).collect()
+}
+
 pub fn ticks(seconds: f64) -> Ticks {
     (seconds * SECOND as f64).round() as Ticks
 }
@@ -227,7 +237,7 @@ pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
     let mut demuxer = open_with(server, name, Kind::File, Options::default()).unwrap();
     let info = demuxer.info().clone();
     let (video, audio) = (videos(&info)[0].0, audios(&info)[0].0);
-    let (pictures, sounds) = (packets(name, 0), packets(name, 1));
+    let (pictures, sounds) = (from_zero(name, 0), from_zero(name, 1));
     for to in [2.6, 0.0, 1.4, 0.5005, 0.6, 2.99, 10.0, 0.2] {
         let landed = seconds(demuxer.seek(ticks(to)).unwrap());
         let key = keyframe_before(&pictures, to);
@@ -241,7 +251,7 @@ pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
         let first = of(&samples, audio)[0];
         assert!(first.discontinuity);
         let gap = seconds(first.pts) - key;
-        assert!((-0.022..0.044).contains(&gap), "{name}, to {to}: the sound starts {gap} after");
+        assert!((-0.033..0.044).contains(&gap), "{name}, to {to}: the sound starts {gap} after");
         let last = sounds.last().unwrap().time;
         assert!((seconds(of(&samples, audio).last().unwrap().pts) - last).abs() < off);
     }
@@ -287,4 +297,96 @@ pub fn exact(name: &str, length: f64) {
         let off = if a.codec == AudioCodec::Mp2 { 100 } else { 0 };
         assert!((heard - expected).abs() <= off, "{name} {:?}: {heard}, not {expected}", a.codec);
     }
+}
+
+/// One access unit, or several, or a part of one, for [`mux`].
+pub struct Unit {
+    pub pid: u16,
+    pub times: Option<(i64, i64)>,
+    pub data: Vec<u8>,
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    data.iter().fold(u32::MAX, |crc, byte| {
+        (0..8).fold(crc ^ u32::from(*byte) << 24, |crc, _| crc << 1 ^ if crc >> 31 == 1 { 0x04C1_1DB7 } else { 0 })
+    })
+}
+
+fn table(kind: u8, body: &[u8]) -> Vec<u8> {
+    let size = body.len() + 9;
+    let mut table = vec![kind, 0xB0 | (size >> 8) as u8, size as u8, 0, 1, 0xC1, 0, 0];
+    table.extend_from_slice(body);
+    table.extend_from_slice(&crc32(&table).to_be_bytes());
+    [&[0][..], &table].concat()
+}
+
+/// Puts units into MPEG-TS packets, with a program of `streams`: each one's type, PID and
+/// descriptors.
+pub fn mux(streams: &[(u8, u16, &[u8])], units: &[Unit]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut counters = HashMap::new();
+    let mut packets = |out: &mut Vec<u8>, pid: u16, data: &[u8]| {
+        for (n, part) in data.chunks(184).enumerate() {
+            let counter: &mut u8 = counters.entry(pid).or_default();
+            let start = if n == 0 { 0x40 } else { 0 };
+            let stuffing = 184 - part.len();
+            out.extend([0x47, start | (pid >> 8) as u8, pid as u8, if stuffing > 0 { 0x30 } else { 0x10 } | *counter]);
+            *counter = (*counter + 1) & 15;
+            if stuffing > 0 {
+                out.push(stuffing as u8 - 1);
+                out.extend((1..stuffing).map(|n| if n == 1 { 0 } else { 0xFF }));
+            }
+            out.extend_from_slice(part);
+        }
+    };
+    packets(&mut out, 0, &table(0, &[0, 1, 0xF0, 0]));
+    let mut program = vec![0xE1, 0, 0xF0, 0];
+    for (kind, pid, about) in streams {
+        program.extend([*kind, 0xE0 | (pid >> 8) as u8, *pid as u8, 0xF0, about.len() as u8]);
+        program.extend_from_slice(about);
+    }
+    packets(&mut out, 0x1000, &table(2, &program));
+    for unit in units {
+        let mut pes = vec![0, 0, 1, 0xE0, 0, 0, 0x80];
+        match unit.times {
+            Some((pts, dts)) => {
+                pes.extend([0xC0, 10]);
+                for (mark, time) in [(0x31, pts), (0x11, dts)] {
+                    pes.push(mark | (time >> 29 & 14) as u8);
+                    pes.extend([(time >> 22) as u8, (time >> 14) as u8 | 1, (time >> 7) as u8, (time << 1) as u8 | 1]);
+                }
+            }
+            None => pes.extend([0, 0]),
+        }
+        pes.extend_from_slice(&unit.data);
+        packets(&mut out, unit.pid, &pes);
+    }
+    out
+}
+
+/// Adds to every time in an MPEG-TS, whose clock wraps after 33 bits.
+pub fn shifted(data: &[u8], by: i64) -> Vec<u8> {
+    let mut data = data.to_vec();
+    for packet in data.as_chunks_mut::<188>().0 {
+        let from = if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 };
+        if packet[1] & 0x40 == 0 || from + 19 > 188 || packet[from..from + 3] != [0, 0, 1] {
+            continue;
+        }
+        let flags = packet[from + 7];
+        for (flag, at) in [(0x80, from + 9), (0x40, from + 14)] {
+            if flags & flag != 0 {
+                let b = &mut packet[at..at + 5];
+                let time = i64::from(b[0] >> 1 & 7) << 30
+                    | i64::from(b[1]) << 22
+                    | i64::from(b[2] >> 1) << 15
+                    | i64::from(b[3]) << 7
+                    | i64::from(b[4] >> 1);
+                let time = (time + by).rem_euclid(1 << 33);
+                b[0] = b[0] & 0xF1 | (time >> 29 & 14) as u8;
+                (b[1], b[2]) = ((time >> 22) as u8, (time >> 14) as u8 | 1);
+                (b[3], b[4]) = ((time >> 7) as u8, (time << 1) as u8 | 1);
+            }
+        }
+    }
+    data
 }

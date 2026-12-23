@@ -77,3 +77,16 @@ Make 'fmp4-sidx.mp4' ($av + $x264 + $aac + $exact + @('-movflags', '+frag_keyfra
 Make 'fmp4-mfra.mp4' ($av + $x264 + $aac + $exact + @('-movflags', '+frag_keyframe+empty_moov'))
 Make 'fmp4-bare.mp4' ($av + $x264 + $aac + $exact +
     @('-movflags', '+frag_keyframe+empty_moov+default_base_moof+skip_trailer+delay_moov'))
+
+# MPEG-TS, and a Blu-ray's.
+$ts = @('-mpegts_flags', '+resend_headers')
+Make 'ts-h264.ts' ($av + $x264 + $aac + $exact + $ts + @('-metadata:s:a:0', 'language=fre'))
+Make 'ts-hevc.ts' (@('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $surround) + $x265 + $exact + $ts +
+    @('-c:a', 'eac3', '-b:a', '96k'))
+Make 'ts-mpeg2.ts' ($av + $exact + $ts +
+    @('-c:v', 'mpeg2video', '-qscale:v', '31', '-g', '12', '-bf', '2', '-c:a', 'mp2', '-b:a', '32k', '-ac', '1'))
+Make 'ts-sounds.ts' ($sounds + @('-map', '0') * 6 + $exact + $ts + @('-strict', '-2', '-b:a', '64k', '-c:a:0', 'aac',
+        '-c:a:1', 'ac3', '-c:a:2', 'dca', '-b:a:2', '320k', '-c:a:3', 'libmp3lame', '-c:a:4', 'mp2', '-c:a:5', 'eac3'))
+Make 'ts-latm.ts' ($sounds + $exact + @('-c:a', 'aac', '-b:a', '64k', '-mpegts_flags', '+latm'))
+Make 'bluray.m2ts' ($sounds + @('-map', '0') * 4 + $exact + @('-strict', '-2', '-c:a:0', 'truehd', '-c:a:1', 'pcm_bluray',
+        '-c:a:2', 'dca', '-b:a:2', '320k', '-c:a:3', 'ac3', '-b:a:3', '96k', '-mpegts_m2ts_mode', '1', '-t', '0.15'))

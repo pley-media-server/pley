@@ -11,6 +11,9 @@ use crate::{AudioCodec, Demuxer, Error, MediaInfo, Result, SECOND, Sample, Ticks
 const PRIMING_BYTES: usize = 8 << 20;
 const PRIMING_SAMPLES: usize = 4000;
 
+/// The most held to find a later keyframe before the place jumped to.
+const MAX_SETTLING: usize = 64 << 20;
+
 /// How many pictures measure a frame rate nobody says.
 const RATE_PICTURES: usize = 12;
 
@@ -23,8 +26,13 @@ pub(crate) trait Container: Send {
     /// where it was, to be asked again.
     fn step(&mut self, tracks: &mut Tracks) -> Result<bool>;
 
-    /// Moves to where the keyframe at or before `to` can be read from.
-    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<()>;
+    /// Moves to where the keyframe at or before `to` can be read from. Whether an index said so:
+    /// a place found by searching may be of an earlier one.
+    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool>;
+
+    fn seekable(&self) -> bool {
+        true
+    }
 
     fn window(&self) -> Option<(Ticks, Ticks)> {
         None
@@ -59,6 +67,9 @@ pub(crate) struct Tracks {
     /// Every track is read until each is known.
     priming: bool,
     landing: Landing,
+    /// Where a jump goes while a later keyframe before it may still come: that one is landed at
+    /// then.
+    settling: Option<Ticks>,
     /// Streams whose next sample comes after a gap.
     gaps: Vec<u32>,
     /// Whether formats may change on the way, as a channel's do.
@@ -78,6 +89,7 @@ impl Tracks {
             pictures: 0,
             priming: true,
             landing: Landing::Waiting { to: None, passed: 0, early: Vec::new() },
+            settling: None,
             gaps: Vec::new(),
             may_change: false,
         }
@@ -158,6 +170,13 @@ impl Tracks {
     /// before that its decoder needs.
     fn land(&mut self, is_video: bool, preroll: Ticks, sample: Sample) {
         let end = sample.pts.saturating_add(sample.duration.unwrap_or(0)).saturating_add(preroll);
+        if let (Some(to), Some(at), true) = (self.settling, self.landed(), is_video) {
+            if sample.pts > to {
+                self.settling = None;
+            } else if sample.keyframe && sample.pts > at {
+                self.land_again(sample.pts);
+            }
+        }
         match &mut self.landing {
             Landing::Landed { at, sound, video_done } => {
                 // Pictures shown before the keyframe they come after lean on some that were
@@ -201,6 +220,33 @@ impl Tracks {
         self.push(is_video, sample);
     }
 
+    /// Lands at a later keyframe after all: what is before it goes, but for the sound that goes
+    /// with it.
+    fn land_again(&mut self, at: Ticks) {
+        let streams = &self.streams;
+        let sound = |sample: &Sample| {
+            let stream = streams.iter().find(|s| s.id == sample.track && !s.is_video());
+            stream.is_some_and(|s| sample.pts + sample.duration.unwrap_or(0) + s.preroll > at)
+        };
+        self.queue.retain(|item| match item {
+            Item::Sample(sample) => sound(sample),
+            Item::Info(_) => true,
+        });
+        self.pictures = 0;
+        self.queued = 0;
+        self.gap();
+        for item in &mut self.queue {
+            if let Item::Sample(sample) = item {
+                self.queued += sample.data.len();
+                if let Some(gap) = self.gaps.iter().position(|id| *id == sample.track) {
+                    self.gaps.swap_remove(gap);
+                    sample.discontinuity = true;
+                }
+            }
+        }
+        self.landing = Landing::Landed { at, sound: at, video_done: false };
+    }
+
     fn push(&mut self, is_video: bool, mut sample: Sample) {
         if let Some(gap) = self.gaps.iter().position(|id| *id == sample.track) {
             self.gaps.swap_remove(gap);
@@ -215,6 +261,20 @@ impl Tracks {
     pub fn gap(&mut self) {
         self.gaps = self.streams.iter().map(|s| s.id).collect();
         self.streams.iter_mut().for_each(Stream::after_gap);
+    }
+
+    /// The next sample of one track comes after a gap.
+    pub fn gap_in(&mut self, index: usize) {
+        let stream = &mut self.streams[index];
+        stream.after_gap();
+        if !self.gaps.contains(&stream.id) {
+            self.gaps.push(stream.id);
+        }
+    }
+
+    /// Reading joins what goes on already: nothing before the first keyframe is of use.
+    pub fn join(&mut self) {
+        self.landing = Landing::Waiting { to: Some(Ticks::MIN), passed: 0, early: Vec::new() };
     }
 
     /// After a gap nothing can be decoded before the next keyframe.
@@ -232,6 +292,7 @@ impl Tracks {
         self.pictures = 0;
         self.gap();
         self.landing = Landing::Waiting { to: Some(to), passed: 0, early: Vec::new() };
+        self.settling = None;
     }
 
     /// What was read so far is the beginning of what is played, not what follows a gap.
@@ -260,18 +321,35 @@ impl Tracks {
         self.choose();
         let tracks = self.streams.iter().map(|s| (s.id, s.track.clone())).collect();
         let info = MediaInfo { tracks, ..self.info.clone() };
-        let last = self.queue.iter().rev().find_map(|item| match item {
-            Item::Info(info) => Some(&**info),
-            Item::Sample(_) => None,
-        });
-        if *last.unwrap_or(&self.info) != info {
-            self.queue.push_back(Item::Info(Box::new(info)));
+        let last = self.queue.iter().rposition(|item| matches!(item, Item::Info(_)));
+        let after = last.map_or(0, |last| last + 1);
+        // One not taken yet can still say more of tracks no sample came of since.
+        let came = |id| self.queue.iter().skip(after).any(|item| matches!(item, Item::Sample(s) if s.track == id));
+        if let Some(Item::Info(last)) = last.and_then(|last| self.queue.get(last)) {
+            let news = info.tracks.iter().filter(|track| !last.tracks.contains(track));
+            if **last == info {
+                return;
+            }
+            if !{ news }.any(|(id, _)| came(*id)) {
+                self.queue[after - 1] = Item::Info(Box::new(info));
+                return;
+            }
+        } else if self.info == info {
+            return;
+        }
+        self.queue.push_back(Item::Info(Box::new(info)));
+    }
+
+    /// The tracks become others: those there were are as well known as they get.
+    pub fn others_follow(&mut self) {
+        if self.priming && self.queue.iter().any(|item| matches!(item, Item::Sample(_))) {
+            self.primed();
         }
     }
 
     /// Whether enough was read to know the tracks.
     fn known(&self) -> bool {
-        if self.queued > PRIMING_BYTES || self.queue.len() > PRIMING_SAMPLES {
+        if !self.priming || self.queued > PRIMING_BYTES || self.queue.len() > PRIMING_SAMPLES {
             return true;
         }
         let rate = |s: &Stream| !s.without_rate() || self.pictures >= RATE_PICTURES;
@@ -280,6 +358,9 @@ impl Tracks {
 
     /// Settles what was learned from the first samples.
     fn primed(&mut self) {
+        if !self.priming {
+            return;
+        }
         for stream in &mut self.streams {
             if stream.without_rate() {
                 let mut times: Vec<Ticks> = Vec::new();
@@ -344,13 +425,19 @@ impl<C: Container> Reading<C> {
         loop {
             self.tracks.jump(to);
             self.ended = false;
-            self.container.seek(&mut self.tracks, (to - back).max(0))?;
-            while self.tracks.landed().is_none() {
+            let sure = self.container.seek(&mut self.tracks, (to - back).max(0))?;
+            self.tracks.settling = (!sure && self.tracks.video_index().is_some()).then_some(to + SECOND / 2000);
+            while self.tracks.landed().is_none() || self.tracks.settling.is_some() {
                 if !self.container.step(&mut self.tracks)? {
                     self.ended = true;
                     break;
                 }
+                // Pictures take their memory: rather an earlier keyframe than all of it.
+                if self.tracks.landed().is_some() && self.tracks.queued > MAX_SETTLING {
+                    break;
+                }
             }
+            self.tracks.settling = None;
             let landed = self.tracks.landed();
             // A place found without an index may lie past the last keyframe before it: from
             // further back, then. Matroska's times are off by up to half a millisecond.
@@ -393,6 +480,9 @@ impl<C: Container> Demuxer for Reading<C> {
     }
 
     fn seek(&mut self, to: Ticks) -> Result<Ticks> {
+        if !self.container.seekable() {
+            return Err(Error::Unsupported("this can't be gone back in".into()));
+        }
         self.go_to(to.max(0))
     }
 

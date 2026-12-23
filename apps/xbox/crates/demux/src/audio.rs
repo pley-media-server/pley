@@ -2,7 +2,7 @@
 //! E-AC-3, DTS, TrueHD, MPEG audio.
 
 use crate::bits::{Bits, be32, le32};
-use crate::{SECOND, Ticks};
+use crate::{AudioCodec, SECOND, Ticks};
 
 /// What one frame says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -816,6 +816,78 @@ pub(crate) fn alac_short(frame: &[u8]) -> Option<u32> {
     let sized = b.flag()?;
     b.skip(3)?;
     if sized { b.read(32) } else { None }
+}
+
+/// What data that should hold frames of sound starts with.
+pub(crate) enum Cut {
+    /// A whole frame, and how much of it is a header its decoder doesn't take.
+    Frame(Frame, usize),
+    /// Too little to tell, or for the whole frame.
+    More,
+    /// No frame.
+    None,
+}
+
+/// Cuts a frame off the front of a stream of `codec`; `last` when no more follows `data`.
+pub(crate) fn cut(codec: AudioCodec, data: &[u8], last: bool) -> Cut {
+    // As much as headers take, and TrueHD's longest.
+    let short = data.len() < 32;
+    let more = || if last { Cut::None } else { Cut::More };
+    let frame = match codec {
+        AudioCodec::Aac => adts(data).map(|(frame, header, _)| (frame, header)),
+        AudioCodec::Mp3 | AudioCodec::Mp2 => mpeg_audio(data).map(|(frame, _)| (frame, 0)),
+        AudioCodec::Ac3 | AudioCodec::Eac3 => match ac3(data) {
+            Some(_) => match ac3_unit(data, last) {
+                Some((size, frame, _)) => Some((Frame { size, ..frame }, 0)),
+                None => return more(),
+            },
+            None => None,
+        },
+        AudioCodec::Dts => match dts(data) {
+            // Its extension shows only behind it.
+            Some(frame) if !last && data.len() < frame.size + 32 => return Cut::More,
+            found => found.map(|frame| (frame, 0)),
+        },
+        AudioCodec::TrueHd => truehd(data).map(|(size, frame)| {
+            let quiet = Frame { size, sample_rate: 48_000, samples: 40, ..Frame::default() };
+            (Frame { size, ..frame.unwrap_or(quiet) }, 0)
+        }),
+        _ => None,
+    };
+    match frame {
+        Some((frame, header)) if frame.size > header && frame.size <= data.len() => Cut::Frame(frame, header),
+        Some((frame, _)) if frame.size > data.len() => more(),
+        None if short => more(),
+        _ => Cut::None,
+    }
+}
+
+pub(crate) fn cut_loas(data: &[u8], last: bool) -> Cut {
+    match loas(data) {
+        Some(size) if size <= data.len() => Cut::Frame(Frame { size, ..Frame::default() }, 0),
+        None if data.len() >= 3 => Cut::None,
+        _ if last => Cut::None,
+        _ => Cut::More,
+    }
+}
+
+/// How far on in `data` a frame of `codec` may start.
+pub(crate) fn sync(codec: AudioCodec, data: &[u8]) -> usize {
+    let found = match codec {
+        AudioCodec::Ac3 | AudioCodec::Eac3 => memchr::memchr(0x0B, data),
+        AudioCodec::Dts => memchr::memchr2(0x7F, 0x64, data),
+        AudioCodec::TrueHd => {
+            let found = memchr::memmem::find(data.get(4..).unwrap_or_default(), &[0xF8, 0x72, 0x6F, 0xBA]);
+            // The rest may hold the beginning of one.
+            return found.unwrap_or(data.len().saturating_sub(7));
+        }
+        _ => memchr::memchr(0xFF, data),
+    };
+    found.unwrap_or(data.len())
+}
+
+pub(crate) fn sync_loas(data: &[u8]) -> usize {
+    memchr::memchr(0x56, data).unwrap_or(data.len())
 }
 
 /// Puts AC-3 frames that belong together in one sample: an independent E-AC-3 substream with

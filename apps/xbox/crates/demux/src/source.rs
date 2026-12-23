@@ -30,6 +30,9 @@ pub(crate) struct Reader {
     part: Option<u64>,
     /// How far reading through is allowed when the server ignores ranges.
     without_ranges: u64,
+    /// Of what never ends: a connection that broke starts anew, wherever the sender is by then.
+    endless: bool,
+    restarted: bool,
     total: Option<u64>,
     final_url: Option<String>,
     content_type: Option<String>,
@@ -52,6 +55,8 @@ impl Reader {
             base: 0,
             part: None,
             without_ranges: WITHOUT_RANGES,
+            endless: false,
+            restarted: false,
             total: None,
             final_url: None,
             content_type: None,
@@ -77,6 +82,17 @@ impl Reader {
     pub fn through_anyway(mut self) -> Reader {
         self.without_ranges = u64::MAX;
         self
+    }
+
+    /// Reads what is sent as it comes, without places to go back to.
+    pub fn endless(mut self) -> Reader {
+        self.endless = true;
+        self
+    }
+
+    /// Whether something is missing since the last call, or since what is held now was read.
+    pub fn take_restarted(&mut self) -> bool {
+        std::mem::take(&mut self.restarted)
     }
 
     /// A second reader of the same file, with a request of its own.
@@ -296,6 +312,13 @@ impl Reader {
     }
 
     fn open(&mut self) -> Result<()> {
+        if self.endless {
+            let body = self.fetch.get(&self.url, 0, None)?;
+            self.restarted = self.end > 0;
+            (self.body, self.gave) = (Some(body.read), false);
+            (self.final_url, self.content_type) = (Some(body.url), body.content_type);
+            return Ok(());
+        }
         let from = self.base + self.end;
         let len = self.part.map(|part| part.saturating_sub(self.end));
         let body = match self.fetch.get(&self.url, from, len) {

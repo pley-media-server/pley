@@ -573,7 +573,7 @@ impl Container for Mkv {
         }
     }
 
-    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<()> {
+    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
         if self.cues.is_none() {
             match self.elsewhere(id::CUES, MAX_CUES)? {
                 Some(body) => self.read_cues(&body, tracks),
@@ -599,7 +599,7 @@ impl Container for Mkv {
             let at = self.search(to)?;
             self.reader.seek(at);
         }
-        Ok(())
+        Ok(self.cues.as_ref().is_some_and(|cues| !cues.is_empty()))
     }
 }
 

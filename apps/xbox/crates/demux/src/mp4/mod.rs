@@ -821,7 +821,7 @@ impl Container for Mp4 {
         }
     }
 
-    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<()> {
+    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
         if !self.movie.fragmented {
             self.readers.truncate(1);
             for lane in &mut self.movie.lanes {
@@ -843,7 +843,7 @@ impl Container for Mp4 {
                     from = lane.ticks(place.dts.saturating_add(i64::from(place.shown)));
                 }
             }
-            return Ok(());
+            return Ok(true);
         }
         self.find_index()?;
         self.pieces.clear();
@@ -863,7 +863,7 @@ impl Container for Mp4 {
             }
         };
         self.readers[0].seek(at);
-        Ok(())
+        Ok(!fragments.is_empty())
     }
 }
 

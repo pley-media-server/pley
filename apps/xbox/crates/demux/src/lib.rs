@@ -19,6 +19,7 @@ mod reading;
 mod search;
 mod source;
 mod track;
+mod ts;
 
 use std::fmt;
 use std::io::Read;
@@ -326,7 +327,18 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
                 let (mp4, tracks) = mp4::Mp4::open(reader, options.dovi7_to_81)?;
                 return Ok(Box::new(Reading::open(mp4, tracks, options.start)?));
             }
+            if let Some(layout) = ts::layout(reader.peek_more(16 << 10)?) {
+                let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, false)?;
+                return Ok(Box::new(Reading::open(ts, tracks, options.start)?));
+            }
             Err(Error::Unsupported("no container known here".into()))
+        }
+        Kind::LiveTs => {
+            let mut reader = Reader::new(fetch, url, options.read_ahead).endless();
+            let head = reader.peek(5 * 192)?;
+            let layout = ts::layout(head).ok_or_else(|| Error::Format("no MPEG-TS".into()))?;
+            let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, true)?;
+            Ok(Box::new(Reading::open(ts, tracks, 0)?))
         }
         _ => Err(Error::Unsupported("HLS isn't read yet".into())),
     }

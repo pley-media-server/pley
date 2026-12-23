@@ -204,6 +204,24 @@ impl Stream {
         self
     }
 
+    /// Sound turned out to be `track`.
+    pub fn became(&mut self, track: AudioTrack) {
+        self.track = Track::Audio(track);
+    }
+
+    /// Whether `other`, of the same id, is still this one.
+    pub fn goes_on_as(&self, other: &Stream) -> bool {
+        match (&self.track, &other.track) {
+            (Track::Video(a), Track::Video(b)) => a.codec == b.codec && self.said.dovi == other.said.dovi,
+            (Track::Audio(a), Track::Audio(b)) => {
+                let alike = |codec| matches!(codec, AudioCodec::Ac3 | AudioCodec::Eac3);
+                let alike = a.codec == b.codec || alike(a.codec) && alike(b.codec);
+                alike && (a.ordinal, &a.language) == (b.ordinal, &b.language)
+            }
+            _ => false,
+        }
+    }
+
     pub fn is_video(&self) -> bool {
         matches!(self.track, Track::Video(_))
     }
