@@ -182,6 +182,8 @@ struct Seasons {
     info: Vec<EpisodeInfo>,
     /// The episode the row opens on.
     target: Option<i64>,
+    /// The episode the page is about, on an episode's page.
+    current: Option<i64>,
 }
 
 /// Everything the page shows, made when an answer or a pick changes it.
@@ -275,6 +277,8 @@ enum Intent {
     ToggleMyList,
     Open(Panel),
     Push(Route),
+    /// Opens a page in this one's place.
+    Replace(Route),
     Season(i64),
     /// OK on a season's poster: focus goes down into its episodes.
     EnterSeason(i64),
@@ -715,6 +719,7 @@ impl ItemScreen {
                 info,
                 episodes,
                 target: page::episode_target(d, on_deck, selected),
+                current: (kind == ItemKind::Episode).then_some(d.id),
             }
         });
         let landscape_w = TileKind::Landscape.size().w;
@@ -1128,6 +1133,7 @@ impl ItemScreen {
                 self.view.panel_list = ListState::at(self.view.first);
             }
             Intent::Push(route) => cx.push(route),
+            Intent::Replace(route) => cx.replace(route),
             Intent::Season(id) => self.show_season(id),
             Intent::EnterSeason(id) => {
                 self.view.entering = Some(id);
@@ -1730,14 +1736,25 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
         &mut view.episodes,
         episodes.len(),
         |i| episodes[i].id as u64,
-        |ui, slot| episodes[slot.index].tile(kind).paint(ui, slot),
+        |ui, slot| {
+            let e = &episodes[slot.index];
+            e.tile(kind).current(s.current == Some(e.id)).paint(ui, slot)
+        },
     );
     if let Some(i) = r.focused {
         view.focused_episode = Some(i);
         view.left_in.insert(s.selected, episodes[i].id);
     }
     if let Some(i) = r.activated {
-        out.push(Intent::Push(Route::Item { id: episodes[i].id }));
+        let id = episodes[i].id;
+        out.push(match s.current {
+            // The page's own, in its season's row: it plays, as Play does.
+            Some(own) if own == id => Intent::Play { from_start: false },
+            // Another's page takes this one's place, so Back is still the show, however many
+            // episodes were looked at.
+            Some(_) => Intent::Replace(Route::Item { id }),
+            None => Intent::Push(Route::Item { id }),
+        });
     }
     if let Some(i) = r.actions
         && let Some(item) = episodes[i].item.clone()
