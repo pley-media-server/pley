@@ -9,6 +9,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley for Xbox signs in with a code, like Pley's other TV apps.
+
 ### Fixed
 
 - A library added just as the server starts is scanned once, not twice.

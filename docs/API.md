@@ -1,7 +1,7 @@
 # Pley HTTP API (v1)
 
 The API the web app and Pley's own apps (Android, Apple, desktop, Kodi,
-Roku, Samsung, LG and Home Assistant) use, for anyone writing a client or a
+Roku, Samsung, LG, Xbox and Home Assistant) use, for anyone writing a client or a
 script. Tools built on Plex's API (Kometa, Tautulli, `python-plexapi`) and
 Jellyfin's apps go through the Plex- and Jellyfin-compatible APIs instead,
 with tokens of their own that this API refuses:
@@ -1079,7 +1079,7 @@ the address next, with no key left to check it. The window's cookies go
 to every port of a host, so opening a server without a key on the host of
 one with a key deletes them first.
 
-Every app checks proofs: the Samsung (web and native), LG, Android,
+Every app checks proofs: the Samsung (web and native), LG, Xbox, Android,
 Kodi, Roku, desktop and Apple (iPhone, iPad, Mac and Apple TV) apps.
 
 ### Signing in
@@ -1258,7 +1258,7 @@ apps allowed `profiles` move to another profile of the household. Send
 TVs and other devices without a usable browser sign in with a code they
 show (OAuth 2.0 Device Authorization Grant, RFC 8628). Only Pley's own apps
 may: the Android app (also on Android TV and Fire TV), Pley for Kodi, Pley
-for Roku, the Samsung and LG apps, Pley for Apple TV, Pley for Home
+for Roku, the Samsung, LG and Xbox apps, Pley for Apple TV, Pley for Home
 Assistant, and Pley for iPhone and iPad (an iPad on a stand, an iPhone
 shared by the household).
 
@@ -1478,8 +1478,9 @@ interface AppGrant {
   profile: { id: Id; name: string };     // the profile it acts as
   approved_by: { id: Id; name: string };
   device: string | null;            // of its last token request: "Chrome on Windows". Pley's Android, Kodi,
-                                    // Roku, Apple, Samsung and LG apps: their platform, e.g. "Android 15",
-                                    // "Kodi 21.2; Windows", "iPadOS 16.7; iPad", "Tizen 7.0", "webOS 23"
+                                    // Roku, Apple, Samsung, LG and Xbox apps: their platform, e.g. "Android 15",
+                                    // "Kodi 21.2; Windows", "iPadOS 16.7; iPad", "Tizen 7.0", "webOS 23",
+                                    // "Xbox OS 10.0.26100; Xbox Series X"
   ip: string | null;
   created_at: Timestamp;
   last_used_at: Timestamp;
@@ -1517,6 +1518,7 @@ profiles when the app's profile is in the household, else nothing:
 | Pley for Roku | `https://pley-media-server.github.io/pley/oauth/roku.json` | none: a code only |
 | Pley for Samsung TV | `https://pley-media-server.github.io/pley/oauth/tizen.json` | none: a code only |
 | Pley for LG TV | `https://pley-media-server.github.io/pley/oauth/webos.json` | none: a code only |
+| Pley for Xbox | `https://pley-media-server.github.io/pley/oauth/xbox.json` | none: a code only |
 | Pley for Home Assistant | `https://pley-media-server.github.io/pley/oauth/homeassistant.json` | none: a code only |
 
 - Their descriptions are built into the server and never fetched, so they
@@ -1528,7 +1530,7 @@ profiles when the app's profile is in the household, else nothing:
   shows the server's own pages, signed in as the web app is.
 - The Android app and Pley for iPhone and iPad may also sign in with a
   code, on a TV or a shared screen ([TVs](#tvs)). The Kodi, Roku, Samsung,
-  LG and Apple TV apps and Pley for Home Assistant sign in only that way:
+  LG, Xbox and Apple TV apps and Pley for Home Assistant sign in only that way:
   with no return address, `/oauth/authorize` never sends them a code.
 - The Apple app has its own client ID on each kind of device, so someone
   with Pley for Mac and Pley for desktop on one Mac sees two sign-ins they
@@ -1539,6 +1541,10 @@ profiles when the app's profile is in the household, else nothing:
   the TV ("Samsung TV"; for an app's grant its system, "Tizen 7.0"). The LG
   app says `pleyLG/<version> (webOS <n>; <model>)`; a TV still on the
   earlier LG web app is named by its web engine ("LG TV", "webOS 23").
+- The Xbox app says `pleyXbox/<version> (Xbox OS <build>; <model>)`, as in
+  `pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)`: its sessions are
+  named "Pley for Xbox" unless it names its console, and its grant shows the
+  system and the model.
 - Pley for Home Assistant says `pleyHomeAssistant/<version> (Home Assistant
   <version>)` and is named "Home Assistant", as people know it: a TV it
   sends something to says it plays from Home Assistant.
@@ -4250,7 +4256,7 @@ profile of the remote that sent it something.
   a browser with three tabs is one device. Its `device_kind` is what the
   player said in its play request (`tv`, `phone`, `tablet`, `computer`,
   `browser`, `other`), else what the server makes of the app: Pley's Apple
-  TV, Roku, Samsung, LG and Kodi apps play on TVs; its iPhone and iPad app
+  TV, Roku, Samsung, LG, Xbox and Kodi apps play on TVs; its iPhone and iPad app
   on a phone or a tablet, by its User-Agent; its Mac and desktop apps on
   computers; the web app is a browser. The Android app plays on TVs and
   phones alike and says which when it knows; until it does, and for Pley for
