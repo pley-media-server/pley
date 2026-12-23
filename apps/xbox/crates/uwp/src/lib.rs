@@ -5,6 +5,7 @@
 
 mod alarm;
 mod caps;
+mod controls;
 mod device;
 mod display;
 mod engine;

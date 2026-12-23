@@ -9,6 +9,7 @@ use std::thread;
 use std::time::Duration;
 
 use pley_base::{Tier, Waker};
+use pley_core::device::NowPlaying;
 use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Http, PlayerEngine};
 use pley_platform::Platform;
 use windows::ApplicationModel::Core::CoreApplication;
@@ -28,6 +29,7 @@ use windows::Win32::Gaming::{
 use windows::core::Result;
 
 use crate::caps::{Facts, xbox_caps};
+use crate::controls::Controls;
 use crate::display::Display;
 use crate::engine::{self, Engines};
 use crate::narrator::Narrator;
@@ -104,6 +106,7 @@ struct Inner {
     screen: (u32, u32),
     /// What the system decodes, once asked.
     decoders: OnceLock<Vec<&'static str>>,
+    controls: Option<Controls>,
     engines: Engines,
     waker: Waker,
 }
@@ -183,6 +186,7 @@ impl XboxDevice {
                 display,
                 screen: window.surface_size(),
                 decoders: OnceLock::new(),
+                controls: Controls::new(window.keys()).inspect_err(|e| log::warn!("no media controls: {e}")).ok(),
                 engines,
                 waker: window.waker(),
             }),
@@ -305,6 +309,12 @@ impl Device for XboxDevice {
 
     fn engine(&self) -> Box<dyn PlayerEngine> {
         Box::new(self.inner.engines.engine())
+    }
+
+    fn now_playing(&self, what: Option<&NowPlaying>) {
+        if let Some(controls) = &self.inner.controls {
+            controls.show(what);
+        }
     }
 
     fn matches_frame_rate(&self) -> bool {
