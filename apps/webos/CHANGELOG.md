@@ -15,6 +15,11 @@ describes how they are made.
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
 
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
+
 ## [0.1.27] - 2026-12-22
 
 ### Security
