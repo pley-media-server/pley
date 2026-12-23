@@ -39,9 +39,6 @@ impl Stage {
         video.SetIsVisible(false)?;
         let interface = compositor.CreateSpriteVisual()?;
         interface.SetRelativeSizeAdjustment(ALL)?;
-        // SAFETY: a swap chain made for composition.
-        let surface = unsafe { compositor.cast::<ICompositorInterop>()?.CreateCompositionSurfaceForSwapChain(chain)? };
-        interface.SetBrush(&compositor.CreateSurfaceBrushWithSurface(&surface)?)?;
         let layers = root.Children()?;
         layers.InsertAtTop(&back)?;
         layers.InsertAtTop(&video)?;
@@ -49,7 +46,17 @@ impl Stage {
         let target = compositor.CreateTargetForCurrentView()?;
         target.SetRoot(&root)?;
         let picture = Picture { compositor, back, video };
-        Ok(Stage { _target: target, picture, interface, interface_shows: Cell::new(true) })
+        let stage = Stage { _target: target, picture, interface, interface_shows: Cell::new(true) };
+        stage.draw_interface(chain)?;
+        Ok(stage)
+    }
+
+    /// Has `chain` draw the interface's layer from now on.
+    pub fn draw_interface(&self, chain: &IDXGISwapChain2) -> Result<()> {
+        let compositor = &self.picture.compositor;
+        // SAFETY: a swap chain made for composition.
+        let surface = unsafe { compositor.cast::<ICompositorInterop>()?.CreateCompositionSurfaceForSwapChain(chain)? };
+        self.interface.SetBrush(&compositor.CreateSurfaceBrushWithSurface(&surface)?)
     }
 
     /// The video's layer, for the player.

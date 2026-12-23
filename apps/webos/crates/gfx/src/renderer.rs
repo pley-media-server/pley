@@ -108,6 +108,17 @@ impl Renderer {
         self.gpu.resize(self.size.0, self.size.1);
     }
 
+    /// Draws with `gpu` from now on, the one before being gone with everything on it.
+    pub fn remake(&mut self, mut gpu: Box<dyn Gpu>, images: &mut ImageCache) -> Result<(), GfxError> {
+        self.atlas.reset();
+        gpu.make_atlas(self.atlas.side())?;
+        gpu.resize(self.size.0, self.size.1);
+        self.raws.clear();
+        images.lost();
+        self.gpu = gpu;
+        Ok(())
+    }
+
     /// Device pixels per dp.
     pub fn scale(&self) -> f32 {
         self.scale

@@ -233,6 +233,16 @@ impl ImageCache {
         }
     }
 
+    /// The GPU is gone with every picture on it: those still shown are asked for again, and come from
+    /// the disk for the most part.
+    pub(crate) fn lost(&mut self) {
+        for (_, gone) in self.resident.drain() {
+            self.entries.remove(&gone.req);
+        }
+        self.dead.clear();
+        self.gpu_bytes = 0;
+    }
+
     /// Takes in what the workers finished.
     pub(crate) fn pump(&mut self) {
         let now = time::now();

@@ -12,6 +12,7 @@ use std::sync::atomic::AtomicBool;
 use pley_base::Product;
 use pley_core::{Device, Http, Store};
 use pley_d3d::D3dGpu;
+use pley_gfx::Gpu;
 use pley_host::args::Args;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
@@ -96,8 +97,8 @@ impl IFrameworkView_Impl for View_Impl {
 fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), String> {
     let window = XboxWindow::new(first_frame).map_err(|e| format!("no window: {e}"))?;
     log::debug!("window ready");
-    let gpu = D3dGpu::new(window.screen()).map_err(|e| e.to_string())?;
-    log::debug!("graphics ready");
+    let surface = window.surface();
+    let gpu = move || D3dGpu::new(surface.now()).map(|gpu| Box::new(gpu) as Box<dyn Gpu>);
     let device: Arc<dyn Device> = Arc::new(XboxDevice::new(VERSION, &window).map_err(|e| format!("no device: {e}"))?);
     let info = device.info();
     log::info!("{} · {}", info.model, info.os);

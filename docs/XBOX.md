@@ -174,6 +174,11 @@ seconds, or 10 in a row, is converted instead.
   (`UiaRaiseNotificationEvent`), and nothing is while no screen reader
   listens (`UiaClientsAreListening`).
 - **Store rules.** The app runs in an app container and calls only the
+- **Suspending.** The console suspends an app that is off the screen, and
+  ends one that doesn't answer within 5 seconds. It holds the window's
+  thread meanwhile, so another one answers, once the app has let go of what
+  played (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
+  its surface anew and draws on.
   functions Windows offers there. Rust's standard library calls a few
   others; `crates/app/src/shims.rs` makes those from allowed ones, and
   `cargo xtask check` reads the binary for any that is left.

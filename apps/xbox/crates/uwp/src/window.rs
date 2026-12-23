@@ -3,17 +3,17 @@
 //! B is also the system's: what the app leaves unhandled takes the person back to where they came
 //! from, which is how an Xbox app is left. [`BackLeaves`] says when.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use pley_base::{Key, KeyEvent, Point, PointerEvent, RgbaImage, Waker};
 use pley_d3d::Screen;
 use pley_platform::{Platform, PlatformEvent, VideoWindow};
 use windows::ApplicationModel::Core::CoreApplication;
-use windows::ApplicationModel::{SuspendingDeferral, SuspendingEventArgs};
+use windows::ApplicationModel::SuspendingEventArgs;
 use windows::Foundation::{EventHandler, TypedEventHandler};
 use windows::Graphics::Display::DisplayInformation;
 use windows::UI::Core::{
@@ -35,6 +35,11 @@ const NEXT_FRAME: Duration = Duration::from_millis(4);
 const UNSEEN_FRAME: Duration = Duration::from_millis(16);
 /// The system's own Back for a press of B comes this soon after it.
 const SAME_PRESS: Duration = Duration::from_millis(300);
+/// How often the GPU is asked for again after it was reset, and how many times: 10 seconds.
+const GPU_RETRY: Duration = Duration::from_millis(250);
+const GPU_TRIES: u32 = 40;
+/// The longest a suspension waits for the main loop, of the 5 seconds the system gives.
+const SUSPEND_LIMIT: Duration = Duration::from_secs(2);
 
 /// Whether Back now leaves the app: the system does it, so the app must let the press through.
 /// The interface sets it after each frame.
@@ -62,13 +67,29 @@ impl FirstFrame {
     }
 }
 
+/// The surface the interface is drawn on, as it is now: a reset of the GPU takes it, and the window
+/// makes another.
+#[derive(Clone)]
+pub struct Surface(Rc<RefCell<Rc<Screen>>>);
+
+impl Surface {
+    pub fn now(&self) -> Rc<Screen> {
+        self.0.borrow().clone()
+    }
+}
+
 /// What the window's handlers, on any thread, leave for the main loop.
 #[derive(Default)]
 struct Inbox {
     events: Mutex<Vec<PlatformEvent>>,
-    /// The system waits for these before it suspends the app.
-    suspending: Mutex<Vec<SuspendingDeferral>>,
     hidden: AtomicBool,
+    /// The main loop has drawn the frame that followed the news that the app is hidden.
+    settled: Mutex<bool>,
+    settling: Condvar,
+    /// The system resumed the app, which may not show yet.
+    resumed: AtomicBool,
+    /// Told that the app shows again, before the main loop is.
+    shown: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl Inbox {
@@ -80,8 +101,27 @@ impl Inbox {
     /// suspends or resumes, and once as the window opens: the loop hears only what changes.
     fn visible(&self, visible: bool) {
         if self.hidden.swap(!visible, Ordering::SeqCst) == visible {
+            *self.settled.lock().unwrap_or_else(PoisonError::into_inner) = false;
+            if let Some(tell) = self.shown.get().filter(|_| visible) {
+                tell();
+            }
             self.push(PlatformEvent::Visible(visible));
         }
+    }
+
+    fn waiting(&self) -> bool {
+        !self.events.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+
+    /// The main loop let go of what a hidden app doesn't need.
+    fn settle(&self) {
+        *self.settled.lock().unwrap_or_else(PoisonError::into_inner) = self.hidden.load(Ordering::SeqCst);
+        self.settling.notify_all();
+    }
+
+    fn wait_settled(&self, limit: Duration) {
+        let settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = self.settling.wait_timeout_while(settled, limit, |settled| !*settled);
     }
 
     fn key(&self, key: Key, pressed: bool, repeat: bool, code: i32) {
@@ -110,7 +150,11 @@ pub struct XboxWindow {
     window: CoreWindow,
     dispatcher: CoreDispatcher,
     display: DisplayInformation,
-    screen: Rc<Screen>,
+    surface: Surface,
+    /// The GPU is gone, and the surface with it.
+    gone: bool,
+    /// How many surfaces were made or tried for since a frame was last shown.
+    tries: u32,
     stage: Rc<Stage>,
     inbox: Arc<Inbox>,
     waker: Waker,
@@ -122,6 +166,8 @@ pub struct XboxWindow {
     /// A frame was given to the screen since the last wait for it.
     presented: Cell<bool>,
     pointer: Cell<Option<bool>>,
+    /// The main loop was told last that the app is hidden, and draws the frame that follows.
+    hiding: bool,
     quit: bool,
 }
 
@@ -148,7 +194,9 @@ impl XboxWindow {
             window,
             dispatcher,
             display,
-            screen,
+            surface: Surface(Rc::new(RefCell::new(screen))),
+            gone: false,
+            tries: 0,
             stage,
             inbox: Arc::default(),
             waker,
@@ -158,6 +206,7 @@ impl XboxWindow {
             size,
             presented: Cell::new(false),
             pointer: Cell::new(None),
+            hiding: false,
             quit: false,
         };
         made.listen()?;
@@ -165,8 +214,8 @@ impl XboxWindow {
     }
 
     /// The surface the interface is drawn on.
-    pub fn screen(&self) -> Rc<Screen> {
-        self.screen.clone()
+    pub fn surface(&self) -> Surface {
+        self.surface.clone()
     }
 
     /// The screen's layers.
@@ -183,6 +232,11 @@ impl XboxWindow {
         self.narrator.clone()
     }
 
+    /// Calls `tell` when the app shows again, on any thread.
+    pub fn on_shown(&self, tell: impl Fn() + Send + Sync + 'static) {
+        let _ = self.inbox.shown.set(Box::new(tell));
+    }
+
     pub fn keys(&self) -> Keys {
         Keys { inbox: self.inbox.clone(), waker: self.waker.clone() }
     }
@@ -195,14 +249,15 @@ impl XboxWindow {
             let (inbox, leaves, last_b) = (self.inbox.clone(), self.back_leaves.clone(), last_b.clone());
             w.KeyDown(&TypedEventHandler::<CoreWindow, KeyEventArgs>::new(move |_, args| {
                 let args = args.ok()?;
-                let code = args.VirtualKey()?.0;
+                let (code, repeat) = (args.VirtualKey()?.0, args.KeyStatus()?.WasKeyDown);
                 if code == GAMEPAD_B {
-                    if leaves.get() {
+                    // Held down since a page before, B goes back no further than the app's first.
+                    if leaves.get() && !repeat {
                         return Ok(());
                     }
                     *last_b.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
                 }
-                inbox.key(key_of(code), true, args.KeyStatus()?.WasKeyDown, code);
+                inbox.key(key_of(code), true, repeat, code);
                 args.SetHandled(true)
             }))?;
         }
@@ -276,17 +331,25 @@ impl XboxWindow {
                 Ok(())
             }))?;
         }
-        let (inbox, waker) = (self.inbox.clone(), self.waker.clone());
+        // The system hides an app first, and suspends it later. By then it holds this window's
+        // thread in `ProcessEvents` until it resumes the app, so another thread answers: an app
+        // that doesn't within 5 seconds is ended.
+        let inbox = self.inbox.clone();
         CoreApplication::Suspending(&EventHandler::<SuspendingEventArgs>::new(move |_, args| {
             let deferral = args.ok()?.SuspendingOperation()?.GetDeferral()?;
-            inbox.suspending.lock().unwrap_or_else(PoisonError::into_inner).push(deferral);
+            log::info!("the system suspends the app");
             inbox.visible(false);
-            waker.wake();
-            Ok(())
+            let (inbox, answer) = (inbox.clone(), deferral.clone());
+            let waits = std::thread::Builder::new().name("pley-suspend".into()).spawn(move || {
+                inbox.wait_settled(SUSPEND_LIMIT);
+                let _ = answer.Complete();
+            });
+            if waits.is_err() { deferral.Complete() } else { Ok(()) }
         }))?;
         let (inbox, waker) = (self.inbox.clone(), self.waker.clone());
         CoreApplication::Resuming(&EventHandler::<IInspectable>::new(move |_, _| {
-            inbox.visible(true);
+            log::info!("the system resumes the app");
+            inbox.resumed.store(true, Ordering::SeqCst);
             waker.wake();
             Ok(())
         }))?;
@@ -339,20 +402,40 @@ impl XboxWindow {
         }
     }
 
-    fn waiting(&self) -> bool {
-        !self.inbox.events.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
+    /// The app is hidden and the frame that says so is drawn: the system may suspend it.
+    fn settle(&mut self) {
+        if std::mem::take(&mut self.hiding) {
+            self.surface.now().trim();
+            self.inbox.settle();
+        }
     }
 
-    /// The app is hidden and the frame that says so is drawn: the system may suspend it.
-    fn let_suspend(&self) {
-        let waiting = std::mem::take(&mut *self.inbox.suspending.lock().unwrap_or_else(PoisonError::into_inner));
-        if waiting.is_empty() {
-            return;
+    /// Makes the surface anew once the GPU was reset, which may take it a moment to be back from;
+    /// false while it isn't.
+    fn has_surface(&mut self, out: &mut Vec<PlatformEvent>) -> bool {
+        if !self.gone {
+            return true;
         }
-        self.screen.trim();
-        for deferral in waiting {
-            let _ = deferral.Complete();
+        self.tries += 1;
+        let made = Screen::new(self.size).and_then(|screen| {
+            self.stage.draw_interface(screen.chain().expect("a screen's own swap chain"))?;
+            Ok(screen)
+        });
+        match made {
+            Ok(screen) => {
+                log::info!("the interface has a surface again");
+                self.surface.0.replace(screen);
+                self.gone = false;
+                out.push(PlatformEvent::Remade);
+                return true;
+            }
+            Err(e) if self.tries < GPU_TRIES => log::warn!("the GPU isn't back yet: {e}"),
+            Err(e) => {
+                log::error!("the GPU stays away: {e}");
+                self.quit = true;
+            }
         }
+        false
     }
 }
 
@@ -362,17 +445,17 @@ impl Platform for XboxWindow {
     }
 
     fn wait_events(&mut self, timeout: Option<Duration>, out: &mut Vec<PlatformEvent>) {
-        // The frame that followed the news of a suspension is drawn by now.
-        self.let_suspend();
+        self.settle();
+        let timeout = if self.has_surface(out) { timeout } else { Some(GPU_RETRY) };
         let animating = timeout.is_some_and(|t| t < NEXT_FRAME);
         let shown = self.presented.replace(false);
         if animating && shown {
             // Input is collected after the wait, so the frame starts from the newest.
-            self.screen.wait();
+            self.surface.now().wait();
         }
         self.process(CoreProcessEventsOption::ProcessAllIfPresent);
         let wait = match timeout {
-            _ if self.quit || self.waiting() => None,
+            _ if self.quit || !out.is_empty() || self.inbox.waiting() => None,
             Some(_) if animating => (!shown).then_some(Some(UNSEEN_FRAME)),
             other => Some(other),
         };
@@ -382,7 +465,7 @@ impl Platform for XboxWindow {
             self.alarm.set(None);
         }
         if !animating && shown {
-            self.screen.wait();
+            self.surface.now().wait();
         }
         match pixels(&self.window, &self.display) {
             Ok(size) if size != self.size => {
@@ -391,26 +474,41 @@ impl Platform for XboxWindow {
             }
             _ => {}
         }
+        // Suspended without having been hidden, it isn't told that it shows.
+        if self.inbox.resumed.swap(false, Ordering::SeqCst) && self.window.Visible().unwrap_or(true) {
+            self.inbox.visible(true);
+        }
         out.append(&mut self.inbox.events.lock().unwrap_or_else(PoisonError::into_inner));
+        let told = out.iter().rev().find_map(|e| if let PlatformEvent::Visible(v) = e { Some(*v) } else { None });
+        self.hiding = told.map_or(self.hiding, |visible| !visible);
         if self.quit {
             out.push(PlatformEvent::Quit);
         }
     }
 
     fn present(&mut self) {
-        let shows = self.screen.shows();
+        if self.gone {
+            return;
+        }
+        let screen = self.surface.now();
         // Hidden once a frame without anything replaced what it showed, and shown again before
         // the next frame that has something.
+        let shows = screen.shows();
         if shows {
             let _ = self.stage.show_interface(true);
         }
         if shows || self.stage.interface_shown() {
-            match self.screen.present() {
-                Ok(()) => self.presented.set(true),
+            match screen.present() {
+                Ok(()) => {
+                    self.presented.set(true);
+                    self.tries = 0;
+                }
+                // Reset, as by a crash of its driver: it is asked for again before the next frame.
                 Err(e) => {
-                    // The GPU was reset: nothing drawn with it is left, so the app ends.
-                    log::error!("the screen is gone: {e}");
-                    self.quit = true;
+                    log::warn!("the GPU is gone: {e}");
+                    self.gone = true;
+                    self.quit |= self.tries >= GPU_TRIES;
+                    return;
                 }
             }
         }
@@ -453,7 +551,7 @@ impl Platform for XboxWindow {
     }
 
     fn read_frame(&mut self) -> RgbaImage {
-        self.screen.read().unwrap_or_else(|e| {
+        self.surface.now().read().unwrap_or_else(|e| {
             log::warn!("the frame wasn't read: {e}");
             RgbaImage::new(self.size.0, self.size.1)
         })

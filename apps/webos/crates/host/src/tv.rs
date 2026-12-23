@@ -6,12 +6,12 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use pley_core::{Device, Http, Store};
-use pley_gfx::GlGpu;
 use pley_platform::Platform;
 use pley_webos::{WebosDevice, WebosPlatform, startup};
 
 use crate::App;
 use crate::args::Args;
+use crate::gl_gpu;
 use crate::logger;
 use crate::run::{self, Start};
 
@@ -43,7 +43,7 @@ pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
     let http = Http::network(&info.user_agent);
     // Up to webOS 5 the TV leaves the app itself (Back on the first page shows Home); the loop ends
     // on SDL's quit, or on Exit in "Exit Pley?" from webOS 6.
-    let gpu = GlGpu::new(platform.gl()).map_err(|e| format!("no GL: {e}"))?;
+    let gl = platform.gl();
     let left = Arc::new(AtomicBool::new(false));
-    run::run(app, platform, Box::new(gpu), Start { device, store, http, args, started, left, plug: &|_| {} })
+    run::run(app, platform, &|| gl_gpu(&gl), Start { device, store, http, args, started, left, plug: &|_| {} })
 }

@@ -129,6 +129,22 @@ fn pictures_are_the_right_way_up_and_round_their_corners() {
 }
 
 #[test]
+fn after_a_reset_of_the_gpu_the_next_frame_is_the_same() {
+    let mut rig = Rig::new();
+    let mut list = DisplayList::new(BLACK);
+    list.push(Cmd::Fill { rect: Rect::new(10.0, 20.0, 30.0, 40.0), color: RED, radius: 8.0 });
+    let rect = Rect::new(120.0, 20.0, 80.0, 80.0);
+    list.push(Cmd::Raw { rect, image: halves(), key: 1, radius: 20.0, opacity: 1.0 });
+    let before = rig.draw(&list);
+    assert_eq!(at(&before, 140, 60), [0, 255, 0, 255]);
+
+    rig.screen = Screen::offscreen(Driver::Software, SIZE).unwrap();
+    let gpu = D3dGpu::new(rig.screen.clone()).unwrap();
+    rig.renderer.remake(Box::new(gpu), &mut rig.images).unwrap();
+    assert!(rig.draw(&list).pixels == before.pixels);
+}
+
+#[test]
 fn the_surface_takes_more_quads_than_a_draw_call() {
     let mut rig = Rig::new();
     let mut list = DisplayList::new(BLACK);

@@ -20,4 +20,4 @@ pub use engine::{Engines, XboxEngine};
 pub use narrator::Narrator;
 pub use seal::DataProtection;
 pub use stage::Picture;
-pub use window::{BackLeaves, FirstFrame, Keys, XboxWindow};
+pub use window::{BackLeaves, FirstFrame, Keys, Surface, XboxWindow};
