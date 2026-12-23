@@ -1,5 +1,5 @@
 //! Reads a video or a song into the samples Media Foundation's decoders take: Matroska, MP4,
-//! MPEG-TS, AVI and the server's HLS, from an address read with byte ranges.
+//! MPEG-TS, AVI, MPEG program streams and the server's HLS, from an address read with byte ranges.
 //!
 //! The app reads files itself because the console's own readers don't say enough: they never
 //! name Dolby Vision to the display, read Matroska slowly over a network, and tell nobody how
@@ -20,6 +20,7 @@ mod music;
 mod nal;
 mod order;
 mod picture;
+mod ps;
 mod reading;
 mod search;
 mod source;
@@ -266,7 +267,7 @@ pub enum Track {
 /// What an address holds.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MediaInfo {
-    /// `mkv`, `mp4`, `ts`, `avi`, `hls`; of songs `flac`, `mp3`, `aac`, `ac3`, `dts`, `ogg` or `wav`.
+    /// `mkv`, `mp4`, `ts`, `avi`, `mpg`, `hls`; of songs `flac`, `mp3`, `aac`, `ac3`, `dts`, `ogg` or `wav`.
     pub container: &'static str,
     pub duration: Option<Ticks>,
     /// Tracks by the id their samples carry. Those of codecs not read here are left out.
@@ -352,6 +353,10 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
             if let Some(layout) = ts::layout(reader.peek_more(16 << 10)?) {
                 let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, false)?;
                 return Ok(Box::new(Reading::open(ts, tracks, options.start, meter)?));
+            }
+            if let Some(first) = ps::starts(reader.peek_more(16 << 10)?) {
+                let (ps, tracks) = ps::Ps::open(reader, first, options.dovi7_to_81)?;
+                return Ok(Box::new(Reading::open(ps, tracks, options.start, meter)?));
             }
             let song = music::open(reader, options.start, meter)?;
             song.ok_or_else(|| Error::Unsupported("no container known here".into()))

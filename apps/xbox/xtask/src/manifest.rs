@@ -15,7 +15,8 @@ const CAPABILITIES: &[&str] = &["internetClient", "privateNetworkClientServer", 
 
 /// The types of file it opens, which are all that `removableStorage` shows it of a USB drive: the
 /// videos and subtitles of the drive's page (`pley-uwp` tests that they are the page's).
-const FILE_TYPES: &[&str] = &[".mkv", ".webm", ".mp4", ".m4v", ".mov", ".ts", ".m2ts", ".mts", ".avi", ".srt", ".vtt"];
+const FILE_TYPES: &[&str] =
+    &[".mkv", ".webm", ".mp4", ".m4v", ".mov", ".ts", ".m2ts", ".mts", ".avi", ".mpg", ".mpeg", ".srt", ".vtt"];
 
 /// The pictures the manifest names, with their size at 100 %.
 const PICTURES: &[(&str, u32, u32)] = &[

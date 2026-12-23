@@ -181,7 +181,7 @@ impl Rig {
         let mut request = LoadRequest::new(address, kind);
         change(&mut request);
         self.said.clear();
-        let pictures = [".mkv", ".avi", ".m3u8"];
+        let pictures = [".mkv", ".avi", ".mpg", ".m3u8"];
         self.lacks = lacks(pictures.iter().any(|ending| file.ends_with(ending)));
         self.engine.load(request);
     }
@@ -239,12 +239,13 @@ fn a_video_on_a_drive_opens_jumps_and_ends_without_a_server() {
     assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
 }
 
-/// What only a drive brings: a server makes it over.
+/// What only a drive brings: a server makes these over.
 #[test]
-fn an_avi_on_a_drive_opens_jumps_and_ends() {
+fn avi_and_mpeg_on_a_drive_open_jump_and_end() {
     let _one = alone();
     let picture = picture().expect("a layer");
-    for name in ["avi-mpeg4.avi", "avi-h264.avi", "avi-mpeg2.avi"] {
+    let avi = ["avi-mpeg4.avi", "avi-h264.avi", "avi-mpeg2.avi"];
+    for name in avi.into_iter().chain(["ps-mpeg1.mpg", "ps-mpeg2.mpg", "ps-h264.mpg"]) {
         let mut rig = Rig::drawing(&picture);
         rig.load(&on_disk(name), |_| {});
         if !rig.plays(name) {

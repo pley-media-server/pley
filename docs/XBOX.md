@@ -115,7 +115,7 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 While a USB drive with a file system the console reads is plugged in, the
 rail ends with **USB drive**, and its page lists the drive's folders and
 videos as [on LG](LG.md#videos-on-a-usb-drive): MKV, WebM, MP4, M4V, MOV,
-TS, M2TS, MTS and AVI. Hidden files aren't listed.
+TS, M2TS, MTS, AVI, MPG and MPEG. Hidden files aren't listed.
 
 A video plays straight from the drive, without a server. Nothing converts
 it, so it plays only when the console decodes its picture and its sound
@@ -152,8 +152,8 @@ shows the report.
 
 - **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, for music also MP3,
   M4A, AAC, FLAC, Ogg and WAV, and the server's HLS. The app reads them
-  itself. The server repackages the others, AVI among them; from a USB
-  drive, the app reads that too.
+  itself. The server repackages the others, AVI and MPEG (MPG) among them;
+  from a USB drive, the app reads those too.
 - **Video:** H.264 to 1080p. HEVC (Main and Main 10) to 4K from the Xbox
   One S on, and to 1080p on the first Xbox One, which has no HDR. VP9
   (Profile 0) to 4K on the Xbox One X, Series S and Series X. MPEG-2,
@@ -399,7 +399,8 @@ for it when there is none.
 - **TrueHD and DTS** only with a receiver that takes them; the console
   decodes neither.
 - **An AVI with an old codec** (DivX 3, Motion JPEG, DV) doesn't play from a
-  USB drive. Xvid, DivX from version 4 on, H.264 and MPEG-2 do.
+  USB drive. Xvid, DivX from version 4 on, H.264 and MPEG-2 do. A DVD's
+  subtitles in an MPEG file aren't shown.
 - **A video on a USB drive is never converted**, and pictures and music on
   one aren't listed. A folder whose name ends in a dot can't be opened: the
   functions Windows has for apps drop the dot.

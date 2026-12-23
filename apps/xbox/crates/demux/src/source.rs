@@ -175,6 +175,12 @@ impl Reader {
         Ok(&self.buffer[self.at..self.at + held.min(n)])
     }
 
+    /// The same for more than a header, without rearranging what is held for every byte passed: as
+    /// much of it as half the buffer.
+    pub fn peek_far(&mut self, n: usize) -> Result<&[u8]> {
+        self.peek(n.min(self.buffer.len() / 2))
+    }
+
     /// What is held of the file from here on, at least a byte unless it ended.
     pub fn chunk(&mut self) -> Result<&[u8]> {
         if self.at == self.filled {

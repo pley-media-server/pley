@@ -410,6 +410,35 @@ fn an_avi_of_chunks_larger_than_the_file() {
     assert!(most < 8, "{most} MB");
 }
 
+/// Program streams of nothing but beginnings: of packets that don't say how long they are, of
+/// packets that follow none, of packets as short as they get and of pictures.
+#[test]
+fn a_program_stream_of_beginnings() {
+    use common::ps::{PACK, packet};
+    let real = read("ps-mpeg2.mpg");
+    let times = Some((90_000, 90_000));
+    for unit in [
+        packet(0xE0, times, &[], false),
+        [0, 0, 1, 0xE0, 0xFF].to_vec(),
+        [0, 0, 1, 0xE0, 0, 0].to_vec(),
+        [0, 0, 1, 0xC0, 0, 1, 0x0F].to_vec(),
+        packet(0xE0, times, &[0, 0, 1, 0, 0, 0x0F], true),
+        packet(0xBD, times, &[0xA0, 1, 0, 4, 0, 1, 0x80], true),
+        PACK.to_vec(),
+    ] {
+        soon([&real[..], &unit.repeat((2 << 20) / unit.len()), &real].concat());
+    }
+}
+
+/// A packet that never says its length, nor ends.
+#[test]
+fn a_packet_as_long_as_the_file() {
+    let mut data = [&common::ps::PACK[..], &common::ps::packet(0xE0, None, &[1; 100], false)].concat();
+    data.resize(100 << 20, 1);
+    let most = held(Kind::File, [&read("ps-mpeg2.mpg")[..], &data].concat());
+    assert!(most < 120, "{most} MB");
+}
+
 /// Video in small packets, each with a time and none with a new picture in it.
 #[test]
 fn a_picture_that_never_ends() {
@@ -469,6 +498,13 @@ fn avi_tables() {
     for table in [Table::None, Table::Old(From::Elsewhere), Table::Parts(40), Table::Direct] {
         let data = common::avi::avi(&streams, &chunks, table, 9);
         check_data(&format!("{table:?}"), &data);
+    }
+}
+
+#[test]
+fn mpeg_ps() {
+    for name in ["ps-mpeg1.mpg", "ps-mpeg2.mpg", "ps-h264.mpg", "ps-sounds.mpg"] {
+        check(name, Kind::File);
     }
 }
 

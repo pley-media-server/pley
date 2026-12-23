@@ -17,7 +17,7 @@ use pley_core::model::{MediaStream, StreamKind};
 const LG_VIDEOS: [&str; 10] = ["mkv", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi", "mpg", "mpeg"];
 /// Those the Xbox app reads itself. The system shows it a drive's files by the
 /// types its package declares, so AppxManifest.xml has these and [`SUBTITLES`].
-const XBOX_VIDEOS: [&str; 9] = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi"];
+const XBOX_VIDEOS: [&str; 11] = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "m2ts", "mts", "avi", "mpg", "mpeg"];
 /// The subtitle files read beside a video, SubRip and WebVTT.
 pub const SUBTITLES: [&str; 2] = ["srt", "vtt"];
 

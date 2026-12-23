@@ -61,6 +61,8 @@
               <uap:FileType>.m2ts</uap:FileType>
               <uap:FileType>.mts</uap:FileType>
               <uap:FileType>.avi</uap:FileType>
+              <uap:FileType>.mpg</uap:FileType>
+              <uap:FileType>.mpeg</uap:FileType>
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
