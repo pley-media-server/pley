@@ -62,7 +62,8 @@ fn the_system_hears_which_channel_plays() {
     app.advance(0.5);
     let said = app.device.take_now_playing();
     let first = said.last().cloned().flatten().expect("nothing was said to play");
-    assert!(!first.music && !first.paused && first.next && first.previous && !first.title.is_empty(), "{first:?}");
+    assert!(!first.music && !first.paused && first.next && first.previous && !first.skips, "{first:?}");
+    assert!(!first.title.is_empty() && app.device.now_at().is_none(), "{first:?}");
     app.press(Key::Next);
     assert!(tuned(&mut app, 2));
     app.advance(0.5);

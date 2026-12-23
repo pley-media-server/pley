@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 
 use pley_base::{Icon, ImageRequest, Key, MarkGlyph, Point, Rect, Size, TextOpts};
 use pley_core::format::format_clock;
-use pley_core::model::{ImageKind, ItemSummary};
+use pley_core::model::ItemSummary;
 use pley_i18n::t;
 use pley_kit::{RoundButton, SCROLL, TrackLine, backdrop_px, look};
 use pley_player::music::Repeat;
@@ -86,13 +86,8 @@ type TrackKey = (i64, Option<usize>, u32, u32);
 
 impl TrackArt {
     fn new(cx: &AppCx, track: &ItemSummary, (title, byline): (String, String), key: TrackKey) -> TrackArt {
-        let at = |w: u32| -> Vec<ImageRequest> {
-            match (&track.poster_url, track.parent_id) {
-                (Some(p), _) => cx.image(p, w).into_iter().collect(),
-                (None, Some(album)) => cx.item_image(album, ImageKind::Poster, None, w).into_iter().collect(),
-                (None, None) => Vec::new(),
-            }
-        };
+        let cover = pages::cover_of(track);
+        let at = |w: u32| cover.as_deref().and_then(|p| cx.image(p, w)).into_iter().collect();
         TrackArt {
             key,
             faint: at(key.2),

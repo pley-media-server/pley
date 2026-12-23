@@ -27,8 +27,8 @@ pub mod task;
 pub use api::{Api, image_bucket};
 pub use auth::{AuthError, DeviceSignIn, Tokens};
 pub use device::{
-    Announced, CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, NowPlaying,
-    Tier,
+    Announced, CapsOverrides, CapsReport, Cover, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice,
+    NowPlaying, Place, Tier,
 };
 pub use events::{CastReceiver, EventStream, StreamNews};
 pub use http::{ApiError, Http, NetError, TokenSource};

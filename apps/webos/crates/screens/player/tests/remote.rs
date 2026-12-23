@@ -344,6 +344,7 @@ fn the_system_hears_what_plays_as_it_changes_and_when_nothing_does() {
     app.press(Key::PlayPause);
     app.advance(1.0);
     assert_eq!(app.device.take_now_playing(), [Some(NowPlaying { paused: true, ..playing.clone() })]);
+    assert!(app.device.now_at().is_some_and(|p| p.at_ms > 0 && p.at_ms < p.of_ms), "{:?}", app.device.now_at());
     // Hidden, nothing plays; shown again, it waits paused.
     app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
     assert_eq!(app.device.take_now_playing(), [None]);

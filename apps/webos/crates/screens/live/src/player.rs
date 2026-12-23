@@ -733,11 +733,10 @@ impl Screen for LivePlayerScreen {
             self.awake = Some(awake);
         }
         match &channel {
-            // Watched as it airs, so never paused; Next and Previous change channel.
             Some(c) if awake => {
                 let on = c.on_at(clock.now).map_or("", |p| p.title.as_str());
                 let name = channel_name(c, Some(&page_category(&self.category)));
-                self.announced.video(cx.device(), &name, on, false, true, true);
+                self.announced.channel(cx.device(), &name, on);
             }
             _ => self.announced.end(),
         }

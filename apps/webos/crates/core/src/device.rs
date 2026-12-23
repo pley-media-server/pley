@@ -11,6 +11,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use pley_base::Fetch;
 use pley_i18n::t;
 
 use crate::media::PlayerEngine;
@@ -132,18 +133,56 @@ pub struct NowPlaying {
     /// Whether Next and Previous lead anywhere.
     pub next: bool,
     pub previous: bool,
+    /// Whether Rewind and Fast forward move in it: not on a channel.
+    pub skips: bool,
+    pub cover: Option<Cover>,
 }
 
-/// What a player's page has the device show as playing: told only as it changes, and none once the
-/// page lets go or is gone.
+/// A picture of what plays, which a device that shows it fetches.
+#[derive(Clone)]
+pub struct Cover {
+    pub url: String,
+    pub from: Arc<dyn Fetch>,
+}
+
+impl PartialEq for Cover {
+    fn eq(&self, other: &Cover) -> bool {
+        self.url == other.url
+    }
+}
+
+impl Eq for Cover {}
+
+impl std::fmt::Debug for Cover {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.url)
+    }
+}
+
+/// How far what plays is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    pub at_ms: i64,
+    pub of_ms: i64,
+}
+
+/// How often a place that only moves on with time is told again.
+const PLACE_EVERY_MS: i64 = 5_000;
+/// A place this far from where time took it is a jump.
+const PLACE_JUMP_MS: i64 = 1_500;
+
+/// What a player has the device show as playing: told only as it changes, and none once the player
+/// lets go or is gone.
 #[derive(Default)]
 pub struct Announced {
     device: Option<Arc<dyn Device>>,
     told: Option<NowPlaying>,
+    /// The place told last, when, and whether it stood still.
+    placed: Option<(Place, Instant, bool)>,
 }
 
 impl Announced {
-    /// A video or a channel plays, or is paused. Quick enough to ask every frame.
+    /// A video plays, or is paused. Quick enough to ask every frame.
     pub fn video(
         &mut self,
         device: &Arc<dyn Device>,
@@ -159,14 +198,73 @@ impl Announced {
         if same {
             return;
         }
-        let what = NowPlaying { music: false, title: title.into(), subtitle: subtitle.into(), paused, next, previous };
+        let what = NowPlaying {
+            music: false,
+            title: title.into(),
+            subtitle: subtitle.into(),
+            paused,
+            next,
+            previous,
+            skips: true,
+            cover: None,
+        };
+        self.play(device, what);
+    }
+
+    /// A channel plays `program`, watched as it airs: never paused, and Next and Previous change
+    /// channel. Quick enough to ask every frame.
+    pub fn channel(&mut self, device: &Arc<dyn Device>, name: &str, program: &str) {
+        if self.told.as_ref().is_some_and(|t| t.title == name && t.subtitle == program) {
+            return;
+        }
+        let what = NowPlaying {
+            music: false,
+            title: name.into(),
+            subtitle: program.into(),
+            paused: false,
+            next: true,
+            previous: true,
+            skips: false,
+            cover: None,
+        };
+        self.play(device, what);
+    }
+
+    /// `what` plays, or is paused.
+    pub fn play(&mut self, device: &Arc<dyn Device>, what: NowPlaying) {
+        if self.told.as_ref() == Some(&what) {
+            return;
+        }
         device.now_playing(Some(&what));
         self.device.get_or_insert_with(|| device.clone());
         self.told = Some(what);
     }
 
+    /// How far what plays is: told every few seconds, and as it jumps, pauses or goes on. Quick
+    /// enough to ask every frame.
+    pub fn at(&mut self, place: Place) {
+        let (Some(device), Some(told)) = (&self.device, &self.told) else { return };
+        if place.of_ms <= 0 {
+            return;
+        }
+        let now = Instant::now();
+        let stands = self.placed.is_some_and(|(was, when, paused)| {
+            let since = now.duration_since(when).as_millis() as i64;
+            let moved = place.at_ms - was.at_ms - if paused { 0 } else { since };
+            was.of_ms == place.of_ms
+                && paused == told.paused
+                && moved.abs() < PLACE_JUMP_MS
+                && (paused || since < PLACE_EVERY_MS)
+        });
+        if !stands {
+            device.now_at(place);
+            self.placed = Some((place, now, told.paused));
+        }
+    }
+
     /// Nothing plays here any more.
     pub fn end(&mut self) {
+        self.placed = None;
         if self.told.take().is_some()
             && let Some(d) = &self.device
         {
@@ -221,6 +319,8 @@ pub trait Device: Send + Sync {
     fn engine(&self) -> Box<dyn PlayerEngine>;
     /// What plays, or none, for the system's media controls, whose buttons come back as keys.
     fn now_playing(&self, _what: Option<&NowPlaying>) {}
+    /// How far it is, for controls that show it ([`Announced::at`] says how often).
+    fn now_at(&self, _place: Place) {}
     /// Whether the app can set the display to a video's frame rate: Settings then offers it.
     fn matches_frame_rate(&self) -> bool {
         false
@@ -412,6 +512,7 @@ pub struct FakeDevice {
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     spoken: Mutex<Vec<String>>,
     now_playing: Mutex<Vec<Option<NowPlaying>>>,
+    now_at: Mutex<Option<Place>>,
     drive: Mutex<Option<Drive>>,
     drive_space: Mutex<Option<DriveSpace>>,
     drive_name: Mutex<Option<String>>,
@@ -441,6 +542,7 @@ impl FakeDevice {
             subscribers: Mutex::new(Vec::new()),
             spoken: Mutex::new(Vec::new()),
             now_playing: Mutex::new(Vec::new()),
+            now_at: Mutex::new(None),
             drive: Mutex::new(None),
             drive_space: Mutex::new(None),
             drive_name: Mutex::new(None),
@@ -456,6 +558,11 @@ impl FakeDevice {
     /// What the app said plays since the last call, oldest first.
     pub fn take_now_playing(&self) -> Vec<Option<NowPlaying>> {
         std::mem::take(&mut *self.now_playing.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// How far the app last said that is.
+    pub fn now_at(&self) -> Option<Place> {
+        *self.now_at.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Shared, as the app holds its device.
@@ -594,6 +701,10 @@ impl Device for FakeDevice {
 
     fn now_playing(&self, what: Option<&NowPlaying>) {
         self.now_playing.lock().unwrap_or_else(|e| e.into_inner()).push(what.cloned());
+    }
+
+    fn now_at(&self, place: Place) {
+        *self.now_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(place);
     }
 
     fn keep_awake(&self, on: bool) {
