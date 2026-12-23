@@ -14,7 +14,7 @@
 //! more than nine are listed, keeping the focused one in view (the current one while closed) with
 //! the next one in the direction of travel, and are cut off at the avatar and Settings.
 
-use pley_base::{Color, Icon, ImageRequest, Point, Rect, TextOpts};
+use pley_base::{Color, Icon, ImageRequest, Point, Product, Rect, TextOpts, product};
 use pley_core::model::{Library, LibraryKind, Me, RequestSummary};
 use pley_core::requests::{has_requests, may_ask, requests_count, requests_title};
 use pley_i18n::t;
@@ -638,11 +638,28 @@ fn entry_ui(ui: &mut Ui, e: &RailEntry, y: f32, current: bool, o: Opening) -> Op
             let at =
                 Point::new(left() + LABEL_X + label_slide(open, t), y + (ENTRY_H - theme::LABEL.line_height) / 2.0);
             let line = TextOpts::line(open_pill - LABEL_X - LABEL_END);
-            ui.opacity(t, |ui| ui.text(at, &e.label, &theme::LABEL, &line, content));
+            ui.opacity(t, |ui| {
+                ui.text(at, &e.label, &theme::LABEL, &line, content);
+                if let Some(letter) = button(&e.id) {
+                    let ring = Rect::new(left() + open_pill - LABEL_END - RING, y + (ENTRY_H - RING) / 2.0, RING, RING);
+                    ui.stroke(ring, content.alpha(0.5), RING / 2.0, 1.0);
+                    let at = Point::new(ring.x, ring.y + (RING - theme::BADGE.line_height) / 2.0);
+                    let centered = TextOpts::line(RING).aligned(pley_base::Align::Center);
+                    ui.text(at, letter, &theme::BADGE, &centered, content);
+                }
+            });
         }
     });
     r
 }
+
+/// The controller's button that opens an entry's page from anywhere, shown in the open rail.
+fn button(entry: &str) -> Option<&'static str> {
+    (entry == "search" && product() == Product::Xbox).then_some("Y")
+}
+
+/// The ring around a controller's button.
+const RING: f32 = 18.0;
 
 /// The number on an entry's icon: Accent with OnAccent (OnAccent with AccentBright on the focused
 /// entry), Danger while something failed; 18 high, 99 at most.
@@ -714,7 +731,7 @@ fn profile_entry(ui: &mut Ui, view: &RailView, o: Opening) -> Option<pley_ui::Re
 
 #[cfg(test)]
 mod tests {
-    use pley_base::{Product, product::with_product};
+    use pley_base::product::with_product;
 
     use super::*;
 
@@ -1118,6 +1135,28 @@ mod tests {
             assert_eq!(tops(&f.list, &entries)[i], resting_top(i, n), "entry {i}");
         }
         assert_eq!(tops(&h.idle(&mut screen).list, &entries)[0], first_y());
+    }
+
+    #[test]
+    fn on_an_xbox_the_open_rail_says_that_y_searches() {
+        use pley_ui::testing::{Harness, Step};
+        use std::cell::{Cell, RefCell};
+        let letter_x = |product, opened: Option<&'static str>| {
+            with_product(product, || {
+                let entries = long_rail();
+                let (rail, open) = (RefCell::new(Rail::default()), Cell::new(opened));
+                let mut screen = rail_screen(&entries, &rail, &open, "home");
+                let mut h = Harness::new();
+                h.idle(&mut screen);
+                label_x(&h.step(Step::Wait(0.5), &mut screen).list, "Y")
+            })
+        };
+        let x = letter_x(Product::Xbox, Some("home")).expect("the letter is drawn");
+        // As far from the pill's right end as the longest label.
+        let end = with_product(Product::Xbox, left) + OPEN_PILL_LEAST - LABEL_END;
+        assert!((end - RING..end).contains(&x));
+        assert_eq!(letter_x(Product::Xbox, None), None);
+        assert_eq!(letter_x(Product::Lg, Some("home")), None);
     }
 
     #[test]

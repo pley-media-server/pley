@@ -57,7 +57,7 @@ Installing a newer package replaces the app and keeps its data.
 | A | Chooses. Held on a title, opens its actions |
 | B | Closes what the page has open, then goes back. On a first page it opens the rail, and from the open rail, or on a first page without one, it leaves the app, as on every Xbox app |
 | X | Plays or pauses |
-| Y | Opens Search |
+| Y | Opens Search, as the open rail says beside it |
 | Menu | A title's actions |
 | View | Opens and closes the rail |
 | Left and right trigger | A page up or down |
@@ -140,6 +140,7 @@ are left to the console's own dimming.
 
 If the console ended Pley while a video or channel played, a start within 4
 hours opens it again where it was, on the same profile and never past a PIN.
+Music waits in Now Playing, paused where it was.
 
 ## What an Xbox plays
 
