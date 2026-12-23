@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use crate::picture::measured_rate;
 use crate::track::{Said, Stream};
-use crate::{AudioCodec, Demuxer, Error, MediaInfo, Result, SECOND, Sample, Ticks, Track};
+use crate::{AudioCodec, Demuxer, Error, FAR, MediaInfo, Result, SECOND, Sample, Ticks, Track};
 
 /// The most read to learn what the tracks are, when some of them never come.
 const PRIMING_BYTES: usize = 8 << 20;
@@ -530,7 +530,7 @@ impl<C: Container> Demuxer for Reading<C> {
         if !self.container.seekable() {
             return Err(Error::Unsupported("this can't be gone back in".into()));
         }
-        self.go_to(to.clamp(0, Ticks::MAX / 4))
+        self.go_to(to.clamp(0, FAR))
     }
 
     fn changed(&mut self) -> bool {

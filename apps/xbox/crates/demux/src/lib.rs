@@ -37,6 +37,9 @@ pub type Ticks = i64;
 /// A second in [`Ticks`].
 pub const SECOND: Ticks = 10_000_000;
 
+/// The furthest a time may lie from 0, 28 years: arithmetic with what damaged files say holds.
+pub(crate) const FAR: Ticks = 1 << 53;
+
 /// Why something couldn't be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -317,6 +320,7 @@ pub trait Demuxer: Send {
 /// Opens `url` and reads far enough to know its tracks. Until [`Demuxer::select`] is called, the
 /// first video and the default audio are read.
 pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> Result<Box<dyn Demuxer>> {
+    let options = Options { start: options.start.clamp(0, FAR), ..options };
     match kind {
         Kind::File => {
             let mut reader = Reader::new(fetch, url, options.read_ahead);

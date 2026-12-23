@@ -6,7 +6,7 @@ use crate::picture::reduced;
 use crate::reading::{Container, Tracks};
 use crate::source::{MAX_SAMPLE, Reader};
 use crate::track::{Said, Stream, audio_track, rate_of_nanos};
-use crate::{AudioCodec, AudioTrack, Color, Error, Hdr10, Result, SECOND, Ticks, Track, VideoCodec};
+use crate::{AudioCodec, AudioTrack, Color, Error, FAR, Hdr10, Result, SECOND, Ticks, Track, VideoCodec};
 use crate::{audio, bits, dovi, search};
 
 mod id {
@@ -225,8 +225,7 @@ impl Mkv {
     }
 
     fn ticks(&self, time: i64) -> Ticks {
-        (i128::from(time) * i128::from(self.scale) / 100).clamp(i128::from(i64::MIN / 4), i128::from(i64::MAX / 4))
-            as Ticks
+        (i128::from(time) * i128::from(self.scale) / 100).clamp(i128::from(-FAR), i128::from(FAR)) as Ticks
     }
 
     /// Reads an element the seek head names, with a request of its own.

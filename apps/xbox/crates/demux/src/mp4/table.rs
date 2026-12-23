@@ -1,9 +1,8 @@
 //! A track's sample tables, kept as the file writes them (a long film has a million samples),
 //! and read one sample after another.
 
-use crate::Ticks;
 use crate::bits::{Bytes, be32};
-use crate::{SECOND, bits};
+use crate::{FAR, SECOND, Ticks, bits};
 
 /// Where samples come from, how large they are and when they are shown.
 #[derive(Default)]
@@ -368,7 +367,7 @@ fn step(place: &mut (usize, u32), count: u32) {
 /// A time of a track's clock in ticks.
 pub(crate) fn scaled(time: i64, scale: u32) -> Ticks {
     let ticks = i128::from(time) * i128::from(SECOND) / i128::from(scale.max(1));
-    ticks.clamp(i128::from(i64::MIN / 4), i128::from(i64::MAX / 4)) as Ticks
+    ticks.clamp(i128::from(-FAR), i128::from(FAR)) as Ticks
 }
 
 #[cfg(test)]

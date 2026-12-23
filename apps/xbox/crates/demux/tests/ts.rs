@@ -237,7 +237,7 @@ fn a_channel_without_the_video_it_names() {
     for n in 0..40 {
         for frame in &frames {
             let time = 200_000 + n * 37_440 + frame.pts * 9 / 1000;
-            units.push(Unit { pid: 0x101, times: Some((time, time)), data: frame.data.clone() });
+            units.push(Unit { pid: 0x101, times: Some((time, time)), data: frame.data.clone(), part: None });
         }
     }
     let streams: [(u8, u16, &[u8]); 2] = [(0x1B, 0x100, &[]), (0x81, 0x101, &[])];
@@ -250,7 +250,7 @@ fn a_channel_without_the_video_it_names() {
     let whole = all(&mut *file(read("ts-h264.ts")));
     let pictures = of(&whole, 0x100).into_iter().map(|s| {
         let time = |t: Ticks| 1_100_000 + t * 9 / 1000;
-        Unit { pid: 0x100, times: Some((time(s.pts), time(s.dts.unwrap()))), data: s.data.clone() }
+        Unit { pid: 0x100, times: Some((time(s.pts), time(s.dts.unwrap()))), data: s.data.clone(), part: None }
     });
     units.extend(pictures);
     units.sort_by_key(|u| u.times.unwrap().1);
@@ -270,7 +270,8 @@ fn a_channel_without_the_video_it_names() {
 /// What nobody here can read says so, and doesn't go on for ever.
 #[test]
 fn a_channel_of_nothing() {
-    let mut data = mux(&[(0x1B, 0x100, &[])], &[Unit { pid: 0x100, times: Some((0, 0)), data: vec![1; 150_000] }]);
+    let mut data =
+        mux(&[(0x1B, 0x100, &[])], &[Unit { pid: 0x100, times: Some((0, 0)), data: vec![1; 150_000], part: None }]);
     // Scrambled.
     for packet in data.as_chunks_mut::<188>().0.iter_mut().skip(2) {
         packet[3] |= 0x80;
@@ -315,7 +316,7 @@ fn pictures_and_packets_that_start_apart() {
         let mut units = Vec::new();
         for (n, part) in stream.chunks(size).enumerate() {
             let first = starts.iter().find(|s| (n * size..n * size + part.len()).contains(&s.0));
-            units.push(Unit { pid: 0x100, times: first.map(|s| (s.1, s.2)), data: part.to_vec() });
+            units.push(Unit { pid: 0x100, times: first.map(|s| (s.1, s.2)), data: part.to_vec(), part: None });
         }
         let samples = all(&mut *file(mux(&[(2, 0x100, &[])], &units)));
         assert_eq!(samples.len(), pictures.len());
@@ -349,7 +350,7 @@ fn vc1() {
         .map(|n| {
             let frame = [&[0, 0, 1, 0x0D][..], &[n as u8 | 0x40; 300]].concat();
             let data = if n % 10 == 0 { [&sequence[..], &entry, &frame].concat() } else { frame };
-            Unit { pid: 0x1011, times: Some((90_000 + n * 3750, 90_000 + n * 3750)), data }
+            Unit { pid: 0x1011, times: Some((90_000 + n * 3750, 90_000 + n * 3750)), data, part: None }
         })
         .collect();
     let mut demuxer = file(mux(&[(0xEA, 0x1011, b"\x05\x04VC-1")], &units));

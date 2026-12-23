@@ -313,7 +313,7 @@ impl Reader {
             self.final_url = Some(body.url);
             return Ok(());
         }
-        let from = self.base + self.end;
+        let from = self.base.saturating_add(self.end);
         let len = self.part.map(|part| part.saturating_sub(self.end));
         let body = match self.fetch.get(&self.url, from, len) {
             // Past the end of a file whose length nobody said.

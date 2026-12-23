@@ -4,60 +4,13 @@ mod common;
 
 use std::sync::Arc;
 
+use common::dual::*;
 use common::*;
-use dolby_vision::rpu::ConversionMode;
 use dolby_vision::rpu::dovi_rpu::DoviRpu;
-use dolby_vision::rpu::extension_metadata::blocks::{ExtMetadataBlock, ExtMetadataBlockLevel1, ExtMetadataBlockLevel2};
-use dolby_vision::rpu::generate::GenerateConfig;
+use dolby_vision::rpu::extension_metadata::blocks::ExtMetadataBlock;
 use pley_demux::*;
 
-/// Profile 7's metadata of picture `n`; with a full enhancement layer, or one of nothing.
-fn rpu(n: usize, full: bool) -> Vec<u8> {
-    let level1 = ExtMetadataBlockLevel1 { min_pq: 0, max_pq: 2_000 + n as u16, avg_pq: 900 };
-    let level2 = ExtMetadataBlockLevel2 { target_max_pq: 2_081, ..Default::default() };
-    let config = GenerateConfig {
-        default_metadata_blocks: vec![ExtMetadataBlock::Level1(level1), ExtMetadataBlock::Level2(level2)],
-        ..Default::default()
-    };
-    let mut rpu = DoviRpu::profile81_config(&config).unwrap();
-    rpu.convert_with_mode(ConversionMode::ToMel).unwrap();
-    if full {
-        let mapping = rpu.rpu_data_mapping.as_mut().unwrap();
-        let nlq = mapping.nlq.as_mut().unwrap();
-        nlq.nlq_offset = [512; 3];
-        nlq.linear_deadzone_slope = [2_048; 3];
-    }
-    rpu.write_hevc_unspec62_nalu().unwrap()
-}
-
-/// A clip's pictures as a Blu-ray remux has them: each with its enhancement (one unit of its own
-/// kind, or of another layer) and its metadata.
-fn dual_layer(full: bool) -> Vec<(Sample, Vec<Vec<u8>>)> {
-    let samples = all(&mut *play("mkv-hdr10.mkv"));
-    let pictures = samples.into_iter().filter(|s| s.track == 1).enumerate();
-    let units = |(n, sample): (usize, Sample)| {
-        let mut units: Vec<Vec<u8>> = nals(&sample.data).into_iter().map(<[u8]>::to_vec).collect();
-        units.push([&[0x7E, 0x01][..], &vec![n as u8 | 1; 700]].concat());
-        // The same slice again, of layer 1.
-        units.push([&[0x02, 0x09][..], &[9; 50]].concat());
-        units.push(rpu(n, full));
-        (sample, units)
-    };
-    pictures.map(units).collect()
-}
-
-fn with_codes<'a>(units: impl IntoIterator<Item = &'a Vec<u8>>) -> Vec<u8> {
-    units.into_iter().flat_map(|unit| [&[0, 0, 0, 1][..], unit].concat()).collect()
-}
-
-/// `dvcC`: profile 7, level 6, with metadata, enhancement and base layers.
-const RECORD: [u8; 24] = {
-    let mut record = [0; 24];
-    (record[0], record[2], record[3], record[4]) = (1, 7 << 1, 6 << 3 | 0b111, 6 << 4);
-    record
-};
-
-fn check(what: &str, demuxer: &mut dyn Demuxer, pictures: &[(Sample, Vec<Vec<u8>>)], full: bool) {
+fn check(what: &str, demuxer: &mut dyn Demuxer, pictures: &[Dual], full: bool) {
     let info = demuxer.info().clone();
     let (id, video) = videos(&info)[0];
     assert_eq!(videos(&info).len(), 1, "{what}");
@@ -87,33 +40,6 @@ fn open(data: Vec<u8>, options: Options) -> Box<dyn Demuxer> {
     open_with(&Arc::new(Server::with("a", data)), "a", Kind::File, options).unwrap()
 }
 
-fn in_matroska(pictures: &[(Sample, Vec<Vec<u8>>)]) -> Vec<u8> {
-    let header = nals(&pictures[0].0.data).into_iter().filter(|unit| matches!(unit[0] >> 1, 32..=34));
-    // `hvcC` with the parameter sets, each in an array of its own.
-    let mut private =
-        [&[1, 2, 0x20, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 30][..], &[0xF0, 0, 0xFC, 0xFD, 0xFA, 0xFA, 0, 0, 0x0F, 3]]
-            .concat();
-    for set in header {
-        private.extend([0x80 | set[0] >> 1, 0, 1, (set.len() >> 8) as u8, set.len() as u8]);
-        private.extend_from_slice(set);
-    }
-    let mapping = [element(0x41E7, b"dvcC"), element(0x41ED, &RECORD)].concat();
-    let entry = vec![
-        element(0x83, &[1]),
-        element(0x86, b"V_MPEGH/ISO/HEVC"),
-        element(0x63A2, &private),
-        element(0xE0, &[element(0xB0, &[128]), element(0xBA, &[72])].concat()),
-        element(0x41E4, &mapping),
-    ];
-    let blocks = pictures.iter().map(|(sample, units)| {
-        let prefixed: Vec<u8> =
-            units.iter().flat_map(|unit| [&(unit.len() as u32).to_be_bytes()[..], unit].concat()).collect();
-        let time = (sample.pts / 10_000) as i16;
-        element(0xA3, &block(1, time, if sample.keyframe { 0x80 } else { 0 }, &prefixed))
-    });
-    matroska(&[entry], &[(0, blocks.collect())])
-}
-
 #[test]
 fn profile_7_in_matroska() {
     for full in [false, true] {
@@ -122,14 +48,14 @@ fn profile_7_in_matroska() {
     }
 }
 
-fn in_mpeg_ts(pictures: &[(Sample, Vec<Vec<u8>>)]) -> Vec<u8> {
+fn in_mpeg_ts(pictures: &[Dual]) -> Vec<u8> {
     let units: Vec<Unit> = pictures
         .iter()
         .enumerate()
         .map(|(n, (sample, units))| {
             let time = |t: Ticks| 126_000 + t * 9 / 1000;
             let dts = 126_000 + n as i64 * 3_754 - 7_508;
-            Unit { pid: 0x100, times: Some((time(sample.pts), dts)), data: with_codes(units) }
+            Unit { pid: 0x100, times: Some((time(sample.pts), dts)), data: with_codes(units), part: None }
         })
         .collect();
     let about = [&[0x05, 4][..], b"HDMV", &[0xB0, 5], &RECORD[..5]].concat();
@@ -151,7 +77,12 @@ fn profile_7_said_by_a_playlist() {
         .enumerate()
         .map(|(n, (sample, units))| {
             let dts = 118_492 + n as i64 * 3_754;
-            Unit { pid: 0x100, times: Some((126_000 + sample.pts * 9 / 1000, dts)), data: with_codes(units) }
+            Unit {
+                pid: 0x100,
+                times: Some((126_000 + sample.pts * 9 / 1000, dts)),
+                data: with_codes(units),
+                part: None,
+            }
         })
         .collect();
     let server = Arc::new(Server::with("0.ts", mux(&[(0x24, 0x100, &[])], &units)));
@@ -196,5 +127,35 @@ fn damaged_metadata_is_passed_over() {
         let with = usize::from(n % 5 == 4);
         assert_eq!(units.len(), nals(&base.data).len() + with, "{n}");
         assert_eq!(units.iter().any(|unit| unit[0] >> 1 == 62), n % 5 == 4, "{n}");
+    }
+}
+
+/// What making a picture's metadata over takes: `cargo test --release --test dovi -- --ignored
+/// --nocapture`.
+#[test]
+#[ignore = "a measurement"]
+fn what_it_costs() {
+    for full in [false, true] {
+        let mut pictures = Vec::new();
+        while pictures.len() < 5_000 {
+            let before = pictures.len();
+            pictures.extend(dual_layer(full).into_iter().zip(0..).map(|((mut sample, mut units), n)| {
+                sample.pts = 0;
+                *units.last_mut().unwrap() = rpu(before + n, full);
+                (sample, units)
+            }));
+        }
+        let size = pictures[0].1.last().unwrap().len();
+        let server = Arc::new(Server::with("a", in_matroska(&pictures)));
+        let time = |to_81: bool| {
+            let options = Options { dovi7_to_81: to_81, ..Options::default() };
+            let mut demuxer = open_with(&server, "a", Kind::File, options).unwrap();
+            let started = std::time::Instant::now();
+            while demuxer.next().unwrap().is_some() {}
+            started.elapsed()
+        };
+        let best = |to_81| (0..5).map(|_| time(to_81)).min().unwrap();
+        let each = (best(true) - best(false)) / pictures.len() as u32;
+        println!("full {full}: {size} bytes of metadata, {each:?} a picture");
     }
 }

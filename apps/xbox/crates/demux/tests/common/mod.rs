@@ -1,6 +1,8 @@
 //! A server for the tests: files held in memory, answered as HTTP would, with its faults.
 #![allow(dead_code)]
 
+pub mod dual;
+
 use std::collections::{HashMap, VecDeque};
 use std::io::{self, Read};
 use std::path::PathBuf;
@@ -333,9 +335,12 @@ pub struct Unit {
     pub pid: u16,
     pub times: Option<(i64, i64)>,
     pub data: Vec<u8>,
+    /// The extension of its stream number: which of the streams on one PID it is of.
+    pub part: Option<u8>,
 }
 
-fn crc32(data: &[u8]) -> u32 {
+/// The checksum of MPEG-2's tables, and of Dolby Vision's metadata.
+pub fn crc32(data: &[u8]) -> u32 {
     data.iter().fold(u32::MAX, |crc, byte| {
         (0..8).fold(crc ^ u32::from(*byte) << 24, |crc, _| crc << 1 ^ if crc >> 31 == 1 { 0x04C1_1DB7 } else { 0 })
     })
@@ -386,6 +391,11 @@ pub fn mux(streams: &[(u8, u16, &[u8])], units: &[Unit]) -> Vec<u8> {
                 }
             }
             None => pes.extend([0, 0]),
+        }
+        if let Some(part) = unit.part {
+            pes[7] |= 1;
+            pes[8] += 3;
+            pes.extend([0x0F, 0x81, part]);
         }
         pes.extend_from_slice(&unit.data);
         packets(&mut out, unit.pid, &pes);
