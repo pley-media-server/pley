@@ -7,7 +7,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use common::{TestApp, device, fixtures, http, registry, sign_in, store};
-use pley_base::{Key, KeyEvent};
+use pley_base::product::with_product;
+use pley_base::{Key, KeyEvent, Product};
 use pley_core::device::Drive;
 use pley_core::model::{LiveCategory, ServerEvent};
 use pley_shell::{NavCommand, PlayRequest, Rail, Registry, Route, placeholder_text};
@@ -623,6 +624,26 @@ fn an_idle_screen_dims_and_the_key_that_wakes_it_does_nothing_else() {
     assert_eq!(app.shell.routes(), [&Route::Home]);
     app.press(Key::Ok);
     assert_eq!(app.shell.depth(), 2);
+}
+
+#[test]
+fn on_an_xbox_now_playing_alone_dims_and_the_key_that_wakes_it_counts() {
+    with_product(Product::Xbox, || {
+        let server = fixtures();
+        let device = device();
+        let (store, http) = (store(&device), http());
+        sign_in(&server, pley_fixtures::ids::ALEX, &store, &http);
+        let mut app = TestApp::new(device, store, http, registry(&heard(), &[]));
+        app.advance(pley_shell::DIM_AFTER + 1.0);
+        assert!(!app.shell.dimmed(), "the console dims its screen itself");
+        app.navigate(NavCommand::Push(Route::NowPlaying));
+        app.press(Key::Down);
+        app.advance(pley_shell::DIM_AFTER + 1.0);
+        assert!(app.shell.dimmed());
+        app.press(Key::Back);
+        assert!(!app.shell.dimmed());
+        assert_eq!(app.shell.routes(), [&Route::Home]);
+    });
 }
 
 #[test]

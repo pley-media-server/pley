@@ -272,9 +272,19 @@ impl Shell {
         root == Some(Chrome::Rail) && self.chrome() == Chrome::Rail && state.api().is_some()
     }
 
+    /// Whether the page on top dims when nothing is pressed. An LG TV never blanks an app that
+    /// shows, so there every page does but a player's. An Xbox dims its screen itself, and Now
+    /// Playing before that, as on Android TV.
+    fn dims(&self) -> bool {
+        match product() {
+            Product::Lg => self.chrome() != Chrome::Video,
+            Product::Xbox => self.top_route() == Some(&Route::NowPlaying),
+        }
+    }
+
     /// When the shell next needs a frame: a toast's end, the dimmer, the music's clock.
     pub fn next_due(&self) -> Option<f64> {
-        let dim = (!self.dimmed && self.chrome() != Chrome::Video).then_some(self.last_input + DIM_AFTER);
+        let dim = (!self.dimmed && self.dims()).then_some(self.last_input + DIM_AFTER);
         [self.toasts.next_due(), dim, self.music_due, self.notices.next_due(self.notice_waiting)]
             .into_iter()
             .flatten()
@@ -283,14 +293,14 @@ impl Shell {
 
     // Each frame.
 
-    /// The frame's input, before the interface sees it: any input wakes the dimmed screen, and the
-    /// key that wakes it does nothing more.
+    /// The frame's input, before the interface sees it: any input wakes the dimmed screen, and on an
+    /// LG TV the key that wakes it does nothing more.
     pub fn filter_input(&mut self, events: &mut Vec<InputEvent>, now: f64) {
         if events.is_empty() {
             return;
         }
         self.last_input = now;
-        if std::mem::take(&mut self.dimmed) {
+        if std::mem::take(&mut self.dimmed) && product() == Product::Lg {
             events.retain(|e| !matches!(e, InputEvent::Key(_)));
         }
         let Some(route) = self.stack.last().map(|e| &e.route) else { return };
@@ -331,7 +341,7 @@ impl Shell {
         } else {
             self.music_due = None;
         }
-        if !self.dimmed && self.chrome() != Chrome::Video && now >= self.last_input + DIM_AFTER {
+        if self.dims() && now >= self.last_input + DIM_AFTER {
             self.dimmed = true;
         }
     }
