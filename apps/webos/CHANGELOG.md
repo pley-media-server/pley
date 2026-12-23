@@ -15,6 +15,11 @@ describes how they are made.
 - A music library lists its albums as well as its artists: Artists and
   Albums beside the sort.
 
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
+
 ## [0.1.27] - 2026-12-22
 
 ### Security
