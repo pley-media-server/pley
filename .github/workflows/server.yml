@@ -118,9 +118,11 @@ jobs:
   # What a pull request changes, and so which jobs it needs: the Rust jobs not
   # for a change to the web app alone, the web app's not for one to the Rust
   # code alone, and the packaging checks, around stand-ins for the programs,
-  # only for one to what they're made from. The Docker image is built for arm64
-  # too only for one to what only its build reads, since the Rust jobs build its
-  # code on arm64 already. On master, by hand and in a release, all of them run.
+  # only for one to what they're made from. GitHub runs few Mac jobs at once,
+  # so the Rust job runs on a Mac only for one to code for macOS, a dependency
+  # or the FFmpeg it tests with. The Docker image is built for arm64 too only
+  # for one to what only its build reads, since the Rust jobs build its code on
+  # arm64 already. On master, by hand and in a release, all of them run.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -128,6 +130,7 @@ jobs:
     outputs:
       web: ${{ steps.changes.outputs.web }}
       rust: ${{ steps.changes.outputs.rust }}
+      rust-platforms: ${{ steps.changes.outputs.rust-platforms }}
       licenses: ${{ steps.changes.outputs.licenses }}
       docker: ${{ steps.changes.outputs.docker }}
       docker-arches: ${{ steps.changes.outputs.docker-arches }}
@@ -160,6 +163,11 @@ jobs:
           run() { if "${@:2}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_OUTPUT"; }
           web() { beyond "$neither|$rust|$image" || changed 'packages/tv/test/fixtures/avatar\.json$'; }
           docker() { beyond "$neither|apps/web/src/" || changed 'deploy/unraid/'; }
+          mac() {
+            changed '(apps/(server|transcoder)/)?Cargo\.(toml|lock)$|deploy/ffmpeg/macos/|scripts/pley-ffmpeg\.ps1$' ||
+              [ -n "$(grep -E '^(apps/(server|transcoder)|packages/transcoder-api)/src/.*\.rs$' <<<"$files" |
+                xargs -rd '\n' grep -lsF 'target_os = "macos"')" ]
+          }
           run web web
           run rust beyond "$neither|$web|$image"
           run docker docker
@@ -168,6 +176,9 @@ jobs:
           run ffmpeg changed 'deploy/ffmpeg/'
           run synology changed 'deploy/synology/|scripts/build-spk\.sh$'
           run macos-app changed 'deploy/macos/|scripts/build-app\.sh$|apps/server/assets/'
+          platforms='{"name":"linux-x86_64","os":"ubuntu-latest"},{"name":"linux-arm64","os":"ubuntu-24.04-arm"},{"name":"windows-x86_64","os":"windows-latest"}'
+          if mac; then platforms+=',{"name":"macos-arm64","os":"macos-latest"}'; fi
+          echo "rust-platforms=[$platforms]" >> "$GITHUB_OUTPUT"
           if changed 'deploy/(docker|ffmpeg)/|\.dockerignore$|Cargo\.lock$'; then
             echo 'docker-arches=[{"arch":"amd64","os":"ubuntu-latest"},{"arch":"arm64","os":"ubuntu-24.04-arm"}]'
           else
@@ -229,11 +240,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: linux-x86_64, os: ubuntu-latest }
-          - { name: linux-arm64, os: ubuntu-24.04-arm }
-          - { name: windows-x86_64, os: windows-latest }
-          - { name: macos-arm64, os: macos-latest }
+        include: ${{ fromJSON(needs.changes.outputs.rust-platforms) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:

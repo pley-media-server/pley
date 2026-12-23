@@ -216,13 +216,19 @@ changes the workflow itself runs them all.
 
 | Jobs | Run for a pull request that changes |
 |---|---|
-| Rust, on every platform and at its minimum version | Anything but the web app, the image's recipe, the packaging and the docs |
+| Rust, on Linux and Windows and at its minimum version | Anything but the web app, the image's recipe, the packaging and the docs |
+| Rust on macOS | A file with code for macOS (`target_os = "macos"`), `Cargo.toml`, `Cargo.lock`, the macOS FFmpeg |
 | The web app's checks and build | Anything but the Rust code, the image's recipe, the packaging and the docs |
 | License boundary | `Cargo.toml`, `Cargo.lock`, `deny.toml`, the license script |
 | Docker image | Anything the image is built from, but not the web app's sources alone, which the web app's build compiles |
 | Docker image for arm64 | What only the image's build reads (`deploy/docker`, `deploy/ffmpeg`, `.dockerignore`, `Cargo.lock`): the Rust jobs build its code on arm64 already |
 | Windows installer, Synology package, Mac app, around stand-ins for the programs | What each is made from: its folder in `deploy`, its build script, the server's icons |
 | Windows and macOS FFmpeg | `deploy/ffmpeg` |
+
+GitHub runs few Mac jobs at once, so the Rust job on macOS is the longest to
+wait for, and hardly ever the only one to fail: other pull requests leave it
+to master, where a failure shows after the merge. Run the workflow by hand on
+the branch to have it sooner.
 
 A file that What changed doesn't know runs the web app's, the Rust and the
 image's jobs: a new folder that one of them doesn't read goes in its list.
