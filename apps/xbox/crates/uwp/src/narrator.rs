@@ -16,16 +16,9 @@ use windows::Win32::UI::Accessibility::{
     NotificationKind_Other, NotificationProcessing_ImportantMostRecent, ProviderOptions,
     ProviderOptions_ServerSideProvider, UIA_ControlTypePropertyId, UIA_HasKeyboardFocusPropertyId,
     UIA_IsKeyboardFocusablePropertyId, UIA_NamePropertyId, UIA_PATTERN_ID, UIA_PROPERTY_ID, UIA_WindowControlTypeId,
-    UiaRaiseNotificationEvent, UiaRect,
+    UiaClientsAreListening, UiaRaiseNotificationEvent, UiaRect,
 };
-use windows::core::{BOOL, BSTR, Error, IInspectable, IUnknown, IUnknownImpl, Interface, Result, implement};
-
-// From the library that has the notifications too: the SDK's list for apps would take it from a set of
-// functions that Windows doesn't promise on every device, and without them the app wouldn't start.
-#[link(name = "uiautomationcore", kind = "raw-dylib")]
-unsafe extern "system" {
-    safe fn UiaClientsAreListening() -> BOOL;
-}
+use windows::core::{BSTR, Error, IInspectable, IUnknown, IUnknownImpl, Interface, Result, implement};
 
 /// Whether anyone listens is asked at most this often.
 const ASK_EVERY: Duration = Duration::from_millis(500);
@@ -61,7 +54,8 @@ impl Narrator {
         match *last {
             Some((at, on)) if at.elapsed() < ASK_EVERY => on,
             _ => {
-                let on = UiaClientsAreListening().as_bool();
+                // SAFETY: no arguments; it only looks.
+                let on = unsafe { UiaClientsAreListening() }.as_bool();
                 *last = Some((Instant::now(), on));
                 on
             }
