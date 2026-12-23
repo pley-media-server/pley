@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Kodi no longer freezes for up to a minute after you stop a video.
+
 ## [0.1.22] - 2026-12-22
 
 ### Fixed
