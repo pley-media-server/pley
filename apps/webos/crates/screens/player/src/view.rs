@@ -226,6 +226,9 @@ pub struct PlayerView {
     /// The banner shows until then (ms of the app's clock).
     banner_until: i64,
     last_input: i64,
+    /// Back did something here since the last frame: a key like any other, for how long the
+    /// controls stay.
+    touched: bool,
     panel: Option<Panel>,
     /// The narrow panel drawn last and its rows, so it slides out as it was.
     last_narrow: Option<Panel>,
@@ -280,6 +283,7 @@ impl PlayerView {
             controls: false,
             remote_pause: false,
             last_input: 0,
+            touched: false,
             panel: None,
             last_narrow: None,
             rows: Vec::new(),
@@ -419,9 +423,11 @@ impl PlayerView {
             self.close_chapters();
             return true;
         }
-        // A seek waiting for OK: Back lets it go, and it plays on from where it was.
+        // A seek waiting for OK: Back lets it go, and it plays on from where it was. The controls stay
+        // as long as after any key.
         if self.controls && self.seeker.pending() {
             self.seeker.cancel();
+            self.touched = true;
             return true;
         }
         if self.controls {
@@ -633,7 +639,7 @@ impl PlayerView {
             self.touch(now);
         }
         let keys: Vec<KeyEvent> = ui.keys().to_vec();
-        if !keys.is_empty() {
+        if std::mem::take(&mut self.touched) || !keys.is_empty() {
             self.touch(now);
         }
         // A key or the pointer here: a pause the remote made is the person's from now on, which
@@ -704,7 +710,7 @@ impl PlayerView {
                 Key::Left | Key::Right => {
                     let dir = if e.key == Key::Left { -1 } else { 1 };
                     if !e.pressed {
-                        // Let go: a scrub seeks where it got to, a press shortly after.
+                        // Let go: the seeker knows when this app's seek goes.
                         self.seeker.release(now);
                     } else if (holder || on_bar) && !busy {
                         // With the controls hidden, they show on the scrubber, the seek's preview
@@ -770,7 +776,7 @@ impl PlayerView {
         ui.request_repaint();
     }
 
-    /// OK on the video or the scrubber, and the Play/Pause button: after a seek it plays on from
+    /// OK on the video or the scrubber (and LG's Play/Pause button): after a seek it plays on from
     /// there; otherwise it pauses or plays ([`PlayerView::toggle`]).
     fn play_pause(&mut self, p: &mut dyn Playback, now: i64) {
         if self.confirm(p, now) {
@@ -782,10 +788,9 @@ impl PlayerView {
         self.toggle(p);
     }
 
-    /// The Play/Pause key (the Samsung app's `PlayerScreen.PlayPause`): pauses (showing the
-    /// controls on the scrubber) or plays. A seek waiting for OK stays on its way and lands by
-    /// itself. Android's key (`playPause` in `TvPlayerScreen.kt`) confirms the seek first, as OK
-    /// does here ([`PlayerView::play_pause`]).
+    /// The Play/Pause key (`playPause` in `TvPlayerScreen.kt`, the Samsung app's
+    /// `PlayerScreen.PlayPause`): pauses (showing the controls on the scrubber) or plays. A seek
+    /// waiting for OK stays on its way and lands by itself.
     fn toggle(&mut self, p: &mut dyn Playback) {
         if p.wants_to_play() {
             p.pause();
@@ -975,7 +980,7 @@ impl PlayerView {
 
         let readout = env.settings.playback_details && !self.controls && self.panel.is_none() && !card && !error;
         if readout {
-            overlays::readout(ui, &panels::readout_lines(s, &p.readout_stats()));
+            overlays::readout(ui, &panels::readout_lines(s, &p.engine_stats()));
             ui.repaint_after(1.0);
         }
         let details = readout || self.panel == Some(Panel::Info);
@@ -1343,6 +1348,9 @@ impl PlayerView {
     fn button(&mut self, p: &mut dyn Playback, now: i64, b: Btn) {
         let c = p.clock();
         match b {
+            // Where a seek waits 5 s for OK on the scrubber, the button leaves it waiting as the key
+            // does, and pauses right after one.
+            Btn::PlayPause if product() == Product::Xbox => self.toggle(p),
             Btn::PlayPause => self.play_pause(p, now),
             Btn::Previous => self.previous(p),
             Btn::Next => self.next(p),

@@ -2,12 +2,11 @@
 //! channel full screen, tuned through pley-player's [`LiveSession`]. With nothing over the picture, Up
 //! and Down go to the next and previous channel of the category it was opened from (Up the next), as
 //! channel up and down always do; digits tune a number; OK, Menu or Guide opens the channel list beside
-//! the picture, which moves aside; OK held shows what's on with the controls (Samsung's rule, where
-//! Android's OK shows the controls); Info shows what's on for 5 s. The controls' Info opens
-//! Playback details, the video player's panel: how the channel plays, from the session's plan,
-//! asked again every 2.5 s while it shows. The bar says it too, in the video player's badge
-//! beside Live, and with Settings' Playback details on, the video player's readout stays over
-//! the picture while nothing else does.
+//! the picture, which moves aside; OK held shows what's on with the controls; Info shows what's on
+//! for 5 s. The controls' Info opens Playback details, the video player's panel: how the channel
+//! plays, from the session's plan, asked again every 2.5 s while it shows. The bar says it too, in
+//! the video player's badge beside Live, and with Settings' Playback details on, the video player's
+//! readout stays over the picture while nothing else does.
 //! Live TV is watched as it airs: play, pause, rewind and fast forward, Left and Right do nothing. A
 //! channel that doesn't start says why, with Try again, Other channels and Back to the guide; every
 //! connection in use lists what holds each, with Watch here instead where it may be taken over.
@@ -72,7 +71,7 @@ pub enum Overlay {
     /// Nothing: the keys change channel.
     #[default]
     None,
-    /// What's on, with the channel list and favorite buttons (OK).
+    /// What's on, with the channel list and favorite buttons (OK held).
     Controls,
     /// The channel list beside the picture (Menu, Guide, or Channels in the controls).
     Channels,
@@ -519,7 +518,7 @@ impl LivePlayerScreen {
         // gets it here.
         self.ask_plan(ui, now);
         let (Some(d), Some(s)) = (details, self.session.as_ref()) else { return };
-        readout(ui, &live_readout_lines(d, &s.readout_stats()));
+        readout(ui, &live_readout_lines(d, &s.engine_stats()));
         // What the TV says of itself moves on, as in the video player's.
         ui.repaint_after(1.0);
     }
@@ -823,7 +822,7 @@ impl Screen for LivePlayerScreen {
             }
             // OK opens the channel list as it is let go, tuning or playing, as Menu does; held, it
             // shows the controls (the list, the favorite) over what's on, as a long press opens
-            // actions elsewhere. Android's OK shows the controls; Samsung's opens the list.
+            // actions elsewhere (`TvLivePlayerScreen.kt`).
             if r.menu || r.activated {
                 self.open_list();
             }
@@ -835,7 +834,7 @@ impl Screen for LivePlayerScreen {
             }
         }
 
-        // What's on at the foot, with the controls after OK: shown or not this frame.
+        // What's on at the foot, with the controls after OK is held: shown or not this frame.
         let info = self.info_until.is_some_and(|t| now < t);
         if let Some(t) = self.info_until {
             if now < t {
@@ -914,7 +913,7 @@ impl Screen for LivePlayerScreen {
             }
         }
 
-        // What's on at the foot, with the controls after OK.
+        // What's on at the foot, with the controls after OK is held.
         if p > 0.0
             && let (Some(c), Some((_, s))) = (&channel, &state)
         {

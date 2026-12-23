@@ -15,7 +15,7 @@ use pley_kit::{Heading, List, ListRow, ListState, Stepper, Trailing};
 use pley_player::PlayerState;
 use pley_player::audio_delay::{AUDIO_DELAY_MAX_MS, audio_delay_label};
 use pley_player::controller::SubtitleSearch;
-use pley_player::details::{SubtitleDelivery, burned_in};
+use pley_player::details::{DetailRow, SubtitleDelivery, burned_in};
 use pley_player::live::LiveDetails;
 use pley_subs::{SYNC_MAX_MS, format_offset};
 use pley_ui::theme;
@@ -404,9 +404,7 @@ pub fn info_sections(s: &PlayerState, stats: &EngineStats) -> Vec<FactBlock> {
     // How fast the TV's network receives, beside the server's Speed: a server keeping up whose
     // video stalls is a network that can't carry it (the Samsung app's row; Android's Network is
     // ExoPlayer's own estimate).
-    if let Some(bps) = stats.network_bps.filter(|b| *b > 0) {
-        how.push(fact(t!("player.info.network"), format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX)))));
-    }
+    how.extend(network_speed(stats).map(|speed| fact(t!("player.info.network"), speed)));
     how.push(fact(t!("player.info.quality"), s.quality.clone()));
     out.push(FactBlock { title: t!("player.info.howItPlays").into(), facts: how });
     if let Some(file) = &d.file
@@ -455,9 +453,7 @@ pub fn live_info_sections(
         how.push(fact(t!("player.info.why"), why.clone()));
     }
     how.extend(d.rows.iter().map(|r| fact(&r.label, r.value.clone())));
-    if let Some(bps) = stats.network_bps.filter(|b| *b > 0) {
-        how.push(fact(t!("player.info.network"), format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX)))));
-    }
+    how.extend(network_speed(stats).map(|speed| fact(t!("player.info.network"), speed)));
     let mut out = vec![FactBlock { title: t!("player.info.howItPlays").into(), facts: how }];
     out.extend(d.streams.iter().cloned());
     out.push(FactBlock { title: t!("player.info.thisTv").into(), facts: tv_facts(stats, stalls, first_frame_ms) });
@@ -524,7 +520,7 @@ pub fn readout_lines(s: &PlayerState, stats: &EngineStats) -> Vec<(String, Strin
     // The rows' own Bitrate gives way to the one line below, the file's and what arrives now
     // (`TvReadout.compact` has a single Bitrate line).
     let bitrate = t!("player.details.bitrate");
-    out.extend(d.rows.iter().filter(|r| r.label != bitrate).map(|r| (r.label.clone(), r.value.clone())));
+    out.extend(d.rows.iter().filter(|r| r.label != bitrate).map(|r| readout_row(r, stats)));
     let sub = match &d.subtitle {
         Some(t) => {
             let lang = t.language.clone().unwrap_or_default();
@@ -552,23 +548,47 @@ pub fn live_readout_lines(d: &LiveDetails, stats: &EngineStats) -> Vec<(String, 
     let mut out = vec![(t!("player.info.playback").to_string(), d.method.clone())];
     let bitrate = t!("player.details.bitrate");
     let (rates, rows): (Vec<_>, Vec<_>) = d.rows.iter().partition(|r| r.label == bitrate);
-    out.extend(rows.into_iter().chain(rates).map(|r| (r.label.clone(), r.value.clone())));
+    out.extend(rows.into_iter().chain(rates).map(|r| readout_row(r, stats)));
     tv_lines(&mut out, stats);
     out
 }
 
-/// The readout's last lines, from the TV's player: what it decodes, dropped frames and the
-/// buffer.
+/// One of the details' rows in the readout: the sound's says who decodes it too, where the TV's
+/// player knows.
+fn readout_row(row: &DetailRow, stats: &EngineStats) -> (String, String) {
+    let value = match &stats.audio_output {
+        Some(output) if row.label == t!("player.details.audio") => format!("{} · {output}", row.value),
+        _ => row.value.clone(),
+    };
+    (row.label.clone(), value)
+}
+
+/// How fast the TV's network receives, once known.
+fn network_speed(stats: &EngineStats) -> Option<String> {
+    let bps = stats.network_bps.filter(|b| *b > 0)?;
+    Some(format_bitrate(Some(i64::try_from(bps).unwrap_or(i64::MAX))))
+}
+
+/// The readout's last lines, from the TV's player: what it decodes, the display's mode with the
+/// range it is sent, dropped frames, and the buffer with the network's speed (`compactDevice`).
 fn tv_lines(out: &mut Vec<(String, String)>, stats: &EngineStats) {
     if let (Some(w), Some(h)) = (stats.width, stats.height) {
         let range = stats.dynamic_range.as_ref().map(|r| format!(" · {r}")).unwrap_or_default();
         out.push((t!("player.info.decoded").into(), format!("{w}×{h}{range}")));
     }
+    if let Some(display) = &stats.display {
+        out.push((t!("player.info.display").into(), display.clone()));
+    }
     if let (Some(dropped), Some(total)) = (stats.dropped_frames, stats.total_frames.filter(|t| *t > 0)) {
         out.push((t!("player.info.dropped").into(), t!("player.info.framesOf", dropped = dropped, frames = total)));
     }
+    let network = network_speed(stats);
     if let Some(ms) = stats.buffered_ahead_ms {
-        out.push((t!("player.info.buffer").into(), t!("player.info.secondsAhead", seconds = (ms + 500) / 1000)));
+        let ahead = t!("player.info.secondsAhead", seconds = (ms + 500) / 1000);
+        let value = network.map_or(ahead.clone(), |speed| format!("{ahead} · {speed}"));
+        out.push((t!("player.info.buffer").into(), value));
+    } else if let Some(speed) = network {
+        out.push((t!("player.info.network").into(), speed));
     }
 }
 
@@ -789,7 +809,7 @@ mod tests {
 
     #[test]
     fn a_live_channel_s_info_says_how_it_plays_and_what_this_tv_says() {
-        use pley_player::details::{DetailRow, PlaybackDetails};
+        use pley_player::details::PlaybackDetails;
 
         let video = "MPEG-2 1080p → H.264 1080p";
         let sent = FactBlock {
@@ -854,8 +874,36 @@ mod tests {
                 ("Encoder", "x264"),
                 ("Bitrate", "12 Mbps → 8.0 Mbps"),
                 ("Decoded", "1920×1080"),
+                ("Buffer", "2 s ahead · 48 Mbps"),
+            ]
+        );
+        // What an Xbox knows besides: who decodes the sound, and what the TV is sent.
+        let mut sounding = details.clone();
+        sounding.rows.insert(1, DetailRow { label: "Audio".into(), value: "EAC3 5.1".into() });
+        let xbox = EngineStats {
+            display: Some("3840×2160 at 50 Hz · SDR".into()),
+            audio_output: Some("Decoded by this Xbox".into()),
+            dropped_frames: Some(3),
+            total_frames: Some(4_210),
+            network_bps: None,
+            ..decoding.clone()
+        };
+        let lines = live_readout_lines(&sounding, &xbox);
+        assert_eq!(lines[2], ("Audio".into(), "EAC3 5.1 · Decoded by this Xbox".into()));
+        assert_eq!(
+            lines[5..].iter().map(|(l, v)| (l.as_str(), v.as_str())).collect::<Vec<_>>(),
+            [
+                ("Decoded", "1920×1080"),
+                ("Display", "3840×2160 at 50 Hz · SDR"),
+                ("Dropped", "3 of 4210"),
                 ("Buffer", "2 s ahead"),
             ]
+        );
+        // The network's speed has its own line until the buffer is known.
+        let unbuffered = EngineStats { buffered_ahead_ms: None, ..stats.clone() };
+        assert_eq!(
+            live_readout_lines(&details, &unbuffered).last().unwrap(),
+            &("TV network speed".into(), "48 Mbps".into())
         );
 
         // A video's This TV has the same facts.
