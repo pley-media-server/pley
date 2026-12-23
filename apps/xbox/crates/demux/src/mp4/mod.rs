@@ -47,6 +47,8 @@ struct Lane {
     label: Label,
     /// Which of the readers it reads from.
     reader: Option<usize>,
+    /// Whether it was passed over: its cursor stands where it was last read.
+    left: bool,
     /// The bytes of a frame of all channels, for sound that is plain numbers: its samples are as
     /// short as that, and are read many at once.
     frame: Option<u32>,
@@ -65,6 +67,14 @@ struct Defaults {
 impl Lane {
     fn ticks(&self, time: i64) -> Ticks {
         scaled(time, self.scale) + self.shift
+    }
+
+    /// Goes to the keyframe at or before a time.
+    fn go_to(&mut self, time: Ticks) {
+        let time = i128::from(time - self.shift) * i128::from(self.scale) / i128::from(SECOND);
+        let sample = self.table.keyframe_at(time.clamp(0, i128::from(i64::MAX / 4)) as i64);
+        self.cursor = Cursor::at(&self.table, sample);
+        self.left = false;
     }
 
     /// How many samples to read at once, and their bytes.
@@ -252,6 +262,7 @@ impl Movie {
             entry,
             label,
             reader: None,
+            left: false,
             frame,
             defaults,
         })
@@ -508,6 +519,8 @@ pub(crate) struct Mp4 {
     /// Where the fragments start, and their index once it was looked for.
     first: u64,
     index: Option<Index>,
+    /// When the sample that was read last is decoded.
+    now: Ticks,
 }
 
 impl Mp4 {
@@ -555,7 +568,7 @@ impl Mp4 {
         tracks.info.duration = movie.duration;
         let first = data.as_ref().map_or(after, Reader::position);
         let readers = vec![data.unwrap_or(reader)];
-        let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), first, index: None };
+        let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), first, index: None, now: 0 };
         if mp4.movie.fragmented {
             if let Some((body, end)) = segments {
                 mp4.keep_segments(&body, end);
@@ -674,9 +687,15 @@ impl Mp4 {
     /// come too far apart.
     fn step_table(&mut self, tracks: &mut Tracks) -> Result<bool> {
         let mut next: Option<(usize, Place, Ticks)> = None;
-        for (n, lane) in self.movie.lanes.iter().enumerate() {
+        for (n, lane) in self.movie.lanes.iter_mut().enumerate() {
             if !tracks.wants(lane.index) {
+                lane.left = true;
                 continue;
+            }
+            if lane.left {
+                // Chosen now: on from where the others are.
+                lane.go_to(self.now);
+                tracks.gap_in(lane.index);
             }
             let Some(place) = lane.cursor.place(&lane.table) else { continue };
             let time = lane.ticks(place.dts);
@@ -687,7 +706,8 @@ impl Mp4 {
                 next = Some((n, place, time));
             }
         }
-        let Some((n, place, _)) = next else { return Ok(false) };
+        let Some((n, place, now)) = next else { return Ok(false) };
+        self.now = now;
         self.movie.describe(n, place.description, tracks);
         let lane = &self.movie.lanes[n];
         let (count, size) = lane.together(&place);
@@ -901,9 +921,7 @@ impl Container for Mp4 {
                     true => UNSAID,
                     false => tracks.streams[lane.index].preroll,
                 };
-                let time = i128::from(from - back - lane.shift) * i128::from(lane.scale) / i128::from(SECOND);
-                let sample = lane.table.keyframe_at(time.clamp(0, i128::from(i64::MAX / 4)) as i64);
-                lane.cursor = Cursor::at(&lane.table, sample);
+                lane.go_to(from - back);
                 if Some(n) == video
                     && let Some(place) = lane.cursor.place(&lane.table)
                 {

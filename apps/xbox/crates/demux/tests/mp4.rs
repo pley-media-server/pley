@@ -237,6 +237,26 @@ fn tracks_far_apart_are_read_side_by_side() {
     seeks(name, &server, 0.0002);
 }
 
+/// Sound that is chosen on the way starts where the video is.
+#[test]
+fn another_sound_goes_on_with_the_video() {
+    let name = "mp4-h264.mp4";
+    let mut demuxer = play(name);
+    let (video, audio) = (videos(demuxer.info())[0].0, audios(demuxer.info())[0].0);
+    demuxer.select(Some(video), None);
+    let mut at = 0;
+    while at < ticks(1.5) {
+        at = demuxer.next().unwrap().unwrap().dts.unwrap();
+    }
+    demuxer.select(Some(video), Some(audio));
+    let samples = all(&mut *demuxer);
+    let sounds = of(&samples, audio);
+    assert!((sounds[0].pts - at).abs() < ticks(0.05), "{} with {}", seconds(sounds[0].pts), seconds(at));
+    assert!(sounds[0].discontinuity);
+    let whole = all(&mut *play(name));
+    assert!(of(&whole, audio).iter().rev().zip(sounds[1..].iter().rev()).all(|(a, b)| a == b));
+}
+
 #[test]
 fn each_track_by_itself() {
     for name in [
