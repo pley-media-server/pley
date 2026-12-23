@@ -87,7 +87,8 @@ impl TestApp {
         }
     }
 
-    fn key(&mut self, key: Key, pressed: bool) {
+    /// `key` goes down, or comes up.
+    pub fn key(&mut self, key: Key, pressed: bool) {
         self.frame(vec![InputEvent::Key(KeyEvent { key, pressed, repeat: false, code: 0 })]);
     }
 
@@ -106,16 +107,21 @@ impl TestApp {
         self.key(key, false);
     }
 
-    /// Holds `key` down for `secs`, repeating every 50 ms as a remote does, then lets it go.
+    /// Holds `key` down for `secs`, then lets it go.
     pub fn hold(&mut self, key: Key, secs: f64) {
         self.key(key, true);
+        self.repeat(key, secs);
+        self.key(key, false);
+        self.advance(0.15);
+    }
+
+    /// Lets `secs` pass with `key` down, repeating every 50 ms as a remote does.
+    pub fn repeat(&mut self, key: Key, secs: f64) {
         let end = self.time + secs;
         while self.time < end {
             self.advance(0.05);
             self.frame(vec![InputEvent::Key(KeyEvent { key, pressed: true, repeat: true, code: 0 })]);
         }
-        self.key(key, false);
-        self.advance(0.15);
     }
 
     /// Lets `secs` pass on the app's clock, drawing frames as it goes.

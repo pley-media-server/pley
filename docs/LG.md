@@ -318,6 +318,9 @@ of the libraries only while the banner features titles
   same ring and bold name, and OK on it plays it, as Play does. Another
   episode's page takes this one's place, so Back goes to the show, where
   the first was opened from.
+- Over the episodes, the title and metadata at the top follow the episode in
+  focus at once, and where a held key lands. On the seasons they are the
+  show's, with no summary.
 - The two seasons on each side of the one shown have their episodes loaded
   ahead, one at a time, the next season's first, so they show with the
   season. Nothing is loaded ahead while a key is held.

@@ -48,6 +48,8 @@ const HERO_TOP: f32 = 52.0;
 const TITLE_BOX: f32 = 72.0;
 /// The text column's width: x 96 to 560.
 const TEXT_W: f32 = theme::TEXT_COLUMN_END - theme::GUTTER;
+/// How wide the title's lines are, the hero's and the info block's (`HeroColumn`).
+const TITLE_W: f32 = 640.0;
 /// The seasons' line, their tabs' or their posters' (`TabsTop`); under tabs, while focus is in the
 /// episodes too.
 const TABS_TOP: f32 = 218.0;
@@ -159,7 +161,7 @@ impl Data {
     }
 }
 
-/// What the info block says of an episode focus rests on: its metadata line in place of the page's,
+/// What the info block says of the episode in focus: its metadata line in place of the page's,
 /// and "Season 2 · Episode 5" under its title.
 struct EpisodeInfo {
     meta: Meta,
@@ -2069,14 +2071,30 @@ fn skeleton(ui: &mut Ui) {
     }
 }
 
-/// The info block over the page once focus leaves the hero (`InfoBlock`).
-fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &EpisodeInfo)>, visible: bool) {
+/// What the info block says under the page's title.
+#[derive(Clone, Copy)]
+enum About<'a> {
+    /// The page's own metadata line and summary, by the rows under the episodes.
+    Title,
+    /// The page's metadata line alone, on the seasons: neither the show's summary nor an episode of
+    /// the season focus has left.
+    Seasons,
+    /// The episode in focus.
+    Episode(&'a TileData, &'a EpisodeInfo),
+}
+
+/// The info block over the page once focus leaves the hero (`InfoBlock`). The title has the hero's
+/// room for it; the rest keeps to the text column.
+fn info_block(ui: &mut Ui, id: Id, m: &Model, about: About, visible: bool) {
     InfoBlock::show(ui, id, visible, |ui| {
         let r = InfoBlock::RECT;
         let mut y = r.y;
-        y += ui.text(Point::new(r.x, y), &m.hero_title, &theme::HERO_TITLE, &TextOpts::line(r.w), theme::fg()).h;
+        y += ui.text(Point::new(r.x, y), &m.hero_title, &theme::HERO_TITLE, &TextOpts::line(TITLE_W), theme::fg()).h;
         y += 10.0;
-        let episode = episode.and_then(|(e, info)| Some((e.item.as_ref()?, info)));
+        let episode = match about {
+            About::Episode(e, info) => e.item.as_ref().map(|e| (e, info)),
+            About::Title | About::Seasons => None,
+        };
         // An episode's own line in place of the page's: its air date, runtime and rating.
         let meta = match episode {
             Some((_, info)) => meta_line_rated(&info.meta, m.meta.content_rating.as_deref()),
@@ -2097,7 +2115,7 @@ fn info_block(ui: &mut Ui, id: Id, m: &Model, episode: Option<(&TileData, &Episo
                 }
             }
             None => {
-                if let Some(s) = &m.summary {
+                if let Some(s) = m.summary.as_ref().filter(|_| matches!(about, About::Title)) {
                     ui.text(Point::new(r.x, y + 8.0), s, &theme::BODY, &summary_opts, theme::summary());
                 }
             }
@@ -2314,19 +2332,21 @@ impl Screen for ItemScreen {
                 view.reading.clear();
             }
 
-            // The info block follows the episode focus rests on.
-            if view.focused_episode != view.info_episode && ui.rested() {
+            // The info block follows the episode in focus at once, since the page holds what it says
+            // of each; under a held key it waits for the one the key lands on.
+            if view.focused_episode != view.info_episode && (view.info_episode.is_none() || !ui.holding()) {
                 view.info_episode = view.focused_episode;
             }
             let area = sections.get(view.column.section).map_or(HERO, |s| s.key);
-            let episode = match (&m.seasons, area) {
-                (Some(s), EPISODES) => view.info_episode.and_then(|i| {
-                    let tile = s.episodes.as_ref()?.get(i)?;
-                    Some((tile, s.info.get(i)?))
-                }),
-                _ => None,
+            let about = match (&m.seasons, area) {
+                (Some(s), EPISODES) if ui.focused_in(ids.tabs).is_none() => view
+                    .info_episode
+                    .and_then(|i| Some((s.episodes.as_ref()?.get(i)?, s.info.get(i)?)))
+                    .map_or(About::Seasons, |(tile, info)| About::Episode(tile, info)),
+                (_, SEASONS | EPISODES) => About::Seasons,
+                _ => About::Title,
             };
-            info_block(ui, root.with("info"), m, episode, area != HERO && view.reading.is_empty());
+            info_block(ui, root.with("info"), m, about, area != HERO && view.reading.is_empty());
         }
         if let Some(target) = prefetch {
             self.prefetch(target, cx);
