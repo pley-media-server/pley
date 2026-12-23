@@ -17,8 +17,12 @@ use crate::{AudioCodec, Error, FAR, Result, SECOND, Ticks, Track, search};
 const MAX_MOVIE: u64 = 256 << 20;
 /// A fragment's index: a fragment is seconds long.
 const MAX_FRAGMENT: u64 = 16 << 20;
-/// Where a file in fragments holds its last: the length of a file that doesn't say it.
-const TAIL: u64 = 8 << 20;
+/// Where a file in fragments holds its last, which tells the length of a file that doesn't say it:
+/// how much of its end is read first, and at most.
+const TAIL: u64 = 512 << 10;
+const MAX_TAIL: u64 = 8 << 20;
+/// How many boxes are looked at between `moov` and the first fragment, and for the last one.
+const MAX_BETWEEN: usize = 32;
 /// More samples in one fragment than any holds, and those that are kept: of sound that is plain
 /// numbers many are read as one.
 const MAX_SAMPLES: usize = 1 << 22;
@@ -588,23 +592,60 @@ impl Mp4 {
         let in_table = !movie.fragmented || movie.mixed;
         let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), in_table, first, index: None, now: 0 };
         if mp4.movie.fragmented {
-            if let Some((body, end)) = segments {
-                mp4.keep_segments(&body, end);
+            match segments {
+                Some((body, end)) => mp4.keep_segments(&body, end),
+                None => mp4.find_segments()?,
             }
-            if tracks.info.duration.is_none() {
+            if mp4.movie.duration.is_none() {
+                // Where the server can't be read from here, the length stays unknown.
+                let _ = mp4.find_index();
                 let listed = mp4.movie.mixed.then(|| mp4.movie.listed());
-                tracks.info.duration = mp4.last_time().max(listed);
+                mp4.movie.duration = mp4.last_time().max(listed);
             }
+            tracks.info.duration = mp4.movie.duration;
         }
         Ok((mp4, tracks))
     }
 
-    /// Keeps the index a `sidx` box (which ends at `end`) gives, when it is one of all the file.
+    /// Reads the boxes between `moov` and the first fragment: one may be an index.
+    fn find_segments(&mut self) -> Result<()> {
+        for _ in 0..MAX_BETWEEN {
+            let reader = &mut self.readers[0];
+            let at = reader.position();
+            let Some((_, name, head, Some(size))) = box_header(reader.peek(16)?) else { break };
+            let (name, after) = (*name, at.saturating_add(size));
+            if [b"moof", b"mdat"].contains(&&name) || size < head as u64 {
+                break;
+            }
+            if &name == b"sidx" && size <= MAX_FRAGMENT {
+                reader.consume(head);
+                let body = reader.read(size - head as u64, MAX_FRAGMENT)?;
+                self.keep_segments(&body, after);
+            }
+            self.readers[0].seek(after);
+            self.first = after;
+        }
+        Ok(())
+    }
+
+    /// Keeps the index a `sidx` box (which ends at `end`) gives, when it is one of all the file: the
+    /// video's, or that of another track until there is one.
     fn keep_segments(&mut self, body: &[u8], end: u64) {
-        let Some((fragments, until)) = segment_index(body, end) else { return };
-        let whole = self.movie.duration.is_none_or(|d| until > d - d / 10);
+        let Some(Segments { id, mut fragments, until, end }) = segment_index(body, end) else { return };
+        let lane = self.movie.lanes.iter().find(|lane| lane.id == id);
+        if self.index.is_some() && !lane.is_some_and(|lane| lane.video) {
+            return;
+        }
+        // It counts as the samples do, before the track's edit list.
+        let shift = lane.map_or(0, |lane| lane.shift);
+        let until = until.saturating_add(shift);
+        let whole = match self.readers[0].len() {
+            Some(len) => (len - len / 10..=len).contains(&end),
+            None => self.movie.duration.is_some_and(|d| until > d - d / 10),
+        };
         if whole {
-            self.movie.duration = self.movie.duration.or(Some(until));
+            fragments.iter_mut().for_each(|(time, _)| *time = time.saturating_add(shift));
+            self.movie.duration = self.movie.duration.or(Some(until).filter(|end| (1..FAR).contains(end)));
             self.index = Some(Index { fragments });
         }
     }
@@ -661,14 +702,45 @@ impl Mp4 {
         found
     }
 
-    /// The end of the last fragment, for a file that doesn't say how long it is.
+    /// When the last fragment ends: of the last one the index names, else of those in the end of the
+    /// file.
     fn last_time(&self) -> Option<Ticks> {
         let mut reader = self.readers[0].another();
         let len = reader.len()?;
-        reader.seek(len.saturating_sub(TAIL).max(self.first));
         let mut last = None;
-        while let Ok(Some((_, time, moof))) = self.next_fragment(&mut reader, len) {
-            last = Some(time.saturating_add(self.movie.fragment_length(&moof)));
+        let ends = |time: Ticks, moof: &[u8]| Some(time.saturating_add(self.movie.fragment_length(moof)));
+        if let Some((_, at)) = self.index.as_ref().and_then(|index| index.fragments.last()) {
+            reader.seek(*at);
+            for _ in 0..MAX_BETWEEN {
+                let at = reader.position();
+                let Some((_, name, head, Some(size))) = box_header(reader.peek(16).ok()?) else { break };
+                let (fragment, after) = (name == b"moof", at.saturating_add(size));
+                if size < head as u64 {
+                    break;
+                }
+                if fragment && size <= MAX_FRAGMENT {
+                    reader.consume(head);
+                    let moof = reader.read(size - head as u64, MAX_FRAGMENT).ok()?;
+                    last = self.movie.fragment_time(&moof).and_then(|time| ends(time, &moof));
+                }
+                if last.is_some() || after >= len {
+                    break;
+                }
+                reader.seek(after);
+            }
+        }
+        let mut tail = TAIL;
+        while last.is_none() && tail <= MAX_TAIL {
+            let from = len.saturating_sub(tail).max(self.first);
+            reader.seek(from);
+            while let Ok(Some((_, time, moof))) = self.next_fragment(&mut reader, len) {
+                last = ends(time, &moof);
+            }
+            // All of it was read.
+            if from == self.first {
+                break;
+            }
+            tail *= 4;
         }
         last.filter(|end| *end < FAR)
     }
@@ -911,13 +983,20 @@ fn read_piece(movie: &Movie, piece: &Piece, reader: &mut Reader, tracks: &mut Tr
     Ok(())
 }
 
-/// Reads a `sidx` box that ends at `end`: when each fragment starts and where, and the end of the
-/// last one.
-fn segment_index(body: &[u8], end: u64) -> Option<(Vec<(Ticks, u64)>, Ticks)> {
+/// What a `sidx` box says: of which track it is, when each fragment starts and where, and when and
+/// where the last one ends.
+struct Segments {
+    id: u32,
+    fragments: Vec<(Ticks, u64)>,
+    until: Ticks,
+    end: u64,
+}
+
+/// Reads a `sidx` box that ends at `end`.
+fn segment_index(body: &[u8], end: u64) -> Option<Segments> {
     let mut b = Bytes::new(body);
     let wide = b.u32()? >> 24 == 1;
-    b.skip(4)?;
-    let scale = b.u32()?;
+    let (id, scale) = (b.u32()?, b.u32()?);
     let (start, first) = if wide { (b.u64()?, b.u64()?) } else { (u64::from(b.u32()?), u64::from(b.u32()?)) };
     b.skip(2)?;
     let mut time = i64::try_from(start).ok()?;
@@ -933,7 +1012,7 @@ fn segment_index(body: &[u8], end: u64) -> Option<(Vec<(Ticks, u64)>, Ticks)> {
         time = time.checked_add(i64::from(length))?;
         at = at.checked_add(u64::from(size))?;
     }
-    Some((fragments, scaled(time, scale)))
+    Some(Segments { id, fragments, until: scaled(time, scale), end: at })
 }
 
 impl Container for Mp4 {

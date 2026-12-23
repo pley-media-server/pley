@@ -125,13 +125,45 @@ fn fragments() {
         let mut demuxer = play(name);
         let info = demuxer.info().clone();
         let length = seconds(info.duration.unwrap());
-        assert!((2.95..3.05).contains(&length), "{name}: {length}");
+        // The one with an index of segments has no edit list: its video starts and ends 83 ms later.
+        let late = if name == "fmp4-sidx.mp4" { 0.0834 } else { 0.0 };
+        assert!((2.95..3.05).contains(&(length - late)), "{name}: {length}");
         let (video, v) = videos(&info)[0];
         assert_eq!((v.codec, v.width, v.height), (VideoCodec::H264, 128, 72));
         assert_eq!(v.fps, Some((24000, 1001)), "{name}");
         let samples = all(&mut *demuxer);
         same(name, &of(&samples, video), &packets(name, 0), v.header.len(), 0);
         same(name, &of(&samples, audios(&info)[0].0), &packets(name, 1), 0, 0);
+    }
+}
+
+/// An index of all the fragments saves looking for them, at the end of the file or anywhere in it.
+#[test]
+fn an_index_before_the_fragments() {
+    let name = "fmp4-sidx.mp4";
+    let mut data = read(name);
+    let find = |what: &[u8]| (0..data.len()).filter(|at| data[*at..].starts_with(what)).collect::<Vec<_>>();
+    let (indexes, last) = (find(b"sidx"), *find(b"mdat").last().unwrap() - 4);
+    // The last fragment is a large one.
+    let more = 8 << 20;
+    for at in [last].into_iter().chain(indexes.iter().map(|at| at + 36 + 5 * 12)) {
+        let size = u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) + more;
+        data[at..at + 4].copy_from_slice(&size.to_be_bytes());
+    }
+    data.resize(data.len() + more as usize, 0);
+    let server = Arc::new(Server::with(name, data.clone()));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert_eq!(server.request_count(), 1);
+    demuxer.seek(ticks(2.6)).unwrap();
+    assert!(server.request_count() <= 2);
+    seeks(name, &server, 0.0002);
+    // One of the first half alone isn't used, nor one that goes on past the end of the file.
+    for (at, value) in [(34, &[0, 3][..]), (36, &[0x7F; 4])] {
+        let mut odd = data.clone();
+        for from in &indexes {
+            odd[from + at..from + at + value.len()].copy_from_slice(value);
+        }
+        seeks(name, &Arc::new(Server::with(name, odd)), 0.0002);
     }
 }
 
