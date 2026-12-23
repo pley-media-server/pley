@@ -791,6 +791,19 @@ mod tests {
     }
 
     #[test]
+    fn a_part_is_listed_under_its_book_and_opens_it() {
+        let e = entry(ItemKind::Part, |i| {
+            i.title = "Part 3".into();
+            i.parent_id = Some(9);
+            i.parent_title = Some("The Salt Road".into());
+        });
+        let row = history_row(&e, 1_000);
+        assert_eq!((row.title.as_str(), row.subtitle.as_str()), ("The Salt Road", "Part 3"));
+        assert_eq!(row.opens, Route::Book { id: 9 });
+        assert!(row.square);
+    }
+
+    #[test]
     fn a_movie_shows_its_year() {
         let row = history_row(&entry(ItemKind::Movie, |i| i.year = Some(1999)), 1_000);
         assert_eq!((row.title.as_str(), row.subtitle.as_str()), ("Pilot", "1999"));

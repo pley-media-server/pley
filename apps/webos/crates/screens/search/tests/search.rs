@@ -38,7 +38,11 @@ impl App {
 
     /// The app, after `before` has had the store and the server's address.
     fn with(before: impl FnOnce(&Store, &str)) -> App {
-        let server = FixtureServer::start_with(Options { scan_every: None, ..Options::default() }).unwrap();
+        App::on(Options::default(), before)
+    }
+
+    fn on(options: Options, before: impl FnOnce(&Store, &str)) -> App {
+        let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
         let device = Arc::new(FakeDevice::new(|| Box::new(NullEngine::default()) as Box<dyn PlayerEngine>));
         let store = Store::open(device.data_dir().join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
@@ -257,6 +261,17 @@ fn opening_a_result_keeps_the_query_and_back_returns_to_the_results() {
     app.press(Key::Back);
     assert!(matches!(app.top(), Route::Search { .. }));
     assert!(app.says("Movies"), "the results are still there");
+}
+
+#[test]
+fn a_book_found_shows_among_the_books_and_opens_its_page() {
+    let mut app = App::on(Options { audiobooks: true, ..Options::default() }, |_, _| {});
+    app.type_text("salt road");
+    app.shows("The Salt Road");
+    assert!(app.says("Audiobooks") && app.says("Mira Voss"));
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    assert_eq!(app.top(), &Route::Book { id: ids::BOOK });
 }
 
 #[test]

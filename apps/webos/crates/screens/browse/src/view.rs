@@ -389,6 +389,8 @@ mod tests {
             sorts_for(LibraryKind::Music),
             &[LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed]
         );
+        let books = [LibrarySort::Title, LibrarySort::Year, LibrarySort::Added];
+        assert_eq!(sorts_for(LibraryKind::Audiobooks), &books);
         assert_eq!(sort_label(LibrarySort::UserRating), "Your rating");
     }
 
@@ -419,6 +421,7 @@ mod tests {
         assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections)), LibraryTab::Collections);
         assert_eq!(opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended)), LibraryTab::Library);
         assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections)), LibraryTab::Library);
+        assert_eq!(tabs_for(LibraryKind::Audiobooks), music);
         assert_eq!(see_all_sort("recently_added:1"), Some(LibrarySort::Added));
         assert_eq!(see_all_sort("top_rated:1"), Some(LibrarySort::Rating));
         assert_eq!(see_all_sort("continue_watching:1"), None);
@@ -430,6 +433,8 @@ mod tests {
         assert_eq!(count_label(1, LibraryKind::Shows, None), "1 show");
         assert_eq!(count_label(23, LibraryKind::Movies, Some(1500)), "23 of 1,500 movies");
         assert_eq!(count_label(12, LibraryKind::Music, None), "12 artists");
+        assert_eq!(count_label(1, LibraryKind::Audiobooks, None), "1 book");
+        assert_eq!(count_label(2, LibraryKind::Audiobooks, Some(40)), "2 of 40 books");
         assert_eq!(collections_label(1), "1 collection");
         assert_eq!(collections_label(12), "12 collections");
         assert_eq!(collection_count(3, Some(LibraryKind::Shows)), "3 shows");
@@ -537,7 +542,8 @@ mod tests {
             ..default_view()
         };
         assert_eq!(fit(odd, LibraryKind::Movies), default_view());
-        assert_eq!(fit(both, LibraryKind::Music), default_view());
+        assert_eq!(fit(both.clone(), LibraryKind::Music), default_view());
+        assert_eq!(fit(both, LibraryKind::Audiobooks), default_view());
         // Chosen values are named by their labels, never their tokens.
         let labels: Vec<&str> = ResolutionFilter::ALL.iter().map(|r| resolution_label(*r)).collect();
         assert_eq!(labels, ["4K", "1080p", "720p", "SD", ""]);

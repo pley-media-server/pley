@@ -802,6 +802,12 @@ mod tests {
         let c = e.top.iter().find(|e| e.id == "collections").unwrap();
         assert_eq!(c.route, Route::Collections { library_id: Some(8) });
         assert_eq!(e.top.iter().find(|e| e.id == "library:7").unwrap().icon, Icon::Music);
+        // Nor audiobooks, which have none either.
+        let libs = [lib(6, LibraryKind::Audiobooks), lib(7, LibraryKind::Music), lib(8, LibraryKind::Movies)];
+        let e = rail_entries(&libs, false, false, None, false);
+        let c = e.top.iter().find(|e| e.id == "collections").unwrap();
+        assert_eq!(c.route, Route::Collections { library_id: Some(8) });
+        assert_eq!(e.top.iter().find(|e| e.id == "library:6").unwrap().icon, Icon::BookHeadphones);
         // No libraries: no Collections either.
         assert_eq!(ids(&rail_entries(&[], false, false, None, false)), ["search", "home", "playlists"]);
     }
