@@ -989,7 +989,8 @@ struct RecRow {
     kind: TileKind,
     cells: Vec<Cell>,
     see_all: Option<SeeAll>,
-    continue_watching: bool,
+    /// Its titles can be taken out of it: Continue Watching, and Continue Listening.
+    removes: bool,
     /// Where the row is scrolled and focused, kept when the rows come again.
     state: RowState,
 }
@@ -1068,7 +1069,7 @@ impl RecommendedTab {
             .into_iter()
             .filter(|h| !h.items.is_empty())
             .map(|hub| {
-                let continue_watching = hub.continue_watching();
+                let (continue_watching, continue_listening) = (hub.continue_watching(), hub.continue_listening());
                 let see_all = see_all_of(&hub);
                 let kind = if continue_watching {
                     TileKind::Landscape
@@ -1089,7 +1090,7 @@ impl RecommendedTab {
                     title: hub.title,
                     kind,
                     cells,
-                    continue_watching,
+                    removes: continue_watching || continue_listening,
                 }
             })
             .collect();
@@ -1190,7 +1191,7 @@ impl RecommendedTab {
                     };
                 }
                 if let Some(cell) = r.actions.and_then(|k| row.cells.get(k)) {
-                    cx.tile_actions(cell.item.id, row.continue_watching);
+                    cx.tile_actions(cell.item.id, row.removes);
                 }
                 if let Some(k) = r.focused.filter(|k| *k < row.cells.len()) {
                     focused_at = Some((i, k));
