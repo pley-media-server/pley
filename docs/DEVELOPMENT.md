@@ -221,6 +221,7 @@ after on the pull request's. Each app is captured its own way:
 | Kodi | Kodi's own (the `screenshot` action); [KODI.md](KODI.md) has the setting that keeps the whole screen drawn |
 | Roku | The developer page's Utilities → Screenshot, of a sideloaded app; a video's picture doesn't come out |
 | LG | The simulator writes the frame as PNG: `cargo run -- --fixtures --keys "<keys>" --screenshot shot.png` in `apps/webos`, with `--screenshot-after <ms>` for a playing video ([LG.md](LG.md#the-simulator)); the simulator's player draws no picture, so a video's place stays empty |
+| Xbox | `cargo xtask install --debug -- --fixtures --keys "<keys>" --screenshot shot.png` in `apps/xbox`, then start Pley: it writes the frame into its `LocalState` folder ([XBOX.md](XBOX.md#on-a-computer)); the LG simulator with `--xbox` draws the same screens |
 | Samsung web app | A photo of the screen |
 
 `scripts/mark-screenshot.mjs` marks where to look, in the screenshot's own

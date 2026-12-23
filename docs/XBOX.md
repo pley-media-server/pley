@@ -1,0 +1,313 @@
+# Pley for Xbox
+
+A native app for Xbox One and Xbox Series consoles, in `apps/xbox` (paths
+below are relative to it). Its screens are those of the
+[LG TV app](LG.md), which follow the [Android TV app](ANDROID.md): the same
+960×540 layout, focus and player. It is written in Rust for the Universal
+Windows Platform, draws everything itself with Direct3D 11, and reads each
+video and song itself for the console's own decoders, which show HDR10 and
+Dolby Vision. Over the network, the app talks only to the Pley server.
+
+[LG.md](LG.md) describes what both apps do: sign-in, languages, themes,
+Live TV, requests, the remote and casts. This page describes what is
+different on an Xbox.
+
+- [Install](#install)
+- [Using it](#using-it)
+- [What an Xbox plays](#what-an-xbox-plays)
+- [How it works](#how-it-works)
+- [Data and logs](#data-and-logs)
+- [Building and testing](#building-and-testing)
+- [Publishing](#publishing)
+- [Known limits](#known-limits)
+
+## Install
+
+A console in Developer Mode installs the package attached to an Xbox
+release, `pley-xbox-<version>.msixbundle`, or one you build
+([Tasks](#tasks)). In Developer Mode a console runs no games or apps from
+the Store: Dev Home, its first page, has **Leave Dev Mode** to go back.
+
+1. On the console, install **Xbox Dev Mode** from the Store and open it. It
+   shows a code.
+2. Register a developer account in Microsoft's
+   [Partner Center](https://partner.microsoft.com/dashboard), and enter the
+   code at
+   [partner.microsoft.com/xboxconfig/devices](https://partner.microsoft.com/xboxconfig/devices).
+3. Back in Xbox Dev Mode, choose **Switch and restart**. The console starts
+   in Dev Home.
+4. In Dev Home, open **Remote Access Settings**, turn on **Enable Xbox
+   Device Portal**, and set a user name and password. Dev Home shows the
+   portal's address.
+5. Open the address in a browser on the same network. The portal's
+   certificate is the console's own, so the browser warns first. Under
+   **My games & apps**, choose **Add**, pick the package and start the
+   installation. It needs nothing else beside it.
+6. Pley is in Dev Home's list. Start it with A.
+
+Installing a newer package replaces the app and keeps its data.
+
+## Using it
+
+### Controller
+
+| Button | What it does |
+|---|---|
+| D-pad, left stick | Move focus. Held, it moves on by itself |
+| A | Chooses. Held on a title, opens its actions |
+| B | Closes what the page has open, then goes back. On a first page it opens the rail, and from the open rail it leaves the app, as on every Xbox app |
+| X | Plays or pauses |
+| Y | Opens Search |
+| Menu | A title's actions |
+| View | Opens and closes the rail |
+| Left and right trigger | A page up or down |
+| Left and right bumper | A page left or right; in the guide, two hours back or on |
+
+In a player:
+
+| Button | What it does |
+|---|---|
+| Triggers | Go back and on, as ◀◀ and ▶▶ do on a TV's remote |
+| Bumpers | The previous or next episode or song; on Live TV, a channel down or up |
+| View | The controls; on Live TV, the channel list |
+
+While Pley's own keyboard is open, X deletes and Y types a space. The globe
+key opens the Xbox's keyboard, which writes every language.
+
+A media remote and a USB keyboard work too: the arrows, Enter, Escape or
+Backspace (Back; Backspace deletes while typing), the menu key, the space
+bar and the media keys.
+
+### Where the interface is
+
+The rail's icons and everything to read keep inside the part of the screen
+that every TV shows. Backdrops and video fill the screen.
+
+### Settings
+
+They are the [LG TV app's](LG.md), with what the console adds or leaves out:
+
+- **Audio delay**, in the player's Audio panel: up to 5 s either way in
+  steps of 50 ms, for the title playing.
+- **Match refresh rate** (Settings → Playback): the TV shows the video at
+  its own frame rate.
+- **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
+  are for a receiver that takes them from the console.
+- **Language**: Automatic is the console's own language.
+
+### Leaving and coming back
+
+Pley asks for the memory and the decoder that 4K and HDR need, and a console
+gives them to an app only when no game runs. Starting Pley closes the game,
+and starting a game closes Pley, so its music doesn't play on behind a game.
+
+If the console ended Pley while a video or channel played, the next start
+opens it again where it was, never past a PIN.
+
+## What an Xbox plays
+
+The app reports what the console decodes and what the TV shows
+([version 2](API.md#version-2)), and the server converts the rest
+([QUALITY.md](QUALITY.md)). Settings → Diagnostics shows the report.
+
+- **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, and the server's HLS.
+  The app reads them itself. The server repackages the others.
+- **Video:** H.264 on every console. HEVC, 4K and HDR from the Xbox One S
+  on; the first Xbox One plays up to 1080p without HDR. VP9 and AV1 where
+  the console decodes them.
+- **HDR10** as it is, on a TV that shows it.
+- **Dolby Vision** profiles 5, 7 and 8, on a console and a TV that show it.
+  A profile 7 disc's enhancement layer isn't used. Without Dolby Vision,
+  profiles 7 and 8 show as HDR10, and the server converts profile 5.
+- **HDR10+** files show as HDR10: an Xbox has no HDR10+ output.
+- **HLG** is converted: an Xbox has no HLG output.
+- **Sound:** AAC, AC-3, E-AC-3, MP3, FLAC, Opus and PCM are decoded or passed
+  to a receiver, as the console's own sound settings say. TrueHD and DTS
+  only pass through, to a receiver that takes them. The server converts
+  them otherwise.
+- **Subtitles:** the app draws them all, as on LG.
+
+A change of quality or of audio track keeps the picture on screen until the
+new stream plays, so Automatic goes both down and back up
+([QUALITY.md](QUALITY.md)). A file that drops over 1 % of its frames in 10
+seconds, or 10 in a row, is converted instead.
+
+## How it works
+
+- **The window.** A `CoreWindow`, without XAML. Windows composes two layers
+  on it: the video's surface, and over it the interface, transparent where
+  the picture shows. The video never passes through the app's own drawing,
+  so it keeps its resolution and its HDR (`crates/uwp/src/stage.rs`).
+- **Drawing.** The shared renderer on Direct3D 11 (`crates/d3d`): the
+  960×540 dp canvas, at the size of the console's surface. It draws only
+  when something changes.
+- **Playing.** `crates/demux` reads the file from the server with byte
+  ranges and hands its samples to Windows' `MediaPlayer`, which decodes and
+  shows them. The console's own file readers don't tell the display about
+  Dolby Vision, read Matroska slowly over a network, and don't say how much
+  they hold.
+- **Store rules.** The app runs in an app container and calls only the
+  functions Windows offers there. Rust's standard library calls a few
+  others; `crates/app/src/shims.rs` makes those from allowed ones, and
+  `cargo xtask check` reads the binary for any that is left.
+- **The network** and sign-in are [LG's](LG.md#how-it-works). The app says
+  `pleyXbox/<version> (Xbox OS <build>; <model>)` as its User-Agent and
+  signs in with a code as Pley for Xbox, which the server has to know: an
+  older server says so.
+
+| Folder | What |
+|---|---|
+| `crates/app` | The binary `pley-xbox`, and its list of screens |
+| `crates/uwp` | The console: the window, the controller, the device, the player |
+| `crates/d3d` | The renderer's Direct3D 11 side |
+| `crates/demux` | Reads videos and songs into samples |
+| `package` | The manifest, the pictures and the Store's identity |
+| `xtask` | The build, its checks, the notices and the packages |
+
+Everything else is in `../webos/crates` ([the list](LG.md#how-it-works)).
+
+### The package
+
+`package/AppxManifest.xml` asks for:
+
+| Capability | Why |
+|---|---|
+| `internetClient` | A server reached over the internet |
+| `privateNetworkClientServer` | A server on the same network, and finding it |
+| `hevcPlayback` | 4K, HDR and 3.25 GB of memory. Restricted: the Store wants a reason |
+
+It runs on consoles from system version 10.0.19041 and names the ten
+languages of `../webos/crates/i18n/locales`. The pictures in
+`package/pictures` are drawn by `bun scripts/render-icons.mjs` at the
+repository's root, from Pley's mark.
+
+## Data and logs
+
+Windows gives the app two folders, which it deletes with the app.
+`LocalState` holds the servers, sign-ins, settings and what the screens last
+showed, as [on LG](LG.md#data-and-logs), and `LocalCache` the pictures.
+**Settings → Sign out → Delete all local data** forgets them all.
+
+The log is `LocalState\logs\pley.log`, without tokens, codes or keyed
+addresses, as on LG. In Developer Mode, the Device Portal's File explorer
+has it.
+
+## Building and testing
+
+`apps/xbox` is a Cargo workspace of its own (Rust 1.95 or newer). It builds
+on Windows with the MSVC build tools and the Windows SDK. Run cargo there,
+from PowerShell: `.cargo/config.toml` applies only there.
+
+```powershell
+cargo test --workspace
+cargo clippy --workspace --all-targets
+cargo fmt --all
+cargo xtask install --debug -- --fixtures   # the app on this computer, with the fake server
+```
+
+The shared crates' tests run in `apps/webos`. Its simulator shows the
+screens as an Xbox does with `--xbox` ([LG.md](LG.md#the-simulator)).
+
+### On a computer
+
+`cargo xtask install` registers the app from `out/computer`, without a
+package or a certificate, once Developer Mode is on in Windows' settings.
+Pley is then in the Start menu, and the keyboard or a controller works it.
+`cargo xtask uninstall` takes it off with its data.
+
+A `--debug` build takes the [simulator's options](LG.md#the-simulator) after
+`--`. Its pictures (`--screenshot home.png`) go into `LocalState`. An app
+container can't reach the computer it runs on, so `--fixtures` starts the
+fake server inside the app; a real server has to be on another computer.
+
+### Tasks
+
+| Task | What |
+|---|---|
+| `cargo xtask build` | The release binary, with this machine's folders replaced in the paths it records. Its symbols are beside it (`pley_xbox.pdb`) |
+| `cargo xtask check` | Every crate has a license `deny.toml` allows. The manifest has the app's version and languages, asks for nothing more than the app uses, and has every picture in every size. The binary is marked as Store apps are, calls only functions the Store allows, holds no path of the build machine and weighs at most 24 MiB. `--licenses-only` does the first alone |
+| `cargo xtask package` | `out/pley-xbox-<version>.msixbundle`, and the Store's upload once the app has its identity there |
+| `cargo xtask install`, `uninstall` | The app on this computer |
+| `cargo xtask licenses` | `out/NOTICES.txt`, which the app shows under Settings → About |
+| `cargo xtask apis` | `xtask/apis.txt`: the functions the Store allows of the libraries the app calls, from the certification kit's list. `check` uses the kit's own list where it is installed, and this file elsewhere |
+
+`package` signs the bundle with a certificate it makes, whose key it deletes
+at once. `--certificate <file.pfx>` signs with another, its password in
+`XBOX_CERTIFICATE_PASSWORD`. Its subject has to be the manifest's `Publisher`.
+
+The [Windows App Certification Kit](https://learn.microsoft.com/windows/uwp/debug-test-perf/windows-app-certification-kit)
+runs the Store's own first tests. It needs an administrator's prompt, and
+tests the app that `cargo xtask install` registered:
+
+```powershell
+$app = Get-AppxPackage app.pley.xbox
+& "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" test -packagefullname $app.PackageFullName -reportoutputpath report.xml
+```
+
+## Publishing
+
+The app is the `xbox` unit in [RELEASING.md](RELEASING.md). Its version is
+in `crates/app/Cargo.toml` and, with a fourth number that is always 0, in
+`package/AppxManifest.xml`; `bun scripts/version.mjs set xbox <version>`
+sets both.
+
+`.github/workflows/xbox.yml` checks, tests and packs every change. It keeps
+the packages (`xbox-package`) and the symbols (`xbox-symbols`), which turn a
+crash's addresses into names. A release attaches the bundle, and the Store's
+upload once there is one.
+
+### The first submission
+
+The first one is made by hand in Partner Center.
+
+1. Reserve the name, and copy the three values of **Product identity** into
+   `package/store.json`: `name` (Package/Identity/Name), `publisher`
+   (Package/Identity/Publisher) and `publisherDisplayName`. From then on,
+   `cargo xtask package` also makes `out/pley-xbox-<version>.msixupload`.
+2. Release `xbox:1.0.0`: the Store takes no version below 1.0.0.
+3. Upload the `.msixupload` under **Packages**, for the Xbox device family.
+   It isn't signed: the Store signs what it hands out.
+4. Fill in the rest:
+
+| Page | What |
+|---|---|
+| Submission options | Why the app asks for `hevcPlayback`: it plays its users' own videos in 4K, HDR10 and Dolby Vision |
+| Notes for certification | The address of a server that testers can reach, which stays up during certification, and how to sign in to it with a code. The Store refuses an app whose testers can't get past sign-in ([policy](https://learn.microsoft.com/windows/apps/publish/store-policies) 10.3) |
+| Description, in each language | Opens by saying that the app needs a Pley server of one's own (10.2.4) |
+| Privacy policy | [PRIVACY.md](../PRIVACY.md)'s address (10.5.1) |
+| Age ratings | The IARC questionnaire: the app plays what its user has, and offers nothing of its own (11.11) |
+| Store listing | A screenshot from 1920×1080 to 3840×2160, a 720×1080 poster and a 1080×1080 box art with the name on them; better with four screenshots and a 1920×1080 picture without words |
+
+### Later submissions
+
+The Xbox workflow can prepare them. With the repository's variable
+`XBOX_STORE_ID` (the product's Store ID) and the secrets
+`XBOX_STORE_TENANT_ID`, `XBOX_STORE_SELLER_ID`, `XBOX_STORE_CLIENT_ID` and
+`XBOX_STORE_CLIENT_SECRET`, from an app registration that Partner Center has
+as a user, a release leaves the new package there as a draft, which a person
+looks at and submits. Without the variable, that job is skipped.
+
+A release's bundle is signed with the certificate in
+`XBOX_CERTIFICATE_BASE64` and `XBOX_CERTIFICATE_PASSWORD`, or with one made
+for it when there is none.
+
+## Known limits
+
+- **No game beside it:** the console closes one for the other.
+- **No HDR10+ and no HLG output** on any Xbox.
+- **TrueHD and DTS** only with a receiver that takes them; the console
+  decodes neither.
+- **No drives:** the Store lets no app browse what is plugged into a
+  console, so there is no USB drive page.
+- **No channel numbers to press:** a controller has no digits.
+- **No subtitle upload or delete**, as on LG.
+
+## References
+
+- [Activating Developer Mode](https://learn.microsoft.com/windows/uwp/xbox-apps/devkit-activation),
+  [Device Portal for Xbox](https://learn.microsoft.com/windows/uwp/debug-test-perf/device-portal-xbox)
+- [Designing for Xbox and TV](https://learn.microsoft.com/windows/apps/design/devices/designing-for-tv),
+  [controller and remote](https://learn.microsoft.com/windows/apps/design/input/gamepad-and-remote-interactions)
+- [Capabilities](https://learn.microsoft.com/windows/uwp/packaging/app-capability-declarations),
+  [Store Policies](https://learn.microsoft.com/windows/apps/publish/store-policies)
+- [Microsoft Store Developer CLI](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview)
