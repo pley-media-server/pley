@@ -10,8 +10,6 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels, once something is
-  recorded: shows and films play from there, resuming where you stopped.
 - Subtitle brightness, in Settings and in the player: 100, 85, 70 or 55 %,
   softer on HDR screens and in a dark room.
 
@@ -24,6 +22,13 @@ describes how they are made.
   leaves out "Find subtitles…".
 - On phones, choices side by side, such as a library's order and card size,
   have a lighter edge, and long ones are no longer cut off.
+
+## [0.1.33] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
 
 ### Fixed
 
@@ -1231,7 +1236,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
