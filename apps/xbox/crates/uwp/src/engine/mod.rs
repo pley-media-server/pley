@@ -141,7 +141,9 @@ impl XboxEngine {
             MediaKind::LiveTs => Kind::LiveTs,
         };
         let start = req.start_ms as Ticks * MS;
-        let opening = Opening { plan: plan(&req.url, req.kind), url: req.url, kind, start, exact };
+        // A stream the server makes has the one sound.
+        let sound = req.audio_ordinal.filter(|_| req.kind == MediaKind::File);
+        let opening = Opening { plan: plan(&req.url, req.kind), url: req.url, kind, start, exact, sound };
         let desk = self.engines.player.desk(serial);
         Box::new(Load {
             serial,

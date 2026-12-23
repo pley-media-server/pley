@@ -1607,6 +1607,7 @@ impl PlaybackController {
             audio: audio
                 .filter(|_| !info.audio_converted)
                 .map(|a| AudioFacts { codec: a.codec.clone(), channels: a.channels.map(|c| c.max(0) as u32) }),
+            audio_ordinal: audio.and_then(|a| self.audio_ordinal(a)).filter(|_| !info.hls),
             duration_hint_ms,
             autoplay: self.want_play,
             match_frame_rate: self.env.frame_rate.follows(duration_hint_ms),
@@ -1669,14 +1670,12 @@ impl PlaybackController {
         self.audio_pending = None;
         if !info.hls
             && let Some(audio) = self.audio.clone()
+            && let Some(ordinal) = self.audio_ordinal(&audio)
         {
-            let ordinal = audio_streams(self.file.as_ref()).iter().position(|s| s.index == audio.index);
-            if let Some(ordinal) = ordinal {
-                // LG's pipeline lists its tracks once the file is open: the
-                // track is switched to then.
-                self.audio_pending = Some((ordinal, audio.language.clone()));
-                self.apply_pending_audio();
-            }
+            // LG's pipeline lists its tracks once the file is open: the
+            // track is switched to then.
+            self.audio_pending = Some((ordinal, audio.language.clone()));
+            self.apply_pending_audio();
         }
         let drawn = match self.subtitle.clone() {
             None => {
@@ -1706,6 +1705,11 @@ impl PlaybackController {
         let burned = info.subtitle_index.filter(|_| info.burn_subtitles);
         self.tracks_now.subtitle = drawn.or(burned).unwrap_or(-1);
         self.changed();
+    }
+
+    /// The place of `audio` among the file's audio tracks.
+    fn audio_ordinal(&self, audio: &MediaStream) -> Option<usize> {
+        audio_streams(self.file.as_ref()).iter().position(|s| s.index == audio.index)
     }
 
     /// Switches to the pending audio track once the engine has listed its tracks.

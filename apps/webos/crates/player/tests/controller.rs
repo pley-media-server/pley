@@ -207,6 +207,7 @@ fn asks_for_a_remux_of_dolby_vision_in_matroska_on_a_tv_that_shows_it_only_from_
     w.start();
     assert_eq!(w.fake.modes(), [PlaybackMode::Remux]);
     assert_eq!(w.sim.loads()[0].kind, MediaKind::Hls);
+    assert_eq!(w.sim.loads()[0].audio_ordinal, None);
 }
 
 #[test]
@@ -233,6 +234,7 @@ fn plays_the_audio_the_server_chose_for_this_tv_and_its_menu_says_so() {
     w.start();
     w.open();
     assert_eq!(w.fake.requests()[0].audio_index, None);
+    assert_eq!(w.sim.loads()[0].audio_ordinal, Some(1), "an engine that can starts with it");
     assert_eq!(w.sim.switched(), [1]);
     assert_eq!(selected(&w.c.state().audio), [Some(2)]);
 }

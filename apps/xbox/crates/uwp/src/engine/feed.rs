@@ -46,6 +46,8 @@ pub struct Opening {
     pub start: Ticks,
     /// Start right there, not at the picture before that a file can be read from.
     pub exact: bool,
+    /// The sound to play, by its place in a file; else the one the file starts with.
+    pub sound: Option<usize>,
     pub plan: Plan,
 }
 
@@ -570,7 +572,7 @@ impl Feed {
             let options = Options { start, ..Options::default() };
             let read =
                 pley_demux::open(self.net.clone(), &opening.url, opening.kind, options).and_then(|mut demuxer| {
-                    let playing = Playing::of(demuxer.info(), None);
+                    let playing = Playing::of(demuxer.info(), opening.sound);
                     demuxer.select(playing.video.as_ref().map(|v| v.0), playing.audio.as_ref().map(|a| a.0));
                     let first = first_samples(&mut *demuxer, playing.video.as_ref().map(|v| v.0))?;
                     Ok((demuxer, first))
@@ -604,7 +606,7 @@ impl Feed {
             return false;
         }
         state.info = demuxer.info().clone();
-        state.playing = Playing::of(&state.info, None);
+        state.playing = Playing::of(&state.info, opening.sound);
         state.queues = queues(&state.playing);
         state.window = demuxer.window();
         state.open = true;
