@@ -415,24 +415,26 @@ pub(crate) fn last_time(
     None
 }
 
-/// Where to read from in `places` for the keyframe before `to`: a time that is said some seconds
-/// earlier. `next` finds the next one from a place on, before another: that of its packet, and
-/// when it is decoded.
+/// Where to read from in `places` for the keyframe before `to`, and from which time on: one that is
+/// said some seconds earlier, or 0 at the beginning. `next` finds the next one from a place on,
+/// before another: that of its packet, and when it is decoded.
 pub(crate) fn place_before(
     places: Range<u64>,
     duration: Option<Ticks>,
     to: Ticks,
     base: i64,
     mut next: impl FnMut(u64, u64) -> Result<Option<(u64, i64)>>,
-) -> Result<u64> {
+) -> Result<(u64, Ticks)> {
     // Past the end, it is the end that is gone to.
     let from = duration.map_or(to, |duration| to.min(duration)) - BEFORE;
+    let first = places.start;
     if from <= 0 {
-        return Ok(places.start);
+        return Ok((first, 0));
     }
-    search::last_before(places, search::NEAR, duration, from, |from, end| {
+    let at = search::last_before(places, search::NEAR, duration, from, |from, end| {
         Ok(next(from, end)?.map(|(at, time)| (at, (time - base) * 1000 / 9)))
-    })
+    })?;
+    Ok((at, if at == first { 0 } else { from }))
 }
 
 impl Feed {
@@ -579,15 +581,15 @@ impl Container for Ts {
         self.feed.reset();
         let base = self.feed.base.unwrap_or(0);
         let mut ahead = self.reader.another();
-        let mut at = self.layout.first;
+        let (mut at, mut from) = (self.layout.first, 0);
         if let (Some(id), Some(len)) = (self.feed.leads(tracks), ahead.len()) {
-            at = place_before(at..len, self.duration, to, base, |from, end| {
+            (at, from) = place_before(at..len, self.duration, to, base, |from, end| {
                 ahead.seek(from);
                 Ok(self.next_time(&mut ahead, id as u16, end)?.map(|(at, _, time)| (at, time)))
             })?;
         }
         self.reader.seek(at);
-        self.feed.go_on_from(if at == self.layout.first { 0 } else { to - BEFORE });
+        self.feed.go_on_from(from);
         Ok(false)
     }
 

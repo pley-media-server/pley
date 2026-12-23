@@ -180,6 +180,8 @@ fn newer(reader: &mut Reader, head: &Head, end: u64) -> Result<Option<Vec<Vec<Ch
     for about in &head.streams {
         let table = &about.table;
         let mut chunks = Vec::new();
+        // The streams together have as many chunks as one may: they can name the same tables.
+        let most = MAX_CHUNKS - found.iter().map(Vec::len).sum::<usize>();
         match (table.get(3), le32(table, 4)) {
             (Some(0), Some(count)) => {
                 let parts = table.get(24..).unwrap_or_default().as_chunks::<16>().0;
@@ -192,10 +194,10 @@ fn newer(reader: &mut Reader, head: &Head, end: u64) -> Result<Option<Vec<Vec<Ch
                     reader.seek(at + 8);
                     let body = reader.read(u64::from(size - 8), MAX_TABLE.min(left))?;
                     left = left.saturating_sub(size.into());
-                    part_of(&body, &mut chunks);
+                    part_of(&body, &mut chunks, most);
                 }
             }
-            (Some(1), _) => part_of(table, &mut chunks),
+            (Some(1), _) => part_of(table, &mut chunks, most),
             _ => {}
         }
         if chunks.is_empty() && about.length > 0 && matches!(&about.kind, b"vids" | b"auds") {
@@ -207,15 +209,15 @@ fn newer(reader: &mut Reader, head: &Head, end: u64) -> Result<Option<Vec<Vec<Ch
     Ok(fits.then_some(found))
 }
 
-/// Adds the chunks one of OpenDML's tables lists.
-fn part_of(table: &[u8], chunks: &mut Vec<Chunk>) {
+/// Adds the chunks one of OpenDML's tables lists, up to `most` in all.
+fn part_of(table: &[u8], chunks: &mut Vec<Chunk>, most: usize) {
     let (Some(words), Some(count), Some(base)) = (le16(table, 0), le32(table, 4), le64(table, 12)) else { return };
     let each = usize::from(words) * 4;
     if table[3] != 1 || each < 8 {
         return;
     }
     let entries = table.get(24..).unwrap_or_default().chunks_exact(each);
-    for entry in entries.take((count as usize).min(MAX_CHUNKS.saturating_sub(chunks.len()))) {
+    for entry in entries.take((count as usize).min(most.saturating_sub(chunks.len()))) {
         let (Some(at), Some(size)) = (le32(entry, 0), le32(entry, 4)) else { break };
         let at = base.saturating_add(at.into());
         chunks.push(Chunk { at, size: size & 0x7FFF_FFFF, keyframe: size >> 31 == 0 });
@@ -304,6 +306,9 @@ pub(super) fn next_chunk(reader: &mut Reader, from: u64, streams: usize) -> Resu
         if matches!(name, b"RIFF" | b"LIST") && matches!(next.get(8..), Some(b"AVI " | b"AVIX" | b"movi" | b"rec ")) {
             // What is in them comes next, however long they say they are.
             at += 12;
+        } else if name == b"idx1" && after > end {
+            // The table that comes last, itself cut off: what it lists would look like chunks.
+            return Ok(None);
         } else if after > end || !name.iter().all(|b| (b' '..=b'z').contains(b)) {
             // Damaged here, or cut off: on from the next that is one.
             reader.consume(1);
@@ -318,7 +323,8 @@ pub(super) fn next_chunk(reader: &mut Reader, from: u64, streams: usize) -> Resu
     }
 }
 
-/// The first place from where `reader` stands on that looks like a chunk of one of the `streams`.
+/// The first place from where `reader` stands on that looks like a chunk of one of the `streams`,
+/// or like the table after them, whose entries look like chunks too.
 fn find_chunk(reader: &mut Reader, streams: usize) -> Result<Option<u64>> {
     let end = reader.len().unwrap_or(u64::MAX);
     loop {
@@ -330,7 +336,8 @@ fn find_chunk(reader: &mut Reader, streams: usize) -> Result<Option<u64>> {
         let found = held.windows(8).enumerate().find(|(n, window)| {
             let named = matches!(&window[2..4], b"dc" | b"db" | b"wb");
             let size = u64::from(le32(window, 4).unwrap_or(0));
-            named && stream_of(&window[..4]).is_some_and(|n| n < streams) && from + *n as u64 + 8 + size <= end
+            let there = from + *n as u64 + 8 + size <= end;
+            &window[..4] == b"idx1" || named && there && stream_of(&window[..4]).is_some_and(|n| n < streams)
         });
         if let Some((n, _)) = found {
             return Ok(Some(from + n as u64));

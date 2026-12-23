@@ -184,6 +184,33 @@ fn cut_off() {
     }
 }
 
+/// A file cut off in the table after its chunks, or whose table says it is longer than it is, plays
+/// as the whole one: what the table lists isn't taken for chunks.
+#[test]
+fn cut_off_in_the_table() {
+    for name in ["avi-mpeg4.avi", "avi-h264.avi", "avi-mpeg2.avi"] {
+        let whole = read(name);
+        let expected = all(&mut *play(name));
+        let table = whole.windows(4).rposition(|w| w == b"idx1").unwrap();
+        let size = u32::from_le_bytes(whole[table + 4..][..4].try_into().unwrap());
+        let mut longer = whole.clone();
+        longer[table + 4..][..4].copy_from_slice(&(size + 16).to_le_bytes());
+        let cut = [table + 8 + 24, table + 8 + 168, whole.len() - 16].map(|len| whole[..len].to_vec());
+        for data in cut.into_iter().chain([longer]) {
+            let what = format!("{name}, {} of {} bytes", data.len(), whole.len());
+            let mut demuxer = file(data);
+            assert!(seconds(demuxer.info().duration.unwrap()) < 3.1, "{what}: {:?}", demuxer.info().duration);
+            alike(&what, &all(&mut *demuxer), &expected);
+        }
+        // Damaged right before it, the last chunk is lost and nothing of the table takes its place.
+        let last = taken_apart(&whole).1.pop().unwrap();
+        let mut damaged = whole[..whole.len() - 16].to_vec();
+        damaged[table - last.data.len().next_multiple_of(2) - 8..][..8].fill(0xEE);
+        let samples = all(&mut *file(damaged));
+        assert!(samples.len() < expected.len(), "{name}: {} of {}", samples.len(), expected.len());
+    }
+}
+
 /// Garbage among the chunks of a file without a table is passed over.
 #[test]
 fn chunks_after_garbage() {

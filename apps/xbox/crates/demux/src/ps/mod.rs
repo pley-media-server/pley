@@ -6,7 +6,7 @@ use parser::{Finder, MAP, Parser, is_stream, part};
 
 use crate::reading::{Container, Tracks};
 use crate::source::Reader;
-use crate::ts::{BEFORE, Feed, Start, last_time, place_before, unwrapped};
+use crate::ts::{Feed, Start, last_time, place_before, unwrapped};
 use crate::{Error, Result, Ticks};
 
 /// How much of the beginning is looked at for the streams there are, and how much while there is
@@ -213,15 +213,15 @@ impl Container for Ps {
         self.feed.reset();
         let base = self.feed.base.unwrap_or(0);
         let mut ahead = self.reader.another();
-        let mut at = self.first;
+        let (mut at, mut from) = (self.first, 0);
         if let (Some(id), Some(len)) = (self.feed.leads(tracks), ahead.len()) {
-            at = place_before(at..len, self.duration, to, base, |from, end| {
+            (at, from) = place_before(at..len, self.duration, to, base, |from, end| {
                 ahead.seek(from);
                 Ok(self.next_time(&mut ahead, id, end)?.map(|(at, _, time)| (at, time)))
             })?;
         }
         self.reader.seek(at);
-        self.feed.go_on_from(if at == self.first { 0 } else { to - BEFORE });
+        self.feed.go_on_from(from);
         Ok(false)
     }
 }
