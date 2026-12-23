@@ -33,7 +33,7 @@ use pley_player::live::{
 };
 use pley_player::{PlayerServer, now_ms};
 use pley_player_ui::{info_panel, live_info_sections, live_readout_lines, method_badge, readout};
-use pley_shell::{AppCx, AppEvent, Chrome, Screen};
+use pley_shell::{AppCx, AppEvent, Chrome, Route, Screen};
 use pley_ui::theme::{self, radius};
 use pley_ui::{Dirs, FocusOpts, Id, Motion, Ui};
 
@@ -985,6 +985,14 @@ impl Screen for LivePlayerScreen {
         match event {
             // The TV hid the app: the connection and the decoders are let go, to tune again when it shows.
             AppEvent::Visible(false) => {
+                if self.phase().is_some_and(|p| p != LivePhase::Error) {
+                    let category = self.category.clone();
+                    cx.state.keep_left_playing(&Route::LivePlayer {
+                        channel_id: self.channel_id,
+                        category,
+                        pressed_at: 0.0,
+                    });
+                }
                 if let Some(s) = self.session.as_mut() {
                     s.suspend();
                 }
@@ -995,6 +1003,7 @@ impl Screen for LivePlayerScreen {
                 self.stepping = None;
             }
             AppEvent::Visible(true) => {
+                cx.state.forget_left_playing();
                 if let Some(s) = self.session.as_mut() {
                     s.resume(now_ms());
                 }

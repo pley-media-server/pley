@@ -43,10 +43,16 @@ impl TestApp {
             made.lock().unwrap().push(handle);
             Box::new(engine) as Box<dyn PlayerEngine>
         }));
+        let store = Store::open(pley_core::Device::data_dir(device.as_ref()).join("store")).unwrap();
+        sign_in(&server, ids::ALEX, &store, &Http::network("pleyLG/0.1.0 (webOS 22; test)"));
+        TestApp::on(device, server, engines)
+    }
+
+    /// The app started on `device`, which holds what an earlier run of it kept.
+    fn on(device: Arc<FakeDevice>, server: FixtureServer, engines: Arc<Mutex<Vec<SimHandle>>>) -> TestApp {
         let tv = device.clone();
         let store = Store::open(pley_core::Device::data_dir(device.as_ref()).join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
-        sign_in(&server, ids::ALEX, &store, &http);
         let mut registry = Registry::new();
         registry.add(pley_player_ui::screen);
         let state = AppState::new(device, store, http, Tasks::new(Waker::noop()));
@@ -62,9 +68,20 @@ impl TestApp {
             device: tv,
         };
         let route = app.state.start_route();
+        let left = app.state.take_left_playing(&route);
         app.shell.start(&mut app.state, &mut app.ui, route);
+        if let Some(left) = left {
+            app.open(left);
+        }
         app.frame(Vec::new());
         app
+    }
+
+    /// The system ends the app as it is, and it starts again.
+    fn ended_and_started_again(self) -> TestApp {
+        let TestApp { shell, state, device, server, engines, .. } = self;
+        drop((shell, state));
+        TestApp::on(device, server, engines)
     }
 
     fn frame(&mut self, events: Vec<InputEvent>) {
@@ -340,6 +357,66 @@ fn the_system_hears_what_plays_as_it_changes_and_when_nothing_does() {
     app.press(Key::Back);
     app.press(Key::Back);
     assert_eq!(app.device.take_now_playing(), [None]);
+}
+
+#[test]
+fn a_film_the_system_ended_while_hidden_opens_paused_where_it_was_at_the_next_start() {
+    let mut app = TestApp::start();
+    app.open(Route::Player(PlayRequest { start_ms: Some(6_000), ..PlayRequest::item(ids::SAMPLE_HDR10) }));
+    let engine = app.engine().expect("the player made an engine");
+    assert!(app.until(|_| engine.playing()), "the film never played");
+    // Ended while it shows (a crash, the plug pulled): the next start is any start.
+    let mut app = app.ended_and_started_again();
+    assert_eq!(app.shell.top_route(), Some(&Route::Home));
+
+    app.open(Route::Player(PlayRequest { start_ms: Some(6_000), ..PlayRequest::item(ids::SAMPLE_HDR10) }));
+    let engine = app.engine().unwrap();
+    assert!(app.until(|_| engine.playing()), "the film never played");
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    let mut app = app.ended_and_started_again();
+    assert_eq!(app.shell.routes().len(), 2, "{:?}", app.shell.routes());
+    assert!(matches!(app.shell.top_route(), Some(Route::Player(r)) if r.item_id == ids::SAMPLE_HDR10));
+    let engine = app.engine().unwrap();
+    assert!(app.until(|_| engine.loads().len() == 1), "the film wasn't opened");
+    let load = engine.loads()[0].clone();
+    assert!(!load.autoplay && (6_000..60_000).contains(&load.start_ms), "{} {}", load.autoplay, load.start_ms);
+    assert!(app.until(|a| a.shows_controls()), "the controls don't show");
+    app.press(Key::PlayPause);
+    assert!(app.until(|_| engine.playing()), "Play didn't play it");
+
+    // Hidden and shown again, then ended: nothing is left to open.
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    let app = app.ended_and_started_again();
+    assert_eq!(app.shell.top_route(), Some(&Route::Home));
+}
+
+#[test]
+fn on_xbox_a_film_plays_on_as_the_app_shows_again_and_after_the_system_ended_it() {
+    pley_base::product::with_product(pley_base::Product::Xbox, || {
+        let mut app = TestApp::start();
+        app.open(Route::Player(PlayRequest { start_ms: Some(6_000), ..PlayRequest::item(ids::SAMPLE_HDR10) }));
+        let engine = app.engine().unwrap();
+        assert!(app.until(|_| engine.playing()), "the film never played");
+        app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+        app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+        let engine = app.engine().unwrap();
+        assert!(app.until(|_| engine.playing()), "it didn't play on");
+        assert!(!app.shows_controls());
+
+        app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+        let mut app = app.ended_and_started_again();
+        let engine = app.engine().unwrap();
+        assert!(app.until(|_| engine.playing()), "it didn't play on");
+        // Paused, it stays so.
+        app.press(Key::PlayPause);
+        app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+        let mut app = app.ended_and_started_again();
+        let engine = app.engine().unwrap();
+        assert!(app.until(|_| engine.loads().len() == 1), "the film wasn't opened");
+        assert!(!engine.loads()[0].autoplay);
+        assert!(app.until(|a| a.shows_controls()));
+    });
 }
 
 #[test]

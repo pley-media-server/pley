@@ -170,10 +170,12 @@ fn build(
     (out, changed)
 }
 
-/// The first page and, for `--route`, the page opened over it.
+/// The first page and the page opened over it: `--route`'s, else the player where it was when the
+/// system ended the app.
 fn first_pages(state: &AppState, asked: Option<&str>) -> Result<(Route, Option<Route>), String> {
     let start = state.start_route();
-    let Some(asked) = asked else { return Ok((start, None)) };
+    let left = state.take_left_playing(&start);
+    let Some(asked) = asked else { return Ok((start, left)) };
     let route = Route::parse(asked).ok_or_else(|| format!("no such page: {asked}"))?;
     // A page of the rail starts the stack; any other opens over the start (Back then works).
     Ok(if route.is_rail_page() || start != Route::Home { (route, None) } else { (start, Some(route)) })

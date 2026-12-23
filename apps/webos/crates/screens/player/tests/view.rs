@@ -647,7 +647,7 @@ fn coming_back_after_the_tv_hid_the_app_starts_clean_with_the_controls() {
     pl.wait(4.5);
     pl.press(Key::Audio);
     assert!(pl.view.panel().is_some());
-    pl.view.reopened();
+    pl.view.reopened(true);
     pl.wait(0.3);
     assert_eq!(pl.view.panel(), None);
     // It comes back paused: the controls show on the scrubber, as a pause shows them.
@@ -658,6 +658,11 @@ fn coming_back_after_the_tv_hid_the_app_starts_clean_with_the_controls() {
     assert!(pl.back());
     pl.wait(0.5);
     assert!(!pl.texts().iter().any(|t| t == "Fixture Show"), "the banner came again");
+    // One that plays on shows the picture alone.
+    pl.p.state.phase = pley_player::Phase::Playing;
+    pl.view.reopened(false);
+    pl.wait(0.3);
+    assert!(!pl.view.controls());
 }
 
 #[test]
@@ -671,6 +676,7 @@ fn the_request_keeps_what_the_page_asked_for() {
         subtitle_index: Some(-1),
         queue: Some(pley_shell::PlayQueue::Playlist(3)),
         file: None,
+        paused: false,
         pressed_at: 1.5,
     };
     let p = pley_player_ui::player_request(&r);
