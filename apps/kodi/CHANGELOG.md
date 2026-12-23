@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - Shuffle on a show's or a season's page, and in its context menu in
   Kodi's lists, plays its episodes in a random order, each once, and so
   does a show or a season cast to Kodi shuffled.
@@ -21,6 +23,8 @@ describes how they are made.
 
 ### Fixed
 
+- Kodi no longer freezes for a minute when you stop a video, when its Live
+  TV channel is taken over, or when the server stops what it plays.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 

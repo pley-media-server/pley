@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - Shuffle on a show's or a season's page plays its episodes in a random
   order, each once, and Shuffle in the player's controls turns it on or
   off as an episode plays. A show or season sent from your phone with
@@ -17,6 +19,10 @@ describes how they are made.
 
 ### Fixed
 
+- In Live TV's Channels, typing a channel's number selects that channel, so
+  OK plays it.
+- After the first sign-in on a TV, the app follows what changes on the server
+  at once, not only once it's opened again.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 

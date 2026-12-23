@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - Shuffle on a show's or a season's page plays its episodes in a random
   order, each once, and Shuffle in the player's controls turns it on or
   off as an episode plays. A show or season sent from your phone with
