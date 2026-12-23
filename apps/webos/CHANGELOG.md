@@ -45,6 +45,8 @@ describes how they are made.
   fail.
 - Now Playing's buttons are level with Play.
 - Someone in a cast without a photo shows their initials.
+- Settings → Appearance: the ring around a theme is clear of the heading over
+  it.
 
 ## [0.1.27] - 2026-12-22
 
