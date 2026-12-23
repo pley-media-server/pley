@@ -99,7 +99,7 @@
       "hint": "Jak aplikacja Pley wygląda dla ciebie na tej konsoli Xbox. Każdy profil ma własny motyw."
     },
     "audio": {
-      "dtsHint": "Tylko z amplitunerem, który odbiera DTS z konsoli Xbox",
+      "dtsHint": "Tylko z amplitunerem, który przyjmuje DTS z konsoli Xbox",
       "intro": "Dolby Digital, Dolby Digital Plus i Atmos konsola Xbox odtwarza sama. Włącz poniższe opcje, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je konwertuje.",
       "trueHdHint": "Tylko z amplitunerem, który przyjmuje TrueHD z konsoli Xbox"
     },
