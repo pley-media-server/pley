@@ -1,4 +1,4 @@
-//! Four functions Rust's standard library calls that Windows doesn't offer apps from the Store,
+//! Five functions Rust's standard library calls that Windows doesn't offer apps from the Store,
 //! made from ones it does. The library reaches each through an import (`__imp_…`), so defining
 //! the imports here keeps the functions out of the app's list of what it uses, which the Store
 //! checks.
@@ -6,7 +6,7 @@
 #![allow(non_upper_case_globals)]
 
 use std::ffi::c_void;
-use std::ptr::null_mut;
+use std::ptr::{null, null_mut};
 
 use windows::Win32::Foundation::{ERROR_HANDLE_EOF, GetLastError, WIN32_ERROR};
 
@@ -28,7 +28,28 @@ unsafe extern "system" {
         written: *mut u32,
         overlapped: *mut Overlapped,
     ) -> i32;
+    fn CreateFileW(
+        name: *const u16,
+        access: u32,
+        share: u32,
+        security: *const c_void,
+        disposition: u32,
+        flags: u32,
+        template: *mut c_void,
+    ) -> *mut c_void;
+    fn GetFinalPathNameByHandleW(file: *mut c_void, path: *mut u16, len: u32, flags: u32) -> u32;
 }
+
+/// `OPEN_EXISTING`.
+const EXISTING: u32 = 3;
+/// `FILE_FLAG_BACKUP_SEMANTICS`, without which no folder opens, and `FILE_FLAG_OPEN_REPARSE_POINT`:
+/// a link itself, not what it leads to.
+const FOLDER_OR_LINK: u32 = 0x0200_0000 | 0x0020_0000;
+/// `INVALID_HANDLE_VALUE`.
+const NO_FILE: isize = -1;
+/// `FILE_NAME_OPENED`: the path as it was opened. Another form asks for the folders above, which an
+/// app may not read.
+const AS_OPENED: u32 = 8;
 
 /// `OVERLAPPED`.
 #[repr(C)]
@@ -45,6 +66,26 @@ struct Overlapped {
 pub struct IoStatus {
     status: isize,
     information: usize,
+}
+
+/// `UNICODE_STRING`.
+#[repr(C)]
+pub struct Name {
+    /// In bytes.
+    len: u16,
+    capacity: u16,
+    text: *const u16,
+}
+
+/// `OBJECT_ATTRIBUTES`.
+#[repr(C)]
+pub struct Object {
+    len: u32,
+    folder: *mut c_void,
+    name: *const Name,
+    attributes: u32,
+    security: *const c_void,
+    quality: *const c_void,
 }
 
 /// `STATUS_END_OF_FILE`.
@@ -154,6 +195,51 @@ unsafe extern "system" fn nt_write(
     }
 }
 
+/// `NtOpenFile`.
+type NtOpen = unsafe extern "system" fn(
+    file: *mut *mut c_void,
+    access: u32,
+    object: *const Object,
+    status: *mut IoStatus,
+    share: u32,
+    options: u32,
+) -> i32;
+
+/// Opens a file by its name in an open folder, which is how `remove_dir_all` goes through one.
+unsafe extern "system" fn nt_open(
+    file: *mut *mut c_void,
+    access: u32,
+    object: *const Object,
+    status: *mut IoStatus,
+    share: u32,
+    _options: u32,
+) -> i32 {
+    // SAFETY: the caller's folder and name, which it keeps for the call, and its places for the file
+    // and the status.
+    unsafe {
+        let Object { folder, name, .. } = *object;
+        let mut path = vec![0; 512];
+        let mut len = GetFinalPathNameByHandleW(folder, path.as_mut_ptr(), path.len() as u32, AS_OPENED) as usize;
+        if len > path.len() {
+            path.resize(len, 0);
+            len = GetFinalPathNameByHandleW(folder, path.as_mut_ptr(), path.len() as u32, AS_OPENED) as usize;
+        }
+        if len == 0 {
+            return finish(0, 0, status);
+        }
+        path.truncate(len);
+        path.push(u16::from(b'\\'));
+        path.extend_from_slice(std::slice::from_raw_parts((*name).text, usize::from((*name).len) / 2));
+        path.push(0);
+        let opened = CreateFileW(path.as_ptr(), access, share, null(), EXISTING, FOLDER_OR_LINK, null_mut());
+        if opened as isize == NO_FILE {
+            return finish(0, 0, status);
+        }
+        *file = opened;
+        finish(1, 0, status)
+    }
+}
+
 // SAFETY: each has the signature its name's import has; nothing else defines these names, since
 // the app links none of the libraries that would.
 #[unsafe(no_mangle)]
@@ -168,6 +254,9 @@ pub static __imp_NtReadFile: NtIo = nt_read;
 #[unsafe(no_mangle)]
 #[used]
 pub static __imp_NtWriteFile: NtIo = nt_write;
+#[unsafe(no_mangle)]
+#[used]
+pub static __imp_NtOpenFile: NtOpen = nt_open;
 
 #[cfg(test)]
 mod tests {
@@ -193,6 +282,22 @@ mod tests {
         let error = closed.write(b"x").unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
         std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_folder_goes_with_all_that_is_in_it() {
+        let root = std::env::temp_dir().join(format!("pley-xbox-shims-folder-{}", std::process::id()));
+        // A path longer than 260 letters, and names that aren't plain ones.
+        let deep = root.join("é ü").join("x".repeat(120)).join("y".repeat(120));
+        std::fs::create_dir_all(&deep).unwrap();
+        for folder in [&root, &root.join("é ü"), &deep] {
+            for file in ["a.json", "日本.bin", "b"] {
+                std::fs::write(folder.join(file), file).unwrap();
+            }
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(!root.exists());
+        assert_eq!(std::fs::remove_dir_all(&root).unwrap_err().kind(), std::io::ErrorKind::NotFound);
     }
 
     #[test]
