@@ -1,7 +1,7 @@
-//! Pley for LG TV's music pages: an artist, an album and Now Playing (the Android TV app's
-//! `TvArtistScreen`, `TvAlbumScreen` and `TvNowPlayingScreen`), and the music player that plays on
-//! while people browse ([`MusicPlayer`], held by the shell as its background session, so the rail
-//! shows Now Playing while music has a queue).
+//! Pley for LG TV's music pages: an artist, an album, an audiobook and Now Playing (the Android TV
+//! app's `TvArtistScreen`, `TvAlbumScreen`, `TvBookScreen` and `TvNowPlayingScreen`), and the music
+//! player that plays on while people browse ([`MusicPlayer`], held by the shell as its background
+//! session, so the rail shows Now Playing while music has a queue).
 //!
 //! Pages open each other only through routes: an album's tiles open [`Route::Album`], its artist
 //! link [`Route::Artist`], Play and Shuffle [`Route::NowPlaying`]; a tile's actions (long OK or
@@ -9,6 +9,7 @@
 
 mod album;
 mod artist;
+mod books;
 mod now_playing;
 mod pages;
 mod player;
@@ -16,6 +17,7 @@ mod widgets;
 
 pub use album::AlbumScreen;
 pub use artist::ArtistScreen;
+pub use books::{BookNow, book_now, play_book};
 pub use now_playing::NowPlayingScreen;
 pub use player::{Gathered, MusicPlayer, cast, current_track, gather, gathered, music, play};
 

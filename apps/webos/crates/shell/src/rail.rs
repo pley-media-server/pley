@@ -124,6 +124,7 @@ fn library_icon(kind: LibraryKind) -> Icon {
         LibraryKind::Movies => Icon::Clapperboard,
         LibraryKind::Shows => Icon::Tv,
         LibraryKind::Music => Icon::Music,
+        LibraryKind::Audiobooks => Icon::BookHeadphones,
         _ => Icon::Film,
     }
 }
@@ -163,9 +164,9 @@ pub fn rail_entries(
         ));
     }
     top.push(RailEntry::new("playlists", t!("shell.rail.playlists"), Icon::ListMusic, Route::Playlists));
-    // Collections while every library has an entry: the first one's that isn't music.
+    // Collections while every library has an entry: the first one's that isn't music or books.
     if libraries.len() == shown
-        && let Some(first) = libraries.iter().find(|l| l.kind != LibraryKind::Music).or(libraries.first())
+        && let Some(first) = libraries.iter().find(|l| !l.kind.audio()).or(libraries.first())
     {
         let route = Route::Collections { library_id: Some(first.id) };
         top.push(RailEntry::new("collections", t!("shell.rail.collections"), Icon::Layers, route));

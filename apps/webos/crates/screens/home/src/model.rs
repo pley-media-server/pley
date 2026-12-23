@@ -14,19 +14,22 @@ use pley_i18n::t;
 use pley_kit::TileKind;
 use pley_shell::{LibraryTab, PlayRequest, Route};
 
-/// A row's tiles (`rowShape`, `HomeState.kt:137-157`): Continue Watching wide, a music library's
-/// rows square, a row starting with an episode wide, of artists, albums or tracks square, the
-/// rest posters.
-pub fn row_kind(hub: &Hub, music_libraries: &[i64]) -> TileKind {
+/// A row's tiles (`rowShape`, `HomeState.kt:137-157`): Continue Listening square, Continue
+/// Watching wide, a music or audiobook library's rows (`audio_libraries`) square, a row starting
+/// with an episode wide, of artists, albums, tracks or books square, the rest posters.
+pub fn row_kind(hub: &Hub, audio_libraries: &[i64]) -> TileKind {
+    if hub.continue_listening() {
+        return TileKind::Square;
+    }
     if hub.key.starts_with("continue") {
         return TileKind::Landscape;
     }
-    if hub.library_id.is_some_and(|l| music_libraries.contains(&l)) {
+    if hub.library_id.is_some_and(|l| audio_libraries.contains(&l)) {
         return TileKind::Square;
     }
     match hub.items.first().map(|i| i.kind) {
         Some(ItemKind::Episode) => TileKind::Landscape,
-        Some(ItemKind::Artist | ItemKind::Album | ItemKind::Track) => TileKind::Square,
+        Some(kind) if kind.square() => TileKind::Square,
         _ => TileKind::Poster,
     }
 }
@@ -339,7 +342,7 @@ pub fn art_paths(item: &ItemSummary, kind: ArtKind) -> Vec<String> {
 }
 
 /// The page an item opens (`pageOf`): an artist's or an album's own, a track's album (showing the
-/// track), else the title's page.
+/// track), a book's (a part's too), else the title's page.
 pub fn page_of(item: &ItemSummary) -> Route {
     match item.kind {
         ItemKind::Artist => Route::Artist { id: item.id },
@@ -348,6 +351,8 @@ pub fn page_of(item: &ItemSummary) -> Route {
             Some(album) => Route::Album { id: album, track_id: Some(item.id) },
             None => Route::Item { id: item.id },
         },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     }
 }
@@ -412,13 +417,14 @@ pub fn marked(item: &ItemSummary, watched: bool) -> ItemSummary {
 }
 
 /// A library's line under its name (`libraryCount`, `HomeState.kt:225-233`): "412 movies",
-/// "38 shows · Scanning…", "120 artists", "12 items" of a kind the app doesn't know.
+/// "38 shows · Scanning…", "120 artists", "40 books", "12 items" of a kind the app doesn't know.
 pub fn library_count_line(library: &Library, scanning: bool) -> String {
     let n = library.item_count;
     let base = match library.kind {
         LibraryKind::Movies => t!("library.count.movies", count = n),
         LibraryKind::Shows => t!("library.count.shows", count = n),
         LibraryKind::Music => t!("library.count.artists", count = n),
+        LibraryKind::Audiobooks => t!("library.count.books", count = n),
         LibraryKind::Unknown => t!("library.count.items", count = n),
     };
     if scanning { format!("{base} · {}", t!("library.libraries.scanning")) } else { base }
@@ -430,6 +436,7 @@ pub fn kind_icon(kind: LibraryKind) -> Icon {
         LibraryKind::Movies => Icon::Clapperboard,
         LibraryKind::Shows => Icon::Tv,
         LibraryKind::Music => Icon::Music,
+        LibraryKind::Audiobooks => Icon::BookHeadphones,
         LibraryKind::Unknown => Icon::Film,
     }
 }

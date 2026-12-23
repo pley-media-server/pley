@@ -21,6 +21,7 @@ pub const ALL: &[Icon] = &[
     Icon::Ban,
     Icon::Bell,
     Icon::BellOff,
+    Icon::BookHeadphones,
     Icon::BookmarkCheck,
     Icon::BookmarkMinus,
     Icon::BookmarkPlus,
@@ -418,7 +419,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 99);
+        assert_eq!(ALL.len(), 100);
     }
 
     #[test]

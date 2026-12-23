@@ -32,11 +32,13 @@ const SHOW_SORTS: [LibrarySort; 8] = [
 ];
 const MUSIC_SORTS: [LibrarySort; 4] =
     [LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed];
+const BOOK_SORTS: [LibrarySort; 3] = [LibrarySort::Title, LibrarySort::Year, LibrarySort::Added];
 
-/// The sorts a library of `kind` offers: shows have no Duration, music only four.
+/// The sorts a library of `kind` offers: shows have no Duration, music only four, audiobooks three.
 pub fn sorts_for(kind: LibraryKind) -> &'static [LibrarySort] {
     match kind {
         LibraryKind::Music => &MUSIC_SORTS,
+        LibraryKind::Audiobooks => &BOOK_SORTS,
         LibraryKind::Shows => &SHOW_SORTS,
         _ => &ALL_SORTS,
     }
@@ -69,11 +71,11 @@ pub fn order_of(query: &LibraryQuery) -> SortOrder {
 
 /// A view fit for a library of `kind`: a sort it doesn't offer becomes Title, the order is always
 /// said (so the query string is the same every time, for the server's ETag), a resolution or
-/// dynamic range this app doesn't know is dropped, and music has no filters.
+/// dynamic range this app doesn't know is dropped, and music and audiobooks have no filters.
 pub fn fit(query: LibraryQuery, kind: LibraryKind) -> LibraryQuery {
     let sort = if sorts_for(kind).contains(&query.sort) { query.sort } else { LibrarySort::Title };
     let order = Some(query.order.filter(|_| sort == query.sort).unwrap_or(default_order(sort)));
-    if kind == LibraryKind::Music {
+    if kind.audio() {
         return LibraryQuery { sort, order, ..LibraryQuery::default() };
     }
     LibraryQuery {
@@ -144,10 +146,10 @@ pub fn quality_of(query: &LibraryQuery) -> Quality {
     Quality { badges: bitrate || query.resolution.is_some() || query.dynamic_range.is_some(), bitrate }
 }
 
-/// The tabs a library of `kind` has: music has no Collections.
+/// The tabs a library of `kind` has: music and audiobooks have no Collections.
 pub fn tabs_for(kind: LibraryKind) -> &'static [LibraryTab] {
     const ALL: [LibraryTab; 3] = [LibraryTab::Recommended, LibraryTab::Library, LibraryTab::Collections];
-    if kind == LibraryKind::Music { &ALL[..2] } else { &ALL }
+    if kind.audio() { &ALL[..2] } else { &ALL }
 }
 
 /// A tab's name.
@@ -180,15 +182,17 @@ pub fn see_all_sort(hub_key: &str) -> Option<LibrarySort> {
     }
 }
 
-/// The count beside the chips: "1,500 movies", "1 show", "12 artists"; filtered, "23 of 1,500
-/// movies" (the plurals of `strings_tv_library.xml`, which follow the larger number).
+/// The count beside the chips: "1,500 movies", "1 show", "12 artists", "40 books"; filtered, "23
+/// of 1,500 movies" (the plurals of `strings_tv_library.xml`, which follow the larger number).
 pub fn count_label(n: i64, kind: LibraryKind, of: Option<i64>) -> String {
     match (kind, of) {
         (LibraryKind::Movies, Some(of)) => t!("library.countOf.movies", shown = n, count = of),
         (LibraryKind::Shows, Some(of)) => t!("library.countOf.shows", shown = n, count = of),
+        (LibraryKind::Audiobooks, Some(of)) => t!("library.countOf.books", shown = n, count = of),
         (_, Some(of)) => t!("library.countOf.artists", shown = n, count = of),
         (LibraryKind::Movies, None) => t!("library.count.movies", count = n),
         (LibraryKind::Shows, None) => t!("library.count.shows", count = n),
+        (LibraryKind::Audiobooks, None) => t!("library.count.books", count = n),
         (_, None) => t!("library.count.artists", count = n),
     }
 }

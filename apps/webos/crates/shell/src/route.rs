@@ -228,7 +228,11 @@ pub enum Route {
         id: i64,
         track_id: Option<i64>,
     },
-    /// Music playing now, with its queue.
+    /// An audiobook: who wrote and reads it, Play where it was left, its parts or chapters.
+    Book {
+        id: i64,
+    },
+    /// Music or an audiobook playing now, with its queue.
     NowPlaying,
     /// Live TV: the guide, or the channels as cards.
     LiveTv,
@@ -313,6 +317,7 @@ impl Route {
             Route::Search { .. } => "search",
             Route::Artist { .. } => "artist",
             Route::Album { .. } => "album",
+            Route::Book { .. } => "book",
             Route::NowPlaying => "now-playing",
             Route::LiveTv => "live",
             Route::Discover => "discover",
@@ -359,6 +364,7 @@ impl Route {
             Route::Search { .. } => t!("shell.rail.search").into(),
             Route::Artist { id } => t!("shell.pages.artist", id = id),
             Route::Album { id, .. } => t!("shell.pages.album", id = id),
+            Route::Book { id } => t!("shell.pages.book", id = id),
             Route::NowPlaying => t!("shell.rail.nowPlaying").into(),
             Route::LiveTv => t!("shell.rail.liveTv").into(),
             Route::Discover => t!("shell.rail.discover").into(),
@@ -453,6 +459,7 @@ impl Route {
             "search" => Route::Search { query: [a, b].into_iter().flatten().collect::<Vec<_>>().join(":") },
             "artist" => Route::Artist { id: id()? },
             "album" => Route::Album { id: id()?, track_id: b.and_then(|v| v.parse().ok()) },
+            "book" => Route::Book { id: id()? },
             "now-playing" => Route::NowPlaying,
             "live" => Route::LiveTv,
             "discover" => Route::Discover,
@@ -506,6 +513,7 @@ impl Route {
             Route::Search { query: String::new() },
             Route::Artist { id: 40 },
             Route::Album { id: 41, track_id: None },
+            Route::Book { id: 80 },
             Route::NowPlaying,
             Route::LiveTv,
             Route::Discover,
@@ -536,7 +544,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), names.len(), "{names:?}");
-        assert_eq!(names.len(), 36);
+        assert_eq!(names.len(), 37);
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub enum Icon {
     Ban,
     Bell,
     BellOff,
+    BookHeadphones,
     BookmarkCheck,
     BookmarkMinus,
     BookmarkPlus,
