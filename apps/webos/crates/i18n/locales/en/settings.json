@@ -78,18 +78,10 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn these on if your receiver supports them; otherwise Pley converts them.",
-    "introChoices": "Send surround sound to your TV or receiver, or decode it here.",
     "trueHd": "Pass through Dolby TrueHD",
     "trueHdHint": "Only with a receiver that takes TrueHD from the TV",
     "dts": "Pass through DTS",
-    "dtsHint": "Only with a receiver that takes DTS from the TV",
-    "dtsHd": "DTS-HD and DTS:X",
-    "auto": "Auto",
-    "autoHint": "As the TV or receiver says it plays",
-    "on": "On",
-    "onHint": "Always pass it through",
-    "off": "Off",
-    "offHint": "Never: Pley converts it"
+    "dtsHint": "Only with a receiver that takes DTS from the TV"
   },
   "display": {
     "subtitleSize": "Subtitle size",

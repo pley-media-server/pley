@@ -227,10 +227,6 @@ pub trait Device: Send + Sync {
     fn dolby_vision_choice(&self) -> bool {
         false
     }
-    /// The surround formats Settings offers a choice for.
-    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
-        &LG_PASSTHROUGH
-    }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
     fn subscribe(&self, tx: Sender<DeviceEvent>);
     /// The USB drive plugged in (the first mounted); none while none is. Quick: the device follows
@@ -250,10 +246,6 @@ pub trait Device: Send + Sync {
         None
     }
 }
-
-/// What an LG TV leaves a choice for: its pipeline always passes Dolby Digital, Dolby Digital Plus
-/// and Atmos through, and plays no DTS-HD.
-const LG_PASSTHROUGH: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
 
 /// Where an LG TV mounts USB drives: `/tmp/usb/<disk>/<partition>`.
 pub const USB_ROOT: &str = "/tmp/usb";
@@ -474,7 +466,7 @@ impl FakeDevice {
         self.os_major.store(major, Ordering::SeqCst);
     }
 
-    /// Leaves the choices an Xbox does: the display's frame rate, Dolby Vision, every surround format.
+    /// Leaves the choices an Xbox does: the display's frame rate and Dolby Vision.
     pub fn set_console(&self, on: bool) {
         self.console.store(on, Ordering::SeqCst);
     }
@@ -624,10 +616,6 @@ impl Device for FakeDevice {
 
     fn dolby_vision_choice(&self) -> bool {
         self.console.load(Ordering::SeqCst)
-    }
-
-    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
-        if self.console.load(Ordering::SeqCst) { &PassthroughFormat::ALL } else { &LG_PASSTHROUGH }
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {

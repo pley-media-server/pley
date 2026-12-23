@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "Yalnızca Xbox’tan DTS alan bir alıcıyla",
+      "intro": "Xbox, Dolby Digital, Dolby Digital Plus ve Atmos’u kendisi oynatır. Alıcınız destekliyorsa bunları açın; aksi halde Pley onları dönüştürür.",
       "trueHdHint": "Yalnızca Xbox’tan TrueHD alan bir alıcıyla"
     },
     "diagnostics": {

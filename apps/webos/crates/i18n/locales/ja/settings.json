@@ -78,18 +78,10 @@
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
-    "introChoices": "サラウンド音声をテレビやレシーバーに送るか、ここでデコードします。",
     "trueHd": "Dolby TrueHDをパススルー",
     "trueHdHint": "テレビからTrueHDを受け取れるレシーバーの場合のみ",
     "dts": "DTSをパススルー",
-    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ",
-    "dtsHd": "DTS-HDとDTS:X",
-    "auto": "自動",
-    "autoHint": "テレビやレシーバーの対応に合わせる",
-    "on": "オン",
-    "onHint": "常にパススルー",
-    "off": "オフ",
-    "offHint": "パススルーしない（Pleyが変換）"
+    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ"
   },
   "display": {
     "subtitleSize": "字幕のサイズ",

@@ -78,18 +78,10 @@
   },
   "audio": {
     "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez ces options si votre ampli les prend en charge ; sinon, Pley les convertit.",
-    "introChoices": "Envoyez le son surround à votre TV ou à votre ampli, ou décodez-le ici.",
     "trueHd": "Transmettre le Dolby TrueHD",
     "trueHdHint": "Seulement avec un ampli qui reçoit le TrueHD de la TV",
     "dts": "Transmettre le DTS",
-    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV",
-    "dtsHd": "DTS-HD et DTS:X",
-    "auto": "Auto",
-    "autoHint": "Selon ce que la TV ou l’ampli dit pouvoir lire",
-    "on": "Activé",
-    "onHint": "Toujours le transmettre tel quel",
-    "off": "Désactivé",
-    "offHint": "Jamais : Pley le convertit"
+    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV"
   },
   "display": {
     "subtitleSize": "Taille des sous-titres",
