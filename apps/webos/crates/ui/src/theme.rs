@@ -405,11 +405,12 @@ pub struct RailPlace {
 /// Where the rail is. On an Xbox its icons keep [`SAFE_X`] and [`SAFE_Y`] from the edges, which
 /// Microsoft asks of what is read or used
 /// (<https://learn.microsoft.com/windows/apps/design/devices/designing-for-tv#tv-safe-area>); a
-/// TV's own app knows that its whole screen shows.
+/// TV's own app knows that its whole screen shows. The fade ends before a focused tile's ring at
+/// [`GUTTER`].
 pub fn rail() -> RailPlace {
     match product() {
         Product::Lg => RailPlace { x: 8.0, top: 15.0, collapsed: 72.0, solid_until: 44.0, clear_from: 92.0 },
-        Product::Xbox => RailPlace { x: 38.0, top: 19.0, collapsed: 88.0, solid_until: 74.0, clear_from: 94.0 },
+        Product::Xbox => RailPlace { x: 38.0, top: 19.0, collapsed: 88.0, solid_until: 62.0, clear_from: 84.0 },
     }
 }
 
