@@ -101,16 +101,14 @@ fn attributes(path: &Path) -> io::Result<WIN32_FILE_ATTRIBUTE_DATA> {
     if read.as_bool() { Ok(found) } else { Err(io::Error::last_os_error()) }
 }
 
-/// `path` for the system, ending in NUL. The form without a limit also takes names as they are:
-/// the usual one drops a dot or a space at a name's end.
+/// `path` for the system, ending in NUL. No form of it opens a name that ends in a dot or a space:
+/// the app model's functions drop that, even after `\\?\`.
 fn wide(path: &Path) -> io::Result<Vec<u16>> {
     let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
     if wide.contains(&0) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    let mut names = wide.split(|c| *c == u16::from(b'\\'));
-    let as_it_is = names.any(|name| name.last().is_some_and(|c| b". ".map(u16::from).contains(c)));
-    if (wide.len() >= LONG || as_it_is) && wide.get(1) == Some(&u16::from(b':')) {
+    if wide.len() >= LONG && wide.get(1) == Some(&u16::from(b':')) {
         wide.splice(..0, r"\\?\".encode_utf16());
     }
     wide.push(0);
@@ -293,22 +291,6 @@ mod tests {
         AppFiles.open(&dir.join("Film.mkv")).unwrap().read_to_string(&mut text).unwrap();
         assert_eq!(text, "abc");
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn a_name_that_ends_in_a_dot_or_a_space_opens() {
-        let root = scratch_dir("uwp-dot");
-        let as_it_is = |path: &Path| format!(r"\\?\{}", path.display());
-        for name in ["S.H.I.E.L.D.", "Extras "] {
-            let dir = root.join(name);
-            std::fs::create_dir(as_it_is(&dir)).unwrap();
-            std::fs::write(as_it_is(&dir.join("Pilot.mkv")), "abc").unwrap();
-            assert_eq!(names(&dir), ["Pilot.mkv"]);
-            assert_eq!(AppFiles.facts(&dir.join("Pilot.mkv")).unwrap().size, 3);
-            assert!(AppFiles.open(&dir.join("Pilot.mkv")).is_ok());
-        }
-        assert_eq!(names(&root), ["Extras ", "S.H.I.E.L.D."]);
-        let _ = std::fs::remove_dir_all(as_it_is(&root));
     }
 
     #[test]

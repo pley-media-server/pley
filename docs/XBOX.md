@@ -395,7 +395,8 @@ for it when there is none.
 - **TrueHD and DTS** only with a receiver that takes them; the console
   decodes neither.
 - **A video on a USB drive is never converted**, and pictures and music on
-  one aren't listed.
+  one aren't listed. A folder whose name ends in a dot can't be opened: the
+  functions Windows has for apps drop the dot.
 - **No channel numbers to press:** a controller has no digits.
 - **No subtitle upload or delete**, as on LG.
 
