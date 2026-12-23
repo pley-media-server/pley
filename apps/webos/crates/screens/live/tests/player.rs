@@ -56,6 +56,22 @@ fn next_and_previous_change_channel_as_channel_up_and_down_do() {
     assert_eq!(app.watches(2), 1, "Next tuned more than once");
 }
 
+#[test]
+fn the_system_hears_which_channel_plays() {
+    let mut app = watching(ids::LIVE_CHANNEL, LiveCategory::All);
+    app.advance(0.5);
+    let said = app.device.take_now_playing();
+    let first = said.last().cloned().flatten().expect("nothing was said to play");
+    assert!(!first.music && !first.paused && first.next && first.previous && !first.title.is_empty(), "{first:?}");
+    app.press(Key::Next);
+    assert!(tuned(&mut app, 2));
+    app.advance(0.5);
+    let second = app.device.take_now_playing().last().cloned().flatten().expect("the channel wasn't said");
+    assert_ne!(first.title, second.title);
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.device.take_now_playing(), [None]);
+}
+
 /// The pictures of the 36 dp tuning ring the last frame drew, by their keys (which name the
 /// arc's angle).
 fn rings(app: &TestApp) -> Vec<u64> {

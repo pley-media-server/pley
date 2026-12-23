@@ -825,6 +825,13 @@ impl PlaybackController {
         self.engine.stats()
     }
 
+    /// Whether Next leads anywhere: to what plays next in the show or the queue, else among a
+    /// movie's chapters.
+    pub fn leads_on(&self) -> bool {
+        let next = self.item.as_ref().is_some_and(|d| has_next(d.kind, self.current.queue.as_ref()));
+        next || self.state.chapters.len() > 1
+    }
+
     /// Whether the player means to play (play/pause shows the other).
     pub fn wants_to_play(&self) -> bool {
         self.want_play

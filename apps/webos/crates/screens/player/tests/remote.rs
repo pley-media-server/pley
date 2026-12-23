@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use pley_base::{DisplayList, Key, KeyEvent, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
-use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
+use pley_core::{FakeDevice, Http, NowPlaying, PlayerEngine, Store, Tasks};
 use pley_fixtures::{CastBody, FixtureServer, Options, ServerEvent, ids};
 use pley_player::{SimClock, SimEngine, SimHandle};
 use pley_shell::{AppState, NavCommand, PlayRequest, Registry, Route, Shell};
@@ -28,6 +28,7 @@ struct TestApp {
     time: f64,
     server: FixtureServer,
     engines: Arc<Mutex<Vec<SimHandle>>>,
+    device: Arc<FakeDevice>,
 }
 
 impl TestApp {
@@ -42,6 +43,7 @@ impl TestApp {
             made.lock().unwrap().push(handle);
             Box::new(engine) as Box<dyn PlayerEngine>
         }));
+        let tv = device.clone();
         let store = Store::open(pley_core::Device::data_dir(device.as_ref()).join("store")).unwrap();
         let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
         sign_in(&server, ids::ALEX, &store, &http);
@@ -57,6 +59,7 @@ impl TestApp {
             time: pley_base::time::now(),
             server,
             engines,
+            device: tv,
         };
         let route = app.state.start_route();
         app.shell.start(&mut app.state, &mut app.ui, route);
@@ -308,6 +311,35 @@ fn the_remotes_commands_are_said_for_2_s_at_the_top_right_and_never_bring_up_the
     // Up here does bring them up.
     app.press(Key::Up);
     assert!(app.shows_controls(), "Up didn't show the controls");
+}
+
+#[test]
+fn the_system_hears_what_plays_as_it_changes_and_when_nothing_does() {
+    let mut app = TestApp::start();
+    app.open(Route::Player(PlayRequest::item(ids::SAMPLE_HDR10)));
+    let engine = app.engine().expect("the player made an engine");
+    assert!(app.until(|_| engine.playing()), "the film never played");
+    app.advance(1.0);
+    let said = app.device.take_now_playing();
+    assert_eq!(said.len(), 1, "{said:?}");
+    let playing = said[0].clone().unwrap();
+    assert!(!playing.music && !playing.paused && playing.previous && !playing.title.is_empty(), "{playing:?}");
+    app.press(Key::PlayPause);
+    app.advance(1.0);
+    assert_eq!(app.device.take_now_playing(), [Some(NowPlaying { paused: true, ..playing.clone() })]);
+    // Hidden, nothing plays; shown again, it waits paused.
+    app.shell.visible(false, &mut app.state, &mut app.ui, app.time);
+    assert_eq!(app.device.take_now_playing(), [None]);
+    app.shell.visible(true, &mut app.state, &mut app.ui, app.time);
+    let mut said = Vec::new();
+    assert!(app.until(|a| {
+        said.extend(a.device.take_now_playing());
+        said.last().is_some_and(|s| s.as_ref().is_some_and(|s| s.paused))
+    }));
+    // Back hides the controls the pause shows, then leaves.
+    app.press(Key::Back);
+    app.press(Key::Back);
+    assert_eq!(app.device.take_now_playing(), [None]);
 }
 
 #[test]

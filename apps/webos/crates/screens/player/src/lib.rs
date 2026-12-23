@@ -23,8 +23,9 @@ mod view;
 
 use std::sync::Arc;
 
-use pley_core::Device;
+use pley_core::{Announced, Device};
 use pley_i18n::t;
+use pley_player::controller::Phase;
 use pley_player::{PlaybackController, SavedPlayback};
 use pley_shell::{AppCx, AppEvent, Chrome, PlayQueue, PlayRequest, Route, Screen};
 use pley_ui::Ui;
@@ -79,6 +80,8 @@ pub struct PlayerScreen {
     device: Option<Arc<dyn Device>>,
     /// The TV's screen saver is kept away (while the video plays).
     awake: bool,
+    /// What plays, for the system's media controls.
+    announced: Announced,
 }
 
 impl PlayerScreen {
@@ -92,6 +95,7 @@ impl PlayerScreen {
             started: false,
             device: None,
             awake: false,
+            announced: Announced::default(),
         }
     }
 
@@ -130,6 +134,7 @@ impl PlayerScreen {
         if let Some(mut p) = self.playback.take() {
             p.close();
         }
+        self.announced.end();
         self.keep_awake(false);
     }
 
@@ -184,7 +189,15 @@ impl Screen for PlayerScreen {
             let env = FrameEnv { settings: cx.settings(), hours24, unix_now: clock::unix_now_f64() };
             self.view.frame(ui, p, &env)
         };
-        let awake = keeps_awake(&p.state().phase, p.wants_to_play());
+        let s = p.state();
+        let awake = keeps_awake(&s.phase, p.wants_to_play());
+        if matches!(s.phase, Phase::Error { .. } | Phase::Ended) {
+            self.announced.end();
+        } else if !s.title.is_empty() {
+            // Previous leads at least to the start.
+            let subtitle = s.subtitle.as_deref().unwrap_or_default();
+            self.announced.video(cx.device(), &s.title, subtitle, !p.wants_to_play(), p.leads_on(), true);
+        }
         self.keep_awake(awake);
         if let Some(style) = out.style {
             cx.update_settings(|s| style.apply(s));
