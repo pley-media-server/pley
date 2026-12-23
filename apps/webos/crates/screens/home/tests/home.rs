@@ -4,12 +4,13 @@
 mod common;
 
 use common::TestApp;
-use pley_base::{Key, Priority};
+use pley_base::{Key, KeyEvent, Priority};
 use pley_core::model::ItemDetail;
 use pley_core::store::{HomeBanner, snapshot_keys};
 use pley_fixtures::{Mode, ids};
 use pley_home::HomeScreen;
 use pley_shell::{ITEM_TTL, Route};
+use pley_ui::InputEvent;
 
 /// The app on Home with its rows in, and Continue Watching's titles.
 fn home() -> (TestApp, Vec<i64>) {
@@ -66,16 +67,50 @@ fn resting_on_a_tile_shows_it_and_reads_it_ahead() {
     app.press(Key::Right);
     assert_eq!(app.focused(), Some(tile(&app, "continue_watching", cw[2])));
     let path = format!("/api/items/{}/prefetch", cw[2]);
-    // Not before focus rests (400 ms)...
+    // The info block names it at once, but the server is asked for nothing before focus rests
+    // (400 ms)...
+    let title = app.state.home().unwrap()[0].items[2].title.clone();
+    assert!(app.list.texts().filter(|t| *t == title).count() >= 2, "the info block doesn't name {title}");
     assert!(app.server.writes("POST", &path).is_empty());
-    // ...then the server reads it ahead, and the info block names it and says what its details say.
+    // ...then the server reads it ahead, and the info block says what its details say.
     app.advance(0.4);
     assert!(app.until(|a| !a.server.writes("POST", &path).is_empty()), "no read-ahead of the rested tile");
     let detail = app.state.api().unwrap().item(cw[2]).unwrap();
     let rating = detail.content_rating.clone().expect("the fixture's movies have a content rating");
     assert!(app.until(|a| a.shows(&rating)), "the info block hasn't the details' content rating {rating}");
-    let title = detail.summary.title.clone();
-    assert!(app.list.texts().filter(|t| *t == title).count() >= 2, "the info block doesn't name {title}");
+}
+
+#[test]
+fn a_held_key_changes_the_info_block_only_where_it_lands() {
+    let (mut app, _) = home();
+    app.until(|a| a.focused() == Some(resume(a)));
+    let key = format!("recently_added:{}", ids::MOVIES);
+    let rows = app.state.home().unwrap().to_vec();
+    let at = rows.iter().position(|h| h.key == key).expect("no row of the movies");
+    let titles: Vec<String> = rows[at].items.iter().map(|i| i.title.clone()).collect();
+    for _ in 0..=at {
+        app.press(Key::Down);
+    }
+    // The info block's title and the tile's caption under it.
+    let named = |app: &TestApp, title: &str| app.list.texts().filter(|t| *t == title).count() >= 2;
+    assert!(named(&app, &titles[0]), "the info block doesn't name {}", titles[0]);
+    let right = |pressed, repeat| InputEvent::Key(KeyEvent { key: Key::Right, pressed, repeat, code: 0 });
+    app.frame(vec![right(true, false)]);
+    app.advance(0.1);
+    assert!(named(&app, &titles[1]), "a press alone shows the tile it goes to");
+    // Held: focus moves on by itself and the info block stays on the tile of the press.
+    for _ in 0..12 {
+        app.time += 0.05;
+        app.frame(vec![right(true, true)]);
+    }
+    let held = app.focused();
+    assert_ne!(held, Some(tile(&app, &key, rows[at].items[1].id)), "the held key never moved focus");
+    assert!(app.list.texts().any(|t| t == titles[1]), "the info block followed a held key");
+    app.frame(vec![right(false, false)]);
+    app.advance(0.05);
+    let landed =
+        rows[at].items.iter().find(|i| app.focused() == Some(tile(&app, &key, i.id))).expect("no tile focused");
+    assert!(named(&app, &landed.title), "the info block isn't about {}, where the key was let go", landed.title);
 }
 
 #[test]

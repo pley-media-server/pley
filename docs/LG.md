@@ -108,7 +108,9 @@ profile in use and goes back to the page. What differs on LG:
   Collections, playlists, a collection's page) one ring stays still on
   the focused line while the rows slide under it. The pictures of what
   goes by load once the key is let go. With Reduce motion everything
-  steps. Backdrops and details follow focus once it has rested 400 ms.
+  steps. On Home the backdrop and the words at the top follow a press at
+  once and a held arrow where it lands; details that take a request come
+  once focus has rested 400 ms.
 - **A library opens** on Recommended the first time, then on the tab it
   was left on.
 - **A held arrow stops at the end of a list**, where a press goes on, as
