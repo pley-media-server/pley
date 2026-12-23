@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use pley_base::Product;
+use pley_base::product::with_product;
 use serde_json::Value;
 
 use crate::numbers::{group, write_decimal};
@@ -211,6 +213,28 @@ fn every_language_has_every_word_with_the_same_values() {
             assert!(english.contains_key(key) || counted.contains(base), "{code} has {key}, which English hasn't");
         }
     }
+}
+
+/// Pley for Xbox's own words are for words the interface has, with the same values.
+#[test]
+fn xbox_has_its_own_words_for_the_interfaces() {
+    for language in Language::ALL {
+        let words = crate::read(language);
+        let mut own = 0;
+        for (key, text) in words.iter().filter_map(|(k, t)| Some((k.strip_prefix("xbox.")?, t))) {
+            let shared = words.get(key).unwrap_or_else(|| panic!("{} has xbox.{key}, but no {key}", language.code()));
+            assert_eq!(names(text), names(shared), "{} {key}", language.code());
+            assert_ne!(text, shared, "{} says {key} alike everywhere", language.code());
+            own += 1;
+        }
+        assert!(own > 0);
+    }
+    assert_eq!(t!("signin.servers.forgetHint"), "Hold OK on a saved server to forget it.");
+    with_product(Product::Xbox, || {
+        assert_eq!(t!("signin.servers.forgetHint"), "Hold A on a saved server to forget it.");
+        assert_eq!(t!("signin.servers.title"), "Choose your server");
+        assert_eq!(crate::lookup("xbox.signin.servers.forgetHint"), None);
+    });
 }
 
 #[test]
