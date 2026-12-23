@@ -59,12 +59,14 @@ pub struct CapsReport {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct CapsOverrides {
     pub passthrough: PassthroughChoices,
+    /// Report no Dolby Vision, so its videos play as HDR10.
+    pub without_dolby_vision: bool,
 }
 
 impl CapsOverrides {
     /// The overrides the device settings make.
     pub fn from_settings(settings: &Settings) -> CapsOverrides {
-        CapsOverrides { passthrough: settings.passthrough.clone() }
+        CapsOverrides { passthrough: settings.passthrough.clone(), without_dolby_vision: settings.without_dolby_vision }
     }
 
     /// The choice for one format.
@@ -117,6 +119,19 @@ pub enum DeviceEvent {
     Drive(Option<Drive>),
 }
 
+/// What plays, for the system's own media controls: the guide's on Xbox, a media remote's buttons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NowPlaying {
+    pub music: bool,
+    pub title: String,
+    /// The show and episode, or the artist.
+    pub subtitle: String,
+    pub paused: bool,
+    /// Whether Next and Previous lead anywhere.
+    pub next: bool,
+    pub previous: bool,
+}
+
 /// The device. Every method is quick; none waits on the network.
 pub trait Device: Send + Sync {
     /// Maker, model, `webOS 23`, firmware, app version, user agent.
@@ -150,8 +165,25 @@ pub trait Device: Send + Sync {
     fn keep_awake(&self, on: bool);
     /// Leaves the app the way the TV expects.
     fn exit(&self);
+    /// Whether Back now leaves the app, said after each frame: where the system answers Back
+    /// itself (Xbox), the device then lets the press through to it.
+    fn back_leaves(&self, _leaves: bool) {}
     /// A new player engine.
     fn engine(&self) -> Box<dyn PlayerEngine>;
+    /// What plays, or none, for the system's media controls, whose buttons come back as keys.
+    fn now_playing(&self, _what: Option<&NowPlaying>) {}
+    /// Whether the app can set the display to a video's frame rate: Settings then offers it.
+    fn matches_frame_rate(&self) -> bool {
+        false
+    }
+    /// Whether Settings offers to play Dolby Vision as HDR10.
+    fn dolby_vision_choice(&self) -> bool {
+        false
+    }
+    /// The surround formats Settings offers a choice for.
+    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
+        &[PassthroughFormat::TrueHd, PassthroughFormat::Dts]
+    }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
     fn subscribe(&self, tx: Sender<DeviceEvent>);
     /// The USB drive plugged in (the first mounted); none while none is. Quick: the device follows

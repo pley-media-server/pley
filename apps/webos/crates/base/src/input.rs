@@ -47,6 +47,14 @@ pub enum Key {
     /// The audio track key.
     Audio,
     Search,
+    /// The controller's triggers: a page up or down (Xbox).
+    PageUp,
+    PageDown,
+    /// The controller's bumpers: a page along a row (Xbox).
+    PageLeft,
+    PageRight,
+    /// Opens the rail from anywhere, and closes it (the controller's View button).
+    Rail,
     /// A key with no meaning to the app; its raw code is in [`KeyEvent::code`].
     Unknown,
 }

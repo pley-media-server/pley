@@ -73,6 +73,9 @@ pub struct LoadRequest {
     pub duration_hint_ms: Option<u64>,
     /// Play as soon as it can; false opens it paused (a seek preview kept, a stream prepared).
     pub autoplay: bool,
+    /// Let the display follow the video's frame rate, where the device can switch it
+    /// ([`crate::Device::matches_frame_rate`]).
+    pub match_frame_rate: bool,
 }
 
 impl LoadRequest {
@@ -87,6 +90,7 @@ impl LoadRequest {
             audio: None,
             duration_hint_ms: None,
             autoplay: true,
+            match_frame_rate: true,
         }
     }
 }
@@ -128,6 +132,9 @@ pub enum EngineEvent {
         ahead_ms: u64,
     },
     Ended,
+    /// What [`PlayerEngine::queue_next`] was given plays now, without a gap: positions and
+    /// events are its own from here on.
+    Next,
     /// The engine failed. `before_first_picture`: the load itself failed.
     Error {
         code: i32,
@@ -181,6 +188,17 @@ pub trait PlayerEngine: Send {
     fn set_video_rect(&mut self, rect: Option<Rect>);
     /// Closes the source; the engine may load again.
     fn unload(&mut self);
+    /// Opens `next` behind what plays, to go on into it without a gap ([`EngineEvent::Next`] says
+    /// when); none takes the last one back, as `load` and `unload` do. False when the engine can't:
+    /// the next source is then loaded once this one ends.
+    fn queue_next(&mut self, _next: Option<LoadRequest>) -> bool {
+        false
+    }
+    /// Plays the sound `ms` later than the picture (earlier below 0), for this source and the
+    /// next; false when the engine can't.
+    fn set_audio_delay(&mut self, _ms: i32) -> bool {
+        false
+    }
     /// The events since the last call, in order.
     fn events(&mut self) -> Vec<EngineEvent>;
     /// Where playing is, in ms of the file's time.
