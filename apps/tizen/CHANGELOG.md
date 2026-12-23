@@ -13,6 +13,11 @@ describes how they are made.
 - Live TV has Recordings, beside Guide and Channels, while there are some:
   recorded shows and films play from there, resuming where you stopped.
 
+### Fixed
+
+- In Live TV's Channels, typing a channel's number selects that channel, so
+  OK plays it.
+
 ## [0.1.27] - 2026-12-22
 
 ### Fixed
