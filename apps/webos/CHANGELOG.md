@@ -8,16 +8,6 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Added
-
-- Live TV has Recordings, beside Guide and Channels: recorded shows and
-  films play from there, resuming where you stopped.
-
-### Fixed
-
-- Coming back to a page whose selected tile has gone selects the one now in its
-  place, not the page's first.
-
 ## [1.0.26] - 2026-12-22
 
 ### Changed
@@ -31,6 +21,18 @@ describes how they are made.
 - Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
   sign-in and settings in its home folder instead of losing them at each
   restart.
+
+## [0.1.28] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels: recorded shows and
+  films play from there, resuming where you stopped.
+
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 
 ## [0.1.27] - 2026-12-22
 
@@ -719,6 +721,7 @@ On webOS 11:
 
 [Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22.2...HEAD
 [1.0.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22.2
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
