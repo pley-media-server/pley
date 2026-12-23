@@ -1224,8 +1224,8 @@ impl Room {
     }
 }
 
-/// Which stream of what plays the system has no decoder for: it leaves it out, and plays the other
-/// without a word.
+/// Which stream of what plays the system has no decoder for, or doesn't list: it leaves it out, and
+/// plays the other without a word.
 fn undecoded(playing: &Playing, source: &Source) -> Option<&'static str> {
     let item = source.item();
     let missing = |status: Result<MediaDecoderStatus>| {
@@ -1238,7 +1238,9 @@ fn undecoded(playing: &Playing, source: &Source) -> Option<&'static str> {
     let (_, sound) = playing.audio.as_ref()?;
     let place = source.sound(sound.ordinal)? as u32;
     let status = || item.AudioTracks()?.GetAt(place)?.SupportInfo()?.DecoderStatus();
-    missing(status()).then_some("audio")
+    let pictures = item.VideoTracks().and_then(|t| t.Size()).unwrap_or(0);
+    let unlisted = pictures > 0 && item.AudioTracks().and_then(|t| t.Size()) == Ok(0);
+    (unlisted || missing(status())).then_some("audio")
 }
 
 /// In how many pixels a video is made: for the whole screen even while it is aside, as only its
