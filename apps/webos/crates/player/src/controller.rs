@@ -824,15 +824,9 @@ impl PlaybackController {
         if self.subtitles_held { &self.no_subtitles } else { self.presenter.shown() }
     }
 
-    /// What the engine says of itself, and the TV's network speed, for Info.
+    /// What the engine says of itself, and the TV's network speed, for Playback details.
     pub fn engine_stats(&self) -> EngineStats {
         EngineStats { network_bps: self.engine.network_bps(), ..self.engine.stats() }
-    }
-
-    /// What the engine says of itself, for Playback details' readout: it shows no network speed,
-    /// which on LG means reading a file.
-    pub fn readout_stats(&self) -> EngineStats {
-        self.engine.stats()
     }
 
     /// Whether Next leads anywhere: to what plays next in the show or the queue, else among a
