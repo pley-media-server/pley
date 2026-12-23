@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use pley_base::Waker;
 
-use crate::api::Api;
+use crate::api::{Api, FEATURES};
 use crate::http::{ApiError, Request, encode_component, invalid_token};
 use crate::model::{DeviceKind, ServerEvent};
 use crate::task::Cancel;
@@ -295,6 +295,7 @@ fn connect(api: &Api, path: &str, tx: &Sender<StreamNews>, waker: &Waker, cancel
     };
     let req = Request::get(api.url(path))
         .header("Accept", "text/event-stream")
+        .header(FEATURES.0, FEATURES.1)
         .header("Authorization", format!("Bearer {token}"))
         .streaming(READ_TIMEOUT);
     let answer = match api.http().open(req) {
@@ -576,6 +577,8 @@ mod tests {
             ]
         );
         assert!(fake.requests().iter().all(|r| r.header_value("Accept") == Some("text/event-stream")));
+        // An app that shows audiobooks hears of their libraries.
+        assert!(fake.requests().iter().all(|r| r.header_value("X-Pley-Features") == Some("audiobooks")));
     }
 
     /// Every piece of news until the stream stops (or goes quiet for 10 s).

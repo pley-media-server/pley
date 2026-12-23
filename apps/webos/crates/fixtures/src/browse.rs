@@ -673,7 +673,7 @@ fn library_hubs(cx: &Cx<'_>, library: &Library, profile: &Profile) -> Vec<Hub> {
     let added_title = match library.kind {
         "shows" => "Recently Added Shows",
         "music" => "Recently Added Albums",
-        "audiobooks" => "Recently Added Audiobooks",
+        "audiobooks" => "Recently Added Books",
         _ => "Recently Added",
     };
     hubs.push(hub(

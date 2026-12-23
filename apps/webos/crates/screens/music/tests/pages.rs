@@ -27,7 +27,8 @@ fn the_factory_draws_the_music_pages_only() {
     let mut app = TestApp::start();
     let mut requests = Requests::default();
     let mut cx = AppCx::new(&mut app.state, &mut requests, 0.0);
-    for route in [Route::Artist { id: 1 }, Route::Album { id: 2, track_id: Some(3) }, Route::NowPlaying] {
+    let album = Route::Album { id: 2, track_id: Some(3) };
+    for route in [Route::Artist { id: 1 }, album, Route::Book { id: 4 }, Route::NowPlaying] {
         assert!(pley_music::screen(&route, &mut cx).is_some(), "{route:?}");
     }
     for route in [Route::Home, Route::Item { id: 1 }, Route::Playlists, Route::Search { query: String::new() }] {

@@ -617,6 +617,34 @@ fn a_list_keeps_its_focused_row_at_30_percent() {
 }
 
 #[test]
+fn a_list_opens_at_its_top_and_focus_comes_in_on_the_row_it_names() {
+    let state = RefCell::new(ListState::default());
+    let view = Rect::new(624.0, 27.0, 288.0, 486.0);
+    let (button, list) = (Id::new("button"), Id::new("list"));
+    let mut screen = |ui: &mut Ui| {
+        ui.initial_focus(button);
+        ui.focusable(button, Rect::new(300.0, 40.0, 100.0, 40.0));
+        let row = |ui: &mut Ui, slot: &crate::list::ListSlot| {
+            ListRow::new("Choice").show(ui, slot.id, slot.rect.origin(), slot.rect.w);
+        };
+        List::new(view).enter_at(20).show(ui, list, &mut state.borrow_mut(), 40, |_, _| 44.0, row);
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    assert_eq!((h.state.focused(), state.borrow().scroll), (Some(button), 0.0));
+    h.step(Step::Press(Key::Right), &mut screen);
+    settle(&mut h, &mut screen);
+    assert_eq!(h.state.focused(), Some(list.with(20u64)));
+    assert!(state.borrow().scroll > 0.0, "the row focus is on came into view");
+    // Out and in again: the row it left.
+    h.step(Step::Press(Key::Down), &mut screen);
+    h.step(Step::Press(Key::Left), &mut screen);
+    assert_eq!(h.state.focused(), Some(button));
+    h.step(Step::Press(Key::Right), &mut screen);
+    assert_eq!(h.state.focused(), Some(list.with(21u64)));
+}
+
+#[test]
 fn a_drives_line_has_its_icon_tile_its_bar_and_says_its_words() {
     use crate::track::{ICON_LINE_MIN, LINE_MIN, TrackLine};
     let film = TrackLine {

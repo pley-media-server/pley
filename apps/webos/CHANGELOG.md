@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Audiobooks: book libraries, Continue Listening on Home, books in search
+  and history, and a page for each book with how far you are, Play where
+  you left off on any device, and its parts or chapters.
+
 ### Changed
 
 - The video or channel you were watching opens again where it was if the TV

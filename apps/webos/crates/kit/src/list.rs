@@ -442,12 +442,13 @@ pub struct List {
     up: Edge,
     down: Edge,
     held_stops: Dirs,
+    enter: Option<usize>,
 }
 
 impl List {
     /// A list in `view`, rows 2 dp apart.
     pub fn new(view: Rect) -> List {
-        List { view, gap: 2.0, up: Edge::Pass, down: Edge::Pass, held_stops: Dirs::NONE }
+        List { view, gap: 2.0, up: Edge::Pass, down: Edge::Pass, held_stops: Dirs::NONE, enter: None }
     }
 
     /// The space between rows.
@@ -463,6 +464,12 @@ impl List {
     /// Sides a held key stops at, where a press goes on out ([`Group::held_stop`]).
     pub fn held_stop(self, dirs: Dirs) -> List {
         List { held_stops: dirs, ..self }
+    }
+
+    /// The row focus lands on when it first comes in, rather than the nearest one: the one playing,
+    /// say. The list opens at its top all the same. Coming back, focus is on the row it left.
+    pub fn enter_at(self, index: usize) -> List {
+        List { enter: Some(index), ..self }
     }
 
     /// Draws `len` rows: `height(ui, i)` says how tall row `i` is, `draw` draws it in its slot.
@@ -497,11 +504,15 @@ impl List {
             state.index = i;
             focused_now = true;
         }
+        let enter = self.enter.filter(|_| ui.remembered(id).is_none());
+        if let Some(i) = enter {
+            state.index = i;
+        }
         state.index = state.index.min(len - 1);
         let (lo, hi) = (tops[state.index], tops[state.index + 1] - self.gap);
         let anchored = (lo - self.view.h * theme::SCROLL_ANCHOR).clamp(0.0, max);
         if !state.started {
-            state.scroll = anchored;
+            state.scroll = if enter.is_some() { 0.0 } else { anchored };
             state.started = true;
         } else if focused_now && ui.pointer_mode() {
             state.scroll = nudge(state.scroll, lo, hi, 0.0, self.view.h, 0.0, max);
@@ -518,10 +529,13 @@ impl List {
         let d0 = first.saturating_sub(3).min(state.index.saturating_sub(3));
         let d1 = (past + 3).max(state.index + 4).min(len);
         state.drawn = (d0, d1);
-        let group = Group::column()
+        let mut group = Group::column()
             .edge(pley_ui::Dir::Up, self.up)
             .edge(pley_ui::Dir::Down, self.down)
             .held_stop(self.held_stops);
+        if enter.is_some() {
+            group = group.enter_at(id.with(state.index as u64));
+        }
         let view = self.view;
         let gap = self.gap;
         ui.clip(view, |ui| {

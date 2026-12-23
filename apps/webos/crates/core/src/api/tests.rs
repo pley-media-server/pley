@@ -42,6 +42,21 @@ fn widths_snap_up_to_the_servers_buckets() {
 }
 
 #[test]
+fn requests_say_the_app_shows_audiobooks() {
+    let (api, fake) = api(|r| {
+        Ok(match r.method {
+            Method::Get => Response::json(200, &json!([])),
+            _ => Response::empty(204),
+        })
+    });
+    api.libraries().unwrap();
+    api.set_watched(70_001, true).unwrap();
+    let said: Vec<Option<String>> =
+        fake.requests().iter().map(|r| r.header_value("X-Pley-Features").map(str::to_string)).collect();
+    assert_eq!(said, [Some("audiobooks".to_string()), Some("audiobooks".to_string())]);
+}
+
+#[test]
 fn picture_addresses_keep_the_version_and_replace_the_width() {
     let (api, _) = api(|_| Ok(Response::empty(200)));
     assert_eq!(
