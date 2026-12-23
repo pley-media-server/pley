@@ -47,6 +47,10 @@ pub enum Key {
     /// The audio track key.
     Audio,
     Search,
+    /// A keyboard's Backspace (Xbox): takes a character away while typing, and is Back elsewhere.
+    Delete,
+    /// A keyboard's space bar (Xbox): types a space, and plays or pauses elsewhere.
+    Space,
     /// The controller's triggers: a page up or down (Xbox).
     PageUp,
     PageDown,

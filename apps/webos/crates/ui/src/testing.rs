@@ -253,7 +253,13 @@ impl Harness {
     /// for ([`FrameOutput::redraw`]); returns the last.
     pub fn frame(&mut self, events: Vec<InputEvent>, draw: &mut dyn FnMut(&mut Ui)) -> Frame {
         let f = self.one(events, draw);
-        if f.output.redraw { self.one(Vec::new(), draw) } else { f }
+        if !f.output.redraw {
+            return f;
+        }
+        let mut again = self.one(Vec::new(), draw);
+        // Asked for once, in the frame that took the input: kept, as the main loop does.
+        again.output.system_keyboard |= f.output.system_keyboard;
+        again
     }
 
     /// A frame with no input.

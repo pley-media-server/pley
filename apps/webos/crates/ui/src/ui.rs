@@ -77,6 +77,8 @@ pub struct FrameOutput {
     pub pointer_visible: bool,
     /// A text field wants typed text: the platform shows the TV's keyboard.
     pub text_input: bool,
+    /// The system's own keyboard was asked for ([`Ui::system_keyboard`]).
+    pub system_keyboard: bool,
     pub focused: Option<Id>,
 }
 
@@ -830,6 +832,8 @@ pub struct Ui<'a> {
     wake_at: Option<f64>,
     want_gate: bool,
     text_input: bool,
+    keyboard: bool,
+    system_keyboard: bool,
 }
 
 impl<'a> Ui<'a> {
@@ -860,13 +864,15 @@ impl<'a> Ui<'a> {
             wake_at: None,
             want_gate: false,
             text_input: false,
+            keyboard: false,
+            system_keyboard: false,
         }
     }
 
     /// Ends the frame: settles focus against what was drawn, drops animated values nobody asked
     /// for, and says when the next frame is due.
     pub fn finish(self) -> FrameOutput {
-        let Ui { st, wake_now, wake_at, want_gate, text_input, .. } = self;
+        let Ui { st, wake_now, wake_at, want_gate, text_input, system_keyboard, .. } = self;
         st.cur.close();
         let changed = st.focus.settle(&st.prev, &st.cur);
         if changed {
@@ -897,6 +903,7 @@ impl<'a> Ui<'a> {
             redraw: changed,
             pointer_visible: st.pointer_visible,
             text_input,
+            system_keyboard,
             focused: st.focus.focused,
         }
     }
@@ -1233,6 +1240,21 @@ impl<'a> Ui<'a> {
     /// pointer and wheel leave focus on the field.
     pub fn text_input(&mut self, on: bool) {
         self.text_input |= on;
+    }
+
+    /// Says the interface's own keyboard is drawn this frame: keys type on it.
+    pub fn keyboard_drawn(&mut self) {
+        self.keyboard = true;
+    }
+
+    /// Whether [`Ui::keyboard_drawn`] was called this frame, so far.
+    pub fn has_keyboard(&self) -> bool {
+        self.keyboard
+    }
+
+    /// Asks for the system's own keyboard; what it types comes as [`Ui::typed`].
+    pub fn system_keyboard(&mut self) {
+        self.system_keyboard = true;
     }
 
     /// Whether a direction key is held: animations snap, except that scrolls ([`Ui::scroll`]) and

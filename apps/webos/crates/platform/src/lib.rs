@@ -58,6 +58,10 @@ pub trait Platform {
     /// one (webOS 5 and later); `None` elsewhere.
     fn video_window(&mut self) -> Option<&mut dyn VideoWindow>;
 
+    /// Shows the system's own keyboard, where there is one ([`PlatformEvent::Text`] brings what it
+    /// types): it writes every language, which the interface's doesn't.
+    fn show_keyboard(&mut self) {}
+
     /// Ends the app the way the platform expects; `wait_events` then reports
     /// [`PlatformEvent::Quit`].
     fn quit(&mut self);

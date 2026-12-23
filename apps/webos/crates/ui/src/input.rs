@@ -323,7 +323,7 @@ mod tests {
     #[test]
     fn a_page_is_a_few_moves_at_the_held_pace() {
         let mut g = KeyGate::new();
-        let mut moves = |g: &mut KeyGate, from: f64, frames: usize| {
+        let moves = |g: &mut KeyGate, from: f64, frames: usize| {
             (0..frames).filter(|i| g.tick(from + *i as f64 / 60.0).is_some()).count()
         };
         g.page(Key::Down, 3, 1.0);

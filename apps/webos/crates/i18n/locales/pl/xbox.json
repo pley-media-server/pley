@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Klawiatura Xbox"
+    },
     "stepper": {
       "okResets": "A resetuje"
     }
@@ -72,6 +75,11 @@
       "moving": "Góra i dół: przesuń, A: upuść tutaj, B: przywróć"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "Możesz też wpisać go na klawiaturze."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "Ta konsola Xbox wyloguje się z serwera i pokaże kod, aby połączyć ją ponownie.",
@@ -96,12 +104,15 @@
       "failed": "Nie udało się sprawdzić tej konsoli Xbox.",
       "noLog": "Ta konsola Xbox nie prowadzi logu.",
       "openValue": "Co ta konsola Xbox dekoduje i wyświetla, i dlaczego",
+      "plays": "Co odtwarza",
       "thisTv": "Ta konsola Xbox"
     },
     "server": {
       "value": "Serwer używany przez tę konsolę"
     },
     "signOut": {
+      "body": "Nastąpi wylogowanie z serwera {{server}}.",
+      "bodyNoServer": "Nastąpi wylogowanie z serwera.",
       "deleteBody": "Pley zapomni wszystkie serwery, logowania, ustawienia i zapisane grafiki na tej konsoli Xbox, jak po świeżej instalacji.",
       "deleteDataValue": "Wszystkie serwery, logowania, ustawienia i zapisane grafiki na tej konsoli Xbox",
       "intro": "Wyloguj tę konsolę z serwera {{server}}. Aby zalogować się ponownie, potrzebny będzie nowy kod.",

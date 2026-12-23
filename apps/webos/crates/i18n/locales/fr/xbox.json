@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Clavier Xbox"
+    },
     "stepper": {
       "okResets": "A pour réinitialiser"
     }
@@ -72,6 +75,11 @@
       "moving": "Haut et bas pour le déplacer, A pour le déposer ici, B pour le remettre en place"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "Vous pouvez aussi le saisir sur un clavier."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "Cette Xbox se déconnecte du serveur et affiche un code pour l’associer à nouveau.",
@@ -96,12 +104,15 @@
       "failed": "La vérification de cette Xbox a échoué.",
       "noLog": "Cette Xbox ne tient aucun journal.",
       "openValue": "Ce que cette Xbox décode et affiche, et pourquoi",
+      "plays": "Ce qu’elle lit",
       "thisTv": "Cette Xbox"
     },
     "server": {
       "value": "Le serveur qu’utilise cette Xbox"
     },
     "signOut": {
+      "body": "Cette Xbox sera déconnectée de {{server}}.",
+      "bodyNoServer": "Cette Xbox sera déconnectée du serveur.",
       "deleteBody": "Pley oublie tous les serveurs, connexions, paramètres et images enregistrés sur cette Xbox, comme s’il venait d’être installé.",
       "deleteDataValue": "Tous les serveurs, connexions, paramètres et images enregistrés sur cette Xbox",
       "intro": "Déconnectez cette Xbox de {{server}}. Il vous faudra un nouveau code d’association pour vous reconnecter.",

@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xbox 键盘"
+    },
     "stepper": {
       "okResets": "按 A 重置"
     }
@@ -72,6 +75,11 @@
       "moving": "用上下键移动，按 A 放在这里，按 B 放回原位"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "你也可以用键盘输入。"
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "此 Xbox 将从服务器退出登录，并显示一个用于重新关联的验证码。",
@@ -96,12 +104,15 @@
       "failed": "此 Xbox 的检查失败。",
       "noLog": "此 Xbox 不保存日志。",
       "openValue": "此 Xbox 能解码和显示什么，以及原因",
+      "plays": "支持播放的内容",
       "thisTv": "此 Xbox"
     },
     "server": {
       "value": "此 Xbox 使用的服务器"
     },
     "signOut": {
+      "body": "你将从 {{server}} 退出登录。",
+      "bodyNoServer": "你将从服务器退出登录。",
       "deleteBody": "Pley 会忘记此 Xbox 上的所有服务器、登录、设置和已保存的图片，就像刚安装时一样。",
       "deleteDataValue": "此 Xbox 上的所有服务器、登录、设置和已保存的图片",
       "intro": "将此 Xbox 从 {{server}} 退出登录。再次登录需要新的关联码。",

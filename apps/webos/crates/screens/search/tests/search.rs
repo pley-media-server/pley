@@ -4,7 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use pley_base::{DisplayList, Key, KeyEvent, Waker};
+use pley_base::product::with_product;
+use pley_base::{DisplayList, Key, KeyEvent, Product, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::media::NullEngine;
 use pley_core::model::{LiveCategory, TitleKind};
@@ -379,6 +380,35 @@ fn a_digit_that_brings_its_text_too_types_once() {
     assert!(app.typing());
     app.digit_with_text(2);
     assert!(app.says("4172") && !app.says("41722"));
+}
+
+#[test]
+fn on_an_xbox_x_and_y_type_and_a_keyboards_space_types_once() {
+    with_product(Product::Xbox, || {
+        let mut app = App::new();
+        app.press(Key::Ok);
+        app.type_text("harbo");
+        // The controller's X and Y.
+        app.press(Key::PlayPause);
+        app.press(Key::Search);
+        app.type_text("x");
+        assert!(app.says("harb x"));
+        // A keyboard's Backspace and space bar, which brings its text too.
+        app.press(Key::Delete);
+        app.press(Key::Delete);
+        app.frame(vec![
+            InputEvent::Key(KeyEvent { key: Key::Space, pressed: true, repeat: false, code: 32 }),
+            InputEvent::Text(" ".into()),
+        ]);
+        app.type_text("y");
+        assert!(app.says("harb y"));
+        assert!(app.typing());
+        // With the keyboard closed, Backspace is Back.
+        app.press(Key::Back);
+        assert!(!app.typing());
+        app.press(Key::Delete);
+        assert!(app.shell.rail_open());
+    });
 }
 
 #[test]

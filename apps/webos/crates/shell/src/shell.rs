@@ -12,7 +12,7 @@
 //!
 //! [`cast`]: crate::cast
 
-use pley_base::{ImageRequest, Key};
+use pley_base::{ImageRequest, Key, Product, product};
 use pley_core::ApiError;
 use pley_core::model::{Library, LiveCategory, RequestSummary, ServerEvent};
 use pley_core::store::ThemePick;
@@ -135,6 +135,8 @@ pub struct Shell {
     curtain: Option<u64>,
     last_input: f64,
     dimmed: bool,
+    /// The interface's own keyboard showed when the last frame drew: keys type on it.
+    typing: bool,
     music_due: Option<f64>,
     exited: bool,
     /// "Exit Pley?" is open.
@@ -167,6 +169,7 @@ impl Shell {
             curtain: None,
             last_input: pley_base::time::now(),
             dimmed: false,
+            typing: false,
             music_due: None,
             exited: false,
             exit_asked: false,
@@ -287,7 +290,7 @@ impl Shell {
         let Some(route) = self.stack.last().map(|e| &e.route) else { return };
         for e in events {
             if let InputEvent::Key(k) = e {
-                k.key = player_key(route, k.key);
+                k.key = if self.typing { typing_key(k.key) } else { player_key(route, k.key) };
             }
         }
     }
@@ -501,6 +504,7 @@ impl Shell {
             }
         }
         let modal = modal || self.panel_open();
+        self.typing = ui.has_keyboard();
         if let Some(c) = self.curtain
             && !overlay::curtain(ui, c)
         {
@@ -935,11 +939,29 @@ fn asks_before_leaving(os_major: u32) -> bool {
     os_major >= 6
 }
 
+/// What a key is while the interface's own keyboard shows: on an Xbox the controller's X deletes
+/// and Y types a space, as on the system's keyboard. A keyboard's space bar types through what
+/// it types ([`InputEvent::Text`]).
+fn typing_key(key: Key) -> Key {
+    match key {
+        Key::Space => Key::Unknown,
+        Key::PlayPause if product() == Product::Xbox => Key::Delete,
+        Key::Search if product() == Product::Xbox => Key::Space,
+        key => key,
+    }
+}
+
 /// What a controller's paging keys and View are in a player on `route`, by what Xbox's own video
 /// apps do: the triggers go back and on through a video, the bumpers to the one before and the
-/// next, or down and up the channels, and View shows the controls or the channels' list. Any
-/// other key, and every key elsewhere, is itself.
+/// next, or down and up the channels, and View shows the controls or the channels' list. A
+/// keyboard's Backspace is Back and its space bar plays and pauses, on every page. Any other key,
+/// and every key elsewhere, is itself.
 fn player_key(route: &Route, key: Key) -> Key {
+    match key {
+        Key::Delete => return Key::Back,
+        Key::Space => return Key::PlayPause,
+        _ => {}
+    }
     let live = matches!(route, Route::LivePlayer { .. });
     if !live && !matches!(route, Route::Player(_) | Route::NowPlaying) {
         return key;

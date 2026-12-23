@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xbox keyboard"
+    },
     "stepper": {
       "okResets": "A resets"
     }
@@ -72,6 +75,11 @@
       "moving": "Up and down to move it, A to drop it here, B to put it back"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "You can also type it on a keyboard."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "This Xbox signs out of the server and shows a code to link it again.",
@@ -96,12 +104,15 @@
       "failed": "The check of this Xbox failed.",
       "noLog": "This Xbox keeps no log.",
       "openValue": "What this Xbox decodes and shows, and why",
+      "plays": "What it plays",
       "thisTv": "This Xbox"
     },
     "server": {
       "value": "The server this Xbox uses"
     },
     "signOut": {
+      "body": "You'll be signed out of {{server}}.",
+      "bodyNoServer": "You'll be signed out of the server.",
       "deleteBody": "Pley forgets every server, sign-in, setting and saved picture on this Xbox, as if it were just installed.",
       "deleteDataValue": "Every server, sign-in, setting and saved picture on this Xbox",
       "intro": "Sign this Xbox out of {{server}}. You'll need a new link code to sign in again.",

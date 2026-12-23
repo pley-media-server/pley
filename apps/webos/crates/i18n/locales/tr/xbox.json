@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xbox klavyesi"
+    },
     "stepper": {
       "okResets": "A sıfırlar"
     }
@@ -72,6 +75,11 @@
       "moving": "Taşımak için yukarı ve aşağı, buraya bırakmak için A, geri koymak için B"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "Klavyeyle de yazabilirsiniz."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "Bu Xbox’ın sunucudaki oturumu kapanır ve yeniden bağlamak için bir kod gösterilir.",
@@ -96,12 +104,15 @@
       "failed": "Bu Xbox’ın kontrolü başarısız oldu.",
       "noLog": "Bu Xbox günlük tutmuyor.",
       "openValue": "Bu Xbox’ın neyi çözüp gösterdiği ve nedeni",
+      "plays": "Neleri oynatıyor",
       "thisTv": "Bu Xbox"
     },
     "server": {
       "value": "Bu Xbox’ın kullandığı sunucu"
     },
     "signOut": {
+      "body": "{{server}} sunucusundaki oturumunuz kapatılacak.",
+      "bodyNoServer": "Sunucudaki oturumunuz kapatılacak.",
       "deleteBody": "Pley bu Xbox’taki her sunucuyu, oturumu, ayarı ve kayıtlı resmi unutur; sanki yeni kurulmuş gibi.",
       "deleteDataValue": "Bu Xbox’taki her sunucu, oturum, ayar ve kayıtlı resim",
       "intro": "Bu Xbox’ın {{server}} sunucusundaki oturumunu kapatın. Yeniden oturum açmak için yeni bir bağlantı kodu gerekir.",
