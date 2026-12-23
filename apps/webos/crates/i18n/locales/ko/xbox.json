@@ -46,6 +46,8 @@
   },
   "player": {
     "errors": {
+      "driveCantConvert": "이 Xbox는 이 파일을 그대로 재생할 수 없고, 드라이브의 파일은 변환해 줄 서버가 없습니다",
+      "driveStuck": "이 Xbox는 이 파일을 재생하지 못합니다. 화면이 시작되지 않았습니다. 변환해 줄 서버가 없으니 다른 사본을 사용해 보세요.",
       "playerGaveUp": "Xbox 플레이어가 재생을 포기했습니다.",
       "playerGaveUpWith": "Xbox 플레이어가 재생을 포기했습니다({{detail}}).",
       "serverTooOld": "이 서버는 너무 오래되어 이 Xbox에서 재생할 수 없습니다. 서버를 업데이트하세요."
@@ -130,6 +132,11 @@
       "forgetBody": "Pley가 이 Xbox를 해당 서버에서 로그아웃하고 저장한 내용을 삭제합니다.",
       "forgetHint": "저장된 서버에서 A를 길게 누르면 삭제됩니다.",
       "noneFound": "서버를 찾지 못했습니다. 이 Xbox와 서버가 같은 네트워크에 있는지 확인하세요."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Xbox에 USB 드라이브를 연결하면 여기에서 동영상을 재생할 수 있습니다."
     }
   }
 }

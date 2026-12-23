@@ -1,10 +1,17 @@
 //! The fake server for `--fixtures`, and the sign-in to it through the device code, as a TV does.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use pley_core::auth::{DeviceSignIn, LinkEnd, LinkState, Tokens};
 use pley_core::{Api, Cancel, Http, Store};
 use pley_fixtures::{FixtureServer, Options};
+
+/// Makes the sample drive of `--drive fixtures` in the data folder; where it is.
+pub fn sample_drive(data: &Path) -> Result<PathBuf, String> {
+    let dir = data.join("drive");
+    pley_fixtures::write_sample_drive(&dir).map_err(|e| format!("the sample drive wasn't made: {e}"))?;
+    Ok(dir)
+}
 
 /// Starts the fake server and signs in to it as a TV does: a device code, approved at once by the
 /// fake household, polled for the tokens, which are kept in `store`; the server becomes the one in

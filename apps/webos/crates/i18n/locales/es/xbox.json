@@ -46,6 +46,8 @@
   },
   "player": {
     "errors": {
+      "driveCantConvert": "Esta Xbox no puede reproducir este archivo tal cual, y un archivo en un dispositivo USB no tiene un servidor que lo convierta",
+      "driveStuck": "Esta Xbox no reproduce este archivo: su imagen nunca llegó a empezar. Sin un servidor que lo convierta, prueba con otra copia.",
       "playerGaveUp": "El reproductor de la Xbox no pudo seguir.",
       "playerGaveUpWith": "El reproductor de la Xbox no pudo seguir ({{detail}}).",
       "serverTooOld": "Este servidor es demasiado antiguo para reproducir en esta Xbox: actualízalo."
@@ -130,6 +132,11 @@
       "forgetBody": "Pley cierra la sesión de esta Xbox en ese servidor y elimina lo que guardó de él.",
       "forgetHint": "Mantén presionado A en un servidor guardado para olvidarlo.",
       "noneFound": "No se encontraron servidores. Asegúrate de que esta Xbox y el servidor estén en la misma red."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Conecta un dispositivo USB a la Xbox para reproducir aquí sus videos."
     }
   }
 }

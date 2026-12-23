@@ -46,6 +46,8 @@
   },
   "player": {
     "errors": {
+      "driveCantConvert": "Ta konsola Xbox nie może odtworzyć tego pliku w obecnej postaci, a pliku z dysku nie przekonwertuje żaden serwer",
+      "driveStuck": "Ta konsola Xbox nie odtwarza tego pliku: obraz się nie pojawił. Bez serwera, który mógłby go przekonwertować, spróbuj innej kopii.",
       "playerGaveUp": "Odtwarzacz konsoli Xbox przerwał pracę.",
       "playerGaveUpWith": "Odtwarzacz konsoli Xbox przerwał pracę ({{detail}}).",
       "serverTooOld": "Ten serwer jest za stary, by odtwarzać na tej konsoli Xbox: zaktualizuj go."
@@ -130,6 +132,11 @@
       "forgetBody": "Aplikacja Pley wyloguje z niego tę konsolę i usunie zapisane z niego dane.",
       "forgetHint": "Przytrzymaj A na zapisanym serwerze, aby go zapomnieć.",
       "noneFound": "Nie znaleziono serwerów. Upewnij się, że ta konsola Xbox i serwer są w tej samej sieci."
+    }
+  },
+  "storage": {
+    "noDrive": {
+      "body": "Podłącz dysk USB do konsoli Xbox, aby odtwarzać tutaj zapisane na nim wideo."
     }
   }
 }
