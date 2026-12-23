@@ -5,7 +5,7 @@ Kodi draws them with, libass.
 
     python apps/kodi/sample.py <Kodi's folder>/media/Fonts/arial.ttf
 
-Run it after the line's words change (#30906 in a strings.po), or the tests
+Run it after the line's words change (#30913 in a strings.po), or the tests
 fail. It needs an ffmpeg with libass on PATH. Each picture
 (resources/skins/default/media/sample-<language>.png) is exactly the line's
 place, white for Kodi to tint; sample.json, beside subtitlestyle.py, has its
@@ -30,7 +30,7 @@ from pley import layout as L  # noqa: E402
 
 MEDIA = os.path.join(ADDON, "resources", "skins", "default", "media")
 OUT = os.path.join(ADDON, "resources", "lib", "pley", "sample.json")
-WORDS = 30906
+WORDS = 30913
 FONT = "DejaVu Sans"  # arial.ttf's own name
 # The height of the pictures, a line at Huge, and room for the longest.
 HEIGHT = L.STYLE_SAMPLE_HEIGHT

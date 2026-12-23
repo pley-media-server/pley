@@ -10,12 +10,16 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - Subtitle style, in the profile's menu and the add-on's settings: size,
   background, position and a new brightness, with a preview, saved in
   Kodi's own subtitle settings.
 
 ### Fixed
 
+- Kodi no longer freezes for a minute when you stop a video, when its Live
+  TV channel is taken over, or when the server stops what it plays.
 - Appearance shows its accents' names whole, and the ring around the one in
   focus.
 

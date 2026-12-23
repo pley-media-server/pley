@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - Subtitles in the player has a Style row under Sync, which opens the
   subtitles' look: a preview at their real size over the backdrop, and
   their size, background, font, position and new brightness, stepped

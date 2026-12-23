@@ -11,6 +11,17 @@ describes how they are made.
 
 ### Added
 
+- Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
+  program from the guide, or every new episode of a series. Recordings stay
+  under Live TV, in Pley's data folder or a folder you choose (Settings
+  checks Pley can write there), and play from Live TV's Recordings tab,
+  never in your libraries. Settings also say who may record (administrators
+  by default), who sees others' recordings, the extra time recorded before
+  and after, the free space to keep and the most space recordings take
+  (both Automatic unless you choose a size), how many days they're kept,
+  and whether watched and old ones are deleted to make room. Anyone who
+  records keeps the recordings they want and deletes their own, and a
+  series can keep only its latest few.
 - In the web player, Subtitles has a Style row under Timing. It opens a
   view with a preview line drawn as the subtitles are, at their size, and
   the choices side by side: size, background, font, position and the new
@@ -32,6 +43,8 @@ describes how they are made.
   it when their metadata is refreshed.
 - A Live TV channel whose stream stands still is connected to again, or says
   it can't play, instead of staying frozen.
+- Channels stay in favorites, hidden or renamed when a Live TV source's
+  address or password changes.
 - Taking Live TV away from an account, or signing a device out, stops what
   it's watching.
 - Live TV no longer goes over the limit on hardware sessions: more channels
@@ -43,6 +56,8 @@ describes how they are made.
   come back.
 - A library asked to be scanned again during a scan shows as scanning until
   the second scan is done.
+- When a disk or share drops out while a file's seek previews are being
+  made, they are made again later.
 - In the web player, the dark box behind subtitles follows each line, and
   subtitles stay as bright as chosen while the controls show. On a phone
   held upright they no longer break words in two.

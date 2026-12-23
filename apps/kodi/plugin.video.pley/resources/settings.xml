@@ -171,7 +171,7 @@
           </control>
         </setting>
         <!-- Kodi's own subtitle settings, on Pley's page with a preview. -->
-        <setting id="subtitle_style" type="action" label="30890" help="30909">
+        <setting id="subtitle_style" type="action" label="30897" help="30916">
           <level>0</level>
           <data>RunPlugin(plugin://plugin.video.pley/?route=subtitle_style)</data>
           <control type="button" format="action">
