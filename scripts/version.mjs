@@ -185,8 +185,8 @@ export const UNITS = {
     short: "Xbox",
     about: "the Xbox app (UWP), a native app in Rust",
     changelog: "apps/xbox/CHANGELOG.md",
-    // Its screens, player logic and renderer are the LG app's crates; the rest of those are the TV's alone.
-    paths: ["apps/xbox", "apps/webos/crates", ...["app", "webos"].map((c) => `:(exclude)apps/webos/crates/${c}`)],
+    // Its screens, player logic, renderer and fonts are the LG app's; two of the crates are the TV's alone.
+    paths: ["apps/xbox", "apps/webos/assets", "apps/webos/crates", ...["app", "webos"].map((c) => `:(exclude)apps/webos/crates/${c}`)],
     // pley-xbox is the crate of the app's binary; AppxManifest.xml is what the console and the Store read.
     manifests: [
       cargoPackage("apps/xbox/crates/app/Cargo.toml"),

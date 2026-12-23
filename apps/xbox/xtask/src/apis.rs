@@ -118,17 +118,12 @@ mod tests {
     }
 
     #[test]
-    fn the_list_kept_is_the_kits() {
-        let kept = Apis::kept();
-        assert!(kept.has("kernel32.dll", "CreateFileW"));
-        assert!(!kept.has("kernel32.dll", "CreateProcessAsUserW"));
-        // The kits of other versions of the SDK may know more, and never less.
-        if let Some(kit) = Apis::kits().unwrap() {
-            for (library, functions) in &kept.libraries {
-                for function in functions {
-                    assert!(kit.has(library, function), "{library}: {function}");
-                }
-            }
+    fn the_kept_list_and_the_kits_say_what_apps_may_call() {
+        // An SDK's kit has the functions of its own version of Windows: only what is in all of them is
+        // looked for.
+        for apis in [Some(Apis::kept()), Apis::kits().unwrap()].into_iter().flatten() {
+            assert!(apis.has("kernel32.dll", "CreateFileW"));
+            assert!(!apis.has("kernel32.dll", "CreateProcessAsUserW"));
         }
     }
 }

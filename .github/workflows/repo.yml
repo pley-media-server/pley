@@ -27,6 +27,7 @@ on:
       - apps/tizen-native/Directory.Build.props
       - apps/webos/appinfo.json
       - apps/xbox/crates/app/Cargo.toml
+      - apps/xbox/package/AppxManifest.xml
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
@@ -55,6 +56,7 @@ on:
       - apps/tizen-native/Directory.Build.props
       - apps/webos/appinfo.json
       - apps/xbox/crates/app/Cargo.toml
+      - apps/xbox/package/AppxManifest.xml
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
