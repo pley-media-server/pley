@@ -101,6 +101,7 @@ mod desktop {
             None => None,
         };
         let device = Arc::new(SimDevice::new(root, args.tier, app.version));
+        device.set_console(args.xbox);
         if let Some(locale) = &args.locale {
             device.set_languages(&[locale.as_str()]);
         }
