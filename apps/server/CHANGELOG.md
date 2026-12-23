@@ -11,6 +11,27 @@ describes how they are made.
 
 ### Added
 
+- In the web player, Subtitles has a Style row under Timing. It opens a
+  view with a preview line drawn as the subtitles are, at their size, and
+  the choices side by side: size, background, font, position and the new
+  Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
+  dark rooms. Account → Appearance has the same choices.
+
+### Changed
+
+- When subtitle search isn't set up, the apps leave out "Find subtitles…";
+  in the web player, administrators still see it, saying so.
+
+### Fixed
+
+- In the web player, the dark box behind subtitles follows each line, and
+  subtitles stay as bright as chosen while the controls show. On a phone
+  held upright they no longer break words in two.
+
+## [0.1.34] - 2026-12-23
+
+### Added
+
 - Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
   program from the guide, or every new episode of a series. Recordings stay
   under Live TV, in Pley's data folder or a folder you choose (Settings
@@ -22,16 +43,6 @@ describes how they are made.
   and whether watched and old ones are deleted to make room. Anyone who
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
-- In the web player, Subtitles has a Style row under Timing. It opens a
-  view with a preview line drawn as the subtitles are, at their size, and
-  the choices side by side: size, background, font, position and the new
-  Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
-  dark rooms. Account → Appearance has the same choices.
-
-### Changed
-
-- When subtitle search isn't set up, the apps leave out "Find subtitles…";
-  in the web player, administrators still see it, saying so.
 
 ### Fixed
 
@@ -63,9 +74,6 @@ describes how they are made.
   seconds later.
 - When a disk or share drops out while a file's seek previews are being
   made, they are made again later.
-- In the web player, the dark box behind subtitles follows each line, and
-  subtitles stay as bright as chosen while the controls show. On a phone
-  held upright they no longer break words in two.
 
 ## [0.1.33] - 2026-12-22
 
@@ -1771,7 +1779,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20

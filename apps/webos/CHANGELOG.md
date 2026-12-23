@@ -10,8 +10,6 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels: recorded shows and
-  films play from there, resuming where you stopped.
 - The player's Subtitles panel has a Style row under Sync: it opens a live
   preview of the subtitles over the title's backdrop, with their size,
   background, font, position and a new brightness, which dims the text
@@ -24,11 +22,21 @@ describes how they are made.
 
 ### Fixed
 
-- Coming back to a page whose selected tile has gone selects the one now in its
-  place, not the page's first.
 - A click of the Magic Remote on one of Sync's arrows moves the subtitles
   that way instead of resetting them.
 - The player offers only the subtitle fonts the TV has, as Settings does.
+
+## [0.1.28] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels: recorded shows and
+  films play from there, resuming where you stopped.
+
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 
 ## [0.1.27] - 2026-12-22
 
@@ -715,7 +723,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
