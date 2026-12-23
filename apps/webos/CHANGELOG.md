@@ -39,6 +39,8 @@ describes how they are made.
   place, not the page's first.
 - The track before no longer plays on under the next one's error.
 - Live TV's search field is no longer cut off at its top.
+- Try again, once a USB drive is plugged back in, plays the video with its
+  subtitles and chapters.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 
