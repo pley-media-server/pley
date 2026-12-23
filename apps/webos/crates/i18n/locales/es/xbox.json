@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Teclado de Xbox"
+    },
     "stepper": {
       "okResets": "A para restablecer"
     }
@@ -72,6 +75,11 @@
       "moving": "Arriba y abajo para moverlo, A para soltarlo aquí, B para devolverlo a su sitio"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "También puedes escribirlo con un teclado."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "Esta Xbox cierra la sesión en el servidor y muestra un código para vincularla de nuevo.",
@@ -96,12 +104,15 @@
       "failed": "La comprobación de esta Xbox falló.",
       "noLog": "Esta Xbox no guarda ningún registro.",
       "openValue": "Lo que esta Xbox decodifica y muestra, y por qué",
+      "plays": "Lo que reproduce",
       "thisTv": "Esta Xbox"
     },
     "server": {
       "value": "El servidor que usa esta Xbox"
     },
     "signOut": {
+      "body": "Se cerrará la sesión de esta Xbox en {{server}}.",
+      "bodyNoServer": "Se cerrará la sesión de esta Xbox en el servidor.",
       "deleteBody": "Pley olvida todos los servidores, inicios de sesión, ajustes e imágenes guardados en esta Xbox, como si se acabara de instalar.",
       "deleteDataValue": "Todos los servidores, inicios de sesión, ajustes e imágenes guardados en esta Xbox",
       "intro": "Cierra la sesión de esta Xbox en {{server}}. Necesitarás un nuevo código de vinculación para volver a iniciar sesión.",

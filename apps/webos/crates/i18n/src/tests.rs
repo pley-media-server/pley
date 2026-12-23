@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use pley_base::Product;
 use pley_base::product::with_product;
@@ -218,16 +218,20 @@ fn every_language_has_every_word_with_the_same_values() {
 /// Pley for Xbox's own words are for words the interface has, with the same values.
 #[test]
 fn xbox_has_its_own_words_for_the_interfaces() {
+    // Whether some language says it another way there: "the Xbox" is feminine in German, so a
+    // word English says alike needs one of its own.
+    let mut differs = BTreeMap::<String, bool>::new();
     for language in Language::ALL {
         let words = crate::read(language);
-        let mut own = 0;
         for (key, text) in words.iter().filter_map(|(k, t)| Some((k.strip_prefix("xbox.")?, t))) {
             let shared = words.get(key).unwrap_or_else(|| panic!("{} has xbox.{key}, but no {key}", language.code()));
             assert_eq!(names(text), names(shared), "{} {key}", language.code());
-            assert_ne!(text, shared, "{} says {key} alike everywhere", language.code());
-            own += 1;
+            *differs.entry(key.to_owned()).or_default() |= text != shared;
         }
-        assert!(own > 0);
+    }
+    assert!(!differs.is_empty());
+    for (key, differs) in &differs {
+        assert!(differs, "every language says {key} alike everywhere");
     }
     assert_eq!(t!("signin.servers.forgetHint"), "Hold OK on a saved server to forget it.");
     with_product(Product::Xbox, || {

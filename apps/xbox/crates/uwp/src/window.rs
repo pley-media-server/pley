@@ -21,11 +21,11 @@ use windows::UI::Core::{
     CoreDispatcherPriority, CoreProcessEventsOption, CoreWindow, CoreWindowEventArgs, DispatchedHandler, KeyEventArgs,
     PointerEventArgs, SystemNavigationManager, VisibilityChangedEventArgs, WindowSizeChangedEventArgs,
 };
-use windows::UI::ViewManagement::{ApplicationView, ApplicationViewBoundsMode};
+use windows::UI::ViewManagement::{ApplicationView, ApplicationViewBoundsMode, InputPane};
 use windows::core::{IInspectable, Result};
 
 use crate::alarm::Alarm;
-use crate::input::{GAMEPAD_B, key_of};
+use crate::input::{GAMEPAD_B, Typed, key_of, typed};
 use crate::stage::Stage;
 
 /// A wait shorter than this is a frame of an animation: it waits for the screen alone.
@@ -186,8 +186,13 @@ impl XboxWindow {
         {
             let inbox = self.inbox.clone();
             w.CharacterReceived(&TypedEventHandler::<CoreWindow, CharacterReceivedEventArgs>::new(move |_, args| {
-                if let Some(c) = char::from_u32(args.ok()?.KeyCode()?).filter(|c| !c.is_control()) {
-                    inbox.push(PlatformEvent::Text(c.into()));
+                match typed(args.ok()?.KeyCode()?) {
+                    Some(Typed::Digit(d)) => {
+                        inbox.key(Key::Digit(d), true, false, 0);
+                        inbox.key(Key::Digit(d), false, false, 0);
+                    }
+                    Some(Typed::Char(c)) => inbox.push(PlatformEvent::Text(c.into())),
+                    None => {}
                 }
                 Ok(())
             }))?;
@@ -396,6 +401,14 @@ impl Platform for XboxWindow {
 
     fn video_window(&mut self) -> Option<&mut dyn VideoWindow> {
         None
+    }
+
+    fn show_keyboard(&mut self) {
+        match InputPane::GetForCurrentView().and_then(|pane| pane.TryShow()) {
+            Ok(true) => {}
+            Ok(false) => log::info!("the system shows no keyboard"),
+            Err(e) => log::warn!("the system's keyboard: {e}"),
+        }
     }
 
     fn quit(&mut self) {

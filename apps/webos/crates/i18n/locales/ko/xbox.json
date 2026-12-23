@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xbox 키보드"
+    },
     "stepper": {
       "okResets": "A를 누르면 초기화"
     }
@@ -72,6 +75,11 @@
       "moving": "위아래로 이동하고, A를 누르면 여기에 놓고, B를 누르면 되돌립니다"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "키보드로도 입력할 수 있습니다."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "이 Xbox가 서버에서 로그아웃되고, 다시 연결할 코드가 표시됩니다.",
@@ -96,12 +104,15 @@
       "failed": "이 Xbox를 확인하지 못했습니다.",
       "noLog": "이 Xbox는 로그를 남기지 않습니다.",
       "openValue": "이 Xbox가 디코딩하고 표시하는 것과 그 이유",
+      "plays": "재생 가능한 형식",
       "thisTv": "이 Xbox"
     },
     "server": {
       "value": "이 Xbox가 사용하는 서버"
     },
     "signOut": {
+      "body": "{{server}} 서버에서 로그아웃됩니다.",
+      "bodyNoServer": "서버에서 로그아웃됩니다.",
       "deleteBody": "Pley가 이 Xbox의 모든 서버, 로그인, 설정, 저장된 이미지를 지워 방금 설치한 상태로 돌아갑니다.",
       "deleteDataValue": "이 Xbox에 있는 모든 서버, 로그인, 설정, 저장된 이미지",
       "intro": "이 Xbox를 {{server}} 서버에서 로그아웃합니다. 다시 로그인하려면 새 연결 코드가 필요합니다.",

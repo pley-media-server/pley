@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xboxのキーボード"
+    },
     "stepper": {
       "okResets": "Aでリセット"
     }
@@ -72,6 +75,11 @@
       "moving": "上下キーで移動、Aでここに置く、Bで元に戻す"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "キーボードでも入力できます。"
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "このXboxをサーバーからサインアウトし、もう一度リンクするためのコードを表示します。",
@@ -96,12 +104,15 @@
       "failed": "このXboxの確認に失敗しました。",
       "noLog": "このXboxはログを保存していません。",
       "openValue": "このXboxがデコードして表示できるものとその理由",
+      "plays": "再生できるもの",
       "thisTv": "このXbox"
     },
     "server": {
       "value": "このXboxが使うサーバー"
     },
     "signOut": {
+      "body": "{{server}}からサインアウトします。",
+      "bodyNoServer": "サーバーからサインアウトします。",
       "deleteBody": "このXboxのサーバー、サインイン、設定、保存した画像をすべて消去し、インストール直後の状態に戻します。",
       "deleteDataValue": "このXboxのサーバー、サインイン、設定、保存した画像のすべて",
       "intro": "このXboxを{{server}}からサインアウトします。もう一度サインインするには新しいリンクコードが必要です。",

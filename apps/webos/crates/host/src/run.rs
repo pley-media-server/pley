@@ -327,6 +327,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
         let (mut out, mut changed) =
             build(&mut ui_state, &mut list, engine.as_ref(), &mut images, scale, frame_input, &mut shell, &mut state);
         let mut builds = 1;
+        let mut keyboard = out.system_keyboard;
         // Focus settled after drawing, or a new page came on top: draw again before presenting, so
         // no frame shows without focus or with the page before.
         for _ in 0..2 {
@@ -344,6 +345,10 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
                 &mut shell,
                 &mut state,
             );
+            keyboard |= out.system_keyboard;
+        }
+        if keyboard {
+            platform.show_keyboard();
         }
         let built = t0.elapsed();
         let drawn = renderer.render(&list, &mut images);

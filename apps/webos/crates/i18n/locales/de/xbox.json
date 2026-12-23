@@ -1,5 +1,8 @@
 {
   "common": {
+    "keyboard": {
+      "system": "Xbox-Tastatur"
+    },
     "stepper": {
       "okResets": "A setzt zurück"
     }
@@ -72,6 +75,11 @@
       "moving": "Hoch und runter zum Verschieben, A zum Ablegen, B bricht ab"
     }
   },
+  "profiles": {
+    "pin": {
+      "keysHint": "Du kannst sie auch auf einer Tastatur eingeben."
+    }
+  },
   "requests": {
     "signInAgain": {
       "body": "Diese Xbox meldet sich vom Server ab und zeigt einen Code, um sie erneut zu verbinden.",
@@ -96,12 +104,15 @@
       "failed": "Die Prüfung dieser Xbox ist fehlgeschlagen.",
       "noLog": "Diese Xbox führt kein Protokoll.",
       "openValue": "Was diese Xbox dekodiert und anzeigt, und warum",
+      "plays": "Was sie abspielt",
       "thisTv": "Diese Xbox"
     },
     "server": {
       "value": "Der Server, den diese Xbox nutzt"
     },
     "signOut": {
+      "body": "Du wirst von {{server}} abgemeldet.",
+      "bodyNoServer": "Du wirst vom Server abgemeldet.",
       "deleteBody": "Pley vergisst alle Server, Anmeldungen, Einstellungen und gespeicherten Bilder auf dieser Xbox, als wäre es gerade erst installiert worden.",
       "deleteDataValue": "Alle Server, Anmeldungen, Einstellungen und gespeicherten Bilder auf dieser Xbox",
       "intro": "Melde diese Xbox von {{server}} ab. Zum erneuten Anmelden brauchst du einen neuen Verbindungscode.",

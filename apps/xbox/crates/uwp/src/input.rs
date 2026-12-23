@@ -33,25 +33,43 @@ pub fn key_of(code: i32) -> Key {
         // Menu, then View.
         207 => Key::Menu,
         208 => Key::Rail,
-        // A keyboard: arrows, Enter, Escape, Backspace and the browser's Back, the context menu key.
+        // A keyboard: arrows, Enter, Escape and the browser's Back, Backspace, the space bar,
+        // the context menu key. Its digits come as what they type ([`typed`]).
         38 => Key::Up,
         40 => Key::Down,
         37 => Key::Left,
         39 => Key::Right,
         13 => Key::Ok,
-        27 | 8 | 166 => Key::Back,
+        27 | 166 => Key::Back,
+        8 => Key::Delete,
         93 => Key::Menu,
         33 => Key::PageUp,
         34 => Key::PageDown,
-        32 | 179 => Key::PlayPause,
+        32 => Key::Space,
+        179 => Key::PlayPause,
         176 => Key::Next,
         177 => Key::Previous,
         178 => Key::Stop,
         170 => Key::Search,
-        d @ 48..=57 => Key::Digit((d - 48) as u8),
-        d @ 96..=105 => Key::Digit((d - 96) as u8),
         _ => Key::Unknown,
     }
+}
+
+/// What a keyboard typed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Typed {
+    /// A digit, as the remote's of other TVs: it types, and picks a channel.
+    Digit(u8),
+    Char(char),
+}
+
+/// What a character the window received types, if anything.
+pub fn typed(code: u32) -> Option<Typed> {
+    let c = char::from_u32(code).filter(|c| !c.is_control())?;
+    Some(match c.to_digit(10) {
+        Some(d) => Typed::Digit(d as u8),
+        None => Typed::Char(c),
+    })
 }
 
 #[cfg(test)]
@@ -95,17 +113,27 @@ mod tests {
             (VirtualKey::Left, Key::Left),
             (VirtualKey::Enter, Key::Ok),
             (VirtualKey::Escape, Key::Back),
-            (VirtualKey::Back, Key::Back),
+            (VirtualKey::Back, Key::Delete),
             (VirtualKey::GoBack, Key::Back),
             (VirtualKey::Application, Key::Menu),
             (VirtualKey::PageUp, Key::PageUp),
             (VirtualKey::PageDown, Key::PageDown),
-            (VirtualKey::Space, Key::PlayPause),
+            (VirtualKey::Space, Key::Space),
             (VirtualKey::Search, Key::Search),
-            (VirtualKey::Number7, Key::Digit(7)),
-            (VirtualKey::NumberPad3, Key::Digit(3)),
+            (VirtualKey::Number7, Key::Unknown),
         ] {
             assert_eq!(key_of(code.0), key, "{code:?}");
+        }
+    }
+
+    #[test]
+    fn a_digit_typed_is_a_digit_key_once() {
+        assert_eq!(typed('7' as u32), Some(Typed::Digit(7)));
+        assert_eq!(typed('@' as u32), Some(Typed::Char('@')));
+        assert_eq!(typed('é' as u32), Some(Typed::Char('é')));
+        // Backspace, Enter and Escape are keys.
+        for control in [8, 13, 27] {
+            assert_eq!(typed(control), None);
         }
     }
 }
