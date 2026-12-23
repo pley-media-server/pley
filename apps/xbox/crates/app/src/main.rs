@@ -173,7 +173,7 @@ fn stand_in(_args: &Args, _data: &Path) -> std::result::Result<Option<PathBuf>, 
 }
 
 /// A file or folder of the package, beside the app.
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, feature = "fixtures"))]
 fn beside(name: &str) -> std::result::Result<PathBuf, String> {
     Ok(std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(name))
 }
