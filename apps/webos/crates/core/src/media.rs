@@ -69,6 +69,9 @@ pub struct LoadRequest {
     pub container: Option<String>,
     pub video: Option<VideoFacts>,
     pub audio: Option<AudioFacts>,
+    /// Which of a file's audio tracks is to play, as `select_audio` takes it: an engine that can
+    /// starts with it. It is asked to switch all the same once it lists them.
+    pub audio_ordinal: Option<usize>,
     /// The item's duration, before the engine knows it.
     pub duration_hint_ms: Option<u64>,
     /// Play as soon as it can; false opens it paused (a seek preview kept, a stream prepared).
@@ -89,6 +92,7 @@ impl LoadRequest {
             container: None,
             video: None,
             audio: None,
+            audio_ordinal: None,
             duration_hint_ms: None,
             autoplay: true,
             match_frame_rate: false,
