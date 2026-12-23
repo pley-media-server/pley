@@ -62,14 +62,14 @@ pub struct Facts {
 pub fn xbox_caps(f: &Facts, o: &CapsOverrides) -> CapsReport {
     let has = |codec: &str| f.decoders.contains(&codec);
     let first = f.console == Console::One;
-    let uhd = if first { HD } else { UHD };
     // No level is given: encoders write what they like, and a decoder minds the size and the rate.
-    let mut video = vec![
-        decoder("h264", Some(&["Constrained Baseline", "Baseline", "Main", "High"]), HD, 8),
-        decoder("hevc", Some(&["Main", "Main 10"]), uhd, 10),
-    ];
+    let mut video = vec![decoder("h264", Some(&["Constrained Baseline", "Baseline", "Main", "High"]), HD, 8)];
+    // The first console has HEVC in software alone, too slow for much of what there is.
+    if !first {
+        video.push(decoder("hevc", Some(&["Main", "Main 10"]), UHD, 10));
+    }
     if has("vp9") && matches!(f.console, Console::OneX | Console::SeriesS | Console::SeriesX | Console::Other) {
-        video.push(decoder("vp9", Some(&["Profile 0"]), UHD, 8));
+        video.push(decoder("vp9", Some(&["Profile 0", "Profile 2"]), UHD, 10));
     }
     // No console of these decodes AV1 by itself: a newer one may.
     if has("av1") && f.console == Console::Other {
@@ -248,8 +248,8 @@ mod tests {
         for console in [One, OneS, OneX, SeriesS, SeriesX, Other] {
             let caps = caps(&on(console));
             assert_eq!(most(&caps, "h264"), Some((1920, 8)), "{console:?}");
-            assert_eq!(most(&caps, "hevc"), Some((if console == One { 1920 } else { 4096 }, 10)), "{console:?}");
-            assert_eq!(most(&caps, "vp9").is_some(), !matches!(console, One | OneS), "{console:?}");
+            assert_eq!(most(&caps, "hevc"), (console != One).then_some((4096, 10)), "{console:?}");
+            assert_eq!(most(&caps, "vp9"), (!matches!(console, One | OneS)).then_some((4096, 10)), "{console:?}");
             assert_eq!(most(&caps, "av1").is_some(), console == Other, "{console:?}");
             assert_eq!(caps.hdr_types.is_empty(), console == One, "{console:?}");
             assert!(caps.video.iter().all(|d| d.max_fps == Some(60.0) && d.hardware));

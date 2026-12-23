@@ -130,14 +130,19 @@ pub fn video(v: &VideoTrack, dolby_vision: bool) -> Result<VideoEncodingProperti
         set(key::MIN_MASTERING, number(light.min_luminance)?)?;
         set(key::CUSTOM_PRIMARIES, PropertyValue::CreateUInt8Array(&chromaticities(light))?)?;
     }
+    let mut largest = v.width > 1920 || v.height > 1088;
     if let Some(profile) = v.dovi.filter(|_| dolby_vision).as_ref().and_then(dolby_vision_name) {
         set(key::RENDERER_PROFILE, PropertyValue::CreateString(&HSTRING::from(profile))?)?;
         set(key::FORWARD_NALU, number(DOLBY_VISION_NALU)?)?;
         set(key::FORWARD_IN_DECODE_ORDER, number(1)?)?;
-        // The metadata's pictures are held beside the decoder's own: it is to make room for the
-        // largest at once, and keep fewer.
-        set(key::USE_MAX_RESOLUTION, number(1)?)?;
+        // The metadata's pictures are held beside the decoder's own: it is to keep fewer.
         set(key::MAX_DPB_COUNT, number(3)?)?;
+        largest = true;
+    }
+    if largest {
+        // The decoder makes room for the largest pictures at once, not as they come: Microsoft asks
+        // for it in 4K, against pictures left out.
+        set(key::USE_MAX_RESOLUTION, number(1)?)?;
     }
     Ok(made)
 }

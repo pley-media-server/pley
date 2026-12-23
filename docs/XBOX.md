@@ -154,10 +154,11 @@ shows the report.
   M4A, AAC, FLAC, Ogg and WAV, and the server's HLS. The app reads them
   itself. The server repackages the others.
 - **Video:** H.264 to 1080p. HEVC (Main and Main 10) to 4K from the Xbox
-  One S on, and to 1080p on the first Xbox One, which has no HDR. VP9
-  (Profile 0) to 4K on the Xbox One X, Series S and Series X. MPEG-2,
-  MPEG-4 and VC-1 to 1080p where the system has their decoders. Up to 60
-  frames a second. No console decodes AV1.
+  One S on; the first Xbox One has no decoder for it but a slow one in
+  software, and no HDR, so the server converts HEVC there. VP9 (Profiles 0
+  and 2) to 4K on the Xbox One X, Series S and Series X. MPEG-2, MPEG-4
+  and VC-1 to 1080p where the system has their decoders. Up to 60 frames a
+  second. No console decodes AV1.
 - **HDR10** as it is, on a TV that shows it.
 - **Dolby Vision** profiles 5, 7 and 8, on a console and a TV that show it.
   Profile 7 plays as 8.1, without the disc's enhancement layer. Without
