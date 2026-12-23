@@ -60,9 +60,9 @@ use crate::nextup::{
 };
 use crate::plan::{
     self, Choices, PlayRequest, audio_plays_here, audio_streams, caps_for, choose_file, dv_container_mode,
-    dv_retry_mode, initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes, picture_path,
-    playback_request, playing_audio, starting_audio, subtitle_streams, text_path, video_stream_of, will_stream,
-    with_width, without_audio,
+    dv_retry_mode, initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes,
+    only_passed_through, picture_path, playback_request, playing_audio, starting_audio, subtitle_streams, text_path,
+    video_stream_of, will_stream, with_width, without_audio, without_passthrough,
 };
 use crate::prepare::{PREPARE_LEAD_MS, PREPARE_MAX_MS, warm_stream};
 use crate::quality::{
@@ -625,6 +625,13 @@ pub struct PlaybackController {
     swapping: Option<Swapping>,
     /// The original dropped frames in Automatic: the quality it plays at instead is said once that begins.
     lowered_unsaid: bool,
+    /// The start on its way asks for sound the TV decodes itself, for the speed picked
+    /// ([`PlaybackController::converts_sound`]).
+    converting: bool,
+    /// The session playing was asked for so.
+    converted: bool,
+    /// The start that changes nothing but that, by its generation: what plays can do without it.
+    sound_start: Option<u64>,
 
     last_position_ms: i64,
     started_at_ms: i64,
@@ -739,6 +746,9 @@ impl PlaybackController {
             warming: None,
             swapping: None,
             lowered_unsaid: false,
+            converting: false,
+            converted: false,
+            sound_start: None,
             last_position_ms: 0,
             started_at_ms: 0,
             media_shown: false,
@@ -1158,6 +1168,7 @@ impl PlaybackController {
     /// and a session it was making ready is let go.
     fn next_generation(&mut self) -> u64 {
         self.preparing = None;
+        self.converting = false;
         if let Some(w) = self.warming.take() {
             w.promise.cancel();
             self.discard(&w.info);
@@ -1222,9 +1233,23 @@ impl PlaybackController {
         !self.pictures_unavailable && self.caps.as_ref().is_some_and(|c| c.picture_subtitles_sideload)
     }
 
-    /// The capabilities the server is told of: the TV's, without the audio it failed to play in this item.
+    /// The capabilities the server is told of: the TV's, without the audio it failed to play in this
+    /// item, and at a speed a receiver can't decode at, without what only a receiver decodes.
     fn sent_caps(&self) -> Option<ClientCaps> {
-        caps_for(without_audio(self.caps.as_ref(), &self.recovery.refused_audio), self.file.as_ref())
+        let caps = self.item_caps();
+        let caps = if self.converts_sound() { caps.map(without_passthrough) } else { caps };
+        caps_for(caps, self.file.as_ref())
+    }
+
+    /// The TV's capabilities, without the audio it failed to play in this item.
+    fn item_caps(&self) -> Option<ClientCaps> {
+        without_audio(self.caps.as_ref(), &self.recovery.refused_audio)
+    }
+
+    /// Whether the speed picked needs the server to convert sound that would go to a receiver as it
+    /// is (`SessionPlaybackController.kt`'s `serverDecodes`). A file on a drive has no server to.
+    fn converts_sound(&self) -> bool {
+        self.state.speed != 1.0 && !self.engine.speeds_passed_sound() && !self.local()
     }
 
     /// Asks for a session at `at_ms` and has the engine play it. `alongside`:
@@ -1258,10 +1283,12 @@ impl PlaybackController {
             playing.mode()
         };
         let decision = caps.as_ref().map(|c| decide(&chosen, c));
+        self.converting = self.converts_sound();
         // Automatic audio is chosen again for each session: a stream (a lower
         // quality, say) has the track it copies rather than converting the one
-        // the file played as it is.
-        let audio = if self.audio_picked { self.audio.clone() } else { None };
+        // the file played as it is. Not for a new speed, which keeps the track.
+        let kept = self.converting && only_passed_through(self.audio.as_ref(), self.caps.as_ref());
+        let audio = if self.audio_picked || kept { self.audio.clone() } else { None };
         let streaming = will_stream(mode, decision.as_ref(), Some(&chosen), audio.as_ref(), caps.as_ref());
         let choices = Choices {
             file: chosen,
@@ -1352,9 +1379,15 @@ impl PlaybackController {
 
     fn on_session(&mut self, g: u64, asked: Asked, result: Result<Opened, Opening>) {
         let current = g == self.current_generation() && !self.closed;
+        // For its sound alone, beside one that plays on without it. Ending that frees no transcode
+        // when it is the file as it is.
+        let sound = self.preparing == Some(g) && self.sound_start == Some(g);
+        let direct = self.info.as_ref().is_some_and(|i| i.method == PlaybackMethod::Direct);
         let opened = match result {
             Ok(o) => o,
             Err(Opening::Stale) => return,
+            Err(Opening::Failed(_)) if current && sound => return self.sound_unconverted(),
+            Err(Opening::Busy) if current && sound && direct => return self.sound_unconverted(),
             Err(Opening::Busy) if current => {
                 // No transcode free for two at once: the one playing ends first, as before.
                 let at = self.live_position();
@@ -1531,6 +1564,7 @@ impl PlaybackController {
         if self.preparing == Some(g) {
             self.preparing = None;
         }
+        self.converted = std::mem::take(&mut self.converting);
         // No track picked: the one the server chose for this TV plays, and the menu says so.
         self.audio = self.audio_of(info, asked);
         self.tracks_now.audio = self.audio.as_ref().map(|a| a.index);
@@ -1813,7 +1847,7 @@ impl PlaybackController {
                 self.view.buffered_end = Some(self.engine.position_ms() as i64 + ahead_ms as i64);
             }
             EngineEvent::Next => self.swapped(),
-            EngineEvent::KeepsSpeed => self.normal_speed_only(),
+            EngineEvent::KeepsSpeed => self.sound_keeps_speed(),
             EngineEvent::Ended => {
                 self.view.playing = false;
                 self.set_status(EngineStatus::Ended);
@@ -2711,28 +2745,69 @@ impl PlaybackController {
         }
     }
 
-    /// Plays at `rate` times normal speed, until the next title; only at the speeds offered.
+    /// Plays at `rate` times normal speed, until the next title; only at the speeds offered. Sound
+    /// that a receiver decodes goes to it at Normal alone: for another speed the server converts it
+    /// ([`PlaybackController::sound_keeps_speed`]), and back at Normal it goes there as it is again.
     pub fn set_speed(&mut self, rate: f32) {
-        if self.closed || !self.state.speeds.contains(&rate) {
+        if self.closed || !self.state.speeds.contains(&rate) || rate == self.state.speed {
             return;
         }
-        if self.engine.set_rate(rate) {
-            self.state.speed = rate;
-            self.changed();
-        } else {
-            self.notice(t!("player.speed.notOffered"));
+        let plays = self.engine.set_rate(rate);
+        self.state.speed = rate;
+        self.changed();
+        if !plays {
+            self.sound_keeps_speed();
+        } else if rate == 1.0 {
+            self.pass_sound_again();
         }
     }
 
     /// Plays what was just opened or switched to at the speed picked, where its sound can.
     fn keep_speed(&mut self) {
         if self.state.speed != 1.0 && !self.engine.set_rate(self.state.speed) {
-            self.normal_speed_only();
+            self.sound_keeps_speed();
         }
     }
 
-    /// The sound that plays, which a receiver decodes, plays at normal speed alone: the title goes on
-    /// at that, and says so.
+    /// The sound that plays, which a receiver decodes, plays at normal speed alone, and another was
+    /// picked: the server is asked for the same with its sound converted, made ready beside what
+    /// plays (`SessionPlaybackController.kt`'s `soundUndecodable`). Where that can't be, or didn't
+    /// help, the title goes on at Normal and says so.
+    fn sound_keeps_speed(&mut self) {
+        // Until the one on its way plays, what plays goes on at Normal.
+        if self.state.speed == 1.0 || self.converting {
+            return;
+        }
+        if self.converted || !self.converts_sound() {
+            return self.normal_speed_only();
+        }
+        let alone = self.preparing.is_none();
+        let at = self.live_position();
+        self.restart(at, true);
+        self.sound_start = self.preparing.filter(|_| alone);
+    }
+
+    /// Back at Normal: the receiver gets the sound as the file has it.
+    fn pass_sound_again(&mut self) {
+        if self.converting && self.preparing.is_some() && self.preparing == self.sound_start {
+            // The converted one isn't there yet, and what plays has the sound as it is.
+            self.next_generation();
+        } else if self.converting
+            || (self.converted && only_passed_through(self.audio.as_ref(), self.item_caps().as_ref()))
+        {
+            let at = self.live_position();
+            self.restart(at, true);
+        }
+    }
+
+    /// The server can't convert the sound now: what plays goes on as it was.
+    fn sound_unconverted(&mut self) {
+        self.preparing = None;
+        self.converting = false;
+        self.normal_speed_only();
+    }
+
+    /// The title goes on at normal speed, its sound's only one, and says so.
     fn normal_speed_only(&mut self) {
         if self.state.speed != 1.0 {
             self.engine.set_rate(1.0);
