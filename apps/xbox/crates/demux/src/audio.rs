@@ -845,7 +845,8 @@ pub(crate) fn cut(codec: AudioCodec, data: &[u8], last: bool) -> Cut {
         AudioCodec::Aac => adts(data).map(|(frame, header, _)| (frame, header)),
         AudioCodec::Mp3 | AudioCodec::Mp2 => mpeg_audio(data).map(|(frame, _)| (frame, 0)),
         AudioCodec::Ac3 | AudioCodec::Eac3 => match ac3(data) {
-            Some(_) => match ac3_unit(data, last) {
+            // To plain AC-3 nothing is added where E-AC-3 isn't named: there is no need to wait for it.
+            Some((_, enhanced, _)) => match ac3_unit(data, last || !enhanced && codec == AudioCodec::Ac3) {
                 Some((size, frame, _)) => Some((Frame { size, ..frame }, 0)),
                 None => return more(),
             },
@@ -898,17 +899,14 @@ pub(crate) fn sync_loas(data: &[u8]) -> usize {
     memchr::memchr(0x56, data).unwrap_or(data.len())
 }
 
-/// Puts AC-3 frames that belong together in one sample: an independent E-AC-3 substream with
-/// those that depend on it. The bytes of the first sample in `data`, and what it says; none
-/// when `data` ends before it does.
+/// Puts AC-3 frames that belong together in one sample: an independent substream, plain AC-3 on
+/// some discs, with those of E-AC-3 that depend on it. The bytes of the first sample in `data`,
+/// what it says, and whether any is E-AC-3; none when `data` ends before it does.
 pub(crate) fn ac3_unit(data: &[u8], last: bool) -> Option<(usize, Frame, bool)> {
-    let (mut first, enhanced, _) = ac3(data)?;
+    let (mut first, mut enhanced, _) = ac3(data)?;
     let mut end = first.size;
     if end > data.len() {
         return None;
-    }
-    if !enhanced {
-        return Some((end, first, false));
     }
     loop {
         match data.get(end..) {
@@ -918,6 +916,7 @@ pub(crate) fn ac3_unit(data: &[u8], last: bool) -> Option<(usize, Frame, bool)> 
                     if end > data.len() {
                         return None;
                     }
+                    enhanced = true;
                     first.channels += more.channels;
                     first.atmos |= more.atmos;
                     first.bitrate = first.bitrate.zip(more.bitrate).map(|(a, b)| a.saturating_add(b));
@@ -929,5 +928,5 @@ pub(crate) fn ac3_unit(data: &[u8], last: bool) -> Option<(usize, Frame, bool)> 
             _ => break,
         }
     }
-    Some((end, first, true))
+    Some((end, first, enhanced))
 }

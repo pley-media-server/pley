@@ -120,15 +120,41 @@ fn a_blu_ray() {
     }
 }
 
+/// The frames of the test clip's track of a codec.
+fn frames(codec: AudioCodec) -> Vec<Vec<u8>> {
+    let mut demuxer = play("mkv-sounds.mka");
+    let id = audios(demuxer.info()).iter().find(|(_, a)| a.codec == codec).unwrap().0;
+    demuxer.select(None, Some(id));
+    all(&mut *demuxer).into_iter().map(|s| s.data).collect()
+}
+
+/// Discs' 7.1 in E-AC-3 is plain AC-3 of 5.1 for older receivers, and frames that add to it.
+#[test]
+fn ac3_with_more_channels_beside_it() {
+    let core = frames(AudioCodec::Ac3);
+    // A substream that depends on it, of 1024 bytes and six blocks: a stereo pair, at the back.
+    let fields = [(0x0B77, 16), (1, 2), (0, 3), (511, 11), (0, 2), (3, 2), (2, 3), (0, 1), (16, 5), (0, 6), (1, 1)];
+    let bits = fields.iter().chain(&[(1 << 9, 16)]).fold(0u128, |all, (value, bits)| all << bits | value);
+    let more = [&(bits << (128 - 68)).to_be_bytes()[..], &[0; 1008]].concat();
+    let whole: Vec<Vec<u8>> = core.iter().map(|core| [&core[..], &more].concat()).collect();
+    // Two of 32 ms in each packet.
+    let units = (0..).zip(whole.chunks(2)).map(|(n, two)| {
+        let time = 90_000 + n * 5760;
+        Unit { pid: 0x102, times: Some((time, time)), data: two.concat(), part: None }
+    });
+    let mut demuxer = file(mux(&[(0x87, 0x102, &[])], &units.collect::<Vec<_>>()));
+    let samples = all(&mut *demuxer);
+    let (_, track) = audios(demuxer.info())[0];
+    let clip = play("mkv-sounds.mka");
+    let alone = audios(clip.info()).iter().find(|(_, a)| a.codec == AudioCodec::Ac3).unwrap().1.channels;
+    assert_eq!((track.codec, track.channels), (AudioCodec::Eac3, alone + 2));
+    assert!(samples.iter().map(|s| &s.data).eq(&whole));
+    assert!(samples.iter().enumerate().all(|(n, s)| (seconds(s.pts) - n as f64 * 0.032).abs() < 1e-6));
+}
+
 /// Films' TrueHD comes with an AC-3 for older receivers on the same PID.
 #[test]
 fn truehd_and_the_ac3_inside_it() {
-    let frames = |codec: AudioCodec| {
-        let mut demuxer = play("mkv-sounds.mka");
-        let id = audios(demuxer.info()).iter().find(|(_, a)| a.codec == codec).unwrap().0;
-        demuxer.select(None, Some(id));
-        all(&mut *demuxer).into_iter().map(|s| s.data).collect::<Vec<_>>()
-    };
     let (lossless, core) = (frames(AudioCodec::TrueHd), frames(AudioCodec::Ac3));
     let unit = |part: u8, every: i64| {
         move |(n, data): (i64, &Vec<u8>)| {
