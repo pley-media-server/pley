@@ -348,11 +348,19 @@ impl Mkv {
     fn last_time(&mut self) -> Option<i64> {
         let len = self.reader.len()?;
         let mut reader = self.reader.another();
-        reader.seek(len.saturating_sub(8 << 20).max(self.first_cluster));
         let mut last = None;
-        while let Ok(Some((at, time))) = next_cluster(&mut reader, len) {
-            last = Some((at, time));
-            reader.seek(at + 4);
+        // Most often a small part of the end has it.
+        for tail in [512 << 10, 2 << 20, 8 << 20] {
+            let from = len.saturating_sub(tail).max(self.first_cluster);
+            reader.seek(from);
+            while let Ok(Some((at, time))) = next_cluster(&mut reader, len) {
+                last = Some((at, time));
+                reader.seek(at + 4);
+            }
+            // Or all of it was read.
+            if last.is_some() || from == self.first_cluster {
+                break;
+            }
         }
         let (at, time) = last?;
         reader.seek(at);
