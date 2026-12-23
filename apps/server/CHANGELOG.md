@@ -11,6 +11,18 @@ describes how they are made.
 
 ### Added
 
+- An administrator can delete a movie, a show, a season or an episode,
+  files included, from its More menu in the web app, once **Delete titles**
+  in Settings → Server says who deletes the files: Pley (it needs write
+  access to the media), Radarr and Sonarr (so Pley's access can stay
+  read-only), or either, chosen in the confirmation. The confirmation shows
+  what will go and can unmonitor the title in Radarr or Sonarr, or remove
+  it, so it isn't downloaded again.
+
+## [0.1.34] - 2026-12-23
+
+### Added
+
 - Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
   program from the guide, or every new episode of a series. Recordings stay
   under Live TV, in Pley's data folder or a folder you choose (Settings
@@ -22,13 +34,6 @@ describes how they are made.
   and whether watched and old ones are deleted to make room. Anyone who
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
-- An administrator can delete a movie, a show, a season or an episode,
-  files included, from its More menu in the web app, once **Delete titles**
-  in Settings → Server says who deletes the files: Pley (it needs write
-  access to the media), Radarr and Sonarr (so Pley's access can stay
-  read-only), or either, chosen in the confirmation. The confirmation shows
-  what will go and can unmonitor the title in Radarr or Sonarr, or remove
-  it, so it isn't downloaded again.
 
 ### Fixed
 
@@ -1765,7 +1770,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
