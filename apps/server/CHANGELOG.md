@@ -11,6 +11,18 @@ describes how they are made.
 
 ### Added
 
+- Webhooks, in Settings → Webhooks: Pley tells Discord, Slack, Telegram,
+  ntfy, Gotify, Home Assistant or your own service when playback starts,
+  pauses, resumes or stops, a title is played to its end, titles are
+  added, and requests are made, decided, ready or can't be sent. Send a
+  test before saving, limit a webhook to some libraries or people, and see
+  every delivery and why one failed. Pley's own format is signed as
+  Standard Webhooks sign theirs, and what can't be delivered is tried again.
+
+## [0.1.34] - 2026-12-23
+
+### Added
+
 - Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
   program from the guide, or every new episode of a series. Recordings stay
   under Live TV, in Pley's data folder or a folder you choose (Settings
@@ -22,13 +34,6 @@ describes how they are made.
   and whether watched and old ones are deleted to make room. Anyone who
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
-- Webhooks, in Settings → Webhooks: Pley tells Discord, Slack, Telegram,
-  ntfy, Gotify, Home Assistant or your own service when playback starts,
-  pauses, resumes or stops, a title is played to its end, titles are
-  added, and requests are made, decided, ready or can't be sent. Send a
-  test before saving, limit a webhook to some libraries or people, and see
-  every delivery and why one failed. Pley's own format is signed as
-  Standard Webhooks sign theirs, and what can't be delivered is tried again.
 
 ### Fixed
 
@@ -1765,7 +1770,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
