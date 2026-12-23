@@ -1151,7 +1151,10 @@ impl MusicSession {
             EngineEvent::Next => self.went_on(),
             EngineEvent::Ended => self.track_ended(),
             EngineEvent::Error { .. } => self.failed(),
-            EngineEvent::FirstPicture | EngineEvent::AudioTracks(_) | EngineEvent::VideoInfo { .. } => {}
+            EngineEvent::FirstPicture
+            | EngineEvent::AudioTracks(_)
+            | EngineEvent::VideoInfo { .. }
+            | EngineEvent::KeepsSpeed => {}
         }
     }
 

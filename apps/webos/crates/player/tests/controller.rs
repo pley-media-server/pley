@@ -1682,6 +1682,14 @@ fn sound_that_plays_at_normal_speed_alone_says_so() {
     w.c.select_audio(2);
     w.settle();
     assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 1));
+    // And one the engine knows only once it is open: said once, at the speed told back to it.
+    w.sim.set_can_rate(true);
+    w.c.set_speed(1.5);
+    w.sim.keeps_speed();
+    w.sim.keeps_speed();
+    w.advance(100);
+    assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 2));
+    assert_eq!(w.sim.commands().last().map(String::as_str), Some("rate 1"));
 }
 
 // ---- the subtitles' look, and the sound moved against the picture

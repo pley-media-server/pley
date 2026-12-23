@@ -360,4 +360,8 @@ fn sound_for_a_receiver_plays_at_its_own_speed_only() {
         assert_eq!(rig.engine.set_rate(1.5), changes, "sound {sound}");
         assert!(rig.engine.set_rate(1.0), "sound {sound}");
     }
+    // Asked for before the sound is known, it is taken back once it is.
+    rig.load("mkv-sounds.mka", |request| request.autoplay = false);
+    assert!(rig.engine.set_rate(1.5) && rig.engine.select_audio(4));
+    assert!(rig.until("its speed", |rig| rig.heard(&EngineEvent::KeepsSpeed)));
 }

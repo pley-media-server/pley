@@ -312,6 +312,13 @@ impl Session {
         self.playing.speed(self.load.rate)
     }
 
+    /// Says when that isn't what was asked for.
+    fn tell_speed(&self) {
+        if self.rate() != self.load.rate {
+            self.tell(|view| view.events.push(EngineEvent::KeepsSpeed));
+        }
+    }
+
     /// Puts in `view` what the source holds.
     fn introduce(&self, view: &mut View) {
         let info = self.load.feed.info();
@@ -541,6 +548,7 @@ impl Room {
             Ask::Jump(to, number) => return self.jump(to, number),
             Ask::Rate(rate) => {
                 session.load.rate = rate;
+                session.tell_speed();
                 system.map_or(Ok(()), |seat| seat.playing.SetPlaybackRate(session.rate()))
             }
             Ask::Sound(ordinal) => return self.listen(ordinal),
@@ -832,6 +840,7 @@ impl Room {
         }
         let rate = session.rate();
         session.playing = session.load.feed.playing();
+        session.tell_speed();
         let Some(source) = &session.source else { return };
         source.listen(session.playing.audio.as_ref().map(|(id, _)| *id));
         let Some(place) = source.sound(ordinal) else { return };
@@ -884,6 +893,7 @@ impl Room {
                 view.clock.go(start);
             }
         });
+        session.tell_speed();
         self.describe();
     }
 
