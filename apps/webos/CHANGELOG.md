@@ -27,6 +27,9 @@ describes how they are made.
 
 ### Changed
 
+- A title's page starts higher and gives its title and description more room.
+  What follows its buttons (a show's seasons or episodes, a movie's cast) is
+  no longer cut off at the screen's bottom edge.
 - Moving along a show's seasons shows each one's episodes sooner, and moving
   along its episodes shows each one's details at once.
 - A show with more than 12 seasons lists them newest first, Specials last.

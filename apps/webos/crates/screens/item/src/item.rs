@@ -1,7 +1,7 @@
 //! A title's page: a movie, show, season or episode (Android's `TvItemScreen.kt`, `TvItemHero.kt`,
 //! `TvEpisodes.kt`, `TvDetails.kt`, `TvMediaInfo.kt`, `TvPanels.kt`; the TV app's `item.tsx`).
 //!
-//! Over the title's backdrop: the hero (x 96, y 52: the title, its line, the metadata, the summary,
+//! Over the title's backdrop: the hero (x 96, y 40: the title, its line, the metadata, the summary,
 //! the credits, and the buttons Play or Resume, From start, watched, Audio and subtitles, My List,
 //! Trailer, Add to playlist, More), then the seasons (a row of their posters, or tabs when none has
 //! one of its own) and episodes, the extras, cast and related rows, and the details with the
@@ -36,20 +36,24 @@ use pley_ui::{Dir, Dirs, Edge, Group, Id, Ui};
 use crate::actions::{Effect, ItemAction, effect, item_actions};
 use crate::common::{self, ArtKind, Change, Elsewhere, TileData, nothing_to_play};
 use crate::page::{
-    self, Choice, Credits, FileInfo, Meta, Picks, Primary, PrimaryKind, TrackChoices, default_season, playing,
-    season_order, season_posters,
+    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TrackChoices,
+    default_season, hero_fit, playing, season_order, season_posters,
 };
 use crate::request::{self, TitleRequest};
 use crate::words;
 
-/// The hero's top (`HeroTop`).
-const HERO_TOP: f32 = 52.0;
-/// The title's box: the title sits at its bottom (`TitleBox`).
-const TITLE_BOX: f32 = 72.0;
+/// The hero's top, the title's (`HeroTop`): high on the page, so that what follows the buttons (a
+/// show's season posters, the episodes) shows above the screen's bottom edge.
+const HERO_TOP: f32 = 40.0;
 /// The text column's width: x 96 to 560.
 const TEXT_W: f32 = theme::TEXT_COLUMN_END - theme::GUTTER;
 /// How wide the title's lines are, the hero's and the info block's (`HeroColumn`).
 const TITLE_W: f32 = 640.0;
+/// How wide the summary's lines are (`SummaryColumn`).
+const SUMMARY_W: f32 = 560.0;
+/// The lines a long title and a long summary have before they are cut.
+const TITLE_LINES: u16 = 3;
+const SUMMARY_LINES: u16 = 3;
 /// The seasons' line, their tabs' or their posters' (`TabsTop`); under tabs, while focus is in the
 /// episodes too.
 const TABS_TOP: f32 = 218.0;
@@ -1345,10 +1349,9 @@ fn data_for(d: &ItemDetail) -> Data {
     data
 }
 
-/// Where each part of the hero sits, from the hero's top.
+/// Where each part of the hero sits, from the hero's top, and what of it shows.
 #[derive(Clone, Copy, Debug)]
 struct HeroLayout {
-    title_y: f32,
     context_y: f32,
     meta_y: f32,
     request_y: f32,
@@ -1358,18 +1361,36 @@ struct HeroLayout {
     credits_y: f32,
     buttons_y: f32,
     height: f32,
+    /// The summary's lines and whether the credits show ([`hero_fit`]).
+    summary_lines: u16,
+    credits: bool,
 }
 
-/// The hero title's lines: two at most, balanced as Android breaks its headings
-/// (`LineBreak.Heading`).
+/// The hero title's lines, balanced as Android breaks its headings (`LineBreak.Heading`).
 fn title_opts() -> TextOpts {
-    TextOpts::wrap(TEXT_W, 2).balanced()
+    TextOpts::wrap(TITLE_W, TITLE_LINES).balanced()
+}
+
+/// How much of what follows the buttons is to show above the screen's bottom edge, with the page at
+/// rest (`followsHeight`): a show's season posters with their names and episode counts; the
+/// episodes with their titles, under their tabs or their season's name; else the first row (Extras,
+/// Cast & Crew) with its names. `None` when neither follows.
+fn follows_height(m: &Model) -> Option<f32> {
+    match &m.seasons {
+        Some(s) if !s.posters.is_empty() => Some(TileKind::Poster.row_height(false)),
+        Some(s) => Some(episodes_height(s)),
+        None if !m.extras.is_empty() => Some(TileKind::Landscape.row_height(true)),
+        None => cast_follows(m).then(|| TileKind::Person.row_height(true)),
+    }
+}
+
+/// Whether Cast & Crew is the row right under the buttons: a movie's page without extras.
+fn cast_follows(m: &Model) -> bool {
+    m.seasons.is_none() && m.extras.is_empty() && !m.cast.is_empty()
 }
 
 fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
-    let title_h = ui.measure(&m.hero_title, &theme::HERO_TITLE, &title_opts()).h;
-    let mut y = HERO_TOP + TITLE_BOX.max(title_h);
-    let title_y = y - title_h;
+    let mut y = HERO_TOP + ui.measure(&m.hero_title, &theme::HERO_TITLE, &title_opts()).h;
     let context_y = y + 8.0;
     if m.context.is_some() {
         y += 8.0 + theme::TITLE.line_height;
@@ -1389,16 +1410,38 @@ fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
         y += 6.0 + theme::CAPTION.line_height;
     }
     let summary_y = y + 10.0;
-    if let Some(s) = &m.summary {
-        y += 10.0 + ui.measure(s, &theme::BODY_LARGE, &TextOpts::wrap(TEXT_W, 3)).h;
-    }
+    // The lines the summary has to show: a short one asks for less room.
+    let wanted = m.summary.as_ref().map_or(0, |s| {
+        y += 10.0;
+        let h = ui.measure(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, SUMMARY_LINES)).h;
+        (h / theme::BODY_LARGE.line_height).round() as u16
+    });
+    // Who made it and who is in it are left to the Cast & Crew row where that is what follows, not
+    // named twice.
+    let credits = m.credits.is_some() && !cast_follows(m);
+    let under = 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
+    let fit = match follows_height(m) {
+        Some(follows) => hero_fit(theme::CANVAS_H - y - under - theme::ROW_GAP - follows, wanted, credits),
+        None => HeroFit { lines: wanted, credits, closer: 0.0 },
+    };
+    y += theme::BODY_LARGE.line_height * f32::from(fit.lines);
     let credits_y = y + 8.0;
-    if m.credits.is_some() {
-        y += 8.0 + theme::CAPTION.line_height;
+    if fit.credits {
+        y += CAPTION_ROOM;
     }
-    let buttons_y = y + 22.0;
-    y += 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
-    HeroLayout { title_y, context_y, meta_y, request_y, left_y, genres_y, summary_y, credits_y, buttons_y, height: y }
+    HeroLayout {
+        context_y,
+        meta_y,
+        request_y,
+        left_y,
+        genres_y,
+        summary_y,
+        credits_y,
+        buttons_y: y + 22.0,
+        height: y + under - fit.closer,
+        summary_lines: fit.lines,
+        credits: fit.credits,
+    }
 }
 
 /// The metadata line of `m`.
@@ -1460,7 +1503,7 @@ fn draw_hero(
     out: &mut Vec<Intent>,
 ) -> Option<i64> {
     let x = theme::GUTTER;
-    ui.text(Point::new(x, top + l.title_y), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
+    ui.text(Point::new(x, top + HERO_TOP), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
     if let Some(c) = &m.context {
         ui.text(Point::new(x, top + l.context_y), c, &theme::TITLE, &TextOpts::line(TEXT_W), theme::fg());
     }
@@ -1477,7 +1520,7 @@ fn draw_hero(
     }
     let cut = match &m.summary {
         Some(s) => {
-            let layout = ui.layout(s, &theme::BODY_LARGE, &TextOpts::wrap(TEXT_W, 3));
+            let layout = ui.layout(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, l.summary_lines.max(1)));
             let cut = layout.truncated;
             ui.draw_text(Point::new(x, top + l.summary_y), layout, theme::summary());
             cut
@@ -1489,7 +1532,7 @@ fn draw_hero(
         view.summary_cut = cut;
         view.entries_stale = true;
     }
-    if let Some(c) = &m.credits {
+    if let Some(c) = m.credits.as_ref().filter(|_| l.credits) {
         draw_credits(ui, c, Point::new(x, top + l.credits_y));
     }
 
@@ -2053,7 +2096,7 @@ fn give_back_steps(steps: &mut Vec<f32>, room: f32) {
 /// The loading page (`TvItemSkeleton`): still blocks where the hero's text and buttons will be.
 fn skeleton(ui: &mut Ui) {
     let x = theme::GUTTER;
-    let mut y = 82.0;
+    let mut y = 42.0;
     common::block(ui, x, y, 320.0, 40.0);
     y += 40.0 + 14.0;
     common::block(ui, x, y, 220.0, 18.0);
