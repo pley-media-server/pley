@@ -111,7 +111,7 @@ mod desktop {
         let info = device.info();
         let store = open_store(device.data_dir().join("store"), info.data_durable)?;
         let http = Http::network(&info.user_agent);
-        let _fixtures = if args.fixtures { Some(sign_in_to_fixtures(&store, &http)?) } else { None };
+        let _fixtures = if args.fixtures { Some(sign_in_to_fixtures(&store, &http, None)?) } else { None };
         if let Some(url) = &args.server {
             let server = origin(url).ok_or_else(|| format!("not a server address: {url}"))?;
             store.set_active_server(Some(&server)).map_err(|e| e.to_string())?;
