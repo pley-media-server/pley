@@ -26,6 +26,7 @@ use windows::core::{IInspectable, Result};
 
 use crate::alarm::Alarm;
 use crate::input::{GAMEPAD_B, Typed, key_of, typed};
+use crate::narrator::Narrator;
 use crate::stage::Stage;
 
 /// A wait shorter than this is a frame of an animation: it waits for the screen alone.
@@ -95,6 +96,7 @@ pub struct XboxWindow {
     waker: Waker,
     alarm: Alarm,
     back_leaves: BackLeaves,
+    narrator: Option<Narrator>,
     size: (u32, u32),
     /// A frame was given to the screen since the last wait for it.
     presented: Cell<bool>,
@@ -118,6 +120,7 @@ impl XboxWindow {
         let stage = Rc::new(Stage::new(screen.chain().expect("a screen's own swap chain"))?);
         let dispatcher = window.Dispatcher()?;
         let waker = waker(&dispatcher);
+        let narrator = Narrator::new(&window).inspect_err(|e| log::warn!("Narrator can't read the app: {e}")).ok();
         let mut made = XboxWindow {
             alarm: Alarm::new(waker.clone()),
             window,
@@ -128,6 +131,7 @@ impl XboxWindow {
             inbox: Arc::default(),
             waker,
             back_leaves: BackLeaves::default(),
+            narrator,
             size,
             presented: Cell::new(false),
             pointer: Cell::new(None),
@@ -149,6 +153,11 @@ impl XboxWindow {
 
     pub fn back_leaves(&self) -> BackLeaves {
         self.back_leaves.clone()
+    }
+
+    /// The way to Narrator, where the system lets the app speak to it.
+    pub fn narrator(&self) -> Option<Narrator> {
+        self.narrator.clone()
     }
 
     pub fn keys(&self) -> Keys {

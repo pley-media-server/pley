@@ -15,6 +15,7 @@ pley-platform = { path = "../../../webos/crates/platform", default-features = fa
 pley-d3d = { path = "../d3d" }
 pley-demux = { path = "../demux" }
 log = "0.4.29"
+windows-core = "0.62.2"
 windows-numerics = "0.3.1"
 windows = { version = "0.62.2", features = [
     "ApplicationModel_Core",
@@ -50,4 +51,7 @@ windows = { version = "0.62.2", features = [
     "Win32_System_Com",
     "Win32_System_WinRT",
     "Win32_System_WinRT_Composition",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
 ] }

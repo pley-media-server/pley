@@ -720,6 +720,7 @@ dependencies = [
  "pley-i18n",
  "pley-platform",
  "windows",
+ "windows-core",
  "windows-numerics",
 ]
 

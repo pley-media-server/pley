@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use pley_base::{Tier, Waker};
 use pley_core::media::NullEngine;
 use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, PlayerEngine};
+use pley_platform::Platform;
 use windows::ApplicationModel::Core::CoreApplication;
 use windows::Networking::Connectivity::{NetworkInformation, NetworkStatusChangedEventHandler};
 use windows::Networking::HostNameType;
@@ -24,7 +25,8 @@ use windows::Win32::Gaming::{
 };
 use windows::core::Result;
 
-use crate::window::BackLeaves;
+use crate::narrator::Narrator;
+use crate::window::{BackLeaves, XboxWindow};
 
 /// The consoles, by what they can do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +87,7 @@ struct Inner {
     data: PathBuf,
     cache: PathBuf,
     back_leaves: BackLeaves,
+    narrator: Option<Narrator>,
     awake: Mutex<(Option<Awake>, bool)>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     network: Mutex<Option<Ipv4Addr>>,
@@ -98,7 +101,8 @@ pub struct XboxDevice {
 }
 
 impl XboxDevice {
-    pub fn new(app_version: &str, waker: Waker, back_leaves: BackLeaves) -> Result<XboxDevice> {
+    /// The console `window` is on.
+    pub fn new(app_version: &str, window: &XboxWindow) -> Result<XboxDevice> {
         let folders = ApplicationData::Current()?;
         let console = Console::this();
         let build = system_build().unwrap_or_default();
@@ -123,11 +127,12 @@ impl XboxDevice {
                 console,
                 data: PathBuf::from(folders.LocalFolder()?.Path()?.to_os_string()),
                 cache: PathBuf::from(folders.LocalCacheFolder()?.Path()?.to_os_string()),
-                back_leaves,
+                back_leaves: window.back_leaves(),
+                narrator: window.narrator(),
                 awake: Mutex::new((DisplayRequest::new().ok().map(Awake), false)),
                 subscribers: Mutex::new(Vec::new()),
                 network: Mutex::new(address()),
-                waker,
+                waker: window.waker(),
             }),
         };
         device.watch_network()?;
@@ -197,7 +202,13 @@ impl Device for XboxDevice {
     }
 
     fn screen_reader(&self) -> bool {
-        false
+        self.inner.narrator.as_ref().is_some_and(Narrator::listening)
+    }
+
+    fn speak(&self, text: &str) {
+        if let Some(narrator) = &self.inner.narrator {
+            narrator.say(text);
+        }
     }
 
     fn keep_awake(&self, on: bool) {

@@ -15,7 +15,6 @@ use pley_d3d::D3dGpu;
 use pley_host::args::Args;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
-use pley_platform::Platform;
 use pley_uwp::{DataProtection, XboxDevice, XboxWindow};
 use windows::ApplicationModel::Activation::IActivatedEventArgs;
 use windows::ApplicationModel::Core::{
@@ -93,10 +92,10 @@ impl IFrameworkView_Impl for View_Impl {
 /// Runs the app in this thread's window until it is left.
 fn start(started: f64) -> std::result::Result<(), String> {
     let window = XboxWindow::new().map_err(|e| format!("no window: {e}"))?;
+    log::debug!("window ready");
     let gpu = D3dGpu::new(window.screen()).map_err(|e| e.to_string())?;
-    let device: Arc<dyn Device> = Arc::new(
-        XboxDevice::new(VERSION, window.waker(), window.back_leaves()).map_err(|e| format!("no device: {e}"))?,
-    );
+    log::debug!("graphics ready");
+    let device: Arc<dyn Device> = Arc::new(XboxDevice::new(VERSION, &window).map_err(|e| format!("no device: {e}"))?);
     let info = device.info();
     log::info!("{} · {}", info.model, info.os);
     let store = Store::open_sealed(device.data_dir().join("store"), Box::new(DataProtection))
