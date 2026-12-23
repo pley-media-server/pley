@@ -201,6 +201,12 @@ fn chromaticities(light: &Hdr10) -> Vec<u8> {
         .collect()
 }
 
+/// Whether sound in this codec goes to a receiver as it is: nothing on the way can play it faster
+/// or slower.
+pub fn passed_through(codec: AudioCodec) -> bool {
+    matches!(codec, AudioCodec::TrueHd | AudioCodec::Dts)
+}
+
 /// Whether the system's player goes on into a song in this codec, or on from one, as if they were
 /// one piece. A second song in Vorbis it decodes as noise.
 pub fn joins(codec: AudioCodec) -> bool {

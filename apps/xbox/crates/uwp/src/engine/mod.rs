@@ -190,7 +190,8 @@ impl PlayerEngine for XboxEngine {
 
     fn set_rate(&mut self, rate: f32) -> bool {
         let rate = f64::from(rate);
-        if !(0.5..=source::FASTEST).contains(&rate) {
+        let sound_can = self.feed().is_none_or(|feed| feed.playing().speed(rate) == rate);
+        if !(0.5..=source::FASTEST).contains(&rate) || !sound_can {
             return false;
         }
         if self.rate != rate {

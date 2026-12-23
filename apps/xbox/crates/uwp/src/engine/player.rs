@@ -287,7 +287,7 @@ impl Session {
             view.serial = self.load.serial;
             view.feed = Some(self.load.feed.clone());
             view.stats = EngineStats::default();
-            view.clock.read(position, self.load.rate, Instant::now());
+            view.clock.read(position, self.rate(), Instant::now());
             view.events.push(EngineEvent::Next);
             self.introduce(&mut view);
         }
@@ -305,6 +305,11 @@ impl Session {
 
     fn is_open(&self) -> bool {
         matches!(self.stage, Stage::Open)
+    }
+
+    /// How fast it plays.
+    fn rate(&self) -> f64 {
+        self.playing.speed(self.load.rate)
     }
 
     /// Puts in `view` what the source holds.
@@ -536,7 +541,7 @@ impl Room {
             Ask::Jump(to, number) => return self.jump(to, number),
             Ask::Rate(rate) => {
                 session.load.rate = rate;
-                system.map_or(Ok(()), |seat| seat.playing.SetPlaybackRate(rate))
+                system.map_or(Ok(()), |seat| seat.playing.SetPlaybackRate(session.rate()))
             }
             Ask::Sound(ordinal) => return self.listen(ordinal),
             Ask::Delay(delay) => {
@@ -602,6 +607,11 @@ impl Room {
         let (Some((_, video)), dolby_vision) = (&beside.playing.video, shown == Range::DolbyVision) else {
             return Ok(false);
         };
+        // A receiver takes one sound at a time, and nothing can be mixed into it.
+        let whole = |playing: &Playing| playing.audio.as_ref().is_some_and(|(_, a)| formats::passed_through(a.codec));
+        if whole(&beside.playing) || self.session.as_ref().is_some_and(|s| whole(&s.playing)) {
+            return Ok(false);
+        }
         // The display stays as it is: a change of modes is black. SDR shows right in all of them.
         if !shows(shown, range_of(video, &self.setup)) || !dolby_vision && video.dovi.is_some_and(|d| d.profile == 5) {
             return Ok(false);
@@ -820,12 +830,17 @@ impl Room {
         if !session.load.feed.select(ordinal, at) {
             return;
         }
+        let rate = session.rate();
         session.playing = session.load.feed.playing();
         let Some(source) = &session.source else { return };
         source.listen(session.playing.audio.as_ref().map(|(id, _)| *id));
         let Some(place) = source.sound(ordinal) else { return };
         let chosen = source.item().AudioTracks().and_then(|tracks| tracks.SetSelectedIndex(place as i32));
-        if let Err(e) = chosen {
+        let rated = match self.seat.as_ref().filter(|_| session.is_open() && session.rate() != rate) {
+            Some(seat) => seat.playing.SetPlaybackRate(session.rate()),
+            None => Ok(()),
+        };
+        if let Err(e) = chosen.and(rated) {
             log::warn!("the sound isn't switched: {e}");
         }
         self.describe();
@@ -1022,8 +1037,8 @@ impl Room {
         let (Some(session), Some(seat)) = (&mut self.session, &self.seat) else { return };
         session.stage = Stage::Open;
         let mut told = Ok(());
-        if (session.load.rate - 1.0).abs() > f64::EPSILON {
-            told = seat.playing.SetPlaybackRate(session.load.rate);
+        if (session.rate() - 1.0).abs() > f64::EPSILON {
+            told = seat.playing.SetPlaybackRate(session.rate());
         }
         if session.wants && session.from.is_none() {
             told = told.and(seat.player.Play());
@@ -1151,7 +1166,7 @@ impl Room {
             session.told_buffered = Some(now);
         }
         let counts = session.load.feed.counts();
-        let rate = if runs { session.load.rate } else { 0.0 };
+        let rate = if runs { session.rate() } else { 0.0 };
         let (jumping, has_video) = (session.jumping.is_some(), session.playing.video.is_some());
         session.tell(|view| {
             if !jumping {

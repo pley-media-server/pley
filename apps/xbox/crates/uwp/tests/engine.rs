@@ -347,3 +347,17 @@ fn a_song_taken_back_doesnt_follow() {
         assert_eq!(rig.ends(), usize::from(gone_on), "{:?}", rig.said);
     }
 }
+
+#[test]
+fn sound_for_a_receiver_plays_at_its_own_speed_only() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    // AAC, TrueHD and DTS, by their places in the file.
+    for (sound, changes) in [(0, true), (3, false), (4, false)] {
+        rig.load("mkv-sounds.mka", |request| request.autoplay = false);
+        assert!(rig.engine.select_audio(sound));
+        assert!(rig.until("the file", |rig| rig.said.iter().any(|e| matches!(e, EngineEvent::Loaded { .. }))));
+        assert_eq!(rig.engine.set_rate(1.5), changes, "sound {sound}");
+        assert!(rig.engine.set_rate(1.0), "sound {sound}");
+    }
+}

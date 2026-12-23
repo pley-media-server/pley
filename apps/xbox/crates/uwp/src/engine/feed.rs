@@ -102,6 +102,11 @@ impl Playing {
         Playing { video, audio: audio.map(|(id, a)| (id, a.clone())) }
     }
 
+    /// How fast it plays when the person wants it at `rate`.
+    pub fn speed(&self, rate: f64) -> f64 {
+        if self.audio.as_ref().is_some_and(|(_, a)| formats::passed_through(a.codec)) { 1.0 } else { rate }
+    }
+
     /// Whether what is made for this one plays `other` too.
     fn goes_on_as(&self, other: &Playing) -> bool {
         let video = match (&self.video, &other.video) {
@@ -730,4 +735,33 @@ fn first_samples(demuxer: &mut dyn Demuxer, video: Option<u32>) -> pley_demux::R
         }
     }
     Ok(first)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pley_demux::AudioCodec;
+
+    #[test]
+    fn sound_that_isnt_decoded_keeps_its_speed() {
+        let speed = |codec| {
+            let track = AudioTrack {
+                ordinal: 0,
+                codec,
+                sample_rate: 48_000,
+                channels: 2,
+                bits: 0,
+                bitrate: None,
+                atmos: false,
+                language: None,
+                title: None,
+                default: false,
+                header: Vec::new(),
+            };
+            Playing { video: None, audio: Some((1, track)) }.speed(1.5)
+        };
+        assert_eq!([AudioCodec::Aac, AudioCodec::Eac3].map(speed), [1.5, 1.5]);
+        assert_eq!([AudioCodec::TrueHd, AudioCodec::Dts].map(speed), [1.0, 1.0]);
+        assert_eq!(Playing::default().speed(1.5), 1.5);
+    }
 }
