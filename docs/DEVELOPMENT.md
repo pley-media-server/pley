@@ -91,7 +91,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `bun run tv:check` | Type-checks and tests the Samsung app; `bun run tizen` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md)) |
 | `dotnet test apps/tizen-native/test/Pley.Tv.Core.Tests` | Tests the native Samsung app's logic; `bun run tizen-native` packages it ([TV_PLATFORMS.md](TV_PLATFORMS.md#the-native-samsung-app)) |
 | `cargo test --workspace` in `apps/webos` | Tests the LG app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, `cargo run -- --fixtures` starts its simulator, and `cargo xtask` builds and packs it for the TV ([LG.md](LG.md#building-and-testing)) |
-| `cargo test --workspace` in `apps/xbox` | Tests the Xbox app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, and `cargo xtask check` checks a package built ([XBOX.md](XBOX.md)) |
+| `cargo test --workspace` in `apps/xbox` | Tests the Xbox app; `cargo clippy --workspace --all-targets` and `cargo fmt --all` there lint and format it, and `cargo xtask` builds, checks and packs it ([XBOX.md](XBOX.md#building-and-testing)) |
 | `bun install && bun run check` in `apps/roku` | Compiles, lints and tests the Roku app ([ROKU.md](ROKU.md)) |
 | `python -m unittest discover -s tests` in `apps/kodi` | Tests the Kodi add-on ([KODI.md](KODI.md)) |
 | `swift test --package-path apps/apple/PleyKit` | Tests the Apple apps' packages on a Mac; [APPLE.md](APPLE.md#building-and-testing) has the simulator tests and the apps' `xcodebuild` builds |
