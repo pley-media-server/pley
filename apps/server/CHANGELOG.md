@@ -33,6 +33,8 @@ describes how they are made.
   it when their metadata is refreshed.
 - A Live TV channel whose stream stands still is connected to again, or says
   it can't play, instead of staying frozen.
+- Players paused on a Live TV channel no longer keep the server from
+  answering anyone else.
 - Channels stay in favorites, hidden or renamed when a Live TV source's
   address or password changes.
 - Taking Live TV away from an account, or signing a device out, stops what
@@ -46,6 +48,9 @@ describes how they are made.
   come back.
 - A library asked to be scanned again during a scan shows as scanning until
   the second scan is done.
+- A `.ts`, `.m2ts` or `.mpg` file played in a browser without converting its
+  video starts at the right picture after a seek or a resume, not a few
+  seconds later.
 - When a disk or share drops out while a file's seek previews are being
   made, they are made again later.
 - On Requests, the Movies and Shows filters are set apart from the status
