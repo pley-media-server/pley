@@ -68,6 +68,30 @@ fn answers_show_saved_first_then_fresh() {
 }
 
 #[test]
+fn home_that_comes_before_who_is_watching_is_saved_once_that_is_known() {
+    let server = fixtures();
+    let device = device();
+    let (store, http) = (store(&device), http());
+    sign_in(&server, ids::ALEX, &store, &http);
+    let tasks = pley_core::Tasks::new(pley_base::Waker::noop());
+    let mut state = pley_shell::AppState::new(device, store, http, tasks);
+    let start = Instant::now();
+    let until = |state: &mut pley_shell::AppState, done: &dyn Fn(&pley_shell::AppState) -> bool| {
+        while !done(state) {
+            assert!(start.elapsed() < Duration::from_secs(20), "it never came");
+            state.update(start.elapsed().as_secs_f64());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    state.load_home();
+    until(&mut state, &|s| s.home().is_some());
+    assert_eq!(state.profile(), None);
+    state.load_account();
+    let (snapshots, url) = (state.snapshots().clone(), server.url().to_string());
+    until(&mut state, &|_| snapshots.read(&url, ids::ALEX, snapshot_keys::HOME).is_some());
+}
+
+#[test]
 fn server_events_drive_refreshes_gathered_and_held_while_playing() {
     let server = fixtures();
     let heard: Heard = Rc::new(RefCell::new(Vec::new()));

@@ -61,6 +61,7 @@ describes how they are made.
   subtitles and chapters.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
+- Home shows at once the first time the app starts after signing in.
 - Now Playing's buttons are level with Play.
 - Someone in a cast without a photo shows their initials.
 - Settings → Appearance: the ring around a theme is clear of the heading over

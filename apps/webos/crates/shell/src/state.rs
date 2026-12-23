@@ -171,6 +171,8 @@ pub struct AppState {
     libraries: Option<Vec<Library>>,
     live: Option<LiveSummary>,
     home: Option<Vec<Hub>>,
+    /// Home came before it was known who is watching, whose answer it is saved as.
+    home_unsaved: bool,
     profiles: Option<Vec<AppProfile>>,
     home_error: Option<ApiError>,
     account_error: Option<ApiError>,
@@ -285,6 +287,7 @@ impl AppState {
             libraries: None,
             live: None,
             home: None,
+            home_unsaved: false,
             profiles: None,
             home_error: None,
             account_error: None,
@@ -788,6 +791,7 @@ impl AppState {
         self.libraries = None;
         self.live = None;
         self.home = None;
+        self.home_unsaved = false;
         self.home_error = None;
         self.account_error = None;
         self.fetched = Fetched::default();
@@ -1798,6 +1802,11 @@ impl AppState {
                 }
                 self.save_snapshot(snapshot_keys::ME, &me);
                 self.me = Some(me);
+                if std::mem::take(&mut self.home_unsaved)
+                    && let Some(hubs) = self.home.clone()
+                {
+                    self.save_snapshot(snapshot_keys::HOME, &Hubs { hubs });
+                }
                 // Libraries kept since this was asked (an order change's answer) are newer: they stay.
                 if self.libraries_kept == self.account_libraries_from {
                     self.keep_libraries(libraries);
@@ -1836,6 +1845,7 @@ impl AppState {
                 let failed_before = self.home_error.is_some();
                 self.fetched.home = Some(self.now);
                 self.save_snapshot(snapshot_keys::HOME, &hubs);
+                self.home_unsaved = self.profile().is_none();
                 self.home = Some(hubs.hubs);
                 self.home_error = None;
                 if failed_before {
