@@ -654,7 +654,7 @@ impl AppState {
     /// forgotten, and what was saved from the server goes. The shell then shows its code screen.
     pub fn sign_out(&mut self) {
         self.stop_events();
-        self.end_playback();
+        self.stop_playback();
         if let (Some(server), Some(tokens)) = (self.server.clone(), self.tokens.clone()) {
             let _ = self.store.remove(&keys::last_profile(&server));
             let snapshots = self.snapshots.clone();
@@ -803,6 +803,14 @@ impl AppState {
         self.music_hidden_playing = false;
         if let Some(mut m) = self.music.take() {
             m.end();
+        }
+    }
+
+    /// Stops what plays in the background for good: it doesn't wait in the app's next start.
+    pub fn stop_playback(&mut self) {
+        self.music_hidden_playing = false;
+        if let Some(mut m) = self.music.take() {
+            m.stop();
         }
     }
 
@@ -1329,6 +1337,7 @@ impl AppState {
             if !visible {
                 self.music_hidden_playing = m.playing();
                 m.pause();
+                m.settle();
             } else if std::mem::take(&mut self.music_hidden_playing) {
                 m.play_on();
             }

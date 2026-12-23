@@ -17,10 +17,16 @@ pub struct BookNow {
     pub position_ms: i64,
 }
 
-/// Plays a book's parts in their order, from the part and place the queue starts at; false
-/// without a server to play from.
+/// Plays a book's parts in their order, from the part and place the queue starts at, at the speed
+/// books play at; false without a server to play from. What the listing left out of its parts, the
+/// book says.
 pub fn play_book(cx: &mut AppCx, book: BookQueue) -> bool {
-    player::cast(cx, CastTracks { tracks: book.parts, at: book.start, shuffle: false, start_ms: book.from_ms })
+    let BookQueue { title, poster_url, mut parts, start, from_ms, .. } = book;
+    for part in &mut parts {
+        part.parent_title.get_or_insert_with(|| title.clone());
+        part.poster_url = part.poster_url.take().or_else(|| poster_url.clone());
+    }
+    player::cast(cx, CastTracks { tracks: parts, at: start, shuffle: false, start_ms: from_ms })
 }
 
 /// The book's part in the player; none while it has music or nothing, or once it heard the end of

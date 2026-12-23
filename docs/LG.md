@@ -501,6 +501,22 @@ is back. The remote's media keys work it from every page but a player's:
 play, pause and Stop (which pauses), play/pause, next, previous, and ◀◀
 and ▶▶ 10 s.
 
+Now Playing has Shuffle, Previous, Play/Pause, Next and Repeat, which
+goes from the queue to the track to off. Each track plays in a session of
+its own, a repeated one too, and the next is asked for as the one before
+ends: LG's pipeline takes no second source, so there is no gapless
+playback. A track that can't be played says so for 5 seconds, counting
+down, then the next plays; Pause stops the count, and a queue none of
+which plays stops once it has been through.
+
+What plays is kept on the TV, the queue when it changes and the place in
+it every 15 seconds and at each pause, seek and track, so music the TV
+ended with the app waits in Now Playing, paused where it was, at the next
+start. It is kept for the profile that played it: another profile never
+gets it, it comes back only after "Who's watching?" and the PIN, signing
+out deletes it, and music that was stopped isn't kept. Of a long queue,
+500 tracks around the one playing are.
+
 ### Audiobooks
 
 As in the Android TV app ([ANDROID.md](ANDROID.md)), audiobook libraries
@@ -521,8 +537,16 @@ are beside it. At the right are its parts or, for a book in one file, its
 chapters: OK on one plays the book from it. The cover is smaller for a
 book with a summary, so that two lines of it show at least.
 
-A book plays as music does: it stops when you leave Now Playing. Its parts
-play once, in their order.
+A book plays as music does: it stops when you leave Now Playing, and waits
+there if the TV ended the app. Its parts play in their order: it never
+shuffles or repeats. In place of those, Now Playing has back 15 seconds
+and forward 30 (the remote's ◀◀ and ▶▶ too), and Speed (1, 1.25, 1.5,
+1.8, 2 and 0.8), which is the books' alone and kept on the TV; music
+plays as recorded. In a part with chapters, Now Playing is named for the
+chapter playing, and Previous and Next go by chapter, then by part;
+Previous more than 3 seconds into a chapter goes back to its start. A
+book that waits from before moves to where the profile is in it on the
+server, when it has been heard elsewhere since.
 
 ### Remote control
 
@@ -556,10 +580,10 @@ so the server names the TV from its `User-Agent`. They obey:
   `auto`, `original`, `8m`…); one the menu doesn't offer does nothing.
 - **Music:** play, pause, seek, skip, next and previous, as the buttons:
   previous more than 3 s into a track, or on the first, goes back to its
-  start. Music has no tracks to pick, and its reports name none. Music
-  playing behind the other pages obeys too; music that gave way to a
-  video or a channel has no session, and obeys nothing until it plays
-  again.
+  start, and in an audiobook next and previous go by chapter. Music has
+  no tracks to pick, and its reports name none. Music playing behind the
+  other pages obeys too; music that gave way to a video or a channel has
+  no session, and obeys nothing until it plays again.
 - **Live TV:** next and previous, channel up and down through the
   category the player was opened from, round its ends, as CH+ and CH− go.
   A channel obeys from the moment the server answers its watch, as on

@@ -12,6 +12,7 @@ mod artist;
 mod book;
 mod book_page;
 mod books;
+mod late_engine;
 mod now_playing;
 mod pages;
 mod player;
@@ -22,7 +23,7 @@ pub use artist::ArtistScreen;
 pub use book::BookScreen;
 pub use books::{BookNow, book_now, play_book};
 pub use now_playing::NowPlayingScreen;
-pub use player::{Gathered, MusicPlayer, cast, current_track, gather, gathered, music, play};
+pub use player::{Gathered, MusicPlayer, bring_back, cast, current_track, gather, gathered, music, play};
 
 use pley_shell::{AppCx, Route, Screen};
 

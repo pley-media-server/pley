@@ -13,7 +13,7 @@ use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
 use pley_fixtures::{FixtureServer, Options, ids};
 use pley_music::MusicPlayer;
 use pley_player::{MusicSession, SimClock, SimEngine};
-use pley_shell::{AppState, NavCommand, Registry, Route, Shell};
+use pley_shell::{AppCx, AppState, NavCommand, Registry, Requests, Route, Shell};
 use pley_ui::testing::{StubImages, StubShaper};
 use pley_ui::{FrameInput, Id, InputEvent, Ui, UiState};
 
@@ -26,6 +26,7 @@ pub struct TestApp {
     pub state: AppState,
     pub time: f64,
     pub server: FixtureServer,
+    pub device: Arc<FakeDevice>,
 }
 
 impl TestApp {
@@ -43,18 +44,27 @@ impl TestApp {
         let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
         let device =
             Arc::new(FakeDevice::new(|| Box::new(SimEngine::new(SimClock::system()).0) as Box<dyn PlayerEngine>));
-        let store = {
-            use pley_core::Device;
-            Store::open(device.data_dir().join("store")).unwrap()
-        };
-        let http = Http::network("pleyLG/0.1.0 (webOS 22; test)");
-        sign_in(&server, ids::ALEX, &store, &http);
+        sign_in(&server, ids::ALEX, &store(&device), &http());
+        TestApp::open_app(server, device, None)
+    }
+
+    /// The app again, after the system ended it: nothing it held was let go of or kept on the way.
+    /// It opens on `route`: with several profiles it would ask who is watching first.
+    pub fn again(self, route: Route) -> TestApp {
+        let TestApp { state, server, device, .. } = self;
+        std::mem::forget(state);
+        TestApp::open_app(server, device, Some(route))
+    }
+
+    fn open_app(server: FixtureServer, device: Arc<FakeDevice>, route: Option<Route>) -> TestApp {
+        let store = store(&device);
+        let http = http();
         let mut registry = Registry::new();
-        registry.add(pley_music::screen).cast_music(pley_music::cast);
-        let mut state = AppState::new(device, store, http, Tasks::new(Waker::noop()));
+        registry.add(pley_music::screen).cast_music(pley_music::cast).bring_back_music(pley_music::bring_back);
+        let mut state = AppState::new(device.clone(), store, http, Tasks::new(Waker::noop()));
         let mut ui = UiState::new();
         let mut shell = Shell::new(registry);
-        let route = state.start_route();
+        let route = route.unwrap_or_else(|| state.start_route());
         shell.start(&mut state, &mut ui, route);
         let mut app = TestApp {
             ui,
@@ -64,6 +74,7 @@ impl TestApp {
             state,
             time: pley_base::time::now(),
             server,
+            device,
         };
         app.frame(Vec::new());
         app
@@ -125,6 +136,12 @@ impl TestApp {
         self.frame(Vec::new());
     }
 
+    /// What a page does with the app: `f` with a page's context.
+    pub fn with_cx<R>(&mut self, f: impl FnOnce(&mut AppCx) -> R) -> R {
+        let mut requests = Requests::default();
+        f(&mut AppCx::new(&mut self.state, &mut requests, self.time))
+    }
+
     /// The page on top.
     pub fn route(&self) -> Option<&Route> {
         self.shell.top_route()
@@ -159,6 +176,15 @@ impl TestApp {
     pub fn now_playing(&mut self) -> Option<(i64, bool)> {
         self.music().and_then(|m| m.now_playing()).map(|n| (n.track.id, n.playing))
     }
+}
+
+fn store(device: &FakeDevice) -> Store {
+    use pley_core::Device;
+    Store::open(device.data_dir().join("store")).unwrap()
+}
+
+fn http() -> Http {
+    Http::network("pleyLG/0.1.0 (webOS 22; test)")
 }
 
 /// Keeps a sign-in of `profile` on `server` in `store`, and makes it the server in use.

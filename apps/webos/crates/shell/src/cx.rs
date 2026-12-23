@@ -79,8 +79,15 @@ pub trait BackgroundSession: Any {
     fn media_keys(&mut self, _ui: &mut Ui) -> bool {
         false
     }
-    /// Ends the session on the server and stops playing.
+    /// Ends the session on the server and stops playing. What played is kept, to wait paused when
+    /// the app opens again.
     fn end(&mut self);
+    /// The person stopped it: as [`BackgroundSession::end`], and nothing of it is kept.
+    fn stop(&mut self) {
+        self.end();
+    }
+    /// The system may end the app from here on: what is kept is written before this returns.
+    fn settle(&mut self) {}
     /// A server event (a session stopped from elsewhere ends it).
     fn server_event(&mut self, _event: &ServerEvent) {}
     /// Itself, for the music screens to reach their own type.
