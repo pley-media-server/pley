@@ -86,7 +86,7 @@ impl Playing {
     /// file starts with.
     fn of(info: &MediaInfo, wanted: Option<usize>) -> Playing {
         let video = info.tracks.iter().find_map(|(id, track)| match track {
-            Track::Video(video) => Some((*id, video.clone())),
+            Track::Video(v) => Some((*id, VideoTrack { color: formats::colors(v.color, v.bit_depth), ..v.clone() })),
             Track::Audio(_) => None,
         });
         let sounds = || {

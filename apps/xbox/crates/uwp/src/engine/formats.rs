@@ -1,7 +1,7 @@
 //! What the system's decoders are told of each track: its properties as Media Foundation names
 //! them.
 
-use pley_demux::{AudioCodec, AudioTrack, Dovi, Hdr10, VideoCodec, VideoTrack};
+use pley_demux::{AudioCodec, AudioTrack, Color, Dovi, Hdr10, VideoCodec, VideoTrack};
 use windows::Foundation::PropertyValue;
 use windows::Media::Core::{CodecCategory, CodecKind, CodecQuery};
 use windows::Media::MediaProperties::{AudioEncodingProperties, VideoEncodingProperties};
@@ -267,6 +267,13 @@ pub fn audio(a: &AudioTrack) -> Result<AudioEncodingProperties> {
     }
 }
 
+/// The colors of a picture of `depth` bits: 10 bits in BT.2020 that don't name their curve are
+/// HDR10 in practice, and the server takes them for it too, so it sends them as they are.
+pub fn colors(color: Color, depth: u8) -> Color {
+    let wide = color.primaries == 9 || matches!(color.matrix, 9 | 10);
+    if color.transfer == 2 && depth >= 10 && wide { Color { primaries: 9, transfer: 16, ..color } } else { color }
+}
+
 /// Whether the source made for `a` plays `b` too: decoders take a new size and new parameter sets
 /// as they come, but not another codec, and the screen no other range.
 pub fn same_video(a: &VideoTrack, b: &VideoTrack) -> bool {
@@ -332,4 +339,20 @@ pub fn decoders() -> Vec<&'static str> {
     let audio =
         audio.into_iter().filter(|(_, codec)| found(CodecKind::Audio, *codec)).map(|(codec, _)| audio_name(codec));
     video.chain(audio).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wide_colors_that_dont_name_their_curve_are_hdr10() {
+        let color = |primaries, transfer, matrix| Color { primaries, transfer, matrix, full_range: false };
+        assert_eq!(colors(color(2, 2, 9), 10), color(9, 16, 9));
+        assert_eq!(colors(color(9, 2, 2), 10), color(9, 16, 2));
+        // Said, not wide, or too few bits for it.
+        for (said, depth) in [(color(9, 18, 9), 10), (color(9, 1, 9), 10), (color(1, 2, 1), 10), (color(9, 2, 9), 8)] {
+            assert_eq!(colors(said, depth), said);
+        }
+    }
 }
