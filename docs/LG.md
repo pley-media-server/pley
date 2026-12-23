@@ -314,8 +314,8 @@ of the libraries only while the banner features titles
 
 What follows the buttons shows whole above the screen's bottom edge with
 the page at rest: a show's season posters with their names and episode
-counts, the episodes with their titles, or a movie's first row with its
-names. For that the room under the buttons closes up, by 28 dp at the most;
+counts, the episodes with their titles, or a movie's extras or cast with
+their names. For that the room under the buttons closes up, by 28 dp at the most;
 then the description gives up its third line; then the line of who made it
 goes, before the description's second. Where Cast & Crew follows the
 buttons, that line is left to it.
@@ -578,10 +578,10 @@ and ▶▶ 10 s.
 Now Playing has Shuffle, Previous, Play/Pause, Next and Repeat, which
 goes from the queue to the track to off. As one track gives way to the
 next, the cover stays until the next one fades in over it, and the title
-and artist come in from the side the track is on in the queue. Each track plays in a session of
-its own, a repeated one too, and the next is asked for as the one before
-ends: LG's pipeline takes no second source, so there is no gapless
-playback. A track that can't be played says so for 5 seconds, counting
+and artist come in from the side the track is on in the queue. Each track
+plays in a session of its own, a repeated one too, and the next is asked for
+as the one before ends: LG's pipeline takes no second source, so there is no
+gapless playback. A track that can't be played says so for 5 seconds, counting
 down, then the next plays; Pause stops the count, and a queue none of
 which plays stops once it has been through.
 
