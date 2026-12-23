@@ -16,7 +16,7 @@ use pley_host::args::Args;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
 use pley_platform::Platform;
-use pley_uwp::{XboxDevice, XboxWindow};
+use pley_uwp::{DataProtection, XboxDevice, XboxWindow};
 use windows::ApplicationModel::Activation::IActivatedEventArgs;
 use windows::ApplicationModel::Core::{
     CoreApplication, CoreApplicationView, IFrameworkView, IFrameworkView_Impl, IFrameworkViewSource,
@@ -99,8 +99,8 @@ fn start(started: f64) -> std::result::Result<(), String> {
     );
     let info = device.info();
     log::info!("{} · {}", info.model, info.os);
-    let store =
-        Store::open(&device.data_dir().join("store")).map_err(|e| format!("the data folder can't be used: {e}"))?;
+    let store = Store::open_sealed(device.data_dir().join("store"), Box::new(DataProtection))
+        .map_err(|e| format!("the data folder can't be used: {e}"))?;
     let http = Http::network(&info.user_agent);
     let app = App { version: VERSION, screens: screens::registry };
     let args = args(&device.data_dir())?;

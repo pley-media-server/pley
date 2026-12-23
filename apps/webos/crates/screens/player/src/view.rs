@@ -852,7 +852,10 @@ impl PlayerView {
     /// the panel can move the sound; it changes nothing by itself (`openAudio`).
     fn open_audio(&mut self, p: &mut dyn Playback) {
         let s = p.state();
-        if (s.audio.len() < 2 && s.audio_delay_ms.is_none()) || matches!(s.phase, Phase::Error { .. }) || s.up_next.is_some() {
+        if (s.audio.len() < 2 && s.audio_delay_ms.is_none())
+            || matches!(s.phase, Phase::Error { .. })
+            || s.up_next.is_some()
+        {
             return;
         }
         if self.panel == Some(Panel::Audio) {

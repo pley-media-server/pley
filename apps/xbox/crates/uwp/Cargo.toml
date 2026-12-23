@@ -31,6 +31,8 @@ windows = { version = "0.62.2", features = [
     "Media_Playback",
     "Networking",
     "Networking_Connectivity",
+    "Security_Cryptography",
+    "Security_Cryptography_DataProtection",
     "Storage",
     "Storage_Search",
     "Storage_Streams",

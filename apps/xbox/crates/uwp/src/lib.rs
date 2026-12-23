@@ -6,8 +6,10 @@
 mod alarm;
 mod device;
 mod input;
+mod seal;
 mod stage;
 mod window;
 
 pub use device::XboxDevice;
+pub use seal::DataProtection;
 pub use window::{BackLeaves, Keys, XboxWindow};

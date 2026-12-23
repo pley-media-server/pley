@@ -305,3 +305,41 @@ fn each_server_keeps_its_last_three_profiles() {
     snaps.put("http://other:7539", 1, "home", &1).unwrap();
     assert_eq!(snaps.get::<i64>(server, 2, "home"), Some(2), "another server's profiles count apart");
 }
+
+/// Turns every byte over; refuses to when told to.
+struct Turned(bool);
+
+impl Seal for Turned {
+    fn seal(&self, bytes: &[u8]) -> Option<Vec<u8>> {
+        (!self.0).then(|| bytes.iter().map(|b| !b).collect())
+    }
+
+    fn open(&self, sealed: &[u8]) -> Option<Vec<u8>> {
+        Some(sealed.iter().map(|b| !b).collect())
+    }
+}
+
+#[test]
+fn a_sign_in_is_sealed_and_nothing_else_is() {
+    let dir = scratch_dir("store-sealed");
+    let (tokens, view) = (keys::tokens("http://nas:7539"), keys::LIVE_VIEW);
+    let on_disk = |s: &Store, key: &str| String::from_utf8_lossy(&fs::read(s.path(key)).unwrap()).into_owned();
+
+    // One kept before there was a seal is still read.
+    Store::open(&dir).unwrap().set(&tokens, "refresh-0").unwrap();
+    let s = Store::open_sealed(&dir, Box::new(Turned(false))).unwrap();
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-0"));
+
+    s.set(&tokens, "refresh-1").unwrap();
+    s.set(view, "guide").unwrap();
+    assert!(!on_disk(&s, &tokens).contains("refresh"));
+    assert_eq!(on_disk(&s, view), "\"guide\"");
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-1"));
+    // Without the seal it is absent, not nonsense.
+    assert_eq!(Store::open(&dir).unwrap().get::<String>(&tokens), None);
+
+    // A seal that fails doesn't cost the sign-in.
+    let s = Store::open_sealed(&dir, Box::new(Turned(true))).unwrap();
+    s.set(&tokens, "refresh-2").unwrap();
+    assert_eq!(s.get::<String>(&tokens).as_deref(), Some("refresh-2"));
+}
