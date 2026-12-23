@@ -85,7 +85,10 @@ impl Screen {
             let ready = chain.GetFrameLatencyWaitableObject();
             Surface::Chain { chain, ready }
         };
-        Ok(Rc::new(Screen::over(device, context, surface, size)))
+        let screen = Screen::over(device, context, surface, size);
+        // The handle starts out signaled once: taken here, each wait then answers one frame shown.
+        screen.wait();
+        Ok(Rc::new(screen))
     }
 
     /// A surface nobody sees, for tests: [`Screen::read`] says what was drawn.

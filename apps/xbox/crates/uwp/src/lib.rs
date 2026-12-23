@@ -1,0 +1,13 @@
+//! The console's side of Pley for Xbox: the window and its layers, the controller, the display's
+//! modes, what the console plays, and the player. The screens, the player's logic and the frame
+//! loop are the LG app's (`apps/webos/crates`), which meet a platform at the traits this crate
+//! implements.
+
+mod alarm;
+mod device;
+mod input;
+mod stage;
+mod window;
+
+pub use device::XboxDevice;
+pub use window::{BackLeaves, Keys, XboxWindow};

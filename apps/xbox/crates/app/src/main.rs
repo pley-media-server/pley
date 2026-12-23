@@ -1,0 +1,125 @@
+//! Pley for Xbox: the app's start. The window, the device and the player are `pley-uwp`'s, the
+//! frame loop `pley-host`'s, and the screens those of Pley for LG TV.
+
+#![windows_subsystem = "windows"]
+
+mod screens;
+mod shims;
+
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
+use pley_base::Product;
+use pley_core::{Device, Http, Store};
+use pley_d3d::D3dGpu;
+use pley_host::args::Args;
+use pley_host::run::{self, Start};
+use pley_host::{App, logger};
+use pley_platform::Platform;
+use pley_uwp::{XboxDevice, XboxWindow};
+use windows::ApplicationModel::Activation::IActivatedEventArgs;
+use windows::ApplicationModel::Core::{
+    CoreApplication, CoreApplicationView, IFrameworkView, IFrameworkView_Impl, IFrameworkViewSource,
+    IFrameworkViewSource_Impl,
+};
+use windows::Foundation::TypedEventHandler;
+use windows::Storage::ApplicationData;
+use windows::UI::Core::CoreWindow;
+use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+use windows::core::{HSTRING, Ref, Result, implement};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn main() -> Result<()> {
+    let started = pley_base::time::now();
+    Product::Xbox.start();
+    // SAFETY: the first thing this thread does with COM, which the app's view expects to be
+    // multithreaded.
+    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
+    let folder = ApplicationData::Current()?.LocalFolder()?.Path()?;
+    logger::init(Some(&std::path::Path::new(&folder.to_os_string()).join("logs")), cfg!(debug_assertions));
+    log::info!("Pley for Xbox {VERSION}");
+    let view: IFrameworkViewSource = Source { started }.into();
+    CoreApplication::Run(&view)
+}
+
+/// Makes the app's one view.
+#[implement(IFrameworkViewSource)]
+struct Source {
+    started: f64,
+}
+
+impl IFrameworkViewSource_Impl for Source_Impl {
+    fn CreateView(&self) -> Result<IFrameworkView> {
+        Ok(View { started: self.started }.into())
+    }
+}
+
+/// The app's view: the system calls it on the thread that has the window.
+#[implement(IFrameworkView)]
+struct View {
+    started: f64,
+}
+
+impl IFrameworkView_Impl for View_Impl {
+    fn Initialize(&self, view: Ref<CoreApplicationView>) -> Result<()> {
+        let activated = TypedEventHandler::<CoreApplicationView, IActivatedEventArgs>::new(|_, _| {
+            CoreWindow::GetForCurrentThread()?.Activate()
+        });
+        view.ok()?.Activated(&activated)?;
+        Ok(())
+    }
+
+    fn SetWindow(&self, _window: Ref<CoreWindow>) -> Result<()> {
+        Ok(())
+    }
+
+    fn Load(&self, _entry: &HSTRING) -> Result<()> {
+        Ok(())
+    }
+
+    fn Run(&self) -> Result<()> {
+        if let Err(e) = start(self.started) {
+            log::error!("{e}");
+        }
+        Ok(())
+    }
+
+    fn Uninitialize(&self) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// Runs the app in this thread's window until it is left.
+fn start(started: f64) -> std::result::Result<(), String> {
+    let window = XboxWindow::new().map_err(|e| format!("no window: {e}"))?;
+    let gpu = D3dGpu::new(window.screen()).map_err(|e| e.to_string())?;
+    let device: Arc<dyn Device> = Arc::new(
+        XboxDevice::new(VERSION, window.waker(), window.back_leaves()).map_err(|e| format!("no device: {e}"))?,
+    );
+    let info = device.info();
+    log::info!("{} · {}", info.model, info.os);
+    let store =
+        Store::open(&device.data_dir().join("store")).map_err(|e| format!("the data folder can't be used: {e}"))?;
+    let http = Http::network(&info.user_agent);
+    let app = App { version: VERSION, screens: screens::registry };
+    let args = args()?;
+    let left = Arc::new(AtomicBool::new(false));
+    run::run(&app, window, Box::new(gpu), Start { device, store, http, args: &args, started, left, plug: &|_| {} })
+}
+
+/// What a debug build is asked to do by `args.txt` in its data folder, one argument a line, since
+/// the system starts apps without a command line; nothing in the app people get.
+#[cfg(debug_assertions)]
+fn args() -> std::result::Result<Args, String> {
+    let folder = ApplicationData::Current().and_then(|d| d.LocalFolder()).and_then(|f| f.Path());
+    let file = folder.map(|f| std::path::Path::new(&f.to_os_string()).join("args.txt")).map_err(|e| e.to_string())?;
+    let Ok(text) = std::fs::read_to_string(file) else { return Ok(Args::default()) };
+    let lines = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
+    Ok(pley_host::args::parse(lines)?.unwrap_or_default())
+}
+
+#[cfg(not(debug_assertions))]
+fn args() -> std::result::Result<Args, String> {
+    Ok(Args::default())
+}
