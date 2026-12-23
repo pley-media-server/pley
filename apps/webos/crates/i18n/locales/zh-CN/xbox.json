@@ -53,6 +53,7 @@
       "serverTooOld": "此服务器版本过旧，无法在此 Xbox 上播放：请更新。"
     },
     "info": {
+      "decodedHere": "由此 Xbox 解码",
       "drawnHere": "由此 Xbox 绘制",
       "network": "Xbox 网速",
       "thisTv": "此 Xbox"

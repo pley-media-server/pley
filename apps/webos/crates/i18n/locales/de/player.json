@@ -180,7 +180,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Verworfen",
     "buffer": "Puffer",
-    "secondsAhead": "{{seconds}} s voraus"
+    "secondsAhead": "{{seconds}} s voraus",
+    "display": "Anzeige",
+    "displayMode": "{{width}}×{{height}} bei {{hz}} Hz",
+    "displaySwitched": "An das Video angepasst",
+    "displayKept": "Unverändert",
+    "hdrOutput": "HDR-Ausgabe",
+    "hdrOn": "An ({{range}})",
+    "hdrSdr": "Aus, das Video ist SDR",
+    "hdrUnsupported": "Aus, {{range}} als SDR angezeigt",
+    "audioOutput": "Audioausgabe",
+    "passedThrough": "Durchgereicht als {{codec}}",
+    "decodedHere": "Vom Fernseher decodiert"
   },
   "music": {
     "offline": "Server nicht erreichbar.",

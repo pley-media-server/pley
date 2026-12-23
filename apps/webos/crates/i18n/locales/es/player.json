@@ -181,7 +181,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Perdidos",
     "buffer": "Búfer",
-    "secondsAhead": "{{seconds}} s de adelanto"
+    "secondsAhead": "{{seconds}} s de adelanto",
+    "display": "Pantalla",
+    "displayMode": "{{width}}×{{height}} a {{hz}} Hz",
+    "displaySwitched": "Adaptada al video",
+    "displayKept": "Sin cambios",
+    "hdrOutput": "Salida HDR",
+    "hdrOn": "Activada ({{range}})",
+    "hdrSdr": "Desactivada, el video es SDR",
+    "hdrUnsupported": "Desactivada, {{range}} se muestra en SDR",
+    "audioOutput": "Salida de audio",
+    "passedThrough": "Enviado sin decodificar como {{codec}}",
+    "decodedHere": "Decodificado por esta TV"
   },
   "music": {
     "offline": "No se puede conectar con el servidor.",

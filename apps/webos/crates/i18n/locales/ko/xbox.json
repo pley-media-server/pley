@@ -53,6 +53,7 @@
       "serverTooOld": "이 서버는 너무 오래되어 이 Xbox에서 재생할 수 없습니다. 서버를 업데이트하세요."
     },
     "info": {
+      "decodedHere": "이 Xbox에서 디코딩",
       "drawnHere": "이 Xbox에서 표시",
       "network": "Xbox 네트워크 속도",
       "thisTv": "이 Xbox"

@@ -179,7 +179,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "드롭",
     "buffer": "버퍼",
-    "secondsAhead": "{{seconds}}초 분량"
+    "secondsAhead": "{{seconds}}초 분량",
+    "display": "디스플레이",
+    "displayMode": "{{width}}×{{height}}, {{hz}} Hz",
+    "displaySwitched": "비디오에 맞게 전환됨",
+    "displayKept": "변경 없음",
+    "hdrOutput": "HDR 출력",
+    "hdrOn": "켬({{range}})",
+    "hdrSdr": "끔(SDR 비디오)",
+    "hdrUnsupported": "끔, {{range}} 비디오를 SDR로 표시",
+    "audioOutput": "오디오 출력",
+    "passedThrough": "패스스루: {{codec}}",
+    "decodedHere": "이 TV에서 디코딩"
   },
   "music": {
     "offline": "서버에 연결할 수 없습니다.",

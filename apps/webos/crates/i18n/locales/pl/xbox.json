@@ -53,6 +53,7 @@
       "serverTooOld": "Ten serwer jest za stary, by odtwarzać na tej konsoli Xbox: zaktualizuj go."
     },
     "info": {
+      "decodedHere": "Dekodowany przez tę konsolę",
       "drawnHere": "Wyświetlane przez tę konsolę",
       "network": "Szybkość sieci konsoli Xbox",
       "thisTv": "Ta konsola Xbox"
