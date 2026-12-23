@@ -57,9 +57,6 @@
       "network": "Xbox-Netzwerktempo",
       "thisTv": "Diese Xbox"
     },
-    "speed": {
-      "notOffered": "Nicht auf dieser Xbox: Sie spielt nur mit normalem Tempo ab."
-    },
     "subtitles": {
       "syncHint": "A setzt zurück"
     }

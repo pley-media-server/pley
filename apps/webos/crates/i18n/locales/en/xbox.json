@@ -57,9 +57,6 @@
       "network": "Xbox network speed",
       "thisTv": "This Xbox"
     },
-    "speed": {
-      "notOffered": "Not on this Xbox: it plays at normal speed only."
-    },
     "subtitles": {
       "syncHint": "A resets"
     }

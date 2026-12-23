@@ -57,9 +57,6 @@
       "network": "Xboxのネットワーク速度",
       "thisTv": "このXbox"
     },
-    "speed": {
-      "notOffered": "このXboxでは使えません。標準速度でのみ再生できます。"
-    },
     "subtitles": {
       "syncHint": "Aでリセット"
     }

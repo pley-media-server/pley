@@ -106,7 +106,8 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 - **Dolby Vision** (Settings → Playback, with a TV that shows it): off, it
   plays as HDR10.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
-  are for a receiver that takes them from the console.
+  are for a receiver that takes them from the console. Such sound plays at
+  normal speed only.
 - **Language**: Automatic is the console's own language.
 
 ### Videos on a USB drive

@@ -57,9 +57,6 @@
       "network": "Xbox ağ hızı",
       "thisTv": "Bu Xbox"
     },
-    "speed": {
-      "notOffered": "Bu Xbox’ta yok: yalnızca normal hızda oynatır."
-    },
     "subtitles": {
       "syncHint": "A sıfırlar"
     }

@@ -57,9 +57,6 @@
       "network": "Xbox 네트워크 속도",
       "thisTv": "이 Xbox"
     },
-    "speed": {
-      "notOffered": "이 Xbox에서는 사용할 수 없습니다. 보통 속도로만 재생됩니다."
-    },
     "subtitles": {
       "syncHint": "A를 누르면 초기화"
     }

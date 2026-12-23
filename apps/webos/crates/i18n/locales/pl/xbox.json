@@ -57,9 +57,6 @@
       "network": "Szybkość sieci konsoli Xbox",
       "thisTv": "Ta konsola Xbox"
     },
-    "speed": {
-      "notOffered": "Niedostępne na tej konsoli Xbox: odtwarza tylko z normalną szybkością."
-    },
     "subtitles": {
       "syncHint": "A resetuje"
     }
