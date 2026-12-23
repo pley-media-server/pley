@@ -1004,7 +1004,7 @@ impl Screen for LivePlayerScreen {
             }
             AppEvent::Visible(true) => {
                 cx.state.forget_left_playing();
-                if let Some(s) = self.session.as_mut() {
+                if let Some(s) = self.session.as_mut().filter(|_| self.hidden) {
                     s.resume(now_ms());
                 }
                 // The TV let the screen saver go while the app was hidden: it is held off again.

@@ -68,11 +68,20 @@ struct Inbox {
     events: Mutex<Vec<PlatformEvent>>,
     /// The system waits for these before it suspends the app.
     suspending: Mutex<Vec<SuspendingDeferral>>,
+    hidden: AtomicBool,
 }
 
 impl Inbox {
     fn push(&self, event: PlatformEvent) {
         self.events.lock().unwrap_or_else(PoisonError::into_inner).push(event);
+    }
+
+    /// The app shows, or is hidden. The system says so for the window and again for the app it
+    /// suspends or resumes, and once as the window opens: the loop hears only what changes.
+    fn visible(&self, visible: bool) {
+        if self.hidden.swap(!visible, Ordering::SeqCst) == visible {
+            self.push(PlatformEvent::Visible(visible));
+        }
     }
 
     fn key(&self, key: Key, pressed: bool, repeat: bool, code: i32) {
@@ -258,7 +267,7 @@ impl XboxWindow {
         {
             let inbox = self.inbox.clone();
             w.VisibilityChanged(&TypedEventHandler::<CoreWindow, VisibilityChangedEventArgs>::new(move |_, args| {
-                inbox.push(PlatformEvent::Visible(args.ok()?.Visible()?));
+                inbox.visible(args.ok()?.Visible()?);
                 Ok(())
             }))?;
             let inbox = self.inbox.clone();
@@ -271,13 +280,13 @@ impl XboxWindow {
         CoreApplication::Suspending(&EventHandler::<SuspendingEventArgs>::new(move |_, args| {
             let deferral = args.ok()?.SuspendingOperation()?.GetDeferral()?;
             inbox.suspending.lock().unwrap_or_else(PoisonError::into_inner).push(deferral);
-            inbox.push(PlatformEvent::Visible(false));
+            inbox.visible(false);
             waker.wake();
             Ok(())
         }))?;
         let (inbox, waker) = (self.inbox.clone(), self.waker.clone());
         CoreApplication::Resuming(&EventHandler::<IInspectable>::new(move |_, _| {
-            inbox.push(PlatformEvent::Visible(true));
+            inbox.visible(true);
             waker.wake();
             Ok(())
         }))?;
