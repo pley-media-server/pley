@@ -18,6 +18,8 @@ describes how they are made.
 
 ### Fixed
 
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
