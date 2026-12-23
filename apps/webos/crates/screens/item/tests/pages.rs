@@ -6,8 +6,10 @@ mod common;
 use common::TestApp;
 use pley_base::Key;
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
+use pley_core::store::snapshot_keys;
 use pley_fixtures::{ids, request_titles};
 use pley_shell::{AppCx, PlayRequest, Requests, Route};
+use pley_ui::Id;
 
 /// The fixture movie in progress for Alex.
 const MOVIE: i64 = ids::PGS_MOVIE;
@@ -362,6 +364,191 @@ fn a_show_of_many_seasons_lists_the_newest_first_and_opens_on_it() {
     assert_eq!(app.focused(), Some(tab(&app, 0)));
 }
 
+/// The poster of season `season` of the long show, and its episode `episode`'s tile.
+fn poster(app: &TestApp, season: i64) -> Id {
+    app.id(&["seasons"]).with(ids::long_show_season(ids::LONG_SHOW, season) as u64)
+}
+
+fn episode(app: &TestApp, season: i64, episode: i64) -> Id {
+    app.id(&["episodes"]).with(ids::long_show_episode(ids::LONG_SHOW, season, episode) as u64)
+}
+
+/// How often the last frame drew `text`.
+fn times(app: &TestApp, text: &str) -> usize {
+    app.list.texts().filter(|t| *t == text).count()
+}
+
+#[test]
+fn a_season_with_its_own_poster_shows_the_seasons_as_posters() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(poster(&app, 14)), "Down from the buttons didn't land on the season shown");
+    app.advance(0.5);
+    // On the seasons' line, each named with its episodes, the one shown over its episodes too.
+    assert_eq!(app.rect(poster(&app, 14)).map(|r| (r.x, r.y)), Some((96.0, 218.0)));
+    assert!(app.shows("4 episodes") && app.shows("Season 13"));
+    assert_eq!(times(&app, "Season 14"), 2);
+    // Resting on another shows its episodes under the row.
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(poster(&app, 13)));
+    assert!(app.until(|a| a.rect(episode(a, 13, 1)).is_some()), "season 13's episodes never came");
+    assert_eq!(times(&app, "Season 13"), 2);
+    // Down goes into them, and Up comes back to the season they are of.
+    app.press(Key::Down);
+    app.advance(0.5);
+    assert_eq!(app.focused(), Some(episode(&app, 13, 1)));
+    assert_eq!(app.rect(episode(&app, 13, 1)).map(|r| r.y), Some(272.0));
+    app.press(Key::Right);
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(poster(&app, 13)));
+    assert_eq!(app.route(), Some(&Route::Item { id: ids::LONG_SHOW }));
+}
+
+#[test]
+fn ok_on_a_season_goes_down_into_its_episodes() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    app.press(Key::Down);
+    // Before focus has rested on it: it shows now, and focus goes into its episodes as they come.
+    app.tap(Key::Right);
+    app.tap(Key::Ok);
+    assert!(app.until(|a| a.focused() == Some(episode(a, 13, 1))), "focus never went into the season");
+    assert_eq!(app.route(), Some(&Route::Item { id: ids::LONG_SHOW }), "OK on a season opened a page");
+    // On the season shown too, on the episode focus left in it.
+    app.press(Key::Right);
+    app.press(Key::Up);
+    app.press(Key::Ok);
+    assert_eq!(app.focused(), Some(episode(&app, 13, 2)));
+}
+
+#[test]
+fn focus_that_moved_on_isnt_taken_into_the_season_chosen() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    app.press(Key::Down);
+    app.server.set_mode(pley_fixtures::Mode::Slow).unwrap();
+    // Season 10's episodes weren't asked for ahead: they take 800 ms.
+    for _ in 0..4 {
+        app.tap(Key::Right);
+    }
+    app.tap(Key::Ok);
+    app.tap(Key::Up);
+    let play = app.id(&["buttons", "play"]);
+    assert_eq!(app.focused(), Some(play));
+    assert!(app.until(|a| a.rect(episode(a, 10, 1)).is_some()), "season 10's episodes never came");
+    app.advance(0.5);
+    assert_eq!(app.focused(), Some(play), "the season took focus back");
+}
+
+#[test]
+fn holding_ok_on_a_season_opens_its_actions() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    app.press(Key::Down);
+    app.press(Key::Right);
+    assert!(app.until(|a| a.rect(episode(a, 13, 1)).is_some()));
+    app.hold(Key::Ok, 0.7);
+    assert!(app.modal(), "holding OK opened nothing");
+    assert!(app.shows("Play") && app.shows("Mark as watched") && app.shows("Go to show"));
+    // Play, then Mark as watched: the season and its episodes show it at once.
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    assert!(app.until(|a| !a.modal() && a.focused() == Some(poster(a, 13))), "focus didn't come back to the season");
+    let path = format!("/api/items/{}/watched", ids::long_show_season(ids::LONG_SHOW, 13));
+    assert!(app.until(|a| !a.writes("POST", &path).is_empty()), "the server wasn't told");
+    app.hold(Key::Ok, 0.7);
+    assert!(app.shows("Mark as unwatched"), "the season isn't marked");
+    app.press(Key::Back);
+    // The show's next episode is now in another season: this one stays the one shown.
+    app.advance(0.5);
+    assert_eq!(times(&app, "Season 13"), 2);
+    // Its episodes are marked too.
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(episode(&app, 13, 1)));
+    app.hold(Key::Ok, 0.7);
+    assert!(app.shows("Mark as unwatched"), "the season's episodes aren't marked");
+}
+
+#[test]
+fn a_seasons_mark_gives_way_to_one_made_elsewhere_after_it() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    let beside = snapshot_keys::children(ids::long_show_season(ids::LONG_SHOW, 12));
+    assert!(app.until(|a| a.kept(&beside)));
+    app.press(Key::Down);
+    app.advance(0.5);
+    // Each poster's unwatched count.
+    let counts = times(&app, "4");
+    app.hold(Key::Ok, 0.7);
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    assert!(app.until(|a| !a.modal()));
+    assert_eq!(times(&app, "4"), counts - 1, "the season's count is still on its poster");
+    let season = ids::long_show_season(ids::LONG_SHOW, 14);
+    assert!(app.until(|a| !a.writes("POST", &format!("/api/items/{season}/watched")).is_empty()));
+    // Another device takes the mark back. The seasons beside aren't asked again until they show,
+    // which doesn't keep this one's mark on.
+    app.state.api().unwrap().set_watched(season, false).unwrap();
+    app.state.refresh();
+    assert!(app.until(|a| times(a, "4") == counts), "the season kept a mark another device took back");
+}
+
+#[test]
+fn a_seasons_own_page_keeps_to_the_season_chosen_as_its_actions_open() {
+    let mut app = TestApp::start();
+    app.open(Route::Item { id: ids::SHOW_SEASON_1 });
+    let episode = |a: &TestApp, id: i64| a.id(&["episodes"]).with(id as u64);
+    assert!(app.until(|a| a.rect(episode(a, ids::SHOW_S1E2)).is_some() && a.shows("Season 2")));
+    app.press(Key::Down);
+    app.press(Key::Right);
+    assert!(app.until(|a| a.rect(episode(a, ids::SHOW_S2E1)).is_some()), "season 2's episodes never came");
+    // Play's own actions are the page's season's, which doesn't bring its tab back.
+    app.press(Key::Up);
+    app.hold(Key::Ok, 0.7);
+    assert!(app.modal());
+    app.press(Key::Back);
+    app.advance(0.5);
+    assert!(app.rect(episode(&app, ids::SHOW_S2E1)).is_some(), "the page went back to its own season");
+}
+
+#[test]
+fn a_seasons_own_page_has_no_row_of_posters() {
+    let mut app = TestApp::start();
+    app.open(Route::Item { id: ids::long_show_season(ids::LONG_SHOW, 5) });
+    assert!(app.until(|a| a.rect(episode(a, 5, 1)).is_some()), "the season's episodes never came");
+    assert!(app.until(|a| a.kept(&snapshot_keys::children(ids::LONG_SHOW))));
+    app.advance(0.2);
+    assert_eq!(app.rect(poster(&app, 5)), None);
+    // Its name over its episodes, and Down from the buttons goes straight to them.
+    assert!(times(&app, "Season 5") >= 2, "no header over the season's episodes");
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(episode(&app, 5, 1)));
+}
+
+#[test]
+fn the_seasons_beside_the_one_shown_are_asked_for_ahead_and_none_under_a_held_key() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    let kept = |a: &TestApp, season| a.kept(&snapshot_keys::children(ids::long_show_season(ids::LONG_SHOW, season)));
+    assert!(app.until(|a| kept(a, 13) && kept(a, 12)), "the next seasons' episodes were never asked for");
+    assert!(!kept(&app, 11), "a season further on was asked for");
+    // Held, focus runs to Specials at the end: the seasons it passes are never asked for. Season 13
+    // had its rest before the hold began (400 ms), so it shows, and season 11 is one beside it.
+    app.press(Key::Down);
+    app.hold(Key::Right, 1.2);
+    assert_eq!(app.focused(), Some(poster(&app, 0)));
+    assert!(app.until(|a| kept(a, 0) && kept(a, 1) && kept(a, 2)), "Specials or those beside never came");
+    for passed in 3..=10 {
+        assert!(!kept(&app, passed), "season {passed} was asked for on the way");
+    }
+    // One asked for ahead shows as soon as focus rests on it.
+    app.press(Key::Left);
+    assert_eq!(app.focused(), Some(poster(&app, 1)));
+    app.advance(0.05);
+    assert!(app.rect(episode(&app, 1, 1)).is_some(), "season 1 waited for its episodes");
+}
+
 #[test]
 fn a_shows_play_plays_its_next_episode() {
     let mut app = TestApp::start();
@@ -606,12 +793,7 @@ fn moving_along_a_row_ends_reading() {
     open_show(&mut app);
     // The rows come from other threads, and the moves below go by the app's clock alone: they
     // start once More Like This is in (the page keeps it once it has drawn it).
-    let related = pley_core::store::snapshot_keys::related(ids::SHOW);
-    let in_place = |a: &TestApp| {
-        let (Some(server), Some(profile)) = (a.state.server(), a.state.profile()) else { return false };
-        a.state.snapshots().read(server, profile, &related).is_some()
-    };
-    assert!(app.until(|a| in_place(a)), "More Like This never came");
+    assert!(app.until(|a| a.kept(&snapshot_keys::related(ids::SHOW))), "More Like This never came");
     // More Like This is the last row that takes focus; its header comes to the rows' line.
     let header = |a: &TestApp| a.text_y("More Like This");
     for _ in 0..6 {

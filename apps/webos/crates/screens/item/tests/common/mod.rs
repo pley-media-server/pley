@@ -99,10 +99,21 @@ impl TestApp {
         self.advance(0.15);
     }
 
-    /// Holds `key` down for `secs`, then lets it go.
+    /// Presses and releases `key`, without time for focus to rest after it.
+    pub fn tap(&mut self, key: Key) {
+        self.key(key, true);
+        self.time += 0.02;
+        self.key(key, false);
+    }
+
+    /// Holds `key` down for `secs`, repeating every 50 ms as a remote does, then lets it go.
     pub fn hold(&mut self, key: Key, secs: f64) {
         self.key(key, true);
-        self.advance(secs);
+        let end = self.time + secs;
+        while self.time < end {
+            self.advance(0.05);
+            self.frame(vec![InputEvent::Key(KeyEvent { key, pressed: true, repeat: true, code: 0 })]);
+        }
         self.key(key, false);
         self.advance(0.15);
     }
@@ -168,6 +179,12 @@ impl TestApp {
             Cmd::Text { origin, layout, .. } if &*layout.text == text => Some(origin.y),
             _ => None,
         })
+    }
+
+    /// Whether the answer saved under `key` (`pley_core::store::snapshot_keys`) came.
+    pub fn kept(&self, key: &str) -> bool {
+        let (Some(server), Some(profile)) = (self.state.server(), self.state.profile()) else { return false };
+        self.state.snapshots().read(server, profile, key).is_some()
     }
 
     /// The toast showing.

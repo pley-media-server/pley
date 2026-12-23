@@ -482,6 +482,14 @@ pub fn season_order(seasons: &[ItemSummary]) -> Vec<&ItemSummary> {
     listed
 }
 
+/// Whether a show's seasons are shown by their posters: some season has one of its own. The server
+/// gives a season without one its show's poster, the same address for each, so the seasons'
+/// addresses all match (or are all missing) only when none has its own (`seasonPosters`).
+pub fn season_posters(seasons: &[ItemSummary]) -> bool {
+    let address = |s: &ItemSummary| s.poster_url.clone().filter(|u| !u.is_empty());
+    seasons.windows(2).any(|pair| address(&pair[0]) != address(&pair[1]))
+}
+
 /// The season a show page opens on, of those it lists ([`season_order`]): the next episode's while
 /// the show is being watched ([`underway`]), else the first listed that isn't Specials (the newest
 /// of a long show), else the first (`defaultSeason`).
@@ -888,6 +896,23 @@ mod tests {
         assert_eq!(order(&show(13)), (1..=13).rev().chain([0]).collect::<Vec<_>>());
         assert_eq!(order(&show(13)[1..]), (1..=13).rev().collect::<Vec<_>>());
         assert_eq!(order(&[]), Vec::<i64>::new());
+    }
+
+    #[test]
+    fn seasons_show_their_posters_when_one_has_its_own() {
+        let show = |posters: &[Option<&str>]| {
+            let of = |p: &Option<&str>| ItemSummary { poster_url: p.map(Into::into), ..ItemSummary::default() };
+            season_posters(&posters.iter().map(of).collect::<Vec<_>>())
+        };
+        assert!(show(&[Some("/show"), Some("/season")]));
+        assert!(show(&[Some("/show"), Some("/show"), Some("/season")]));
+        assert!(show(&[None, Some("/season")]));
+        // The show's own for each, or none.
+        assert!(!show(&[Some("/show"), Some("/show")]));
+        assert!(!show(&[None, Some(""), None]));
+        // One season has nothing to choose from.
+        assert!(!show(&[Some("/season")]));
+        assert!(!show(&[]));
     }
 
     #[test]
