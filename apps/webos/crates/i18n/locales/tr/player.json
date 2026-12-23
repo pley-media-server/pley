@@ -180,7 +180,18 @@
     "milliseconds": "{{ms}} ms",
     "dropped": "Atlanan",
     "buffer": "Arabellek",
-    "secondsAhead": "{{seconds}} sn ileride"
+    "secondsAhead": "{{seconds}} sn ileride",
+    "display": "Ekran",
+    "displayMode": "{{width}}×{{height}}, {{hz}} Hz",
+    "displaySwitched": "Videoya uyacak şekilde değiştirildi",
+    "displayKept": "Değişmedi",
+    "hdrOutput": "HDR çıkışı",
+    "hdrOn": "Açık ({{range}})",
+    "hdrSdr": "Kapalı, video SDR",
+    "hdrUnsupported": "Kapalı, SDR olarak gösterilen: {{range}}",
+    "audioOutput": "Ses çıkışı",
+    "passedThrough": "Doğrudan geçirildi: {{codec}}",
+    "decodedHere": "Bu TV tarafından çözülüyor"
   },
   "music": {
     "offline": "Sunucuya ulaşılamıyor.",

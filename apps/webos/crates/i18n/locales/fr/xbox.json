@@ -53,6 +53,7 @@
       "serverTooOld": "Ce serveur est trop ancien pour lire sur cette Xbox : mettez-le à jour."
     },
     "info": {
+      "decodedHere": "Décodé par cette Xbox",
       "drawnHere": "Affichés par cette Xbox",
       "network": "Débit réseau de la Xbox",
       "thisTv": "Cette Xbox"

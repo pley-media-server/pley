@@ -13,6 +13,7 @@ mod clock;
 mod feed;
 mod fetch;
 mod formats;
+mod output;
 mod player;
 mod queue;
 mod seat;
@@ -47,6 +48,7 @@ pub struct Engines {
     player: Player,
     http: Http,
     waker: Waker,
+    display: Display,
     without_dolby_vision: Arc<AtomicBool>,
     /// Two videos play at once, for a moment.
     two: bool,
@@ -75,8 +77,14 @@ impl Engines {
         volume: f64,
     ) -> Engines {
         let without_dolby_vision = Arc::new(AtomicBool::new(false));
-        let setup = Setup { picture, display, without_dolby_vision: without_dolby_vision.clone(), screen, volume };
-        Engines { player: Player::start(setup), http, waker, without_dolby_vision, two: true }
+        let setup = Setup {
+            picture,
+            display: display.clone(),
+            without_dolby_vision: without_dolby_vision.clone(),
+            screen,
+            volume,
+        };
+        Engines { player: Player::start(setup), http, waker, display, without_dolby_vision, two: true }
     }
 
     /// A player of videos, or of songs: the app has one of each, and what one opens closes what
@@ -273,7 +281,14 @@ impl PlayerEngine for XboxEngine {
     }
 
     fn stats(&self) -> EngineStats {
-        self.shared.view().stats.clone()
+        // As the TV is now: its mode may be another than the one the video asked for.
+        let now = self.engines.display.modes().now;
+        let view = self.shared.view();
+        EngineStats { extra: view.output.lines(now), ..view.stats.clone() }
+    }
+
+    fn network_bps(&self) -> Option<u64> {
+        self.download_kbps().map(|kbps| (kbps * 1000.0) as u64)
     }
 
     fn has_video(&self) -> Option<bool> {

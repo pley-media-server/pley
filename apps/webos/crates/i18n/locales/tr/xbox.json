@@ -53,6 +53,7 @@
       "serverTooOld": "Bu sunucu, bu Xbox’ta oynatmak için çok eski: sunucuyu güncelleyin."
     },
     "info": {
+      "decodedHere": "Bu Xbox tarafından çözülüyor",
       "drawnHere": "Bu Xbox tarafından çiziliyor",
       "network": "Xbox ağ hızı",
       "thisTv": "Bu Xbox"

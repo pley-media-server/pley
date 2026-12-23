@@ -178,6 +178,10 @@ new stream plays, so Automatic goes both down and back up
 ([QUALITY.md](QUALITY.md)). A file that drops over 1 % of its frames in 10
 seconds, or 10 in a row, is converted instead.
 
+**Playback details** add the mode the TV is in and whether the video changed
+it, the HDR it is sent, whether the Xbox decodes the sound or a receiver
+does, and how fast the player's downloads come in.
+
 Songs follow each other without a gap in FLAC, ALAC, WAV, AAC and Opus. MP3
 leaves a hundredth of a second between them, and any other format a short
 pause.

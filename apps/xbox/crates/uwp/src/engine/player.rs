@@ -24,9 +24,10 @@ use super::beside::{Beside, Step};
 use super::clock::Clock;
 use super::feed::{Feed, News, Playing};
 use super::formats;
+use super::output::{Output, range_name};
 use super::seat::{Event, Seat};
 use super::source::Source;
-use crate::display::{Display, Matched, Range, Wanted};
+use crate::display::{Display, Matched, Mode, Range, Wanted};
 use crate::stage::Picture;
 
 /// How long the display may take to change modes before the video plays in the one it is in.
@@ -81,6 +82,7 @@ pub struct View {
     /// The last jump asked for.
     pub jump: u64,
     pub stats: EngineStats,
+    pub output: Output,
     pub has_video: Option<bool>,
     /// How many sounds the source has.
     pub sounds: Option<usize>,
@@ -377,6 +379,8 @@ struct Room {
     lead: Option<Ticks>,
     /// The player's last source, kept until the next one's first picture: with it goes its own.
     last: Option<Source>,
+    /// The TV's mode before a video had it.
+    before: Option<Mode>,
     /// Which video has the display, and when it is given back.
     holder: Option<u64>,
     give_back: Option<Instant>,
@@ -395,6 +399,7 @@ impl Room {
             behind: None,
             lead: None,
             last: None,
+            before: None,
             holder: None,
             give_back: None,
         }
@@ -875,6 +880,9 @@ impl Room {
             fps: video.fps.filter(|_| session.load.match_rate).map(|(n, d)| f64::from(n) / f64::from(d.max(1))),
             range,
         };
+        if self.holder.is_none() {
+            self.before = self.setup.display.modes().now;
+        }
         session.stage = Stage::Matching(Instant::now() + SWITCH_LIMIT);
         let (events, serial) = (self.events.clone(), session.load.serial);
         self.setup.display.match_to(&wanted, video.hdr10.as_ref(), move |matched| {
@@ -902,7 +910,13 @@ impl Room {
         let Some(session) = &self.session else { return };
         let (video, audio) = (session.playing.video.as_ref(), session.playing.audio.as_ref());
         let shown = session.matched.map(|m| m.range);
+        let output = Output {
+            before: self.before,
+            ranges: video.and_then(|(_, v)| Some((held_range(v), shown?))),
+            sound: audio.map(|(_, a)| a.codec),
+        };
         session.tell(|view| {
+            view.output = output;
             let stats = &mut view.stats;
             stats.player = "Media Foundation".into();
             stats.width = video.map(|(_, v)| v.width);
@@ -1264,15 +1278,6 @@ fn held_range(v: &VideoTrack) -> DynamicRange {
         16 => DynamicRange::Hdr10,
         18 => DynamicRange::Hlg,
         _ => DynamicRange::Sdr,
-    }
-}
-
-/// The range the TV gets, for Playback details.
-fn range_name(shown: Range) -> &'static str {
-    match shown {
-        Range::DolbyVision => "Dolby Vision",
-        Range::Hdr10 => "HDR10",
-        Range::Sdr => "SDR",
     }
 }
 

@@ -53,6 +53,7 @@
       "serverTooOld": "このサーバーは古すぎるため、このXboxで再生できません。サーバーを更新してください。"
     },
     "info": {
+      "decodedHere": "このXboxでデコード",
       "drawnHere": "このXboxで描画",
       "network": "Xboxのネットワーク速度",
       "thisTv": "このXbox"
