@@ -555,7 +555,7 @@ fn the_xbox_lists_what_its_own_demuxer_reads() {
         })
     };
     assert_eq!(shown(Product::Lg), [true, false, true, true, true, true]);
-    assert_eq!(shown(Product::Xbox), [true, true, true, true, false, false]);
+    assert_eq!(shown(Product::Xbox), [true; 6]);
 }
 
 #[test]

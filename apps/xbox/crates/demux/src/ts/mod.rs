@@ -3,7 +3,10 @@
 mod parser;
 mod tables;
 
-pub(crate) use parser::{Event, PACKET, Packet, Parser};
+use std::ops::Range;
+
+pub(crate) use parser::{Event, Lane, PACKET, Packet, Packets, Parser, header, time};
+pub(crate) use tables::{Carries, carried, language};
 
 use crate::reading::{Container, Tracks};
 use crate::source::Reader;
@@ -31,7 +34,7 @@ const MAX_LAST: usize = 8;
 /// that stands still.
 const MAX_HELD: usize = 16 << 20;
 /// How far back from a time a keyframe is looked for first.
-const BEFORE: Ticks = 2 * SECOND;
+pub(crate) const BEFORE: Ticks = 2 * SECOND;
 
 /// Puts a stream's times on one line that goes on through wraps and jumps of its clock.
 #[derive(Default)]
@@ -256,8 +259,8 @@ fn least(a: i64, b: i64) -> i64 {
 }
 
 /// Packets on their way through the parser onto the timeline and to the tracks.
-pub(crate) struct Feed {
-    pub parser: Parser,
+pub(crate) struct Feed<P = Parser> {
+    pub parser: P,
     pub timeline: Timeline,
     start: Start,
     /// The time by the streams' clock that is 0 here. Until it is known, what was read is held.
@@ -265,8 +268,8 @@ pub(crate) struct Feed {
     held: Held,
 }
 
-impl Feed {
-    pub fn new(parser: Parser, start: Start) -> Feed {
+impl<P: Packets> Feed<P> {
+    pub fn new(parser: P, start: Start) -> Feed<P> {
         Feed { parser, timeline: Timeline::default(), start, base: None, held: Held::default() }
     }
 
@@ -276,34 +279,34 @@ impl Feed {
         self.held = Held::default();
     }
 
-    /// Reads on; false at the end, when everything there was has been passed on.
-    pub fn read(&mut self, reader: &mut Reader, stride: usize, tracks: &mut Tracks) -> Result<bool> {
+    /// Only what is wanted is put together, once it is known where the timeline starts.
+    pub fn want(&mut self, tracks: &Tracks) {
         if self.base.is_some() {
             self.parser.want(|id| tracks.index(id).is_none_or(|index| tracks.wants(index)));
         }
-        let data = reader.peek_more(PACKET)?;
-        // As much at once as makes a picture or two.
-        let data = &data[..data.len().min(64 << 10)];
-        let ended = data.len() < PACKET;
-        let read = self.parser.read(data, stride);
-        reader.consume(read);
-        if reader.take_restarted() {
-            self.parser.reset();
-            tracks.wait_for_keyframe();
-        }
-        let ended = ended || read == 0 && !resynchronize(reader, stride)?;
-        if ended {
-            self.parser.finish();
-        }
-        self.drain(tracks);
-        if ended {
-            self.settle(tracks);
-        }
-        Ok(!ended)
     }
 
-    fn drain(&mut self, tracks: &mut Tracks) {
-        while let Some(event) = self.parser.events.pop_front() {
+    /// The stream that jumps go by: the video that is played, else the first there is.
+    pub fn leads(&self, tracks: &Tracks) -> Option<u32> {
+        let video = tracks.video_index().map(|index| tracks.streams[index].id);
+        video.or_else(|| self.parser.streams().next().map(|(id, _)| id))
+    }
+
+    /// Goes on with what is read around `near`, after a jump.
+    pub fn go_on_from(&mut self, near: Ticks) {
+        self.timeline = Timeline::new(self.base.unwrap_or(0), near);
+    }
+
+    /// Passes on all there was: nothing follows.
+    pub fn finish(&mut self, tracks: &mut Tracks) {
+        self.parser.finish();
+        self.drain(tracks);
+        self.settle(tracks);
+    }
+
+    /// Passes on what came out of the packets that were read.
+    pub fn drain(&mut self, tracks: &mut Tracks) {
+        while let Some(event) = self.parser.events().pop_front() {
             match event {
                 Event::Packet(packet) if self.base.is_none() => {
                     self.held.push(packet);
@@ -362,8 +365,97 @@ impl Feed {
         if live && self.parser.has_video() {
             return last.video && last.keyframe || longest > 5 * CLOCK;
         }
-        let known = |pid: u16| self.held.ids.contains(&u32::from(pid));
-        live || longest > CLOCK || self.parser.pids().all(|(pid, _)| known(pid))
+        live || longest > CLOCK || self.parser.streams().all(|(id, _)| self.held.ids.contains(&id))
+    }
+}
+
+/// A time by a clock that wraps, as if it never did since `base`.
+pub(crate) fn unwrapped(time: i64, base: i64) -> i64 {
+    // Up to ten minutes before the first one, it is before it.
+    let since = (time - base).rem_euclid(WRAP);
+    base + if since > WRAP - 600 * CLOCK { since - WRAP } else { since }
+}
+
+/// When the last of what lies in `places` ends. `next` finds the next time something is shown that
+/// is said for a stream: from a place on, or from the last one on.
+pub(crate) fn last_time(
+    places: Range<u64>,
+    streams: &[(u32, bool)],
+    base: i64,
+    mut next: impl FnMut(u32, Option<u64>) -> Result<Option<i64>>,
+) -> Option<Ticks> {
+    for tail in [TAIL, 8 * TAIL] {
+        let from = places.end.saturating_sub(tail).max(places.start);
+        let mut found = None;
+        for (id, video) in streams.iter().take(MAX_LAST) {
+            let mut from = Some(from);
+            let mut last: Option<(i64, i64)> = None;
+            while let Ok(Some(time)) = next(*id, from.take()) {
+                // The last frame lasts about as long as the one before.
+                last = Some(match last {
+                    Some((before, step)) if time > before => (time, step.min(time - before)),
+                    Some(last) => last,
+                    None => (time, CLOCK),
+                });
+            }
+            let end = last.map(|(time, step)| time + step % CLOCK);
+            if *video && end.is_some() {
+                found = end;
+                break;
+            }
+            found = found.max(end);
+        }
+        if let Some(end) = found {
+            return Some((end - base) * 1000 / 9);
+        }
+        if from == places.start {
+            break;
+        }
+    }
+    None
+}
+
+/// Where to read from in `places` for the keyframe before `to`: a time that is said some seconds
+/// earlier. `next` finds the next one from a place on, before another: that of its packet, and
+/// when it is decoded.
+pub(crate) fn place_before(
+    places: Range<u64>,
+    duration: Option<Ticks>,
+    to: Ticks,
+    base: i64,
+    mut next: impl FnMut(u64, u64) -> Result<Option<(u64, i64)>>,
+) -> Result<u64> {
+    // Past the end, it is the end that is gone to.
+    let from = duration.map_or(to, |duration| to.min(duration)) - BEFORE;
+    if from <= 0 {
+        return Ok(places.start);
+    }
+    search::last_before(places, search::NEAR, duration, from, |from, end| {
+        Ok(next(from, end)?.map(|(at, time)| (at, (time - base) * 1000 / 9)))
+    })
+}
+
+impl Feed {
+    /// Reads on; false at the end, when everything there was has been passed on.
+    pub fn read(&mut self, reader: &mut Reader, stride: usize, tracks: &mut Tracks) -> Result<bool> {
+        self.want(tracks);
+        let data = reader.peek_more(PACKET)?;
+        // As much at once as makes a picture or two.
+        let data = &data[..data.len().min(64 << 10)];
+        let ended = data.len() < PACKET;
+        let read = self.parser.read(data, stride);
+        reader.consume(read);
+        if reader.take_restarted() {
+            self.parser.reset();
+            tracks.wait_for_keyframe();
+        }
+        let ended = ended || read == 0 && !resynchronize(reader, stride)?;
+        if ended {
+            self.finish(tracks);
+        } else {
+            self.drain(tracks);
+        }
+        Ok(!ended)
     }
 }
 
@@ -422,47 +514,19 @@ impl Ts {
             }
         }
         if !live {
-            ts.duration = ts.last_time();
+            let mut ahead = ts.reader.another();
+            if let (Some(base), Some(len)) = (ts.feed.base, ahead.len()) {
+                let streams: Vec<_> = ts.feed.parser.streams().collect();
+                ts.duration = last_time(layout.first..len, &streams, base, |id, from| {
+                    from.into_iter().for_each(|from| ahead.seek(from));
+                    let found = ts.next_time(&mut ahead, id as u16, len)?;
+                    found.iter().for_each(|(at, ..)| ahead.seek(at + layout.stride as u64));
+                    Ok(found.map(|(_, time, _)| time))
+                });
+            }
             tracks.info.duration = ts.duration;
         }
         Ok((ts, tracks))
-    }
-
-    /// The last time in the file.
-    fn last_time(&self) -> Option<Ticks> {
-        let base = self.feed.base?;
-        let mut reader = self.reader.another();
-        let len = reader.len()?;
-        for tail in [TAIL, 8 * TAIL] {
-            let from = len.saturating_sub(tail).max(self.layout.first);
-            let mut found = None;
-            for (pid, video) in self.feed.parser.pids().take(MAX_LAST) {
-                reader.seek(from);
-                let mut last: Option<(i64, i64)> = None;
-                while let Ok(Some((at, time, _))) = self.next_time(&mut reader, pid, len) {
-                    // The last frame lasts about as long as the one before.
-                    last = Some(match last {
-                        Some((before, step)) if time > before => (time, step.min(time - before)),
-                        Some(last) => last,
-                        None => (time, CLOCK),
-                    });
-                    reader.seek(at + self.layout.stride as u64);
-                }
-                let end = last.map(|(time, step)| time + step % CLOCK);
-                if video && end.is_some() {
-                    found = end;
-                    break;
-                }
-                found = found.max(end);
-            }
-            if let Some(end) = found {
-                return Some((end - base) * 1000 / 9);
-            }
-            if from == self.layout.first {
-                break;
-            }
-        }
-        None
     }
 
     /// The next time said for a stream from where `reader` stands on, before `end`: its packet's
@@ -493,12 +557,7 @@ impl Ts {
                     && let Some((pts, dts)) = parser::first_time(packet)
                     && at + (from as u64) < end
                 {
-                    // Up to ten minutes before the first one, it is before it.
-                    let since = |time: i64| {
-                        let since = (time - base).rem_euclid(WRAP);
-                        base + if since > WRAP - 600 * CLOCK { since - WRAP } else { since }
-                    };
-                    return Ok(Some((at + from as u64, since(pts), since(dts))));
+                    return Ok(Some((at + from as u64, unwrapped(pts, base), unwrapped(dts, base))));
                 }
                 from += self.layout.stride;
             }
@@ -519,22 +578,16 @@ impl Container for Ts {
         }
         self.feed.reset();
         let base = self.feed.base.unwrap_or(0);
-        let first = self.layout.first;
-        let from = to - BEFORE;
-        let video = tracks.video_index().map(|index| tracks.streams[index].id as u16);
-        let pid = video.or_else(|| self.feed.parser.pids().next().map(|(pid, _)| pid));
-        let mut reader = self.reader.another();
-        let at = match (pid, reader.len()) {
-            (Some(pid), Some(len)) if from > 0 => {
-                search::last_before(first..len, search::NEAR, self.duration, from, |from, end| {
-                    reader.seek(from);
-                    Ok(self.next_time(&mut reader, pid, end)?.map(|(at, _, time)| (at, (time - base) * 1000 / 9)))
-                })?
-            }
-            _ => first,
-        };
+        let mut ahead = self.reader.another();
+        let mut at = self.layout.first;
+        if let (Some(id), Some(len)) = (self.feed.leads(tracks), ahead.len()) {
+            at = place_before(at..len, self.duration, to, base, |from, end| {
+                ahead.seek(from);
+                Ok(self.next_time(&mut ahead, id as u16, end)?.map(|(at, _, time)| (at, time)))
+            })?;
+        }
         self.reader.seek(at);
-        self.feed.timeline = Timeline::new(base, if at == first { 0 } else { from });
+        self.feed.go_on_from(if at == self.layout.first { 0 } else { to - BEFORE });
         Ok(false)
     }
 

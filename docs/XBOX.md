@@ -125,7 +125,7 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 While a USB drive with a file system the console reads is plugged in, the
 rail ends with **USB drive**, and its page lists the drive's folders and
 videos as [on LG](LG.md#videos-on-a-usb-drive): MKV, WebM, MP4, M4V, MOV,
-TS, M2TS and MTS. Hidden files aren't listed.
+TS, M2TS, MTS, AVI, MPG and MPEG. Hidden files aren't listed.
 
 A video plays straight from the drive, without a server. Nothing converts
 it, so it plays only when the console decodes its picture and its sound
@@ -162,7 +162,8 @@ shows the report.
 
 - **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, for music also MP3,
   M4A, AAC, FLAC, Ogg and WAV, and the server's HLS. The app reads them
-  itself. The server repackages the others.
+  itself. The server repackages the others, AVI and MPEG (MPG) among them;
+  from a USB drive, the app reads those too.
 - **Video:** H.264 to 1080p. HEVC (Main and Main 10) to 4K from the Xbox
   One S on; the first Xbox One has no decoder for it but a slow one in
   software, and no HDR, so the server converts HEVC there. VP9 (Profiles 0
@@ -222,6 +223,8 @@ pause.
   second one plays beside it only for a change of quality.
   The console's own file readers don't tell the display about Dolby Vision,
   read Matroska slowly over a network, and don't say how much they hold.
+  An AVI doesn't say when each of its pictures is shown, so the app works
+  that out from the pictures.
 - **The TV's mode.** The console shows a video in whatever mode its output
   has, so before one opens the app asks for a mode with the video's range
   (HDR10, Dolby Vision) and frame rate, at the size the TV has, and goes
@@ -415,6 +418,9 @@ for it when there is none.
 - **No HDR10+ and no HLG output** on any Xbox.
 - **TrueHD and DTS** only with a receiver that takes them; the console
   decodes neither.
+- **An AVI with an old codec** (DivX 3, Motion JPEG, DV) doesn't play from a
+  USB drive. Xvid, DivX from version 4 on, H.264 and MPEG-2 do. A DVD's
+  subtitles in an MPEG file aren't shown.
 - **A video on a USB drive is never converted**, and pictures and music on
   one aren't listed. A folder whose name ends in a dot can't be opened: the
   functions Windows has for apps drop the dot.

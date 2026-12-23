@@ -90,6 +90,54 @@ Make 'ts-latm.ts' ($sounds + $exact + @('-c:a', 'aac', '-b:a', '64k', '-mpegts_f
 Make 'bluray.m2ts' ($sounds + @('-map', '0') * 4 + $exact + @('-strict', '-2', '-c:a:0', 'truehd', '-c:a:1', 'pcm_bluray',
         '-c:a:2', 'dca', '-b:a:2', '320k', '-c:a:3', 'ac3', '-b:a:3', '96k', '-mpegts_m2ts_mode', '1', '-t', '0.15'))
 
+# Makes a file whose container has no time for each picture, or for none: those in the list beside
+# it are taken from a Matroska file of the same pictures.
+function MakeUntimed([string]$file, [string[]]$video, [string[]]$sound) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($file)
+    if ($Only -and $name -notlike $Only) { return }
+    & ffmpeg @quiet -f lavfi -i $picture @video @exact pictures.mkv
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on the pictures of $file" }
+    & ffmpeg @quiet @av @video @sound @exact $file
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on $file" }
+    $times = @(& ffprobe -v error -show_entries packet=pts_time -of csv=p=0 pictures.mkv | ForEach-Object {
+            [double]$_.Trim(',') })
+    Remove-Item pictures.mkv
+    $entries = 'packet=stream_index,pts_time,size,flags'
+    $packets = @(& ffprobe -v error -show_entries $entries -of csv=p=0 $file)
+    # A program stream's first picture has a time, an AVI's is at 0.
+    $first = if ($file -like '*.avi') { 0 } else { [double](($packets -like '0,*')[0] -split ',')[1] }
+    $n = 0
+    $packets = $packets | ForEach-Object {
+        if ($_ -like '0,*') {
+            $time = ($first + $times[$n] - $times[0]).ToString('F6', [cultureinfo]::InvariantCulture)
+            $_ -replace '^0,[^,]*', "0,$time"
+            $n++
+        } else { $_ }
+    }
+    [IO.File]::WriteAllText("$PSScriptRoot\$file.txt", (($packets | ForEach-Object { $_.TrimEnd(',') }) -join "`n") + "`n")
+}
+
+# On one thread: FFmpeg cuts a picture into a slice for each, and Windows' decoder garbles a B-frame
+# of several.
+$mpeg4 = @('-c:v', 'mpeg4', '-threads:v', '1', '-qscale:v', '31', '-g', '12', '-bf', '2')
+MakeUntimed 'avi-mpeg4.avi' $mpeg4 @('-vtag', 'xvid', '-c:a', 'libmp3lame', '-b:a', '32k', '-ac', '1')
+MakeUntimed 'avi-h264.avi' $x264 @('-c:a', 'ac3', '-b:a', '64k', '-ac', '1')
+MakeUntimed 'avi-mpeg2.avi' @('-c:v', 'mpeg2video', '-qscale:v', '31', '-g', '12', '-bf', '2') @('-c:a', 'mp2', '-b:a',
+    '32k', '-ac', '1')
+Make 'avi-sounds.avi' ($sounds + @('-map', '0') * 8 + $exact + @('-strict', '-2', '-b:a', '64k', '-c:a:0', 'libmp3lame',
+        '-c:a:1', 'ac3', '-c:a:2', 'aac', '-c:a:3', 'mp2', '-c:a:4', 'dca', '-b:a:4', '320k', '-c:a:5', 'pcm_s16le',
+        '-ar:a:5', '8000', '-c:a:6', 'pcm_s24le', '-ar:a:6', '8000', '-c:a:7', 'pcm_f32le', '-ar:a:7', '8000'))
+
+# MPEG's program stream: MPEG-1's, MPEG-2's with the sounds of a DVD, and H.264.
+MakeUntimed 'ps-mpeg1.mpg' @('-c:v', 'mpeg1video', '-qscale:v', '31', '-g', '12', '-bf', '2') @('-f', 'mpeg', '-c:a',
+    'mp2', '-b:a', '32k', '-ac', '1')
+MakeUntimed 'ps-mpeg2.mpg' @('-c:v', 'mpeg2video', '-qscale:v', '31', '-g', '12', '-bf', '2') @('-f', 'vob', '-c:a',
+    'ac3', '-b:a', '64k', '-ac', '1')
+MakeUntimed 'ps-h264.mpg' $x264 @('-f', 'vob', '-c:a', 'mp2', '-b:a', '32k', '-ac', '1')
+Make 'ps-sounds.mpg' ($sounds + @('-map', '0') * 5 + $exact + @('-f', 'vob', '-strict', '-2', '-b:a', '96k',
+        '-c:a:0', 'mp2', '-c:a:1', 'ac3', '-c:a:2', 'dca', '-b:a:2', '320k', '-c:a:3', 'pcm_dvd',
+        '-c:a:4', 'libmp3lame'))
+
 # HLS as the server cuts it, in segments of two keyframes: MPEG-TS, and fragments of MP4.
 $hls = @('-f', 'hls', '-hls_time', '1', '-hls_playlist_type', 'vod', '-hls_flags', '+independent_segments')
 Make 'hls-ts/index.m3u8' ($av + $x264 + $aac + $exact + $hls + @('-hls_segment_filename', 'hls-ts/%d.ts'))

@@ -1,7 +1,9 @@
 //! A server for the tests: files held in memory, answered as HTTP would, with its faults.
 #![allow(dead_code)]
 
+pub mod avi;
 pub mod dual;
+pub mod ps;
 
 use std::collections::{HashMap, VecDeque};
 use std::io::{self, Read};
@@ -185,12 +187,12 @@ pub fn packets(name: &str, stream: usize) -> Vec<Packet> {
     packets.filter(|p| p.stream == stream).collect()
 }
 
-/// The same, by the time the first of all of an MPEG-TS' is at (the segments of a playlist have
+/// The same, by the time the first of all is at in MPEG's streams (the segments of a playlist have
 /// their beginning at 1.4 s, as the server's do): other containers start at 0.
 pub fn from_zero(name: &str, stream: usize) -> Vec<Packet> {
     let first = if name.starts_with("hls-ts") {
         1.4
-    } else if name.ends_with("ts") {
+    } else if name.ends_with("ts") || name.ends_with("mpg") {
         (0..8).flat_map(|n| packets(name, n)).map(|p| p.time).fold(f64::MAX, f64::min)
     } else {
         0.0
@@ -293,7 +295,7 @@ pub fn broken_among(name: &str, serve: &dyn Fn() -> Arc<Server>) {
     let whole = all(&mut *open_with(&serve(), name, kind(name), Options::default()).unwrap());
     for each in [1u64, 100, 3_000, 12_345] {
         let server = serve();
-        server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
+        server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 200));
         let mut demuxer = open_with(&server, name, kind(name), Options::default()).unwrap();
         let refused = name.replace("index.m3u8", if name.contains("mp4") { "1.m4s" } else { "1.ts" });
         // Refused at first, and then every other time it is asked for the rest.
@@ -409,6 +411,22 @@ fn table(kind: u8, body: &[u8]) -> Vec<u8> {
     [&[0][..], &table].concat()
 }
 
+/// What a packetized elementary stream's packet has before its data, without a length.
+fn pes(code: u8, times: Option<(i64, i64)>) -> Vec<u8> {
+    let mut pes = vec![0, 0, 1, code, 0, 0, 0x80];
+    match times {
+        Some((pts, dts)) => {
+            pes.extend([0xC0, 10]);
+            for (mark, time) in [(0x31, pts), (0x11, dts)] {
+                pes.push(mark | (time >> 29 & 14) as u8);
+                pes.extend([(time >> 22) as u8, (time >> 14) as u8 | 1, (time >> 7) as u8, (time << 1) as u8 | 1]);
+            }
+        }
+        None => pes.extend([0, 0]),
+    }
+    pes
+}
+
 /// Puts units into MPEG-TS packets, with a program of `streams`: each one's type, PID and
 /// descriptors.
 pub fn mux(streams: &[(u8, u16, &[u8])], units: &[Unit]) -> Vec<u8> {
@@ -436,17 +454,7 @@ pub fn mux(streams: &[(u8, u16, &[u8])], units: &[Unit]) -> Vec<u8> {
     }
     packets(&mut out, 0x1000, &table(2, &program));
     for unit in units {
-        let mut pes = vec![0, 0, 1, 0xE0, 0, 0, 0x80];
-        match unit.times {
-            Some((pts, dts)) => {
-                pes.extend([0xC0, 10]);
-                for (mark, time) in [(0x31, pts), (0x11, dts)] {
-                    pes.push(mark | (time >> 29 & 14) as u8);
-                    pes.extend([(time >> 22) as u8, (time >> 14) as u8 | 1, (time >> 7) as u8, (time << 1) as u8 | 1]);
-                }
-            }
-            None => pes.extend([0, 0]),
-        }
+        let mut pes = pes(0xE0, unit.times);
         if let Some(part) = unit.part {
             pes[7] |= 1;
             pes[8] += 3;
@@ -466,23 +474,28 @@ pub fn shifted(data: &[u8], by: i64) -> Vec<u8> {
         if packet[1] & 0x40 == 0 || from + 19 > 188 || packet[from..from + 3] != [0, 0, 1] {
             continue;
         }
-        let flags = packet[from + 7];
-        for (flag, at) in [(0x80, from + 9), (0x40, from + 14)] {
-            if flags & flag != 0 {
-                let b = &mut packet[at..at + 5];
-                let time = i64::from(b[0] >> 1 & 7) << 30
-                    | i64::from(b[1]) << 22
-                    | i64::from(b[2] >> 1) << 15
-                    | i64::from(b[3]) << 7
-                    | i64::from(b[4] >> 1);
-                let time = (time + by).rem_euclid(1 << 33);
-                b[0] = b[0] & 0xF1 | (time >> 29 & 14) as u8;
-                (b[1], b[2]) = ((time >> 22) as u8, (time >> 14) as u8 | 1);
-                (b[3], b[4]) = ((time >> 7) as u8, (time << 1) as u8 | 1);
-            }
-        }
+        shift(&mut packet[from..], by);
     }
     data
+}
+
+/// Adds to the times that a packetized elementary stream's packet says.
+fn shift(pes: &mut [u8], by: i64) {
+    let flags = pes[7];
+    for (flag, at) in [(0x80, 9), (0x40, 14)] {
+        if flags & flag != 0 {
+            let b = &mut pes[at..at + 5];
+            let time = i64::from(b[0] >> 1 & 7) << 30
+                | i64::from(b[1]) << 22
+                | i64::from(b[2] >> 1) << 15
+                | i64::from(b[3]) << 7
+                | i64::from(b[4] >> 1);
+            let time = (time + by).rem_euclid(1 << 33);
+            b[0] = b[0] & 0xF1 | (time >> 29 & 14) as u8;
+            (b[1], b[2]) = ((time >> 22) as u8, (time >> 14) as u8 | 1);
+            (b[3], b[4]) = ((time >> 7) as u8, (time << 1) as u8 | 1);
+        }
+    }
 }
 
 /// What a box holds instead, by its name and what it holds.

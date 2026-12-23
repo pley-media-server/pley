@@ -18,6 +18,8 @@ pub(crate) const PACKET: usize = 188;
 const MAX_PICTURE: usize = 32 << 20;
 /// Nor is anything between two frames of sound.
 const MAX_SOUND: usize = 1 << 20;
+/// How many times are said within a picture at most.
+const MAX_MARKS: usize = 1 << 16;
 /// The AC-3 a Blu-ray's TrueHD carries besides is a track of its own.
 const CORE: u32 = 0x10000;
 /// What its packets are told by.
@@ -44,14 +46,36 @@ pub(crate) struct Packet {
     pub data: Vec<u8>,
 }
 
+/// What takes a file's packets apart, whichever kind they are.
+pub(crate) trait Packets {
+    /// Settles which tracks are worth putting together.
+    fn want(&mut self, wanted: impl Fn(u32) -> bool);
+
+    /// Forgets what isn't whole: what comes next doesn't follow it.
+    fn reset(&mut self);
+
+    /// Gives what is whole, or as whole as it gets: nothing follows.
+    fn finish(&mut self);
+
+    /// What came out of them.
+    fn events(&mut self) -> &mut VecDeque<Event>;
+
+    /// The streams, as `(id, whether it is video)`.
+    fn streams(&self) -> impl Iterator<Item = (u32, bool)> + '_;
+
+    fn has_video(&self) -> bool {
+        self.streams().any(|(_, video)| video)
+    }
+}
+
 /// The frames of a stream being cut out of what its packets carry.
-struct Lane {
+pub(crate) struct Lane {
     pid: u16,
-    id: u32,
+    pub id: u32,
     carries: Carries,
     /// Whether it is TrueHD's second stream, on the same PID.
     core: bool,
-    wanted: bool,
+    pub wanted: bool,
     counter: Option<u8>,
     /// Whether what comes belongs to a unit whose beginning was seen.
     reading: bool,
@@ -81,7 +105,34 @@ pub(crate) struct Parser {
     program: Option<u16>,
     candidates: Vec<(u16, Section)>,
     lanes: Vec<Lane>,
-    pub events: VecDeque<Event>,
+    events: VecDeque<Event>,
+}
+
+impl Packets for Parser {
+    fn want(&mut self, wanted: impl Fn(u32) -> bool) {
+        for lane in &mut self.lanes {
+            lane.want(wanted(lane.id));
+        }
+    }
+
+    fn reset(&mut self) {
+        self.lanes.iter_mut().for_each(Lane::reset);
+        self.events.retain(|event| !matches!(event, Event::Packet(_)));
+    }
+
+    fn finish(&mut self) {
+        for lane in &mut self.lanes {
+            lane.finish(&mut self.events);
+        }
+    }
+
+    fn events(&mut self) -> &mut VecDeque<Event> {
+        &mut self.events
+    }
+
+    fn streams(&self) -> impl Iterator<Item = (u32, bool)> + '_ {
+        self.lanes.iter().map(|l| (u32::from(l.pid), l.is_video()))
+    }
 }
 
 impl Parser {
@@ -92,45 +143,6 @@ impl Parser {
     /// Whether the program's table was read.
     pub fn knows(&self) -> bool {
         self.program.is_some()
-    }
-
-    pub fn has_video(&self) -> bool {
-        self.lanes.iter().any(|l| matches!(l.carries, Carries::Video(_)))
-    }
-
-    /// The streams, as `(pid, whether it is video)`.
-    pub fn pids(&self) -> impl Iterator<Item = (u16, bool)> + '_ {
-        self.lanes.iter().map(|l| (l.pid, matches!(l.carries, Carries::Video(_))))
-    }
-
-    /// Settles which tracks are worth putting together.
-    pub fn want(&mut self, wanted: impl Fn(u32) -> bool) {
-        for lane in &mut self.lanes {
-            let now = wanted(lane.id);
-            if lane.wanted != now {
-                lane.wanted = now;
-                lane.forget();
-            }
-        }
-    }
-
-    /// Forgets what isn't whole: what comes next doesn't follow it.
-    pub fn reset(&mut self) {
-        for lane in &mut self.lanes {
-            lane.forget();
-            lane.counter = None;
-            (lane.next, lane.times) = (None, Times::default());
-        }
-        self.events.retain(|event| !matches!(event, Event::Packet(_)));
-    }
-
-    /// Gives what is whole, or as whole as it gets: nothing follows.
-    pub fn finish(&mut self) {
-        for lane in &mut self.lanes {
-            lane.close(&mut self.events, true);
-            lane.forget();
-            lane.counter = None;
-        }
     }
 
     /// Reads the packets in `data`, whose first byte is the first one's; they lie `stride` bytes
@@ -203,12 +215,12 @@ impl Parser {
             && let Some(entries) = tables::streams(section.table(), self.disc).filter(|e| !e.is_empty())
         {
             self.program = Some(pid);
-            self.streams(entries);
+            self.take_on(entries);
         }
     }
 
     /// Takes on what the program's table says, keeping what goes on as it was.
-    fn streams(&mut self, entries: Vec<Entry>) {
+    fn take_on(&mut self, entries: Vec<Entry>) {
         let mut lanes = Vec::new();
         let mut streams = Vec::new();
         let mut sounds = 0;
@@ -258,7 +270,7 @@ impl Parser {
 }
 
 impl Lane {
-    fn new(pid: u16, id: u32, core: bool, carries: Carries) -> Lane {
+    pub fn new(pid: u16, id: u32, core: bool, carries: Carries) -> Lane {
         Lane {
             pid,
             id,
@@ -277,6 +289,56 @@ impl Lane {
             track: audio_track(AudioCodec::Aac, 0),
             latm: Latm::default(),
         }
+    }
+
+    /// The same for a stream whose sound is known to be `track`.
+    pub fn of(id: u32, carries: Carries, track: AudioTrack) -> Lane {
+        Lane { track, ..Lane::new(0, id, false, carries) }
+    }
+
+    pub fn is_video(&self) -> bool {
+        matches!(self.carries, Carries::Video(_))
+    }
+
+    pub fn want(&mut self, wanted: bool) {
+        if self.wanted != wanted {
+            self.wanted = wanted;
+            self.forget();
+        }
+    }
+
+    /// Forgets all: what comes next is from elsewhere.
+    pub fn reset(&mut self) {
+        self.forget();
+        self.counter = None;
+        (self.next, self.times) = (None, Times::default());
+    }
+
+    pub fn finish(&mut self, events: &mut VecDeque<Event>) {
+        self.close(events, true);
+        self.forget();
+        self.counter = None;
+    }
+
+    /// Adds what a whole packet holds, wherever in a frame or a picture that starts and ends.
+    pub fn add_whole(&mut self, time: Option<(i64, Option<i64>)>, body: &[u8], events: &mut VecDeque<Event>) {
+        if body.is_empty() || !self.wanted {
+            return;
+        }
+        if let Some((pts, dts)) = time {
+            self.marks.push_back((self.data.len(), pts, dts));
+        }
+        self.data.extend_from_slice(body);
+        if self.data.len() > self.most() || self.marks.len() > MAX_MARKS {
+            self.forget();
+        } else {
+            self.close(events, false);
+        }
+    }
+
+    /// The most that is held of it.
+    fn most(&self) -> usize {
+        if self.is_video() { MAX_PICTURE } else { MAX_SOUND }
     }
 
     fn forget(&mut self) {
@@ -335,8 +397,7 @@ impl Lane {
             *left -= payload.len();
         }
         self.data.extend_from_slice(payload);
-        let most = if matches!(self.carries, Carries::Video(_)) { MAX_PICTURE } else { MAX_SOUND };
-        if self.data.len() > most {
+        if self.data.len() > self.most() {
             self.forget();
         } else if self.left == Some(0) {
             // Whole, so there is no need to wait for the next: for pictures there is, when a
@@ -368,9 +429,14 @@ impl Lane {
         for n in 0..whole {
             let Found { at: from, keyframe, shown } = self.scan.cuts[n];
             let to = self.scan.cuts.get(n + 1).map_or(self.data.len(), |next| next.at);
+            // A packet's time is of the first picture that starts in it: with its start code,
+            // whatever zero is before that, and in MPEG-2 with the picture's own, whether its
+            // headers came with it or before.
+            let code = |code: &[u8]| from + memchr::memmem::find(&self.data[from..to], code).unwrap_or(0);
+            let starts = code(&[0, 0, 1]);
+            let own = if codec == VideoCodec::Mpeg2 { code(&[0, 0, 1, 0]) } else { starts };
             let mut said = None;
-            // A start code may lie across two packets, or its first zero before.
-            while self.marks.front().is_some_and(|mark| mark.0 <= from + 3) {
+            while self.marks.front().is_some_and(|m| m.0 <= starts || said.is_none() && m.0 <= own) {
                 said = self.marks.pop_front();
             }
             let said = said.map(|(_, pts, dts)| (pts, dts));
@@ -507,16 +573,16 @@ impl Lane {
 }
 
 /// What a packetized elementary stream's packet says before its data.
-struct Header<'a> {
-    time: Option<(i64, Option<i64>)>,
+pub(crate) struct Header<'a> {
+    pub time: Option<(i64, Option<i64>)>,
     /// The bytes of its data, when it says.
     left: Option<usize>,
     /// Which of several streams on a PID it belongs to.
     part: Option<u8>,
-    body: &'a [u8],
+    pub body: &'a [u8],
 }
 
-fn header(data: &[u8]) -> Option<Header<'_>> {
+pub(crate) fn header(data: &[u8]) -> Option<Header<'_>> {
     let head = data.first_chunk::<9>()?;
     // Padding, tables and the like have no such header.
     if head[..3] != [0, 0, 1] || matches!(head[3], 0xBC | 0xBE | 0xBF | 0xF0..=0xF2 | 0xF8 | 0xFF) || head[6] >> 6 != 2
@@ -525,13 +591,8 @@ fn header(data: &[u8]) -> Option<Header<'_>> {
     }
     let (flags, length) = (head[7], usize::from(head[8]));
     let extra = data.get(9..9 + length)?;
-    let time = |at: usize| {
-        let b = extra.get(at..at + 5)?;
-        let high = i64::from(b[0] >> 1 & 7) << 30;
-        Some(high | i64::from(b[1]) << 22 | i64::from(b[2] >> 1) << 15 | i64::from(b[3]) << 7 | i64::from(b[4] >> 1))
-    };
-    let pts = if flags & 0x80 != 0 { time(0) } else { None };
-    let dts = if flags & 0xC0 == 0xC0 { time(5) } else { None };
+    let pts = if flags & 0x80 != 0 { time(extra) } else { None };
+    let dts = if flags & 0xC0 == 0xC0 { extra.get(5..).and_then(time) } else { None };
     let left = usize::from(u16::from_be_bytes([head[4], head[5]]));
     Some(Header {
         time: pts.map(|pts| (pts, dts)),
@@ -539,6 +600,13 @@ fn header(data: &[u8]) -> Option<Header<'_>> {
         part: if flags & 1 == 1 { part(flags, extra) } else { None },
         body: &data[9 + length..],
     })
+}
+
+/// The time that `data` starts with, in five bytes.
+pub(crate) fn time(data: &[u8]) -> Option<i64> {
+    let b = data.first_chunk::<5>()?;
+    let high = i64::from(b[0] >> 1 & 7) << 30;
+    Some(high | i64::from(b[1]) << 22 | i64::from(b[2] >> 1) << 15 | i64::from(b[3]) << 7 | i64::from(b[4] >> 1))
 }
 
 /// The extension of a packet's stream number, after everything that may come before it.

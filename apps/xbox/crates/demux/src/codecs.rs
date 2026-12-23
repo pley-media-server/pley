@@ -241,10 +241,10 @@ pub(crate) fn mpeg2_rate(code: u8) -> Option<(u32, u32)> {
     RATES.get(usize::from(code).checked_sub(1)?).copied()
 }
 
-/// Reads an MPEG-2 sequence header and its extensions, wherever they are in `data`.
+/// Reads an MPEG-2 sequence header and its extensions, or MPEG-1's, wherever they are in `data`.
 pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
     let mut found: Option<Picture> = None;
-    let mut shape = 0;
+    let (mut shape, mut extended) = (0, false);
     for (from, to) in units(data) {
         let unit = &data[from..to];
         match (unit[0], &mut found) {
@@ -262,6 +262,7 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                 let mut b = Bits::new(&unit[1..]);
                 match b.read(4)? {
                     1 => {
+                        extended = true;
                         b.flag()?;
                         picture.profile = Some(b.read(3)?);
                         picture.level = Some(b.read(4)?);
@@ -291,6 +292,14 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
         }
     }
     let mut picture = found?;
+    if !extended {
+        // MPEG-1 says how high a pixel is for its width, and MPEG-2 how the whole picture is shown.
+        const HEIGHTS: [u64; 14] =
+            [10_000, 6735, 7031, 7615, 8055, 8437, 8935, 9157, 9815, 10_255, 10_695, 10_950, 11_575, 12_015];
+        let height = (shape as usize).checked_sub(1).and_then(|n| HEIGHTS.get(n));
+        picture.par = height.map(|height| reduced((10_000, *height)));
+        return Some(picture);
+    }
     let display = match shape {
         2 => (4, 3),
         3 => (16, 9),
@@ -352,6 +361,35 @@ pub(crate) fn is_keyframe(codec: VideoCodec, sample: &[u8], with_header: bool) -
     }
 }
 
+/// Whether a picture is one between two others, both of which are decoded before it (a B picture),
+/// by the unit that starts it.
+pub(crate) fn lies_between(codec: VideoCodec, unit: &[u8]) -> bool {
+    match codec {
+        VideoCodec::Mpeg2 => unit.get(2).is_some_and(|b| b >> 3 & 7 == 3),
+        VideoCodec::Mpeg4 => unit.get(1).is_some_and(|b| b >> 6 == 2),
+        _ => false,
+    }
+}
+
+/// Whether there is anything in an MPEG-4 Part 2 picture, by the unit that starts it and the bits
+/// its stream counts time in ([`mpeg4_clock`]). One without anything repeats the one before.
+pub(crate) fn mpeg4_drawn(unit: &[u8], clock: usize) -> bool {
+    let mut b = Bits::new(unit.get(1..).unwrap_or_default());
+    let mut drawn = || {
+        b.skip(2)?;
+        while b.flag()? {}
+        b.skip(1 + clock + 1)?;
+        b.flag()
+    };
+    drawn().unwrap_or(true)
+}
+
+/// The bits the pictures of an MPEG-4 Part 2 video count their time in, by the unit that starts
+/// its layer.
+pub(crate) fn mpeg4_clock(unit: &[u8]) -> Option<usize> {
+    mpeg4_layer(unit.get(1..)?).map(|(_, clock)| clock)
+}
+
 /// Reads an MPEG-4 Part 2 video object layer, wherever it is in `data`.
 pub(crate) fn mpeg4(data: &[u8]) -> Option<Picture> {
     let mut profile = None;
@@ -360,7 +398,7 @@ pub(crate) fn mpeg4(data: &[u8]) -> Option<Picture> {
         match unit[0] {
             0xB0 => profile = unit.get(1).map(|b| u32::from(*b)),
             0x20..=0x2F => {
-                let mut picture = mpeg4_layer(&unit[1..])?;
+                let (mut picture, _) = mpeg4_layer(&unit[1..])?;
                 picture.profile = profile;
                 return Some(picture);
             }
@@ -370,7 +408,8 @@ pub(crate) fn mpeg4(data: &[u8]) -> Option<Picture> {
     None
 }
 
-fn mpeg4_layer(body: &[u8]) -> Option<Picture> {
+/// The picture, and the bits of its clock.
+fn mpeg4_layer(body: &[u8]) -> Option<(Picture, usize)> {
     let mut b = Bits::new(body);
     b.skip(1 + 8)?;
     if b.flag()? {
@@ -398,9 +437,9 @@ fn mpeg4_layer(body: &[u8]) -> Option<Picture> {
     let resolution = b.read(16)?;
     b.flag()?;
     let mut fps = None;
+    let clock = (32 - resolution.saturating_sub(1).leading_zeros()).max(1) as usize;
     if b.flag()? {
-        let bits = (32 - resolution.saturating_sub(1).leading_zeros()).max(1) as usize;
-        let step = b.read(bits)?;
+        let step = b.read(clock)?;
         fps = Some((resolution, step)).filter(|(r, s)| *r > 0 && *s > 0);
     }
     b.flag()?;
@@ -412,7 +451,7 @@ fn mpeg4_layer(body: &[u8]) -> Option<Picture> {
     if width == 0 || height == 0 {
         return None;
     }
-    Some(Picture { par, fps, interlaced, ..picture(VideoCodec::Mpeg4, width, height) })
+    Some((Picture { par, fps, interlaced, ..picture(VideoCodec::Mpeg4, width, height) }, clock))
 }
 
 /// Reads the advanced profile sequence header of VC-1, wherever it is in `data`.

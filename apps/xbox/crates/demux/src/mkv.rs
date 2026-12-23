@@ -7,7 +7,7 @@ use crate::reading::{Container, Tracks};
 use crate::source::{MAX_SAMPLE, Reader};
 use crate::track::{Said, Stream, audio_track, rate_of_nanos};
 use crate::{AudioCodec, AudioTrack, Color, Error, FAR, Hdr10, Result, SECOND, Ticks, Track, VideoCodec};
-use crate::{audio, bits, dovi, search};
+use crate::{audio, bits, dovi, search, vfw};
 
 mod id {
     pub const EBML: u32 = 0x1A45_DFA3;
@@ -904,19 +904,10 @@ impl Entry {
             "V_AV1" => VideoCodec::Av1,
             "V_MPEG2" => VideoCodec::Mpeg2,
             "V_MPEG4/ISO/SP" | "V_MPEG4/ISO/ASP" | "V_MPEG4/ISO/AP" => VideoCodec::Mpeg4,
-            // Windows' own description of a picture, and what its codec adds to that.
             "V_MS/VFW/FOURCC" => {
-                let fourcc = config.get(16..20)?.to_ascii_uppercase();
-                config = config.get(40..).unwrap_or_default();
-                match &fourcc[..] {
-                    b"H264" | b"X264" | b"AVC1" => VideoCodec::H264,
-                    b"HEVC" | b"H265" | b"HVC1" => VideoCodec::Hevc,
-                    b"XVID" | b"DIVX" | b"DX50" | b"FMP4" | b"MP4V" => VideoCodec::Mpeg4,
-                    b"WVC1" => VideoCodec::Vc1,
-                    b"WMV3" => VideoCodec::Wmv3,
-                    b"MPG2" => VideoCodec::Mpeg2,
-                    _ => return None,
-                }
+                let image = vfw::image(config)?;
+                config = image.config;
+                image.codec?
             }
             _ => return None,
         };
@@ -961,21 +952,10 @@ impl Entry {
                 AudioCodec::Pcm
             }
             "A_PCM/FLOAT/IEEE" => AudioCodec::PcmFloat,
-            // Windows' own description of a sound.
             "A_MS/ACM" => {
-                let tag = bits::le16(private, 0)?;
-                depth = u32::from(bits::le16(private, 14)?);
-                private = private.get(18..).unwrap_or_default();
-                match tag {
-                    1 | 0xFFFE => AudioCodec::Pcm,
-                    3 => AudioCodec::PcmFloat,
-                    0x50 => AudioCodec::Mp2,
-                    0x55 => AudioCodec::Mp3,
-                    0xFF => AudioCodec::Aac,
-                    0x2000 => AudioCodec::Ac3,
-                    0x2001 => AudioCodec::Dts,
-                    _ => return None,
-                }
+                let wave = vfw::wave(private)?;
+                (depth, private) = (wave.bits, wave.config);
+                wave.codec?
             }
             c if c.starts_with("A_AAC") => AudioCodec::Aac,
             _ => return None,

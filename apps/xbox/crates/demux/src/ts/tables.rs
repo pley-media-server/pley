@@ -99,21 +99,16 @@ pub(crate) fn streams(table: &[u8], disc: bool) -> Option<Vec<Entry>> {
         let length = usize::from(b.u16()? & 0x0FFF);
         let about = b.take(length.min(b.left()))?;
         let mut enhancement = false;
-        let mut entry = Entry { pid, carries: Carries::OtherSound, language: None, dovi: None };
+        let mut entry = Entry { pid, carries: Carries::OtherSound, language: language(about), dovi: None };
         for (tag, body) in descriptors(about) {
-            match tag {
-                0x0A => {
-                    let code = body.get(..3).filter(|c| c.iter().all(u8::is_ascii_alphabetic));
-                    let code = code.map(|c| String::from_utf8_lossy(c).to_ascii_lowercase());
-                    entry.language = entry.language.or(code.filter(|c| c != "und"));
-                }
-                0xB0 => match dovi::record(body) {
-                    Some((record, true)) => entry.dovi = Some(record),
-                    // The enhancement layer of another stream, which nothing here decodes.
-                    Some((_, false)) => enhancement = true,
-                    None => {}
-                },
-                _ => {}
+            if tag != 0xB0 {
+                continue;
+            }
+            match dovi::record(body) {
+                Some((record, true)) => entry.dovi = Some(record),
+                // The enhancement layer of another stream, which nothing here decodes.
+                Some((_, false)) => enhancement = true,
+                None => {}
             }
         }
         if let Some(carries) = carried(kind, about, disc, cable).filter(|_| !enhancement) {
@@ -124,7 +119,8 @@ pub(crate) fn streams(table: &[u8], disc: bool) -> Option<Vec<Entry>> {
     Some(found)
 }
 
-fn carried(kind: u8, about: &[u8], disc: bool, cable: bool) -> Option<Carries> {
+/// What a stream of a kind carries; `about` is what is said beside it.
+pub(crate) fn carried(kind: u8, about: &[u8], disc: bool, cable: bool) -> Option<Carries> {
     use AudioCodec::*;
     use Carries::*;
     Some(match kind {
@@ -167,6 +163,15 @@ fn carried(kind: u8, about: &[u8], disc: bool, cable: bool) -> Option<Carries> {
         }
         _ => return None,
     })
+}
+
+/// The language that is said beside a stream.
+pub(crate) fn language(about: &[u8]) -> Option<String> {
+    let mut codes = descriptors(about).filter(|(tag, _)| *tag == 0x0A).filter_map(|(_, body)| {
+        let code = body.get(..3).filter(|c| c.iter().all(u8::is_ascii_alphabetic))?;
+        Some(String::from_utf8_lossy(code).to_ascii_lowercase())
+    });
+    codes.find(|code| code != "und")
 }
 
 fn descriptors(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {

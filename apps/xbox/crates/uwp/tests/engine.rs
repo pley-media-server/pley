@@ -12,10 +12,14 @@ use std::time::{Duration, Instant};
 
 use pley_core::Http;
 use pley_core::media::{AudioFacts, EngineEvent, LoadRequest, MediaKind, PlayerEngine};
-use pley_uwp::{Engines, XboxEngine};
+use pley_uwp::{Engines, Picture, XboxEngine};
 use windows::Media::Devices::{AudioDeviceRole, MediaDevice};
+use windows::UI::Composition::Compositor;
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
-use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize};
+use windows::Win32::System::WinRT::{
+    CreateDispatcherQueueController, DQTAT_COM_NONE, DQTYPE_THREAD_CURRENT, DispatcherQueueOptions,
+    RO_INIT_MULTITHREADED, RoInitialize,
+};
 
 /// More than any of them takes on a busy computer.
 const LIMIT: Duration = Duration::from_secs(30);
@@ -74,6 +78,18 @@ fn lacks(picture: bool) -> Option<&'static str> {
         (true, true) if card().is_none() => Some("this computer has no graphics card"),
         _ => None,
     }
+}
+
+/// A layer for a player's pictures. Composition wants a queue on the thread that begins with it.
+fn picture() -> windows::core::Result<Picture> {
+    let options = DispatcherQueueOptions {
+        dwSize: size_of::<DispatcherQueueOptions>() as u32,
+        threadType: DQTYPE_THREAD_CURRENT,
+        apartmentType: DQTAT_COM_NONE,
+    };
+    // SAFETY: a plain call, with the options' own size in them.
+    let _queue = unsafe { CreateDispatcherQueueController(options)? };
+    Picture::unseen(Compositor::new()?)
 }
 
 /// Answers GETs for the demuxer's test files, ranges too, until the process ends, `slow` before
@@ -145,7 +161,17 @@ impl Rig {
 
     /// A player on a network that takes `slow` for every [`PART`].
     fn over(slow: Duration) -> Rig {
-        let engines = Engines::alone(Http::network("test"), None, 0.0);
+        Rig::onto(None, slow)
+    }
+
+    /// A player that draws its pictures, though on nothing that is seen. The system's MPEG-4
+    /// decoder gives none to one that doesn't.
+    fn drawing(on: &Picture) -> Rig {
+        Rig::onto(Some(on.clone()), Duration::ZERO)
+    }
+
+    fn onto(picture: Option<Picture>, slow: Duration) -> Rig {
+        let engines = Engines::alone(Http::network("test"), picture, 0.0);
         Rig { server: serve(slow), engine: engines.engine(), said: Vec::new(), lacks: None }
     }
 
@@ -155,7 +181,8 @@ impl Rig {
         let mut request = LoadRequest::new(address, kind);
         change(&mut request);
         self.said.clear();
-        self.lacks = lacks(file.ends_with(".mkv") || file.ends_with(".m3u8"));
+        let pictures = [".mkv", ".avi", ".mpg", ".m3u8"];
+        self.lacks = lacks(pictures.iter().any(|ending| file.ends_with(ending)));
         self.engine.load(request);
     }
 
@@ -210,6 +237,24 @@ fn a_video_on_a_drive_opens_jumps_and_ends_without_a_server() {
     }
     rig.engine.seek(1_000);
     assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
+}
+
+/// What only a drive brings: a server makes these over.
+#[test]
+fn avi_and_mpeg_on_a_drive_open_jump_and_end() {
+    let _one = alone();
+    let picture = picture().expect("a layer");
+    let avi = ["avi-mpeg4.avi", "avi-h264.avi", "avi-mpeg2.avi"];
+    for name in avi.into_iter().chain(["ps-mpeg1.mpg", "ps-mpeg2.mpg", "ps-h264.mpg"]) {
+        let mut rig = Rig::drawing(&picture);
+        rig.load(&on_disk(name), |_| {});
+        if !rig.plays(name) {
+            continue;
+        }
+        rig.engine.seek(1_500);
+        assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{name}: {:?}", rig.said);
+        assert!(rig.engine.stats().total_frames.is_some_and(|frames| frames > 20), "{name}");
+    }
 }
 
 #[test]

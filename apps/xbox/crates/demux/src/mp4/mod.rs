@@ -9,7 +9,7 @@ use table::{Cursor, Place, Table, scaled};
 
 use crate::bits::{Bytes, be32};
 use crate::reading::{Container, Tracks};
-use crate::source::{MAX_SAMPLE, Reader};
+use crate::source::{MAX_SAMPLE, Reader, Readers};
 use crate::track::Said;
 use crate::{AudioCodec, Error, FAR, Result, SECOND, Ticks, Track, search};
 
@@ -49,8 +49,6 @@ struct Lane {
     entries: Vec<([u8; 4], Vec<u8>)>,
     entry: u32,
     label: Label,
-    /// Which of the readers it reads from.
-    reader: Option<usize>,
     /// Whether it was passed over: its cursor stands where it was last read.
     left: bool,
     /// The bytes of a frame of all channels, for sound that is plain numbers: its samples are as
@@ -274,7 +272,6 @@ impl Movie {
             entries,
             entry,
             label,
-            reader: None,
             left: false,
             frame,
             defaults,
@@ -533,8 +530,7 @@ struct Index {
 
 pub(crate) struct Mp4 {
     movie: Movie,
-    /// One reads the file front to back; a second one joins it when the tracks lie apart.
-    readers: Vec<Reader>,
+    readers: Readers,
     fragments: Fragments,
     /// Whether the samples listed in `moov` are read, and not fragments.
     in_table: bool,
@@ -589,7 +585,7 @@ impl Mp4 {
         drop(moov);
         tracks.info.duration = movie.duration;
         let first = data.as_ref().map_or(after, Reader::position);
-        let readers = vec![data.unwrap_or(reader)];
+        let readers = Readers::new(data.unwrap_or(reader));
         let in_table = !movie.fragmented || movie.mixed;
         let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), in_table, first, index: None, now: 0 };
         if mp4.movie.fragmented {
@@ -611,7 +607,7 @@ impl Mp4 {
     /// Reads the boxes between `moov` and the first fragment: one may be an index.
     fn find_segments(&mut self) -> Result<()> {
         for _ in 0..MAX_BETWEEN {
-            let reader = &mut self.readers[0];
+            let reader = &mut self.readers.first;
             let at = reader.position();
             let Some((_, name, head, Some(size))) = box_header(reader.peek(16)?) else { break };
             let (name, after) = (*name, at.saturating_add(size));
@@ -623,7 +619,7 @@ impl Mp4 {
                 let body = reader.read(size - head as u64, MAX_FRAGMENT)?;
                 self.keep_segments(&body, after);
             }
-            self.readers[0].seek(after);
+            self.readers.first.seek(after);
             self.first = after;
         }
         Ok(())
@@ -640,7 +636,7 @@ impl Mp4 {
         // It counts as the samples do, before the track's edit list.
         let shift = lane.map_or(0, |lane| lane.shift);
         let until = until.saturating_add(shift);
-        let whole = match self.readers[0].len() {
+        let whole = match self.readers.first.len() {
             Some(len) => (len - len / 10..=len).contains(&end),
             None => self.movie.duration.is_some_and(|d| until > d - d / 10),
         };
@@ -657,7 +653,7 @@ impl Mp4 {
             return Ok(());
         }
         let (mut fragments, mut end) = (Vec::new(), u64::MAX);
-        let mut reader = self.readers[0].another();
+        let mut reader = self.readers.first.another();
         if let Some(len) = reader.len().filter(|len| *len > 16) {
             reader.seek(len - 16);
             let tail = reader.read(16, 16)?;
@@ -707,7 +703,7 @@ impl Mp4 {
     /// When the last fragment ends: of the last one the index names, else of those in the end of the
     /// file.
     fn last_time(&self) -> Option<Ticks> {
-        let mut reader = self.readers[0].another();
+        let mut reader = self.readers.first.another();
         let len = reader.len()?;
         let mut last = None;
         let ends = |time: Ticks, moof: &[u8]| Some(time.saturating_add(self.movie.fragment_length(moof)));
@@ -806,9 +802,7 @@ impl Mp4 {
             if size as u64 > MAX_SAMPLE {
                 return Err(Error::Format("a sample too large".into()));
             }
-            let which = self.reader_for(n, place.offset);
-            let reader = &mut self.readers[which];
-            reader.seek(place.offset);
+            let reader = self.readers.at(n, place.offset);
             let mut data = Vec::new();
             match reader.read_to(&mut data, size) {
                 // Cut short: whatever other tracks still have comes.
@@ -839,8 +833,8 @@ impl Mp4 {
 
     fn read_fragments(&mut self, from: u64) {
         self.fragments.clear();
-        self.readers.truncate(1);
-        self.readers[0].seek(from);
+        self.readers.together();
+        self.readers.first.seek(from);
     }
 
     /// Reads which samples the next fragment has, and passes over its video up to the last keyframe
@@ -848,8 +842,8 @@ impl Mp4 {
     fn start_in_fragment(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
         let video = tracks.video_index().and_then(|v| self.movie.lanes.iter().position(|l| l.index == v));
         while self.fragments.pieces.is_empty() {
-            let at = self.readers[0].position();
-            if !self.fragments.read_box(at, &mut self.movie, &mut self.readers[0], tracks)? {
+            let at = self.readers.first.position();
+            if !self.fragments.read_box(at, &mut self.movie, &mut self.readers.first, tracks)? {
                 return Ok(true);
             }
         }
@@ -865,24 +859,6 @@ impl Mp4 {
         let key = of_video().filter(|p| p.key && shown(p) <= to).map(|p| p.dts).max();
         pieces.retain(|p| p.lane != video || key.is_none_or(|key| p.dts >= key));
         Ok(key.is_some())
-    }
-
-    /// Which reader reads a track at `offset`: one that is near, else one of the track's own.
-    fn reader_for(&mut self, lane: usize, offset: u64) -> usize {
-        let own = self.movie.lanes[lane].reader;
-        let near = own.filter(|n| self.readers[*n].near(offset));
-        let near = near.or_else(|| self.readers.iter().position(|r| r.near(offset)));
-        let taken =
-            |n: usize| self.movie.lanes.iter().enumerate().any(|(l, other)| l != lane && other.reader == Some(n));
-        let which = near.or(own.filter(|n| !taken(*n))).or_else(|| (0..self.readers.len()).find(|n| !taken(*n)));
-        let which = which.unwrap_or_else(|| {
-            if self.readers.len() < 3 {
-                self.readers.push(self.readers[0].another());
-            }
-            self.readers.len() - 1
-        });
-        self.movie.lanes[lane].reader = Some(which);
-        which
     }
 }
 
@@ -1024,20 +1000,21 @@ impl Container for Mp4 {
             }
             return Ok(more || self.movie.fragmented);
         }
-        let at = self.readers[0].position();
-        match self.fragments.step(&mut self.movie, &mut self.readers[0], tracks) {
+        let at = self.readers.first.position();
+        match self.fragments.step(&mut self.movie, &mut self.readers.first, tracks) {
             Err(Error::Format(_)) => {
                 // Damaged here: on from the next fragment, if one follows.
                 self.fragments.clear();
                 tracks.wait_for_keyframe();
-                let mut reader = self.readers.swap_remove(0);
+                let other = self.readers.first.another();
+                let mut reader = std::mem::replace(&mut self.readers.first, other);
                 reader.seek(at + 1);
                 let end = reader.len().unwrap_or(u64::MAX);
                 let next = self.next_fragment(&mut reader, end);
                 if let Ok(Some((at, ..))) = next {
                     reader.seek(at);
                 }
-                self.readers.insert(0, reader);
+                self.readers.first = reader;
                 Ok(next?.is_some())
             }
             read => read,
@@ -1047,10 +1024,7 @@ impl Container for Mp4 {
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
         self.in_table = !self.movie.fragmented || self.movie.mixed && to < self.movie.listed();
         if self.in_table {
-            self.readers.truncate(1);
-            for lane in &mut self.movie.lanes {
-                lane.reader = None;
-            }
+            self.readers.together();
             let video = tracks.video_index().and_then(|v| self.movie.lanes.iter().position(|l| l.index == v));
             let sure = video.is_none_or(|n| self.movie.lanes[n].table.says_keyframes());
             // Times come and go through the track's own clock, which rounds them.
@@ -1075,13 +1049,13 @@ impl Container for Mp4 {
         self.find_index()?;
         let fragments = self.index.as_ref().map(|i| &i.fragments[..]).unwrap_or_default();
         // Where nothing says where the last one before it is, reading on tells.
-        let found = !fragments.is_empty() || self.readers[0].len().is_some();
+        let found = !fragments.is_empty() || self.readers.first.len().is_some();
         let next = fragments.partition_point(|(time, _)| *time <= to + SECOND / 2000);
         let at = match next.checked_sub(1) {
             Some(n) => fragments[n].1,
             None if !fragments.is_empty() || to <= 0 => self.first,
             None => {
-                let mut reader = self.readers[0].another();
+                let mut reader = self.readers.first.another();
                 let end = reader.len().unwrap_or(0);
                 search::last_before(self.first..end, search::NEAR, self.movie.duration, to, |from, end| {
                     reader.seek(from);
