@@ -296,7 +296,12 @@ impl PlayerEngine for XboxEngine {
         // As the TV is now: its mode may be another than the one the video asked for.
         let now = self.engines.display.modes().now;
         let view = self.shared.view();
-        EngineStats { extra: view.output.lines(now), ..view.stats.clone() }
+        EngineStats {
+            display: view.output.display(now),
+            audio_output: view.output.decoded(),
+            extra: view.output.lines(now),
+            ..view.stats.clone()
+        }
     }
 
     fn network_bps(&self) -> Option<u64> {

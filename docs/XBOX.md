@@ -194,7 +194,11 @@ is black for a moment, as the TV changes its mode. A file that drops over
 
 **Playback details** add the mode the TV is in and whether the video changed
 it, the HDR it is sent, whether the Xbox decodes the sound or a receiver
-does, and how fast the player's downloads come in.
+does, and how fast the player's downloads come in. The lines over the
+picture say so too: the display's mode ends with what the TV is sent
+(HDR10, Dolby Vision or SDR), the sound's line with who decodes it, and the
+buffer's with the download speed. Windows doesn't say which decoder plays a
+video, so they don't name it.
 
 Songs follow each other without a gap in FLAC, ALAC, WAV, AAC and Opus. MP3
 leaves a hundredth of a second between them, and any other format a short

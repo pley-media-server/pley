@@ -175,6 +175,12 @@ pub struct EngineStats {
     /// last ten, where the engine doesn't say how fast its own downloads go. None while unknown,
     /// and from [`PlayerEngine::stats`]: [`PlayerEngine::network_bps`] says it.
     pub network_bps: Option<u64>,
+    /// The mode the TV is in and the range it is sent, "3840×2160 at 23.976 Hz · HDR10", when the
+    /// engine can tell (LG's pipeline can't).
+    pub display: Option<String>,
+    /// Who decodes the sound, "Passed through as TrueHD", when the engine can tell (LG's pipeline
+    /// can't).
+    pub audio_output: Option<String>,
     /// Anything else worth a line: label, value.
     pub extra: Vec<(String, String)>,
 }

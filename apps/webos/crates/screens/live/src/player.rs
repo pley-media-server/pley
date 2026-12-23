@@ -519,7 +519,7 @@ impl LivePlayerScreen {
         // gets it here.
         self.ask_plan(ui, now);
         let (Some(d), Some(s)) = (details, self.session.as_ref()) else { return };
-        readout(ui, &live_readout_lines(d, &s.readout_stats()));
+        readout(ui, &live_readout_lines(d, &s.engine_stats()));
         // What the TV says of itself moves on, as in the video player's.
         ui.repaint_after(1.0);
     }

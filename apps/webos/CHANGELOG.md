@@ -27,6 +27,7 @@ describes how they are made.
 - The Subtitles panel offers size, background, font and position only for
   text subtitles.
 - Skip Intro makes way for the chapters' cards.
+- Playback details over the picture show the TV's network speed too.
 - Shuffle's button shows when it is on.
 - A track that can't be played says so for 5 seconds, then the next one
   plays.
