@@ -3226,8 +3226,12 @@ async fn keep_moved_channels(tx: &mut sqlx::SqliteConnection, id: i64, listed: &
     if gone.is_empty() {
         return Ok(());
     }
-    let had: HashSet<&str> = known.iter().map(|(_, key, ..)| key.as_str()).collect();
-    for e in listed.iter().filter(|e| !had.contains(e.key.as_str())) {
+    // One listed twice (an Xtream channel in two groups) is one channel.
+    let mut seen: HashSet<&str> = known.iter().map(|(_, key, ..)| key.as_str()).collect();
+    for e in listed {
+        if !seen.insert(&e.key) {
+            continue;
+        }
         let alike = gone.get_mut(&(e.name.as_str(), e.guide_id.as_str(), e.group.as_str()));
         if let Some(channel) = alike.and_then(VecDeque::pop_front) {
             sqlx::query("UPDATE live_channels SET key = ? WHERE id = ?")
@@ -3931,8 +3935,14 @@ mod tests {
             sqlx::query(insert).bind(id).bind(key).bind(name).bind(missing).execute(&db.write).await.unwrap();
         }
         let entry = |key: &str, name: &str| m3u::Entry { key: key.into(), name: name.into(), ..Default::default() };
-        let listed =
-            [entry("new/1", "Twin"), entry("same/3", "Stays"), entry("new/2", "Twin"), entry("new/9", "Another")];
+        // An Xtream account may list a channel twice, in two groups.
+        let listed = [
+            entry("new/1", "Twin"),
+            entry("new/1", "Twin"),
+            entry("same/3", "Stays"),
+            entry("new/2", "Twin"),
+            entry("new/9", "Another"),
+        ];
         let mut tx = db.write.begin().await.unwrap();
         keep_moved_channels(&mut tx, 1, &listed).await.unwrap();
         tx.commit().await.unwrap();
