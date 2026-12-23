@@ -172,8 +172,8 @@ pub struct ClientCaps {
     /// Sent as they are to a receiver: `ac3`, `eac3`, `truehd`, `dts`.
     #[serde(default, deserialize_with = "nd")]
     pub audio_passthrough: Vec<String>,
-    /// The codecs sound may be converted to, for a device that takes a codec only as others make
-    /// it: an Xbox is silent on FFmpeg's E-AC-3. None: any it plays.
+    /// The codecs sound may be converted to, for a device that may not take a codec as FFmpeg
+    /// makes it: E-AC-3 on an Xbox. None: any it plays.
     pub audio_convert: Option<Vec<String>>,
     /// The output's channels: 2, 6 or 8.
     #[serde(default, deserialize_with = "nd")]
