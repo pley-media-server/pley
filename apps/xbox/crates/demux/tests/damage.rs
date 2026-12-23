@@ -206,6 +206,99 @@ fn metadata() {
     }
 }
 
+/// The most megabytes held while a file made to take many is read to its end.
+fn held(kind: Kind, data: Vec<u8>) -> isize {
+    let server = Arc::new(Server::with("a", data));
+    let before = HELD.get();
+    MOST.set(before);
+    if let Ok(mut demuxer) = open_with(&server, "a", kind, Options::default()) {
+        let _ = demuxer.seek(SECOND);
+        while let Ok(Some(_)) = demuxer.next() {}
+    }
+    (MOST.get() - before) >> 20
+}
+
+/// A track of sound of 16-bit numbers, whose frames are packed: with zlib, or without a
+/// beginning they all have.
+fn packed_sound(packing: &[u8]) -> Vec<Vec<u8>> {
+    let sound = [element(0xB5, &8000f32.to_be_bytes()), element(0x9F, &[1]), element(0x6264, &[16])];
+    let packing = element(0x6D80, &element(0x6240, &element(0x5034, packing)));
+    vec![element(0x83, &[2]), element(0x86, b"A_PCM/INT/LIT"), packing, element(0xE1, &sound.concat())]
+}
+
+const ZLIB: &[u8] = &[0x42, 0x54, 0x81, 0];
+
+fn zeros(count: usize) -> Vec<u8> {
+    miniz_oxide::deflate::compress_to_vec_zlib(&vec![0; count], 9)
+}
+
+#[test]
+fn frames_that_unpack_to_more_and_more() {
+    let frames = 100;
+    let laced = [vec![frames - 1], zeros(4 << 20).repeat(usize::from(frames))].concat();
+    let data = common::matroska(&[packed_sound(ZLIB)], &[(0, vec![element(0xA3, &block(1, 0, 0x84, &laced))])]);
+    let most = held(Kind::File, data);
+    assert!(most < 80, "{most} MB");
+}
+
+#[test]
+fn a_long_beginning_of_every_frame() {
+    let stripped = [element(0x4254, &[3]), element(0x4255, &vec![0; 1 << 20])].concat();
+    let laced = [vec![199], vec![1; 400]].concat();
+    let data = common::matroska(&[packed_sound(&stripped)], &[(0, vec![element(0xA3, &block(1, 0, 0x84, &laced))])]);
+    let most = held(Kind::File, data);
+    assert!(most < 8, "{most} MB");
+}
+
+#[test]
+fn much_sound_before_a_keyframe_that_never_comes() {
+    let size = [element(0xB0, &[1, 0]), element(0xBA, &[1, 0])].concat();
+    let video = vec![element(0x83, &[1]), element(0x86, b"V_VP8"), element(0xE0, &size)];
+    let sound = element(0xA3, &block(2, 0, 0x80, &zeros(256 << 10)));
+    let picture = element(0xA3, &block(1, 0, 0, &[1, 2, 3]));
+    let clusters: Vec<_> =
+        (0..40).map(|n| (n * 60, [vec![picture.clone()], vec![sound.clone(); 10]].concat())).collect();
+    let most = held(Kind::File, common::matroska(&[video, packed_sound(ZLIB)], &clusters));
+    assert!(most < 24, "{most} MB");
+}
+
+/// A fragment with runs of a million samples that say nothing of themselves, not even a size.
+#[test]
+fn samples_that_take_no_bytes() {
+    let mut data = read("fmp4-bare.mp4");
+    let find = |data: &[u8], name: &[u8]| data.windows(4).position(|w| w == name).unwrap() - 4;
+    let word = |data: &[u8], at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap());
+    let (moof, traf) = (find(&data, b"moof"), find(&data, b"traf"));
+    let runs = [&16u32.to_be_bytes()[..], b"trun", &[0; 4], &(1u32 << 20).to_be_bytes()].concat().repeat(30);
+    let end = traf + word(&data, traf) as usize;
+    for at in [moof, traf] {
+        let size = word(&data, at) + runs.len() as u32;
+        data[at..at + 4].copy_from_slice(&size.to_be_bytes());
+    }
+    data.splice(end..end, runs);
+    let most = held(Kind::File, data);
+    assert!(most < 100, "{most} MB");
+}
+
+#[test]
+fn a_playlist_that_says_much_of_each_segment() {
+    let map = format!("#EXTM3U\n#EXT-X-MAP:URI=\"{}\"\n", "a".repeat(20_000));
+    let text = [&map[..], &"#EXTINF:1\na\n".repeat(20_000), "#EXT-X-ENDLIST\n"].concat();
+    let most = held(Kind::Hls, text.into_bytes());
+    assert!(most < 16, "{most} MB");
+}
+
+/// Pictures all at one time, in a program that names a sound that never comes.
+#[test]
+fn a_clock_that_stands_still() {
+    let picture =
+        |n| [&[0, 0, 0, 1, 9, 0x10, 0, 0, 0, 1, if n == 0 { 0x65 } else { 0x41 }, 0x88][..], &[1; 1800]].concat();
+    let units: Vec<Unit> =
+        (0..20_000).map(|n| Unit { pid: 0x101, times: Some((900, 900)), data: picture(n), part: None }).collect();
+    let most = held(Kind::File, mux(&[(0x1B, 0x101, &[]), (0x0F, 0x102, &[])], &units));
+    assert!(most < 32, "{most} MB");
+}
+
 /// Says which case it was when one panics.
 struct Named(String);
 

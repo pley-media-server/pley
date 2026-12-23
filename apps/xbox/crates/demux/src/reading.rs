@@ -14,6 +14,12 @@ const PRIMING_SAMPLES: usize = 4000;
 /// The most held to find a later keyframe before the place jumped to.
 const MAX_SETTLING: usize = 64 << 20;
 
+/// The most sound held for a keyframe that comes after it: seconds of the richest there is.
+const MAX_EARLY: usize = 16 << 20;
+
+/// About what a sample takes besides its data, which may be as little as a byte.
+const EACH: usize = 256;
+
 /// How many pictures measure a frame rate nobody says.
 const RATE_PICTURES: usize = 12;
 
@@ -56,11 +62,45 @@ enum Item {
     Info(Box<MediaInfo>),
 }
 
+impl Item {
+    /// About how much memory it takes.
+    fn weight(&self) -> usize {
+        match self {
+            Item::Sample(sample) => weight(sample),
+            Item::Info(info) => EACH * (1 + info.tracks.len()),
+        }
+    }
+}
+
+fn weight(sample: &Sample) -> usize {
+    sample.data.len() + EACH
+}
+
+/// Sound that came before a keyframe it may still belong after, each sample with its end.
+#[derive(Default)]
+struct Early {
+    samples: VecDeque<(Ticks, Sample)>,
+    held: usize,
+}
+
+impl Early {
+    /// Holds a sample, and lets go of the oldest when there are too many.
+    fn push(&mut self, end: Ticks, sample: Sample) {
+        self.held += weight(&sample);
+        self.samples.push_back((end, sample));
+        while self.held > MAX_EARLY
+            && let Some((_, first)) = self.samples.pop_front()
+        {
+            self.held -= weight(&first);
+        }
+    }
+}
+
 /// Where reading stands after a jump.
 enum Landing {
     /// Pictures are passed over until a keyframe (without video, sound until `to`). Sound that
     /// came first may still belong after it; from a stream's beginning (no `to`) all of it does.
-    Waiting { to: Option<Ticks>, passed: usize, early: Vec<(Ticks, Sample)> },
+    Waiting { to: Option<Ticks>, passed: usize, early: Early },
     /// It came: what is before it is of no use.
     Landed { at: Ticks, sound: Ticks, video_done: bool },
 }
@@ -73,6 +113,7 @@ pub(crate) struct Tracks {
     audio: Option<u32>,
     chosen: bool,
     queue: VecDeque<Item>,
+    /// About how much memory the queue takes.
     queued: usize,
     pictures: usize,
     /// Every track is read until each is known.
@@ -103,7 +144,7 @@ impl Tracks {
             queued: 0,
             pictures: 0,
             priming: true,
-            landing: Landing::Waiting { to: None, passed: 0, early: Vec::new() },
+            landing: Landing::Waiting { to: None, passed: 0, early: Early::default() },
             settling: None,
             gaps: Vec::new(),
             told: Said::default(),
@@ -203,7 +244,7 @@ impl Tracks {
             Landing::Waiting { to, passed, early } => {
                 let with_video = self.video.is_some_and(|id| self.streams.iter().any(|s| s.id == id));
                 let most = if self.endless { WITHOUT_KEYFRAME_LIVE } else { WITHOUT_KEYFRAME };
-                let first = early.first().map_or(sample.pts, |(_, first)| first.pts);
+                let first = early.samples.front().map_or(sample.pts, |(_, first)| first.pts);
                 let lands = if with_video {
                     is_video && (sample.keyframe || *passed > most)
                 } else if self.endless {
@@ -220,10 +261,7 @@ impl Tracks {
                         // As much sound as may lie before a keyframe in the file and still go
                         // with it.
                         Some(_) => {
-                            if early.len() > 4096 {
-                                early.drain(..2048);
-                            }
-                            early.push((end, sample));
+                            early.push(end, sample);
                             if self.endless && *passed == 0 && end - first > WITHOUT_PICTURES {
                                 self.without_video();
                             }
@@ -235,7 +273,7 @@ impl Tracks {
                 let sound = if to.is_some() { at } else { Ticks::MIN };
                 let early = std::mem::take(early);
                 self.landing = Landing::Landed { at, sound, video_done: false };
-                for (_, sample) in early.into_iter().filter(|(end, _)| *end > sound) {
+                for (_, sample) in early.samples.into_iter().filter(|(end, _)| *end > sound) {
                     self.push(false, sample);
                 }
             }
@@ -247,8 +285,8 @@ impl Tracks {
     fn without_video(&mut self) {
         self.video = None;
         if let Landing::Waiting { early, .. } = &mut self.landing {
-            let early = std::mem::take(early);
-            let at = early.first().map_or(0, |(_, first)| first.pts);
+            let early = std::mem::take(early).samples;
+            let at = early.front().map_or(0, |(_, first)| first.pts);
             self.landing = Landing::Landed { at, sound: Ticks::MIN, video_done: true };
             early.into_iter().for_each(|(_, sample)| self.push(false, sample));
         }
@@ -275,15 +313,14 @@ impl Tracks {
             Item::Info(_) => true,
         });
         self.pictures = 0;
-        self.queued = 0;
+        self.queued = self.queue.iter().map(Item::weight).sum();
         self.gap();
         for item in &mut self.queue {
-            if let Item::Sample(sample) = item {
-                self.queued += sample.data.len();
-                if let Some(gap) = self.gaps.iter().position(|id| *id == sample.track) {
-                    self.gaps.swap_remove(gap);
-                    sample.discontinuity = true;
-                }
+            if let Item::Sample(sample) = item
+                && let Some(gap) = self.gaps.iter().position(|id| *id == sample.track)
+            {
+                self.gaps.swap_remove(gap);
+                sample.discontinuity = true;
             }
         }
         self.landing = Landing::Landed { at, sound: at, video_done: false };
@@ -295,8 +332,18 @@ impl Tracks {
             sample.discontinuity = true;
         }
         self.pictures += usize::from(is_video);
-        self.queued += sample.data.len();
-        self.queue.push_back(Item::Sample(sample));
+        self.add(Item::Sample(sample));
+    }
+
+    fn add(&mut self, item: Item) {
+        self.queued += item.weight();
+        self.queue.push_back(item);
+    }
+
+    fn take(&mut self) -> Option<Item> {
+        let item = self.queue.pop_front()?;
+        self.queued -= item.weight();
+        Some(item)
     }
 
     /// The next samples of every track come after a gap.
@@ -317,24 +364,24 @@ impl Tracks {
     /// Reading joins what goes on already: nothing before the first keyframe is of use.
     pub fn join(&mut self) {
         self.endless = true;
-        self.landing = Landing::Waiting { to: Some(Ticks::MIN), passed: 0, early: Vec::new() };
+        self.landing = Landing::Waiting { to: Some(Ticks::MIN), passed: 0, early: Early::default() };
     }
 
     /// After a gap nothing can be decoded before the next keyframe.
     pub fn wait_for_keyframe(&mut self) {
         self.gap();
         if !matches!(self.landing, Landing::Waiting { .. }) {
-            self.landing = Landing::Waiting { to: None, passed: 0, early: Vec::new() };
+            self.landing = Landing::Waiting { to: None, passed: 0, early: Early::default() };
         }
     }
 
     /// Forgets what was read, for a jump to `to`.
     pub fn jump(&mut self, to: Ticks) {
         self.queue.retain(|item| matches!(item, Item::Info(_)));
-        self.queued = 0;
+        self.queued = self.queue.iter().map(Item::weight).sum();
         self.pictures = 0;
         self.gap();
-        self.landing = Landing::Waiting { to: Some(to), passed: 0, early: Vec::new() };
+        self.landing = Landing::Waiting { to: Some(to), passed: 0, early: Early::default() };
         self.settling = None;
     }
 
@@ -378,13 +425,15 @@ impl Tracks {
                 return;
             }
             if !{ news }.any(|(id, _)| came(*id)) {
-                self.queue[after - 1] = Item::Info(Box::new(info));
+                let info = Item::Info(Box::new(info));
+                self.queued += info.weight();
+                self.queued -= std::mem::replace(&mut self.queue[after - 1], info).weight();
                 return;
             }
         } else if self.info == info {
             return;
         }
-        self.queue.push_back(Item::Info(Box::new(info)));
+        self.add(Item::Info(Box::new(info)));
     }
 
     /// The tracks become others: those there were are as well known as they get.
@@ -509,9 +558,8 @@ impl<C: Container> Demuxer for Reading<C> {
 
     fn next(&mut self) -> Result<Option<Sample>> {
         loop {
-            match self.tracks.queue.pop_front() {
+            match self.tracks.take() {
                 Some(Item::Sample(sample)) => {
-                    self.tracks.queued -= sample.data.len();
                     if self.tracks.chosen(sample.track) {
                         return Ok(Some(sample));
                     }

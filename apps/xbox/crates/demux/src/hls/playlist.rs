@@ -1,10 +1,14 @@
 //! HLS' playlists (RFC 8216), as far as playing takes them.
 
+use std::sync::Arc;
+
 use crate::picture::frame_rate;
 use crate::{Color, Dovi, Error, Result, SECOND, Ticks};
 
 /// Of a day in seconds.
 const MAX_SEGMENTS: usize = 100_000;
+/// The most all addresses take: each is as long as the playlist's own and its line together.
+const MAX_ADDRESSES: usize = 64 << 20;
 
 pub(crate) enum Playlist {
     Master(Vec<Variant>),
@@ -49,8 +53,8 @@ pub(crate) struct Segment {
     pub discontinuity: bool,
     /// The server has none in its place.
     pub gap: bool,
-    /// What MP4's segments need before them.
-    pub map: Option<Part>,
+    /// What MP4's segments need before them, the same for many.
+    pub map: Option<Arc<Part>>,
 }
 
 impl Media {
@@ -78,20 +82,26 @@ pub(crate) fn read(text: &str, base: &str) -> Result<Playlist> {
     let mut variant = None;
     let mut media = Media::default();
     let mut segment = Segment::default();
-    let mut map: Option<Part> = None;
+    let mut map: Option<Arc<Part>> = None;
     let mut last_range: Option<Part> = None;
     let mut timed = false;
+    let mut held = 0;
+    let mut address = |line: &str| {
+        let url = resolve(base, line);
+        held += url.len();
+        if held > MAX_ADDRESSES { Err(Error::Format("a playlist too large".into())) } else { Ok(url) }
+    };
     for line in lines {
         let Some(tag) = line.strip_prefix('#') else {
             if let Some(found) = variant.take() {
-                variants.push(Variant { url: resolve(base, line), ..found });
+                variants.push(Variant { url: address(line)?, ..found });
                 continue;
             }
             if !std::mem::take(&mut timed) || media.segments.len() >= MAX_SEGMENTS {
                 continue;
             }
             let mut found = std::mem::take(&mut segment);
-            found.part.url = resolve(base, line);
+            found.part.url = address(line)?;
             if let Some((from, len)) = &mut found.part.range {
                 if *from == u64::MAX {
                     // On from the one before of the same resource.
@@ -116,10 +126,10 @@ pub(crate) fn read(text: &str, base: &str) -> Result<Playlist> {
             "EXT-X-DISCONTINUITY" => segment.discontinuity = true,
             "EXT-X-GAP" => segment.gap = true,
             "EXT-X-MAP" => {
-                let url = attribute(value, "URI").map(|url| resolve(base, url));
+                let url = attribute(value, "URI").map(&mut address).transpose()?;
                 let range = attribute(value, "BYTERANGE").and_then(range);
                 let range = range.map(|(from, len)| (if from == u64::MAX { 0 } else { from }, len));
-                map = url.map(|url| Part { url, range });
+                map = url.map(|url| Arc::new(Part { url, range }));
             }
             "EXT-X-KEY" if attribute(value, "METHOD") != Some("NONE") => {
                 return Err(Error::Unsupported("an encrypted playlist".into()));

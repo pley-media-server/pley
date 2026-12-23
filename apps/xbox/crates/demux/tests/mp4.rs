@@ -135,6 +135,23 @@ fn fragments() {
     }
 }
 
+/// A fragment that says its samples last longer than numbers go.
+#[test]
+fn a_length_no_one_can_show() {
+    let mut data = read("fmp4-bare.mp4");
+    let moof = data.windows(4).rposition(|w| w == b"moof").unwrap();
+    let find = |data: &[u8], name: &[u8]| moof + data[moof..].windows(4).position(|w| w == name).unwrap();
+    let (tfhd, trun) = (find(&data, b"tfhd"), find(&data, b"trun"));
+    assert_eq!(data[tfhd + 7] & 8, 8, "it says how long its samples last");
+    data[tfhd + 12..tfhd + 16].fill(0xFF);
+    // As many as a number holds, and nothing said of each.
+    data[trun + 6] = 0;
+    data[trun + 8..trun + 12].fill(0xFF);
+    let server = Arc::new(Server::with("a", data));
+    let demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
+    assert_eq!(demuxer.info().duration, None);
+}
+
 #[test]
 fn seeking() {
     for name in ["mp4-h264.mp4", "fmp4-sidx.mp4", "fmp4-mfra.mp4", "fmp4-bare.mp4"] {

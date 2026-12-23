@@ -11,7 +11,7 @@ use crate::bits::{Bytes, be32};
 use crate::reading::{Container, Tracks};
 use crate::source::{MAX_SAMPLE, Reader};
 use crate::track::Said;
-use crate::{AudioCodec, Error, Result, SECOND, Ticks, Track, search};
+use crate::{AudioCodec, Error, FAR, Result, SECOND, Ticks, Track, search};
 
 /// The index of a day of video with many tracks.
 const MAX_MOVIE: u64 = 256 << 20;
@@ -19,8 +19,10 @@ const MAX_MOVIE: u64 = 256 << 20;
 const MAX_FRAGMENT: u64 = 16 << 20;
 /// Where a file in fragments holds its last: the length of a file that doesn't say it.
 const TAIL: u64 = 8 << 20;
-/// More samples in one fragment than any holds.
-const MAX_SAMPLES: usize = 1 << 20;
+/// More samples in one fragment than any holds, and those that are kept: of sound that is plain
+/// numbers many are read as one.
+const MAX_SAMPLES: usize = 1 << 22;
+const MAX_PIECES: usize = 1 << 20;
 /// An encoder's padding is a few frames at most.
 const PADDING: Ticks = SECOND / 4;
 /// How far apart in time tracks may come out when the file has them so: past that, the one that
@@ -277,6 +279,7 @@ impl Movie {
         pieces.clear();
         // Where a track fragment without a place of its own goes on.
         let mut end = at;
+        let mut samples = 0;
         for (_, traf) in boxes(moof).filter(|(name, _)| *name == b"traf") {
             let tfhd = find(traf, b"tfhd").ok_or_else(damaged)?;
             let mut b = Bytes::new(tfhd);
@@ -317,7 +320,9 @@ impl Movie {
                     end = base.checked_add_signed(i64::from(offset)).ok_or_else(damaged)?;
                 }
                 let first = if flags & 4 != 0 { Some(b.u32().ok_or_else(damaged)?) } else { None };
-                if count > MAX_SAMPLES {
+                // They may take no bytes of the fragment: a number is all there is of them.
+                samples = count.saturating_add(samples);
+                if samples > MAX_SAMPLES {
                     return Err(damaged());
                 }
                 for sample in 0..count {
@@ -329,7 +334,9 @@ impl Movie {
                     let own = first.filter(|_| sample == 0).unwrap_or(own);
                     // Neither said not to be a keyframe, nor to depend on others.
                     let key = !self.lanes[n].video || own & 0x0101_0000 == 0;
+                    let room = pieces.len() < MAX_PIECES;
                     match pieces.last_mut() {
+                        _ if size == 0 => {}
                         // Sound that is plain numbers, a frame at a time.
                         Some(last)
                             if self.lanes[n].frame == Some(size)
@@ -340,7 +347,8 @@ impl Movie {
                             last.size += size;
                             last.length = last.length.saturating_add(length);
                         }
-                        _ => pieces.push(Piece { lane: n, offset: end, size, dts, shown, length, key }),
+                        _ if room => pieces.push(Piece { lane: n, offset: end, size, dts, shown, length, key }),
+                        _ => return Err(damaged()),
                     }
                     end = end.saturating_add(u64::from(size));
                     dts = dts.saturating_add(i64::from(length));
@@ -361,20 +369,19 @@ impl Movie {
             let flags = be32(tfhd, 0).unwrap_or(0);
             let at = 8 + if flags & 1 != 0 { 8 } else { 0 } + if flags & 2 != 0 { 4 } else { 0 };
             let usual = be32(tfhd, at).filter(|_| flags & 8 != 0).unwrap_or(lane.defaults.length);
-            let mut length = 0;
+            let mut length = 0i64;
             for (_, trun) in boxes(traf).filter(|(name, _)| *name == b"trun") {
                 let (flags, count) = (be32(trun, 0).unwrap_or(0), be32(trun, 4).unwrap_or(0));
                 let each = 4 * (flags >> 8 & 15).count_ones() as usize;
-                if flags & 0x100 == 0 {
-                    length += i64::from(count) * i64::from(usual);
+                let more = if flags & 0x100 == 0 {
+                    // As many as are read of a fragment.
+                    i64::from(count.min(MAX_SAMPLES as u32)) * i64::from(usual)
                 } else {
                     let entries = trun.get(8 + 4 * (flags & 5).count_ones() as usize..).unwrap_or_default();
-                    length += entries
-                        .chunks_exact(each)
-                        .take(count as usize)
-                        .map(|e| be32(e, 0).unwrap_or(0) as i64)
-                        .sum::<i64>();
-                }
+                    let lengths = entries.chunks_exact(each).take(count as usize);
+                    lengths.map(|e| i64::from(be32(e, 0).unwrap_or(0))).sum()
+                };
+                length = length.saturating_add(more);
             }
             if lane.video {
                 // Shown as much later than decoded as its edit list makes up for.
@@ -627,9 +634,9 @@ impl Mp4 {
         reader.seek(len.saturating_sub(TAIL).max(self.first));
         let mut last = None;
         while let Ok(Some((_, time, moof))) = self.next_fragment(&mut reader, len) {
-            last = Some(time + self.movie.fragment_length(&moof));
+            last = Some(time.saturating_add(self.movie.fragment_length(&moof)));
         }
-        last
+        last.filter(|end| *end < FAR)
     }
 
     /// The next fragment from where `reader` stands on: where it starts, its time, and its index.

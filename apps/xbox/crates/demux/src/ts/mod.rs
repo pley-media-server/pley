@@ -25,6 +25,9 @@ const MAX_START: u64 = 16 << 20;
 const MAX_JOINING: u64 = 48 << 20;
 /// How much of the end is read for the last time.
 const TAIL: u64 = 1 << 20;
+/// The most held until it is known where the timeline starts: seconds of a rich channel, or a clock
+/// that stands still.
+const MAX_HELD: usize = 16 << 20;
 /// How far back from a time a keyframe is looked for first.
 const BEFORE: Ticks = 2 * SECOND;
 
@@ -223,6 +226,33 @@ pub(crate) enum Start {
     At(Ticks),
 }
 
+/// Packets held until it is known where the timeline starts.
+#[derive(Default)]
+struct Held {
+    packets: Vec<Packet>,
+    /// About how much memory they take.
+    size: usize,
+    /// The first time of all, and the streams they are of.
+    first: Option<i64>,
+    ids: Vec<u32>,
+}
+
+impl Held {
+    fn push(&mut self, packet: Packet) {
+        self.size += packet.data.len() + 256;
+        self.first = Some(self.first.map_or(packet.pts, |first| least(first, packet.pts)));
+        if !self.ids.contains(&packet.id) {
+            self.ids.push(packet.id);
+        }
+        self.packets.push(packet);
+    }
+}
+
+/// The earlier of two times by a clock that may wrap between them.
+fn least(a: i64, b: i64) -> i64 {
+    if (b - a).rem_euclid(WRAP) > WRAP / 2 { b } else { a }
+}
+
 /// Packets on their way through the parser onto the timeline and to the tracks.
 pub(crate) struct Feed {
     pub parser: Parser,
@@ -230,18 +260,18 @@ pub(crate) struct Feed {
     start: Start,
     /// The time by the streams' clock that is 0 here. Until it is known, what was read is held.
     pub base: Option<i64>,
-    held: Vec<Packet>,
+    held: Held,
 }
 
 impl Feed {
     pub fn new(parser: Parser, start: Start) -> Feed {
-        Feed { parser, timeline: Timeline::default(), start, base: None, held: Vec::new() }
+        Feed { parser, timeline: Timeline::default(), start, base: None, held: Held::default() }
     }
 
     /// Forgets what isn't passed on yet: what comes next is from another place.
     pub fn reset(&mut self) {
         self.parser.reset();
-        self.held.clear();
+        self.held = Held::default();
     }
 
     /// Reads on; false at the end, when everything there was has been passed on.
@@ -280,7 +310,7 @@ impl Feed {
                     }
                 }
                 event => {
-                    if matches!(event, Event::Streams(_)) && !self.held.is_empty() {
+                    if matches!(event, Event::Streams(_)) {
                         self.settle(tracks);
                     }
                     pass(event, &mut self.timeline, tracks);
@@ -291,15 +321,11 @@ impl Feed {
 
     /// Settles where the timeline starts, and passes on what was held.
     fn settle(&mut self, tracks: &mut Tracks) {
-        if self.base.is_some() || self.held.is_empty() {
-            return;
-        }
+        let (Some(first), None) = (self.held.first, self.base) else { return };
+        let held = std::mem::take(&mut self.held).packets;
         let joins = matches!(self.start, Start::Keyframe(_)) && self.parser.has_video();
-        let firsts = self.held.iter().filter(|p| !joins || p.video && p.keyframe);
-        let all = self.held.iter();
-        // The smallest, by a clock that may wrap between them.
-        let least = |a: i64, b: i64| if (b - a).rem_euclid(WRAP) > WRAP / 2 { b } else { a };
-        let mut base = firsts.map(|p| p.pts).reduce(least).or_else(|| all.map(|p| p.pts).reduce(least)).unwrap_or(0);
+        let keyframes = held.iter().filter(|p| joins && p.video && p.keyframe);
+        let mut base = keyframes.map(|p| p.pts).reduce(least).unwrap_or(first);
         let near = match self.start {
             Start::First => 0,
             Start::Keyframe(time) | Start::At(time) => time,
@@ -317,7 +343,7 @@ impl Feed {
         }
         self.base = Some(base);
         self.timeline = Timeline::new(base, near);
-        for packet in std::mem::take(&mut self.held) {
+        for packet in held {
             pass(Event::Packet(packet), &mut self.timeline, tracks);
         }
     }
@@ -325,14 +351,16 @@ impl Feed {
     /// Whether enough is held to know where the timeline starts: from a channel its first
     /// keyframe, else the first time of every stream.
     fn held_enough(&self) -> bool {
-        let Some(last) = self.held.last() else { return false };
-        let since = |p: &Packet| (last.pts - p.pts + WRAP / 2).rem_euclid(WRAP) - WRAP / 2;
-        let longest = self.held.iter().map(since).max().unwrap_or(0);
+        let (Some(last), Some(first)) = (self.held.packets.last(), self.held.first) else { return false };
+        let longest = (last.pts - first + WRAP / 2).rem_euclid(WRAP) - WRAP / 2;
         let live = matches!(self.start, Start::Keyframe(_));
+        if self.held.size > MAX_HELD {
+            return true;
+        }
         if live && self.parser.has_video() {
             return last.video && last.keyframe || longest > 5 * CLOCK;
         }
-        let known = |pid: u16| self.held.iter().any(|p| p.id == u32::from(pid));
+        let known = |pid: u16| self.held.ids.contains(&u32::from(pid));
         live || longest > CLOCK || self.parser.pids().all(|(pid, _)| known(pid))
     }
 }

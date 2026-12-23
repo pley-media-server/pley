@@ -34,6 +34,8 @@ mod id {
 const MAX_HEADER: u64 = 16 << 20;
 /// Cues of a day of video, every keyframe and subtitle in them.
 const MAX_CUES: u64 = 64 << 20;
+/// The longest beginning of every frame that is believed to be left out: a few bytes are.
+const MAX_STRIPPED: usize = 4 << 10;
 /// How much of a damaged file is searched for the next cluster at once.
 const MAX_SEARCH: u64 = 256 << 20;
 
@@ -561,8 +563,11 @@ impl Mkv {
             }
         }
         if *packing == Packing::Zlib {
+            // All of a block's frames together take no more than one sample may.
+            let mut left = MAX_SAMPLE as usize;
             for frame in &mut frames {
-                *frame = inflate(frame).ok_or_else(damaged)?;
+                *frame = inflate(frame, left).ok_or_else(damaged)?;
+                left = left.saturating_sub(frame.capacity());
             }
         }
         Ok(Some(Block { lane, time: time.saturating_add(i64::from(relative)), keyframe, frames }))
@@ -725,8 +730,8 @@ fn laced(data: &[u8], how: u8) -> Option<Vec<usize>> {
     Some(sizes)
 }
 
-fn inflate(data: &[u8]) -> Option<Vec<u8>> {
-    miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, MAX_SAMPLE as usize).ok()
+fn inflate(data: &[u8], most: usize) -> Option<Vec<u8>> {
+    miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, most).ok()
 }
 
 /// A track as the file describes it.
@@ -1033,7 +1038,10 @@ fn packing(body: &[u8]) -> Option<Packing> {
         if frames {
             found = match find(0x4254).map_or(0, uint) {
                 0 => Packing::Zlib,
-                3 => Packing::Stripped(find(0x4255).unwrap_or_default().to_vec()),
+                3 => {
+                    let stripped = find(0x4255).unwrap_or_default();
+                    Packing::Stripped(Some(stripped).filter(|s| s.len() <= MAX_STRIPPED)?.to_vec())
+                }
                 _ => return None,
             };
         }
@@ -1071,8 +1079,9 @@ mod tests {
     #[test]
     fn frames_are_unpacked() {
         let packed = miniz_oxide::deflate::compress_to_vec_zlib(&[7; 5000], 6);
-        assert_eq!(inflate(&packed), Some(vec![7; 5000]));
-        assert_eq!(inflate(&packed[..8]), None);
+        assert_eq!(inflate(&packed, 5000), Some(vec![7; 5000]));
+        assert_eq!(inflate(&packed, 4999), None, "more than is left of its block");
+        assert_eq!(inflate(&packed[..8], 5000), None);
         let encoding = |inner: &[u8]| {
             let mut body = vec![0x50, 0x34, 0x80 | inner.len() as u8];
             body.extend_from_slice(inner);

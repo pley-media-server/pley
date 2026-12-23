@@ -31,7 +31,7 @@ const LATE: Ticks = SECOND / 2;
 
 /// How segments are read.
 enum Format {
-    Ts(Feed),
+    Ts(Box<Feed>),
     Mp4 {
         movie: Movie,
         fragments: Fragments,
@@ -69,7 +69,7 @@ pub(crate) struct Hls {
     /// The time of the playlist's beginning, which moves on with a channel.
     origin: Ticks,
     format: Option<Format>,
-    map: Option<Part>,
+    map: Option<Arc<Part>>,
     next: u64,
     current: Option<Current>,
     /// What comes next doesn't follow what was read last.
@@ -189,7 +189,7 @@ impl Hls {
     }
 
     /// Starts reading segments of one kind, from `at` on, with what they need before them.
-    fn begin(&mut self, map: Option<Part>, at: Ticks, tracks: &mut Tracks) -> Result<()> {
+    fn begin(&mut self, map: Option<Arc<Part>>, at: Ticks, tracks: &mut Tracks) -> Result<()> {
         let first = self.format.is_none();
         let format = if let Some(map) = &map {
             let mut reader = self.reader(map);
@@ -202,7 +202,7 @@ impl Hls {
             Format::Mp4 { movie, fragments: Fragments::default(), place, now: at }
         } else {
             let start = if self.live { Start::Keyframe(at) } else { Start::At(at) };
-            Format::Ts(Feed::new(Parser::new(false, self.to_81), start))
+            Format::Ts(Box::new(Feed::new(Parser::new(false, self.to_81), start)))
         };
         if !first {
             tracks.wait_for_keyframe();
