@@ -26,6 +26,8 @@ use pley_core::media::{EngineEvent, EngineStats, LoadRequest, MediaKind, PlayerE
 use pley_demux::{Kind, SECOND, Ticks};
 use windows::System::MemoryManager;
 
+pub use formats::decoders;
+
 use clock::Clock;
 use feed::{Feed, Opening, Plan};
 use player::{Ask, Load, Player, Setup, Shared, View};

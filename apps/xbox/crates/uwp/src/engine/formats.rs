@@ -3,6 +3,7 @@
 
 use pley_demux::{AudioCodec, AudioTrack, Dovi, Hdr10, VideoCodec, VideoTrack};
 use windows::Foundation::PropertyValue;
+use windows::Media::Core::{CodecCategory, CodecKind, CodecQuery};
 use windows::Media::MediaProperties::{AudioEncodingProperties, VideoEncodingProperties};
 use windows::core::{GUID, HSTRING, IInspectable, Result};
 
@@ -45,6 +46,13 @@ const fn by_number(number: u32) -> GUID {
     GUID::from_values(number, 0, 0x10, [0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71])
 }
 
+const VP8: GUID = four(b"VP80");
+const VP9: GUID = four(b"VP90");
+const AV1: GUID = four(b"AV01");
+const MPEG2: GUID = GUID::from_u128(0xe06d8026_db46_11cf_b4d1_00805f6cbbea);
+const MPEG4: GUID = four(b"MP4V");
+const VC1: GUID = four(b"WVC1");
+const WMV3: GUID = four(b"WMV3");
 const MP2: GUID = by_number(0x50);
 const DTS: GUID = by_number(0x08);
 const OPUS: GUID = by_number(0x704F);
@@ -72,12 +80,12 @@ pub fn video(v: &VideoTrack, dolby_vision: bool) -> Result<VideoEncodingProperti
         VideoCodec::H264 => VideoEncodingProperties::CreateH264(),
         VideoCodec::Hevc => VideoEncodingProperties::CreateHevc(),
         VideoCodec::Mpeg2 => VideoEncodingProperties::CreateMpeg2(),
-        VideoCodec::Vp8 => named(four(b"VP80")),
-        VideoCodec::Vp9 => named(four(b"VP90")),
-        VideoCodec::Av1 => named(four(b"AV01")),
-        VideoCodec::Mpeg4 => named(four(b"MP4V")),
-        VideoCodec::Vc1 => named(four(b"WVC1")),
-        VideoCodec::Wmv3 => named(four(b"WMV3")),
+        VideoCodec::Vp8 => named(VP8),
+        VideoCodec::Vp9 => named(VP9),
+        VideoCodec::Av1 => named(AV1),
+        VideoCodec::Mpeg4 => named(MPEG4),
+        VideoCodec::Vc1 => named(VC1),
+        VideoCodec::Wmv3 => named(WMV3),
     }?;
     made.SetWidth(v.width)?;
     made.SetHeight(v.height)?;
@@ -288,4 +296,25 @@ pub fn audio_name(codec: AudioCodec) -> &'static str {
         AudioCodec::Vorbis => "vorbis",
         AudioCodec::Pcm | AudioCodec::PcmFloat => "pcm",
     }
+}
+
+/// The decoders the system has of those not every console has, by the server's names. Asking takes
+/// a moment: for a thread that may wait.
+pub fn decoders() -> Vec<&'static str> {
+    let Ok(query) = CodecQuery::new() else { return Vec::new() };
+    let found = |kind, codec| {
+        query.FindAllAsync(kind, CodecCategory::Decoder, &id(codec)).and_then(|a| a.join()?.Size()).unwrap_or(0) > 0
+    };
+    let video = [
+        (VideoCodec::Vp9, VP9),
+        (VideoCodec::Av1, AV1),
+        (VideoCodec::Mpeg2, MPEG2),
+        (VideoCodec::Mpeg4, MPEG4),
+        (VideoCodec::Vc1, VC1),
+        (VideoCodec::Wmv3, WMV3),
+    ];
+    let audio = [(AudioCodec::Mp2, MP2), (AudioCodec::Opus, OPUS), (AudioCodec::Vorbis, VORBIS)];
+    let video = video.into_iter().filter(|(_, codec)| found(CodecKind::Video, *codec)).map(|(codec, _)| video_name(codec));
+    let audio = audio.into_iter().filter(|(_, codec)| found(CodecKind::Audio, *codec)).map(|(codec, _)| audio_name(codec));
+    video.chain(audio).collect()
 }

@@ -12,6 +12,7 @@
       "lostOnRestart": "Xbox yeniden başlayınca silinir"
     },
     "lines": {
+      "panel": "TV: {{panel}}",
       "tv": "Xbox: {{model}}"
     }
   },

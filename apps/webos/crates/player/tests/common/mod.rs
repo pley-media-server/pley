@@ -142,6 +142,7 @@ pub fn lg() -> ClientCaps {
         ],
         audio_decode: words(&["aac", "ac3", "eac3"]),
         audio_passthrough: words(&["ac3", "eac3"]),
+        audio_convert: None,
         audio_channels: 8,
         subtitle_codecs: words(&["subrip", "hdmv_pgs_subtitle"]),
         audio_track_switching: true,

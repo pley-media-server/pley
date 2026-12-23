@@ -4,6 +4,7 @@
 //! implements.
 
 mod alarm;
+mod caps;
 mod device;
 mod display;
 mod engine;

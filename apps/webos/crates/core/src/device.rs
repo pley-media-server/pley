@@ -688,6 +688,7 @@ pub fn lg_2022_caps(overrides: &CapsOverrides) -> CapsReport {
         ],
         audio_decode: decode.clone(),
         audio_passthrough: passthrough.clone(),
+        audio_convert: None,
         audio_channels: 2,
         subtitle_codecs: strings(&[
             "subrip",

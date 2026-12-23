@@ -4,7 +4,7 @@
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -27,8 +27,9 @@ use windows::Win32::Gaming::{
 };
 use windows::core::Result;
 
+use crate::caps::{Facts, xbox_caps};
 use crate::display::Display;
-use crate::engine::Engines;
+use crate::engine::{self, Engines};
 use crate::narrator::Narrator;
 use crate::window::{BackLeaves, XboxWindow};
 
@@ -99,6 +100,10 @@ struct Inner {
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     network: Address,
     display: Display,
+    /// The window's pixels.
+    screen: (u32, u32),
+    /// What the system decodes, once asked.
+    decoders: OnceLock<Vec<&'static str>>,
     engines: Engines,
     waker: Waker,
 }
@@ -176,6 +181,8 @@ impl XboxDevice {
                 subscribers: Mutex::new(Vec::new()),
                 network: Address::default(),
                 display,
+                screen: window.surface_size(),
+                decoders: OnceLock::new(),
                 engines,
                 waker: window.waker(),
             }),
@@ -234,8 +241,19 @@ impl Device for XboxDevice {
         self.inner.console.tier()
     }
 
-    fn caps(&self, _overrides: &CapsOverrides) -> CapsReport {
-        CapsReport::default()
+    fn caps(&self, overrides: &CapsOverrides) -> CapsReport {
+        let inner = &self.inner;
+        inner.engines.set_dolby_vision(!overrides.without_dolby_vision);
+        let facts = Facts {
+            console: inner.console,
+            model: inner.info.model.clone(),
+            system: inner.info.os.clone(),
+            tier: inner.console.tier(),
+            modes: inner.display.modes(),
+            screen: inner.screen,
+            decoders: inner.decoders.get_or_init(engine::decoders).clone(),
+        };
+        xbox_caps(&facts, overrides)
     }
 
     fn local_ipv4(&self) -> Option<Ipv4Addr> {
