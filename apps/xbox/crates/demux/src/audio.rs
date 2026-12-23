@@ -706,26 +706,14 @@ pub(crate) struct Vorbis {
 }
 
 impl Vorbis {
-    /// From the three headers in Xiph lacing.
+    /// From the three headers as [`vorbis_headers`] takes them.
     pub fn new(headers: &[u8]) -> Option<Vorbis> {
-        let (&count, mut at) = (headers.first()?, 1);
-        let mut size = || {
-            let mut size = 0;
-            loop {
-                let byte = *headers.get(at)?;
-                at += 1;
-                size += usize::from(byte);
-                if byte < 255 {
-                    return Some(size);
-                }
-            }
-        };
-        let (first, second) = (size()?, size()?);
-        let sizes = *headers.get(at + 28)?;
+        let [info, _, setup] = vorbis_headers(headers)?;
+        let sizes = *info.get(28)?;
         let blocks = [1 << (sizes & 15), 1 << (sizes >> 4)];
-        let long = vorbis_modes(headers.get(at + first + second..)?)?;
+        let long = vorbis_modes(setup)?;
         let bits = (long.len() - 1).checked_ilog2().map_or(0, |n| n + 1);
-        (count == 2).then_some(Vorbis { blocks, long, bits, before: None })
+        Some(Vorbis { blocks, long, bits, before: None })
     }
 
     /// The samples a packet adds: the first one after a gap none, since it only prepares the next.
@@ -739,6 +727,22 @@ impl Vorbis {
     pub fn after_gap(&mut self) {
         self.before = None;
     }
+}
+
+/// Vorbis' three headers, which Matroska keeps one behind the other with the sizes of the first
+/// two before them: as many bytes of 255 as fit in one, and the rest.
+pub(crate) fn vorbis_headers(data: &[u8]) -> Option<[&[u8]; 3]> {
+    let (2, mut rest) = data.split_first().map(|(count, rest)| (*count, rest))? else { return None };
+    let mut size = || {
+        let more = rest.iter().position(|byte| *byte < 255)?;
+        let size = more * 255 + usize::from(rest[more]);
+        rest = &rest[more + 1..];
+        Some(size)
+    };
+    let (first, second) = (size()?, size()?);
+    let (first, rest) = rest.split_at_checked(first)?;
+    let (second, third) = rest.split_at_checked(second)?;
+    Some([first, second, third])
 }
 
 /// Which modes of Vorbis' third header are of long blocks. They come last in it, after tables

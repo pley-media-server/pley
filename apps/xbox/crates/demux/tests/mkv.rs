@@ -208,6 +208,25 @@ fn file(data: Vec<u8>) -> Box<dyn Demuxer> {
 }
 
 /// Several frames in one block, their lengths written in each of the ways there are.
+/// Vorbis' second header, with its tags, is often longer than a byte says.
+#[test]
+fn vorbis_with_long_tags() {
+    let (track, samples) = frames("mkv-sounds.mka", 11, 8);
+    let header = &track.header;
+    let (first, second) = (usize::from(header[1]), usize::from(header[2]));
+    assert!(header[0] == 2 && second < 255);
+    let tags = [&header[3 + first..3 + first + second], &[0; 700]].concat();
+    let sizes = [&[2, first as u8][..], &vec![255; tags.len() / 255], &[(tags.len() % 255) as u8]].concat();
+    let private = [&sizes, &header[3..3 + first], &tags, &header[3 + first + second..]].concat();
+    let entry = vec![element(0x83, &[2]), element(0x86, b"A_VORBIS"), element(0x63A2, &private)];
+    let blocks = samples.iter().map(|s| element(0xA3, &block(1, 0, 0x80, &s.data))).collect();
+    let mut demuxer = file(matroska(&[entry], &[(0, blocks)]));
+    let info = demuxer.info().clone();
+    let (_, found) = audios(&info)[0];
+    assert_eq!((found.codec, found.sample_rate, found.channels), (AudioCodec::Vorbis, 48_000, 2));
+    assert_eq!(all(&mut *demuxer).len(), 8);
+}
+
 #[test]
 fn frames_laced_into_blocks() {
     let (_, frames) = frames("mkv-sounds.mka", 2, 8);

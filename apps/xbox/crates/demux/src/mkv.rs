@@ -999,8 +999,8 @@ impl Entry {
             }
             AudioCodec::Vorbis => {
                 track.header = private.to_vec();
-                let first = *private.get(1)? as usize;
-                let (channels, rate) = audio::vorbis_info(private.get(3..3 + first)?)?;
+                let [info, ..] = audio::vorbis_headers(private)?;
+                let (channels, rate) = audio::vorbis_info(info)?;
                 (track.sample_rate, track.channels) = (rate, channels);
             }
             AudioCodec::Alac => {
