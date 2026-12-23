@@ -1583,6 +1583,11 @@ impl PlaybackController {
         let video = video_stream_of(file);
         let transcode = info.method == PlaybackMethod::Transcode;
         let detail_duration = self.item.as_ref().and_then(|d| d.duration_ms);
+        let duration_hint_ms = if info.duration_ms > 0 {
+            Some(info.duration_ms as u64)
+        } else {
+            file.and_then(|f| f.duration_ms).or(detail_duration).map(|d| d.max(0) as u64)
+        };
         LoadRequest {
             url: self.env.server.url(&info.url),
             kind: if info.hls { MediaKind::Hls } else { MediaKind::File },
@@ -1605,13 +1610,9 @@ impl PlaybackController {
             audio: audio
                 .filter(|_| !info.audio_converted)
                 .map(|a| AudioFacts { codec: a.codec.clone(), channels: a.channels.map(|c| c.max(0) as u32) }),
-            duration_hint_ms: if info.duration_ms > 0 {
-                Some(info.duration_ms as u64)
-            } else {
-                file.and_then(|f| f.duration_ms).or(detail_duration).map(|d| d.max(0) as u64)
-            },
+            duration_hint_ms,
             autoplay: self.want_play,
-            match_frame_rate: true,
+            match_frame_rate: self.env.frame_rate.follows(duration_hint_ms),
         }
     }
 

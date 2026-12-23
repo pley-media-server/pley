@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use common::{Heard, TestApp, device, fixtures, http, registry, sign_in, store};
-use pley_core::store::snapshot_keys;
+use pley_core::store::{PassthroughChoice, PassthroughFormat, Settings, snapshot_keys};
 use pley_fixtures::{Mode, ServerEvent, ids};
 use pley_shell::{AppEvent, Load, OFFLINE_ASK, OFFLINE_NOTICE, Resource, Route};
 
@@ -161,6 +161,23 @@ fn signing_out_forgets_the_sign_in_and_what_was_saved() {
     assert!(app.state.me().is_none() && app.state.home().is_none());
     let url = server.url().to_string();
     assert_eq!(app.state.start_route(), Route::Link { server: url });
+}
+
+#[test]
+fn a_setting_the_capabilities_depend_on_has_them_reported_again() {
+    let server = fixtures();
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let mut app = signed_in_app(&server, &heard);
+    let changes: [fn(&mut Settings); 2] =
+        [|s| s.without_dolby_vision = true, |s| s.passthrough.set(PassthroughFormat::Dts, PassthroughChoice::Off)];
+    for change in changes {
+        app.state.probe_caps(false);
+        app.settle();
+        app.state.update_settings(|s| s.reduce_motion = !s.reduce_motion);
+        assert!(app.state.caps().is_some(), "another setting forgot the report");
+        app.state.update_settings(change);
+        assert!(app.state.caps().is_none(), "the report from before the change is still used");
+    }
 }
 
 #[test]

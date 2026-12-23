@@ -6,8 +6,8 @@ use pley_base::Icon;
 use pley_core::model::{QUALITY_PRESETS, SubtitleMode, TrackDefaults, quality_preset};
 use pley_core::requests::tmdb_notice;
 use pley_core::store::{
-    PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont, SubtitlePosition, SubtitleSize,
-    ThemePick,
+    FrameRateMatching, PassthroughChoice, PassthroughFormat, Settings, SubtitleBackground, SubtitleFont,
+    SubtitlePosition, SubtitleSize, ThemePick,
 };
 use pley_i18n::{DateForm, DateFormat, Language, TimeFormat, t};
 use pley_shell::SettingsSection;
@@ -27,19 +27,43 @@ pub const LANGUAGES: [&str; 34] = [
 pub const SUBTITLE_MODES: [SubtitleMode; 4] =
     [SubtitleMode::Off, SubtitleMode::Forced, SubtitleMode::Foreign, SubtitleMode::Always];
 
-/// The passthrough switches LG offers (the TV app's Audio category): the TV's own pipeline always
-/// passes Dolby Digital, Dolby Digital Plus and Atmos through, so only these two are choices.
-pub const PASSTHROUGH_SWITCHES: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
+/// Whether the formats offered are switches, on or as the TV says, rather than Android's three
+/// choices each: where the device always passes Dolby Digital, Dolby Digital Plus and Atmos through
+/// itself (LG's pipeline), so only what the receiver takes besides is asked.
+fn passthrough_switches(formats: &[PassthroughFormat]) -> bool {
+    !formats.contains(&PassthroughFormat::Ac3)
+}
 
 /// A passthrough switch's label and the line under it.
 pub fn passthrough_words(format: PassthroughFormat) -> (&'static str, &'static str) {
     match format {
         PassthroughFormat::TrueHd => (t!("settings.audio.trueHd"), t!("settings.audio.trueHdHint")),
         PassthroughFormat::Dts => (t!("settings.audio.dts"), t!("settings.audio.dtsHint")),
-        // Never a switch here: the TV passes the others through itself.
+        // Never a switch: the TV passes the others through itself.
         other => (other.label(), ""),
     }
 }
+
+/// What a passthrough choice does, under its label in the panel.
+fn passthrough_hint(choice: PassthroughChoice) -> &'static str {
+    match choice {
+        PassthroughChoice::Auto => t!("settings.audio.autoHint"),
+        PassthroughChoice::On => t!("settings.audio.onHint"),
+        PassthroughChoice::Off => t!("settings.audio.offHint"),
+    }
+}
+
+/// When the display follows a video's frame rate, beside the choice's name.
+fn refresh_hint(choice: FrameRateMatching) -> &'static str {
+    match choice {
+        FrameRateMatching::Auto => t!("settings.playback.refresh.autoHint"),
+        FrameRateMatching::Always => t!("settings.playback.refresh.alwaysHint"),
+        FrameRateMatching::Off => t!("settings.playback.refresh.offHint"),
+    }
+}
+
+/// The format's name, the same in every language.
+const DOLBY_VISION: &str = "Dolby Vision";
 
 /// A category's label and icon (`TvSettingsScreen.kt:83-92`; Lucide's `activity` is drawn as
 /// `gauge`, as the TV app does).
@@ -203,6 +227,12 @@ pub struct Facts {
     /// The server's default date and time formats, which Automatic takes where an administrator
     /// set one.
     pub server_formats: (DateFormat, TimeFormat),
+    /// The surround formats the device leaves a choice for.
+    pub passthrough: &'static [PassthroughFormat],
+    /// The display can follow a video's frame rate.
+    pub matches_frame_rate: bool,
+    /// Dolby Vision can be played as HDR10.
+    pub dolby_vision_choice: bool,
 }
 
 /// Who the Profile category's header shows.
@@ -282,6 +312,7 @@ pub enum Toggle {
     AutoplayNext,
     PlaybackDetails,
     Passthrough(PassthroughFormat),
+    DolbyVision,
     ReduceMotion,
 }
 
@@ -292,6 +323,7 @@ impl Toggle {
             Toggle::AutoplayNext => s.autoplay_next,
             Toggle::PlaybackDetails => s.playback_details,
             Toggle::Passthrough(f) => s.passthrough.get(f) == PassthroughChoice::On,
+            Toggle::DolbyVision => !s.without_dolby_vision,
             Toggle::ReduceMotion => s.reduce_motion,
         }
     }
@@ -306,6 +338,7 @@ impl Toggle {
                 let on = s.passthrough.get(f) == PassthroughChoice::On;
                 s.passthrough.set(f, if on { PassthroughChoice::Auto } else { PassthroughChoice::On });
             }
+            Toggle::DolbyVision => s.without_dolby_vision = !s.without_dolby_vision,
             Toggle::ReduceMotion => s.reduce_motion = !s.reduce_motion,
         }
     }
@@ -376,6 +409,19 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
             let q = quality_preset(&f.settings.quality).unwrap_or(&QUALITY_PRESETS[1]);
             let quality = t!("settings.playback.quality");
             row(Row::new(Some(Icon::Gauge), quality, q.label(), RowAction::Choose(Picking::Quality)));
+            if f.matches_frame_rate {
+                let choice = f.settings.match_frame_rate;
+                row(Row::new(
+                    Some(Icon::Monitor),
+                    t!("settings.playback.refresh.label"),
+                    format!("{} · {}", choice.label(), refresh_hint(choice)),
+                    RowAction::Choose(Picking::FrameRate),
+                ));
+            }
+            if f.dolby_vision_choice {
+                let hint = t!("settings.playback.dolbyVisionHint");
+                row(switch(Icon::Film, DOLBY_VISION, hint, Toggle::DolbyVision, f));
+            }
             row(switch(
                 Icon::SkipForward,
                 t!("settings.playback.autoplay"),
@@ -392,10 +438,22 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
             ));
         }
         SettingsSection::Audio => {
-            out.push(Item::Intro(t!("settings.audio.intro").into()));
-            for format in PASSTHROUGH_SWITCHES {
-                let (label, hint) = passthrough_words(format);
-                out.push(Item::Row(switch(Icon::Volume2, label, hint, Toggle::Passthrough(format), f)));
+            let switches = passthrough_switches(f.passthrough);
+            let intro = if switches { t!("settings.audio.intro") } else { t!("settings.audio.introChoices") };
+            out.push(Item::Intro(intro.into()));
+            for &format in f.passthrough {
+                out.push(Item::Row(if switches {
+                    let (label, hint) = passthrough_words(format);
+                    switch(Icon::Volume2, label, hint, Toggle::Passthrough(format), f)
+                } else {
+                    let choice = f.settings.passthrough.get(format).label();
+                    Row::new(
+                        Some(Icon::Volume2),
+                        format.label(),
+                        choice,
+                        RowAction::Choose(Picking::Passthrough(format)),
+                    )
+                }));
             }
         }
         SettingsSection::SubtitlesAndDisplay => {
@@ -599,6 +657,8 @@ pub enum Picking {
     DateFormat,
     TimeFormat,
     Quality,
+    FrameRate,
+    Passthrough(PassthroughFormat),
     Size,
     Background,
     Font,
@@ -618,6 +678,8 @@ pub enum Value {
     DateFormat(DateFormat),
     TimeFormat(TimeFormat),
     Quality(&'static str),
+    FrameRate(FrameRateMatching),
+    Passthrough(PassthroughFormat, PassthroughChoice),
     Size(SubtitleSize),
     Background(SubtitleBackground),
     Font(SubtitleFont),
@@ -637,6 +699,10 @@ pub struct Choice {
 impl Choice {
     fn new(label: impl Into<String>, value: Value) -> Choice {
         Choice { label: label.into(), hint: None, value }
+    }
+
+    fn with_hint(self, hint: &'static str) -> Choice {
+        Choice { hint: Some(hint), ..self }
     }
 }
 
@@ -673,7 +739,7 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
             t!("settings.profile.subtitles"),
             SUBTITLE_MODES
                 .iter()
-                .map(|m| Choice { hint: Some(mode_hint(*m)), ..Choice::new(mode_label(*m), Value::Mode(*m)) })
+                .map(|m| Choice::new(mode_label(*m), Value::Mode(*m)).with_hint(mode_hint(*m)))
                 .collect(),
             Value::Mode(d.subtitle_mode),
         ),
@@ -711,6 +777,22 @@ pub fn panel(p: Picking, f: &Facts, fonts: &[SubtitleFont]) -> Panel {
                 .map(|q| Choice { hint: q.hint(), ..Choice::new(q.label(), Value::Quality(q.id)) })
                 .collect(),
             Value::Quality(quality_preset(&s.quality).map_or("auto", |q| q.id)),
+        ),
+        Picking::FrameRate => (
+            t!("settings.playback.refresh.label"),
+            FrameRateMatching::ALL
+                .into_iter()
+                .map(|v| Choice::new(v.label(), Value::FrameRate(v)).with_hint(refresh_hint(v)))
+                .collect(),
+            Value::FrameRate(s.match_frame_rate),
+        ),
+        Picking::Passthrough(format) => (
+            format.label(),
+            PassthroughChoice::ALL
+                .into_iter()
+                .map(|v| Choice::new(v.label(), Value::Passthrough(format, v)).with_hint(passthrough_hint(v)))
+                .collect(),
+            Value::Passthrough(format, s.passthrough.get(format)),
         ),
         Picking::Size => (
             t!("settings.display.subtitleSize"),
@@ -758,6 +840,8 @@ pub fn defaults_for(picking: Picking, before: &TrackDefaults, value: &Value) -> 
 pub fn apply_setting(s: &mut Settings, value: &Value) -> bool {
     match value {
         Value::Quality(id) => s.quality = (*id).to_string(),
+        Value::FrameRate(v) => s.match_frame_rate = *v,
+        Value::Passthrough(format, v) => s.passthrough.set(*format, *v),
         Value::Size(v) => s.subtitle_size = *v,
         Value::Background(v) => s.subtitle_background = *v,
         Value::Font(v) => s.subtitle_font = *v,
@@ -787,8 +871,15 @@ mod tests {
             can_play: true,
             household: vec![(1, "Alex".into()), (2, "Sam".into()), (3, "Robin".into())],
             server: Some("192.168.1.20:7539".into()),
+            passthrough: &[PassthroughFormat::TrueHd, PassthroughFormat::Dts],
             ..Facts::default()
         }
+    }
+
+    /// The same household on a device that sets the display's frame rate, can leave Dolby Vision
+    /// and sends every surround format.
+    fn on_xbox() -> Facts {
+        Facts { passthrough: &PassthroughFormat::ALL, matches_frame_rate: true, dolby_vision_choice: true, ..alex() }
     }
 
     fn rows(items: &[Item]) -> Vec<&Row> {
@@ -1062,6 +1153,63 @@ mod tests {
         assert_eq!(s.passthrough.get(PassthroughFormat::TrueHd), PassthroughChoice::Auto);
         Toggle::ReduceMotion.flip(&mut s);
         assert!(s.reduce_motion);
+    }
+
+    #[test]
+    fn a_device_that_sends_every_surround_format_asks_about_each_as_android_does() {
+        let mut f = on_xbox();
+        let audio = items(SettingsSection::Audio, &f);
+        assert_eq!(audio[0], Item::Intro("Send surround sound to your TV or receiver, or decode it here.".into()));
+        assert_eq!(
+            labels(&audio),
+            ["Dolby Digital", "Dolby Digital Plus", "Dolby Atmos", "Dolby TrueHD", "DTS", "DTS-HD and DTS:X"]
+        );
+        assert!(rows(&audio).iter().all(|r| r.value == "Auto" && r.end == End::Nothing));
+        assert_eq!(rows(&audio)[3].action, RowAction::Choose(Picking::Passthrough(PassthroughFormat::TrueHd)));
+        let truehd = panel(Picking::Passthrough(PassthroughFormat::TrueHd), &f, &[]);
+        let choices: Vec<_> = truehd.choices.iter().map(|c| (c.label.as_str(), c.hint.unwrap())).collect();
+        assert_eq!(truehd.title, "Dolby TrueHD");
+        assert_eq!(
+            choices,
+            [
+                ("Auto", "As the TV or receiver says it plays"),
+                ("On", "Always pass it through"),
+                ("Off", "Never: Pley converts it")
+            ]
+        );
+        assert_eq!(truehd.current, 0);
+        assert!(apply_setting(&mut f.settings, &truehd.choices[2].value));
+        assert_eq!(f.settings.passthrough.get(PassthroughFormat::TrueHd), PassthroughChoice::Off);
+        assert_eq!(f.settings.passthrough.get(PassthroughFormat::Dts), PassthroughChoice::Auto);
+        assert_eq!(rows(&items(SettingsSection::Audio, &f))[3].value, "Off");
+        assert_eq!(panel(Picking::Passthrough(PassthroughFormat::TrueHd), &f, &[]).current, 2);
+    }
+
+    #[test]
+    fn playback_asks_about_the_display_where_the_device_can_set_it() {
+        let mut f = on_xbox();
+        let playback = items(SettingsSection::Playback, &f);
+        assert_eq!(
+            labels(&playback),
+            [
+                "Quality",
+                "Match the refresh rate",
+                "Dolby Vision",
+                "Play the next episode by itself",
+                "Playback details"
+            ]
+        );
+        assert_eq!(rows(&playback)[1].value, "Auto · For videos 10 minutes or longer");
+        assert_eq!((rows(&playback)[1].icon, rows(&playback)[2].end), (Some(Icon::Monitor), End::Switch(true)));
+        let rate = panel(Picking::FrameRate, &f, &[]);
+        assert_eq!(rate.choices.iter().map(|c| c.label.as_str()).collect::<Vec<_>>(), ["Auto", "Always", "Off"]);
+        assert!(apply_setting(&mut f.settings, &rate.choices[1].value));
+        assert_eq!(f.settings.match_frame_rate, FrameRateMatching::Always);
+        Toggle::DolbyVision.flip(&mut f.settings);
+        assert!(f.settings.without_dolby_vision);
+        let playback = items(SettingsSection::Playback, &f);
+        assert_eq!(rows(&playback)[1].value, "Always · For every video");
+        assert_eq!(rows(&playback)[2].end, End::Switch(false));
     }
 
     #[test]

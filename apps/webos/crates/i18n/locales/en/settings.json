@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Quality",
+    "refresh": {
+      "label": "Match the refresh rate",
+      "auto": "Auto",
+      "autoHint": "For videos 10 minutes or longer",
+      "always": "Always",
+      "alwaysHint": "For every video",
+      "off": "Off",
+      "offHint": "The TV keeps its refresh rate"
+    },
+    "dolbyVisionHint": "When off, it plays as HDR10",
     "autoplay": "Play the next episode by itself",
     "autoplayHint": "After a 10 second countdown",
     "details": "Playback details",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus and Atmos are always passed through. Turn these on if your receiver supports them; otherwise Pley converts them.",
+    "introChoices": "Send surround sound to your TV or receiver, or decode it here.",
     "trueHd": "Pass through Dolby TrueHD",
     "trueHdHint": "Only with a receiver that takes TrueHD from the TV",
     "dts": "Pass through DTS",
-    "dtsHint": "Only with a receiver that takes DTS from the TV"
+    "dtsHint": "Only with a receiver that takes DTS from the TV",
+    "dtsHd": "DTS-HD and DTS:X",
+    "auto": "Auto",
+    "autoHint": "As the TV or receiver says it plays",
+    "on": "On",
+    "onHint": "Always pass it through",
+    "off": "Off",
+    "offHint": "Never: Pley converts it"
   },
   "display": {
     "subtitleSize": "Subtitle size",

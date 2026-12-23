@@ -187,7 +187,7 @@ impl PassthroughFormat {
             PassthroughFormat::Eac3Joc => "Dolby Atmos",
             PassthroughFormat::TrueHd => "Dolby TrueHD",
             PassthroughFormat::Dts => "DTS",
-            PassthroughFormat::DtsHd => "DTS-HD and DTS:X",
+            PassthroughFormat::DtsHd => pley_i18n::t!("settings.audio.dtsHd"),
         }
     }
 }
@@ -208,6 +208,15 @@ pub enum PassthroughChoice {
 impl PassthroughChoice {
     /// In Settings' order.
     pub const ALL: [PassthroughChoice; 3] = [PassthroughChoice::Auto, PassthroughChoice::On, PassthroughChoice::Off];
+
+    /// The name Settings shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            PassthroughChoice::Auto => pley_i18n::t!("settings.audio.auto"),
+            PassthroughChoice::On => pley_i18n::t!("settings.audio.on"),
+            PassthroughChoice::Off => pley_i18n::t!("settings.audio.off"),
+        }
+    }
 }
 
 /// The passthrough choice of every format.
@@ -249,6 +258,47 @@ impl PassthroughChoices {
     }
 }
 
+/// When the display follows a video's frame rate, where the device can switch it
+/// ([`crate::Device::matches_frame_rate`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FrameRateMatching {
+    /// For videos of 10 minutes or more: a trailer or a clip isn't worth the screen going blank
+    /// while the TV switches.
+    #[default]
+    Auto,
+    Always,
+    Off,
+}
+
+impl FrameRateMatching {
+    /// In Settings' order.
+    pub const ALL: [FrameRateMatching; 3] =
+        [FrameRateMatching::Auto, FrameRateMatching::Always, FrameRateMatching::Off];
+
+    /// The shortest video Auto switches for.
+    pub const AUTO_FROM_MS: u64 = 10 * 60 * 1000;
+
+    /// Whether the display follows a video this long; one whose length isn't known counts as
+    /// short.
+    pub fn follows(self, duration_ms: Option<u64>) -> bool {
+        match self {
+            FrameRateMatching::Auto => duration_ms.is_some_and(|d| d >= FrameRateMatching::AUTO_FROM_MS),
+            FrameRateMatching::Always => true,
+            FrameRateMatching::Off => false,
+        }
+    }
+
+    /// The name Settings shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            FrameRateMatching::Auto => pley_i18n::t!("settings.playback.refresh.auto"),
+            FrameRateMatching::Always => pley_i18n::t!("settings.playback.refresh.always"),
+            FrameRateMatching::Off => pley_i18n::t!("settings.playback.refresh.off"),
+        }
+    }
+}
+
 /// A theme and an accent, by their ids in `packages/themes/themes.json`; no accent for the theme's
 /// own. Midnight in its own accent by default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,9 +329,7 @@ pub struct Settings {
     /// Dolby Vision plays as HDR10 where the device lets one choose
     /// ([`crate::Device::dolby_vision_choice`]); feeds the capability report.
     pub without_dolby_vision: bool,
-    /// The display follows a video's frame rate, where the device can switch it
-    /// ([`crate::Device::matches_frame_rate`]).
-    pub match_frame_rate: bool,
+    pub match_frame_rate: FrameRateMatching,
     pub subtitle_size: SubtitleSize,
     pub subtitle_background: SubtitleBackground,
     pub subtitle_font: SubtitleFont,
@@ -312,7 +360,7 @@ impl Default for Settings {
             playback_details: false,
             passthrough: PassthroughChoices::default(),
             without_dolby_vision: false,
-            match_frame_rate: true,
+            match_frame_rate: FrameRateMatching::Auto,
             subtitle_size: SubtitleSize::Normal,
             subtitle_background: SubtitleBackground::None,
             subtitle_font: SubtitleFont::Sans,
@@ -395,6 +443,8 @@ impl Settings {
                 field(p, key, slot);
             }
         }
+        field(map, "without_dolby_vision", &mut s.without_dolby_vision);
+        field(map, "match_frame_rate", &mut s.match_frame_rate);
         field(map, "subtitle_size", &mut s.subtitle_size);
         field(map, "subtitle_background", &mut s.subtitle_background);
         field(map, "subtitle_font", &mut s.subtitle_font);

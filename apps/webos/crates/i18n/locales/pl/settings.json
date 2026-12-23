@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Jakość",
+    "refresh": {
+      "label": "Dopasuj częstotliwość odświeżania",
+      "auto": "Automatycznie",
+      "autoHint": "Dla wideo od 10 minut",
+      "always": "Zawsze",
+      "alwaysHint": "Dla każdego wideo",
+      "off": "Wyłączone",
+      "offHint": "Telewizor zachowuje swoją częstotliwość odświeżania"
+    },
+    "dolbyVisionHint": "Po wyłączeniu odtwarzane jako HDR10",
     "autoplay": "Automatycznie odtwarzaj następny odcinek",
     "autoplayHint": "Po 10-sekundowym odliczaniu",
     "details": "Szczegóły odtwarzania",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus i Atmos są zawsze przesyłane bez zmian. Włącz poniższe opcje, jeśli twój amplituner je obsługuje; w przeciwnym razie Pley je konwertuje.",
+    "introChoices": "Wysyłaj dźwięk przestrzenny do telewizora lub amplitunera albo dekoduj go tutaj.",
     "trueHd": "Przekazuj Dolby TrueHD",
     "trueHdHint": "Tylko z amplitunerem, który przyjmuje TrueHD z telewizora",
     "dts": "Przekazuj DTS",
-    "dtsHint": "Tylko z amplitunerem, który odbiera DTS z telewizora"
+    "dtsHint": "Tylko z amplitunerem, który odbiera DTS z telewizora",
+    "dtsHd": "DTS-HD i DTS:X",
+    "auto": "Automatycznie",
+    "autoHint": "Zgodnie z możliwościami telewizora lub amplitunera",
+    "on": "Włączone",
+    "onHint": "Zawsze przekazuj dalej",
+    "off": "Wyłączone",
+    "offHint": "Nigdy: aplikacja Pley go konwertuje"
   },
   "display": {
     "subtitleSize": "Rozmiar napisów",
