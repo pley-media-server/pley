@@ -22,6 +22,9 @@ describes how they are made.
 
 ### Changed
 
+- A show with more than 12 seasons lists them newest first, Specials last.
+- A show you haven't started, or have watched to its end, opens on the first
+  season listed.
 - The video or channel you were watching opens again where it was if the TV
   closed the app while it was hidden.
 - The Subtitles panel offers size, background, font and position only for
