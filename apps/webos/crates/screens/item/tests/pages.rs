@@ -4,7 +4,7 @@
 mod common;
 
 use common::TestApp;
-use pley_base::Key;
+use pley_base::{Cmd, Key};
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
 use pley_core::store::snapshot_keys;
 use pley_fixtures::{ids, request_titles};
@@ -635,6 +635,53 @@ fn an_episode_page_names_its_show_and_place() {
     }
     app.press(Key::Ok);
     assert!(app.shows("Go to show") && app.shows("Go to season") && app.shows("Your rating"));
+}
+
+#[test]
+fn an_episode_page_marks_its_own_episode_and_ok_on_it_plays_it() {
+    let mut app = TestApp::start();
+    app.open(Route::Item { id: ids::SHOW_S1E2 });
+    assert!(app.until(|a| a.shows("2. Episode 2")));
+    // Its caption is bold and the others' aren't, before focus is on it (the stub shaper's glyphs
+    // name their weight).
+    let weight = |a: &TestApp, caption: &str| {
+        a.list.cmds.iter().find_map(|c| match c {
+            Cmd::Text { layout, .. } if &*layout.text == caption => layout.glyphs.first().map(|g| g.font),
+            _ => None,
+        })
+    };
+    let (own, other) = (weight(&app, "2. Episode 2"), weight(&app, "3. Episode 3"));
+    assert!(own > other && other.is_some(), "the page's own episode isn't marked: {own:?}, {other:?}");
+    // The row opens on it, and OK there plays it, as Play does.
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64)));
+    app.press(Key::Ok);
+    assert!(app.until(|a| played(a).is_some()), "OK on the page's own episode played nothing");
+    assert_eq!(played(&app).map(|r| r.item_id), Some(ids::SHOW_S1E2));
+}
+
+#[test]
+fn another_episode_takes_the_pages_place_so_back_goes_to_the_show() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW);
+    app.press(Key::Down);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(episode(&app, 14, 1)));
+    app.press(Key::Ok);
+    let id = |n| ids::long_show_episode(ids::LONG_SHOW, 14, n);
+    // From the show, an episode opens its page over it; from there, each one the next's place.
+    for n in 1..=3 {
+        assert_eq!(app.route(), Some(&Route::Item { id: id(n) }));
+        assert!(app.until(|a| a.rect(episode(a, 14, n + 1)).is_some()), "episode {n}'s season never came");
+        app.press(Key::Down);
+        assert_eq!(app.focused(), Some(episode(&app, 14, n)));
+        app.press(Key::Right);
+        app.press(Key::Ok);
+    }
+    assert_eq!(app.route(), Some(&Route::Item { id: id(4) }));
+    app.press(Key::Back);
+    assert_eq!(app.route(), Some(&Route::Item { id: ids::LONG_SHOW }));
+    assert_eq!(app.focused(), Some(episode(&app, 14, 1)), "the show didn't come back where it was left");
 }
 
 #[test]

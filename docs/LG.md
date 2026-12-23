@@ -314,6 +314,10 @@ of the libraries only while the banner features titles
   goes down into them, on the episode to watch, and OK held opens the
   season's actions; OK on a tab shows its season. A season's own page has no
   row of posters, so Down from its buttons goes to its episodes.
+- **An episode's page** marks its own episode in its season's row, with the
+  same ring and bold name, and OK on it plays it, as Play does. Another
+  episode's page takes this one's place, so Back goes to the show, where
+  the first was opened from.
 - The two seasons on each side of the one shown have their episodes loaded
   ahead, one at a time, the next season's first, so they show with the
   season. Nothing is loaded ahead while a key is held.

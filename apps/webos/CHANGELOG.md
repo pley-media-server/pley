@@ -19,6 +19,8 @@ describes how they are made.
 - Repeat in Now Playing: the queue, the track, or off.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and
   films play from there, resuming where you stopped.
+- An episode's page marks its own episode among its season's. OK on it plays
+  it, and Back from another episode opened there goes to the show.
 - A show whose seasons have posters of their own shows them as a row of
   posters. OK on one goes down into its episodes, and holding OK opens the
   season's actions.
