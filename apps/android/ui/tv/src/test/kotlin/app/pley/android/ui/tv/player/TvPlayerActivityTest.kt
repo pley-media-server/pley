@@ -116,6 +116,20 @@ class TvPlayerActivityTest {
     }
 
     @Test
+    fun aVideoLeftPausedStaysPausedWhenLeftAgainAsItComesBack() {
+        play(PlayerPhase.Paused)
+        comeBackAfterTheAppEnded()
+        // Home at once: the window pauses with nothing in it yet, and the video is back before it stops.
+        window.pause()
+        graph.signIn(app, hasPin = false)
+        waitUntil { playbacks.isNotEmpty() }
+        window.stop()
+        window.restart().start().resume()
+        waitUntil { playbacks.size == 2 }
+        assertEquals(1, playbacks.last().calls("pause").size)
+    }
+
+    @Test
     fun anAppThatTakesTheSoundAsItOpensDoesNotLeaveItPaused() {
         play()
         window.pause()

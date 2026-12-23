@@ -70,6 +70,16 @@ class PlayerExtrasTest {
     }
 
     @Test
+    fun `held while the TV changes its refresh rate, it isn't saved as paused`() {
+        val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 0))
+        h.settle()
+        h.engine.hold()
+        h.engine.ready()
+        assertEquals(PlayerPhase.Paused, c.state.value.phase)
+        assertFalse(c.saveState().paused)
+    }
+
+    @Test
     fun `left before the server answers, it is saved where it was to start`() {
         val c = h.starting(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 61_000))
         h.scheduler.runCurrent()

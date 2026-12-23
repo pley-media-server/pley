@@ -64,7 +64,7 @@ class TvPlayerActivity : ComponentActivity() {
     /** Where it was when the window went (onStop, or the process was killed). */
     private var saved: SavedPlaybackState? = null
 
-    /** Paused as the person left it ([onPause]). */
+    /** Paused as the person left it ([onPause], [playOn]). */
     private var paused = false
 
     private var session: VideoMediaSession? = null
@@ -159,7 +159,9 @@ class TvPlayerActivity : ComponentActivity() {
         key = restored
         saved = null
         controller = graph.player.services.controller(restored)
-        if (from.paused) controller?.pause()
+        // Said here too: left before it was back, onPause had nothing to ask.
+        paused = from.paused
+        if (paused) controller?.pause()
         return controller
     }
 

@@ -436,7 +436,9 @@ internal fun TvPlayerScreen(
     // Paused from its first picture (left so, and come back to): the controls show, as for any pause here.
     LaunchedEffect(controller) {
         snapshotFlow { phase }.first { it == PlayerPhase.Playing || it == PlayerPhase.Paused }
-        if (phase == PlayerPhase.Paused && !ui.controls && card == null && !pausedByRemote) ui.showControls(PlayerFocus.Scrubber)
+        // Held while the TV changes its refresh rate, a video is about to play: only its saved state tells.
+        val paused = phase == PlayerPhase.Paused && controller.saveState().paused
+        if (paused && !ui.controls && card == null && !pausedByRemote) ui.showControls(PlayerFocus.Scrubber)
     }
     // The controls hide after 5 s without a key, unless paused, a seek waits, or in a panel or the chapters' cards.
     // A seek waiting keeps them until it lands, 5 s after the last key too: they go with it, not 5 s later.

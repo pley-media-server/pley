@@ -169,6 +169,18 @@ class TvPlayerScreenTest {
     }
 
     @Test
+    fun `held while the TV changes its refresh rate, a video opens without the controls`() {
+        val controller = playing { it.copy(phase = PlayerPhase.Preparing) }
+        controller.savedPaused = false
+        show(controller)
+        for (phase in listOf(PlayerPhase.Paused, PlayerPhase.Playing)) {
+            controller.update { it.copy(phase = phase) }
+            compose.waitForIdle()
+            compose.onNodeWithTag(TAG_SCRUBBER).assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun `opened at its end, Up Next has the screen, not the controls`() {
         show(playing { it.copy(phase = PlayerPhase.Paused, upNextCard = UpNextUi(20_002, "Second", "Up next · S1 E2", 10)) })
         focusedOn(TAG_PLAY_NOW)
