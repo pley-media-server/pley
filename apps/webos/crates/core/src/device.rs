@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use pley_base::Fetch;
 use pley_i18n::t;
 
+use crate::drive::{DriveFiles, StdFiles};
 use crate::media::PlayerEngine;
 use crate::model::{ClientCaps, DeviceCaps, DisplayCaps, DolbyVisionDecoder, DynamicRange, HlsCaps, VideoDecoder};
 use crate::store::{PassthroughChoice, PassthroughChoices, PassthroughFormat, Settings};
@@ -336,6 +337,10 @@ pub trait Device: Send + Sync {
     fn drive(&self) -> Option<Drive> {
         None
     }
+    /// The same as the app starts, once the device has looked for one: it may wait a moment.
+    fn drive_at_start(&self) -> Option<Drive> {
+        self.drive()
+    }
     /// How full the drive mounted at `root` is; none when the device won't say. It asks the disk,
     /// so it runs off the main thread.
     fn drive_space(&self, _root: &Path) -> Option<DriveSpace> {
@@ -346,6 +351,10 @@ pub trait Device: Send + Sync {
     /// reads the system's files, so it runs off the main thread.
     fn drive_name(&self, _root: &Path) -> Option<String> {
         None
+    }
+    /// How a drive's folders and files are read.
+    fn drive_files(&self) -> Arc<dyn DriveFiles> {
+        Arc::new(StdFiles)
     }
 }
 
@@ -363,8 +372,12 @@ const DRIVE_FILE_EXTENSIONS: [&str; 17] = [
 /// and the disk and partition (`sda/sda1`, which name devices, not anyone's files) up to the
 /// file's extension, so `/tmp/usb/sda/sda1/Films/Mad%20Max.mkv` logs as
 /// `/tmp/usb/sda/sda1/….mkv`. Without an extension, the rest of the path goes, up to a quote or
-/// the end of the line.
+/// the end of the line. An Xbox's drives have letters: see [`hide_lettered_paths`].
 pub fn hide_drive_paths(text: &str) -> String {
+    hide_lettered_paths(&hide_mounted_paths(text))
+}
+
+fn hide_mounted_paths(text: &str) -> String {
     let marker = format!("{USB_ROOT}/");
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -404,6 +417,38 @@ pub fn hide_drive_paths(text: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The same for a path that starts with a drive's letter: `E:\Films\Mad Max.mkv` logs as
+/// `E:\….mkv`, and so does its `file:` address. Only one that ends in a drive file's extension:
+/// the app's own folders, which the log may name, start with a letter too.
+fn hide_lettered_paths(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(below) = below_letter(rest) {
+        let (before, after) = rest.split_at(below);
+        out.push_str(before);
+        rest = after;
+        // An apostrophe may be in a name; what can't be on Windows ends the path.
+        let span = after.find(['"', '<', '>', '\n']).unwrap_or(after.len());
+        if let Some(end) = extension_at(&after[..span]).filter(|end| *end > 0) {
+            out.push('…');
+            rest = &after[end..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Where a path starts below the first drive letter in `text`: past `E:\` or `E:/`, but not the
+/// `p:/` of `http://`.
+fn below_letter(text: &str) -> Option<usize> {
+    text.match_indices(':').map(|(at, _)| at).find_map(|at| {
+        let mut before = text[..at].chars().rev();
+        let letter = before.next().is_some_and(|c| c.is_ascii_alphabetic())
+            && before.next().is_none_or(|c| !c.is_alphanumeric());
+        (letter && text[at + 1..].starts_with(['\\', '/'])).then_some(at + 2)
+    })
 }
 
 /// A disk or partition as the kernel names it: `sda`, `sdb1`.
@@ -978,5 +1023,17 @@ mod tests {
             "/tmp/usb/….mkv and /tmp/usb/sda/sda1/….ts"
         );
         assert_eq!(hide("nothing here"), "nothing here");
+    }
+
+    #[test]
+    fn nor_do_those_of_a_drive_with_a_letter() {
+        let hide = hide_drive_paths;
+        assert_eq!(hide(r"open E:\Films\Ocean's 8.en.mkv: gone"), r"open E:\….mkv: gone");
+        assert_eq!(hide("load file:///E:/Films/Mad%20Max.MKV (direct)"), "load file:///E:/….MKV (direct)");
+        assert_eq!(hide(r#"{"a":"F:\x\y.srt","b":"E:\z.webm"}"#), r#"{"a":"F:\….srt","b":"E:\….webm"}"#);
+        // The app's own folders and a server's address stay.
+        for line in [r"log: C:\Users\tv\LocalState\logs", "GET http://tv.test:7539/api/x", "at 10:/ E:"] {
+            assert_eq!(hide(line), line);
+        }
     }
 }

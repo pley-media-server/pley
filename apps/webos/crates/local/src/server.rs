@@ -14,7 +14,6 @@
 //! (<https://www.webosbrew.org/pages/native-development.html>).
 
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -31,7 +30,7 @@ use pley_core::model::{
     ServerInfo, SessionStatus, SpeedSample, StreamChoice, StreamKind, SubtitleResult, SubtitleTrack, TrickplayInfo,
     UserState, WatchRequest,
 };
-use pley_core::{ApiError, CapsReport, Store};
+use pley_core::{ApiError, CapsReport, DriveFiles, Store};
 use pley_player::env::CapsProbe;
 use pley_player::server::{PlayerServer, SubtitleAnswer};
 use pley_subs::{PictureSample, PictureTrack};
@@ -135,6 +134,7 @@ impl Extraction {
 pub struct LocalServer {
     file: PathBuf,
     root: PathBuf,
+    files: Arc<dyn DriveFiles>,
     store: Store,
     caps: CapsProbe,
     described: OnceLock<Described>,
@@ -145,12 +145,20 @@ pub struct LocalServer {
 }
 
 impl LocalServer {
-    /// The server for `file`, on the drive mounted at `drive_root`; where it
-    /// stopped is kept in `store`. Nothing is read before it is asked for.
-    pub fn new(file: PathBuf, drive_root: PathBuf, store: Store, caps: CapsProbe) -> LocalServer {
+    /// The server for `file`, on the drive mounted at `drive_root`, read with
+    /// `files`; where it stopped is kept in `store`. Nothing is read before it
+    /// is asked for.
+    pub fn new(
+        file: PathBuf,
+        drive_root: PathBuf,
+        files: Arc<dyn DriveFiles>,
+        store: Store,
+        caps: CapsProbe,
+    ) -> LocalServer {
         LocalServer {
             file,
             root: drive_root,
+            files,
             store,
             caps,
             described: OnceLock::new(),
@@ -191,11 +199,12 @@ impl LocalServer {
     }
 
     fn describe(&self) -> Described {
-        let size = fs::metadata(&self.file).map_or(0, |m| m.len());
+        let files = &*self.files;
+        let size = files.facts(&self.file).map_or(0, |f| f.size);
         let relative = self.file.strip_prefix(&self.root).unwrap_or(&self.file);
         let id = resume::file_id(relative, size);
         // Matroska's head, else MP4's movie box, whatever the file is called.
-        let facts = FileReader::open(&self.file).ok().and_then(|f| crate::facts(&f));
+        let facts = FileReader::open(files, &self.file).ok().and_then(|f| crate::facts(&f));
         // The file's own subtitles are read out of it through its Cues, which an MP4
         // hasn't: without them, only the files beside it show.
         let mut streams: Vec<_> = facts
@@ -213,9 +222,9 @@ impl LocalServer {
             .unwrap_or_default();
         // Only files on the drive: a subtitle file may be a link to anywhere, or a pipe that a
         // read would wait on for ever.
-        let sidecars: Vec<_> = folder::sidecars_beside(&self.file)
+        let sidecars: Vec<_> = folder::sidecars_beside(files, &self.file)
             .into_iter()
-            .filter(|s| fs::metadata(&s.path).is_ok_and(|m| m.is_file()) && folder::within(&self.root, &s.path))
+            .filter(|s| files.facts(&s.path).is_ok_and(|f| f.file) && files.within(&self.root, &s.path))
             .collect();
         streams.extend(folder::sidecar_streams(&sidecars));
         let video = streams.iter().find(|s| s.kind == StreamKind::Video);
@@ -302,9 +311,10 @@ impl LocalServer {
         }
         let track = facts.tracks.iter().find(|t| t.index == index)?.clone();
         let x = Arc::new(Extraction::new(track, pictures));
-        let (reading, path, cancel) = (x.clone(), self.file.clone(), self.cancel.clone());
+        let (reading, files) = (x.clone(), self.files.clone());
+        let (path, cancel) = (self.file.clone(), self.cancel.clone());
         let spawned = thread::Builder::new().name(format!("pley-subtitles-{index}")).spawn(move || {
-            if let Ok(file) = FileReader::open(&path) {
+            if let Ok(file) = FileReader::open(&*files, &path) {
                 cues::read(&file, &facts, &reading.track, |b| reading.found(b), &cancel);
             }
             reading.finish();
@@ -320,7 +330,7 @@ impl LocalServer {
     fn sidecar(&self, url: &str) -> Option<&Sidecar> {
         let found = self.described().sidecars.iter().find(|s| s.path.to_string_lossy() == url)?;
         // Read only on the drive: a subtitle file may be a link to anywhere.
-        folder::within(&self.root, &found.path).then_some(found)
+        self.files.within(&self.root, &found.path).then_some(found)
     }
 }
 
@@ -405,7 +415,7 @@ impl PlayerServer for LocalServer {
             });
         }
         // Only a video on the drive, not one a link on it leads to elsewhere on the TV.
-        if !folder::within(&self.root, &self.file) {
+        if !self.files.within(&self.root, &self.file) {
             return Err(absent());
         }
         let file = self.described().detail.files.first().ok_or_else(absent)?;
@@ -494,7 +504,7 @@ impl PlayerServer for LocalServer {
             return Ok(SubtitleAnswer { status: 200, body: x.webvtt(), complete });
         }
         let sidecar = self.sidecar(url).ok_or_else(absent)?;
-        let text = folder::read_sidecar(&sidecar.path).map_err(|_| absent())?;
+        let text = folder::read_sidecar(&*self.files, &sidecar.path).map_err(|_| absent())?;
         Ok(SubtitleAnswer { status: 200, body: text.into_bytes(), complete: true })
     }
 

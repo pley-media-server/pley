@@ -211,7 +211,8 @@ fn caps_probe(state: &AppState) -> CapsProbe {
 /// and nothing plays next by itself.
 pub(crate) fn local_player_env(state: &mut AppState, file: PathBuf, root: PathBuf) -> PlayerEnv {
     let caps = caps_probe(state);
-    let server = Arc::new(LocalServer::new(file, root, state.store().clone(), caps.clone()));
+    let files = state.device().drive_files();
+    let server = Arc::new(LocalServer::new(file, root, files, state.store().clone(), caps.clone()));
     let tasks = state.tasks().clone();
     let client_id = state.install_id().to_string();
     let profile = state.profile();
