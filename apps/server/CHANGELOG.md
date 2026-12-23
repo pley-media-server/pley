@@ -11,6 +11,17 @@ describes how they are made.
 
 ### Added
 
+- Pley's apps keep reaching the server away from home over Tailscale: they
+  learn its home and tailnet addresses, and when the one they saved stops
+  answering, move to another where the server proves it is the same one,
+  still signed in. Settings > Network > Tailscale shows what Pley found on
+  this computer's Tailscale, including Tailscale Serve's HTTPS address, and
+  takes an address on the tailnet it can't see for itself.
+
+## [0.1.34] - 2026-12-23
+
+### Added
+
 - Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
   program from the guide, or every new episode of a series. Recordings stay
   under Live TV, in Pley's data folder or a folder you choose (Settings
@@ -22,12 +33,6 @@ describes how they are made.
   and whether watched and old ones are deleted to make room. Anyone who
   records keeps the recordings they want and deletes their own, and a
   series can keep only its latest few.
-- Pley's apps keep reaching the server away from home over Tailscale: they
-  learn its home and tailnet addresses, and when the one they saved stops
-  answering, move to another where the server proves it is the same one,
-  still signed in. Settings > Network > Tailscale shows what Pley found on
-  this computer's Tailscale, including Tailscale Serve's HTTPS address, and
-  takes an address on the tailnet it can't see for itself.
 
 ### Fixed
 
@@ -1764,7 +1769,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
