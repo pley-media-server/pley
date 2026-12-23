@@ -6,6 +6,7 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use pley_core::DriveFiles;
 
@@ -50,6 +51,8 @@ impl ReadAt for Vec<u8> {
 pub struct FileReader {
     file: Mutex<File>,
     size: u64,
+    /// A read failed, as they do once the drive is pulled out.
+    broken: AtomicBool,
 }
 
 impl FileReader {
@@ -57,7 +60,12 @@ impl FileReader {
     pub fn open(files: &dyn DriveFiles, path: &Path) -> io::Result<FileReader> {
         let file = files.open(path)?;
         let size = file.metadata()?.len();
-        Ok(FileReader { file: Mutex::new(file), size })
+        Ok(FileReader { file: Mutex::new(file), size, broken: AtomicBool::new(false) })
+    }
+
+    /// Whether anything asked for couldn't be read.
+    pub fn broken(&self) -> bool {
+        self.broken.load(Ordering::Relaxed)
     }
 }
 
@@ -69,11 +77,11 @@ impl ReadAt for FileReader {
         let count = count.min(READ_MOST) as u64;
         let mut bytes = Vec::with_capacity(count.min(self.size - offset) as usize);
         let mut file = self.file.lock().unwrap_or_else(|e| e.into_inner());
-        if file.seek(SeekFrom::Start(offset)).is_err() {
-            return Vec::new();
-        }
         // A drive pulled out mid-read gives what came before it.
-        let _ = (&mut *file).take(count).read_to_end(&mut bytes);
+        let read = file.seek(SeekFrom::Start(offset)).and_then(|_| (&mut *file).take(count).read_to_end(&mut bytes));
+        if read.is_err() {
+            self.broken.store(true, Ordering::Relaxed);
+        }
         bytes
     }
 

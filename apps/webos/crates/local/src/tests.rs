@@ -906,6 +906,42 @@ fn a_drive_is_read_through_its_devices_own_functions_alone() {
 }
 
 #[test]
+fn a_video_whose_drive_was_out_is_read_whole_once_it_is_back() {
+    let dir = scratch_dir("local-back");
+    let store = Store::open(scratch_dir("local-back-store")).unwrap();
+    std::fs::write(dir.join("Film.en.srt"), "1\n00:00:01,000 --> 00:00:02,000\nBeside\n").unwrap();
+    let server = server_for(&dir, "Film.mkv", subtitled("S_TEXT/UTF8", None, vec![]), &store);
+    let out = dir.with_extension("out");
+    std::fs::rename(&dir, &out).unwrap();
+    assert!(server.item(server::ITEM_ID).is_err() && play(&server, PlaybackMode::Auto).is_err());
+    std::fs::rename(&out, &dir).unwrap();
+    let detail = server.item(server::ITEM_ID).unwrap();
+    assert_eq!((detail.files[0].streams_of(StreamKind::Subtitle).count(), detail.files[0].size > 0), (2, true));
+    assert_eq!(play(&server, PlaybackMode::Auto).unwrap().subtitles.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_track_cut_short_by_the_drive_is_read_again_once_it_is_back() {
+    let dir = scratch_dir("local-cut");
+    let store = Store::open(scratch_dir("local-cut-store")).unwrap();
+    let server = server_for(&dir, "Film.mkv", subtitled("S_TEXT/UTF8", None, vec![]), &store);
+    play(&server, PlaybackMode::Auto).unwrap();
+    let out = dir.with_extension("out");
+    std::fs::rename(&dir, &out).unwrap();
+    // Nothing to read: more is to come, as often as it is asked for.
+    for _ in 0..5 {
+        let answer = server.subtitles("embedded:0", "text/vtt", SECOND).unwrap();
+        assert!(!answer.complete && parse_vtt(&String::from_utf8_lossy(&answer.body)).is_empty());
+    }
+    std::fs::rename(&out, &dir).unwrap();
+    let answer = server.subtitles("embedded:0", "text/vtt", SECOND).unwrap();
+    assert!(answer.complete);
+    assert_eq!(parse_vtt(&String::from_utf8_lossy(&answer.body)).len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_files_own_subtitle_tracks_are_read_out_of_it_for_the_player() {
     let dir = scratch_dir("local-tracks");
     let store = Store::open(scratch_dir("local-tracks-store")).unwrap();
