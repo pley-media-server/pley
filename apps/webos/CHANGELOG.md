@@ -17,6 +17,8 @@ describes how they are made.
 - Home banner, in Settings → Subtitles and display: what to watch next, as
   now, featured titles that take turns, or no banner.
 - Repeat in Now Playing: the queue, the track, or off.
+- Live TV has Recordings, beside Guide and Channels: recorded shows and
+  films play from there, resuming where you stopped.
 
 ### Changed
 
@@ -30,6 +32,11 @@ describes how they are made.
   plays.
 - Music that was playing when the TV closed the app waits in Now Playing,
   paused where it was.
+
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 
 ## [0.1.27] - 2026-12-22
 
