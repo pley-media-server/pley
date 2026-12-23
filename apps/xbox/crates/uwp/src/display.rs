@@ -213,8 +213,6 @@ pub struct Display {
 /// What became of a video's wish.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Matched {
-    /// Who asked, for [`Display::release`].
-    pub holder: u64,
     /// The TV changes modes, and shows nothing for a moment.
     pub switched: bool,
     /// The range the TV is sent now.
@@ -275,18 +273,21 @@ impl Display {
     }
 
     /// Sets the display up for a video, and says to `done` once it is: at once when it stays as it
-    /// is, else from another thread. The video has the display until [`Display::release`].
-    pub fn match_to(&self, wanted: &Wanted, hdr10: Option<&Hdr10>, done: impl FnOnce(Matched) + Send + 'static) {
+    /// is, else from another thread. The video has the display until [`Display::release`] with the
+    /// number this answers.
+    pub fn match_to(&self, wanted: &Wanted, hdr10: Option<&Hdr10>, done: impl FnOnce(Matched) + Send + 'static) -> u64 {
         let mut state = self.inner.state();
         state.holder += 1;
-        let as_it_is = Matched { holder: state.holder, switched: false, range: state.showing };
+        let holder = state.holder;
+        let as_it_is = Matched { switched: false, range: state.showing };
         let found = self.inner.hdmi.as_ref().zip(state.modes.now).and_then(|(hdmi, now)| {
             let at = choose(&state.modes.all, &now, state.showing, wanted)?;
             Some((hdmi, state.modes.all[at], state.listed[at].clone()))
         });
         let Some((hdmi, mode, listed)) = found else {
             drop(state);
-            return done(as_it_is);
+            done(as_it_is);
+            return holder;
         };
         // Even a change refused may go part of the way.
         state.changed = true;
@@ -312,7 +313,7 @@ impl Display {
             } else {
                 log::warn!("the display stays as it was: {made:?}");
             }
-            done(if switched { Matched { switched, range, ..as_it_is } } else { as_it_is });
+            done(if switched { Matched { switched, range } } else { as_it_is });
         })));
         let tell = move |made| {
             let done = done.lock().unwrap_or_else(PoisonError::into_inner).take();
@@ -335,6 +336,7 @@ impl Display {
         if let Err(e) = hdmi.dispatcher.RunAsync(CoreDispatcherPriority::High, &ask) {
             tell(Err(e));
         }
+        holder
     }
 
     /// Gives the display back to the console, unless another video has it since `holder` did.

@@ -885,9 +885,11 @@ impl Room {
         }
         session.stage = Stage::Matching(Instant::now() + SWITCH_LIMIT);
         let (events, serial) = (self.events.clone(), session.load.serial);
-        self.setup.display.match_to(&wanted, video.hdr10.as_ref(), move |matched| {
+        // Its own from here on, for it to be given back even when the video is left before it is
+        // set up.
+        self.holder = Some(self.setup.display.match_to(&wanted, video.hdr10.as_ref(), move |matched| {
             let _ = events.send(Message::Matched(serial, matched));
-        });
+        }));
     }
 
     /// Tells the engine what the source holds.
@@ -934,9 +936,6 @@ impl Room {
         let Some(session) = &mut self.session else { return };
         if session.source.is_some() {
             return;
-        }
-        if session.playing.video.is_some() {
-            self.holder = Some(matched.holder);
         }
         session.from = matched.switched.then(|| Instant::now() + SETTLE);
         session.matched = Some(matched);
