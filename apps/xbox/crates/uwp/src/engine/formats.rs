@@ -314,7 +314,9 @@ pub fn decoders() -> Vec<&'static str> {
         (VideoCodec::Wmv3, WMV3),
     ];
     let audio = [(AudioCodec::Mp2, MP2), (AudioCodec::Opus, OPUS), (AudioCodec::Vorbis, VORBIS)];
-    let video = video.into_iter().filter(|(_, codec)| found(CodecKind::Video, *codec)).map(|(codec, _)| video_name(codec));
-    let audio = audio.into_iter().filter(|(_, codec)| found(CodecKind::Audio, *codec)).map(|(codec, _)| audio_name(codec));
+    let video =
+        video.into_iter().filter(|(_, codec)| found(CodecKind::Video, *codec)).map(|(codec, _)| video_name(codec));
+    let audio =
+        audio.into_iter().filter(|(_, codec)| found(CodecKind::Audio, *codec)).map(|(codec, _)| audio_name(codec));
     video.chain(audio).collect()
 }

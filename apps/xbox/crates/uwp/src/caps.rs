@@ -25,8 +25,19 @@ const SUBTITLES: [&str; 8] =
 
 /// Sounds every console decodes. PCM is handed over as it is.
 const SOUNDS: [&str; 13] = [
-    "aac", "mp3", "ac3", "eac3", "flac", "alac", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le", "pcm_s16be",
-    "pcm_s24be", "pcm_bluray",
+    "aac",
+    "mp3",
+    "ac3",
+    "eac3",
+    "flac",
+    "alac",
+    "pcm_s16le",
+    "pcm_s24le",
+    "pcm_s32le",
+    "pcm_f32le",
+    "pcm_s16be",
+    "pcm_s24be",
+    "pcm_bluray",
 ];
 
 const HD: (i64, i64) = (1920, 1080);
@@ -186,7 +197,10 @@ fn lines(f: &Facts, caps: &ClientCaps) -> Vec<String> {
     out.push(t!("diagnostics.lines.video", decoders = video));
     out.push(t!("diagnostics.lines.audioDecoded", formats = caps.audio_decode.join(", ")));
     let sent = caps.audio_passthrough.join(", ");
-    out.push(t!("diagnostics.lines.sent", formats = if sent.is_empty() { t!("diagnostics.lines.nothing") } else { &sent }));
+    out.push(t!(
+        "diagnostics.lines.sent",
+        formats = if sent.is_empty() { t!("diagnostics.lines.nothing") } else { &sent }
+    ));
     out.push(t!("diagnostics.lines.streams", segments = caps.hls.segments.join(", ")));
     out
 }

@@ -964,7 +964,7 @@ fn range_name(shown: Range) -> &'static str {
 fn fitted(video: &VideoTrack, into: Rect) -> Rect {
     let wide = f64::from(video.width.max(1)) * f64::from(video.par.0.max(1)) / f64::from(video.par.1.max(1));
     let tall = f64::from(video.height.max(1));
-    let aspect = if video.rotation % 180 == 0 { wide / tall } else { tall / wide } as f32;
+    let aspect = if video.rotation.is_multiple_of(180) { wide / tall } else { tall / wide } as f32;
     let (w, h) = if into.w / into.h > aspect { (into.h * aspect, into.h) } else { (into.w, into.w / aspect) };
     // A picture that almost fills the screen fills it: a line of black at its side is seen.
     let (w, h) =
