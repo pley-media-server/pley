@@ -49,6 +49,7 @@ describes how they are made.
   it.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
+- The tabs in Requests stay clear of the screen's edge in Polish.
 
 ## [0.1.27] - 2026-12-22
 
