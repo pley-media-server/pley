@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "Ouvrir le diagnostic",
     "openValue": "Ce que cette TV décode et affiche, et pourquoi",
+    "frameRate": "Afficher la fréquence d’images",
+    "frameRateHint": "En haut pendant que quelque chose bouge : images par seconde, l’image la plus longue et les images en retard",
     "thisTv": "Cette TV",
     "app": "Application",
     "plays": "Ce qu’elle lit",

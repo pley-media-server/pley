@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "Otwórz diagnostykę",
     "openValue": "Co ten telewizor dekoduje i wyświetla, i dlaczego",
+    "frameRate": "Pokazuj liczbę klatek",
+    "frameRateHint": "U góry ekranu, gdy coś się porusza: klatki na sekundę, najdłuższa klatka i spóźnione klatki",
     "thisTv": "Ten telewizor",
     "app": "Aplikacja",
     "plays": "Co odtwarza",

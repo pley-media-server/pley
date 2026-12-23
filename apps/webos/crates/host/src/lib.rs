@@ -10,6 +10,7 @@
 pub mod args;
 #[cfg(feature = "fixtures")]
 pub mod fake;
+mod frame_rate;
 pub mod logger;
 pub mod run;
 mod script;

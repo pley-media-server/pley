@@ -314,6 +314,7 @@ pub enum Toggle {
     Passthrough(PassthroughFormat),
     DolbyVision,
     ReduceMotion,
+    ShowFrameRate,
 }
 
 impl Toggle {
@@ -325,6 +326,7 @@ impl Toggle {
             Toggle::Passthrough(f) => s.passthrough.get(f) == PassthroughChoice::On,
             Toggle::DolbyVision => !s.without_dolby_vision,
             Toggle::ReduceMotion => s.reduce_motion,
+            Toggle::ShowFrameRate => s.show_frame_rate,
         }
     }
 
@@ -340,6 +342,7 @@ impl Toggle {
             }
             Toggle::DolbyVision => s.without_dolby_vision = !s.without_dolby_vision,
             Toggle::ReduceMotion => s.reduce_motion = !s.reduce_motion,
+            Toggle::ShowFrameRate => s.show_frame_rate = !s.show_frame_rate,
         }
     }
 }
@@ -515,6 +518,13 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 RowAction::Open(pley_shell::Route::Diagnostics),
             )
             .chevron());
+            row(switch(
+                Icon::Gauge,
+                t!("settings.diagnostics.frameRate"),
+                t!("settings.diagnostics.frameRateHint"),
+                Toggle::ShowFrameRate,
+                f,
+            ));
             out.push(Item::Facts(f.device.clone()));
         }
         SettingsSection::About => {
@@ -1085,6 +1095,7 @@ mod tests {
         let display = items(SettingsSection::SubtitlesAndDisplay, &f);
         let expected = ["Subtitle size", "Subtitle background", "Subtitle font", "Subtitle position", "Reduce motion"];
         assert_eq!(labels(&display), expected);
+        assert_eq!(labels(&items(SettingsSection::Diagnostics, &f)), ["Open diagnostics", "Show frame rate"]);
         assert_eq!(labels(&items(SettingsSection::Server, &f)), ["192.168.1.20:7539", "Switch server"]);
         let sign_out = items(SettingsSection::SignOut, &f);
         let intro = "Sign this TV out of 192.168.1.20:7539. You'll need a new link code to sign in again.";

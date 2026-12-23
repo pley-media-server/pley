@@ -336,6 +336,8 @@ pub struct Settings {
     pub subtitle_position: SubtitlePosition,
     /// No zooming, sliding or fading: things change in place.
     pub reduce_motion: bool,
+    /// The box that counts frames, at the top while something moves.
+    pub show_frame_rate: bool,
     /// How dates are written, apart from the language: Automatic until one is picked.
     #[serde(with = "date_format_id")]
     pub date_format: DateFormat,
@@ -366,6 +368,7 @@ impl Default for Settings {
             subtitle_font: SubtitleFont::Sans,
             subtitle_position: SubtitlePosition::Bottom,
             reduce_motion: false,
+            show_frame_rate: false,
             date_format: DateFormat::Auto,
             time_format: TimeFormat::Auto,
             themes: BTreeMap::new(),
@@ -450,6 +453,7 @@ impl Settings {
         field(map, "subtitle_font", &mut s.subtitle_font);
         field(map, "subtitle_position", &mut s.subtitle_position);
         field(map, "reduce_motion", &mut s.reduce_motion);
+        field(map, "show_frame_rate", &mut s.show_frame_rate);
         if let Some(f) = map.get("date_format").and_then(Value::as_str).and_then(DateFormat::from_id) {
             s.date_format = f;
         }

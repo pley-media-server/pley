@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "Abrir el diagnóstico",
     "openValue": "Lo que esta TV decodifica y muestra, y por qué",
+    "frameRate": "Mostrar la frecuencia de fotogramas",
+    "frameRateHint": "Arriba mientras algo se mueve: fotogramas por segundo, el fotograma más largo y los fotogramas con retraso",
     "thisTv": "Esta TV",
     "app": "Aplicación",
     "plays": "Lo que reproduce",

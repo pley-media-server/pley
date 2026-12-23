@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "Tanılamayı aç",
     "openValue": "Bu TV’nin neyi çözüp gösterdiği ve nedeni",
+    "frameRate": "Kare hızını göster",
+    "frameRateHint": "Bir şey hareket ederken üstte: saniyedeki kare sayısı, en uzun kare ve geciken kareler",
     "thisTv": "Bu TV",
     "app": "Uygulama",
     "plays": "Neleri oynatıyor",

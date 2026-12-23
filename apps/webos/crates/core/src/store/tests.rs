@@ -158,6 +158,7 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         time_format: pley_i18n::TimeFormat::Hours12,
         without_dolby_vision: true,
         match_frame_rate: FrameRateMatching::Always,
+        show_frame_rate: true,
         ..Settings::default()
     };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
@@ -172,6 +173,7 @@ fn settings_keep_only_what_differs_from_the_defaults() {
             "without_dolby_vision": true,
             "match_frame_rate": "always",
             "subtitle_size": "huge",
+            "show_frame_rate": true,
             "date_format": "dmy-dots",
             "time_format": "12",
             "always_start_as": {"http://nas:7539": 4}

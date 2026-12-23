@@ -906,10 +906,18 @@ For the same facts it is, byte for byte, the report of the earlier web
 app, whose snapshots are its tests. The report rates the TV too: low for
 webOS 4 and sets with less than 1.5 GB of memory, high from webOS 22, mid
 otherwise; the app keeps 64, 128 or 192 MB of pictures on the GPU to
-match. Settings → Diagnostics shows the report's lines, with the
-pipeline's own codec table
+match. Settings → Diagnostics → Open diagnostics shows the report's lines,
+with the pipeline's own codec table
 (`/etc/umediaserver/device_codec_capability_config.json`) when the TV
 lets the app read it.
+
+Settings → Diagnostics → **Show frame rate** puts a small box at the top
+right, over everything: every half second while something moves, how many
+frames a second were drawn, how long the longest took and how many were
+late (over a sixtieth of a second, or shown after a refresh was missed).
+It is green with none late, amber with a few and red with more, and the log
+says the same with the page's name (`crates/host/src/frame_rate.rs`). It
+is off by default, and measures nothing then.
 
 ## Data and logs
 

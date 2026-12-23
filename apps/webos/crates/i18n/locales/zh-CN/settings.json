@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "打开诊断",
     "openValue": "此电视能解码和显示什么，以及原因",
+    "frameRate": "显示帧率",
+    "frameRateHint": "画面变化时显示在顶部：每秒帧数、最长帧和延迟帧",
     "thisTv": "此电视",
     "app": "应用",
     "plays": "支持播放的内容",
