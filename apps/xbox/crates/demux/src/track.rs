@@ -188,7 +188,8 @@ impl Stream {
         let holds = audio::count(length, rate);
         let rounded = audio::count(pts, rate);
         let from = self.next.filter(|next| (next - rounded).abs() <= i64::from(rate / 500)).unwrap_or(rounded);
-        self.next = Some(from + holds);
+        // What only prepares the next frame says nothing of when that starts.
+        self.next = (holds > 0).then_some(from + holds);
         let past = self.end.map_or(0, |end| from + holds - audio::count(end, rate));
         let last = past.max(audio::count(padding, rate)).clamp(0, holds);
         let first = (-from).clamp(0, holds - last);

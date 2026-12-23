@@ -281,9 +281,14 @@ pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
 /// A connection that breaks here and there changes nothing of what is read; a server that
 /// doesn't answer says so, and reading goes on once it does.
 pub fn broken(name: &str) {
-    let whole = all(&mut *play(name));
+    broken_among(name, &|| serving(name));
+}
+
+/// The same of what `serve` makes a server of.
+pub fn broken_among(name: &str, serve: &dyn Fn() -> Arc<Server>) {
+    let whole = all(&mut *open_with(&serve(), name, kind(name), Options::default()).unwrap());
     for each in [1u64, 100, 3_000, 12_345] {
-        let server = serving(name);
+        let server = serve();
         server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
         let mut demuxer = open_with(&server, name, kind(name), Options::default()).unwrap();
         let refused = name.replace("index.m3u8", if name.contains("mp4") { "1.m4s" } else { "1.ts" });

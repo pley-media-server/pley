@@ -891,7 +891,7 @@ impl Container for Mp4 {
             None => {
                 let mut reader = self.readers[0].another();
                 let end = reader.len().unwrap_or(0);
-                search::last_before(self.first..end, self.movie.duration, to, |from, end| {
+                search::last_before(self.first..end, search::NEAR, self.movie.duration, to, |from, end| {
                     reader.seek(from);
                     Ok(self.next_fragment(&mut reader, end)?.map(|(at, time, _)| (at, time)))
                 })?

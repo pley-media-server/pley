@@ -494,10 +494,12 @@ impl Container for Ts {
         let pid = video.or_else(|| self.feed.parser.pids().next().map(|(pid, _)| pid));
         let mut reader = self.reader.another();
         let at = match (pid, reader.len()) {
-            (Some(pid), Some(len)) if from > 0 => search::last_before(first..len, self.duration, from, |from, end| {
-                reader.seek(from);
-                Ok(self.next_time(&mut reader, pid, end)?.map(|(at, _, time)| (at, (time - base) * 1000 / 9)))
-            })?,
+            (Some(pid), Some(len)) if from > 0 => {
+                search::last_before(first..len, search::NEAR, self.duration, from, |from, end| {
+                    reader.seek(from);
+                    Ok(self.next_time(&mut reader, pid, end)?.map(|(at, _, time)| (at, (time - base) * 1000 / 9)))
+                })?
+            }
             _ => first,
         };
         self.reader.seek(at);

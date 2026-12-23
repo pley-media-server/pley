@@ -14,6 +14,7 @@ mod hevc;
 mod hls;
 mod mkv;
 mod mp4;
+mod music;
 mod nal;
 mod picture;
 mod reading;
@@ -255,7 +256,7 @@ pub enum Track {
 /// What an address holds.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MediaInfo {
-    /// `mkv`, `mp4`, `ts`, `hls`.
+    /// `mkv`, `mp4`, `ts`, `hls`; of songs `flac`, `mp3`, `aac`, `ac3`, `dts`, `ogg` or `wav`.
     pub container: &'static str,
     pub duration: Option<Ticks>,
     /// Tracks by the id their samples carry. Those of codecs not read here are left out.
@@ -335,7 +336,8 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
                 let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, false)?;
                 return Ok(Box::new(Reading::open(ts, tracks, options.start)?));
             }
-            Err(Error::Unsupported("no container known here".into()))
+            let song = music::open(reader, options.start)?;
+            song.ok_or_else(|| Error::Unsupported("no container known here".into()))
         }
         Kind::LiveTs => {
             let mut reader = Reader::new(fetch, url, options.read_ahead).endless();

@@ -28,6 +28,11 @@ pub(crate) fn samples(n: u64, rate: u32) -> Ticks {
     if rate == 0 { 0 } else { (u128::from(n) * SECOND as u128 / u128::from(rate)) as Ticks }
 }
 
+/// When sample `n` starts, before 0 too.
+pub(crate) fn time(n: i64, rate: u32) -> Ticks {
+    if rate == 0 { 0 } else { (i128::from(n) * i128::from(SECOND)).div_euclid(i128::from(rate)) as Ticks }
+}
+
 /// How many samples a time holds, to the nearest.
 pub(crate) fn count(ticks: Ticks, rate: u32) -> i64 {
     let doubled = 2 * i128::from(ticks) * i128::from(rate) + i128::from(SECOND);
@@ -723,13 +728,12 @@ impl Vorbis {
         (count == 2).then_some(Vorbis { blocks, long, bits, before: None })
     }
 
-    /// The samples a packet adds. The first one after a gap only prepares the next, and counts as
-    /// if one of its size came before.
+    /// The samples a packet adds: the first one after a gap none, since it only prepares the next.
     pub fn samples(&mut self, packet: &[u8]) -> Option<u32> {
         let first = *packet.first().filter(|b| *b & 1 == 0)?;
         let mode = usize::from(first >> 1 & ((1u16 << self.bits) - 1) as u8);
         let block = self.blocks[usize::from(*self.long.get(mode)?)];
-        Some((self.before.replace(block).unwrap_or(block) + block) / 4)
+        Some(self.before.replace(block).map_or(0, |before| (before + block) / 4))
     }
 
     pub fn after_gap(&mut self) {

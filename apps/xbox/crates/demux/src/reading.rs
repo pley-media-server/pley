@@ -217,6 +217,8 @@ impl Tracks {
                     match to {
                         _ if is_video => *passed += 1,
                         None => self.push(false, sample),
+                        // By itself, sound lands at the first that is of use.
+                        Some(_) if !with_video => {}
                         // As much sound as may lie before a keyframe in the file and still go
                         // with it.
                         Some(_) => {

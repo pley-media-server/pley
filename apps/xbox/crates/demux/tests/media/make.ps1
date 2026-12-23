@@ -96,3 +96,15 @@ Make 'hls-ts/index.m3u8' ($av + $x264 + $aac + $exact + $hls + @('-hls_segment_f
 Make 'hls-fmp4/index.m3u8' (@('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $surround) + $x265 + $exact + $hls +
     @('-c:a', 'eac3', '-b:a', '96k', '-tag:v', 'hvc1', '-hls_segment_type', 'fmp4', '-hls_segment_filename',
         'hls-fmp4/%d.m4s'))
+
+# Songs: an MP3 of even and one of uneven bitrate with LAME's notes, and one without any.
+$song = @('-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100:duration=3.1') + $exact
+Make 'song.flac' ($song + @('-c:a', 'flac', '-ar', '16000'))
+Make 'song.mp3' ($song + @('-c:a', 'libmp3lame', '-b:a', '32k', '-metadata', 'title=Song'))
+Make 'song-uneven.mp3' ($song + @('-c:a', 'libmp3lame', '-q:a', '9'))
+Make 'song-bare.mp3' ($song + @('-c:a', 'libmp3lame', '-b:a', '32k', '-write_xing', '0'))
+Make 'song.aac' ($song + @('-c:a', 'aac', '-b:a', '32k'))
+Make 'song.opus' ($song + @('-c:a', 'libopus', '-b:a', '16k', '-page_duration', '200000'))
+Make 'song.ogg' ($song + @('-c:a', 'libvorbis', '-q:a', '0', '-page_duration', '200000'))
+Make 'song.oga' ($song + @('-c:a', 'flac', '-ar', '8000', '-page_duration', '200000'))
+Make 'song.wav' ($song + @('-c:a', 'pcm_s16le', '-ar', '8000', '-t', '0.5'))

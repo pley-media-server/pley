@@ -358,7 +358,7 @@ impl Mkv {
         let scale = self.scale;
         let of = |time: i64| (i128::from(time) * i128::from(scale) / 100).min(i128::from(i64::MAX)) as Ticks;
         let reader = &mut self.reader;
-        search::last_before(self.first_cluster..end, self.duration, to, |from, end| {
+        search::last_before(self.first_cluster..end, search::NEAR, self.duration, to, |from, end| {
             reader.seek(from);
             Ok(next_cluster(reader, end)?.map(|(at, time)| (at, of(time))))
         })

@@ -4,14 +4,16 @@ use std::ops::Range;
 
 use crate::{Result, Ticks};
 
-/// How close two places are to go on from the first one by reading.
-const NEAR: u64 = 2 << 20;
+/// How close two places of a video are to go on from the first one by reading.
+pub(crate) const NEAR: u64 = 2 << 20;
 
 /// The start of the last unit (a cluster, a fragment, a packet with a time) that starts at or
 /// before `to`, within `places`, whose first unit starts at its start. `first` finds the first
-/// unit from a place on, before another, and its time. `duration` helps guessing.
+/// unit from a place on, before another, and its time. `duration` helps guessing. Two places as
+/// close as `near` are gone through one unit after another.
 pub(crate) fn last_before(
     places: Range<u64>,
+    near: u64,
     duration: Option<Ticks>,
     to: Ticks,
     mut first: impl FnMut(u64, u64) -> Result<Option<(u64, Ticks)>>,
@@ -20,7 +22,7 @@ pub(crate) fn last_before(
     let mut low_time = 0;
     let mut high_time = duration;
     for round in 0..48 {
-        if high.saturating_sub(low) <= NEAR {
+        if high.saturating_sub(low) <= near {
             break;
         }
         let wide = high - low;
@@ -71,7 +73,7 @@ mod tests {
         let end = at;
         for to in [0, 5, 10, 14_999, 25_000, 49_990, 60_000] {
             let mut reads = 0;
-            let found = last_before(100..end, Some(50_000), to, |from, before| {
+            let found = last_before(100..end, 2 << 20, Some(50_000), to, |from, before| {
                 reads += 1;
                 Ok(units.iter().find(|(at, _)| *at >= from && *at < before).copied())
             });
