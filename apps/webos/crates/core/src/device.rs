@@ -152,15 +152,12 @@ impl Announced {
         previous: bool,
     ) {
         let same = self.told.as_ref().is_some_and(|t| {
-            t.title == title
-                && t.subtitle == subtitle
-                && (t.paused, t.next, t.previous) == (paused, next, previous)
+            t.title == title && t.subtitle == subtitle && (t.paused, t.next, t.previous) == (paused, next, previous)
         });
         if same {
             return;
         }
-        let what =
-            NowPlaying { music: false, title: title.into(), subtitle: subtitle.into(), paused, next, previous };
+        let what = NowPlaying { music: false, title: title.into(), subtitle: subtitle.into(), paused, next, previous };
         device.now_playing(Some(&what));
         self.device.get_or_insert_with(|| device.clone());
         self.told = Some(what);

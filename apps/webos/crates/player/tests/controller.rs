@@ -1331,11 +1331,16 @@ fn lg_plays_the_original_on_through_dropped_frames_past_its_first_minute() {
 
 #[test]
 fn automatic_goes_down_and_back_up_where_the_picture_is_kept() {
-    let mut w =
-        automatic_on(|s| s.set_keeps_picture(true), item(hd()), Memory::default(), None, |req| match req.max_bitrate {
+    let mut w = automatic_on(
+        |s| s.set_keeps_picture(true),
+        item(hd()),
+        Memory::default(),
+        None,
+        |req| match req.max_bitrate {
             Some(_) => live_converted(req),
             None => info(|_| ()),
-        });
+        },
+    );
     w.sim.set_download_kbps(Some(10_000.0));
     w.play(4, 0.5);
     w.wait(2_500);
@@ -1354,8 +1359,7 @@ fn automatic_goes_down_and_back_up_where_the_picture_is_kept() {
 
 #[test]
 fn automatic_counts_the_originals_dropped_frames_as_its_own_step_down() {
-    let mut w =
-        automatic_on(|s| s.set_keeps_picture(true), item(file()), Memory::default(), None, converted);
+    let mut w = automatic_on(|s| s.set_keeps_picture(true), item(file()), Memory::default(), None, converted);
     w.frames = Some((0, 0));
     // Past the title's first minute too: the picture is kept.
     w.drop_frames(70, 0);
