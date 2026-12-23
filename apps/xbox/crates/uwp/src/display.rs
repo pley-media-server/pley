@@ -6,21 +6,19 @@
 //! mode asked for as such, and the console's player looks at the mode as it opens a source, so the
 //! mode is set first.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use pley_demux::Hdr10;
 use windows::Foundation::TypedEventHandler;
 use windows::Graphics::Display::Core::{
     HdmiDisplayColorSpace, HdmiDisplayHdr2086Metadata, HdmiDisplayHdrOption, HdmiDisplayInformation, HdmiDisplayMode,
 };
-use windows::UI::Core::{
-    CoreDispatcher, CoreDispatcherPriority, CoreWindow, DispatchedHandler, VisibilityChangedEventArgs,
-};
+use windows::UI::Core::{CoreDispatcher, CoreDispatcherPriority, DispatchedHandler};
 use windows::core::{IInspectable, Result};
 
 /// How far a mode's rate may be from the video's: 23.976 never matches 24.
 const TOLERANCE_HZ: f64 = 0.01;
-/// The fastest mode a video is matched to.
+/// The fastest mode a video plays in: the console plays none in its 120 Hz modes.
 const MAX_HZ: f64 = 60.0;
 /// Shorter videos (trailers, clips) aren't worth a blank screen for their frame rate.
 const MIN_DURATION_MS: u64 = 10 * 60 * 1000;
@@ -59,6 +57,10 @@ impl Mode {
         (self.width, self.height)
     }
 
+    fn plays(&self) -> bool {
+        self.hz <= MAX_HZ + TOLERANCE_HZ
+    }
+
     fn pixels(&self) -> u64 {
         u64::from(self.width) * u64::from(self.height)
     }
@@ -66,7 +68,7 @@ impl Mode {
     /// Which multiple of `fps` it runs at, 1 for the same rate; none when frames would last
     /// unequally long.
     fn multiple_of(&self, fps: f64) -> Option<u32> {
-        if fps <= 1.0 || self.hz > MAX_HZ + TOLERANCE_HZ {
+        if fps <= 1.0 || !self.plays() {
             return None;
         }
         let times = (self.hz / fps).round();
@@ -88,15 +90,16 @@ pub struct Wanted {
 /// mode `now` sending `showing`.
 ///
 /// The resolution stays unless only another one shows the video's range. The rate is the video's
-/// or the lowest multiple of it up to 60 Hz; without one, or for a short video, it stays.
+/// or the lowest multiple of it up to 60 Hz; without one, or for a short video, it stays, unless it
+/// is one no video plays in.
 pub fn choose(modes: &[Mode], now: &Mode, showing: Range, wanted: &Wanted) -> Option<usize> {
     let long = wanted.duration_ms.is_none_or(|ms| ms >= MIN_DURATION_MS);
     let fps = wanted.fps.filter(|_| long);
-    let settled = showing == wanted.range && (wanted.range == Range::Sdr || now.shows(wanted.range));
+    let settled = showing == wanted.range && now.plays() && (wanted.range == Range::Sdr || now.shows(wanted.range));
     if settled && fps.is_none_or(|fps| now.multiple_of(fps).is_some()) {
         return None;
     }
-    let shows = || modes.iter().enumerate().filter(|(_, m)| m.shows(wanted.range));
+    let shows = || modes.iter().enumerate().filter(|(_, m)| m.plays() && m.shows(wanted.range));
     let mut fit: Vec<(usize, &Mode)> = shows().filter(|(_, m)| m.size() == now.size()).collect();
     if fit.is_empty() {
         let nearest = shows().map(|(_, m)| m.pixels().abs_diff(now.pixels())).min()?;
@@ -144,6 +147,8 @@ struct State {
     showing: Range,
     /// A video changed it, and it wasn't given back since.
     changed: bool,
+    /// The console's own mode was asked for, and isn't known to be back.
+    going_back: bool,
     /// The last video that asked: only it gives the display back.
     holder: u64,
 }
@@ -151,6 +156,8 @@ struct State {
 struct Inner {
     hdmi: Option<Hdmi>,
     state: Mutex<State>,
+    /// Told when the TV's modes are others than before.
+    changed: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl Inner {
@@ -158,12 +165,27 @@ impl Inner {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The app is on screen again: the console went back to its own mode for what was there since.
-    fn back(&self) {
-        let mut state = self.state();
-        (state.showing, state.changed) = (Range::Sdr, false);
+    /// Asks for the console's own mode, without waiting for it.
+    fn go_back(self: &Arc<Inner>, mut state: MutexGuard<'_, State>) {
+        let Some(hdmi) = &self.hdmi else { return };
+        (state.showing, state.changed, state.going_back) = (Range::Sdr, false, true);
         drop(state);
-        self.read();
+        let (info, weak) = (hdmi.info.clone(), Arc::downgrade(self));
+        let handler = DispatchedHandler::new(move || {
+            let weak = weak.clone();
+            info.SetDefaultDisplayModeAsync()?.when(move |done| {
+                let Some(inner) = weak.upgrade() else { return };
+                match done {
+                    Ok(()) => inner.state().going_back = false,
+                    Err(e) => log::warn!("the display keeps the video's mode: {e}"),
+                }
+                inner.read();
+            })
+        });
+        // As urgent as a video's own mode, so that the last asked for is the one that stays.
+        if let Err(e) = hdmi.dispatcher.RunAsync(CoreDispatcherPriority::High, &handler) {
+            log::warn!("the display keeps the video's mode: {e}");
+        }
     }
 
     /// Reads the modes anew.
@@ -177,7 +199,12 @@ impl Inner {
         let now = hdmi.info.GetCurrentDisplayMode().and_then(|m| mode(&m)).ok();
         let mut state = self.state();
         state.listed = listed;
+        let others = state.modes.all != all;
         state.modes = Modes { all, now };
+        drop(state);
+        if let Some(tell) = self.changed.get().filter(|_| others) {
+            tell();
+        }
     }
 }
 
@@ -203,7 +230,7 @@ impl Display {
     /// The display of the calling thread's window.
     pub fn new(dispatcher: CoreDispatcher) -> Display {
         let hdmi = HdmiDisplayInformation::GetForCurrentView().ok().map(|info| Hdmi { info, dispatcher });
-        let display = Display { inner: Arc::new(Inner { hdmi, state: Mutex::default() }) };
+        let display = Display { inner: Arc::new(Inner { hdmi, state: Mutex::default(), changed: OnceLock::new() }) };
         display.inner.read();
         if let Some(hdmi) = &display.inner.hdmi {
             let weak = Arc::downgrade(&display.inner);
@@ -216,25 +243,31 @@ impl Display {
             if let Err(e) = hdmi.info.DisplayModesChanged(&changed) {
                 log::warn!("another TV's modes won't be known: {e}");
             }
-            let weak = Arc::downgrade(&display.inner);
-            let shown = TypedEventHandler::<CoreWindow, VisibilityChangedEventArgs>::new(move |_, args| {
-                if let Some(inner) = weak.upgrade()
-                    && args.ok()?.Visible()?
-                {
-                    inner.back();
-                }
-                Ok(())
-            });
-            if let Err(e) = CoreWindow::GetForCurrentThread().and_then(|window| window.VisibilityChanged(&shown)) {
-                log::warn!("the display's mode isn't known after another app: {e}");
-            }
         }
         display
     }
 
+    /// Calls `tell` when the TV takes other modes than before: another TV, or its own settings
+    /// changed.
+    pub fn on_change(&self, tell: impl Fn() + Send + Sync + 'static) {
+        let _ = self.inner.changed.set(Box::new(tell));
+    }
+
+    /// The app is on screen again, after others that had modes of their own.
+    pub fn shown(&self) {
+        let state = self.inner.state();
+        // Asked for while the app was hidden, the console may not have gone back.
+        if state.changed || state.going_back {
+            self.inner.go_back(state);
+        } else {
+            drop(state);
+        }
+        self.inner.read();
+    }
+
     /// A display without modes, for a player outside a window.
     pub fn none() -> Display {
-        Display { inner: Arc::new(Inner { hdmi: None, state: Mutex::default() }) }
+        Display { inner: Arc::new(Inner { hdmi: None, state: Mutex::default(), changed: OnceLock::new() }) }
     }
 
     /// Whether there are modes to choose from.
@@ -312,21 +345,9 @@ impl Display {
     /// Gives the display back to the console, unless another video has it since `holder` did.
     /// Doesn't wait.
     pub fn release(&self, holder: u64) {
-        let mut state = self.inner.state();
-        let Some(hdmi) = self.inner.hdmi.as_ref().filter(|_| state.holder == holder && state.changed) else { return };
-        state.changed = false;
-        state.showing = Range::Sdr;
-        let (info, weak) = (hdmi.info.clone(), Arc::downgrade(&self.inner));
-        let handler = DispatchedHandler::new(move || {
-            let weak = weak.clone();
-            info.SetDefaultDisplayModeAsync()?.when(move |_| {
-                if let Some(inner) = weak.upgrade() {
-                    inner.read();
-                }
-            })
-        });
-        if let Err(e) = hdmi.dispatcher.RunAsync(CoreDispatcherPriority::Normal, &handler) {
-            log::warn!("the display keeps the video's mode: {e}");
+        let state = self.inner.state();
+        if state.holder == holder && state.changed {
+            self.inner.go_back(state);
         }
     }
 }
@@ -431,6 +452,17 @@ mod tests {
         // HDR needs its own mode all the same, at the rate in use.
         let hdr = chosen(uhd(59.94), Range::Sdr, &Wanted { range: Range::Hdr10, ..clip }).unwrap();
         assert_eq!((hdr.hz, hdr.bt2020, hdr.bits_per_pixel), (59.94, true, 30));
+    }
+
+    #[test]
+    fn no_video_plays_in_a_120_hz_mode() {
+        let clip = Wanted { duration_ms: Some(30_000), ..wanted(FILM, Range::Sdr) };
+        let unmatched = Wanted { fps: None, ..wanted(0.0, Range::Sdr) };
+        for asked in [clip, unmatched, wanted(17.0, Range::Sdr)] {
+            assert_eq!(chosen(uhd(120.0), Range::Sdr, &asked).map(|m| m.hz), Some(60.0));
+        }
+        let only = [uhd(120.0)];
+        assert_eq!(choose(&only, &only[0], Range::Sdr, &unmatched), None, "a TV with no other mode");
     }
 
     #[test]

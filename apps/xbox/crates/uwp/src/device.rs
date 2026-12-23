@@ -168,6 +168,8 @@ impl XboxDevice {
             model,
         };
         let display = Display::new(CoreWindow::GetForCurrentThread()?.Dispatcher()?);
+        let shown = display.clone();
+        window.on_shown(move || shown.shown());
         // Videos have connections of their own: none waits for a page's pictures.
         let http = Http::network(&info.user_agent);
         let engines =
@@ -191,6 +193,12 @@ impl XboxDevice {
                 waker: window.waker(),
             }),
         };
+        let weak = Arc::downgrade(&device.inner);
+        device.inner.display.on_change(move || {
+            if let Some(inner) = weak.upgrade() {
+                inner.send(DeviceEvent::Display);
+            }
+        });
         device.watch_network()?;
         Ok(device)
     }

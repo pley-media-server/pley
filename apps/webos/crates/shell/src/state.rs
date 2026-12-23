@@ -1301,6 +1301,13 @@ impl AppState {
         self.caps_task = Some(self.tasks.spawn(move || device.caps(&overrides)));
     }
 
+    /// Probes again what was probed before, as what it found may no longer hold.
+    pub(crate) fn probe_caps_again(&mut self) {
+        if self.caps.is_some() || self.caps_task.is_some() {
+            self.probe_caps(true);
+        }
+    }
+
     // The server out of reach.
 
     /// Whether the server is out of reach: what shows is what was saved.
@@ -1669,9 +1676,7 @@ impl AppState {
         }
         self.out.push(AppEvent::Language);
         // Diagnostics' lines are worded when the TV is probed: probed again, they are in this one.
-        if self.caps.is_some() || self.caps_task.is_some() {
-            self.probe_caps(true);
-        }
+        self.probe_caps_again();
         if self.signed_in() {
             // An answer on its way is in the language before.
             self.home_task = None;

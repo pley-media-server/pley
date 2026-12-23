@@ -55,7 +55,7 @@ Installing a newer package replaces the app and keeps its data.
 |---|---|
 | D-pad, left stick | Move focus. Held, it moves on by itself |
 | A | Chooses. Held on a title, opens its actions |
-| B | Closes what the page has open, then goes back. On a first page it opens the rail, and from the open rail it leaves the app, as on every Xbox app |
+| B | Closes what the page has open, then goes back. On a first page it opens the rail, and from the open rail, or on a first page without one, it leaves the app, as on every Xbox app |
 | X | Plays or pauses |
 | Y | Opens Search |
 | Menu | A title's actions |
@@ -68,7 +68,8 @@ In a player:
 | Button | What it does |
 |---|---|
 | Triggers | Go back and on, as ◀◀ and ▶▶ do on a TV's remote |
-| Bumpers | The previous or next episode or song; on Live TV, a channel down or up |
+| Left bumper | The start of the video or chapter, the previous song; on Live TV, a channel down |
+| Right bumper | The next episode, or a movie's next chapter; the next song; on Live TV, a channel up |
 | View | The controls; on Live TV, the channel list |
 
 While Pley's own keyboard is open, X deletes and Y types a space. The globe
@@ -98,7 +99,9 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
   steps of 50 ms, for the title playing.
 - **Match the refresh rate** (Settings → Playback): the TV goes to the
   video's own frame rate, or a multiple of it up to 60 Hz. Auto does so for
-  videos of 10 minutes or longer, Always for every video.
+  videos of 10 minutes or longer, Always for every video. Whatever the
+  setting, a console set to 120 Hz goes to 60 Hz for a video: it plays none
+  at 120.
 - **Dolby Vision** (Settings → Playback, with a TV that shows it): off, it
   plays as HDR10.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
@@ -110,6 +113,9 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 Pley asks for the memory and the decoder that 4K and HDR need, and a console
 gives them to an app only when no game runs. Starting Pley closes the game,
 and starting a game closes Pley, so its music doesn't play on behind a game.
+
+Music plays on behind Pley's other pages. It pauses when you leave Pley for
+the console's Home or another app, and goes on when you come back.
 
 If the console ended Pley while a video or channel played, a start within 4
 hours opens it again where it was, on the same profile and never past a PIN.

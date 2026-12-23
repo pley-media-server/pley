@@ -117,6 +117,8 @@ pub enum DeviceEvent {
     Network { connected: bool, ipv4: Option<Ipv4Addr> },
     /// A USB drive was plugged in, pulled out or swapped: the one there now.
     Drive(Option<Drive>),
+    /// The TV shows other sizes, rates or ranges than it did: another one, or other settings.
+    Display,
 }
 
 /// What plays, for the system's own media controls: the guide's on Xbox, a media remote's buttons.
