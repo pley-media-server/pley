@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- The video or channel you were watching opens again where it was if the TV
+  closed the app while it was hidden.
+- The Subtitles panel offers size, background, font and position only for
+  text subtitles.
+
 ## [0.1.27] - 2026-12-22
 
 ### Security

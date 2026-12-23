@@ -757,9 +757,12 @@ them), the next episode, and Find subtitles.
   main thread never waits on luna, the network or the disk.
 - **Coming and going.** When the TV hides the app, a video stops where it
   was and, when the app shows, comes back there paused, with the controls
-  showing, as in the Samsung and Android apps; music pauses and plays
+  showing, as in the Samsung app; music pauses and plays
   on when the app shows, if it was playing; the server's event stream
-  stops until the app is back. When the TV takes a
+  stops until the app is back. If the TV ends the hidden app, the next
+  start within 4 hours opens the video over Home the same way, or tunes
+  the channel that played: never past "Who's watching?" or a PIN, nor on
+  another profile or server (`crates/shell/src/left.rs`). When the TV takes a
   paused video's decoder back (as when its screen saver comes on), play
   or a seek reloads it where it was.
 - **The network.** The app's own HTTP/1.1 client, with TLS through rustls
@@ -900,7 +903,8 @@ the app's alone (0700, files 0600), and each file is written whole (a
 temporary file, flushed, then renamed over the old one). It holds `store/`
 (the servers, sign-ins, this TV's id, settings, subtitle sync, Automatic's
 memory, Live TV's view, the household's profiles, library views, recent
-searches, where each video on a USB drive stopped), `snapshots/` (what
+searches, where each video on a USB drive stopped, what played when the TV
+hid the app, until it shows again), `snapshots/` (what
 screens last showed, per server and profile, within 25 MB),
 `cache/pictures/` (half the free space, at most 128 MiB, none below
 8 MiB) and `video-plane.json`.

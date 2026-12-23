@@ -129,6 +129,8 @@ pub struct PlayRequest {
     /// A video on the USB drive, played from the file with no server behind it (`item_id` is
     /// then pley-local's `ITEM_ID`).
     pub file: Option<PathBuf>,
+    /// It waits paused, its controls showing (what played when the system ended the app).
+    pub paused: bool,
     /// When OK was pressed ([`pley_base::time::now`]), for the time to the first picture.
     pub pressed_at: f64,
 }

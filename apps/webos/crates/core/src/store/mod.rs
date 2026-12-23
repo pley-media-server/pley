@@ -48,6 +48,8 @@ pub mod keys {
     /// Where videos on a USB drive stopped: `[[file id, position ms, length ms], …]`,
     /// newest first, at most 500 (pley-local's `resume`).
     pub const LOCAL_RESUME: &str = "pley.localResume";
+    /// What played when the TV hid the app, until it shows again (pley-shell's `left`).
+    pub const LEFT_PLAYING: &str = "pley.leftPlaying";
     /// The language shown last (`en`, `fr`, `es`): the next start shows it before the server
     /// answers.
     pub const LANGUAGE: &str = "pley.language";

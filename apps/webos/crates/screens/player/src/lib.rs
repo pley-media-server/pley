@@ -23,6 +23,7 @@ mod view;
 
 use std::sync::Arc;
 
+use pley_base::{Product, product};
 use pley_core::{Announced, Device};
 use pley_i18n::t;
 use pley_player::controller::Phase;
@@ -48,6 +49,12 @@ pub fn screen(route: &Route, _cx: &mut AppCx) -> Option<Box<dyn Screen>> {
         Route::Player(request) => Some(Box::new(PlayerScreen::new(request.clone()))),
         _ => None,
     }
+}
+
+/// Whether a video the system's Home interrupted waits paused as the app shows again. Always on an
+/// LG TV, as in the Samsung app; elsewhere it plays on unless it was paused, as on Android TV.
+fn comes_back_paused(saved: &SavedPlayback) -> bool {
+    !saved.playing || product() == Product::Lg
 }
 
 /// The player's request in pley-player's terms.
@@ -148,6 +155,38 @@ impl PlayerScreen {
         }
     }
 
+    /// The playback made again where it was, playing on or `paused`, the controls then showing as
+    /// a pause shows them.
+    fn back_again(&mut self, paused: bool) {
+        if let Some(p) = self.playback.as_mut().filter(|_| paused) {
+            p.pause();
+        }
+        self.view.reopened(paused);
+    }
+
+    /// The page as it is opened again after the system ended the app; none once the video ended or failed.
+    fn left(&self, saved: &SavedPlayback) -> Option<Route> {
+        let phase = &self.playback.as_ref()?.state().phase;
+        if matches!(phase, Phase::Ended | Phase::Error { .. }) {
+            return None;
+        }
+        let r = &saved.request;
+        Some(Route::Player(PlayRequest {
+            file_id: r.file_id,
+            start_ms: r.start_ms.map(|ms| ms.max(0) as u64),
+            audio_index: r.audio_index,
+            subtitle_index: r.subtitle_index,
+            queue: r.queue.as_ref().map(|q| match q {
+                pley_player::Queue::Playlist(id) => PlayQueue::Playlist(*id),
+                pley_player::Queue::Collection(id) => PlayQueue::Collection(*id),
+                pley_player::Queue::Collections(ids) => PlayQueue::Collections(ids.clone()),
+            }),
+            file: self.request.file.clone(),
+            paused: comes_back_paused(saved),
+            ..PlayRequest::item(r.item_id)
+        }))
+    }
+
     fn leave(&mut self, cx: &mut AppCx) {
         self.end();
         cx.pop();
@@ -181,6 +220,9 @@ impl Screen for PlayerScreen {
             if !self.begin(player_request(&self.request), pressed, cx) {
                 self.cant_begin(cx);
                 return;
+            }
+            if self.request.paused {
+                self.back_again(true);
             }
         }
         let Some(p) = self.playback.as_mut() else { return };
@@ -231,25 +273,26 @@ impl Screen for PlayerScreen {
                 if let Some(p) = self.playback.as_ref() {
                     let saved = p.save_state();
                     log::info!("the player lets go while hidden, at {:?} ms", saved.request.start_ms);
+                    if let Some(left) = self.left(&saved) {
+                        cx.state.keep_left_playing(&left);
+                    }
                     self.saved = Some(saved);
                 }
                 self.end();
             }
-            // Shown again: a new playback where it was, paused, as the Samsung and Android apps
-            // leave a video the TV's Home interrupted, with the controls showing as a pause does.
-            // A drive's video starts again from the same file; the drive pulled out meanwhile,
+            // Shown again: a new playback where it was. A drive's video starts again from the same file; the drive pulled out meanwhile,
             // the player says so and leaves, as it does when it opens.
             AppEvent::Visible(true) => {
-                if let Some(saved) = self.saved.take() {
-                    if !self.begin(saved.request, cx.now, cx) {
-                        self.cant_begin(cx);
-                        return;
-                    }
-                    if let Some(p) = self.playback.as_mut() {
-                        p.pause();
-                    }
+                cx.state.forget_left_playing();
+                let saved = self.saved.take();
+                let paused = saved.as_ref().is_none_or(comes_back_paused);
+                if let Some(saved) = saved
+                    && !self.begin(saved.request, cx.now, cx)
+                {
+                    self.cant_begin(cx);
+                    return;
                 }
-                self.view.reopened();
+                self.back_again(paused);
             }
             _ => {}
         }

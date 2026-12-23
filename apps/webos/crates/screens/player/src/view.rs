@@ -369,10 +369,10 @@ impl PlayerView {
         self.can_find = can;
     }
 
-    /// The playback was made again, paused (the TV showed the app after hiding it): what was seen
-    /// of the last one goes, nothing is open, and the controls show on the scrubber, as a pause
-    /// shows them. The title banner, shown for this item already, doesn't come again.
-    pub fn reopened(&mut self) {
+    /// The playback was made again (the TV showed the app after hiding it): what was seen of the
+    /// last one goes, and nothing is open. One that waits `paused` shows the controls on the
+    /// scrubber, as a pause does. The title banner, shown for this item already, doesn't come again.
+    pub fn reopened(&mut self, paused: bool) {
         let can_find = self.can_find;
         let previews = std::mem::take(&mut self.previews);
         let banner_for = self.banner_for;
@@ -380,8 +380,8 @@ impl PlayerView {
             can_find,
             previews,
             banner_for,
-            controls: true,
-            ask: Some(Target::Scrubber),
+            controls: paused,
+            ask: paused.then_some(Target::Scrubber),
             ..PlayerView::new()
         };
     }
