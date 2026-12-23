@@ -8,10 +8,20 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
+
 ### Changed
 
 - A movie plays the version that plays best on Kodi, of the cut you picked
   last in another app, else of its default version.
+
+### Fixed
+
+- Kodi no longer freezes for a minute when its Live TV channel is taken
+  over, or the server stops what it plays.
 
 ## [0.1.22] - 2026-12-22
 

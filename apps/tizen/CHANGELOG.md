@@ -10,8 +10,15 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - The version of a movie or an episode you pick is remembered, and a
   movie's default version is marked in the Version list.
+
+### Fixed
+
+- After the first sign-in on a TV, the app follows what changes on the server
+  at once, not only once it's opened again.
 
 ## [0.1.27] - 2026-12-22
 
