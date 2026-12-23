@@ -226,29 +226,6 @@ fn a_screen_s_answer_shows_saved_first_then_fresh() {
     assert!(app.state.offline());
 }
 
-/// A page that shows again draws first as it was left: an answer that came as fast as it was asked
-/// for left focus without its tile.
-#[test]
-fn an_answer_is_never_taken_in_the_call_that_asks_for_it() {
-    let server = fixtures();
-    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
-    let mut app = signed_in_app(&server, &heard);
-    app.settle();
-    let mut res = Resource::new(None, |_| Ok(1u8));
-    let mut requests = pley_shell::Requests::default();
-    let mut cx = pley_shell::AppCx::new(&mut app.state, &mut requests, app.time);
-    // Often enough for the worker to answer before the call is over.
-    for ask in 0..5_000 {
-        assert!(!res.update(&mut cx) && res.asking(), "ask {ask} was answered in its own call");
-        while res.asking() {
-            std::thread::yield_now();
-            res.update(&mut cx);
-        }
-        assert_eq!(res.value(), Some(&1));
-        res.invalidate();
-    }
-}
-
 #[test]
 fn a_sign_in_the_server_ended_goes_back_to_its_code_screen() {
     let server = fixtures();

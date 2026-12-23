@@ -74,9 +74,9 @@ where
         }
     }
 
-    /// Starts what is needed (the saved answer, the server's) and collects what came back, never
-    /// an answer in the call that asks for it. Whether what shows changed. Another server, sign-in
-    /// or profile since the last call starts it over.
+    /// Starts what is needed (the saved answer, the server's) and collects what came back.
+    /// Whether what shows changed. Another server, sign-in or profile since the last call starts
+    /// it over.
     pub fn update(&mut self, cx: &mut AppCx) -> bool {
         let generation = cx.state.generation();
         let mut changed = false;
@@ -92,9 +92,6 @@ where
             self.request = Some(cx.spawn(move |api| fetch(api)));
             self.asked_at = Some(cx.now);
             self.stale = false;
-            // Its answer waits for the next call, even when it's here already: a page that shows
-            // again draws first as it was left, so focus finds its tile, or the one in its place.
-            return changed;
         }
         changed | self.collect_answer(cx)
     }
