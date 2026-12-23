@@ -115,6 +115,19 @@ impl Ahead {
         self.facts.contains_key(&id) || self.read.contains(&id)
     }
 
+    /// `id` was put on My List or taken off it here: what is known of it says so, before its
+    /// details come too.
+    pub fn set_in_list(&mut self, id: i64, on: bool) {
+        match self.facts.get_mut(&id) {
+            Some(f) if f.facts.in_list == on => {}
+            Some(f) => {
+                f.facts.in_list = on;
+                self.version += 1;
+            }
+            None => self.keep(id, Facts { in_list: on, ..Facts::default() }, Known::Stale),
+        }
+    }
+
     /// Wants `id`'s details for `wish`: from the app's cache when it has them, else what was saved
     /// (for what shows) and then the server.
     pub fn want(&mut self, id: i64, wish: Wish, cx: &mut AppCx) {

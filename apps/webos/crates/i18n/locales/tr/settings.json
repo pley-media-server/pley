@@ -96,6 +96,16 @@
     "subtitleBackground": "Altyazı arka planı",
     "subtitleFont": "Altyazı yazı tipi",
     "subtitlePosition": "Altyazı konumu",
+    "banner": {
+      "label": "Ana sayfa bandı",
+      "hint": "Ana sayfanın üstünde öne çıkan içerikler",
+      "resume": "Sırada izlenecek",
+      "resumeHint": "Kaldığınız yerden devam edeceğiniz içerik",
+      "featured": "Öne çıkan içerikler",
+      "featuredHint": "Sırayla yeniler, listeniz ve en beğenilenler",
+      "off": "Kapalı",
+      "offHint": "Ana sayfa satırlarla açılır"
+    },
     "reduceMotion": "Hareketi azalt",
     "reduceMotionHint": "Yakınlaştırma, kaydırma ya da solma yok: her şey yerinde değişir",
     "sizes": {

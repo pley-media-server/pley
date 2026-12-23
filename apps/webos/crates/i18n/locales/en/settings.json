@@ -96,6 +96,16 @@
     "subtitleBackground": "Subtitle background",
     "subtitleFont": "Subtitle font",
     "subtitlePosition": "Subtitle position",
+    "banner": {
+      "label": "Home banner",
+      "hint": "Featured titles at the top of Home",
+      "resume": "What to watch next",
+      "resumeHint": "The title to go on with",
+      "featured": "Featured titles",
+      "featuredHint": "New titles, your list and the top rated, in turn",
+      "off": "Off",
+      "offHint": "Home opens on its rows"
+    },
     "reduceMotion": "Reduce motion",
     "reduceMotionHint": "No zooming, sliding or fading: things change in place",
     "sizes": {

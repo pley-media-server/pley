@@ -96,6 +96,16 @@
     "subtitleBackground": "자막 배경",
     "subtitleFont": "자막 글꼴",
     "subtitlePosition": "자막 위치",
+    "banner": {
+      "label": "홈 배너",
+      "hint": "홈 맨 위의 추천 작품",
+      "resume": "다음에 볼 작품",
+      "resumeHint": "이어서 볼 수 있는 작품",
+      "featured": "추천 작품",
+      "featuredHint": "신규 작품, 내 목록, 최고 평점 작품을 번갈아 표시",
+      "off": "끔",
+      "offHint": "홈이 목록부터 열립니다"
+    },
     "reduceMotion": "동작 줄이기",
     "reduceMotionHint": "확대, 밀기, 페이드 효과 없이 제자리에서 바뀝니다",
     "sizes": {

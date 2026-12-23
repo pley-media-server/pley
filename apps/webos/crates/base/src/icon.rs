@@ -54,6 +54,7 @@ pub enum Icon {
     GripVertical,
     History,
     House,
+    Images,
     Inbox,
     Info,
     Languages,

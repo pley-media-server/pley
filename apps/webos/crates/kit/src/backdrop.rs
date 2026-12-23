@@ -90,12 +90,19 @@ pub const PICTURE_WAIT: f64 = 1.0;
 #[derive(Clone, Copy, Debug)]
 pub struct Backdrop {
     scrim: BackdropScrim,
+    at_once: bool,
 }
 
 impl Backdrop {
     /// A backdrop under `scrim`.
     pub fn new(scrim: BackdropScrim) -> Backdrop {
-        Backdrop { scrim }
+        Backdrop { scrim, at_once: false }
+    }
+
+    /// Follows what the screen wants without waiting for focus to rest: a hero turning to its next
+    /// title, which a key that moves no focus does too.
+    pub fn at_once(self, at_once: bool) -> Backdrop {
+        Backdrop { at_once, ..self }
     }
 
     /// Draws the backdrop full screen, heading for `wanted` (`None`: no picture, the page's Bg).
@@ -109,7 +116,7 @@ impl Backdrop {
         if state.front.is_none() && state.pending.is_none() {
             // The first backdrop shows at once.
             state.front = Some(Slot { art: wanted.cloned(), at: now });
-        } else if goal != heading && ui.rested() {
+        } else if goal != heading && (self.at_once || ui.rested()) {
             state.pending = Some((wanted.cloned(), now));
         }
         if let Some((art, since)) = &state.pending {

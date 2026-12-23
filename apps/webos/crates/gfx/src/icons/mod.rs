@@ -56,6 +56,7 @@ pub const ALL: &[Icon] = &[
     Icon::GripVertical,
     Icon::History,
     Icon::House,
+    Icon::Images,
     Icon::Inbox,
     Icon::Info,
     Icon::Languages,
@@ -419,7 +420,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 100);
+        assert_eq!(ALL.len(), 101);
     }
 
     #[test]

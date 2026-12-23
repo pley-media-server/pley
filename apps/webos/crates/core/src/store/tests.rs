@@ -1,3 +1,6 @@
+use pley_base::Product;
+use pley_base::product::with_product;
+
 use super::*;
 use crate::device::scratch_dir;
 use crate::model::ProfileNeeds;
@@ -158,6 +161,7 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         time_format: pley_i18n::TimeFormat::Hours12,
         without_dolby_vision: true,
         match_frame_rate: FrameRateMatching::Always,
+        home_banner: HomeBanner::Featured,
         show_frame_rate: true,
         ..Settings::default()
     };
@@ -173,6 +177,7 @@ fn settings_keep_only_what_differs_from_the_defaults() {
             "without_dolby_vision": true,
             "match_frame_rate": "always",
             "subtitle_size": "huge",
+            "home_banner": "featured",
             "show_frame_rate": true,
             "date_format": "dmy-dots",
             "time_format": "12",
@@ -194,7 +199,8 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "passthrough": {"dts": "sometimes", "ac3": "off"},
         "date_format": "dd-mm",
         "time_format": "24",
-        "match_frame_rate": true
+        "match_frame_rate": true,
+        "home_banner": "carousel"
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -206,6 +212,21 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
     assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
     assert_eq!(s.match_frame_rate, FrameRateMatching::Auto);
+    assert_eq!(s.home_banner, HomeBanner::Resume);
+}
+
+/// An LG TV keeps the banner it has always had, an Xbox starts without one as Android TV does, and
+/// each keeps only what differs from its own.
+#[test]
+fn the_home_banner_starts_as_each_app_does() {
+    let s = store("settings-banner");
+    assert_eq!(Settings::load(&s).home_banner, HomeBanner::Resume);
+    with_product(Product::Xbox, || {
+        assert_eq!(Settings::load(&s).home_banner, HomeBanner::Off);
+        let kept = |home_banner| Settings { home_banner, ..Settings::default() }.to_json();
+        assert_eq!(kept(HomeBanner::Off), serde_json::json!({}));
+        assert_eq!(kept(HomeBanner::Featured), serde_json::json!({"home_banner": "featured"}));
+    });
 }
 
 /// Auto switches the display for a video of 10 minutes or more, as on Android TV; one whose length

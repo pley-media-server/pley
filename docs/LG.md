@@ -273,6 +273,35 @@ vertex gradients under the page, drawn on Mid- and High-tier TVs; a
 Low-tier TV draws the theme's plain page color. A title's picture fades
 into the page color, so a backdrop shows around pictures, not through them.
 
+### Home
+
+Settings → Subtitles and display → **Home banner** says what is at the top
+of Home:
+
+- **What to watch next**, as it is until something else is picked: the
+  first title of Continue Watching, with Resume, From start, Info and Mark
+  as watched.
+- **Featured titles**, the Android TV app's banner
+  ([ANDROID.md](ANDROID.md)): six titles that take turns, each under a line
+  that says why it is there. They are the newest movies and shows not
+  watched yet, from each library in turn, then My List when those are too
+  few, with a top rated title in every third place, the same ones all day.
+  My List takes the place of Mark as watched. With nothing to feature, it
+  shows what to watch next.
+- **Off**: Home opens on its rows, focus on the first tile, and Back opens
+  the rail.
+
+A featured title stays 9 s from the last key. The next one's details and
+backdrop are loaded before its turn; its picture cross-fades in while the
+buttons stay where they are, with focus on Play. The dashes at the top
+right show which is on and fill with its time: Up from the buttons goes to
+them, Left and Right there turn the titles, OK goes to the next, and Down
+goes back to Play. The titles stand still while focus is in the rows, under
+a dialog or a tile's actions, on a dimmed screen and under another page.
+With Reduce motion only the dashes turn them. The top rated titles are asked
+of the libraries only while the banner features titles
+(`crates/screens/home/src/banner.rs`).
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the

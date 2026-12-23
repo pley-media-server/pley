@@ -96,6 +96,16 @@
     "subtitleBackground": "Tło napisów",
     "subtitleFont": "Czcionka napisów",
     "subtitlePosition": "Położenie napisów",
+    "banner": {
+      "label": "Baner na stronie głównej",
+      "hint": "Polecane tytuły u góry strony głównej",
+      "resume": "Co obejrzeć dalej",
+      "resumeHint": "Tytuł, od którego można kontynuować",
+      "featured": "Polecane tytuły",
+      "featuredHint": "Na zmianę nowości, twoja lista i najwyżej oceniane",
+      "off": "Wyłączony",
+      "offHint": "Strona główna otwiera się na rzędach"
+    },
     "reduceMotion": "Ogranicz ruch",
     "reduceMotionHint": "Bez powiększania, przesuwania i przenikania: elementy zmieniają się w miejscu",
     "sizes": {
