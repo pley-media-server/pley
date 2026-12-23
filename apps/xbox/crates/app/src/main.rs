@@ -16,6 +16,7 @@ use pley_gfx::Gpu;
 use pley_host::args::Args;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
+use pley_i18n::t;
 use pley_uwp::{DataProtection, FirstFrame, XboxDevice, XboxWindow};
 use windows::ApplicationModel::Activation::IActivatedEventArgs;
 use windows::ApplicationModel::Core::{
@@ -24,7 +25,9 @@ use windows::ApplicationModel::Core::{
 };
 use windows::Foundation::TypedEventHandler;
 use windows::Storage::ApplicationData;
-use windows::UI::Core::CoreWindow;
+use windows::System::UserProfile::GlobalizationPreferences;
+use windows::UI::Core::{CoreProcessEventsOption, CoreWindow};
+use windows::UI::Popups::MessageDialog;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::{HSTRING, Ref, Result, implement};
 
@@ -84,6 +87,7 @@ impl IFrameworkView_Impl for View_Impl {
     fn Run(&self) -> Result<()> {
         if let Err(e) = start(self.started, self.first_frame.clone()) {
             log::error!("{e}");
+            return say_it_failed().inspect_err(|e| log::error!("nor does the app say so: {e}"));
         }
         Ok(())
     }
@@ -114,7 +118,20 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
         None
     };
     let left = Arc::new(AtomicBool::new(false));
-    run::run(&app, window, Box::new(gpu), Start { device, store, http, args: &args, started, left, plug: &|_| {} })
+    run::run(&app, window, &gpu, Start { device, store, http, args: &args, started, left, plug: &|_| {} })
+}
+
+/// Says that the app couldn't start, in the console's language, and closes it once that is read.
+fn say_it_failed() -> Result<()> {
+    let languages: Vec<String> = GlobalizationPreferences::Languages()?.into_iter().map(|l| l.to_string()).collect();
+    pley_i18n::set_language(pley_i18n::of_system(None, &languages));
+    let window = CoreWindow::GetForCurrentThread()?;
+    window.Activate()?;
+    let dialog = MessageDialog::Create(&HSTRING::from(t!("errors.start.failed")))?;
+    dialog.ShowAsync()?.when(|_| {
+        let _ = CoreApplication::Exit();
+    })?;
+    window.Dispatcher()?.ProcessEvents(CoreProcessEventsOption::ProcessUntilQuit)
 }
 
 /// What a debug build is asked to do by `args.txt` beside it, one argument a line, since the

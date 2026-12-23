@@ -19,7 +19,9 @@ fixtures = ["pley-host/fixtures"]
 [dependencies]
 pley-base = { path = "../../../webos/crates/base" }
 pley-core = { path = "../../../webos/crates/core" }
+pley-gfx = { path = "../../../webos/crates/gfx" }
 pley-host = { path = "../../../webos/crates/host", default-features = false, features = ["packaged"] }
+pley-i18n = { path = "../../../webos/crates/i18n" }
 pley-platform = { path = "../../../webos/crates/platform", default-features = false }
 pley-shell = { path = "../../../webos/crates/shell" }
 pley-onboarding = { path = "../../../webos/crates/screens/onboarding" }
@@ -42,7 +44,9 @@ windows = { version = "0.62.2", features = [
     "Foundation",
     "Storage",
     "Storage_Search",
+    "System_UserProfile",
     "UI_Core",
+    "UI_Popups",
     "Win32_Foundation",
     "Win32_System_Com",
 ] }
