@@ -284,11 +284,10 @@ impl Screen for PlayerScreen {
             // the player says so and leaves, as it does when it opens.
             AppEvent::Visible(true) => {
                 cx.state.forget_left_playing();
-                let saved = self.saved.take();
-                let paused = saved.as_ref().is_none_or(comes_back_paused);
-                if let Some(saved) = saved
-                    && !self.begin(saved.request, cx.now, cx)
-                {
+                // Told again, or for the first time: the video was never let go.
+                let Some(saved) = self.saved.take() else { return };
+                let paused = comes_back_paused(&saved);
+                if !self.begin(saved.request, cx.now, cx) {
                     self.cant_begin(cx);
                     return;
                 }
