@@ -99,9 +99,8 @@ jobs:
       # No unit below the version it had at the last release tag, and
       # README.md's latest releases as the CHANGELOGs have them. What else
       # waits for the next release is normal here, so pending isn't run.
-      - name: Against the last release
+      - run: bun scripts/release.mjs check
         if: ${{ !cancelled() }}
-        run: bun scripts/release.mjs check
       - name: What waits for the next release
         if: ${{ !cancelled() }}
         run: bun scripts/release.mjs
