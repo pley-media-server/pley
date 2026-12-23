@@ -82,6 +82,10 @@ struct Sim {
     swap: Option<LoadRequest>,
     /// How fast it says its downloads come in.
     download_kbps: Option<f64>,
+    /// It goes on into a source given ahead ([`PlayerEngine::queue_next`]); LG's engine can't.
+    can_queue: bool,
+    /// What plays once the source ends.
+    next: Option<LoadRequest>,
     playing: bool,
     want_play: bool,
     waiting: bool,
@@ -154,11 +158,24 @@ impl Sim {
             && let Some(d) = self.duration_ms
             && self.position(now) >= d as f64
         {
-            self.rebase(now);
+            self.finish(now);
+        }
+    }
+
+    /// The source ends: what was given ahead plays on from its start, else nothing does.
+    fn finish(&mut self, now: i64) {
+        self.rebase(now);
+        let Some(next) = self.next.take() else {
             self.ended = true;
             self.playing = false;
             self.events.push_back(EngineEvent::Ended);
-        }
+            return;
+        };
+        self.commands.push(format!("next {}", next.url));
+        self.base_ms = next.start_ms as f64;
+        self.duration_ms = next.duration_hint_ms;
+        self.source = Some(next);
+        self.events.push_back(EngineEvent::Next);
     }
 
     /// The source's tracks and picture, as it opens.
@@ -212,6 +229,8 @@ impl SimEngine {
             can_swap: false,
             swap: None,
             download_kbps: None,
+            can_queue: false,
+            next: None,
             playing: false,
             want_play: false,
             waiting: false,
@@ -304,6 +323,7 @@ impl PlayerEngine for SimEngine {
         s.waiting = false;
         s.wait_until = None;
         s.ended = false;
+        s.next = None;
         s.events.clear();
         s.swap = None;
         s.source = Some(req.clone());
@@ -380,6 +400,7 @@ impl PlayerEngine for SimEngine {
         s.rebase(now);
         s.source = None;
         s.swap = None;
+        s.next = None;
         s.opens_at = None;
         s.open = false;
         s.playing = false;
@@ -417,6 +438,18 @@ impl PlayerEngine for SimEngine {
 
     fn download_kbps(&self) -> Option<f64> {
         self.sim().download_kbps
+    }
+
+    fn queue_next(&mut self, next: Option<LoadRequest>) -> bool {
+        let mut s = self.sim();
+        if !s.can_queue {
+            return false;
+        }
+        if next.is_some() || s.next.is_some() {
+            s.commands.push(next.as_ref().map_or("queue none".into(), |n| format!("queue {}", n.url)));
+        }
+        s.next = next;
+        true
     }
 
     fn events(&mut self) -> Vec<EngineEvent> {
@@ -530,6 +563,11 @@ impl SimHandle {
         self.sim().can_rate = can;
     }
 
+    /// Whether it goes on into a source given ahead, as Xbox's engine does and LG's can't.
+    pub fn set_can_queue(&self, can: bool) {
+        self.sim().can_queue = can;
+    }
+
     /// Its dropped and total frames (none: it can't tell, as LG's pipeline).
     pub fn set_frames(&self, frames: Option<(u64, u64)>) {
         self.sim().frames = frames;
@@ -635,9 +673,8 @@ impl SimHandle {
         if let Some(d) = s.duration_ms {
             s.base_ms = d as f64;
         }
-        s.ended = true;
-        s.playing = false;
-        s.events.push_back(EngineEvent::Ended);
+        s.base_at = now;
+        s.finish(now);
     }
 
     /// Jumps to `ms` as if it had played there (tests).
@@ -684,5 +721,35 @@ mod tests {
         clock.advance(1_000);
         assert_eq!(e.events(), [EngineEvent::Ended]);
         assert_eq!(e.position_ms(), 20_000);
+    }
+
+    #[test]
+    fn goes_on_into_what_was_given_ahead_only_where_it_can() {
+        let source = |name: &str| {
+            let mut req = LoadRequest::new(format!("http://x/{name}"), MediaKind::File);
+            req.duration_hint_ms = Some(5_000);
+            req
+        };
+        let clock = SimClock::manual();
+        let (mut e, h) = SimEngine::new(clock.clone());
+        e.load(source("a"));
+        assert!(!e.queue_next(None) && !e.queue_next(Some(source("b"))), "LG's engine can't");
+        h.set_can_queue(true);
+        assert!(e.queue_next(None) && e.queue_next(Some(source("b"))));
+        clock.advance(SIM_LOAD_MS);
+        e.events();
+        clock.advance(5_000);
+        assert_eq!(e.events(), [EngineEvent::Next]);
+        assert_eq!((e.position_ms(), h.playing()), (0, true));
+        clock.advance(1_000);
+        assert_eq!(e.position_ms(), 1_000);
+        // Taken back, the source ends as any does.
+        assert!(e.queue_next(Some(source("c"))) && e.queue_next(None));
+        clock.advance(4_000);
+        assert_eq!(e.events(), [EngineEvent::Ended]);
+        assert_eq!(
+            h.commands(),
+            ["load File 0", "queue http://x/b", "next http://x/b", "queue http://x/c", "queue none"]
+        );
     }
 }

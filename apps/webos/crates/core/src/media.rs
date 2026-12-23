@@ -193,7 +193,8 @@ pub trait PlayerEngine: Send {
     fn unload(&mut self);
     /// Opens `next` behind what plays, to go on into it without a gap ([`EngineEvent::Next`] says
     /// when); none takes the last one back, as `load` and `unload` do. False when the engine can't:
-    /// the next source is then loaded once this one ends.
+    /// the next source is then loaded once this one ends. Asked with none, it says whether the
+    /// engine can at all.
     fn queue_next(&mut self, _next: Option<LoadRequest>) -> bool {
         false
     }

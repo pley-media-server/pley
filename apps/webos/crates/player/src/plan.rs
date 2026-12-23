@@ -232,6 +232,7 @@ pub fn playback_request(
         mode: c.mode,
         client_id: Some(client_id.to_string()),
         keep_previous: false,
+        ahead: false,
         keyed_urls: keyed,
         // What it obeys is the controller's to say; that it plays on a TV, always.
         controls: Vec::new(),

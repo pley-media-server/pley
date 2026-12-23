@@ -104,6 +104,10 @@ pub struct PlaybackRequest {
     /// Prepared while the last session plays on; the player ends that one itself.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
     pub keep_previous: bool,
+    /// With `keep_previous`: asked for ahead, to play once what plays ends (music's next track). The
+    /// server doesn't list it as playing until its first report.
+    #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
+    pub ahead: bool,
     /// The TV's player sends no headers: addresses carry a key of their own.
     #[serde(default, deserialize_with = "nd", skip_serializing_if = "is_false")]
     pub keyed_urls: bool,

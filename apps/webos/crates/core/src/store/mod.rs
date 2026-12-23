@@ -50,6 +50,8 @@ pub mod keys {
     pub const LOCAL_RESUME: &str = "pley.localResume";
     /// What played when the TV hid the app, until it shows again (pley-shell's `left`).
     pub const LEFT_PLAYING: &str = "pley.leftPlaying";
+    /// The speed books play at (`1.25`), for the whole TV.
+    pub const BOOK_SPEED: &str = "pley.bookSpeed";
     /// The language shown last (`en`, `fr`, `es`): the next start shows it before the server
     /// answers.
     pub const LANGUAGE: &str = "pley.language";
