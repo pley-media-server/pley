@@ -10,7 +10,9 @@
 //!   [`ids::PIN`]);
 //! - the catalog of [`ids`]: libraries with sorting, filters and paging,
 //!   Home's and libraries' hubs, items with files, streams, chapters, markers
-//!   and people, collections, playlists, My List, history and search;
+//!   and people, collections, playlists, My List, history and search; with
+//!   [`Options::audiobooks`] a library of books too, for the requests that say
+//!   the app shows them;
 //! - playback: sessions answered direct or as HLS, at keyed addresses when
 //!   the player can't send a token, serving the Android fixtures' sample clips
 //!   with Range; WebVTT subtitles, PGS as `.mks`, seek previews and chapter
@@ -32,6 +34,7 @@
 //! server.stop();
 //! ```
 
+mod books;
 mod browse;
 mod cast;
 mod catalog;
@@ -165,6 +168,8 @@ pub struct Options {
     /// Tokens this server never issued sign in as the sign-in profile with
     /// every scope: a simulator restarted with saved tokens stays signed in.
     pub adopt_unknown_tokens: bool,
+    /// The household has an audiobooks library too ([`ids::AUDIOBOOKS`]).
+    pub audiobooks: bool,
 }
 
 impl Default for Options {
@@ -181,6 +186,7 @@ impl Default for Options {
             clock: Clock::system(),
             media_dir: None,
             adopt_unknown_tokens: false,
+            audiobooks: false,
         }
     }
 }
@@ -270,7 +276,10 @@ impl FixtureServer {
     /// Starts a server with `options`.
     pub fn start_with(options: Options) -> io::Result<FixtureServer> {
         let media = Media::new(options.media_dir.clone().unwrap_or_else(media::default_dir));
-        let catalog = Catalog::new(media.size(Clip::Sdr1080), media.size(Clip::Hdr2160));
+        let mut catalog = Catalog::new(media.size(Clip::Sdr1080), media.size(Clip::Hdr2160));
+        if options.audiobooks {
+            catalog = catalog.with_audiobooks();
+        }
         let household = Household::new(&catalog);
         let now_ms = options.clock.now_ms();
         let mut oauth = oauth::OAuth::new(&options);

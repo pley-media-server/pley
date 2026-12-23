@@ -94,9 +94,9 @@ pub(crate) struct Catalog {
     items: Vec<ItemDetail>,
     index: HashMap<i64, usize>,
     /// Seasons of a show, episodes of a season, albums of an artist, tracks
-    /// of an album: by index.
+    /// of an album, parts of an audiobook: by index.
     children: HashMap<i64, Vec<i64>>,
-    /// Movies, shows or artists of each library, in the order they were made.
+    /// Movies, shows, artists or audiobooks of each library, in the order they were made.
     top_level: HashMap<i64, Vec<i64>>,
     files: HashMap<i64, FileEntry>,
     people: Vec<Person>,
@@ -140,6 +140,24 @@ impl Catalog {
         catalog
     }
 
+    /// The catalog with an audiobooks library after the others.
+    pub fn with_audiobooks(mut self) -> Catalog {
+        let mut books = Vec::new();
+        for (book, parts) in crate::books::shelf() {
+            books.push(book.id());
+            self.children.insert(book.id(), parts.iter().map(ItemDetail::id).collect());
+            for part in parts {
+                self.register(part.files[0].id, part.id(), Clip::Sdr1080);
+                self.insert(part);
+            }
+            self.insert(book);
+        }
+        self.top_level.insert(ids::AUDIOBOOKS, books);
+        let library = self.make_library(ids::AUDIOBOOKS, "Audiobooks", "audiobooks");
+        self.libraries.push(library);
+        self
+    }
+
     pub fn item(&self, id: i64) -> Option<&ItemDetail> {
         self.index.get(&id).map(|&i| &self.items[i])
     }
@@ -153,7 +171,7 @@ impl Catalog {
         self.libraries.iter().find(|l| l.id == id)
     }
 
-    /// A library's movies, shows or artists.
+    /// A library's movies, shows, artists or audiobooks.
     pub fn top(&self, library: i64) -> Vec<&ItemDetail> {
         self.top_level.get(&library).map(|ids| ids.iter().filter_map(|id| self.item(*id)).collect()).unwrap_or_default()
     }
@@ -822,7 +840,7 @@ struct EpisodePlace {
     fixture: bool,
 }
 
-fn audio_file(id: i64, name: &str, duration: i64) -> MediaFile {
+pub(crate) fn audio_file(id: i64, name: &str, duration: i64) -> MediaFile {
     MediaFile {
         id,
         path: name.to_string(),
