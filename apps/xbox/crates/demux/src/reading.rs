@@ -1,0 +1,406 @@
+//! What reading any container has in common: which tracks are wanted, the samples made and not
+//! yet asked for, where a jump lands, and learning what the tracks are from their first samples.
+
+use std::collections::VecDeque;
+
+use crate::picture::measured_rate;
+use crate::track::{Stream, audio_duration};
+use crate::{AudioCodec, Demuxer, Error, MediaInfo, Result, SECOND, Sample, Ticks, Track};
+
+/// The most read to learn what the tracks are, when some of them never come.
+const PRIMING_BYTES: usize = 8 << 20;
+const PRIMING_SAMPLES: usize = 4000;
+
+/// How many pictures measure a frame rate nobody says.
+const RATE_PICTURES: usize = 12;
+
+/// How many pictures are passed over for a keyframe that never comes.
+const WITHOUT_KEYFRAME: usize = 3000;
+
+/// A container being read, one element at a time.
+pub(crate) trait Container: Send {
+    /// Reads on, giving `tracks` what comes; false at the end. When the network fails it stays
+    /// where it was, to be asked again.
+    fn step(&mut self, tracks: &mut Tracks) -> Result<bool>;
+
+    /// Moves to where the keyframe at or before `to` can be read from.
+    fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<()>;
+
+    fn window(&self) -> Option<(Ticks, Ticks)> {
+        None
+    }
+}
+
+enum Item {
+    Sample(Sample),
+    /// The tracks are others from the next sample on.
+    Info(Box<MediaInfo>),
+}
+
+/// Where reading stands after a jump.
+enum Landing {
+    /// Pictures are passed over until a keyframe (without video, sound until `to`). Sound that
+    /// came first may still belong after it; from a stream's beginning (no `to`) all of it does.
+    Waiting { to: Option<Ticks>, passed: usize, early: Vec<(Ticks, Sample)> },
+    /// It came: what is before it is of no use.
+    Landed { at: Ticks, sound: Ticks, video_done: bool },
+}
+
+/// The tracks being read, and their samples on their way out.
+pub(crate) struct Tracks {
+    pub streams: Vec<Stream>,
+    pub info: MediaInfo,
+    video: Option<u32>,
+    audio: Option<u32>,
+    chosen: bool,
+    queue: VecDeque<Item>,
+    queued: usize,
+    pictures: usize,
+    /// Every track is read until each is known.
+    priming: bool,
+    landing: Landing,
+    /// Streams whose next sample comes after a gap.
+    gaps: Vec<u32>,
+    /// Whether formats may change on the way, as a channel's do.
+    pub may_change: bool,
+}
+
+impl Tracks {
+    pub fn new(container: &'static str) -> Tracks {
+        Tracks {
+            streams: Vec::new(),
+            info: MediaInfo { container, duration: None, tracks: Vec::new() },
+            video: None,
+            audio: None,
+            chosen: false,
+            queue: VecDeque::new(),
+            queued: 0,
+            pictures: 0,
+            priming: true,
+            landing: Landing::Waiting { to: None, passed: 0, early: Vec::new() },
+            gaps: Vec::new(),
+            may_change: false,
+        }
+    }
+
+    /// Settles which tracks are read when nobody chose: the first video, and the default sound.
+    pub fn choose(&mut self) {
+        let has = |id: Option<u32>, streams: &[Stream]| id.is_some_and(|id| streams.iter().any(|s| s.id == id));
+        if !self.chosen || self.video.is_some() && !has(self.video, &self.streams) {
+            self.video = self.streams.iter().find(|s| s.is_video()).map(|s| s.id);
+        }
+        if !self.chosen || self.audio.is_some() && !has(self.audio, &self.streams) {
+            let sounds = || self.streams.iter().filter(|s| !s.is_video());
+            let default = sounds().find(|s| matches!(&s.track, Track::Audio(a) if a.default));
+            self.audio = default.or_else(|| sounds().next()).map(|s| s.id);
+        }
+    }
+
+    pub fn index(&self, id: u32) -> Option<usize> {
+        self.streams.iter().position(|s| s.id == id)
+    }
+
+    fn chosen(&self, id: u32) -> bool {
+        self.video == Some(id) || self.audio == Some(id)
+    }
+
+    /// The chosen tracks, by their places.
+    pub fn chosen_indices(&self) -> impl Iterator<Item = usize> + '_ {
+        [self.video, self.audio].into_iter().flatten().filter_map(|id| self.index(id))
+    }
+
+    /// The video that is played, by its place.
+    pub fn video_index(&self) -> Option<usize> {
+        self.video.and_then(|id| self.index(id))
+    }
+
+    /// Whether a sample of a stream is of any use, so worth reading; `keyframe` as far as its
+    /// container says.
+    pub fn wants(&self, index: usize, keyframe: Option<bool>) -> bool {
+        let stream = &self.streams[index];
+        if !self.priming && !self.chosen(stream.id) {
+            return false;
+        }
+        !(stream.is_video() && keyframe == Some(false) && matches!(self.landing, Landing::Waiting { .. }))
+    }
+
+    /// Takes a sample as its container holds it.
+    pub fn packet(
+        &mut self,
+        index: usize,
+        pts: Ticks,
+        dts: Option<Ticks>,
+        duration: Option<Ticks>,
+        keyframe: bool,
+        data: Vec<u8>,
+    ) {
+        let stream = &mut self.streams[index];
+        let (data, mut keyframe) = stream.sample(data, keyframe);
+        if data.is_empty() {
+            return;
+        }
+        let learn = !stream.learned || self.may_change && keyframe && stream.is_video();
+        if learn && stream.learn(&data, keyframe) && !self.priming {
+            self.announce();
+        }
+        let stream = &mut self.streams[index];
+        let is_video = stream.is_video();
+        let mut duration = duration;
+        if let Track::Audio(track) = &stream.track {
+            duration = duration.or_else(|| audio_duration(track, &data));
+            keyframe = track.codec != AudioCodec::TrueHd
+                || crate::audio::truehd(&data).is_some_and(|(_, major)| major.is_some());
+        }
+        let (track, preroll) = (stream.id, stream.preroll);
+        self.land(is_video, preroll, Sample { track, pts, dts, duration, keyframe, discontinuity: false, data });
+    }
+
+    /// Passes a sample on, unless it lies before where a jump lands; `preroll` is how much sound
+    /// before that its decoder needs.
+    fn land(&mut self, is_video: bool, preroll: Ticks, sample: Sample) {
+        let end = sample.pts.saturating_add(sample.duration.unwrap_or(0)).saturating_add(preroll);
+        match &mut self.landing {
+            Landing::Landed { at, sound, video_done } => {
+                // Pictures shown before the keyframe they come after lean on some that were
+                // passed over.
+                if if is_video { !*video_done && sample.pts < *at } else { end <= *sound } {
+                    return;
+                }
+                *video_done |= is_video && sample.pts > *at;
+            }
+            Landing::Waiting { to, passed, early } => {
+                let with_video = self.video.is_some_and(|id| self.streams.iter().any(|s| s.id == id));
+                let lands = if with_video {
+                    is_video && (sample.keyframe || *passed > WITHOUT_KEYFRAME)
+                } else {
+                    to.is_none_or(|to| end > to)
+                };
+                if !lands {
+                    match to {
+                        _ if is_video => *passed += 1,
+                        None => self.push(false, sample),
+                        // As much sound as may lie before a keyframe in the file and still go
+                        // with it.
+                        Some(_) => {
+                            if early.len() > 4096 {
+                                early.drain(..2048);
+                            }
+                            early.push((end, sample));
+                        }
+                    }
+                    return;
+                }
+                let at = sample.pts;
+                let sound = if to.is_some() { at } else { Ticks::MIN };
+                let early = std::mem::take(early);
+                self.landing = Landing::Landed { at, sound, video_done: false };
+                for (_, sample) in early.into_iter().filter(|(end, _)| *end > sound) {
+                    self.push(false, sample);
+                }
+            }
+        }
+        self.push(is_video, sample);
+    }
+
+    fn push(&mut self, is_video: bool, mut sample: Sample) {
+        if let Some(gap) = self.gaps.iter().position(|id| *id == sample.track) {
+            self.gaps.swap_remove(gap);
+            sample.discontinuity = true;
+        }
+        self.pictures += usize::from(is_video);
+        self.queued += sample.data.len();
+        self.queue.push_back(Item::Sample(sample));
+    }
+
+    /// The next samples of every track come after a gap.
+    pub fn gap(&mut self) {
+        self.gaps = self.streams.iter().map(|s| s.id).collect();
+    }
+
+    /// After a gap nothing can be decoded before the next keyframe.
+    pub fn wait_for_keyframe(&mut self) {
+        self.gap();
+        if !matches!(self.landing, Landing::Waiting { .. }) {
+            self.landing = Landing::Waiting { to: None, passed: 0, early: Vec::new() };
+        }
+    }
+
+    /// Forgets what was read, for a jump to `to`.
+    pub fn jump(&mut self, to: Ticks) {
+        self.queue.retain(|item| matches!(item, Item::Info(_)));
+        self.queued = 0;
+        self.pictures = 0;
+        self.gap();
+        self.landing = Landing::Waiting { to: Some(to), passed: 0, early: Vec::new() };
+    }
+
+    /// What was read so far is the beginning of what is played, not what follows a gap.
+    fn begin(&mut self) {
+        self.gaps.clear();
+        for item in &mut self.queue {
+            if let Item::Sample(sample) = item {
+                sample.discontinuity = false;
+            }
+        }
+    }
+
+    fn landed(&self) -> Option<Ticks> {
+        match self.landing {
+            Landing::Landed { at, .. } => Some(at),
+            _ => None,
+        }
+    }
+
+    pub fn is_primed(&self) -> bool {
+        !self.priming
+    }
+
+    /// Says what the tracks are now, to be known once the samples before are taken.
+    pub fn announce(&mut self) {
+        self.choose();
+        let tracks = self.streams.iter().map(|s| (s.id, s.track.clone())).collect();
+        let info = MediaInfo { tracks, ..self.info.clone() };
+        let last = self.queue.iter().rev().find_map(|item| match item {
+            Item::Info(info) => Some(&**info),
+            Item::Sample(_) => None,
+        });
+        if *last.unwrap_or(&self.info) != info {
+            self.queue.push_back(Item::Info(Box::new(info)));
+        }
+    }
+
+    /// Whether enough was read to know the tracks.
+    fn known(&self) -> bool {
+        if self.queued > PRIMING_BYTES || self.queue.len() > PRIMING_SAMPLES {
+            return true;
+        }
+        let rate = |s: &Stream| !s.without_rate() || self.pictures >= RATE_PICTURES;
+        !self.streams.is_empty() && self.streams.iter().all(|s| s.learned && rate(s))
+    }
+
+    /// Settles what was learned from the first samples.
+    fn primed(&mut self) {
+        for stream in &mut self.streams {
+            if stream.without_rate() {
+                let mut times: Vec<Ticks> = Vec::new();
+                for item in &self.queue {
+                    if let Item::Sample(sample) = item
+                        && sample.track == stream.id
+                    {
+                        times.push(sample.pts);
+                    }
+                }
+                stream.measured(measured_rate(&mut times));
+            }
+        }
+        self.priming = false;
+        self.choose();
+        self.info.tracks = self.streams.iter().map(|s| (s.id, s.track.clone())).collect();
+    }
+}
+
+/// A container and its tracks, as the app sees them.
+pub(crate) struct Reading<C> {
+    container: C,
+    tracks: Tracks,
+    changed: bool,
+    ended: bool,
+}
+
+impl<C: Container> Reading<C> {
+    /// Starts at `start`, with what the tracks are learned from their first samples.
+    pub fn open(container: C, tracks: Tracks, start: Ticks) -> Result<Reading<C>> {
+        let mut reading = Reading { container, tracks, changed: false, ended: false };
+        reading.tracks.choose();
+        if start > 0 {
+            reading.go_to(start)?;
+            reading.tracks.begin();
+        }
+        let mut first = None;
+        while !reading.tracks.known() {
+            if !reading.container.step(&mut reading.tracks)? {
+                reading.ended = true;
+                break;
+            }
+            // A track without samples in the first second and a half may have none for hours.
+            if let (None, Some(Item::Sample(sample))) = (first, reading.tracks.queue.front()) {
+                first = Some(sample.pts);
+            }
+            if let (Some(first), Some(Item::Sample(sample))) = (first, reading.tracks.queue.back())
+                && sample.pts - first > SECOND * 3 / 2
+            {
+                break;
+            }
+        }
+        if reading.tracks.streams.is_empty() {
+            return Err(Error::Unsupported("no video or sound that is read here".into()));
+        }
+        reading.tracks.primed();
+        Ok(reading)
+    }
+
+    fn go_to(&mut self, to: Ticks) -> Result<Ticks> {
+        let mut back = 0;
+        loop {
+            self.tracks.jump(to);
+            self.ended = false;
+            self.container.seek(&mut self.tracks, (to - back).max(0))?;
+            while self.tracks.landed().is_none() {
+                if !self.container.step(&mut self.tracks)? {
+                    self.ended = true;
+                    break;
+                }
+            }
+            let landed = self.tracks.landed();
+            // A place found without an index may lie past the last keyframe before it: from
+            // further back, then. Matroska's times are off by up to half a millisecond.
+            let late = landed.is_none_or(|at| at > to + SECOND / 2000);
+            if !late || back >= 40 * SECOND || back >= to {
+                return Ok(landed.unwrap_or(to));
+            }
+            back = (back * 2).max(2 * SECOND);
+        }
+    }
+}
+
+impl<C: Container> Demuxer for Reading<C> {
+    fn info(&self) -> &MediaInfo {
+        &self.tracks.info
+    }
+
+    fn select(&mut self, video: Option<u32>, audio: Option<u32>) {
+        (self.tracks.video, self.tracks.audio) = (video, audio);
+        self.tracks.chosen = true;
+    }
+
+    fn next(&mut self) -> Result<Option<Sample>> {
+        loop {
+            match self.tracks.queue.pop_front() {
+                Some(Item::Sample(sample)) => {
+                    self.tracks.queued -= sample.data.len();
+                    if self.tracks.chosen(sample.track) {
+                        return Ok(Some(sample));
+                    }
+                }
+                Some(Item::Info(info)) => {
+                    self.tracks.info = *info;
+                    self.changed = true;
+                }
+                None if self.ended => return Ok(None),
+                None => self.ended = !self.container.step(&mut self.tracks)?,
+            }
+        }
+    }
+
+    fn seek(&mut self, to: Ticks) -> Result<Ticks> {
+        self.go_to(to.max(0))
+    }
+
+    fn changed(&mut self) -> bool {
+        std::mem::take(&mut self.changed)
+    }
+
+    fn window(&self) -> Option<(Ticks, Ticks)> {
+        self.container.window()
+    }
+}

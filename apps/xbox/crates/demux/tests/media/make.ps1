@@ -1,0 +1,58 @@
+# Remakes the clips pley-demux's tests read, with ffmpeg's test pictures and tones, and beside
+# each what ffprobe says of its packets (stream, time, size, flags). Needs ffmpeg 8 or newer with
+# x264, x265, libvpx, SVT-AV1, LAME, Opus and Vorbis on the PATH:
+#   powershell -File apps/xbox/crates/demux/tests/media/make.ps1 [-Only mkv-h264]
+param([string]$Only = '')
+
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+
+$picture = 'testsrc2=size=128x72:rate=24000/1001:duration=3'
+$tone = 'sine=frequency=440:sample_rate=48000:duration=3'
+$surround = 'sine=frequency=440:sample_rate=48000:duration=3,pan=5.1|c0=c0|c1=c0|c2=c0|c3=c0|c4=c0|c5=c0'
+$quiet = @('-hide_banner', '-loglevel', 'error', '-y', '-fflags', '+bitexact')
+$exact = @('-map_metadata', '-1', '-flags:v', '+bitexact', '-flags:a', '+bitexact')
+$x264 = @('-c:v', 'libx264', '-preset', 'medium', '-crf', '40', '-g', '12', '-bf', '2', '-pix_fmt', 'yuv420p')
+$hdr10 = 'repeat-headers=0:hdr10=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:' +
+    'master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400:' +
+    'keyint=12:min-keyint=12:open-gop=0:log-level=none:info=0'
+$x265 = @('-c:v', 'libx265', '-crf', '40', '-pix_fmt', 'yuv420p10le', '-x265-params', $hdr10,
+    '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc')
+
+function Make([string]$file, [string[]]$arguments) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($file)
+    if ($Only -and $name -notlike $Only) { return }
+    $folder = Split-Path $file
+    if ($folder) { New-Item -ItemType Directory -Force $folder | Out-Null }
+    & ffmpeg @quiet @arguments $file
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on $file" }
+    if ($file -like '*.m3u8') { return }
+    $packets = & ffprobe -v error -show_entries packet=stream_index,pts_time,size,flags -of csv=p=0 $file
+    [IO.File]::WriteAllText("$PSScriptRoot\$file.txt", (($packets | ForEach-Object { $_.TrimEnd(',') }) -join "`n") + "`n")
+}
+
+$av = @('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $tone)
+$aac = @('-c:a', 'aac', '-b:a', '32k', '-ac', '1')
+
+# Matroska: B-frames, a language, a title and a subtitle that comes once.
+[IO.File]::WriteAllText("$PSScriptRoot\once.srt", "1`n00:00:01,000 --> 00:00:02,000`nOnce`n")
+Make 'mkv-h264.mkv' ($av + @('-i', 'once.srt', '-map', '0', '-map', '1', '-map', '2') + $x264 + $aac + $exact +
+    @('-c:s', 'srt', '-metadata:s:a:0', 'language=fre', '-metadata:s:a:0', 'title=Commentary'))
+Remove-Item once.srt
+Make 'mkv-front.mkv' ($av + $x264 + $aac + $exact + @('-cues_to_front', '1'))
+# As a recorder writes it: no sizes, no index, no length.
+Make 'mkv-live.mkv' ($av + $x264 + $aac + $exact + @('-live', '1', '-cluster_time_limit', '700', '-f', 'matroska'))
+Make 'mkv-hdr10.mkv' (@('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $surround) + $x265 + $exact +
+    @('-c:a', 'eac3', '-b:a', '96k'))
+$videos = @('-f', 'lavfi', '-i', 'testsrc2=size=128x72:rate=25:duration=0.6')
+Make 'mkv-videos.mkv' ($videos + @('-map', '0', '-map', '0', '-map', '0', '-map', '0', '-map', '0', '-map', '0') + $exact +
+    @('-pix_fmt', 'yuv420p', '-g', '8', '-b:v', '20k',
+        '-c:v:0', 'libvpx', '-c:v:1', 'libvpx-vp9', '-c:v:2', 'libsvtav1', '-c:v:3', 'mpeg2video', '-c:v:4', 'mpeg4',
+        '-c:v:5', 'libx264', '-x264-params:v:5', 'tff=1:log-level=none'))
+$sounds = @('-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=0.4,aformat=channel_layouts=stereo')
+$every = @('-map', '0') * 14
+Make 'mkv-sounds.mka' ($sounds + $every + $exact + @('-strict', '-2', '-b:a', '96k',
+        '-c:a:0', 'aac', '-c:a:1', 'ac3', '-c:a:2', 'eac3', '-c:a:3', 'truehd', '-c:a:4', 'dca', '-b:a:4', '320k',
+        '-c:a:5', 'flac', '-c:a:6', 'alac', '-c:a:7', 'libmp3lame', '-c:a:8', 'mp2', '-c:a:9', 'libopus', '-b:a:9', '32k',
+        '-c:a:10', 'libvorbis', '-c:a:11', 'pcm_s16le', '-ar:a:11', '8000', '-c:a:12', 'pcm_s24le', '-ar:a:12', '8000',
+        '-c:a:13', 'pcm_f32le', '-ar:a:13', '8000'))

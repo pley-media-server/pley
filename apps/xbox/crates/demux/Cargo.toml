@@ -8,3 +8,6 @@ license = "AGPL-3.0-only"
 publish = false
 
 [dependencies]
+dolby_vision = { version = "3.4.0", default-features = false }
+memchr = "2.8.4"
+miniz_oxide = "0.9.1"

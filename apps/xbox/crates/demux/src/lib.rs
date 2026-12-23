@@ -5,9 +5,27 @@
 //! name Dolby Vision to the display, read Matroska slowly over a network, and tell nobody how
 //! much they hold. The console's decoders do the decoding.
 
+mod audio;
+mod avc;
+mod bits;
+mod codecs;
+mod dovi;
+mod hevc;
+mod mkv;
+mod nal;
+mod picture;
+mod reading;
+mod search;
+mod source;
+mod track;
+
 use std::fmt;
 use std::io::Read;
 use std::sync::Arc;
+use std::time::Duration;
+
+use reading::Reading;
+use source::Reader;
 
 /// A time or a length in units of 100 ns, Media Foundation's.
 pub type Ticks = i64;
@@ -50,10 +68,19 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub trait Fetch: Send + Sync {
     /// The bytes of `url` from `from` on, `len` of them (to the end when none).
     fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body>;
+
+    /// Waits before asking a server again (for a live playlist's next segment, a segment not made
+    /// yet). A client that can wake up when its reading is canceled says [`Error::Canceled`] then.
+    fn wait(&self, time: Duration) -> Result<()> {
+        std::thread::sleep(time);
+        Ok(())
+    }
 }
 
 /// An answer being read.
 pub struct Body {
+    /// An error made of an [`Error`] is passed on as it is ([`Error::Canceled`]); any other is
+    /// [`Error::Network`].
     pub read: Box<dyn Read + Send>,
     /// Where the bytes start: 0 when the server ignored the range.
     pub from: u64,
@@ -234,7 +261,8 @@ pub struct MediaInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
     pub track: u32,
-    /// When it shows, on the file's timeline (a live channel's starts at 0).
+    /// When it shows, on the file's timeline (a live channel's starts at 0). Below 0 for what is
+    /// decoded but not to be seen or heard: an encoder's priming, frames before an edit's start.
     pub pts: Ticks,
     /// When it is decoded, where the container says.
     pub dts: Option<Ticks>,
@@ -265,9 +293,26 @@ pub trait Demuxer: Send {
     fn changed(&mut self) -> bool {
         false
     }
+
+    /// How far a live channel can be gone back, and its live edge; none for what has an end.
+    fn window(&self) -> Option<(Ticks, Ticks)> {
+        None
+    }
 }
 
-/// Opens `url` and reads far enough to know its tracks.
-pub fn open(_fetch: Arc<dyn Fetch>, _url: &str, _kind: Kind, _options: Options) -> Result<Box<dyn Demuxer>> {
-    Err(Error::Unsupported("nothing is read yet".into()))
+/// Opens `url` and reads far enough to know its tracks. Until [`Demuxer::select`] is called, the
+/// first video and the default audio are read.
+pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> Result<Box<dyn Demuxer>> {
+    match kind {
+        Kind::File => {
+            let mut reader = Reader::new(fetch, url, options.read_ahead);
+            let head = reader.peek(12)?;
+            if head.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
+                let (mkv, tracks) = mkv::Mkv::open(reader, options.dovi7_to_81)?;
+                return Ok(Box::new(Reading::open(mkv, tracks, options.start)?));
+            }
+            Err(Error::Unsupported("no container known here".into()))
+        }
+        _ => Err(Error::Unsupported("HLS isn't read yet".into())),
+    }
 }
