@@ -255,9 +255,10 @@ fn much_sound_before_a_keyframe_that_never_comes() {
     let size = [element(0xB0, &[1, 0]), element(0xBA, &[1, 0])].concat();
     let video = vec![element(0x83, &[1]), element(0x86, b"V_VP8"), element(0xE0, &size)];
     let sound = element(0xA3, &block(2, 0, 0x80, &zeros(256 << 10)));
-    let picture = element(0xA3, &block(1, 0, 0, &[1, 2, 3]));
-    let clusters: Vec<_> =
-        (0..40).map(|n| (n * 60, [vec![picture.clone()], vec![sound.clone(); 10]].concat())).collect();
+    let picture = |n: u64| element(0xA3, &block(1, 0, if n == 0 { 0x80 } else { 0 }, &[1, 2, 3]));
+    // All of it after the second that is gone to.
+    let sounds = |n: u64| vec![sound.clone(); if n < 20 { 1 } else { 20 }];
+    let clusters: Vec<_> = (0..40).map(|n| (n * 60, [vec![picture(n)], sounds(n)].concat())).collect();
     let most = held(Kind::File, common::matroska(&[video, packed_sound(ZLIB)], &clusters));
     assert!(most < 24, "{most} MB");
 }

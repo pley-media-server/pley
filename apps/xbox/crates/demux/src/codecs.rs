@@ -6,7 +6,7 @@ use std::ops::Range;
 use crate::bits::{Bits, Bytes};
 use crate::nal::units;
 use crate::picture::{Messages, Picture, is_hdr10plus, reduced};
-use crate::{Color, Hdr10, VideoCodec};
+use crate::{Color, Hdr10, VideoCodec, avc};
 
 fn picture(codec: VideoCodec, width: u32, height: u32) -> Picture {
     Picture {
@@ -297,9 +297,54 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
     Some(picture)
 }
 
-/// The type of the first picture in MPEG-2 data: 1 I, 2 P, 3 B.
-pub(crate) fn mpeg2_picture(data: &[u8]) -> Option<u8> {
-    units(data).find(|(from, _)| data[*from] == 0).and_then(|(from, _)| data.get(from + 2)).map(|b| b >> 3 & 7)
+/// Whether decoding can start at a picture, by its units one after another.
+#[derive(Default)]
+pub(crate) struct Starts {
+    /// Whether H.264's parameter sets are there: an intra picture with them can be started at.
+    pub sequence: bool,
+}
+
+impl Starts {
+    /// Whether it can be as `unit` shows.
+    pub fn at(&mut self, codec: VideoCodec, unit: &[u8]) -> bool {
+        match codec {
+            VideoCodec::H264 => match unit[0] & 0x1F {
+                5 => true,
+                6 => {
+                    let mut messages = Messages::default();
+                    messages.read(codec, unit);
+                    messages.recovery
+                }
+                7 => {
+                    self.sequence = true;
+                    false
+                }
+                1 => self.sequence && avc::intra_slice(unit),
+                _ => false,
+            },
+            VideoCodec::Hevc => matches!(unit[0] >> 1, 16..=23),
+            // An I picture.
+            VideoCodec::Mpeg2 => unit[0] == 0 && unit.get(2).is_some_and(|b| b >> 3 & 7 == 1),
+            VideoCodec::Mpeg4 => unit[0] == 0xB6 && unit.get(1).is_some_and(|b| b >> 6 == 0),
+            // VC-1's sequence header, or an entry point.
+            _ => matches!(unit[0], 0x0E | 0x0F),
+        }
+    }
+}
+
+/// Whether a picture is one decoding can start at, as it shows itself; `with_header` when the
+/// container has the parameter sets it lacks.
+pub(crate) fn is_keyframe(codec: VideoCodec, sample: &[u8], with_header: bool) -> bool {
+    match codec {
+        VideoCodec::Vp8 => sample.first().is_some_and(|b| b & 1 == 0),
+        VideoCodec::Vp9 => vp9(sample).is_some(),
+        VideoCodec::Av1 => obus(sample).any(|(kind, ..)| kind == OBU_SEQUENCE),
+        VideoCodec::Wmv3 => false,
+        _ => {
+            let mut starts = Starts { sequence: with_header };
+            units(sample).any(|(from, to)| starts.at(codec, &sample[from..to]))
+        }
+    }
 }
 
 /// Reads an MPEG-4 Part 2 video object layer, wherever it is in `data`.

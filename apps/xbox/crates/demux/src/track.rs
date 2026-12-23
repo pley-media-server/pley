@@ -54,6 +54,8 @@ pub(crate) struct Stream {
     pub preroll: Ticks,
     /// Its first sample was looked at.
     pub learned: bool,
+    /// Its container marks its keyframes: it marked one.
+    pub marked: bool,
     /// Of sound: where it ends when its last samples hold more, and how much of the end of the
     /// very next sample is padding, as containers say one or the other.
     pub end: Option<Ticks>,
@@ -157,6 +159,7 @@ impl Stream {
             to_81: false,
             preroll: 0,
             learned: false,
+            marked: false,
             end: None,
             padding: 0,
             next: None,
@@ -288,15 +291,21 @@ impl Stream {
         }
     }
 
-    /// Makes a sample of what the container holds, and says whether it is a keyframe.
-    pub fn sample(&mut self, mut data: Vec<u8>, keyframe: bool) -> (Vec<u8>, bool) {
-        let header = match &self.track {
-            Track::Video(video) => &video.header[..],
-            Track::Audio(_) => &[],
-        };
+    /// Makes a sample of what the container holds, and says whether it is a keyframe: as the
+    /// container says or, as long as it never said so of any, as the picture itself shows.
+    pub fn sample(&mut self, mut data: Vec<u8>, mut keyframe: bool) -> (Vec<u8>, bool) {
+        self.marked |= keyframe;
+        let mut header = &[][..];
+        if let Track::Video(video) = &self.track {
+            header = &video.header;
+            // Those that are made over are looked at then.
+            if !self.marked && !matches!(self.making, Making::Units(_)) {
+                keyframe = codecs::is_keyframe(video.codec, &data, false);
+            }
+        }
         match &mut self.making {
             Making::None => {}
-            Making::Units(units) => return units.sample(data, keyframe),
+            Making::Units(units) => return units.sample(data, keyframe, !self.marked),
             Making::Av1 => {
                 if keyframe
                     && !header.is_empty()

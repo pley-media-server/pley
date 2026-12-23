@@ -143,6 +143,11 @@ impl Table {
         self.keys.as_ref().and_then(|keys| bits::be32(keys, 4 * n)).map(|n| n.wrapping_sub(1))
     }
 
+    /// Whether it says of its samples which are keyframes: some never say so of any.
+    pub fn says_keyframes(&self) -> bool {
+        self.keys.is_none() || self.key_count() > 0
+    }
+
     fn key_count(&self) -> usize {
         self.keys.as_ref().map_or(0, |keys| keys.len() / 4)
     }
@@ -157,7 +162,8 @@ impl Table {
         low
     }
 
-    /// The keyframe at or before a time of the track's own clock, in the order of decoding.
+    /// The keyframe at or before a time of the track's own clock, in the order of decoding; the
+    /// sample itself when none is said to be one.
     pub fn keyframe_at(&self, time: i64) -> u32 {
         let mut last = 0u32;
         let mut at = 0i64;
@@ -171,7 +177,7 @@ impl Table {
             last = last.saturating_add(*count);
         }
         let last = last.min(self.sizes.count.saturating_sub(1));
-        if self.keys.is_none() {
+        if self.key_count() == 0 {
             return last;
         }
         // Decoded by then, but perhaps shown later. The one after may be shown early. Keyframes

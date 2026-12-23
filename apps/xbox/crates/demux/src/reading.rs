@@ -32,9 +32,10 @@ const UNASKED: u32 = 1 << 10;
 const RATE_PICTURES: usize = 12;
 
 /// How many pictures are passed over for a keyframe that never comes, in a file and in what has
-/// no end.
+/// no end, and how much is read of a file for one.
 const WITHOUT_KEYFRAME: usize = 3000;
 const WITHOUT_KEYFRAME_LIVE: usize = 300;
+const MAX_WITHOUT_KEYFRAME: u64 = 256 << 20;
 
 /// How much sound comes without any picture before a channel is taken for a radio.
 const WITHOUT_PICTURES: Ticks = 5 * SECOND;
@@ -140,6 +141,10 @@ pub(crate) struct Tracks {
     pub may_change: bool,
     /// Whether it goes on for ever: what doesn't come can't be waited for.
     endless: bool,
+    /// Whether a place to start is looked for: that nothing is a keyframe is seen to by who looks.
+    looking: bool,
+    /// A file without keyframes, as far as can be told: any picture will do.
+    anything: bool,
 }
 
 impl Tracks {
@@ -161,6 +166,8 @@ impl Tracks {
             told: Said::default(),
             may_change: false,
             endless: false,
+            looking: true,
+            anything: false,
         }
     }
 
@@ -191,15 +198,27 @@ impl Tracks {
         self.video.and_then(|id| self.index(id))
     }
 
-    /// Whether a sample of a stream is of any use, so worth reading; `keyframe` as far as its
-    /// container says.
-    pub fn wants(&self, index: usize, keyframe: Option<bool>) -> bool {
+    /// Whether a stream is of any use, so worth reading.
+    pub fn wants(&self, index: usize) -> bool {
         let stream = &self.streams[index];
         // What never came yet may still turn out to be something.
-        if !self.priming && !self.chosen(stream.id) && stream.described() {
+        self.priming || self.chosen(stream.id) || !stream.described()
+    }
+
+    /// Whether the next sample of a stream is worth reading; `keyframe` as far as its container
+    /// says.
+    pub fn takes(&mut self, index: usize, keyframe: Option<bool>) -> bool {
+        if !self.wants(index) {
             return false;
         }
-        !(stream.is_video() && keyframe == Some(false) && matches!(self.landing, Landing::Waiting { .. }))
+        let stream = &self.streams[index];
+        let Landing::Waiting { passed, .. } = &mut self.landing else { return true };
+        // Until one is marked as a keyframe, the pictures themselves say whether they are.
+        if keyframe != Some(false) || !stream.is_video() || !stream.marked || self.anything {
+            return true;
+        }
+        *passed += 1;
+        !self.looking && *passed > WITHOUT_KEYFRAME
     }
 
     /// Takes a sample as its container holds it.
@@ -254,10 +273,14 @@ impl Tracks {
             }
             Landing::Waiting { to, passed, early } => {
                 let with_video = self.video.is_some_and(|id| self.streams.iter().any(|s| s.id == id));
-                let most = if self.endless { WITHOUT_KEYFRAME_LIVE } else { WITHOUT_KEYFRAME };
+                let enough = if self.endless {
+                    *passed > WITHOUT_KEYFRAME_LIVE
+                } else {
+                    self.anything || !self.looking && *passed > WITHOUT_KEYFRAME
+                };
                 let first = early.samples.front().map_or(sample.pts, |(_, first)| first.pts);
                 let lands = if with_video {
-                    is_video && (sample.keyframe || *passed > most)
+                    is_video && (sample.keyframe || enough)
                 } else if self.endless {
                     true
                 } else {
@@ -414,6 +437,20 @@ impl Tracks {
         }
     }
 
+    /// Whether pictures were passed over for a keyframe that hasn't come yet.
+    fn passing(&self) -> bool {
+        matches!(self.landing, Landing::Waiting { passed, .. } if passed > 0)
+    }
+
+    /// Whether as many pictures of a file were passed over, or as much was read (`read`), as it
+    /// takes to see that no keyframe comes.
+    fn passed_enough(&self, read: u64) -> bool {
+        let Landing::Waiting { passed, .. } = self.landing else { return false };
+        !self.endless
+            && passed > 0
+            && (passed > WITHOUT_KEYFRAME || read > MAX_WITHOUT_KEYFRAME || self.queued > MAX_SETTLING)
+    }
+
     pub fn is_primed(&self) -> bool {
         !self.priming
     }
@@ -509,10 +546,15 @@ impl<C: Container> Reading<C> {
             reading.tracks.begin();
         }
         let mut first = None;
-        while !reading.tracks.known() {
+        let before = reading.meter.read();
+        while !reading.tracks.known() || reading.tracks.passing() {
             if !reading.step()? {
                 reading.ended = true;
                 break;
+            }
+            if reading.tracks.passed_enough(reading.meter.read().saturating_sub(before)) {
+                reading.without_keyframes(0)?;
+                reading.tracks.begin();
             }
             // A track without samples in the first second and a half may have none for hours.
             if let (None, Some(Item::Sample(sample))) = (first, reading.tracks.queue.front()) {
@@ -520,10 +562,12 @@ impl<C: Container> Reading<C> {
             }
             if let (Some(first), Some(Item::Sample(sample))) = (first, reading.tracks.queue.back())
                 && sample.pts - first > SECOND * 3 / 2
+                && !reading.tracks.passing()
             {
                 break;
             }
         }
+        reading.tracks.looking = false;
         reading.tracks.primed();
         if reading.tracks.info.tracks.is_empty() {
             return Err(Error::Unsupported("no video or sound that is read here".into()));
@@ -545,11 +589,21 @@ impl<C: Container> Reading<C> {
         Ok(more)
     }
 
+    /// Goes to the beginning of a file that has no keyframe at `to`, and starts there whatever
+    /// comes first when there is none there either.
+    fn without_keyframes(&mut self, to: Ticks) -> Result<Ticks> {
+        self.tracks.anything |= to == 0;
+        self.meter.restart();
+        self.go_to(0)
+    }
+
     fn go_to(&mut self, to: Ticks) -> Result<Ticks> {
+        let to = if self.tracks.anything { 0 } else { to };
         let mut back = 0;
         loop {
             self.tracks.jump(to);
             self.ended = false;
+            let before = self.meter.read();
             let sure = self.container.seek(&mut self.tracks, (to - back).max(0))?;
             self.tracks.settling = (!sure && self.tracks.video_index().is_some()).then_some(to + SECOND / 2000);
             while self.tracks.landed().is_none() || self.tracks.settling.is_some() {
@@ -562,6 +616,9 @@ impl<C: Container> Reading<C> {
                 let much = self.tracks.queued > MAX_SETTLING || self.meter.read() > MAX_READ_SETTLING;
                 if self.tracks.landed().is_some() && much {
                     break;
+                }
+                if self.tracks.passed_enough(self.meter.read().saturating_sub(before)) {
+                    return self.without_keyframes(to);
                 }
             }
             self.tracks.settling = None;
@@ -616,7 +673,10 @@ impl<C: Container> Demuxer for Reading<C> {
         }
         self.meter.restart();
         self.idle = 0;
-        self.go_to(to.clamp(0, FAR))
+        self.tracks.looking = true;
+        let landed = self.go_to(to.clamp(0, FAR));
+        self.tracks.looking = false;
+        landed
     }
 
     fn changed(&mut self) -> bool {

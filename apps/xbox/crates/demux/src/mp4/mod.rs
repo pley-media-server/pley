@@ -25,6 +25,8 @@ const MAX_SAMPLES: usize = 1 << 22;
 const MAX_PIECES: usize = 1 << 20;
 /// An encoder's padding is a few frames at most.
 const PADDING: Ticks = SECOND / 4;
+/// How far before a time a keyframe is looked for first when the index says of none where it is.
+const UNSAID: Ticks = 2 * SECOND;
 /// How far apart in time tracks may come out when the file has them so: past that, the one that
 /// lags is read from where it is.
 const APART: Ticks = SECOND;
@@ -673,7 +675,7 @@ impl Mp4 {
     fn step_table(&mut self, tracks: &mut Tracks) -> Result<bool> {
         let mut next: Option<(usize, Place, Ticks)> = None;
         for (n, lane) in self.movie.lanes.iter().enumerate() {
-            if !tracks.wants(lane.index, None) {
+            if !tracks.wants(lane.index) {
                 continue;
             }
             let Some(place) = lane.cursor.place(&lane.table) else { continue };
@@ -689,7 +691,7 @@ impl Mp4 {
         self.movie.describe(n, place.description, tracks);
         let lane = &self.movie.lanes[n];
         let (count, size) = lane.together(&place);
-        if tracks.wants(lane.index, lane.video.then_some(place.key)) {
+        if tracks.takes(lane.index, lane.video.then_some(place.key)) {
             if size as u64 > MAX_SAMPLE {
                 return Err(Error::Format("a sample too large".into()));
             }
@@ -816,7 +818,7 @@ impl Fragments {
 /// Reads a sample of a fragment.
 fn read_piece(movie: &Movie, piece: &Piece, reader: &mut Reader, tracks: &mut Tracks) -> Result<()> {
     let lane = &movie.lanes[piece.lane];
-    if !tracks.wants(lane.index, lane.video.then_some(piece.key)) {
+    if !tracks.takes(lane.index, lane.video.then_some(piece.key)) {
         return Ok(());
     }
     if u64::from(piece.size) > MAX_SAMPLE {
@@ -888,12 +890,17 @@ impl Container for Mp4 {
                 lane.reader = None;
             }
             let video = tracks.video_index().and_then(|v| self.movie.lanes.iter().position(|l| l.index == v));
+            let sure = video.is_none_or(|n| self.movie.lanes[n].table.says_keyframes());
             // Times come and go through the track's own clock, which rounds them.
             let mut from = to + SECOND / 2000;
             // The video first: the sound starts where its keyframe is shown.
             for n in video.into_iter().chain((0..self.movie.lanes.len()).filter(|n| Some(*n) != video)) {
                 let lane = &mut self.movie.lanes[n];
-                let back = if Some(n) == video { 0 } else { tracks.streams[lane.index].preroll };
+                let back = match Some(n) == video {
+                    true if sure => 0,
+                    true => UNSAID,
+                    false => tracks.streams[lane.index].preroll,
+                };
                 let time = i128::from(from - back - lane.shift) * i128::from(lane.scale) / i128::from(SECOND);
                 let sample = lane.table.keyframe_at(time.clamp(0, i128::from(i64::MAX / 4)) as i64);
                 lane.cursor = Cursor::at(&lane.table, sample);
@@ -903,7 +910,7 @@ impl Container for Mp4 {
                     from = lane.ticks(place.dts.saturating_add(i64::from(place.shown)));
                 }
             }
-            return Ok(true);
+            return Ok(sure);
         }
         self.find_index()?;
         self.fragments.clear();

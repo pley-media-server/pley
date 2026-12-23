@@ -160,6 +160,19 @@ fn seeking() {
     }
 }
 
+/// An index that names keyframes, but none.
+#[test]
+fn pictures_that_nobody_says_are_keyframes() {
+    let name = "mp4-h264.mp4";
+    let (mut data, mut found) = (read(name), Vec::new());
+    places(&data, 0, data.len(), b"stss", &mut found);
+    data[found[0] + 4..found[0] + 8].fill(0);
+    let server = Arc::new(Server::with(name, data));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert!(all(&mut *demuxer) == all(&mut *play(name)));
+    seeks(name, &server, 0.0002);
+}
+
 #[test]
 fn a_broken_network_is_read_past() {
     for name in ["mp4-h264.mp4", "fmp4-bare.mp4"] {

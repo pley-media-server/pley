@@ -127,6 +127,43 @@ fn seeking_without_cues() {
     seeks("mkv-live.mkv", &server, 0.0011);
 }
 
+/// The clip with none of its pictures marked as a keyframe.
+fn unmarked(name: &str) -> Vec<u8> {
+    let mut data = read(name);
+    let mut marked = 0;
+    for at in 0..data.len() - 8 {
+        let size = data[at + 1].leading_zeros() as usize + 1;
+        if data[at] == 0xA3 && size <= 4 && data[at + 1 + size] == 0x81 && data[at + 4 + size] == 0x80 {
+            data[at + 4 + size] = 0;
+            marked += 1;
+        }
+    }
+    assert!(marked > 1);
+    data
+}
+
+#[test]
+fn pictures_that_nobody_says_are_keyframes() {
+    let name = "mkv-live.mkv";
+    let server = Arc::new(Server::with(name, unmarked(name)));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert!(all(&mut *demuxer) == all(&mut *play(name)));
+    seeks(name, &server, 0.0011);
+}
+
+/// Pictures that lean on others from the first one on: played from there, wherever a jump goes.
+#[test]
+fn a_file_without_keyframes() {
+    let size = [element(0xB0, &[1, 0]), element(0xBA, &[1, 0])].concat();
+    let video = vec![element(0x83, &[1]), element(0x86, b"V_VP8"), element(0xE0, &size)];
+    let picture = |n: u64| (n * 20, vec![element(0xA3, &block(1, 0, 0, &[1, n as u8]))]);
+    let mut demuxer = file(matroska(&[video], &(0..3500).map(picture).collect::<Vec<_>>()));
+    let samples = all(&mut *demuxer);
+    assert_eq!((samples.len(), samples[0].pts), (3500, 0));
+    assert_eq!(demuxer.seek(30 * SECOND), Ok(0));
+    assert_eq!(all(&mut *demuxer).len(), 3500);
+}
+
 #[test]
 fn opening_at_a_time_starts_there() {
     let server = Arc::new(Server::with("a", read("mkv-h264.mkv")));

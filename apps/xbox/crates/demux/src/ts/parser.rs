@@ -7,9 +7,9 @@ use memchr::memmem;
 
 use super::tables::{self, Carries, Entry, Section};
 use crate::audio::{self, Cut, Latm};
-use crate::picture::Messages;
+use crate::codecs::Starts;
 use crate::track::{Said, Stream, audio_track};
-use crate::{AudioCodec, AudioTrack, Ticks, VideoCodec, avc, codecs, hevc};
+use crate::{AudioCodec, AudioTrack, Ticks, VideoCodec, avc, hevc};
 
 /// A packet, whatever its container puts around it.
 pub(crate) const PACKET: usize = 188;
@@ -660,12 +660,19 @@ struct Scan {
     /// Whether the picture that goes on has any of its own yet.
     drawn: bool,
     fields: Fields,
-    sequence: bool,
+    starts: Starts,
 }
 
 impl Default for Scan {
     fn default() -> Scan {
-        Scan { cuts: Vec::new(), unit: None, looked: 0, drawn: true, fields: Fields::default(), sequence: false }
+        Scan {
+            cuts: Vec::new(),
+            unit: None,
+            looked: 0,
+            drawn: true,
+            fields: Fields::default(),
+            starts: Starts::default(),
+        }
     }
 }
 
@@ -715,30 +722,11 @@ impl Scan {
         if self.drawn && !matches!(part, Part::Within) {
             let start = from - 3;
             self.cuts.push((if start > 0 && data[start - 1] == 0 { start - 1 } else { start }, false));
-            (self.drawn, self.sequence) = (false, false);
+            (self.drawn, self.starts) = (false, Starts::default());
         }
         self.drawn |= matches!(part, Part::First);
         let Some((_, key)) = self.cuts.last_mut() else { return };
-        *key |= match codec {
-            VideoCodec::H264 => match unit[0] & 0x1F {
-                5 => true,
-                6 => {
-                    let mut messages = Messages::default();
-                    messages.read(codec, unit);
-                    messages.recovery
-                }
-                7 => {
-                    self.sequence = true;
-                    false
-                }
-                1 => self.sequence && avc::intra_slice(unit),
-                _ => false,
-            },
-            VideoCodec::Hevc => matches!(unit[0] >> 1, 16..=23),
-            VideoCodec::Mpeg2 => unit[0] == 0 && !second && codecs::mpeg2_picture(&data[from - 3..to]) == Some(1),
-            VideoCodec::Mpeg4 => unit[0] == 0xB6 && unit.get(1).is_some_and(|b| b >> 6 == 0),
-            _ => matches!(unit[0], 0x0E | 0x0F),
-        };
+        *key |= !second && self.starts.at(codec, unit);
     }
 }
 

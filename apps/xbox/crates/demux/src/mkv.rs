@@ -527,7 +527,7 @@ impl Mkv {
         let (relative, flags) = (i16::from_be_bytes([rest[0], rest[1]]), rest[2]);
         let keyframe = flags & 0x80 != 0;
         let lane = self.lanes.iter().position(|l| l.number == number);
-        let lane = lane.filter(|l| tracks.wants(self.lanes[*l].index, simple.then_some(keyframe)));
+        let lane = lane.filter(|l| tracks.takes(self.lanes[*l].index, simple.then_some(keyframe)));
         let (Some(lane), Some(time)) = (lane, self.cluster.and_then(|c| c.time)) else {
             self.reader.seek(end);
             return Ok(None);

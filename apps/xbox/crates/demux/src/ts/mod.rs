@@ -279,7 +279,7 @@ impl Feed {
     /// Reads on; false at the end, when everything there was has been passed on.
     pub fn read(&mut self, reader: &mut Reader, stride: usize, tracks: &mut Tracks) -> Result<bool> {
         if self.base.is_some() {
-            self.parser.want(|id| tracks.index(id).is_none_or(|index| tracks.wants(index, None)));
+            self.parser.want(|id| tracks.index(id).is_none_or(|index| tracks.wants(index)));
         }
         let data = reader.peek_more(PACKET)?;
         // As much at once as makes a picture or two.

@@ -3,8 +3,8 @@
 
 use memchr::memmem;
 
-use crate::VideoCodec;
 use crate::dovi::Rpu81;
+use crate::{VideoCodec, codecs};
 
 pub(crate) const START_CODE: [u8; 4] = [0, 0, 0, 1];
 
@@ -103,15 +103,17 @@ pub(crate) struct Units {
 
 impl Units {
     /// `data` as its decoder takes it, and whether it is a keyframe: as the container says, or as
-    /// its slices show.
-    pub fn sample(&mut self, data: Vec<u8>, keyframe: bool) -> (Vec<u8>, bool) {
+    /// its slices show, looked at closely when `unmarked`.
+    pub fn sample(&mut self, data: Vec<u8>, keyframe: bool, unmarked: bool) -> (Vec<u8>, bool) {
         let mut seen = Seen::default();
         let mut out = match self.length_size {
             0 => self.start_codes(data, &mut seen),
             4 => self.lengths_in_place(data, &mut seen),
             n => self.rebuilt(&data, n, 0, Vec::with_capacity(data.len() + 64), &mut seen),
         };
-        let keyframe = keyframe || seen.key;
+        let keyframe = keyframe
+            || seen.key
+            || unmarked && codecs::is_keyframe(self.codec, &out, !seen.sequence && !self.header.is_empty());
         if keyframe && !seen.sequence && !self.header.is_empty() {
             let at = seen.delimiter_end.min(out.len());
             out.splice(at..at, self.header.iter().copied());
@@ -254,24 +256,28 @@ mod tests {
     fn keyframes_get_the_parameter_sets_after_their_delimiter() {
         let (key, slice): (&[u8], &[u8]) = (&[0x65, 9, 9, 9], &[0x41, 8]);
         for size in [2, 3, 4] {
-            let (out, keyframe) = h264(size).sample(prefixed(&[&[9, 0x10], key], size), false);
+            let (out, keyframe) = h264(size).sample(prefixed(&[&[9, 0x10], key], size), false, false);
             assert!(keyframe, "its slice says so");
             assert_eq!(out, with_codes(&[&[9, 0x10], &[0x67, 1, 2], &[0x68, 3], key]));
-            let (out, keyframe) = h264(size).sample(prefixed(&[slice], size), false);
+            let (out, keyframe) = h264(size).sample(prefixed(&[slice], size), false, false);
             assert_eq!((out, keyframe), (with_codes(&[slice]), false));
         }
+        let intra: &[u8] = &[0x41, 0x88];
+        assert!(!h264(4).sample(prefixed(&[intra], 4), false, false).1);
+        let expected = (with_codes(&[&[0x67, 1, 2], &[0x68, 3], intra]), true);
+        assert_eq!(h264(4).sample(prefixed(&[intra], 4), false, true), expected, "of a file that marks none");
         let own = [&[0x67, 7][..], &[0x68, 7], key];
-        assert_eq!(h264(4).sample(prefixed(&own, 4), true).0, with_codes(&own), "its own");
-        assert_eq!(h264(0).sample(with_codes(&own), true).0, with_codes(&own));
+        assert_eq!(h264(4).sample(prefixed(&own, 4), true, false).0, with_codes(&own), "its own");
+        assert_eq!(h264(0).sample(with_codes(&own), true, false).0, with_codes(&own));
     }
 
     #[test]
     fn a_damaged_length_ends_the_sample() {
         let mut data = prefixed(&[&[0x41, 1, 2, 3]], 4);
         data.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0xF0, 1, 2]);
-        assert_eq!(h264(4).sample(data.clone(), false).0, with_codes(&[&[0x41, 1, 2, 3]]));
+        assert_eq!(h264(4).sample(data.clone(), false, false).0, with_codes(&[&[0x41, 1, 2, 3]]));
         data.truncate(8);
         data.extend_from_slice(&[0, 0, 0, 0, 0, 0]);
-        assert_eq!(h264(4).sample(data, false).0, with_codes(&[&[0x41, 1, 2, 3]]), "an empty unit");
+        assert_eq!(h264(4).sample(data, false, false).0, with_codes(&[&[0x41, 1, 2, 3]]), "an empty unit");
     }
 }
