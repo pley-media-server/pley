@@ -44,6 +44,9 @@ const TICK: Duration = Duration::from_millis(100);
 /// Waiting shorter than this isn't told: the system gathers now and then without the picture
 /// standing.
 const NOTICED: Duration = Duration::from_millis(250);
+/// How far aside a jump goes that is to where the player is: it finds itself there already, within
+/// some 10 ms, and asks for nothing.
+const ASIDE: Ticks = SECOND / 20;
 const BUFFERED_EVERY: Duration = Duration::from_millis(500);
 
 /// The engine's error codes, as the shared player reads them.
@@ -796,6 +799,14 @@ impl Room {
     fn jumped(&mut self) {
         let Some(session) = &mut self.session else { return };
         let done = session.jumping.take();
+        if session.load.feed.is_held()
+            && let Some((to, number)) = session.next_jump.take().or(done)
+        {
+            // It didn't move, and what comes next is to be of the new place.
+            let here = self.player.as_ref().and_then(|(_, playing)| playing.Position().ok()).map_or(to, |p| p.Duration);
+            let aside = if here > ASIDE { here - ASIDE } else { here + ASIDE };
+            return self.jump(if (to - here).abs() < ASIDE { aside } else { to }, number);
+        }
         if let Some((to, number)) = session.next_jump.take() {
             if session.load.feed.started() == Some(to) {
                 // It was sent there on its way.

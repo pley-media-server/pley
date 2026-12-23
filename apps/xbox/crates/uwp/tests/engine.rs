@@ -17,6 +17,25 @@ use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize};
 /// More than any of them takes on a busy computer.
 const LIMIT: Duration = Duration::from_secs(30);
 
+/// A song made here: longer than what the system gathers at once, as the test files aren't.
+const MINUTE: &str = "minute.wav";
+/// How many bytes the server sends in one go.
+const PART: usize = 512;
+
+/// A minute of silence, 48 kHz in 16 bits.
+fn minute() -> Vec<u8> {
+    let (rate, bytes) = (48_000u32, 48_000u32 * 2 * 60);
+    let mut wav = b"RIFF".to_vec();
+    wav.extend((36 + bytes).to_le_bytes());
+    wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
+    wav.extend(rate.to_le_bytes());
+    wav.extend((rate * 2).to_le_bytes());
+    wav.extend(b"\x02\0\x10\0data");
+    wav.extend(bytes.to_le_bytes());
+    wav.resize(wav.len() + bytes as usize, 0);
+    wav
+}
+
 /// One player at a time, as in the app: the decoders are few.
 fn alone() -> MutexGuard<'static, ()> {
     static ONE: Mutex<()> = Mutex::new(());
@@ -25,19 +44,20 @@ fn alone() -> MutexGuard<'static, ()> {
     ONE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Answers GETs for the demuxer's test files, ranges too, until the process ends. Says its address.
-fn serve() -> String {
+/// Answers GETs for the demuxer's test files, ranges too, until the process ends, `slow` before
+/// every [`PART`]. Says its address.
+fn serve(slow: Duration) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            std::thread::spawn(move || while answer(&stream).is_some() {});
+            std::thread::spawn(move || while answer(&stream, slow).is_some() {});
         }
     });
     address
 }
 
-fn answer(mut stream: &TcpStream) -> Option<()> {
+fn answer(mut stream: &TcpStream, slow: Duration) -> Option<()> {
     let mut head = Vec::new();
     while !head.ends_with(b"\r\n\r\n") {
         let mut byte = [0];
@@ -47,7 +67,8 @@ fn answer(mut stream: &TcpStream) -> Option<()> {
     let head = String::from_utf8(head).ok()?;
     let name = head.split(' ').nth(1)?.trim_start_matches('/');
     let media = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../demux/tests/media");
-    let Ok(all) = std::fs::read(media.join(name)) else {
+    let all = if name == MINUTE { Ok(minute()) } else { std::fs::read(media.join(name)) };
+    let Ok(all) = all else {
         return stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n").ok();
     };
     let range = head.lines().find_map(|l| l.strip_prefix("Range: bytes="));
@@ -64,7 +85,13 @@ fn answer(mut stream: &TcpStream) -> Option<()> {
         out += &format!("Content-Range: bytes {from}-{}/{}\r\n", to - 1, all.len());
     }
     stream.write_all((out + "\r\n").as_bytes()).ok()?;
-    stream.write_all(body).ok()
+    if slow.is_zero() {
+        return stream.write_all(body).ok();
+    }
+    body.chunks(PART).try_for_each(|part| {
+        std::thread::sleep(slow);
+        stream.write_all(part).ok()
+    })
 }
 
 /// A player, and all it said.
@@ -76,8 +103,13 @@ struct Rig {
 
 impl Rig {
     fn new() -> Rig {
+        Rig::over(Duration::ZERO)
+    }
+
+    /// A player on a network that takes `slow` for every [`PART`].
+    fn over(slow: Duration) -> Rig {
         let engines = Engines::alone(Http::network("test"), None, 0.0);
-        Rig { server: serve(), engine: engines.engine(), said: Vec::new() }
+        Rig { server: serve(slow), engine: engines.engine(), said: Vec::new() }
     }
 
     fn load(&mut self, file: &str, change: impl FnOnce(&mut LoadRequest)) {
@@ -141,4 +173,37 @@ fn a_video_opens_plays_and_ends() {
     assert_eq!(kinds[&std::mem::discriminant(&EngineEvent::FirstPicture)], 1);
     assert!(rig.engine.position_ms() + 200 >= duration, "{} of {duration}", rig.engine.position_ms());
     assert!(rig.engine.stats().total_frames.is_some());
+}
+
+/// Waits until the player says a time past `place`.
+fn past(rig: &mut Rig, place: u64) {
+    assert!(rig.until("playing on", |rig| rig.engine.reported_ms().is_some_and(|at| at > place)), "{:?}", rig.said);
+}
+
+#[test]
+fn a_jump_to_where_it_is_plays_on() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    rig.load(MINUTE, |_| {});
+    if !rig.plays("a WAV") {
+        return;
+    }
+    // The system does nothing for a jump that small, and asks for no more samples.
+    past(&mut rig, 500);
+    rig.engine.seek(rig.engine.position_ms());
+    past(&mut rig, 6000);
+}
+
+#[test]
+fn a_slow_network_starts_late_but_starts() {
+    let _one = alone();
+    for _ in 0..5 {
+        // As fast as the video plays, about: the player still waits for samples when it is told to play.
+        let mut rig = Rig::over(Duration::from_millis(45));
+        rig.load("mkv-h264.mkv", |_| {});
+        if !rig.plays("H.264 over a slow network") {
+            return;
+        }
+        past(&mut rig, 1000);
+    }
 }

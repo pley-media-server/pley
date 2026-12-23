@@ -20,6 +20,9 @@ const NEAR: Ticks = 2 * SECOND;
 /// and not seen, and come in the decoder's order.
 const SETTLED: Ticks = SECOND / 2;
 
+/// The player that has less than this left is about to stand.
+const SPENT: Ticks = SECOND / 2;
+
 /// How much is read ahead of the player.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plan {
@@ -345,13 +348,19 @@ impl Feed {
         self.state().held = true;
     }
 
+    /// Whether it hasn't started anew since.
+    pub fn is_held(&self) -> bool {
+        self.state().held
+    }
+
     /// The player starts anew at `at`, or where it is when it doesn't say. Says where it is to
     /// start: where the last jump goes, if it goes elsewhere by now.
     pub fn starting(&self, at: Option<Ticks>) -> Ticks {
         let mut state = self.state();
         (state.held, state.shift) = (false, 0);
-        // What it asked for before is nobody's any more.
-        let asks = std::mem::take(&mut state.asks);
+        // What it asked for before a jump is nobody's any more. When it goes on after a pause, it
+        // still waits for it.
+        let asks = if at.is_some() { std::mem::take(&mut state.asks) } else { [None, None] };
         let start = match (state.goal.take(), at) {
             (Some(goal), _) => goal,
             (None, Some(at)) => {
@@ -361,8 +370,10 @@ impl Feed {
             (None, None) => state.position,
         };
         state.started = Some(start);
+        let answers = self.answers(&mut state);
         drop(state);
         self.wake.notify_all();
+        give(answers);
         drop(asks);
         start
     }
@@ -454,7 +465,11 @@ impl Feed {
                 None if state.ended || hopeless || queue.is_none() => out.push((answer, Given::End)),
                 None => {
                     let end = queue.as_ref().and_then(Queue::end).unwrap_or(state.position);
-                    if state.failed.is_none() {
+                    // The player holds some itself, and more of the sound than of the picture:
+                    // only once it nears the end of that is it to wait for more than the next.
+                    let plays = state.started.is_some_and(|start| state.position > start);
+                    let runs_out = plays && end - state.position < SPENT;
+                    if state.failed.is_none() && runs_out {
                         state.filling = Some((end, self.plan.restart));
                     }
                     *ask = Some(answer);
