@@ -96,9 +96,11 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 
 - **Audio delay**, in the player's Audio panel: up to 5 s either way in
   steps of 50 ms, for the title playing.
-- **Match refresh rate** (Settings → Playback): the TV goes to the video's
-  own frame rate, or a multiple of it up to 60 Hz. Videos shorter than 10
-  minutes keep the rate the TV has.
+- **Match the refresh rate** (Settings → Playback): the TV goes to the
+  video's own frame rate, or a multiple of it up to 60 Hz. Auto does so for
+  videos of 10 minutes or longer, Always for every video.
+- **Dolby Vision** (Settings → Playback, with a TV that shows it): off, it
+  plays as HDR10.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
   are for a receiver that takes them from the console.
 - **Language**: Automatic is the console's own language.
@@ -115,25 +117,31 @@ hours opens it again where it was, on the same profile and never past a PIN.
 ## What an Xbox plays
 
 The app reports what the console decodes and what the TV shows
-([version 2](API.md#version-2)), and the server converts the rest
-([QUALITY.md](QUALITY.md)). Settings → Diagnostics shows the report.
+([version 2](API.md#version-2), made in `crates/uwp/src/caps.rs`), and the
+server converts the rest ([QUALITY.md](QUALITY.md)). Settings → Diagnostics
+shows the report.
 
 - **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, for music also MP3,
   M4A, AAC, FLAC, Ogg and WAV, and the server's HLS. The app reads them
   itself. The server repackages the others.
-- **Video:** H.264 on every console. HEVC, 4K and HDR from the Xbox One S
-  on; the first Xbox One plays up to 1080p without HDR. VP9 and AV1 where
-  the console decodes them.
+- **Video:** H.264 to 1080p. HEVC (Main and Main 10) to 4K from the Xbox
+  One S on, and to 1080p on the first Xbox One, which has no HDR. VP9
+  (Profile 0) to 4K on the Xbox One X, Series S and Series X. MPEG-2,
+  MPEG-4 and VC-1 to 1080p where the system has their decoders. Up to 60
+  frames a second. No console decodes AV1.
 - **HDR10** as it is, on a TV that shows it.
 - **Dolby Vision** profiles 5, 7 and 8, on a console and a TV that show it.
-  Profile 7 plays as 8.1, without the disc's enhancement layer. Without Dolby Vision,
-  profiles 7 and 8 show as HDR10, and the server converts profile 5.
+  Profile 7 plays as 8.1, without the disc's enhancement layer. Without
+  Dolby Vision, profiles 7 and 8 show as HDR10, and the server converts
+  profile 5.
 - **HDR10+** files show as HDR10: an Xbox has no HDR10+ output.
 - **HLG** is converted: an Xbox has no HLG output.
-- **Sound:** AAC, AC-3, E-AC-3, MP3, FLAC, Opus and PCM are decoded or passed
-  to a receiver, as the console's own sound settings say. TrueHD and DTS
-  only pass through, to a receiver that takes them. The server converts
-  them otherwise.
+- **Sound:** AAC, MP3, AC-3, E-AC-3, FLAC, ALAC and PCM, and Opus, Vorbis
+  and MP2 where the system has their decoders. The console's own sound
+  settings say how it goes to the TV or a receiver. TrueHD and DTS go only
+  to a receiver that takes them, once Settings → Audio asks; otherwise the
+  server converts them. It converts to AC-3 or AAC, never E-AC-3: an Xbox
+  plays FFmpeg's as silence.
 - **Subtitles:** the app draws them all, as on LG.
 
 A change of quality or of audio track keeps the picture on screen until the
@@ -153,9 +161,9 @@ seconds, or 10 in a row, is converted instead.
 - **Playing.** `crates/demux` reads the file from the server with byte
   ranges and hands its samples to Windows' `MediaPlayer`, which decodes and
   shows them (`crates/uwp/src/engine`). One player opens every source, one
-  after the other, and keeps the last picture until the next one's first. The console's own file readers don't tell the display about
-  Dolby Vision, read Matroska slowly over a network, and don't say how much
-  they hold.
+  after the other, and keeps the last picture until the next one's first.
+  The console's own file readers don't tell the display about Dolby Vision,
+  read Matroska slowly over a network, and don't say how much they hold.
 - **The TV's mode.** The console shows a video in whatever mode its output
   has, so before one opens the app asks for a mode with the video's range
   (HDR10, Dolby Vision) and frame rate, at the size the TV has, and goes
