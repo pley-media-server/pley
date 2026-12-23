@@ -41,6 +41,8 @@ describes how they are made.
 - When a drive mounted in a library folder is disconnected, its titles stay
   in the library. Settings > Troubleshooting can remove them if it won't
   come back.
+- A library asked to be scanned again during a scan shows as scanning until
+  the second scan is done.
 - In the web player, the dark box behind subtitles follows each line, and
   subtitles stay as bright as chosen while the controls show. On a phone
   held upright they no longer break words in two.
