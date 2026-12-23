@@ -150,3 +150,120 @@ fn sound_is_as_long_as_it_was() {
         exact(name, 0.4);
     }
 }
+
+/// The first frames of one of the clips' tracks.
+fn frames(name: &str, id: u32, count: usize) -> (AudioTrack, Vec<Sample>) {
+    let mut demuxer = play(name);
+    let track = audios(demuxer.info()).into_iter().find(|(track, _)| *track == id).unwrap().1.clone();
+    demuxer.select(None, Some(id));
+    let mut samples = all(&mut *demuxer);
+    samples.truncate(count);
+    (track, samples)
+}
+
+fn ac3_entry() -> Vec<Vec<u8>> {
+    let sound = [element(0xB5, &48_000f32.to_be_bytes()), element(0x9F, &[2])].concat();
+    vec![element(0x83, &[2]), element(0x86, b"A_AC3"), element(0xE1, &sound)]
+}
+
+fn file(data: Vec<u8>) -> Box<dyn Demuxer> {
+    open_with(&Arc::new(Server::with("made", data)), "made", Kind::File, Options::default()).unwrap()
+}
+
+/// Several frames in one block, their lengths written in each of the ways there are.
+#[test]
+fn frames_laced_into_blocks() {
+    let (_, frames) = frames("mkv-sounds.mka", 2, 8);
+    let (first, second) = frames.split_at(4);
+    let size = first[0].data.len();
+    assert!(frames.iter().all(|f| f.data.len() == size));
+    let all_of = |frames: &[Sample]| frames.iter().flat_map(|f| f.data.clone()).collect::<Vec<u8>>();
+    let xiph: Vec<u8> = (0..3).flat_map(|_| [vec![255; size / 255], vec![(size % 255) as u8]].concat()).collect();
+    let ebml = [&[0x40 | (size >> 8) as u8, size as u8][..], &[0xBF, 0xBF]].concat();
+    for (flags, lengths) in [(0x04, Vec::new()), (0x02, xiph), (0x06, ebml)] {
+        let of = |frames: &[Sample]| [&[3][..], &lengths, &all_of(frames)].concat();
+        let simple = element(0xA3, &block(1, 0, 0x80 | flags, &of(first)));
+        let group = element(0xA0, &element(0xA1, &block(1, 128, flags, &of(second))));
+        let samples = all(&mut *file(matroska(&[ac3_entry()], &[(0, vec![simple, group])])));
+        assert_eq!(samples.len(), 8, "{flags}");
+        for (n, (got, expected)) in samples.iter().zip(&frames).enumerate() {
+            assert!(got.data == expected.data && got.pts == n as i64 * 320_000, "{flags}, {n}: {}", got.pts);
+        }
+    }
+}
+
+/// What every frame starts with left out of the file, and frames packed with zlib.
+#[test]
+fn frames_made_smaller() {
+    let (_, frames) = frames("mkv-sounds.mka", 2, 8);
+    for packed in [false, true] {
+        let how = if packed { element(0x4254, &[0]) } else { element(0x4255, &[0x0B, 0x77]) };
+        let how = if packed { how } else { [element(0x4254, &[3]), how].concat() };
+        let encoding = element(0x6240, &[element(0x5033, &[0]), element(0x5034, &how)].concat());
+        let mut entry = ac3_entry();
+        entry.push(element(0x6D80, &encoding));
+        let blocks = frames.iter().enumerate().map(|(n, frame)| {
+            let data = match packed {
+                true => miniz_oxide::deflate::compress_to_vec_zlib(&frame.data, 6),
+                false => frame.data[2..].to_vec(),
+            };
+            element(0xA3, &block(1, n as i16 * 32, 0x80, &data))
+        });
+        let samples = all(&mut *file(matroska(&[entry], &[(0, blocks.collect())])));
+        assert!(samples.iter().map(|s| &s.data).eq(frames.iter().map(|s| &s.data)), "{packed}");
+    }
+}
+
+#[test]
+fn what_is_damaged_is_passed_over() {
+    for name in ["mkv-h264.mkv", "mkv-live.mkv", "mkv-hdr10.mkv"] {
+        let data = read(name);
+        let whole = all(&mut *play(name));
+        let middle = data.len() * 2 / 5;
+        for n in 0..12 {
+            let at = middle + n * 37;
+            let holed = [&data[..at], &[0x55; 90], &data[at + 90..]].concat();
+            let samples = all(&mut *file(holed));
+            // A cluster, or the rest of one, at most.
+            assert!(samples.len() * 3 > whole.len(), "{name}, {n}: {} of {}", samples.len(), whole.len());
+            assert!(samples.last().unwrap().pts > ticks(2.5), "{name}, {n}: {}", seconds(samples.last().unwrap().pts));
+        }
+    }
+}
+
+/// How few requests playing takes: one for the file, one for the index at its end, and one from
+/// where that says to go.
+#[test]
+fn requests() {
+    let name = "mkv-h264.mkv";
+    let server = Arc::new(Server::with(name, read(name)));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    all(&mut *demuxer);
+    assert!(server.request_count() <= 3, "{:?}", server.requests.lock().unwrap());
+    for _ in 0..20 {
+        demuxer.seek(ticks(1.0)).unwrap();
+        demuxer.next().unwrap();
+    }
+    assert!(server.request_count() <= 3 + 20);
+}
+
+/// A server that can't give parts of files: what is near the front plays, and what would take
+/// reading through all of it says so.
+#[test]
+fn a_server_without_ranges() {
+    let (_, frames) = frames("mkv-sounds.mka", 2, 1);
+    let blocks = |cluster: u64| {
+        let long = element(0xEC, &vec![0; 60_000]);
+        let block = |n: i16| element(0xA3, &block(1, n * 32, 0x80, &frames[0].data));
+        (cluster * 320, [vec![long], (0..10).map(block).collect()].concat())
+    };
+    let data = matroska(&[ac3_entry()], &(0..200).map(blocks).collect::<Vec<_>>());
+    assert!(data.len() > 10 << 20);
+    let mut server = Server::with("a", data);
+    server.without_ranges = true;
+    let server = Arc::new(server);
+    let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
+    assert!(matches!(demuxer.seek(ticks(50.0)), Err(Error::Unsupported(_))));
+    let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
+    assert_eq!(all(&mut *demuxer).len(), 2_000);
+}
