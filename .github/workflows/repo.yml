@@ -4,7 +4,8 @@ name: Repository
 # that version and release the apps (docs/RELEASING.md), with every unit's
 # manifests and CHANGELOG checked against each other, its version against
 # the last release's, and README.md's latest releases against the CHANGELOGs;
-# and the spelling of the docs and the apps' English words.
+# the spelling of the docs and the apps' English words; and the Xbox app's
+# Store listing against the Store's limits.
 on:
   push:
     branches: [master]
@@ -15,6 +16,8 @@ on:
       - scripts/changelog.mjs
       - scripts/release.mjs
       - scripts/release.test.mjs
+      - scripts/store-listing.test.mjs
+      - deploy/stores/**
       - "**/CHANGELOG.md"
       - README.md
       - apps/server/Cargo.toml
@@ -41,6 +44,8 @@ on:
       - scripts/changelog.mjs
       - scripts/release.mjs
       - scripts/release.test.mjs
+      - scripts/store-listing.test.mjs
+      - deploy/stores/**
       - "**/CHANGELOG.md"
       - README.md
       - apps/server/Cargo.toml

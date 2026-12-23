@@ -363,17 +363,18 @@ The first one is made by hand in Partner Center.
 2. Release `xbox:1.0.0`: the Store takes no version below 1.0.0.
 3. Upload the `.msixupload` under **Packages**, for the Xbox device family.
    It isn't signed: the Store signs what it hands out.
-4. Fill in the rest:
+4. Fill in the rest. The pictures and the texts, in the app's languages,
+   are in [deploy/stores](../deploy/stores/README.md#xbox):
 
 | Page | What |
 |---|---|
 | Submission options | Why the app asks for `hevcPlayback`: it plays its users' own videos in 4K, HDR10 and Dolby Vision |
-| Notes for certification | The address of a server that testers can reach, which stays up during certification, and how to sign in to it with a code. The Store refuses an app whose testers can't get past sign-in ([policy](https://learn.microsoft.com/windows/apps/publish/store-policies) 10.3) |
+| Notes for certification | The address of a server that testers can reach, which stays up during certification, and how to sign in to it with a code; the notes are written but for the address and the account. The Store refuses an app whose testers can't get past sign-in ([policy](https://learn.microsoft.com/windows/apps/publish/store-policies) 10.3) |
 | Description, in each language | Opens by saying that the app needs a Pley server of one's own (10.2.4), and ends with where the app's source code is, as the [license](../LICENSE)'s permission for app stores asks |
 | Privacy policy | [PRIVACY.md](../PRIVACY.md)'s address (10.5.1) |
 | Accessibility declarations | Say what the app does: it reads pages, focus and messages through Narrator. The Store's own claim of screen reader support is for an app that has gone through [Microsoft's checklist](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-checklist) on a console |
 | Age ratings | The IARC questionnaire: the app plays what its user has, and offers nothing of its own (11.11) |
-| Store listing | A screenshot from 1920×1080 to 3840×2160, a 720×1080 poster and a 1080×1080 box art with the name on them; better with four screenshots and a 1920×1080 picture without words |
+| Store listing | A screenshot, a poster and box art, better with four screenshots, the app tile icon and the super hero art. All are PNGs. With the listing's export and import, the ten languages go in as one CSV file |
 
 ### Later submissions
 

@@ -67,7 +67,9 @@
 //                                           Inno Setup gives it, one per DPI
 //   deploy/stores/                          the stores' listing pictures (README.md
 //                                           there): icons, Play's feature graphic,
-//                                           the TV banner, Fire TV's background
+//                                           the TV banner, Fire TV's background, the
+//                                           Microsoft Store's poster, box art and
+//                                           backgrounds
 //
 // Chrome comes from $CHROME, else the usual place on Windows, macOS or Linux
 // (svg-render.mjs).
@@ -193,6 +195,26 @@ function fireTvBackground() {
   </radialGradient>
   <rect width="1920" height="1080" fill="${TILE}"/><rect width="1920" height="1080" fill="url(#corner)"/>
   <g transform="translate(${1480 - 32 * s} ${260 - 32 * s}) scale(${s})">${glyph}</g></svg>`;
+}
+
+/**
+ * The Microsoft Store's pictures for an Xbox app, on the banner's colors: the mark in the middle of the
+ * upper two thirds, since the Store may write over the lower one, above the name where it asks for the name
+ * (as named()'s, half as large again) and larger without it where it asks for no words.
+ */
+function xboxStore(width, height, name) {
+  const s = 1.5;
+  const mark = (g, y) => `<g transform="translate(${-32 * g} ${y - 32 * g}) scale(${g})">${tvGlyph}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${defs}
+  <radialGradient id="corner" cx="${width}" cy="${height}" r="${Math.max(width, height) * 0.6}" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#0369a1" stop-opacity="0.3"/><stop offset="1" stop-color="#0369a1" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="${width}" height="${height}" fill="${TILE}"/><rect width="${width}" height="${height}" fill="url(#corner)"/>
+  <g transform="translate(${width / 2} ${height / 3}) scale(${s})">${
+    name
+      ? `${mark(6, -84)}<text y="155" text-anchor="middle" font-family="Roboto, 'Segoe UI', system-ui, sans-serif" font-size="128" font-weight="700" letter-spacing="-2" fill="#e9ebef">Pley</text>`
+      : mark(8, 0)
+  }</g></svg>`;
 }
 
 /** Apple TV's icon's back layer, width × height: the banner's colors, without the mark. */
@@ -547,6 +569,20 @@ try {
   writeFileSync(join(stores, "feature-graphic-1024x500.png"), rgb72(await r.png(banner(1024, 500), 1024, 500)));
   writeFileSync(join(stores, "tv-banner-1280x720.png"), rgb72(await r.png(banner(1280, 720), 1280, 720)));
   writeFileSync(join(stores, "fire-tv-background-1920x1080.jpg"), await r.jpeg(fireTvBackground(), 1920, 1080, 90));
+  // The Microsoft Store's, PNGs all: Partner Center's names for them are in deploy/stores/README.md.
+  const microsoft = join(stores, "xbox");
+  mkdirSync(microsoft, { recursive: true });
+  writeFileSync(join(microsoft, "tile-300x300.png"), rgb72(await r.png(maskable(300, 300 / 64, tvGlyph), 300)));
+  for (const [picture, width, height, name] of [
+    ["poster", 720, 1080, true],
+    ["box-art", 1080, 1080, true],
+    ["titled-hero", 1920, 1080, true],
+    ["hero", 1920, 1080, false],
+    ["square", 1080, 1080, false],
+  ]) {
+    const file = join(microsoft, `${picture}-${width}x${height}.png`);
+    writeFileSync(file, rgb72(await r.png(xboxStore(width, height, name), width, height)));
+  }
   // Inno Setup's square in the top right of the installer's pages, at 100 to 250 % (its help's
   // WizardSmallImageFile): the logo flush in it would touch the window's edge, so it's inset.
   const setup = join(root, "deploy/windows");
