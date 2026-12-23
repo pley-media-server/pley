@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Playing something while another video is in picture in picture opens the new
+  one, instead of the old one's last picture.
+
 ## [0.1.32] - 2026-12-22
 
 ### Fixed
