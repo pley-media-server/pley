@@ -312,6 +312,32 @@ fn soon(data: Vec<u8>) {
     assert_eq!(wait.recv_timeout(std::time::Duration::from_secs(10)), Ok(()));
 }
 
+/// An index that says a track has billions of samples, all past the end of the file: nothing is
+/// asked of the network on the way through them.
+fn samples_past_the_end() -> Vec<u8> {
+    made_over(&read("mp4-h264.mp4"), &|name, _| match name {
+        b"stsz" => Some(words([0, 1000, u32::MAX])),
+        b"stsc" => Some(words([0, 1, 1, u32::MAX, 1])),
+        b"stco" => Some(words([0, 1, 1 << 30])),
+        b"stss" => Some(words([0, 1, 1])),
+        _ => None,
+    })
+}
+
+#[test]
+fn more_samples_than_anyone_goes_through() {
+    soon(samples_past_the_end());
+}
+
+#[test]
+fn reading_that_asks_for_nothing_is_canceled_too() {
+    let server = Arc::new(Server::with("a", samples_past_the_end()));
+    *server.on_wait.lock().unwrap() = Some(Box::new(|_, _| Err(Error::Canceled)));
+    let demuxer = open_with(&server, "a", Kind::File, Options::default());
+    assert_eq!(demuxer.err(), Some(Error::Canceled));
+    assert_eq!(*server.waited.lock().unwrap(), std::time::Duration::ZERO);
+}
+
 #[test]
 fn a_song_of_nothing_but_beginnings_of_frames() {
     let mut data = read("song.flac");

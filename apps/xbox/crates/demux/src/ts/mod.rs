@@ -25,6 +25,8 @@ const MAX_START: u64 = 16 << 20;
 const MAX_JOINING: u64 = 48 << 20;
 /// How much of the end is read for the last time.
 const TAIL: u64 = 1 << 20;
+/// Of how many streams the last time is looked for.
+const MAX_LAST: usize = 8;
 /// The most held until it is known where the timeline starts: seconds of a rich channel, or a clock
 /// that stands still.
 const MAX_HELD: usize = 16 << 20;
@@ -434,7 +436,7 @@ impl Ts {
         for tail in [TAIL, 8 * TAIL] {
             let from = len.saturating_sub(tail).max(self.layout.first);
             let mut found = None;
-            for (pid, video) in self.feed.parser.pids() {
+            for (pid, video) in self.feed.parser.pids().take(MAX_LAST) {
                 reader.seek(from);
                 let mut last: Option<(i64, i64)> = None;
                 while let Ok(Some((at, time, _))) = self.next_time(&mut reader, pid, len) {

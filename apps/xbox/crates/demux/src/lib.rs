@@ -12,6 +12,7 @@ mod codecs;
 mod dovi;
 mod hevc;
 mod hls;
+mod meter;
 mod mkv;
 mod mp4;
 mod music;
@@ -28,6 +29,7 @@ use std::io::Read;
 use std::sync::Arc;
 use std::time::Duration;
 
+use meter::Meter;
 use reading::Reading;
 use source::Reader;
 
@@ -77,7 +79,9 @@ pub trait Fetch: Send + Sync {
     fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body>;
 
     /// Waits before asking a server again (for a live playlist's next segment, a segment not made
-    /// yet). A client that can wake up when its reading is canceled says [`Error::Canceled`] then.
+    /// yet). A client that can wake up when its reading is canceled says [`Error::Canceled`] then,
+    /// and when it is asked to wait no time at all: what goes on without a request does so now and
+    /// then.
     fn wait(&self, time: Duration) -> Result<()> {
         std::thread::sleep(time);
         Ok(())
@@ -321,26 +325,28 @@ pub trait Demuxer: Send {
 /// first video and the default audio are read.
 pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> Result<Box<dyn Demuxer>> {
     let options = Options { start: options.start.clamp(0, FAR), ..options };
+    let meter = Arc::new(Meter::new(fetch));
+    let fetch = meter.clone();
     match kind {
         Kind::File => {
             let mut reader = Reader::new(fetch, url, options.read_ahead);
             let head = reader.peek(12)?;
             if head.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
                 let (mkv, tracks) = mkv::Mkv::open(reader, options.dovi7_to_81)?;
-                return Ok(Box::new(Reading::open(mkv, tracks, options.start)?));
+                return Ok(Box::new(Reading::open(mkv, tracks, options.start, meter)?));
             }
             if head
                 .get(4..8)
                 .is_some_and(|name| matches!(name, b"ftyp" | b"moov" | b"mdat" | b"wide" | b"free" | b"skip"))
             {
                 let (mp4, tracks) = mp4::Mp4::open(reader, options.dovi7_to_81)?;
-                return Ok(Box::new(Reading::open(mp4, tracks, options.start)?));
+                return Ok(Box::new(Reading::open(mp4, tracks, options.start, meter)?));
             }
             if let Some(layout) = ts::layout(reader.peek_more(16 << 10)?) {
                 let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, false)?;
-                return Ok(Box::new(Reading::open(ts, tracks, options.start)?));
+                return Ok(Box::new(Reading::open(ts, tracks, options.start, meter)?));
             }
-            let song = music::open(reader, options.start)?;
+            let song = music::open(reader, options.start, meter)?;
             song.ok_or_else(|| Error::Unsupported("no container known here".into()))
         }
         Kind::LiveTs => {
@@ -348,13 +354,13 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
             let head = reader.peek(5 * 192)?;
             let layout = ts::layout(head).ok_or_else(|| Error::Format("no MPEG-TS".into()))?;
             let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, true)?;
-            Ok(Box::new(Reading::open(ts, tracks, 0)?))
+            Ok(Box::new(Reading::open(ts, tracks, 0, meter)?))
         }
         Kind::Hls | Kind::LiveHls => {
             let live = kind == Kind::LiveHls;
             let Options { start, dovi7_to_81, read_ahead } = options;
             let (hls, tracks) = hls::Hls::open(fetch, url, live, start, dovi7_to_81, read_ahead)?;
-            Ok(Box::new(Reading::open(hls, tracks, if live { 0 } else { start })?))
+            Ok(Box::new(Reading::open(hls, tracks, if live { 0 } else { start }, meter)?))
         }
     }
 }

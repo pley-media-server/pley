@@ -299,7 +299,7 @@ impl Reader {
                 Err(e) => read_error(&e),
             };
             self.body = None;
-            if !self.gave || why == Error::Canceled {
+            if !self.gave || !matches!(why, Error::Network(_)) {
                 return Err(why);
             }
         }

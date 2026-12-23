@@ -2,7 +2,9 @@
 //! yet asked for, where a jump lands, and learning what the tracks are from their first samples.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
+use crate::meter::Meter;
 use crate::picture::measured_rate;
 use crate::track::{Said, Stream};
 use crate::{AudioCodec, Demuxer, Error, FAR, MediaInfo, Result, SECOND, Sample, Ticks, Track};
@@ -13,12 +15,18 @@ const PRIMING_SAMPLES: usize = 4000;
 
 /// The most held to find a later keyframe before the place jumped to.
 const MAX_SETTLING: usize = 64 << 20;
+const MAX_READ_SETTLING: u64 = 512 << 20;
 
 /// The most sound held for a keyframe that comes after it: seconds of the richest there is.
 const MAX_EARLY: usize = 16 << 20;
 
 /// About what a sample takes besides its data, which may be as little as a byte.
 const EACH: usize = 256;
+
+/// How many steps in a row give nothing to play, of elements that take next to nothing to go
+/// through, and how many of them the caller may have given up in.
+const MAX_IDLE: u32 = 1 << 20;
+const UNASKED: u32 = 1 << 10;
 
 /// How many pictures measure a frame rate nobody says.
 const RATE_PICTURES: usize = 12;
@@ -116,6 +124,8 @@ pub(crate) struct Tracks {
     /// About how much memory the queue takes.
     queued: usize,
     pictures: usize,
+    /// How many samples were put into the queue.
+    given: u64,
     /// Every track is read until each is known.
     priming: bool,
     landing: Landing,
@@ -143,6 +153,7 @@ impl Tracks {
             queue: VecDeque::new(),
             queued: 0,
             pictures: 0,
+            given: 0,
             priming: true,
             landing: Landing::Waiting { to: None, passed: 0, early: Early::default() },
             settling: None,
@@ -332,6 +343,7 @@ impl Tracks {
             sample.discontinuity = true;
         }
         self.pictures += usize::from(is_video);
+        self.given += 1;
         self.add(Item::Sample(sample));
     }
 
@@ -482,12 +494,15 @@ pub(crate) struct Reading<C> {
     tracks: Tracks,
     changed: bool,
     ended: bool,
+    meter: Arc<Meter>,
+    /// How many steps gave nothing since one did.
+    idle: u32,
 }
 
 impl<C: Container> Reading<C> {
     /// Starts at `start`, with what the tracks are learned from their first samples.
-    pub fn open(container: C, tracks: Tracks, start: Ticks) -> Result<Reading<C>> {
-        let mut reading = Reading { container, tracks, changed: false, ended: false };
+    pub fn open(container: C, tracks: Tracks, start: Ticks, meter: Arc<Meter>) -> Result<Reading<C>> {
+        let mut reading = Reading { container, tracks, changed: false, ended: false, meter, idle: 0 };
         reading.tracks.choose();
         if start > 0 {
             reading.go_to(start)?;
@@ -495,7 +510,7 @@ impl<C: Container> Reading<C> {
         }
         let mut first = None;
         while !reading.tracks.known() {
-            if !reading.container.step(&mut reading.tracks)? {
+            if !reading.step()? {
                 reading.ended = true;
                 break;
             }
@@ -516,6 +531,20 @@ impl<C: Container> Reading<C> {
         Ok(reading)
     }
 
+    /// Reads on; false at the end.
+    fn step(&mut self) -> Result<bool> {
+        if self.idle % UNASKED == UNASKED - 1 {
+            self.meter.look()?;
+        }
+        if self.idle > MAX_IDLE {
+            return Err(Error::Format("nothing to play for too long".into()));
+        }
+        let given = self.tracks.given;
+        let more = self.container.step(&mut self.tracks)?;
+        self.idle = if self.tracks.given == given { self.idle + 1 } else { 0 };
+        Ok(more)
+    }
+
     fn go_to(&mut self, to: Ticks) -> Result<Ticks> {
         let mut back = 0;
         loop {
@@ -524,12 +553,14 @@ impl<C: Container> Reading<C> {
             let sure = self.container.seek(&mut self.tracks, (to - back).max(0))?;
             self.tracks.settling = (!sure && self.tracks.video_index().is_some()).then_some(to + SECOND / 2000);
             while self.tracks.landed().is_none() || self.tracks.settling.is_some() {
-                if !self.container.step(&mut self.tracks)? {
+                if !self.step()? {
                     self.ended = true;
                     break;
                 }
-                // Pictures take their memory: rather an earlier keyframe than all of it.
-                if self.tracks.landed().is_some() && self.tracks.queued > MAX_SETTLING {
+                // Pictures take their memory, and time to read: rather an earlier keyframe than
+                // all of them.
+                let much = self.tracks.queued > MAX_SETTLING || self.meter.read() > MAX_READ_SETTLING;
+                if self.tracks.landed().is_some() && much {
                     break;
                 }
             }
@@ -569,7 +600,12 @@ impl<C: Container> Demuxer for Reading<C> {
                     self.changed = true;
                 }
                 None if self.ended => return Ok(None),
-                None => self.ended = !self.container.step(&mut self.tracks)?,
+                None => {
+                    self.ended = !self.step()?;
+                    if !self.tracks.queue.is_empty() {
+                        self.meter.restart();
+                    }
+                }
             }
         }
     }
@@ -578,6 +614,8 @@ impl<C: Container> Demuxer for Reading<C> {
         if !self.container.seekable() {
             return Err(Error::Unsupported("this can't be gone back in".into()));
         }
+        self.meter.restart();
+        self.idle = 0;
         self.go_to(to.clamp(0, FAR))
     }
 

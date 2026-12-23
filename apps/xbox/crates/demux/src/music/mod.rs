@@ -3,10 +3,13 @@
 mod headers;
 mod ogg;
 
+use std::sync::Arc;
+
 use headers::Gapless;
 use memchr::memchr_iter;
 
 use crate::audio::{self, Cut, count, flac_frame};
+use crate::meter::Meter;
 use crate::reading::{Container, Reading, Tracks};
 use crate::source::Reader;
 use crate::track::{Stream, audio_track};
@@ -30,14 +33,14 @@ const ID: u32 = 1;
 const FLAC_HEADER: usize = 16;
 
 /// Opens a file of sound; none when it is none that is known here.
-pub(crate) fn open(mut reader: Reader, start: Ticks) -> Result<Option<Box<dyn Demuxer>>> {
+pub(crate) fn open(mut reader: Reader, start: Ticks, meter: Arc<Meter>) -> Result<Option<Box<dyn Demuxer>>> {
     let gapless = headers::id3(&mut reader)?;
     let head = reader.peek(12)?;
     let (song, tracks) = match head {
         [b'f', b'L', b'a', b'C', ..] => Song::flac(reader)?,
         [b'O', b'g', b'g', b'S', ..] => {
             let (ogg, tracks) = ogg::Ogg::open(reader)?;
-            return Ok(Some(Box::new(Reading::open(ogg, tracks, start)?)));
+            return Ok(Some(Box::new(Reading::open(ogg, tracks, start, meter)?)));
         }
         [b'R', b'I' | b'F', b'F' | b'6', b'F' | b'4', _, _, _, _, b'W', b'A', b'V', b'E'] => Song::wav(reader)?,
         _ => match frames(&mut reader)? {
@@ -45,7 +48,7 @@ pub(crate) fn open(mut reader: Reader, start: Ticks) -> Result<Option<Box<dyn De
             None => return Ok(None),
         },
     };
-    Ok(Some(Box::new(Reading::open(song, tracks, start)?)))
+    Ok(Some(Box::new(Reading::open(song, tracks, start, meter)?)))
 }
 
 /// The codec whose frames `reader` stands at, or comes to soon; it is at the first one then.
