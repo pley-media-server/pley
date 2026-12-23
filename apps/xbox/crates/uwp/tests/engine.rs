@@ -1,6 +1,7 @@
 //! The player with the system's own decoders, over HTTP from files the demuxer is tested with:
-//! what it says while it opens, plays, jumps and ends. Where the system can't play a format, as on
-//! a computer without its extension, that test says so and ends.
+//! what it says while it opens, plays, jumps and ends. Where the system can't play, as on a server
+//! without a sound output or a graphics card, or without a format's extension, that test says so
+//! and ends.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -12,6 +13,8 @@ use std::time::{Duration, Instant};
 use pley_core::Http;
 use pley_core::media::{EngineEvent, LoadRequest, MediaKind, PlayerEngine};
 use pley_uwp::{Engines, XboxEngine};
+use windows::Media::Devices::{AudioDeviceRole, MediaDevice};
+use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize};
 
 /// More than any of them takes on a busy computer.
@@ -42,6 +45,26 @@ fn alone() -> MutexGuard<'static, ()> {
     // SAFETY: a test's thread, which has done nothing with COM.
     let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
     ONE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What the player needs and this computer lacks, for a file with a picture or without one.
+fn lacks(picture: bool) -> Option<&'static str> {
+    /// Windows' own adapter, which draws without a graphics card and decodes nothing.
+    const MICROSOFT: u32 = 0x1414;
+    let sound = MediaDevice::GetDefaultAudioRenderId(AudioDeviceRole::Default).is_ok_and(|id| !id.is_empty());
+    let card = || {
+        // SAFETY: plain calls; the factory outlives the adapters it lists.
+        unsafe {
+            let factory: IDXGIFactory1 = CreateDXGIFactory1().ok()?;
+            let adapters = (0..).map_while(|n| factory.EnumAdapters1(n).ok());
+            adapters.filter_map(|a| a.GetDesc1().ok()).find(|d| d.VendorId != MICROSOFT)
+        }
+    };
+    match (sound, picture) {
+        (false, _) => Some("this computer has no sound output"),
+        (true, true) if card().is_none() => Some("this computer has no graphics card"),
+        _ => None,
+    }
 }
 
 /// Answers GETs for the demuxer's test files, ranges too, until the process ends, `slow` before
@@ -99,6 +122,7 @@ struct Rig {
     server: String,
     engine: XboxEngine,
     said: Vec<EngineEvent>,
+    lacks: Option<&'static str>,
 }
 
 impl Rig {
@@ -109,7 +133,7 @@ impl Rig {
     /// A player on a network that takes `slow` for every [`PART`].
     fn over(slow: Duration) -> Rig {
         let engines = Engines::alone(Http::network("test"), None, 0.0);
-        Rig { server: serve(slow), engine: engines.engine(), said: Vec::new() }
+        Rig { server: serve(slow), engine: engines.engine(), said: Vec::new(), lacks: None }
     }
 
     fn load(&mut self, file: &str, change: impl FnOnce(&mut LoadRequest)) {
@@ -118,6 +142,7 @@ impl Rig {
         let mut request = LoadRequest::new(address, kind);
         change(&mut request);
         self.said.clear();
+        self.lacks = lacks(file.ends_with(".mkv"));
         self.engine.load(request);
     }
 
@@ -144,6 +169,10 @@ impl Rig {
 
     /// Waits for the first picture. False where the system can't play it.
     fn plays(&mut self, what: &str) -> bool {
+        if let Some(lacks) = self.lacks {
+            println!("skipped, {what}: {lacks}");
+            return false;
+        }
         let plays = self.until(what, |rig| rig.heard(&EngineEvent::FirstPicture));
         if !plays {
             println!("skipped, {what}: {:?}", self.said.last());

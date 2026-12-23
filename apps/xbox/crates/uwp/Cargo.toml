@@ -63,4 +63,6 @@ windows = { version = "0.62.2", features = [
 ] }
 
 [dev-dependencies]
+# The tests ask whether there is a sound output.
+windows = { version = "0.62.2", features = ["Media_Devices"] }
 pley-local = { path = "../../../webos/crates/local" }
