@@ -172,6 +172,14 @@ jobs:
     with:
       release: true
       version: ${{ fromJSON(needs.prepare.outputs.versions || '{}').xbox }}
+    # All optional: docs/XBOX.md says what each is for.
+    secrets:
+      XBOX_CERTIFICATE_BASE64: ${{ secrets.XBOX_CERTIFICATE_BASE64 }}
+      XBOX_CERTIFICATE_PASSWORD: ${{ secrets.XBOX_CERTIFICATE_PASSWORD }}
+      XBOX_STORE_TENANT_ID: ${{ secrets.XBOX_STORE_TENANT_ID }}
+      XBOX_STORE_SELLER_ID: ${{ secrets.XBOX_STORE_SELLER_ID }}
+      XBOX_STORE_CLIENT_ID: ${{ secrets.XBOX_STORE_CLIENT_ID }}
+      XBOX_STORE_CLIENT_SECRET: ${{ secrets.XBOX_STORE_CLIENT_SECRET }}
 
   kodi:
     name: Kodi

@@ -127,7 +127,7 @@ the tags, so fetch them first (`git fetch --tags`).
 | `samsung` | Samsung TVs, the web app (`apps/tizen`) | `apps/tizen/package.json`, `config.xml` | `pley-samsung-web-<version>.wgt`, unsigned, which its user signs with their own Samsung certificate ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release-of-the-web-app)) |
 | `samsung-native` | Samsung TVs, the native app (`apps/tizen-native`, Tizen .NET) | `apps/tizen-native/Directory.Build.props`, `src/Pley.Tv.Tizen/tizen-manifest.xml` | `pley-samsung-native-<version>.tpk`, with Tizen's default certificate, which its user signs again with their own Samsung one ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release)) |
 | `lg` | LG TVs (`apps/webos`, a native app) | `apps/webos/appinfo.json`, `apps/webos/crates/app/Cargo.toml` (`pley-lg`) | `pley-lg-<version>.ipk` |
-| `xbox` | Xbox consoles (`apps/xbox`, a native UWP app) | `apps/xbox/crates/app/Cargo.toml` (`pley-xbox`), `apps/xbox/package/AppxManifest.xml` | `pley-xbox-<version>.msixupload`, for the Microsoft Store, and `pley-xbox-<version>.msixbundle`, which a console in Developer Mode installs |
+| `xbox` | Xbox consoles (`apps/xbox`, a native UWP app) | `apps/xbox/crates/app/Cargo.toml` (`pley-xbox`), `apps/xbox/package/AppxManifest.xml` | `pley-xbox-<version>.msixbundle`, which a console in Developer Mode installs, and `pley-xbox-<version>.msixupload`, for the Microsoft Store, once the app has its identity there ([XBOX.md](XBOX.md)) |
 | `kodi` | The Kodi add-on | `apps/kodi/plugin.video.pley/addon.xml` | `plugin.video.pley-<version>.zip` |
 | `roku` | The Roku app | `apps/roku/manifest` (major, minor, build), `apps/roku/package.json` | `pley-roku-<version>.zip` |
 
@@ -272,7 +272,8 @@ as `pley-lg-<version>.ipk` ([LG.md](LG.md#releases)).
 
 Xbox checks its version, formats, lints and tests `apps/xbox`, checks its
 licenses and builds its package. A release adds it as
-`pley-xbox-<version>.msixupload` and `pley-xbox-<version>.msixbundle`
+`pley-xbox-<version>.msixbundle`, and the Store's upload,
+`pley-xbox-<version>.msixupload`, once the app has its identity there
 ([XBOX.md](XBOX.md)).
 
 Samsung TV checks its version, type-checks and tests the app and builds
