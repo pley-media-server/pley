@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Kalite",
+    "refresh": {
+      "label": "Yenileme hızını eşleştir",
+      "auto": "Otomatik",
+      "autoHint": "10 dakika veya daha uzun videolar için",
+      "always": "Her zaman",
+      "alwaysHint": "Tüm videolar için",
+      "off": "Kapalı",
+      "offHint": "TV kendi yenileme hızını korur"
+    },
+    "dolbyVisionHint": "Kapalıyken HDR10 olarak oynatılır",
     "autoplay": "Sonraki bölümü kendiliğinden oynat",
     "autoplayHint": "10 saniyelik geri sayımdan sonra",
     "details": "Oynatma ayrıntıları",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus ve Atmos her zaman doğrudan iletilir. Alıcınız destekliyorsa bunları açın; aksi halde Pley onları dönüştürür.",
+    "introChoices": "Çevresel sesi TV’nize veya alıcınıza gönderin ya da burada çözün.",
     "trueHd": "Dolby TrueHD’yi doğrudan ilet",
     "trueHdHint": "Yalnızca TV’den TrueHD alan bir alıcıyla",
     "dts": "DTS’yi doğrudan ilet",
-    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla"
+    "dtsHint": "Yalnızca TV’den DTS alan bir alıcıyla",
+    "dtsHd": "DTS-HD ve DTS:X",
+    "auto": "Otomatik",
+    "autoHint": "TV’nin veya alıcının oynatabildiğini söylediği gibi",
+    "on": "Açık",
+    "onHint": "Her zaman doğrudan geçir",
+    "off": "Kapalı",
+    "offHint": "Hiçbir zaman: Pley dönüştürür"
   },
   "display": {
     "subtitleSize": "Altyazı boyutu",

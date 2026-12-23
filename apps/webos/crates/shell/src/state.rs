@@ -419,14 +419,15 @@ impl AppState {
         }
     }
 
-    /// Changes the settings and keeps them. Changing passthrough forgets the capability probe;
-    /// changing the date or time format draws the pages again in it.
+    /// Changes the settings and keeps them. Changing what the capability report depends on
+    /// (passthrough, Dolby Vision) forgets the probe; changing the date or time format draws the
+    /// pages again in it.
     pub fn update_settings(&mut self, f: impl FnOnce(&mut Settings)) {
-        let passthrough = self.settings.passthrough.clone();
+        let overrides = CapsOverrides::from_settings(&self.settings);
         let formats = self.formats();
         f(&mut self.settings);
         self.players.quality.set(&self.settings.quality);
-        if self.settings.passthrough != passthrough {
+        if CapsOverrides::from_settings(&self.settings) != overrides {
             self.caps = None;
             self.caps_task = None;
         }
@@ -1251,7 +1252,7 @@ impl AppState {
     }
 
     /// Probes what the TV plays (off the main thread): once after the first screen is drawn, again
-    /// when Settings change passthrough or Diagnostics asks anew (`fresh`).
+    /// when Settings change what it depends on or Diagnostics asks anew (`fresh`).
     pub fn probe_caps(&mut self, fresh: bool) {
         if fresh {
             self.caps = None;

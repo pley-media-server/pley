@@ -15,6 +15,7 @@ use pley_core::model::{
     AudioChoice, ClientCaps, Control, DeviceKind, DynamicRange, ItemKind, ItemSummary, PlaybackMethod, PlaybackMode,
     PlaybackRequest, ServerEvent, SubtitleResult, SubtitleTrack,
 };
+use pley_core::store::FrameRateMatching;
 use pley_player::autoquality::Remembered;
 use pley_player::controller::{Phase, SubtitleSearch, TrackChoice};
 use pley_player::plan::{
@@ -206,6 +207,23 @@ fn asks_for_a_remux_of_dolby_vision_in_matroska_on_a_tv_that_shows_it_only_from_
     w.start();
     assert_eq!(w.fake.modes(), [PlaybackMode::Remux]);
     assert_eq!(w.sim.loads()[0].kind, MediaKind::Hls);
+}
+
+#[test]
+fn the_display_is_asked_to_follow_a_video_as_settings_says() {
+    let asked = |choice: FrameRateMatching, minutes: i64| {
+        let mut detail = item(file());
+        detail.summary.duration_ms = Some(minutes * 60_000);
+        let fake = Fake::new(detail, move |_| info(|i| i.duration_ms = minutes * 60_000));
+        let mut w = World::new(fake, |env| env.frame_rate = choice);
+        w.start();
+        w.sim.loads()[0].match_frame_rate
+    };
+    // Automatic waits for videos of ten minutes or more.
+    assert!(asked(FrameRateMatching::Auto, 60));
+    assert!(!asked(FrameRateMatching::Auto, 5));
+    assert!(asked(FrameRateMatching::Always, 5));
+    assert!(!asked(FrameRateMatching::Off, 60));
 }
 
 #[test]

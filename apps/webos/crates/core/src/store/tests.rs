@@ -156,6 +156,8 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         subtitle_size: SubtitleSize::Huge,
         date_format: pley_i18n::DateFormat::DmyDots,
         time_format: pley_i18n::TimeFormat::Hours12,
+        without_dolby_vision: true,
+        match_frame_rate: FrameRateMatching::Always,
         ..Settings::default()
     };
     settings.passthrough.set(PassthroughFormat::TrueHd, PassthroughChoice::On);
@@ -167,6 +169,8 @@ fn settings_keep_only_what_differs_from_the_defaults() {
         serde_json::json!({
             "quality": "8m",
             "passthrough": {"truehd": "on"},
+            "without_dolby_vision": true,
+            "match_frame_rate": "always",
             "subtitle_size": "huge",
             "date_format": "dmy-dots",
             "time_format": "12",
@@ -187,7 +191,8 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
         "reduce_motion": true,
         "passthrough": {"dts": "sometimes", "ac3": "off"},
         "date_format": "dd-mm",
-        "time_format": "24"
+        "time_format": "24",
+        "match_frame_rate": true
     });
     let s = Settings::from_json(&v);
     assert_eq!(s.quality, "auto");
@@ -198,6 +203,18 @@ fn settings_this_version_doesnt_know_fall_back_alone() {
     assert_eq!(s.passthrough.get(PassthroughFormat::Ac3), PassthroughChoice::Off);
     assert_eq!(s.date_format, pley_i18n::DateFormat::Auto);
     assert_eq!(s.time_format, pley_i18n::TimeFormat::Hours24);
+    assert_eq!(s.match_frame_rate, FrameRateMatching::Auto);
+}
+
+/// Auto switches the display for a video of 10 minutes or more, as on Android TV; one whose length
+/// isn't known counts as short.
+#[test]
+fn the_display_follows_long_videos_unless_told_otherwise() {
+    let lengths = [None, Some(0), Some(599_999), Some(600_000), Some(7_200_000)];
+    let follows = |choice: FrameRateMatching| lengths.map(|d| choice.follows(d));
+    assert_eq!(follows(FrameRateMatching::Auto), [false, false, false, true, true]);
+    assert_eq!(follows(FrameRateMatching::Always), [true; 5]);
+    assert_eq!(follows(FrameRateMatching::Off), [false; 5]);
 }
 
 /// Each profile's theme is kept apart, by server and profile, by the ids of the theme and accent.

@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "画质",
+    "refresh": {
+      "label": "匹配刷新率",
+      "auto": "自动",
+      "autoHint": "用于 10 分钟及以上的视频",
+      "always": "始终",
+      "alwaysHint": "用于所有视频",
+      "off": "关",
+      "offHint": "电视保持自己的刷新率"
+    },
+    "dolbyVisionHint": "关闭后以 HDR10 播放",
     "autoplay": "自动播放下一集",
     "autoplayHint": "10 秒倒计时后",
     "details": "播放详情",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始终直接透传。如果你的功放支持，请开启以下选项；否则 Pley 会进行转换。",
+    "introChoices": "将环绕声发送到电视或功放，或在此处解码。",
     "trueHd": "透传 Dolby TrueHD",
     "trueHdHint": "仅当功放支持从电视接收 TrueHD 时",
     "dts": "透传 DTS",
-    "dtsHint": "仅当功放支持从电视接收 DTS 时"
+    "dtsHint": "仅当功放支持从电视接收 DTS 时",
+    "dtsHd": "DTS-HD 和 DTS:X",
+    "auto": "自动",
+    "autoHint": "按电视或功放声明支持的方式",
+    "on": "开",
+    "onHint": "始终透传",
+    "off": "关",
+    "offHint": "从不：由 Pley 转换"
   },
   "display": {
     "subtitleSize": "字幕大小",

@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Qualité",
+    "refresh": {
+      "label": "Adapter la fréquence de rafraîchissement",
+      "auto": "Auto",
+      "autoHint": "Pour les vidéos de 10 minutes ou plus",
+      "always": "Toujours",
+      "alwaysHint": "Pour toutes les vidéos",
+      "off": "Désactivé",
+      "offHint": "La TV garde sa fréquence de rafraîchissement"
+    },
+    "dolbyVisionHint": "Une fois désactivé, il est lu en HDR10",
     "autoplay": "Lire l’épisode suivant automatiquement",
     "autoplayHint": "Après un compte à rebours de 10 secondes",
     "details": "Détails de lecture",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Le Dolby Digital, le Dolby Digital Plus et l’Atmos sont toujours transmis tels quels. Activez ces options si votre ampli les prend en charge ; sinon, Pley les convertit.",
+    "introChoices": "Envoyez le son surround à votre TV ou à votre ampli, ou décodez-le ici.",
     "trueHd": "Transmettre le Dolby TrueHD",
     "trueHdHint": "Seulement avec un ampli qui reçoit le TrueHD de la TV",
     "dts": "Transmettre le DTS",
-    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV"
+    "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la TV",
+    "dtsHd": "DTS-HD et DTS:X",
+    "auto": "Auto",
+    "autoHint": "Selon ce que la TV ou l’ampli dit pouvoir lire",
+    "on": "Activé",
+    "onHint": "Toujours le transmettre tel quel",
+    "off": "Désactivé",
+    "offHint": "Jamais : Pley le convertit"
   },
   "display": {
     "subtitleSize": "Taille des sous-titres",

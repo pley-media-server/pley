@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "畫質",
+    "refresh": {
+      "label": "配合更新率",
+      "auto": "自動",
+      "autoHint": "用於 10 分鐘及以上的影片",
+      "always": "始終",
+      "alwaysHint": "用於所有影片",
+      "off": "關",
+      "offHint": "電視保持自己的更新率"
+    },
+    "dolbyVisionHint": "關閉後以 HDR10 播放",
     "autoplay": "自動播放下一集",
     "autoplayHint": "10 秒倒計時後",
     "details": "播放詳情",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始終直通。如果你的擴大機支援，請開啟以下選項；否則 Pley 會進行轉換。",
+    "introChoices": "將環繞音效傳送到電視或擴大機，或在此處解碼。",
     "trueHd": "直通 Dolby TrueHD",
     "trueHdHint": "僅當擴大機支援從電視接收 TrueHD 時",
     "dts": "直通 DTS",
-    "dtsHint": "僅當擴大機支援從電視接收 DTS 時"
+    "dtsHint": "僅當擴大機支援從電視接收 DTS 時",
+    "dtsHd": "DTS-HD 和 DTS:X",
+    "auto": "自動",
+    "autoHint": "按電視或擴大機宣告支援的方式",
+    "on": "開",
+    "onHint": "始終直通",
+    "off": "關",
+    "offHint": "從不：由 Pley 轉換"
   },
   "display": {
     "subtitleSize": "字幕大小",

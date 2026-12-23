@@ -74,7 +74,8 @@ pub struct LoadRequest {
     /// Play as soon as it can; false opens it paused (a seek preview kept, a stream prepared).
     pub autoplay: bool,
     /// Let the display follow the video's frame rate, where the device can switch it
-    /// ([`crate::Device::matches_frame_rate`]).
+    /// ([`crate::Device::matches_frame_rate`]): Settings' choice for a video, never asked of a
+    /// live channel or music.
     pub match_frame_rate: bool,
 }
 
@@ -90,7 +91,7 @@ impl LoadRequest {
             audio: None,
             duration_hint_ms: None,
             autoplay: true,
-            match_frame_rate: true,
+            match_frame_rate: false,
         }
     }
 }

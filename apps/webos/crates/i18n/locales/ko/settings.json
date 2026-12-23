@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "화질",
+    "refresh": {
+      "label": "주사율 맞추기",
+      "auto": "자동",
+      "autoHint": "10분 이상인 비디오에 적용",
+      "always": "항상",
+      "alwaysHint": "모든 비디오에 적용",
+      "off": "끔",
+      "offHint": "TV가 현재 주사율을 유지합니다"
+    },
+    "dolbyVisionHint": "끄면 HDR10으로 재생합니다",
     "autoplay": "다음 에피소드 자동 재생",
     "autoplayHint": "10초 카운트다운 후",
     "details": "재생 정보",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 항상 그대로 전달됩니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
+    "introChoices": "서라운드 사운드를 TV나 리시버로 보내거나 여기서 디코딩합니다.",
     "trueHd": "Dolby TrueHD 패스스루",
     "trueHdHint": "TV에서 TrueHD를 받을 수 있는 리시버에서만",
     "dts": "DTS 패스스루",
-    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만"
+    "dtsHint": "TV에서 DTS를 받을 수 있는 리시버에서만",
+    "dtsHd": "DTS-HD 및 DTS:X",
+    "auto": "자동",
+    "autoHint": "TV나 리시버가 재생할 수 있다고 알리는 대로",
+    "on": "켬",
+    "onHint": "항상 패스스루",
+    "off": "끔",
+    "offHint": "안 함: Pley가 변환합니다"
   },
   "display": {
     "subtitleSize": "자막 크기",

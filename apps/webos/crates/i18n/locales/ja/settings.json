@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "画質",
+    "refresh": {
+      "label": "リフレッシュレートを合わせる",
+      "auto": "自動",
+      "autoHint": "10分以上の動画に適用",
+      "always": "常に",
+      "alwaysHint": "すべての動画に適用",
+      "off": "オフ",
+      "offHint": "テレビのリフレッシュレートを変えません"
+    },
+    "dolbyVisionHint": "オフにするとHDR10で再生します",
     "autoplay": "次のエピソードを自動再生",
     "autoplayHint": "10秒のカウントダウン後",
     "details": "再生の詳細",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus、Atmosは常にパススルーされます。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
+    "introChoices": "サラウンド音声をテレビやレシーバーに送るか、ここでデコードします。",
     "trueHd": "Dolby TrueHDをパススルー",
     "trueHdHint": "テレビからTrueHDを受け取れるレシーバーの場合のみ",
     "dts": "DTSをパススルー",
-    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ"
+    "dtsHint": "テレビからDTSを受け取れるレシーバーの場合のみ",
+    "dtsHd": "DTS-HDとDTS:X",
+    "auto": "自動",
+    "autoHint": "テレビやレシーバーの対応に合わせる",
+    "on": "オン",
+    "onHint": "常にパススルー",
+    "off": "オフ",
+    "offHint": "パススルーしない（Pleyが変換）"
   },
   "display": {
     "subtitleSize": "字幕のサイズ",

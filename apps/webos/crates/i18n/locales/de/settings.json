@@ -61,6 +61,16 @@
   },
   "playback": {
     "quality": "Qualität",
+    "refresh": {
+      "label": "Bildwiederholrate anpassen",
+      "auto": "Auto",
+      "autoHint": "Für Videos ab 10 Minuten",
+      "always": "Immer",
+      "alwaysHint": "Für alle Videos",
+      "off": "Aus",
+      "offHint": "Der Fernseher behält seine Bildwiederholrate"
+    },
+    "dolbyVisionHint": "Wenn aus, wird es als HDR10 abgespielt",
     "autoplay": "Nächste Folge automatisch abspielen",
     "autoplayHint": "Nach einem Countdown von 10 Sekunden",
     "details": "Wiedergabedetails",
@@ -68,10 +78,18 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus und Atmos werden immer durchgereicht. Schalte diese hier ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",
+    "introChoices": "Surround-Sound an Fernseher oder Receiver senden oder hier decodieren.",
     "trueHd": "Dolby TrueHD durchreichen",
     "trueHdHint": "Nur mit einem Receiver, der TrueHD vom Fernseher annimmt",
     "dts": "DTS durchreichen",
-    "dtsHint": "Nur mit einem Receiver, der DTS vom Fernseher annimmt"
+    "dtsHint": "Nur mit einem Receiver, der DTS vom Fernseher annimmt",
+    "dtsHd": "DTS-HD und DTS:X",
+    "auto": "Auto",
+    "autoHint": "So, wie Fernseher oder Receiver es angeben",
+    "on": "An",
+    "onHint": "Immer durchreichen",
+    "off": "Aus",
+    "offHint": "Nie: Pley wandelt es um"
   },
   "display": {
     "subtitleSize": "Untertitelgröße",
