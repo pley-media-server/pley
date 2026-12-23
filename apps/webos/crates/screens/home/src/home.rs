@@ -8,8 +8,9 @@
 //!
 //! Focus: Resume first. Down goes to the first row, Up from it back to the hero, which comes back
 //! on the button it last had. Back in the rows brings the hero back with focus on Resume and opens
-//! the rail, whose Right lands on Resume again. Once focus has rested 400 ms on a tile, the info
-//! block and the backdrop follow it, its details come (and the next two tiles'), and the server
+//! the rail, whose Right lands on Resume again. The info block and the backdrop follow focus at
+//! once: after a press, and where a held key lands, never through each tile the key passes. Once
+//! focus has rested 400 ms on a tile, its details come (and the next two tiles'), and the server
 //! is asked to read ahead what Play would play. A tile its actions took out of its row (Remove
 //! from Continue Watching) leaves focus to its neighbor. With the banner off there is no hero: Home
 //! opens on its rows, focus on the first tile, and Back goes to the rail.
@@ -281,6 +282,9 @@ pub struct HomeScreen {
     in_rows: bool,
     /// The tile with focus at the last frame.
     focused: Option<TileAt>,
+    /// The tile the info block and the backdrop are about: the focused one, but for those a held
+    /// key passes.
+    about: Option<TileAt>,
     /// The tile focus last rested on.
     rested: Option<TileAt>,
     leaving: Option<Leaving>,
@@ -288,7 +292,7 @@ pub struct HomeScreen {
     hero_read: bool,
     ahead: Ahead,
     hero_info: InfoCache,
-    rested_info: InfoCache,
+    about_info: InfoCache,
     toast: HomeToast,
     opened: Option<f64>,
     warmed: bool,
@@ -327,12 +331,13 @@ impl HomeScreen {
             backdrop: BackdropState::default(),
             in_rows: false,
             focused: None,
+            about: None,
             rested: None,
             leaving: None,
             hero_read: false,
             ahead: Ahead::default(),
             hero_info: InfoCache::default(),
-            rested_info: InfoCache::default(),
+            about_info: InfoCache::default(),
             toast: HomeToast::default(),
             opened: None,
             warmed: false,
@@ -522,8 +527,16 @@ impl HomeScreen {
             self.take_turns(ui, cx, pointer_moved, on_dashes, resume_id);
         }
 
-        // The tile focus rests on: the info block and the backdrop follow it, and what it would
-        // play is asked for ahead.
+        // The tile focus is on: the info block and the backdrop follow it at once, with what its row
+        // says of it. What costs a request, its details and what it would play, waits until focus
+        // rests.
+        if !self.in_rows {
+            self.about = None;
+        } else if !ui.holding()
+            && let Some(at) = self.focused.filter(|at| ui.is_focused(tile_focus(page, *at)))
+        {
+            self.about = Some(at);
+        }
         let rested_now = ui.rested();
         if self.in_rows && rested_now && self.focused != self.rested {
             self.rested = self.focused;
@@ -543,10 +556,10 @@ impl HomeScreen {
         let hero = self.model.heroes.get(self.turns.at());
         let Some(at_rest) = self.model.at_rest(self.turns.at()) else { return };
         let hero_info = self.hero_info.of(&at_rest.item, &self.ahead, self.model.version);
-        let rested = if self.in_rows { self.rested.and_then(|at| tile_at(&self.model.rows, at)) } else { None };
-        let shown = rested.map_or(at_rest, |(row, i)| &row.tiles[i]);
+        let about = if self.in_rows { self.about.and_then(|at| tile_at(&self.model.rows, at)) } else { None };
+        let shown = about.map_or(at_rest, |(row, i)| &row.tiles[i]);
         let scrim = if self.in_rows { BackdropScrim::Rows } else { BackdropScrim::Hero };
-        Backdrop::new(scrim).at_once(featured && in_hero).show(
+        Backdrop::new(scrim).at_once(about.is_some() || (featured && in_hero)).show(
             ui,
             page.with("backdrop"),
             &mut self.backdrop,
@@ -568,8 +581,8 @@ impl HomeScreen {
             let art = |i: usize| row.tiles.get(i).map_or(&[][..], |t| t.backdrop.art.as_slice());
             prefetch_backdrops(ui, &[art(i), art(i + 1), i.checked_sub(1).map_or(&[][..], art)]);
         }
-        let info = match rested {
-            Some(_) => self.rested_info.of(&shown.item, &self.ahead, self.model.version),
+        let info = match about {
+            Some(_) => self.about_info.of(&shown.item, &self.ahead, self.model.version),
             None => hero_info,
         };
         InfoBlock::show(ui, page.with("info"), self.in_rows, |ui| draw_info(ui, info));
@@ -655,6 +668,10 @@ impl HomeScreen {
             }
         });
         if focused.is_some() {
+            if focused != self.focused {
+                // The info block and the backdrop follow in the next frame.
+                ui.request_repaint();
+            }
             self.focused = focused;
         }
 
