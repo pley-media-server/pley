@@ -162,9 +162,10 @@ pub fn tab_label(tab: LibraryTab) -> &'static str {
 }
 
 /// The tab a library opens on: the one asked for (See all asks for Library), else the one it was
-/// left on, else Library; one the library hasn't is Library.
+/// left on, else Recommended, its rows rather than the whole grid; one the library hasn't is
+/// Library.
 pub fn opening_tab(tabs: &[LibraryTab], asked: Option<LibraryTab>, kept: Option<LibraryTab>) -> LibraryTab {
-    let wanted = asked.or(kept).unwrap_or(LibraryTab::Library);
+    let wanted = asked.or(kept).unwrap_or(LibraryTab::Recommended);
     if tabs.contains(&wanted) { wanted } else { LibraryTab::Library }
 }
 
@@ -417,7 +418,7 @@ mod tests {
     fn libraries_open_on_the_tab_asked_then_kept_then_library() {
         let movies = tabs_for(LibraryKind::Movies);
         let music = tabs_for(LibraryKind::Music);
-        assert_eq!(opening_tab(movies, None, None), LibraryTab::Library);
+        assert_eq!(opening_tab(movies, None, None), LibraryTab::Recommended);
         assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections)), LibraryTab::Collections);
         assert_eq!(opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended)), LibraryTab::Library);
         assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections)), LibraryTab::Library);

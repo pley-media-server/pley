@@ -28,6 +28,7 @@ describes how they are made.
   text subtitles.
 - Skip Intro makes way for the chapters' cards.
 - Shuffle's button shows when it is on.
+- A library opens on Recommended the first time.
 - A track that can't be played says so for 5 seconds, then the next one
   plays.
 - Music that was playing when the TV closed the app waits in Now Playing,
