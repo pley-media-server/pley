@@ -185,11 +185,6 @@ seconds, or 10 in a row, is converted instead.
   (`UiaRaiseNotificationEvent`), and nothing is while no screen reader
   listens (`UiaClientsAreListening`).
 - **Store rules.** The app runs in an app container and calls only the
-- **Suspending.** The console suspends an app that is off the screen, and
-  ends one that doesn't answer within 5 seconds. It holds the window's
-  thread meanwhile, so another one answers, once the app has let go of what
-  played (`crates/uwp/src/window.rs`). When the GPU is reset, the app makes
-  its surface anew and draws on.
   functions Windows offers there. Rust's standard library calls a few
   others; `crates/app/src/shims.rs` makes those from allowed ones, and
   `cargo xtask check` reads the binary for any that is left.
@@ -230,7 +225,9 @@ Windows gives the app two folders, which it deletes with the app.
 `LocalState` holds the servers, sign-ins, settings and what the screens last
 showed, as [on LG](LG.md#data-and-logs), and `LocalCache` the pictures. The
 sign-ins are encrypted by Windows, for this console only
-(`crates/uwp/src/seal.rs`).
+(`crates/uwp/src/seal.rs`). Where that fails they aren't written at all, and
+last until the app closes.
+
 **Settings → Sign out → Delete all local data** forgets them all.
 
 The log is `LocalState\logs\pley.log`, without tokens, codes or keyed
@@ -318,7 +315,7 @@ The first one is made by hand in Partner Center.
 |---|---|
 | Submission options | Why the app asks for `hevcPlayback`: it plays its users' own videos in 4K, HDR10 and Dolby Vision |
 | Notes for certification | The address of a server that testers can reach, which stays up during certification, and how to sign in to it with a code. The Store refuses an app whose testers can't get past sign-in ([policy](https://learn.microsoft.com/windows/apps/publish/store-policies) 10.3) |
-| Description, in each language | Opens by saying that the app needs a Pley server of one's own (10.2.4) |
+| Description, in each language | Opens by saying that the app needs a Pley server of one's own (10.2.4), and ends with where the app's source code is, as the [license](../LICENSE)'s permission for app stores asks |
 | Privacy policy | [PRIVACY.md](../PRIVACY.md)'s address (10.5.1) |
 | Accessibility declarations | Say what the app does: it reads pages, focus and messages through Narrator. The Store's own claim of screen reader support is for an app that has gone through [Microsoft's checklist](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-checklist) on a console |
 | Age ratings | The IARC questionnaire: the app plays what its user has, and offers nothing of its own (11.11) |

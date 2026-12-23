@@ -233,12 +233,17 @@ jobs:
     needs: [checks, xbox, build, package]
     runs-on: windows-latest
     timeout-minutes: 30
+    # The release has the package either way: the Store having trouble holds
+    # nothing else up.
+    continue-on-error: true
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-xbox
           path: dist
       - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: v0.4.5
       - name: Prepare the submission
         shell: bash
         env:
@@ -250,4 +255,4 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
-          msstore publish . --inputFile "dist/pley-xbox-$VERSION.msixupload" --appId "$STORE_ID" --noCommit
+          msstore publish "dist/pley-xbox-$VERSION.msixupload" --appId "$STORE_ID" --noCommit
