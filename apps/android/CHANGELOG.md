@@ -10,11 +10,17 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
 - An audiobook library sorts by author, each author's books by series.
 
 ### Fixed
 
+- Lists no longer stay out of date when several things change at once, such
+  as recordings deleted together.
+
 On Android TV:
+- Focus stays in sight when the title it is on moves along its row.
 - A profile with a PIN asks for it when you come back to a video or a
   channel after the system closed the app.
 - A video left open plays on from where it was after the system closed the
