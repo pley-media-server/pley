@@ -10,8 +10,6 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels, while there are some:
-  recorded shows and films play from there, resuming where you stopped.
 - A music library lists its albums as well as its artists: Artists and
   Albums beside the sort.
 
@@ -19,6 +17,13 @@ describes how they are made.
 
 - Down from a library's tabs lands on its first chip, as on Android TV,
   rather than on the grid.
+
+## [0.1.26] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 
 ## [0.1.25] - 2026-12-22
 
@@ -693,7 +698,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
