@@ -53,6 +53,9 @@ const LEAD_GAP: f32 = 12.0;
 const ART_SIZE: f32 = 40.0;
 /// The switch's track.
 const SWITCH: Size = Size::new(40.0, 22.0);
+/// A list that would scroll by less than this to keep its focused row in place stays at its top:
+/// all it would do is cut the first row's edge.
+const SLIVER: f32 = 10.0;
 
 impl<'a> ListRow<'a> {
     /// A row saying `label` (`Tv.Body`, up to two lines), 16 dp in from its sides.
@@ -511,6 +514,7 @@ impl List {
         state.index = state.index.min(len - 1);
         let (lo, hi) = (tops[state.index], tops[state.index + 1] - self.gap);
         let anchored = (lo - self.view.h * theme::SCROLL_ANCHOR).clamp(0.0, max);
+        let anchored = if anchored < SLIVER { 0.0 } else { anchored };
         if !state.started {
             state.scroll = if enter.is_some() { 0.0 } else { anchored };
             state.started = true;

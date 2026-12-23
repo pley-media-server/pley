@@ -38,6 +38,7 @@ describes how they are made.
 - Coming back to a page whose selected tile has gone selects the one now in its
   place, not the page's first.
 - The track before no longer plays on under the next one's error.
+- Live TV's search field is no longer cut off at its top.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 
