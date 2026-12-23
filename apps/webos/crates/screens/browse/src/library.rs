@@ -385,7 +385,7 @@ enum FilterLine {
 struct GridTab {
     view: LibraryQuery,
     kind: TileKind,
-    music: bool,
+    audio: bool,
     listing: Listing,
     filters: Resource<LibraryFilters>,
     /// The Year panel's labels, worked out when the filters come.
@@ -409,18 +409,18 @@ struct GridTab {
 
 impl GridTab {
     fn new(library: &Library, view: LibraryQuery, low: bool) -> GridTab {
-        let music = library.kind == LibraryKind::Music;
-        let kind = if music { TileKind::Square } else { TileKind::LibraryGrid };
+        let audio = library.kind.audio();
+        let kind = if audio { TileKind::Square } else { TileKind::LibraryGrid };
         let window_above = if low { WINDOW_ABOVE_LOW } else { WINDOW_ABOVE };
         let id = library.id;
         let filters = Resource::new(Some(snapshot_keys::filters(id)), move |api| {
-            if music { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
+            if audio { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
         });
         GridTab {
             listing: Listing::new(id, view.clone(), kind, window_above),
             view,
             kind,
-            music,
+            audio,
             filters,
             years: Vec::new(),
             grid: GridState::default(),
@@ -602,7 +602,7 @@ impl GridTab {
         // Each chip's name, label and button.
         let sort = sort_label(self.view.sort);
         let mut chips: Vec<(&'static str, &str, Button)> = vec![("sort", sort, Button::chip(sort).icon(sort_icon))];
-        if !self.music {
+        if !self.audio {
             let filter = t!("library.chips.filter");
             chips.push(("filter", filter, Button::chip(filter).icon(Icon::SlidersHorizontal)));
             let unwatched = t!("library.chips.unwatched");
@@ -1060,7 +1060,7 @@ impl RecommendedTab {
     }
 
     fn build_rows(&mut self, ui: &Ui, cx: &AppCx, library: &Library) {
-        let music = library.kind == LibraryKind::Music;
+        let audio = library.kind.audio();
         let hubs: Vec<Hub> = self.hubs.value().map(|h| h.hubs.clone()).unwrap_or_default();
         let mut states: std::collections::HashMap<String, RowState> =
             self.rows.drain(..).map(|r| (r.key, r.state)).collect();
@@ -1072,7 +1072,7 @@ impl RecommendedTab {
                 let see_all = see_all_of(&hub);
                 let kind = if continue_watching {
                     TileKind::Landscape
-                } else if music {
+                } else if audio {
                     TileKind::Square
                 } else {
                     TileKind::Poster

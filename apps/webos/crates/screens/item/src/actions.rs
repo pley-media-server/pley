@@ -76,10 +76,10 @@ impl ItemAction {
     }
 }
 
-/// A title's actions, in order (`itemActions`, `ItemActions.kt:67-89`): music opens its page; in
+/// A title's actions, in order (`itemActions`, `ItemActions.kt:67-89`): music and books open their page; in
 /// progress, Resume and Play from start, else Play; watched or not; out of Continue Watching when
-/// opened from it; My List (movies and shows, when known); a playlist (not extras); its show and
-/// season. `in_panel`: the title's page's panel, which leaves out Continue Watching and My List.
+/// opened from it; My List (movies and shows, when known); a playlist (not extras, nor books, whose
+/// parts the server refuses there); its show and season. `in_panel`: the title's page's panel, which leaves out Continue Watching and My List.
 pub fn item_actions(
     item: &ItemSummary,
     in_my_list: Option<bool>,
@@ -88,7 +88,7 @@ pub fn item_actions(
 ) -> Vec<ItemAction> {
     let mut out = Vec::new();
     match item.kind {
-        ItemKind::Artist | ItemKind::Album | ItemKind::Track => out.push(ItemAction::Open),
+        kind if kind.square() => out.push(ItemAction::Open),
         ItemKind::Unknown => {}
         _ if page::in_progress(item) => out.extend([ItemAction::Resume, ItemAction::FromStart]),
         _ => out.push(ItemAction::Play),
@@ -105,7 +105,7 @@ pub fn item_actions(
     {
         out.push(if listed { ItemAction::RemoveFromMyList } else { ItemAction::AddToMyList });
     }
-    if !matches!(item.kind, ItemKind::Extra | ItemKind::Unknown) {
+    if !matches!(item.kind, ItemKind::Extra | ItemKind::Unknown) && !item.kind.book() {
         out.push(ItemAction::AddToPlaylist);
     }
     let show = match item.kind {

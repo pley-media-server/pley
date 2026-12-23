@@ -17,7 +17,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use pley_base::{Color, Icon, ImageRequest, Point, Rect, Size, TextOpts, TextStyle};
 use pley_core::http::sentence;
-use pley_core::model::{Hub, ItemSummary, Library, LibraryKind};
+use pley_core::model::{Hub, ItemSummary, Library};
 use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::{
@@ -688,7 +688,7 @@ fn section_key(key: &str) -> u64 {
 
 /// The music libraries' ids.
 fn music_ids(libraries: &[Library]) -> Vec<i64> {
-    libraries.iter().filter(|l| l.kind == LibraryKind::Music).map(|l| l.id).collect()
+    libraries.iter().filter(|l| l.kind.audio()).map(|l| l.id).collect()
 }
 
 /// Works out the rows and the hero from the server's rows, with the marks set here applied.

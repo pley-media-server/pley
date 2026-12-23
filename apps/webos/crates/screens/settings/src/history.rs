@@ -160,6 +160,11 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
                 .collect::<Vec<_>>()
                 .join(" · "),
         ),
+        // A book's part: the book, then the part.
+        ItemKind::Part => match item.parent_title.clone().filter(|t| !t.is_empty()) {
+            Some(book) => (book, item.title.clone()),
+            None => (item.title.clone(), String::new()),
+        },
         _ => (item.title.clone(), item.year.map(|y| y.to_string()).unwrap_or_default()),
     };
     let opens = match item.kind {
@@ -169,6 +174,8 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
         },
         ItemKind::Album => Route::Album { id: item.id, track_id: None },
         ItemKind::Artist => Route::Artist { id: item.id },
+        ItemKind::Audiobook => Route::Book { id: item.id },
+        ItemKind::Part => item.parent_id.map_or(Route::Item { id: item.id }, |id| Route::Book { id }),
         _ => Route::Item { id: item.id },
     };
     let art = [
@@ -193,7 +200,7 @@ pub fn history_row(entry: &HistoryEntry, now: i64) -> HistoryRow {
         time,
         device,
         art,
-        square: matches!(item.kind, ItemKind::Track | ItemKind::Album | ItemKind::Artist),
+        square: item.kind.square(),
         mark: item.kind.mark_glyph(),
         opens,
         line,
