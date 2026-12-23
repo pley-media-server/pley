@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "XboxからDTSを受け取れるレシーバーの場合のみ",
+      "intro": "Dolby Digital、Dolby Digital Plus、AtmosはXboxが再生します。レシーバーが対応していれば以下をオンにしてください。オフの場合はPleyが変換します。",
       "trueHdHint": "XboxからTrueHDを受け取れるレシーバーの場合のみ"
     },
     "diagnostics": {

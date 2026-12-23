@@ -8,7 +8,6 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use pley_base::{Tier, Waker};
-use pley_core::store::PassthroughFormat;
 use pley_core::{
     CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, PlayerEngine,
 };
@@ -144,10 +143,6 @@ impl Device for SimDevice {
 
     fn dolby_vision_choice(&self) -> bool {
         self.inner.dolby_vision_choice()
-    }
-
-    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
-        self.inner.passthrough_formats()
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {

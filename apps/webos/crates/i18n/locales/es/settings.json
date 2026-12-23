@@ -78,18 +78,10 @@
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus y Atmos siempre se envían tal cual. Activa estas opciones si tu receptor los admite; si no, Pley los convierte.",
-    "introChoices": "Envía el sonido envolvente a tu TV o receptor, o decodifícalo aquí.",
     "trueHd": "Enviar Dolby TrueHD tal cual",
     "trueHdHint": "Solo con un receptor que acepte TrueHD desde la TV",
     "dts": "Enviar DTS tal cual",
-    "dtsHint": "Solo con un receptor que acepte DTS desde la TV",
-    "dtsHd": "DTS-HD y DTS:X",
-    "auto": "Auto",
-    "autoHint": "Según lo que la TV o el receptor indique que reproduce",
-    "on": "Activado",
-    "onHint": "Transmitirlo siempre sin cambios",
-    "off": "Desactivado",
-    "offHint": "Nunca: Pley lo convierte"
+    "dtsHint": "Solo con un receptor que acepte DTS desde la TV"
   },
   "display": {
     "subtitleSize": "Tamaño de los subtítulos",

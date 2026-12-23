@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "Solo con un receptor que acepte DTS desde la Xbox",
+      "intro": "La Xbox reproduce por sí misma Dolby Digital, Dolby Digital Plus y Atmos. Activa estas opciones si tu receptor los admite; si no, Pley los convierte.",
       "trueHdHint": "Solo con un receptor que acepte TrueHD desde la Xbox"
     },
     "diagnostics": {

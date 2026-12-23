@@ -188,7 +188,7 @@ impl PassthroughFormat {
             PassthroughFormat::Eac3Joc => "Dolby Atmos",
             PassthroughFormat::TrueHd => "Dolby TrueHD",
             PassthroughFormat::Dts => "DTS",
-            PassthroughFormat::DtsHd => pley_i18n::t!("settings.audio.dtsHd"),
+            PassthroughFormat::DtsHd => "DTS-HD and DTS:X",
         }
     }
 }
@@ -209,15 +209,6 @@ pub enum PassthroughChoice {
 impl PassthroughChoice {
     /// In Settings' order.
     pub const ALL: [PassthroughChoice; 3] = [PassthroughChoice::Auto, PassthroughChoice::On, PassthroughChoice::Off];
-
-    /// The name Settings shows.
-    pub fn label(self) -> &'static str {
-        match self {
-            PassthroughChoice::Auto => pley_i18n::t!("settings.audio.auto"),
-            PassthroughChoice::On => pley_i18n::t!("settings.audio.on"),
-            PassthroughChoice::Off => pley_i18n::t!("settings.audio.off"),
-        }
-    }
 }
 
 /// The passthrough choice of every format.

@@ -308,7 +308,6 @@ impl SettingsScreen {
             local_now,
             device_24h,
             server_formats: state.server_formats(),
-            passthrough: state.device().passthrough_formats(),
             matches_frame_rate: state.device().matches_frame_rate(),
             dolby_vision_choice: state.device().dolby_vision_choice(),
         });

@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "Xbox에서 DTS를 받을 수 있는 리시버에서만",
+      "intro": "Dolby Digital, Dolby Digital Plus, Atmos는 Xbox가 직접 재생합니다. 리시버가 지원하면 아래 항목을 켜세요. 그렇지 않으면 Pley가 변환합니다.",
       "trueHdHint": "Xbox에서 TrueHD를 받을 수 있는 리시버에서만"
     },
     "diagnostics": {

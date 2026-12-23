@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "僅當擴大機支援從 Xbox 接收 DTS 時",
+      "intro": "Xbox 會自行播放 Dolby Digital、Dolby Digital Plus 和 Atmos。如果你的擴大機支援，請開啟以下選項；否則 Pley 會進行轉換。",
       "trueHdHint": "僅當擴大機支援從 Xbox 接收 TrueHD 時"
     },
     "diagnostics": {

@@ -98,6 +98,7 @@
     },
     "audio": {
       "dtsHint": "Seulement avec un ampli qui reçoit le DTS de la Xbox",
+      "intro": "La Xbox lit elle-même le Dolby Digital, le Dolby Digital Plus et l’Atmos. Activez ces options si votre ampli les prend en charge ; sinon, Pley les convertit.",
       "trueHdHint": "Seulement avec un ampli qui reçoit le TrueHD de la Xbox"
     },
     "diagnostics": {
