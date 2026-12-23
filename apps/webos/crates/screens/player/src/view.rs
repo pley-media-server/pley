@@ -888,8 +888,10 @@ impl PlayerView {
     /// Black until a stream's first picture, which fades in over 200 ms as the controls do, at
     /// once with Reduce motion (`TvPlayerScreen.kt`'s `VideoSurface` reveal, the Samsung app's
     /// player): the window is transparent where the video shows, so the black is a fill over it.
+    /// None where the engine keeps the last stream's picture until the next one's.
     fn reveal(&mut self, ui: &mut Ui, s: &PlayerState, full: Rect, ids: &Ids) {
-        let pictured = s.first_frame_ms.is_some();
+        let kept = s.picture_kept && !matches!(s.phase, Phase::Error { .. });
+        let pictured = s.first_frame_ms.is_some() || kept;
         if pictured && !self.pictured {
             self.pictures += 1;
         }
