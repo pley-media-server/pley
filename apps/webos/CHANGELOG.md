@@ -24,6 +24,8 @@ describes how they are made.
 
 ### Fixed
 
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 - A click of the Magic Remote on one of Sync's arrows moves the subtitles
   that way instead of resetting them.
 - The player offers only the subtitle fonts the TV has, as Settings does.
