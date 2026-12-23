@@ -4,7 +4,7 @@
 mod common;
 
 use common::TestApp;
-use pley_base::{Key, KeyEvent, Priority};
+use pley_base::{Key, KeyEvent, Point, PointerEvent, Priority};
 use pley_core::model::ItemDetail;
 use pley_core::store::{HomeBanner, snapshot_keys};
 use pley_fixtures::{Mode, ids};
@@ -102,6 +102,7 @@ fn a_held_key_changes_the_info_block_only_where_it_lands() {
     for _ in 0..12 {
         app.time += 0.05;
         app.frame(vec![right(true, true)]);
+        app.frame(Vec::new());
     }
     let held = app.focused();
     assert_ne!(held, Some(tile(&app, &key, rows[at].items[1].id)), "the held key never moved focus");
@@ -111,6 +112,32 @@ fn a_held_key_changes_the_info_block_only_where_it_lands() {
     let landed =
         rows[at].items.iter().find(|i| app.focused() == Some(tile(&app, &key, i.id))).expect("no tile focused");
     assert!(named(&app, &landed.title), "the info block isn't about {}, where the key was let go", landed.title);
+}
+
+#[test]
+fn the_pointer_changes_the_info_block_only_where_it_settles() {
+    let (mut app, cw) = home();
+    app.until(|a| a.focused() == Some(resume(a)));
+    app.press(Key::Down);
+    app.advance(0.6);
+    let titles: Vec<String> = app.state.home().unwrap()[0].items.iter().map(|i| i.title.clone()).collect();
+    // The rows can have a title more than once: the info block names it once more.
+    let times = |app: &TestApp, i: usize| app.list.texts().filter(|t| *t == titles[i]).count();
+    let before = [0, 1, 2].map(|i| times(&app, i));
+    let at = |app: &TestApp, i: usize| {
+        let r = app.ui.rect(tile(app, "continue_watching", cw[i])).expect("the tile isn't drawn");
+        InputEvent::Pointer(PointerEvent::Moved(Point::new(r.x + r.w / 2.0, r.y + r.h / 2.0)))
+    };
+    for i in [1, 2] {
+        let moved = at(&app, i);
+        app.frame(vec![moved]);
+        app.advance(0.1);
+        assert_eq!(app.focused(), Some(tile(&app, "continue_watching", cw[i])), "the pointer took no focus");
+        assert_eq!([0, 1, 2].map(|i| times(&app, i)), before, "the info block followed the pointer over {}", titles[i]);
+    }
+    app.advance(0.4);
+    let after = [before[0] - 1, before[1], before[2] + 1];
+    assert_eq!([0, 1, 2].map(|i| times(&app, i)), after, "the info block isn't about where the pointer stopped");
 }
 
 #[test]

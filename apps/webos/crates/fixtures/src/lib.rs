@@ -296,6 +296,7 @@ impl FixtureServer {
             server_language: Some("en".into()),
             server_formats: None,
             language_route_refusal: None,
+            children_refused: None,
             subtitle_asks: Default::default(),
             added_subtitles: Default::default(),
             casts_sent: Default::default(),
@@ -460,6 +461,16 @@ impl FixtureServer {
     /// without the route can (404 or 405); none: it changes it.
     pub fn refuse_language_route(&self, status: Option<u16>) {
         lock(&self.shared.state).language_route_refusal = status;
+    }
+
+    /// `GET /api/items/{id}/children` answers 500 the next `times`.
+    pub fn refuse_children(&self, id: i64, times: usize) {
+        lock(&self.shared.state).children_refused = Some((id, times));
+    }
+
+    /// How many of [`FixtureServer::refuse_children`]'s refusals are left.
+    pub fn refusals_left(&self) -> usize {
+        lock(&self.shared.state).children_refused.map_or(0, |(_, times)| times)
     }
 
     /// Sets a profile's own language, as `PUT /api/me/language` does; none: Automatic.

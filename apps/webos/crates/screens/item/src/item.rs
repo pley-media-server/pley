@@ -121,12 +121,15 @@ fn episodes_of(id: i64) -> Resource<ItemList> {
 
 impl Data {
     /// Shows `season`'s episodes: those asked for ahead when they were, asked again if that was a
-    /// while ago or something changed since. The season left stays held only with its answer: one
+    /// while ago, something changed since or they couldn't be had. The season left stays held only with its answer: one
     /// still being asked for is let go with its request, so moving along the seasons of a slow
     /// server leaves no requests behind.
     fn show_season(&mut self, season: i64, now: f64) {
         let ahead = self.beside.iter().position(|b| b.0 == season).map(|i| self.beside.swap_remove(i));
         let mut next = ahead.unwrap_or_else(|| (season, episodes_of(season)));
+        if next.1.error().is_some() {
+            next.1.invalidate();
+        }
         next.1.revalidate(now);
         self.beside.extend(self.episodes.replace(next).filter(|(_, left)| !left.asking()));
         self.asked_beside = None;
@@ -182,8 +185,10 @@ struct Seasons {
     selected: Option<i64>,
     /// The header over the episodes without tabs: the season's title, else "Episodes".
     header: String,
-    /// `None` while they are asked for.
+    /// `None` until they come.
     episodes: Option<Vec<TileData>>,
+    /// Whether they couldn't be had: Down goes past them.
+    failed: bool,
     /// What the info block says of each episode.
     info: Vec<EpisodeInfo>,
     /// The episode the row opens on.
@@ -717,12 +722,14 @@ impl ItemScreen {
                     (tiles, info)
                 }
             };
+            let answer = data.and_then(|x| x.episodes.as_ref()).filter(|(id, _)| selected == Some(*id)).map(|e| &e.1);
             Seasons {
                 tabs,
                 posters,
                 selected,
                 header,
                 info,
+                failed: episodes.is_none() && answer.is_some_and(|r| r.error().is_some() && !r.asking()),
                 episodes,
                 target: page::episode_target(d, on_deck, selected),
                 current: (kind == ItemKind::Episode).then_some(d.id),
@@ -1159,11 +1166,16 @@ impl ItemScreen {
     }
 
     /// Shows season `id`'s episodes, and keeps to that season even when the show's next episode
-    /// moves to another.
+    /// moves to another. OK on the one shown asks again for episodes that couldn't be had.
     fn show_season(&mut self, id: i64) {
         if self.selected_season() != Some(id) {
             self.view.info_episode = None;
             self.view.focused_episode = None;
+            self.dirty = true;
+        } else if let Some((_, r)) = self.data.as_mut().and_then(|d| d.episodes.as_mut())
+            && r.error().is_some()
+        {
+            r.invalidate();
             self.dirty = true;
         }
         self.chosen_season = Some(id);
@@ -1474,7 +1486,7 @@ impl Seasons {
 /// How Down leaves the seasons: into the episodes of the one shown ([`into_episodes`]). While they
 /// load it waits on the seasons rather than skipping to the rows under them.
 fn out_of_seasons(row: Id, s: &Seasons, view: &View) -> Edge {
-    if s.episodes.is_none() { Edge::Stop } else { into_episodes(row, Some(s), view) }
+    if s.episodes.is_none() && !s.failed { Edge::Stop } else { into_episodes(row, Some(s), view) }
 }
 
 /// How Down leaves the seasons, or buttons with none under them: onto the episode focus was on last
@@ -1739,7 +1751,7 @@ fn draw_posters(ui: &mut Ui, s: &Seasons, view: &mut View, top: f32, ids: &Ids, 
         out.push(Intent::Season(id));
     }
     let Some(entering) = view.entering else { return };
-    if focused != Some(entering) {
+    if focused != Some(entering) || (s.failed && s.selected == Some(entering)) {
         view.entering = None;
     } else if s.selected == Some(entering)
         && let Some(episodes) = &s.episodes
@@ -2237,7 +2249,8 @@ impl Screen for ItemScreen {
                     sections.push(Section::new(SEASONS, TileKind::Poster.row_height(false), Some(TABS_TOP)));
                 }
                 let anchor = if s.tabs.is_empty() { EPISODES_TOP - 38.0 } else { TABS_TOP };
-                sections.push(Section::new(EPISODES, episodes_height(s), Some(anchor)));
+                let bare = s.tabs.is_empty() && s.episodes.as_ref().is_none_or(|e| e.is_empty());
+                sections.push(Section::new(EPISODES, episodes_height(s), Some(anchor)).bare(bare));
             }
             if !m.extras.is_empty() {
                 sections.push(Section::row(EXTRAS, TileKind::Landscape.row_height(true)));
@@ -2386,8 +2399,8 @@ impl Screen for ItemScreen {
             }
 
             // The info block follows the episode in focus at once, since the page holds what it says
-            // of each; under a held key it waits for the one the key lands on.
-            if view.focused_episode != view.info_episode && (view.info_episode.is_none() || !ui.holding()) {
+            // of each; under a held key or the moving pointer it waits for the one they stop on.
+            if view.focused_episode != view.info_episode && (view.info_episode.is_none() || !ui.passing()) {
                 view.info_episode = view.focused_episode;
             }
             let area = sections.get(view.column.section).map_or(HERO, |s| s.key);
@@ -2399,7 +2412,9 @@ impl Screen for ItemScreen {
                 (_, SEASONS | EPISODES) => About::Seasons,
                 _ => About::Title,
             };
-            info_block(ui, root.with("info"), m, about, area != HERO && view.reading.is_empty());
+            // It takes the hero's place, so not while the page hasn't moved: the hero shows then.
+            let visible = area != HERO && view.column.moved() && view.reading.is_empty();
+            info_block(ui, root.with("info"), m, about, visible);
         }
         if let Some(target) = prefetch {
             self.prefetch(target, cx);

@@ -149,6 +149,13 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("GET", "/api/items/*", Need::Scope(LIBRARY), item),
         locked("GET", "/api/items/*/children", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
+            if let Some((refused, times)) = &mut state.children_refused
+                && *refused == id
+                && *times > 0
+            {
+                *times -= 1;
+                return Err(error(500, "internal", "the library can't be read"));
+            }
             let catalog = cx.catalog();
             catalog.item(id).ok_or_else(|| item_not_found(id))?;
             let profile = state.profile(cx.caller().profile);

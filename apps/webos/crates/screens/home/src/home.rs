@@ -532,7 +532,7 @@ impl HomeScreen {
         // rests.
         if !self.in_rows {
             self.about = None;
-        } else if !ui.holding()
+        } else if !ui.passing()
             && let Some(at) = self.focused.filter(|at| ui.is_focused(tile_focus(page, *at)))
         {
             self.about = Some(at);
@@ -573,7 +573,7 @@ impl HomeScreen {
             prefetch_backdrops(ui, &[art(self.turns.at() + 1), before]);
         }
         if self.in_rows
-            && !ui.holding()
+            && !ui.passing()
             && let Some((row, i)) = self.focused.and_then(|at| tile_at(&self.model.rows, at))
         {
             // The focused tile's backdrop and its neighbors' load now: focus may rest on any of

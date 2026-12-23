@@ -4,10 +4,11 @@
 //! least 85 % Bg: one from the left (Bg solid at 0, 92 % at 300, 85 % at 560, clear at 800) and one
 //! up from the bottom whose band depends on the page ([`BackdropScrim`]).
 //!
-//! It follows what the screen wants only once focus has rested (400 ms), and only once the new
-//! picture is in (or none of its addresses loads, or a second has passed): then it cross-fades in
-//! 300 ms, at once on Low-tier TVs and with Reduce motion. Until a picture comes, the title's
-//! placeholder gradient shows. The album page's faint art is [`faint_art`].
+//! It follows what the screen wants once focus has rested (400 ms), or at once where the screen
+//! says so ([`Backdrop::at_once`]), and only once the new picture is in (or none of its addresses
+//! loads, or a second has passed): then it cross-fades in 300 ms, at once on Low-tier TVs and with
+//! Reduce motion. Until a picture comes, the title's placeholder gradient shows. The album page's
+//! faint art is [`faint_art`].
 
 use pley_base::{ImageRequest, ImageState, Priority, Rect};
 use pley_ui::theme::{self, Ramp, TierExt};
