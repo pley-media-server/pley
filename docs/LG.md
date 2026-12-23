@@ -472,6 +472,29 @@ is back. The remote's media keys work it from every page but a player's:
 play, pause and Stop (which pauses), play/pause, next, previous, and ◀◀
 and ▶▶ 10 s.
 
+### Audiobooks
+
+As in the Android TV app ([ANDROID.md](ANDROID.md)), audiobook libraries
+are in the rail with a book's icon, each with a Recommended tab (Continue
+Listening, Recently Added) and a Library tab: its books as square covers
+by title, year or date added, with no filters and no collections. Home has
+Continue Listening, search a group of audiobooks, and history lists the
+parts heard under their book. A book's actions open it, or take it out of
+Continue Listening. The app asks the server for books with
+`X-Pley-Features: audiobooks`, on every API request and its event stream
+([API.md](API.md#libraries)); an older server gives it none.
+
+A book's page has its series and place in it, who wrote and reads it, its
+year, length and parts, and how far the profile is in it. Play goes on
+where the profile is in the book on any device, as the server says when
+it is pressed, and opens Now Playing; From the start and Mark as finished
+are beside it. At the right are its parts or, for a book in one file, its
+chapters: OK on one plays the book from it. The cover is smaller for a
+book with a summary, so that two lines of it show at least.
+
+A book plays as music does: it stops when you leave Now Playing. Its parts
+play once, in their order.
+
 ### Remote control
 
 The TV obeys the remote on the profile's other devices (the web app, the
@@ -563,6 +586,8 @@ way to it):
 - an album or an artist as the music's queue, in order or shuffled from a
   random track, with Now Playing; a track its album from it, at the place
   sent;
+- a book from where the profile is in it, in its order; a part its book
+  from it;
 - a playlist: music as the music's queue (the playlist page's own Play
   opens the entry's album instead, as Android TV's does), video in the
   player through the playlist (shuffled: from a random entry);
@@ -1012,12 +1037,13 @@ fast forward), Page Up and Page Down (CH+, CH−), digits; the mouse is the
 Magic Remote.
 
 The fake server listens on 127.0.0.1: a demo household with profiles
-(Sam's PIN is 1234), libraries of films, shows and music, pictures it
-draws itself, Live TV with a guide, the code sign-in approved at once
-(and the proofs that tell the server apart, keyed the same on every run),
-playback of the Android app's test media, subtitles, seek previews and
-the event stream, with the remote's commands and its casts to the TV,
-from another profile with the ticket its switch-profile grant takes.
+(Sam's PIN is 1234), libraries of films, shows, music and audiobooks,
+pictures it draws itself, Live TV with a guide, the code sign-in approved
+at once (and the proofs that tell the server apart, keyed the same on
+every run), playback of the Android app's test media, subtitles, seek
+previews and the event stream, with the remote's commands and its casts
+to the TV, from another profile with the ticket its switch-profile grant
+takes.
 
 ### The TV build
 
@@ -1084,9 +1110,6 @@ keep a release's.
   sign-in lasts until the TV restarts.
 - **No subtitle upload or delete:** the TV has no files to send, so
   subtitles are searched for and downloaded only.
-- **No audiobooks:** the server gives the app no audiobook library, nor
-  their books on Home, in search or in history. They are in the web and
-  desktop apps, on Android and Kodi, and in the Apple apps.
 
 ## References
 

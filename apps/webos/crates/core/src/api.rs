@@ -31,6 +31,10 @@ pub fn image_bucket(width_px: u32) -> u32 {
     IMAGE_BUCKETS.iter().copied().find(|b| *b >= width_px).unwrap_or(1920)
 }
 
+/// Said with every API request and on the event stream: this app shows audiobooks. Without it the
+/// server leaves them out of its answers (docs/API.md, "Audiobooks").
+pub(crate) const FEATURES: (&str, &str) = ("X-Pley-Features", "audiobooks");
+
 /// How long a play request may take: the server may start a conversion.
 pub const PLAY_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long tuning a Live TV channel may take: the server waits for the provider.
@@ -113,7 +117,7 @@ impl Api {
     }
 
     fn request(&self, method: Method, path: &str) -> Request {
-        Request::new(method, self.url(path)).header("Accept", "application/json")
+        Request::new(method, self.url(path)).header("Accept", "application/json").header(FEATURES.0, FEATURES.1)
     }
 
     fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, ApiError> {

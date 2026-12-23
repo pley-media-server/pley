@@ -41,8 +41,8 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps, on Android and Kodi, and on iPhone, iPad and
-Mac.
+In the web and desktop apps, on Android, LG TV and Kodi, and on iPhone,
+iPad and Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in

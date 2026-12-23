@@ -629,6 +629,15 @@ pub struct SearchResults {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_rows_to_go_on_with_are_homes_or_a_librarys() {
+        let hub = |key: &str| Hub { key: key.into(), ..Hub::default() };
+        assert!(hub("continue_watching").continue_watching() && hub("continue_watching:2").continue_watching());
+        assert!(hub("continue_listening").continue_listening() && hub("continue_listening:4").continue_listening());
+        assert!(!hub("continue_listening").continue_watching() && !hub("continue_watching").continue_listening());
+        assert!(!hub("continue_listening_more").continue_listening() && !hub("recently_added:4").continue_listening());
+    }
+
     fn category(id: i64, title: &str) -> CollectionCategory {
         CollectionCategory { id, key: None, title: title.into() }
     }
