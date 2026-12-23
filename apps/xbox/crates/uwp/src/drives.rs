@@ -1,14 +1,16 @@
-//! The USB drive plugged into the console: the first one the app can read, followed as drives come
-//! and go on a thread of its own (`pley-drives`).
+//! The USB drive plugged into the console: the first one the app can read, for as long as it is
+//! plugged in, followed as drives come and go on a thread of its own (`pley-drives`).
 //!
 //! The system lists the drives among its known folders for an app whose package declares
 //! `removableStorage`, and tells a device watcher when one comes or goes. Microsoft counts looking
 //! for devices among what an app on a console can't rely on
 //! (<https://learn.microsoft.com/uwp/extension-sdks/uwp-limitations-on-xbox>), so until the
-//! watcher has told of a drive, the letters in use are compared besides, which asks no disk
+//! watcher has told of a change, the letters in use are compared besides, which asks no disk
 //! anything.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Condvar, Mutex, PoisonError};
 use std::thread;
@@ -70,12 +72,13 @@ impl Plugged {
 /// What makes the thread look.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum News {
-    /// The watcher told of a storage device: it sees them.
+    /// The watcher told of a storage device that came or went: it sees them.
     Device,
     /// The watcher ended.
     Blind,
-    /// The app was away: drives came and went unseen.
-    Back,
+    /// The drives may be others than they were: the app was away, or the watcher lists what was
+    /// there before it, which doesn't say that it will tell of a change.
+    Perhaps,
 }
 
 /// Follows the drives from now on. `told` hears what is plugged in at each look, and says whether
@@ -86,7 +89,7 @@ pub fn follow(told: impl Fn(Option<Drive>) -> bool + Send + 'static) -> std::io:
         let watcher = watch(&tx).inspect_err(|e| log::info!("no watcher of drives: {e}")).ok();
         let resumed = tx.clone();
         let handler = EventHandler::<IInspectable>::new(move |_, _| {
-            let _ = resumed.send(News::Back);
+            let _ = resumed.send(News::Perhaps);
             Ok(())
         });
         let _ = CoreApplication::Resuming(&handler);
@@ -101,19 +104,27 @@ pub fn follow(told: impl Fn(Option<Drive>) -> bool + Send + 'static) -> std::io:
 /// Tells `news` of each storage device that comes and goes.
 fn watch(news: &Sender<News>) -> Result<DeviceWatcher> {
     let watcher = DeviceInformation::CreateWatcherDeviceClass(DeviceClass::PortableStorageDevice)?;
-    let tell = |what: News| {
-        let news = news.clone();
+    let listed = Arc::<AtomicBool>::default();
+    let tell = || {
+        let (news, listed) = (news.clone(), listed.clone());
         move || {
-            let _ = news.send(what);
+            let _ = news.send(if listed.load(Ordering::SeqCst) { News::Device } else { News::Perhaps });
             Ok(())
         }
     };
-    let (came, went, changed, ended) = (tell(News::Device), tell(News::Device), tell(News::Device), tell(News::Blind));
+    let (came, went, changed, ended) = (tell(), tell(), tell(), news.clone());
     watcher.Added(&TypedEventHandler::<DeviceWatcher, DeviceInformation>::new(move |_, _| came()))?;
     watcher.Removed(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(move |_, _| went()))?;
     watcher.Updated(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(move |_, _| changed()))?;
+    watcher.EnumerationCompleted(&TypedEventHandler::<DeviceWatcher, IInspectable>::new(move |_, _| {
+        listed.store(true, Ordering::SeqCst);
+        Ok(())
+    }))?;
     watcher.Stopped(&TypedEventHandler::<DeviceWatcher, IInspectable>::new(move |watcher, _| {
-        if watcher.ok().and_then(|w| w.Status()) == Ok(DeviceWatcherStatus::Aborted) { ended() } else { Ok(()) }
+        if watcher.ok().and_then(|w| w.Status()) == Ok(DeviceWatcherStatus::Aborted) {
+            let _ = ended.send(News::Blind);
+        }
+        Ok(())
     }))?;
     watcher.Start()?;
     Ok(watcher)
@@ -122,9 +133,13 @@ fn watch(news: &Sender<News>) -> Result<DeviceWatcher> {
 fn run(news: &Receiver<News>, told: impl Fn(Option<Drive>) -> bool) {
     let mut pace = Pace::new(Instant::now());
     let mut letters = letters_in_use();
+    let mut drive: Option<Drive> = None;
     loop {
-        if pace.look(Instant::now()) && !told(plugged_in()) {
-            return;
+        if pace.look(Instant::now()) {
+            drive = plugged_in(drive.as_ref().map(|d| &*d.root));
+            if !told(drive.clone()) {
+                return;
+            }
         }
         let next = match pace.wait(Instant::now()) {
             Some(wait) => news.recv_timeout(wait),
@@ -168,7 +183,7 @@ impl Pace {
         self.told = match news {
             News::Device => true,
             News::Blind => false,
-            News::Back => self.told,
+            News::Perhaps => self.told,
         };
         self.again(now);
     }
@@ -193,8 +208,9 @@ fn letters_in_use() -> u32 {
     unsafe { GetLogicalDrives() }
 }
 
-/// The first drive the app can read; else the first there is, as one it can't.
-fn plugged_in() -> Option<Drive> {
+/// The drive at `now` while it can be read, whatever else is plugged in; else the first the app can
+/// read; else the first there is, as one it can't.
+fn plugged_in(now: Option<&Path>) -> Option<Drive> {
     let roots = match drives() {
         Ok(drives) => drives.into_iter().map(|(root, _)| root),
         Err(e) => {
@@ -202,10 +218,14 @@ fn plugged_in() -> Option<Drive> {
             return None;
         }
     };
-    first(roots, |root| AppFiles.list(root).inspect_err(|e| log::info!("a drive can't be read: {}", e.kind())).is_ok())
+    first(now, roots, |root| {
+        AppFiles.list(root).inspect_err(|e| log::info!("a drive can't be read: {}", e.kind())).is_ok()
+    })
 }
 
-fn first(roots: impl Iterator<Item = PathBuf>, readable: impl Fn(&Path) -> bool) -> Option<Drive> {
+fn first(now: Option<&Path>, roots: impl Iterator<Item = PathBuf>, readable: impl Fn(&Path) -> bool) -> Option<Drive> {
+    let mut roots: Vec<_> = roots.collect();
+    roots.sort_by_key(|root| Some(&**root) != now);
     let mut unreadable = None;
     for root in roots {
         if readable(&root) {
@@ -276,10 +296,15 @@ mod tests {
     fn the_first_drive_the_app_can_read_is_the_drive() {
         let roots = || ["E:\\", "F:\\", "G:\\"].map(PathBuf::from).into_iter();
         let drive = |root: &str, hidden| Some(Drive { root: root.into(), hidden });
-        assert_eq!(first(roots(), |_| true), drive("E:\\", false));
-        assert_eq!(first(roots(), |root| root == Path::new("G:\\")), drive("G:\\", false));
-        assert_eq!(first(roots(), |_| false), drive("E:\\", true), "plugged in, but not to be read");
-        assert_eq!(first(std::iter::empty(), |_| true), None);
+        let first = |now: Option<&str>, readable: fn(&Path) -> bool| first(now.map(Path::new), roots(), readable);
+        assert_eq!(first(None, |_| true), drive("E:\\", false));
+        assert_eq!(first(None, |root| root == Path::new("G:\\")), drive("G:\\", false));
+        assert_eq!(first(None, |_| false), drive("E:\\", true), "plugged in, but not to be read");
+        // The one in use stays it, until it goes.
+        assert_eq!(first(Some("F:\\"), |_| true), drive("F:\\", false));
+        assert_eq!(first(Some("F:\\"), |root| root != Path::new("F:\\")), drive("E:\\", false));
+        assert_eq!(first(Some("H:\\"), |_| true), drive("E:\\", false));
+        assert_eq!(super::first(None, std::iter::empty(), |_| true), None);
     }
 
     #[test]
@@ -314,17 +339,20 @@ mod tests {
         let at = |ms: u64| start + Duration::from_millis(ms);
         let mut pace = Pace::new(start);
         assert!(pace.look(start) && !pace.look(start));
-        // No watcher has told of a drive: the letters are compared meanwhile.
+        // No watcher has told of a change: the letters are compared meanwhile.
         assert_eq!(pace.wait(at(0)), Some(Duration::from_secs(1)));
         assert!(pace.look(at(1_000)) && pace.look(at(4_000)));
         assert_eq!(pace.wait(at(4_000)), Some(COMPARE));
         assert!(pace.look(at(30_000)));
         assert_eq!(pace.wait(at(30_000)), Some(COMPARE));
+        pace.heard(News::Perhaps, at(30_000));
+        assert!(pace.look(at(39_000)) && pace.look(at(40_000)));
+        assert_eq!(pace.wait(at(40_000)), Some(COMPARE), "what was there before tells nothing");
         // Once one has, there is nothing to do until the next news.
         pace.heard(News::Device, at(40_000));
         assert!(pace.look(at(40_000)) && pace.look(at(60_000)), "looks missed are one");
         assert_eq!(pace.wait(at(60_000)), None);
-        pace.heard(News::Back, at(70_000));
+        pace.heard(News::Perhaps, at(70_000));
         assert!(pace.look(at(70_000)));
         assert_eq!(pace.wait(at(80_000)), Some(Duration::ZERO));
         pace.heard(News::Blind, at(90_000));

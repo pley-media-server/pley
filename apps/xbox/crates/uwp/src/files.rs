@@ -101,13 +101,16 @@ fn attributes(path: &Path) -> io::Result<WIN32_FILE_ATTRIBUTE_DATA> {
     if read.as_bool() { Ok(found) } else { Err(io::Error::last_os_error()) }
 }
 
-/// `path` for the system, ending in NUL.
+/// `path` for the system, ending in NUL. The form without a limit also takes names as they are:
+/// the usual one drops a dot or a space at a name's end.
 fn wide(path: &Path) -> io::Result<Vec<u16>> {
     let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
     if wide.contains(&0) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    if wide.len() >= LONG && wide.get(1) == Some(&u16::from(b':')) {
+    let mut names = wide.split(|c| *c == u16::from(b'\\'));
+    let as_it_is = names.any(|name| name.last().is_some_and(|c| b". ".map(u16::from).contains(c)));
+    if (wide.len() >= LONG || as_it_is) && wide.get(1) == Some(&u16::from(b':')) {
         wide.splice(..0, r"\\?\".encode_utf16());
     }
     wide.push(0);
@@ -200,19 +203,20 @@ impl Read for Part {
 /// The path of an address as `pley_local::LocalServer` writes them: `file:///E:/Films/A%20b.mkv`.
 fn path_of(address: &str) -> Option<PathBuf> {
     let mut parts = address.strip_prefix("file:///")?.split('/');
-    let mut path = parts.next()?.to_owned();
-    if path.len() != 2 || !path.ends_with(':') {
+    let drive = parts.next()?;
+    if drive.len() != 2 || !drive.ends_with(':') {
         return None;
     }
+    let mut path = OsString::from(drive);
     for part in parts {
-        path.push('\\');
-        path.push_str(&decoded(part)?);
+        path.push("\\");
+        path.push(decoded(part)?);
     }
     Some(path.into())
 }
 
 /// `part` with each `%20` as the byte it stands for; none when that isn't a name.
-fn decoded(part: &str) -> Option<String> {
+fn decoded(part: &str) -> Option<OsString> {
     let mut bytes = Vec::with_capacity(part.len());
     let mut rest = part.bytes();
     while let Some(b) = rest.next() {
@@ -223,7 +227,19 @@ fn decoded(part: &str) -> Option<String> {
             b
         });
     }
-    String::from_utf8(bytes).ok().filter(|name| !name.contains(['/', '\\', '\0']) && name != "..")
+    let mut name: Vec<u16> = Vec::with_capacity(bytes.len());
+    let mut rest = &bytes[..];
+    while let Err(e) = str::from_utf8(rest) {
+        let (text, after) = rest.split_at(e.valid_up_to());
+        name.extend(str::from_utf8(text).ok()?.encode_utf16());
+        // Half a surrogate pair, which Windows takes in a name (one cut in the middle of an emoji).
+        let [0xED, high @ 0xA0..=0xBF, low @ 0x80..=0xBF, more @ ..] = after else { return None };
+        name.push(0xD000 | u16::from(high & 0x3F) << 6 | u16::from(low & 0x3F));
+        rest = more;
+    }
+    name.extend(str::from_utf8(rest).ok()?.encode_utf16());
+    let leads_off = name.iter().any(|c| [b'/', b'\\', 0].map(u16::from).contains(c)) || name == [u16::from(b'.'); 2];
+    (!leads_off).then(|| OsString::from_wide(&name))
 }
 
 #[cfg(test)]
@@ -280,6 +296,22 @@ mod tests {
     }
 
     #[test]
+    fn a_name_that_ends_in_a_dot_or_a_space_opens() {
+        let root = scratch_dir("uwp-dot");
+        let as_it_is = |path: &Path| format!(r"\\?\{}", path.display());
+        for name in ["S.H.I.E.L.D.", "Extras "] {
+            let dir = root.join(name);
+            std::fs::create_dir(as_it_is(&dir)).unwrap();
+            std::fs::write(as_it_is(&dir.join("Pilot.mkv")), "abc").unwrap();
+            assert_eq!(names(&dir), ["Pilot.mkv"]);
+            assert_eq!(AppFiles.facts(&dir.join("Pilot.mkv")).unwrap().size, 3);
+            assert!(AppFiles.open(&dir.join("Pilot.mkv")).is_ok());
+        }
+        assert_eq!(names(&root), ["Extras ", "S.H.I.E.L.D."]);
+        let _ = std::fs::remove_dir_all(as_it_is(&root));
+    }
+
+    #[test]
     fn the_package_declares_every_type_the_drives_page_shows() {
         let manifest = include_str!("../../../package/AppxManifest.xml");
         let declared: Vec<_> =
@@ -301,6 +333,10 @@ mod tests {
     fn an_address_leads_to_its_path_and_nowhere_else() {
         let path = |address| path_of(address).map(|p| p.to_string_lossy().into_owned());
         assert_eq!(path("file:///E:/Films%20%231/Am%C3%A9lie.mkv").as_deref(), Some(r"E:\Films #1\Amélie.mkv"));
+        // Half an emoji, and the whole one.
+        let cut = Path::new(r"E:\").join(OsString::from_wide(&[0x61, 0xD83D, 0x62]));
+        assert_eq!(path_of(&pley_local::LocalServer::file_url(&cut)), Some(cut));
+        assert_eq!(path("file:///E:/%F0%9F%8D%BF.mkv").as_deref(), Some("E:\\\u{1F37F}.mkv"));
         for bad in [
             "file:///E:/%2E%2E/a.mkv",
             "file:///E:/a%5C..%5Cb.mkv",

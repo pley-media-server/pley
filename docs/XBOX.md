@@ -124,9 +124,9 @@ Its subtitles are an MKV's own and the SRT and VTT files beside it. Pley
 keeps where each video stopped on the console and writes nothing to the
 drive.
 
-With several drives plugged in, the page shows the first that can be read. A
-drive the console formatted for its games isn't one of them: apps can't see
-it.
+With several drives plugged in, the page shows the first that can be read,
+and stays with it until it is pulled out. A drive the console formatted for
+its games isn't one of them: apps can't see it.
 
 ### Leaving and coming back
 
@@ -220,13 +220,15 @@ pause.
   others; `crates/app/src/shims.rs` makes those from allowed ones, and
   `cargo xtask check` reads the binary for any that is left.
 - **A USB drive** (`crates/uwp/src/drives.rs`). Windows tells the app when a
-  drive comes or goes. Until it has done so once, the app also compares the
-  drive letters every 3 seconds, as Microsoft doesn't promise that a console
-  tells. Windows' own list of removable drives then says which it is, its
-  name and how full it is. Files are opened with the functions Windows has for
-  apps (`crates/uwp/src/files.rs`, the `FromApp` ones), since the ordinary
-  ones are refused there, and the player reads a video in ranges as it does
-  a server's. A drive pulled out ends the video at once.
+  drive comes or goes. Until it has told of a change, the app also compares
+  the drive letters every 3 seconds, as Microsoft doesn't promise that a
+  console tells. Windows' own list of removable drives then says which it is,
+  its name and how full it is. Files are opened with the functions Windows
+  has for apps (`crates/uwp/src/files.rs`, the `FromApp` ones), since the
+  ordinary ones are refused there, and the player reads a video in ranges as
+  it does a server's. When the drive is pulled out, the video plays what was
+  read ahead, up to 50 seconds; the player then says that it can't be read,
+  without waiting for the drive as it does for a server.
 - **The network** and sign-in are [LG's](LG.md#how-it-works). The app says
   `pleyXbox/<version> (Xbox OS <build>; <model>)` as its User-Agent and
   signs in with a code as Pley for Xbox, which the server has to know: an
