@@ -15,7 +15,7 @@
 use pley_base::{ImageRequest, Key, Product, product};
 use pley_core::model::{Library, LiveCategory, RequestSummary, ServerEvent};
 use pley_core::store::ThemePick;
-use pley_core::{ApiError, Promise};
+use pley_core::{ApiError, DeviceEvent, Promise};
 use pley_i18n::t;
 use pley_kit::{Dialog, DialogButton};
 use pley_player::music::{SavedMusic, saved_music};
@@ -419,6 +419,9 @@ impl Shell {
     pub fn deliver(&mut self, event: AppEvent, state: &mut AppState, ui: &mut UiState, now: f64) {
         if let AppEvent::Server(e) = &event {
             self.hear_cast(e, state, ui, now);
+        }
+        if event == AppEvent::Device(DeviceEvent::Display) {
+            state.probe_caps_again();
         }
         if event == AppEvent::Language {
             self.relabel(state, ui, now);
