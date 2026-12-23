@@ -338,17 +338,38 @@ impl Mkv {
         self.cues = Some(cues);
     }
 
-    /// The time of the last cluster, for a file that doesn't say how long it is.
+    /// The time of the last block, for a file that doesn't say how long it is.
     fn last_time(&mut self) -> Option<i64> {
         let len = self.reader.len()?;
         let mut reader = self.reader.another();
         reader.seek(len.saturating_sub(8 << 20).max(self.first_cluster));
         let mut last = None;
         while let Ok(Some((at, time))) = next_cluster(&mut reader, len) {
-            last = Some(time);
+            last = Some((at, time));
             reader.seek(at + 4);
         }
-        last
+        let (at, time) = last?;
+        reader.seek(at);
+        let mut end = time;
+        while let Ok(head) = reader.peek(24)
+            && let Some((id, header, size)) = element(head)
+        {
+            match id {
+                // What is in them comes next.
+                id::CLUSTER | id::BLOCK_GROUP => reader.consume(header),
+                _ => {
+                    if matches!(id, id::SIMPLE_BLOCK | id::BLOCK)
+                        && let Some((_, track)) = number(&head[header..])
+                        && let Some(later) = head.get(header + track..header + track + 2)
+                    {
+                        end = end.max(time + i64::from(i16::from_be_bytes([later[0], later[1]])));
+                    }
+                    let Some(size) = size else { break };
+                    reader.skip(header as u64 + size);
+                }
+            }
+        }
+        Some(end)
     }
 
     /// The last cluster that starts at or before `to`, found by reading here and there.
