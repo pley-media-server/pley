@@ -557,6 +557,7 @@ name = "pley-local"
 version = "0.0.0"
 dependencies = [
  "flate2",
+ "pley-base",
  "pley-core",
  "pley-i18n",
  "pley-player",

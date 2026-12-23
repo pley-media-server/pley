@@ -146,7 +146,7 @@ impl AppState {
         let left = take(self.store(), self.server(), self.profile(), unix_ms())?;
         let playable = match &left {
             Route::Player(PlayRequest { file: Some(file), .. }) => {
-                self.device().drive().is_some_and(|d| d.readable() && file.starts_with(&d.root))
+                self.device().drive_at_start().is_some_and(|d| d.readable() && file.starts_with(&d.root))
             }
             _ => true,
         };

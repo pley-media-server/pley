@@ -7,6 +7,8 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Mutex;
 
+use pley_core::DriveFiles;
+
 /// The most one read gives, whatever is asked: the largest the parsers ask
 /// for is the Cues' 32 MiB.
 pub const READ_MOST: usize = 32 * 1024 * 1024;
@@ -52,8 +54,8 @@ pub struct FileReader {
 
 impl FileReader {
     /// Opens `path` for reading.
-    pub fn open(path: &Path) -> io::Result<FileReader> {
-        let file = File::open(path)?;
+    pub fn open(files: &dyn DriveFiles, path: &Path) -> io::Result<FileReader> {
+        let file = files.open(path)?;
         let size = file.metadata()?.len();
         Ok(FileReader { file: Mutex::new(file), size })
     }
