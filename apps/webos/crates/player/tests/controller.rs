@@ -889,6 +889,24 @@ fn dropped_frames_convert_a_video_that_drops_many() {
 }
 
 #[test]
+fn ten_frames_dropped_in_a_row_convert_a_video_at_once_with_the_file_playing_meanwhile() {
+    let mut w = counting();
+    w.drop_frames(4, 0);
+    w.sim.set_longest_drop(Some(9));
+    w.drop_frames(4, 9);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto]);
+    w.sim.set_longest_drop(Some(10));
+    w.fake.hold_segments();
+    w.drop_frames(3, 10);
+    let kept: Vec<_> = w.fake.requests().iter().map(|r| (r.mode, r.keep_previous)).collect();
+    assert_eq!(kept, [(PlaybackMode::Auto, false), (PlaybackMode::Transcode, true)]);
+    // The file plays on while the conversion is made ready.
+    assert_eq!((w.sim.loads().len(), &w.c.state().phase), (1, &Phase::Playing));
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+}
+
+#[test]
 fn dropped_frames_arent_counted_as_a_track_switch_drops_them() {
     let mut w = counting();
     w.drop_frames(4, 0);
