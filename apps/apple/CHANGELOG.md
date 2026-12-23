@@ -189,6 +189,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offers only Original.
 - On Apple TV:
   - Home shows the backdrop of the title you rest on behind the page.
+- Live TV has Recordings, beside Guide and Channels: recorded shows and films play from there, resuming
+  where you stopped.
 - When the server's saved address stops answering, the app moves to its address on the home
   network or the tailnet (Tailscale), once the server there proves it is the same one; a
   tailnet name typed as the server's address is tried over https first.

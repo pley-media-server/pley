@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - When the server's saved address stops answering, the app moves to its
   address on the home network or the tailnet (Tailscale), once the server
   there proves it is the same one. A tailnet name typed without `https://`

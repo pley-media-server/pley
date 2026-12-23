@@ -19,6 +19,7 @@ pub mod format;
 pub mod http;
 pub mod media;
 pub mod model;
+pub mod recordings;
 pub mod relocate;
 pub mod requests;
 pub mod store;

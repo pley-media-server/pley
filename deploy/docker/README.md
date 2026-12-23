@@ -233,6 +233,21 @@ its settings. Without the add-on, give the Serve address in
 **Settings → Network → Tailscale** instead. On Docker's own network the
 container has no tailnet address of its own: Pley tells the apps the Serve
 address, or the one given there.
+## Recording Live TV
+
+Turn on **Record Live TV** in **Settings → Live TV → Recording**.
+Recordings go in `/config/recordings`, on the config volume, and show in
+Live TV's Recordings, not in your libraries. An hour of HD takes about
+8 GB, so where the config volume is on a small disk, give recordings a
+volume of their own: make the folder, owned by the user Pley runs as
+(`PUID`/`PGID`), uncomment the `/recordings` volume in `compose.yaml` (or
+set `PLEY_RECORDINGS_DIR` to put it elsewhere), and run `./setup.sh`
+again. Then set **Recordings folder** to `/recordings`: **Check** says
+whether Pley can write there, and how much is free. It can't be inside
+your media's folders.
+
+A folder inside the container but on no volume is refused: recordings
+there would go with the container.
 
 ## Everyday use
 
