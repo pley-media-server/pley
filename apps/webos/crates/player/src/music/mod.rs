@@ -1204,6 +1204,8 @@ impl MusicSession {
         // Play tries again from there, whatever the engine says without a session.
         self.waiting_at = Some(self.position_ms());
         self.opening = false;
+        // The track before may play on until another comes: none will.
+        self.engine.pause();
         let skips = why == MusicError::Unplayable
             && self.wants_play
             && self.queue.has_next()

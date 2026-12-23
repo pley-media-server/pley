@@ -810,3 +810,23 @@ fn the_remotes_next_goes_to_the_next_chapter_and_says_where() {
     assert_eq!(w.m.position_ms(), 60_000);
     assert_eq!(w.calls().last().unwrap(), "progress playing 60000");
 }
+
+/// Next, while the server is out of reach: the page says the next track can't be had, so the one
+/// before it must not go on being heard under that.
+#[test]
+fn the_track_before_is_silent_once_the_next_one_failed() {
+    let mut w = Music::new();
+    w.m.play(vec![track(1), track(2)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS + 1_000);
+    assert!(w.sim.playing());
+    w.fake.set_down(true);
+    w.m.go_next();
+    w.settle();
+    let n = w.m.now_playing().unwrap();
+    assert_eq!((n.track.id, n.playing, n.error), (2, false, Some(MusicError::Offline)));
+    // Pause is all a person can do about it, and the button shows Play.
+    w.m.pause();
+    w.advance(1_000);
+    assert!(!w.sim.playing(), "track 1 goes on being heard under track 2's error");
+}

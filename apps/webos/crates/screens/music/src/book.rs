@@ -283,12 +283,10 @@ impl BookScreen {
                 self.start_at(cx, at, from_ms);
             }
             // The part playing moves to the chapter, and plays.
-            (RowPlays::Chapter(start_ms), Some(now)) => {
+            (RowPlays::Chapter(start_ms), Some(_)) => {
                 if let Some(m) = player::music(cx) {
                     m.seek_to(start_ms);
-                    if !now.playing {
-                        m.toggle();
-                    }
+                    m.press_play();
                 }
             }
             (RowPlays::Chapter(start_ms), None) => self.start_at(cx, 0, start_ms),

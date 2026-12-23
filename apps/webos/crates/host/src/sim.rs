@@ -65,7 +65,7 @@ impl SimDevice {
         }
     }
 
-    /// Leaves the choices an Xbox does (`--product xbox`).
+    /// Leaves the choices an Xbox does (`--xbox`).
     pub fn set_console(&self, on: bool) {
         self.inner.set_console(on);
     }

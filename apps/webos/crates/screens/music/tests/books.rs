@@ -166,3 +166,86 @@ fn a_book_that_isnt_there_says_so() {
     assert!(app.shows("It may have been removed, or this profile can't see it."));
     assert!(app.until(|a| a.focused() == Some(a.id(&["message"]))));
 }
+
+/// A chapter picked after the book's session was stopped opens a new one, and plays.
+#[test]
+fn a_chapter_picked_after_the_session_was_stopped_plays() {
+    use pley_core::model::ServerEvent;
+    let mut app = TestApp::start_with_books();
+    book(&mut app, ids::BOOK_CHAPTERS, "What the Divers Brought Up");
+    app.press(Key::Right);
+    app.press(Key::Right);
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    plays_from(&mut app, CHAPTERS_PART, 42_000);
+    // Stopped from the server's Activity page: Now Playing says so, and nothing plays.
+    let session_id = app.music().unwrap().session_id().unwrap().to_string();
+    let stopped = ServerEvent::SessionStopped { session_id, message: None, by_admin: true };
+    app.music().unwrap().server_event(&stopped);
+    assert_eq!(app.now_playing(), Some((CHAPTERS_PART, false)));
+    // The book again, and its fourth chapter.
+    book(&mut app, ids::BOOK_CHAPTERS, "What the Divers Brought Up");
+    app.press(Key::Right);
+    app.press(Key::Right);
+    app.press(Key::Right);
+    let fourth = line(&app, 3);
+    for _ in 0..4 {
+        if app.focused() != Some(fourth) {
+            app.press(Key::Down);
+        }
+    }
+    assert_eq!(app.focused(), Some(fourth));
+    app.press(Key::Ok);
+    app.until(|a| a.now_playing() == Some((CHAPTERS_PART, true)));
+    app.advance(1.0);
+    assert!(app.until(|a| a.now_playing() == Some((CHAPTERS_PART, true))), "the chapter picked stays paused");
+}
+
+/// The book of chapters playing from its second one in a session the server converts, as a file the
+/// TV can't decode does, then paused.
+fn paused_and_converted(app: &mut TestApp) {
+    book(app, ids::BOOK_CHAPTERS, "What the Divers Brought Up");
+    app.press(Key::Right);
+    app.press(Key::Right);
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    plays_from(app, CHAPTERS_PART, 42_000);
+    let direct = app.music().unwrap().session_id().unwrap().to_string();
+    app.sims.lock().unwrap().last().unwrap().fail(3, "decode");
+    assert!(app.until(|a| {
+        let session = a.music().unwrap().session_id().map(str::to_string);
+        session.is_some_and(|s| s != direct) && a.now_playing() == Some((CHAPTERS_PART, true))
+    }));
+    app.press(Key::Pause);
+    assert!(app.until(|a| a.now_playing() == Some((CHAPTERS_PART, false))));
+}
+
+#[test]
+fn a_chapter_picked_in_a_paused_converted_book_plays() {
+    let mut app = TestApp::start_with_books();
+    paused_and_converted(&mut app);
+    book(&mut app, ids::BOOK_CHAPTERS, "What the Divers Brought Up");
+    app.press(Key::Right);
+    app.press(Key::Right);
+    app.press(Key::Right);
+    let third = line(&app, 2);
+    for _ in 0..2 {
+        if app.focused() != Some(third) {
+            app.press(Key::Down);
+        }
+    }
+    assert_eq!(app.focused(), Some(third));
+    app.press(Key::Ok);
+    app.until(|a| a.now_playing() == Some((CHAPTERS_PART, true)));
+    app.advance(1.0);
+    assert!(app.until(|a| a.now_playing() == Some((CHAPTERS_PART, true))), "the chapter picked stays paused");
+}
+
+#[test]
+fn a_paused_converted_book_stays_paused_at_its_next_chapter() {
+    let mut app = TestApp::start_with_books();
+    paused_and_converted(&mut app);
+    app.press(Key::Next);
+    app.until(|_| false);
+    assert_eq!(app.now_playing(), Some((CHAPTERS_PART, false)), "Next played a paused book");
+}

@@ -4,7 +4,7 @@
 
 #![allow(dead_code)]
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pley_base::{DisplayList, Key, KeyEvent, Waker};
@@ -12,7 +12,7 @@ use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
 use pley_fixtures::{FixtureServer, Options, ids};
 use pley_music::MusicPlayer;
-use pley_player::{MusicSession, SimClock, SimEngine};
+use pley_player::{MusicSession, SimClock, SimEngine, SimHandle};
 use pley_shell::{AppCx, AppState, NavCommand, Registry, Requests, Route, Shell};
 use pley_ui::testing::{StubImages, StubShaper};
 use pley_ui::{FrameInput, Id, InputEvent, Ui, UiState};
@@ -27,6 +27,8 @@ pub struct TestApp {
     pub time: f64,
     pub server: FixtureServer,
     pub device: Arc<FakeDevice>,
+    /// The players the app made, to have one fail.
+    pub sims: Arc<Mutex<Vec<SimHandle>>>,
 }
 
 impl TestApp {
@@ -42,21 +44,31 @@ impl TestApp {
 
     fn start_with(options: Options) -> TestApp {
         let server = FixtureServer::start_with(Options { scan_every: None, ..options }).unwrap();
-        let device =
-            Arc::new(FakeDevice::new(|| Box::new(SimEngine::new(SimClock::system()).0) as Box<dyn PlayerEngine>));
+        let sims: Arc<Mutex<Vec<SimHandle>>> = Arc::default();
+        let made = sims.clone();
+        let device = Arc::new(FakeDevice::new(move || {
+            let (engine, handle) = SimEngine::new(SimClock::system());
+            made.lock().unwrap().push(handle);
+            Box::new(engine) as Box<dyn PlayerEngine>
+        }));
         sign_in(&server, ids::ALEX, &store(&device), &http());
-        TestApp::open_app(server, device, None)
+        TestApp::open_app(server, device, sims, None)
     }
 
     /// The app again, after the system ended it: nothing it held was let go of or kept on the way.
     /// It opens on `route`: with several profiles it would ask who is watching first.
     pub fn again(self, route: Route) -> TestApp {
-        let TestApp { state, server, device, .. } = self;
+        let TestApp { state, server, device, sims, .. } = self;
         std::mem::forget(state);
-        TestApp::open_app(server, device, Some(route))
+        TestApp::open_app(server, device, sims, Some(route))
     }
 
-    fn open_app(server: FixtureServer, device: Arc<FakeDevice>, route: Option<Route>) -> TestApp {
+    fn open_app(
+        server: FixtureServer,
+        device: Arc<FakeDevice>,
+        sims: Arc<Mutex<Vec<SimHandle>>>,
+        route: Option<Route>,
+    ) -> TestApp {
         let store = store(&device);
         let http = http();
         let mut registry = Registry::new();
@@ -75,6 +87,7 @@ impl TestApp {
             time: pley_base::time::now(),
             server,
             device,
+            sims,
         };
         app.frame(Vec::new());
         app

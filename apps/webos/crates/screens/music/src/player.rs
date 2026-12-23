@@ -323,11 +323,21 @@ impl MusicPlayer {
         self.went(MusicSession::go_previous);
     }
 
+    /// Whether the track is paused, rather than starting, over or failed: a move that needs a new
+    /// session opens it paused too.
+    fn paused(&self) -> bool {
+        self.session.now_playing().is_some_and(|n| !n.playing && !n.loading && n.error.is_none() && !n.ended)
+    }
+
     /// Goes to another track, which plays, or moves within this one.
     fn went(&mut self, go: impl FnOnce(&mut MusicSession) -> Way) {
+        let paused = self.paused();
         match go(&mut self.session) {
             Way::Track => self.hold = false,
-            Way::Within(_) => self.moved = true,
+            Way::Within(_) => {
+                self.moved = true;
+                self.hold |= paused && self.starting();
+            }
             Way::None => {}
         }
     }
@@ -376,7 +386,9 @@ impl MusicPlayer {
     /// Moves to `ms` of the track; where it gave way, it keeps waiting there.
     pub fn seek_to(&mut self, ms: i64) {
         self.moved = true;
+        let paused = self.paused();
         self.session.seek_to(ms.max(0));
+        self.hold |= paused && self.starting();
     }
 
     /// Shuffle on (the track playing first) or off.
