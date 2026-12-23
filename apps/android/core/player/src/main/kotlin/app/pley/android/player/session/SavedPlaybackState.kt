@@ -21,6 +21,8 @@ data class SavedPlaybackState(
     val queue: PlayQueue?,
     /** A video on a drive, by its path ([PlayRequest.drivePath]). */
     val drivePath: String? = null,
+    /** It was paused. [toPlayRequest] plays it all the same: a window that keeps it paused pauses it. */
+    val paused: Boolean = false,
 ) {
     /** The request that plays it again from where it was. */
     fun toPlayRequest(): PlayRequest = PlayRequest(
@@ -51,6 +53,7 @@ data class SavedPlaybackState(
             null -> Unit
         }
         drivePath?.let { putString(DRIVE, it) }
+        putBoolean(PAUSED, paused)
     }
 
     companion object {
@@ -66,6 +69,7 @@ data class SavedPlaybackState(
         private const val SHUFFLED_OF = "pley.shuffled_of"
         private const val SHUFFLED = "pley.shuffled"
         private const val DRIVE = "pley.drive"
+        private const val PAUSED = "pley.paused"
 
         /** What [toBundle] saved; `null` when [bundle] holds none. */
         fun fromBundle(bundle: Bundle?): SavedPlaybackState? {
@@ -83,6 +87,7 @@ data class SavedPlaybackState(
                     ?: bundle.getLongArray(MERGED)?.let { PlayQueue.MergedCollection(it.toList()) }
                     ?: shuffled(bundle),
                 drivePath = bundle.getString(DRIVE),
+                paused = bundle.getBoolean(PAUSED),
             )
         }
 

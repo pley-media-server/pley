@@ -86,6 +86,7 @@ class PiecesTest {
         // A shuffled show comes back in the order it was playing in.
         val shuffled = PlayQueue.Shuffled(10_001, listOf(20_003, 20_001, 20_002))
         assertEquals(shuffled, SavedPlaybackState.fromBundle(saved.copy(queue = shuffled).toBundle())!!.queue)
+        assertTrue(SavedPlaybackState.fromBundle(saved.copy(paused = true).toBundle())!!.paused)
         assertNull(SavedPlaybackState.fromBundle(null))
         assertNull(SavedPlaybackState.fromBundle(android.os.Bundle()))
     }

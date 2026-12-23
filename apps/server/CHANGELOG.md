@@ -65,6 +65,8 @@ describes how they are made.
 - When a drive mounted in a library folder is disconnected, its titles stay
   in the library. Settings > Troubleshooting can remove them if it won't
   come back.
+- A library asked to be scanned again during a scan shows as scanning until
+  the second scan is done.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
