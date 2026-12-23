@@ -17,6 +17,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use pley_base::product;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -346,7 +347,7 @@ impl Store {
         }
     }
 
-    /// This TV's id for playbacks and Live TV (`webos-` and 32 hex digits),
+    /// This TV's id for playbacks and Live TV (`webos-` on LG, and 32 hex digits),
     /// made the first time it is asked for and never changed.
     pub fn install_id(&self) -> String {
         if let Some(id) = self.get::<String>(keys::INSTALL_ID).filter(|id| valid_install_id(id)) {
@@ -358,7 +359,7 @@ impl Store {
             let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
             bytes.copy_from_slice(&t.as_nanos().to_le_bytes());
         }
-        let id = format!("webos-{}", bytes.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        let id = format!("{}{}", product().id_prefix(), bytes.iter().map(|b| format!("{b:02x}")).collect::<String>());
         let _ = self.set(keys::INSTALL_ID, &id);
         id
     }
@@ -529,7 +530,8 @@ impl Store {
 }
 
 fn valid_install_id(id: &str) -> bool {
-    id.strip_prefix("webos-").is_some_and(|hex| hex.len() == 32 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+    id.strip_prefix(product().id_prefix())
+        .is_some_and(|hex| hex.len() == 32 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 #[cfg(test)]

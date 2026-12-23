@@ -1271,6 +1271,7 @@ dependencies = [
 name = "pley-i18n"
 version = "0.0.0"
 dependencies = [
+ "pley-base",
  "pley-i18n-macros",
  "serde_json",
 ]

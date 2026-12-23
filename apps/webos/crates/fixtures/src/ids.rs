@@ -9,8 +9,11 @@
 //! files say: 20 s clips whose durations, streams and chapters are the real
 //! ones.
 
-/// The client id of Pley for LG TV, the only app the fixture server signs in.
+/// The client id of Pley for LG TV.
 pub const CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/webos.json";
+
+/// The client id of Pley for Xbox, the other app the fixture server signs in.
+pub const XBOX_CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/xbox.json";
 
 /// The fixture server's id, as GET /api/server and every token answer give it
 /// (40 hexadecimal characters, like a real server's `server-id`).
