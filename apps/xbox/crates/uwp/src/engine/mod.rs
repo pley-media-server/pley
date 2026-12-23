@@ -3,16 +3,19 @@
 //!
 //! - [`feed`] reads a source ahead on a thread of its own;
 //! - [`source`] is what the system's player asks for samples;
-//! - [`player`] is the thread that has that player;
+//! - [`player`] is the thread that has that player ([`seat`]), and another for a moment as one
+//!   stream goes on from the other ([`beside`]);
 //! - [`XboxEngine`] is what the controller holds: it asks, and answers from what the player's
 //!   thread told last, so no call waits.
 
+mod beside;
 mod clock;
 mod feed;
 mod fetch;
 mod formats;
 mod player;
 mod queue;
+mod seat;
 mod source;
 
 use std::sync::Arc;
@@ -45,12 +48,15 @@ pub struct Engines {
     http: Http,
     waker: Waker,
     without_dolby_vision: Arc<AtomicBool>,
+    /// Two videos play at once, for a moment.
+    two: bool,
 }
 
 impl Engines {
     /// `picture`: where videos show. `screen`: its pixels, where the display doesn't say.
-    pub fn new(http: Http, waker: Waker, picture: Picture, display: Display, screen: (u32, u32)) -> Engines {
-        Engines::start(http, waker, Some(picture), display, screen, 1.0)
+    /// `two`: whether the console decodes two videos at once.
+    pub fn new(http: Http, waker: Waker, picture: Picture, display: Display, screen: (u32, u32), two: bool) -> Engines {
+        Engines { two, ..Engines::start(http, waker, Some(picture), display, screen, 1.0) }
     }
 
     /// Players outside the app, for tests: their pictures go on `picture` or nowhere, and their
@@ -70,13 +76,13 @@ impl Engines {
     ) -> Engines {
         let without_dolby_vision = Arc::new(AtomicBool::new(false));
         let setup = Setup { picture, display, without_dolby_vision: without_dolby_vision.clone(), screen, volume };
-        Engines { player: Player::start(setup), http, waker, without_dolby_vision }
+        Engines { player: Player::start(setup), http, waker, without_dolby_vision, two: true }
     }
 
     /// A player of videos, or of songs: the app has one of each, and what one opens closes what
     /// the other plays.
     pub fn engine(&self) -> XboxEngine {
-        XboxEngine { engines: self.clone(), shared: Shared::new(self.waker.clone()), feed: None, rate: 1.0, delay: 0 }
+        XboxEngine { engines: self.clone(), shared: Shared::new(self.waker.clone()), rate: 1.0, delay: 0 }
     }
 
     /// The person's choice for Dolby Vision, for the next source.
@@ -103,7 +109,6 @@ fn plan(url: &str, kind: MediaKind) -> Plan {
 pub struct XboxEngine {
     engines: Engines,
     shared: Arc<Shared>,
-    feed: Option<Arc<Feed>>,
     rate: f64,
     delay: Ticks,
 }
@@ -113,37 +118,51 @@ impl XboxEngine {
         let serial = self.shared.view().serial;
         self.engines.player.ask(serial, ask);
     }
-}
 
-impl PlayerEngine for XboxEngine {
-    fn load(&mut self, req: LoadRequest) {
-        if let Some(feed) = self.feed.take() {
-            feed.close();
-        }
+    fn feed(&self) -> Option<Arc<Feed>> {
+        self.shared.view().feed.clone()
+    }
+
+    /// Starts reading what `req` asks for.
+    fn open(&self, req: LoadRequest, exact: bool) -> Box<Load> {
         let serial = player::next_serial();
-        let start = req.start_ms as Ticks * MS;
-        *self.shared.view() = View { serial, clock: Clock::at(start), ..View::default() };
-        self.rate = 1.0;
         let kind = match req.kind {
             MediaKind::Hls => Kind::Hls,
             MediaKind::File => Kind::File,
             MediaKind::LiveHls => Kind::LiveHls,
             MediaKind::LiveTs => Kind::LiveTs,
         };
-        let opening = Opening { plan: plan(&req.url, req.kind), url: req.url, kind, start };
+        let start = req.start_ms as Ticks * MS;
+        let opening = Opening { plan: plan(&req.url, req.kind), url: req.url, kind, start, exact };
         let desk = self.engines.player.desk(serial);
-        let feed = Feed::open(self.engines.http.clone(), opening, move |news| desk.tell(news));
-        self.feed = Some(feed.clone());
-        self.ask(Ask::Load(Box::new(Load {
+        Box::new(Load {
             serial,
             engine: self.shared.clone(),
-            feed,
+            feed: Feed::open(self.engines.http.clone(), opening, move |news| desk.tell(news)),
             match_rate: req.match_frame_rate,
             duration_hint: req.duration_hint_ms.map(|ms| ms as Ticks * MS),
             autoplay: req.autoplay,
             rate: self.rate,
             delay: self.delay,
-        })));
+        })
+    }
+}
+
+impl PlayerEngine for XboxEngine {
+    fn load(&mut self, req: LoadRequest) {
+        let start = req.start_ms as Ticks * MS;
+        // The same video in another quality goes on right where it was: what was seen isn't
+        // shown again.
+        let mut goes_on = false;
+        if let Some(feed) = self.feed() {
+            goes_on = (self.shared.view().clock.now(Instant::now()) - start).abs() < SECOND;
+            feed.close();
+        }
+        self.rate = 1.0;
+        let load = self.open(req, goes_on && start > 0);
+        *self.shared.view() =
+            View { serial: load.serial, clock: Clock::at(start), feed: Some(load.feed.clone()), ..View::default() };
+        self.ask(Ask::Load(load));
     }
 
     fn play(&mut self) {
@@ -156,7 +175,7 @@ impl PlayerEngine for XboxEngine {
     }
 
     fn seek(&mut self, position_ms: u64) {
-        if !self.feed.as_ref().is_some_and(|feed| feed.can_jump()) {
+        if !self.feed().is_some_and(|feed| feed.can_jump()) {
             return;
         }
         let to = i64::try_from(position_ms).unwrap_or(i64::MAX).saturating_mul(MS);
@@ -182,7 +201,10 @@ impl PlayerEngine for XboxEngine {
     }
 
     fn select_audio(&mut self, ordinal: usize) -> bool {
-        let there = self.feed.is_some() && self.shared.view().sounds.is_none_or(|sounds| ordinal < sounds);
+        let there = {
+            let view = self.shared.view();
+            view.feed.is_some() && view.sounds.is_none_or(|sounds| ordinal < sounds)
+        };
         if there {
             self.ask(Ask::Sound(ordinal));
         }
@@ -194,7 +216,7 @@ impl PlayerEngine for XboxEngine {
     }
 
     fn unload(&mut self) {
-        let Some(feed) = self.feed.take() else { return };
+        let Some(feed) = self.feed() else { return };
         feed.close();
         self.ask(Ask::Unload);
         *self.shared.view() = View::default();
@@ -209,8 +231,21 @@ impl PlayerEngine for XboxEngine {
         true
     }
 
+    fn keeps_picture(&self) -> bool {
+        true
+    }
+
+    fn swap(&mut self, next: Option<LoadRequest>) -> bool {
+        if !self.engines.two || self.feed().is_none() {
+            return false;
+        }
+        let next = next.map(|req| self.open(req, true));
+        self.ask(Ask::Swap(next));
+        true
+    }
+
     fn download_kbps(&self) -> Option<f64> {
-        self.feed.as_ref().and_then(|feed| feed.kbps())
+        self.feed().and_then(|feed| feed.kbps())
     }
 
     fn events(&mut self) -> Vec<EngineEvent> {
@@ -236,7 +271,7 @@ impl PlayerEngine for XboxEngine {
 
 impl Drop for XboxEngine {
     fn drop(&mut self) {
-        if let Some(feed) = self.feed.take() {
+        if let Some(feed) = self.feed() {
             feed.close();
         }
         self.ask(Ask::Gone);

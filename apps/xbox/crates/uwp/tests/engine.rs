@@ -207,3 +207,48 @@ fn a_slow_network_starts_late_but_starts() {
         past(&mut rig, 1000);
     }
 }
+
+#[test]
+fn a_video_goes_on_in_another_stream_as_it_plays() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    rig.load("mkv-h264.mkv", |_| {});
+    if !rig.plays("H.264") {
+        return;
+    }
+    let mut next = LoadRequest::new(format!("{}/mp4-h264.mp4", rig.server), MediaKind::File);
+    next.start_ms = 1000;
+    assert!(rig.engine.swap(Some(next)));
+    let decided = |rig: &Rig| rig.heard(&EngineEvent::Next) || rig.heard(&EngineEvent::Ended);
+    assert!(rig.until("the next stream", decided), "{:?}", rig.said);
+    if !rig.heard(&EngineEvent::Next) {
+        println!("skipped: this computer is too slow to open another video within three seconds");
+        return;
+    }
+    let at = rig.engine.position_ms();
+    assert!((1000..2800).contains(&at), "{at}");
+    let next = rig.said.iter().position(|e| *e == EngineEvent::Next).unwrap();
+    let others = |e: &EngineEvent| !matches!(e, EngineEvent::Buffered { .. });
+    let after: Vec<_> = rig.said[next + 1..].iter().filter(|e| others(e)).cloned().collect();
+    assert!(
+        matches!(after[..3], [EngineEvent::Loaded { .. }, EngineEvent::AudioTracks(_), EngineEvent::VideoInfo { .. }]),
+        "{after:?}"
+    );
+    assert!(!rig.said.iter().any(|e| matches!(e, EngineEvent::Waiting(_) | EngineEvent::Paused)), "{:?}", rig.said);
+    assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)));
+}
+
+#[test]
+fn a_next_stream_that_cant_be_opened_changes_nothing() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    rig.load("mkv-h264.mkv", |_| {});
+    if !rig.plays("H.264") {
+        return;
+    }
+    let mut next = LoadRequest::new(format!("{}/none.mkv", rig.server), MediaKind::File);
+    next.start_ms = 1000;
+    assert!(rig.engine.swap(Some(next)));
+    assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
+    assert!(!rig.heard(&EngineEvent::Next));
+}

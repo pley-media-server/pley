@@ -16,17 +16,15 @@ use pley_base::{CANVAS, Rect, Waker};
 use pley_core::media::{AudioTrack, EngineEvent, EngineStats};
 use pley_core::model::DynamicRange;
 use pley_demux::{Error, SECOND, Ticks, Track, VideoTrack};
-use windows::Foundation::{Size, TimeSpan, TypedEventHandler};
 use windows::Media::Core::MediaDecoderStatus;
-use windows::Media::Playback::{
-    MediaPlaybackItem, MediaPlaybackSession, MediaPlaybackState, MediaPlayer, MediaPlayerError,
-    MediaPlayerFailedEventArgs, MediaPlayerSurface,
-};
-use windows::core::{IInspectable, Result};
+use windows::Media::Playback::{MediaPlaybackItem, MediaPlayerError};
+use windows::core::{HRESULT, Result};
 
+use super::beside::{Beside, Step};
 use super::clock::Clock;
 use super::feed::{Feed, News, Playing};
 use super::formats;
+use super::seat::{Event, Seat};
 use super::source::Source;
 use crate::display::{Display, Matched, Range, Wanted};
 use crate::stage::Picture;
@@ -49,6 +47,15 @@ const NOTICED: Duration = Duration::from_millis(250);
 const ASIDE: Ticks = SECOND / 20;
 const BUFFERED_EVERY: Duration = Duration::from_millis(500);
 
+/// The graphics device was removed, hung or reset, or Media Foundation wants another.
+const GRAPHICS_LOST: [HRESULT; 5] = [
+    HRESULT(0x887A_0005_u32 as i32),
+    HRESULT(0x887A_0006_u32 as i32),
+    HRESULT(0x887A_0007_u32 as i32),
+    HRESULT(0x8004_1000_u32 as i32),
+    HRESULT(0x8004_1001_u32 as i32),
+];
+
 /// The engine's error codes, as the shared player reads them.
 pub mod code {
     pub const NETWORK: i32 = 2;
@@ -69,6 +76,8 @@ pub struct View {
     pub serial: u64,
     pub events: Vec<EngineEvent>,
     pub clock: Clock,
+    /// What it reads.
+    pub feed: Option<Arc<Feed>>,
     /// The last jump asked for.
     pub jump: u64,
     pub stats: EngineStats,
@@ -125,6 +134,8 @@ pub enum Ask {
     Sound(usize),
     Delay(Ticks),
     Rect(Option<Rect>),
+    /// To go on with this stream of the same video, or with none.
+    Swap(Option<Box<Load>>),
     Unload,
     /// The engine is gone.
     Gone,
@@ -137,13 +148,6 @@ enum Message {
     Matched(u64, Matched),
     /// From the system's player, playing its source of this number.
     Player(u64, Event),
-}
-
-enum Event {
-    Opened,
-    Failed(MediaPlayerError, String),
-    Ended,
-    Jumped,
 }
 
 /// What the thread is set up with.
@@ -240,6 +244,8 @@ struct Session {
     told_buffered: Option<Instant>,
     /// Where it started, by the player.
     began: Option<Ticks>,
+    /// It was opened again after the player lost its graphics.
+    reopened: bool,
 }
 
 impl Session {
@@ -261,6 +267,7 @@ impl Session {
             told_waiting: false,
             told_buffered: None,
             began: None,
+            reopened: false,
         }
     }
 
@@ -275,21 +282,54 @@ impl Session {
     fn is_open(&self) -> bool {
         matches!(self.stage, Stage::Open)
     }
+
+    /// Puts in `view` what the source holds.
+    fn introduce(&self, view: &mut View) {
+        let info = self.load.feed.info();
+        let duration = info.duration.or(self.load.duration_hint).filter(|_| !self.load.feed.is_live());
+        let sounds: Vec<AudioTrack> = info
+            .tracks
+            .iter()
+            .filter_map(|(_, track)| match track {
+                Track::Audio(a) => Some(AudioTrack {
+                    ordinal: a.ordinal,
+                    language: a.language.clone(),
+                    codec: Some(formats::audio_name(a.codec).into()),
+                    channels: Some(a.channels),
+                }),
+                Track::Video(_) => None,
+            })
+            .collect();
+        (view.has_video, view.sounds) = (Some(self.playing.video.is_some()), Some(sounds.len()));
+        view.clock.ends_at(duration);
+        let duration_ms = duration.map(|d| (d / (SECOND / 1000)).max(0) as u64);
+        view.events.push(EngineEvent::Loaded { duration_ms });
+        view.events.push(EngineEvent::AudioTracks(sounds));
+        if let Some((_, v)) = &self.playing.video {
+            view.events.push(EngineEvent::VideoInfo {
+                width: v.width,
+                height: v.height,
+                fps: v.fps.map(|(n, d)| n as f32 / d.max(1) as f32),
+                dynamic_range: held_range(v),
+            });
+        }
+    }
 }
 
 /// The thread's own.
 struct Room {
     setup: Setup,
     events: Sender<Message>,
-    player: Option<(MediaPlayer, MediaPlaybackSession)>,
-    /// What the player's picture goes on, and its size in pixels.
-    surface: Option<MediaPlayerSurface>,
-    size: Option<(u32, u32)>,
+    seat: Option<Seat>,
+    /// Another one, free since a stream took over from the last.
+    spare: Option<Seat>,
     rect: Option<Rect>,
-    /// Numbers the player's sources, for its events to be told apart.
-    source: Arc<AtomicU64>,
     session: Option<Session>,
-    /// The player's last source, kept until the next replaces it: with it goes its picture.
+    /// What is to go on from the session.
+    beside: Option<Beside>,
+    /// How long a player took to start, the last time it was seen to.
+    lead: Option<Ticks>,
+    /// The player's last source, kept until the next one's first picture: with it goes its own.
     last: Option<Source>,
     /// Which video has the display, and when it is given back.
     holder: Option<u64>,
@@ -301,12 +341,12 @@ impl Room {
         Room {
             setup,
             events,
-            player: None,
-            surface: None,
-            size: None,
+            seat: None,
+            spare: None,
             rect: None,
-            source: Arc::default(),
             session: None,
+            beside: None,
+            lead: None,
             last: None,
             holder: None,
             give_back: None,
@@ -316,6 +356,7 @@ impl Room {
     fn run(mut self, inbox: &Receiver<Message>) {
         loop {
             let wait = match &self.session {
+                Some(_) if self.beside.as_ref().is_some_and(|b| b.seat.is_some()) => SOON,
                 Some(s) if s.source.is_some() && !s.shown => SOON,
                 Some(_) => TICK,
                 None => self.give_back.map_or(Duration::MAX, |at| at.saturating_duration_since(Instant::now())),
@@ -359,8 +400,19 @@ impl Room {
                 News::Opened => self.opened(),
                 News::Failed(e) => self.unread(&e),
             },
+            Message::News(serial, news) if self.beside.as_ref().is_some_and(|b| b.load.serial == serial) => {
+                let opened = if news == News::Opened { self.next_opened() } else { Ok(false) };
+                if !matches!(opened, Ok(true)) {
+                    self.let_go();
+                }
+            }
             Message::Matched(serial, matched) if self.session(serial).is_some() => self.matched(matched),
-            Message::Player(source, event) if source == self.source.load(Ordering::SeqCst) => self.happened(event),
+            Message::Player(source, event) if self.seat.as_ref().is_some_and(|s| s.has(source)) => self.happened(event),
+            Message::Player(source, event)
+                if self.beside.as_ref().and_then(|b| b.seat.as_ref()).is_some_and(|s| s.has(source)) =>
+            {
+                self.next_happened(&event);
+            }
             Message::News(..) | Message::Matched(..) | Message::Player(..) => {}
         }
     }
@@ -373,13 +425,12 @@ impl Room {
 
     /// Stops what plays, its last picture staying on screen.
     fn leave(&mut self) {
+        self.let_go();
         let Some(session) = self.session.take() else { return };
         session.load.feed.close();
         if session.source.is_some() {
-            // Its events are nobody's any more.
-            self.source.fetch_add(1, Ordering::SeqCst);
-            if let Some((player, _)) = &self.player {
-                let _ = player.Pause();
+            if let Some(seat) = &self.seat {
+                seat.leave();
             }
             self.last = session.source;
         }
@@ -389,10 +440,12 @@ impl Room {
     fn unload(&mut self) {
         self.leave();
         if self.last.take().is_some()
-            && let Some((player, _)) = &self.player
-            && let Err(e) = player.SetSource(None)
+            && let Some(seat) = &self.seat
         {
-            log::warn!("the last video isn't let go: {e}");
+            seat.clear();
+        }
+        if let Some(spare) = self.spare.take() {
+            spare.close();
         }
         if let Some(picture) = &self.setup.picture {
             let _ = picture.show(false);
@@ -410,28 +463,31 @@ impl Room {
     fn close(mut self) {
         self.unload();
         self.free_display();
-        self.surface = None;
-        if let Some((player, _)) = self.player.take() {
-            let _ = player.Close();
+        if let Some(seat) = self.seat.take() {
+            seat.close();
         }
     }
 
     fn asked(&mut self, ask: Ask) {
+        if !matches!(ask, Ask::Rect(_)) {
+            // What comes next is made for playing on as it was.
+            self.let_go();
+        }
         let Some(session) = &mut self.session else { return };
-        let system = self.player.as_ref().filter(|_| session.is_open());
+        let system = self.seat.as_ref().filter(|_| session.is_open());
         let done = match ask {
             Ask::Play(on) => {
                 session.wants = on;
                 match system {
-                    Some((player, _)) if !on => player.Pause(),
-                    Some((player, _)) if session.from.is_none() => player.Play(),
+                    Some(seat) if !on => seat.player.Pause(),
+                    Some(seat) if session.from.is_none() => seat.player.Play(),
                     _ => Ok(()),
                 }
             }
             Ask::Jump(to, number) => return self.jump(to, number),
             Ask::Rate(rate) => {
                 session.load.rate = rate;
-                system.map_or(Ok(()), |(_, playing)| playing.SetPlaybackRate(rate))
+                system.map_or(Ok(()), |seat| seat.playing.SetPlaybackRate(rate))
             }
             Ask::Sound(ordinal) => return self.listen(ordinal),
             Ask::Delay(delay) => {
@@ -445,6 +501,12 @@ impl Room {
                 }
                 Ok(())
             }
+            Ask::Swap(next) => {
+                if let Some(next) = next {
+                    self.stand_by(*next);
+                }
+                return;
+            }
             Ask::Unload => return self.unload(),
             Ask::Gone => {
                 self.unload();
@@ -455,6 +517,144 @@ impl Room {
         if let Err(e) = done {
             log::warn!("the player refused: {e}");
         }
+    }
+
+    /// Opens `load` to go on from what plays, once that gets there.
+    fn stand_by(&mut self, load: Load) {
+        let plays = |s: &&mut Session| s.is_open() && s.shown && s.wants && s.playing.video.is_some();
+        let Some(session) = self.session.as_mut().filter(plays) else { return load.feed.close() };
+        session.load.feed.only_to(Some(load.feed.start() + SECOND));
+        self.beside = Some(Beside::new(load, self.lead));
+    }
+
+    /// Takes back what was to go on.
+    fn let_go(&mut self) {
+        let Some(beside) = self.beside.take() else { return };
+        beside.load.feed.close();
+        if let Some(seat) = beside.seat {
+            seat.clear();
+            self.spare = Some(seat);
+        }
+        if let Some(session) = &self.session {
+            session.load.feed.only_to(None);
+        }
+    }
+
+    /// The next stream's feed knows what it holds. False when it can't go on from what plays.
+    fn next_opened(&mut self) -> Result<bool> {
+        let shown = self.session.as_ref().and_then(|s| s.matched).unwrap_or_default().range;
+        let seat = match self.spare.take() {
+            Some(seat) => seat,
+            None => self.new_seat()?,
+        };
+        let Some(beside) = &mut self.beside else { return Ok(false) };
+        let feed = &beside.load.feed;
+        beside.playing = feed.playing();
+        let (Some((_, video)), dolby_vision) = (&beside.playing.video, shown == Range::DolbyVision) else {
+            return Ok(false);
+        };
+        // The display stays as it is: a change of modes is black. SDR shows right in all of them.
+        if !shows(shown, range_of(video, &self.setup)) || !dolby_vision && video.dovi.is_some_and(|d| d.profile == 5) {
+            return Ok(false);
+        }
+        let source = Source::new(feed.clone(), dolby_vision, beside.load.delay)?;
+        let seat = beside.seat.insert(seat);
+        seat.player.SetVolume(0.0)?;
+        seat.open(source.item())?;
+        beside.source = Some(source);
+        if let Some(picture) = &self.setup.picture {
+            seat.surface(picture.compositor())?;
+            seat.fit(pixels(video, &self.setup));
+        }
+        Ok(true)
+    }
+
+    fn next_happened(&mut self, event: &Event) {
+        let Some(beside) = &mut self.beside else { return };
+        let (Some(seat), Some(source)) = (&beside.seat, &beside.source) else { return };
+        match event {
+            Event::Opened if undecoded(&beside.playing, source).is_none() => {
+                let rated = seat.playing.SetPlaybackRate(beside.load.rate);
+                if let (Ok(()), Some((at, _))) = (rated, seat.place()) {
+                    return beside.chase.stands(at.max(beside.load.feed.started().unwrap_or(at)));
+                }
+            }
+            Event::Jumped => {
+                if let Some(at) = beside.load.feed.started() {
+                    return beside.chase.stands(at);
+                }
+            }
+            _ => {}
+        }
+        self.let_go();
+    }
+
+    /// Brings the next stream to where the first one is, and goes on with it.
+    fn chase(&mut self) {
+        let (Some(beside), Some(first)) = (&mut self.beside, self.seat.as_ref().and_then(Seat::place)) else { return };
+        let Some(seat) = &beside.seat else { return };
+        let next = seat.place().filter(|(_, runs)| *runs).map(|(at, _)| at);
+        match beside.chase.step(first.0, next, beside.load.rate) {
+            Step::Wait => {}
+            Step::Play => {
+                if let Err(e) = seat.player.Play() {
+                    log::warn!("the next stream doesn't start: {e}");
+                    self.let_go();
+                }
+            }
+            Step::Jump(to) => {
+                let _ = seat.player.Pause();
+                beside.load.feed.hold();
+                beside.load.feed.go(to);
+                seat.jump(to);
+            }
+            Step::TakeOver => self.take_over(),
+            Step::LetGo => self.let_go(),
+        }
+    }
+
+    /// The sound and the screen go from what plays to what plays beside it.
+    fn take_over(&mut self) {
+        let Some(mut beside) = self.beside.take() else { return };
+        self.lead = Some(beside.chase.lead());
+        let (Some(last), Some(seat), Some(before)) = (self.session.take(), beside.seat.take(), self.seat.take()) else {
+            return;
+        };
+        let _ = seat.player.SetVolume(self.setup.volume);
+        let _ = before.player.SetVolume(0.0);
+        let position = seat.place().map_or(0, |(at, _)| at);
+        self.seat = Some(seat);
+        let session = Session {
+            stage: Stage::Open,
+            playing: beside.playing,
+            source: beside.source,
+            matched: last.matched,
+            wants: true,
+            shown: true,
+            told_playing: Some(true),
+            ..Session::new(beside.load)
+        };
+        {
+            let mut view = session.load.engine.view();
+            // Something else was loaded, whose message is on its way: it closes this.
+            if view.serial == last.load.serial {
+                view.serial = session.load.serial;
+                view.feed = Some(session.load.feed.clone());
+                view.stats = EngineStats::default();
+                view.clock.read(position, session.load.rate, Instant::now());
+                view.events.push(EngineEvent::Next);
+                session.introduce(&mut view);
+            }
+        }
+        session.load.engine.waker.wake();
+        last.load.feed.close();
+        self.session = Some(session);
+        if let Err(e) = self.show() {
+            log::warn!("the next stream isn't shown: {e}");
+        }
+        self.describe();
+        before.clear();
+        self.spare = Some(before);
     }
 
     /// Jumps to where it is.
@@ -474,7 +674,7 @@ impl Room {
         if !session.load.feed.can_jump() {
             return;
         }
-        let Some((_, playing)) = self.player.as_ref().filter(|_| session.is_open()) else {
+        let Some(seat) = self.seat.as_ref().filter(|_| session.is_open()) else {
             // The player isn't there yet: what it starts with is read from there.
             if matches!(session.stage, Stage::Opening) {
                 session.next_jump = Some((to, number));
@@ -490,9 +690,7 @@ impl Room {
         session.load.feed.hold();
         session.load.feed.go(to);
         session.jumping = Some((to, number));
-        if let Err(e) = playing.SetPosition(TimeSpan { Duration: to }) {
-            log::warn!("the player doesn't jump: {e}");
-        }
+        seat.jump(to);
     }
 
     /// Plays the file's sound number `ordinal`.
@@ -557,44 +755,13 @@ impl Room {
     /// Tells the engine what the source holds.
     fn introduce(&mut self) {
         let Some(session) = &self.session else { return };
-        let (info, playing) = (session.load.feed.info(), &session.playing);
-        let live = session.load.feed.is_live();
-        let duration = info.duration.or(session.load.duration_hint).filter(|_| !live);
         let start = session.load.feed.start();
-        let mut events =
-            vec![EngineEvent::Loaded { duration_ms: duration.map(|d| (d / (SECOND / 1000)).max(0) as u64) }];
-        let sounds: Vec<AudioTrack> = info
-            .tracks
-            .iter()
-            .filter_map(|(_, track)| match track {
-                Track::Audio(a) => Some(AudioTrack {
-                    ordinal: a.ordinal,
-                    language: a.language.clone(),
-                    codec: Some(formats::audio_name(a.codec).into()),
-                    channels: Some(a.channels),
-                }),
-                Track::Video(_) => None,
-            })
-            .collect();
-        events.push(EngineEvent::AudioTracks(sounds));
-        if let Some((_, v)) = &playing.video {
-            events.push(EngineEvent::VideoInfo {
-                width: v.width,
-                height: v.height,
-                fps: v.fps.map(|(n, d)| n as f32 / d.max(1) as f32),
-                dynamic_range: held_range(v),
-            });
-        }
-        let has_video = playing.video.is_some();
-        let sounds = info.tracks.iter().filter(|(_, track)| matches!(track, Track::Audio(_))).count();
         session.tell(|view| {
-            (view.has_video, view.sounds) = (Some(has_video), Some(sounds));
-            view.clock.ends_at(duration);
+            session.introduce(view);
             // A file starts at the picture before the place asked for, unless a jump is on.
             if view.jump == 0 {
                 view.clock.go(start);
             }
-            view.events.append(&mut events);
         });
         self.describe();
     }
@@ -636,10 +803,11 @@ impl Room {
 
     /// Hands the system's player its source.
     fn open(&mut self) -> Result<()> {
-        if self.player.is_none() {
-            self.player = Some(self.new_player()?);
-        }
-        let Some((player, _)) = self.player.clone() else { return Ok(()) };
+        let seat = match self.seat.take() {
+            Some(seat) => seat,
+            None => self.new_seat()?,
+        };
+        let seat = self.seat.insert(seat);
         let Some(session) = &mut self.session else { return Ok(()) };
         let shown = session.matched.unwrap_or_default().range;
         if let Some((_, video)) = &session.playing.video {
@@ -651,65 +819,28 @@ impl Room {
             }
         }
         let source = Source::new(session.load.feed.clone(), shown == Range::DolbyVision, session.load.delay)?;
-        self.source.fetch_add(1, Ordering::SeqCst);
-        player.SetSource(source.item())?;
+        seat.open(source.item())?;
         session.source = Some(source);
         session.stage = Stage::Opening;
         let pictures = session.playing.video.is_some();
-        self.last = None;
         if pictures {
             self.show()?;
         }
         Ok(())
     }
 
-    fn new_player(&self) -> Result<(MediaPlayer, MediaPlaybackSession)> {
-        let player = MediaPlayer::new()?;
-        // The app answers the controller's media keys and the system's own controls itself.
-        player.CommandManager()?.SetIsEnabled(false)?;
-        player.SetAutoPlay(false)?;
-        player.SetVolume(self.setup.volume)?;
-        let session = player.PlaybackSession()?;
-        let tell = |event: fn() -> Event| {
-            let (events, source) = (self.events.clone(), self.source.clone());
-            move || {
-                let _ = events.send(Message::Player(source.load(Ordering::SeqCst), event()));
-            }
-        };
-        let (opened, ended, jumped) = (tell(|| Event::Opened), tell(|| Event::Ended), tell(|| Event::Jumped));
-        player.MediaOpened(&TypedEventHandler::<MediaPlayer, IInspectable>::new(move |_, _| {
-            opened();
-            Ok(())
-        }))?;
-        player.MediaEnded(&TypedEventHandler::<MediaPlayer, IInspectable>::new(move |_, _| {
-            ended();
-            Ok(())
-        }))?;
-        session.SeekCompleted(&TypedEventHandler::<MediaPlaybackSession, IInspectable>::new(move |_, _| {
-            jumped();
-            Ok(())
-        }))?;
-        let (events, source) = (self.events.clone(), self.source.clone());
-        player.MediaFailed(&TypedEventHandler::<MediaPlayer, MediaPlayerFailedEventArgs>::new(move |_, args| {
-            let args = args.ok()?;
-            let why = format!("{} ({:?})", args.ErrorMessage().unwrap_or_default(), args.ExtendedErrorCode());
-            let failed = Event::Failed(args.Error()?, why);
-            let _ = events.send(Message::Player(source.load(Ordering::SeqCst), failed));
-            Ok(())
-        }))?;
-        Ok((player, session))
+    fn new_seat(&self) -> Result<Seat> {
+        let events = self.events.clone();
+        Seat::new(self.setup.volume, move |source, event| {
+            let _ = events.send(Message::Player(source, event));
+        })
     }
 
     /// Shows the player's picture on its layer.
     fn show(&mut self) -> Result<()> {
-        let (Some(picture), Some((player, _))) = (&self.setup.picture, &self.player) else { return Ok(()) };
-        if self.surface.is_none() {
-            let surface = player.GetSurface(picture.compositor())?;
-            picture.draw(&surface.CompositionSurface()?)?;
-            self.surface = Some(surface);
-        }
+        let (Some(picture), Some(seat)) = (&self.setup.picture, &mut self.seat) else { return Ok(()) };
+        picture.draw(&seat.surface(picture.compositor())?)?;
         picture.show(true)?;
-        self.size = None;
         self.place();
         Ok(())
     }
@@ -718,27 +849,19 @@ impl Room {
     fn place(&mut self) {
         let Some(picture) = &self.setup.picture else { return };
         let video = self.session.as_ref().and_then(|s| s.playing.video.as_ref());
-        let (Some((_, video)), Some((player, _))) = (video, &self.player) else { return };
+        let (Some((_, video)), Some(seat)) = (video, &mut self.seat) else { return };
         let into = self.rect.unwrap_or(Rect { x: 0.0, y: 0.0, w: CANVAS.w, h: CANVAS.h });
-        let at = fitted(video, into);
-        if let Err(e) = picture.place(at) {
+        if let Err(e) = picture.place(fitted(video, into)) {
             log::warn!("the picture isn't placed: {e}");
         }
-        // Drawn for the whole screen even while it is aside: only its place changes then.
-        let screen = self.setup.display.modes().now.map_or(self.setup.screen, |m| (m.width, m.height));
-        let whole = fitted(video, Rect { x: 0.0, y: 0.0, w: screen.0 as f32, h: screen.1 as f32 });
-        let size = (whole.w.round() as u32, whole.h.round() as u32);
-        if self.size.replace(size) != Some(size)
-            && let Err(e) = player.SetSurfaceSize(Size { Width: size.0 as f32, Height: size.1 as f32 })
-        {
-            log::warn!("the picture's size isn't set: {e}");
-        }
+        seat.fit(pixels(video, &self.setup));
     }
 
     fn happened(&mut self, event: Event) {
         match event {
             Event::Opened => self.ready(),
-            Event::Failed(error, why) => {
+            Event::Failed(_, code, _) if self.reopens(code) => {}
+            Event::Failed(error, _, why) => {
                 let audio = if self.undecoded() == Some("audio") { "audio: " } else { "" };
                 let code = match error {
                     MediaPlayerError::NetworkError => code::NETWORK,
@@ -752,25 +875,30 @@ impl Room {
         }
     }
 
-    /// Which stream of what plays the system has no decoder for: it leaves it out, and plays the
-    /// other without a word.
+    /// Which stream of what plays the system has no decoder for.
     fn undecoded(&self) -> Option<&'static str> {
         let session = self.session.as_ref()?;
-        let item = session.source.as_ref()?.item();
-        let missing = |status: Result<MediaDecoderStatus>| {
-            matches!(
-                status,
-                Ok(MediaDecoderStatus::UnsupportedSubtype | MediaDecoderStatus::UnsupportedEncoderProperties)
-            )
-        };
-        let picture = |item: &MediaPlaybackItem| item.VideoTracks()?.GetAt(0)?.SupportInfo()?.DecoderStatus();
-        if session.playing.video.is_some() && missing(picture(item)) {
-            return Some("video");
+        undecoded(&session.playing, session.source.as_ref()?)
+    }
+
+    /// Goes on in a new player where the last one was, once, when it lost the graphics it draws
+    /// with: the console takes them away now and then.
+    fn reopens(&mut self, code: HRESULT) -> bool {
+        let Some(session) = &mut self.session else { return false };
+        if !GRAPHICS_LOST.contains(&code) || std::mem::replace(&mut session.reopened, true) {
+            return false;
         }
-        let (_, sound) = session.playing.audio.as_ref()?;
-        let place = session.source.as_ref()?.sound(sound.ordinal)? as u32;
-        let status = || item.AudioTracks()?.GetAt(place)?.SupportInfo()?.DecoderStatus();
-        missing(status()).then_some("audio")
+        log::warn!("the player lost its graphics ({code:?}): the video opens again");
+        self.let_go();
+        for seat in [self.seat.take(), self.spare.take()].into_iter().flatten() {
+            seat.close();
+        }
+        let Some(session) = &mut self.session else { return false };
+        let at = session.load.engine.view().clock.now(Instant::now());
+        (session.source, session.jumping, session.next_jump) = (None, None, None);
+        session.load.feed.hold();
+        session.load.feed.go(at);
+        self.open().is_ok()
     }
 
     /// The system's player opened the source: it can be told how to play it.
@@ -778,14 +906,14 @@ impl Room {
         if let Some(stream) = self.undecoded() {
             return self.fail(code::DECODE, &format!("{stream}: this device has no decoder for it"));
         }
-        let (Some(session), Some((player, playing))) = (&mut self.session, &self.player) else { return };
+        let (Some(session), Some(seat)) = (&mut self.session, &self.seat) else { return };
         session.stage = Stage::Open;
         let mut told = Ok(());
         if (session.load.rate - 1.0).abs() > f64::EPSILON {
-            told = playing.SetPlaybackRate(session.load.rate);
+            told = seat.playing.SetPlaybackRate(session.load.rate);
         }
         if session.wants && session.from.is_none() {
-            told = told.and(player.Play());
+            told = told.and(seat.player.Play());
         }
         if let Err(e) = told {
             log::warn!("the player refused: {e}");
@@ -803,7 +931,7 @@ impl Room {
             && let Some((to, number)) = session.next_jump.take().or(done)
         {
             // It didn't move, and what comes next is to be of the new place.
-            let here = self.player.as_ref().and_then(|(_, playing)| playing.Position().ok()).map_or(to, |p| p.Duration);
+            let here = self.seat.as_ref().and_then(Seat::place).map_or(to, |(at, _)| at);
             let aside = if here > ASIDE { here - ASIDE } else { here + ASIDE };
             return self.jump(if (to - here).abs() < ASIDE { aside } else { to }, number);
         }
@@ -820,17 +948,19 @@ impl Room {
     }
 
     fn arrived(&mut self, number: u64) {
-        let (Some(session), Some((_, playing))) = (&mut self.session, &self.player) else { return };
-        let Ok(position) = playing.Position() else { return };
+        let (Some(session), Some((position, _))) = (&self.session, self.seat.as_ref().and_then(Seat::place)) else {
+            return;
+        };
         session.tell(|view| {
             if view.jump == number {
-                view.clock.read(position.Duration, 0.0, Instant::now());
+                view.clock.read(position, 0.0, Instant::now());
                 view.clock.arrived();
             }
         });
     }
 
     fn ended(&mut self) {
+        self.let_go();
         let Some(session) = &mut self.session else { return };
         if session.load.feed.renew() {
             // A channel goes on in another format, which needs a source of its own.
@@ -866,6 +996,7 @@ impl Room {
     }
 
     fn tick(&mut self, now: Instant) {
+        self.chase();
         if self.give_back.is_some_and(|at| at <= now) && self.session.is_none() {
             self.free_display();
         }
@@ -874,24 +1005,23 @@ impl Room {
             log::warn!("the display doesn't say it changed");
             return self.matched(Matched { switched: true, ..Matched::default() });
         }
-        let Some((player, playing)) = self.player.as_ref().filter(|_| session.is_open()) else { return };
+        let Some(seat) = self.seat.as_ref().filter(|_| session.is_open()) else { return };
         if session.from.is_some_and(|at| at <= now) {
             session.from = None;
             if session.wants
-                && let Err(e) = player.Play()
+                && let Err(e) = seat.player.Play()
             {
                 log::warn!("the player refused: {e}");
             }
         }
-        let (Ok(state), Ok(position)) = (playing.PlaybackState(), playing.Position()) else { return };
-        let position = position.Duration;
-        let runs = state == MediaPlaybackState::Playing;
+        let Some((position, runs)) = seat.place() else { return };
         let began = *session.began.get_or_insert(position);
         // A picture is there once the clock runs, or once the player stands ready with it.
-        let first = !session.shown
-            && (runs && position > began
-                || !session.wants && state == MediaPlaybackState::Paused && session.load.feed.gave());
+        let first = !session.shown && (runs && position > began || !session.wants && !runs && session.load.feed.gave());
         session.shown |= first;
+        if first {
+            self.last = None;
+        }
         let ahead = if session.jumping.is_none() { session.load.feed.at(position) } else { 0 };
         // Standing without being told to: the network, or a decoder that isn't fast enough.
         let stands = session.shown && session.wants && !runs && session.from.is_none() && session.jumping.is_none();
@@ -937,6 +1067,31 @@ impl Room {
     }
 }
 
+/// Which stream of what plays the system has no decoder for: it leaves it out, and plays the other
+/// without a word.
+fn undecoded(playing: &Playing, source: &Source) -> Option<&'static str> {
+    let item = source.item();
+    let missing = |status: Result<MediaDecoderStatus>| {
+        matches!(status, Ok(MediaDecoderStatus::UnsupportedSubtype | MediaDecoderStatus::UnsupportedEncoderProperties))
+    };
+    let picture = |item: &MediaPlaybackItem| item.VideoTracks()?.GetAt(0)?.SupportInfo()?.DecoderStatus();
+    if playing.video.is_some() && missing(picture(item)) {
+        return Some("video");
+    }
+    let (_, sound) = playing.audio.as_ref()?;
+    let place = source.sound(sound.ordinal)? as u32;
+    let status = || item.AudioTracks()?.GetAt(place)?.SupportInfo()?.DecoderStatus();
+    missing(status()).then_some("audio")
+}
+
+/// In how many pixels a video is made: for the whole screen even while it is aside, as only its
+/// place changes then.
+fn pixels(video: &VideoTrack, setup: &Setup) -> (u32, u32) {
+    let screen = setup.display.modes().now.map_or(setup.screen, |m| (m.width, m.height));
+    let whole = fitted(video, Rect { x: 0.0, y: 0.0, w: screen.0 as f32, h: screen.1 as f32 });
+    (whole.w.round() as u32, whole.h.round() as u32)
+}
+
 /// The range a video is sent to the TV in.
 fn range_of(video: &VideoTrack, setup: &Setup) -> Range {
     let shows = |test: fn(&crate::display::Mode) -> bool| setup.display.modes().all.iter().any(test);
@@ -948,6 +1103,15 @@ fn range_of(video: &VideoTrack, setup: &Setup) -> Range {
         Range::Hdr10
     } else {
         Range::Sdr
+    }
+}
+
+/// Whether a display that is sent `shown` can go on with a video for `wanted` and lose nothing.
+fn shows(shown: Range, wanted: Range) -> bool {
+    match wanted {
+        Range::Sdr => true,
+        Range::Hdr10 => shown != Range::Sdr,
+        Range::DolbyVision => shown == Range::DolbyVision,
     }
 }
 

@@ -77,6 +77,12 @@ impl Console {
         }
     }
 
+    /// Whether it decodes two videos at once without either of them faltering. The first consoles
+    /// have little to spare next to one.
+    fn plays_two(self) -> bool {
+        !matches!(self, Console::One | Console::OneS)
+    }
+
     fn tier(self) -> Tier {
         match self {
             Console::One | Console::OneS => Tier::Mid,
@@ -172,8 +178,9 @@ impl XboxDevice {
         window.on_shown(move || shown.shown());
         // Videos have connections of their own: none waits for a page's pictures.
         let http = Http::network(&info.user_agent);
-        let engines =
-            Engines::new(http, window.waker(), window.stage().picture(), display.clone(), window.surface_size());
+        let picture = window.stage().picture();
+        let two = console.plays_two();
+        let engines = Engines::new(http, window.waker(), picture, display.clone(), window.surface_size(), two);
         let device = XboxDevice {
             inner: Arc::new(Inner {
                 info,

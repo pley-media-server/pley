@@ -23,6 +23,9 @@ const SETTLED: Ticks = SECOND / 2;
 /// The player that has less than this left is about to stand.
 const SPENT: Ticks = SECOND / 2;
 
+/// What is read ahead at least, also of a stream that is about to end.
+const LEAST: Ticks = 4 * SECOND;
+
 /// How much is read ahead of the player.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plan {
@@ -41,6 +44,8 @@ pub struct Opening {
     pub url: String,
     pub kind: Kind,
     pub start: Ticks,
+    /// Start right there, not at the picture before that a file can be read from.
+    pub exact: bool,
     pub plan: Plan,
 }
 
@@ -142,6 +147,8 @@ struct State {
     /// Nothing is given until this much is there, counted from the first.
     filling: Option<(Ticks, Ticks)>,
     position: Ticks,
+    /// No more is read past this ([`Feed::only_to`]).
+    limit: Option<Ticks>,
     open: bool,
     closed: bool,
     window: Option<(Ticks, Ticks)>,
@@ -278,6 +285,12 @@ impl Feed {
         }
         let end = state.queues.iter().flatten().filter_map(Queue::end).min();
         end.map_or(0, |end| (end - position).max(0))
+    }
+
+    /// Reads no further than `limit`, as another stream takes over there and needs the network.
+    pub fn only_to(&self, limit: Option<Ticks>) {
+        self.state().limit = limit;
+        self.wake.notify_all();
     }
 
     /// Reads on from `to`, from what is held where it holds it.
@@ -499,7 +512,11 @@ impl Feed {
             return bytes >= self.plan.bytes * 2;
         }
         bytes >= self.plan.bytes
-            || queues().filter_map(Queue::end).min().is_some_and(|end| end - state.position >= self.plan.ahead)
+            || queues().filter_map(Queue::end).min().is_some_and(|end| {
+                let ahead = end - state.position;
+                // Never so little that it stops, should the other stream not come.
+                ahead >= self.plan.ahead || ahead >= LEAST && state.limit.is_some_and(|limit| end >= limit)
+            })
     }
 
     fn fail(&self, e: Error) {
@@ -555,7 +572,7 @@ impl Feed {
                 });
             match read {
                 Ok((mut demuxer, first)) => {
-                    if self.begin(&mut *demuxer, first) {
+                    if self.begin(opening, &mut *demuxer, first) {
                         return Some(demuxer);
                     }
                 }
@@ -575,7 +592,7 @@ impl Feed {
     }
 
     /// The source is open, its first samples `first`. False when the player went elsewhere since.
-    fn begin(&self, demuxer: &mut dyn Demuxer, first: Vec<Sample>) -> bool {
+    fn begin(&self, opening: &Opening, demuxer: &mut dyn Demuxer, first: Vec<Sample>) -> bool {
         demuxer.changed();
         let mut state = self.state();
         if state.closed || state.jump.is_some() {
@@ -593,7 +610,7 @@ impl Feed {
             // A file goes on from the picture it was left at, or just before: what lies between
             // needn't be decoded unseen first (as on Android TV). A stream of the server's starts
             // where it was asked to.
-            (Kind::File, Some(at)) if goal > 0 => at.clamp(0, goal),
+            (Kind::File, Some(at)) if goal > 0 && !opening.exact => at.clamp(0, goal),
             _ => goal,
         };
         (state.goal, state.position, state.from) = (Some(start), start, Some(start));
