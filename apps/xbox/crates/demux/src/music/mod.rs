@@ -394,6 +394,8 @@ impl Song {
                 None if !self.ended => {
                     self.scanned = data.len().saturating_sub(FLAC_HEADER - 1);
                     if data.len() > MAX_FRAME {
+                        // Megabytes were gone through for it, which isn't done for ever.
+                        self.lost += MAX_LOST / 4;
                         if !self.lose(header) {
                             return Ok(false);
                         }

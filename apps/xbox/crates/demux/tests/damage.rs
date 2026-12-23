@@ -299,6 +299,53 @@ fn a_clock_that_stands_still() {
     assert!(most < 32, "{most} MB");
 }
 
+/// Goes through a file made to keep a processor busy, which takes a moment at most.
+fn soon(data: Vec<u8>) {
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        if let Ok(mut demuxer) = open_with(&Arc::new(Server::with("a", data)), "a", Kind::File, Options::default()) {
+            while let Ok(Some(_)) = demuxer.next() {}
+            let _ = demuxer.seek(SECOND * 10_000);
+        }
+        let _ = done.send(());
+    });
+    assert_eq!(wait.recv_timeout(std::time::Duration::from_secs(10)), Ok(()));
+}
+
+#[test]
+fn a_song_of_nothing_but_beginnings_of_frames() {
+    let mut data = read("song.flac");
+    let first = data.windows(2).position(|w| w == [0xFF, 0xF8]).unwrap();
+    let header = data[first..first + 8].to_vec();
+    data.truncate(first);
+    data.extend(header.repeat(800_000));
+    soon(data);
+}
+
+#[test]
+fn keyframes_shown_long_after_they_are_decoded() {
+    let count = 30_000;
+    soon(made_over(&read("mp4-h264.mp4"), &|name, _| match name {
+        b"stts" => Some(words([0, 1, count, 512])),
+        b"stsz" => Some(words([0, 100, count])),
+        b"ctts" => Some(words([0, count].into_iter().chain((0..count).flat_map(|_| [1, i32::MAX as u32])))),
+        b"stss" => Some(words([0, count].into_iter().chain(1..=count))),
+        _ => None,
+    }));
+}
+
+/// Video in small packets, each with a time and none with a new picture in it.
+#[test]
+fn a_picture_that_never_ends() {
+    let mut units: Vec<Unit> = Vec::new();
+    for n in 0..60_000 {
+        let mut data = if n == 0 { vec![0, 0, 0, 1, 9, 0x10, 0, 0, 0, 1, 0x65, 0x88] } else { Vec::new() };
+        data.resize(160, 1);
+        units.push(Unit { pid: 0x101, times: Some((n * 10, n * 10)), data, part: None });
+    }
+    soon(mux(&[(0x1B, 0x101, &[])], &units));
+}
+
 /// Says which case it was when one panics.
 struct Named(String);
 

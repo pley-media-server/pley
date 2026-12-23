@@ -3,9 +3,10 @@
 
 use std::collections::VecDeque;
 
+use memchr::memmem;
+
 use super::tables::{self, Carries, Entry, Section};
 use crate::audio::{self, Cut, Latm};
-use crate::nal::units;
 use crate::picture::Messages;
 use crate::track::{Said, Stream, audio_track};
 use crate::{AudioCodec, AudioTrack, Ticks, VideoCodec, avc, codecs, hevc};
@@ -60,7 +61,9 @@ struct Lane {
     marks: VecDeque<(usize, i64, Option<i64>)>,
     /// The bytes left of the unit being read, when it says its length.
     left: Option<usize>,
-    /// Of video: the times of the last picture, how many came since its packet said one, and the
+    /// Of video: the pictures found in `data` so far.
+    scan: Scan,
+    /// The times of the last picture, how many came since its packet said one, and the
     /// time between two.
     last: Option<(i64, i64)>,
     unsaid: i64,
@@ -84,8 +87,6 @@ pub(crate) struct Parser {
     candidates: Vec<(u16, Section)>,
     lanes: Vec<Lane>,
     pub events: VecDeque<Event>,
-    /// The places of pictures in what is being cut, kept to be used again.
-    cuts: Vec<(usize, bool)>,
 }
 
 impl Parser {
@@ -131,7 +132,7 @@ impl Parser {
     /// Gives what is whole, or as whole as it gets: nothing follows.
     pub fn finish(&mut self) {
         for lane in &mut self.lanes {
-            lane.close(&mut self.events, &mut self.cuts, true);
+            lane.close(&mut self.events, true);
             lane.forget();
             lane.counter = None;
         }
@@ -182,7 +183,7 @@ impl Parser {
                     continue;
                 }
             }
-            lane.add(payload, starts, &mut self.events, &mut self.cuts);
+            lane.add(payload, starts, &mut self.events);
         }
         if known {
             return;
@@ -254,7 +255,7 @@ impl Parser {
             }
         }
         for lane in &mut self.lanes {
-            lane.close(&mut self.events, &mut self.cuts, true);
+            lane.close(&mut self.events, true);
         }
         self.lanes = lanes;
         self.events.push_back(Event::Streams(streams));
@@ -274,6 +275,7 @@ impl Lane {
             data: Vec::new(),
             marks: VecDeque::new(),
             left: None,
+            scan: Scan::default(),
             last: None,
             unsaid: 0,
             step: 0,
@@ -287,12 +289,13 @@ impl Lane {
     fn forget(&mut self) {
         self.data.clear();
         self.marks.clear();
+        self.scan.reset();
         self.left = None;
         (self.reading, self.synced) = (false, false);
     }
 
     /// Adds a packet's payload.
-    fn add(&mut self, payload: &[u8], starts: bool, events: &mut VecDeque<Event>, cuts: &mut Vec<(usize, bool)>) {
+    fn add(&mut self, payload: &[u8], starts: bool, events: &mut VecDeque<Event>) {
         let mut payload = payload;
         if starts {
             let Some(Header { time, left, part, body }) = header(payload) else {
@@ -308,14 +311,23 @@ impl Lane {
             self.reading = true;
             match self.carries {
                 Carries::Video(codec) => {
-                    if begins(codec, payload, &self.data) {
-                        self.close(events, cuts, true);
+                    let new = match begins(codec, payload) {
+                        // The second field of MPEG-2's belongs to the picture of the first.
+                        Part::First if codec == VideoCodec::Mpeg2 => {
+                            self.scan.read(codec, &self.data, false);
+                            !self.scan.fields.lone
+                        }
+                        Part::First | Part::Before => true,
+                        Part::Within => false,
+                    };
+                    if new {
+                        self.close(events, true);
                     } else if time.is_some() {
                         // Pictures and packets don't start together: all but the last are whole.
-                        self.close(events, cuts, false);
+                        self.close(events, false);
                     }
                 }
-                Carries::Lpcm => self.close(events, cuts, true),
+                Carries::Lpcm => self.close(events, true),
                 _ => {}
             }
             self.left = left;
@@ -338,31 +350,31 @@ impl Lane {
             // picture may go on in it.
             match self.carries {
                 Carries::Video(_) => {}
-                Carries::Lpcm => self.close(events, cuts, true),
+                Carries::Lpcm => self.close(events, true),
                 _ => self.sounds(events, false),
             }
         }
     }
 
     /// Cuts out what is whole. `last` when nothing that was read goes on.
-    fn close(&mut self, events: &mut VecDeque<Event>, cuts: &mut Vec<(usize, bool)>, last: bool) {
+    fn close(&mut self, events: &mut VecDeque<Event>, last: bool) {
         if self.data.is_empty() {
             return;
         }
         match self.carries {
-            Carries::Video(codec) => self.pictures(codec, events, cuts, last),
+            Carries::Video(codec) => self.pictures(codec, events, last),
             Carries::Lpcm => self.numbers(events),
             _ => self.sounds(events, last),
         }
     }
 
-    fn pictures(&mut self, codec: VideoCodec, events: &mut VecDeque<Event>, cuts: &mut Vec<(usize, bool)>, last: bool) {
-        cuts.clear();
-        pictures(codec, &self.data, cuts);
-        let whole = if last { cuts.len() } else { cuts.len().saturating_sub(1) };
+    fn pictures(&mut self, codec: VideoCodec, events: &mut VecDeque<Event>, last: bool) {
+        self.scan.read(codec, &self.data, last);
+        let found = self.scan.cuts.len();
+        let whole = if last { found } else { found.saturating_sub(1) };
         for n in 0..whole {
-            let (from, keyframe) = cuts[n];
-            let to = cuts.get(n + 1).map_or(self.data.len(), |next| next.0);
+            let (from, keyframe) = self.scan.cuts[n];
+            let to = self.scan.cuts.get(n + 1).map_or(self.data.len(), |next| next.0);
             let mut said = None;
             // A start code may lie across two packets, or its first zero before.
             while self.marks.front().is_some_and(|mark| mark.0 <= from + 3) {
@@ -392,7 +404,13 @@ impl Lane {
             let (pts, dts) = (times.0, Some(times.1));
             events.push_back(Event::Packet(Packet { id: self.id, pts, dts, after: 0, video: true, keyframe, data }));
         }
-        self.passed(if last { self.data.len() } else { cuts.last().map_or(0, |c| c.0) });
+        if last {
+            self.scan.reset();
+            self.passed(self.data.len());
+        } else if whole > 0 {
+            let bytes = self.scan.passed(whole);
+            self.passed(bytes);
+        }
     }
 
     /// Lets go of what was cut out.
@@ -601,24 +619,11 @@ fn part_of(codec: VideoCodec, unit: &[u8]) -> Part {
     }
 }
 
-/// Whether what a packet carries starts a new picture, after the one in `before`.
-fn begins(codec: VideoCodec, payload: &[u8], before: &[u8]) -> bool {
+/// What a packet's data starts with.
+fn begins(codec: VideoCodec, payload: &[u8]) -> Part {
     let zeros = payload.iter().take(16).take_while(|b| **b == 0).count();
     let unit = payload.get(zeros + 1..).filter(|unit| zeros >= 2 && payload[zeros] == 1 && !unit.is_empty());
-    match unit.map(|unit| part_of(codec, unit)) {
-        Some(Part::First) => codec != VideoCodec::Mpeg2 || !ends_in_field(before),
-        Some(Part::Before) => true,
-        _ => false,
-    }
-}
-
-/// Whether the last MPEG-2 picture in `data` is a single field, whose other one belongs to it.
-fn ends_in_field(data: &[u8]) -> bool {
-    let mut fields = Fields::default();
-    units(data).for_each(|(from, to)| {
-        fields.unit(&data[from..to]);
-    });
-    fields.lone
+    unit.map_or(Part::Within, |unit| part_of(codec, unit))
 }
 
 /// Pairs MPEG-2's fields.
@@ -645,23 +650,75 @@ impl Fields {
     }
 }
 
-/// The pictures in `data`: where each starts, with what comes before it, and whether decoding
-/// can start at it.
-fn pictures(codec: VideoCodec, data: &[u8], cuts: &mut Vec<(usize, bool)>) {
-    // Whether the picture that goes on has any of its own yet.
-    let mut drawn = true;
-    let (mut fields, mut sequence) = (Fields::default(), false);
-    for (from, to) in units(data) {
-        let unit = &data[from..to];
-        let second = codec == VideoCodec::Mpeg2 && fields.unit(unit);
-        let part = if second { Part::Within } else { part_of(codec, unit) };
-        if drawn && !matches!(part, Part::Within) {
-            let start = from - 3;
-            cuts.push((if start > 0 && data[start - 1] == 0 { start - 1 } else { start }, false));
-            (drawn, sequence) = (false, false);
+/// Finds the pictures in a stream as it comes, going through each byte once.
+struct Scan {
+    /// Where each picture starts, with what comes before it, and whether decoding can start at it.
+    cuts: Vec<(usize, bool)>,
+    /// Where the last unit starts, which may still go on, and from where on the next is looked for.
+    unit: Option<usize>,
+    looked: usize,
+    /// Whether the picture that goes on has any of its own yet.
+    drawn: bool,
+    fields: Fields,
+    sequence: bool,
+}
+
+impl Default for Scan {
+    fn default() -> Scan {
+        Scan { cuts: Vec::new(), unit: None, looked: 0, drawn: true, fields: Fields::default(), sequence: false }
+    }
+}
+
+impl Scan {
+    /// Starts over, in other data.
+    fn reset(&mut self) {
+        self.cuts.clear();
+        *self = Scan { cuts: std::mem::take(&mut self.cuts), ..Scan::default() };
+    }
+
+    /// Lets go of the first `count` pictures, and says how many bytes that are.
+    fn passed(&mut self, count: usize) -> usize {
+        self.cuts.drain(..count);
+        let bytes = self.cuts.first().map_or(0, |cut| cut.0);
+        self.cuts.iter_mut().for_each(|cut| cut.0 -= bytes);
+        self.unit = self.unit.map(|unit| unit - bytes);
+        self.looked -= bytes;
+        bytes
+    }
+
+    /// Looks at what came since the last time; `last` when nothing follows `data`.
+    fn read(&mut self, codec: VideoCodec, data: &[u8], last: bool) {
+        let from = self.looked;
+        for at in memmem::find_iter(&data[from..], &[0, 0, 1]).map(|at| from + at) {
+            if let Some(unit) = self.unit.replace(at + 3) {
+                self.add(codec, data, unit, at);
+            }
         }
-        drawn |= matches!(part, Part::First);
-        let Some((_, key)) = cuts.last_mut() else { continue };
+        // The next start code may have begun already.
+        self.looked = self.unit.unwrap_or(0).max(data.len().saturating_sub(2)).max(from);
+        if last && let Some(unit) = self.unit.take() {
+            self.add(codec, data, unit, data.len());
+        }
+    }
+
+    /// Takes in the unit at `from`, which ends at `to` or a few zeros before.
+    fn add(&mut self, codec: VideoCodec, data: &[u8], from: usize, mut to: usize) {
+        while to > from && data[to - 1] == 0 {
+            to -= 1;
+        }
+        if to == from {
+            return;
+        }
+        let unit = &data[from..to];
+        let second = codec == VideoCodec::Mpeg2 && self.fields.unit(unit);
+        let part = if second { Part::Within } else { part_of(codec, unit) };
+        if self.drawn && !matches!(part, Part::Within) {
+            let start = from - 3;
+            self.cuts.push((if start > 0 && data[start - 1] == 0 { start - 1 } else { start }, false));
+            (self.drawn, self.sequence) = (false, false);
+        }
+        self.drawn |= matches!(part, Part::First);
+        let Some((_, key)) = self.cuts.last_mut() else { return };
         *key |= match codec {
             VideoCodec::H264 => match unit[0] & 0x1F {
                 5 => true,
@@ -671,10 +728,10 @@ fn pictures(codec: VideoCodec, data: &[u8], cuts: &mut Vec<(usize, bool)>) {
                     messages.recovery
                 }
                 7 => {
-                    sequence = true;
+                    self.sequence = true;
                     false
                 }
-                1 => sequence && avc::intra_slice(unit),
+                1 => self.sequence && avc::intra_slice(unit),
                 _ => false,
             },
             VideoCodec::Hevc => matches!(unit[0] >> 1, 16..=23),
@@ -690,4 +747,37 @@ pub(crate) fn first_time(packet: &[u8]) -> Option<(i64, i64)> {
     let from = if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 };
     let (pts, dts) = header(packet.get(from..)?)?.time?;
     Some((pts, dts.unwrap_or(pts)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// However few bytes come at a time, the same pictures are found.
+    #[test]
+    fn pictures_are_found_as_they_come() {
+        let units: [&[u8]; 8] = [
+            &[0, 0, 0, 1, 9, 0x10],
+            &[0, 0, 0, 1, 0x67, 1, 2],
+            &[0, 0, 0, 1, 0x68, 0, 0, 3],
+            &[0, 0, 1, 0x65, 0x88, 7, 0, 0, 0],
+            &[0, 0, 1, 0x65, 0x08, 7],
+            &[0, 0, 1, 0x41, 0x9A, 0, 0, 2],
+            &[0, 0, 0, 1, 9, 0x30],
+            &[0, 0, 0, 1, 0x41, 0x9A, 5],
+        ];
+        let data = units.concat();
+        let expected = [(0, true), (36, false), (44, false)];
+        for each in 1..data.len() {
+            let mut scan = Scan::default();
+            for to in (each..data.len()).step_by(each) {
+                scan.read(VideoCodec::H264, &data[..to], false);
+            }
+            scan.read(VideoCodec::H264, &data, true);
+            assert_eq!(scan.cuts, expected, "{each} bytes at a time");
+            // The first one goes, and the others stay where they are.
+            assert_eq!(scan.passed(1), 36);
+            assert_eq!(scan.cuts, [(0, false), (8, false)]);
+        }
+    }
 }

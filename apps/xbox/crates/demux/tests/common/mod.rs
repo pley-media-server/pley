@@ -484,6 +484,29 @@ pub fn shifted(data: &[u8], by: i64) -> Vec<u8> {
     data
 }
 
+/// What a box holds instead, by its name and what it holds.
+type Other<'a> = &'a dyn Fn(&[u8; 4], &[u8]) -> Option<Vec<u8>>;
+
+/// An MP4 with the insides of some of its boxes made over.
+pub fn made_over(data: &[u8], other: Other) -> Vec<u8> {
+    let (mut out, mut at) = (Vec::new(), 0);
+    while at + 8 <= data.len() {
+        let size = u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+        let (name, body) = (data[at + 4..at + 8].try_into().unwrap(), &data[at + 8..at + size]);
+        let holds = [b"moov", b"trak", b"mdia", b"minf", b"stbl", b"moof", b"traf"].contains(&name);
+        let inside = other(name, body).unwrap_or_else(|| if holds { made_over(body, other) } else { body.to_vec() });
+        out.extend_from_slice(&(inside.len() as u32 + 8).to_be_bytes());
+        out.extend_from_slice(name);
+        out.extend(inside);
+        at += size;
+    }
+    out
+}
+
+pub fn words(words: impl IntoIterator<Item = u32>) -> Vec<u8> {
+    words.into_iter().flat_map(u32::to_be_bytes).collect()
+}
+
 /// An EBML element, its size written in four bytes.
 pub fn element(id: u32, body: &[u8]) -> Vec<u8> {
     let id = id.to_be_bytes();

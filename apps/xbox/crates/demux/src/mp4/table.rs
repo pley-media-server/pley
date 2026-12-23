@@ -174,12 +174,14 @@ impl Table {
         if self.keys.is_none() {
             return last;
         }
-        // Decoded by then, but perhaps shown later. The one after may be shown early.
-        let mut n = self.keys_before(last.saturating_add(2)).max(1) - 1;
-        while n > 0 && self.key(n).is_some_and(|key| self.shown(key) > time) {
-            n -= 1;
+        // Decoded by then, but perhaps shown later. The one after may be shown early. Keyframes
+        // are shown in the order they are decoded in.
+        let (mut low, mut high) = (0, self.keys_before(last.saturating_add(2)).max(1) - 1);
+        while low < high {
+            let middle = low + (high - low).div_ceil(2);
+            if self.key(middle).is_some_and(|key| self.shown(key) > time) { high = middle - 1 } else { low = middle }
         }
-        self.key(n).unwrap_or(0)
+        self.key(low).unwrap_or(0)
     }
 
     /// When a sample is shown, by the track's clock.
