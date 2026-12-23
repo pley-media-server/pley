@@ -61,6 +61,8 @@ describes how they are made.
 - Now Playing's buttons are level with Play.
 - Someone in a cast without a photo shows their initials.
 - A title without details no longer shows an empty Details heading.
+- Pointing at a row under a title's description no longer draws over the
+  description.
 - Settings → Appearance: the ring around a theme is clear of the heading over
   it.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and

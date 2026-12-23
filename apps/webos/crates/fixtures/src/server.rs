@@ -148,6 +148,8 @@ pub(crate) struct State {
     /// What `PUT /api/me/language` answers instead of changing the language, as a server without
     /// the route: 404, or 405.
     pub language_route_refusal: Option<u16>,
+    /// The title whose children can't be read, and how many more times they are asked for.
+    pub children_refused: Option<(i64, usize)>,
     /// How often each text subtitle track was asked for, by (file, index).
     pub subtitle_asks: HashMap<(i64, i64), u32>,
     /// Subtitles added to files, by file.

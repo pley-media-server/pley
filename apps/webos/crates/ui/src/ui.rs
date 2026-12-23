@@ -1271,12 +1271,19 @@ impl<'a> Ui<'a> {
         h
     }
 
-    /// Whether focus has rested (no key held, nothing moved for 400 ms): backdrops and info
-    /// blocks follow focus only then. A frame is drawn when it becomes true.
+    /// Whether focus has rested (no key held, nothing moved for 400 ms): what costs a request
+    /// follows focus only then. A frame is drawn when it becomes true.
     pub fn rested(&mut self) -> bool {
         let r = self.st.gate.rested(self.st.time);
         self.want_gate |= !r;
         r
+    }
+
+    /// Whether focus only passes what it is on: a key is held, or the pointer that takes it along
+    /// hasn't settled. Info blocks and backdrops wait for where it stops, and what they would load
+    /// with them; a press alone shows the tile it goes to at once.
+    pub fn passing(&mut self) -> bool {
+        self.holding() || (self.pointer_mode() && !self.rested())
     }
 
     /// Whether focus has rested for `seconds`, less than the 400 ms of [`Ui::rested`], for what

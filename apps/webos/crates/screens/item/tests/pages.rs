@@ -4,13 +4,13 @@
 mod common;
 
 use common::TestApp;
-use pley_base::{Cmd, Key};
+use pley_base::{Cmd, Key, Point, PointerEvent};
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
 use pley_core::store::snapshot_keys;
 use pley_fixtures::{ids, request_titles};
 use pley_kit::TileKind;
 use pley_shell::{AppCx, PlayRequest, Requests, Route};
-use pley_ui::Id;
+use pley_ui::{Id, InputEvent};
 
 /// The fixture movie in progress for Alex.
 const MOVIE: i64 = ids::PGS_MOVIE;
@@ -616,6 +616,54 @@ fn the_seasons_beside_the_one_shown_are_asked_for_ahead_and_none_under_a_held_ke
     assert_eq!(app.focused(), Some(poster(&app, 1)));
     app.advance(0.05);
     assert!(app.rect(episode(&app, 1, 1)).is_some(), "season 1 waited for its episodes");
+}
+
+#[test]
+fn a_seasons_episodes_that_couldnt_be_had_are_asked_for_again() {
+    let mut app = TestApp::start();
+    let season = |n| ids::long_show_season(ids::LONG_SHOW, n);
+    // Those asked for ahead, as the season shows.
+    app.server.refuse_children(season(13), 1);
+    open_long_show(&mut app, ids::LONG_SHOW);
+    assert!(app.until(|a| a.kept(&snapshot_keys::children(season(12)))), "the next seasons weren't asked for ahead");
+    assert_eq!(app.server.refusals_left(), 0);
+    app.press(Key::Down);
+    app.press(Key::Right);
+    assert!(app.until(|a| a.rect(episode(a, 13, 1)).is_some()), "season 13 stayed empty");
+
+    // Those of the season shown: Down goes past them, and OK asks again and goes in.
+    app.server.refuse_children(season(10), 2);
+    app.press(Key::Right);
+    assert!(app.until(|a| a.server.refusals_left() == 1), "season 10 wasn't asked for ahead");
+    app.press(Key::Right);
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(poster(&app, 10)));
+    assert!(app.until(|a| a.server.refusals_left() == 0), "season 10 wasn't asked for as it showed");
+    let past = app.until(|a| {
+        a.press(Key::Down);
+        a.focused() != Some(poster(a, 10))
+    });
+    assert!(past, "Down stayed on a season without its episodes");
+    app.press(Key::Up);
+    assert_eq!(app.focused(), Some(poster(&app, 10)));
+    app.press(Key::Ok);
+    assert!(app.until(|a| a.focused() == Some(episode(a, 10, 1))), "OK didn't ask for season 10 again");
+}
+
+#[test]
+fn the_pointer_on_an_episode_leaves_the_title_it_shows_under_readable() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    let tile = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
+    assert!(app.until(|a| a.rect(tile).is_some()));
+    app.advance(0.2);
+    let r = app.rect(tile).unwrap();
+    app.frame(vec![InputEvent::Pointer(PointerEvent::Moved(Point::new(r.x + r.w / 2.0, r.y + r.h / 2.0)))]);
+    app.advance(0.6);
+    assert_eq!(app.focused(), Some(tile));
+    // The page stays where it is, so what the episode is about isn't said over the show's own text.
+    assert_eq!(app.rect(tile), Some(r));
+    assert!(!app.shows("Season 1 · Episode 2"), "the info block is drawn over the title");
 }
 
 #[test]
