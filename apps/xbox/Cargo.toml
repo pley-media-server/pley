@@ -6,7 +6,7 @@
 # available under a copyleft license (LICENSING.md).
 [workspace]
 resolver = "3"
-members = ["crates/demux"]
+members = ["crates/d3d", "crates/demux"]
 
 [profile.dev]
 debug = "line-tables-only"
