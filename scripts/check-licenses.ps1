@@ -71,9 +71,11 @@ $failed = $false
 foreach ($workspace in $workspaces) {
     $meta = Get-Metadata $workspace.Dir $workspace.Features
     # Pley's own crates are under LICENSE themselves; the rule is about the
-    # crates they use.
+    # crates they use. An app may be built from another workspace's crates.
     $own = @{}
-    foreach ($id in $meta.workspace_members) { $own[$id] = $true }
+    foreach ($p in $meta.packages) {
+        if (-not $p.source -and (Split-Path $p.manifest_path).StartsWith($root)) { $own[$p.id] = $true }
+    }
     foreach ($program in $workspace.Programs) {
         $closure = Get-Closure $meta $program
         Write-Host "${program}: $($closure.Count) crates in the runtime dependency graph"
