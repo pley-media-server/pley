@@ -90,10 +90,10 @@ pub struct Caps {
     #[serde(default)]
     pub audio_passthrough: Option<Vec<String>>,
     /// The codecs audio may be converted to, of those the player takes, for
-    /// one that takes a codec only as others make it: `["ac3", "aac"]` for
-    /// an Xbox, which plays a disc's E-AC-3 and is silent on FFmpeg's. It
-    /// changes nothing of what is played or copied as it is, and AAC stands
-    /// in for whatever is left out.
+    /// one that may not take a codec as FFmpeg makes it: `["ac3", "aac"]`
+    /// for an Xbox, where FFmpeg's E-AC-3 was reported to play without
+    /// sound. It changes nothing of what is played or copied as it is, and
+    /// AAC stands in for whatever is left out.
     #[serde(default)]
     pub audio_convert: Option<Vec<String>>,
     /// The most channels the audio output takes: 2, 6, 8.

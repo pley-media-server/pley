@@ -169,8 +169,8 @@ shows the report.
   and MP2 where the system has their decoders. The console's own sound
   settings say how it goes to the TV or a receiver. TrueHD and DTS go only
   to a receiver that takes them, once Settings → Audio asks; otherwise the
-  server converts them. It converts to AC-3 or AAC, never E-AC-3: an Xbox
-  plays FFmpeg's as silence.
+  server converts them. It converts to AC-3 or AAC, never to E-AC-3, as
+  FFmpeg's was reported to play without sound on an Xbox.
 - **Subtitles:** the app draws them all, as on LG.
 
 A change of quality or of audio track keeps the picture on screen, so

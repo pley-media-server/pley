@@ -131,7 +131,7 @@ pub fn xbox_caps(f: &Facts, o: &CapsOverrides) -> CapsReport {
         dolby_vision_profiles,
         audio_decode,
         audio_passthrough,
-        // The console plays E-AC-3 as discs and streaming services have it, and FFmpeg's as silence.
+        // Not E-AC-3: FFmpeg's was reported to play without sound on a console.
         audio_convert: Some(strings(&["ac3", "aac"])),
         // Whatever the output takes: the console mixes down what is more.
         audio_channels: 8,
@@ -291,7 +291,7 @@ mod tests {
     }
 
     #[test]
-    fn sound_isnt_converted_to_what_the_console_plays_as_silence() {
+    fn e_ac_3_plays_as_it_is_but_sound_is_not_converted_to_it() {
         let caps = caps(&on(Console::SeriesX));
         assert!(caps.audio_decode.contains(&"eac3".to_owned()));
         assert_eq!(caps.audio_convert, Some(strings(&["ac3", "aac"])));

@@ -672,7 +672,7 @@ fn audio_with_more_channels_than_the_player_decodes_is_converted() {
 }
 
 /// An Xbox's report: AC-3 and E-AC-3 decoded, and nothing converted to
-/// E-AC-3, since the console is silent on FFmpeg's.
+/// E-AC-3, as FFmpeg's was reported to play there without sound.
 fn xbox() -> Value {
     json!({
         "containers": ["mkv", "mp4", "ts"], "video_codecs": ["h264", "hevc"],

@@ -2693,7 +2693,7 @@ one of an audiobook library is refused (`400`).
                                   // audio_decode, for those that take fewer: {"aac": 2}
     audio_passthrough?: string[]; // sent as they are to a receiver: "ac3", "eac3", "truehd", "dts"
     audio_convert?: string[];     // the codecs sound may be converted to, of those it takes: ["ac3", "aac"] for
-                                  // a player silent on the E-AC-3 the server makes; left out: any it takes
+                                  // a player that may not play the E-AC-3 the server makes; left out: any it takes
     audio_channels?: number;      // the most channels the output takes: 2, 6, 8
     subtitle_codecs?: string[];   // shown by the player itself, pictures included ("hdmv_pgs_subtitle")
     picture_subtitles_sideload?: boolean; // shows picture subtitles from their `.mks` next to HLS too
@@ -3081,8 +3081,8 @@ reports still send the version 1 fields: `containers` always counts;
   A player that sends `audio_convert` gets E-AC-3 or AC-3 made for it only
   when the list has it, and AAC otherwise, listed or not. The list says
   nothing of tracks played or copied as they are: an Xbox plays a file's
-  E-AC-3, is silent on FFmpeg's, and sends `["ac3", "aac"]` to get AC-3 5.1
-  for a TrueHD track.
+  E-AC-3, and sends `["ac3", "aac"]` to get AC-3 5.1 for a TrueHD track,
+  since FFmpeg's E-AC-3 was reported to play there without sound.
 - **Segments** are MPEG-TS, or fMP4 for a player that puts `fmp4` first in
   `hls.segments` (see [fMP4 segments](#fmp4-segments)).
 
