@@ -1457,6 +1457,7 @@ dependencies = [
  "pley-kit",
  "pley-live",
  "pley-shell",
+ "pley-text",
  "pley-ui",
 ]
 
