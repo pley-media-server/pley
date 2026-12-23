@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 
 use crate::picture::measured_rate;
-use crate::track::Stream;
+use crate::track::{Said, Stream};
 use crate::{AudioCodec, Demuxer, Error, MediaInfo, Result, SECOND, Sample, Ticks, Track};
 
 /// The most read to learn what the tracks are, when some of them never come.
@@ -83,6 +83,8 @@ pub(crate) struct Tracks {
     settling: Option<Ticks>,
     /// Streams whose next sample comes after a gap.
     gaps: Vec<u32>,
+    /// What is said of the video elsewhere: by a master playlist.
+    pub told: Said,
     /// Whether formats may change on the way, as a channel's do.
     pub may_change: bool,
     /// Whether it goes on for ever: what doesn't come can't be waited for.
@@ -104,6 +106,7 @@ impl Tracks {
             landing: Landing::Waiting { to: None, passed: 0, early: Vec::new() },
             settling: None,
             gaps: Vec::new(),
+            told: Said::default(),
             may_change: false,
             endless: false,
         }
@@ -129,11 +132,6 @@ impl Tracks {
 
     fn chosen(&self, id: u32) -> bool {
         self.video == Some(id) || self.audio == Some(id)
-    }
-
-    /// The chosen tracks, by their places.
-    pub fn chosen_indices(&self) -> impl Iterator<Item = usize> + '_ {
-        [self.video, self.audio].into_iter().flatten().filter_map(|id| self.index(id))
     }
 
     /// The video that is played, by its place.

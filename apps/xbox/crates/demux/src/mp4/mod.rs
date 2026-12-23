@@ -10,6 +10,7 @@ use table::{Cursor, Place, Table, scaled};
 use crate::bits::{Bytes, be32};
 use crate::reading::{Container, Tracks};
 use crate::source::{MAX_SAMPLE, Reader};
+use crate::track::Said;
 use crate::{AudioCodec, Error, Result, SECOND, Ticks, Track, search};
 
 /// The index of a day of video with many tracks.
@@ -220,7 +221,7 @@ impl Movie {
             tracks.streams.last_mut()?.end = ends.filter(|end| (0..PADDING).contains(&(last - end)));
         }
         if video && let Some(fps) = frame_rate(&table, scale) {
-            tracks.streams.last_mut()?.also_said(None, crate::Color::default(), Some(fps));
+            tracks.streams.last_mut()?.also_said(&Said { fps: Some(fps), ..Said::default() });
         }
         let frame = match &tracks.streams.last()?.track {
             Track::Audio(track) if matches!(track.codec, AudioCodec::Pcm | AudioCodec::PcmFloat) => {

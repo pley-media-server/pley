@@ -69,11 +69,6 @@ pub(crate) fn vp9(frame: &[u8]) -> Option<Picture> {
     Some(Picture { bit_depth, profile: Some(profile), color, ..picture(VideoCodec::Vp9, width, height) })
 }
 
-/// Whether a VP9 frame (or the first of a superframe) is a keyframe.
-pub(crate) fn vp9_key(frame: &[u8]) -> bool {
-    vp9(frame).is_some()
-}
-
 /// The parts of an AV1 temporal unit: each one's type, where it starts, and where its body lies.
 pub(crate) fn obus(data: &[u8]) -> impl Iterator<Item = (u8, usize, Range<usize>)> {
     let mut at = 0;
@@ -368,11 +363,6 @@ fn mpeg4_layer(body: &[u8]) -> Option<Picture> {
         return None;
     }
     Some(Picture { par, fps, interlaced, ..picture(VideoCodec::Mpeg4, width, height) })
-}
-
-/// The type of the first picture (VOP) in MPEG-4 Part 2 data: 0 I, 1 P, 2 B, 3 S.
-pub(crate) fn mpeg4_picture(data: &[u8]) -> Option<u8> {
-    units(data).find(|(from, _)| data[*from] == 0xB6).and_then(|(from, _)| data.get(from + 1)).map(|b| b >> 6)
 }
 
 /// Reads the advanced profile sequence header of VC-1, wherever it is in `data`.

@@ -35,7 +35,6 @@ pub(crate) struct Reader {
     restarted: bool,
     total: Option<u64>,
     final_url: Option<String>,
-    content_type: Option<String>,
     body: Option<Box<dyn io::Read + Send>>,
     /// Whether the open request has given bytes yet: one that broke after some is asked for the
     /// rest at once, one that never gave any is the caller's to try again.
@@ -59,7 +58,6 @@ impl Reader {
             restarted: false,
             total: None,
             final_url: None,
-            content_type: None,
             body: None,
             gave: false,
             buffer: vec![0; read_ahead.clamp(16 << 10, BUFFER)],
@@ -117,10 +115,6 @@ impl Reader {
     /// The address that answered.
     pub fn final_url(&self) -> &str {
         self.final_url.as_deref().unwrap_or(&self.url)
-    }
-
-    pub fn content_type(&self) -> Option<&str> {
-        self.content_type.as_deref()
     }
 
     /// Goes to `to`. Nothing is asked of the server until something is read there.
@@ -316,7 +310,7 @@ impl Reader {
             let body = self.fetch.get(&self.url, 0, None)?;
             self.restarted = self.end > 0;
             (self.body, self.gave) = (Some(body.read), false);
-            (self.final_url, self.content_type) = (Some(body.url), body.content_type);
+            self.final_url = Some(body.url);
             return Ok(());
         }
         let from = self.base + self.end;
@@ -331,7 +325,6 @@ impl Reader {
         };
         self.gave = false;
         self.total = body.total.or(self.total);
-        self.content_type = body.content_type.or(self.content_type.take());
         self.final_url = Some(body.url);
         let mut read = body.read;
         if body.from != from {

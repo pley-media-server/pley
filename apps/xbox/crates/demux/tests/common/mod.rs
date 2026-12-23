@@ -419,3 +419,40 @@ pub fn shifted(data: &[u8], by: i64) -> Vec<u8> {
     }
     data
 }
+
+/// An EBML element, its size written in four bytes.
+pub fn element(id: u32, body: &[u8]) -> Vec<u8> {
+    let id = id.to_be_bytes();
+    let size = (body.len() as u32 | 0x1000_0000).to_be_bytes();
+    [&id[id.iter().position(|b| *b != 0).unwrap()..], &size, body].concat()
+}
+
+/// A Matroska file: its tracks' entries (without their numbers, which count from 1) and its
+/// clusters, each with its time in milliseconds and its blocks.
+pub fn matroska(tracks: &[Vec<Vec<u8>>], clusters: &[(u64, Vec<Vec<u8>>)]) -> Vec<u8> {
+    let entry = |(n, about): (usize, &Vec<Vec<u8>>)| {
+        let number = [element(0xD7, &[n as u8 + 1]), element(0x73C5, &[n as u8 + 1])].concat();
+        element(0xAE, &[number, about.concat()].concat())
+    };
+    let cluster = |(time, blocks): &(u64, Vec<Vec<u8>>)| {
+        element(0x1F43_B675, &[element(0xE7, &time.to_be_bytes()), blocks.concat()].concat())
+    };
+    let segment = [
+        element(0x1549_A966, &element(0x2A_D7B1, &1_000_000u32.to_be_bytes())),
+        element(0x1654_AE6B, &tracks.iter().enumerate().map(entry).collect::<Vec<_>>().concat()),
+        clusters.iter().map(cluster).collect::<Vec<_>>().concat(),
+    ];
+    [element(0x1A45_DFA3, &element(0x4282, b"matroska")), element(0x1853_8067, &segment.concat())].concat()
+}
+
+/// The inside of a block: its track, its time from its cluster's, its flags and what it holds.
+pub fn block(track: u8, time: i16, flags: u8, data: &[u8]) -> Vec<u8> {
+    [&[0x80 | track][..], &time.to_be_bytes(), &[flags], data].concat()
+}
+
+/// The NAL units of a sample, without their start codes.
+pub fn nals(sample: &[u8]) -> Vec<&[u8]> {
+    let starts: Vec<usize> = (0..sample.len().saturating_sub(2)).filter(|n| sample[*n..*n + 3] == [0, 0, 1]).collect();
+    let ends = starts[1..].iter().map(|n| if sample[n - 1] == 0 { n - 1 } else { *n }).chain([sample.len()]);
+    starts.iter().zip(ends).map(|(from, to)| &sample[from + 3..to]).collect()
+}

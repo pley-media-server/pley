@@ -54,8 +54,6 @@ pub(crate) struct Stream {
     pub preroll: Ticks,
     /// Its first sample was looked at.
     pub learned: bool,
-    /// What is said of it elsewhere (a master playlist) was added.
-    pub told: bool,
     /// Of sound: where it ends when its last samples hold more, and how much of the end of the
     /// very next sample is padding, as containers say one or the other.
     pub end: Option<Ticks>,
@@ -159,7 +157,6 @@ impl Stream {
             to_81: false,
             preroll: 0,
             learned: false,
-            told: false,
             end: None,
             padding: 0,
             next: None,
@@ -231,12 +228,12 @@ impl Stream {
     }
 
     /// Adds to what the container says, where it said nothing.
-    pub fn also_said(&mut self, dovi: Option<Dovi>, color: Color, fps: Option<(u32, u32)>) {
-        self.said.dovi = self.said.dovi.or(dovi);
+    pub fn also_said(&mut self, also: &Said) {
+        self.said.dovi = self.said.dovi.or(also.dovi);
         if self.said.color.transfer == 2 {
-            self.said.color = color;
+            self.said.color = also.color;
         }
-        self.said.fps = self.said.fps.or(fps);
+        self.said.fps = self.said.fps.or(also.fps);
         self.describe();
     }
 

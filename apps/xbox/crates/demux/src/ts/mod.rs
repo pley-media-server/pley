@@ -171,6 +171,7 @@ pub(crate) fn take_on(streams: Vec<Stream>, tracks: &mut Tracks) {
     tracks.others_follow();
     let mut before = std::mem::take(&mut tracks.streams);
     for mut stream in streams {
+        stream.also_said(&tracks.told);
         if let Some(old) = before.iter().position(|old| old.id == stream.id && old.goes_on_as(&stream)) {
             stream = before.swap_remove(old);
         }

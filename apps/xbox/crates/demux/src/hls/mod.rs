@@ -11,6 +11,7 @@ use playlist::{Media, Part, Playlist, Variant};
 use crate::mp4::{Fragments, Movie};
 use crate::reading::{Container, Tracks};
 use crate::source::Reader;
+use crate::track::Said;
 use crate::ts::{Feed, PACKET, Parser, Start, take_on};
 use crate::{Error, Fetch, Result, SECOND, Ticks};
 
@@ -60,8 +61,6 @@ pub(crate) struct Hls {
     /// Played from the edge of what there is, instead of from the beginning.
     live: bool,
     url: String,
-    /// What the master playlist said of what is played.
-    said: Variant,
     playlist: Media,
     loaded: Instant,
     /// Whether the last look at the playlist found something new, and how long there was nothing.
@@ -109,7 +108,6 @@ impl Hls {
             to_81,
             live,
             url: answered,
-            said,
             next: playlist.sequence,
             loaded: Instant::now(),
             news: true,
@@ -125,6 +123,7 @@ impl Hls {
         };
         let mut tracks = Tracks::new("hls");
         tracks.may_change = true;
+        tracks.told = Said { dovi: said.dovi, color: said.color, fps: said.fps, ..Said::default() };
         if live {
             tracks.join();
             hls.next = live_start(&hls.playlist);
@@ -199,7 +198,6 @@ impl Hls {
             let mut made = Tracks::new("hls");
             let movie = Movie::initial(&data, &mut made, self.to_81)?;
             take_on(made.streams, tracks);
-            self.tell(tracks);
             let place = Some(if self.live { Place::Exactly(at) } else { Place::Near(at) });
             Format::Mp4 { movie, fragments: Fragments::default(), place, now: at }
         } else {
@@ -295,18 +293,6 @@ impl Hls {
         }
     }
 
-    /// Adds what the master playlist says to what the segments do.
-    fn tell(&self, tracks: &mut Tracks) {
-        let mut told = false;
-        for stream in tracks.streams.iter_mut().filter(|s| s.is_video() && !s.told) {
-            stream.also_said(self.said.dovi, self.said.color, self.said.fps);
-            (stream.told, told) = (true, true);
-        }
-        if told && tracks.is_primed() {
-            tracks.announce();
-        }
-    }
-
     /// Reads on in the segment that is open; false at its end.
     fn read_on(&mut self, tracks: &mut Tracks) -> Result<bool> {
         let (Some(current), Some(format)) = (&mut self.current, &mut self.format) else { return Ok(false) };
@@ -315,11 +301,7 @@ impl Hls {
             patiently(&self.fetch, || reader.peek(1).map(|_| ()))?;
         }
         match format {
-            Format::Ts(feed) => {
-                let more = feed.read(&mut current.reader, PACKET, tracks)?;
-                self.tell(tracks);
-                Ok(more)
-            }
+            Format::Ts(feed) => feed.read(&mut current.reader, PACKET, tracks),
             Format::Mp4 { movie, fragments, place, now } => {
                 let more = fragments.step(movie, &mut current.reader, tracks)?;
                 if let Some((first, end)) = fragments.times(movie) {
