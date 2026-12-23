@@ -47,6 +47,8 @@ describes how they are made.
 - Someone in a cast without a photo shows their initials.
 - Settings → Appearance: the ring around a theme is clear of the heading over
   it.
+- Discover's badges are no longer cut short in German, Turkish, Japanese and
+  Korean.
 
 ## [0.1.27] - 2026-12-22
 
