@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 
 use crate::picture::measured_rate;
-use crate::track::{Stream, audio_duration};
+use crate::track::Stream;
 use crate::{AudioCodec, Demuxer, Error, MediaInfo, Result, SECOND, Sample, Ticks, Track};
 
 /// The most read to learn what the tracks are, when some of them never come.
@@ -145,14 +145,13 @@ impl Tracks {
         }
         let stream = &mut self.streams[index];
         let is_video = stream.is_video();
-        let mut duration = duration;
+        let Some((duration, trim)) = stream.heard(pts, duration, &data) else { return };
         if let Track::Audio(track) = &stream.track {
-            duration = duration.or_else(|| audio_duration(track, &data));
             keyframe = track.codec != AudioCodec::TrueHd
                 || crate::audio::truehd(&data).is_some_and(|(_, major)| major.is_some());
         }
         let (track, preroll) = (stream.id, stream.preroll);
-        self.land(is_video, preroll, Sample { track, pts, dts, duration, keyframe, discontinuity: false, data });
+        self.land(is_video, preroll, Sample { track, pts, dts, duration, keyframe, discontinuity: false, trim, data });
     }
 
     /// Passes a sample on, unless it lies before where a jump lands; `preroll` is how much sound
@@ -215,6 +214,7 @@ impl Tracks {
     /// The next samples of every track come after a gap.
     pub fn gap(&mut self) {
         self.gaps = self.streams.iter().map(|s| s.id).collect();
+        self.streams.iter_mut().for_each(Stream::after_gap);
     }
 
     /// After a gap nothing can be decoded before the next keyframe.

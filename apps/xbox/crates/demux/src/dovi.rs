@@ -14,16 +14,18 @@ pub(crate) fn is_record(name: &[u8]) -> bool {
     matches!(name, b"dvcC" | b"dvvC" | b"dvwC")
 }
 
-/// Reads a `DOVIDecoderConfigurationRecord` (`dvcC`, `dvvC`, `dvwC`).
-pub(crate) fn record(data: &[u8]) -> Option<Dovi> {
+/// Reads a `DOVIDecoderConfigurationRecord` (`dvcC`, `dvvC`, `dvwC`), and whether the track holds
+/// a base layer: one that doesn't is only the enhancement of another.
+pub(crate) fn record(data: &[u8]) -> Option<(Dovi, bool)> {
     let mut bits = Bits::new(data);
     bits.skip(16)?;
     let profile = bits.read(7)? as u8;
     let level = bits.read(6)? as u8;
-    // Whether the metadata, an enhancement layer and a base layer are there.
-    bits.skip(3)?;
+    // Whether the metadata and an enhancement layer are there.
+    bits.skip(2)?;
+    let base = bits.flag()?;
     let compatibility = bits.read(4)? as u8;
-    (profile <= 10).then_some(Dovi { profile, level, compatibility, source_profile: profile })
+    (profile <= 10).then_some((Dovi { profile, level, compatibility, source_profile: profile }, base))
 }
 
 /// `dovi` as it plays: profile 7 made over is 8.1.

@@ -1,0 +1,208 @@
+//! MP4 and MOV against what ffprobe says of the same files.
+
+mod common;
+
+use std::sync::Arc;
+
+use common::*;
+use pley_demux::*;
+
+#[test]
+fn h264_and_aac_with_the_index_in_front() {
+    let name = "mp4-h264.mp4";
+    let server = Arc::new(Server::with(name, read(name)));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    let info = demuxer.info().clone();
+    assert_eq!(info.container, "mp4");
+    assert!((seconds(info.duration.unwrap()) - 3.0).abs() < 0.1, "{:?}", info.duration);
+    let (video, v) = videos(&info)[0];
+    assert_eq!((v.codec, v.width, v.height, v.par, v.fps), (VideoCodec::H264, 128, 72, (1, 1), Some((24000, 1001))));
+    assert_eq!((v.profile, v.bit_depth, v.interlaced, v.rotation), (Some(100), 8, false, 0));
+    let (audio, a) = audios(&info)[0];
+    assert_eq!((a.codec, a.sample_rate, a.channels, a.ordinal), (AudioCodec::Aac, 48_000, 1, 0));
+    assert_eq!((a.language.as_deref(), a.default), (Some("fre"), true));
+    let samples = all(&mut *demuxer);
+    same("video", &of(&samples, video), &packets(name, 0), v.header.len(), 0);
+    same("audio", &of(&samples, audio), &packets(name, 1), 0, 0);
+    assert!(samples.iter().all(|s| !s.discontinuity && s.duration.is_some() && s.dts.is_some_and(|dts| dts <= s.pts)));
+    assert_eq!(server.request_count(), 1, "read front to back");
+}
+
+#[test]
+fn hdr10_and_ac3_with_the_index_at_the_end() {
+    let name = "mp4-hdr10.mp4";
+    let mut demuxer = play(name);
+    let info = demuxer.info().clone();
+    let (video, v) = videos(&info)[0];
+    assert_eq!((v.codec, v.width, v.height, v.bit_depth), (VideoCodec::Hevc, 128, 72, 10));
+    assert_eq!(v.color, Color { primaries: 9, transfer: 16, matrix: 9, full_range: false });
+    let hdr10 = v.hdr10.unwrap();
+    assert_eq!((hdr10.green, hdr10.max_luminance, hdr10.max_cll), ((13250, 34500), 10_000_000, 1000));
+    let (audio, a) = audios(&info)[0];
+    assert_eq!((a.codec, a.sample_rate, a.channels, a.bitrate), (AudioCodec::Ac3, 48_000, 6, Some(192_000)));
+    let samples = all(&mut *demuxer);
+    same("video", &of(&samples, video), &packets(name, 0), v.header.len(), 0);
+    same("audio", &of(&samples, audio), &packets(name, 1), 0, 0);
+}
+
+#[test]
+fn every_video_codec() {
+    use VideoCodec::*;
+    let expected = [(Vp9, Some(0)), (Av1, Some(0)), (Mpeg2, Some(4)), (Mpeg4, Some(1)), (Hevc, Some(1))];
+    let name = "mp4-videos.mp4";
+    let info = play(name).info().clone();
+    assert_eq!(info.tracks.len(), expected.len());
+    for (n, ((id, v), (codec, profile))) in videos(&info).into_iter().zip(expected).enumerate() {
+        assert_eq!((v.codec, v.width, v.height, v.fps), (codec, 128, 72, Some((25, 1))));
+        assert_eq!((v.profile, v.bit_depth), (profile, 8), "{codec:?}");
+        let mut demuxer = play(name);
+        demuxer.select(Some(id), None);
+        let samples = all(&mut *demuxer);
+        same(&format!("{codec:?}"), &samples.iter().collect::<Vec<_>>(), &packets(name, n), v.header.len(), 0);
+    }
+}
+
+/// Plain numbers are cut into samples as each reader likes: one after another they are the same.
+fn same_numbers(what: &str, samples: &[Sample], packets: &[Packet], track: &AudioTrack) {
+    let bytes = |samples: &[Sample]| samples.iter().map(|s| s.data.len()).sum::<usize>();
+    assert_eq!(bytes(samples), packets.iter().map(|p| p.size).sum::<usize>(), "{what}");
+    let rate = (track.sample_rate * track.channels * track.bits / 8) as usize;
+    for (n, sample) in samples.iter().enumerate() {
+        let expected = bytes(&samples[..n]) as f64 / rate as f64;
+        assert!((seconds(sample.pts) - expected).abs() < 1e-6, "{what}: {} at {expected}", seconds(sample.pts));
+        assert!((sample.duration.unwrap() - ticks(sample.data.len() as f64 / rate as f64)).abs() <= 1, "{what}");
+    }
+    assert!(samples.len() < 60, "{what}: {} samples", samples.len());
+}
+
+#[test]
+fn every_audio_codec() {
+    use AudioCodec::*;
+    let codecs = [Aac, Ac3, Eac3, TrueHd, Dts, Flac, Alac, Mp3, Mp2, Opus, Pcm];
+    let quicktime = [Pcm, Pcm, Pcm, PcmFloat, Aac, Alac];
+    for (name, expected) in [("mp4-sounds.mp4", &codecs[..]), ("mov-sounds.mov", &quicktime)] {
+        let info = play(name).info().clone();
+        assert_eq!(info.tracks.len(), expected.len());
+        for (n, ((id, a), codec)) in audios(&info).into_iter().zip(expected).enumerate() {
+            assert_eq!((a.codec, a.ordinal, a.channels), (*codec, n, 2), "{name} {n}");
+            let slow = name.starts_with("mov") || *codec == Pcm;
+            assert_eq!(a.sample_rate, if slow { 8_000 } else { 48_000 }, "{codec:?}");
+            let mut demuxer = play(name);
+            demuxer.select(None, Some(id));
+            let samples = all(&mut *demuxer);
+            let mut packets = packets(name, n);
+            if matches!(codec, Pcm | PcmFloat) {
+                same_numbers(&format!("{name} {n}"), &samples, &packets, a);
+                continue;
+            }
+            packets.iter_mut().zip(&samples).for_each(|(p, s)| p.keyframe = s.keyframe);
+            same(&format!("{codec:?}"), &samples.iter().collect::<Vec<_>>(), &packets, 0, 0);
+            assert!(samples.iter().all(|s| s.duration.is_some()), "{codec:?}");
+        }
+    }
+}
+
+/// QuickTime's big-endian numbers come out as its little-endian ones do.
+#[test]
+fn numbers_are_little_endian() {
+    let info = play("mov-sounds.mov").info().clone();
+    let data = |n: usize| {
+        let mut demuxer = play("mov-sounds.mov");
+        demuxer.select(None, Some(info.tracks[n].0));
+        all(&mut *demuxer).into_iter().flat_map(|s| s.data).collect::<Vec<u8>>()
+    };
+    let (little, big, longer) = (data(0), data(1), data(2));
+    assert_eq!(little, big);
+    assert_eq!(little.len() / 2, longer.len() / 3);
+    for (short, long) in little.as_chunks::<2>().0.iter().zip(longer.as_chunks::<3>().0) {
+        assert!(i16::from_le_bytes(*short).abs_diff(i16::from_le_bytes([long[1], long[2]])) < 3);
+    }
+}
+
+#[test]
+fn fragments() {
+    for name in ["fmp4-sidx.mp4", "fmp4-mfra.mp4", "fmp4-bare.mp4"] {
+        let mut demuxer = play(name);
+        let info = demuxer.info().clone();
+        let length = seconds(info.duration.unwrap());
+        assert!((2.95..3.05).contains(&length), "{name}: {length}");
+        let (video, v) = videos(&info)[0];
+        assert_eq!((v.codec, v.width, v.height), (VideoCodec::H264, 128, 72));
+        assert_eq!(v.fps, Some((24000, 1001)), "{name}");
+        let samples = all(&mut *demuxer);
+        same(name, &of(&samples, video), &packets(name, 0), v.header.len(), 0);
+        same(name, &of(&samples, audios(&info)[0].0), &packets(name, 1), 0, 0);
+    }
+}
+
+#[test]
+fn seeking() {
+    for name in ["mp4-h264.mp4", "fmp4-sidx.mp4", "fmp4-mfra.mp4", "fmp4-bare.mp4"] {
+        let server = Arc::new(Server::with(name, read(name)));
+        seeks(name, &server, 0.0002);
+    }
+}
+
+#[test]
+fn a_broken_network_is_read_past() {
+    for name in ["mp4-h264.mp4", "fmp4-bare.mp4"] {
+        broken(name);
+    }
+}
+
+/// Every box of a kind in an index, by the place of its body.
+fn places(data: &[u8], from: usize, to: usize, wanted: &[u8; 4], found: &mut Vec<usize>) {
+    let mut at = from;
+    while at + 8 <= to {
+        let size = u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+        let name = &data[at + 4..at + 8];
+        if name == wanted {
+            found.push(at + 8);
+        } else if [&b"moov"[..], b"trak", b"mdia", b"minf", b"stbl"].contains(&name) {
+            places(data, at + 8, at + size, wanted, found);
+        }
+        at += size.max(8);
+    }
+}
+
+/// The clip with all its video first and all its sound megabytes further on.
+fn badly_interleaved(name: &str) -> Vec<u8> {
+    let data = read(name);
+    let word = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+    let mut tables = Vec::new();
+    places(&data, 0, data.len(), b"stco", &mut tables);
+    assert_eq!(tables.len(), 2);
+    let mut starts: Vec<usize> =
+        tables.iter().flat_map(|t| (0..word(t + 4)).map(|n| word(t + 8 + 4 * n)).collect::<Vec<_>>()).collect();
+    starts.sort_unstable();
+    starts.push(data.len());
+    let mut out = data[..starts[0]].to_vec();
+    for table in tables {
+        for entry in (0..word(table + 4)).map(|n| table + 8 + 4 * n) {
+            let from = word(entry);
+            let to = starts[starts.iter().position(|s| *s == from).unwrap() + 1];
+            let at = out.len() as u32;
+            out[entry..entry + 4].copy_from_slice(&at.to_be_bytes());
+            out.extend_from_slice(&data[from..to]);
+        }
+        out.resize(out.len() + (3 << 20), 0);
+    }
+    out
+}
+
+#[test]
+fn tracks_far_apart_are_read_side_by_side() {
+    let name = "mp4-h264.mp4";
+    let server = Arc::new(Server::with(name, badly_interleaved(name)));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    let samples = all(&mut *demuxer);
+    assert_eq!(server.request_count(), 2, "one for each");
+    same("video", &of(&samples, 1), &packets(name, 0), videos(demuxer.info())[0].1.header.len(), 0);
+    same("audio", &of(&samples, 2), &packets(name, 1), 0, 0);
+    let mut reached = [0.0; 3];
+    for sample in &samples {
+        reached[sample.track as usize] = seconds(sample.dts.unwrap());
+        assert!(f64::abs(reached[1] - reached[2]) < 1.1, "never far apart: {reached:?}");
+    }
+    seeks(name, &server, 0.0002);
+}

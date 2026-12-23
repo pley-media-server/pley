@@ -110,37 +110,11 @@ fn every_audio_codec() {
     assert_eq!(header(10)[0], 2, "three headers");
 }
 
-/// Seeks everywhere, in a file and with what it takes for an index, and compares what comes with
-/// what ffprobe found from there on.
-fn seeks(name: &str, server: &Arc<Server>) {
-    let mut demuxer = open_with(server, name, Kind::File, Options::default()).unwrap();
-    let info = demuxer.info().clone();
-    let (video, audio) = (videos(&info)[0].0, audios(&info)[0].0);
-    let (pictures, sounds) = (packets(name, 0), packets(name, 1));
-    for to in [2.6, 0.0, 1.4, 0.5005, 0.6, 2.99, 10.0, 0.2] {
-        let landed = seconds(demuxer.seek(ticks(to)).unwrap());
-        let key = keyframe_before(&pictures, to);
-        assert!((landed - key).abs() < 0.0011, "{name}, to {to}: landed at {landed}, not {key}");
-        let samples = all(&mut *demuxer);
-        let from = pictures.iter().position(|p| p.time == key).unwrap();
-        let expected: Vec<Packet> = pictures[from..].iter().copied().filter(|p| p.time >= key).collect();
-        let got = of(&samples, video);
-        assert_eq!(got.len(), expected.len(), "{name}, to {to}");
-        assert!((seconds(got[0].pts) - key).abs() < 0.0011 && got[0].keyframe && got[0].discontinuity);
-        let first = of(&samples, audio)[0];
-        assert!(first.discontinuity);
-        let gap = seconds(first.pts) - key;
-        assert!((-0.022..0.044).contains(&gap), "{name}, to {to}: the sound starts {gap} after");
-        let last = sounds.last().unwrap().time;
-        assert!((seconds(of(&samples, audio).last().unwrap().pts) - last).abs() < 0.0011);
-    }
-}
-
 #[test]
 fn seeking_by_cues() {
     for name in ["mkv-h264.mkv", "mkv-front.mkv"] {
         let server = Arc::new(Server::with(name, read(name)));
-        seeks(name, &server);
+        seeks(name, &server, 0.0011);
     }
 }
 
@@ -150,7 +124,7 @@ fn seeking_without_cues() {
     let demuxer = open_with(&server, "mkv-live.mkv", Kind::File, Options::default()).unwrap();
     let length = seconds(demuxer.info().duration.unwrap());
     assert!((2.0..=3.0).contains(&length), "as far as the last cluster: {length}");
-    seeks("mkv-live.mkv", &server);
+    seeks("mkv-live.mkv", &server, 0.0011);
 }
 
 #[test]
@@ -164,29 +138,15 @@ fn opening_at_a_time_starts_there() {
     assert!(samples.iter().all(|s| !s.discontinuity));
 }
 
-/// A connection that breaks here and there changes nothing of what is read; a server that
-/// doesn't answer says so, and reading goes on once it does.
 #[test]
 fn a_broken_network_is_read_past() {
-    let name = "mkv-h264.mkv";
-    let whole = all(&mut *play(name));
-    for each in [1u64, 100, 3_000, 12_345] {
-        let server = Arc::new(Server::with(name, read(name)));
-        server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
-        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
-        server.refusals.lock().unwrap().insert(name.into(), [0, 0, 503].into_iter().cycle().take(9).collect());
-        let mut samples = Vec::new();
-        let mut errors = 0;
-        loop {
-            match demuxer.next() {
-                Ok(Some(sample)) => samples.push(sample),
-                Ok(None) => break,
-                Err(Error::Network(_) | Error::Status(503)) => errors += 1,
-                Err(e) => panic!("{e}"),
-            }
-            assert!(errors < 100);
-        }
-        assert!(errors >= 9 || each > 10_000, "{errors}");
-        assert!(samples == whole, "{} of {}", samples.len(), whole.len());
+    broken("mkv-h264.mkv");
+}
+
+/// 0.4 s of sound came in: what the samples decode to, less what isn't to be heard, is as long.
+#[test]
+fn sound_is_as_long_as_it_was() {
+    for name in ["mkv-sounds.mka", "mp4-sounds.mp4", "mov-sounds.mov"] {
+        exact(name, 0.4);
     }
 }

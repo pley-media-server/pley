@@ -56,3 +56,24 @@ Make 'mkv-sounds.mka' ($sounds + $every + $exact + @('-strict', '-2', '-b:a', '9
         '-c:a:5', 'flac', '-c:a:6', 'alac', '-c:a:7', 'libmp3lame', '-c:a:8', 'mp2', '-c:a:9', 'libopus', '-b:a:9', '32k',
         '-c:a:10', 'libvorbis', '-c:a:11', 'pcm_s16le', '-ar:a:11', '8000', '-c:a:12', 'pcm_s24le', '-ar:a:12', '8000',
         '-c:a:13', 'pcm_f32le', '-ar:a:13', '8000'))
+
+# MP4: the index in front, then at the end.
+Make 'mp4-h264.mp4' ($av + $x264 + $aac + $exact + @('-movflags', '+faststart', '-metadata:s:a:0', 'language=fre'))
+Make 'mp4-hdr10.mp4' (@('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $surround) + $x265 + $exact +
+    @('-c:a', 'ac3', '-b:a', '192k', '-tag:v', 'hvc1'))
+Make 'mp4-videos.mp4' ($videos + @('-map', '0', '-map', '0', '-map', '0', '-map', '0', '-map', '0') + $exact +
+    @('-pix_fmt', 'yuv420p', '-g', '8', '-b:v', '20k', '-c:v:0', 'libvpx-vp9', '-c:v:1', 'libsvtav1',
+        '-c:v:2', 'mpeg2video', '-c:v:3', 'mpeg4', '-c:v:4', 'libx265', '-tag:v:4', 'hev1',
+        '-x265-params:v:4', 'log-level=none:info=0:keyint=8'))
+Make 'mp4-sounds.mp4' ($sounds + @('-map', '0') * 11 + $exact + @('-strict', '-2', '-b:a', '96k',
+        '-c:a:0', 'aac', '-c:a:1', 'ac3', '-c:a:2', 'eac3', '-c:a:3', 'truehd', '-c:a:4', 'dca', '-b:a:4', '320k',
+        '-c:a:5', 'flac', '-c:a:6', 'alac', '-c:a:7', 'libmp3lame', '-c:a:8', 'mp2', '-c:a:9', 'libopus', '-b:a:9', '32k',
+        '-c:a:10', 'pcm_s16le', '-ar:a:10', '8000'))
+Make 'mov-sounds.mov' ($sounds + @('-map', '0') * 6 + $exact + @('-c:a:0', 'pcm_s16le', '-c:a:1', 'pcm_s16be',
+        '-c:a:2', 'pcm_s24be', '-c:a:3', 'pcm_f32le', '-c:a:4', 'aac', '-b:a:4', '64k', '-c:a:5', 'alac',
+        '-ar', '8000'))
+# In fragments: with an index at the front, one at the end, and none.
+Make 'fmp4-sidx.mp4' ($av + $x264 + $aac + $exact + @('-movflags', '+frag_keyframe+empty_moov+default_base_moof+global_sidx'))
+Make 'fmp4-mfra.mp4' ($av + $x264 + $aac + $exact + @('-movflags', '+frag_keyframe+empty_moov'))
+Make 'fmp4-bare.mp4' ($av + $x264 + $aac + $exact +
+    @('-movflags', '+frag_keyframe+empty_moov+default_base_moof+skip_trailer+delay_moov'))

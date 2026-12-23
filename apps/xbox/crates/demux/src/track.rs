@@ -1,6 +1,8 @@
 //! A track as it is read: what its container says of it, what its own stream says, and how its
 //! samples are made into what Media Foundation takes.
 
+use memchr::memmem;
+
 use crate::codecs::{self, OBU_DELIMITER, OBU_SEQUENCE};
 use crate::nal::{START_CODE, Units};
 use crate::picture::{self, Messages, Picture, frame_rate};
@@ -21,6 +23,7 @@ pub(crate) struct Said {
     pub profile: Option<u32>,
     pub level: Option<u32>,
     pub bit_depth: Option<u8>,
+    pub rotation: u16,
 }
 
 /// How a track's samples become what its decoder takes.
@@ -51,6 +54,14 @@ pub(crate) struct Stream {
     pub preroll: Ticks,
     /// Its first sample was looked at.
     pub learned: bool,
+    /// Of sound: where it ends when its last samples hold more, and how much of the end of the
+    /// very next sample is padding, as containers say one or the other.
+    pub end: Option<Ticks>,
+    pub padding: Ticks,
+    /// Where its next sample starts if nothing is missing, in samples of each channel: truer
+    /// than a container's rounded times.
+    next: Option<i64>,
+    vorbis: Option<audio::Vorbis>,
 }
 
 impl Stream {
@@ -116,17 +127,27 @@ impl Stream {
             hdr10: None,
             hdr10plus: false,
             dovi: None,
+            rotation: said.rotation,
             header,
         };
         let track = Track::Video(track);
-        let mut stream =
-            Stream { id, track, making, said, picture: found, messages, to_81, preroll: 0, learned: false };
+        let mut stream = Stream {
+            id,
+            track,
+            making,
+            said,
+            picture: found,
+            messages,
+            to_81,
+            ..Stream::audio(id, audio_track(AudioCodec::Pcm, 0))
+        };
         stream.describe();
         stream
     }
 
     pub fn audio(id: u32, track: AudioTrack) -> Stream {
         Stream {
+            vorbis: if track.codec == AudioCodec::Vorbis { audio::Vorbis::new(&track.header) } else { None },
             id,
             track: Track::Audio(track),
             making: Making::None,
@@ -136,7 +157,43 @@ impl Stream {
             to_81: false,
             preroll: 0,
             learned: false,
+            end: None,
+            padding: 0,
+            next: None,
         }
+    }
+
+    /// The next sample may start anywhere.
+    pub fn after_gap(&mut self) {
+        self.next = None;
+        self.vorbis.iter_mut().for_each(audio::Vorbis::after_gap);
+    }
+
+    /// How long a sample of sound at `pts` is heard, and what of it isn't (see [`Sample::trim`]).
+    /// None when all of it is padding.
+    pub fn heard(&mut self, pts: Ticks, said: Option<Ticks>, data: &[u8]) -> Option<(Option<Ticks>, (u32, u32))> {
+        let padding = std::mem::take(&mut self.padding);
+        let Track::Audio(track) = &self.track else { return Some((said, (0, 0))) };
+        let rate = track.sample_rate;
+        let length = match &mut self.vorbis {
+            Some(vorbis) => vorbis.samples(data).map(|samples| audio::samples(u64::from(samples), rate)),
+            None => audio_duration(track, data),
+        };
+        let Some(length) = length.or(said).filter(|_| rate > 0) else {
+            return Some((said, (0, 0)));
+        };
+        let holds = audio::count(length, rate);
+        let rounded = audio::count(pts, rate);
+        let from = self.next.filter(|next| (next - rounded).abs() <= i64::from(rate / 500)).unwrap_or(rounded);
+        self.next = Some(from + holds);
+        let past = self.end.map_or(0, |end| from + holds - audio::count(end, rate));
+        let last = past.max(audio::count(padding, rate)).clamp(0, holds);
+        let first = (-from).clamp(0, holds - last);
+        if last == holds && holds > 0 {
+            return None;
+        }
+        let duration = audio::samples((holds - last) as u64, rate);
+        Some((Some(duration), (first as u32, last as u32)))
     }
 
     /// Big-endian PCM, made little-endian.
@@ -180,7 +237,7 @@ impl Stream {
         let own = self.picture.as_ref();
         (video.width, video.height) = own.map_or((said.width, said.height), |p| (p.width, p.height));
         video.par = said.par.or(own.and_then(|p| p.par)).unwrap_or((1, 1));
-        video.fps = said.fps.or(own.and_then(|p| p.fps).filter(|rate| plausible(*rate))).or(video.fps);
+        video.fps = said.fps.or(own.and_then(|p| p.fps).and_then(plausible)).or(video.fps);
         video.interlaced = said.interlaced.unwrap_or(own.is_some_and(|p| p.interlaced));
         video.bit_depth = own.map(|p| p.bit_depth).or(said.bit_depth).unwrap_or(8);
         video.profile = own.and_then(|p| p.profile).or(said.profile);
@@ -262,8 +319,10 @@ impl Stream {
                         let learned = picture::learn(video.codec, sample);
                         if learned.picture.is_some() {
                             self.picture = learned.picture;
-                            // Sets the stream repeats only in part leave the container's whole.
-                            if video.header.is_empty() || learned.complete {
+                            // Sets the stream repeats only in part leave the container's whole, and
+                            // so do those that were just put there.
+                            let own = learned.complete && memmem::find(sample, &video.header).is_none();
+                            if video.header.is_empty() || own {
                                 video.header.clone_from(&learned.header);
                                 if let Making::Units(units) = &mut self.making {
                                     units.header = learned.header;
@@ -342,8 +401,9 @@ fn headers_end(sample: &[u8], belongs: impl Fn(u8) -> bool, first: u8) -> Option
 }
 
 /// A frame rate a header may say without being asked twice: some name the clock instead.
-fn plausible((frames, seconds): (u32, u32)) -> bool {
-    (5.0..=300.0).contains(&(f64::from(frames) / f64::from(seconds)))
+fn plausible((frames, seconds): (u32, u32)) -> Option<(u32, u32)> {
+    let rate = f64::from(frames) / f64::from(seconds);
+    if (5.0..=300.0).contains(&rate) { frame_rate(1.0 / rate) } else { None }
 }
 
 /// Where AV1's sequence header goes in a keyframe: after its delimiter. None when it has its own.
@@ -398,19 +458,12 @@ pub(crate) fn audio_duration(track: &AudioTrack, sample: &[u8]) -> Option<Ticks>
             let frame = (track.channels * track.bits.div_ceil(8)).max(1);
             audio::samples(sample.len() as u64 / u64::from(frame), track.sample_rate)
         }
-        AudioCodec::Flac => {
-            // A frame of a fixed size, as STREAMINFO says when it is.
-            let info = track.header.get(8..12)?;
-            let (least, most) = (u16::from_be_bytes([info[0], info[1]]), u16::from_be_bytes([info[2], info[3]]));
-            if least != most {
-                return None;
-            }
-            audio::samples(u64::from(least), track.sample_rate)
-        }
+        AudioCodec::Flac => audio::samples(u64::from(audio::flac_frame(sample)?.0), track.sample_rate),
         AudioCodec::Alac => {
-            let cookie = track.header.get(track.header.len().checked_sub(24)?..)?;
-            audio::samples(u64::from(crate::bits::be32(cookie, 0)?), track.sample_rate)
+            let samples = audio::alac_short(sample).or_else(|| crate::bits::be32(&track.header, 0))?;
+            audio::samples(u64::from(samples), track.sample_rate)
         }
+        // Takes the packet before as well.
         AudioCodec::Vorbis => return None,
     };
     (1..10 * SECOND).contains(&ticks).then_some(ticks)

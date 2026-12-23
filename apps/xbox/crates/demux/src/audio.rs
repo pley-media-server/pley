@@ -28,6 +28,12 @@ pub(crate) fn samples(n: u64, rate: u32) -> Ticks {
     if rate == 0 { 0 } else { (u128::from(n) * SECOND as u128 / u128::from(rate)) as Ticks }
 }
 
+/// How many samples a time holds, to the nearest.
+pub(crate) fn count(ticks: Ticks, rate: u32) -> i64 {
+    let doubled = 2 * i128::from(ticks) * i128::from(rate) + i128::from(SECOND);
+    doubled.div_euclid(2 * i128::from(SECOND)) as i64
+}
+
 const AAC_RATES: [u32; 13] =
     [96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000, 7_350];
 
@@ -657,12 +663,159 @@ pub(crate) fn flac_info(info: &[u8]) -> Option<(u32, u32, u32, u64)> {
     (rate > 0).then_some((rate, channels, bits, total))
 }
 
+/// FLAC's header for its decoder, from the metadata that follows `fLaC`: STREAMINFO alone, since
+/// pictures and tags are no matter for one.
+pub(crate) fn flac_header(metadata: &[u8]) -> Option<Vec<u8>> {
+    let info = metadata.get(..38).filter(|m| m[0] & 0x7F == 0 && m[1..4] == [0, 0, 34])?;
+    let mut header = b"fLaC".to_vec();
+    header.extend_from_slice(info);
+    header[4] |= 0x80;
+    Some(header)
+}
+
+/// ALAC's magic cookie, with or without the header QuickTime puts before it.
+pub(crate) fn alac_cookie(data: &[u8]) -> Option<&[u8]> {
+    let data = if data.get(4..8) == Some(b"alac") { data.get(12..)? } else { data };
+    // Four bytes of version and flags, when the box is kept whole.
+    let data = if data.len() == 28 { &data[4..] } else { data };
+    data.get(..24).filter(|cookie| cookie[9] > 0)
+}
+
 /// What Vorbis' first header says: channels and rate.
 pub(crate) fn vorbis_info(header: &[u8]) -> Option<(u32, u32)> {
     let rest = header.strip_prefix(b"\x01vorbis")?;
     let channels = u32::from(*rest.get(4)?);
     let rate = le32(rest, 5)?;
     (rate > 0 && channels > 0).then_some((channels, rate))
+}
+
+/// How long Vorbis' packets last, which takes their blocks' sizes from the headers and the
+/// packet before.
+pub(crate) struct Vorbis {
+    /// A short block's samples, and a long one's.
+    blocks: [u32; 2],
+    /// Whether each mode is of long blocks, and how many bits name one.
+    long: Vec<bool>,
+    bits: u32,
+    before: Option<u32>,
+}
+
+impl Vorbis {
+    /// From the three headers in Xiph lacing.
+    pub fn new(headers: &[u8]) -> Option<Vorbis> {
+        let (&count, mut at) = (headers.first()?, 1);
+        let mut size = || {
+            let mut size = 0;
+            loop {
+                let byte = *headers.get(at)?;
+                at += 1;
+                size += usize::from(byte);
+                if byte < 255 {
+                    return Some(size);
+                }
+            }
+        };
+        let (first, second) = (size()?, size()?);
+        let sizes = *headers.get(at + 28)?;
+        let blocks = [1 << (sizes & 15), 1 << (sizes >> 4)];
+        let long = vorbis_modes(headers.get(at + first + second..)?)?;
+        let bits = (long.len() - 1).checked_ilog2().map_or(0, |n| n + 1);
+        (count == 2).then_some(Vorbis { blocks, long, bits, before: None })
+    }
+
+    /// The samples a packet adds. The first one after a gap only prepares the next, and counts as
+    /// if one of its size came before.
+    pub fn samples(&mut self, packet: &[u8]) -> Option<u32> {
+        let first = *packet.first().filter(|b| *b & 1 == 0)?;
+        let mode = usize::from(first >> 1 & ((1u16 << self.bits) - 1) as u8);
+        let block = self.blocks[usize::from(*self.long.get(mode)?)];
+        Some((self.before.replace(block).unwrap_or(block) + block) / 4)
+    }
+
+    pub fn after_gap(&mut self) {
+        self.before = None;
+    }
+}
+
+/// Which modes of Vorbis' third header are of long blocks. They come last in it, after tables
+/// that take a decoder to read past: they are read from the end, where a mode is known by the
+/// zeros it holds, and their beginning by their count.
+fn vorbis_modes(setup: &[u8]) -> Option<Vec<bool>> {
+    const MODE: usize = 1 + 16 + 16 + 8;
+    let last = setup.iter().rposition(|b| *b != 0)?;
+    let field = |at: usize, bits: usize| {
+        (0..bits).fold(0u32, |n, bit| n | u32::from(setup[(at + bit) / 8] >> ((at + bit) % 8) & 1) << bit)
+    };
+    // After the last mode there is one bit set, and nothing.
+    let end = last * 8 + 7 - setup[last].leading_zeros() as usize;
+    let mut found = None;
+    for count in 1..=64 {
+        let Some(at) = end.checked_sub(count * MODE).filter(|at| *at >= 6) else { break };
+        if field(at + 1, 32) != 0 || field(at + 33, 8) > 63 {
+            break;
+        }
+        if field(at - 6, 6) as usize + 1 == count {
+            found = Some((0..count).map(|n| field(at + n * MODE, 1) == 1).collect());
+        }
+    }
+    found
+}
+
+/// The size of a FLAC frame's blocks in samples, its number (of the frame when all are as large,
+/// else of its first sample) and its header's length; none for what isn't the start of one.
+pub(crate) fn flac_frame(data: &[u8]) -> Option<(u32, u64, usize)> {
+    if data.len() < 6 || data[0] != 0xFF || data[1] & 0xFE != 0xF8 || data[3] & 1 != 0 || data[3] >> 4 > 10 {
+        return None;
+    }
+    let (block, rate) = (data[2] >> 4, data[2] & 15);
+    if block == 0 || rate == 15 {
+        return None;
+    }
+    // The number, written as UTF-8 writes characters, up to 36 bits.
+    let more = match data[4].leading_ones() as usize {
+        0 => 0,
+        n @ 2..=7 => n - 1,
+        _ => return None,
+    };
+    let mut number = u64::from(data[4]) & (0x7F >> if more == 0 { 0 } else { more + 1 });
+    for byte in data.get(5..5 + more)? {
+        number = number << 6 | u64::from(byte & 0x3F);
+    }
+    let mut at = 5 + more;
+    let samples = match block {
+        1 => 192,
+        2..=5 => 144 << block,
+        6 => u32::from(*data.get(at)?) + 1,
+        7 => u32::from(u16::from_be_bytes([*data.get(at)?, *data.get(at + 1)?])) + 1,
+        n => 1 << n,
+    };
+    at += match block {
+        6 => 1,
+        7 => 2,
+        _ => 0,
+    };
+    at += match rate {
+        12 => 1,
+        13 | 14 => 2,
+        _ => 0,
+    };
+    let mut check = 0u8;
+    for byte in data.get(..at)? {
+        check ^= byte;
+        for _ in 0..8 {
+            check = check << 1 ^ if check & 0x80 != 0 { 7 } else { 0 };
+        }
+    }
+    (*data.get(at)? == check).then_some((samples, number, at + 1))
+}
+
+/// The samples of an ALAC frame that isn't of the usual size.
+pub(crate) fn alac_short(frame: &[u8]) -> Option<u32> {
+    let mut b = Bits::new(frame);
+    b.skip(3 + 4 + 12)?;
+    let sized = b.flag()?;
+    b.skip(3)?;
+    if sized { b.read(32) } else { None }
 }
 
 /// Puts AC-3 frames that belong together in one sample: an independent E-AC-3 substream with

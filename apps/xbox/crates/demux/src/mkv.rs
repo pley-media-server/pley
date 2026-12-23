@@ -25,6 +25,7 @@ mod id {
     pub const BLOCK_GROUP: u32 = 0xA0;
     pub const BLOCK: u32 = 0xA1;
     pub const BLOCK_DURATION: u32 = 0x9B;
+    pub const PADDING: u32 = 0x75A2;
     pub const REFERENCE: u32 = 0xFB;
     pub const CRC: u32 = 0xBF;
 }
@@ -76,6 +77,11 @@ fn children(mut data: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
 
 fn uint(body: &[u8]) -> u64 {
     body.iter().take(8).fold(0, |n, b| n << 8 | u64::from(*b))
+}
+
+fn signed(body: &[u8]) -> i64 {
+    let unused = 64 - 8 * body.len().min(8) as u32;
+    if body.is_empty() { 0 } else { (uint(body) << unused) as i64 >> unused }
 }
 
 fn float(body: &[u8]) -> f64 {
@@ -407,7 +413,7 @@ impl Mkv {
             }
             (id::SIMPLE_BLOCK, Some(_)) => {
                 if let Some(block) = self.frames(tracks, size, true)? {
-                    self.give(tracks, block, None);
+                    self.give(tracks, block, None, 0);
                 }
             }
             (id::BLOCK_GROUP, Some(_)) => self.group(tracks, to)?,
@@ -419,7 +425,7 @@ impl Mkv {
     /// A block with what is said beside it. That may come after it, whether it is a keyframe too.
     fn group(&mut self, tracks: &mut Tracks, to: u64) -> Result<()> {
         let mut block = None;
-        let (mut duration, mut keyframe) = (None, true);
+        let (mut duration, mut padding, mut keyframe) = (None, 0, true);
         while self.reader.position() < to {
             let at = self.reader.position();
             let Some((id, len, Some(size))) = element(self.reader.peek(12)?) else {
@@ -438,6 +444,7 @@ impl Mkv {
                     };
                     block = Some(read);
                 }
+                id::PADDING => padding = signed(&self.reader.read(size, 8)?),
                 id::BLOCK_DURATION => duration = Some(uint(&self.reader.read(size, 8)?)),
                 id::REFERENCE => {
                     keyframe = false;
@@ -449,23 +456,34 @@ impl Mkv {
         if let Some(mut block) = block {
             block.keyframe = keyframe;
             let duration = duration.map(|d| self.ticks(d.min(i64::MAX as u64 / 4) as i64));
-            self.give(tracks, block, duration);
+            self.give(tracks, block, duration, padding);
         }
         Ok(())
     }
 
-    fn give(&mut self, tracks: &mut Tracks, block: Block, duration: Option<Ticks>) {
+    /// Passes on a block's frames; `padding` is how much of the last one's end is none of the
+    /// sound, in nanoseconds.
+    fn give(&mut self, tracks: &mut Tracks, block: Block, duration: Option<Ticks>, padding: i64) {
         let lane = &self.lanes[block.lane];
         let (index, delay) = (lane.index, lane.delay);
         let count = block.frames.len() as Ticks;
         let mut pts = self.ticks(block.time) - delay;
         let whole = duration.filter(|d| *d > 0).map(|d| d / count.max(1)).or(lane.frame);
-        for data in block.frames {
+        let last = block.frames.len() - 1;
+        for (n, data) in block.frames.into_iter().enumerate() {
+            if n == last {
+                tracks.streams[index].padding = padding / 100;
+            }
             let mut each = whole;
-            if each.is_none()
-                && let Track::Audio(track) = &tracks.streams[index].track
+            if let Track::Audio(track) = &tracks.streams[index].track
+                && let Some(holds) = crate::track::audio_duration(track, &data)
             {
-                each = crate::track::audio_duration(track, &data);
+                // A last block said to last less than it holds: the rest is padding.
+                let short = duration.filter(|said| last == 0 && padding == 0 && holds - said > SECOND / 1000);
+                if let Some(said) = short {
+                    tracks.streams[index].padding = holds - said;
+                }
+                each = Some(holds);
             }
             tracks.packet(index, pts, None, each, block.keyframe, data);
             pts += each.unwrap_or(0);
@@ -710,13 +728,19 @@ struct Entry {
 
 impl Entry {
     fn read(body: &[u8]) -> Entry {
-        let mut entry =
-            Entry { default: true, packing: Some(Packing::None), rate: 8000.0, channels: 1, ..Entry::default() };
+        let mut entry = Entry {
+            kind: u64::MAX,
+            default: true,
+            packing: Some(Packing::None),
+            rate: 8000.0,
+            channels: 1,
+            ..Entry::default()
+        };
         let mut tag = None;
         for (id, body) in children(body) {
             match id {
                 0xD7 => entry.number = uint(body),
-                0x83 => entry.kind = uint(body),
+                0x83 if entry.kind == u64::MAX => entry.kind = uint(body),
                 0x86 => entry.codec = text(body),
                 0x63A2 => entry.private = body.to_vec(),
                 0x88 => entry.default = uint(body) != 0,
@@ -731,7 +755,12 @@ impl Entry {
                     let find = |wanted| children(body).find(|(id, _)| *id == wanted).map(|(_, body)| body);
                     let kind = find(0x41E7).map(|b| (uint(b) as u32).to_be_bytes());
                     if kind.is_some_and(|kind| dovi::is_record(&kind)) {
-                        entry.dovi = find(0x41ED).and_then(dovi::record).or(entry.dovi);
+                        match find(0x41ED).and_then(dovi::record) {
+                            Some((record, true)) => entry.dovi = Some(record),
+                            // Another track's enhancement layer, which nothing here decodes.
+                            Some((_, false)) => entry.kind = 0,
+                            None => {}
+                        }
                     }
                 }
                 0xE0 => entry.read_video(body),
@@ -924,8 +953,7 @@ impl Entry {
                 (track.sample_rate, track.channels) = (said.sample_rate, said.channels);
             }
             AudioCodec::Flac => {
-                // The rest of the metadata, pictures and tags, is no matter for a decoder.
-                track.header = private.get(..42).filter(|h| h.starts_with(b"fLaC"))?.to_vec();
+                track.header = audio::flac_header(private.strip_prefix(b"fLaC")?)?;
                 let (rate, channels, bits, _) = audio::flac_info(&track.header[8..])?;
                 (track.sample_rate, track.channels, track.bits) = (rate, channels, bits);
             }
@@ -940,8 +968,8 @@ impl Entry {
                 (track.sample_rate, track.channels) = (rate, channels);
             }
             AudioCodec::Alac => {
-                track.header = private.to_vec();
-                let cookie = private.get(private.len().checked_sub(24)?..)?;
+                let cookie = audio::alac_cookie(private)?;
+                track.header = cookie.to_vec();
                 (track.bits, track.channels) = (u32::from(cookie[5]), u32::from(cookie[9]));
                 track.sample_rate = bits::be32(cookie, 20)?;
             }

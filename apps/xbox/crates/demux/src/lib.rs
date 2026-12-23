@@ -12,6 +12,7 @@ mod codecs;
 mod dovi;
 mod hevc;
 mod mkv;
+mod mp4;
 mod nal;
 mod picture;
 mod reading;
@@ -214,6 +215,9 @@ pub struct VideoTrack {
     pub hdr10: Option<Hdr10>,
     pub hdr10plus: bool,
     pub dovi: Option<Dovi>,
+    /// How far the picture is to be turned clockwise to stand upright: 0, 90, 180 or 270 degrees
+    /// (a phone's videos).
+    pub rotation: u16,
     /// What the decoder needs before the first sample: H.264's and HEVC's parameter sets with
     /// start codes, MPEG-2's sequence header, VC-1's sequence and entry point headers…
     pub header: Vec<u8>,
@@ -270,6 +274,10 @@ pub struct Sample {
     pub keyframe: bool,
     /// The first after a gap: the decoder's state doesn't carry over.
     pub discontinuity: bool,
+    /// How much of the sound it decodes to isn't to be heard, at its start (an encoder's priming,
+    /// and whatever else lies before 0) and at its end (padding), in samples of each channel at
+    /// the track's rate. Songs follow each other without a gap when just this is left out.
+    pub trim: (u32, u32),
     pub data: Vec<u8>,
 }
 
@@ -310,6 +318,13 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
             if head.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
                 let (mkv, tracks) = mkv::Mkv::open(reader, options.dovi7_to_81)?;
                 return Ok(Box::new(Reading::open(mkv, tracks, options.start)?));
+            }
+            if head
+                .get(4..8)
+                .is_some_and(|name| matches!(name, b"ftyp" | b"moov" | b"mdat" | b"wide" | b"free" | b"skip"))
+            {
+                let (mp4, tracks) = mp4::Mp4::open(reader, options.dovi7_to_81)?;
+                return Ok(Box::new(Reading::open(mp4, tracks, options.start)?));
             }
             Err(Error::Unsupported("no container known here".into()))
         }
