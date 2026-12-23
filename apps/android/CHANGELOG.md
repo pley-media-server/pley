@@ -33,6 +33,8 @@ On Android TV:
 
 On phones and tablets:
 - A video no longer starts playing when you turn the screen off as it opens.
+- Playing something while another video is in picture in picture opens the new
+  one, instead of the old one's last picture.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
