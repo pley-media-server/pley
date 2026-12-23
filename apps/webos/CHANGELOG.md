@@ -19,9 +19,13 @@ describes how they are made.
 - Repeat in Now Playing: the queue, the track, or off.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and
   films play from there, resuming where you stopped.
+- A show whose seasons have posters of their own shows them as a row of
+  posters. OK on one goes down into its episodes, and holding OK opens the
+  season's actions.
 
 ### Changed
 
+- Moving along a show's seasons shows each one's episodes sooner.
 - A show with more than 12 seasons lists them newest first, Specials last.
 - A show you haven't started, or have watched to its end, opens on the first
   season listed.

@@ -1279,6 +1279,24 @@ impl<'a> Ui<'a> {
         r
     }
 
+    /// Whether focus has rested for `seconds`, less than the 400 ms of [`Ui::rested`], for what
+    /// shows at once when it does: a season whose episodes were asked for ahead. Never while a key
+    /// is held. A frame is drawn when it becomes true.
+    pub fn rested_for(&mut self, seconds: f64) -> bool {
+        match self.st.gate.rests_in(seconds, self.st.time) {
+            Some(left) if left <= 0.0 => true,
+            Some(left) => {
+                self.repaint_after(left);
+                false
+            }
+            // The key-up brings the next frame, or the gate itself should it be lost.
+            None => {
+                self.want_gate = true;
+                false
+            }
+        }
+    }
+
     /// Where the pointer is on screen while it shows.
     pub fn pointer(&self) -> Option<Point> {
         self.st.pointer.filter(|_| self.st.pointer_visible)

@@ -238,6 +238,15 @@ impl KeyGate {
         !self.holding && now - self.last_move >= KeyGate::REST - KeyGate::EPS
     }
 
+    /// How long until focus has rested for `seconds` at `now`: a shorter rest than
+    /// [`KeyGate::REST`], for what is ready to show. `Some(0.0)` once it has, `None` while a key is
+    /// held.
+    pub fn rests_in(&mut self, seconds: f64, now: f64) -> Option<f64> {
+        self.expire(now);
+        let left = self.last_move + seconds - now;
+        (!self.holding).then_some(if left > KeyGate::EPS { left } else { 0.0 })
+    }
+
     /// When the gate's answer next changes by itself: while a key is down, its hold beginning,
     /// its next move or its key-up counting as lost; else focus resting; `None` once it has
     /// rested.
@@ -441,6 +450,23 @@ mod tests {
         g.moved(3.0);
         assert!(!g.rested(3.3));
         assert!(g.rested(3.4));
+    }
+
+    #[test]
+    fn a_shorter_rest_comes_sooner_and_never_under_a_held_key() {
+        let mut g = KeyGate::new();
+        assert_eq!(g.rests_in(0.15, 0.0), Some(0.0));
+        g.admit(Key::Right, true, 1.0);
+        g.admit(Key::Right, false, 1.05);
+        assert!((g.rests_in(0.15, 1.1).unwrap() - 0.1).abs() < 1e-9);
+        assert_eq!(g.rests_in(0.15, 1.2), Some(0.0));
+        assert!(!g.rested(1.2));
+        g.admit(Key::Right, true, 2.0);
+        g.tick(2.4);
+        g.admit(Key::Right, true, 2.45);
+        assert_eq!(g.rests_in(0.15, 2.7), None);
+        g.admit(Key::Right, false, 2.7);
+        assert!((g.rests_in(0.15, 2.7).unwrap() - 0.15).abs() < 1e-9);
     }
 
     #[test]
