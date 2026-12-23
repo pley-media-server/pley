@@ -7,8 +7,8 @@ mod screens;
 mod shims;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use pley_base::Product;
 use pley_core::addresses::origin;
@@ -22,7 +22,7 @@ use pley_host::run::{self, Start};
 use pley_host::{App, logger};
 use pley_i18n::t;
 use pley_uwp::{DataProtection, FirstFrame, XboxDevice, XboxWindow};
-use windows::ApplicationModel::Activation::IActivatedEventArgs;
+use windows::ApplicationModel::Activation::{IActivatedEventArgs, IFileActivatedEventArgs};
 use windows::ApplicationModel::Core::{
     CoreApplication, CoreApplicationView, IFrameworkView, IFrameworkView_Impl, IFrameworkViewSource,
     IFrameworkViewSource_Impl,
@@ -33,7 +33,7 @@ use windows::System::UserProfile::GlobalizationPreferences;
 use windows::UI::Core::{CoreProcessEventsOption, CoreWindow};
 use windows::UI::Popups::MessageDialog;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
-use windows::core::{HSTRING, Ref, Result, implement};
+use windows::core::{HSTRING, Interface, Ref, Result, implement};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -58,7 +58,7 @@ struct Source {
 
 impl IFrameworkViewSource_Impl for Source_Impl {
     fn CreateView(&self) -> Result<IFrameworkView> {
-        Ok(View { started: self.started, first_frame: FirstFrame::default() }.into())
+        Ok(View { started: self.started, first_frame: FirstFrame::default(), files: Files::default() }.into())
     }
 }
 
@@ -67,13 +67,56 @@ impl IFrameworkViewSource_Impl for Source_Impl {
 struct View {
     started: f64,
     first_frame: FirstFrame,
+    files: Files,
+}
+
+/// The files the app is asked to open: what the system asks before there is a window waits for it.
+#[derive(Clone, Default)]
+struct Files(Arc<Mutex<Asked>>);
+
+#[derive(Default)]
+struct Asked {
+    waits: Option<PathBuf>,
+    open: Option<Box<dyn Fn(PathBuf) + Send>>,
+}
+
+impl Files {
+    fn asked(&self) -> MutexGuard<'_, Asked> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn open(&self, file: PathBuf) {
+        let mut asked = self.asked();
+        match &asked.open {
+            Some(open) => open(file),
+            None => asked.waits = Some(file),
+        }
+    }
+
+    fn open_with(&self, open: impl Fn(PathBuf) + Send + 'static) {
+        let mut asked = self.asked();
+        if let Some(file) = asked.waits.take() {
+            open(file);
+        }
+        asked.open = Some(Box::new(open));
+    }
+}
+
+/// The file the app is started with, one of the types its manifest names.
+fn opened_file(args: &IActivatedEventArgs) -> Option<PathBuf> {
+    let files = args.cast::<IFileActivatedEventArgs>().ok()?.Files().ok()?;
+    let path = files.GetAt(0).and_then(|file| file.Path()).ok()?;
+    (!path.is_empty()).then(|| PathBuf::from(path.to_os_string()))
 }
 
 impl IFrameworkView_Impl for View_Impl {
     fn Initialize(&self, view: Ref<CoreApplicationView>) -> Result<()> {
-        // Opened again while it runs. At its start the window shows with its first frame.
-        let first_frame = self.first_frame.clone();
-        let activated = TypedEventHandler::<CoreApplicationView, IActivatedEventArgs>::new(move |_, _| {
+        // At its start, or opened again while it runs. The window shows with its first frame.
+        let (first_frame, files) = (self.first_frame.clone(), self.files.clone());
+        let activated = TypedEventHandler::<CoreApplicationView, IActivatedEventArgs>::new(move |_, args| {
+            if let Some(file) = args.as_ref().and_then(opened_file) {
+                files.open(file);
+            }
             if first_frame.drawn() { CoreWindow::GetForCurrentThread()?.Activate() } else { Ok(()) }
         });
         view.ok()?.Activated(&activated)?;
@@ -89,7 +132,7 @@ impl IFrameworkView_Impl for View_Impl {
     }
 
     fn Run(&self) -> Result<()> {
-        if let Err(e) = start(self.started, self.first_frame.clone()) {
+        if let Err(e) = start(self.started, self.first_frame.clone(), &self.files) {
             log::error!("{e}");
             return say_it_failed().inspect_err(|e| log::error!("nor does the app say so: {e}"));
         }
@@ -102,9 +145,10 @@ impl IFrameworkView_Impl for View_Impl {
 }
 
 /// Runs the app in this thread's window until it is left.
-fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), String> {
+fn start(started: f64, first_frame: FirstFrame, files: &Files) -> std::result::Result<(), String> {
     let window = XboxWindow::new(first_frame).map_err(|e| format!("no window: {e}"))?;
     log::debug!("window ready");
+    files.open_with(window.opener());
     let surface = window.surface();
     let gpu = move || D3dGpu::new(surface.now()).map(|gpu| Box::new(gpu) as Box<dyn Gpu>);
     let console = XboxDevice::new(VERSION, &window).map_err(|e| format!("no device: {e}"))?;

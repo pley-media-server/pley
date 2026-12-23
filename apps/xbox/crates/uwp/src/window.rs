@@ -4,6 +4,7 @@
 //! from, which is how an Xbox app is left. [`BackLeaves`] says when.
 
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
@@ -249,6 +250,15 @@ impl XboxWindow {
     /// Calls `finish` before the system freezes the app, with the time it may take.
     pub fn on_suspend(&self, finish: impl Fn(Duration) + Send + Sync + 'static) {
         self.inbox.finish.lock().unwrap_or_else(PoisonError::into_inner).push(Box::new(finish));
+    }
+
+    /// The way to have the app play a file opened from outside it.
+    pub fn opener(&self) -> impl Fn(PathBuf) + Send + 'static {
+        let (inbox, waker) = (self.inbox.clone(), self.waker.clone());
+        move |path| {
+            inbox.push(PlatformEvent::Open(path));
+            waker.wake();
+        }
     }
 
     pub fn keys(&self) -> Keys {

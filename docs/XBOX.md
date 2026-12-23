@@ -270,7 +270,8 @@ Everything else is in `../webos/crates` ([the list](LG.md#how-it-works)).
 
 The types are those the USB drive's page lists, and the subtitle files beside
 them. Naming them also makes Windows offer Pley to open such a file from
-another app: Pley then starts as usual and doesn't open the file.
+another app: a video on the USB drive then plays, once it is known who is
+watching, and a subtitle file only starts Pley.
 
 It runs on consoles from system version 10.0.19041 and names the ten
 languages of `../webos/crates/i18n/locales`. The pictures in
@@ -405,9 +406,9 @@ for it when there is none.
   one aren't listed. A folder whose name ends in a dot can't be opened: the
   functions Windows has for apps drop the dot.
 - **No channel numbers to press:** a controller has no digits.
-- **No subtitle upload or delete**, as on LG.
 - **No Continue Watching on the console's Home:** an app has only its icon
   there.
+- **No subtitle upload or delete**, as on LG.
 
 ## References
 
