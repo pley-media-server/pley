@@ -304,7 +304,17 @@ With Reduce motion only the dashes turn them. The top rated titles are asked
 of the libraries only while the banner features titles
 (`crates/screens/home/src/banner.rs`).
 
-### A show's page
+### A title's page
+
+What follows the buttons shows whole above the screen's bottom edge with
+the page at rest: a show's season posters with their names and episode
+counts, the episodes with their titles, or a movie's first row with its
+names. For that the room under the buttons closes up, by 28 dp at the most;
+then the description gives up its third line; then the line of who made it
+goes, before the description's second. Where Cast & Crew follows the
+buttons, that line is left to it.
+
+A show's page and its episodes':
 
 - **Seasons with posters of their own** are a row of posters, each with its
   name and episode count; a season without one has the show's. When none

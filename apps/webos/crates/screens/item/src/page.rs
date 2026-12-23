@@ -14,6 +14,7 @@ use pley_core::model::{
 };
 use pley_core::requests::may_ask;
 use pley_i18n::t;
+use pley_ui::theme;
 
 use crate::words::{self, join, medium_date, year_range};
 
@@ -482,6 +483,45 @@ pub fn season_order(seasons: &[ItemSummary]) -> Vec<&ItemSummary> {
     listed
 }
 
+/// The most what follows a title's buttons comes nearer them ([`HeroFit::closer`]): the room for a
+/// round button's label and 8 dp stay between them (`CloserMost`).
+const CLOSER_MOST: f32 = theme::ROW_GAP;
+/// A caption of the hero (time left, genres, credits) with the gap over it (`CaptionRoom`).
+pub const CAPTION_ROOM: f32 = 25.0;
+
+/// How the hero makes room for what follows its buttons (`HeroFit`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeroFit {
+    /// The summary's lines.
+    pub lines: u16,
+    /// Whether the line of who made it and who is in it shows.
+    pub credits: bool,
+    /// How much nearer the buttons what follows comes.
+    pub closer: f32,
+}
+
+/// The fit of a summary of `wanted` lines and the credits line (with `credits`) in `room`, so that
+/// what follows the buttons shows whole above the screen's bottom edge (`fitIn`). Where they don't
+/// fit, the room under the buttons closes up first; then the summary gives up its third line; then
+/// the credits go, before its second; one line stays.
+pub fn hero_fit(room: f32, wanted: u16, credits: bool) -> HeroFit {
+    let needs = |lines: u16, credits: bool| {
+        theme::BODY_LARGE.line_height * f32::from(lines) + if credits { CAPTION_ROOM } else { 0.0 }
+    };
+    let fit = |lines: u16, credits: bool| {
+        let closer = (needs(lines, credits) - room).max(0.0);
+        (closer <= CLOSER_MOST).then_some(HeroFit { lines, credits, closer })
+    };
+    let first = |lines: u16| {
+        // The credits stay while the summary has two lines with them.
+        let with = (credits && (lines > 1 || wanted <= 1)).then(|| fit(lines, true)).flatten();
+        with.or_else(|| if !credits || lines <= 2 { fit(lines, false) } else { None })
+    };
+    let least = wanted.min(1);
+    // Nothing fits (a long title, a request, a time left): what follows is as near as it comes.
+    (least..=wanted).rev().find_map(first).unwrap_or(HeroFit { lines: least, credits: false, closer: CLOSER_MOST })
+}
+
 /// Whether a show's seasons are shown by their posters: some season has one of its own. The server
 /// gives a season without one its show's poster, the same address for each, so the seasons'
 /// addresses all match (or are all missing) only when none has its own (`seasonPosters`).
@@ -896,6 +936,46 @@ mod tests {
         assert_eq!(order(&show(13)), (1..=13).rev().chain([0]).collect::<Vec<_>>());
         assert_eq!(order(&show(13)[1..]), (1..=13).rev().collect::<Vec<_>>());
         assert_eq!(order(&[]), Vec::<i64>::new());
+    }
+
+    fn fit(room: f32, wanted: u16, credits: bool) -> (u16, bool, f32) {
+        let f = hero_fit(room, wanted, credits);
+        (f.lines, f.credits, f.closer)
+    }
+
+    #[test]
+    fn with_room_the_hero_gives_nothing_up() {
+        assert_eq!(CAPTION_ROOM, 8.0 + theme::CAPTION.line_height);
+        assert_eq!(fit(91.0, 3, true), (3, true, 0.0));
+        assert_eq!(fit(66.0, 3, false), (3, false, 0.0));
+    }
+
+    #[test]
+    fn the_room_under_the_buttons_closes_up_before_a_line_goes() {
+        assert_eq!(fit(80.0, 3, true), (3, true, 11.0));
+        assert_eq!(fit(63.0, 3, true), (3, true, 28.0));
+    }
+
+    #[test]
+    fn the_third_line_goes_before_the_credits_and_the_credits_before_the_second() {
+        assert_eq!(fit(60.0, 3, true), (2, true, 9.0));
+        assert_eq!(fit(40.0, 3, true), (2, false, 4.0));
+        assert_eq!(fit(10.0, 3, true), (1, false, 12.0));
+        assert_eq!(fit(30.0, 3, false), (2, false, 14.0));
+    }
+
+    #[test]
+    fn a_short_summary_asks_for_no_more_than_its_lines() {
+        assert_eq!(fit(47.0, 1, true), (1, true, 0.0));
+        assert_eq!(fit(10.0, 1, true), (1, false, 12.0));
+        assert_eq!(fit(20.0, 0, true), (0, true, 5.0));
+        assert_eq!(fit(-10.0, 0, true), (0, false, 10.0));
+    }
+
+    #[test]
+    fn where_nothing_fits_one_line_stays_and_what_follows_is_as_near_as_it_comes() {
+        assert_eq!(fit(-20.0, 3, true), (1, false, 28.0));
+        assert_eq!(fit(-40.0, 0, true), (0, false, 28.0));
     }
 
     #[test]

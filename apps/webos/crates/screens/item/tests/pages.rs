@@ -8,6 +8,7 @@ use pley_base::{Cmd, Key};
 use pley_core::model::{DynamicRange, ItemDetail, ItemKind, MediaFile, MediaStream, StreamKind, TitleKind};
 use pley_core::store::snapshot_keys;
 use pley_fixtures::{ids, request_titles};
+use pley_kit::TileKind;
 use pley_shell::{AppCx, PlayRequest, Requests, Route};
 use pley_ui::Id;
 
@@ -404,6 +405,32 @@ fn a_show_of_many_seasons_lists_the_newest_first_and_opens_on_it() {
     assert_eq!(app.focused(), Some(tab(&app, 0)));
     app.press(Key::Right);
     assert_eq!(app.focused(), Some(tab(&app, 0)));
+}
+
+#[test]
+fn what_follows_the_buttons_shows_whole_with_the_page_at_rest() {
+    let mut app = TestApp::start();
+    let ends = |a: &TestApp, tile: Id, kind: TileKind| a.rect(tile).map(|r| r.y + kind.row_height(false));
+    let whole = |end: Option<f32>| end.is_some_and(|y| y <= pley_ui::theme::CANVAS_H);
+    // A show's season posters with their names, its episodes under their tabs, and an episode's
+    // season.
+    open_long_show(&mut app, ids::LONG_SHOW);
+    let end = ends(&app, poster(&app, 14), TileKind::Poster);
+    assert!(whole(end), "the season posters end at {end:?}");
+    assert!(app.shows("Starring"));
+    for page in [ids::SHOW, ids::SHOW_S1E2] {
+        app.open(Route::Item { id: page });
+        let tile = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
+        assert!(app.until(|a| a.rect(tile).is_some()), "page {page}'s episodes never came");
+        app.advance(0.2);
+        let end = ends(&app, tile, TileKind::Episode);
+        assert!(whole(end), "page {page}'s episodes end at {end:?}");
+    }
+    // A movie's Cast & Crew, which names those the line over the buttons would.
+    open_movie(&mut app);
+    let end = app.text_y("Cast & Crew").map(|y| y + TileKind::Person.row_height(true));
+    assert!(whole(end), "the cast ends at {end:?}");
+    assert!(!app.shows("Starring"), "the cast is named twice");
 }
 
 /// The poster of season `season` of the long show, and its episode `episode`'s tile.
