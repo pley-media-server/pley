@@ -8,15 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Added
-
-- Live TV has Recordings, above its categories, while there are some:
-  recorded shows and films play from there, resuming where you stopped.
-
 ### Changed
 
 - A movie plays the version that plays best on Kodi, of the cut you picked
   last in another app, else of its default version.
+
+## [0.1.23] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 
 ### Fixed
 
@@ -423,7 +425,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
