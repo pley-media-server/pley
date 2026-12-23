@@ -541,10 +541,11 @@ which plays stops once it has been through.
 What plays is kept on the TV, the queue when it changes and the place in
 it every 15 seconds and at each pause, seek and track, so music the TV
 ended with the app waits in Now Playing, paused where it was, at the next
-start; the remote's Play starts it from any page but a player's. It is kept for the profile that played it: another profile never
-gets it, it comes back only after "Who's watching?" and the PIN, signing
-out deletes it, and music that was stopped isn't kept. Of a long queue,
-500 tracks around the one playing are.
+start; the remote's Play starts it from any page but a player's. It is
+kept for the profile that played it: another profile never gets it, it
+comes back only after "Who's watching?" and the PIN, signing out deletes
+it, and music that was stopped isn't kept. Of a long queue, 500 tracks
+around the one playing are.
 
 ### Audiobooks
 
