@@ -10,7 +10,7 @@ Pley a besoin de votre propre serveur Pley. Le serveur est gratuit et fonctionne
 
 Pley lit les films, les séries et la musique de votre serveur Pley, chez vous ou ailleurs. Reprendre la lecture et Ma liste s’affichent en premier, puis vos bibliothèques, avec les affiches, les résumés et les images des épisodes.
 
-Vos fichiers sont lus tels quels dès que votre Xbox en est capable, et votre serveur convertit les autres. La 4K, le HDR10 et le Dolby Vision demandent une Xbox et une TV compatibles. Les vidéos HDR10+ sont lues en HDR10.
+Vos fichiers sont lus tels quels quand votre Xbox en est capable, et votre serveur convertit les autres. La 4K, le HDR10 et le Dolby Vision demandent une Xbox et une TV compatibles. Les vidéos HDR10+ sont lues en HDR10.
 
 Pour vous connecter, scannez le code affiché sur la TV avec votre téléphone, ou saisissez-le dans Pley sur votre téléphone ou votre ordinateur.
 
@@ -22,7 +22,7 @@ Pley est un logiciel libre sous licence GNU AGPL. Son code source est sur GitHub
 
 - Les films, séries, musiques et livres audio de votre propre serveur Pley
 - 4K, HDR10 et Dolby Vision sur les consoles et les TV compatibles
-- Des fichiers lus tels quels dès que votre Xbox en est capable
+- Des fichiers lus tels quels quand votre Xbox en est capable
 - Reprendre la lecture et Ma liste, les mêmes sur tous vos appareils
 - Passer l’intro, Passer le générique et À suivre
 - Des sous-titres à la taille, dans la police et à la position de votre choix
