@@ -13,11 +13,12 @@
 //! [`cast`]: crate::cast
 
 use pley_base::{ImageRequest, Key, Product, product};
-use pley_core::ApiError;
 use pley_core::model::{Library, LiveCategory, RequestSummary, ServerEvent};
 use pley_core::store::ThemePick;
+use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::{Dialog, DialogButton};
+use pley_player::music::{SavedMusic, saved_music};
 use pley_ui::theme::{self, Accent, Palette, Theme};
 use pley_ui::{Dir, Edge, Group, Id, InputEvent, PageMemory, Ui, UiState};
 
@@ -150,6 +151,9 @@ pub struct Shell {
     asked: bool,
     /// What a remote cast, while what it plays is found.
     casts: Casts,
+    /// The sign-in, as [`AppState::generation`] counts them, whose kept music was asked for, and what was kept.
+    music_asked: Option<u64>,
+    kept_music: Option<Promise<Option<SavedMusic>>>,
 }
 
 impl Shell {
@@ -178,6 +182,8 @@ impl Shell {
             entries_from: None,
             asked: false,
             casts: Casts::default(),
+            music_asked: None,
+            kept_music: None,
         }
     }
 
@@ -313,6 +319,7 @@ impl Shell {
             Some(CastNews::Found { from, found }) => self.play_cast(from.as_deref(), found, state, ui, now),
             None => {}
         }
+        self.bring_back_music(state, now);
         if let Some(mut music) = state.music.take() {
             self.music_due = music.tick(now);
             if state.music.is_none() {
@@ -325,6 +332,30 @@ impl Shell {
         }
         if !self.dimmed && self.chrome() != Chrome::Video && now >= self.last_input + DIM_AFTER {
             self.dimmed = true;
+        }
+    }
+
+    /// What music played as the app was last ended waits in the music player, paused where it was,
+    /// for the profile that played it: read once a page of the app shows, so never before "Who's
+    /// watching?" or a PIN is answered, and not when other music has started.
+    fn bring_back_music(&mut self, state: &mut AppState, now: f64) {
+        let sign_in = state.generation();
+        if self.music_asked != Some(sign_in) {
+            self.kept_music = None;
+            let entered = self.stack.first().is_some_and(|e| e.route.is_rail_page() && e.route != Route::Profiles);
+            let who = state.server().map(str::to_string).zip(state.profile());
+            let Some((server, profile)) = who.filter(|_| entered && state.signed_in()) else { return };
+            self.music_asked = Some(sign_in);
+            if self.registry.brings_back_music() && state.music.is_none() {
+                let snapshots = state.snapshots().clone();
+                self.kept_music = Some(state.tasks().spawn_store(move || saved_music(&snapshots, &server, profile)));
+            }
+        }
+        let Some(saved) = self.kept_music.as_mut().and_then(Promise::take) else { return };
+        self.kept_music = None;
+        if let Some(saved) = saved.filter(|_| state.music.is_none()) {
+            let mut cx = AppCx::new(state, &mut self.requests, now);
+            self.registry.cue_music(&mut cx, saved);
         }
     }
 
@@ -823,10 +854,11 @@ impl Shell {
     fn apply(&mut self, cmd: NavCommand, state: &mut AppState, ui: &mut UiState, now: f64) {
         let had_now_playing = self.has_now_playing();
         self.apply_to_stack(cmd, state, ui, now);
-        // Leaving Now Playing (Back, or another page chosen in the rail) stops the music; a page
-        // opened over it keeps it on the stack, and the music with it.
-        if had_now_playing && !self.has_now_playing() {
-            state.end_playback();
+        // On an LG TV, leaving Now Playing (Back, or another page chosen in the rail) stops the
+        // music; a page opened over it keeps it on the stack, and the music with it. On an Xbox it
+        // plays on, as on Android TV, with Now Playing in the rail to come back to.
+        if had_now_playing && !self.has_now_playing() && pley_base::product() == Product::Lg {
+            state.stop_playback();
         }
     }
 

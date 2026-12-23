@@ -16,6 +16,7 @@ describes how they are made.
 - Show frame rate, in Settings → Diagnostics.
 - Home banner, in Settings → Subtitles and display: what to watch next, as
   now, featured titles that take turns, or no banner.
+- Repeat in Now Playing: the queue, the track, or off.
 
 ### Changed
 
@@ -24,6 +25,11 @@ describes how they are made.
 - The Subtitles panel offers size, background, font and position only for
   text subtitles.
 - Skip Intro makes way for the chapters' cards.
+- Shuffle's button shows when it is on.
+- A track that can't be played says so for 5 seconds, then the next one
+  plays.
+- Music that was playing when the TV closed the app waits in Now Playing,
+  paused where it was.
 
 ## [0.1.27] - 2026-12-22
 

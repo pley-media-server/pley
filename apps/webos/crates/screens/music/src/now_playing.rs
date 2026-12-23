@@ -1,8 +1,11 @@
 //! Now Playing (`TvNowPlayingScreen.kt`; the TV app's `NowPlayingScreen`): the album art faint
 //! behind the page; the cover; the title, "Artist · Album" and a status line; the scrubber with
-//! its times; Shuffle, Previous, Play/Pause and Next; and the queue, "Up next".
+//! its times; Shuffle, Previous, Play/Pause, Next and Repeat; and the queue, "Up next". A book has
+//! the chapter playing for its title, and back 15 seconds, Previous, Play/Pause, Next, forward 30
+//! and Speed, as audiobook apps do.
 //! Focus starts on Play/Pause. The scrubber takes Left and Right (10 s) and OK (play or pause);
-//! the remote's media keys work anywhere on the page. The music plays on when the page is left.
+//! the remote's media keys work anywhere on the page. On an Xbox the music plays on when the page
+//! is left; on an LG TV it stops (the shell's `apply`).
 //! The shell dims the page after two minutes without a key, as Android's does.
 
 use std::hash::{Hash, Hasher};
@@ -12,6 +15,8 @@ use pley_core::format::format_clock;
 use pley_core::model::{ImageKind, ItemSummary};
 use pley_i18n::t;
 use pley_kit::{RoundButton, SCROLL, TrackLine, backdrop_px, look};
+use pley_player::music::Repeat;
+use pley_player::speed::speed_value;
 use pley_shell::{AppCx, Chrome, Screen};
 use pley_ui::theme::focus::{self, ControlLook};
 use pley_ui::theme::{self, radius};
@@ -41,6 +46,8 @@ const RING: f32 = 2.0;
 const CONTROLS_HEIGHT: f32 = 64.0 + theme::BUTTON_LABEL_ROOM;
 const CONTROLS_GAP: f32 = 16.0;
 const ROUND_DROP: f32 = 8.0;
+/// Between the cover and a button's label.
+const COVER_GAP: f32 = 4.0;
 const PLAY: f32 = 64.0;
 const PLAY_GLYPH: f32 = 32.0;
 /// Queue lines drawn beyond the box's edges.
@@ -61,9 +68,9 @@ fn play_look() -> ControlLook {
     }
 }
 
-/// What the page shows of a track that changes only with the track.
+/// What the page shows of a track that changes only with the track, or a book's chapter.
 struct TrackArt {
-    key: (i64, u32, u32),
+    key: TrackKey,
     faint: Vec<ImageRequest>,
     cover: Vec<ImageRequest>,
     title: String,
@@ -74,8 +81,11 @@ struct TrackArt {
     mark: MarkGlyph,
 }
 
+/// The track, the chapter playing (and whether the chapters are read), and the pictures' widths.
+type TrackKey = (i64, Option<usize>, u32, u32);
+
 impl TrackArt {
-    fn new(cx: &AppCx, track: &ItemSummary, key: (i64, u32, u32)) -> TrackArt {
+    fn new(cx: &AppCx, track: &ItemSummary, (title, byline): (String, String), key: TrackKey) -> TrackArt {
         let at = |w: u32| -> Vec<ImageRequest> {
             match (&track.poster_url, track.parent_id) {
                 (Some(p), _) => cx.image(p, w).into_iter().collect(),
@@ -85,10 +95,10 @@ impl TrackArt {
         };
         TrackArt {
             key,
-            faint: at(key.1),
-            cover: at(key.2),
-            title: track.title.clone(),
-            byline: pages::byline(track),
+            faint: at(key.2),
+            cover: at(key.3),
+            title,
+            byline,
             seed: track.parent_title.clone().unwrap_or_else(|| track.title.clone()),
             mark: track.kind.mark_glyph(),
         }
@@ -165,21 +175,23 @@ impl NowPlayingScreen {
 
 impl Screen for NowPlayingScreen {
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
-        let Some(id) = player::music(cx).and_then(|m| m.now_playing()).map(|n| n.track.id) else {
+        let Some((id, chapter)) = player::music(cx).and_then(|m| m.now_playing()).map(|n| (n.track.id, n.chapter))
+        else {
             let (title, body) = (t!("music.nowPlaying.nothingTitle"), t!("music.nowPlaying.nothingBody"));
             if message(ui, title, body, t!("music.actions.back")).activated {
                 cx.back();
             }
             return;
         };
-        let key = (id, backdrop_px(ui).min(FAINT_ART_PX), ui.image_px(ART.w));
+        let key = (id, chapter, backdrop_px(ui).min(FAINT_ART_PX), ui.image_px(ART.w));
         if self.art.as_ref().is_none_or(|a| a.key != key) {
-            let track = player::music(cx).and_then(|m| m.now_playing()).map(|n| n.track.clone());
-            self.art = track.map(|t| TrackArt::new(cx, &t, key));
+            let shown = player::music(cx)
+                .and_then(|m| m.now_playing().map(|n| (n.track.clone(), pages::words(&n.track, m.chapter()))));
+            self.art = shown.map(|(track, words)| TrackArt::new(cx, &track, words, key));
         }
         let Some(m) = player::music(cx) else { return };
         let Some(n) = m.now_playing() else { return };
-        let (index, count, shuffle, playing) = (n.index, n.count, n.shuffle, n.playing);
+        let (index, playing) = (n.index, n.playing);
         self.queue_texts(m.version(), m.list());
         let Some(art) = self.art.take() else { return };
 
@@ -237,34 +249,7 @@ impl Screen for NowPlayingScreen {
         ui.text(Point::new(scrub.right() - w, y), left, &theme::CAPTION, &TextOpts::default(), theme::fg());
         y += theme::CAPTION.line_height + 16.0;
 
-        // Shuffle, Previous, Play/Pause, Next.
-        let controls = ui.id("controls");
-        let pause = m.shows_pause();
-        ui.group(controls, Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop), |ui| {
-            let mut bx = x;
-            let round = |ui: &mut Ui, bx: &mut f32, key: &str, b: RoundButton| {
-                let r = b.on_art(true).show(ui, ui.id(key), Point::new(*bx, y + ROUND_DROP));
-                *bx += b.size().w + CONTROLS_GAP;
-                r.activated
-            };
-            let shuffle_label = if shuffle { t!("music.actions.shuffleOff") } else { t!("music.actions.shuffle") };
-            if round(ui, &mut bx, "shuffle", RoundButton::new(Icon::Shuffle, shuffle_label)) {
-                m.set_shuffle(!shuffle);
-            }
-            if round(ui, &mut bx, "previous", RoundButton::new(Icon::SkipBack, t!("music.actions.previous"))) {
-                m.previous();
-            }
-            let play = ui.id("play");
-            ui.initial_focus(play);
-            if play_pause(ui, play, Rect::new(bx, y, PLAY, PLAY), pause) {
-                m.toggle();
-            }
-            bx += PLAY + CONTROLS_GAP;
-            let next = RoundButton::new(Icon::SkipForward, t!("music.actions.next")).enabled(index + 1 < count);
-            if round(ui, &mut bx, "next", next) {
-                m.next();
-            }
-        });
+        controls(ui, m, Point::new(x, y));
         y += CONTROLS_HEIGHT;
 
         // The queue.
@@ -357,6 +342,70 @@ impl NowPlayingScreen {
         });
         picked
     }
+}
+
+/// The controls, from `at`: Shuffle, Previous, Play/Pause, Next and Repeat; for a book, back 15
+/// seconds, Previous, Play/Pause, Next, forward 30 and Speed, each OK taking it to the next speed.
+fn controls(ui: &mut Ui, m: &mut MusicPlayer, at: Point) {
+    let Some(n) = m.now_playing() else { return };
+    let (shuffle, repeat, has_next) = (n.shuffle, n.repeat, n.has_next);
+    let (book, pause) = (m.book(), m.shows_pause());
+    let row = Group::row().edge(Dir::Left, Edge::Out).edge(Dir::Right, Edge::Stop);
+    ui.group(ui.id("controls"), row, |ui| {
+        let mut x = at.x;
+        let mut round = |ui: &mut Ui, key: &str, b: RoundButton, wide: f32| {
+            // The first one's label, longer in some languages, would run over the cover.
+            let b = b.on_art(true).label_from(ART.right() + COVER_GAP);
+            let r = b.show(ui, ui.id(key), Point::new(x, at.y + ROUND_DROP));
+            x += b.size().w + CONTROLS_GAP + wide;
+            r.activated
+        };
+        if book {
+            if round(ui, "back", RoundButton::new(Icon::RotateCcw, t!("book.player.back")), 0.0) {
+                m.back();
+            }
+        } else {
+            let label = if shuffle { t!("music.actions.shuffleOff") } else { t!("music.actions.shuffle") };
+            if round(ui, "shuffle", RoundButton::new(Icon::Shuffle, label).on(shuffle), 0.0) {
+                m.set_shuffle(!shuffle);
+            }
+        }
+        // Play/Pause has the room after Previous.
+        let previous = RoundButton::new(Icon::SkipBack, t!("music.actions.previous"));
+        if round(ui, "previous", previous, PLAY + CONTROLS_GAP) {
+            m.previous();
+        }
+        let play = ui.id("play");
+        ui.initial_focus(play);
+        let beside = 2.0 * (previous.size().w + CONTROLS_GAP);
+        if play_pause(ui, play, Rect::new(at.x + beside, at.y, PLAY, PLAY), pause) {
+            m.toggle();
+        }
+        let next = RoundButton::new(Icon::SkipForward, t!("music.actions.next")).enabled(has_next);
+        if round(ui, "next", next, 0.0) {
+            m.next();
+        }
+        if book {
+            if round(ui, "forward", RoundButton::new(Icon::RotateCw, t!("book.player.forward")), 0.0) {
+                m.forward();
+            }
+            let label = t!("book.player.speedValue", speed = speed_value(m.book_speed()));
+            if round(ui, "speed", RoundButton::new(Icon::Gauge, &label), 0.0) {
+                m.next_speed();
+            }
+        } else {
+            // Named for what OK does: the queue repeats, then the track, then nothing.
+            let label = match repeat {
+                Repeat::Off => t!("music.actions.repeat"),
+                Repeat::All => t!("music.actions.repeatOne"),
+                Repeat::One => t!("music.actions.repeatOff"),
+            };
+            let icon = if repeat == Repeat::One { Icon::Repeat1 } else { Icon::Repeat };
+            if round(ui, "repeat", RoundButton::new(icon, label).on(repeat != Repeat::Off), 0.0) {
+                m.set_repeat(repeat.after());
+            }
+        }
+    });
 }
 
 /// The scrubber in `rect`: the track (Fg 25 %), what is loaded (Fg 45 %) and what played (Accent),
