@@ -132,8 +132,8 @@ pub enum EngineEvent {
         ahead_ms: u64,
     },
     Ended,
-    /// What [`PlayerEngine::queue_next`] was given plays now, without a gap: positions and
-    /// events are its own from here on.
+    /// What [`PlayerEngine::queue_next`] or [`PlayerEngine::swap`] was given plays now, without a
+    /// gap: positions and events are its own from here on.
     Next,
     /// The engine failed. `before_first_picture`: the load itself failed.
     Error {
@@ -161,6 +161,8 @@ pub struct EngineStats {
     /// Frame counts, when the engine can tell (LG's pipeline can't).
     pub dropped_frames: Option<u64>,
     pub total_frames: Option<u64>,
+    /// The most frames dropped one after another since the source opened, when the engine can tell.
+    pub longest_drop: Option<u64>,
     /// How fast the TV's whole network receives, in bits per second: the fastest second of the
     /// last ten, where the engine doesn't say how fast its own downloads go. None while unknown,
     /// and from [`PlayerEngine::stats`]: [`PlayerEngine::network_bps`] says it.
@@ -198,6 +200,28 @@ pub trait PlayerEngine: Send {
     /// next; false when the engine can't.
     fn set_audio_delay(&mut self, _ms: i32) -> bool {
         false
+    }
+    /// Whether the last picture stays on screen while [`PlayerEngine::load`] opens the next
+    /// stream, until that stream's own first picture ([`EngineEvent::FirstPicture`]). Automatic
+    /// then moves between qualities both ways (docs/QUALITY.md); on an engine that goes black in
+    /// between, as LG's pipeline does, it leaves a stream that plays well alone.
+    fn keeps_picture(&self) -> bool {
+        false
+    }
+    /// Goes on with `next`, the same video in another stream, once what plays reaches
+    /// `next.start_ms`, a few seconds ahead: what plays plays on until then while `next` opens
+    /// beside it, at the speed and the audio delay set. [`EngineEvent::Next`] says when it plays,
+    /// then its own `Loaded`, `AudioTracks` and `VideoInfo`. One that can't be opened is let go
+    /// without a word, and the player loads it after a while. None takes the last one back, as
+    /// `load`, `seek` and `unload` do. False when the engine can't: `next` is loaded instead.
+    fn swap(&mut self, _next: Option<LoadRequest>) -> bool {
+        false
+    }
+    /// How fast the player's own downloads come in, in kbps, by its last ones; none while it
+    /// can't tell. Asked twice a second while a video plays in Automatic, so it only reads what
+    /// the engine knows already.
+    fn download_kbps(&self) -> Option<f64> {
+        None
     }
     /// The events since the last call, in order.
     fn events(&mut self) -> Vec<EngineEvent>;

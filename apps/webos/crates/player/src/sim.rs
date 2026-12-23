@@ -73,6 +73,15 @@ struct Sim {
     base_at: i64,
     rate: f32,
     can_rate: bool,
+    /// The sound's delay, when it can delay it ([`PlayerEngine::set_audio_delay`]).
+    delay: Option<i32>,
+    /// It keeps the last picture between streams ([`PlayerEngine::keeps_picture`]).
+    keeps_picture: bool,
+    /// It goes from one stream to another as it plays ([`PlayerEngine::swap`]), and to which.
+    can_swap: bool,
+    swap: Option<LoadRequest>,
+    /// How fast it says its downloads come in.
+    download_kbps: Option<f64>,
     playing: bool,
     want_play: bool,
     waiting: bool,
@@ -89,6 +98,7 @@ struct Sim {
     has_video: Option<bool>,
     switched: Vec<usize>,
     frames: Option<(u64, u64)>,
+    longest_drop: Option<u64>,
     rect: Option<Rect>,
     /// Times the network's speed was asked for.
     network_asks: usize,
@@ -119,17 +129,7 @@ impl Sim {
             self.base_at = at;
             let duration = self.duration_ms;
             self.events.push_back(EngineEvent::Loaded { duration_ms: duration });
-            if !self.tracks.is_empty() {
-                self.events.push_back(EngineEvent::AudioTracks(self.tracks.clone()));
-            }
-            if let Some(v) = self.source.as_ref().and_then(|s| s.video.clone()) {
-                self.events.push_back(EngineEvent::VideoInfo {
-                    width: v.width,
-                    height: v.height,
-                    fps: v.frame_rate.map(|f| f as f32),
-                    dynamic_range: v.dynamic_range,
-                });
-            }
+            self.describe();
             self.events.push_back(EngineEvent::FirstPicture);
             self.playing = self.want_play;
             self.events.push_back(if self.playing { EngineEvent::Playing } else { EngineEvent::Paused });
@@ -141,6 +141,15 @@ impl Sim {
             self.events.push_back(EngineEvent::Waiting(false));
         }
         if self.open
+            && let Some(at) = self.swap.as_ref().map(|s| s.start_ms)
+            && self.position(now) >= at as f64
+        {
+            self.source = self.swap.take();
+            self.events.push_back(EngineEvent::Next);
+            self.events.push_back(EngineEvent::Loaded { duration_ms: self.duration_ms });
+            self.describe();
+        }
+        if self.open
             && !self.ended
             && let Some(d) = self.duration_ms
             && self.position(now) >= d as f64
@@ -149,6 +158,21 @@ impl Sim {
             self.ended = true;
             self.playing = false;
             self.events.push_back(EngineEvent::Ended);
+        }
+    }
+
+    /// The source's tracks and picture, as it opens.
+    fn describe(&mut self) {
+        if !self.tracks.is_empty() {
+            self.events.push_back(EngineEvent::AudioTracks(self.tracks.clone()));
+        }
+        if let Some(v) = self.source.as_ref().and_then(|s| s.video.clone()) {
+            self.events.push_back(EngineEvent::VideoInfo {
+                width: v.width,
+                height: v.height,
+                fps: v.frame_rate.map(|f| f as f32),
+                dynamic_range: v.dynamic_range,
+            });
         }
     }
 }
@@ -183,6 +207,11 @@ impl SimEngine {
             base_at: 0,
             rate: 1.0,
             can_rate: true,
+            delay: None,
+            keeps_picture: false,
+            can_swap: false,
+            swap: None,
+            download_kbps: None,
             playing: false,
             want_play: false,
             waiting: false,
@@ -195,6 +224,7 @@ impl SimEngine {
             has_video: None,
             switched: Vec::new(),
             frames: None,
+            longest_drop: None,
             rect: None,
             network_asks: 0,
         }));
@@ -275,6 +305,7 @@ impl PlayerEngine for SimEngine {
         s.wait_until = None;
         s.ended = false;
         s.events.clear();
+        s.swap = None;
         s.source = Some(req.clone());
         drop(s);
         self.read_stream(Some(&req));
@@ -308,6 +339,7 @@ impl PlayerEngine for SimEngine {
         let now = self.clock.now();
         let mut s = self.sim();
         s.commands.push(format!("seek {position_ms}"));
+        s.swap = None;
         s.base_ms = position_ms as f64;
         s.base_at = now;
         if s.ended {
@@ -347,12 +379,44 @@ impl PlayerEngine for SimEngine {
         s.commands.push("unload".into());
         s.rebase(now);
         s.source = None;
+        s.swap = None;
         s.opens_at = None;
         s.open = false;
         s.playing = false;
         s.events.clear();
         drop(s);
         self.read_stream(None);
+    }
+
+    fn set_audio_delay(&mut self, ms: i32) -> bool {
+        let mut s = self.sim();
+        if s.delay.is_none() {
+            return false;
+        }
+        s.commands.push(format!("delay {ms}"));
+        s.delay = Some(ms);
+        true
+    }
+
+    fn keeps_picture(&self) -> bool {
+        self.sim().keeps_picture
+    }
+
+    fn swap(&mut self, next: Option<LoadRequest>) -> bool {
+        let mut s = self.sim();
+        if !s.can_swap {
+            return false;
+        }
+        match &next {
+            Some(n) => s.commands.push(format!("swap {:?} {}", n.kind, n.start_ms)),
+            None => s.commands.push("swap none".into()),
+        }
+        s.swap = next;
+        true
+    }
+
+    fn download_kbps(&self) -> Option<f64> {
+        self.sim().download_kbps
     }
 
     fn events(&mut self) -> Vec<EngineEvent> {
@@ -389,6 +453,7 @@ impl PlayerEngine for SimEngine {
                 .map(|r| r.as_str().to_string()),
             dropped_frames: s.frames.map(|f| f.0),
             total_frames: s.frames.map(|f| f.1),
+            longest_drop: s.longest_drop,
             ..EngineStats::default()
         }
     }
@@ -468,6 +533,42 @@ impl SimHandle {
     /// Its dropped and total frames (none: it can't tell, as LG's pipeline).
     pub fn set_frames(&self, frames: Option<(u64, u64)>) {
         self.sim().frames = frames;
+    }
+
+    /// The most frames it dropped in a row (none: it can't tell).
+    pub fn set_longest_drop(&self, frames: Option<u64>) {
+        self.sim().longest_drop = frames;
+    }
+
+    /// Whether it can play the sound later or earlier than the picture (it can't, as LG's
+    /// pipeline).
+    pub fn set_can_delay(&self, can: bool) {
+        self.sim().delay = can.then_some(0);
+    }
+
+    /// The sound's delay, when it can delay it.
+    pub fn delay(&self) -> Option<i32> {
+        self.sim().delay
+    }
+
+    /// Whether it keeps the last picture between streams (it goes black, as LG's pipeline).
+    pub fn set_keeps_picture(&self, keeps: bool) {
+        self.sim().keeps_picture = keeps;
+    }
+
+    /// Whether it goes from one stream to another as it plays (it can't, as LG's pipeline).
+    pub fn set_can_swap(&self, can: bool) {
+        self.sim().can_swap = can;
+    }
+
+    /// The source it plays, by its address.
+    pub fn source(&self) -> Option<String> {
+        self.sim().source.as_ref().map(|s| s.url.clone())
+    }
+
+    /// How fast it says its downloads come in, in kbps.
+    pub fn set_download_kbps(&self, kbps: Option<f64>) {
+        self.sim().download_kbps = kbps;
     }
 
     /// Times the network's speed was asked for (LG's reads a file each time, at most once a second).
