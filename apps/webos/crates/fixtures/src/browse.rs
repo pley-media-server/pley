@@ -503,7 +503,8 @@ fn continue_watching<'a>(catalog: &'a Catalog, profile: &Profile, library: Optio
     let mut started_shows = HashSet::new();
     let mut last_per_show: HashMap<i64, (i64, i64)> = HashMap::new();
     for (&id, s) in &profile.states {
-        let Some(item) = catalog.item(id) else { continue };
+        // A book's parts have a row of their own.
+        let Some(item) = catalog.item(id).filter(|i| matches!(i.kind(), Kind::Movie | Kind::Episode)) else { continue };
         let show = (item.kind() == Kind::Episode).then_some(item.base.grandparent_id).flatten();
         if s.position_ms > 0 {
             rows.push((s.last_played_at.unwrap_or(0), id));
