@@ -617,6 +617,34 @@ fn a_list_keeps_its_focused_row_at_30_percent() {
 }
 
 #[test]
+fn a_list_never_cuts_a_sliver_off_its_first_row() {
+    // Where the first row is in a list opening at row `index`.
+    let first_row = |index: usize| {
+        let first = std::cell::Cell::new(0.0);
+        let mut state = ListState::at(index);
+        let view = Rect::new(48.0, 94.0, 210.0, 446.0);
+        Harness::new().idle(&mut |ui: &mut Ui| {
+            List::new(view).show(
+                ui,
+                Id::new("list"),
+                &mut state,
+                40,
+                |_, _| 44.0,
+                |_, slot| {
+                    if slot.index == 0 {
+                        first.set(slot.rect.y);
+                    }
+                },
+            );
+        });
+        first.get()
+    };
+    // Rows are 46 apart, and one is kept 133.8 down the view: the fourth is 4 past that, the fifth 50.
+    assert!(close(first_row(3), 94.0));
+    assert!(close(first_row(4), 94.0 - (4.0 * 46.0 - 446.0 * theme::SCROLL_ANCHOR)));
+}
+
+#[test]
 fn a_list_opens_at_its_top_and_focus_comes_in_on_the_row_it_names() {
     let state = RefCell::new(ListState::default());
     let view = Rect::new(624.0, 27.0, 288.0, 486.0);
