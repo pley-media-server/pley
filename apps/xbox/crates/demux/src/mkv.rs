@@ -616,6 +616,8 @@ impl Container for Mkv {
         let time = ((i128::from(to) * 100 + scale / 2) / scale).clamp(0, i128::from(i64::MAX)) as u64;
         let cues = self.cues.as_deref().unwrap_or_default();
         let next = cues.partition_point(|c| c.time <= time);
+        // Of several keyframes in a cluster, the first one comes first.
+        let several = next >= 2 && cues[next - 2].at == cues[next - 1].at;
         // Before the first cue, from the first cluster.
         let at = match next.checked_sub(1) {
             Some(last) => cues[last].at,
@@ -629,7 +631,7 @@ impl Container for Mkv {
             let at = self.search(to)?;
             self.reader.seek(at);
         }
-        Ok(self.cues.as_ref().is_some_and(|cues| !cues.is_empty()))
+        Ok(!several && self.cues.as_ref().is_some_and(|cues| !cues.is_empty()))
     }
 }
 

@@ -151,6 +151,24 @@ fn pictures_that_nobody_says_are_keyframes() {
     seeks(name, &server, 0.0011);
 }
 
+/// Several keyframes in one cluster, each with a cue of its own: a jump lands at the last one before
+/// its time, and what is before that isn't passed on.
+#[test]
+fn seeking_inside_a_cluster() {
+    let size = [element(0xB0, &[1, 0]), element(0xBA, &[1, 0])].concat();
+    let video = vec![element(0x83, &[1]), element(0x86, b"V_VP8"), element(0xE0, &size)];
+    // A second each, with a keyframe every fifth.
+    let picture = |n: i16| element(0xA3, &block(1, n * 40, if n % 5 == 0 { 0x80 } else { 0 }, &[u8::from(n % 5 != 0)]));
+    let clusters: Vec<_> = (0..4).map(|n| (n * 1000, (0..25).map(picture).collect())).collect();
+    let cues: Vec<_> = (0..20).map(|n| (n * 200, n as usize / 5)).collect();
+    let mut demuxer = file(matroska_with_cues(&[video], &cues, &clusters));
+    for (to, key) in [(3.7, 3.6), (1.0, 1.0), (2.5, 2.4), (0.3, 0.2), (0.1, 0.0)] {
+        assert_eq!(demuxer.seek(ticks(to)), Ok(ticks(key)), "to {to}");
+        let samples = all(&mut *demuxer);
+        assert_eq!((samples[0].pts, samples.len()), (ticks(key), 100 - (key * 25.0).round() as usize), "to {to}");
+    }
+}
+
 /// Pictures that lean on others from the first one on: played from there, wherever a jump goes.
 #[test]
 fn a_file_without_keyframes() {

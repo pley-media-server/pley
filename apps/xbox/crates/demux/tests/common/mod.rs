@@ -517,6 +517,11 @@ pub fn element(id: u32, body: &[u8]) -> Vec<u8> {
 /// A Matroska file: its tracks' entries (without their numbers, which count from 1) and its
 /// clusters, each with its time in milliseconds and its blocks.
 pub fn matroska(tracks: &[Vec<Vec<u8>>], clusters: &[(u64, Vec<Vec<u8>>)]) -> Vec<u8> {
+    matroska_with_cues(tracks, &[], clusters)
+}
+
+/// The same, with cues before the clusters: each one's time, and which cluster it is in.
+pub fn matroska_with_cues(tracks: &[Vec<Vec<u8>>], cues: &[(u64, usize)], clusters: &[(u64, Vec<Vec<u8>>)]) -> Vec<u8> {
     let entry = |(n, about): (usize, &Vec<Vec<u8>>)| {
         let number = [element(0xD7, &[n as u8 + 1]), element(0x73C5, &[n as u8 + 1])].concat();
         element(0xAE, &[number, about.concat()].concat())
@@ -524,11 +529,22 @@ pub fn matroska(tracks: &[Vec<Vec<u8>>], clusters: &[(u64, Vec<Vec<u8>>)]) -> Ve
     let cluster = |(time, blocks): &(u64, Vec<Vec<u8>>)| {
         element(0x1F43_B675, &[element(0xE7, &time.to_be_bytes()), blocks.concat()].concat())
     };
-    let segment = [
+    let head = [
         element(0x1549_A966, &element(0x2A_D7B1, &1_000_000u32.to_be_bytes())),
         element(0x1654_AE6B, &tracks.iter().enumerate().map(entry).collect::<Vec<_>>().concat()),
-        clusters.iter().map(cluster).collect::<Vec<_>>().concat(),
     ];
+    let clusters: Vec<Vec<u8>> = clusters.iter().map(cluster).collect();
+    let cues = |first: usize| {
+        let point = |(time, n): &(u64, usize)| {
+            let at = (first + clusters[..*n].iter().map(Vec::len).sum::<usize>()) as u64;
+            let place = [element(0xF7, &[1]), element(0xF1, &at.to_be_bytes())].concat();
+            element(0xBB, &[element(0xB3, &time.to_be_bytes()), element(0xB7, &place)].concat())
+        };
+        let points = cues.iter().map(point).collect::<Vec<_>>().concat();
+        if cues.is_empty() { points } else { element(0x1C53_BB6B, &points) }
+    };
+    let first = head.concat().len() + cues(0).len();
+    let segment = [head.concat(), cues(first), clusters.concat()];
     [element(0x1A45_DFA3, &element(0x4282, b"matroska")), element(0x1853_8067, &segment.concat())].concat()
 }
 
