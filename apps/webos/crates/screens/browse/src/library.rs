@@ -240,7 +240,7 @@ impl Screen for LibraryScreen {
             Some(t) => t,
             None => {
                 let kept = kept_tab.as_deref().and_then(LibraryTab::parse);
-                let t = opening_tab(tabs, self.asked_tab, kept);
+                let t = opening_tab(tabs, self.asked_tab, kept, kept_view.is_some());
                 self.tab = Some(t);
                 self.opened = Some(t);
                 t

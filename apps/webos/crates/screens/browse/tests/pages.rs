@@ -340,7 +340,7 @@ fn resolution_and_dynamic_range_filter_from_the_filter_panel_and_badge_the_poste
     assert!(app.until(|a| times(a, "4K") > 1 && a.shows("HDR")), "no chip or no badges");
 
     // The view is kept: the library opens in it again.
-    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
     assert!(app.until(|a| a.shows_part(" of 1,500 movies") && times(a, "4K") > 1), "the filter wasn't kept");
 
     // The chip opens its panel on the choice: All resolutions clears it, the badges go, and so
@@ -383,7 +383,7 @@ fn open_in(app: &mut TestApp, view: LibraryQuery) {
     assert!(app.until(|a| a.state.profile().is_some()), "no profile");
     let (server, profile) = (app.state.server().unwrap().to_string(), app.state.profile().unwrap());
     app.state.store().set(&keys::library_view(&server, profile, ids::MOVIES), &view).unwrap();
-    app.open(Route::Library { id: ids::MOVIES, tab: Some(LibraryTab::Library), sort: None });
+    app.open(Route::Library { id: ids::MOVIES, tab: None, sort: None });
     assert!(app.until(|a| a.shows("Dolby Vision") && a.shows("No matches")), "the kept view didn't show");
     app.advance(0.5);
 }
