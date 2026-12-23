@@ -173,6 +173,10 @@ pub fn rows(panel: Panel, i: &PanelInput) -> Vec<Row> {
             if i.can_find {
                 out.push(Row::choice(Pick::Find, t!("player.subtitles.find"), false).icon(Icon::Search));
             }
+            // The look is text's: not while subtitles are off or are pictures (`subtitleStyled`).
+            if !s.subtitle_styled {
+                return out;
+            }
             let set = i.settings;
             out.push(Row::Heading(t!("player.subtitles.size").into()));
             out.extend(
@@ -643,6 +647,7 @@ mod tests {
     fn subtitles_offer_sync_tracks_search_and_the_look() {
         let mut s = PlayerState {
             subtitle_sync: true,
+            subtitle_styled: true,
             subtitle_offset_ms: 500,
             subtitles: vec![track(None, "Off", false), track(Some(2), "English (SRT)", true)],
             ..PlayerState::default()
@@ -665,7 +670,12 @@ mod tests {
         assert_eq!(labels, ["Sans serif", "Serif", "Monospace"]);
         // Focus starts on the track playing, not on the look's choices.
         assert_eq!(initial(&r), 3);
-        // Without tracks, on Find subtitles….
+        // Off, or pictures: nothing to give a look to. Find subtitles… is the last row.
+        s.subtitle_styled = false;
+        let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
+        assert!(matches!(r.last(), Some(Row::Choice { pick: Pick::Find, .. })));
+        assert!(!r.iter().any(|r| matches!(r, Row::Heading(_))));
+        // Without tracks, focus starts on Find subtitles….
         s.subtitles.clear();
         s.subtitle_sync = false;
         let r = rows(Panel::Subtitles, &input(&s, &settings, &fonts));
