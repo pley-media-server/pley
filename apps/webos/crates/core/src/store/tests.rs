@@ -31,6 +31,23 @@ fn values_survive_reopening_and_leave_no_temporary_files() {
     assert_eq!(again.get::<String>("pley.server"), None);
 }
 
+#[cfg(windows)]
+#[test]
+fn a_value_another_program_has_open_for_a_moment_is_still_saved() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ: u32 = 1;
+    let s = store("store-held");
+    s.set("pley.server", "http://nas:7539").unwrap();
+    let scanner = std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ).open(s.path("pley.server")).unwrap();
+    let done = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(80));
+        drop(scanner);
+    });
+    s.set("pley.server", "http://nas:7540").unwrap();
+    done.join().unwrap();
+    assert_eq!(s.get::<String>("pley.server").as_deref(), Some("http://nas:7540"));
+}
+
 #[test]
 fn a_value_of_another_shape_reads_as_absent() {
     let s = store("store-shape");

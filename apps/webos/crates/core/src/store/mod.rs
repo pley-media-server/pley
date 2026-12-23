@@ -17,6 +17,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use pley_base::product;
 use serde::de::DeserializeOwned;
@@ -274,12 +275,36 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         f.write_all(bytes)?;
         f.sync_all()?;
         drop(f);
-        fs::rename(&tmp, path)
+        put_in_place(&tmp, path)
     })();
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
     result
+}
+
+/// How often a refused rename is tried again, each time after another 10 ms more.
+const RENAME_TRIES: u32 = 10;
+
+/// Renames `tmp` over `path`. Windows refuses that while another program has one of them open, as a
+/// virus scanner does with a file just written, so there it is tried again for half a second.
+fn put_in_place(tmp: &Path, path: &Path) -> io::Result<()> {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    let mut tries = 0;
+    loop {
+        match fs::rename(tmp, path) {
+            Err(e)
+                if cfg!(windows)
+                    && matches!(e.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION))
+                    && tries < RENAME_TRIES =>
+            {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(10) * tries);
+            }
+            done => return done,
+        }
+    }
 }
 
 impl Store {
