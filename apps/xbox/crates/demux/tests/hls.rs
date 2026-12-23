@@ -346,3 +346,10 @@ fn what_a_master_adds() {
     assert_eq!(video.dovi, Some(Dovi { profile: 8, level: 6, compatibility: 1, source_profile: 8 }));
     assert_eq!((video.color.primaries, video.color.transfer, video.fps), (9, 16, Some((24000, 1001))));
 }
+
+#[test]
+fn each_track_by_itself() {
+    for name in ["hls-ts/index.m3u8", "hls-fmp4/index.m3u8"] {
+        alone(name);
+    }
+}

@@ -23,7 +23,7 @@ pub struct Server {
     pub sent: Arc<Mutex<u64>>,
     /// How many bytes each of the next answers gives before its connection breaks.
     pub breaks: Mutex<VecDeque<u64>>,
-    /// Statuses the next requests of an address get instead of an answer.
+    /// Statuses the next requests of an address get instead of an answer; 200 gets one.
     pub refusals: Mutex<HashMap<String, VecDeque<u16>>>,
     pub without_ranges: bool,
     /// Time waited, which no test waits for.
@@ -93,7 +93,8 @@ impl Read for Answer {
 impl Fetch for Server {
     fn get(&self, url: &str, from: u64, len: Option<u64>) -> Result<Body> {
         self.requests.lock().unwrap().push((url.to_owned(), from, len));
-        if let Some(status) = self.refusals.lock().unwrap().get_mut(url).and_then(VecDeque::pop_front) {
+        let refusal = self.refusals.lock().unwrap().get_mut(url).and_then(VecDeque::pop_front);
+        if let Some(status) = refusal.filter(|status| *status != 200) {
             return Err(if status == 0 { Error::Network("no answer".into()) } else { Error::Status(status) });
         }
         let name = url.split('?').next().unwrap();
@@ -294,7 +295,9 @@ pub fn broken_among(name: &str, serve: &dyn Fn() -> Arc<Server>) {
         server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
         let mut demuxer = open_with(&server, name, kind(name), Options::default()).unwrap();
         let refused = name.replace("index.m3u8", if name.contains("mp4") { "1.m4s" } else { "1.ts" });
-        server.refusals.lock().unwrap().insert(refused, [0, 0, 503].into_iter().cycle().take(9).collect());
+        // Refused at first, and then every other time it is asked for the rest.
+        let refusals = [0, 0, 503].into_iter().cycle().take(9).chain([200, 0].into_iter().cycle().take(40));
+        server.refusals.lock().unwrap().insert(refused, refusals.collect());
         let mut samples = Vec::new();
         let mut errors = 0;
         loop {
@@ -310,6 +313,36 @@ pub fn broken_among(name: &str, serve: &dyn Fn() -> Arc<Server>) {
         let expected = if kind(name) == Kind::Hls { 6 } else { 9 };
         assert!(errors >= expected || each > 10_000, "{errors}");
         assert!(samples == whole, "{} of {}", samples.len(), whole.len());
+    }
+}
+
+/// Every track read by itself is what it is when others are read with it, and as long as ffprobe
+/// says.
+pub fn alone(name: &str) {
+    let info = play(name).info().clone();
+    let read = |video: Option<u32>, audio: Option<u32>| {
+        let mut demuxer = play(name);
+        demuxer.select(video, audio);
+        all(&mut *demuxer)
+    };
+    let (video, audio) = (videos(&info).first().map(|v| v.0), audios(&info).first().map(|a| a.0));
+    for (id, _) in videos(&info) {
+        let both = read(Some(id), audio);
+        assert!(read(Some(id), None).iter().eq(of(&both, id)), "{name}, video {id}");
+    }
+    for (id, track) in audios(&info) {
+        let samples = read(None, Some(id));
+        assert!(samples.iter().eq(of(&read(video, Some(id)), id)), "{name}, audio {id}");
+        let end = samples.last().map_or(0, |s| s.pts + s.duration.unwrap_or(0));
+        let whole = info.duration.unwrap_or(end);
+        // Of a stream that doesn't say, to within its last packet.
+        assert!(
+            (end - whole).abs() < SECOND * 2 / 5,
+            "{name}, {:?}: {} of {}",
+            track.codec,
+            seconds(end),
+            seconds(whole)
+        );
     }
 }
 

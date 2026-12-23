@@ -394,3 +394,10 @@ fn vc1() {
     assert!(samples.iter().zip(&units).all(|(s, u)| s.data == u.data));
     assert_eq!(samples.iter().filter(|s| s.keyframe).count(), 3);
 }
+
+#[test]
+fn each_track_by_itself() {
+    for name in ["ts-h264.ts", "ts-hevc.ts", "ts-mpeg2.ts", "ts-sounds.ts", "ts-latm.ts", "bluray.m2ts"] {
+        alone(name);
+    }
+}

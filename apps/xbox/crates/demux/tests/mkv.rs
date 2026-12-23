@@ -123,7 +123,7 @@ fn seeking_without_cues() {
     let server = Arc::new(Server::with("mkv-live.mkv", read("mkv-live.mkv")));
     let demuxer = open_with(&server, "mkv-live.mkv", Kind::File, Options::default()).unwrap();
     let length = seconds(demuxer.info().duration.unwrap());
-    assert!((2.0..=3.0).contains(&length), "as far as the last cluster: {length}");
+    assert!((length - 3.0).abs() < 0.05, "as far as the last block: {length}");
     seeks("mkv-live.mkv", &server, 0.0011);
 }
 
@@ -266,4 +266,11 @@ fn a_server_without_ranges() {
     assert!(matches!(demuxer.seek(ticks(50.0)), Err(Error::Unsupported(_))));
     let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
     assert_eq!(all(&mut *demuxer).len(), 2_000);
+}
+
+#[test]
+fn each_track_by_itself() {
+    for name in ["mkv-h264.mkv", "mkv-live.mkv", "mkv-front.mkv", "mkv-hdr10.mkv", "mkv-videos.mkv", "mkv-sounds.mka"] {
+        alone(name);
+    }
 }

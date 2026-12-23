@@ -733,22 +733,36 @@ pub(crate) struct Fragments {
     /// The samples of the one being read, and the next of them.
     pieces: Vec<Piece>,
     next: usize,
+    /// Where the boxes go on after it: its last samples may be of a track nobody reads.
+    after: Option<u64>,
 }
 
 impl Fragments {
     pub fn clear(&mut self) {
         self.pieces.clear();
-        self.next = 0;
+        (self.next, self.after) = (0, None);
     }
 
     /// Reads the next box, or the next sample of the fragment it stands in; false at the end.
+    /// Where the network fails, the same can be asked for again.
     pub fn step(&mut self, movie: &mut Movie, reader: &mut Reader, tracks: &mut Tracks) -> Result<bool> {
         if let Some(piece) = self.pieces.get(self.next) {
             read_piece(movie, piece, reader, tracks)?;
             self.next += 1;
             return Ok(true);
         }
+        if let Some(after) = self.after.take() {
+            reader.seek(after);
+        }
         let at = reader.position();
+        self.read_box(at, movie, reader, tracks).inspect_err(|e| {
+            if !matches!(e, Error::Format(_)) {
+                reader.seek(at);
+            }
+        })
+    }
+
+    fn read_box(&mut self, at: u64, movie: &mut Movie, reader: &mut Reader, tracks: &mut Tracks) -> Result<bool> {
         let head = reader.peek(16)?;
         if head.len() < 8 {
             return Ok(false);
@@ -761,8 +775,14 @@ impl Fragments {
             b"moof" => {
                 reader.consume(head);
                 let moof = reader.read(size.unwrap_or(0).saturating_sub(head as u64), MAX_FRAGMENT)?;
-                self.next = 0;
+                let after = reader.position();
+                let data = box_header(reader.peek(16)?).filter(|(_, name, ..)| *name == b"mdat");
+                self.clear();
                 movie.fragment(&moof, at, &mut self.pieces, tracks)?;
+                self.after = match data {
+                    Some((.., size)) => Some(size.map_or(u64::MAX, |size| after.saturating_add(size))),
+                    None => Some(after),
+                };
             }
             b"mfra" => return Ok(false),
             _ => match end {
@@ -849,10 +869,6 @@ impl Container for Mp4 {
                 }
                 self.readers.insert(0, reader);
                 Ok(next?.is_some())
-            }
-            Err(e) => {
-                self.readers[0].seek(at);
-                Err(e)
             }
             read => read,
         }

@@ -206,3 +206,19 @@ fn tracks_far_apart_are_read_side_by_side() {
     }
     seeks(name, &server, 0.0002);
 }
+
+#[test]
+fn each_track_by_itself() {
+    for name in [
+        "mp4-h264.mp4",
+        "mp4-hdr10.mp4",
+        "mp4-videos.mp4",
+        "mp4-sounds.mp4",
+        "mov-sounds.mov",
+        "fmp4-bare.mp4",
+        "fmp4-mfra.mp4",
+        "fmp4-sidx.mp4",
+    ] {
+        alone(name);
+    }
+}
