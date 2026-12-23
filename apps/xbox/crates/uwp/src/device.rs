@@ -4,7 +4,9 @@
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::thread;
+use std::time::Duration;
 
 use pley_base::{Tier, Waker};
 use pley_core::media::NullEngine;
@@ -27,6 +29,9 @@ use windows::core::Result;
 
 use crate::narrator::Narrator;
 use crate::window::{BackLeaves, XboxWindow};
+
+/// The longest the console's address is waited for.
+const ADDRESS_LIMIT: Duration = Duration::from_secs(1);
 
 /// The consoles, by what they can do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,8 +95,37 @@ struct Inner {
     narrator: Option<Narrator>,
     awake: Mutex<(Option<Awake>, bool)>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
-    network: Mutex<Option<Ipv4Addr>>,
+    network: Address,
     waker: Waker,
+}
+
+/// The console's address, none when it has none. Asking for it takes the system up to half a second,
+/// so a thread does while the app starts.
+#[derive(Default)]
+struct Address {
+    said: Mutex<Option<Option<Ipv4Addr>>>,
+    there: Condvar,
+}
+
+impl Address {
+    /// What was said, waited for while it is asked for the first time.
+    fn get(&self) -> Option<Ipv4Addr> {
+        let said = self.said.lock().unwrap_or_else(PoisonError::into_inner);
+        let (said, _) =
+            self.there.wait_timeout_while(said, ADDRESS_LIMIT, |s| s.is_none()).unwrap_or_else(PoisonError::into_inner);
+        said.flatten()
+    }
+
+    fn set(&self, ipv4: Option<Ipv4Addr>) {
+        *self.said.lock().unwrap_or_else(PoisonError::into_inner) = Some(ipv4);
+        self.there.notify_all();
+    }
+
+    /// The first answer, unless the network changed while it was on its way.
+    fn begin(&self, ipv4: Option<Ipv4Addr>) {
+        self.said.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert(ipv4);
+        self.there.notify_all();
+    }
 }
 
 /// The console.
@@ -131,7 +165,7 @@ impl XboxDevice {
                 narrator: window.narrator(),
                 awake: Mutex::new((DisplayRequest::new().ok().map(Awake), false)),
                 subscribers: Mutex::new(Vec::new()),
-                network: Mutex::new(address()),
+                network: Address::default(),
                 waker: window.waker(),
             }),
         };
@@ -146,10 +180,16 @@ impl XboxDevice {
             // Another network, maybe: the server proves itself again before its next token.
             pley_core::auth::network_may_have_changed();
             let ipv4 = address();
-            *inner.network.lock().unwrap_or_else(PoisonError::into_inner) = ipv4;
+            inner.network.set(ipv4);
             inner.send(DeviceEvent::Network { connected: ipv4.is_some(), ipv4 });
             Ok(())
         }))?;
+        let inner = self.inner.clone();
+        let asked = thread::Builder::new().name("pley-address".into()).spawn(move || inner.network.begin(address()));
+        if let Err(e) = asked {
+            log::warn!("the console's address isn't asked for: {e}");
+            self.inner.network.begin(None);
+        }
         Ok(())
     }
 }
@@ -188,7 +228,7 @@ impl Device for XboxDevice {
     }
 
     fn local_ipv4(&self) -> Option<Ipv4Addr> {
-        *self.inner.network.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inner.network.get()
     }
 
     fn clock_24h(&self) -> bool {
@@ -269,4 +309,27 @@ fn address() -> Option<Ipv4Addr> {
         any = any.or(Some(ip)).filter(|ip| !ip.is_link_local());
     }
     any
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_address_is_waited_for_once_and_a_change_beats_the_first_answer() {
+        let (old, new) = (Ipv4Addr::new(192, 168, 1, 50), Ipv4Addr::new(10, 0, 0, 7));
+        let address = Arc::new(Address::default());
+        let asked = address.clone();
+        let asking = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(30));
+            asked.begin(Some(old));
+        });
+        assert_eq!(address.get(), Some(old));
+        asking.join().unwrap();
+        address.set(Some(new));
+        address.begin(Some(old));
+        assert_eq!(address.get(), Some(new));
+        address.set(None);
+        assert_eq!(address.get(), None, "no network, and nothing to wait for");
+    }
 }

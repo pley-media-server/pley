@@ -15,7 +15,7 @@ use pley_d3d::D3dGpu;
 use pley_host::args::Args;
 use pley_host::run::{self, Start};
 use pley_host::{App, logger};
-use pley_uwp::{DataProtection, XboxDevice, XboxWindow};
+use pley_uwp::{DataProtection, FirstFrame, XboxDevice, XboxWindow};
 use windows::ApplicationModel::Activation::IActivatedEventArgs;
 use windows::ApplicationModel::Core::{
     CoreApplication, CoreApplicationView, IFrameworkView, IFrameworkView_Impl, IFrameworkViewSource,
@@ -50,7 +50,7 @@ struct Source {
 
 impl IFrameworkViewSource_Impl for Source_Impl {
     fn CreateView(&self) -> Result<IFrameworkView> {
-        Ok(View { started: self.started }.into())
+        Ok(View { started: self.started, first_frame: FirstFrame::default() }.into())
     }
 }
 
@@ -58,12 +58,15 @@ impl IFrameworkViewSource_Impl for Source_Impl {
 #[implement(IFrameworkView)]
 struct View {
     started: f64,
+    first_frame: FirstFrame,
 }
 
 impl IFrameworkView_Impl for View_Impl {
     fn Initialize(&self, view: Ref<CoreApplicationView>) -> Result<()> {
-        let activated = TypedEventHandler::<CoreApplicationView, IActivatedEventArgs>::new(|_, _| {
-            CoreWindow::GetForCurrentThread()?.Activate()
+        // Opened again while it runs. At its start the window shows with its first frame.
+        let first_frame = self.first_frame.clone();
+        let activated = TypedEventHandler::<CoreApplicationView, IActivatedEventArgs>::new(move |_, _| {
+            if first_frame.drawn() { CoreWindow::GetForCurrentThread()?.Activate() } else { Ok(()) }
         });
         view.ok()?.Activated(&activated)?;
         Ok(())
@@ -78,7 +81,7 @@ impl IFrameworkView_Impl for View_Impl {
     }
 
     fn Run(&self) -> Result<()> {
-        if let Err(e) = start(self.started) {
+        if let Err(e) = start(self.started, self.first_frame.clone()) {
             log::error!("{e}");
         }
         Ok(())
@@ -90,8 +93,8 @@ impl IFrameworkView_Impl for View_Impl {
 }
 
 /// Runs the app in this thread's window until it is left.
-fn start(started: f64) -> std::result::Result<(), String> {
-    let window = XboxWindow::new().map_err(|e| format!("no window: {e}"))?;
+fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), String> {
+    let window = XboxWindow::new(first_frame).map_err(|e| format!("no window: {e}"))?;
     log::debug!("window ready");
     let gpu = D3dGpu::new(window.screen()).map_err(|e| e.to_string())?;
     log::debug!("graphics ready");

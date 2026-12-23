@@ -14,4 +14,4 @@ mod window;
 pub use device::XboxDevice;
 pub use narrator::Narrator;
 pub use seal::DataProtection;
-pub use window::{BackLeaves, Keys, XboxWindow};
+pub use window::{BackLeaves, FirstFrame, Keys, XboxWindow};

@@ -51,6 +51,17 @@ impl BackLeaves {
     }
 }
 
+/// Whether the app's first frame is drawn. Its window takes the splash screen's place only then, so
+/// nothing blank shows between the two.
+#[derive(Clone, Default)]
+pub struct FirstFrame(Arc<AtomicBool>);
+
+impl FirstFrame {
+    pub fn drawn(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
 /// What the window's handlers, on any thread, leave for the main loop.
 #[derive(Default)]
 struct Inbox {
@@ -97,6 +108,7 @@ pub struct XboxWindow {
     alarm: Alarm,
     back_leaves: BackLeaves,
     narrator: Option<Narrator>,
+    first_frame: FirstFrame,
     size: (u32, u32),
     /// A frame was given to the screen since the last wait for it.
     presented: Cell<bool>,
@@ -105,8 +117,9 @@ pub struct XboxWindow {
 }
 
 impl XboxWindow {
-    /// Takes over this thread's window, drawing the interface on a surface of its size.
-    pub fn new() -> Result<XboxWindow> {
+    /// Takes over this thread's window, drawing the interface on a surface of its size. The window
+    /// is shown with `first_frame`.
+    pub fn new(first_frame: FirstFrame) -> Result<XboxWindow> {
         let window = CoreWindow::GetForCurrentThread()?;
         // The whole screen, not the part every TV is sure to show: the interface keeps what must
         // be seen inside that itself.
@@ -132,6 +145,7 @@ impl XboxWindow {
             waker,
             back_leaves: BackLeaves::default(),
             narrator,
+            first_frame,
             size,
             presented: Cell::new(false),
             pointer: Cell::new(None),
@@ -393,6 +407,11 @@ impl Platform for XboxWindow {
         }
         if !shows {
             let _ = self.stage.show_interface(false);
+        }
+        if !self.first_frame.0.swap(true, Ordering::Relaxed)
+            && let Err(e) = self.window.Activate()
+        {
+            log::error!("the window doesn't show: {e}");
         }
     }
 
