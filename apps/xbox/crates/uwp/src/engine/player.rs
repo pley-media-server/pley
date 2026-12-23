@@ -1171,8 +1171,10 @@ impl Room {
         }
         let Some((position, runs)) = seat.place() else { return };
         let began = *session.began.get_or_insert(position);
-        // A picture is there once the clock runs, or once the player stands ready with it.
-        let first = !session.shown && (runs && position > began || !session.wants && !runs && session.load.feed.gave());
+        // A picture is there once the clock runs, or once the player stands ready with it. A song has
+        // none to be ready with: the player asks for nothing of it until it is to play.
+        let ready = session.playing.video.is_none() || session.load.feed.gave();
+        let first = !session.shown && (runs && position > began || !session.wants && !runs && ready);
         session.shown |= first;
         if first {
             self.last = None;

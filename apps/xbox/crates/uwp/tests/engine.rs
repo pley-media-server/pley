@@ -142,7 +142,7 @@ impl Rig {
         let mut request = LoadRequest::new(address, kind);
         change(&mut request);
         self.said.clear();
-        self.lacks = lacks(file.ends_with(".mkv"));
+        self.lacks = lacks(file.ends_with(".mkv") || file.ends_with(".m3u8"));
         self.engine.load(request);
     }
 
@@ -393,4 +393,38 @@ fn sound_for_a_receiver_plays_at_its_own_speed_only() {
     rig.load("mkv-sounds.mka", |request| request.autoplay = false);
     assert!(rig.engine.set_rate(1.5) && rig.engine.select_audio(4));
     assert!(rig.until("its speed", |rig| rig.heard(&EngineEvent::KeepsSpeed)));
+}
+
+#[test]
+fn the_servers_streams_play_and_jump() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    for stream in ["hls-ts/index.m3u8", "hls-fmp4/index.m3u8"] {
+        rig.load(stream, |_| {});
+        if !rig.plays(stream) {
+            return;
+        }
+        rig.engine.seek(1_000);
+        assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{stream}: {:?}", rig.said);
+        assert_eq!(rig.engine.has_video(), Some(true), "{stream}");
+    }
+}
+
+#[test]
+fn another_sound_of_the_file_plays_to_its_end() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    // From AAC to FLAC and to MP3, by their places in the file.
+    for sound in [5, 7] {
+        rig.load("mkv-sounds.mka", |request| request.autoplay = false);
+        if !rig.plays("a file of many sounds") {
+            return;
+        }
+        assert!(rig.until("standing ready", |rig| rig.heard(&EngineEvent::Paused)), "{:?}", rig.said);
+        assert!(rig.engine.select_audio(sound));
+        rig.engine.play();
+        assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
+        let codec = rig.engine.stats().audio_codec;
+        assert_eq!(codec.as_deref(), Some(if sound == 5 { "flac" } else { "mp3" }));
+    }
 }
