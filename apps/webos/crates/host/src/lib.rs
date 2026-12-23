@@ -8,6 +8,8 @@
 //! feature) the window, the device and the media pipeline are `pley-webos`'s.
 
 pub mod args;
+#[cfg(feature = "fixtures")]
+pub mod fake;
 pub mod logger;
 pub mod run;
 mod script;
@@ -70,12 +72,16 @@ mod desktop {
 
     use crate::App;
     use crate::args::{Args, DriveArg};
+    use crate::fake::sign_in_to_fixtures;
     use crate::logger;
     use crate::run::{self, Start};
-    use crate::sim::{SimDevice, sign_in_to_fixtures};
+    use crate::sim::SimDevice;
 
     /// The simulator: a window, a fake TV keeping its data under `--data`, and the server asked for.
     pub fn main(app: &App, args: &Args, started: f64) -> Result<(), String> {
+        if args.xbox {
+            pley_base::Product::Xbox.start();
+        }
         // With the fake server, a fresh folder each time: its address changes from run to run.
         let root = match (&args.data, args.fixtures) {
             (Some(dir), _) => dir.clone(),

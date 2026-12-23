@@ -422,6 +422,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pley-fixtures"
+version = "0.0.0"
+dependencies = [
+ "flate2",
+ "ring",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pley-gfx"
 version = "0.0.0"
 dependencies = [
@@ -457,6 +467,7 @@ dependencies = [
  "log",
  "pley-base",
  "pley-core",
+ "pley-fixtures",
  "pley-gfx",
  "pley-i18n",
  "pley-platform",

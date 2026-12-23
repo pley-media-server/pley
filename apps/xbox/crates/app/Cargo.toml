@@ -11,6 +11,11 @@ publish = false
 name = "pley-xbox"
 path = "src/main.rs"
 
+[features]
+# The fake server inside the app, for `--fixtures` in a debug build's args.txt: an app container
+# reaches this computer's own addresses only within its process.
+fixtures = ["pley-host/fixtures"]
+
 [dependencies]
 pley-base = { path = "../../../webos/crates/base" }
 pley-core = { path = "../../../webos/crates/core" }

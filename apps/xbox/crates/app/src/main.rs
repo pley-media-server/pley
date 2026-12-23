@@ -103,23 +103,27 @@ fn start(started: f64) -> std::result::Result<(), String> {
         Store::open(&device.data_dir().join("store")).map_err(|e| format!("the data folder can't be used: {e}"))?;
     let http = Http::network(&info.user_agent);
     let app = App { version: VERSION, screens: screens::registry };
-    let args = args()?;
+    let args = args(&device.data_dir())?;
+    #[cfg(feature = "fixtures")]
+    let _fixtures = if args.fixtures { Some(pley_host::fake::sign_in_to_fixtures(&store, &http)?) } else { None };
     let left = Arc::new(AtomicBool::new(false));
     run::run(&app, window, Box::new(gpu), Start { device, store, http, args: &args, started, left, plug: &|_| {} })
 }
 
-/// What a debug build is asked to do by `args.txt` in its data folder, one argument a line, since
-/// the system starts apps without a command line; nothing in the app people get.
+/// What a debug build is asked to do by `args.txt` beside it, one argument a line, since the
+/// system starts apps without a command line; nothing in the app people get. Pictures it is asked
+/// for go in the app's `data` folder, the one it may write in.
 #[cfg(debug_assertions)]
-fn args() -> std::result::Result<Args, String> {
-    let folder = ApplicationData::Current().and_then(|d| d.LocalFolder()).and_then(|f| f.Path());
-    let file = folder.map(|f| std::path::Path::new(&f.to_os_string()).join("args.txt")).map_err(|e| e.to_string())?;
+fn args(data: &std::path::Path) -> std::result::Result<Args, String> {
+    let file = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("args.txt");
     let Ok(text) = std::fs::read_to_string(file) else { return Ok(Args::default()) };
     let lines = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
-    Ok(pley_host::args::parse(lines)?.unwrap_or_default())
+    let mut args = pley_host::args::parse(lines)?.unwrap_or_default();
+    args.screenshot = args.screenshot.map(|name| data.join(name));
+    Ok(args)
 }
 
 #[cfg(not(debug_assertions))]
-fn args() -> std::result::Result<Args, String> {
+fn args(_data: &std::path::Path) -> std::result::Result<Args, String> {
     Ok(Args::default())
 }

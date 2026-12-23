@@ -63,6 +63,14 @@ fn gpu_budget(tier: Tier) -> usize {
     }
 }
 
+/// What the command line asked to be told: on the terminal, or in the log of a packaged app, which
+/// has none.
+macro_rules! say {
+    ($($what:tt)*) => {
+        if cfg!(feature = "packaged") { log::info!($($what)*) } else { println!($($what)*) }
+    };
+}
+
 /// One frame's costs, for `--stats`.
 #[derive(Clone, Copy, Debug, Default)]
 struct FrameCost {
@@ -105,19 +113,14 @@ impl Stats {
             format!("mean {mean:.2} ms, p95 {:.2} ms, p99 {:.2} ms, max {:.2} ms", at(95), at(99), s[s.len() - 1])
         };
         match self.first_frame {
-            Some(t) => println!("first frame after {:.0} ms", (t - self.started) * 1e3),
-            None => println!("no frame drawn"),
+            Some(t) => say!("first frame after {:.0} ms", (t - self.started) * 1e3),
+            None => say!("no frame drawn"),
         }
-        println!(
-            "{} frames; display list: {}; render: {}",
-            self.frames.len(),
-            ms(|f| f.build),
-            ms(|f| f.batch + f.submit)
-        );
-        println!("  renderer's quads: {}; the GPU's calls: {}", ms(|f| f.batch), ms(|f| f.submit));
+        say!("{} frames; display list: {}; render: {}", self.frames.len(), ms(|f| f.build), ms(|f| f.batch + f.submit));
+        say!("  renderer's quads: {}; the GPU's calls: {}", ms(|f| f.batch), ms(|f| f.submit));
         let most = |of: fn(&FrameCost) -> usize| self.frames.iter().map(of).max().unwrap_or(0);
         let rebuilt = self.frames.iter().filter(|f| f.builds > 1).count();
-        println!(
+        say!(
             "  built again in {rebuilt} frames; draw calls up to {}, quads up to {}; {} pictures uploaded, \
              {} KiB at most in a frame",
             most(|f| f.draw_calls),
@@ -128,7 +131,7 @@ impl Stats {
         let mut slowest: Vec<(usize, &FrameCost)> = self.frames.iter().enumerate().collect();
         slowest.sort_by(|a, b| b.1.total().total_cmp(&a.1.total()));
         for (i, f) in slowest.into_iter().take(5) {
-            println!(
+            say!(
                 "  frame {i}: {:.2} ms: {} build(s) {:.2} ms, quads {:.2} ms, GPU {:.2} ms, {} draws, {} uploads ({} KiB)",
                 f.total(),
                 f.builds,
@@ -375,7 +378,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
             if ready && due {
                 let frame = platform.read_frame();
                 pley_gfx::screenshot::save_png(path, &frame).map_err(|e| format!("screenshot not written: {e}"))?;
-                println!("wrote {}", path.display());
+                say!("wrote {}", path.display());
                 break;
             }
         }

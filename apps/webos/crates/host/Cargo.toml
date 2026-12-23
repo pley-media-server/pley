@@ -9,8 +9,10 @@ publish = false
 
 [features]
 default = ["desktop"]
-# The simulator: a desktop window, and the fake server for `--fixtures`.
-desktop = ["pley-platform/desktop", "dep:pley-fixtures"]
+# The simulator: a desktop window, and the fake server.
+desktop = ["pley-platform/desktop", "fixtures"]
+# The fake server for `--fixtures`.
+fixtures = ["dep:pley-fixtures"]
 # The TV: the firmware's SDL2, luna-service2 and media pipeline.
 tv = ["dep:pley-webos", "packaged"]
 # The app's own files are beside the binary, and nothing names this machine's folders.
