@@ -2506,101 +2506,101 @@ msgctxt "#30887"
 msgid "Play"
 msgstr ""
 
-msgctxt "#30890"
+msgctxt "#30897"
 msgid "Subtitle style"
 msgstr ""
 
 #. Subtitle style: how big the words are
-msgctxt "#30891"
+msgctxt "#30898"
 msgid "Size"
 msgstr ""
 
 #. Subtitle style: an outline, or a box behind the words
-msgctxt "#30892"
+msgctxt "#30899"
 msgid "Background"
 msgstr ""
 
 #. Subtitle style: how high the words sit
-msgctxt "#30893"
+msgctxt "#30900"
 msgid "Position"
 msgstr ""
 
 #. Subtitle style: how bright the words are
-msgctxt "#30894"
+msgctxt "#30901"
 msgid "Brightness"
 msgstr ""
 
 #. A subtitle size
-msgctxt "#30895"
+msgctxt "#30902"
 msgid "Small"
 msgstr ""
 
 #. A subtitle size
-msgctxt "#30896"
+msgctxt "#30903"
 msgid "Normal"
 msgstr ""
 
 #. A subtitle size
-msgctxt "#30897"
+msgctxt "#30904"
 msgid "Large"
 msgstr ""
 
 #. A subtitle size
-msgctxt "#30898"
+msgctxt "#30905"
 msgid "Huge"
 msgstr ""
 
 #. A subtitle background: none, an outline only
-msgctxt "#30899"
+msgctxt "#30906"
 msgid "None"
 msgstr ""
 
 #. A subtitle background
-msgctxt "#30900"
+msgctxt "#30907"
 msgid "Dark box"
 msgstr ""
 
 #. A subtitle position
-msgctxt "#30901"
+msgctxt "#30908"
 msgid "Bottom"
 msgstr ""
 
 #. A subtitle position
-msgctxt "#30902"
+msgctxt "#30909"
 msgid "Raised"
 msgstr ""
 
 #. A subtitle position
-msgctxt "#30903"
+msgctxt "#30910"
 msgid "Higher"
 msgstr ""
 
 #. A subtitle position
-msgctxt "#30904"
+msgctxt "#30911"
 msgid "Highest"
 msgstr ""
 
 #. A subtitle brightness: 85%
-msgctxt "#30905"
+msgctxt "#30912"
 msgid "%s%%"
 msgstr ""
 
 #. The subtitle style's sample line
-msgctxt "#30906"
+msgctxt "#30913"
 msgid "Subtitles will look like this."
 msgstr ""
 
 #. After the subtitle style's title
-msgctxt "#30907"
+msgctxt "#30914"
 msgid "Kodi's own subtitle settings: they apply to everything Kodi plays."
 msgstr ""
 
-msgctxt "#30908"
+msgctxt "#30915"
 msgid "Picture subtitles keep their own look."
 msgstr ""
 
 #. The subtitle style's description in the add-on's settings
-msgctxt "#30909"
+msgctxt "#30916"
 msgid "Size, background, position and brightness of Kodi's subtitles, with a preview."
 msgstr ""
 
@@ -2783,4 +2783,44 @@ msgstr ""
 #. An accent's name
 msgctxt "#30829"
 msgid "Amber"
+msgstr ""
+
+#. Live TV's Recordings: its page, and the entry atop Live TV's categories
+msgctxt "#30889"
+msgid "Recordings"
+msgstr ""
+
+#. Live TV's Recordings: the row of the newest recordings
+msgctxt "#30890"
+msgid "Recently recorded"
+msgstr ""
+
+#. Live TV's Recordings: the row of recorded shows (TV programs, not a library's shows)
+msgctxt "#30891"
+msgid "Shows"
+msgstr ""
+
+#. Live TV's Recordings: the row of recorded films
+msgctxt "#30892"
+msgid "Films"
+msgstr ""
+
+#. Live TV's Recordings, when nothing plays yet
+msgctxt "#30893"
+msgid "Nothing recorded yet"
+msgstr ""
+
+#. Under Nothing recorded yet
+msgctxt "#30894"
+msgid "Programs recorded from the guide in Pley's web app show here."
+msgstr ""
+
+#. Live TV's Recordings, when the list didn't load
+msgctxt "#30895"
+msgid "The recordings didn't load"
+msgstr ""
+
+#. What holds a connection of Live TV's, in the list of those in use: a recording under way ("Recording · 2 people")
+msgctxt "#30896"
+msgid "Recording"
 msgstr ""
