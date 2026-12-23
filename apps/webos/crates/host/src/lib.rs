@@ -60,6 +60,15 @@ pub fn main(app: App) {
     }
 }
 
+/// What draws with `gl`.
+#[cfg(any(feature = "tv", feature = "desktop"))]
+fn gl_gpu(gl: &std::sync::Arc<pley_platform::glow::Context>) -> Result<Box<dyn pley_gfx::Gpu>, pley_gfx::GfxError> {
+    match pley_gfx::GlGpu::new(gl.clone()) {
+        Ok(gpu) => Ok(Box::new(gpu)),
+        Err(e) => Err(pley_gfx::GfxError(format!("no GL: {e}"))),
+    }
+}
+
 #[cfg(all(feature = "desktop", not(feature = "tv")))]
 mod desktop {
     use std::path::PathBuf;
@@ -67,13 +76,13 @@ mod desktop {
 
     use pley_core::addresses::origin;
     use pley_core::{Device, Http, Store};
-    use pley_gfx::GlGpu;
     use pley_platform::Platform;
     use pley_platform::desktop::{DesktopOptions, DesktopPlatform};
 
     use crate::App;
     use crate::args::{Args, DriveArg};
     use crate::fake::sign_in_to_fixtures;
+    use crate::gl_gpu;
     use crate::logger;
     use crate::run::{self, Start};
     use crate::sim::SimDevice;
@@ -125,9 +134,9 @@ mod desktop {
         device.set_waker(platform.waker());
         let left = device.left();
         let plugged = device.clone();
-        let gpu = GlGpu::new(platform.gl()).map_err(|e| format!("no GL: {e}"))?;
+        let gl = platform.gl();
         let plug = move |on| plugged.plug(on);
-        run::run(app, platform, Box::new(gpu), Start { device, store, http, args, started, left, plug: &plug })
+        run::run(app, platform, &|| gl_gpu(&gl), Start { device, store, http, args, started, left, plug: &plug })
     }
 
     fn open_store(dir: PathBuf, durable: bool) -> Result<Store, String> {

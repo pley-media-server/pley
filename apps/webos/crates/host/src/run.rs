@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use pley_base::time;
 use pley_base::{DisplayList, Point, PointerEvent, TextShaper, Tier};
 use pley_core::{Device, Http, Store, Tasks};
-use pley_gfx::{DiskCacheConfig, Gpu, ImageCache, ImageCacheConfig, Renderer};
+use pley_gfx::{DiskCacheConfig, GfxError, Gpu, ImageCache, ImageCacheConfig, Renderer};
 use pley_platform::{Platform, PlatformEvent};
 use pley_shell::{AppEvent, AppState, NavCommand, Route, Shell};
 use pley_text::{FontSet, TextEngine};
@@ -202,9 +202,14 @@ pub struct Start<'a> {
     pub plug: &'a dyn Fn(bool),
 }
 
-/// Runs `app` on `platform`, drawing with `gpu`, until it is left or closed.
-pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Start) -> Result<(), String> {
+/// Makes what draws on the platform's surface as it is now.
+pub type MakeGpu<'a> = &'a dyn Fn() -> Result<Box<dyn Gpu>, GfxError>;
+
+/// Runs `app` on `platform`, drawing with what `gpu` makes (again, when the platform's surface is
+/// made anew), until it is left or closed.
+pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -> Result<(), String> {
     let Start { device, store, http, args, started, left, plug } = start;
+    let first_gpu = gpu().map_err(|e| e.to_string())?;
     let waker = platform.waker();
     let tier = args.tier.unwrap_or_else(|| device.tier());
     // This thread draws: the language it shows is the app's, on every thread.
@@ -225,7 +230,8 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
             std::thread::Builder::new().name("pley-fonts".into()).spawn(move || engine.fonts().index_system_fonts());
     }
     let (w, h) = platform.surface_size();
-    let mut renderer = Renderer::new(gpu, engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
+    let mut renderer =
+        Renderer::new(first_gpu, engine.clone(), (w, h), platform.scale()).map_err(|e| format!("{e:?}"))?;
     let config = ImageCacheConfig {
         gpu_budget: gpu_budget(tier),
         disk: Some(DiskCacheConfig {
@@ -306,6 +312,12 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
                     shell.visible(v, &mut state, &mut ui_state, now);
                 }
                 PlatformEvent::Resized(w, h) => renderer.resize(w, h, platform.scale()),
+                PlatformEvent::Remade => {
+                    if let Err(e) = gpu().and_then(|gpu| renderer.remake(gpu, &mut images)) {
+                        log::error!("nothing draws on the new surface: {e}");
+                        quit = true;
+                    }
+                }
                 PlatformEvent::Quit => quit = true,
             }
         }

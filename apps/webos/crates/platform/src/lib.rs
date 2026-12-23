@@ -31,6 +31,8 @@ pub enum PlatformEvent {
     Visible(bool),
     /// The surface's new size in device pixels.
     Resized(u32, u32),
+    /// The surface was made anew, as after the GPU was reset: nothing drawn with before is left.
+    Remade,
     /// The window was closed or the system asked the app to end.
     Quit,
 }
