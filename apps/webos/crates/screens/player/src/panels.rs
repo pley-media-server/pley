@@ -313,7 +313,9 @@ fn row_height(ui: &Ui, row: &Row, width: f32) -> f32 {
         Row::Title(t) => Heading::PanelTitle.height(ui, t, width),
         Row::Heading(t) => Heading::Section.height(ui, t, width),
         Row::Note(t) => Heading::Note.height(ui, t, width),
-        Row::Sync(_) | Row::AudioDelay(_) => (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT),
+        Row::Sync(_) | Row::AudioDelay(_) => {
+            (theme::LABEL.line_height + theme::CAPTION.line_height + 16.0).max(theme::LIST_ROW_HEIGHT)
+        }
         Row::Choice { label, hint, icon, checked, .. } => list_row(label, hint, *icon, *checked).height(ui, width),
     }
 }

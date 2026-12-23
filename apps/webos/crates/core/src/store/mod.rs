@@ -96,6 +96,11 @@ pub mod keys {
         format!("pley.formats.{server}")
     }
 
+    /// Whether `key` keeps a secret: a sign-in's tokens.
+    pub fn secret(key: &str) -> bool {
+        key.starts_with(&tokens(""))
+    }
+
     /// Whether `key` belongs to `server` (forgotten with it).
     pub fn of_server(key: &str, server: &str) -> bool {
         [
@@ -142,9 +147,23 @@ struct AutoQualityMemory {
     at: u64,
 }
 
+/// What makes a sign-in's tokens unreadable off the device, where the system has it (Windows' data
+/// protection on an Xbox). An LG TV has none for apps: there the folder's permissions keep them.
+pub trait Seal: Send + Sync {
+    /// `bytes` as only this device opens them; none when the system can't.
+    fn seal(&self, bytes: &[u8]) -> Option<Vec<u8>>;
+    /// What [`Seal::seal`] was given; none for what this device can't open.
+    fn open(&self, sealed: &[u8]) -> Option<Vec<u8>>;
+}
+
+/// What a sealed value starts with; JSON never does.
+const SEALED: &[u8] = b"\0pley-sealed-1\0";
+
 struct Inner {
     dir: PathBuf,
     durable: bool,
+    /// What the keys of [`keys::secret`] are kept through.
+    seal: Option<Box<dyn Seal>>,
     writing: Mutex<()>,
 }
 
@@ -258,18 +277,23 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 impl Store {
     /// The store in `dir` (made when missing). Its values survive restarts.
     pub fn open(dir: impl Into<PathBuf>) -> io::Result<Store> {
-        Store::open_with(dir.into(), true)
+        Store::open_with(dir.into(), true, None)
     }
 
     /// A store in a folder that a restart may wipe (`/tmp` on a TV whose other
     /// folders refused it): the app then says it can't keep the sign-in.
     pub fn open_volatile(dir: impl Into<PathBuf>) -> io::Result<Store> {
-        Store::open_with(dir.into(), false)
+        Store::open_with(dir.into(), false, None)
     }
 
-    fn open_with(dir: PathBuf, durable: bool) -> io::Result<Store> {
+    /// The store in `dir`, with its secrets kept through `seal`.
+    pub fn open_sealed(dir: impl Into<PathBuf>, seal: Box<dyn Seal>) -> io::Result<Store> {
+        Store::open_with(dir.into(), true, Some(seal))
+    }
+
+    fn open_with(dir: PathBuf, durable: bool, seal: Option<Box<dyn Seal>>) -> io::Result<Store> {
         make_dir(&dir)?;
-        Ok(Store { inner: Arc::new(Inner { dir, durable, writing: Mutex::new(()) }) })
+        Ok(Store { inner: Arc::new(Inner { dir, durable, seal, writing: Mutex::new(()) }) })
     }
 
     /// The folder the values are in.
@@ -286,9 +310,13 @@ impl Store {
         self.inner.dir.join(format!("{}.json", file_name(key)))
     }
 
-    /// A value's bytes, as written.
+    /// A value's bytes, as given to [`Store::set_raw`].
     pub fn get_raw(&self, key: &str) -> Option<Vec<u8>> {
-        fs::read(self.path(key)).ok()
+        let bytes = fs::read(self.path(key)).ok()?;
+        match bytes.strip_prefix(SEALED) {
+            Some(sealed) => self.inner.seal.as_ref()?.open(sealed),
+            None => Some(bytes),
+        }
     }
 
     /// A value read as `T`; none when absent or of another shape.
@@ -304,8 +332,12 @@ impl Store {
 
     /// Keeps `bytes` under `key`, atomically.
     pub fn set_raw(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
+        // One that can't be sealed is kept as it is, in the app's own folder, which no other app
+        // reads: better than signing in at every start.
+        let sealed = self.inner.seal.as_ref().filter(|_| keys::secret(key)).and_then(|s| s.seal(bytes));
+        let sealed = sealed.map(|sealed| [SEALED, &sealed].concat());
         let _one_at_a_time = self.inner.writing.lock().unwrap_or_else(|e| e.into_inner());
-        write_atomic(&self.path(key), bytes)
+        write_atomic(&self.path(key), sealed.as_deref().unwrap_or(bytes))
     }
 
     /// Forgets `key`.
