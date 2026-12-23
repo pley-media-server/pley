@@ -70,7 +70,7 @@ In a player:
 | Triggers | Go back and on, as ◀◀ and ▶▶ do on a TV's remote |
 | Left bumper | The start of the video or chapter, the previous song; on Live TV, a channel down |
 | Right bumper | The next episode, or a movie's next chapter; the next song; on Live TV, a channel up |
-| View | The controls; on Live TV, the channel list |
+| View | Shows and hides the controls; on Live TV, the channel list |
 
 While Pley's own keyboard is open, X deletes and Y types a space. The globe
 key opens the Xbox's keyboard, which writes every language.

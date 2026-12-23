@@ -421,6 +421,23 @@ fn on_xbox_a_film_plays_on_as_the_app_shows_again_and_after_the_system_ended_it(
 }
 
 #[test]
+fn on_xbox_view_shows_and_hides_the_controls_and_a_bumper_shows_where_it_went() {
+    pley_base::product::with_product(pley_base::Product::Xbox, || {
+        let mut app = TestApp::start();
+        app.open(Route::Player(PlayRequest { start_ms: Some(6_000), ..PlayRequest::item(ids::SAMPLE_HDR10) }));
+        let engine = app.engine().unwrap();
+        assert!(app.until(|_| engine.playing()), "the film never played");
+        assert!(!app.shows_controls());
+        for shown in [true, false] {
+            app.press(Key::Rail);
+            assert!(app.until(|a| a.shows_controls() == shown), "View: {shown}");
+        }
+        app.press(Key::PageLeft);
+        assert!(app.until(|a| a.shows_controls()), "nothing says that the film went to its start");
+    });
+}
+
+#[test]
 fn a_cast_film_plays_from_where_the_remote_said_with_where_it_came_from_over_it() {
     let mut app = TestApp::start();
     assert!(app.until(|a| a.receiving()), "the TV never took casts");

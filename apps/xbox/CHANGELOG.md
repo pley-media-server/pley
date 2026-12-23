@@ -11,7 +11,7 @@ describes how they are made.
 ### Added
 
 - Pley on Xbox One and Xbox Series consoles: your movies, shows, music,
-  audiobooks and Live TV from your Pley server.
+  audiobooks, Live TV and its recordings, from your Pley server.
 - 4K, HDR10 and Dolby Vision, on a console and a TV that show them.
 - Automatic quality changes without a black screen.
 - Works with the controller, a media remote or a keyboard.
