@@ -135,6 +135,57 @@ fn fragments() {
     }
 }
 
+/// The clip in fragments with the samples of the first one listed in the index of the file, as
+/// FFmpeg writes one it can't go back in.
+fn mixed() -> Vec<u8> {
+    let data = read("fmp4-bare.mp4");
+    let moof = data.windows(4).position(|w| w == b"moof").unwrap() - 4;
+    let word = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap());
+    let after = moof + word(moof) as usize;
+    let mut runs = Vec::new();
+    places(&data, moof, after, b"trun", &mut runs);
+    let made = |start: usize| {
+        let track = std::cell::Cell::new(0);
+        made_over(&data[..moof], &|name, body| {
+            // It seems to end where the fragments start.
+            if name == b"mvhd" {
+                return Some([&body[..16], &words([24_024]), &body[20..]].concat());
+            }
+            let run = (name == b"stbl").then(|| runs[track.replace(track.get() + 1)])?;
+            let (video, count) = (word(run) & 0x800 != 0, word(run + 4));
+            let (from, each) = if video { (run + 16, 8) } else { (run + 12, 4) };
+            let of = |at: usize| (0..count as usize).map(move |n| word(from + n * each + at));
+            let shown = of(4).flat_map(|offset| [1, offset]);
+            let tables = [
+                (b"stts", words([0, 1, count, if video { 1001 } else { 1024 }])),
+                (b"ctts", if video { words([0, count].into_iter().chain(shown)) } else { words([0, 0]) }),
+                (b"stsz", words([0, 0, count].into_iter().chain(of(0)))),
+                (b"stsc", words([0, 1, 1, count, 1])),
+                (b"stco", words([0, 1, start as u32 + word(run + 8) - word(moof)])),
+            ];
+            let keys = video.then(|| (b"stss", words([0, 1, 1])));
+            let mut inside = body[..u32::from_be_bytes(body[..4].try_into().unwrap()) as usize].to_vec();
+            for (name, table) in tables.into_iter().chain(keys) {
+                inside.extend([&words([table.len() as u32 + 8]), &name[..], &table].concat());
+            }
+            Some(inside)
+        })
+    };
+    [&made(made(0).len()), &data[after..]].concat()
+}
+
+#[test]
+fn the_first_samples_in_the_index_and_the_rest_in_fragments() {
+    let name = "fmp4-bare.mp4";
+    let server = Arc::new(Server::with(name, mixed()));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    let mut whole = play(name);
+    assert_eq!(demuxer.info(), whole.info());
+    assert!(all(&mut *demuxer) == all(&mut *whole));
+    seeks(name, &server, 0.0002);
+    broken_among(name, &|| Arc::new(Server::with(name, mixed())));
+}
+
 /// A fragment that says its samples last longer than numbers go.
 #[test]
 fn a_length_no_one_can_show() {
@@ -188,7 +239,7 @@ fn places(data: &[u8], from: usize, to: usize, wanted: &[u8; 4], found: &mut Vec
         let name = &data[at + 4..at + 8];
         if name == wanted {
             found.push(at + 8);
-        } else if [&b"moov"[..], b"trak", b"mdia", b"minf", b"stbl"].contains(&name) {
+        } else if [&b"moov"[..], b"trak", b"mdia", b"minf", b"stbl", b"moof", b"traf"].contains(&name) {
             places(data, at + 8, at + size, wanted, found);
         }
         at += size.max(8);

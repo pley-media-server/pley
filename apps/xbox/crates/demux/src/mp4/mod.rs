@@ -95,6 +95,8 @@ pub(crate) struct Movie {
     lanes: Vec<Lane>,
     to_81: bool,
     fragmented: bool,
+    /// Whether the first samples are listed in `moov`, before those in fragments.
+    mixed: bool,
     duration: Option<Ticks>,
 }
 
@@ -111,7 +113,7 @@ struct Piece {
 
 impl Movie {
     pub fn read(moov: &[u8], tracks: &mut Tracks, to_81: bool) -> Result<Movie> {
-        let mut movie = Movie { lanes: Vec::new(), to_81, fragmented: false, duration: None };
+        let mut movie = Movie { lanes: Vec::new(), to_81, fragmented: false, mixed: false, duration: None };
         let header = find(moov, b"mvhd").ok_or_else(|| Error::Format("a movie without a header".into()))?;
         let (scale, duration) = clock(header).ok_or_else(|| Error::Format("a damaged header".into()))?;
         movie.duration = duration.map(|d| scaled(d, scale));
@@ -126,6 +128,12 @@ impl Movie {
         }
         if let Some(extends) = find(moov, b"mvex") {
             movie.fragmented = true;
+            movie.mixed = movie.lanes.iter().any(|lane| lane.table.sizes.count > 0);
+            if movie.mixed {
+                // What is said of the end is of those in `moov` alone.
+                movie.duration = None;
+                tracks.streams.iter_mut().for_each(|stream| stream.end = None);
+            }
             for (name, body) in boxes(extends) {
                 let word = |n: usize| be32(body, 4 * n).unwrap_or(0);
                 if name == b"trex"
@@ -142,7 +150,8 @@ impl Movie {
                 }
             }
         }
-        if let ([lane], Some(gapless)) = (&mut movie.lanes[..], find(moov, b"udta").and_then(gapless)) {
+        let song = find(moov, b"udta").filter(|_| !movie.mixed).and_then(gapless);
+        if let ([lane], Some(gapless)) = (&mut movie.lanes[..], song) {
             let stream = &mut tracks.streams[lane.index];
             let rate = match &stream.track {
                 Track::Audio(track) if track.sample_rate == lane.scale => lane.scale,
@@ -266,6 +275,12 @@ impl Movie {
             frame,
             defaults,
         })
+    }
+
+    /// When the last of the samples listed in `moov` ends: the video's, else of any track.
+    fn listed(&self) -> Ticks {
+        let ends = |video: bool| self.lanes.iter().filter(move |l| l.video == video).map(|l| l.ticks(l.table.end()));
+        ends(true).max().or(ends(false).max()).unwrap_or(0)
     }
 
     /// Changes what a track is to another of its descriptions, from its next sample on.
@@ -516,6 +531,8 @@ pub(crate) struct Mp4 {
     /// One reads the file front to back; a second one joins it when the tracks lie apart.
     readers: Vec<Reader>,
     fragments: Fragments,
+    /// Whether the samples listed in `moov` are read, and not fragments.
+    in_table: bool,
     /// Where the fragments start, and their index once it was looked for.
     first: u64,
     index: Option<Index>,
@@ -568,13 +585,15 @@ impl Mp4 {
         tracks.info.duration = movie.duration;
         let first = data.as_ref().map_or(after, Reader::position);
         let readers = vec![data.unwrap_or(reader)];
-        let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), first, index: None, now: 0 };
+        let in_table = !movie.fragmented || movie.mixed;
+        let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), in_table, first, index: None, now: 0 };
         if mp4.movie.fragmented {
             if let Some((body, end)) = segments {
                 mp4.keep_segments(&body, end);
             }
             if tracks.info.duration.is_none() {
-                tracks.info.duration = mp4.last_time();
+                let listed = mp4.movie.mixed.then(|| mp4.movie.listed());
+                tracks.info.duration = mp4.last_time().max(listed);
             }
         }
         Ok((mp4, tracks))
@@ -737,6 +756,21 @@ impl Mp4 {
         Ok(true)
     }
 
+    /// Goes on with the fragments, after the samples listed in `moov`.
+    fn leave_table(&mut self) {
+        self.in_table = false;
+        for lane in &mut self.movie.lanes {
+            lane.cursor.start_at(lane.table.end());
+        }
+        self.read_fragments(self.first);
+    }
+
+    fn read_fragments(&mut self, from: u64) {
+        self.fragments.clear();
+        self.readers.truncate(1);
+        self.readers[0].seek(from);
+    }
+
     /// Which reader reads a track at `offset`: one that is near, else one of the track's own.
     fn reader_for(&mut self, lane: usize, offset: u64) -> usize {
         let own = self.movie.lanes[lane].reader;
@@ -880,8 +914,12 @@ fn segment_index(body: &[u8], end: u64) -> Option<(Vec<(Ticks, u64)>, Ticks)> {
 
 impl Container for Mp4 {
     fn step(&mut self, tracks: &mut Tracks) -> Result<bool> {
-        if !self.movie.fragmented {
-            return self.step_table(tracks);
+        if self.in_table {
+            let more = self.step_table(tracks)?;
+            if !more && self.movie.fragmented {
+                self.leave_table();
+            }
+            return Ok(more || self.movie.fragmented);
         }
         let at = self.readers[0].position();
         match self.fragments.step(&mut self.movie, &mut self.readers[0], tracks) {
@@ -904,7 +942,8 @@ impl Container for Mp4 {
     }
 
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
-        if !self.movie.fragmented {
+        self.in_table = !self.movie.fragmented || self.movie.mixed && to < self.movie.listed();
+        if self.in_table {
             self.readers.truncate(1);
             for lane in &mut self.movie.lanes {
                 lane.reader = None;
@@ -931,7 +970,6 @@ impl Container for Mp4 {
             return Ok(sure);
         }
         self.find_index()?;
-        self.fragments.clear();
         let fragments = self.index.as_ref().map(|i| &i.fragments[..]).unwrap_or_default();
         let next = fragments.partition_point(|(time, _)| *time <= to + SECOND / 2000);
         let at = match next.checked_sub(1) {
@@ -946,8 +984,9 @@ impl Container for Mp4 {
                 })?
             }
         };
-        self.readers[0].seek(at);
-        Ok(!fragments.is_empty())
+        let sure = !fragments.is_empty();
+        self.read_fragments(at);
+        Ok(sure)
     }
 }
 
