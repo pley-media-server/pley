@@ -641,6 +641,8 @@ impl MusicSession {
             EngineEvent::Buffered { ahead_ms } => {
                 self.buffered_end = Some(self.engine.position_ms() as i64 + ahead_ms as i64);
             }
+            // Nothing is queued behind a track yet.
+            EngineEvent::Next => {}
             EngineEvent::Ended => self.track_ended(),
             EngineEvent::Error { .. } => self.failed(),
             EngineEvent::FirstPicture | EngineEvent::AudioTracks(_) | EngineEvent::VideoInfo { .. } => {}

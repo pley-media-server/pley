@@ -276,6 +276,12 @@ pub struct Settings {
     pub playback_details: bool,
     /// Which surround formats are sent as they are; feeds the capability report.
     pub passthrough: PassthroughChoices,
+    /// Dolby Vision plays as HDR10 where the device lets one choose
+    /// ([`crate::Device::dolby_vision_choice`]); feeds the capability report.
+    pub without_dolby_vision: bool,
+    /// The display follows a video's frame rate, where the device can switch it
+    /// ([`crate::Device::matches_frame_rate`]).
+    pub match_frame_rate: bool,
     pub subtitle_size: SubtitleSize,
     pub subtitle_background: SubtitleBackground,
     pub subtitle_font: SubtitleFont,
@@ -305,6 +311,8 @@ impl Default for Settings {
             autoplay_next: true,
             playback_details: false,
             passthrough: PassthroughChoices::default(),
+            without_dolby_vision: false,
+            match_frame_rate: true,
             subtitle_size: SubtitleSize::Normal,
             subtitle_background: SubtitleBackground::None,
             subtitle_font: SubtitleFont::Sans,

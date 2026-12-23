@@ -1475,6 +1475,7 @@ impl PlaybackController {
                 chosen.duration_ms.or(detail_duration).map(|d| d.max(0) as u64)
             },
             autoplay: self.want_play,
+            match_frame_rate: true,
         };
         self.view = EngineView { status: EngineStatus::Buffering, ..EngineView::default() };
         self.engine.load(req);
@@ -1665,6 +1666,8 @@ impl PlaybackController {
             EngineEvent::Buffered { ahead_ms } => {
                 self.view.buffered_end = Some(self.engine.position_ms() as i64 + ahead_ms as i64);
             }
+            // Only music queues what plays next.
+            EngineEvent::Next => {}
             EngineEvent::Ended => {
                 self.view.playing = false;
                 self.set_status(EngineStatus::Ended);
