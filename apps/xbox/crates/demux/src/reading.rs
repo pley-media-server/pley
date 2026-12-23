@@ -17,8 +17,13 @@ const MAX_SETTLING: usize = 64 << 20;
 /// How many pictures measure a frame rate nobody says.
 const RATE_PICTURES: usize = 12;
 
-/// How many pictures are passed over for a keyframe that never comes.
+/// How many pictures are passed over for a keyframe that never comes, in a file and in what has
+/// no end.
 const WITHOUT_KEYFRAME: usize = 3000;
+const WITHOUT_KEYFRAME_LIVE: usize = 300;
+
+/// How much sound comes without any picture before a channel is taken for a radio.
+const WITHOUT_PICTURES: Ticks = 5 * SECOND;
 
 /// A container being read, one element at a time.
 pub(crate) trait Container: Send {
@@ -32,6 +37,12 @@ pub(crate) trait Container: Send {
 
     fn seekable(&self) -> bool {
         true
+    }
+
+    /// How much after the time asked for a jump may land without another try from further back.
+    /// Matroska's times are off by up to half a millisecond.
+    fn late(&self) -> Ticks {
+        SECOND / 2000
     }
 
     fn window(&self) -> Option<(Ticks, Ticks)> {
@@ -74,6 +85,8 @@ pub(crate) struct Tracks {
     gaps: Vec<u32>,
     /// Whether formats may change on the way, as a channel's do.
     pub may_change: bool,
+    /// Whether it goes on for ever: what doesn't come can't be waited for.
+    endless: bool,
 }
 
 impl Tracks {
@@ -92,17 +105,19 @@ impl Tracks {
             settling: None,
             gaps: Vec::new(),
             may_change: false,
+            endless: false,
         }
     }
 
     /// Settles which tracks are read when nobody chose: the first video, and the default sound.
     pub fn choose(&mut self) {
         let has = |id: Option<u32>, streams: &[Stream]| id.is_some_and(|id| streams.iter().any(|s| s.id == id));
+        let known = || self.streams.iter().filter(|s| self.priming || s.described());
         if !self.chosen || self.video.is_some() && !has(self.video, &self.streams) {
-            self.video = self.streams.iter().find(|s| s.is_video()).map(|s| s.id);
+            self.video = known().find(|s| s.is_video()).map(|s| s.id);
         }
         if !self.chosen || self.audio.is_some() && !has(self.audio, &self.streams) {
-            let sounds = || self.streams.iter().filter(|s| !s.is_video());
+            let sounds = || known().filter(|s| !s.is_video());
             let default = sounds().find(|s| matches!(&s.track, Track::Audio(a) if a.default));
             self.audio = default.or_else(|| sounds().next()).map(|s| s.id);
         }
@@ -130,7 +145,8 @@ impl Tracks {
     /// container says.
     pub fn wants(&self, index: usize, keyframe: Option<bool>) -> bool {
         let stream = &self.streams[index];
-        if !self.priming && !self.chosen(stream.id) {
+        // What never came yet may still turn out to be something.
+        if !self.priming && !self.chosen(stream.id) && stream.described() {
             return false;
         }
         !(stream.is_video() && keyframe == Some(false) && matches!(self.landing, Landing::Waiting { .. }))
@@ -188,8 +204,12 @@ impl Tracks {
             }
             Landing::Waiting { to, passed, early } => {
                 let with_video = self.video.is_some_and(|id| self.streams.iter().any(|s| s.id == id));
+                let most = if self.endless { WITHOUT_KEYFRAME_LIVE } else { WITHOUT_KEYFRAME };
+                let first = early.first().map_or(sample.pts, |(_, first)| first.pts);
                 let lands = if with_video {
-                    is_video && (sample.keyframe || *passed > WITHOUT_KEYFRAME)
+                    is_video && (sample.keyframe || *passed > most)
+                } else if self.endless {
+                    true
                 } else {
                     to.is_none_or(|to| end > to)
                 };
@@ -204,6 +224,9 @@ impl Tracks {
                                 early.drain(..2048);
                             }
                             early.push((end, sample));
+                            if self.endless && *passed == 0 && end - first > WITHOUT_PICTURES {
+                                self.without_video();
+                            }
                         }
                     }
                     return;
@@ -218,6 +241,25 @@ impl Tracks {
             }
         }
         self.push(is_video, sample);
+    }
+
+    /// Goes on with the sound alone: the video there should be never comes.
+    fn without_video(&mut self) {
+        self.video = None;
+        if let Landing::Waiting { early, .. } = &mut self.landing {
+            let early = std::mem::take(early);
+            let at = early.first().map_or(0, |(_, first)| first.pts);
+            self.landing = Landing::Landed { at, sound: Ticks::MIN, video_done: true };
+            early.into_iter().for_each(|(_, sample)| self.push(false, sample));
+        }
+    }
+
+    /// What comes next starts at a keyframe at `at`: whether one before the place jumped to may
+    /// still come is settled when that is past it.
+    pub fn next_keyframe(&mut self, at: Ticks) {
+        if self.settling.is_some_and(|to| at > to) && self.landed().is_some() {
+            self.settling = None;
+        }
     }
 
     /// Lands at a later keyframe after all: what is before it goes, but for the sound that goes
@@ -274,6 +316,7 @@ impl Tracks {
 
     /// Reading joins what goes on already: nothing before the first keyframe is of use.
     pub fn join(&mut self) {
+        self.endless = true;
         self.landing = Landing::Waiting { to: Some(Ticks::MIN), passed: 0, early: Vec::new() };
     }
 
@@ -316,11 +359,15 @@ impl Tracks {
         !self.priming
     }
 
+    /// The tracks that are known: of some there may never be anything.
+    fn described(&self) -> Vec<(u32, Track)> {
+        self.streams.iter().filter(|s| s.described()).map(|s| (s.id, s.track.clone())).collect()
+    }
+
     /// Says what the tracks are now, to be known once the samples before are taken.
     pub fn announce(&mut self) {
         self.choose();
-        let tracks = self.streams.iter().map(|s| (s.id, s.track.clone())).collect();
-        let info = MediaInfo { tracks, ..self.info.clone() };
+        let info = MediaInfo { tracks: self.described(), ..self.info.clone() };
         let last = self.queue.iter().rposition(|item| matches!(item, Item::Info(_)));
         let after = last.map_or(0, |last| last + 1);
         // One not taken yet can still say more of tracks no sample came of since.
@@ -376,7 +423,7 @@ impl Tracks {
         }
         self.priming = false;
         self.choose();
-        self.info.tracks = self.streams.iter().map(|s| (s.id, s.track.clone())).collect();
+        self.info.tracks = self.described();
     }
 }
 
@@ -413,10 +460,10 @@ impl<C: Container> Reading<C> {
                 break;
             }
         }
-        if reading.tracks.streams.is_empty() {
+        reading.tracks.primed();
+        if reading.tracks.info.tracks.is_empty() {
             return Err(Error::Unsupported("no video or sound that is read here".into()));
         }
-        reading.tracks.primed();
         Ok(reading)
     }
 
@@ -440,8 +487,8 @@ impl<C: Container> Reading<C> {
             self.tracks.settling = None;
             let landed = self.tracks.landed();
             // A place found without an index may lie past the last keyframe before it: from
-            // further back, then. Matroska's times are off by up to half a millisecond.
-            let late = landed.is_none_or(|at| at > to + SECOND / 2000);
+            // further back, then.
+            let late = landed.is_none_or(|at| at > to + self.container.late());
             if !late || back >= 40 * SECOND || back >= to {
                 return Ok(landed.unwrap_or(to));
             }
@@ -483,7 +530,7 @@ impl<C: Container> Demuxer for Reading<C> {
         if !self.container.seekable() {
             return Err(Error::Unsupported("this can't be gone back in".into()));
         }
-        self.go_to(to.max(0))
+        self.go_to(to.clamp(0, Ticks::MAX / 4))
     }
 
     fn changed(&mut self) -> bool {

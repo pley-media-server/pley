@@ -14,11 +14,15 @@ use crate::{Error, Result, SECOND, Ticks, search};
 const WRAP: i64 = 1 << 33;
 /// A second by the streams' clock.
 const CLOCK: i64 = 90_000;
+/// Where the server's segments, and every file FFmpeg writes, put the beginning.
+const SERVERS_START: i64 = 126_000;
 /// How far times go on or back by themselves; further, and the clock was set anew.
 const AHEAD: i64 = 10 * CLOCK;
 const BACK: i64 = CLOCK;
 /// How much is read in search of the program's table, and then of the streams' first times.
 const MAX_START: u64 = 16 << 20;
+/// How much of a channel is read for something of it to come: more than ten seconds of a rich one.
+const MAX_JOINING: u64 = 48 << 20;
 /// How much of the end is read for the last time.
 const TAIL: u64 = 1 << 20;
 /// How far back from a time a keyframe is looked for first.
@@ -32,8 +36,16 @@ pub(crate) struct Timeline {
     offset: i64,
     before: Option<i64>,
     last: Vec<Last>,
-    /// About where the next time is of a stream without any.
+    /// The last time of all: about where the next one is of a stream without any.
     near: i64,
+    /// Where the next packet goes, whatever its time.
+    joins: Option<Join>,
+}
+
+enum Join {
+    At(i64),
+    /// After the last one of its stream.
+    On,
 }
 
 /// The last packet of a stream.
@@ -48,17 +60,59 @@ struct Last {
 impl Timeline {
     /// A line whose 0 is `base` by the stream's clock, read from around `near` on.
     pub fn new(base: i64, near: Ticks) -> Timeline {
-        Timeline { offset: -base, before: None, last: Vec::new(), near: near * 9 / 1000 }
+        Timeline { offset: -base, before: None, last: Vec::new(), near: near * 9 / 1000, joins: None }
+    }
+
+    /// Goes on at `at` with what comes next, by whatever clock it has.
+    pub fn join(&mut self, at: Ticks) {
+        self.joins = Some(Join::At(at * 9 / 1000));
+    }
+
+    /// Goes on with what comes next where what was read ends, by whatever clock it has.
+    pub fn go_on(&mut self) {
+        self.joins.get_or_insert(Join::On);
+    }
+
+    /// Goes on around `near`, by the clock there was.
+    pub fn read_from(&mut self, near: Ticks) {
+        self.last.clear();
+        (self.before, self.near) = (None, near * 9 / 1000);
+    }
+
+    /// Where what comes next would go on.
+    pub fn now(&self) -> Ticks {
+        let now = match self.joins {
+            Some(Join::At(at)) => at,
+            _ => self.end(),
+        };
+        now * 1000 / 9
+    }
+
+    /// The end of what was read of any stream.
+    fn end(&self) -> i64 {
+        self.last.iter().map(|last| last.time + last.step).max().unwrap_or(self.near)
     }
 
     /// When a packet is shown and decoded, and whether the clock was set anew before it.
     pub fn place(&mut self, packet: &Packet) -> (Ticks, Option<Ticks>, bool) {
         let raw = packet.dts.unwrap_or(packet.pts);
+        if let Some(join) = self.joins.take() {
+            let own = self.last.iter().find(|last| last.id == packet.id);
+            let at = match (join, own) {
+                (Join::At(at), _) => at,
+                (Join::On, Some(last)) => last.time + last.step,
+                (Join::On, None) => self.end(),
+            };
+            self.last.clear();
+            (self.before, self.near, self.offset) = (None, at, at - raw);
+        }
         let known = self.last.iter_mut().find(|last| last.id == packet.id);
         let near = known.as_ref().map_or(self.near, |last| last.time);
         // The way round the clock that is nearest.
         let by = |offset: i64| near + (raw + offset - near + WRAP / 2).rem_euclid(WRAP) - WRAP / 2;
-        let goes_on = |offset: &i64| (-BACK..AHEAD).contains(&(by(*offset) - near));
+        // By itself or, after a pause of its own, with the others.
+        let along = |time: i64, near: i64| (-BACK..AHEAD).contains(&(time - near));
+        let goes_on = |offset: &i64| along(by(*offset), near) || along(by(*offset), self.near);
         let offsets = [Some(self.offset), self.before].into_iter().flatten();
         let (time, jumped) = match (known, { offsets }.find(goes_on)) {
             (Some(last), Some(offset)) => {
@@ -113,7 +167,7 @@ pub(crate) fn pass(event: Event, timeline: &mut Timeline, tracks: &mut Tracks) {
 }
 
 /// Takes on a program's streams, keeping what is known of those that go on.
-fn take_on(streams: Vec<Stream>, tracks: &mut Tracks) {
+pub(crate) fn take_on(streams: Vec<Stream>, tracks: &mut Tracks) {
     tracks.others_follow();
     let mut before = std::mem::take(&mut tracks.streams);
     for mut stream in streams {
@@ -157,14 +211,158 @@ pub(crate) fn layout(head: &[u8]) -> Option<Layout> {
     None
 }
 
+/// Where the timeline of what is read starts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Start {
+    /// At a file's first time.
+    First,
+    /// At a channel's first keyframe, which is at this time.
+    Keyframe(Ticks),
+    /// So that what is read first is at this time: a segment of a playlist.
+    At(Ticks),
+}
+
+/// Packets on their way through the parser onto the timeline and to the tracks.
+pub(crate) struct Feed {
+    pub parser: Parser,
+    pub timeline: Timeline,
+    start: Start,
+    /// The time by the streams' clock that is 0 here. Until it is known, what was read is held.
+    pub base: Option<i64>,
+    held: Vec<Packet>,
+}
+
+impl Feed {
+    pub fn new(parser: Parser, start: Start) -> Feed {
+        Feed { parser, timeline: Timeline::default(), start, base: None, held: Vec::new() }
+    }
+
+    /// Forgets what isn't passed on yet: what comes next is from another place.
+    pub fn reset(&mut self) {
+        self.parser.reset();
+        self.held.clear();
+    }
+
+    /// Reads on; false at the end, when everything there was has been passed on.
+    pub fn read(&mut self, reader: &mut Reader, stride: usize, tracks: &mut Tracks) -> Result<bool> {
+        if self.base.is_some() {
+            self.parser.want(|id| tracks.index(id).is_none_or(|index| tracks.wants(index, None)));
+        }
+        let data = reader.peek_more(PACKET)?;
+        // As much at once as makes a picture or two.
+        let data = &data[..data.len().min(64 << 10)];
+        let ended = data.len() < PACKET;
+        let read = self.parser.read(data, stride);
+        reader.consume(read);
+        if reader.take_restarted() {
+            self.parser.reset();
+            tracks.wait_for_keyframe();
+        }
+        let ended = ended || read == 0 && !resynchronize(reader, stride)?;
+        if ended {
+            self.parser.finish();
+        }
+        self.drain(tracks);
+        if ended {
+            self.settle(tracks);
+        }
+        Ok(!ended)
+    }
+
+    fn drain(&mut self, tracks: &mut Tracks) {
+        while let Some(event) = self.parser.events.pop_front() {
+            match event {
+                Event::Packet(packet) if self.base.is_none() => {
+                    self.held.push(packet);
+                    if self.held_enough() {
+                        self.settle(tracks);
+                    }
+                }
+                event => {
+                    if matches!(event, Event::Streams(_)) && !self.held.is_empty() {
+                        self.settle(tracks);
+                    }
+                    pass(event, &mut self.timeline, tracks);
+                }
+            }
+        }
+    }
+
+    /// Settles where the timeline starts, and passes on what was held.
+    fn settle(&mut self, tracks: &mut Tracks) {
+        if self.base.is_some() || self.held.is_empty() {
+            return;
+        }
+        let joins = matches!(self.start, Start::Keyframe(_)) && self.parser.has_video();
+        let firsts = self.held.iter().filter(|p| !joins || p.video && p.keyframe);
+        let all = self.held.iter();
+        // The smallest, by a clock that may wrap between them.
+        let least = |a: i64, b: i64| if (b - a).rem_euclid(WRAP) > WRAP / 2 { b } else { a };
+        let mut base = firsts.map(|p| p.pts).reduce(least).or_else(|| all.map(|p| p.pts).reduce(least)).unwrap_or(0);
+        let near = match self.start {
+            Start::First => 0,
+            Start::Keyframe(time) | Start::At(time) => time,
+        };
+        base -= near * 9 / 1000;
+        if matches!(self.start, Start::At(_)) {
+            // A playlist's times are rounded, and sound and pictures don't start together: what
+            // comes near where the server puts a file's beginning is there.
+            for usual in [SERVERS_START, 0] {
+                if (base - usual).abs() < CLOCK {
+                    base = usual;
+                    break;
+                }
+            }
+        }
+        self.base = Some(base);
+        self.timeline = Timeline::new(base, near);
+        for packet in std::mem::take(&mut self.held) {
+            pass(Event::Packet(packet), &mut self.timeline, tracks);
+        }
+    }
+
+    /// Whether enough is held to know where the timeline starts: from a channel its first
+    /// keyframe, else the first time of every stream.
+    fn held_enough(&self) -> bool {
+        let Some(last) = self.held.last() else { return false };
+        let since = |p: &Packet| (last.pts - p.pts + WRAP / 2).rem_euclid(WRAP) - WRAP / 2;
+        let longest = self.held.iter().map(since).max().unwrap_or(0);
+        let live = matches!(self.start, Start::Keyframe(_));
+        if live && self.parser.has_video() {
+            return last.video && last.keyframe || longest > 5 * CLOCK;
+        }
+        let known = |pid: u16| self.held.iter().any(|p| p.id == u32::from(pid));
+        live || longest > CLOCK || self.parser.pids().all(|(pid, _)| known(pid))
+    }
+}
+
+/// Goes past what is no packet, to where they start again.
+fn resynchronize(reader: &mut Reader, stride: usize) -> Result<bool> {
+    loop {
+        let data = reader.peek_more(3 * stride + 1)?;
+        if data.len() < PACKET {
+            return Ok(false);
+        }
+        let packet = |at: usize| data.get(at).is_none_or(|b| *b == 0x47);
+        let found = memchr::memchr_iter(0x47, &data[1..]).map(|at| at + 1);
+        let found = found.take_while(|at| at + PACKET <= data.len());
+        match { found }.find(|at| packet(at + stride) && packet(at + 2 * stride)) {
+            Some(at) => {
+                reader.consume(at);
+                return Ok(true);
+            }
+            None => {
+                let read = data.len() - PACKET + 1;
+                reader.consume(read);
+            }
+        }
+    }
+}
+
 pub(crate) struct Ts {
     reader: Reader,
     layout: Layout,
-    parser: Parser,
-    timeline: Timeline,
-    /// The time by the streams' clock that is 0 here. Until it is known, what was read is held.
-    base: Option<i64>,
-    held: Vec<Packet>,
+    feed: Feed,
     duration: Option<Ticks>,
     live: bool,
 }
@@ -173,29 +371,23 @@ impl Ts {
     pub fn open(mut reader: Reader, layout: Layout, to_81: bool, live: bool) -> Result<(Ts, Tracks)> {
         reader.seek(layout.first);
         let parser = Parser::new(layout.stride == 192, to_81);
-        let mut ts = Ts {
-            reader,
-            layout,
-            parser,
-            timeline: Timeline::default(),
-            base: None,
-            held: Vec::new(),
-            duration: None,
-            live,
-        };
+        let feed = Feed::new(parser, if live { Start::Keyframe(0) } else { Start::First });
+        let mut ts = Ts { reader, layout, feed, duration: None, live };
         let mut tracks = Tracks::new("ts");
         tracks.may_change = true;
         if live {
             tracks.join();
         }
-        while ts.base.is_none() {
+        while ts.feed.base.is_none() && ts.step(&mut tracks)? {
             let far = !live && ts.reader.position() > MAX_START;
-            if far && !ts.parser.knows() {
+            if far && !ts.feed.parser.knows() {
                 return Err(Error::Unsupported("no program that is read here".into()));
             }
-            if !ts.step(&mut tracks)? || far {
-                ts.settle(&mut tracks);
+            if far {
                 break;
+            }
+            if live && ts.reader.position() > MAX_JOINING {
+                return Err(Error::Unsupported("a channel without video or sound that is read here".into()));
             }
         }
         if !live {
@@ -205,42 +397,15 @@ impl Ts {
         Ok((ts, tracks))
     }
 
-    /// Settles where the timeline starts, and passes on what was held.
-    fn settle(&mut self, tracks: &mut Tracks) {
-        let firsts = self.held.iter().filter(|p| !self.live || !self.parser.has_video() || p.video && p.keyframe);
-        let all = self.held.iter();
-        // The smallest, by a clock that may wrap between them.
-        let least = |a: i64, b: i64| if (b - a).rem_euclid(WRAP) > WRAP / 2 { b } else { a };
-        let base = firsts.map(|p| p.pts).reduce(least).or_else(|| all.map(|p| p.pts).reduce(least)).unwrap_or(0);
-        self.base = Some(base);
-        self.timeline = Timeline::new(base, 0);
-        for packet in std::mem::take(&mut self.held) {
-            pass(Event::Packet(packet), &mut self.timeline, tracks);
-        }
-    }
-
-    /// Whether enough is held to know where the timeline starts: from a file the first time of
-    /// every stream, from a channel its first keyframe.
-    fn held_enough(&self) -> bool {
-        let Some(last) = self.held.last() else { return false };
-        let since = |p: &Packet| (last.pts - p.pts + WRAP / 2).rem_euclid(WRAP) - WRAP / 2;
-        let longest = self.held.iter().map(since).max().unwrap_or(0);
-        if self.live && self.parser.has_video() {
-            return last.video && last.keyframe || longest > 5 * CLOCK;
-        }
-        let known = |pid: u16| self.held.iter().any(|p| p.id == u32::from(pid));
-        self.live || longest > CLOCK || self.parser.pids().all(|(pid, _)| known(pid))
-    }
-
     /// The last time in the file.
     fn last_time(&self) -> Option<Ticks> {
-        let base = self.base?;
+        let base = self.feed.base?;
         let mut reader = self.reader.another();
         let len = reader.len()?;
         for tail in [TAIL, 8 * TAIL] {
             let from = len.saturating_sub(tail).max(self.layout.first);
             let mut found = None;
-            for (pid, video) in self.parser.pids() {
+            for (pid, video) in self.feed.parser.pids() {
                 reader.seek(from);
                 let mut last: Option<(i64, i64)> = None;
                 while let Ok(Some((at, time, _))) = self.next_time(&mut reader, pid, len) {
@@ -272,7 +437,7 @@ impl Ts {
     /// The next time said for a stream from where `reader` stands on, before `end`: its packet's
     /// place, and when it is shown and decoded, as if the clock never wrapped.
     fn next_time(&self, reader: &mut Reader, pid: u16, end: u64) -> Result<Option<(u64, i64, i64)>> {
-        let base = self.base.unwrap_or(0);
+        let base = self.feed.base.unwrap_or(0);
         let stride = self.layout.stride as u64;
         // Packets lie evenly from the first one on, unless something is missing.
         let from = reader.position().max(self.layout.first) - self.layout.first;
@@ -310,80 +475,23 @@ impl Ts {
             reader.consume(read);
         }
     }
-
-    /// Goes past what is no packet, to where they start again.
-    fn resynchronize(&mut self) -> Result<bool> {
-        let stride = self.layout.stride;
-        loop {
-            let data = self.reader.peek_more(3 * stride + 1)?;
-            if data.len() < PACKET {
-                return Ok(false);
-            }
-            let packet = |at: usize| data.get(at).is_none_or(|b| *b == 0x47);
-            let found = memchr::memchr_iter(0x47, &data[1..]).map(|at| at + 1);
-            let found = found.take_while(|at| at + PACKET <= data.len());
-            match { found }.find(|at| packet(at + stride) && packet(at + 2 * stride)) {
-                Some(at) => {
-                    self.reader.consume(at);
-                    return Ok(true);
-                }
-                None => {
-                    let read = data.len() - PACKET + 1;
-                    self.reader.consume(read);
-                }
-            }
-        }
-    }
 }
 
 impl Container for Ts {
     fn step(&mut self, tracks: &mut Tracks) -> Result<bool> {
-        if self.base.is_some() {
-            self.parser.want(|id| tracks.index(id).is_none_or(|index| tracks.wants(index, None)));
-        }
-        let data = self.reader.peek_more(PACKET)?;
-        // As much at once as makes a picture or two.
-        let data = &data[..data.len().min(64 << 10)];
-        let ended = data.len() < PACKET;
-        let read = self.parser.read(data, self.layout.stride);
-        self.reader.consume(read);
-        if self.reader.take_restarted() {
-            self.parser.reset();
-            tracks.wait_for_keyframe();
-        }
-        let ended = ended || read == 0 && !self.resynchronize()?;
-        if ended {
-            self.parser.finish();
-        }
-        while let Some(event) = self.parser.events.pop_front() {
-            match event {
-                Event::Packet(packet) if self.base.is_none() => {
-                    self.held.push(packet);
-                    if self.held_enough() {
-                        self.settle(tracks);
-                    }
-                }
-                event => {
-                    if matches!(event, Event::Streams(_)) && !self.held.is_empty() {
-                        self.settle(tracks);
-                    }
-                    pass(event, &mut self.timeline, tracks);
-                }
-            }
-        }
-        Ok(!ended)
+        self.feed.read(&mut self.reader, self.layout.stride, tracks)
     }
 
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
         if self.live {
             return Err(Error::Unsupported("a channel is only read as it comes".into()));
         }
-        self.parser.reset();
-        let base = self.base.unwrap_or(0);
+        self.feed.reset();
+        let base = self.feed.base.unwrap_or(0);
         let first = self.layout.first;
         let from = to - BEFORE;
         let video = tracks.video_index().map(|index| tracks.streams[index].id as u16);
-        let pid = video.or_else(|| self.parser.pids().next().map(|(pid, _)| pid));
+        let pid = video.or_else(|| self.feed.parser.pids().next().map(|(pid, _)| pid));
         let mut reader = self.reader.another();
         let at = match (pid, reader.len()) {
             (Some(pid), Some(len)) if from > 0 => search::last_before(first..len, self.duration, from, |from, end| {
@@ -393,7 +501,7 @@ impl Container for Ts {
             _ => first,
         };
         self.reader.seek(at);
-        self.timeline = Timeline::new(base, if at == first { 0 } else { from });
+        self.feed.timeline = Timeline::new(base, if at == first { 0 } else { from });
         Ok(false)
     }
 

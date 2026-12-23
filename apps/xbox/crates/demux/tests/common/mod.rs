@@ -134,9 +134,27 @@ pub fn open_with(server: &Arc<Server>, url: &str, kind: Kind, options: Options) 
     pley_demux::open(server.clone(), url, kind, options)
 }
 
+pub fn kind(name: &str) -> Kind {
+    if name.ends_with("m3u8") { Kind::Hls } else { Kind::File }
+}
+
+/// A server with a clip, or with a playlist and its segments.
+pub fn serving(name: &str) -> Arc<Server> {
+    let server = Server::new();
+    match name.split_once('/') {
+        Some((folder, _)) => {
+            for file in std::fs::read_dir(media(folder)).unwrap() {
+                let name = format!("{folder}/{}", file.unwrap().file_name().to_str().unwrap());
+                server.put(&name, read(&name));
+            }
+        }
+        None => server.put(name, read(name)),
+    }
+    Arc::new(server)
+}
+
 pub fn play(name: &str) -> Box<dyn Demuxer> {
-    let server = Arc::new(Server::with(name, read(name)));
-    open_with(&server, name, Kind::File, Options::default()).unwrap_or_else(|e| panic!("{name}: {e}"))
+    open_with(&serving(name), name, kind(name), Options::default()).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 /// A packet as ffprobe tells it.
@@ -163,9 +181,12 @@ pub fn packets(name: &str, stream: usize) -> Vec<Packet> {
     packets.filter(|p| p.stream == stream).collect()
 }
 
-/// The same, by the time the first of all of an MPEG-TS' is at: other containers start at 0.
+/// The same, by the time the first of all of an MPEG-TS' is at (the segments of a playlist have
+/// their beginning at 1.4 s, as the server's do): other containers start at 0.
 pub fn from_zero(name: &str, stream: usize) -> Vec<Packet> {
-    let first = if name.ends_with("ts") {
+    let first = if name.starts_with("hls-ts") {
+        1.4
+    } else if name.ends_with("ts") {
         (0..8).flat_map(|n| packets(name, n)).map(|p| p.time).fold(f64::MAX, f64::min)
     } else {
         0.0
@@ -234,7 +255,7 @@ pub fn keyframe_before(packets: &[Packet], time: f64) -> f64 {
 /// Seeks everywhere, in a file and with what it takes for an index, and compares what comes with
 /// what ffprobe found from there on; times are kept to within `off`.
 pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
-    let mut demuxer = open_with(server, name, Kind::File, Options::default()).unwrap();
+    let mut demuxer = open_with(server, name, kind(name), Options::default()).unwrap();
     let info = demuxer.info().clone();
     let (video, audio) = (videos(&info)[0].0, audios(&info)[0].0);
     let (pictures, sounds) = (from_zero(name, 0), from_zero(name, 1));
@@ -262,10 +283,11 @@ pub fn seeks(name: &str, server: &Arc<Server>, off: f64) {
 pub fn broken(name: &str) {
     let whole = all(&mut *play(name));
     for each in [1u64, 100, 3_000, 12_345] {
-        let server = Arc::new(Server::with(name, read(name)));
+        let server = serving(name);
         server.breaks.lock().unwrap().extend(std::iter::repeat_n(each.max(700), 60));
-        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
-        server.refusals.lock().unwrap().insert(name.into(), [0, 0, 503].into_iter().cycle().take(9).collect());
+        let mut demuxer = open_with(&server, name, kind(name), Options::default()).unwrap();
+        let refused = name.replace("index.m3u8", if name.contains("mp4") { "1.m4s" } else { "1.ts" });
+        server.refusals.lock().unwrap().insert(refused, [0, 0, 503].into_iter().cycle().take(9).collect());
         let mut samples = Vec::new();
         let mut errors = 0;
         loop {
@@ -277,7 +299,9 @@ pub fn broken(name: &str) {
             }
             assert!(errors < 100);
         }
-        assert!(errors >= 9 || each > 10_000, "{errors}");
+        // A segment that isn't made yet is waited for.
+        let expected = if kind(name) == Kind::Hls { 6 } else { 9 };
+        assert!(errors >= expected || each > 10_000, "{errors}");
         assert!(samples == whole, "{} of {}", samples.len(), whole.len());
     }
 }

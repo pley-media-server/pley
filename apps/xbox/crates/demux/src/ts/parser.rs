@@ -133,6 +133,7 @@ impl Parser {
         for lane in &mut self.lanes {
             lane.close(&mut self.events, &mut self.cuts, true);
             lane.forget();
+            lane.counter = None;
         }
     }
 

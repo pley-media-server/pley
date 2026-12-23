@@ -11,6 +11,7 @@ mod bits;
 mod codecs;
 mod dovi;
 mod hevc;
+mod hls;
 mod mkv;
 mod mp4;
 mod nal;
@@ -266,8 +267,10 @@ pub struct MediaInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
     pub track: u32,
-    /// When it shows, on the file's timeline (a live channel's starts at 0). Below 0 for what is
-    /// decoded but not to be seen or heard: an encoder's priming, frames before an edit's start.
+    /// When it shows, on the file's timeline. A live channel's starts at 0 with the first keyframe
+    /// read, or with the beginning of its playlist when it has one ([`Demuxer::window`]). Below 0
+    /// for what is decoded but not to be seen or heard: an encoder's priming, frames before an
+    /// edit's start.
     pub pts: Ticks,
     /// When it is decoded, where the container says.
     pub dts: Option<Ticks>,
@@ -303,7 +306,8 @@ pub trait Demuxer: Send {
         false
     }
 
-    /// How far a live channel can be gone back, and its live edge; none for what has an end.
+    /// How far a live channel can be gone back, and the end of what there is; none for what has an
+    /// end. Playing starts a little before that, and a jump to it or past it lands there too.
     fn window(&self) -> Option<(Ticks, Ticks)> {
         None
     }
@@ -340,6 +344,11 @@ pub fn open(fetch: Arc<dyn Fetch>, url: &str, kind: Kind, options: Options) -> R
             let (ts, tracks) = ts::Ts::open(reader, layout, options.dovi7_to_81, true)?;
             Ok(Box::new(Reading::open(ts, tracks, 0)?))
         }
-        _ => Err(Error::Unsupported("HLS isn't read yet".into())),
+        Kind::Hls | Kind::LiveHls => {
+            let live = kind == Kind::LiveHls;
+            let Options { start, dovi7_to_81, read_ahead } = options;
+            let (hls, tracks) = hls::Hls::open(fetch, url, live, start, dovi7_to_81, read_ahead)?;
+            Ok(Box::new(Reading::open(hls, tracks, if live { 0 } else { start })?))
+        }
     }
 }

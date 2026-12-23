@@ -107,9 +107,9 @@ fn a_blu_ray() {
     let name = "bluray.m2ts";
     let info = play(name).info().clone();
     let codecs: Vec<_> = audios(&info).iter().map(|(_, a)| (a.codec, a.ordinal)).collect();
-    // The AC-3 inside TrueHD counts, though this one has none.
-    assert_eq!(codecs, [(TrueHd, 0), (Ac3, 1), (Pcm, 2), (Dts, 3), (Ac3, 4)]);
-    for (n, (id, a)) in audios(&info).into_iter().enumerate().filter(|(n, _)| *n != 1) {
+    // The AC-3 inside TrueHD counts, as it does for ffprobe, though this one has none.
+    assert_eq!(codecs, [(TrueHd, 0), (Pcm, 2), (Dts, 3), (Ac3, 4)]);
+    for (n, (id, a)) in audios(&info).into_iter().map(|(id, a)| (a.ordinal, (id, a))) {
         assert_eq!((a.sample_rate, a.channels), (48_000, 2));
         let mut demuxer = play(name);
         demuxer.select(None, Some(id));
@@ -225,6 +225,60 @@ fn a_channel_that_changes_its_format() {
     }
     assert!(codecs.starts_with(&[VideoCodec::H264, VideoCodec::Mpeg2]), "{codecs:?}");
     assert_eq!(pictures, [72, 72]);
+}
+
+/// A radio whose program names a video that never comes, or comes after all.
+#[test]
+fn a_channel_without_the_video_it_names() {
+    let mut demuxer = file(read("ts-sounds.ts"));
+    demuxer.select(None, Some(0x101));
+    let frames = all(&mut *demuxer);
+    let mut units: Vec<Unit> = Vec::new();
+    for n in 0..40 {
+        for frame in &frames {
+            let time = 200_000 + n * 37_440 + frame.pts * 9 / 1000;
+            units.push(Unit { pid: 0x101, times: Some((time, time)), data: frame.data.clone() });
+        }
+    }
+    let streams: [(u8, u16, &[u8]); 2] = [(0x1B, 0x100, &[]), (0x81, 0x101, &[])];
+    let server = Arc::new(Server::with("live", mux(&streams, &units)));
+    let mut demuxer = live(&server);
+    assert_eq!((videos(demuxer.info()).len(), audios(demuxer.info()).len()), (0, 1));
+    assert_eq!(all(&mut *demuxer).len(), units.len());
+
+    // Ten seconds late.
+    let whole = all(&mut *file(read("ts-h264.ts")));
+    let pictures = of(&whole, 0x100).into_iter().map(|s| {
+        let time = |t: Ticks| 1_100_000 + t * 9 / 1000;
+        Unit { pid: 0x100, times: Some((time(s.pts), time(s.dts.unwrap()))), data: s.data.clone() }
+    });
+    units.extend(pictures);
+    units.sort_by_key(|u| u.times.unwrap().1);
+    let server = Arc::new(Server::with("live", mux(&streams, &units)));
+    let mut demuxer = live(&server);
+    let mut pictures = Vec::new();
+    while let Some(sample) = demuxer.next().unwrap() {
+        if sample.track == 0x100 {
+            assert_eq!(videos(demuxer.info())[0].1.width, 128);
+            pictures.push(sample);
+        }
+    }
+    assert!(pictures[0].keyframe);
+    assert_eq!(pictures.len(), 72);
+}
+
+/// What nobody here can read says so, and doesn't go on for ever.
+#[test]
+fn a_channel_of_nothing() {
+    let mut data = mux(&[(0x1B, 0x100, &[])], &[Unit { pid: 0x100, times: Some((0, 0)), data: vec![1; 150_000] }]);
+    // Scrambled.
+    for packet in data.as_chunks_mut::<188>().0.iter_mut().skip(2) {
+        packet[3] |= 0x80;
+    }
+    let packets = data.repeat(400);
+    let server = Arc::new(Server::with("live", packets));
+    let opened = open_with(&server, "live", Kind::LiveTs, Options::default());
+    assert!(matches!(opened, Err(Error::Unsupported(_))));
 }
 
 #[test]

@@ -26,7 +26,6 @@ function Make([string]$file, [string[]]$arguments) {
     if ($folder) { New-Item -ItemType Directory -Force $folder | Out-Null }
     & ffmpeg @quiet @arguments $file
     if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on $file" }
-    if ($file -like '*.m3u8') { return }
     $packets = & ffprobe -v error -show_entries packet=stream_index,pts_time,size,flags -of csv=p=0 $file
     [IO.File]::WriteAllText("$PSScriptRoot\$file.txt", (($packets | ForEach-Object { $_.TrimEnd(',') }) -join "`n") + "`n")
 }
@@ -90,3 +89,10 @@ Make 'ts-sounds.ts' ($sounds + @('-map', '0') * 6 + $exact + $ts + @('-strict', 
 Make 'ts-latm.ts' ($sounds + $exact + @('-c:a', 'aac', '-b:a', '64k', '-mpegts_flags', '+latm'))
 Make 'bluray.m2ts' ($sounds + @('-map', '0') * 4 + $exact + @('-strict', '-2', '-c:a:0', 'truehd', '-c:a:1', 'pcm_bluray',
         '-c:a:2', 'dca', '-b:a:2', '320k', '-c:a:3', 'ac3', '-b:a:3', '96k', '-mpegts_m2ts_mode', '1', '-t', '0.15'))
+
+# HLS as the server cuts it, in segments of two keyframes: MPEG-TS, and fragments of MP4.
+$hls = @('-f', 'hls', '-hls_time', '1', '-hls_playlist_type', 'vod', '-hls_flags', '+independent_segments')
+Make 'hls-ts/index.m3u8' ($av + $x264 + $aac + $exact + $hls + @('-hls_segment_filename', 'hls-ts/%d.ts'))
+Make 'hls-fmp4/index.m3u8' (@('-f', 'lavfi', '-i', $picture, '-f', 'lavfi', '-i', $surround) + $x265 + $exact + $hls +
+    @('-c:a', 'eac3', '-b:a', '96k', '-tag:v', 'hvc1', '-hls_segment_type', 'fmp4', '-hls_segment_filename',
+        'hls-fmp4/%d.m4s'))

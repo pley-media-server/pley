@@ -54,6 +54,8 @@ pub(crate) struct Stream {
     pub preroll: Ticks,
     /// Its first sample was looked at.
     pub learned: bool,
+    /// What is said of it elsewhere (a master playlist) was added.
+    pub told: bool,
     /// Of sound: where it ends when its last samples hold more, and how much of the end of the
     /// very next sample is padding, as containers say one or the other.
     pub end: Option<Ticks>,
@@ -157,6 +159,7 @@ impl Stream {
             to_81: false,
             preroll: 0,
             learned: false,
+            told: false,
             end: None,
             padding: 0,
             next: None,
@@ -234,6 +237,14 @@ impl Stream {
         }
         self.said.fps = self.said.fps.or(fps);
         self.describe();
+    }
+
+    /// Whether enough is known of it to be played.
+    pub fn described(&self) -> bool {
+        match &self.track {
+            Track::Video(video) => video.width > 0,
+            Track::Audio(audio) => audio.sample_rate > 0,
+        }
     }
 
     /// Whether the frame rate is still to be measured.

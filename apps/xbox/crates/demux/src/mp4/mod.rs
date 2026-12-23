@@ -148,6 +148,19 @@ impl Movie {
         Ok(movie)
     }
 
+    /// Reads what comes before a playlist's segments (its `EXT-X-MAP`).
+    pub fn initial(data: &[u8], tracks: &mut Tracks, to_81: bool) -> Result<Movie> {
+        let moov = find(data, b"moov").ok_or_else(|| Error::Format("segments without a beginning".into()))?;
+        Movie::read(moov, tracks, to_81)
+    }
+
+    /// Moves everything to come by a time.
+    pub fn shift(&mut self, by: Ticks) {
+        for lane in &mut self.lanes {
+            lane.shift += by;
+        }
+    }
+
     fn track(&self, trak: &[u8], movie_scale: u32, ordinal: usize, tracks: &mut Tracks) -> Option<Lane> {
         let video = match &handler(trak)? {
             b"vide" => true,
@@ -481,9 +494,7 @@ pub(crate) struct Mp4 {
     movie: Movie,
     /// One reads the file front to back; a second one joins it when the tracks lie apart.
     readers: Vec<Reader>,
-    /// Of a file in fragments: the samples left of the one being read.
-    pieces: Vec<Piece>,
-    next_piece: usize,
+    fragments: Fragments,
     /// Where the fragments start, and their index once it was looked for.
     first: u64,
     index: Option<Index>,
@@ -533,8 +544,8 @@ impl Mp4 {
         drop(moov);
         tracks.info.duration = movie.duration;
         let first = data.as_ref().map_or(after, Reader::position);
-        let mut mp4 =
-            Mp4 { movie, readers: vec![data.unwrap_or(reader)], pieces: Vec::new(), next_piece: 0, first, index: None };
+        let readers = vec![data.unwrap_or(reader)];
+        let mut mp4 = Mp4 { movie, readers, fragments: Fragments::default(), first, index: None };
         if mp4.movie.fragmented {
             if let Some((body, end)) = segments {
                 mp4.keep_segments(&body, end);
@@ -649,39 +660,6 @@ impl Mp4 {
         }
     }
 
-    /// Reads the next box of a file in fragments, or the next sample of the fragment it stands in.
-    fn step_fragment(&mut self, tracks: &mut Tracks) -> Result<bool> {
-        if let Some(piece) = self.pieces.get(self.next_piece) {
-            read_piece(&self.movie, piece, &mut self.readers[0], 0, tracks)?;
-            self.next_piece += 1;
-            return Ok(true);
-        }
-        let reader = &mut self.readers[0];
-        let at = reader.position();
-        let head = reader.peek(16)?;
-        if head.len() < 8 {
-            return Ok(false);
-        }
-        let Some((_, name, head, size)) = box_header(head) else {
-            return Err(Error::Format("no box where one should be".into()));
-        };
-        let end = size.map(|size| at.saturating_add(size));
-        match name {
-            b"moof" => {
-                reader.consume(head);
-                let moof = reader.read(size.unwrap_or(0).saturating_sub(head as u64), MAX_FRAGMENT)?;
-                self.movie.fragment(&moof, at, &mut self.pieces, tracks)?;
-                self.next_piece = 0;
-            }
-            b"mfra" => return Ok(false),
-            _ => match end {
-                Some(end) => reader.seek(end),
-                None => return Ok(false),
-            },
-        }
-        Ok(true)
-    }
-
     /// Reads the next sample of the chosen tracks, in the order of the file as long as they don't
     /// come too far apart.
     fn step_table(&mut self, tracks: &mut Tracks) -> Result<bool> {
@@ -748,8 +726,67 @@ impl Mp4 {
     }
 }
 
-/// Reads a sample of a fragment whose offsets count from `base` in what `reader` reads.
-fn read_piece(movie: &Movie, piece: &Piece, reader: &mut Reader, base: u64, tracks: &mut Tracks) -> Result<()> {
+/// What comes one fragment after another, in a file or in the segments of a playlist.
+#[derive(Default)]
+pub(crate) struct Fragments {
+    /// The samples of the one being read, and the next of them.
+    pieces: Vec<Piece>,
+    next: usize,
+}
+
+impl Fragments {
+    pub fn clear(&mut self) {
+        self.pieces.clear();
+        self.next = 0;
+    }
+
+    /// Reads the next box, or the next sample of the fragment it stands in; false at the end.
+    pub fn step(&mut self, movie: &mut Movie, reader: &mut Reader, tracks: &mut Tracks) -> Result<bool> {
+        if let Some(piece) = self.pieces.get(self.next) {
+            read_piece(movie, piece, reader, tracks)?;
+            self.next += 1;
+            return Ok(true);
+        }
+        let at = reader.position();
+        let head = reader.peek(16)?;
+        if head.len() < 8 {
+            return Ok(false);
+        }
+        let Some((_, name, head, size)) = box_header(head) else {
+            return Err(Error::Format("no box where one should be".into()));
+        };
+        let end = size.map(|size| at.saturating_add(size));
+        match name {
+            b"moof" => {
+                reader.consume(head);
+                let moof = reader.read(size.unwrap_or(0).saturating_sub(head as u64), MAX_FRAGMENT)?;
+                self.next = 0;
+                movie.fragment(&moof, at, &mut self.pieces, tracks)?;
+            }
+            b"mfra" => return Ok(false),
+            _ => match end {
+                Some(end) => reader.seek(end),
+                None => return Ok(false),
+            },
+        }
+        Ok(true)
+    }
+
+    /// When the fragment that was just read about starts to show, and when it ends, before any of
+    /// its samples is read.
+    pub fn times(&self, movie: &Movie) -> Option<(Ticks, Ticks)> {
+        let pieces = || self.pieces.iter().filter(|_| self.next == 0);
+        let first = pieces().find(|p| movie.lanes[p.lane].video).or_else(|| pieces().next())?;
+        let last = pieces().rfind(|p| p.lane == first.lane).unwrap_or(first);
+        let ticks = |time: i64| movie.lanes[first.lane].ticks(time);
+        let shown = first.dts.saturating_add(i64::from(first.shown));
+        let end = last.dts.saturating_add(i64::from(last.length)).saturating_add(i64::from(first.shown));
+        Some((ticks(shown), ticks(end)))
+    }
+}
+
+/// Reads a sample of a fragment.
+fn read_piece(movie: &Movie, piece: &Piece, reader: &mut Reader, tracks: &mut Tracks) -> Result<()> {
     let lane = &movie.lanes[piece.lane];
     if !tracks.wants(lane.index, lane.video.then_some(piece.key)) {
         return Ok(());
@@ -757,7 +794,7 @@ fn read_piece(movie: &Movie, piece: &Piece, reader: &mut Reader, base: u64, trac
     if u64::from(piece.size) > MAX_SAMPLE {
         return Err(Error::Format("a sample too large".into()));
     }
-    reader.seek(piece.offset.saturating_sub(base));
+    reader.seek(piece.offset);
     let mut data = Vec::new();
     reader.read_to(&mut data, piece.size as usize)?;
     let pts = lane.ticks(piece.dts.saturating_add(i64::from(piece.shown)));
@@ -797,11 +834,10 @@ impl Container for Mp4 {
             return self.step_table(tracks);
         }
         let at = self.readers[0].position();
-        match self.step_fragment(tracks) {
+        match self.fragments.step(&mut self.movie, &mut self.readers[0], tracks) {
             Err(Error::Format(_)) => {
                 // Damaged here: on from the next fragment, if one follows.
-                self.pieces.clear();
-                self.next_piece = 0;
+                self.fragments.clear();
                 tracks.wait_for_keyframe();
                 let mut reader = self.readers.swap_remove(0);
                 reader.seek(at + 1);
@@ -846,8 +882,7 @@ impl Container for Mp4 {
             return Ok(true);
         }
         self.find_index()?;
-        self.pieces.clear();
-        self.next_piece = 0;
+        self.fragments.clear();
         let fragments = self.index.as_ref().map(|i| &i.fragments[..]).unwrap_or_default();
         let next = fragments.partition_point(|(time, _)| *time <= to + SECOND / 2000);
         let at = match next.checked_sub(1) {
