@@ -191,6 +191,11 @@ pub trait PlayerEngine: Send {
     fn seek(&mut self, position_ms: u64);
     /// Plays at `rate` with sound; false when the engine can't.
     fn set_rate(&mut self, rate: f32) -> bool;
+    /// Whether sound that goes to a receiver as it is plays at other speeds than 1 too. Where it
+    /// doesn't, the server converts that sound for them.
+    fn speeds_passed_sound(&self) -> bool {
+        true
+    }
     /// Switches to the file's `ordinal`-th audio track; false when it can't.
     fn select_audio(&mut self, ordinal: usize) -> bool;
     /// Where the picture goes: none for the full screen, or a rectangle in dp

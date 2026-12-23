@@ -73,6 +73,10 @@ struct Sim {
     base_at: i64,
     rate: f32,
     can_rate: bool,
+    /// The codecs whose sound goes to a receiver as it is, which plays at 1 alone, as on an Xbox.
+    passes: Vec<String>,
+    /// The codec of the sound that plays, where it is known.
+    sound: Option<String>,
     /// The sound's delay, when it can delay it ([`PlayerEngine::set_audio_delay`]).
     delay: Option<i32>,
     /// It keeps the last picture between streams ([`PlayerEngine::keeps_picture`]).
@@ -109,6 +113,11 @@ struct Sim {
 }
 
 impl Sim {
+    /// Whether the sound that plays goes to a receiver as it is.
+    fn passes_sound(&self) -> bool {
+        self.sound.as_ref().is_some_and(|s| self.passes.contains(s))
+    }
+
     fn position(&self, now: i64) -> f64 {
         if !self.open {
             return self.base_ms;
@@ -134,6 +143,10 @@ impl Sim {
             let duration = self.duration_ms;
             self.events.push_back(EngineEvent::Loaded { duration_ms: duration });
             self.describe();
+            if self.rate != 1.0 && self.passes_sound() {
+                self.rate = 1.0;
+                self.events.push_back(EngineEvent::KeepsSpeed);
+            }
             self.events.push_back(EngineEvent::FirstPicture);
             self.playing = self.want_play;
             self.events.push_back(if self.playing { EngineEvent::Playing } else { EngineEvent::Paused });
@@ -149,6 +162,7 @@ impl Sim {
             && self.position(now) >= at as f64
         {
             self.source = self.swap.take();
+            self.sound = self.source.as_ref().and_then(|s| s.audio.as_ref()).map(|a| a.codec.clone());
             self.events.push_back(EngineEvent::Next);
             self.events.push_back(EngineEvent::Loaded { duration_ms: self.duration_ms });
             self.describe();
@@ -224,6 +238,8 @@ impl SimEngine {
             base_at: 0,
             rate: 1.0,
             can_rate: true,
+            passes: Vec::new(),
+            sound: None,
             delay: None,
             keeps_picture: false,
             can_swap: false,
@@ -326,6 +342,7 @@ impl PlayerEngine for SimEngine {
         s.next = None;
         s.events.clear();
         s.swap = None;
+        s.sound = req.audio.as_ref().map(|a| a.codec.clone());
         s.source = Some(req.clone());
         drop(s);
         self.read_stream(Some(&req));
@@ -372,7 +389,8 @@ impl PlayerEngine for SimEngine {
         let now = self.clock.now();
         let mut s = self.sim();
         s.commands.push(format!("rate {rate}"));
-        if !s.can_rate {
+        // What a source's sound is, the engine knows once it is open.
+        if !s.can_rate || (rate != 1.0 && s.open && s.passes_sound()) {
             return false;
         }
         s.rebase(now);
@@ -380,11 +398,19 @@ impl PlayerEngine for SimEngine {
         true
     }
 
+    fn speeds_passed_sound(&self) -> bool {
+        self.sim().passes.is_empty()
+    }
+
     fn select_audio(&mut self, ordinal: usize) -> bool {
         let mut s = self.sim();
         s.commands.push(format!("audio {ordinal}"));
         s.switched.push(ordinal);
-        s.tracks.is_empty() || s.tracks.iter().any(|t| t.ordinal == ordinal)
+        let track = s.tracks.iter().find(|t| t.ordinal == ordinal).cloned();
+        if let Some(codec) = track.as_ref().and_then(|t| t.codec.clone()) {
+            s.sound = Some(codec);
+        }
+        s.tracks.is_empty() || track.is_some()
     }
 
     fn set_video_rect(&mut self, rect: Option<Rect>) {
@@ -425,7 +451,9 @@ impl PlayerEngine for SimEngine {
 
     fn swap(&mut self, next: Option<LoadRequest>) -> bool {
         let mut s = self.sim();
-        if !s.can_swap {
+        let passed =
+            |n: &LoadRequest| s.passes_sound() || n.audio.as_ref().is_some_and(|a| s.passes.contains(&a.codec));
+        if !s.can_swap || next.as_ref().is_some_and(passed) {
             return false;
         }
         match &next {
@@ -561,6 +589,11 @@ impl SimHandle {
     /// Whether it plays at other speeds.
     pub fn set_can_rate(&self, can: bool) {
         self.sim().can_rate = can;
+    }
+
+    /// The sound of `codecs` goes to a receiver as it is, at normal speed alone.
+    pub fn set_passes(&self, codecs: &[&str]) {
+        self.sim().passes = codecs.iter().map(|c| c.to_string()).collect();
     }
 
     /// The sound of what opened turns out to play at normal speed alone.

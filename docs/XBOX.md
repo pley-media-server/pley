@@ -113,8 +113,10 @@ They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 - **Dolby Vision** (Settings → Playback, with a TV that shows it): off, it
   plays as HDR10.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
-  are for a receiver that takes them from the console. Such sound plays at
-  normal speed only.
+  are for a receiver that takes them from the console. A receiver plays
+  them at normal speed only, so at another speed the server converts the
+  sound, and at Normal the receiver gets it again; from a USB drive, such
+  sound stays at Normal.
 - **Language**: Automatic is the console's own language.
 
 ### Videos on a USB drive
@@ -180,15 +182,15 @@ shows the report.
   FFmpeg's was reported to play without sound on an Xbox.
 - **Subtitles:** the app draws them all, as on LG.
 
-A change of quality or of audio track keeps the picture on screen, so
-Automatic goes both down and back up ([QUALITY.md](QUALITY.md)). From the
-Xbox One X on, a new quality opens beside the old one, and playback goes on
-into it without a break. On the One and One S, which have little to spare
-beside one video, the last picture stays, without sound, while the new
-stream loads; so it does on every console while a receiver gets TrueHD or
-DTS. A change from SDR to HDR is black for a moment, as the TV changes its
-mode. A file that drops over 1 % of its frames in 10 seconds, or 10 in a
-row, is converted instead.
+A change of quality or of audio track, or a speed that has the sound
+converted, keeps the picture on screen, so Automatic goes both down and
+back up ([QUALITY.md](QUALITY.md)). From the Xbox One X on, a new quality
+opens beside the old one, and playback goes on into it without a break. On
+the One and One S, which have little to spare beside one video, the last
+picture stays, without sound, while the new stream loads; so it does on
+every console while a receiver gets TrueHD or DTS. A change from SDR to HDR
+is black for a moment, as the TV changes its mode. A file that drops over
+1 % of its frames in 10 seconds, or 10 in a row, is converted instead.
 
 **Playback details** add the mode the TV is in and whether the video changed
 it, the HDR it is sent, whether the Xbox decodes the sound or a receiver

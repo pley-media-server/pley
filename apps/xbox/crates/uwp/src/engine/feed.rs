@@ -112,7 +112,12 @@ impl Playing {
 
     /// How fast it plays when the person wants it at `rate`.
     pub fn speed(&self, rate: f64) -> f64 {
-        if self.audio.as_ref().is_some_and(|(_, a)| formats::passed_through(a.codec)) { 1.0 } else { rate }
+        if self.passes_sound() { 1.0 } else { rate }
+    }
+
+    /// Whether its sound goes to a receiver as it is.
+    pub fn passes_sound(&self) -> bool {
+        self.audio.as_ref().is_some_and(|(_, a)| formats::passed_through(a.codec))
     }
 
     /// Whether what is made for this one plays `other` too.
