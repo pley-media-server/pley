@@ -11,6 +11,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use pley_base::Product;
+use pley_core::addresses::origin;
 use pley_core::{Device, Http, Store};
 use pley_d3d::D3dGpu;
 use pley_gfx::Gpu;
@@ -113,6 +114,9 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
         Some(_) => console.stand_in_drive(stand_in.clone()),
         None => console.follow_drives(),
     }
+    if let Some(locale) = &args.locale {
+        console.stand_in_language(locale);
+    }
     let device: Arc<dyn Device> = Arc::new(console.clone());
     let info = device.info();
     log::info!("{} · {}", info.model, info.os);
@@ -126,6 +130,10 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
     } else {
         None
     };
+    if let Some(url) = &args.server {
+        let server = origin(url).ok_or_else(|| format!("not a server address: {url}"))?;
+        store.set_active_server(Some(&server)).map_err(|e| e.to_string())?;
+    }
     let left = Arc::new(AtomicBool::new(false));
     let plug = move |on: bool| console.stand_in_drive(stand_in.clone().filter(|_| on));
     run::run(&app, window, &gpu, Start { device, store, http, args: &args, started, left, plug: &plug })

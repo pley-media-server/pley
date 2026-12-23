@@ -120,6 +120,8 @@ struct Inner {
     controls: Option<Controls>,
     engines: Engines,
     waker: Waker,
+    /// What stands in for the system's language, once a test build is asked for one.
+    language: OnceLock<String>,
 }
 
 /// The console's address, none when it has none. Asking for it takes the system up to half a second,
@@ -204,6 +206,7 @@ impl XboxDevice {
                 controls: Controls::new(window.keys()).inspect_err(|e| log::warn!("no media controls: {e}")).ok(),
                 engines,
                 waker: window.waker(),
+                language: OnceLock::new(),
             }),
         };
         let weak = Arc::downgrade(&device.inner);
@@ -251,6 +254,12 @@ impl XboxDevice {
     #[doc(hidden)]
     pub fn stand_in_drive(&self, drive: Option<PathBuf>) {
         self.inner.plugged(drive.map(|root| Drive { root, hidden: false }));
+    }
+
+    /// Makes `tag` the system's language, before the app asks for it.
+    #[doc(hidden)]
+    pub fn stand_in_language(&self, tag: &str) {
+        let _ = self.inner.language.set(tag.to_string());
     }
 }
 
@@ -316,6 +325,9 @@ impl Device for XboxDevice {
     }
 
     fn languages(&self) -> Vec<String> {
+        if let Some(tag) = self.inner.language.get() {
+            return vec![tag.clone()];
+        }
         GlobalizationPreferences::Languages()
             .map(|l| l.into_iter().map(|tag| tag.to_string()).collect())
             .unwrap_or_default()
