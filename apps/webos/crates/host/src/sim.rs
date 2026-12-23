@@ -8,6 +8,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use pley_base::{Tier, Waker};
+use pley_core::store::PassthroughFormat;
 use pley_core::{
     CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, FakeDevice, PlayerEngine,
 };
@@ -63,6 +64,11 @@ impl SimDevice {
         if let Some(w) = self.waker.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             w.wake();
         }
+    }
+
+    /// Leaves the choices an Xbox does (`--product xbox`).
+    pub fn set_console(&self, on: bool) {
+        self.inner.set_console(on);
     }
 
     /// The language of the TV's menus (`--locale`).
@@ -130,6 +136,18 @@ impl Device for SimDevice {
 
     fn engine(&self) -> Box<dyn PlayerEngine> {
         self.inner.engine()
+    }
+
+    fn matches_frame_rate(&self) -> bool {
+        self.inner.matches_frame_rate()
+    }
+
+    fn dolby_vision_choice(&self) -> bool {
+        self.inner.dolby_vision_choice()
+    }
+
+    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
+        self.inner.passthrough_formats()
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {

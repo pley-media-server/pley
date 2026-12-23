@@ -229,7 +229,7 @@ pub trait Device: Send + Sync {
     }
     /// The surround formats Settings offers a choice for.
     fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
-        &[PassthroughFormat::TrueHd, PassthroughFormat::Dts]
+        &LG_PASSTHROUGH
     }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
     fn subscribe(&self, tx: Sender<DeviceEvent>);
@@ -250,6 +250,10 @@ pub trait Device: Send + Sync {
         None
     }
 }
+
+/// What an LG TV leaves a choice for: its pipeline always passes Dolby Digital, Dolby Digital Plus
+/// and Atmos through, and plays no DTS-HD.
+const LG_PASSTHROUGH: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
 
 /// Where an LG TV mounts USB drives: `/tmp/usb/<disk>/<partition>`.
 pub const USB_ROOT: &str = "/tmp/usb";
@@ -417,6 +421,7 @@ pub struct FakeDevice {
     drive: Mutex<Option<Drive>>,
     drive_space: Mutex<Option<DriveSpace>>,
     drive_name: Mutex<Option<String>>,
+    console: AtomicBool,
 }
 
 impl FakeDevice {
@@ -445,6 +450,7 @@ impl FakeDevice {
             drive: Mutex::new(None),
             drive_space: Mutex::new(None),
             drive_name: Mutex::new(None),
+            console: AtomicBool::new(false),
         }
     }
 
@@ -466,6 +472,11 @@ impl FakeDevice {
     /// Runs as webOS `major` (22 at first).
     pub fn set_os_major(&self, major: u32) {
         self.os_major.store(major, Ordering::SeqCst);
+    }
+
+    /// Leaves the choices an Xbox does: the display's frame rate, Dolby Vision, every surround format.
+    pub fn set_console(&self, on: bool) {
+        self.console.store(on, Ordering::SeqCst);
     }
 
     /// Turns the stand-in for Audio Guidance on or off, telling subscribers.
@@ -605,6 +616,18 @@ impl Device for FakeDevice {
 
     fn engine(&self) -> Box<dyn PlayerEngine> {
         (self.engine)()
+    }
+
+    fn matches_frame_rate(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
+    }
+
+    fn dolby_vision_choice(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
+    }
+
+    fn passthrough_formats(&self) -> &'static [PassthroughFormat] {
+        if self.console.load(Ordering::SeqCst) { &PassthroughFormat::ALL } else { &LG_PASSTHROUGH }
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
