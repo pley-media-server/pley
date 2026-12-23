@@ -173,10 +173,15 @@ shows the report.
   plays FFmpeg's as silence.
 - **Subtitles:** the app draws them all, as on LG.
 
-A change of quality or of audio track keeps the picture on screen until the
-new stream plays, so Automatic goes both down and back up
-([QUALITY.md](QUALITY.md)). A file that drops over 1 % of its frames in 10
-seconds, or 10 in a row, is converted instead.
+A change of quality or of audio track keeps the picture on screen, so
+Automatic goes both down and back up ([QUALITY.md](QUALITY.md)). From the
+Xbox One X on, a new quality opens beside the old one, and playback goes on
+into it without a break. On the One and One S, which have little to spare
+beside one video, the last picture stays, without sound, while the new
+stream loads; so it does on every console while a receiver gets TrueHD or
+DTS. A change from SDR to HDR is black for a moment, as the TV changes its
+mode. A file that drops over 1 % of its frames in 10 seconds, or 10 in a
+row, is converted instead.
 
 **Playback details** add the mode the TV is in and whether the video changed
 it, the HDR it is sent, whether the Xbox decodes the sound or a receiver
@@ -198,7 +203,8 @@ pause.
 - **Playing.** `crates/demux` reads the file from the server with byte
   ranges and hands its samples to Windows' `MediaPlayer`, which decodes and
   shows them (`crates/uwp/src/engine`). One player opens every source, one
-  after the other, and keeps the last picture until the next one's first.
+  after the other, and keeps the last picture until the next one's first; a
+  second one plays beside it only for a change of quality.
   The console's own file readers don't tell the display about Dolby Vision,
   read Matroska slowly over a network, and don't say how much they hold.
 - **The TV's mode.** The console shows a video in whatever mode its output

@@ -145,9 +145,13 @@ server's own quality.
   ([Samsung](TV_PLATFORMS.md#quality), [LG](LG.md#quality)), but their
   players can't hold the last picture: the screen is black while the new
   stream opens, and their loading ring waits 2.5 s.
-- The Xbox app prepares it as the LG app does, and its player keeps the last
-  picture until the new stream's first one: it opens the new stream 4 s
-  ahead of where the old one plays, and goes on into it there.
+- The Xbox app prepares it as the LG app does. From the Xbox One X on, it
+  opens the new stream beside the old one, 4 s ahead of where that plays,
+  and goes on into it there. On the One and One S, which have little to
+  spare beside one video, the new stream opens in the old one's place, and
+  the last picture stays, without sound, until its first one. Every console
+  does so when the new stream needs another mode of the TV, or while a
+  receiver gets TrueHD or DTS.
 - The Apple apps prepare the new session as the web app does, requesting
   its playlist and the segment it starts with (20 s at most), then give
   AVPlayer the new stream from where the old one got to. AVPlayer can't
