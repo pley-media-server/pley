@@ -64,7 +64,8 @@ pub const PGS_MOVIE_FILE: i64 = 1_000_008;
 pub const PGS_MOVIE_SUBTITLE: i64 = 4;
 
 /// "Fixture Show": two seasons of three 20 s episodes with an intro and
-/// credits each.
+/// credits each. Its seasons have no posters of their own, as the other shows'
+/// have.
 pub const SHOW: i64 = 10_001;
 pub const SHOW_SEASON_1: i64 = 11_001;
 pub const SHOW_SEASON_2: i64 = 11_002;
@@ -72,6 +73,26 @@ pub const SHOW_S1E1: i64 = 20_001;
 pub const SHOW_S1E2: i64 = 20_002;
 pub const SHOW_S1E3: i64 = 20_003;
 pub const SHOW_S2E1: i64 = 20_004;
+
+/// "The Weathervane Years": Specials and [`LONG_SHOW_SEASONS`] seasons of
+/// [`LONG_SHOW_EPISODES`] episodes, nothing watched, its numbered seasons with
+/// posters of their own. In no library's list: its page is opened by its id.
+pub const LONG_SHOW: i64 = 15_001;
+/// "The Lighthouse Years": as [`LONG_SHOW`], its seasons without posters of
+/// their own.
+pub const LONG_SHOW_TABS: i64 = 16_001;
+pub const LONG_SHOW_SEASONS: i64 = 14;
+pub const LONG_SHOW_EPISODES: i64 = 4;
+
+/// Season `season` of a long show, 0 its Specials.
+pub const fn long_show_season(show: i64, season: i64) -> i64 {
+    show + 100 + season
+}
+
+/// Episode `episode` (from 1) of season `season` of a long show.
+pub const fn long_show_episode(show: i64, season: i64, episode: i64) -> i64 {
+    show * 10 + season * 10 + episode
+}
 
 /// Where the fixture show's episodes' intro starts and ends, in ms.
 pub const INTRO_START_MS: i64 = 2_000;

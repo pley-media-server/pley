@@ -308,6 +308,35 @@ fn rows_come_back_to_their_last_tile() {
 }
 
 #[test]
+fn a_row_can_be_entered_on_a_tile_of_its_own_and_left_to_another() {
+    let state = RefCell::new((RowState::default(), RowState::default()));
+    let shown = Cell::new(3u64);
+    let (top, bottom) = (Id::new("top"), Id::new("bottom"));
+    let mut screen = |ui: &mut Ui| {
+        let (a, b) = &mut *state.borrow_mut();
+        let paint = |ui: &mut Ui, s: &TileSlot| Tile::new(s.kind, "T").paint(ui, s);
+        Row::new(TileKind::Poster, 20.0).enter_at(Some(shown.get())).down_edge(Edge::To(bottom.with(2u64))).show(
+            ui,
+            top,
+            a,
+            6,
+            |k| k as u64,
+            paint,
+        );
+        Row::new(TileKind::Episode, 300.0).up_edge(Edge::To(top)).show(ui, bottom, b, 4, |k| k as u64, paint);
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    let first = press(&mut h, Key::Left, &mut screen);
+    assert_eq!(press(&mut h, Key::Down, &mut screen), Some(bottom.with(2u64)), "from {first:?}");
+    // Up comes to the tile the row is entered on, not the one focus left or the nearest.
+    assert_eq!(press(&mut h, Key::Up, &mut screen), Some(top.with(3u64)));
+    shown.set(1);
+    press(&mut h, Key::Down, &mut screen);
+    assert_eq!(press(&mut h, Key::Up, &mut screen), Some(top.with(1u64)));
+}
+
+#[test]
 fn drawn_inert_nothing_takes_focus() {
     let mut screen = |ui: &mut Ui| {
         crate::look::inert(ui, |ui| {
