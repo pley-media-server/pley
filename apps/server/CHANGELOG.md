@@ -67,6 +67,8 @@ describes how they are made.
   come back.
 - A library asked to be scanned again during a scan shows as scanning until
   the second scan is done.
+- When a disk or share drops out while a file's seek previews are being
+  made, they are made again later.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
 
