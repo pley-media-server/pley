@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "진단 열기",
     "openValue": "이 TV가 디코딩하고 표시하는 것과 그 이유",
+    "frameRate": "프레임 레이트 표시",
+    "frameRateHint": "움직이는 동안 위쪽에 초당 프레임 수, 가장 긴 프레임, 늦은 프레임을 표시합니다",
     "thisTv": "이 TV",
     "app": "앱",
     "plays": "재생 가능한 형식",

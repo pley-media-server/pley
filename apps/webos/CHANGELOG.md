@@ -13,6 +13,7 @@ describes how they are made.
 - Audiobooks: book libraries, Continue Listening on Home, books in search
   and history, and a page for each book with how far you are, Play where
   you left off on any device, and its parts or chapters.
+- Show frame rate, in Settings → Diagnostics.
 
 ### Changed
 

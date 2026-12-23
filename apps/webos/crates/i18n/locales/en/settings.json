@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "Open diagnostics",
     "openValue": "What this TV decodes and shows, and why",
+    "frameRate": "Show frame rate",
+    "frameRateHint": "At the top while something moves: frames a second, the longest frame, and late frames",
     "thisTv": "This TV",
     "app": "App",
     "plays": "What it plays",

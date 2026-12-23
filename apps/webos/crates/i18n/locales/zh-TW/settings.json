@@ -168,6 +168,8 @@
   "diagnostics": {
     "open": "開啟診斷",
     "openValue": "此電視能解碼和顯示什麼，以及原因",
+    "frameRate": "顯示影格速率",
+    "frameRateHint": "畫面變化時顯示在頂部：每秒影格數、最長影格和延遲影格",
     "thisTv": "此電視",
     "app": "應用",
     "plays": "支援播放的內容",

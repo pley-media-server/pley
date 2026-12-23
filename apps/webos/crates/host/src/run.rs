@@ -19,6 +19,7 @@ use pley_ui::{FrameInput, FrameOutput, InputEvent, Ui, UiState};
 
 use crate::App;
 use crate::args::Args;
+use crate::frame_rate::FrameRate;
 use crate::script;
 
 /// The capability probe runs this long after the first frame (`PROBE_AFTER_MS`), so the first
@@ -147,7 +148,8 @@ impl Stats {
 }
 
 /// Builds one frame: the shell draws the page and everything around it; the navigation it asked
-/// for is carried out after. Whether the page on top changed.
+/// for is carried out after. The frame-rate counter, when Settings shows it, is drawn over them
+/// all. Whether the page on top changed.
 #[allow(clippy::too_many_arguments)]
 fn build(
     ui_state: &mut UiState,
@@ -158,9 +160,13 @@ fn build(
     input: FrameInput,
     shell: &mut Shell,
     state: &mut AppState,
+    frame_rate: Option<&FrameRate>,
 ) -> (FrameOutput, bool) {
     let mut ui = Ui::new(ui_state, list, shaper, images, scale, &input);
     shell.frame(&mut ui, state);
+    if let Some(rate) = frame_rate {
+        rate.draw(&mut ui);
+    }
     let out = ui.finish();
     let changed = shell.finish(state, ui_state, input.time);
     // Audio Guidance: what gained focus, after a page's name, then what was announced.
@@ -246,6 +252,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
         None => None,
     };
     let mut stats = Stats { started, ..Stats::default() };
+    let mut frame_rate: Option<FrameRate> = None;
     let mut list = DisplayList::default();
     let mut events = Vec::new();
     let mut wake_at: Option<f64> = Some(0.0);
@@ -263,11 +270,18 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
         let now = time::now();
         let probe_due = first_frame.filter(|_| !probed).map(|t| t + PROBE_AFTER);
         let shooting = args.screenshot.is_some().then_some(now + 0.05);
-        let due =
-            [wake_at, state.next_due(), shell.next_due(), script.as_ref().and_then(|s| s.due()), probe_due, shooting]
-                .into_iter()
-                .flatten()
-                .reduce(f64::min);
+        let due = [
+            wake_at,
+            state.next_due(),
+            shell.next_due(),
+            script.as_ref().and_then(|s| s.due()),
+            probe_due,
+            shooting,
+            frame_rate.as_ref().and_then(FrameRate::due),
+        ]
+        .into_iter()
+        .flatten()
+        .reduce(f64::min);
         let timeout = due.map(|d| Duration::from_secs_f64((d - now).clamp(0.0, 3600.0)));
         platform.wait_events(timeout, &mut events);
 
@@ -323,11 +337,28 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
             state.probe_caps(false);
         }
 
+        if state.settings().show_frame_rate {
+            let page = shell.top_route().map_or("", Route::name);
+            frame_rate.get_or_insert_default().close(now, page);
+        } else {
+            frame_rate = None;
+        }
+
+        let began = Instant::now();
         let waiting = renderer.prepare(&mut images);
         let t0 = Instant::now();
         let frame_input = FrameInput { time: now, events: input };
-        let (mut out, mut changed) =
-            build(&mut ui_state, &mut list, engine.as_ref(), &mut images, scale, frame_input, &mut shell, &mut state);
+        let (mut out, mut changed) = build(
+            &mut ui_state,
+            &mut list,
+            engine.as_ref(),
+            &mut images,
+            scale,
+            frame_input,
+            &mut shell,
+            &mut state,
+            frame_rate.as_ref(),
+        );
         let mut builds = 1;
         let mut keyboard = out.system_keyboard;
         // Focus settled after drawing, or a new page came on top: draw again before presenting, so
@@ -346,6 +377,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
                 FrameInput::at(now),
                 &mut shell,
                 &mut state,
+                frame_rate.as_ref(),
             );
             keyboard |= out.system_keyboard;
         }
@@ -354,6 +386,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
         }
         let built = t0.elapsed();
         let drawn = renderer.render(&list, &mut images);
+        let work = began.elapsed().as_secs_f64();
         platform.set_pointer_visible(out.pointer_visible);
         if args.stats {
             stats.frames.push(FrameCost {
@@ -390,6 +423,9 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: Box<dyn Gpu>, start: Sta
             }
         }
         platform.present();
+        if let Some(rate) = frame_rate.as_mut() {
+            rate.add(time::now(), work, wake_at.is_some_and(|t| t <= now));
+        }
         if first_frame.is_none() {
             first_frame = Some(time::now());
             stats.first_frame = first_frame;
