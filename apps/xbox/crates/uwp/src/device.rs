@@ -9,7 +9,7 @@ use std::thread;
 use std::time::Duration;
 
 use pley_base::{Tier, Waker};
-use pley_core::device::NowPlaying;
+use pley_core::device::{NowPlaying, Place};
 use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Http, PlayerEngine};
 use pley_platform::Platform;
 use windows::ApplicationModel::Core::CoreApplication;
@@ -322,6 +322,12 @@ impl Device for XboxDevice {
     fn now_playing(&self, what: Option<&NowPlaying>) {
         if let Some(controls) = &self.inner.controls {
             controls.show(what);
+        }
+    }
+
+    fn now_at(&self, place: Place) {
+        if let Some(controls) = &self.inner.controls {
+            controls.at(place);
         }
     }
 

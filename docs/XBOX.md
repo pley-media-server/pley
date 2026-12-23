@@ -77,7 +77,8 @@ key opens the Xbox's keyboard, which writes every language.
 
 A media remote and a USB keyboard work too: the arrows, Enter, Escape or
 Backspace (Back; Backspace deletes while typing), the menu key, the space
-bar and the media keys.
+bar and the media keys. The system's own media controls, in the Xbox guide,
+show what plays and how far it is, with a track's or a book's cover.
 
 ### Where the interface is
 
@@ -115,7 +116,9 @@ gives them to an app only when no game runs. Starting Pley closes the game,
 and starting a game closes Pley, so its music doesn't play on behind a game.
 
 Music plays on behind Pley's other pages. It pauses when you leave Pley for
-the console's Home or another app, and goes on when you come back.
+the console's Home or another app, and goes on when you come back. Now
+Playing dims after 2 minutes without a button, as on Android TV; other pages
+are left to the console's own dimming.
 
 If the console ended Pley while a video or channel played, a start within 4
 hours opens it again where it was, on the same profile and never past a PIN.

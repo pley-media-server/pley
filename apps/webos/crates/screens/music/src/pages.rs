@@ -3,7 +3,7 @@
 //! (the Android app's `MusicPages.kt` and `strings_tv_music.xml`, the TV app's `music.tsx`).
 
 use pley_core::format::{format_clock, format_duration};
-use pley_core::model::{Chapter, ItemDetail, ItemKind, ItemSummary};
+use pley_core::model::{Chapter, ImageKind, ItemDetail, ItemKind, ItemSummary};
 use pley_i18n::t;
 use pley_player::music::{MusicError, NowPlaying};
 use pley_ui::theme;
@@ -102,6 +102,12 @@ pub fn byline(track: &ItemSummary) -> String {
         .filter(|s| !s.trim().is_empty())
         .collect::<Vec<_>>()
         .join(" · ")
+}
+
+/// The path of a track's picture, or its album's.
+pub fn cover_of(track: &ItemSummary) -> Option<String> {
+    let album = || track.parent_id.map(|id| format!("/api/items/{id}/images/{}", ImageKind::Poster.as_str()));
+    track.poster_url.clone().or_else(album)
 }
 
 /// What plays, in words: the track and "Artist · Album"; in a book's part with chapters, the

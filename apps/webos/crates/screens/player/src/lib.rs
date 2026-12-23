@@ -24,7 +24,7 @@ mod view;
 use std::sync::Arc;
 
 use pley_base::{Product, product};
-use pley_core::{Announced, Device};
+use pley_core::{Announced, Device, Place};
 use pley_i18n::t;
 use pley_player::controller::Phase;
 use pley_player::{PlaybackController, SavedPlayback};
@@ -239,6 +239,7 @@ impl Screen for PlayerScreen {
             // Previous leads at least to the start.
             let subtitle = s.subtitle.as_deref().unwrap_or_default();
             self.announced.video(cx.device(), &s.title, subtitle, !p.wants_to_play(), p.leads_on(), true);
+            self.announced.at(Place { at_ms: p.live_position_ms(), of_ms: p.clock().duration_ms });
         }
         self.keep_awake(awake);
         if let Some(style) = out.style {

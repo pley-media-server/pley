@@ -497,6 +497,16 @@ fn the_devices_controls_hear_what_plays_and_when_it_stops() {
     let told = app.device.take_now_playing();
     let [Some(now)] = &told[..] else { panic!("told more than once, or nothing: {told:?}") };
     assert_eq!((&now.title, now.music, now.paused, now.next, now.previous), (&title, true, false, true, true));
+    // With the album's cover, and how far it is.
+    let cover = now.cover.as_ref().expect("no cover");
+    assert!(cover.from.fetch(&cover.url).is_ok_and(|bytes| !bytes.is_empty()), "{}", cover.url);
+    let length = app.music().unwrap().duration_ms();
+    assert!(app.device.now_at().is_some_and(|p| p.of_ms == length && p.at_ms < length), "{:?}", app.device.now_at());
+    // The controls' ▶▶ skips 10 seconds.
+    let from = app.music().unwrap().position_ms();
+    app.press(Key::FastForward);
+    app.advance(0.3);
+    assert!(app.device.now_at().is_some_and(|p| p.at_ms >= from + 10_000), "{:?}", app.device.now_at());
     app.press(Key::PlayPause);
     assert!(app.until(|a| a.now_playing() == Some((FIRST_TRACK, false))));
     assert_eq!(app.device.take_now_playing().last().unwrap().as_ref().map(|n| n.paused), Some(true));

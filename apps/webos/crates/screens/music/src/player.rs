@@ -21,7 +21,7 @@ use pley_base::Key;
 use pley_core::http::sentence;
 use pley_core::model::{Chapter, Control, ItemKind, ItemList, ItemSummary, ServerEvent, left_at};
 use pley_core::store::keys;
-use pley_core::{Api, ApiError, Device, PlayerEngine, Promise, Store, Tasks};
+use pley_core::{Announced, Api, ApiError, Cover, Device, Place, PlayerEngine, Promise, Store, Tasks};
 use pley_player::music::{
     BOOK_BACK_MS, BOOK_FORWARD_MS, MusicKeeper, Repeat, SavedMusic, Step as Way, is_book, nearest_speed, speed_after,
 };
@@ -45,6 +45,8 @@ const KEEP_EVERY_MS: i64 = 15_000;
 /// Places in a part this close are the same: what the device kept and what it last told the server
 /// differ by a report's lag.
 const SAME_PLACE_MS: i64 = 2_000;
+/// The width of the cover the device's media controls show.
+const COVER_PX: u32 = 480;
 
 /// An answer from the server.
 type Asked<T> = Promise<Result<T, ApiError>>;
@@ -145,9 +147,12 @@ pub struct MusicPlayer {
     moved: bool,
     /// Where the books' speed is kept.
     speeds: Option<(Store, Tasks)>,
-    /// The device, and what it was last told plays.
+    /// The device, what it was last told plays, and the server its covers come from.
     device: Option<Arc<dyn Device>>,
-    told: Option<pley_core::NowPlaying>,
+    announced: Announced,
+    api: Option<Api>,
+    /// The cover of the track with this id.
+    cover: Option<(i64, Option<Cover>)>,
     catching_up: Option<CatchingUp>,
 }
 
@@ -180,19 +185,26 @@ impl MusicPlayer {
             moved: false,
             speeds: None,
             device: None,
-            told: None,
+            announced: Announced::default(),
+            api: None,
+            cover: None,
             catching_up: None,
         }
     }
 
-    /// Keeps what plays with `keeper` and the books' speed in `store`, and tells `device` what plays.
-    pub fn kept(mut self, keeper: Option<MusicKeeper>, store: Store, tasks: Tasks, device: Arc<dyn Device>) -> Self {
+    /// Keeps what plays with `keeper` and the books' speed in `store`.
+    pub fn kept(mut self, keeper: Option<MusicKeeper>, store: Store, tasks: Tasks) -> Self {
         if let Some(speed) = store.get::<f32>(keys::BOOK_SPEED) {
             self.session.set_book_speed(nearest_speed(speed));
         }
         self.keeper = keeper;
         self.speeds = Some((store, tasks));
-        self.device = Some(device);
+        self
+    }
+
+    /// Tells `device` what plays, with covers from `api`'s server.
+    pub fn told(mut self, device: Arc<dyn Device>, api: Option<Api>) -> Self {
+        (self.device, self.api) = (Some(device), api);
         self
     }
 
@@ -462,31 +474,30 @@ impl MusicPlayer {
         (self.kept, self.kept_ms, self.moved) = (keeps, self.now_ms, false);
     }
 
-    /// Tells the device's media controls what plays, when that changed.
+    /// Tells the device's media controls what plays and how far it is, when that changed.
     fn tell(&mut self) {
-        let what = self.session.now_playing().map(|n| {
-            let (title, byline) = pages::words(&n.track, self.chapter());
-            pley_core::NowPlaying {
-                music: true,
-                title,
-                // Under a track, whose it is; under a book's part, the book.
-                subtitle: n.track.grandparent_title.clone().filter(|_| !self.book()).unwrap_or(byline),
-                paused: !self.shows_pause(),
-                next: n.has_next,
-                // The first track starts again.
-                previous: true,
-            }
-        });
-        self.tell_of(what);
-    }
-
-    fn tell_of(&mut self, what: Option<pley_core::NowPlaying>) {
-        if self.told != what {
-            if let Some(device) = &self.device {
-                device.now_playing(what.as_ref());
-            }
-            self.told = what;
+        let Some(device) = &self.device else { return };
+        let Some(n) = self.session.now_playing() else { return self.announced.end() };
+        let (title, byline) = pages::words(&n.track, self.chapter());
+        if self.cover.as_ref().is_none_or(|(id, _)| *id != n.track.id) {
+            let cover = self.api.as_ref().zip(pages::cover_of(&n.track));
+            let cover = cover.map(|(api, path)| Cover { url: api.image_url(&path, COVER_PX), from: api.fetcher() });
+            self.cover = Some((n.track.id, cover));
         }
+        let what = pley_core::NowPlaying {
+            music: true,
+            title,
+            // Under a track, whose it is; under a book's part, the book.
+            subtitle: n.track.grandparent_title.clone().filter(|_| !self.book()).unwrap_or(byline),
+            paused: !self.shows_pause(),
+            next: n.has_next,
+            // The first track starts again.
+            previous: true,
+            skips: true,
+            cover: self.cover.as_ref().and_then(|(_, cover)| cover.clone()),
+        };
+        self.announced.play(device, what);
+        self.announced.at(Place { at_ms: self.session.position_ms(), of_ms: self.session.duration_ms() });
     }
 
     fn gather_on(&mut self) {
@@ -558,7 +569,7 @@ impl BackgroundSession for MusicPlayer {
     /// pipeline (the TV app's `yieldToVideo`): the music pauses and lets go of its session and the
     /// pipeline; the queue and the place stay, and Play starts again there.
     fn pause(&mut self) {
-        self.tell_of(None);
+        self.announced.end();
         self.session.yield_to_video();
         self.hold = false;
     }
@@ -621,7 +632,7 @@ impl BackgroundSession for MusicPlayer {
         self.catching_up = None;
         self.hold = false;
         self.session.stop();
-        self.tell_of(None);
+        self.announced.end();
     }
 
     fn stop(&mut self) {
@@ -696,7 +707,7 @@ fn player<'a>(cx: &'a mut AppCx) -> Option<&'a mut MusicPlayer> {
 fn make(cx: &mut AppCx, engine: Box<dyn PlayerEngine>) -> Option<()> {
     let env = cx.player_env()?;
     let (store, tasks, device) = (cx.store().clone(), cx.tasks().clone(), cx.device().clone());
-    let player = MusicPlayer::new(env, engine).kept(keeper(cx), store, tasks, device);
+    let player = MusicPlayer::new(env, engine).kept(keeper(cx), store, tasks).told(device, cx.api().cloned());
     cx.set_music(Box::new(player));
     Some(())
 }
