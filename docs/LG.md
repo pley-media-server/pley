@@ -444,7 +444,7 @@ and it comes and goes with `live_channels_changed` and
 - **The player:** Up and Down, CH+ and CH−, Next and Previous change
   channel within the category; digits tune a number. OK, the menu or the
   guide key opens the channel list beside the picture, which moves aside
-  to make room; holding OK shows the controls, as in the Samsung app:
+  to make room; holding OK shows the controls, as in the Android TV app:
   the channel list and the favorite at the left, and Info at the right
   end of their row, where the video player has it.
 - **Playback details:** Info in the controls opens the video player's
