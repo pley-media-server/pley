@@ -303,6 +303,15 @@ With Reduce motion only the dashes turn them. The top rated titles are asked
 of the libraries only while the banner features titles
 (`crates/screens/home/src/banner.rs`).
 
+### A show's page
+
+- **Seasons** are listed first season first; a show with more than 12 lists
+  the newest first, Specials last. The page opens on the season of the next
+  episode while the show is being watched (an episode started, or some
+  watched and some not). A show not started, or watched to its end, opens
+  on the first season listed, the newest of a long show, since the server's
+  next episode is then only its first.
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the

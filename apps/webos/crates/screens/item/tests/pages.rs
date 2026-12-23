@@ -335,6 +335,33 @@ fn each_season_comes_back_to_the_episode_focus_was_on_in_it() {
     assert!(back && app.focused() == third, "season 1 forgot its episode");
 }
 
+/// Opens a show of many seasons ([`ids::LONG_SHOW`], [`ids::LONG_SHOW_TABS`]) and waits for the
+/// episodes of its newest, the season a show not started opens on.
+fn open_long_show(app: &mut TestApp, show: i64) {
+    app.open(Route::Item { id: show });
+    let newest = app.id(&["episodes"]).with(ids::long_show_episode(show, ids::LONG_SHOW_SEASONS, 1) as u64);
+    assert!(app.until(|a| a.rect(newest).is_some()), "the newest season's episodes never came");
+}
+
+#[test]
+fn a_show_of_many_seasons_lists_the_newest_first_and_opens_on_it() {
+    let mut app = TestApp::start();
+    open_long_show(&mut app, ids::LONG_SHOW_TABS);
+    let tab = |a: &TestApp, season| a.id(&["tabs"]).with(ids::long_show_season(ids::LONG_SHOW_TABS, season) as u64);
+    app.press(Key::Down);
+    assert_eq!(app.focused(), Some(tab(&app, 14)));
+    // The first tab: Left leaves the page for the rail, as from any row's start.
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(tab(&app, 13)));
+    // The last is Specials'.
+    for _ in 0..13 {
+        app.press(Key::Right);
+    }
+    assert_eq!(app.focused(), Some(tab(&app, 0)));
+    app.press(Key::Right);
+    assert_eq!(app.focused(), Some(tab(&app, 0)));
+}
+
 #[test]
 fn a_shows_play_plays_its_next_episode() {
     let mut app = TestApp::start();

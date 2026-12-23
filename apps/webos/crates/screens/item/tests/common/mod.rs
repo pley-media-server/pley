@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use pley_base::{Cmd, DisplayList, Key, KeyEvent, Waker};
+use pley_base::{Cmd, DisplayList, Key, KeyEvent, Rect, Waker};
 use pley_core::auth::{StoredTokens, TokenAnswerParsed, Tokens};
 use pley_core::{FakeDevice, Http, PlayerEngine, Store, Tasks};
 use pley_fixtures::{FixtureServer, JournalEntry, Options, ids};
@@ -150,6 +150,11 @@ impl TestApp {
     /// The focus id of `path` (keys, group by group) on the page on top.
     pub fn id(&self, path: &[&str]) -> Id {
         path.iter().fold(self.shell.top().unwrap().group_id(), |id, key| id.with(key))
+    }
+
+    /// Where the last frame drew `id`, which can take focus, on the screen.
+    pub fn rect(&self, id: Id) -> Option<Rect> {
+        self.ui.rect(id)
     }
 
     /// The focused element.

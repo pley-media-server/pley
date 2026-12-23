@@ -406,6 +406,11 @@ impl UiState {
         self.focus.focused
     }
 
+    /// Where the last frame drew the element or group `id`, if it did (for tests).
+    pub fn rect(&self, id: Id) -> Option<Rect> {
+        self.prev.get(id).map(|i| self.prev.node(i).rect)
+    }
+
     /// Whether Audio Guidance is on: controls name themselves ([`Ui::name`]) and frames say what
     /// to read ([`UiState::take_speech`]) only then.
     pub fn set_speaking(&mut self, on: bool) {

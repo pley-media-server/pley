@@ -36,6 +36,7 @@ use crate::actions::{Effect, ItemAction, effect, item_actions};
 use crate::common::{self, ArtKind, Change, Elsewhere, TileData, nothing_to_play};
 use crate::page::{
     self, Choice, Credits, FileInfo, Meta, Picks, Primary, PrimaryKind, TrackChoices, default_season, playing,
+    season_order,
 };
 use crate::request::{self, TitleRequest};
 use crate::words;
@@ -489,8 +490,8 @@ impl ItemScreen {
         }
     }
 
-    /// The season shown: chosen here, else a season's own, an episode's, or for a show its next
-    /// episode's (once the server said which: the page doesn't jump).
+    /// The season shown: chosen here, else a season's own, an episode's, or for a show the one
+    /// [`default_season`] says (once the server named its next episode: the page doesn't jump).
     fn selected_season(&self) -> Option<i64> {
         if self.chosen_season.is_some() {
             return self.chosen_season;
@@ -506,7 +507,7 @@ impl ItemScreen {
                     return None;
                 }
                 let seasons = data.seasons.as_ref()?.value()?;
-                default_season(&seasons.items, deck.value().and_then(|v| v.as_ref()))
+                default_season(&season_order(&seasons.items), deck.value().and_then(|v| v.as_ref()))
             }
             _ => None,
         }
@@ -566,7 +567,7 @@ impl ItemScreen {
             let tabs: Vec<(i64, String)> = if kind == ItemKind::Episode {
                 Vec::new()
             } else {
-                seasons.iter().map(|s| (s.id, season_title(Some(&s.title), s.index))).collect()
+                season_order(seasons).iter().map(|s| (s.id, season_title(Some(&s.title), s.index))).collect()
             };
             let header = match (tabs.as_slice(), kind) {
                 ([(_, only)], _) => only.clone(),
