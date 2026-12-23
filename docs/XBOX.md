@@ -83,14 +83,22 @@ bar and the media keys.
 The rail's icons and everything to read keep inside the part of the screen
 that every TV shows. Backdrops and video fill the screen.
 
+### Narrator
+
+With the console's Narrator on, Pley reads what the LG TV app reads with
+[Audio Guidance](LG.md#audio-guidance): a page's name as it opens, then what
+gains focus, dialogs and toasts, errors among them. A new reading cuts off
+the one before. Pley has no setting for it.
+
 ### Settings
 
 They are the [LG TV app's](LG.md), with what the console adds or leaves out:
 
 - **Audio delay**, in the player's Audio panel: up to 5 s either way in
   steps of 50 ms, for the title playing.
-- **Match refresh rate** (Settings → Playback): the TV shows the video at
-  its own frame rate.
+- **Match refresh rate** (Settings → Playback): the TV goes to the video's
+  own frame rate, or a multiple of it up to 60 Hz. Videos shorter than 10
+  minutes keep the rate the TV has.
 - **Pass through Dolby TrueHD** and **Pass through DTS** (Settings → Audio)
   are for a receiver that takes them from the console.
 - **Language**: Automatic is the console's own language.
@@ -101,8 +109,8 @@ Pley asks for the memory and the decoder that 4K and HDR need, and a console
 gives them to an app only when no game runs. Starting Pley closes the game,
 and starting a game closes Pley, so its music doesn't play on behind a game.
 
-If the console ended Pley while a video or channel played, the next start
-opens it again where it was, never past a PIN.
+If the console ended Pley while a video or channel played, a start within 4
+hours opens it again where it was, on the same profile and never past a PIN.
 
 ## What an Xbox plays
 
@@ -110,14 +118,15 @@ The app reports what the console decodes and what the TV shows
 ([version 2](API.md#version-2)), and the server converts the rest
 ([QUALITY.md](QUALITY.md)). Settings → Diagnostics shows the report.
 
-- **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, and the server's HLS.
-  The app reads them itself. The server repackages the others.
+- **Files:** MKV, WebM, MP4, M4V, MOV, TS and M2TS, for music also MP3,
+  M4A, AAC, FLAC, Ogg and WAV, and the server's HLS. The app reads them
+  itself. The server repackages the others.
 - **Video:** H.264 on every console. HEVC, 4K and HDR from the Xbox One S
   on; the first Xbox One plays up to 1080p without HDR. VP9 and AV1 where
   the console decodes them.
 - **HDR10** as it is, on a TV that shows it.
 - **Dolby Vision** profiles 5, 7 and 8, on a console and a TV that show it.
-  A profile 7 disc's enhancement layer isn't used. Without Dolby Vision,
+  Profile 7 plays as 8.1, without the disc's enhancement layer. Without Dolby Vision,
   profiles 7 and 8 show as HDR10, and the server converts profile 5.
 - **HDR10+** files show as HDR10: an Xbox has no HDR10+ output.
 - **HLG** is converted: an Xbox has no HLG output.
@@ -143,9 +152,19 @@ seconds, or 10 in a row, is converted instead.
   when something changes.
 - **Playing.** `crates/demux` reads the file from the server with byte
   ranges and hands its samples to Windows' `MediaPlayer`, which decodes and
-  shows them. The console's own file readers don't tell the display about
+  shows them (`crates/uwp/src/engine`). One player opens every source, one
+  after the other, and keeps the last picture until the next one's first. The console's own file readers don't tell the display about
   Dolby Vision, read Matroska slowly over a network, and don't say how much
   they hold.
+- **The TV's mode.** The console shows a video in whatever mode its output
+  has, so before one opens the app asks for a mode with the video's range
+  (HDR10, Dolby Vision) and frame rate, at the size the TV has, and goes
+  back after the last one (`crates/uwp/src/display.rs`).
+- **Narrator** (`crates/uwp/src/narrator.rs`). As the app draws its own
+  interface, Narrator sees one element, the window's. What Pley has to say
+  is raised on it as a UI Automation notification
+  (`UiaRaiseNotificationEvent`), and nothing is while no screen reader
+  listens (`UiaClientsAreListening`).
 - **Store rules.** The app runs in an app container and calls only the
   functions Windows offers there. Rust's standard library calls a few
   others; `crates/app/src/shims.rs` makes those from allowed ones, and
@@ -185,7 +204,9 @@ repository's root, from Pley's mark.
 
 Windows gives the app two folders, which it deletes with the app.
 `LocalState` holds the servers, sign-ins, settings and what the screens last
-showed, as [on LG](LG.md#data-and-logs), and `LocalCache` the pictures.
+showed, as [on LG](LG.md#data-and-logs), and `LocalCache` the pictures. The
+sign-ins are encrypted by Windows, for this console only
+(`crates/uwp/src/seal.rs`).
 **Settings → Sign out → Delete all local data** forgets them all.
 
 The log is `LocalState\logs\pley.log`, without tokens, codes or keyed
@@ -275,6 +296,7 @@ The first one is made by hand in Partner Center.
 | Notes for certification | The address of a server that testers can reach, which stays up during certification, and how to sign in to it with a code. The Store refuses an app whose testers can't get past sign-in ([policy](https://learn.microsoft.com/windows/apps/publish/store-policies) 10.3) |
 | Description, in each language | Opens by saying that the app needs a Pley server of one's own (10.2.4) |
 | Privacy policy | [PRIVACY.md](../PRIVACY.md)'s address (10.5.1) |
+| Accessibility declarations | Say what the app does: it reads pages, focus and messages through Narrator. The Store's own claim of screen reader support is for an app that has gone through [Microsoft's checklist](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-checklist) on a console |
 | Age ratings | The IARC questionnaire: the app plays what its user has, and offers nothing of its own (11.11) |
 | Store listing | A screenshot from 1920×1080 to 3840×2160, a 720×1080 poster and a 1080×1080 box art with the name on them; better with four screenshots and a 1920×1080 picture without words |
 
