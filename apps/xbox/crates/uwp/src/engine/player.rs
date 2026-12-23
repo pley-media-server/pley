@@ -737,12 +737,9 @@ impl Room {
             // Sound has no use for the display, which goes back once nothing needs it.
             return self.matched(Matched::default());
         };
-        let info = session.load.feed.info();
-        let duration = info.duration.or(session.load.duration_hint).filter(|_| !session.load.feed.is_live());
         let range = range_of(video, &self.setup);
         let wanted = Wanted {
             fps: video.fps.filter(|_| session.load.match_rate).map(|(n, d)| f64::from(n) / f64::from(d.max(1))),
-            duration_ms: duration.map(|d| (d / (SECOND / 1000)) as u64),
             range,
         };
         session.stage = Stage::Matching(Instant::now() + SWITCH_LIMIT);

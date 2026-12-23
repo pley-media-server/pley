@@ -20,8 +20,6 @@ use windows::core::{IInspectable, Result};
 const TOLERANCE_HZ: f64 = 0.01;
 /// The fastest mode a video plays in: the console plays none in its 120 Hz modes.
 const MAX_HZ: f64 = 60.0;
-/// Shorter videos (trailers, clips) aren't worth a blank screen for their frame rate.
-const MIN_DURATION_MS: u64 = 10 * 60 * 1000;
 
 /// How a video's brightness and colors are sent to the TV.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -81,8 +79,6 @@ impl Mode {
 pub struct Wanted {
     /// Its frame rate, where the display is to follow it.
     pub fps: Option<f64>,
-    /// None for a live channel, which is as long as it is watched.
-    pub duration_ms: Option<u64>,
     pub range: Range,
 }
 
@@ -90,11 +86,10 @@ pub struct Wanted {
 /// mode `now` sending `showing`.
 ///
 /// The resolution stays unless only another one shows the video's range. The rate is the video's
-/// or the lowest multiple of it up to 60 Hz; without one, or for a short video, it stays, unless it
-/// is one no video plays in.
+/// or the lowest multiple of it up to 60 Hz; without one it stays, unless it is one no video plays
+/// in.
 pub fn choose(modes: &[Mode], now: &Mode, showing: Range, wanted: &Wanted) -> Option<usize> {
-    let long = wanted.duration_ms.is_none_or(|ms| ms >= MIN_DURATION_MS);
-    let fps = wanted.fps.filter(|_| long);
+    let fps = wanted.fps;
     let settled = showing == wanted.range && now.plays() && (wanted.range == Range::Sdr || now.shows(wanted.range));
     if settled && fps.is_none_or(|fps| now.multiple_of(fps).is_some()) {
         return None;
@@ -387,7 +382,6 @@ fn light(h: &Hdr10) -> HdmiDisplayHdr2086Metadata {
 mod tests {
     use super::*;
 
-    const HOUR: Option<u64> = Some(3_600_000);
     const FILM: f64 = 24_000.0 / 1001.0;
 
     fn mode(size: (u32, u32), hz: f64, bits_per_pixel: u16, bt2020: bool) -> Mode {
@@ -418,7 +412,7 @@ mod tests {
     }
 
     fn wanted(fps: f64, range: Range) -> Wanted {
-        Wanted { fps: Some(fps), duration_ms: HOUR, range }
+        Wanted { fps: Some(fps), range }
     }
 
     fn chosen(now: Mode, showing: Range, wanted: &Wanted) -> Option<Mode> {
@@ -442,23 +436,18 @@ mod tests {
     }
 
     #[test]
-    fn the_rate_stays_for_a_clip_or_when_it_isnt_to_be_matched() {
-        let clip = Wanted { duration_ms: Some(599_000), ..wanted(FILM, Range::Sdr) };
-        assert_eq!(chosen(uhd(60.0), Range::Sdr, &clip), None);
-        assert_eq!(chosen(uhd(60.0), Range::Sdr, &Wanted { fps: None, ..wanted(0.0, Range::Sdr) }), None);
-        // A channel has no length, and is watched.
-        let live = Wanted { duration_ms: None, ..wanted(50.0, Range::Sdr) };
-        assert_eq!(chosen(uhd(60.0), Range::Sdr, &live).map(|m| m.hz), Some(50.0));
+    fn the_rate_stays_when_it_isnt_to_be_matched() {
+        let unmatched = |range| Wanted { fps: None, range };
+        assert_eq!(chosen(uhd(60.0), Range::Sdr, &unmatched(Range::Sdr)), None);
         // HDR needs its own mode all the same, at the rate in use.
-        let hdr = chosen(uhd(59.94), Range::Sdr, &Wanted { range: Range::Hdr10, ..clip }).unwrap();
+        let hdr = chosen(uhd(59.94), Range::Sdr, &unmatched(Range::Hdr10)).unwrap();
         assert_eq!((hdr.hz, hdr.bt2020, hdr.bits_per_pixel), (59.94, true, 30));
     }
 
     #[test]
     fn no_video_plays_in_a_120_hz_mode() {
-        let clip = Wanted { duration_ms: Some(30_000), ..wanted(FILM, Range::Sdr) };
-        let unmatched = Wanted { fps: None, ..wanted(0.0, Range::Sdr) };
-        for asked in [clip, unmatched, wanted(17.0, Range::Sdr)] {
+        let unmatched = Wanted { fps: None, range: Range::Sdr };
+        for asked in [unmatched, wanted(17.0, Range::Sdr)] {
             assert_eq!(chosen(uhd(120.0), Range::Sdr, &asked).map(|m| m.hz), Some(60.0));
         }
         let only = [uhd(120.0)];
