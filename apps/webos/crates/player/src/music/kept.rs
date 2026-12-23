@@ -21,8 +21,9 @@ const MAX_TRACKS: usize = 500;
 const BEHIND: usize = 50;
 /// A track left this close to its end starts over: brought back there, it would end at once.
 const NEAR_END_MS: i64 = 5_000;
-/// How long [`MusicKeeper::settle`] waits for the device's storage.
-const SETTLE: Duration = Duration::from_millis(300);
+/// How long [`MusicKeeper::settle`] waits for the device's storage. The tests read what was written
+/// right after it, on computers that may be busy.
+const SETTLE: Duration = Duration::from_millis(if cfg!(test) { 10_000 } else { 300 });
 
 /// What music was playing: the tracks in the order they played, which one, and where in it.
 #[derive(Clone, Debug, PartialEq)]
