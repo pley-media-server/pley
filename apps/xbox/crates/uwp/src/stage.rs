@@ -4,7 +4,9 @@ use std::cell::Cell;
 
 use pley_base::{CANVAS, Rect};
 use windows::UI::Color;
-use windows::UI::Composition::{CompositionTarget, Compositor, ContainerVisual, SpriteVisual};
+use windows::UI::Composition::{
+    CompositionStretch, CompositionTarget, Compositor, ContainerVisual, ICompositionSurface, SpriteVisual,
+};
 use windows::Win32::Graphics::Dxgi::IDXGISwapChain2;
 use windows::Win32::System::WinRT::Composition::ICompositorInterop;
 use windows::core::{Interface, Result};
@@ -15,11 +17,9 @@ const ALL: Vector2 = Vector2 { X: 1.0, Y: 1.0 };
 
 /// The screen's layers. The thread of the window uses it.
 pub struct Stage {
-    compositor: Compositor,
     /// Holds the tree on the window; gone, nothing shows.
     _target: CompositionTarget,
-    back: SpriteVisual,
-    video: SpriteVisual,
+    picture: Picture,
     interface: SpriteVisual,
     interface_shows: Cell<bool>,
 }
@@ -48,28 +48,13 @@ impl Stage {
         layers.InsertAtTop(&interface)?;
         let target = compositor.CreateTargetForCurrentView()?;
         target.SetRoot(&root)?;
-        Ok(Stage { compositor, _target: target, back, video, interface, interface_shows: Cell::new(true) })
+        let picture = Picture { compositor, back, video };
+        Ok(Stage { _target: target, picture, interface, interface_shows: Cell::new(true) })
     }
 
-    pub fn compositor(&self) -> &Compositor {
-        &self.compositor
-    }
-
-    /// The layer the player puts its picture on.
-    pub fn video(&self) -> &SpriteVisual {
-        &self.video
-    }
-
-    /// Shows or hides the video and the black around it.
-    pub fn show_video(&self, on: bool) -> Result<()> {
-        self.back.SetIsVisible(on)?;
-        self.video.SetIsVisible(on)
-    }
-
-    /// Puts the video's picture at `rect`, in dp of the 960×540 canvas.
-    pub fn place_video(&self, rect: Rect) -> Result<()> {
-        self.video.SetRelativeOffsetAdjustment(Vector3 { X: rect.x / CANVAS.w, Y: rect.y / CANVAS.h, Z: 0.0 })?;
-        self.video.SetRelativeSizeAdjustment(Vector2 { X: rect.w / CANVAS.w, Y: rect.h / CANVAS.h })
+    /// The video's layer, for the player.
+    pub fn picture(&self) -> Picture {
+        self.picture.clone()
     }
 
     /// Whether the interface has anything to show. Without it, a video playing alone is the only
@@ -83,5 +68,51 @@ impl Stage {
 
     pub fn interface_shown(&self) -> bool {
         self.interface_shows.get()
+    }
+}
+
+/// The video's layer, and the black around it. Any thread may use it: the composition's objects
+/// take calls from all.
+#[derive(Clone)]
+pub struct Picture {
+    compositor: Compositor,
+    back: SpriteVisual,
+    video: SpriteVisual,
+}
+
+impl Picture {
+    /// A layer on no window, for a player that isn't seen.
+    #[doc(hidden)]
+    pub fn unseen(compositor: Compositor) -> Result<Picture> {
+        let (back, video) = (compositor.CreateSpriteVisual()?, compositor.CreateSpriteVisual()?);
+        Ok(Picture { compositor, back, video })
+    }
+
+    #[doc(hidden)]
+    pub fn layer(&self) -> &SpriteVisual {
+        &self.video
+    }
+
+    pub fn compositor(&self) -> &Compositor {
+        &self.compositor
+    }
+
+    /// Puts what `surface` shows on the layer, over all of it.
+    pub fn draw(&self, surface: &ICompositionSurface) -> Result<()> {
+        let brush = self.compositor.CreateSurfaceBrushWithSurface(surface)?;
+        brush.SetStretch(CompositionStretch::Fill)?;
+        self.video.SetBrush(&brush)
+    }
+
+    /// Shows or hides the video and the black around it.
+    pub fn show(&self, on: bool) -> Result<()> {
+        self.back.SetIsVisible(on)?;
+        self.video.SetIsVisible(on)
+    }
+
+    /// Puts the video at `rect`, in dp of the 960×540 canvas.
+    pub fn place(&self, rect: Rect) -> Result<()> {
+        self.video.SetRelativeOffsetAdjustment(Vector3 { X: rect.x / CANVAS.w, Y: rect.y / CANVAS.h, Z: 0.0 })?;
+        self.video.SetRelativeSizeAdjustment(Vector2 { X: rect.w / CANVAS.w, Y: rect.h / CANVAS.h })
     }
 }

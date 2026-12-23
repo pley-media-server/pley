@@ -1,0 +1,701 @@
+//! A source being read: a thread of its own reads the demuxer ahead of the player, within bounds
+//! of memory and time, and what the player asks for is answered from what it read, or as soon as
+//! it comes.
+
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use pley_core::Http;
+use pley_demux::{AudioTrack, Demuxer, Error, Kind, MediaInfo, Options, SECOND, Sample, Ticks, Track, VideoTrack};
+
+use super::fetch::{Net, Retries};
+use super::formats;
+use super::queue::{Held, Queue};
+
+/// What starts this soon after the place that is being read is read already.
+const NEAR: Ticks = 2 * SECOND;
+
+/// Pictures aren't counted before one this long after a start: those before the start are decoded
+/// and not seen, and come in the decoder's order.
+const SETTLED: Ticks = SECOND / 2;
+
+/// How much is read ahead of the player.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Plan {
+    pub bytes: usize,
+    pub ahead: Ticks,
+    /// What is held before playing starts, and starts again after the network fell behind: less
+    /// would only stop it again.
+    pub start: Ticks,
+    pub restart: Ticks,
+}
+
+/// What a source is opened with.
+#[derive(Clone, Debug)]
+pub struct Opening {
+    /// Never logged: it carries its key.
+    pub url: String,
+    pub kind: Kind,
+    pub start: Ticks,
+    pub plan: Plan,
+}
+
+/// What a feed tells the player's thread.
+#[derive(Clone, Debug, PartialEq)]
+pub enum News {
+    /// It is known what the source holds.
+    Opened,
+    /// Nothing more comes, and all that came was given.
+    Failed(Error),
+}
+
+/// What the player gets for asking.
+pub enum Given {
+    Sample(Held),
+    /// The track has no more.
+    End,
+}
+
+pub type Answer = Box<dyn FnOnce(Given) + Send>;
+
+/// The two streams the player asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stream {
+    Video,
+    Audio,
+}
+
+/// The tracks that are read, and what of them the player's source is made with.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Playing {
+    pub video: Option<(u32, VideoTrack)>,
+    pub audio: Option<(u32, AudioTrack)>,
+}
+
+impl Playing {
+    /// The tracks to play of `info`: its first picture, and the sound `wanted`, else the one the
+    /// file starts with.
+    fn of(info: &MediaInfo, wanted: Option<usize>) -> Playing {
+        let video = info.tracks.iter().find_map(|(id, track)| match track {
+            Track::Video(video) => Some((*id, video.clone())),
+            Track::Audio(_) => None,
+        });
+        let sounds = || {
+            info.tracks.iter().filter_map(|(id, track)| match track {
+                Track::Audio(audio) => Some((*id, audio)),
+                Track::Video(_) => None,
+            })
+        };
+        let audio = sounds()
+            .find(|(_, a)| Some(a.ordinal) == wanted)
+            .or_else(|| sounds().find(|(_, a)| a.default))
+            .or_else(|| sounds().next());
+        Playing { video, audio: audio.map(|(id, a)| (id, a.clone())) }
+    }
+
+    /// Whether what is made for this one plays `other` too.
+    fn goes_on_as(&self, other: &Playing) -> bool {
+        let video = match (&self.video, &other.video) {
+            (Some((_, a)), Some((_, b))) => formats::same_video(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let audio = match (&self.audio, &other.audio) {
+            (Some((_, a)), Some((_, b))) => formats::same_audio(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        video && audio
+    }
+}
+
+/// Reading goes on elsewhere, or with another sound.
+#[derive(Clone, Copy, Debug)]
+struct Jump {
+    to: Ticks,
+    audio: Option<u32>,
+}
+
+#[derive(Default)]
+struct State {
+    info: MediaInfo,
+    playing: Playing,
+    /// By [`Stream`].
+    queues: [Option<Queue>; 2],
+    asks: [Option<Answer>; 2],
+    /// The demuxer has no more, or none that this player's source can take.
+    ended: bool,
+    /// What comes after a change of format: the first sample of it.
+    renewed: Option<Option<Sample>>,
+    failed: Option<Error>,
+    told: bool,
+    jump: Option<Jump>,
+    /// Where the player is to start, until it does.
+    goal: Option<Ticks>,
+    /// Between a jump being asked of the player and its start there: what it asks for meanwhile
+    /// is still of the place before.
+    held: bool,
+    /// Nothing is given until this much is there, counted from the first.
+    filling: Option<(Ticks, Ticks)>,
+    position: Ticks,
+    open: bool,
+    closed: bool,
+    window: Option<(Ticks, Ticks)>,
+    /// Where the last jump of the reading went: what is held starts there.
+    from: Option<Ticks>,
+    /// Where the player started last.
+    started: Option<Ticks>,
+    /// How much later than its time a sample is given ([`Feed::go`]).
+    shift: Ticks,
+    /// Whether pictures are counted ([`SETTLED`]).
+    counting: bool,
+    counts: Counts,
+    gave: bool,
+}
+
+/// The pictures given to the decoder, and those of them that came after their time: it is too slow
+/// for them, and they are never seen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub given: u64,
+    pub late: u64,
+    in_a_row: u64,
+    pub most_in_a_row: u64,
+}
+
+impl Counts {
+    fn count(&mut self, late: bool) {
+        self.given += 1;
+        self.late += u64::from(late);
+        self.in_a_row = if late { self.in_a_row + 1 } else { 0 };
+        self.most_in_a_row = self.most_in_a_row.max(self.in_a_row);
+    }
+}
+
+/// Answers to give once the state is let go: the player may ask again from within one.
+type Answers = Vec<(Answer, Given)>;
+
+fn give(answers: Answers) {
+    for (answer, given) in answers {
+        answer(given);
+    }
+}
+
+pub struct Feed {
+    net: Arc<Net>,
+    plan: Plan,
+    kind: Kind,
+    state: Mutex<State>,
+    wake: Condvar,
+    news: Box<dyn Fn(News) + Send + Sync>,
+}
+
+impl Feed {
+    /// Starts reading on a thread that ends with [`Feed::close`].
+    pub fn open(http: Http, opening: Opening, news: impl Fn(News) + Send + Sync + 'static) -> Arc<Feed> {
+        let feed = Arc::new(Feed {
+            net: Arc::new(Net::new(http)),
+            plan: opening.plan,
+            kind: opening.kind,
+            state: Mutex::new(State {
+                goal: Some(opening.start),
+                filling: Some((opening.start, opening.plan.start)),
+                position: opening.start,
+                ..State::default()
+            }),
+            wake: Condvar::new(),
+            news: Box::new(news),
+        });
+        let reader = feed.clone();
+        let started = thread::Builder::new().name("pley-feed".into()).spawn(move || reader.run(&opening));
+        if let Err(e) = started {
+            feed.fail(Error::Format(format!("no thread to read with: {e}")));
+        }
+        feed
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Ends the reading at once, and forgets what was read.
+    pub fn close(&self) {
+        let mut state = self.state();
+        state.closed = true;
+        state.queues = [None, None];
+        let asks = std::mem::take(&mut state.asks);
+        drop(state);
+        self.net.stop();
+        self.wake.notify_all();
+        drop(asks);
+    }
+
+    pub fn kbps(&self) -> Option<f64> {
+        self.net.kbps()
+    }
+
+    pub fn info(&self) -> MediaInfo {
+        self.state().info.clone()
+    }
+
+    pub fn playing(&self) -> Playing {
+        self.state().playing.clone()
+    }
+
+    pub fn counts(&self) -> Counts {
+        self.state().counts
+    }
+
+    pub fn is_live(&self) -> bool {
+        matches!(self.kind, Kind::LiveHls | Kind::LiveTs)
+    }
+
+    /// Whether it can be read from another place: not a stream that is sent once.
+    pub fn can_jump(&self) -> bool {
+        self.kind != Kind::LiveTs
+    }
+
+    /// Where the player is to start.
+    pub fn start(&self) -> Ticks {
+        self.state().goal.unwrap_or_default()
+    }
+
+    /// The player is at `position`: what is far behind goes, and as much is read ahead. Says how
+    /// far ahead of it what was read goes.
+    pub fn at(&self, position: Ticks) -> Ticks {
+        let mut state = self.state();
+        let full = self.full(&state);
+        state.position = position;
+        for queue in state.queues.iter_mut().flatten() {
+            queue.tidy(position, self.plan.bytes / 4);
+        }
+        if full && !self.full(&state) {
+            self.wake.notify_all();
+        }
+        let end = state.queues.iter().flatten().filter_map(Queue::end).min();
+        end.map_or(0, |end| (end - position).max(0))
+    }
+
+    /// Reads on from `to`, from what is held where it holds it.
+    ///
+    /// The player makes one jump at a time, and none before the last one's first picture came. One
+    /// that is to go elsewhere by then gets the pictures of the new place at once, as if they were
+    /// those it waits for.
+    pub fn go(&self, to: Ticks) {
+        let mut state = self.state();
+        let to = match state.window {
+            Some((oldest, end)) => to.min(end).max(oldest),
+            None => to.max(0),
+        };
+        state.goal = Some(to);
+        state.shift = state.started.filter(|_| !state.held).map_or(0, |started| started - to);
+        self.turn(&mut state, to);
+        let answers = self.answers(&mut state);
+        drop(state);
+        self.wake.notify_all();
+        give(answers);
+    }
+
+    fn turn(&self, state: &mut State, to: Ticks) {
+        let ended = state.ended;
+        let queues = || state.queues.iter().flatten();
+        if state.jump.is_none() && queues().next().is_some() && queues().all(|q| q.holds(to, ended)) {
+            for queue in state.queues.iter_mut().flatten() {
+                queue.seek(to, ended);
+            }
+            (state.position, state.counting) = (to, false);
+            state.filling = Some((to, self.plan.start));
+        } else if state.from.is_some_and(|from| (from..from + NEAR).contains(&to)) {
+            // On its way there already: the player may start more than once.
+            state.queues.iter_mut().flatten().for_each(Queue::rewind);
+            state.position = to;
+        } else {
+            self.jump(state, to, None);
+        }
+    }
+
+    /// Reads the sound numbered `ordinal` instead, from `to` on. False when there is none.
+    pub fn select(&self, ordinal: usize, to: Ticks) -> bool {
+        let mut state = self.state();
+        let playing = Playing::of(&state.info, Some(ordinal));
+        let Some((id, audio)) = playing.audio.filter(|(_, a)| a.ordinal == ordinal) else { return false };
+        state.playing.audio = Some((id, audio));
+        state.queues[Stream::Audio as usize] = Some(Queue::new(id, false));
+        state.goal = Some(to);
+        self.jump(&mut state, to, Some(id));
+        drop(state);
+        self.wake.notify_all();
+        true
+    }
+
+    fn jump(&self, state: &mut State, to: Ticks, audio: Option<u32>) {
+        state.queues.iter_mut().flatten().for_each(Queue::clear);
+        (state.ended, state.failed, state.told, state.renewed) = (false, None, false, None);
+        state.filling = Some((to, self.plan.start));
+        (state.position, state.from, state.counting) = (to, Some(to), false);
+        let audio = audio.or(state.jump.and_then(|jump| jump.audio));
+        state.jump = Some(Jump { to, audio });
+        self.net.stop();
+    }
+
+    /// The player was asked to jump: until it starts anew, it asks for what comes after the place
+    /// it was at.
+    pub fn hold(&self) {
+        self.state().held = true;
+    }
+
+    /// The player starts anew at `at`, or where it is when it doesn't say. Says where it is to
+    /// start: where the last jump goes, if it goes elsewhere by now.
+    pub fn starting(&self, at: Option<Ticks>) -> Ticks {
+        let mut state = self.state();
+        (state.held, state.shift) = (false, 0);
+        // What it asked for before is nobody's any more.
+        let asks = std::mem::take(&mut state.asks);
+        let start = match (state.goal.take(), at) {
+            (Some(goal), _) => goal,
+            (None, Some(at)) => {
+                self.turn(&mut state, at);
+                at
+            }
+            (None, None) => state.position,
+        };
+        state.started = Some(start);
+        drop(state);
+        self.wake.notify_all();
+        drop(asks);
+        start
+    }
+
+    /// Where the player started last.
+    pub fn started(&self) -> Option<Ticks> {
+        self.state().started
+    }
+
+    /// Whether the player was given anything.
+    pub fn gave(&self) -> bool {
+        self.state().gave
+    }
+
+    /// Asks for the next sample of `stream`, answered now or once there is one.
+    pub fn ask(&self, stream: Stream, answer: Answer) {
+        let mut state = self.state();
+        if state.closed {
+            return;
+        }
+        if state.open && state.queues[stream as usize].is_none() {
+            drop(state);
+            return answer(Given::End);
+        }
+        state.asks[stream as usize] = Some(answer);
+        let answers = self.answers(&mut state);
+        let failed = self.failure(&mut state);
+        drop(state);
+        self.wake.notify_all();
+        give(answers);
+        if let Some(e) = failed {
+            (self.news)(News::Failed(e));
+        }
+    }
+
+    /// Whether the source goes on in another format, once the player played what came before:
+    /// what it holds is of that one from here on.
+    pub fn renew(&self) -> bool {
+        let mut state = self.state();
+        let Some(first) = state.renewed.take() else { return false };
+        let sound = state.playing.audio.as_ref().map(|(_, a)| a.ordinal);
+        state.playing = Playing::of(&state.info, sound);
+        state.queues = queues(&state.playing);
+        state.asks = [None, None];
+        state.ended = false;
+        let start = first.as_ref().map_or(state.position, |s| s.pts);
+        (state.goal, state.position, state.from, state.started) = (Some(start), start, Some(start), None);
+        state.filling = Some((start, self.plan.start));
+        if let Some(first) = first {
+            push(&mut state, first);
+        }
+        drop(state);
+        self.wake.notify_all();
+        true
+    }
+
+    /// What can be answered now.
+    fn answers(&self, state: &mut State) -> Answers {
+        let mut out = Vec::new();
+        if state.held || !state.open {
+            return out;
+        }
+        if let Some((from, level)) = state.filling {
+            let there = |q: &Queue| q.end().is_some_and(|end| end - from >= level);
+            let enough = state.queues.iter().flatten().all(there) || self.bytes(state) >= self.plan.bytes;
+            if !(enough || state.ended || state.failed.is_some()) {
+                return out;
+            }
+            state.filling = None;
+        }
+        // One stream far ahead of a file whose other one stops: it ends there.
+        let hopeless = self.bytes(state) >= self.plan.bytes * 2;
+        for (at, (queue, ask)) in state.queues.iter_mut().zip(&mut state.asks).enumerate() {
+            let Some(answer) = ask.take() else { continue };
+            match queue.as_mut().and_then(Queue::pop) {
+                Some(mut sample) => {
+                    if at == Stream::Video as usize {
+                        let late = sample.pts < state.position;
+                        state.counting |= sample.pts >= state.position + SETTLED;
+                        if state.counting {
+                            state.counts.count(late);
+                        }
+                    }
+                    sample.pts += state.shift;
+                    sample.dts = sample.dts.map(|dts| dts + state.shift);
+                    state.gave = true;
+                    out.push((answer, Given::Sample(sample)));
+                }
+                None if state.ended || hopeless || queue.is_none() => out.push((answer, Given::End)),
+                None => {
+                    let end = queue.as_ref().and_then(Queue::end).unwrap_or(state.position);
+                    if state.failed.is_none() {
+                        state.filling = Some((end, self.plan.restart));
+                    }
+                    *ask = Some(answer);
+                }
+            }
+        }
+        out
+    }
+
+    /// The failure to tell: once the player waits for what won't come.
+    fn failure(&self, state: &mut State) -> Option<Error> {
+        let waits = state.asks.iter().any(Option::is_some) || !state.open;
+        let failed = state.failed.clone().filter(|_| waits && !state.told && !state.held && !state.closed)?;
+        state.told = true;
+        Some(failed)
+    }
+
+    fn bytes(&self, state: &State) -> usize {
+        state.queues.iter().flatten().map(Queue::bytes).sum()
+    }
+
+    /// Whether enough is read ahead.
+    fn full(&self, state: &State) -> bool {
+        let queues = || state.queues.iter().flatten();
+        let bytes = self.bytes(state);
+        if queues().any(Queue::dry) {
+            return bytes >= self.plan.bytes * 2;
+        }
+        bytes >= self.plan.bytes
+            || queues().filter_map(Queue::end).min().is_some_and(|end| end - state.position >= self.plan.ahead)
+    }
+
+    fn fail(&self, e: Error) {
+        let mut state = self.state();
+        state.failed = Some(e);
+        let answers = self.answers(&mut state);
+        let failed = self.failure(&mut state);
+        drop(state);
+        give(answers);
+        if let Some(e) = failed {
+            log::warn!("reading ended: {e}");
+            (self.news)(News::Failed(e));
+        }
+    }
+
+    /// Waits before reading again, from `jump` on when it is one that failed; a newer jump and the
+    /// end don't wait.
+    fn pause(&self, time: Duration, jump: Option<Jump>) {
+        let until = Instant::now() + time;
+        let mut state = self.state();
+        while !state.closed && state.jump.is_none() {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                state.jump = jump;
+                return;
+            }
+            state = self.wake.wait_timeout(state, left).unwrap_or_else(PoisonError::into_inner).0;
+        }
+    }
+
+    /// Opens the source, and reads as far as its first picture. None when it can't be, or isn't
+    /// wanted any more.
+    fn opened(&self, opening: &Opening) -> Option<Box<dyn Demuxer>> {
+        let mut retries = Retries::default();
+        let mut start = opening.start;
+        loop {
+            let mut state = self.state();
+            if state.closed {
+                return None;
+            }
+            if let Some(jump) = state.jump.take() {
+                start = jump.to;
+                self.net.anew();
+            }
+            drop(state);
+            let options = Options { start, ..Options::default() };
+            let read =
+                pley_demux::open(self.net.clone(), &opening.url, opening.kind, options).and_then(|mut demuxer| {
+                    let playing = Playing::of(demuxer.info(), None);
+                    demuxer.select(playing.video.as_ref().map(|v| v.0), playing.audio.as_ref().map(|a| a.0));
+                    let first = first_samples(&mut *demuxer, playing.video.as_ref().map(|v| v.0))?;
+                    Ok((demuxer, first))
+                });
+            match read {
+                Ok((mut demuxer, first)) => {
+                    if self.begin(&mut *demuxer, first) {
+                        return Some(demuxer);
+                    }
+                }
+                Err(Error::Canceled) => {}
+                Err(e) => match retries.after(&e, false, Instant::now()) {
+                    Some(wait) => {
+                        log::info!("opening again in {wait:?}: {e}");
+                        self.pause(wait, None);
+                    }
+                    None => {
+                        self.fail(e);
+                        return None;
+                    }
+                },
+            }
+        }
+    }
+
+    /// The source is open, its first samples `first`. False when the player went elsewhere since.
+    fn begin(&self, demuxer: &mut dyn Demuxer, first: Vec<Sample>) -> bool {
+        demuxer.changed();
+        let mut state = self.state();
+        if state.closed || state.jump.is_some() {
+            return false;
+        }
+        state.info = demuxer.info().clone();
+        state.playing = Playing::of(&state.info, None);
+        state.queues = queues(&state.playing);
+        state.window = demuxer.window();
+        state.open = true;
+        let picture = first.iter().find(|s| state.playing.video.as_ref().is_none_or(|v| v.0 == s.track)).map(|s| s.pts);
+        let goal = state.goal.unwrap_or_default();
+        let start = match (self.kind, picture) {
+            (Kind::LiveHls | Kind::LiveTs, Some(at)) => at,
+            // A file goes on from the picture it was left at, or just before: what lies between
+            // needn't be decoded unseen first (as on Android TV). A stream of the server's starts
+            // where it was asked to.
+            (Kind::File, Some(at)) if goal > 0 => at.clamp(0, goal),
+            _ => goal,
+        };
+        (state.goal, state.position, state.from) = (Some(start), start, Some(start));
+        state.filling = Some((start, self.plan.start));
+        for sample in first {
+            push(&mut state, sample);
+        }
+        drop(state);
+        (self.news)(News::Opened);
+        true
+    }
+
+    /// Takes a sample in, or the end.
+    fn came(&self, demuxer: &mut dyn Demuxer, sample: Option<Sample>) {
+        let changed = demuxer.changed();
+        let mut state = self.state();
+        if state.closed || state.jump.is_some() {
+            return;
+        }
+        state.window = demuxer.window();
+        if changed {
+            state.info = demuxer.info().clone();
+            let sound = state.playing.audio.as_ref().map(|(_, a)| a.ordinal);
+            let now = Playing::of(&state.info, sound);
+            demuxer.select(now.video.as_ref().map(|v| v.0), now.audio.as_ref().map(|a| a.0));
+            if !state.playing.goes_on_as(&now) {
+                state.renewed = Some(sample);
+                state.ended = true;
+                let answers = self.answers(&mut state);
+                drop(state);
+                return give(answers);
+            }
+            for (queue, id) in
+                state.queues.iter_mut().zip([now.video.as_ref().map(|v| v.0), now.audio.as_ref().map(|a| a.0)])
+            {
+                if let (Some(queue), Some(id)) = (queue, id) {
+                    queue.id = id;
+                }
+            }
+            state.playing = now;
+        }
+        match sample {
+            Some(sample) => push(&mut state, sample),
+            None => state.ended = true,
+        }
+        let answers = self.answers(&mut state);
+        drop(state);
+        give(answers);
+    }
+
+    fn run(&self, opening: &Opening) {
+        let Some(mut demuxer) = self.opened(opening) else { return };
+        let mut retries = Retries::default();
+        loop {
+            let mut state = self.state();
+            while !state.closed && state.jump.is_none() && (state.ended || state.failed.is_some() || self.full(&state))
+            {
+                state = self.wake.wait(state).unwrap_or_else(PoisonError::into_inner);
+            }
+            if state.closed {
+                return;
+            }
+            let jump = state.jump.take();
+            if jump.is_some() {
+                self.net.anew();
+            }
+            let playing = [state.playing.video.as_ref().map(|v| v.0), state.playing.audio.as_ref().map(|a| a.0)];
+            drop(state);
+            let read = match jump {
+                Some(jump) => {
+                    if let Some(audio) = jump.audio {
+                        demuxer.select(playing[0], Some(audio));
+                    }
+                    demuxer.seek(jump.to).map(|_| None)
+                }
+                None => demuxer.next().map(Some),
+            };
+            match read {
+                Ok(None) => retries.read(),
+                Ok(Some(sample)) => {
+                    retries.read();
+                    self.came(&mut *demuxer, sample);
+                }
+                // The next jump, or the end, is there already.
+                Err(Error::Canceled) => {}
+                Err(e) => match retries.after(&e, true, Instant::now()) {
+                    Some(wait) => {
+                        log::info!("reading again in {wait:?}: {e}");
+                        self.pause(wait, jump);
+                    }
+                    None => self.fail(e),
+                },
+            }
+        }
+    }
+}
+
+fn queues(playing: &Playing) -> [Option<Queue>; 2] {
+    [playing.video.as_ref().map(|v| Queue::new(v.0, true)), playing.audio.as_ref().map(|a| Queue::new(a.0, false))]
+}
+
+fn push(state: &mut State, sample: Sample) {
+    if let Some(queue) = state.queues.iter_mut().flatten().find(|q| q.id == sample.track) {
+        queue.push(Held::new(sample));
+    }
+}
+
+/// Reads up to the first picture, or the first sound of what has none.
+fn first_samples(demuxer: &mut dyn Demuxer, video: Option<u32>) -> pley_demux::Result<Vec<Sample>> {
+    let mut first = Vec::new();
+    while first.len() < 1000 {
+        let Some(sample) = demuxer.next()? else { break };
+        let found = video.is_none_or(|id| id == sample.track);
+        first.push(sample);
+        if found {
+            break;
+        }
+    }
+    Ok(first)
+}

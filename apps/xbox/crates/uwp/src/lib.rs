@@ -5,6 +5,8 @@
 
 mod alarm;
 mod device;
+mod display;
+mod engine;
 mod input;
 mod narrator;
 mod seal;
@@ -12,6 +14,8 @@ mod stage;
 mod window;
 
 pub use device::XboxDevice;
+pub use engine::{Engines, XboxEngine};
 pub use narrator::Narrator;
 pub use seal::DataProtection;
+pub use stage::Picture;
 pub use window::{BackLeaves, FirstFrame, Keys, XboxWindow};

@@ -9,8 +9,7 @@ use std::thread;
 use std::time::Duration;
 
 use pley_base::{Tier, Waker};
-use pley_core::media::NullEngine;
-use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, PlayerEngine};
+use pley_core::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Http, PlayerEngine};
 use pley_platform::Platform;
 use windows::ApplicationModel::Core::CoreApplication;
 use windows::Networking::Connectivity::{NetworkInformation, NetworkStatusChangedEventHandler};
@@ -19,6 +18,7 @@ use windows::Storage::ApplicationData;
 use windows::System::Display::DisplayRequest;
 use windows::System::Profile::AnalyticsInfo;
 use windows::System::UserProfile::GlobalizationPreferences;
+use windows::UI::Core::CoreWindow;
 use windows::Win32::Gaming::{
     GAMING_DEVICE_DEVICE_ID_XBOX_ONE, GAMING_DEVICE_DEVICE_ID_XBOX_ONE_S, GAMING_DEVICE_DEVICE_ID_XBOX_ONE_X,
     GAMING_DEVICE_DEVICE_ID_XBOX_ONE_X_DEVKIT, GAMING_DEVICE_DEVICE_ID_XBOX_SERIES_S,
@@ -27,6 +27,8 @@ use windows::Win32::Gaming::{
 };
 use windows::core::Result;
 
+use crate::display::Display;
+use crate::engine::Engines;
 use crate::narrator::Narrator;
 use crate::window::{BackLeaves, XboxWindow};
 
@@ -96,6 +98,8 @@ struct Inner {
     awake: Mutex<(Option<Awake>, bool)>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     network: Address,
+    display: Display,
+    engines: Engines,
     waker: Waker,
 }
 
@@ -135,7 +139,7 @@ pub struct XboxDevice {
 }
 
 impl XboxDevice {
-    /// The console `window` is on.
+    /// The console `window` is on, called on its thread.
     pub fn new(app_version: &str, window: &XboxWindow) -> Result<XboxDevice> {
         let folders = ApplicationData::Current()?;
         let console = Console::this();
@@ -155,6 +159,11 @@ impl XboxDevice {
             data_durable: true,
             model,
         };
+        let display = Display::new(CoreWindow::GetForCurrentThread()?.Dispatcher()?);
+        // Videos have connections of their own: none waits for a page's pictures.
+        let http = Http::network(&info.user_agent);
+        let engines =
+            Engines::new(http, window.waker(), window.stage().picture(), display.clone(), window.surface_size());
         let device = XboxDevice {
             inner: Arc::new(Inner {
                 info,
@@ -166,6 +175,8 @@ impl XboxDevice {
                 awake: Mutex::new((DisplayRequest::new().ok().map(Awake), false)),
                 subscribers: Mutex::new(Vec::new()),
                 network: Address::default(),
+                display,
+                engines,
                 waker: window.waker(),
             }),
         };
@@ -275,7 +286,15 @@ impl Device for XboxDevice {
     }
 
     fn engine(&self) -> Box<dyn PlayerEngine> {
-        Box::new(NullEngine::default())
+        Box::new(self.inner.engines.engine())
+    }
+
+    fn matches_frame_rate(&self) -> bool {
+        self.inner.display.can_switch()
+    }
+
+    fn dolby_vision_choice(&self) -> bool {
+        self.inner.display.modes().all.iter().any(|mode| mode.dolby_vision)
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
