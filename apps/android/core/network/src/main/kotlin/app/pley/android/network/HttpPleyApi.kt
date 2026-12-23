@@ -49,6 +49,7 @@ import app.pley.android.model.LiveGroups
 import app.pley.android.model.LiveGuide
 import app.pley.android.model.LiveSummary
 import app.pley.android.model.LivePlan
+import app.pley.android.model.LiveRecording
 import app.pley.android.model.LiveWatching
 import app.pley.android.model.ConversionInfo
 import app.pley.android.model.AddSubtitle
@@ -479,6 +480,8 @@ class HttpPleyApi(
         // Gone already (left by itself, or stopped by an administrator): left all the same.
         http().fetch(request) { if (it.code != 404) it.expectSuccess() }
     }
+
+    override suspend fun liveRecordings(): List<LiveRecording> = get(ListSerializer(LiveRecording.serializer()), "api", "live", "recordings")
 
     // ---------------------------------------------------------------- playlists (changing)
 

@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - A music library lists its albums as well as its artists: Artists and
   Albums beside the sort.
 

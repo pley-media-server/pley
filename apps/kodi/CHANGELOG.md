@@ -10,11 +10,15 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, above its categories, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
 - A music library lists its albums as well as its artists: Artists and
   Albums beside the sort, and an Albums folder in Kodi's lists.
 
 ### Fixed
 
+- Kodi no longer freezes for a minute when you stop a video, when its Live
+  TV channel is taken over, or when the server stops what it plays.
 - In a music library, Down from Sort and the chips beside it goes to the
   grid.
 
