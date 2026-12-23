@@ -1880,6 +1880,12 @@ impl PlaybackController {
     }
 
     fn act(&mut self, action: RecoveryAction, starving: bool) {
+        self.act_beside(action, starving, false);
+    }
+
+    /// Does what the ladder says; `beside`: a new session is made ready beside the one playing,
+    /// which plays on.
+    fn act_beside(&mut self, action: RecoveryAction, starving: bool, beside: bool) {
         // A file on a drive that still can't be read (the drive pulled out) says so, not that a
         // server is away (`SessionPlaybackController.kt`'s `act`).
         if self.local() && matches!(action, RecoveryAction::Fail { failure: Failure::Network | Failure::Stopped, .. }) {
@@ -1899,7 +1905,7 @@ impl PlaybackController {
                     self.changed();
                 }
                 let at = self.live_position();
-                self.restart(at, false);
+                self.restart(at, beside);
             }
             RecoveryAction::CheckServer if self.local() => {
                 let action = self.recovery.after_server_check(None, starving);
@@ -2082,7 +2088,7 @@ impl PlaybackController {
             self.last_struggle_sample = now;
             let stats = self.engine.stats();
             if let (Some(dropped), Some(total)) = (stats.dropped_frames, stats.total_frames)
-                && self.struggle.sample(now, dropped, total)
+                && self.struggle.sample(now, dropped, total, stats.longest_drop)
             {
                 self.struggled();
             }
@@ -2092,6 +2098,10 @@ impl PlaybackController {
     /// The decoder drops frames: Automatic's to lower, or the original's one fallback.
     fn struggled(&mut self) {
         self.struggle.reset();
+        // A file on a drive has nothing smoother to go to: it plays on as it is.
+        if self.local() {
+            return;
+        }
         let method = self.info.as_ref().map_or(PlaybackMethod::Direct, |i| i.method);
         let patient = self.auto.as_ref().is_some_and(|a| a.patient());
         if patient && self.title_played_ms >= FIRST_MINUTE_MS {
@@ -2105,7 +2115,8 @@ impl PlaybackController {
         }
         // The original falls back to a conversion once, as ever; a conversion that drops frames is Automatic's to lower.
         if let Some(action) = self.recovery.on_struggling(method) {
-            self.act(action, false);
+            // It plays meanwhile, if not well: the conversion is made ready beside it.
+            self.act_beside(action, false, true);
         } else if let Some(a) = &mut self.auto {
             a.decoding();
             let step = a.check(self.now);

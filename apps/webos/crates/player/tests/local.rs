@@ -124,6 +124,17 @@ fn a_drives_picture_track_waiting_to_be_read_again_is_read_at_once_after_a_seek(
 }
 
 #[test]
+fn a_drives_film_that_drops_frames_plays_on() {
+    let mut w = on_drive(file(), &[]);
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
+    w.drop_frames(4, 0);
+    w.drop_frames(14, 130);
+    assert_eq!((w.fake.modes(), &w.c.state().phase), (vec![PlaybackMode::Auto], &Phase::Playing));
+}
+
+#[test]
 fn an_engine_error_asks_no_server_and_says_nothing_converts_it() {
     let mut w = on_drive(file(), &[]);
     w.start();
