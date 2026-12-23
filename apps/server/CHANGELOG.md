@@ -28,6 +28,8 @@ describes how they are made.
 - When a drive mounted in a library folder is disconnected, its titles stay
   in the library. Settings > Troubleshooting can remove them if it won't
   come back.
+- Players paused on a Live TV channel no longer keep the server from
+  answering anyone else.
 
 ## [0.1.33] - 2026-12-22
 
