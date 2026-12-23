@@ -3,6 +3,7 @@
 use crate::avc::signal;
 use crate::bits::{Bits, Bytes};
 use crate::nal::{START_CODE, unescape};
+use crate::order::Count;
 use crate::picture::{Picture, aspect_ratio};
 use crate::{Color, VideoCodec};
 
@@ -74,6 +75,11 @@ fn profile_tier_level(b: &mut Bits, sub_layers: u32) -> Option<Tier> {
 
 /// Reads a sequence parameter set (with its NAL header).
 pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
+    read_sequence(unit).map(|(picture, _)| picture)
+}
+
+/// The same, with how its pictures are counted.
+pub(crate) fn read_sequence(unit: &[u8]) -> Option<(Picture, Count)> {
     let unit = unescape(unit.get(2..)?, 4096);
     let mut b = Bits::new(&unit);
     b.skip(4)?;
@@ -112,16 +118,15 @@ pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
     };
     // What comes before the usability information only has to be passed over; a set cut short
     // still said its size.
-    let _ = usability(&mut b, sub_layers, chroma, &mut picture);
-    Some(picture)
+    b.ue();
+    let bits = b.ue().map(|bits| bits as usize + 4).filter(|bits| *bits <= 16);
+    if let Some(bits) = bits {
+        let _ = usability(&mut b, sub_layers, chroma, bits, &mut picture);
+    }
+    Some((picture, Count { bits, planes: separate, ..Count::default() }))
 }
 
-fn usability(b: &mut Bits, sub_layers: u32, chroma: u32, picture: &mut Picture) -> Option<()> {
-    b.ue()?;
-    let order_bits = b.ue()? as usize + 4;
-    if order_bits > 16 {
-        return None;
-    }
+fn usability(b: &mut Bits, sub_layers: u32, chroma: u32, order_bits: usize, picture: &mut Picture) -> Option<()> {
     let all = b.flag()?;
     for _ in if all { 0 } else { sub_layers }..=sub_layers {
         for _ in 0..3 {

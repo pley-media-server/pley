@@ -234,10 +234,15 @@ fn av1_sequence(body: &[u8]) -> Option<Picture> {
     })
 }
 
+/// The frame rate an MPEG-2 sequence header names.
+pub(crate) fn mpeg2_rate(code: u8) -> Option<(u32, u32)> {
+    const RATES: [(u32, u32); 8] =
+        [(24000, 1001), (24, 1), (25, 1), (30000, 1001), (30, 1), (50, 1), (60000, 1001), (60, 1)];
+    RATES.get(usize::from(code).checked_sub(1)?).copied()
+}
+
 /// Reads an MPEG-2 sequence header and its extensions, wherever they are in `data`.
 pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
-    const RATES: [(u32, u32); 9] =
-        [(0, 1), (24000, 1001), (24, 1), (25, 1), (30000, 1001), (30, 1), (50, 1), (60000, 1001), (60, 1)];
     let mut found: Option<Picture> = None;
     let mut shape = 0;
     for (from, to) in units(data) {
@@ -247,7 +252,7 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                 let mut b = Bits::new(&unit[1..]);
                 let (width, height) = (b.read(12)?, b.read(12)?);
                 shape = b.read(4)?;
-                let fps = RATES.get(b.read(4)? as usize).copied().filter(|(n, _)| *n > 0);
+                let fps = mpeg2_rate(b.read(4)? as u8);
                 if width == 0 || height == 0 {
                     return None;
                 }

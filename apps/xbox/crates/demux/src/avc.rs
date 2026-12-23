@@ -2,6 +2,7 @@
 
 use crate::bits::{Bits, Bytes};
 use crate::nal::{START_CODE, unescape};
+use crate::order::Count;
 use crate::picture::{Picture, aspect_ratio};
 use crate::{Color, VideoCodec};
 
@@ -33,6 +34,11 @@ pub(crate) fn config(data: &[u8]) -> Option<(usize, Vec<u8>)> {
 
 /// Reads a sequence parameter set (with its NAL header).
 pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
+    read_sequence(unit).map(|(picture, _)| picture)
+}
+
+/// The same, with how its pictures are counted.
+pub(crate) fn read_sequence(unit: &[u8]) -> Option<(Picture, Count)> {
     let unit = unescape(unit.get(1..)?, 4096);
     let mut b = Bits::new(&unit);
     let profile = b.read(8)?;
@@ -60,11 +66,9 @@ pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
             }
         }
     }
-    b.ue()?;
+    let mut count = Count { number: b.ue()?.min(12) as usize + 4, planes: separate, ..Count::default() };
     match b.ue()? {
-        0 => {
-            b.ue()?;
-        }
+        0 => count.bits = Some(b.ue()?.min(12) as usize + 4),
         1 => {
             b.flag()?;
             b.se()?;
@@ -80,6 +84,7 @@ pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
     let width = b.ue()?.checked_add(1)?.checked_mul(16)?;
     let map_height = b.ue()?.checked_add(1)?.checked_mul(16)?;
     let frames_only = b.flag()?;
+    count.fields = !frames_only;
     if !frames_only {
         b.flag()?;
     }
@@ -110,7 +115,7 @@ pub(crate) fn sequence(unit: &[u8]) -> Option<Picture> {
         // What the usability information says before it is cut short still counts.
         let _ = usability(&mut b, &mut picture);
     }
-    Some(picture)
+    Some((picture, count))
 }
 
 fn scaling_list(b: &mut Bits, size: usize) -> Option<()> {

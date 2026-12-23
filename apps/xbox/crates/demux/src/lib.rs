@@ -17,6 +17,7 @@ mod mkv;
 mod mp4;
 mod music;
 mod nal;
+mod order;
 mod picture;
 mod reading;
 mod search;

@@ -8,6 +8,7 @@ use memchr::memmem;
 use super::tables::{self, Carries, Entry, Section};
 use crate::audio::{self, Cut, Latm};
 use crate::codecs::Starts;
+use crate::order::{Order, Shown, Times};
 use crate::track::{Said, Stream, audio_track};
 use crate::{AudioCodec, AudioTrack, Ticks, VideoCodec, avc, hevc};
 
@@ -21,8 +22,6 @@ const MAX_SOUND: usize = 1 << 20;
 const CORE: u32 = 0x10000;
 /// What its packets are told by.
 const CORE_PACKETS: u8 = 0x76;
-/// Times are kept in 33 bits.
-const WRAP: i64 = 1 << 33;
 
 /// What comes out of the packets.
 pub(crate) enum Event {
@@ -63,11 +62,7 @@ struct Lane {
     left: Option<usize>,
     /// Of video: the pictures found in `data` so far.
     scan: Scan,
-    /// The times of the last picture, how many came since its packet said one, and the
-    /// time between two.
-    last: Option<(i64, i64)>,
-    unsaid: i64,
-    step: i64,
+    times: Times,
     /// Of sound: when the next frame starts, whether frames follow each other as they should,
     /// and what the track is.
     next: Option<(i64, Ticks)>,
@@ -124,7 +119,7 @@ impl Parser {
         for lane in &mut self.lanes {
             lane.forget();
             lane.counter = None;
-            (lane.next, lane.last) = (None, None);
+            (lane.next, lane.times) = (None, Times::default());
         }
         self.events.retain(|event| !matches!(event, Event::Packet(_)));
     }
@@ -276,9 +271,7 @@ impl Lane {
             marks: VecDeque::new(),
             left: None,
             scan: Scan::default(),
-            last: None,
-            unsaid: 0,
-            step: 0,
+            times: Times::default(),
             next: None,
             synced: false,
             track: audio_track(AudioCodec::Aac, 0),
@@ -373,28 +366,15 @@ impl Lane {
         let found = self.scan.cuts.len();
         let whole = if last { found } else { found.saturating_sub(1) };
         for n in 0..whole {
-            let (from, keyframe) = self.scan.cuts[n];
-            let to = self.scan.cuts.get(n + 1).map_or(self.data.len(), |next| next.0);
+            let Found { at: from, keyframe, shown } = self.scan.cuts[n];
+            let to = self.scan.cuts.get(n + 1).map_or(self.data.len(), |next| next.at);
             let mut said = None;
             // A start code may lie across two packets, or its first zero before.
             while self.marks.front().is_some_and(|mark| mark.0 <= from + 3) {
                 said = self.marks.pop_front();
             }
-            let times = match (said, self.last) {
-                (Some((_, pts, dts)), _) => (pts, dts.unwrap_or(pts)),
-                // As much later than the one before as they usually are apart.
-                (None, Some((pts, dts))) => ((pts + self.step) % WRAP, (dts + self.step) % WRAP),
-                (None, None) => continue,
-            };
-            if said.is_none() {
-                self.unsaid += 1;
-            } else if let Some((_, before)) = self.last {
-                let since = (times.1 - before).rem_euclid(WRAP) + self.unsaid * self.step;
-                let step = since / (self.unsaid + 1);
-                self.step = if (1..90_000).contains(&step) { step } else { self.step };
-                self.unsaid = 0;
-            }
-            self.last = Some(times);
+            let said = said.map(|(_, pts, dts)| (pts, dts));
+            let Some(times) = self.times.of(said, shown, self.scan.order.fps) else { continue };
             let data = if from == 0 && to == self.data.len() {
                 // The next is likely about as large.
                 std::mem::replace(&mut self.data, Vec::with_capacity(to + to / 8))
@@ -650,10 +630,18 @@ impl Fields {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Found {
+    /// Where the picture starts, with what comes before it.
+    at: usize,
+    /// Whether decoding can start at it.
+    keyframe: bool,
+    shown: Shown,
+}
+
 /// Finds the pictures in a stream as it comes, going through each byte once.
 struct Scan {
-    /// Where each picture starts, with what comes before it, and whether decoding can start at it.
-    cuts: Vec<(usize, bool)>,
+    cuts: Vec<Found>,
     /// Where the last unit starts, which may still go on, and from where on the next is looked for.
     unit: Option<usize>,
     looked: usize,
@@ -661,6 +649,7 @@ struct Scan {
     drawn: bool,
     fields: Fields,
     starts: Starts,
+    order: Order,
 }
 
 impl Default for Scan {
@@ -672,6 +661,7 @@ impl Default for Scan {
             drawn: true,
             fields: Fields::default(),
             starts: Starts::default(),
+            order: Order::default(),
         }
     }
 }
@@ -680,14 +670,15 @@ impl Scan {
     /// Starts over, in other data.
     fn reset(&mut self) {
         self.cuts.clear();
-        *self = Scan { cuts: std::mem::take(&mut self.cuts), ..Scan::default() };
+        let (cuts, order) = (std::mem::take(&mut self.cuts), std::mem::take(&mut self.order));
+        *self = Scan { cuts, order, ..Scan::default() };
     }
 
     /// Lets go of the first `count` pictures, and says how many bytes that are.
     fn passed(&mut self, count: usize) -> usize {
         self.cuts.drain(..count);
-        let bytes = self.cuts.first().map_or(0, |cut| cut.0);
-        self.cuts.iter_mut().for_each(|cut| cut.0 -= bytes);
+        let bytes = self.cuts.first().map_or(0, |cut| cut.at);
+        self.cuts.iter_mut().for_each(|cut| cut.at -= bytes);
         self.unit = self.unit.map(|unit| unit - bytes);
         self.looked -= bytes;
         bytes
@@ -721,12 +712,20 @@ impl Scan {
         let part = if second { Part::Within } else { part_of(codec, unit) };
         if self.drawn && !matches!(part, Part::Within) {
             let start = from - 3;
-            self.cuts.push((if start > 0 && data[start - 1] == 0 { start - 1 } else { start }, false));
+            let at = if start > 0 && data[start - 1] == 0 { start - 1 } else { start };
+            self.cuts.push(Found { at, keyframe: false, shown: Shown::default() });
             (self.drawn, self.starts) = (false, Starts::default());
         }
-        self.drawn |= matches!(part, Part::First);
-        let Some((_, key)) = self.cuts.last_mut() else { return };
-        *key |= !second && self.starts.at(codec, unit);
+        let Some(found) = self.cuts.last_mut() else { return };
+        match part {
+            Part::First => {
+                self.drawn = true;
+                found.shown = self.order.picture(codec, unit);
+            }
+            Part::Before => self.order.header(codec, unit),
+            Part::Within => {}
+        }
+        found.keyframe |= !second && self.starts.at(codec, unit);
     }
 }
 
@@ -755,7 +754,8 @@ mod tests {
             &[0, 0, 0, 1, 0x41, 0x9A, 5],
         ];
         let data = units.concat();
-        let expected = [(0, true), (36, false), (44, false)];
+        let found = |(at, keyframe)| Found { at, keyframe, shown: Shown::default() };
+        let expected = [(0, true), (36, false), (44, false)].map(found);
         for each in 1..data.len() {
             let mut scan = Scan::default();
             for to in (each..data.len()).step_by(each) {
@@ -765,7 +765,7 @@ mod tests {
             assert_eq!(scan.cuts, expected, "{each} bytes at a time");
             // The first one goes, and the others stay where they are.
             assert_eq!(scan.passed(1), 36);
-            assert_eq!(scan.cuts, [(0, false), (8, false)]);
+            assert_eq!(scan.cuts, [(0, false), (8, false)].map(found));
         }
     }
 }

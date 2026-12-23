@@ -364,6 +364,39 @@ fn pictures_and_packets_that_start_apart() {
     }
 }
 
+/// Most pictures may come without a time: their own headers say in which order they are shown.
+#[test]
+fn pictures_that_do_not_say_their_times() {
+    for name in ["ts-h264.ts", "ts-hevc.ts", "ts-mpeg2.ts"] {
+        let whole = all(&mut *play(name));
+        let video = videos(play(name).info())[0].0;
+        let whole = of(&whole, video);
+        // Each keyframe says its time, or the first one alone.
+        for only_first in [false, true] {
+            let (mut data, mut n) = (read(name), 0);
+            for packet in data.as_chunks_mut::<188>().0 {
+                let from = if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 };
+                if packet[1] & 0x40 == 0 || !packet[from..].starts_with(&[0, 0, 1, 0xE0]) {
+                    continue;
+                }
+                if !whole[n].keyframe || only_first && n > 0 {
+                    let more = usize::from(packet[from + 8]);
+                    packet[from + 7] = 0;
+                    packet[from + 9..from + 9 + more].fill(0xFF);
+                }
+                n += 1;
+            }
+            let samples = all(&mut *file(data));
+            let got = of(&samples, video);
+            assert_eq!((got.len(), n), (whole.len(), whole.len()), "{name}");
+            for (n, (got, whole)) in got.iter().zip(&whole).enumerate() {
+                let (at, wanted) = (seconds(got.pts), seconds(whole.pts));
+                assert!((at - wanted).abs() < 0.002, "{name}, picture {n}: at {at}, not {wanted}");
+            }
+        }
+    }
+}
+
 /// VC-1, for which there is no free encoder: headers as its standard writes them, and frames of
 /// nothing in particular.
 #[test]
