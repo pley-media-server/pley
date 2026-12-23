@@ -11,17 +11,6 @@ describes how they are made.
 
 ### Added
 
-- Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
-  program from the guide, or every new episode of a series. Recordings stay
-  under Live TV, in Pley's data folder or a folder you choose (Settings
-  checks Pley can write there), and play from Live TV's Recordings tab,
-  never in your libraries. Settings also say who may record (administrators
-  by default), who sees others' recordings, the extra time recorded before
-  and after, the free space to keep and the most space recordings take
-  (both Automatic unless you choose a size), how many days they're kept,
-  and whether watched and old ones are deleted to make room. Anyone who
-  records keeps the recordings they want and deletes their own, and a
-  series can keep only its latest few.
 - Shows and seasons have a Shuffle button, which plays their episodes in a
   random order, each once; a show's leaves out its Specials. The player's
   Shuffle does the same from the episode playing, and turned off goes on
@@ -59,6 +48,27 @@ describes how they are made.
 
 ### Fixed
 
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
+
+## [0.1.34] - 2026-12-23
+
+### Added
+
+- Live TV records, as a beta you turn on in Settings > Live TV > Recording: a
+  program from the guide, or every new episode of a series. Recordings stay
+  under Live TV, in Pley's data folder or a folder you choose (Settings
+  checks Pley can write there), and play from Live TV's Recordings tab,
+  never in your libraries. Settings also say who may record (administrators
+  by default), who sees others' recordings, the extra time recorded before
+  and after, the free space to keep and the most space recordings take
+  (both Automatic unless you choose a size), how many days they're kept,
+  and whether watched and old ones are deleted to make room. Anyone who
+  records keeps the recordings they want and deletes their own, and a
+  series can keep only its latest few.
+
+### Fixed
+
 - A library added just as the server starts is scanned once, not twice.
 - A title copied into a library in a folder of its own appears minutes
   later, without waiting for others still being copied.
@@ -87,8 +97,6 @@ describes how they are made.
   seconds later.
 - When a disk or share drops out while a file's seek previews are being
   made, they are made again later.
-- The TV on a show's placeholder picture has its antenna standing on the
-  screen, not floating just above it.
 
 ## [0.1.33] - 2026-12-22
 
@@ -1794,7 +1802,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20

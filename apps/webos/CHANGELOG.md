@@ -10,18 +10,26 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels: recorded shows and
-  films play from there, resuming where you stopped.
 - Shuffle on a show's or a season's page plays its episodes in a random
   order, each once, and a shuffle cast from a remote plays the same way.
   While an episode plays, Shuffle beside Speed turns it on or off.
 
 ### Fixed
 
-- Coming back to a page whose selected tile has gone selects the one now in its
-  place, not the page's first.
 - The TV on a show's placeholder picture has its antenna standing on the
   screen, not floating just above it.
+
+## [0.1.28] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels: recorded shows and
+  films play from there, resuming where you stopped.
+
+### Fixed
+
+- Coming back to a page whose selected tile has gone selects the one now in its
+  place, not the page's first.
 
 ## [0.1.27] - 2026-12-22
 
@@ -708,7 +716,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17

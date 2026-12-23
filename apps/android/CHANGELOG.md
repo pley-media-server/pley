@@ -10,13 +10,23 @@ describes how they are made.
 
 ### Added
 
-- Live TV has Recordings, beside Guide and Channels, once something is
-  recorded: shows and films play from there, resuming where you stopped.
 - Shuffle on a show's or a season's page plays its episodes in a random
   order, each once, and Shuffle in the player plays the rest of the show
   in a random order after the episode playing. Play on… can send a show
   or a season shuffled, to the devices that shuffle it, and one sent here
   shuffled plays shuffled.
+
+### Fixed
+
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.
+
+## [0.1.33] - 2026-12-23
+
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
 
 ### Fixed
 
@@ -35,8 +45,6 @@ On phones and tablets:
 - A video no longer starts playing when you turn the screen off as it opens.
 - Playing something while another video is in picture in picture opens the new
   one, instead of the old one's last picture.
-- The TV on a show's placeholder picture has its antenna standing on the
-  screen, not floating just above it.
 
 ## [0.1.32] - 2026-12-22
 
@@ -1226,7 +1234,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.31]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-20
 [0.1.30]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19
