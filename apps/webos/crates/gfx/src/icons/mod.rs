@@ -421,7 +421,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 101);
+        assert_eq!(ALL.len(), 102);
     }
 
     #[test]
