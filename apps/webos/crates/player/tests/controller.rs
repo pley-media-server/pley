@@ -890,7 +890,10 @@ fn dropped_frames_convert_a_video_that_drops_many() {
 
 #[test]
 fn ten_frames_dropped_in_a_row_convert_a_video_at_once_with_the_file_playing_meanwhile() {
-    let mut w = counting();
+    let mut w = World::new(Fake::new(item(file()), live_converted), |_| ());
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
     w.drop_frames(4, 0);
     w.sim.set_longest_drop(Some(9));
     w.drop_frames(4, 9);
@@ -1324,6 +1327,68 @@ fn lg_plays_the_original_on_through_dropped_frames_past_its_first_minute() {
     assert_eq!(w.c.state().quality, "Automatic · Original");
 }
 
+// ---- on an engine that keeps the last picture between streams (Xbox), as on Android
+
+#[test]
+fn automatic_goes_down_and_back_up_where_the_picture_is_kept() {
+    let mut w =
+        automatic_on(|s| s.set_keeps_picture(true), item(hd()), Memory::default(), None, |req| match req.max_bitrate {
+            Some(_) => live_converted(req),
+            None => info(|_| ()),
+        });
+    w.sim.set_download_kbps(Some(10_000.0));
+    w.play(4, 0.5);
+    w.wait(2_500);
+    w.ready();
+    w.advance(500);
+    let asked = |w: &World| w.fake.requests().iter().map(|r| r.max_bitrate).collect::<Vec<_>>();
+    assert_eq!(asked(&w).len(), 2, "{:?}", asked(&w));
+    assert!(asked(&w)[1].is_some());
+    assert!(w.notices[0].starts_with("Quality lowered to "), "{:?}", w.notices);
+    // Calm minutes on a network that carries it: other streams, back to the original.
+    w.sim.set_download_kbps(Some(60_000.0));
+    w.play(1_500, 1.0);
+    assert_eq!(w.c.state().quality, "Automatic · Original", "{:?}", asked(&w));
+    assert_eq!(asked(&w).last(), Some(&None));
+}
+
+#[test]
+fn automatic_counts_the_originals_dropped_frames_as_its_own_step_down() {
+    let mut w =
+        automatic_on(|s| s.set_keeps_picture(true), item(file()), Memory::default(), None, converted);
+    w.frames = Some((0, 0));
+    // Past the title's first minute too: the picture is kept.
+    w.drop_frames(70, 0);
+    w.drop_frames(14, 130);
+    w.advance(1_000);
+    let asked: Vec<_> = w.fake.requests().iter().map(|r| (r.mode, r.keep_previous)).collect();
+    assert_eq!(asked, [(PlaybackMode::Auto, false), (PlaybackMode::Transcode, true)]);
+    assert_eq!(w.notices, ["Quality lowered to 30 Mbps 4K"]);
+    assert_eq!(w.c.state().note.as_deref(), Some("Lowered for this device"));
+    // The menu's Original is the way back.
+    assert!(!w.c.state().can_play_original);
+}
+
+#[test]
+fn automatic_goes_lower_by_itself_when_the_server_converts_too_slowly() {
+    let mut w = automatic_on(
+        |s| s.set_keeps_picture(true),
+        item(file()),
+        Memory::default(),
+        None,
+        |req| if req.max_bitrate.is_some() { live_converted(req) } else { converts_original(req) },
+    );
+    w.fake.set_converting(Some(0.6));
+    // Loaded, but not moving.
+    w.advance(20_000);
+    w.sim.stand_still(true);
+    while w.now < 45_000 && w.notices.is_empty() {
+        w.advance(500);
+    }
+    assert!(!w.c.state().suggest_lower_quality);
+    assert!(w.notices.iter().any(|n| n.starts_with("Quality lowered to ")), "{:?}", w.notices);
+}
+
 // ---- a change while it plays
 
 /// The original as it is (s1); a conversion asked for (s4000, s2000…).
@@ -1381,6 +1446,95 @@ fn makes_the_new_stream_ready_beside_the_one_playing_then_moves_to_it_from_where
     assert!(w.c.state().switching);
     w.advance(400);
     assert!(!w.c.state().switching);
+}
+
+#[test]
+fn the_last_picture_stays_meanwhile_on_an_engine_that_keeps_it() {
+    let mut w = shown();
+    w.sim.set_keeps_picture(true);
+    w.c.select_quality("4m");
+    w.until(|w| w.sim.loads().len() == 2);
+    let s = w.c.state();
+    assert_eq!((s.switching, s.picture_kept, s.first_frame_ms), (true, true, None));
+    w.open();
+    let s = w.c.state();
+    assert!(!s.switching && !s.picture_kept && s.first_frame_ms.is_some());
+    // One that failed has nothing to keep.
+    w.sim.fail(4, "the stream couldn't be opened");
+    w.advance(50);
+    assert_eq!(w.sim.loads().len(), 3);
+    assert!(!w.c.state().picture_kept);
+}
+
+/// [`shown`], on an engine that goes on to the next stream as it plays.
+fn swapping() -> World {
+    let mut w = shown();
+    w.sim.set_keeps_picture(true);
+    w.sim.set_can_swap(true);
+    w.c.select_quality("4m");
+    w.until(|w| w.sim.commands().iter().any(|c| c.starts_with("swap")));
+    w
+}
+
+#[test]
+fn an_engine_that_can_goes_on_to_the_new_stream_as_the_last_one_plays() {
+    let mut w = swapping();
+    let first = w.sim.source();
+    assert_eq!(w.sim.commands().last().map(String::as_str), Some("swap Hls 604000"));
+    // Until then nothing changes: both sessions live, and the video plays on.
+    w.advance(3_900);
+    assert_eq!((w.sim.loads().len(), &w.c.state().phase), (1, &Phase::Playing));
+    assert!(!w.c.state().switching);
+    assert_eq!(w.sim.source(), first);
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(200);
+    assert_ne!(w.sim.source(), first);
+    let calls = w.fake.calls();
+    assert!(calls.ends_with(&["progress stopped 604000".into(), "delete s1".into()]), "{calls:?}");
+    // No ring, no black, and the clock goes on.
+    let s = w.c.state();
+    assert_eq!((&s.phase, s.switching, s.method.as_deref()), (&Phase::Playing, false, Some("Transcoding")));
+    assert!(s.first_frame_ms.is_some());
+    assert_eq!(w.sim.loads().len(), 1);
+    w.advance(10_100);
+    assert_eq!(w.sim.loads().len(), 1);
+    assert!(w.c.clock().position_ms > 613_000);
+    assert!(w.fake.calls().last().is_some_and(|c| c.starts_with("progress playing")), "{:?}", w.fake.calls());
+}
+
+#[test]
+fn a_seek_before_it_goes_on_plays_the_new_stream_from_there() {
+    let mut w = swapping();
+    w.advance(1_000);
+    w.c.seek_to(1_200_000);
+    w.settle();
+    let load = &w.sim.loads()[1];
+    assert_eq!((load.kind, load.start_ms), (MediaKind::Hls, 1_200_000));
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(20_000);
+    assert_eq!(w.sim.loads().len(), 2);
+    assert_eq!(w.c.state().phase, Phase::Playing);
+}
+
+#[test]
+fn a_stream_the_engine_never_goes_on_to_is_loaded_and_another_change_lets_it_go() {
+    let mut w = swapping();
+    w.advance(1_000);
+    w.c.pause();
+    w.advance(10_500);
+    assert_eq!(w.sim.loads().len(), 1);
+    w.advance(600);
+    let load = &w.sim.loads()[1];
+    assert_eq!((load.start_ms, load.autoplay), (601_000, false));
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+
+    let mut w = swapping();
+    w.c.select_quality("2m");
+    w.settle();
+    assert!(w.fake.calls().contains(&"delete s4000".to_string()), "{:?}", w.fake.calls());
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(4_500);
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
 }
 
 #[test]

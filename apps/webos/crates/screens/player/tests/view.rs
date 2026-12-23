@@ -1202,6 +1202,15 @@ fn the_first_picture_fades_in_from_black_at_once_with_reduce_motion() {
     pl.p.state.first_frame_ms = Some(400);
     assert!(black(&pl.idle()).is_some_and(|a| a > 0));
 
+    // Not where the last stream's picture stays until the next one's: neither black nor a fade.
+    pl.wait(0.3);
+    pl.p.state.first_frame_ms = None;
+    (pl.p.state.switching, pl.p.state.picture_kept) = (true, true);
+    assert_eq!(black(&pl.idle()), None);
+    pl.p.state.first_frame_ms = Some(500);
+    (pl.p.state.switching, pl.p.state.picture_kept) = (false, false);
+    assert_eq!(black(&pl.idle()), None);
+
     let mut reduced = Player::new(Fake::movie());
     reduced.h.state.set_reduced_motion(true);
     reduced.p.state.first_frame_ms = Some(900);
