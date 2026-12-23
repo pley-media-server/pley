@@ -250,19 +250,37 @@ fn a_mark_the_server_took_stays_over_an_answer_asked_before_it() {
 }
 
 #[test]
-fn the_info_block_follows_the_episode_focus_rests_on() {
+fn the_info_block_follows_the_episode_in_focus_at_once() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    app.tap(Key::Down);
+    assert!(app.shows("Season 1 · Episode 2") && app.shows("Oct 10, 2025"));
+    // Along the row, the metadata line changes with the rest: the episode's air date, not the last.
+    app.tap(Key::Right);
+    assert!(app.shows("Season 1 · Episode 3") && app.shows("Dec 12, 2025"));
+    assert!(!app.shows("Oct 10, 2025"), "the metadata line stayed on the episode before");
+}
+
+#[test]
+fn the_info_block_waits_for_where_a_held_key_lands() {
     let mut app = TestApp::start();
     open_show(&mut app);
     assert!(app.until(|a| a.shows("2. Episode 2")));
     app.press(Key::Down);
     app.press(Key::Down);
-    app.advance(0.5);
-    assert!(app.shows("Season 1 · Episode 2") && app.shows("Oct 10, 2025"));
-    // Along the row, the metadata line changes with the rest: the episode's air date, not the last.
-    app.press(Key::Right);
-    app.advance(0.5);
-    assert!(app.shows("Season 1 · Episode 3") && app.shows("Dec 12, 2025"));
-    assert!(!app.shows("Oct 10, 2025"), "the metadata line stayed on the episode before");
+    app.press(Key::Left);
+    assert!(app.shows("Season 1 · Episode 1"));
+    app.key(Key::Right, true);
+    assert!(app.shows("Season 1 · Episode 2"), "a press isn't followed at once");
+    // Once the key repeats, the episodes it passes are left out until it is let go.
+    app.repeat(Key::Right, 0.6);
+    assert_eq!(app.focused(), Some(app.id(&["episodes"]).with(ids::SHOW_S1E3 as u64)));
+    assert!(app.shows("Season 1 · Episode 2") && !app.shows("Season 1 · Episode 3"));
+    app.key(Key::Right, false);
+    app.advance(0.05);
+    assert!(app.shows("Season 1 · Episode 3"), "the episode the key landed on isn't told of");
 }
 
 #[test]
@@ -276,8 +294,8 @@ fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     app.press(Key::Down);
     let next = app.id(&["episodes"]).with(ids::SHOW_S1E2 as u64);
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
-    // Once focus rests on it, the info block tells of it, its metadata line the episode's own, and
-    // still does over the tabs.
+    // The info block tells of it, its metadata line the episode's own. Over the tabs it says no
+    // more than the show's title and metadata line.
     app.advance(0.5);
     let told = "Season 1 · Episode 2";
     assert!(app.shows(told));
@@ -285,7 +303,8 @@ fn a_show_goes_down_through_its_seasons_to_its_next_episode_and_back_up() {
     app.press(Key::Up);
     assert_eq!(app.focused(), Some(season1));
     app.advance(0.5);
-    assert!(app.shows(told), "the info block let go of the episode on the tabs");
+    assert!(!app.shows(told) && !app.shows("Oct 10, 2025"), "the info block kept the episode on the tabs");
+    assert_eq!(info_block_summary(&app), None, "the info block says the show's summary on the tabs");
     // Resting on the next tab shows its season.
     app.press(Key::Right);
     app.advance(0.5);
@@ -335,6 +354,29 @@ fn each_season_comes_back_to_the_episode_focus_was_on_in_it() {
         a.focused() != Some(tab(a, ids::SHOW_SEASON_1))
     });
     assert!(back && app.focused() == third, "season 1 forgot its episode");
+}
+
+/// The fixtures' summary in the info block, which is drawn last, over the page: what comes after
+/// the last title.
+fn info_block_summary(app: &TestApp) -> Option<String> {
+    let texts: Vec<&str> = app.list.texts().collect();
+    let title = texts.iter().rposition(|t| *t == "Fixture Show").expect("the info block isn't there");
+    texts[title..].iter().find(|t| t.starts_with("In Fixture Show")).map(|t| t.to_string())
+}
+
+#[test]
+fn the_info_block_says_the_shows_summary_by_the_rows_under_its_episodes() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("2. Episode 2") && a.shows("Cast & Crew")));
+    app.press(Key::Down);
+    assert_eq!(info_block_summary(&app), None);
+    app.press(Key::Down);
+    let episodes = info_block_summary(&app);
+    assert!(episodes.is_some());
+    app.press(Key::Down);
+    let show = info_block_summary(&app);
+    assert!(show.is_some() && show != episodes, "the show's summary isn't over its cast");
 }
 
 /// Opens a show of many seasons ([`ids::LONG_SHOW`], [`ids::LONG_SHOW_TABS`]) and waits for the

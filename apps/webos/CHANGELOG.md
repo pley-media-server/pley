@@ -27,7 +27,8 @@ describes how they are made.
 
 ### Changed
 
-- Moving along a show's seasons shows each one's episodes sooner.
+- Moving along a show's seasons shows each one's episodes sooner, and moving
+  along its episodes shows each one's details at once.
 - A show with more than 12 seasons lists them newest first, Specials last.
 - A show you haven't started, or have watched to its end, opens on the first
   season listed.
