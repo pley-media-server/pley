@@ -101,5 +101,11 @@
       "title": "Test de Pley",
       "text": "Si vous lisez ceci, {{name}} fonctionne."
     }
+  },
+  "live": {
+    "takenForRecording": "Un enregistrement avait besoin de la connexion de cette chaîne.",
+    "movedToDevice": "La lecture est passée à {{channel}} sur un autre appareil.",
+    "takenInHome": "{{name}} regarde maintenant {{channel}}, avec la connexion de cette chaîne.",
+    "takenOver": "Quelqu’un d’autre avait besoin de la connexion de cette chaîne pour en regarder une autre."
   }
 }

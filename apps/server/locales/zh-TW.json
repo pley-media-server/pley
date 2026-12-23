@@ -101,5 +101,11 @@
       "title": "來自 Pley 的測試",
       "text": "如果你能看到這則訊息，代表 {{name}} 運作正常。"
     }
+  },
+  "live": {
+    "takenForRecording": "一個錄影需要此頻道的連線。",
+    "movedToDevice": "已在另一部裝置上改為觀看 {{channel}}。",
+    "takenInHome": "{{name}} 正在使用此頻道的連線觀看 {{channel}}。",
+    "takenOver": "其他人需要此頻道的連線來觀看另一個頻道。"
   }
 }

@@ -101,5 +101,11 @@
       "title": "Pley 테스트",
       "text": "이 메시지가 보이면 웹훅이 작동하는 것입니다: {{name}}."
     }
+  },
+  "live": {
+    "takenForRecording": "녹화에 이 채널의 연결이 필요했습니다.",
+    "movedToDevice": "다른 기기에서 시청 중입니다: {{channel}}",
+    "takenInHome": "{{name}} 님이 이 채널의 연결로 시청 중입니다: {{channel}}",
+    "takenOver": "다른 사람이 다른 채널을 보려고 이 채널의 연결을 사용했습니다."
   }
 }
