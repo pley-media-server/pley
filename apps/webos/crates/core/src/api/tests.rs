@@ -195,6 +195,20 @@ fn a_busy_source_and_an_ended_session_are_read_from_their_bodies() {
 }
 
 #[test]
+fn a_device_with_a_name_plays_under_it() {
+    let fake = Arc::new(FakeTransport::new(|_| Ok(Response::empty(404))));
+    let http = Http::new(fake.clone(), "pleyXbox/test").on_device("Xbox Series X");
+    let api = Api::new(http, SERVER, Arc::new(Fixed));
+    let _ = api.play(&PlaybackRequest { item_id: 5, ..PlaybackRequest::default() });
+    let _ = api.watch_channel(2, &WatchRequest::default());
+    for sent in fake.requests() {
+        let body: serde_json::Value = serde_json::from_slice(sent.body.as_ref().unwrap()).unwrap();
+        assert_eq!(body["device_name"], "Xbox Series X", "{}", sent.url);
+    }
+    assert_eq!(fake.requests().len(), 2);
+}
+
+#[test]
 fn keyed_media_addresses_go_without_the_token() {
     let (api, fake) = api(|_| Ok(Response { status: 200, headers: vec![], body: b"#EXTM3U\n".to_vec() }));
     assert_eq!(

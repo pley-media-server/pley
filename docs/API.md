@@ -1544,8 +1544,8 @@ profiles when the app's profile is in the household, else nothing:
   earlier LG web app is named by its web engine ("LG TV", "webOS 23").
 - The Xbox app says `pleyXbox/<version> (Xbox OS <build>; <model>)`, as in
   `pleyXbox/0.1.0 (Xbox OS 10.0.26100; Xbox Series X)`: its sessions are
-  named "Pley for Xbox" unless it names its console, and its grant shows the
-  system and the model.
+  named "Pley for Xbox", and its grant shows the system and the model.
+  Remotes see it by the model, which it sends as its `device_name`.
 - Pley for Home Assistant says `pleyHomeAssistant/<version> (Home Assistant
   <version>)` and is named "Home Assistant", as people know it: a TV it
   sends something to says it plays from Home Assistant.

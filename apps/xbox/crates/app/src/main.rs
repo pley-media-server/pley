@@ -108,7 +108,7 @@ fn start(started: f64, first_frame: FirstFrame) -> std::result::Result<(), Strin
     log::info!("{} · {}", info.model, info.os);
     let store = Store::open_sealed(device.data_dir().join("store"), Box::new(DataProtection))
         .map_err(|e| format!("the data folder can't be used: {e}"))?;
-    let http = Http::network(&info.user_agent);
+    let http = Http::network(&info.user_agent).on_device(&info.model);
     let app = App { version: VERSION, screens: screens::registry };
     let args = args(&device.data_dir())?;
     #[cfg(feature = "fixtures")]
