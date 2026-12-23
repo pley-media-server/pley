@@ -2,8 +2,9 @@
 
 The Quality menu every Pley player offers, and how Automatic chooses what to
 play. This is the spec for the web app, the Android app (phones and TVs), the
-Apple apps (iPhone, iPad, Mac and Apple TV), the Samsung and LG apps, Pley
-for Kodi and Pley for Roku; each app's own doc covers only where it differs.
+Apple apps (iPhone, iPad, Mac and Apple TV), the Samsung, LG and Xbox apps,
+Pley for Kodi and Pley for Roku; each app's own doc covers only where it
+differs.
 
 Contents: [The menu](#the-menu) · [Original](#original) ·
 [Automatic](#automatic) ·
