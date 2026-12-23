@@ -44,6 +44,7 @@ describes how they are made.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 - Now Playing's buttons are level with Play.
+- Someone in a cast without a photo shows their initials.
 
 ## [0.1.27] - 2026-12-22
 
