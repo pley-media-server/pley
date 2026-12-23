@@ -41,6 +41,9 @@ const GPU_RETRY: Duration = Duration::from_millis(250);
 const GPU_TRIES: u32 = 40;
 /// The longest a suspension waits for the main loop, of the 5 seconds the system gives.
 const SUSPEND_LIMIT: Duration = Duration::from_secs(2);
+/// What each thing left to finish gets of the app's last seconds however long the ones before it
+/// took: the server hears where the video stopped after a player that was slow to close, too.
+const FINISH_LEAST: Duration = Duration::from_millis(500);
 
 /// Whether Back now leaves the app: the system does it, so the app must let the press through.
 /// The interface sets it after each frame.
@@ -130,7 +133,7 @@ impl Inbox {
             let _ = self.settling.wait_timeout_while(settled, limit, |settled| !*settled);
         }
         for finish in self.finish.lock().unwrap_or_else(PoisonError::into_inner).iter() {
-            finish(until.saturating_duration_since(Instant::now()));
+            finish(until.saturating_duration_since(Instant::now()).max(FINISH_LEAST));
         }
     }
 

@@ -104,9 +104,20 @@ impl Files {
 
 /// The file the app is started with, one of the types its manifest names.
 fn opened_file(args: &IActivatedEventArgs) -> Option<PathBuf> {
-    let files = args.cast::<IFileActivatedEventArgs>().ok()?.Files().ok()?;
-    let path = files.GetAt(0).and_then(|file| file.Path()).ok()?;
-    (!path.is_empty()).then(|| PathBuf::from(path.to_os_string()))
+    let files = args.cast::<IFileActivatedEventArgs>().ok()?.Files();
+    let path = files.and_then(|files| files.GetAt(0)?.Path());
+    match path {
+        Ok(path) if !path.is_empty() => Some(PathBuf::from(path.to_os_string())),
+        // One that is in no folder: another app's, or in the cloud.
+        Ok(_) => {
+            log::warn!("the file to open has no path");
+            None
+        }
+        Err(e) => {
+            log::warn!("the file to open isn't said: {e}");
+            None
+        }
+    }
 }
 
 impl IFrameworkView_Impl for View_Impl {

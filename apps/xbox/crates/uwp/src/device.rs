@@ -112,6 +112,7 @@ struct Inner {
     awake: Mutex<(Option<Awake>, bool)>,
     subscribers: Mutex<Vec<Sender<DeviceEvent>>>,
     network: Address,
+    asks_address: Mutex<()>,
     drive: Plugged,
     display: Display,
     /// The window's pixels.
@@ -202,6 +203,7 @@ impl XboxDevice {
                 awake: Mutex::new((DisplayRequest::new().ok().map(Awake), false)),
                 subscribers: Mutex::new(Vec::new()),
                 network: Address::default(),
+                asks_address: Mutex::default(),
                 drive: Plugged::default(),
                 display,
                 screen: window.surface_size(),
@@ -276,7 +278,11 @@ impl XboxDevice {
 /// Asks for the console's address on a thread of its own, for `tell`; whether it could.
 fn ask_address(inner: &Arc<Inner>, tell: impl FnOnce(&Inner, Option<Ipv4Addr>) + Send + 'static) -> bool {
     let inner = inner.clone();
-    let asked = thread::Builder::new().name("pley-address".into()).spawn(move || tell(&inner, address()));
+    let asked = thread::Builder::new().name("pley-address".into()).spawn(move || {
+        // One after the other: the last to tell has asked last.
+        let _asks = inner.asks_address.lock().unwrap_or_else(PoisonError::into_inner);
+        tell(&inner, address());
+    });
     asked.inspect_err(|e| log::warn!("the console's address isn't asked for: {e}")).is_ok()
 }
 
