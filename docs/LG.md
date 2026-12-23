@@ -85,6 +85,7 @@ profile in use and goes back to the page. What differs on LG:
 | OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app (the app's side panels are square, where Android rounds their left corners): a choice closes it, focus goes back to the tile, then it runs. In the guide, a program's details |
 | CH+, CH− | The next or previous channel in the Live TV player, as Next and Previous do there; a page of channels in the guide |
 | Digits | A channel's number in Live TV; the address and PIN pads |
+| Search, where a remote or keyboard has it | Opens Search, from a page with the rail |
 | Red, green, yellow, blue | Nothing, as on the Android TV app |
 
 - **The Magic Remote** works as a pointer: what it points at takes focus
@@ -540,7 +541,7 @@ which plays stops once it has been through.
 What plays is kept on the TV, the queue when it changes and the place in
 it every 15 seconds and at each pause, seek and track, so music the TV
 ended with the app waits in Now Playing, paused where it was, at the next
-start. It is kept for the profile that played it: another profile never
+start; the remote's Play starts it from any page but a player's. It is kept for the profile that played it: another profile never
 gets it, it comes back only after "Who's watching?" and the PIN, signing
 out deletes it, and music that was stopped isn't kept. Of a long queue,
 500 tracks around the one playing are.
@@ -1111,7 +1112,7 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--drive <dir>` | A folder of the computer's stands in for a USB drive plugged into the TV; `--drive fixtures` makes a sample drive in the data folder (`crates/fixtures`: films that are heads only, with tracks, chapters, HDR10+, Dolby Vision profile 7, a subtitle file, a folder and what a drive holds that is never listed) |
 | `--size <w>x<h>` | The window's size (1280x720; `1920x1080` for the TV's) |
 | `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `appearance`, `storage` (the drive's top) or `storage:<folder>`… |
-| `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
+| `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, an Xbox controller's `pageup pagedown pageleft pageright rail search`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |
 | `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `de-DE`, `pl-PL`, `tr-TR`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`… |

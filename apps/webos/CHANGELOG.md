@@ -37,6 +37,7 @@ describes how they are made.
 
 - Coming back to a page whose selected tile has gone selects the one now in its
   place, not the page's first.
+- The track before no longer plays on under the next one's error.
 
 ## [0.1.27] - 2026-12-22
 
