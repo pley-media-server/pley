@@ -69,5 +69,11 @@
       "partly_other": "{{count}} dosyadan {{deleted}} tanesi silindikten sonra durdu: {{why}}",
       "arrAfter": "dosyalar silindi, ama ardından Radarr veya Sonarr hata verdi: {{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "Bir kaydın bu kanalın bağlantısına ihtiyacı vardı.",
+    "movedToDevice": "İzleme başka bir cihaza geçti: {{channel}}.",
+    "takenInHome": "{{name}} bu kanalın bağlantısıyla şimdi şunu izliyor: {{channel}}.",
+    "takenOver": "Başka birinin başka bir kanalı izlemek için bu kanalın bağlantısına ihtiyacı vardı."
   }
 }

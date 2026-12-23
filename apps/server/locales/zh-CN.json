@@ -69,5 +69,11 @@
       "partly_other": "删除了 {{count}} 个文件中的 {{deleted}} 个后停止：{{why}}",
       "arrAfter": "文件已删除，但随后 Radarr 或 Sonarr 出错：{{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "一个录制任务需要此频道的连接。",
+    "movedToDevice": "已在另一台设备上改为观看 {{channel}}。",
+    "takenInHome": "{{name}} 正在使用此频道的连接观看 {{channel}}。",
+    "takenOver": "其他人需要此频道的连接来观看另一个频道。"
   }
 }

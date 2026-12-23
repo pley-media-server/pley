@@ -21,11 +21,32 @@ pub(crate) async fn item_or_404(state: &AppState, user_id: i64, id: i64) -> ApiR
     catalog::item(&state.db, user_id, id).await?.ok_or_else(|| AppError::not_found(format!("item {id} not found")))
 }
 
+/// An item the user may play: one they see in their libraries, or a Live
+/// TV recording they see ([`crate::livetv::LiveTv::may_open_recording`]).
+/// Only what plays an item opens a recording: lists, search, editing and
+/// the rest go by [`item_or_404`], which never does.
+pub(crate) async fn playable_or_404(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<ItemRow> {
+    if let Some(row) = catalog::item(&state.db, user.id, id).await? {
+        return Ok(row);
+    }
+    if state.live.may_open_recording(user, id).await
+        && let Some(row) = catalog::recording_item(&state.db, user.id, id).await?
+    {
+        return Ok(row);
+    }
+    Err(AppError::not_found(format!("item {id} not found")))
+}
+
+/// Whether the user may play item `id`: see [`playable_or_404`].
+pub(crate) async fn may_play(state: &AppState, user: &AuthUser, id: i64) -> ApiResult<bool> {
+    Ok(catalog::is_visible(&state.db, user.id, id).await? || state.live.may_open_recording(user, id).await)
+}
+
 pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<ItemDetail>> {
-    let mut row = item_or_404(&state, user.id, id).await?;
+    let mut row = playable_or_404(&state, &user, id).await?;
     // What a `.strm` file's media is is found as its item is first opened.
     if matches!(row.kind.as_str(), "movie" | "episode" | "extra") && crate::strm::glance(&state, id).await {
-        row = item_or_404(&state, user.id, id).await?;
+        row = playable_or_404(&state, &user, id).await?;
     }
     let scope = streams::scope(&row);
     let resume = resume_ms(&row);
@@ -33,7 +54,9 @@ pub async fn get(State(state): State<AppState>, user: AuthUser, Path(id): Path<i
     detail.locked_fields = crate::overrides::locked_fields(&state.db, id).await?;
     detail.nfo_fields = crate::overrides::nfo_fields(&state.db, id).await?;
     detail.in_watchlist = catalog::in_watchlist(&state.db, user.id, id).await?;
-    if user.administers() {
+    detail.live_recording = !catalog::is_visible(&state.db, user.id, id).await?;
+    // A recording is deleted in Live TV's Recordings, never as a library's title.
+    if user.administers() && !detail.live_recording {
         detail.deletable = crate::requests::delete::offered(&state.settings.get(), &detail.summary.kind);
     }
     if crate::labels::shown_to(&user) {
@@ -107,7 +130,7 @@ pub(crate) fn resume_ms(row: &ItemRow) -> i64 {
 /// next episode, starts for them. Answers at once; the reading happens in the
 /// background, at most every two minutes per file.
 pub async fn prefetch(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     let target = match row.kind.as_str() {
         "movie" | "episode" | "extra" => Some(row),
         "show" | "season" => match catalog::on_deck(&state.db, user.id, &row).await? {
@@ -148,7 +171,7 @@ pub async fn set_streams(
     Path(id): Path<i64>,
     Json(choice): Json<StreamChoice>,
 ) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     let files = catalog::files_for_item(&state.db, row.id).await?;
     let file = match choice.file_id {
         Some(file_id) => files.iter().find(|f| f.id == file_id),
@@ -277,7 +300,7 @@ pub async fn progress(
     headers: HeaderMap,
     Json(body): Json<Progress>,
 ) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "episode" | "track" | "part" | "extra") {
         return Err(AppError::bad_request("progress can only be recorded for playable items"));
     }
@@ -372,7 +395,7 @@ pub async fn set_rating(
 }
 
 pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, true).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
@@ -380,7 +403,7 @@ pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Pa
 }
 
 pub async fn unwatched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let row = item_or_404(&state, user.id, id).await?;
+    let row = playable_or_404(&state, &user, id).await?;
     catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, false).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -546,7 +569,7 @@ pub async fn image(
     if !matches!(kind.as_str(), "poster" | "backdrop" | "thumb") {
         return Err(AppError::not_found("unknown image kind"));
     }
-    if !catalog::is_visible(&state.db, user.id, id).await? {
+    if !may_play(&state, &user, id).await? {
         return Err(AppError::not_found(format!("item {id} not found")));
     }
     let width = query.get("w").and_then(|w| w.parse::<u32>().ok()).filter(|w| *w > 0);

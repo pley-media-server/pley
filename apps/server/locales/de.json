@@ -69,5 +69,11 @@
       "partly_other": "das Löschen wurde nach {{deleted}} von {{count}} Dateien abgebrochen: {{why}}",
       "arrAfter": "die Dateien wurden gelöscht, doch dann ist bei Radarr oder Sonarr ein Fehler aufgetreten: {{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "Eine Aufnahme brauchte die Verbindung dieses Senders.",
+    "movedToDevice": "Auf einem anderen Gerät läuft jetzt {{channel}}.",
+    "takenInHome": "{{name}} sieht jetzt {{channel}} über die Verbindung dieses Senders.",
+    "takenOver": "Jemand anderes brauchte die Verbindung dieses Senders für einen anderen Sender."
   }
 }

@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Live TV has Recordings, beside Guide and Channels, once something is
+  recorded: shows and films play from there, resuming where you stopped.
 - An administrator can delete a movie, a show, a season or an episode,
   files included, from its More menu on a phone or tablet, where the server
   allows it, choosing who deletes the files and what Radarr or Sonarr does
@@ -17,7 +19,11 @@ describes how they are made.
 
 ### Fixed
 
+- Lists no longer stay out of date when several things change at once, such
+  as recordings deleted together.
+
 On Android TV:
+- Focus stays in sight when the title it is on moves along its row.
 - A profile with a PIN asks for it when you come back to a video or a
   channel after the system closed the app.
 - A video left open plays on from where it was after the system closed the

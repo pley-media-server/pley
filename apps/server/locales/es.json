@@ -69,5 +69,11 @@
       "partly_other": "la eliminación se detuvo tras {{deleted}} de {{count}} archivos: {{why}}",
       "arrAfter": "los archivos se han eliminado, pero luego Radarr o Sonarr ha fallado: {{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "Una grabación necesitaba la conexión de este canal.",
+    "movedToDevice": "La reproducción pasó a {{channel}} en otro dispositivo.",
+    "takenInHome": "{{name}} está viendo {{channel}} ahora, con la conexión que usaba este canal.",
+    "takenOver": "Otra persona necesitaba la conexión de este canal para ver otro."
   }
 }

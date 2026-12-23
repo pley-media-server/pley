@@ -69,5 +69,11 @@
       "partly_other": "{{count}}個中{{deleted}}個のファイルを削除したところで停止しました：{{why}}",
       "arrAfter": "ファイルは削除されましたが、その後RadarrまたはSonarrでエラーが発生しました：{{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "録画のためにこのチャンネルの接続が必要になりました。",
+    "movedToDevice": "別のデバイスでの視聴に切り替わりました：{{channel}}",
+    "takenInHome": "このチャンネルの接続は、{{name}}さんが「{{channel}}」の視聴に使っています。",
+    "takenOver": "ほかの人が別のチャンネルを見るために、このチャンネルの接続が必要になりました。"
   }
 }

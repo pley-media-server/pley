@@ -73,5 +73,11 @@
       "partly_other": "usuwanie zatrzymało się po {{deleted}} z {{count}} pliku: {{why}}",
       "arrAfter": "pliki zostały usunięte, ale potem Radarr lub Sonarr zgłosił błąd: {{why}}"
     }
+  },
+  "live": {
+    "takenForRecording": "Nagranie potrzebowało połączenia tego kanału.",
+    "movedToDevice": "Oglądanie przeniesiono na inne urządzenie: {{channel}}.",
+    "takenInHome": "{{name}} ogląda teraz {{channel}} na połączeniu tego kanału.",
+    "takenOver": "Ktoś inny potrzebował połączenia tego kanału, aby oglądać inny."
   }
 }
