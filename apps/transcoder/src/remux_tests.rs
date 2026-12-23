@@ -950,6 +950,7 @@ fn a_remux_begun_part_way_has_its_segments_pictures() {
         ("open-gop.ts", &["-bf", "3", "-x264-params", "open-gop=1"]),
         ("late-start.ts", &["-bf", "2", "-output_ts_offset", "5000"]),
         ("disc.m2ts", &["-bf", "2", "-f", "mpegts", "-mpegts_m2ts_mode", "1"]),
+        ("program-stream.mpg", &["-bf", "2", "-c:a", "mp2", "-f", "vob"]),
         ("b-frames.mkv", &["-bf", "2"]),
         ("b-frames.mp4", &["-bf", "2"]),
     ] {
