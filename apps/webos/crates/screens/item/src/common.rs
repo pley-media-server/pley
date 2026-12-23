@@ -261,6 +261,8 @@ mod tests {
         let page = |route| Some(Elsewhere::Page(route));
         assert_eq!(elsewhere(&item(ItemKind::Artist, None)), page(Route::Artist { id: 9 }));
         assert_eq!(elsewhere(&item(ItemKind::Track, Some(8))), page(Route::Album { id: 8, track_id: Some(9) }));
+        assert_eq!(elsewhere(&item(ItemKind::Audiobook, None)), page(Route::Book { id: 9 }));
+        assert_eq!(elsewhere(&item(ItemKind::Part, Some(8))), page(Route::Book { id: 8 }));
         assert_eq!(elsewhere(&item(ItemKind::Extra, Some(2))), page(Route::Item { id: 2 }));
         assert_eq!(elsewhere(&item(ItemKind::Movie, None)), None);
         assert_eq!(page_of(&item(ItemKind::Album, None)), Route::Album { id: 9, track_id: None });

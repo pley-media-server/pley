@@ -169,6 +169,41 @@ fn a_tile_its_actions_took_away_leaves_focus_to_its_neighbour() {
 }
 
 #[test]
+fn a_book_being_heard_opens_its_page_and_leaves_continue_listening() {
+    let mut app = TestApp::start_with_books();
+    assert!(app.until(|a| a.shows("Resume")), "Home showed no hero");
+    let rows = app.state.home().unwrap().to_vec();
+    let at = rows.iter().position(|h| h.continue_listening()).expect("no Continue Listening");
+    assert_eq!(rows[at].items.iter().map(|i| i.id).collect::<Vec<_>>(), [ids::BOOK]);
+    assert!(app.until(|a| a.focused() == Some(resume(a))));
+    for _ in 0..=at {
+        app.press(Key::Down);
+    }
+    let book = tile(&app, "continue_listening", ids::BOOK);
+    assert_eq!(app.focused(), Some(book));
+    // Over the rows once focus rests there, as under its cover: the book and its writer.
+    let twice = |a: &TestApp, text: &str| a.list.texts().filter(|t| *t == text).count() >= 2;
+    assert!(
+        app.until(|a| twice(a, "The Salt Road") && twice(a, "Mira Voss")),
+        "the block over the rows isn't the book's"
+    );
+    app.press(Key::Ok);
+    assert_eq!(app.route(), Some(&Route::Book { id: ids::BOOK }));
+    app.press(Key::Back);
+    app.advance(0.3);
+    assert_eq!(app.focused(), Some(book), "focus didn't come back to the book");
+    app.press(Key::Menu);
+    assert!(app.until(|a| a.shell.panel_open() && a.shows("Remove from Continue Listening")), "no actions panel");
+    assert!(!app.shows("Add to playlist") && !app.shows("Mark as watched"));
+    app.press(Key::Down);
+    app.press(Key::Ok);
+    let path = format!("/api/continue-watching/{}", ids::BOOK);
+    assert!(app.until(|a| !a.server.writes("DELETE", &path).is_empty()), "the change wasn't sent");
+    app.state.refresh();
+    assert!(app.until(|a| a.state.home().is_some_and(|h| !h.iter().any(|r| r.continue_listening()))));
+}
+
+#[test]
 fn resume_plays_the_hero_from_where_it_was_left() {
     let (mut app, cw) = home();
     app.until(|a| a.focused() == Some(resume(a)));

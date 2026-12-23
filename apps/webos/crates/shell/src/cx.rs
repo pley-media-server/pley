@@ -236,8 +236,9 @@ impl<'a> AppCx<'a> {
     }
 
     /// Opens item `id`'s actions over the page in a side panel (OK held, or the menu key, on its
-    /// tile); `continue_watching`: the tile is in Continue Watching. Focus goes back to the tile
-    /// when the panel closes, before what was chosen runs.
+    /// tile); `continue_watching`: the tile is in Continue Watching (a book's, in Continue
+    /// Listening), which it can be taken out of. Focus goes back to the tile when the panel
+    /// closes, before what was chosen runs.
     pub fn tile_actions(&mut self, id: i64, continue_watching: bool) {
         self.requests.nav.push(NavCommand::TileActions { id, continue_watching });
     }

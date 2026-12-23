@@ -61,9 +61,10 @@ pub fn see_all_of(hub: &Hub) -> Option<Route> {
 
 /// The hero (`heroOf`, `HomeState.kt:178-188`): the first title of Continue Watching, else the
 /// newest video (a movie, a show, a season or an episode) by when it was added, else the newest
-/// item.
+/// item. A book being heard isn't it for being in Continue Listening: it has no picture as wide as
+/// the page.
 pub fn hero_of(hubs: &[Hub]) -> Option<&ItemSummary> {
-    if let Some(first) = hubs.iter().find(|h| h.key.starts_with("continue")).and_then(|h| h.items.first()) {
+    if let Some(first) = hubs.iter().find(|h| h.continue_watching()).and_then(|h| h.items.first()) {
         return Some(first);
     }
     let mut video: Option<&ItemSummary> = None;
@@ -183,7 +184,9 @@ pub struct HomeInfo {
 pub fn home_info(item: &ItemSummary, facts: Option<&Facts>) -> HomeInfo {
     let episode = item.kind == ItemKind::Episode;
     let runtime = match item.kind {
-        ItemKind::Show | ItemKind::Season | ItemKind::Artist | ItemKind::Album => card_subtitle(item),
+        ItemKind::Show | ItemKind::Season | ItemKind::Artist | ItemKind::Album | ItemKind::Audiobook => {
+            card_subtitle(item)
+        }
         _ => format_runtime(item.duration_ms.or(facts.and_then(|f| f.duration_ms))),
     };
     // A show with no seasons counted says its year, which the line has already.
@@ -504,6 +507,10 @@ mod tests {
         assert_eq!(row_kind(&hub("my_list", None, vec![album]), &[]), TileKind::Square);
         assert_eq!(row_kind(&hub("recently_added:1", Some(1), vec![movie]), &[3]), TileKind::Poster);
         assert_eq!(row_kind(&hub("my_list", None, vec![]), &[]), TileKind::Poster);
+        // Books' covers are square, in Continue Listening too.
+        let book = item(6, ItemKind::Audiobook, "The Salt Road");
+        assert_eq!(row_kind(&hub("continue_listening", None, vec![book.clone()]), &[]), TileKind::Square);
+        assert_eq!(row_kind(&hub("recently_added:4", Some(4), vec![book]), &[4]), TileKind::Square);
     }
 
     #[test]
@@ -556,6 +563,14 @@ mod tests {
         let mut with_cw = rows.clone();
         with_cw.insert(0, hub("continue_watching", None, vec![old]));
         assert_eq!(hero_of(&with_cw).map(|i| i.id), Some(1));
+        // A book being heard is newer than them all, and no hero while there is a video.
+        let mut book = item(6, ItemKind::Audiobook, "The Salt Road");
+        book.added_at = 60;
+        let mut with_book = rows;
+        with_book.insert(0, hub("continue_listening", None, vec![book.clone()]));
+        assert_eq!(hero_of(&with_book).map(|i| i.id), Some(2));
+        let books = vec![hub("continue_listening", None, vec![book])];
+        assert_eq!(hero_of(&books).map(|i| i.id), Some(6));
         assert_eq!(hero_of(&[]), None);
     }
 
@@ -660,6 +675,14 @@ mod tests {
         }
         assert_eq!(play_of(&item(2, ItemKind::Season, "S"), false), Play::OnDeck(2));
         assert_eq!(play_of(&track, false), Play::Open(Route::Album { id: 61, track_id: Some(62) }));
+        // A book its page, which knows where it goes on; a part its book's.
+        let book = item(6, ItemKind::Audiobook, "The Salt Road");
+        assert_eq!(page_of(&book), Route::Book { id: 6 });
+        assert_eq!(play_of(&book, false), Play::Open(Route::Book { id: 6 }));
+        let mut part = item(7, ItemKind::Part, "Part 1");
+        part.parent_id = Some(6);
+        assert_eq!(page_of(&part), Route::Book { id: 6 });
+        assert!(!reads_ahead(&book));
         assert!(reads_ahead(&item(3, ItemKind::Extra, "E")));
         assert!(!reads_ahead(&item(4, ItemKind::Show, "S")));
     }

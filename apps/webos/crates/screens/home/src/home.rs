@@ -78,6 +78,8 @@ struct RowModel {
     title: String,
     kind: TileKind,
     continue_watching: bool,
+    /// Its titles can be taken out of it: Continue Watching, and Continue Listening.
+    removes: bool,
     see_all: Option<Route>,
     tiles: Vec<TileModel>,
 }
@@ -154,7 +156,7 @@ enum ToHero {
 /// What a press asked for, carried out once the frame is drawn.
 enum Intent {
     Open(Route),
-    Actions { at: TileAt, continue_watching: bool },
+    Actions { at: TileAt, removes: bool },
     Play { item: ItemSummary, from_start: bool },
     Watched { item: ItemSummary, watched: bool },
 }
@@ -546,7 +548,7 @@ impl HomeScreen {
             }
             if let Some(t) = r.actions.and_then(|a| row.tiles.get(a)) {
                 let at = (row.section, t.item.id);
-                intents.push(Intent::Actions { at, continue_watching: row.continue_watching });
+                intents.push(Intent::Actions { at, removes: row.removes });
             }
         });
         if focused.is_some() {
@@ -598,7 +600,7 @@ impl HomeScreen {
                     self.on_deck = None;
                     cx.push(route);
                 }
-                Intent::Actions { at, continue_watching } => {
+                Intent::Actions { at, removes } => {
                     let ids: Vec<(u64, Vec<i64>)> = self
                         .model
                         .rows
@@ -606,7 +608,7 @@ impl HomeScreen {
                         .map(|r| (r.section, r.tiles.iter().map(|t| t.item.id).collect()))
                         .collect();
                     self.on_deck = None;
-                    cx.tile_actions(at.1, continue_watching);
+                    cx.tile_actions(at.1, removes);
                     self.leaving = Some(Leaving { tile: at, stand_in: stand_in(&ids, at.0, at.1) });
                 }
                 Intent::Play { item, from_start } => match play_of(&item, from_start) {
@@ -720,6 +722,7 @@ fn build(hubs: &[Hub], music: Vec<i64>, marks: &[Mark], ui: &Ui, cx: &AppCx, ver
                 title: hub.title.clone(),
                 kind,
                 continue_watching: hub.continue_watching(),
+                removes: hub.continue_watching() || hub.continue_listening(),
                 see_all: see_all_of(hub),
                 tiles: hub.items.iter().map(|i| tile(item_of(i), kind)).collect(),
             }
@@ -794,10 +797,16 @@ fn draw_hero(ui: &mut Ui, hero: &TileModel, info: &HomeInfo, fade: f32, top: f32
         hero_column(ui, info, top + HERO_TOP, false)
     };
     let play = if info.in_progress { t!("home.hero.resume") } else { t!("home.hero.play") };
-    let watched = if info.watched { t!("home.hero.markUnwatched") } else { t!("home.hero.markWatched") };
+    let watched = match (item.kind.book(), info.watched) {
+        (true, true) => t!("book.actions.markUnfinished"),
+        (true, false) => t!("book.actions.markFinished"),
+        (false, true) => t!("home.hero.markUnwatched"),
+        (false, false) => t!("home.hero.markWatched"),
+    };
     let mut items: Vec<(&str, BarItem)> = Vec::with_capacity(4);
     items.push(("play", BarItem::Button(Button::pill(play).icon(Icon::Play))));
-    if info.in_progress {
+    // A book's Play opens its page, which has From the start.
+    if info.in_progress && !item.kind.book() {
         items.push(("start", BarItem::Round(RoundButton::new(Icon::RotateCcw, t!("home.hero.fromStart")))));
     }
     items.push(("info", BarItem::Round(RoundButton::new(Icon::Info, t!("home.hero.info")))));
