@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Live TV has Recordings, beside Guide and Channels, while there are some:
+  recorded shows and films play from there, resuming where you stopped.
+
 ### Changed
 
 - Pley's id is now `media.pley.app`. It installs beside an earlier Pley, which
