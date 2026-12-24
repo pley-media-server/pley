@@ -142,6 +142,8 @@ pub struct Shell {
     dimmed: bool,
     /// The interface's own keyboard showed when the last frame drew: keys type on it.
     typing: bool,
+    /// The last frame's focus was on a field that takes what a keyboard types.
+    on_field: bool,
     music_due: Option<f64>,
     exited: bool,
     /// "Exit Pley?" is open.
@@ -178,6 +180,7 @@ impl Shell {
             last_input: pley_base::time::now(),
             dimmed: false,
             typing: false,
+            on_field: false,
             music_due: None,
             exited: false,
             exit_asked: false,
@@ -310,7 +313,15 @@ impl Shell {
         let Some(route) = self.stack.last().map(|e| &e.route) else { return };
         for e in events {
             if let InputEvent::Key(k) = e {
-                k.key = if self.typing { typing_key(k.key) } else { player_key(route, k.key) };
+                k.key = match k.key {
+                    // Its press is for what it was pressed on; let go of, it is OK's, which does nothing
+                    // that OK didn't start.
+                    Key::Enter if !k.pressed => Key::Ok,
+                    key if self.typing => typing_key(key),
+                    Key::Delete if self.on_field => Key::Delete,
+                    Key::Space if self.on_field => Key::Unknown,
+                    key => player_key(route, key),
+                };
             }
         }
     }
@@ -586,6 +597,7 @@ impl Shell {
         }
         let modal = modal || self.panel_open();
         self.typing = ui.has_keyboard();
+        self.on_field = ui.has_typing_field();
         if let Some(c) = self.curtain
             && !overlay::curtain(ui, c)
         {
@@ -1058,12 +1070,13 @@ fn typing_key(key: Key) -> Key {
 /// What a controller's paging keys and View are in a player on `route`, by what Xbox's own video
 /// apps do: the triggers go back and on through a video, the bumpers to the one before and the
 /// next, or down and up the channels, and View shows the controls or the channels' list. A
-/// keyboard's Backspace is Back and its space bar plays and pauses, on every page. Any other key,
-/// and every key elsewhere, is itself.
+/// keyboard's Backspace is Back, its space bar plays and pauses and its Enter is OK, on every page.
+/// Any other key, and every key elsewhere, is itself.
 fn player_key(route: &Route, key: Key) -> Key {
     match key {
         Key::Delete => return Key::Back,
         Key::Space => return Key::PlayPause,
+        Key::Enter => return Key::Ok,
         _ => {}
     }
     let live = matches!(route, Route::LivePlayer { .. });

@@ -418,11 +418,26 @@ fn on_an_xbox_x_and_y_type_and_a_keyboards_space_types_once() {
         app.type_text("y");
         assert!(app.says("harb y"));
         assert!(app.typing());
-        // With the keyboard closed, Backspace is Back.
-        app.press(Key::Back);
-        assert!(!app.typing());
+        // Its Enter is done typing, rather than typing the key focus is on.
+        app.press(Key::Enter);
+        assert!(!app.typing(), "Enter didn't close the keyboard");
+        assert!(app.says("harb y"));
+        // On the field, Backspace and the space bar still type; elsewhere, Backspace is Back.
+        app.press(Key::Delete);
+        assert!(app.says("harb") && !app.says("harb y") && !app.shell.rail_open());
+        app.press(Key::Enter);
+        assert!(app.typing(), "Enter on the field didn't open the keyboard");
+        app.press(Key::Enter);
+        for _ in 0.."harb ".len() {
+            app.press(Key::Delete);
+        }
+        app.type_text("ma");
+        app.shows("Movies");
+        app.press(Key::Down);
+        assert_ne!(app.focused(), Some(app.field()));
         app.press(Key::Delete);
         assert!(app.shell.rail_open());
+        assert!(app.says("ma"), "Back in the results took a letter away");
     });
 }
 

@@ -839,6 +839,7 @@ pub struct Ui<'a> {
     want_gate: bool,
     text_input: bool,
     keyboard: bool,
+    takes_typing: bool,
     system_keyboard: bool,
 }
 
@@ -871,6 +872,7 @@ impl<'a> Ui<'a> {
             want_gate: false,
             text_input: false,
             keyboard: false,
+            takes_typing: false,
             system_keyboard: false,
         }
     }
@@ -1256,6 +1258,17 @@ impl<'a> Ui<'a> {
     /// Whether [`Ui::keyboard_drawn`] was called this frame, so far.
     pub fn has_keyboard(&self) -> bool {
         self.keyboard
+    }
+
+    /// Says the field with focus takes what a keyboard types while the interface's own is closed:
+    /// Backspace and the space bar are the field's, not Back and Play/Pause.
+    pub fn takes_typing(&mut self) {
+        self.takes_typing = true;
+    }
+
+    /// Whether [`Ui::takes_typing`] was called this frame, so far.
+    pub fn has_typing_field(&self) -> bool {
+        self.takes_typing
     }
 
     /// Asks for the system's own keyboard; what it types comes as [`Ui::typed`].

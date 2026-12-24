@@ -51,6 +51,8 @@ pub enum Key {
     Delete,
     /// A keyboard's space bar (Xbox): types a space, and plays or pauses elsewhere.
     Space,
+    /// A keyboard's Enter (Xbox): is done typing, and is OK elsewhere.
+    Enter,
     /// The controller's triggers: a page up or down (Xbox).
     PageUp,
     PageDown,
