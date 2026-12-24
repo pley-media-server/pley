@@ -972,7 +972,9 @@ impl Mp4 {
 /// What comes one fragment after another, in a file or in the segments of a playlist.
 #[derive(Default)]
 pub(crate) struct Fragments {
-    /// The samples of the one being read, and the next of them.
+    /// Where the one being read starts.
+    at: u64,
+    /// Its samples, and the next of them.
     pieces: Vec<Piece>,
     next: usize,
     /// Where the boxes go on after it: its last samples may be of a track nobody reads.
@@ -982,7 +984,7 @@ pub(crate) struct Fragments {
 impl Fragments {
     pub fn clear(&mut self) {
         self.pieces.clear();
-        (self.next, self.after) = (0, None);
+        (self.at, self.next, self.after) = (0, 0, None);
     }
 
     /// Reads the next box, or the next sample of the fragment it stands in; false at the end.
@@ -1020,6 +1022,7 @@ impl Fragments {
                 let after = reader.position();
                 let data = box_header(reader.peek(16)?).filter(|(_, name, ..)| *name == b"mdat");
                 self.clear();
+                self.at = at;
                 movie.fragment(&moof, at, &mut self.pieces, tracks)?;
                 self.after = match data {
                     Some((.., size)) => Some(size.map_or(u64::MAX, |size| after.saturating_add(size))),
@@ -1110,7 +1113,9 @@ impl Container for Mp4 {
         let at = self.readers.first.position();
         match self.fragments.step(&mut self.movie, &mut self.readers.first, tracks) {
             Err(Error::Format(_)) => {
-                // Damaged here: on from the next fragment, if one follows.
+                // Damaged here: on from the next fragment, if one follows. What was read of this one
+                // may lie before it.
+                let at = at.max(self.fragments.at);
                 self.fragments.clear();
                 tracks.wait_for_keyframe();
                 let other = self.readers.first.another();

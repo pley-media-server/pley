@@ -192,6 +192,27 @@ fn an_index_before_the_fragments() {
     }
 }
 
+/// A fragment that says its first picture lies before it, and its next is larger than any: reading
+/// goes on with the fragment after it, not with the one after that picture.
+#[test]
+fn a_damaged_fragment_whose_samples_lie_before_it() {
+    let name = "fmp4-bare.mp4";
+    let mut data = read(name);
+    let find = |from: usize, name: &[u8]| from + data[from..].windows(4).position(|w| w == name).unwrap();
+    let moof = find(find(0, b"moof") + 4, b"moof") - 4;
+    let trun = find(moof, b"trun");
+    assert_eq!(data[trun + 4..trun + 8], [0, 0, 0x0A, 5], "its place, its flags, and each one's size and time");
+    data[trun + 12..trun + 16].copy_from_slice(&(100 - moof as i32).to_be_bytes());
+    data[trun + 28..trun + 32].fill(0xFF);
+    let server = Arc::new(Server::with(name, data));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    let whole = all(&mut *play(name));
+    let samples: Vec<Sample> = (0..=whole.len()).map_while(|_| demuxer.next().unwrap()).collect();
+    assert!(samples.len() < whole.len(), "it never ends");
+    // The first fragment, and all from the third on.
+    assert!(samples.ends_with(&whole[whole.len() - 60..]));
+}
+
 /// Smooth Streaming's files and those of older writers don't say when each fragment starts: their
 /// index does, or how long those before it are.
 #[test]
