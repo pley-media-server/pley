@@ -97,6 +97,9 @@ impl Lane {
     }
 }
 
+/// Where fragments start, and when the first keyframe each has of a track is shown, by its clock.
+type Starts = Vec<(u64, usize, i64)>;
+
 /// What `moov` says.
 pub(crate) struct Movie {
     lanes: Vec<Lane>,
@@ -105,10 +108,9 @@ pub(crate) struct Movie {
     /// Whether the first samples are listed in `moov`, before those in fragments.
     mixed: bool,
     duration: Option<Ticks>,
-    /// Whether there are fragments that don't say when they start, and for those what an index says:
-    /// where each starts, and when the first keyframe it has of a track is shown, by its clock.
+    /// Whether there are fragments that don't say when they start, and what an index says of those.
     unsaid: bool,
-    starts: Vec<(u64, usize, i64)>,
+    starts: Starts,
     /// What the fragments of tracks that aren't read leave unsaid, by their ids: where the samples
     /// of others lie may count from the end of theirs.
     others: Vec<(u32, Defaults)>,
@@ -787,9 +789,9 @@ impl Mp4 {
 
     /// What `mfra` says: when the video's fragments start and where, else another track's, and the
     /// same of every track.
-    fn random_access(&self, mfra: &[u8]) -> (Vec<(Ticks, u64)>, Vec<(u64, usize, i64)>) {
+    fn random_access(&self, mfra: &[u8]) -> (Vec<(Ticks, u64)>, Starts) {
         let mut found: Vec<(Ticks, u64)> = Vec::new();
-        let mut starts = Vec::new();
+        let mut starts = Starts::new();
         for (_, tfra) in boxes(mfra).filter(|(name, _)| *name == b"tfra") {
             let mut b = Bytes::new(tfra);
             let (Some(flags), Some(id), Some(lengths), Some(count)) = (b.u32(), b.u32(), b.u32(), b.u32()) else {
