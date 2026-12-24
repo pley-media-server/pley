@@ -5,7 +5,9 @@ import type { LibrarySort, RangeFilter, Resolution, SortOrder } from "@/api/type
 import { t } from "@/i18n";
 import { RANGE_FILTER_LABELS, rangeFilterOf, RESOLUTION_LABELS, resolutionOf } from "./format";
 
-const PLEX_SORT: Record<LibrarySort, string> = {
+// Plex's syntax has no author: a filter saved from an audiobook library
+// sorted by author lists by title, the listing's default.
+const PLEX_SORT: Record<Exclude<LibrarySort, "author">, string> = {
   title: "titleSort",
   year: "year",
   added: "addedAt",
@@ -34,8 +36,10 @@ export function smartFilterOf(query: {
   if (query.resolution) params.set("resolution", query.resolution);
   if (query.dynamic_range) params.set("dynamicRange", query.dynamic_range);
   if (query.watched !== undefined) params.set("unwatched", query.watched ? "0" : "1");
-  const field = PLEX_SORT[query.sort];
-  params.set("sort", query.order === "desc" ? `${field}:desc` : field);
+  if (query.sort !== "author") {
+    const field = PLEX_SORT[query.sort];
+    params.set("sort", query.order === "desc" ? `${field}:desc` : field);
+  }
   return params.toString();
 }
 

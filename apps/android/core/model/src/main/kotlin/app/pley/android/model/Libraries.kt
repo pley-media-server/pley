@@ -146,10 +146,13 @@ enum class LibrarySort(override val wire: String) : WireEnum {
 
     /** The best file's bitrate (a show's: its episodes' average). */
     Bitrate("bitrate"),
+
+    /** An audiobook's first author, A to Z by default, then its series in order. */
+    Author("author"),
 }
 
 /**
- * The `order` of a listing. Left out, the server sorts titles, years and
+ * The `order` of a listing. Left out, the server sorts titles, authors, years and
  * durations ascending and the rest descending.
  */
 enum class SortOrder(override val wire: String) : WireEnum {

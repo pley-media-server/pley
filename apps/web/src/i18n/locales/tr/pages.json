@@ -487,6 +487,7 @@
     },
     "sorts": {
       "title": "Ad",
+      "author": "Yazar",
       "year": "Yıl",
       "added": "Eklenme tarihi",
       "rating": "Puan",

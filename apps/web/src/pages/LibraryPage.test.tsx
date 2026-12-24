@@ -140,6 +140,40 @@ describe("LibraryPage", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("?sort=year");
   });
 
+  it("sorts an audiobook library by author, A to Z", async () => {
+    const BOOKS: Library = { ...MOVIES, id: 6, name: "Audiobooks", kind: "audiobooks", item_count: 2 };
+    const requests = mockApi({
+      "GET /api/libraries": () => [BOOKS],
+      "GET /api/libraries/6/items": () => ({
+        total: 2,
+        items: [makeItem({ id: 31, kind: "audiobook", title: "Ancillary Justice" }), makeItem({ id: 32, kind: "audiobook", title: "Nana" })],
+      }),
+      "GET /api/libraries/6/filters": () => ({ genres: [], years: [], resolutions: [], dynamic_ranges: [] }),
+      "GET /api/libraries/6/hubs": () => ({ hubs: [] }),
+    });
+    const listings = () => requests.filter((r) => r.path.startsWith("/api/libraries/6/items"));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <Routes>
+          <Route path="/library/:id" element={<LibraryPage />} />
+        </Routes>
+        <LocationDisplay />
+      </>,
+      { route: libraryUrl(BOOKS.id) },
+    );
+    expect(await screen.findByText("2 books")).toBeInTheDocument();
+    const select = screen.getByRole("combobox", { name: "Sort by" });
+    const sorts = Array.from(select.querySelectorAll("option")).map((o) => o.value);
+    expect(sorts.slice(0, 2)).toEqual(["title", "author"]);
+    expect(screen.getByRole("option", { name: "Author" })).toBeInTheDocument();
+
+    await user.selectOptions(select, "author");
+    expect(screen.getByTestId("location")).toHaveTextContent("?sort=author");
+    await waitFor(() => expect(listings().at(-1)?.path).toContain("sort=author"));
+    expect(listings().at(-1)?.path).toContain("order=asc");
+  });
+
   it("lists a music library's artists or its albums, and remembers which", async () => {
     const MUSIC: Library = { ...MOVIES, id: 5, name: "Music", kind: "music", item_count: 2 };
     const musicKey = viewStorageKey(testUser.id, MUSIC.id);

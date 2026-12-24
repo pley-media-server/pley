@@ -10,6 +10,8 @@ describe("smart filters", () => {
     expect(smartFilterOf({ sort: "bitrate", order: "desc", year: 2020, resolution: "4k", dynamic_range: "dolby_vision", watched: false })).toBe(
       "year=2020&resolution=4k&dynamicRange=dolby_vision&unwatched=1&sort=mediaBitrate%3Adesc",
     );
+    // Plex's syntax has no author: the filter lists by title.
+    expect(smartFilterOf({ sort: "author", order: "asc", genre: "Fantasy" })).toBe("genre=Fantasy");
   });
 
   it("are described in words", () => {

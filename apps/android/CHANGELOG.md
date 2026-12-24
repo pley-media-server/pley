@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An audiobook library sorts by author, each author's books by series.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

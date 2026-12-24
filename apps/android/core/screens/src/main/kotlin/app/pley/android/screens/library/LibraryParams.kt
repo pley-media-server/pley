@@ -103,7 +103,7 @@ data class LibraryParams(
         /** Sorts the web offers each kind of library, in its order. */
         fun sortsFor(kind: LibraryKind): List<LibrarySort> = when (kind) {
             LibraryKind.Music -> listOf(LibrarySort.Title, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed)
-            LibraryKind.Audiobooks -> listOf(LibrarySort.Title, LibrarySort.Year, LibrarySort.Added)
+            LibraryKind.Audiobooks -> listOf(LibrarySort.Title, LibrarySort.Author, LibrarySort.Year, LibrarySort.Added)
             LibraryKind.Shows -> listOf(
                 LibrarySort.Title, LibrarySort.Year, LibrarySort.Added, LibrarySort.Rating, LibrarySort.UserRating,
                 LibrarySort.Release, LibrarySort.LastPlayed, LibrarySort.Bitrate,
@@ -118,8 +118,9 @@ data class LibraryParams(
         fun tabsFor(kind: LibraryKind?): List<LibraryTab> =
             if (kind?.audio == true) listOf(LibraryTab.Recommended, LibraryTab.Library) else LibraryTab.entries
 
-        /** Titles A to Z; everything else newest, biggest or best first, as on the web. */
-        fun defaultOrder(sort: LibrarySort): SortOrder = if (sort == LibrarySort.Title) SortOrder.Ascending else SortOrder.Descending
+        /** Titles and authors A to Z; everything else newest, biggest or best first, as on the web. */
+        fun defaultOrder(sort: LibrarySort): SortOrder =
+            if (sort == LibrarySort.Title || sort == LibrarySort.Author) SortOrder.Ascending else SortOrder.Descending
 
         /**
          * [query] as the web's page reads it: unknown values fall back to

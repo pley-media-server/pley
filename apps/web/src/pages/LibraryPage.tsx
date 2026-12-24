@@ -28,15 +28,16 @@ const SORTS_BY_KIND: Record<LibraryKind, LibrarySort[]> = {
   movies: ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"],
   shows: ["title", "year", "added", "rating", "user_rating", "release", "last_played", "bitrate"],
   music: ["title", "added", "user_rating", "last_played"],
-  audiobooks: ["title", "year", "added", "user_rating", "duration", "last_played"],
+  audiobooks: ["title", "author", "year", "added", "user_rating", "duration", "last_played"],
 };
 const ALBUM_SORTS: LibrarySort[] = ["title", "year", "added", "user_rating", "last_played"];
 
 /** What a music library's Library tab lists (`list` in its address): its artists, or all its albums. */
 type MusicListing = "artists" | "albums";
 
+/** Titles and authors A to Z; everything else newest, biggest or best first. */
 function defaultOrder(sort: LibrarySort): SortOrder {
-  return sort === "title" ? "asc" : "desc";
+  return sort === "title" || sort === "author" ? "asc" : "desc";
 }
 
 export function LibraryPage() {

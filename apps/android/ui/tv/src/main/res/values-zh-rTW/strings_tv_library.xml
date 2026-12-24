@@ -14,6 +14,7 @@
     <string name="tv_library_sort_duration">時長</string>
     <string name="tv_library_sort_last_played">上次播放</string>
     <string name="tv_library_sort_bitrate">位元速率</string>
+    <string name="tv_library_sort_author">作者</string>
     <string name="tv_library_sort_by">排序方式</string>
     <string name="tv_library_order">順序</string>
     <string name="tv_library_ascending">遞增</string>

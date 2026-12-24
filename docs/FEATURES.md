@@ -55,8 +55,8 @@ Mac.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
 - Skip back 15 s and forward 30 s, and 0.75× to 3× speed (0.8× to 2× on
   Android). Kodi has its own skip steps and no speed setting.
-- A library sorts by author, each author's books by series (on the server;
-  Pley for iPhone, iPad and Mac offers it).
+- A library sorts by author, each author's books by series, in the web and
+  desktop apps, on Android and in Pley for iPhone, iPad and Mac.
 
 ## Metadata
 

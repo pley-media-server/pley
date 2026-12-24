@@ -485,6 +485,7 @@
     },
     "sorts": {
       "title": "タイトル",
+      "author": "著者",
       "year": "年",
       "added": "追加日",
       "rating": "評価",

@@ -128,6 +128,7 @@ internal fun sortLabel(sort: LibrarySort): Int = when (sort) {
     LibrarySort.Duration -> R.string.library_sort_duration
     LibrarySort.LastPlayed -> R.string.library_sort_last_played
     LibrarySort.Bitrate -> R.string.library_sort_bitrate
+    LibrarySort.Author -> R.string.library_sort_author
 }
 
 /**

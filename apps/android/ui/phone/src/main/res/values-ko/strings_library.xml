@@ -13,6 +13,7 @@
     <string name="library_sort_duration">길이</string>
     <string name="library_sort_last_played">마지막 재생</string>
     <string name="library_sort_bitrate">비트레이트</string>
+    <string name="library_sort_author">저자</string>
     <string name="library_sort_by">정렬 기준</string>
     <string name="library_order">순서</string>
     <string name="library_ascending">오름차순</string>

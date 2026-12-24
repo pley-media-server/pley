@@ -115,6 +115,7 @@ internal fun tvSortLabel(sort: LibrarySort): Int = when (sort) {
     LibrarySort.Duration -> R.string.tv_library_sort_duration
     LibrarySort.LastPlayed -> R.string.tv_library_sort_last_played
     LibrarySort.Bitrate -> R.string.tv_library_sort_bitrate
+    LibrarySort.Author -> R.string.tv_library_sort_author
 }
 
 internal fun tvTabLabel(tab: LibraryTab): Int = when (tab) {

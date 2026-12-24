@@ -50,8 +50,11 @@ object SmartFilter {
         params.resolution?.let { add("resolution" to it.wire) }
         params.dynamicRange?.let { add("dynamicRange" to it.wire) }
         params.watched?.let { add("unwatched" to if (it) "0" else "1") }
-        val field = PLEX_SORT.getValue(params.sort)
-        add("sort" to if (params.effectiveOrder == SortOrder.Descending) "$field:desc" else field)
+        // Plex's syntax has no author: audiobook libraries, the only ones
+        // sorted by it, have no filters to save.
+        PLEX_SORT[params.sort]?.let { field ->
+            add("sort" to if (params.effectiveOrder == SortOrder.Descending) "$field:desc" else field)
+        }
     }.joinToString("&") { (k, v) -> "${LibraryParams.encode(k)}=${LibraryParams.encode(v)}" }
 
     /** What a smart filter finds, in words: "Genre: Comedy", "Unwatched", "Newest first"… */

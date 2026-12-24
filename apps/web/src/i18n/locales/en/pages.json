@@ -487,6 +487,7 @@
     },
     "sorts": {
       "title": "Title",
+      "author": "Author",
       "year": "Year",
       "added": "Date added",
       "rating": "Rating",

@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Audiobook libraries sort by author with accents and case aside in every
+  language (Émile with Emile, before Zola).
+
 ## [0.1.34] - 2026-12-23
 
 ### Added
