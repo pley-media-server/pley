@@ -213,6 +213,7 @@ fn sound(name: &[u8; 4], body: &[u8], label: &Label) -> Option<Stream> {
     let number = |bits, big| Some(Numbers { codec: AudioCodec::Pcm, bits, big });
     let float = |bits, big| Some(Numbers { codec: AudioCodec::PcmFloat, bits, big });
     let numbers = match name {
+        b"sowt" | b"twos" if track.bits == 8 => number(8, false),
         b"sowt" => number(16, false),
         b"twos" => number(track.bits.max(16), true),
         b"raw " => number(8, false),
@@ -240,7 +241,11 @@ fn sound(name: &[u8; 4], body: &[u8], label: &Label) -> Option<Stream> {
         (track.codec, track.bits) = (codec, bits);
         track.bitrate = track.sample_rate.checked_mul(track.channels * bits);
         let stream = Stream::audio(label.id, track);
-        return Some(if big { stream.swapped(bits as usize / 8) } else { stream });
+        return Some(match name {
+            b"sowt" | b"twos" if bits == 8 => stream.signed(),
+            _ if big => stream.swapped(bits as usize / 8),
+            _ => stream,
+        });
     }
     match name {
         b"mp4a" => {

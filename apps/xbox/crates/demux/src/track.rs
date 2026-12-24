@@ -39,6 +39,8 @@ enum Making {
     Vc1,
     /// Big-endian PCM of this many bytes a sample.
     Swapped(usize),
+    /// PCM of one byte with a sign, which decoders take without.
+    Signed,
 }
 
 /// A track being read.
@@ -208,6 +210,12 @@ impl Stream {
         self
     }
 
+    /// PCM of one byte with a sign, made one without.
+    pub fn signed(mut self) -> Stream {
+        self.making = Making::Signed;
+        self
+    }
+
     /// Sound turned out to be `track`.
     pub fn became(&mut self, track: AudioTrack) {
         self.track = Track::Audio(track);
@@ -332,6 +340,7 @@ impl Stream {
                     sample.reverse();
                 }
             }
+            Making::Signed => data.iter_mut().for_each(|sample| *sample ^= 0x80),
         }
         (data, keyframe)
     }

@@ -183,6 +183,36 @@ fn numbers_are_little_endian() {
     }
 }
 
+/// QuickTime's numbers of one byte have a sign, which a decoder's have not.
+#[test]
+fn numbers_of_one_byte() {
+    let name = "mov-sounds.mov";
+    let info = play(name).info().clone();
+    // The same bytes, taken for four channels of one each.
+    let data = made_over(&read(name), &|name, body| {
+        (name == b"stsd" && [&b"sowt"[..], b"twos"].contains(&&body[12..16])).then(|| {
+            assert_eq!(body[32..36], [0, 2, 0, 16]);
+            [&body[..32], &[0, 4, 0, 8], &body[36..]].concat()
+        })
+    });
+    let server = Arc::new(Server::with(name, data));
+    for n in [0, 1] {
+        let sound = |mut demuxer: Box<dyn Demuxer>| {
+            demuxer.select(None, Some(info.tracks[n].0));
+            all(&mut *demuxer).into_iter().flat_map(|s| s.data).collect::<Vec<u8>>()
+        };
+        let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        let track = audios(demuxer.info())[n].1;
+        assert_eq!((track.channels, track.bits, track.bitrate), (4, 8, Some(256_000)));
+        let mut expected = sound(play(name));
+        if n == 1 {
+            expected.as_chunks_mut::<2>().0.iter_mut().for_each(|sample| sample.reverse());
+        }
+        expected.iter_mut().for_each(|byte| *byte ^= 0x80);
+        assert!(sound(demuxer) == expected, "{n}");
+    }
+}
+
 #[test]
 fn fragments() {
     for name in ["fmp4-sidx.mp4", "fmp4-mfra.mp4", "fmp4-bare.mp4"] {
