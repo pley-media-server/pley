@@ -128,19 +128,21 @@ impl Queue {
 
     /// Lets go of what lies further behind `position` than a short jump back needs, and of more
     /// where what is behind takes over `most` bytes: up to a keyframe, as nothing plays from
-    /// between two.
-    pub fn tidy(&mut self, position: Ticks, most: usize) {
+    /// between two. Says whether anything went.
+    pub fn tidy(&mut self, position: Ticks, most: usize) -> bool {
+        let mut went = false;
         loop {
             let start = if self.video {
                 self.samples.iter().take(self.gone).skip(1).position(|s| s.keyframe).map(|at| at + 1)
             } else {
                 (self.gone > 1).then_some(1)
             };
-            let Some(next) = start.and_then(|at| Some((at, self.samples.get(at)?.pts))) else { return };
+            let Some(next) = start.and_then(|at| Some((at, self.samples.get(at)?.pts))) else { return went };
             // The player may still be before what it was given last.
             if next.1 > position || next.1 > position - BEHIND && self.bytes_gone <= most {
-                return;
+                return went;
             }
+            went = true;
             for sample in self.samples.drain(..next.0) {
                 self.bytes_gone -= sample.data.len();
             }
