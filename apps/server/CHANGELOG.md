@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Requests, the Movies and Shows filters are set apart from the status
+  filters.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added
