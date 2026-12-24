@@ -513,7 +513,8 @@ impl Mkv {
                 && let Some(holds) = crate::track::audio_duration(track, &data)
             {
                 // A last block said to last less than it holds: the rest is padding.
-                let short = duration.filter(|said| last == 0 && padding == 0 && holds - said > SECOND / 1000);
+                let said = duration.filter(|said| *said > 0 && last == 0 && padding == 0);
+                let short = said.filter(|said| holds - said > SECOND / 1000);
                 if let Some(said) = short {
                     tracks.streams[index].padding = holds - said;
                 }

@@ -289,6 +289,18 @@ fn frames_laced_into_blocks() {
     }
 }
 
+/// A block said to last no time at all is one whose length nobody knew.
+#[test]
+fn a_block_that_lasts_nothing() {
+    let (_, frames) = frames("mkv-sounds.mka", 2, 3);
+    let group = |(n, frame): (usize, &Sample)| {
+        element(0xA0, &[element(0xA1, &block(1, n as i16 * 32, 0, &frame.data)), element(0x9B, &[0])].concat())
+    };
+    let blocks = frames.iter().enumerate().map(group).collect();
+    let samples = all(&mut *file(matroska(&[ac3_entry()], &[(0, blocks)])));
+    assert_eq!(samples.iter().map(|s| (s.duration, s.trim)).collect::<Vec<_>>(), [(Some(320_000), (0, 0)); 3]);
+}
+
 /// What every frame starts with left out of the file, and frames packed with zlib.
 #[test]
 fn frames_made_smaller() {
