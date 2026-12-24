@@ -48,7 +48,7 @@ class SkinTest(unittest.TestCase):
         self.assertEqual(moves(L.HOME_INFO)["onright"], str(L.button_box(L.HOME_WATCHED)))
 
     def test_each_id_once(self):
-        for name in (L.WINDOW, L.SIGNIN_WINDOW):
+        for name in (L.WINDOW, L.SIGNIN_WINDOW, L.STYLE_WINDOW):
             ids = [c.get("id") for c in parse(name).iter("control") if c.get("id")]
             self.assertEqual([i for i, n in collections.Counter(ids).items() if n > 1], [], name)
 
@@ -140,9 +140,39 @@ class SkinTest(unittest.TestCase):
         }
         self.assertEqual(sorted(wanted - ids), [])
 
+    def test_the_subtitle_style_has_what_its_page_fills(self):
+        ids = {int(c.get("id")) for c in parse(L.STYLE_WINDOW).iter("control") if c.get("id")}
+        wanted = {L.STYLE_TITLE, L.STYLE_HINT, L.STYLE_NOTE, L.STYLE_STAGE_ART, L.STYLE_BOX_SHADOW, L.STYLE_BOX, L.STYLE_FILL, L.STYLE_BOLD}
+        wanted |= set(L.STYLE_SHADOW) | set(L.STYLE_OUTLINE)
+        for r, row in enumerate(L.STYLE_ROWS):
+            wanted |= set(L.style_row(r))
+            for i in range(L.STYLE_CHOICES[r]):
+                parts = L.style_chip(r, i)
+                wanted |= set(parts if row == "brightness" else parts[:-2])
+        self.assertEqual(sorted(wanted - ids), [])
+        # The chips' buttons take no Up or Down of their own: the page moves
+        # focus to the chip in use.
+        for c in parse(L.STYLE_WINDOW).iter("control"):
+            if c.get("type") == "button":
+                self.assertIsNone(c.find("onup"))
+                self.assertIsNone(c.find("ondown"))
+
+    def test_a_chips_ring_and_words_show_whole(self):
+        # A grouplist cuts what is outside it; a chip's ring is 12 px out.
+        lists = {L.APPEARANCE_ACCENTS: (L.WINDOW, L.GUTTER, L.APPEARANCE_CHIP)}
+        lists.update({L.style_row(r)[2]: (L.STYLE_WINDOW, L.STYLE_CHIPS_X, L.STYLE_CHIP) for r in range(len(L.STYLE_ROWS))})
+        for id_, (name, left, chip) in lists.items():
+            row = parse(name).find(".//control[@id='%d']" % id_)
+            self.assertEqual((row.findtext("left"), row.findtext("height")), (str(left - 12), str(chip + 24)))
+            for box in row.findall("control"):
+                self.assertEqual((box.findtext("left"), box.findtext("top")), ("12", "12"))
+                # Kodi leaves a button's words its width less the offset at
+                # both sides, unless they have a width of their own.
+                self.assertGreaterEqual(int(box.find("control[@type='button']").findtext("textwidth")), 600)
+
     def test_fonts_are_estuarys_and_pictures_are_there(self):
         media = set(os.listdir(MEDIA))
-        for name in (L.WINDOW, L.SIGNIN_WINDOW, "pley-overlay.xml"):
+        for name in (L.WINDOW, L.SIGNIN_WINDOW, L.STYLE_WINDOW, "pley-overlay.xml"):
             root = parse(name)
             for font in root.iter("font"):
                 self.assertIn(font.text, ESTUARY_FONTS, name)

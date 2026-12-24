@@ -70,7 +70,7 @@
     <string name="settings_subtitle_style_hint">Android’in erişilebilirlik ayarlarında açılan altyazılar, siz bunları değiştirene kadar kendi stillerini korur.</string>
     <string name="settings_subtitle_size">Boyut</string>
     <string name="settings_size_small">Küçük</string>
-    <string name="settings_size_medium">Orta</string>
+    <string name="settings_size_medium">Normal</string>
     <string name="settings_size_large">Büyük</string>
     <string name="settings_size_largest">Çok büyük</string>
     <string name="settings_subtitle_background">Arka plan</string>
@@ -111,4 +111,5 @@
     <string name="diagnostics_show_frame_rate_hint">Bir şey hareket ederken üstte: saniyedeki kare sayısı, en uzun kare ve geciken kareler</string>
     <string name="diagnostics_copy">Kopyala</string>
     <string name="diagnostics_copied">Kopyalandı</string>
+    <string name="settings_subtitle_brightness">Parlaklık</string>
 </resources>

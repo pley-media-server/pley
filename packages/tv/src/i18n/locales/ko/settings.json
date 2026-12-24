@@ -105,14 +105,14 @@
       "small": "작게",
       "normal": "보통",
       "large": "크게",
-      "largest": "가장 크게"
+      "largest": "아주 크게"
     },
     "background": "자막 배경",
     "box": "어두운 상자",
-    "outline": "없음, 외곽선 표시",
+    "outline": "없음",
     "font": "자막 글꼴",
     "fonts": {
-      "default": "기본",
+      "default": "산세리프",
       "serif": "세리프",
       "mono": "고정폭",
       "casual": "캐주얼"
@@ -124,6 +124,7 @@
       "higher": "위",
       "highest": "맨 위"
     },
+    "brightness": "자막 밝기",
     "motion": "동작 줄이기",
     "motionHint": "확대, 슬라이드, 페이드 없이 제자리에서 바뀝니다"
   },

@@ -78,6 +78,7 @@
     "subtitleBackground": "Altyazı arka planı",
     "subtitleFont": "Altyazı yazı tipi",
     "subtitlePosition": "Altyazı konumu",
+    "subtitleBrightness": "Altyazı parlaklığı",
     "reduceMotion": "Hareketi azalt",
     "reduceMotionHint": "Yakınlaştırma, kaydırma ya da solma yok: her şey yerinde değişir",
     "sizes": {
@@ -98,7 +99,7 @@
     },
     "positions": {
       "bottom": "Altta",
-      "raised": "Yükseltilmiş",
+      "raised": "Biraz yukarıda",
       "higher": "Daha yukarıda",
       "highest": "En yukarıda"
     }

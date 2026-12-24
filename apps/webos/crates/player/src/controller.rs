@@ -258,6 +258,9 @@ pub struct PlayerState {
     pub subtitle_offset_ms: i32,
     /// The Sync row shows.
     pub subtitle_sync: bool,
+    /// The subtitles on are text, which the subtitle style draws (pictures keep their own look):
+    /// the Style row shows.
+    pub subtitle_styled: bool,
     /// How fast it plays (1: normal), for this title.
     pub speed: f32,
     /// The speeds offered; empty when only normal.
@@ -272,8 +275,8 @@ pub struct PlayerState {
     /// It moves to a session made ready beside the last one: the ring waits longer (2.5 s).
     pub switching: bool,
     pub search: SubtitleSearch,
-    /// Find subtitles is offered: a server searches for them and adds them
-    /// (none does for a video on a drive).
+    /// Find subtitles is offered: the server playing this searches for them
+    /// and adds them. Not before it has answered, nor for a video on a drive.
     pub can_find_subtitles: bool,
 }
 
@@ -307,6 +310,7 @@ impl Default for PlayerState {
             paused_by_remote: false,
             subtitle_offset_ms: 0,
             subtitle_sync: false,
+            subtitle_styled: false,
             speed: 1.0,
             speeds: Vec::new(),
             stopped_by_server: false,
@@ -680,7 +684,7 @@ impl PlaybackController {
             state: PlayerState {
                 item_id: request.item_id,
                 speeds,
-                can_find_subtitles: !local,
+                can_find_subtitles: false,
                 ..PlayerState::default()
             },
             clock: PlayerClock::default(),
@@ -1411,6 +1415,8 @@ impl PlaybackController {
         self.live = None;
         self.info = Some(info.clone());
         self.original_only = info.original_only;
+        // An older server doesn't say: the search itself does.
+        self.state.can_find_subtitles = !self.local() && info.subtitle_search != Some(false);
         if self.original_only {
             // Whatever was asked for, the original plays: the menu says so,
             // and the quality kept stays for servers that convert.
@@ -3322,6 +3328,7 @@ impl PlaybackController {
             .subtitle
             .as_ref()
             .is_some_and(|s| !is_picture(Some(s)) || (sideload && info.is_none_or(|i| !i.burn_subtitles)));
+        let styled = self.subtitle.as_ref().is_some_and(|s| !is_picture(Some(s)));
         let playing = self.playing_preset();
         // The original, converted here: at the closest quality, which Automatic says it plays.
         let converted = info
@@ -3379,6 +3386,7 @@ impl PlaybackController {
         s.qualities = qualities;
         s.quality = if auto.is_some() { details::automatic(&auto_now) } else { self.quality.label.clone() };
         s.subtitle_sync = syncable;
+        s.subtitle_styled = styled;
         s.subtitle_offset_ms = self.offset;
         self.changed();
     }

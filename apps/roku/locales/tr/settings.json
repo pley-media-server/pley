@@ -97,5 +97,12 @@
         "amber": "Kehribar"
       }
     }
+  },
+  "subtitleStyle": {
+    "system": "Sistem altyazı stili",
+    "size": "Altyazı boyutu",
+    "background": "Altyazı arka planı",
+    "position": "Altyazı konumu",
+    "brightness": "Altyazı parlaklığı"
   }
 }

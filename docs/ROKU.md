@@ -413,10 +413,10 @@ scrubber, the time played and the time left,
 the chapters as gaps in it and "Intro" or "Credits" under the marker
 playing, then a row of buttons: Chapters (for a file with two or more) at
 the left, Previous, Play/Pause and Next in the middle (Previous and Next
-for an episode, a queue or chapters), Subtitles, Audio (where the file has
-tracks), Quality and Info at the right. The focused button fills with the
-accent and says its name, but Previous, Play/Pause and Next, whose icons
-say what they do.
+for an episode, a queue or chapters), Subtitles (where the file has some,
+or the server can find some), Audio (where the file has tracks), Quality
+and Info at the right. The focused button fills with the accent and says
+its name, but Previous, Play/Pause and Next, whose icons say what they do.
 
 - **Showing them:** OK, Up, Left or Right bring them up on the scrubber,
   Down on Play/Pause; the person's pause brings them up too. They hide 5 s
@@ -441,22 +441,67 @@ say what they do.
   (`components/lib/Previews.brs`); with the chapter's name under it. While
   the server is still making them, the time shows alone.
 - **The panels** each button opens slide in at the right, as on Android
-  TV: Subtitles (every track, then Subtitle sync and Find subtitles…),
-  Audio, Quality (each with what it means under it), Chapters and Info
-  (the playback's details). The choice made is checked; choosing closes
-  the panel, and Back does too, the controls coming back on the button.
+  TV: Subtitles (Subtitle sync and Style, then every track, then Find
+  subtitles…), Audio, Quality (each with what it means under it),
+  Chapters and Info (the playback's details). The choice made is checked;
+  choosing closes the panel, and Back does too, the controls coming back
+  on the button.
 - **Waiting** shows a turning ring half a second in, "Reconnecting…" under
   it while the server is out of reach.
 
 ### Audio and subtitles
 
-- Roku shows a subtitle track only with captions on, a Roku-wide setting.
-  When Pley picks a track it turns captions on for that playback and
-  restores them after.
-- Subtitles look as the Roku's caption settings say (Settings →
-  Accessibility → Captions style). The app never sets `captionStyle`,
-  which would change them for the whole Roku.
-- Text subtitles go to the Video node as WebVTT.
+- **Text subtitles** are drawn by the app, as on the other TVs, since the
+  Roku's own captions can't take Pley's style (their size has three steps
+  and their colors are named ones, and they can't be raised), unless the
+  Roku's caption style is on (below). The app reads the server's WebVTT of
+  the track (`GET /api/files/{id}/subtitles/{index}.vtt`) into cues in the
+  API task (`components/lib/SubtitleCues.brs`), and asks for it again
+  every 3 s while the server still reads it out of the file. They show in
+  Roboto bold with a black outline or on a dark box, centered, at the
+  bottom (or at the top for a cue placed there), above the scrubber's
+  times while the controls show and above Up Next's card, and stay while
+  paused. Each change of what shows is timed from the position, which the
+  Video node tells every half second while they show. The Roku's own
+  captions are off meanwhile, and go back as they were after.
+- A track in a script Roboto lacks (Chinese, Japanese, Korean, Arabic,
+  Hebrew, Thai…) goes to the Video node instead: the Roku draws it as its
+  caption settings say (Settings → Accessibility → Captions style), with
+  captions on for that playback and put back after. Lines with music
+  notes, which Roboto lacks too, are drawn in Noto Sans SC.
+- **Style:** the Subtitles panel has Style under Subtitle sync while the
+  subtitles shown are text the app can draw (pictures keep their own look,
+  and Off has none), its value the size ("Normal"). Style shows a preview,
+  "Subtitles will look like this." drawn as the player draws subtitles, at
+  their size on the screen and raised as the position raises them, over
+  the title's picture (an episode's still, a movie's backdrop) or a dark
+  to light gradient; then "Use system style", a switch, and a row for each
+  setting, its value between chevrons: Size (Small, Normal, Large, Huge),
+  Background (None, Dark box), Position (Bottom, Raised, Higher, Highest)
+  and Brightness (100 %, 85 %, 70 %, 55 %). Up and Down
+  go between them, Left and Right step the value and OK steps it on, round
+  from the last to the first. Brightness dims the words only (white times
+  the level, `#D9D9D9` at 85 %), not their outline or box: white subtitles
+  glare on HDR TVs and in dark rooms. Each change is kept at once and
+  shows on the subtitles behind; Back goes to Subtitles, on Style
+  (`components/lib/SubtitleStyle.brs`).
+- **Use system style:** with the switch on, the Video node draws
+  text subtitles as Settings → Accessibility → Captions style on the Roku
+  says, the settings under the switch are hidden, in Settings → Playback
+  too, and the preview says where that style is set, as an app can't draw
+  it. The subtitles showing change hands at once, and Subtitle sync moves
+  them as it moves any track the Roku draws. Until someone chooses, it is
+  on where the Roku's caption style was changed in anything (an
+  `roDeviceInfo.GetCaptionsOption` that isn't "Default") and no Pley style
+  was chosen on this Roku.
+- The style is this Roku's, kept in the registry's `playback` section, the
+  same as Settings → Playback shows. A setting never chosen follows the
+  Roku's caption settings where they name one (Small, Medium or Large
+  text; a background on or off), else Pley's default; a value the app
+  doesn't know reads as the default, a brightness as the nearest level.
+- **No font choice:** the other apps offer the fonts their device has,
+  and a Roku has none for apps beyond its own sans-serif. The app bundles
+  Roboto, and Noto Sans cut to its own words, so subtitles are in Roboto.
 - **Multichannel audio** the Roku doesn't decode is converted by the
   server. The app tells it the most channels each codec decodes
   (`audio_decode_channels`, from `CanDecodeAudio` asked with `ChCnt`), and
@@ -507,12 +552,13 @@ say what they do.
   restarting or out of reach, the network) is asked again 3 s later:
   burning them in would need the same server.
 - **Subtitle sync:** Left and Right move subtitles 0.1 s, up to 10 s either
-  way. The server shifts text cues (`offset_ms`) and the stream reopens
-  where it was; pictures drawn by the app move as the offset changes, and
-  the stream plays on. The offset is kept per file per server (the latest
-  50).
-- **Find subtitles…** searches OpenSubtitles in the profile's subtitle
-  language, or another that Language, above the results, picks
+  way. Text and pictures drawn by the app move as the offset changes, and
+  the stream plays on; for a track the Roku draws, the server shifts its
+  cues (`offset_ms`) and the stream reopens where it was. The offset is
+  kept per file per server (the latest 50).
+- **Find subtitles…**, where the server can look for some (the play
+  answer's `subtitle_search`), searches OpenSubtitles in the profile's
+  subtitle language, or another that Language, above the results, picks
   (`components/lib/SubtitleSearch.brs`). OK on a result adds it on the
   server and shows it.
 - The server picks the audio this Roku plays best in the profile's
@@ -965,8 +1011,11 @@ on a category goes into its rows, Left or Back comes out again.
   libraries, Always start as, and Manage your account on the web, whose
   address (the server's, and `/account`) OK shows with what is managed
   there.
-- **Playback:** Quality, and Play the next episode by itself (a switch;
-  Up Next counts down only while it is on).
+- **Playback:** Quality, Play the next episode by itself (a switch;
+  Up Next counts down only while it is on), System subtitle style (a
+  switch) and, while it is off, Subtitle size, Subtitle background,
+  Subtitle position and Subtitle brightness, as the player's Style view
+  has them.
 - **Appearance:** Theme and Accent, each naming the one in use; OK on
   either opens the Appearance page on it ([Appearance](#appearance)).
 - **Server:** the server's name and address, and Switch server.
@@ -977,15 +1026,16 @@ on a category goes into its rows, Left or Back comes out again.
   the notices of what the package bundles), and TMDB's notice.
 - **Sign out:** OK asks first.
 
-Android TV's Audio and Subtitles & display are the Roku's own settings,
-so the Roku has no such categories. Rows are as the Android TV app's: an
-icon, the label and the current value under it, a chevron on a row that
-opens something, the accent filling the focused one, its corners
-slightly round; the category whose rows have the focus keeps a muted
-fill, as it does while the rail is open over Settings. A row's choices
-open in a side panel at the right, the current one checked. Each
-category's rows are a list of their own, filled when what they show
-changes, so moving between categories only shows another list.
+Android TV's Audio is the Roku's own settings, and the few rows of its
+Subtitles & display that apply are in Playback, so the Roku has no such
+categories. Rows are as the Android TV app's: an icon, the label and the
+current value under it, a chevron on a row that opens something, the
+accent filling the focused one, its corners slightly round; the category
+whose rows have the focus keeps a muted fill, as it does while the rail
+is open over Settings. A row's choices open in a side panel at the
+right, the current one checked. Each category's rows are a list of their
+own, filled when what they show changes, so moving between categories
+only shows another list.
 
 Always start as, for a household of several profiles, names the profile
 the app starts as, or Profile used last. As on the other TVs, the app
@@ -1244,9 +1294,10 @@ Rules the code keeps:
   server's `/link` page shows it.
 - The event stream (`GET /api/events`) works with `http://` servers only:
   Roku's sockets have no TLS.
-- Settings and views are kept in registry sections: `playback`,
-  `subtitleSync`, `libraryViews`, `liveViews`, `household`, `startAs`,
-  `requests`, `searches`, `language`, `appearance`, `dates`.
+- Settings and views are kept in registry sections: `playback` (the
+  quality, Up Next, the subtitles' style and whose it is), `subtitleSync`,
+  `libraryViews`, `liveViews`, `household`, `startAs`, `requests`,
+  `searches`, `language`, `appearance`, `dates`.
 - **Colors** are the theme's, never written into a screen as such
   (`components/shared/Paint.brs`). The markup is written in Midnight's
   colors, which stand for their tokens: a screen made in another theme is
@@ -1461,9 +1512,11 @@ Roku OS 15 (`minFirmwareVersion`).
   stopped from another device stops at its next report (within 10 s while
   playing, 30 s while paused), a channel when its stream breaks off.
 - Audio other than the file's default isn't played as it is.
-- Text subtitles stay where the Roku draws them, under the player's
-  controls while those show: moving them would change the caption style of
-  the whole Roku. Picture subtitles, which Pley draws, go while paused.
+- Text subtitles the app draws show their cues' words without the
+  markup's italics and colors, as Roboto bold, and a cue's place other than
+  the top or the bottom isn't followed. Those in a script Roboto lacks are
+  the Roku's to draw, without Pley's style. Picture subtitles, which Pley
+  draws, go while paused.
 - Live TV has no channel numbers to type: Roku remotes have no number keys.
 - Live TV never plays as the provider sends it (Direct play): the Roku
   plays the server's HLS stream, not MPEG-TS.

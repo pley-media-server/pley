@@ -107,7 +107,7 @@
       "subtitles": "Altyazılar",
       "find": "Altyazı bul",
       "upload": "Altyazı dosyası ekle",
-      "style": "Altyazı stili",
+      "style": "Stil",
       "speed": "Hız",
       "details": "Oynatma ayrıntıları"
     },
@@ -132,7 +132,9 @@
       "size": "Boyut",
       "background": "Arka plan",
       "font": "Yazı tipi",
-      "position": "Konum"
+      "position": "Konum",
+      "brightness": "Parlaklık",
+      "sample": "Altyazılar böyle görünecek."
     },
     "sizes": {
       "small": "Küçük",
@@ -145,7 +147,7 @@
       "box": "Koyu kutu"
     },
     "fonts": {
-      "sans": "Varsayılan",
+      "sans": "Serifsiz",
       "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"

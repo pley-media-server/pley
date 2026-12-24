@@ -5,7 +5,8 @@
      Profile has who is signed in on top, then switch profile, the
      profile's audio and subtitle defaults, the language, the watch
      history, sort the libraries, the profile to always start as and where
-     the account is managed; Playback this Roku's quality and next episode;
+     the account is managed; Playback this Roku's quality, next episode and
+     the subtitles' size, background, position and brightness;
      Appearance the theme and the accent, each opening their page; Server the
      server and switch server; Diagnostics the page and this Roku; About the
      version, the open-source licenses and TMDB's notice. A row's choices
@@ -30,6 +31,7 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Nodes.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Format.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/SubtitleSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleStyle.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Tracks.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/AutoQuality.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Player.brs" />

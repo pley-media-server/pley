@@ -209,6 +209,10 @@
       "color": "Renk",
       "colorNamed": "Renk: {{color}}"
     },
+    "subtitleStyle": {
+      "title": "Altyazı stili",
+      "hint": "Bu cihazdaki oynatıcıda metin altyazılarının görünümü; her profil için geçerlidir."
+    },
     "theme": {
       "title": "Tema",
       "hint": "Pley’in bu cihazda sizin için görünümü. Her profil kendi temasını saklar.",

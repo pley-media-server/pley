@@ -1,3 +1,4 @@
+import { useComputed } from "@preact/signals";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { formatClock, formatTimeOfDay } from "../../format/format";
 import { storedMemory } from "../../player/autoquality";
@@ -19,7 +20,7 @@ import { F, G } from "../kit/focusable";
 import { Icon, type IconName } from "../kit/icons";
 import { Toast } from "../kit/toast";
 import { sentence, useApp } from "../screens/common";
-import { chapterName, CompactReadout, PlayerPanels, type PlayerPanel } from "./panels";
+import { chapterName, CompactReadout, PlayerPanels, subtitlesOffered, type PlayerPanel } from "./panels";
 import { PictureSubtitles, TextSubtitles } from "./subtitles";
 
 /** Controls hide this long after the last key while a video plays. */
@@ -123,8 +124,8 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
   const s = c.state.value;
   // The clock ticks twice a second: what follows it (the times, the scrubber) reads it itself, so the rest isn't drawn again.
   const clockNow = () => c.clock.peek();
-  const shown = c.subs.value;
-  const settings = app.settings.value;
+  // Only the setting this screen draws by: the subtitles' look changes (each step in the Style panel) redraw them alone.
+  const playbackDetails = useComputed(() => app.settings.value.playbackDetails).value;
   const [controls, setControls] = useState(false);
   const [panel, setPanel] = useState<PlayerPanel | null>(null);
   const [toast, setToast] = useState<{ text: string; ms: number; n: number; error: boolean } | null>(null);
@@ -232,9 +233,11 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
     return () => clearInterval(t);
   }, [controls, panel, playing, seeker.target, s.pausedByRemote]);
 
-  const focusFid = (fid: string) =>
+  /** Focuses `fid` once it is drawn, or `instead` when it isn't there. */
+  const focusFid = (fid: string, instead?: string) =>
     setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`.player [data-fid="${fid}"]`);
+      const find = (id: string) => document.querySelector<HTMLElement>(`.player [data-fid="${id}"]`);
+      const el = find(fid) ?? (instead ? find(instead) : null);
       if (el) ui.focus.focus(el);
     }, 0);
   const show = (focus: string) => {
@@ -253,8 +256,12 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
   const skipShown = skipFree && skipShows(!!s.skipLabel, s.skipAlone, controls);
   const skipAlone = skipFree && skipShows(!!s.skipLabel, s.skipAlone, false);
 
+  // Without subtitles too, where the server can search for some.
+  const subtitlesShown = s.itemId > 0 && subtitlesOffered(s);
+
   // A new Skip takes focus while nothing else is up; the hidden-controls focus holder otherwise, as Skip goes after its 8 s.
-  // With the controls up, Skip going while it has focus (pressed, its marker over) leaves it to the scrubber.
+  // With the controls up, a button that goes while it has focus leaves it to the scrubber: Skip (pressed, its marker over),
+  // Subtitles (nothing left to choose there).
   useEffect(() => {
     if (panel || s.upNext || error) return;
     if (controls) {
@@ -264,7 +271,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
     }
     if (skipShown) focusFid("skip");
     else focusFid("video");
-  }, [skipShown, controls, !!panel, !!s.upNext, !!error]);
+  }, [skipShown, subtitlesShown, controls, !!panel, !!s.upNext, !!error]);
   useEffect(() => {
     if (s.upNext) focusFid("playnow");
   }, [s.upNext?.itemId]);
@@ -475,16 +482,28 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
   const skipAloneRef = useRef(skipAlone);
   skipAloneRef.current = skipAlone;
 
-  const openPanel = (which: PlayerPanel) => setPanel(which);
+  // The panel before this one, while one opens another (Subtitles' Style, and back): where focus goes back to.
+  const panelFrom = useRef<PlayerPanel | null>(null);
+  const openPanel = (which: PlayerPanel) => {
+    panelFrom.current = panel;
+    setPanel(which);
+  };
   const closePanel = () => {
     const opener = panel;
+    panelFrom.current = null;
     setPanel(null);
-    if (opener) focusFid(opener === "find" ? "subtitles" : opener);
+    // Subtitles' button can have gone meanwhile: a search told the server can't, on a title without any.
+    if (opener) focusFid(opener === "find" || opener === "style" ? "subtitles" : opener, "scrubber");
   };
+
+  // Its panel closes with it: nothing would be left there to choose.
+  useEffect(() => {
+    if (panel === "subtitles" && !subtitlesShown) closePanel();
+  }, [panel, subtitlesShown]);
 
   const target = seeker.target;
   const engineStats = () => c.engine?.stats() ?? null;
-  const readoutShown = settings.playbackDetails && !controls && !panel && !s.upNext && !error;
+  const readoutShown = playbackDetails && !controls && !panel && !s.upNext && !error;
   return (
     <div class="player">
       <div
@@ -495,8 +514,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
       />
       {/* Under the subtitles, so they stay clear over it. */}
       <div class={`player-scrim${controls ? " in" : ""}`} />
-      {shown.picture && <PictureSubtitles frame={shown.picture} />}
-      {shown.cues.length > 0 && <TextSubtitles cues={shown.cues} size={settings.subtitleSize} box={settings.subtitleBox} font={settings.subtitleFont} position={settings.subtitlePosition} lifted={controls} />}
+      <PlayerSubtitles controller={c} lifted={controls} />
       <F class="video-holder" fid="video" disabled={controls} label={t("player.controls.video")} />
       <div class={`player-controls${controls ? " in" : ""}`} aria-hidden={!controls}>
         <div class="player-top">
@@ -532,8 +550,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
             {hasPrevNext && <PlayerButton fid="next" icon="skip-forward" iconSize={24} label={t("player.controls.next")} bare onSelect={() => media("next")} />}
           </div>
           <div class="row-right">
-            {/* Without subtitles too: Find subtitles… is there. */}
-            {s.itemId > 0 && <PlayerButton fid="subtitles" icon="captions" label={t("player.controls.subtitles")} onSelect={() => openPanel("subtitles")} />}
+            {subtitlesShown && <PlayerButton fid="subtitles" icon="captions" label={t("player.controls.subtitles")} onSelect={() => openPanel("subtitles")} />}
             {s.audio.length > 1 && <PlayerButton fid="audio" icon="audio-lines" label={t("player.controls.audio")} onSelect={() => openPanel("audio")} />}
             {s.qualities.length > 0 && <PlayerButton fid="quality" icon="gauge" label={t("player.controls.quality")} onSelect={() => openPanel("quality")} />}
             <PlayerButton fid="info" icon="info" label={t("player.controls.info")} onSelect={() => openPanel("info")} />
@@ -568,6 +585,7 @@ export function PlayerView(p: { controller: PlaybackController; host: { current:
       {panel && (
         <PlayerPanels
           panel={panel}
+          from={panelFrom.current}
           state={s}
           controller={c}
           positionMs={clockNow().positionMs}
@@ -824,4 +842,30 @@ function PlayNowButton(p: { left: number | null; reduced: boolean; onPlay: () =>
 function playNowLabel(left: number | null, reduced: boolean): string {
   if (left === null) return t("player.upNext.playNow");
   return t(reduced ? "player.upNext.nextIn" : "player.upNext.playNowIn", { seconds: left });
+}
+
+/**
+ * What the controller shows of the subtitles, in the look Settings and the
+ * Style panel keep: drawn on their own, so a new line or a changed look
+ * redraws only them.
+ */
+function PlayerSubtitles(p: { controller: PlaybackController; lifted: boolean }) {
+  const settings = useApp().settings.value;
+  const shown = p.controller.subs.value;
+  return (
+    <>
+      {shown.picture && <PictureSubtitles frame={shown.picture} />}
+      {shown.cues.length > 0 && (
+        <TextSubtitles
+          cues={shown.cues}
+          size={settings.subtitleSize}
+          box={settings.subtitleBox}
+          font={settings.subtitleFont}
+          position={settings.subtitlePosition}
+          brightness={settings.subtitleBrightness}
+          lifted={p.lifted}
+        />
+      )}
+    </>
+  );
 }

@@ -150,4 +150,5 @@
     <string name="tv_diagnostics_probing">Checking what this TV plays…</string>
     <string name="tv_diagnostics_probe_failed">The check of this TV failed.</string>
     <string name="tv_diagnostics_probe_again">Check again</string>
+    <string name="tv_settings_subtitle_brightness">Subtitle brightness</string>
 </resources>

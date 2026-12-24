@@ -548,6 +548,15 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
         { id: "opensubtitles:2", provider: "opensubtitles", language: "en", name: "Heat.1995.WEB", format: "srt", hearing_impaired: true, forced: false, downloads: 12, matched: "title" },
       ] });
     }
+    // A text subtitle track as WebVTT, which the player draws itself: a
+    // line from the start to past any title's end, the first a cue placed
+    // at the top. Asked for with the token, like the rest of the API.
+    if ((match = path.match(/^\/api\/files\/(\d+)\/subtitles\/(\d+)\.vtt$/)) && req.method === "GET") {
+      if (!req.headers.authorization) problems.push(`${path} without the token`);
+      fixture.subtitleTracks.push(path);
+      res.writeHead(200, { "Content-Type": "text/vtt; charset=utf-8" });
+      return res.end(["WEBVTT", "", "00:00:00.000 --> 00:00:02.000 line:0", "[Fixture]", "", "00:00:00.000 --> 10:00:00.000", "We should have left an hour ago.", "<i>Then why are we still here?</i>", ""].join("\n"));
+    }
     if ((match = path.match(/^\/api\/items\/(\d+)\/subtitles$/)) && req.method === "POST") {
       const asked = JSON.parse(body);
       fixture.subtitlesAdded.push({ item: Number(match[1]), ...asked });
@@ -817,7 +826,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
         hls: burn !== null, file_id: fileId,
         duration_ms: item?.duration_ms ?? 0, audio_index: 1, subtitle_index: burn, burn_subtitles: burn !== null, audio_converted: false,
         subtitles: [{ index: 3, codec: "subrip", language: "eng", title: "English", default: false, forced: false, external: false, text_based: true, url: `/api/files/${fileId}/subtitles/3.vtt` }],
-        reasons: [], reason: null, auto_quality: null,
+        reasons: [], reason: null, auto_quality: null, subtitle_search: fixture.subtitleSearch,
       });
     }
     // What the server knows of this Roku's network: a speed test asked for
@@ -1026,7 +1035,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
 
   const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
     household: [{ id: 1, name: "Anna", avatar_url: null, avatar_color: "#38bdf8", current: true, needs: "none" }, { id: 2, name: "Ben", avatar_url: null, avatar_color: "#f472b6", current: false, needs: "none" }],
-    switched: [], subtitlesAdded: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
+    switched: [], subtitlesAdded: [], subtitleSearch: true, subtitleTracks: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
     liveChannels: true, liveAlone: false, liveRecorded: true, liveDeleted: null, recordingLists: 0, liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };
   // The channels, each with what's on now and next, by the half hour.
   function liveProgram(channelId, start) {

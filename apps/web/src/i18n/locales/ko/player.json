@@ -107,7 +107,7 @@
       "subtitles": "자막",
       "find": "자막 찾기",
       "upload": "자막 파일 추가",
-      "style": "자막 스타일",
+      "style": "스타일",
       "speed": "속도",
       "details": "재생 정보"
     },
@@ -132,7 +132,9 @@
       "size": "크기",
       "background": "배경",
       "font": "글꼴",
-      "position": "위치"
+      "position": "위치",
+      "brightness": "밝기",
+      "sample": "자막이 이렇게 표시됩니다."
     },
     "sizes": {
       "small": "작게",
@@ -145,7 +147,7 @@
       "box": "어두운 상자"
     },
     "fonts": {
-      "sans": "기본",
+      "sans": "산세리프",
       "serif": "세리프",
       "mono": "고정폭",
       "casual": "캐주얼"

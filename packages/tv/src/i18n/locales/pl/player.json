@@ -63,7 +63,6 @@
     "off": "Wyłączone",
     "added": "Dodane",
     "find": "Znajdź napisy…",
-    "searchNotSetUp": "Wyszukiwanie napisów nie jest skonfigurowane",
     "sync": "Synchronizacja",
     "syncAt": "Synchronizacja {{offset}}",
     "okResets": "OK resetuje"
@@ -174,8 +173,15 @@
     "firstFrame": "Pierwsza klatka"
   },
   "subtitleStyle": {
+    "title": "Styl",
+    "size": "Rozmiar",
+    "background": "Tło",
+    "font": "Czcionka",
+    "position": "Położenie",
+    "brightness": "Jasność",
+    "sample": "Tak będą wyglądać napisy.",
     "fonts": {
-      "default": "Domyślna",
+      "default": "Bezszeryfowa",
       "serif": "Szeryfowa",
       "mono": "O stałej szerokości",
       "casual": "Swobodna"

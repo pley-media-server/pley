@@ -503,6 +503,27 @@ TEXT = {
     "recordings_didnt_load": 30895,
     # What holds a connection of Live TV's (livetv.who).
     "connection_recording": 30896,
+    # Subtitle style (subtitlestyle.py).
+    "subtitle_style": 30897,
+    "size": 30898,
+    "background": 30899,
+    "position": 30900,
+    "brightness": 30901,
+    "size_small": 30902,
+    "size_normal": 30903,
+    "size_large": 30904,
+    "size_huge": 30905,
+    "background_none": 30906,
+    "background_box": 30907,
+    "position_bottom": 30908,
+    "position_raised": 30909,
+    "position_higher": 30910,
+    "position_highest": 30911,
+    "percent": 30912,
+    "subtitle_sample": 30913,
+    "style_hint": 30914,
+    "style_note": 30915,
+    "style_about": 30916,
 }
 
 # Words that count, by name: their first id, the form "one", then "few",

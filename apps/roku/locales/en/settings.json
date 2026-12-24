@@ -97,5 +97,12 @@
         "amber": "Amber"
       }
     }
+  },
+  "subtitleStyle": {
+    "system": "System subtitle style",
+    "size": "Subtitle size",
+    "background": "Subtitle background",
+    "position": "Subtitle position",
+    "brightness": "Subtitle brightness"
   }
 }

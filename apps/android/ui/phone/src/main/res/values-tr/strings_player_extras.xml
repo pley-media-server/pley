@@ -12,4 +12,8 @@
     <string name="player_searching">Aranıyor…</string>
     <string name="player_adding">Ekleniyor…</string>
     <string name="player_stopped_title">Oynatma durduruldu</string>
+    <string name="player_style">Stil</string>
+    <string name="player_style_brightness">Parlaklık</string>
+    <string name="player_style_sample">Altyazılar böyle görünecek.</string>
+    <string name="player_sheet_back_subtitles">Altyazılara dön</string>
 </resources>

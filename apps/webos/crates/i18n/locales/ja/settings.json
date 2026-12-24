@@ -78,6 +78,7 @@
     "subtitleBackground": "字幕の背景",
     "subtitleFont": "字幕のフォント",
     "subtitlePosition": "字幕の位置",
+    "subtitleBrightness": "字幕の明るさ",
     "reduceMotion": "動きを減らす",
     "reduceMotionHint": "ズーム、スライド、フェードなし。その場で切り替わります",
     "sizes": {

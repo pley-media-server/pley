@@ -97,5 +97,12 @@
         "amber": "Ambre"
       }
     }
+  },
+  "subtitleStyle": {
+    "system": "Style système des sous-titres",
+    "size": "Taille des sous-titres",
+    "background": "Fond des sous-titres",
+    "position": "Position des sous-titres",
+    "brightness": "Luminosité des sous-titres"
   }
 }

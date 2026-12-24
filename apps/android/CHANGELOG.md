@@ -8,6 +8,21 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitle brightness, in Settings and in the player: 100, 85, 70 or 55 %,
+  softer on HDR screens and in a dark room.
+
+### Changed
+
+- Subtitle style moved to Style, under Sync in the player's subtitle menu.
+  It opens with a live preview of the subtitles over the scene playing, at
+  their real size and height, and every change is saved for every video.
+- When the server has no subtitle search set up, the player's subtitle menu
+  leaves out "Find subtitles…".
+- On phones, choices side by side, such as a library's order and card size,
+  have a lighter edge, and long ones are no longer cut off.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

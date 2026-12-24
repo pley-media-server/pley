@@ -8,6 +8,24 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The player's Subtitles panel has a Style row under Sync: it opens a live
+  preview of the subtitles over the title's backdrop, with their size,
+  background, font, position and a new brightness, which dims the text
+  for HDR TVs and dark rooms. Settings has Subtitle brightness too.
+
+### Changed
+
+- When the server has no subtitle search set up, the Subtitles panel
+  leaves out "Find subtitles…".
+
+### Fixed
+
+- A click of the Magic Remote on one of Sync's arrows moves the subtitles
+  that way instead of resetting them.
+- The player offers only the subtitle fonts the TV has, as Settings does.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added

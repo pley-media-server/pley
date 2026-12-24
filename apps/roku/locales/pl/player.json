@@ -221,5 +221,32 @@
     "chapter": "Rozdział {{number}}",
     "chapterNamed": "Rozdział {{number}} · {{name}}",
     "chapterWord": "Rozdział"
+  },
+  "style": {
+    "title": "Styl",
+    "size": "Rozmiar",
+    "background": "Tło",
+    "position": "Położenie",
+    "brightness": "Jasność",
+    "sample": "Tak będą wyglądać napisy.",
+    "system": "Użyj stylu systemu",
+    "systemHint": "Roku wyświetla napisy zgodnie z tym, co wybrano w jego Ustawieniach → Dostępność → Styl napisów.",
+    "systemValue": "Systemowy",
+    "sizes": {
+      "small": "Mały",
+      "normal": "Normalny",
+      "large": "Duży",
+      "largest": "Bardzo duży"
+    },
+    "backgrounds": {
+      "none": "Brak",
+      "box": "Ciemne pole"
+    },
+    "positions": {
+      "bottom": "Na dole",
+      "raised": "Nieco wyżej",
+      "higher": "Wyżej",
+      "highest": "Najwyżej"
+    }
   }
 }

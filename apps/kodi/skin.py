@@ -12,7 +12,8 @@ screen to another moves no window, and the rail and backdrop stay put.
 Kodi reads nothing of a window but its XML, so the many rows, tiles and
 buttons that repeat are written here from one description of each. Its
 colors are the theme's (layout.color): the sign-in window, which shows
-outside a profile, is written in Midnight's.
+outside a profile, is written in Midnight's. Subtitle style
+(pley-style.xml) is a dialog of its own, over whatever is on screen.
 """
 
 from __future__ import annotations
@@ -153,8 +154,9 @@ def nav(onup=None, ondown=None, onleft=None, onright=None) -> dict:
     return {"onup": onup, "ondown": ondown, "onleft": onleft, "onright": onright}
 
 
-def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_LABEL, color=L.FG, focused=L.ON_ACCENT, offset=40, align="center", visible=None, animations=(), border=14, auto=None, navigation=None, enable=None, nofocus_color=None):
-    """A button. `auto`: (min, max) to size it to its label."""
+def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_LABEL, color=L.FG, focused=L.ON_ACCENT, offset=40, align="center", visible=None, animations=(), border=14, auto=None, navigation=None, enable=None, nofocus_color=None, words=None):
+    """A button. `auto`: (min, max) to size it to its label. `words`: how
+    wide its label may be, where `offset` at both its sides leaves less."""
     c = control(
         "button",
         id_,
@@ -173,6 +175,7 @@ def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_L
         align=align,
         aligny="center",
         textoffsetx=offset,
+        textwidth=words,
         label=text,
         enable=enable,
         **(navigation or {}),
@@ -1480,6 +1483,20 @@ def theme_preview(w: int, h: int) -> list:
     return out
 
 
+# A chip's focus ring is drawn this far out from it.
+CHIP_RING = 12
+# As wide as a chip's words may get: the window sizes the chip to them.
+CHIP_WORDS = 600
+
+
+def chip_row(id_, left, top, width, height, children, navigation=None) -> ET.Element:
+    """Chips 20 apart in a row that starts at `left`. A grouplist cuts what
+    is outside it, so it reaches past them by their ring all round, and each
+    chip (a group at CHIP_RING, CHIP_RING) sits that far into its place."""
+    ring = CHIP_RING
+    return grouplist(id_, left - ring, top - ring, width + 2 * ring, height + 2 * ring, children, gap=20 - ring, navigation=navigation)
+
+
 def appearance() -> ET.Element:
     """Appearance (TvAppearanceScreen): the themes as cards, five to a row,
     each its preview, name and caption, the one in use outlined in the
@@ -1534,15 +1551,15 @@ def appearance() -> ET.Element:
         focused = "Control.HasFocus(%d)" % name
         return group(
             box,
-            None,
-            0,
+            CHIP_RING,
+            CHIP_RING,
             200,
             h,
             [
                 image(0, 0, 200, h, "capsule.png", id_=fill, color=L.ACCENT, border="38,0,38,0"),
                 image(0, 0, 200, h, "capsule-edge.png", id_=edge_, color=L.BORDER, border="38,0,38,0", visible="!" + focused),
-                button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=76, align="left", navigation=nav(onup=str(list_id), onleft=None)),
-                image(-12, -12, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
+                button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=76, align="left", navigation=nav(onup=str(list_id), onleft=None), words=CHIP_WORDS),
+                image(-CHIP_RING, -CHIP_RING, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
                 image(20, 18, 40, 40, "circle.png", id_=swatch),
                 image(20, 18, 40, 40, "edge-circle.png", id_=swatch_edge, color=L.FG_20),
                 image(20, 18, 40, 40, "edge-circle.png", id_=check_ring),
@@ -1550,14 +1567,13 @@ def appearance() -> ET.Element:
             ],
         )
 
-    accents = grouplist(
+    accents = chip_row(
         L.APPEARANCE_ACCENTS,
         L.GUTTER,
         L.APPEARANCE_ACCENTS_TOP,
         L.WIDTH - L.GUTTER - L.SAFE_X,
         L.APPEARANCE_CHIP,
         [chip(i) for i in range(L.APPEARANCE_CHIPS)],
-        gap=20,
         navigation=nav(onup=str(list_id), onleft=str(L.RAIL)),
     )
 
@@ -1580,6 +1596,98 @@ def appearance() -> ET.Element:
         + [accents],
         visible=is_("pley.screen", "appearance"),
     )
+
+
+def subtitle_style() -> ET.Element:
+    """Subtitle style (subtitlestyle.py): the stage, the foot of a picture,
+    where the sample line is drawn as Kodi draws subtitles, at their size
+    and height: over a video, the video itself; else a dusk, dark above and
+    light below, under the playing title's backdrop where there is one;
+    then the title, its hint, a row of chips per setting, as Appearance's
+    accents are (the one in use filled, focus the ring; Brightness's with a
+    swatch of the words' gray), and the note at the foot. The dialog fills
+    the words, sizes the chips to them, draws the line and moves focus
+    between the rows."""
+    stage = L.STYLE_STAGE
+    over_video = "Window.IsVisible(fullscreenvideo)"
+
+    def chip(row: int, i: int) -> ET.Element:
+        box, name, fill, edge_, ring, swatch, swatch_edge = L.style_chip(row, i)
+        h = L.STYLE_CHIP
+        focused = "Control.HasFocus(%d)" % name
+        swatched = L.STYLE_ROWS[row] == "brightness"
+        parts = [
+            image(0, 0, 200, h, "capsule.png", id_=fill, color=L.ACCENT, border="38,0,38,0"),
+            image(0, 0, 200, h, "capsule-edge.png", id_=edge_, color=L.BORDER, border="38,0,38,0", visible="!" + focused),
+            # Up and Down are the dialog's: they land on the chip in use.
+            button(name, 0, 0, 200, h, None, None, "", font=L.FONT_BODY_LARGE, offset=L.style_words_x(swatched), align="left", words=CHIP_WORDS),
+            image(-CHIP_RING, -CHIP_RING, 224, h + 24, "capsule-ring.png", id_=ring, color=L.ACCENT_BRIGHT, border="50,0,50,0", visible=focused),
+        ]
+        if swatched:
+            parts += [
+                image(20, 18, 40, 40, "circle.png", id_=swatch),
+                image(20, 18, 40, 40, "edge-circle.png", id_=swatch_edge, color=L.FG_20),
+            ]
+        return group(box, CHIP_RING, CHIP_RING, 200, h, parts)
+
+    def row(r: int) -> ET.Element:
+        box, name, chips = L.style_row(r)
+        top = L.STYLE_ROWS_TOP + r * L.STYLE_ROW_PITCH
+        return group(
+            box,
+            0,
+            top,
+            L.WIDTH,
+            L.STYLE_CHIP,
+            [
+                label(L.GUTTER, 0, L.STYLE_CHIPS_X - L.GUTTER - 24, L.STYLE_CHIP, L.FONT_BODY_LARGE, L.FG, id_=name),
+                chip_row(chips, L.STYLE_CHIPS_X, 0, L.WIDTH - L.STYLE_CHIPS_X - L.SAFE_X, L.STYLE_CHIP, [chip(r, i) for i in range(L.STYLE_CHOICES[r])]),
+            ],
+        )
+
+    # The sample line, which the dialog places and tints.
+    def words(id_: int) -> ET.Element:
+        return image(0, 0, 0, 0, "$INFO[Window(Home).Property(%s)]" % L.STYLE_PICTURE, id_=id_)
+
+    line = [image(0, 0, 0, 0, "pley-white.png", id_=id_) for id_ in (L.STYLE_BOX_SHADOW, L.STYLE_BOX)]
+    line += [words(id_) for id_ in L.STYLE_SHADOW + L.STYLE_OUTLINE + (L.STYLE_FILL, L.STYLE_BOLD)]
+
+    w = el("window")
+    w.append(el("defaultcontrol", L.style_chip(0, 0)[1], always="false"))
+    controls = el("controls")
+    for c in [
+        image(0, stage, L.WIDTH, L.HEIGHT - stage, "pley-white.png", color=L.BG),
+        group(
+            None,
+            0,
+            0,
+            L.WIDTH,
+            stage,
+            [
+                group(
+                    None,
+                    0,
+                    0,
+                    L.WIDTH,
+                    stage,
+                    [
+                        image(0, 0, L.WIDTH, stage, "stage.png"),
+                        image(0, 0, L.WIDTH, stage, "$INFO[Player.Art(fanart)]", id_=L.STYLE_STAGE_ART, aspect=el("aspectratio", "scale", aligny="bottom")),
+                    ],
+                    visible="!" + over_video,
+                ),
+            ]
+            + line
+            + [image(0, stage - 2, L.WIDTH, 2, "pley-white.png", color=L.BORDER)],
+        ),
+        label(L.GUTTER, L.STYLE_TITLE_TOP, L.WIDTH - L.GUTTER - L.SAFE_X, 68, L.FONT_PAGE, L.FG, id_=L.STYLE_TITLE),
+        label(L.GUTTER, L.STYLE_HINT_TOP, L.WIDTH - L.GUTTER - L.SAFE_X, 40, L.FONT_BODY, L.MUTED, id_=L.STYLE_HINT),
+    ] + [row(r) for r in range(len(L.STYLE_ROWS))] + [
+        label(L.GUTTER, L.HEIGHT - L.SAFE_Y - 40, L.WIDTH - L.GUTTER - L.SAFE_X, 40, L.FONT_BODY, L.SUBTLE, id_=L.STYLE_NOTE),
+    ]:
+        controls.append(c)
+    w.append(controls)
+    return w
 
 
 def notice() -> ET.Element:
@@ -1768,6 +1876,7 @@ def windows() -> dict:
         THEMES_COPY: themes_json(),
         OUT: render(window()),
         os.path.join(SKIN, L.SIGNIN_WINDOW): render(in_midnight(signin())),
+        os.path.join(SKIN, L.STYLE_WINDOW): render(subtitle_style()),
     }
 
 

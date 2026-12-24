@@ -207,6 +207,10 @@
       "color": "顏色",
       "colorNamed": "顏色 {{color}}"
     },
+    "subtitleStyle": {
+      "title": "字幕樣式",
+      "hint": "此裝置上播放器中文字字幕的外觀，所有設定檔通用。"
+    },
     "theme": {
       "title": "主題",
       "hint": "你在此裝置上看到的 Pley 外觀。每個設定檔各自儲存。",

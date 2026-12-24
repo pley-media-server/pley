@@ -9,6 +9,25 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- In the web player, Subtitles has a Style row under Timing. It opens a
+  view with a preview line drawn as the subtitles are, at their size, and
+  the choices side by side: size, background, font, position and the new
+  Brightness, which dims the text to 85, 70 or 55 % for HDR screens and
+  dark rooms. Account → Appearance has the same choices.
+
+### Changed
+
+- When subtitle search isn't set up, the apps leave out "Find subtitles…";
+  in the web player, administrators still see it, saying so.
+
+### Fixed
+
+- In the web player, the dark box behind subtitles follows each line, and
+  subtitles stay as bright as chosen while the controls show. On a phone
+  held upright they no longer break words in two.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

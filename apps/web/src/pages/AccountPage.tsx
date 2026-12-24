@@ -46,6 +46,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { useDocumentTitle } from "@/lib/hooks";
 import { passwordProblem } from "@/lib/passwords";
 import { LanguageCard } from "./LanguageCard";
+import { SubtitleStyleCard } from "./SubtitleStyleCard";
 import { ThemeCard } from "./ThemeCard";
 import { CompatibilityTokensCard } from "./CompatibilityTokensCard";
 import { TwoStepCard } from "./TwoStepCard";
@@ -666,10 +667,20 @@ function LanguageSection() {
   );
 }
 
+/** How Pley looks on this device: its theme, and the subtitles' style. */
+function AppearanceSection() {
+  return (
+    <>
+      <ThemeCard />
+      <SubtitleStyleCard />
+    </>
+  );
+}
+
 /** Account's sections, in its sidebar's order (`account.nav.<path>`); the first is where Account opens. */
 export const ACCOUNT_SECTIONS = [
   { path: "profile", icon: UserRound, element: <ProfileSection /> },
-  { path: "appearance", icon: Palette, element: <ThemeCard /> },
+  { path: "appearance", icon: Palette, element: <AppearanceSection /> },
   { path: "language", icon: Languages, element: <LanguageSection /> },
   { path: "history", icon: History, element: <HistoryCard /> },
 ] as const;

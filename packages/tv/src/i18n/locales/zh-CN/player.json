@@ -63,7 +63,6 @@
     "off": "关闭",
     "added": "已添加",
     "find": "查找字幕…",
-    "searchNotSetUp": "尚未设置字幕搜索",
     "sync": "同步",
     "syncAt": "同步 {{offset}}",
     "okResets": "按“确定”重置"
@@ -171,8 +170,15 @@
     "firstFrame": "首帧"
   },
   "subtitleStyle": {
+    "title": "样式",
+    "size": "大小",
+    "background": "背景",
+    "font": "字体",
+    "position": "位置",
+    "brightness": "亮度",
+    "sample": "字幕将显示成这样。",
     "fonts": {
-      "default": "默认",
+      "default": "无衬线",
       "serif": "衬线",
       "mono": "等宽",
       "casual": "手写体"

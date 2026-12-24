@@ -97,6 +97,7 @@ pub const ALL: &[Icon] = &[
     Icon::Square,
     Icon::Star,
     Icon::StarOutline,
+    Icon::Sun,
     Icon::Tag,
     Icon::Timer,
     Icon::Trash2,
@@ -418,7 +419,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 99);
+        assert_eq!(ALL.len(), 100);
     }
 
     #[test]

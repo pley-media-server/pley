@@ -2506,6 +2506,104 @@ msgctxt "#30887"
 msgid "Play"
 msgstr "Odtwórz"
 
+msgctxt "#30897"
+msgid "Subtitle style"
+msgstr "Styl napisów"
+
+#. Subtitle style: how big the words are
+msgctxt "#30898"
+msgid "Size"
+msgstr "Rozmiar"
+
+#. Subtitle style: an outline, or a box behind the words
+msgctxt "#30899"
+msgid "Background"
+msgstr "Tło"
+
+#. Subtitle style: how high the words sit
+msgctxt "#30900"
+msgid "Position"
+msgstr "Położenie"
+
+#. Subtitle style: how bright the words are
+msgctxt "#30901"
+msgid "Brightness"
+msgstr "Jasność"
+
+#. A subtitle size
+msgctxt "#30902"
+msgid "Small"
+msgstr "Mały"
+
+#. A subtitle size
+msgctxt "#30903"
+msgid "Normal"
+msgstr "Normalny"
+
+#. A subtitle size
+msgctxt "#30904"
+msgid "Large"
+msgstr "Duży"
+
+#. A subtitle size
+msgctxt "#30905"
+msgid "Huge"
+msgstr "Bardzo duży"
+
+#. A subtitle background: none, an outline only
+msgctxt "#30906"
+msgid "None"
+msgstr "Brak"
+
+#. A subtitle background
+msgctxt "#30907"
+msgid "Dark box"
+msgstr "Ciemne pole"
+
+#. A subtitle position
+msgctxt "#30908"
+msgid "Bottom"
+msgstr "Na dole"
+
+#. A subtitle position
+msgctxt "#30909"
+msgid "Raised"
+msgstr "Nieco wyżej"
+
+#. A subtitle position
+msgctxt "#30910"
+msgid "Higher"
+msgstr "Wyżej"
+
+#. A subtitle position
+msgctxt "#30911"
+msgid "Highest"
+msgstr "Najwyżej"
+
+#. A subtitle brightness: 85%
+msgctxt "#30912"
+msgid "%s%%"
+msgstr "%s%%"
+
+#. The subtitle style's sample line
+msgctxt "#30913"
+msgid "Subtitles will look like this."
+msgstr "Tak będą wyglądać napisy."
+
+#. After the subtitle style's title
+msgctxt "#30914"
+msgid "Kodi's own subtitle settings: they apply to everything Kodi plays."
+msgstr "Ustawienia napisów Kodi: dotyczą wszystkiego, co odtwarza Kodi."
+
+msgctxt "#30915"
+msgid "Picture subtitles keep their own look."
+msgstr "Napisy graficzne zachowują własny wygląd."
+
+#. The subtitle style's description in the add-on's settings
+msgctxt "#30916"
+msgid "Size, background, position and brightness of Kodi's subtitles, with a preview."
+msgstr "Rozmiar, tło, położenie i jasność napisów w Kodi, z podglądem."
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

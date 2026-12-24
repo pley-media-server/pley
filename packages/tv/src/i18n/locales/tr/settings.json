@@ -103,16 +103,16 @@
     "size": "Altyazı boyutu",
     "sizes": {
       "small": "Küçük",
-      "normal": "Orta",
+      "normal": "Normal",
       "large": "Büyük",
-      "largest": "En büyük"
+      "largest": "Çok büyük"
     },
     "background": "Altyazı arka planı",
     "box": "Koyu kutu",
-    "outline": "Yok, dış çizgili",
+    "outline": "Yok",
     "font": "Altyazı yazı tipi",
     "fonts": {
-      "default": "Varsayılan",
+      "default": "Serifsiz",
       "serif": "Serifli",
       "mono": "Eş aralıklı",
       "casual": "Gündelik"
@@ -124,6 +124,7 @@
       "higher": "Daha yukarıda",
       "highest": "En yukarıda"
     },
+    "brightness": "Altyazı parlaklığı",
     "motion": "Hareketi azalt",
     "motionHint": "Yakınlaştırma, kaydırma ya da solma yok: değişiklikler yerinde olur"
   },

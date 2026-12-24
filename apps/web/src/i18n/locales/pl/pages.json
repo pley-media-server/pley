@@ -213,6 +213,10 @@
       "color": "Kolor",
       "colorNamed": "Kolor {{color}}"
     },
+    "subtitleStyle": {
+      "title": "Styl napisów",
+      "hint": "Jak wyglądają napisy tekstowe w odtwarzaczu na tym urządzeniu, dla każdego profilu."
+    },
     "theme": {
       "title": "Motyw",
       "hint": "Jak aplikacja Pley wygląda dla ciebie na tym urządzeniu. Każdy profil ma własny motyw.",

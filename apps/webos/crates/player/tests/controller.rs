@@ -1484,6 +1484,8 @@ fn picture_subtitles_are_asked_for_from_where_the_player_is_and_at_once_from_a_s
     w.settle();
     let asks = w.fake.subtitle_asks();
     assert_eq!(asks.len(), 1, "{asks:?}");
+    // Drawn here, it moves with Sync but keeps its own look: no Style.
+    assert!(w.c.state().subtitle_sync && !w.c.state().subtitle_styled);
     assert!(at > 0 && asks[0].ends_with(&format!("/subtitles/3.mks?at={at}")), "{at} {asks:?}");
     // A seek asks at once from where it went, not 3 s after the last answer.
     w.c.seek_to(90_000);
@@ -1501,6 +1503,20 @@ fn picture_subtitles_are_asked_for_from_where_the_player_is_and_at_once_from_a_s
 }
 
 // ---- subtitles found on the server
+
+#[test]
+fn find_subtitles_is_offered_once_a_server_that_can_search_answers() {
+    let offered = |says: Option<bool>| {
+        let mut w = World::new(Fake::new(item(file()), move |_| info(|i| i.subtitle_search = says)), |_| ());
+        assert!(!w.c.state().can_find_subtitles, "nobody has answered yet");
+        w.start();
+        w.c.state().can_find_subtitles
+    };
+    assert!(offered(Some(true)));
+    assert!(!offered(Some(false)));
+    // An older server doesn't say; its search does.
+    assert!(offered(None));
+}
 
 #[test]
 fn subtitles_found_are_searched_in_two_letter_codes_and_one_added_is_listed_and_shows() {

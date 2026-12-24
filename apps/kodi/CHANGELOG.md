@@ -8,6 +8,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitle style, in the profile's menu and the add-on's settings: size,
+  background, position and a new brightness, with a preview, saved in
+  Kodi's own subtitle settings.
+
+### Fixed
+
+- Appearance shows its accents' names whole, and the ring around the one in
+  focus.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added

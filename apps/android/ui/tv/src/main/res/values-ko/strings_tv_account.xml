@@ -123,4 +123,5 @@
     <string name="tv_diagnostics_probing">이 TV가 재생할 수 있는 항목을 확인하는 중…</string>
     <string name="tv_diagnostics_probe_failed">이 TV를 확인하지 못했습니다.</string>
     <string name="tv_diagnostics_probe_again">다시 확인</string>
+    <string name="tv_settings_subtitle_brightness">자막 밝기</string>
 </resources>

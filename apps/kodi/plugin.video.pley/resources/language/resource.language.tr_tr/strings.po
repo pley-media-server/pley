@@ -2506,6 +2506,104 @@ msgctxt "#30887"
 msgid "Play"
 msgstr "Dinle"
 
+msgctxt "#30897"
+msgid "Subtitle style"
+msgstr "Altyazı stili"
+
+#. Subtitle style: how big the words are
+msgctxt "#30898"
+msgid "Size"
+msgstr "Boyut"
+
+#. Subtitle style: an outline, or a box behind the words
+msgctxt "#30899"
+msgid "Background"
+msgstr "Arka plan"
+
+#. Subtitle style: how high the words sit
+msgctxt "#30900"
+msgid "Position"
+msgstr "Konum"
+
+#. Subtitle style: how bright the words are
+msgctxt "#30901"
+msgid "Brightness"
+msgstr "Parlaklık"
+
+#. A subtitle size
+msgctxt "#30902"
+msgid "Small"
+msgstr "Küçük"
+
+#. A subtitle size
+msgctxt "#30903"
+msgid "Normal"
+msgstr "Normal"
+
+#. A subtitle size
+msgctxt "#30904"
+msgid "Large"
+msgstr "Büyük"
+
+#. A subtitle size
+msgctxt "#30905"
+msgid "Huge"
+msgstr "Çok büyük"
+
+#. A subtitle background: none, an outline only
+msgctxt "#30906"
+msgid "None"
+msgstr "Yok"
+
+#. A subtitle background
+msgctxt "#30907"
+msgid "Dark box"
+msgstr "Koyu kutu"
+
+#. A subtitle position
+msgctxt "#30908"
+msgid "Bottom"
+msgstr "Altta"
+
+#. A subtitle position
+msgctxt "#30909"
+msgid "Raised"
+msgstr "Biraz yukarıda"
+
+#. A subtitle position
+msgctxt "#30910"
+msgid "Higher"
+msgstr "Daha yukarıda"
+
+#. A subtitle position
+msgctxt "#30911"
+msgid "Highest"
+msgstr "En yukarıda"
+
+#. A subtitle brightness: 85%
+msgctxt "#30912"
+msgid "%s%%"
+msgstr "%%%s"
+
+#. The subtitle style's sample line
+msgctxt "#30913"
+msgid "Subtitles will look like this."
+msgstr "Altyazılar böyle görünecek."
+
+#. After the subtitle style's title
+msgctxt "#30914"
+msgid "Kodi's own subtitle settings: they apply to everything Kodi plays."
+msgstr "Kodi’nin kendi altyazı ayarları: Kodi’nin oynattığı her şeye uygulanır."
+
+msgctxt "#30915"
+msgid "Picture subtitles keep their own look."
+msgstr "Görüntü tabanlı altyazılar kendi görünümlerini korur."
+
+#. The subtitle style's description in the add-on's settings
+msgctxt "#30916"
+msgid "Size, background, position and brightness of Kodi's subtitles, with a preview."
+msgstr "Kodi altyazılarının boyutu, arka planı, konumu ve parlaklığı; önizlemeli."
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

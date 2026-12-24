@@ -103,16 +103,16 @@
     "size": "Taille des sous-titres",
     "sizes": {
       "small": "Petite",
-      "normal": "Moyenne",
+      "normal": "Normale",
       "large": "Grande",
       "largest": "Très grande"
     },
     "background": "Fond des sous-titres",
     "box": "Encadré sombre",
-    "outline": "Aucun, avec un contour",
+    "outline": "Aucun",
     "font": "Police des sous-titres",
     "fonts": {
-      "default": "Par défaut",
+      "default": "Sans serif",
       "serif": "Serif",
       "mono": "Chasse fixe",
       "casual": "Informelle"
@@ -124,6 +124,7 @@
       "higher": "Plus haut",
       "highest": "Encore plus haut"
     },
+    "brightness": "Luminosité des sous-titres",
     "motion": "Réduire les animations",
     "motionHint": "Pas de zoom, de glissement ni de fondu : tout change sur place"
   },

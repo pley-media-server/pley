@@ -51442,17 +51442,18 @@
         <label />
       </control>
       <control type="grouplist" id="14030">
-        <left>192</left>
-        <top>938</top>
-        <width>1632</width>
-        <height>76</height>
+        <left>180</left>
+        <top>926</top>
+        <width>1656</width>
+        <height>100</height>
         <orientation>horizontal</orientation>
-        <itemgap>20</itemgap>
+        <itemgap>8</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <onup>14020</onup>
         <onleft>100</onleft>
         <control type="group" id="14100">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14102">
@@ -51483,6 +51484,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51527,7 +51529,8 @@
           </control>
         </control>
         <control type="group" id="14110">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14112">
@@ -51558,6 +51561,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51602,7 +51606,8 @@
           </control>
         </control>
         <control type="group" id="14120">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14122">
@@ -51633,6 +51638,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51677,7 +51683,8 @@
           </control>
         </control>
         <control type="group" id="14130">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14132">
@@ -51708,6 +51715,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51752,7 +51760,8 @@
           </control>
         </control>
         <control type="group" id="14140">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14142">
@@ -51783,6 +51792,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51827,7 +51837,8 @@
           </control>
         </control>
         <control type="group" id="14150">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14152">
@@ -51858,6 +51869,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>
@@ -51902,7 +51914,8 @@
           </control>
         </control>
         <control type="group" id="14160">
-          <top>0</top>
+          <left>12</left>
+          <top>12</top>
           <width>200</width>
           <height>76</height>
           <control type="image" id="14162">
@@ -51933,6 +51946,7 @@
             <align>left</align>
             <aligny>center</aligny>
             <textoffsetx>76</textoffsetx>
+            <textwidth>600</textwidth>
             <label />
             <onup>14020</onup>
             <width>200</width>

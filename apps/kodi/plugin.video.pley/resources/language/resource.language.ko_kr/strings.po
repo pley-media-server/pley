@@ -2506,6 +2506,104 @@ msgctxt "#30887"
 msgid "Play"
 msgstr "재생"
 
+msgctxt "#30897"
+msgid "Subtitle style"
+msgstr "자막 스타일"
+
+#. Subtitle style: how big the words are
+msgctxt "#30898"
+msgid "Size"
+msgstr "크기"
+
+#. Subtitle style: an outline, or a box behind the words
+msgctxt "#30899"
+msgid "Background"
+msgstr "배경"
+
+#. Subtitle style: how high the words sit
+msgctxt "#30900"
+msgid "Position"
+msgstr "위치"
+
+#. Subtitle style: how bright the words are
+msgctxt "#30901"
+msgid "Brightness"
+msgstr "밝기"
+
+#. A subtitle size
+msgctxt "#30902"
+msgid "Small"
+msgstr "작게"
+
+#. A subtitle size
+msgctxt "#30903"
+msgid "Normal"
+msgstr "보통"
+
+#. A subtitle size
+msgctxt "#30904"
+msgid "Large"
+msgstr "크게"
+
+#. A subtitle size
+msgctxt "#30905"
+msgid "Huge"
+msgstr "아주 크게"
+
+#. A subtitle background: none, an outline only
+msgctxt "#30906"
+msgid "None"
+msgstr "없음"
+
+#. A subtitle background
+msgctxt "#30907"
+msgid "Dark box"
+msgstr "어두운 상자"
+
+#. A subtitle position
+msgctxt "#30908"
+msgid "Bottom"
+msgstr "아래"
+
+#. A subtitle position
+msgctxt "#30909"
+msgid "Raised"
+msgstr "조금 위"
+
+#. A subtitle position
+msgctxt "#30910"
+msgid "Higher"
+msgstr "위"
+
+#. A subtitle position
+msgctxt "#30911"
+msgid "Highest"
+msgstr "맨 위"
+
+#. A subtitle brightness: 85%
+msgctxt "#30912"
+msgid "%s%%"
+msgstr "%s%%"
+
+#. The subtitle style's sample line
+msgctxt "#30913"
+msgid "Subtitles will look like this."
+msgstr "자막이 이렇게 표시됩니다."
+
+#. After the subtitle style's title
+msgctxt "#30914"
+msgid "Kodi's own subtitle settings: they apply to everything Kodi plays."
+msgstr "Kodi의 자막 설정이며, Kodi에서 재생하는 모든 항목에 적용됩니다."
+
+msgctxt "#30915"
+msgid "Picture subtitles keep their own look."
+msgstr "이미지 자막은 원래 모양을 유지합니다."
+
+#. The subtitle style's description in the add-on's settings
+msgctxt "#30916"
+msgid "Size, background, position and brightness of Kodi's subtitles, with a preview."
+msgstr "Kodi 자막의 크기, 배경, 위치, 밝기를 미리 보면서 선택합니다."
+
 #. Named in itself, the same in every language
 msgctxt "#30608"
 msgid "简体中文"

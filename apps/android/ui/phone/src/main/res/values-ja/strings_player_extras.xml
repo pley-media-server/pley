@@ -12,4 +12,8 @@
     <string name="player_searching">検索中…</string>
     <string name="player_adding">追加中…</string>
     <string name="player_stopped_title">再生が停止しました</string>
+    <string name="player_style">スタイル</string>
+    <string name="player_style_brightness">明るさ</string>
+    <string name="player_style_sample">字幕はこのように表示されます。</string>
+    <string name="player_sheet_back_subtitles">字幕に戻る</string>
 </resources>

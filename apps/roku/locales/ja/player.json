@@ -218,5 +218,32 @@
     "chapter": "チャプター{{number}}",
     "chapterNamed": "チャプター{{number}} · {{name}}",
     "chapterWord": "チャプター"
+  },
+  "style": {
+    "title": "スタイル",
+    "size": "サイズ",
+    "background": "背景",
+    "position": "位置",
+    "brightness": "明るさ",
+    "sample": "字幕はこのように表示されます。",
+    "system": "システムのスタイルを使う",
+    "systemHint": "Rokuの「設定 → アクセシビリティ → 字幕のスタイル」で選んだとおりに、Rokuが字幕を表示します。",
+    "systemValue": "システム",
+    "sizes": {
+      "small": "小",
+      "normal": "標準",
+      "large": "大",
+      "largest": "特大"
+    },
+    "backgrounds": {
+      "none": "なし",
+      "box": "暗いボックス"
+    },
+    "positions": {
+      "bottom": "下",
+      "raised": "少し上",
+      "higher": "上",
+      "highest": "最上部"
+    }
   }
 }

@@ -8,6 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitles have a Style view in the player's Subtitles panel, under
+  Subtitle sync: a live preview over the title's picture, and their size,
+  background, position and a new brightness, also in Settings → Playback.
+  "Use system style" there leaves their look to the Roku.
+
+### Changed
+
+- Pley draws text subtitles itself, as on the other TVs, so they follow
+  that style, and Subtitle sync moves them at once. They keep the Roku's
+  caption style where you had changed it. Subtitles in scripts Pley's font
+  lacks (Chinese, Arabic, Thai…) still use the Roku's caption settings.
+- When the server has no subtitle search set up, the Subtitles panel
+  leaves out "Find subtitles…".
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

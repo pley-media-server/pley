@@ -8,6 +8,21 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Subtitles in the player has a Style row under Sync, which opens the
+  subtitles' look: a preview at their real size over the backdrop, and
+  their size, background, font, position and new brightness, stepped
+  with Left and Right. Settings → Subtitles and display has the
+  brightness too.
+
+### Changed
+
+- The dark box behind subtitles is as wide as each line's words.
+- Only the subtitle fonts the TV has are offered.
+- The rows in side panels have the same corners when focused as the rest
+  of the app.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

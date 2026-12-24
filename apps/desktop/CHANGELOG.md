@@ -8,6 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The player's Subtitles menu has a Style view with a preview of the
+  subtitles at their size, and a Brightness choice that dims their text.
+  Account → Appearance has the same choices.
+
+### Changed
+
+- When the server has no subtitle search set up, the player's Subtitles menu
+  leaves out "Find subtitles…". An administrator still has it, saying so.
+
+### Fixed
+
+- The dark box behind subtitles follows each line, and subtitles stay as
+  bright as chosen while the controls show.
+
 ## [0.1.18] - 2026-12-22
 
 ### Security

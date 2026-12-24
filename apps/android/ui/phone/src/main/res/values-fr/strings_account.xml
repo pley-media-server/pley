@@ -115,4 +115,5 @@
     <string name="diagnostics_show_frame_rate_hint">En haut pendant que quelque chose bouge : images par seconde, l’image la plus longue et les images en retard</string>
     <string name="diagnostics_copy">Copier</string>
     <string name="diagnostics_copied">Copié</string>
+    <string name="settings_subtitle_brightness">Luminosité</string>
 </resources>
