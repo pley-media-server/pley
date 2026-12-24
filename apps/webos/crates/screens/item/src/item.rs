@@ -912,7 +912,7 @@ impl ItemScreen {
                         self.taken.push(Taken { id, watched, at: cx.now });
                     }
                     self.reload();
-                    cx.state.load_home();
+                    cx.state.reload_home();
                 }
                 Ok(()) => {}
                 Err(e) => {
