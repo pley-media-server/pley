@@ -79,6 +79,8 @@ pub(crate) struct Lane {
     counter: Option<u8>,
     /// Whether what comes belongs to a unit whose beginning was seen.
     reading: bool,
+    /// The beginning of a unit's header that goes on in the next packet.
+    head: Vec<u8>,
     data: Vec<u8>,
     /// Where the times said so far count from in `data`.
     marks: VecDeque<(usize, i64, Option<i64>)>,
@@ -95,15 +97,14 @@ pub(crate) struct Lane {
     latm: Latm,
 }
 
-#[derive(Default)]
 pub(crate) struct Parser {
     /// A Blu-ray's packets, which carry four bytes more.
     disc: bool,
     to_81: bool,
     programs: Section,
-    /// The program that is played, by the PID of its table.
-    program: Option<u16>,
-    candidates: Vec<(u16, Section)>,
+    /// The program that is played, by its number and the PID of its table.
+    program: Option<(u16, u16)>,
+    candidates: Vec<((u16, u16), Section)>,
     lanes: Vec<Lane>,
     events: VecDeque<Event>,
 }
@@ -137,7 +138,15 @@ impl Packets for Parser {
 
 impl Parser {
     pub fn new(disc: bool, to_81: bool) -> Parser {
-        Parser { disc, to_81, ..Parser::default() }
+        Parser {
+            disc,
+            to_81,
+            programs: Section::of(0, None),
+            program: None,
+            candidates: Vec::new(),
+            lanes: Vec::new(),
+            events: VecDeque::new(),
+        }
     }
 
     /// Whether the program's table was read.
@@ -147,11 +156,12 @@ impl Parser {
 
     /// Reads the packets in `data`, whose first byte is the first one's; they lie `stride` bytes
     /// apart. How many bytes were read: less than a packet's are left, or something that is none
-    /// comes next.
+    /// comes next. The last one is left as well until all that lies between it and the next is there,
+    /// as reading would go on in the middle of that, unless there is nothing else.
     pub fn read(&mut self, data: &[u8], stride: usize) -> usize {
         let mut at = 0;
         while let Some(packet) = data.get(at..at + PACKET).and_then(<[u8]>::first_chunk::<PACKET>) {
-            if packet[0] != 0x47 {
+            if packet[0] != 0x47 || at > 0 && data.len() - at < stride {
                 break;
             }
             self.packet(packet);
@@ -196,25 +206,33 @@ impl Parser {
             return;
         }
         if pid == 0 {
-            if self.programs.add(payload, starts) && self.programs.kind() == Some(0) {
-                let pids: Vec<u16> = tables::programs(self.programs.table()).take(64).collect();
-                self.candidates.retain(|(pid, _)| pids.contains(pid));
-                for pid in pids {
-                    if !self.candidates.iter().any(|(known, _)| *known == pid) {
-                        self.candidates.push((pid, Section::default()));
+            if self.programs.add(payload, starts) {
+                let programs: Vec<(u16, u16)> = tables::programs(self.programs.table()).take(64).collect();
+                self.candidates.retain(|(program, _)| programs.contains(program));
+                for program in &programs {
+                    if !self.candidates.iter().any(|(known, _)| known == program) {
+                        // By itself on its PID, it needn't have the number it is listed by.
+                        let shares = programs.iter().filter(|(_, pid)| *pid == program.1).count() > 1;
+                        self.candidates.push((*program, Section::of(2, shares.then_some(program.0))));
                     }
                 }
-                if self.program.is_some_and(|p| !self.candidates.iter().any(|(pid, _)| *pid == p)) {
+                if self.program.is_some_and(|p| !self.candidates.iter().any(|(program, _)| *program == p)) {
                     self.program = None;
                 }
             }
-        } else if let Some((_, section)) = self.candidates.iter_mut().find(|(candidate, _)| *candidate == pid)
-            && section.add(payload, starts)
-            && section.kind() == Some(2)
-            && self.program.is_none_or(|program| program == pid)
-            && let Some(entries) = tables::streams(section.table(), self.disc).filter(|e| !e.is_empty())
-        {
-            self.program = Some(pid);
+            return;
+        }
+        let mut found = None;
+        for (program, section) in self.candidates.iter_mut().filter(|((_, on), _)| *on == pid) {
+            if section.add(payload, starts)
+                && self.program.is_none_or(|playing| playing == *program)
+                && let Some(entries) = tables::streams(section.table(), self.disc).filter(|e| !e.is_empty())
+            {
+                self.program = Some(*program);
+                found = Some(entries);
+            }
+        }
+        if let Some(entries) = found {
             self.take_on(entries);
         }
     }
@@ -279,6 +297,7 @@ impl Lane {
             wanted: true,
             counter: None,
             reading: false,
+            head: Vec::new(),
             data: Vec::new(),
             marks: VecDeque::new(),
             left: None,
@@ -342,6 +361,7 @@ impl Lane {
     }
 
     fn forget(&mut self) {
+        self.head.clear();
         self.data.clear();
         self.marks.clear();
         self.scan.reset();
@@ -352,7 +372,20 @@ impl Lane {
     /// Adds a packet's payload.
     fn add(&mut self, payload: &[u8], starts: bool, events: &mut VecDeque<Event>) {
         let mut payload = payload;
+        let mut head = std::mem::take(&mut self.head);
         if starts {
+            head.clear();
+        }
+        let goes_on = !head.is_empty();
+        if goes_on {
+            head.extend_from_slice(payload);
+            payload = &head;
+        }
+        if starts || goes_on {
+            if is_cut(payload) {
+                self.head = payload.to_vec();
+                return;
+            }
             let Some(Header { time, left, part, body }) = header(payload) else {
                 self.forget();
                 return;
@@ -383,9 +416,12 @@ impl Lane {
                     }
                 }
                 Carries::Lpcm => self.close(events, true),
+                // Those of a packet that said how long it is were cut out at its end.
+                _ if self.left.is_none() => self.sounds(events, false),
                 _ => {}
             }
-            self.left = left;
+            // A picture may be longer than there is room to say: it ends where the next one starts.
+            self.left = left.filter(|_| !self.is_video());
             if let Some((pts, dts)) = time {
                 self.marks.push_back((self.data.len(), pts, dts));
             }
@@ -400,10 +436,8 @@ impl Lane {
         if self.data.len() > self.most() {
             self.forget();
         } else if self.left == Some(0) {
-            // Whole, so there is no need to wait for the next: for pictures there is, when a
-            // picture may go on in it.
+            // Whole, so there is no need to wait for the next.
             match self.carries {
-                Carries::Video(_) => {}
                 Carries::Lpcm => self.close(events, true),
                 _ => self.sounds(events, false),
             }
@@ -580,6 +614,12 @@ pub(crate) struct Header<'a> {
     /// Which of several streams on a PID it belongs to.
     part: Option<u8>,
     pub body: &'a [u8],
+}
+
+/// Whether a unit's header goes on past `data`.
+fn is_cut(data: &[u8]) -> bool {
+    let length = data.get(8).map_or(0, |length| usize::from(*length));
+    data.len() < 9 + length && data.iter().zip([0, 0, 1]).all(|(byte, start)| *byte == start)
 }
 
 pub(crate) fn header(data: &[u8]) -> Option<Header<'_>> {

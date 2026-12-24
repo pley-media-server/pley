@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::picture::frame_rate;
-use crate::{Color, Dovi, Error, Result, SECOND, Ticks};
+use crate::{Color, Dovi, Error, FAR, Result, SECOND, Ticks};
 
 /// Of a day in seconds.
 const MAX_SEGMENTS: usize = 100_000;
@@ -59,7 +59,7 @@ pub(crate) struct Segment {
 
 impl Media {
     pub fn duration(&self) -> Ticks {
-        self.segments.last().map_or(0, |s| s.start + s.duration)
+        self.segments.last().map_or(0, |s| s.start.saturating_add(s.duration).min(FAR))
     }
 
     /// The number after the last segment's.
@@ -298,6 +298,12 @@ mod tests {
         assert_eq!((second.part.url.as_str(), second.start), ("http://server/api/media/key/1.m4s", 40_040_000));
         assert_eq!(second.map.as_ref().unwrap().url, "http://server/api/media/key/init.mp4");
         assert_eq!(media.get(2), None);
+    }
+
+    #[test]
+    fn segments_longer_than_time() {
+        let media = media(&format!("#EXTM3U\n{}", "#EXTINF:9999999,\na\n".repeat(100_000)));
+        assert!(media.duration() >= media.segments[99].start);
     }
 
     #[test]

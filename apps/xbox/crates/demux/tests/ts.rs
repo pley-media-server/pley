@@ -120,6 +120,61 @@ fn a_blu_ray() {
     }
 }
 
+/// The stamp before each of a disc's packets may look like a packet's beginning for many of them in
+/// a row, and a network gives a file in pieces of any length.
+#[test]
+fn stamps_that_look_like_packets() {
+    let name = "bluray.m2ts";
+    let info = play(name).info().clone();
+    let sounds = |what: &str, data: &[u8], piece: Option<usize>| {
+        let mut server = Server::with(name, data.to_vec());
+        server.piece = piece;
+        let server = Arc::new(server);
+        let read = |(id, _): &(u32, Track)| {
+            let opened = open_with(&server, name, Kind::File, Options::default());
+            let mut demuxer = opened.unwrap_or_else(|e| panic!("{what}: {e}"));
+            assert_eq!(demuxer.info(), &info, "{what}");
+            demuxer.select(None, Some(*id));
+            let whole = all(&mut *demuxer);
+            let landed = demuxer.seek(ticks(0.1)).unwrap();
+            (whole, landed, all(&mut *demuxer))
+        };
+        info.tracks.iter().map(read).collect::<Vec<_>>()
+    };
+    let whole = sounds("as it is", &read(name), None);
+    // Once it is known where the packets are, and from the first one on.
+    for from in [8, 0] {
+        let mut data = read(name);
+        data.as_chunks_mut::<192>().0.iter_mut().skip(from).for_each(|packet| packet[1] = 0x47);
+        for piece in [192, 193, 1460, 64 << 10] {
+            let what = format!("from packet {from}, {piece} bytes at once");
+            assert!(sounds(&what, &data, Some(piece)) == whole, "{what}");
+        }
+    }
+}
+
+/// The same where a jump looks for its place, among pictures as long as a disc's.
+#[test]
+fn seeking_among_stamps_that_look_like_packets() {
+    let name = "ts-hevc.ts";
+    let filler = [&[0, 0, 1, 0x4C, 1][..], &[0xFF; 60_000]].concat();
+    let mut units: Vec<Unit> = Vec::new();
+    for sample in all(&mut *play(name)) {
+        let time = |t: Ticks| 90_000 + t * 9 / 1000;
+        let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+        let more = if sample.track == 0x100 { &filler[..] } else { &[] };
+        units.push(Unit { pid: sample.track as u16, times, data: [&sample.data, more].concat(), part: None });
+    }
+    units.sort_by_key(|unit| unit.times.unwrap().1);
+    let packets = mux(&[(0x24, 0x100, &[]), (0x87, 0x101, &[])], &units);
+    let mut server = Server::with(name, packets.chunks(188).flat_map(|p| [&[0, 0x47, 0, 0], p].concat()).collect());
+    server.piece = Some(193);
+    let server = Arc::new(server);
+    let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert!((seconds(demuxer.info().duration.unwrap()) - 3.02).abs() < 0.02, "{:?}", demuxer.info().duration);
+    seeks(name, &server, 0.0011);
+}
+
 /// The frames of the test clip's track of a codec.
 fn frames(codec: AudioCodec) -> Vec<Vec<u8>> {
     let mut demuxer = play("mkv-sounds.mka");
@@ -150,6 +205,151 @@ fn ac3_with_more_channels_beside_it() {
     assert_eq!((track.codec, track.channels), (AudioCodec::Eac3, alone + 2));
     assert!(samples.iter().map(|s| &s.data).eq(&whole));
     assert!(samples.iter().enumerate().all(|(n, s)| (seconds(s.pts) - n as f64 * 0.032).abs() < 1e-6));
+}
+
+/// Packets of a PID with tables, one right after the other.
+fn sections(pid: u16, tables: &[&[u8]]) -> Vec<u8> {
+    let (data, mut at, mut out) = (tables.concat(), 0, Vec::new());
+    let starts: Vec<usize> = (0..tables.len()).map(|n| tables[..n].concat().len()).collect();
+    while at < data.len() {
+        let next = starts.iter().find(|start| (at..at + 183).contains(*start));
+        let pointer = next.map(|start| (start - at) as u8);
+        let end = data.len().min(at + 184 - pointer.iter().len());
+        out.extend([0x47, (pid >> 8) as u8 | if pointer.is_some() { 0x40 } else { 0 }, pid as u8, 0x10]);
+        out.extend(pointer);
+        out.extend(&data[at..end]);
+        out.resize(out.len().next_multiple_of(188), 0xFF);
+        at = end;
+    }
+    out
+}
+
+/// Programs may share the PID of their tables, and a packet hold the end of one and the next.
+#[test]
+fn tables_that_share_their_packets() {
+    let frames = frames(AudioCodec::Ac3);
+    let time = |n: usize| 90_000 + n as i64 * 2880;
+    let unit = |n: usize| Unit { pid: 0x101, times: Some((time(n), time(n))), data: frames[n % 3].clone(), part: None };
+    let packets = mux(&[(0x81, 0x101, &[])], &(0..200).map(unit).collect::<Vec<_>>());
+    let whole = all(&mut *file(packets.clone()));
+    // Its first two packets are the tables.
+    let packets = &packets[2 * 188..];
+    for (apart, about) in [(true, 0), (false, 0), (false, 250), (false, 181), (false, 182)] {
+        let about = [&[0x80, about as u8][..], &vec![1; about]].concat();
+        let first = table(2, 1, &program(&[(0x81, 0x101, &about)]));
+        let second = table(2, 2, &program(&[(0x81, 0x201, &about), (0x81, 0x202, &[])]));
+        let mut data = sections(0, &[&table(0, 1, &[0, 1, 0xF0, 0, 0, 2, 0xF0, 0])]);
+        for packets in packets.chunks(5 * 188) {
+            if apart {
+                data.extend([&first, &second].map(|table| sections(0x1000, &[table])).concat());
+            } else {
+                data.extend(sections(0x1000, &[&first, &second, &first, &second]));
+            }
+            data.extend_from_slice(packets);
+        }
+        let mut demuxer = file(data);
+        let what = format!("{} bytes each, apart: {apart}", first.len());
+        assert_eq!(demuxer.info().tracks.iter().map(|(id, _)| *id).collect::<Vec<_>>(), [0x101], "{what}");
+        assert!(all(&mut *demuxer) == whole, "{what}");
+        assert!(!demuxer.changed(), "{what}");
+    }
+}
+
+/// Where a packet's payload starts.
+fn payload(packet: &[u8]) -> usize {
+    if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 }
+}
+
+/// What a packet has before its payload may leave a few bytes of it for the header of what starts
+/// there, which goes on in the next one then.
+#[test]
+fn headers_that_go_on_in_the_next_packet() {
+    let data = read("ts-h264.ts");
+    let whole = all(&mut *file(data.clone()));
+    for held in [1, 8, 9, 13, 18] {
+        let (mut counters, mut out) = ([0; 2], Vec::new());
+        for packet in data.chunks(188) {
+            let pid = usize::from(packet[1] & 0x1F) << 8 | usize::from(packet[2]);
+            if !(0x100..0x102).contains(&pid) {
+                out.extend_from_slice(packet);
+                continue;
+            }
+            let body = &packet[payload(packet)..];
+            let (first, rest) = body.split_at(if packet[1] & 0x40 != 0 { held } else { body.len() });
+            for (start, part) in [(packet[1], first), (packet[1] & 0x1F, rest)] {
+                if part.is_empty() {
+                    continue;
+                }
+                let filler = 184 - part.len();
+                out.extend([0x47, start, packet[2], if filler > 0 { 0x30 } else { 0x10 } | counters[pid - 0x100]]);
+                out.extend((0..filler).map(|n| [filler as u8 - 1, 0].get(n).copied().unwrap_or(0xFF)));
+                out.extend_from_slice(part);
+                counters[pid - 0x100] = (counters[pid - 0x100] + 1) & 15;
+            }
+        }
+        assert!(all(&mut *file(out)) == whole, "{held} bytes");
+    }
+}
+
+/// A picture larger than its packet can say, from a writer that says the rest of the number.
+#[test]
+fn pictures_longer_than_their_length_says() {
+    let filler = [&[0, 0, 1, 0x4C, 1][..], &[0xFF; 70_000]].concat();
+    let mut units: Vec<Unit> = Vec::new();
+    for sample in all(&mut *play("ts-hevc.ts")).into_iter().filter(|s| s.track == 0x100) {
+        let time = |t: Ticks| 90_000 + t * 9 / 1000;
+        let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+        units.push(Unit { pid: 0x100, times, data: [&sample.data[..], &filler].concat(), part: None });
+    }
+    let mut data = mux(&[(0x24, 0x100, &[])], &units);
+    let mut lengths = units.iter().map(|unit| unit.data.len() as u16);
+    for packet in data.chunks_mut(188).skip(2).filter(|packet| packet[1] & 0x40 != 0) {
+        let from = payload(packet);
+        packet[from + 4..from + 6].copy_from_slice(&(lengths.next().unwrap().wrapping_add(13)).to_be_bytes());
+    }
+    let samples = all(&mut *file(data));
+    assert_eq!(samples.len(), units.len());
+    for (n, (sample, unit)) in samples.iter().zip(&units).enumerate() {
+        assert!(sample.data == unit.data, "picture {n}: {} bytes of {}", sample.data.len(), unit.data.len());
+    }
+}
+
+/// Only a video's packets may leave out how long they are, but some writers leave it out of all.
+#[test]
+fn sound_in_packets_that_do_not_say_their_length() {
+    let frames = frames(AudioCodec::Ac3);
+    let time = |n: i64| 90_000 + n * 2880;
+    let unit = |(n, data): (i64, &Vec<u8>)| Unit {
+        pid: 0x101,
+        times: Some((time(n), time(n))),
+        data: data.clone(),
+        part: None,
+    };
+    let units: Vec<Unit> = (0..4000).zip(frames.iter().cycle()).map(unit).collect();
+    let mut demuxer = file(mux(&[(0x81, 0x101, &[])], &units));
+    let samples = all(&mut *demuxer);
+    assert_eq!(samples.len(), units.len());
+    assert!(samples.iter().zip(&units).all(|(s, u)| s.data == u.data));
+}
+
+/// Dolby Vision that no older player shows is said to be private data, by Dolby's name.
+#[test]
+fn dolby_vision_by_its_name_alone() {
+    let units: Vec<Unit> = all(&mut *play("ts-hevc.ts"))
+        .into_iter()
+        .filter(|sample| sample.track == 0x100)
+        .map(|sample| {
+            let time = |t: Ticks| 90_000 + t * 9 / 1000;
+            let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+            Unit { pid: 0x100, times, data: sample.data, part: None }
+        })
+        .collect();
+    let about = [&[5, 4][..], b"DOVI", &[0xB0, 5, 1, 0, 0x0A, 0x35, 0]].concat();
+    let mut demuxer = file(mux(&[(0x06, 0x100, &about)], &units));
+    let info = demuxer.info().clone();
+    let (_, video) = videos(&info)[0];
+    assert_eq!((video.codec, video.dovi.map(|d| (d.profile, d.level))), (VideoCodec::Hevc, Some((5, 6))));
+    assert_eq!(all(&mut *demuxer).len(), units.len());
 }
 
 /// Films' TrueHD comes with an AC-3 for older receivers on the same PID.

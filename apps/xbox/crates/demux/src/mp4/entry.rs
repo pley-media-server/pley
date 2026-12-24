@@ -42,6 +42,8 @@ pub(crate) struct Label {
     pub default: bool,
     /// How the picture is turned.
     pub rotation: u16,
+    /// The rate of the track's clock.
+    pub clock: u32,
 }
 
 /// Makes a track of one entry of `stsd` (`name` and its body); none for what isn't read here.
@@ -211,6 +213,7 @@ fn sound(name: &[u8; 4], body: &[u8], label: &Label) -> Option<Stream> {
     let number = |bits, big| Some(Numbers { codec: AudioCodec::Pcm, bits, big });
     let float = |bits, big| Some(Numbers { codec: AudioCodec::PcmFloat, bits, big });
     let numbers = match name {
+        b"sowt" | b"twos" if track.bits == 8 => number(8, false),
         b"sowt" => number(16, false),
         b"twos" => number(track.bits.max(16), true),
         b"raw " => number(8, false),
@@ -228,13 +231,21 @@ fn sound(name: &[u8; 4], body: &[u8], label: &Label) -> Option<Stream> {
         _ => None,
     };
     if let Some(Numbers { codec, bits, big }) = numbers {
+        if track.sample_rate == 0 {
+            // Rates over 16 bits don't fit there. The clock of plain numbers counts them.
+            track.sample_rate = be32(config(b"srat"), 4).unwrap_or(label.clock);
+        }
         if !matches!(bits, 8 | 16 | 24 | 32 | 64) || !(1..=64).contains(&track.channels) || track.sample_rate == 0 {
             return None;
         }
         (track.codec, track.bits) = (codec, bits);
         track.bitrate = track.sample_rate.checked_mul(track.channels * bits);
         let stream = Stream::audio(label.id, track);
-        return Some(if big { stream.swapped(bits as usize / 8) } else { stream });
+        return Some(match name {
+            b"sowt" | b"twos" if bits == 8 => stream.signed(),
+            _ if big => stream.swapped(bits as usize / 8),
+            _ => stream,
+        });
     }
     match name {
         b"mp4a" => {

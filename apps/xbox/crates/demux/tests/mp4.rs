@@ -102,6 +102,70 @@ fn every_audio_codec() {
     }
 }
 
+/// Rates of 88.2 kHz and more don't fit where a sound's is said: a box beside it says it, or nothing
+/// but the track's clock.
+#[test]
+fn numbers_at_a_rate_that_does_not_fit() {
+    let name = "mp4-sounds.mp4";
+    let whole = play(name);
+    let (id, track) = audios(whole.info())[10];
+    assert_eq!((track.codec, track.sample_rate), (AudioCodec::Pcm, 8_000));
+    let rate_box = [&words([16])[..], b"srat", &words([0, 96_000])].concat();
+    for (more, rate) in [(&[][..], 8_000), (&rate_box, 96_000)] {
+        let data = made_over(&read(name), &|name, body| {
+            (name == b"stsd" && &body[12..16] == b"ipcm").then(|| {
+                let size = body.len() - 8 + more.len();
+                [&body[..8], &words([size as u32]), &body[12..40], &[0; 4], &body[44..], more].concat()
+            })
+        });
+        let mut demuxer = open_with(&Arc::new(Server::with(name, data)), name, Kind::File, Options::default()).unwrap();
+        let expected = AudioTrack { sample_rate: rate, bitrate: Some(rate * 32), ..track.clone() };
+        let info = demuxer.info().clone();
+        assert_eq!(audios(&info).last(), Some(&(id, &expected)));
+        demuxer.select(None, Some(id));
+        assert_eq!(all(&mut *demuxer).iter().map(|s| s.data.len()).sum::<usize>(), 8_000 * 4 * 2 / 5);
+    }
+}
+
+/// Of the two halves of HDR10's metadata a stream may have one alone, and the file the other.
+#[test]
+fn hdr10_said_half_by_the_stream_and_half_by_the_file() {
+    let name = "mp4-hdr10.mp4";
+    let whole = videos(play(name).info())[0].1.hdr10.unwrap();
+    let light = [&words([12])[..], b"clli", &words([2_000 << 16 | 300])].concat();
+    let points = [1, 2, 3, 4, 5, 6, 7, 8].map(u16::to_be_bytes).concat();
+    let mastering = [&words([32])[..], b"mdcv", &points, &words([40_000_000, 50])].concat();
+    let of_file = Hdr10 {
+        green: (1, 2),
+        blue: (3, 4),
+        red: (5, 6),
+        white: (7, 8),
+        max_luminance: 40_000_000,
+        min_luminance: 50,
+        max_cll: 2_000,
+        max_fall: 300,
+    };
+    let both = [&light[..], &mastering].concat();
+    let says = |left_out: Option<u8>| {
+        let mut data = made_over(&read(name), &|name, body| {
+            (name == b"stsd")
+                .then(|| [&body[..8], &words([(body.len() - 8 + both.len()) as u32]), &body[12..], &both].concat())
+        });
+        // The message becomes one nobody knows.
+        for at in 0..data.len() - 3 {
+            if data[at..].starts_with(&[0x4E, 1]) && Some(data[at + 2]) == left_out {
+                data[at + 2] = 200;
+            }
+        }
+        let server = Arc::new(Server::with(name, data));
+        let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        videos(demuxer.info())[0].1.hdr10.unwrap()
+    };
+    assert_eq!(says(None), whole);
+    assert_eq!(says(Some(144)), Hdr10 { max_cll: 2_000, max_fall: 300, ..whole });
+    assert_eq!(says(Some(137)), Hdr10 { max_cll: whole.max_cll, max_fall: whole.max_fall, ..of_file });
+}
+
 /// QuickTime's big-endian numbers come out as its little-endian ones do.
 #[test]
 fn numbers_are_little_endian() {
@@ -116,6 +180,36 @@ fn numbers_are_little_endian() {
     assert_eq!(little.len() / 2, longer.len() / 3);
     for (short, long) in little.as_chunks::<2>().0.iter().zip(longer.as_chunks::<3>().0) {
         assert!(i16::from_le_bytes(*short).abs_diff(i16::from_le_bytes([long[1], long[2]])) < 3);
+    }
+}
+
+/// QuickTime's numbers of one byte have a sign, which a decoder's have not.
+#[test]
+fn numbers_of_one_byte() {
+    let name = "mov-sounds.mov";
+    let info = play(name).info().clone();
+    // The same bytes, taken for four channels of one each.
+    let data = made_over(&read(name), &|name, body| {
+        (name == b"stsd" && [&b"sowt"[..], b"twos"].contains(&&body[12..16])).then(|| {
+            assert_eq!(body[32..36], [0, 2, 0, 16]);
+            [&body[..32], &[0, 4, 0, 8], &body[36..]].concat()
+        })
+    });
+    let server = Arc::new(Server::with(name, data));
+    for n in [0, 1] {
+        let sound = |mut demuxer: Box<dyn Demuxer>| {
+            demuxer.select(None, Some(info.tracks[n].0));
+            all(&mut *demuxer).into_iter().flat_map(|s| s.data).collect::<Vec<u8>>()
+        };
+        let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        let track = audios(demuxer.info())[n].1;
+        assert_eq!((track.channels, track.bits, track.bitrate), (4, 8, Some(256_000)));
+        let mut expected = sound(play(name));
+        if n == 1 {
+            expected.as_chunks_mut::<2>().0.iter_mut().for_each(|sample| sample.reverse());
+        }
+        expected.iter_mut().for_each(|byte| *byte ^= 0x80);
+        assert!(sound(demuxer) == expected, "{n}");
     }
 }
 
@@ -164,6 +258,75 @@ fn an_index_before_the_fragments() {
             odd[from + at..from + at + value.len()].copy_from_slice(value);
         }
         seeks(name, &Arc::new(Server::with(name, odd)), 0.0002);
+    }
+}
+
+/// Older fragments' tracks lie where the one before ends, which may be one that isn't read here.
+#[test]
+fn fragments_after_those_of_an_unknown_track() {
+    let name = "fmp4-bare.mp4";
+    let mut data = read(name);
+    let all_of = |data: &[u8], name: &[u8]| (0..data.len()).filter(|at| data[*at..].starts_with(name)).collect();
+    let (heads, runs): (Vec<usize>, Vec<usize>) = (all_of(&data, b"tfhd"), all_of(&data, b"trun"));
+    for (head, run) in heads.into_iter().zip(runs) {
+        assert_eq!(data[head + 5], 2, "it lies where its fragment starts");
+        data[head + 5] = 0;
+        if data[head + 11] == 2 {
+            data[run + 12..run + 16].fill(0);
+        }
+    }
+    let sound = |data: Vec<u8>| {
+        let server = Arc::new(Server::with(name, data));
+        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        demuxer.select(None, Some(2));
+        all(&mut *demuxer)
+    };
+    let expected = sound(read(name));
+    assert!(sound(data.clone()) == expected);
+    let video = data.windows(4).position(|w| w == b"vide").unwrap();
+    data[video..video + 4].copy_from_slice(b"text");
+    assert!(sound(data.clone()) == expected);
+}
+
+/// A fragment that says its first picture lies before it, and its next is larger than any: reading
+/// goes on with the fragment after it, not with the one after that picture.
+#[test]
+fn a_damaged_fragment_whose_samples_lie_before_it() {
+    let name = "fmp4-bare.mp4";
+    let mut data = read(name);
+    let find = |from: usize, name: &[u8]| from + data[from..].windows(4).position(|w| w == name).unwrap();
+    let moof = find(find(0, b"moof") + 4, b"moof") - 4;
+    let trun = find(moof, b"trun");
+    assert_eq!(data[trun + 4..trun + 8], [0, 0, 0x0A, 5], "its place, its flags, and each one's size and time");
+    data[trun + 12..trun + 16].copy_from_slice(&(100 - moof as i32).to_be_bytes());
+    data[trun + 28..trun + 32].fill(0xFF);
+    let server = Arc::new(Server::with(name, data));
+    let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    let whole = all(&mut *play(name));
+    let samples: Vec<Sample> = (0..=whole.len()).map_while(|_| demuxer.next().unwrap()).collect();
+    assert!(samples.len() < whole.len(), "it never ends");
+    // The first fragment, and all from the third on.
+    assert!(samples.ends_with(&whole[whole.len() - 60..]));
+}
+
+/// Smooth Streaming's files and those of older writers don't say when each fragment starts: their
+/// index does, or how long those before it are.
+#[test]
+fn fragments_that_do_not_say_when_they_start() {
+    for name in ["fmp4-mfra.mp4", "fmp4-bare.mp4", "fmp4-sidx.mp4"] {
+        let mut data = read(name);
+        for at in 0..data.len() - 4 {
+            if &data[at..at + 4] == b"tfdt" {
+                data[at..at + 4].copy_from_slice(b"free");
+            }
+        }
+        let server = Arc::new(Server::with(name, data));
+        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        assert!(all(&mut *demuxer) == all(&mut *play(name)), "{name}");
+        let duration = demuxer.info().duration.map(seconds);
+        assert!(duration.is_none_or(|end| (2.95..3.1).contains(&end)), "{name}: {duration:?}");
+        assert_eq!(duration.is_some(), name != "fmp4-bare.mp4");
+        seeks(name, &server, 0.0002);
     }
 }
 

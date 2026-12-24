@@ -29,6 +29,8 @@ pub struct Server {
     pub refusals: Mutex<HashMap<String, VecDeque<u16>>>,
     pub without_ranges: bool,
     pub without_lengths: bool,
+    /// The most bytes that come at once, when not many do.
+    pub piece: Option<usize>,
     /// Time waited, which no test waits for.
     pub waited: Mutex<Duration>,
     /// Called at every wait: a live playlist's time goes by.
@@ -72,13 +74,14 @@ struct Answer {
     data: Arc<[u8]>,
     at: usize,
     end: usize,
+    piece: usize,
     breaks: Option<u64>,
     sent: Arc<Mutex<u64>>,
 }
 
 impl Read for Answer {
     fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
-        let mut n = into.len().min(self.end - self.at).min(64 << 10);
+        let mut n = into.len().min(self.end - self.at).min(self.piece);
         if let Some(left) = &mut self.breaks {
             if *left == 0 {
                 return Err(io::Error::new(io::ErrorKind::ConnectionReset, "the connection broke"));
@@ -112,9 +115,9 @@ impl Fetch for Server {
             _ => total,
         };
         let breaks = self.breaks.lock().unwrap().pop_front();
-        let sent = self.sent.clone();
+        let (piece, sent) = (self.piece.unwrap_or(64 << 10), self.sent.clone());
         Ok(Body {
-            read: Box::new(Answer { data, at: from, end, breaks, sent }),
+            read: Box::new(Answer { data, at: from, end, piece, breaks, sent }),
             from: from as u64,
             total: (!self.without_lengths).then_some(total as u64),
             content_type: None,
@@ -404,12 +407,23 @@ pub fn crc32(data: &[u8]) -> u32 {
     })
 }
 
-fn table(kind: u8, body: &[u8]) -> Vec<u8> {
+/// A table of an MPEG-TS: its kind, and the number of what it is about.
+pub fn table(kind: u8, number: u8, body: &[u8]) -> Vec<u8> {
     let size = body.len() + 9;
-    let mut table = vec![kind, 0xB0 | (size >> 8) as u8, size as u8, 0, 1, 0xC1, 0, 0];
+    let mut table = vec![kind, 0xB0 | (size >> 8) as u8, size as u8, 0, number, 0xC1, 0, 0];
     table.extend_from_slice(body);
     table.extend_from_slice(&crc32(&table).to_be_bytes());
-    [&[0][..], &table].concat()
+    table
+}
+
+/// What the table of a program with these streams says.
+pub fn program(streams: &[(u8, u16, &[u8])]) -> Vec<u8> {
+    let mut program = vec![0xE1, 0, 0xF0, 0];
+    for (kind, pid, about) in streams {
+        program.extend([*kind, 0xE0 | (pid >> 8) as u8, *pid as u8, 0xF0, about.len() as u8]);
+        program.extend_from_slice(about);
+    }
+    program
 }
 
 /// What a packetized elementary stream's packet has before its data, without a length.
@@ -447,13 +461,8 @@ pub fn mux(streams: &[(u8, u16, &[u8])], units: &[Unit]) -> Vec<u8> {
             out.extend_from_slice(part);
         }
     };
-    packets(&mut out, 0, &table(0, &[0, 1, 0xF0, 0]));
-    let mut program = vec![0xE1, 0, 0xF0, 0];
-    for (kind, pid, about) in streams {
-        program.extend([*kind, 0xE0 | (pid >> 8) as u8, *pid as u8, 0xF0, about.len() as u8]);
-        program.extend_from_slice(about);
-    }
-    packets(&mut out, 0x1000, &table(2, &program));
+    packets(&mut out, 0, &[&[0][..], &table(0, 1, &[0, 1, 0xF0, 0])].concat());
+    packets(&mut out, 0x1000, &[&[0][..], &table(2, 1, &program(streams))].concat());
     for unit in units {
         let mut pes = pes(0xE0, unit.times);
         if let Some(part) = unit.part {

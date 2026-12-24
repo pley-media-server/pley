@@ -39,6 +39,8 @@ enum Making {
     Vc1,
     /// Big-endian PCM of this many bytes a sample.
     Swapped(usize),
+    /// PCM of one byte with a sign, which decoders take without.
+    Signed,
 }
 
 /// A track being read.
@@ -216,6 +218,12 @@ impl Stream {
         self
     }
 
+    /// PCM of one byte with a sign, made one without.
+    pub fn signed(mut self) -> Stream {
+        self.making = Making::Signed;
+        self
+    }
+
     /// Sound turned out to be `track`.
     pub fn became(&mut self, track: AudioTrack) {
         self.vorbis = vorbis(&track);
@@ -289,7 +297,7 @@ impl Stream {
             matrix: or(mine.matrix, said.color.matrix),
             full_range: mine.full_range || own.is_none() && said.color.full_range,
         };
-        video.hdr10 = self.messages.hdr10().or(said.hdr10);
+        video.hdr10 = self.messages.hdr10(said.hdr10);
         video.hdr10plus = self.messages.hdr10plus;
         video.dovi = said.dovi.map(|d| dovi::as_played(d, self.to_81));
         if let Making::Units(units) = &mut self.making {
@@ -341,6 +349,7 @@ impl Stream {
                     sample.reverse();
                 }
             }
+            Making::Signed => data.iter_mut().for_each(|sample| *sample ^= 0x80),
         }
         (data, keyframe)
     }

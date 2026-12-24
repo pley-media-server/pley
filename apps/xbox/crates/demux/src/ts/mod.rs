@@ -200,10 +200,17 @@ pub(crate) struct Layout {
     pub stride: usize,
 }
 
+/// Whether a packet may start at `at`: every one says that it holds something. The time stamp
+/// before a disc's may have the byte they start with, the same for many in a row, and says nothing.
+fn starts(data: &[u8], at: usize) -> bool {
+    data.get(at) == Some(&0x47) && data.get(at + 3).is_none_or(|b| b & 0x30 != 0)
+}
+
 /// Finds the packets in the first bytes of a file.
 pub(crate) fn layout(head: &[u8]) -> Option<Layout> {
     const IN_A_ROW: usize = 5;
-    for from in memchr::memchr_iter(0x47, head).take_while(|from| *from < 4096) {
+    let places = memchr::memchr_iter(0x47, head).take_while(|from| *from < 4096);
+    for from in places.filter(|from| starts(head, *from)) {
         for stride in [PACKET, 192, 204] {
             let packets = (1..IN_A_ROW).map(|n| from + n * stride).take_while(|at| *at < head.len());
             let (mut seen, mut sound) = (1, true);
@@ -441,7 +448,7 @@ impl Feed {
     /// Reads on; false at the end, when everything there was has been passed on.
     pub fn read(&mut self, reader: &mut Reader, stride: usize, tracks: &mut Tracks) -> Result<bool> {
         self.want(tracks);
-        let data = reader.peek_more(PACKET)?;
+        let data = reader.peek_more(stride)?;
         // As much at once as makes a picture or two.
         let data = &data[..data.len().min(64 << 10)];
         let ended = data.len() < PACKET;
@@ -471,7 +478,7 @@ fn resynchronize(reader: &mut Reader, stride: usize) -> Result<bool> {
         let packet = |at: usize| data.get(at).is_none_or(|b| *b == 0x47);
         let found = memchr::memchr_iter(0x47, &data[1..]).map(|at| at + 1);
         let found = found.take_while(|at| at + PACKET <= data.len());
-        match { found }.find(|at| packet(at + stride) && packet(at + 2 * stride)) {
+        match { found }.find(|at| starts(data, *at) && packet(at + stride) && packet(at + 2 * stride)) {
             Some(at) => {
                 reader.consume(at);
                 return Ok(true);
@@ -563,8 +570,8 @@ impl Ts {
                 }
                 from += self.layout.stride;
             }
-            let read = from.min(data.len());
-            reader.consume(read);
+            // Perhaps a few bytes past what is held, to where the next one starts.
+            reader.skip(from as u64);
         }
     }
 }
