@@ -89,7 +89,7 @@ impl Pictures {
     pub fn reset(&mut self) {
         self.held.clear();
         self.times.clear();
-        (self.size, self.owed) = (0, 0);
+        (self.size, self.owed, self.last) = (0, 0, -self.each);
     }
 
     fn header(&mut self, unit: &[u8]) {

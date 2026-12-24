@@ -224,42 +224,63 @@ fn chunks_after_garbage() {
     assert!(samples.len() + 8 > whole.len() && samples.len() <= whole.len(), "{} of {}", samples.len(), whole.len());
 }
 
-/// DivX and Xvid put a B picture into the chunk of the one it is decoded after, and an empty
-/// picture where there is nothing left to put.
+/// Puts B pictures into the chunk of the one they are decoded after, as DivX and Xvid do, and
+/// `empty` where there is nothing left to put.
+fn packed(chunks: &[Chunk], empty: &[u8]) -> Vec<Chunk> {
+    let kind = |data: &[u8]| data.windows(4).position(|w| w == [0, 0, 1, 0xB6]).map(|at| data[at + 4] >> 6);
+    let mut packed: Vec<Chunk> = Vec::new();
+    // The chunks of B pictures since the last other one: each takes the next one's.
+    let mut pictures: Vec<usize> = Vec::new();
+    for one in chunks {
+        packed.push(one.clone());
+        if one.stream != 0 {
+            continue;
+        }
+        let last = packed.len() - 1;
+        if kind(&one.data) == Some(2) {
+            let data = std::mem::replace(&mut packed[last].data, empty.to_vec());
+            let before = *pictures.last().unwrap();
+            if pictures.len() == 1 {
+                packed[before].data.extend(data);
+            } else {
+                packed[before].data = data;
+            }
+            pictures.push(last);
+        } else {
+            pictures = vec![last];
+        }
+    }
+    assert_ne!(packed, chunks);
+    packed
+}
+
 #[test]
 fn pictures_packed_together() {
     let (streams, chunks) = taken_apart(&read("avi-mpeg4.avi"));
     let expected = all(&mut *play("avi-mpeg4.avi"));
-    let kind = |data: &[u8]| data.windows(4).position(|w| w == [0, 0, 1, 0xB6]).map(|at| data[at + 4] >> 6);
     // As the encoder leaves places out: nothing, a byte, or a picture with nothing in it.
     let empties: [&[u8]; 3] = [&[], &[0x7F], &[0, 0, 1, 0xB6, 0x50, 0x00, 0x01]];
     for empty in empties {
-        let mut packed: Vec<Chunk> = Vec::new();
-        // The chunks of B pictures since the last other one: each takes the next one's.
-        let mut pictures: Vec<usize> = Vec::new();
-        for one in &chunks {
-            packed.push(one.clone());
-            if one.stream != 0 {
-                continue;
-            }
-            let last = packed.len() - 1;
-            if kind(&one.data) == Some(2) {
-                let data = std::mem::replace(&mut packed[last].data, empty.to_vec());
-                let before = *pictures.last().unwrap();
-                if pictures.len() == 1 {
-                    packed[before].data.extend(data);
-                } else {
-                    packed[before].data = data;
-                }
-                pictures.push(last);
-            } else {
-                pictures = vec![last];
-            }
-        }
-        assert_ne!(packed, chunks);
+        let packed = packed(&chunks, empty);
         let samples = all(&mut *file(avi(&streams, &packed, Table::Old(From::List), 0)));
         alike(&format!("{empty:?}"), &samples, &expected);
     }
+}
+
+/// A file cut short may end with two pictures in a chunk, and no place for the second: it follows
+/// the first, after a jump back as well.
+#[test]
+fn a_picture_without_a_place_after_a_jump() {
+    let (streams, chunks) = taken_apart(&read("avi-mpeg4.avi"));
+    let mut packed = packed(&chunks, &[]);
+    let two = |one: &Chunk| one.data.windows(4).filter(|w| *w == [0, 0, 1, 0xB6]).count() == 2;
+    packed.truncate(packed.iter().rposition(two).unwrap() + 1);
+    let mut demuxer = file(avi(&streams, &packed, Table::Old(From::List), 0));
+    let video = videos(demuxer.info())[0].0;
+    demuxer.select(Some(video), None);
+    let whole = all(&mut *demuxer);
+    demuxer.seek(0).unwrap();
+    assert!(all(&mut *demuxer).iter().map(|s| s.pts).eq(whole.iter().map(|s| s.pts)));
 }
 
 /// Some count time in much less than a picture takes, with empty chunks where none starts.
