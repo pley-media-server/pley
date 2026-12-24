@@ -114,6 +114,38 @@ fn numbers_in_a_wav() {
     assert_eq!(half.iter().map(|s| s.data.len()).sum::<usize>(), 4_000);
 }
 
+/// Surround on a CD, or recorded from a cable, calls itself numbers: played as such it is noise.
+#[test]
+fn surround_that_calls_itself_numbers() {
+    // Numbers of 16 bits in stereo.
+    let wav = |sound: &[u8]| {
+        let mut data = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x02\0".to_vec();
+        data.extend([&44_100u32.to_le_bytes()[..], &176_400u32.to_le_bytes(), b"\x04\0\x10\0data"].concat());
+        data.extend((sound.len() as u32).to_le_bytes());
+        [&data[..], sound].concat()
+    };
+    let open = |sound: &[u8]| {
+        let server = Arc::new(Server::with("made", wav(sound)));
+        open_with(&server, "made", Kind::File, Options::default()).map(|demuxer| demuxer.info().container)
+    };
+    let quiet = [0; 1000];
+    for (start, frame) in [
+        ([0xFE, 0x7F, 0x01, 0x80], 2_048),
+        ([0x7F, 0xFE, 0x80, 0x01], 2_048),
+        ([0xFF, 0x1F, 0x00, 0xE8], 4_096),
+        ([0x1F, 0xFF, 0xE8, 0x00], 4_096),
+        ([0x72, 0xF8, 0x1F, 0x4E], 6_144),
+    ] {
+        let mut one = start.to_vec();
+        one.resize(frame, 0x55);
+        let surround = [&quiet[..], &one.repeat(20)].concat();
+        assert!(matches!(open(&surround), Err(Error::Unsupported(_))), "{start:02X?}");
+        // Numbers may look like the start of a frame by chance.
+        let chance = [&quiet[..], &one, &quiet[..996], &one, &[0x11; 90_000]].concat();
+        assert_eq!(open(&chance), Ok("wav"), "{start:02X?}");
+    }
+}
+
 #[test]
 fn seeking() {
     for name in SONGS {

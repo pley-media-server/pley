@@ -237,6 +237,11 @@ impl Song {
         let bytes = u64::from(wav.channels * wav.bits / 8);
         track.bitrate = u32::try_from(bytes * 8 * u64::from(wav.sample_rate)).ok();
         reader.seek(wav.first);
+        if (wav.codec, wav.channels, wav.bits) == (AudioCodec::Pcm, 2, 16)
+            && headers::is_surround(reader.peek_far(64 << 10)?)
+        {
+            return Err(Error::Unsupported("surround sound in a WAV".into()));
+        }
         let mut song = Song::new(reader, Form::Numbers { bytes }, wav.sample_rate);
         song.end = wav.end;
         let length = wav.end.map(|end| (end.saturating_sub(wav.first) / bytes) as i64);

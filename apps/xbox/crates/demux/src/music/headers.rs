@@ -250,6 +250,25 @@ pub(crate) fn wav(reader: &mut Reader) -> Result<Wav> {
     Err(Error::Format("a WAV without sound".into()))
 }
 
+/// Whether what a WAV calls numbers, of 16 bits in stereo, is DTS as CDs have it, or anything else
+/// the way it goes over a cable (IEC 61937): what starts its frames comes again a frame later.
+pub(crate) fn is_surround(data: &[u8]) -> bool {
+    const STARTS: [[u8; 4]; 5] = [
+        [0xFE, 0x7F, 0x01, 0x80],
+        [0x7F, 0xFE, 0x80, 0x01],
+        // With 14 bits in every 16.
+        [0xFF, 0x1F, 0x00, 0xE8],
+        [0x1F, 0xFF, 0xE8, 0x00],
+        [0x72, 0xF8, 0x1F, 0x4E],
+    ];
+    // DTS has frames of 512 to 2048 samples, AC-3 of 1536, and E-AC-3 takes the room of four.
+    let frames = [512, 1024, 1536, 2048, 6144].map(|samples| samples * 4);
+    STARTS.iter().any(|start| {
+        let again = |at: usize| frames.iter().any(|frame| data[at..].get(*frame..frame + 4) == Some(start));
+        memchr::memmem::find_iter(data, start).any(again)
+    })
+}
+
 /// WAVEFORMATEX, and WAVEFORMATEXTENSIBLE: codec, rate, channels, bits.
 fn wave_format(format: &[u8]) -> Result<(AudioCodec, u32, u32, u32)> {
     let short = |at: usize| format.get(at..at + 2).map(|b| u32::from(u16::from_le_bytes([b[0], b[1]])));
