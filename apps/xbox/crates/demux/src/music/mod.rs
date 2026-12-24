@@ -5,7 +5,7 @@ mod ogg;
 
 use std::sync::Arc;
 
-use headers::Gapless;
+use headers::{Gapless, Notes};
 use memchr::memchr_iter;
 
 use crate::audio::{self, Cut, count, flac_frame};
@@ -100,6 +100,18 @@ fn starts(data: &[u8]) -> Option<(usize, AudioCodec)> {
         None
     });
     firsts.min_by_key(|(at, _)| *at)
+}
+
+/// Whether another MP3 follows at `at`, where one should end by its notes: behind its tags, and
+/// behind those of the next.
+fn goes_on(reader: &Reader, at: u64) -> Result<bool> {
+    let mut other = reader.another();
+    other.seek(at);
+    if other.peek(3)? == b"TAG" {
+        other.skip(128);
+    }
+    headers::id3(&mut other)?;
+    Ok(starts(other.peek(START)?).is_some_and(|(_, codec)| codec == AudioCodec::Mp3))
 }
 
 /// How a song's sound is laid out.
@@ -232,7 +244,16 @@ impl Song {
         }
         reader.seek(from + skipped as u64);
 
-        let notes = notes.unwrap_or_default();
+        let mut notes = notes.unwrap_or_default();
+        let mut gapless = notes.gapless.or(gapless.filter(|_| codec == AudioCodec::Mp3));
+        if let Some((bytes, len)) = notes.bytes.map(u64::from).zip(reader.len())
+            && len.saturating_sub(from) > bytes + bytes / 16
+            && goes_on(&reader, from + bytes)?
+        {
+            // Of songs put one behind the other, the notes are the first one's.
+            notes = Notes::default();
+            gapless = gapless.map(|gapless| Gapless { length: None, ..gapless });
+        }
         let sound = reader.len().map(|len| len.saturating_sub(reader.position()) as f64);
         let mut map = Map::Even(each);
         if let (false, Some(frames)) = (even, notes.frames) {
@@ -266,7 +287,6 @@ impl Song {
             *each = sum / places;
         }
         let each = if let Map::Even(each) = map { each } else { each };
-        let gapless = notes.gapless.or(gapless.filter(|_| codec == AudioCodec::Mp3));
         let samples = i64::from(first.samples);
         let said = notes.frames.map(|frames| i64::from(frames) * samples);
         let guessed = sound.map(|sound| (sound / each).round() as i64 * samples);

@@ -335,6 +335,65 @@ fn tag(version: u8, frames: &[(&str, Vec<u8>)]) -> Vec<u8> {
     [&b"ID3"[..], &[version, 0, 0], &seven(body.len()), &body].concat()
 }
 
+/// An MP3 at 44.1 kHz of frames of these bitrates, in kbit/s, behind the notes LAME leaves: where
+/// each hundredth of the song is, and that its last `padding` samples are none of it.
+fn made_mp3(kbps: &[u32], padding: u32) -> Vec<u8> {
+    const KBPS: [u32; 15] = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+    let (mut frames, mut starts, mut left) = (Vec::new(), Vec::new(), 0);
+    for (n, kbps) in (0u32..).zip(kbps) {
+        starts.push(417 + frames.len());
+        let index = KBPS.iter().position(|of| of == kbps).unwrap() as u8;
+        // What frames can't hold of their share, a later one has a byte more for.
+        left += 144_000 * kbps % 44_100;
+        let longer = left >= 44_100;
+        left -= if longer { 44_100 } else { 0 };
+        let mut frame = vec![0xFF, 0xFB, index << 4 | u8::from(longer) << 1, 0];
+        frame.resize(36, 0);
+        frame.extend(n.to_be_bytes());
+        frame.resize((144_000 * kbps / 44_100) as usize + usize::from(longer), 0x55);
+        frames.extend(frame);
+    }
+    let size = 417 + frames.len();
+    let mut notes = vec![0xFF, 0xFB, 0x90, 0];
+    notes.resize(417, 0);
+    let even = kbps.iter().all(|of| *of == kbps[0]);
+    notes[36..44].copy_from_slice(if even { b"Info\0\0\0\x0F" } else { b"Xing\0\0\0\x0F" });
+    notes[44..48].copy_from_slice(&(kbps.len() as u32).to_be_bytes());
+    notes[48..52].copy_from_slice(&(size as u32).to_be_bytes());
+    for (n, place) in notes[52..152].iter_mut().enumerate() {
+        *place = (starts[n * kbps.len() / 100] * 256 / size) as u8;
+    }
+    notes[156..165].copy_from_slice(b"LAME3.100");
+    notes[177..180].copy_from_slice(&(576 << 12 | padding).to_be_bytes()[1..]);
+    [notes, frames].concat()
+}
+
+/// Of songs put one behind the other, what the first one says of itself isn't true of the rest.
+#[test]
+fn songs_joined_in_one_file() {
+    let old = [&b"TAG"[..], &[b' '; 125]].concat();
+    for (name, data) in [
+        ("song.mp3", read("song.mp3")),
+        ("song-uneven.mp3", read("song-uneven.mp3")),
+        ("made", made_mp3(&[128, 192, 320, 160].repeat(300), 1000)),
+    ] {
+        let once = all(&mut *file(data.clone())).len();
+        let length = seconds(file(data.clone()).info().duration.unwrap());
+        let front = tag(3, &[("APIC", [0xFF, 0xD8].repeat(data.len() / 40))]);
+        for between in [Vec::new(), [&old[..], &front].concat()] {
+            let mut demuxer = file([&data[..], &between, &data].concat());
+            let said = seconds(demuxer.info().duration.unwrap());
+            assert!((said - 2.0 * length).abs() < 0.2 * length, "{name}: {said}, of {length} each");
+            let samples = all(&mut *demuxer);
+            assert!(samples.len() >= 2 * once, "{name}: {} of twice {once}", samples.len());
+            assert!(data.ends_with(&samples.last().unwrap().data), "{name}");
+        }
+        // Tags behind a song, however large, are no song.
+        let tagged = file([&data[..], b"APETAGEX", &[0xD8; 60_000]].concat());
+        assert_eq!(seconds(tagged.info().duration.unwrap()), length, "{name}");
+    }
+}
+
 /// Tags in front of a song and behind it are no part of it, whatever is in them.
 #[test]
 fn tags_are_passed_over() {
