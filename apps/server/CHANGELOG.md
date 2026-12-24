@@ -17,6 +17,11 @@ describes how they are made.
 - Pley for Xbox signs in with a code, like Pley's other TV apps, and
   surround sound it can't play is converted to AC-3 5.1.
 
+### Changed
+
+- The server answers many times faster when several people or apps use it at
+  once.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

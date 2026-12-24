@@ -2202,6 +2202,7 @@ dependencies = [
  "image",
  "ksni",
  "libc",
+ "libsqlite3-sys",
  "mimalloc",
  "mime_guess",
  "notify",
