@@ -172,6 +172,13 @@ pub(crate) fn carried(kind: u8, about: &[u8], disc: bool, cable: bool) -> Option
                 Some(b"EAC3") => Audio(Eac3),
                 Some(b"DTS1" | b"DTS2" | b"DTS3") => Audio(Dts),
                 Some(b"HEVC") => Video(VideoCodec::Hevc),
+                // Dolby Vision that is of no use to older players, which profile 9 has in H.264.
+                Some(b"DOVI") => {
+                    let record =
+                        descriptors(about).find(|(tag, _)| *tag == 0xB0).and_then(|(_, body)| dovi::record(body));
+                    let h264 = record.is_some_and(|(dovi, _)| dovi.profile == 9);
+                    Video(if h264 { VideoCodec::H264 } else { VideoCodec::Hevc })
+                }
                 Some(b"VC-1") => Video(VideoCodec::Vc1),
                 Some(b"Opus" | b"AC-4") => OtherSound,
                 _ if kind != 0x06 => return None,

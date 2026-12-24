@@ -332,6 +332,26 @@ fn sound_in_packets_that_do_not_say_their_length() {
     assert!(samples.iter().zip(&units).all(|(s, u)| s.data == u.data));
 }
 
+/// Dolby Vision that no older player shows is said to be private data, by Dolby's name.
+#[test]
+fn dolby_vision_by_its_name_alone() {
+    let units: Vec<Unit> = all(&mut *play("ts-hevc.ts"))
+        .into_iter()
+        .filter(|sample| sample.track == 0x100)
+        .map(|sample| {
+            let time = |t: Ticks| 90_000 + t * 9 / 1000;
+            let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+            Unit { pid: 0x100, times, data: sample.data, part: None }
+        })
+        .collect();
+    let about = [&[5, 4][..], b"DOVI", &[0xB0, 5, 1, 0, 0x0A, 0x35, 0]].concat();
+    let mut demuxer = file(mux(&[(0x06, 0x100, &about)], &units));
+    let info = demuxer.info().clone();
+    let (_, video) = videos(&info)[0];
+    assert_eq!((video.codec, video.dovi.map(|d| (d.profile, d.level))), (VideoCodec::Hevc, Some((5, 6))));
+    assert_eq!(all(&mut *demuxer).len(), units.len());
+}
+
 /// Films' TrueHD comes with an AC-3 for older receivers on the same PID.
 #[test]
 fn truehd_and_the_ac3_inside_it() {
