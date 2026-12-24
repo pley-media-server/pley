@@ -24,6 +24,8 @@ describes how they are made.
 - Libraries, their filters and Home open faster, TV libraries with many
   episodes most of all.
 - Posters and backdrops appear sooner the first time they are shown.
+- Playing or downloading a file as it is takes the server less processor
+  time.
 
 ### Fixed
 
