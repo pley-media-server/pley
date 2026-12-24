@@ -21,6 +21,8 @@ describes how they are made.
 
 - The server answers many times faster when several people or apps use it at
   once.
+- Libraries, their filters and Home open faster, TV libraries with many
+  episodes most of all.
 
 ## [0.1.34] - 2026-12-23
 
