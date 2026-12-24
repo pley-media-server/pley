@@ -923,8 +923,54 @@ describe("VideoPlayer at the credits", () => {
   it("only offers Skip Credits at credits that something follows, and leaves Up Next for the end", async () => {
     const requests = await atCredits(1_340_000);
     expect(await screen.findByRole("button", { name: /Skip Credits/ })).toBeInTheDocument();
-    expect(requests.some((r) => r.path === "/api/items/8/next")).toBe(false);
+    // Asked once as it opened, for whether Next is on; these credits ask for nothing more.
+    expect(requests.filter((r) => r.path === "/api/items/8/next")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Play now/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("VideoPlayer after the last episode", () => {
+  it("turns Next off, with no tip, and plays nothing on a click", async () => {
+    const episode = detail({ id: 8, kind: "episode", title: "Finale" });
+    const requests = serve([session("s1")], { "GET /api/items/8/next": () => ({ item: null }) });
+    renderWithProviders(<VideoPlayer item={episode} startMs={0} fileId={null} audio={null} sub={null} />);
+    const next = await screen.findByRole("button", { name: "Next episode" });
+    await waitFor(() => expect(next).toHaveAttribute("aria-disabled", "true"));
+    await userEvent.click(next);
+    expect(requests.filter((r) => r.path === "/api/items/8/next")).toHaveLength(1);
+    await userEvent.unhover(next);
+    await userEvent.hover(next);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(screen.queryByRole("tooltip", { hidden: true })).not.toBeInTheDocument();
+  });
+});
+
+describe("VideoPlayer's chapter beside the time", () => {
+  it("names an untitled chapter as the Chapters menu does", async () => {
+    serve([session("s1")], {});
+    const item = detail();
+    item.files[0]!.chapters = [
+      { start_ms: 0, end_ms: 60_000, title: null },
+      { start_ms: 60_000, end_ms: 120_000, title: "  " },
+    ];
+    renderWithProviders(<VideoPlayer item={item} startMs={0} fileId={null} audio={null} sub={null} />);
+    expect(await screen.findByText("Chapter 1")).toBeInTheDocument();
+  });
+});
+
+describe("VideoPlayer's Play from the beginning", () => {
+  it("goes back to the start of what plays, and plays it, paused or not", async () => {
+    serve([session("s1")], {});
+    const { container } = renderWithProviders(<VideoPlayer item={detail()} startMs={60_000} fileId={null} audio={null} sub={null} />);
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    const video = container.querySelector("video")!;
+    const seeks: number[] = [];
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => 60, set: (to: number) => seeks.push(to) });
+    Object.defineProperty(video, "paused", { configurable: true, get: () => true });
+    media.play.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Play from the beginning" }));
+    expect(seeks.at(-1)).toBe(0);
+    expect(media.play).toHaveBeenCalled();
   });
 });
 
@@ -1258,7 +1304,7 @@ describe("VideoPlayer obeying the remote", () => {
     const next = makeItem({ id: 9, kind: "episode", title: "Second" });
     const { requests } = await playing(0, episode);
     expect(requests.find((r) => r.path === "/api/playback")?.body).toMatchObject({
-      controls: ["play", "pause", "seek", "skip", "next", "subtitles", "quality"],
+      controls: ["play", "pause", "seek", "skip", "next", "previous", "subtitles", "quality"],
     });
     mockApi({
       "GET /api/items/8/next": () => ({ item: next }),
@@ -1269,14 +1315,59 @@ describe("VideoPlayer obeying the remote", () => {
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/play\//));
   });
 
+  it("plays the show's episode before, for Previous, and nothing before the first", async () => {
+    const episode = detail({ id: 8, kind: "episode", title: "Second", grandparent_id: 3 });
+    const before = detail({ id: 6, kind: "episode", title: "Pilot", user_state: { position_ms: 40_000, watched: false, play_count: 0 } });
+    await playing(0, episode);
+    const requests = mockApi({
+      // The list it came from may be older than its watch state: it is loaded again.
+      "GET /api/items/8/previous": () => ({ item: { ...before, user_state: { ...before.user_state, position_ms: 5_000 } } }),
+      "GET /api/items/6": () => before,
+      "POST /api/items/8/progress": () => undefined,
+      "DELETE /api/playback/s1": () => undefined,
+    });
+    act(() => FakeEventSource.last?.send(command("previous")));
+    // Where it was left, as Next plays it.
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/play\/.+\?t=40000$/));
+    // The way Next goes, Specials last: the server's.
+    expect(requests.some((r) => r.path === "/api/items/8/previous")).toBe(true);
+  });
+
+  it("starts the episode over for Previous a few seconds in, as remotes show it", async () => {
+    const episode = detail({ id: 7, kind: "episode", title: "Second", grandparent_id: 3 });
+    const { requests, video } = await playing(60_000, episode);
+    act(() => FakeEventSource.last?.send(command("previous")));
+    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ position_ms: 0, state: "playing" }));
+    expect(video.currentTime).toBe(0);
+    expect(requests.some((r) => r.path === "/api/items/7/previous")).toBe(false);
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+  });
+
+  it("says so when Previous has nothing before, but not to a remote", async () => {
+    const user = userEvent.setup();
+    const episode = detail({ id: 8, kind: "episode", title: "Pilot", grandparent_id: 3 });
+    await playing(0, episode);
+    mockApi({ "GET /api/items/8/previous": () => ({ item: null }), "POST /api/items/8/progress": () => undefined });
+    act(() => FakeEventSource.last?.send(command("previous")));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("This is the first episode")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Previous episode" }));
+    expect(await screen.findByText("This is the first episode")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+  });
+
   it("does nothing for Next when nothing comes next", async () => {
     const episode = detail({ id: 8, kind: "episode", title: "Finale" });
     await playing(0, episode);
     const requests = mockApi({ "GET /api/items/8/next": () => ({ item: null }), "POST /api/items/8/progress": () => undefined });
     act(() => FakeEventSource.last?.send(command("next")));
     await waitFor(() => expect(requests.some((r) => r.path === "/api/items/8/next")).toBe(true));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    // Nothing plays, and nothing is said over the picture.
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
-    expect(screen.queryByText("This is the last episode")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    expect(requests.filter((r) => r.method === "POST" && r.path === "/api/playback")).toHaveLength(0);
   });
 
   it("changes audio as its own menu does: a new session with the track picked, which it remembers", async () => {
@@ -1315,7 +1406,8 @@ describe("VideoPlayer obeying the remote", () => {
     act(() => FakeEventSource.last?.send(command("subtitles", { stream_index: -1 })));
     await waitFor(() => expect(reports(requests)).toHaveLength(before + 1));
     expect(reports(requests).at(-1)).toMatchObject({ subtitle_index: -1 });
-    expect(screen.getAllByText(/^Subtitles/).map((n) => n.textContent)).toEqual(["Subtitles: English (SRT)", "Subtitles off"]);
+    // The notice over the picture says one thing at a time: "Subtitles off" took the place of the first, and nothing came after it.
+    expect(screen.getAllByText(/^Subtitles/).map((n) => n.textContent)).toEqual(["Subtitles off"]);
     // Text subtitles need no new session.
     expect(starts(requests)).toHaveLength(1);
   });
@@ -1413,5 +1505,100 @@ describe("VideoPlayer obeying the remote", () => {
     fireEvent.mouseLeave(skip);
     await waitFor(() => expect(controlsShown()).toBe(false));
     expect(screen.queryByRole("button", { name: /Skip Intro/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("VideoPlayer shuffle", () => {
+  const episode = () => detail({ id: 8, kind: "episode", title: "Pilot", parent_id: 5, grandparent_id: 2, grandparent_title: "Show" });
+
+  function render(item: ItemDetail, queue: Parameters<typeof VideoPlayer>[0]["queue"] = null) {
+    const requests = serve([session("s1"), session("s2")], {
+      "POST /api/items/8/progress": () => undefined,
+      "GET /api/items/2/episodes": () => ({ ids: [10, 8, 11] }),
+      "GET /api/items/10": () => detail({ id: 10, kind: "episode", title: "Third" }),
+      "GET /api/items/8/next": () => ({ item: makeItem({ id: 9, kind: "episode", title: "Second" }) }),
+      "DELETE /api/playback/s1": () => undefined,
+    });
+    renderWithProviders(
+      <>
+        <VideoPlayer item={item} startMs={0} fileId={null} audio={null} sub={null} queue={queue} />
+        <LocationDisplay />
+      </>,
+    );
+    return requests;
+  }
+
+  const button = () => screen.getByRole("button", { name: "Shuffle" });
+  const starts = (requests: FakeRequest[]) => requests.filter((r) => r.method === "POST" && r.path === "/api/playback");
+
+  it("shuffles the rest of the show as it plays on, and Next plays the shuffle's next", async () => {
+    const user = userEvent.setup();
+    const requests = render(episode());
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(button());
+    await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByText("Shuffle is now on. Episodes will play in a random order.")).toBeInTheDocument();
+    expect(requests.some((r) => r.path.startsWith("/api/items/2/episodes") && r.path.includes("shuffle=true"))).toBe(true);
+    // This episode first, then the show's others: a reload plays on, shuffled.
+    const address = new URL(window.location.href).searchParams;
+    expect(address.get("qi")).toBe("0");
+    const saved = JSON.parse(window.sessionStorage.getItem(`pley.queue.${address.get("queue")}`) ?? "{}") as { ids?: number[] };
+    expect(saved.ids).toEqual([8, 10, 11]);
+    expect(starts(requests)).toHaveLength(1);
+
+    // The show's next was asked for as it opened, for whether Next is on; the shuffle's Next doesn't ask again.
+    const asked = requests.filter((r) => r.path === "/api/items/8/next").length;
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/play\/.*queue=.*qi=1/));
+    expect(requests.filter((r) => r.path === "/api/items/8/next")).toHaveLength(asked);
+  });
+
+  it("goes back to the next episodes in order when shuffle is turned off", async () => {
+    const user = userEvent.setup();
+    const queue = { queue: { key: "k1", ids: [8, 10, 11], returnTo: "/item/2", shuffled: 2 }, index: 0 };
+    const requests = render(episode(), queue);
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(button());
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Shuffle is now off. Episodes will play in order.")).toBeInTheDocument();
+    expect(new URL(window.location.href).searchParams.has("queue")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Next episode" }));
+    await waitFor(() => expect(requests.some((r) => r.path === "/api/items/8/next")).toBe(true));
+    expect(starts(requests)).toHaveLength(1);
+  });
+
+  it("shows the shuffle's next in Up Next when turned on at the end, and the show's next when turned off", async () => {
+    const user = userEvent.setup();
+    const requests = render(episode());
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    fireEvent.ended(document.querySelector("video")!);
+    expect(await screen.findByText("Second")).toBeInTheDocument();
+
+    await user.click(button());
+    // The card stays, with what comes next now: the shuffle's next, not the show's.
+    expect(await screen.findByText("Third")).toBeInTheDocument();
+    expect(screen.queryByText("Second")).not.toBeInTheDocument();
+    expect(screen.getByText("Shuffle on")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+
+    await user.click(button());
+    expect(await screen.findByText("Second")).toBeInTheDocument();
+    expect(screen.queryByText("Third")).not.toBeInTheDocument();
+  });
+
+  it("isn't offered for a film", async () => {
+    const requests = render(detail());
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Shuffle" })).not.toBeInTheDocument();
+  });
+
+  it("isn't offered for an episode in a playlist", async () => {
+    const requests = render(episode(), { queue: { key: "k2", ids: [8, 12] }, index: 0 });
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Shuffle" })).not.toBeInTheDocument();
   });
 });

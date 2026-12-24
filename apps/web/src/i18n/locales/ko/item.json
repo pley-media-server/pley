@@ -5,8 +5,8 @@
   "pauseTitle": "{{title}} 일시정지",
   "playEpisode": "{{episode}} 재생",
   "resumeEpisode": "{{episode}} 이어서 재생",
+  "fromBeginning": "처음부터 재생",
   "shuffle": "셔플 재생",
-  "shuffleOn": "다른 기기에서 셔플 재생…",
   "smart": "스마트",
   "moveUp": "위로 이동",
   "moveDown": "아래로 이동",
@@ -37,19 +37,15 @@
   },
   "watched": {
     "markWatched": "시청함으로 표시",
-    "markUnwatched": "시청 안 함으로 표시",
-    "watched": "시청함",
-    "unwatched": "시청 안 함"
+    "markUnwatched": "시청 안 함으로 표시"
   },
   "myList": {
     "add": "내 목록에 추가",
-    "remove": "내 목록에서 제거",
-    "inList": "내 목록에 있음"
+    "remove": "내 목록에서 제거"
   },
   "video": {
     "episodeNumber": "에피소드 {{number}}",
     "unavailable": "사용할 수 없음",
-    "fromStart": "처음부터 재생",
     "version": "버전",
     "audio": "오디오",
     "subtitles": "자막",
@@ -387,15 +383,12 @@
     "pause": "일시정지",
     "resume": "이어서 듣기",
     "listenAgain": "다시 듣기",
-    "fromStart": "처음부터 듣기",
     "upTo": "{{part}}까지",
     "parts": "파트",
     "chapters": "챕터",
     "heard": "다 들음",
     "markListened": "들음으로 표시",
     "markUnlistened": "안 들음으로 표시",
-    "listened": "들음",
-    "unlistened": "안 들음",
     "percentListened": "{{percent}} 들음"
   },
   "categories": {

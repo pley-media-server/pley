@@ -248,10 +248,11 @@ private fun GlyphButton(label: String, size: Dp, onClick: () -> Unit, glyph: @Co
 
 /**
  * The seek bar with its times, then Subtitles · Audio · Quality · Fit ·
- * Chapters · Lock · Next episode, spread across the width as far as they
- * fit and scrolling when they don't. On a car's screen, Subtitles · Audio
- * · Fit · Next episode, kept clear of its edges: Quality is in Settings,
- * the chapters show on the seek bar, and nothing there needs a lock. A
+ * Chapters · Lock · Shuffle · Next episode, spread across the width as far
+ * as they fit and scrolling when they don't. On a car's screen, Subtitles ·
+ * Audio · Fit · Next episode, kept clear of its edges: Quality is in
+ * Settings, the chapters show on the seek bar, and nothing there needs a
+ * lock; Shuffle stays on the phone's own row. A
  * car's row doesn't scroll: where its names don't fit (a narrow screen,
  * longer words), it shows the icons alone.
  */
@@ -301,6 +302,19 @@ private fun BottomButtons(state: PlayerScreenState, picture: PictureState, scree
                         BarItem(PleyIcons.ListOrdered, stringResource(R.string.player_chapters)) { state.open(SheetPage.Chapters) }
                     }
                     if (!car) BarItem(PleyIcons.Lock, stringResource(R.string.player_lock), onClick = state::lock)
+                    if (!car && state.canShuffle) {
+                        // Named Shuffle, in the accent while on, and said as what a press does then: Stop shuffling.
+                        BarItem(
+                            PleyIcons.Shuffle,
+                            stringResource(R.string.player_shuffle),
+                            description = if (state.shuffled) stringResource(R.string.player_shuffle_off) else null,
+                            named = named,
+                            on = state.shuffled,
+                        ) {
+                            state.touched()
+                            state.controller.toggleShuffle()
+                        }
+                    }
                     if (state.episode) {
                         BarItem(PleyIcons.SkipForward, stringResource(R.string.player_next_episode), named = named) {
                             state.touched()
@@ -352,9 +366,13 @@ private fun FitItem(state: PlayerScreenState, picture: PictureState, screenAspec
     }
 }
 
-/** An icon and a labelMedium label, 48 dp tall; not [named], the icon alone, as wide as it is tall and said by its label. */
+/**
+ * An icon and a labelMedium label, 48 dp tall; not [named], the icon alone,
+ * as wide as it is tall and said by its label. [on] (Shuffle) puts it in
+ * the accent.
+ */
 @Composable
-internal fun BarItem(icon: PleyIcon, label: String, description: String? = null, named: Boolean = true, onClick: () -> Unit) {
+internal fun BarItem(icon: PleyIcon, label: String, description: String? = null, named: Boolean = true, on: Boolean = false, onClick: () -> Unit) {
     val said = description ?: label.takeIf { !named }
     Row(
         Modifier
@@ -372,8 +390,9 @@ internal fun BarItem(icon: PleyIcon, label: String, description: String? = null,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, size = if (named) 20.dp else 24.dp)
-        if (named) Text(label, style = MaterialTheme.typography.labelMedium, color = PleyColors.Fg, maxLines = 1)
+        val color = if (on) PleyColors.Accent else PleyColors.Fg
+        Icon(icon, contentDescription = null, size = if (named) 20.dp else 24.dp, tint = color)
+        if (named) Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
     }
 }
 

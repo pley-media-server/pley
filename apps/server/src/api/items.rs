@@ -202,6 +202,66 @@ pub async fn children(
     Ok(Json(ItemList { items: rows.iter().map(|r| r.to_summary_with(summaries)).collect() }))
 }
 
+#[derive(Deserialize)]
+pub struct ManyQuery {
+    #[serde(default)]
+    ids: String,
+}
+
+/// The most items one request names.
+const MANY_ITEMS: usize = 200;
+
+/// Several items by id, in the order asked (a player's queue, shown a page
+/// at a time): those the user may see, the rest left out.
+pub async fn many(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(query): Query<ManyQuery>,
+) -> ApiResult<Json<ItemList>> {
+    let names: Vec<&str> =
+        query.ids.split(',').map(str::trim).filter(|id| !id.is_empty()).take(MANY_ITEMS + 1).collect();
+    if names.len() > MANY_ITEMS {
+        return Err(AppError::bad_request(format!("at most {MANY_ITEMS} ids at once")));
+    }
+    let ids: Vec<i64> = names
+        .iter()
+        .map(|id| id.parse().map_err(|_| AppError::bad_request("ids are whole numbers, with commas between")))
+        .collect::<Result<_, _>>()?;
+    let rows = catalog::items_by_ids(&state.db, user.id, &ids).await?;
+    Ok(Json(ItemList { items: rows.iter().map(|r| r.to_summary()).collect() }))
+}
+
+#[derive(Deserialize)]
+pub struct EpisodesQuery {
+    #[serde(default)]
+    shuffle: bool,
+}
+
+#[derive(Serialize)]
+pub struct EpisodeIds {
+    ids: Vec<i64>,
+}
+
+/// The episodes a show or a season plays, by id: in order, or shuffled
+/// (Shuffle on a show or a season). Ids alone, as a player's queue holds
+/// them: a long show has a thousand episodes.
+pub async fn episodes(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+    Query(query): Query<EpisodesQuery>,
+) -> ApiResult<Json<EpisodeIds>> {
+    let row = item_or_404(&state, user.id, id).await?;
+    if !matches!(row.kind.as_str(), "show" | "season") {
+        return Err(AppError::bad_request("only a show or a season has episodes"));
+    }
+    let mut ids = catalog::playable_episodes(&state.db, user.id, &row).await?;
+    if query.shuffle {
+        crate::util::shuffle(&mut ids);
+    }
+    Ok(Json(EpisodeIds { ids }))
+}
+
 /// "More Like This" for movies and shows (`limit`, default 20).
 pub async fn related(
     State(state): State<AppState>,
@@ -236,6 +296,20 @@ pub async fn on_deck(State(state): State<AppState>, user: AuthUser, Path(id): Pa
 pub async fn next(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<Json<MaybeItem>> {
     let row = item_or_404(&state, user.id, id).await?;
     let item = match catalog::next_item(&state.db, &row).await? {
+        Some(id) => catalog::item(&state.db, user.id, id).await?.map(|r| r.to_summary()),
+        None => None,
+    };
+    Ok(Json(MaybeItem { item }))
+}
+
+/// The episode, track or audiobook part before this one: what Next came from.
+pub async fn previous(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<MaybeItem>> {
+    let row = item_or_404(&state, user.id, id).await?;
+    let item = match catalog::previous_item(&state.db, &row).await? {
         Some(id) => catalog::item(&state.db, user.id, id).await?.map(|r| r.to_summary()),
         None => None,
     };

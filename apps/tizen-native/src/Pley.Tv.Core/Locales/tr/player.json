@@ -9,7 +9,9 @@
     "quality": "Kalite",
     "chapters": "Sahneler",
     "info": "Bilgi",
-    "speed": "Hız"
+    "speed": "Hız",
+    "shuffle": "Karıştır",
+    "shuffleOn": "Karıştırma açık"
   },
   "status": {
     "loading": "Yükleniyor",
@@ -30,6 +32,11 @@
     "nextIn": "Sıradaki {{seconds}} sn sonra",
     "lastEpisode": "Bu son bölüm",
     "lastInQueue": "Bu sonuncusu"
+  },
+  "shuffle": {
+    "nowOn": "Karıştırma açık. Bölümler rastgele sırayla oynatılacak.",
+    "nowOff": "Karıştırma kapalı. Bölümler sırayla oynatılacak.",
+    "nothing": "Bu dizide karıştırılacak başka bölüm yok."
   },
   "subtitles": {
     "off": "Kapalı",

@@ -6,6 +6,7 @@
     <string name="tv_item_resume_episode">Devam et: %1$s</string>
     <string name="tv_item_unavailable">Kullanılamıyor</string>
     <string name="tv_item_from_start">Baştan</string>
+    <string name="tv_item_shuffle">Karıştır</string>
     <string name="tv_item_mark_watched">İzlendi olarak işaretle</string>
     <string name="tv_item_mark_unwatched">İzlenmedi olarak işaretle</string>
     <string name="tv_item_tracks">Ses ve altyazılar</string>

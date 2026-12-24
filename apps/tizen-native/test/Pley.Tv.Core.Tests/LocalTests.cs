@@ -371,6 +371,7 @@ public class LocalTests
         public string TrickplaySheetUrl(long fileId, int sheet, string version) => "";
         public Task<ItemSummary?> Next(long itemId) => throw new NotSupportedException();
         public Task<IReadOnlyList<ItemSummary>> Queue(PlayQueue queue) => throw new NotSupportedException();
+        public Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => throw new NotSupportedException();
         public Task SetStreams(long itemId, long? fileId, int? audio, int? subtitle) => throw new NotSupportedException();
         public void TracksChosen(ItemDetail detail) { }
         public IDisposable OnEvent(Action<ServerEvent> listener) => throw new NotSupportedException();

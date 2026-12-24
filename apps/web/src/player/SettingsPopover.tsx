@@ -6,6 +6,7 @@ import type { MediaStream } from "@/api/types";
 import { cn } from "@/lib/cn";
 import { streamLabel } from "@/lib/format";
 import { useDismiss } from "@/lib/hooks";
+import { ControlButton } from "./ControlButton";
 import { AddSubtitleFile, FindSubtitles, subtitleSearchUnavailable, type SubtitleSources } from "./FindSubtitles";
 import { AUTO, ORIGINAL, qualityLabel, type QualityOption } from "./quality";
 import { SPEEDS, speedLabel } from "./speed";
@@ -141,6 +142,10 @@ function SubtitleSync({ offset, onChange }: { offset: number; onChange: (offset:
 export interface SettingsPopoverProps {
   open: boolean;
   setOpen: (open: boolean) => void;
+  /** Where its button's tip is drawn: the player, so it shows in fullscreen too. */
+  tipContainer?: () => HTMLElement | null;
+  /** No tip, while the controls are hidden. */
+  noTip?: boolean;
   /** How the video plays now ([`PlaybackDetails`]), in its own panel at the bottom of the menu. */
   details?: ReactNode;
   /** The qualities offered for this file, the original first. */
@@ -181,7 +186,7 @@ export interface SettingsPopoverProps {
 
 export function SettingsPopover(props: SettingsPopoverProps) {
   const { t } = useTranslation(["player", "common"]);
-  const { open, setOpen, details, qualities, quality, originalHint, autoNow, autoWhy, onQuality } = props;
+  const { open, setOpen, tipContainer, noTip, details, qualities, quality, originalHint, autoNow, autoWhy, onQuality } = props;
   const { audioStreams, audioIndex, onAudio, subtitleStreams, subtitleIndex, onSubtitle } = props;
   const { subtitleStyle, onSubtitleStyle, subtitleOffset, onSubtitleOffset, picturesMovable, speed, onSpeed } = props;
   const { subtitleSources: sources, canDeleteSubtitle, onDeleteSubtitle, onSubtitleFileRefused } = props;
@@ -238,9 +243,11 @@ export function SettingsPopover(props: SettingsPopoverProps) {
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
+      <ControlButton
         aria-label={t("settings.label")}
+        // None while its menu shows.
+        tip={open || noTip ? undefined : t("settings.label")}
+        container={tipContainer}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
@@ -251,8 +258,8 @@ export function SettingsPopover(props: SettingsPopoverProps) {
           open && "bg-white/15",
         )}
       >
-        <Settings2 className={cn("size-5 transition-transform duration-300", open && "rotate-45")} />
-      </button>
+        <Settings2 className="size-5" />
+      </ControlButton>
       {open ? (
         <div
           role="menu"

@@ -4,6 +4,7 @@
     "chapters": "章節",
     "speed": "速度",
     "speedAt": "速度 {{speed}}",
+    "shuffleOn": "隨機播放已開啟",
     "previous": "上一個",
     "pause": "暫停",
     "next": "下一個",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "無法載入這些字幕。",
     "qualityLowered": "畫質已降至 {{quality}}",
     "lastEpisode": "這是最後一集",
-    "lastInQueue": "這是最後一個"
+    "lastInQueue": "這是最後一個",
+    "shuffleOn": "隨機播放已開啟。單集將以隨機順序播放。",
+    "shuffleOff": "隨機播放已關閉。單集將依序播放。",
+    "nothingToShuffle": "這部影集沒有其他單集可隨機播放。"
   },
   "upNext": {
     "title": "接下來播放",

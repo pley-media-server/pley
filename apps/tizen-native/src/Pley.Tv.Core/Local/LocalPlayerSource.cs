@@ -387,6 +387,8 @@ public sealed class LocalPlayerSource : IPlayerSource
 
     public Task<IReadOnlyList<ItemSummary>> Queue(PlayQueue queue) => Task.FromResult<IReadOnlyList<ItemSummary>>(new ItemSummary[0]);
 
+    public Task<IReadOnlyList<long>> Episodes(long id, bool shuffle) => Task.FromResult<IReadOnlyList<long>>(new long[0]);
+
     public Task SetStreams(long itemId, long? fileId, int? audio, int? subtitle) => Task.CompletedTask;
 
     public void TracksChosen(ItemDetail detail)

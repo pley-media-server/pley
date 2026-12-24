@@ -9,6 +9,15 @@
   },
   "video": {
     "nextEpisode": "Épisode suivant",
+    "nextChapter": "Chapitre suivant",
+    "fromBeginning": "Lire depuis le début",
+    "shuffle": "Lecture aléatoire",
+    "turnShuffleOn": "Activer la lecture aléatoire",
+    "turnShuffleOff": "Désactiver la lecture aléatoire",
+    "shuffleNowOn": "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre.",
+    "shuffleNowOff": "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre.",
+    "nothingToShuffle": "Cette série n’a pas d’autre épisode à mélanger.",
+    "previousEpisode": "Épisode précédent",
     "fullscreen": "Plein écran",
     "exitFullscreen": "Quitter le plein écran",
     "fullscreenShortcut": "Plein écran (f)",
@@ -19,8 +28,8 @@
     "subtitlesDeleted": "Sous-titres supprimés",
     "subtitlesNotDeleted": "Impossible de supprimer ces sous-titres. {{error}}",
     "subtitlesNotLoaded": "Impossible de charger ces sous-titres.",
-    "lastInQueue": "C’est le dernier de la liste",
-    "lastEpisode": "C’est le dernier épisode",
+    "firstInQueue": "C’est le premier",
+    "firstEpisode": "C’est le premier épisode",
     "qualityLowered": "Qualité réduite à {{quality}}",
     "remotePlaying": "Lecture",
     "remotePaused": "En pause",
@@ -68,11 +77,21 @@
     "title": "À suivre",
     "episode": "À suivre · {{episode}}",
     "playNow": "Lire maintenant",
+    "shuffleOn": "Lecture aléatoire activée",
     "cancel": "Annuler la lecture automatique"
   },
   "chapters": {
     "title": "Chapitres",
     "numbered": "Chapitre {{number}}"
+  },
+  "episodes": {
+    "title": "Épisodes",
+    "queue": "File d’attente",
+    "position": "{{n, number}} sur {{count, number}}",
+    "season": "Saison",
+    "loading": "Chargement…",
+    "playing": "En cours de lecture",
+    "watched": "Vu"
   },
   "details": {
     "method": {
@@ -97,7 +116,12 @@
     "burnedIn": "Incrustés",
     "speed": "Vitesse",
     "realTime": "{{speed}}× temps réel",
-    "ready": "{{seconds}} s d’avance"
+    "ready": "{{seconds}} s d’avance",
+    "device": "Cet appareil",
+    "picture": "Image",
+    "display": "Écran",
+    "dropped": "Images perdues",
+    "droppedOf": "{{dropped}} sur {{total}}"
   },
   "settings": {
     "label": "Paramètres de lecture",

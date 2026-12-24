@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Play, X } from "lucide-react";
+import { Play, Shuffle, X } from "lucide-react";
 import type { ItemSummary } from "@/api/types";
 import { episodeLabel } from "@/lib/format";
 
 const COUNTDOWN = 10;
 
-/** `paused`: the viewer paused during the credits, and the countdown waits too. */
+/**
+ * `paused`: the viewer paused during the credits, and the countdown waits
+ * too. `shuffled`: the next episode was picked by Shuffle, and the card
+ * says so.
+ */
 export function UpNext({
   next,
   paused,
+  shuffled,
   onPlay,
   onCancel,
 }: {
   next: ItemSummary;
   paused: boolean;
+  shuffled?: boolean;
   onPlay: () => void;
   onCancel: () => void;
 }) {
@@ -37,8 +43,16 @@ export function UpNext({
   return (
     <div className="absolute bottom-28 right-4 z-30 w-[min(92vw,22rem)] animate-pop-in overflow-hidden rounded-xl border border-white/10 bg-black/90 text-white shadow-2xl sm:right-8">
       <div className="px-4 pt-3">
-        <div className="text-xs font-semibold text-accent">
-          {next.kind === "episode" ? t("upNext.episode", { episode: episodeLabel(next) }) : t("upNext.title")}
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <span className="min-w-0 truncate text-accent">
+            {next.kind === "episode" ? t("upNext.episode", { episode: episodeLabel(next) }) : t("upNext.title")}
+          </span>
+          {shuffled ? (
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-white/70">
+              <Shuffle className="size-3.5" aria-hidden />
+              {t("upNext.shuffleOn")}
+            </span>
+          ) : null}
         </div>
         <div className="truncate text-base font-semibold">{next.title}</div>
       </div>

@@ -4,6 +4,8 @@
     <string name="tv_player_pause">일시정지</string>
     <string name="tv_player_previous">이전</string>
     <string name="tv_player_next">다음</string>
+    <string name="tv_player_shuffle">셔플 재생</string>
+    <string name="tv_player_shuffle_off">셔플 끄기</string>
     <string name="tv_player_subtitles">자막</string>
     <string name="tv_player_audio">오디오</string>
     <string name="tv_player_quality">화질</string>

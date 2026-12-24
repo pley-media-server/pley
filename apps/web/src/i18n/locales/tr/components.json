@@ -178,6 +178,8 @@
   },
   "playOn": {
     "label": "Şurada oynat…",
+    "shuffle": "Karıştır",
+    "shuffleLabel": "Şurada karıştır…",
     "playingOn": "Oynatılan cihaz: {{device}}",
     "starting": "Başlatılıyor: {{device}}…",
     "otherProfile": "{{device}} şu profilde: {{profile}}. Önce sizin profilinize geçer.",

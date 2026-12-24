@@ -4,6 +4,7 @@
     "chapters": "Chapters",
     "speed": "Speed",
     "speedAt": "Speed {{speed}}",
+    "shuffleOn": "Shuffle on",
     "previous": "Previous",
     "pause": "Pause",
     "next": "Next",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "These subtitles couldn't be loaded.",
     "qualityLowered": "Quality lowered to {{quality}}",
     "lastEpisode": "This is the last episode",
-    "lastInQueue": "This is the last one"
+    "lastInQueue": "This is the last one",
+    "shuffleOn": "Shuffle is now on. Episodes will play in a random order.",
+    "shuffleOff": "Shuffle is now off. Episodes will play in order.",
+    "nothingToShuffle": "This show has no other episodes to shuffle."
   },
   "upNext": {
     "title": "Up next",

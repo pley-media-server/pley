@@ -284,6 +284,42 @@ class MarkersAndUpNextTest {
     }
 
     @Test
+    fun `Shuffle plays the show's other episodes after this one in a random order, each once, and off goes back to the order`() {
+        val c = episode(0)
+        assertTrue(c.state.value.canShuffle)
+        assertFalse(c.state.value.shuffled)
+        c.toggleShuffle()
+        h.settle()
+        assertTrue(c.state.value.shuffled)
+        assertEquals("Shuffle is now on. Episodes will play in a random order.", c.state.value.notice)
+        val shuffle = c.saveState().queue as PlayQueue.Shuffled
+        assertEquals(FixtureIds.SHOW, shuffle.of)
+        assertEquals("this episode plays on, first", FixtureIds.SHOW_S1E1, shuffle.episodeIds.first())
+        val all = runBlocking { h.api.episodes(FixtureIds.SHOW).ids }
+        assertEquals(all.sorted(), shuffle.episodeIds.sorted())
+
+        c.playNext()
+        h.settle()
+        assertEquals(shuffle.episodeIds[1], h.playbackRequests().last().itemId)
+        assertTrue("the next one plays in the shuffle too", c.state.value.shuffled)
+
+        c.toggleShuffle()
+        assertFalse(c.state.value.shuffled)
+        assertEquals("Shuffle is now off. Episodes will play in order.", c.state.value.notice)
+        assertNull(c.saveState().queue)
+    }
+
+    @Test
+    fun `an episode in a playlist isn't shuffled with its show`() {
+        val c = h.play(PlayRequest(FixtureIds.SHOW_S1E1, queue = PlayQueue.Playlist(FixtureIds.PLAYLIST_VIDEO)))
+        assertFalse(c.state.value.canShuffle)
+        c.toggleShuffle()
+        h.settle()
+        assertEquals(0, h.api.count("episodes"))
+        assertEquals(PlayQueue.Playlist(FixtureIds.PLAYLIST_VIDEO), c.saveState().queue)
+    }
+
+    @Test
     fun `a playlist plays its next video`() {
         val entries = runBlocking { h.api.playlist(FixtureIds.PLAYLIST_VIDEO).entries.map { it.item.id } }
         val c = h.play(PlayRequest(entries[0], queue = PlayQueue.Playlist(FixtureIds.PLAYLIST_VIDEO)))

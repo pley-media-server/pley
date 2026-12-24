@@ -1898,10 +1898,13 @@ there too.
 
 | Method | Path | Who | What |
 |---|---|---|---|
+| GET | `/api/items?ids=` | `library` | `{ items: ItemSummary[] }`: the items `ids` names (at most 200, with commas between), in that order, those the user may see; for a player's queue, shown a page at a time. `400` past 200 or for an id that isn't a whole number |
 | GET | `/api/items/{id}` | `library` | `ItemDetail` |
 | GET | `/api/items/{id}/children` | `library` | `{ items: ItemSummary[] }` by index: a show's seasons, a season's episodes, an artist's albums, an album's tracks |
 | GET | `/api/items/{id}/on-deck` | `library` | `{ item: ItemSummary \| null }`: the episode a show's or season's *Play* starts |
 | GET | `/api/items/{id}/next` | `library` | `{ item: ItemSummary \| null }`: the episode or track after this one (autoplay) |
+| GET | `/api/items/{id}/previous` | `library` | `{ item: ItemSummary \| null }`: the episode or track before this one, in the order `next` goes (a show's Specials last) |
+| GET | `/api/items/{id}/episodes?shuffle=` | `library` | `{ ids: Id[] }`: the episodes a show or a season plays, those the user may see with a file to play, in order or, with `shuffle=true`, in a random order (Shuffle); in order, the web app's *Play from the beginning* plays the first. A show's leave out its Specials (season 0), as Plex's shuffle does; the Specials season's own are its episodes. `400` for anything else |
 | GET | `/api/items/{id}/related?limit=` | `library` | `{ items: ItemSummary[] }`: "More Like This" (default 20, max 60) |
 | GET | `/api/items/{id}/images/{poster\|backdrop\|thumb}` | `library` | `image/jpeg`; query `w=<px>` (optional resize, bucketed), `v=` (cache buster, ignored) |
 | POST | `/api/items/{id}/prefetch` | `play` | `202` at once: read ahead what *Play* reads first |
@@ -4319,7 +4322,10 @@ profile of the remote that sent it something.
   - `429` past 10 commands a second to one session.
 - **The player acts on it**, if `session_id` is the session it plays now:
   `seek` stops at the start and the end, `skip` counts from where it is,
-  and `next` with nothing next or `previous` on a video does nothing;
+  `previous` more than a few seconds in starts the title over, and nearer
+  its start plays the one before it (a show's episode before it, or its
+  queue's entry before it, in a queue), and `next` with nothing next or
+  `previous` with nothing before does nothing;
   `audio` and `subtitles` change track, and `quality` the quality, as the
   player's own menus would (a new quality is kept as its pick, as when
   picked there).
@@ -4356,7 +4362,8 @@ would.
   `device_name` and `device_kind` are what a play request's are, and
   without them the server names the device and tells its kind the same
   way. `casts` says what it plays: `item` (titles and playlists), `live`
-  (channels), comma-separated; others are left out. With `switch` too, the
+  (channels) and `shuffle` (a show or a season shuffled, below),
+  comma-separated; others are left out. With `switch` too, the
   app switches to the profile of a remote of another profile that casts to
   it ([below](#casting)); only such receivers are offered across profiles,
   since an app that doesn't would play the cast as the profile it is on.
@@ -4388,9 +4395,10 @@ would.
 - **`POST /api/remote/devices/{id}/cast`**, `{id}` being a `receiver_id`,
   names exactly one of `item_id`, `playlist_id` and `channel_id`;
   `start_ms` (from 0 to a day) is where a title starts, and `shuffle`
-  plays a playlist, an album or an artist shuffled. With a movie or an
-  episode, `audio_index` and `subtitle_index` (`-1`: none) are the tracks
-  the remote had picked on its page, by stream index of one of its files.
+  plays a playlist, an album, an artist, a show or a season shuffled. With
+  a movie or an episode, `audio_index` and `subtitle_index` (`-1`: none)
+  are the tracks the remote had picked on its page, by stream index of one
+  of its files.
   The receiver chooses the version it plays, so of a title with several
   versions it gets a track only where that index is the same track
   (language, title, forced) in each; otherwise it starts with the tracks
@@ -4444,8 +4452,12 @@ would.
 - **The receiver plays it**, if `receiver_id` is its own, as its own
   *Play* on that page would: a movie, an episode or a track where *Play*
   starts it (at `start_ms` when given), a show or a season its next
-  episode (On Deck), an album, an artist or a playlist what it holds in
-  order (shuffled with `shuffle`), a channel live. The tracks given are
+  episode (On Deck), or with `shuffle` its episodes in a random order
+  (`GET /api/items/{id}/episodes?shuffle=true`), an album, an artist or a
+  playlist what it holds in order (shuffled with `shuffle`), a channel
+  live. A receiver whose `casts` doesn't name `shuffle` plays a show's or
+  a season's next episode instead, so remotes offer it only to those that
+  do. The tracks given are
   what it plays, in place of the user's saved choices for that play (a
   track its file doesn't have, of another version, leaves the choice to
   them). Its player then starts

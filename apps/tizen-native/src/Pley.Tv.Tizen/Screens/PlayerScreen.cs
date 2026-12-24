@@ -103,6 +103,7 @@ sealed class PlayerScreen : Sheet
     readonly PlayerButton next;
     readonly PlayerButton chapters;
     readonly PlayerButton speed;
+    readonly PlayerButton shuffle;
     readonly PlayerButton subtitlesButton;
     readonly PlayerButton audio;
     readonly PlayerButton quality;
@@ -117,6 +118,8 @@ sealed class PlayerScreen : Sheet
     FocusGroup? errorButtons;
     PlayerPhase? errorShown;
     RowOptions? rowOptions;
+    /// <summary>Whether Shuffle shows on (its name and its tint), as last drawn.</summary>
+    bool shuffleOn;
     IReadOnlyList<ChapterMark>? segmentsOf;
     long segmentsFor = -1;
     long? previewAt;
@@ -263,10 +266,11 @@ sealed class PlayerScreen : Sheet
 
         Profile.Took("player screen: its picture layers, banner and scrubber", part);
         part = Profile.Start();
-        // The control row: Chapters · Speed at the left; Previous · Play/Pause · Next centered;
-        // Subtitles · Audio · Quality · Info at the right.
+        // The control row: Chapters · Speed · Shuffle at the left; Previous · Play/Pause · Next
+        // centered; Subtitles · Audio · Quality · Info at the right.
         chapters = new PlayerButton(PlayerText.Chapters, "list-video", Button, PleyTv.IconSize, OpenChapters);
         speed = new PlayerButton(PlayerText.Speed, "fast-forward", Button, PleyTv.IconSize, () => OpenPanel(PlayerPanelKind.Speed));
+        shuffle = new PlayerButton(PlayerText.Shuffle(false), "shuffle", Button, PleyTv.IconSize, () => model.SetShuffle(!model.State.Value.Shuffled));
         previous = new PlayerButton(PlayerText.Previous, "skip-back", Button, TransportIcon, () => model.Previous(seeker.Target ?? model.LivePositionMs()), named: false);
         playPause = new PlayerButton(PlayerText.Pause, "pause", PlayButton, PlayIcon, PlayPause, named: false);
         next = new PlayerButton(PlayerText.Next, "skip-forward", Button, TransportIcon, () => model.Next(seeker.Target ?? model.LivePositionMs()), named: false);
@@ -383,7 +387,7 @@ sealed class PlayerScreen : Sheet
     /// <summary>Starting or between sessions: Left, Right and OK wait, as on Android.</summary>
     bool Busy => model.State.Value.Phase.Kind == PhaseKind.Preparing;
 
-    IEnumerable<PlayerButton> RowButtons => new[] { chapters, speed, previous, playPause, next, subtitlesButton, audio, quality, info };
+    IEnumerable<PlayerButton> RowButtons => new[] { chapters, speed, shuffle, previous, playPause, next, subtitlesButton, audio, quality, info };
 
     static Size Canvas() => new Size(Ui.Dp(PleyTv.CanvasWidth), Ui.Dp(PleyTv.CanvasHeight));
 
@@ -443,6 +447,12 @@ sealed class PlayerScreen : Sheet
             playPause.Set(wantsToPlay ? PlayerText.Pause : PlayerText.Play, wantsToPlay ? "pause" : "play");
         }
         BuildRow(RowOptions.Of(s));
+        if (s.Shuffled != shuffleOn)
+        {
+            shuffleOn = s.Shuffled;
+            shuffle.Set(PlayerText.Shuffle(shuffleOn), "shuffle");
+            shuffle.On = shuffleOn;
+        }
         var isError = s.Phase.Kind == PhaseKind.Error;
         if (lastFirstFrame == null && s.FirstFrameMs != null) awaitingFrame = false;
         lastFirstFrame = s.FirstFrameMs;
@@ -512,8 +522,8 @@ sealed class PlayerScreen : Sheet
 
     /// <summary>
     /// The control row for <paramref name="options"/> (the Android app's TvControlRow): Chapters
-    /// when the file has them and Speed (where the TV's player has other speeds) from the left
-    /// safe edge; Previous and Next around the transport when an episode or chapters have them,
+    /// when the file has them, Speed (where the TV's player has other speeds) and Shuffle (an
+    /// episode of a show, as on the web) from the left safe edge; Previous and Next around the transport when an episode or chapters have them,
     /// centered; Subtitles, Audio and Quality when there is a choice, and Info, to the right safe
     /// edge. Focus goes along them all; it stays on the button it was on, else Play/Pause.
     /// </summary>
@@ -528,6 +538,7 @@ sealed class PlayerScreen : Sheet
         var left = new List<PlayerButton>();
         if (options.Chapters) left.Add(chapters);
         if (options.Speed) left.Add(speed);
+        if (options.Shuffle) left.Add(shuffle);
         var centre = new List<PlayerButton>();
         if (options.PreviousNext) centre.Add(previous);
         centre.Add(playPause);

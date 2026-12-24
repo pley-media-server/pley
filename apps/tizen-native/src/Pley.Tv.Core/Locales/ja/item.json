@@ -6,6 +6,7 @@
     "resumeEpisode": "{{episode}}を続きから再生",
     "unavailable": "利用不可",
     "fromStart": "最初から再生",
+    "shuffle": "シャッフル再生",
     "markWatched": "視聴済みにする",
     "markUnwatched": "未視聴にする",
     "tracks": "音声と字幕",

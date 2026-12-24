@@ -52,7 +52,7 @@ function renderMenu(overrides: Partial<SettingsPopoverProps> = {}, sources: Part
     onSubtitleStyle: vi.fn(),
     subtitleOffset: 0,
     onSubtitleOffset: vi.fn(),
-    subtitleSources: { itemId: 7, fileId: 3, language: "eng", isAdmin: user.is_admin, onAdded: vi.fn(), ...sources },
+    subtitleSources: { itemId: 7, fileId: 3, language: "eng", isAdmin: user.is_admin, onAdded: vi.fn(), onError: vi.fn(), ...sources },
     canDeleteSubtitle: () => true,
     onDeleteSubtitle: vi.fn(),
     onSubtitleFileRefused: vi.fn(),

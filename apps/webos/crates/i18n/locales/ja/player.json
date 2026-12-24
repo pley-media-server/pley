@@ -10,6 +10,8 @@
     "audio": "音声",
     "quality": "画質",
     "info": "情報",
+    "shuffleOn": "シャッフル再生をオン",
+    "shuffleOff": "シャッフル再生をオフ",
     "intro": "オープニング",
     "credits": "クレジット"
   },
@@ -35,7 +37,10 @@
     "subtitlesNotLoaded": "この字幕を読み込めませんでした。",
     "qualityLowered": "画質を{{quality}}に下げました",
     "lastEpisode": "これが最後のエピソードです",
-    "lastInQueue": "これが最後です"
+    "lastInQueue": "これが最後です",
+    "shuffleNowOn": "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。",
+    "shuffleNowOff": "シャッフル再生をオフにしました。エピソードを順番に再生します。",
+    "nothingToShuffle": "この番組にはシャッフル再生できる他のエピソードがありません。"
   },
   "upNext": {
     "title": "次に再生",

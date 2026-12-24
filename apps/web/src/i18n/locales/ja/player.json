@@ -9,6 +9,15 @@
   },
   "video": {
     "nextEpisode": "次のエピソード",
+    "nextChapter": "次のチャプター",
+    "fromBeginning": "最初から再生",
+    "shuffle": "シャッフル再生",
+    "turnShuffleOn": "シャッフル再生をオン",
+    "turnShuffleOff": "シャッフル再生をオフ",
+    "shuffleNowOn": "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。",
+    "shuffleNowOff": "シャッフル再生をオフにしました。エピソードを順番に再生します。",
+    "nothingToShuffle": "この番組にはシャッフル再生できる他のエピソードがありません。",
+    "previousEpisode": "前のエピソード",
     "fullscreen": "全画面表示",
     "exitFullscreen": "全画面表示を終了",
     "fullscreenShortcut": "全画面表示（f）",
@@ -19,8 +28,8 @@
     "subtitlesDeleted": "字幕を削除しました",
     "subtitlesNotDeleted": "この字幕を削除できませんでした。{{error}}",
     "subtitlesNotLoaded": "この字幕を読み込めませんでした。",
-    "lastInQueue": "これが最後です",
-    "lastEpisode": "これが最後のエピソードです",
+    "firstInQueue": "これが最初です",
+    "firstEpisode": "これが最初のエピソードです",
     "qualityLowered": "画質を{{quality}}に下げました",
     "remotePlaying": "再生中",
     "remotePaused": "一時停止中",
@@ -68,11 +77,21 @@
     "title": "次に再生",
     "episode": "次に再生 · {{episode}}",
     "playNow": "今すぐ再生",
+    "shuffleOn": "シャッフル再生オン",
     "cancel": "自動再生をキャンセル"
   },
   "chapters": {
     "title": "チャプター",
     "numbered": "チャプター{{number}}"
+  },
+  "episodes": {
+    "title": "エピソード",
+    "queue": "再生キュー",
+    "position": "{{n, number}} / {{count, number}}",
+    "season": "シーズン",
+    "loading": "読み込み中…",
+    "playing": "再生中",
+    "watched": "視聴済み"
   },
   "details": {
     "method": {
@@ -97,7 +116,12 @@
     "burnedIn": "焼き込み",
     "speed": "速度",
     "realTime": "実時間の{{speed}}倍",
-    "ready": "{{seconds}}秒分準備済み"
+    "ready": "{{seconds}}秒分準備済み",
+    "device": "このデバイス",
+    "picture": "映像",
+    "display": "ディスプレイ",
+    "dropped": "ドロップフレーム",
+    "droppedOf": "{{dropped}} / {{total}}"
   },
   "settings": {
     "label": "再生の設定",

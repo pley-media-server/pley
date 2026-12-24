@@ -8,7 +8,7 @@ import { useAudioPlayer } from "@/audio/AudioPlayer";
 import { CardSkeleton, MediaCard } from "@/components/cards";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
-import { Button, IconButton, SectionTitle, Skeleton } from "@/components/ui";
+import { ActionButton, Button, IconButton, SectionTitle, Skeleton } from "@/components/ui";
 import { currentLocale } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { formatClock, formatDuration } from "@/lib/format";
@@ -69,11 +69,8 @@ export function ArtistView({ item }: { item: ItemDetail }) {
             <Button variant="primary" size="lg" icon={<Play className="size-5 fill-current" />} onClick={() => void play(item)}>
               {t("common:actions.play")}
             </Button>
-            <Button size="lg" icon={<Shuffle className="size-4" />} onClick={() => void play(item, { shuffle: true })}>
-              {t("shuffle")}
-            </Button>
-            <PlayOn kind="item" cast={() => ({ item_id: item.id })} />
-            <PlayOn kind="item" label={t("shuffleOn")} icon={<Shuffle className="size-4" />} cast={() => ({ item_id: item.id, shuffle: true })} />
+            <ActionButton label={t("shuffle")} icon={<Shuffle className="size-5" />} onClick={() => void play(item, { shuffle: true })} />
+            <PlayOn kind="item" iconOnly shuffles cast={() => ({ item_id: item.id })} />
             <MoreActions item={item} />
           </>
         }
@@ -144,20 +141,13 @@ export function AlbumView({ item, highlightId }: { item: ItemDetail; highlightId
             >
               {t("common:actions.play")}
             </Button>
-            <Button
-              size="lg"
-              icon={<Shuffle className="size-4" />}
+            <ActionButton
+              label={t("shuffle")}
+              icon={<Shuffle className="size-5" />}
               onClick={() => (list.length ? audio.playQueue(list, 0, { shuffle: true }) : void play(item, { shuffle: true }))}
               disabled={tracks.isSuccess && list.length === 0}
-            >
-              {t("shuffle")}
-            </Button>
-            {tracks.isSuccess && list.length === 0 ? null : (
-              <>
-                <PlayOn kind="item" cast={() => ({ item_id: item.id })} />
-                <PlayOn kind="item" label={t("shuffleOn")} icon={<Shuffle className="size-4" />} cast={() => ({ item_id: item.id, shuffle: true })} />
-              </>
-            )}
+            />
+            {tracks.isSuccess && list.length === 0 ? null : <PlayOn kind="item" iconOnly shuffles cast={() => ({ item_id: item.id })} />}
             <MoreActions item={item} />
           </>
         }

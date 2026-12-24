@@ -615,6 +615,10 @@ pub enum CastKind {
     Item,
     /// A Live TV channel.
     Live,
+    /// A show or a season shuffled (`shuffle` with its `item_id`): its
+    /// episodes in a random order. A receiver without it plays the show's
+    /// next episode, so remotes offer Shuffle on… only to those with it.
+    Shuffle,
 }
 
 impl CastKind {
@@ -622,6 +626,7 @@ impl CastKind {
         match name {
             "item" => Some(CastKind::Item),
             "live" => Some(CastKind::Live),
+            "shuffle" => Some(CastKind::Shuffle),
             _ => None,
         }
     }
@@ -1299,7 +1304,7 @@ pub async fn cast(
         return Err(AppError::ConflictAs(
             "not_castable",
             match kind {
-                CastKind::Item => "this device doesn't play titles from a remote".to_owned(),
+                CastKind::Item | CastKind::Shuffle => "this device doesn't play titles from a remote".to_owned(),
                 CastKind::Live => "this device doesn't play Live TV from a remote".to_owned(),
             },
         ));
@@ -1478,6 +1483,7 @@ mod tests {
     fn casts_are_the_kinds_this_server_knows_once() {
         assert_eq!(cast_kinds("live,item,live"), BTreeSet::from([CastKind::Item, CastKind::Live]));
         assert_eq!(cast_kinds(" item ,fax,,"), BTreeSet::from([CastKind::Item]));
+        assert_eq!(cast_kinds("item,shuffle,switch"), BTreeSet::from([CastKind::Item, CastKind::Shuffle]));
         assert!(cast_kinds("").is_empty() && cast_kinds("ITEM").is_empty());
         assert!(casts_switch("item, switch") && !casts_switch("item,live") && !casts_switch("switching"));
         assert_eq!(serde_json::to_string(&cast_kinds("live,item")).unwrap(), r#"["item","live"]"#);

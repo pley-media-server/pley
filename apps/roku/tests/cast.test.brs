@@ -11,9 +11,9 @@ function castTestEvent(fields as object) as object
 end function
 
 sub test_cast_receiver_query()
-    tkEqual(castReceiverQuery("8f2c-41", "Living room Roku", false), "receiver=8f2c-41&device_name=Living%20room%20Roku&device_kind=tv&casts=item,switch")
-    tkEqual(castReceiverQuery("8f2c-41", "Den", true), "receiver=8f2c-41&device_name=Den&device_kind=tv&casts=item,live,switch", "channels where the profile has Live TV")
-    tkEqual(castReceiverQuery("8f2c-41", "", false), "receiver=8f2c-41&device_kind=tv&casts=item,switch", "no name: the server names it")
+    tkEqual(castReceiverQuery("8f2c-41", "Living room Roku", false), "receiver=8f2c-41&device_name=Living%20room%20Roku&device_kind=tv&casts=item,shuffle,switch")
+    tkEqual(castReceiverQuery("8f2c-41", "Den", true), "receiver=8f2c-41&device_name=Den&device_kind=tv&casts=item,live,shuffle,switch", "channels where the profile has Live TV")
+    tkEqual(castReceiverQuery("8f2c-41", "", false), "receiver=8f2c-41&device_kind=tv&casts=item,shuffle,switch", "no name: the server names it")
     tkEqual(castReceiverQuery("", "Den", true), "", "no id yet")
 end sub
 
@@ -191,7 +191,9 @@ sub test_cast_plays_each_kind_as_its_play()
     tkEqual(castItemPlay("episode", 0, false), { plays: "video", startMs: 0 })
     tkEqual(castItemPlay("extra", -1, false), { plays: "video", startMs: -1 })
     tkEqual(castItemPlay("show", -1, false), { plays: "nextEpisode" })
-    tkEqual(castItemPlay("season", 60000, true), { plays: "nextEpisode" }, "a place and shuffle mean nothing to a season")
+    tkEqual(castItemPlay("season", 60000, false), { plays: "nextEpisode" }, "a place means nothing to a season")
+    tkEqual(castItemPlay("show", -1, true), { plays: "shuffledEpisodes" }, "its Shuffle")
+    tkEqual(castItemPlay("season", 60000, true), { plays: "shuffledEpisodes" })
     tkEqual(castItemPlay("album", -1, false), { plays: "album", shuffle: false })
     tkEqual(castItemPlay("album", -1, true), { plays: "album", shuffle: true })
     tkEqual(castItemPlay("artist", -1, true), { plays: "artist", shuffle: true })

@@ -21,6 +21,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import app.pley.android.player.PlayRequest
+import app.pley.android.player.PlayQueue
 import app.pley.android.common.TestTags
 import app.pley.android.common.Tier
 import app.pley.android.designsystem.PleyTv
@@ -205,6 +207,17 @@ class TvItemPageTest {
             }
         }
         return mapOf(1L to seasons) + episodes
+    }
+
+    @Test
+    fun shuffleBesideWatchedPlaysTheShowsEpisodesInTheServersRandomOrder() {
+        val data = showOf(2)
+        data.shuffled[1] = listOf(1022, 1011, 1013)
+        show(data)
+        press(Key.DirectionRight, times = 2)
+        compose.onNode(isFocused()).assert(hasContentDescription("Shuffle"))
+        press(Key.Enter)
+        assertEquals(PlayRequest(itemId = 1022, queue = PlayQueue.Shuffled(1, listOf(1022, 1011, 1013))), data.played.single())
     }
 
     @Test

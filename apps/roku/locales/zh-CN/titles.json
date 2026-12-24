@@ -17,6 +17,7 @@
     "resumeEpisode": "继续播放 {{episode}}",
     "audioAndSubtitles": "音轨和字幕",
     "shuffle": "随机播放",
+    "shuffleSeason": "随机播放本季",
     "nowPlaying": "正在播放",
     "rename": "重命名",
     "move": "移动",

@@ -425,6 +425,56 @@ public class PlayerModelTests
         Assert.Equal(2, h.Engine.Prepared.Count);
     }
 
+    /// <summary>Shuffle in the player, as the web player's: on, the show's other episodes come next in the server's random order; off, the next in order.</summary>
+    [Fact]
+    public void Shuffle_turned_on_plays_the_shows_other_episodes_next_in_a_random_order_and_off_the_next_in_order()
+    {
+        var credits = new Marker { FileId = 10, Kind = "credits", StartMs = 2_600_000, EndMs = 2_700_000, Source = "chapter" };
+        h.Add(PlayerHarness.Episode(1, 1, markers: new[] { credits }) with { GrandparentId = 7 }).Add(PlayerHarness.Episode(2, 2)).Add(PlayerHarness.Episode(3, 3));
+        h.Source.NextOf[1] = PlayerHarness.Episode(2, 2);
+        h.Source.Shuffled[7] = new long[] { 3, 1, 2 };
+        h.Start(new PlayRequest(1, 2_590_000, false));
+        Assert.Equal((true, false), (h.State.CanShuffle, h.State.Shuffled));
+        h.Model.SetShuffle(true);
+        Assert.Equal(new[] { 7L }, h.Source.EpisodesAsked);
+        Assert.True(h.State.Shuffled);
+        // The credits bring Up Next: the shuffle's next.
+        h.Play(10_000);
+        Assert.Equal(3L, h.State.UpNext!.ItemId);
+        // Off with the card showing: it follows, the next episode in order.
+        h.Model.SetShuffle(false);
+        Assert.Equal((false, 2L), (h.State.Shuffled, h.State.UpNext!.ItemId));
+        Assert.Equal(new[] { SessionText.ShuffleNowOn, SessionText.ShuffleNowOff }, h.Toasts.Select(t => t.Text).TakeLast(2));
+    }
+
+    [Fact]
+    public void A_shuffle_plays_nothing_after_its_last_episode()
+    {
+        h.Add(PlayerHarness.Episode(1, 1) with { GrandparentId = 7 }).Add(PlayerHarness.Episode(3, 3));
+        h.Start(new PlayRequest(1, 0, false, Queue: new PlayQueue.Shuffle(7, new long[] { 3, 1 })));
+        Assert.Equal((true, true), (h.State.CanShuffle, h.State.Shuffled));
+        h.End();
+        Assert.Equal(((UpNextCard?)null, PhaseKind.Ended), (h.State.UpNext, h.State.Phase.Kind));
+    }
+
+    [Fact]
+    public void Shuffle_says_so_when_the_show_has_no_other_episode_and_isnt_offered_in_a_playlist()
+    {
+        h.Add(PlayerHarness.Episode(1, 1) with { GrandparentId = 7 });
+        h.Source.Shuffled[7] = new long[] { 1 };
+        h.Start(new PlayRequest(1, 0, false));
+        h.Model.SetShuffle(true);
+        Assert.False(h.State.Shuffled);
+        Assert.Equal(SessionText.NothingToShuffle, h.Toasts.Last().Text);
+        var other = new PlayerHarness();
+        other.Add(PlayerHarness.Episode(1, 1) with { GrandparentId = 7 });
+        other.Source.Shuffled[7] = new long[] { 1, 2 };
+        other.Start(new PlayRequest(1, 0, false, Queue: new PlayQueue.Playlist(4)));
+        Assert.False(other.State.CanShuffle);
+        other.Model.SetShuffle(true);
+        Assert.Empty(other.Source.EpisodesAsked);
+    }
+
     /// <summary>Credits that begin 6 s before the end: the file ends with the countdown under way, and the card keeps its count rather than losing it until the next step.</summary>
     [Fact]
     public void The_file_ending_while_the_credits_countdown_runs_keeps_the_cards_seconds()

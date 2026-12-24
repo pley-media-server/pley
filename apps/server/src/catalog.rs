@@ -2031,40 +2031,72 @@ pub async fn in_watchlist(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<b
         .await
 }
 
+/// The episodes of show or season `parent` that `user_id` may see and that
+/// have a file to play, in the show's order: all of a season's, and a
+/// show's without its Specials (season 0), as Plex shuffles a show. A
+/// shuffle plays them in a random order; this is what it plays.
+pub async fn playable_episodes(db: &Db, user_id: i64, parent: &ItemRow) -> sqlx::Result<Vec<i64>> {
+    let of = match parent.kind.as_str() {
+        "show" => "i.grandparent_id = ? AND p.idx IS NOT 0",
+        "season" => "i.parent_id = ?",
+        _ => return Ok(Vec::new()),
+    };
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "{ME_CTE} SELECT i.id FROM {VISIBLE_ITEMS}
+         WHERE {VISIBLE} AND i.kind = 'episode' AND {of}
+           AND EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = i.id)
+         ORDER BY p.idx = 0, p.idx, i.idx IS NULL, i.idx, i.sort_title"
+    )))
+    .bind(user_id)
+    .bind(parent.id)
+    .fetch_all(&db.read)
+    .await
+}
+
 /// The episode, track or audiobook part following `item` (crossing season
 /// and disc boundaries).
 pub async fn next_item(db: &Db, item: &ItemRow) -> sqlx::Result<Option<i64>> {
+    let ids = in_play_order(db, item).await?;
+    Ok(ids.iter().position(|id| *id == item.id).and_then(|i| ids.get(i + 1)).copied())
+}
+
+/// The episode, track or audiobook part before `item`, in the order
+/// [`next_item`] goes: Previous goes back to what Next came from.
+pub async fn previous_item(db: &Db, item: &ItemRow) -> sqlx::Result<Option<i64>> {
+    let ids = in_play_order(db, item).await?;
+    Ok(ids.iter().position(|id| *id == item.id).and_then(|i| i.checked_sub(1)).map(|i| ids[i]))
+}
+
+/// What `item` is played among, in order: a show's episodes (its Specials
+/// last), an album's tracks, a book's parts. Empty for anything else.
+async fn in_play_order(db: &Db, item: &ItemRow) -> sqlx::Result<Vec<i64>> {
     match item.kind.as_str() {
         "episode" => {
-            let ids: Vec<i64> = sqlx::query_scalar(
+            sqlx::query_scalar(
                 "SELECT e.id FROM items e JOIN items se ON se.id = e.parent_id
                  WHERE e.grandparent_id = ? AND e.kind = 'episode' ORDER BY se.idx = 0, se.idx, e.idx IS NULL, e.idx, e.sort_title",
             )
             .bind(item.grandparent_id)
             .fetch_all(&db.read)
-            .await?;
-            Ok(ids.iter().position(|id| *id == item.id).and_then(|i| ids.get(i + 1)).copied())
+            .await
         }
         "track" => {
-            let ids: Vec<i64> =
-                sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ? ORDER BY disc, idx, sort_title")
-                    .bind(item.parent_id)
-                    .fetch_all(&db.read)
-                    .await?;
-            Ok(ids.iter().position(|id| *id == item.id).and_then(|i| ids.get(i + 1)).copied())
+            sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ? ORDER BY disc, idx, sort_title")
+                .bind(item.parent_id)
+                .fetch_all(&db.read)
+                .await
         }
         // In the order of [`book_parts`].
         "part" => {
-            let ids: Vec<i64> = sqlx::query_scalar(concat!(
+            sqlx::query_scalar(concat!(
                 "SELECT id FROM items WHERE parent_id = ? AND kind = 'part' ORDER BY ",
                 crate::library::part_order!()
             ))
             .bind(item.parent_id)
             .fetch_all(&db.read)
-            .await?;
-            Ok(ids.iter().position(|id| *id == item.id).and_then(|i| ids.get(i + 1)).copied())
+            .await
         }
-        _ => Ok(None),
+        _ => Ok(Vec::new()),
     }
 }
 

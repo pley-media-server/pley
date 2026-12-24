@@ -87,6 +87,9 @@ Mac.
   and credits are found from a file's chapters and the sound a season's
   episodes share, credits also from their text on black, and both from
   TheIntroDB once it's turned on in Settings → Metadata.
+- Shuffle a show or a season: its episodes in a random order, each once,
+  from its page or from the player while an episode plays.
+- In the web player, the season's episodes or the queue a pick away, and Previous beside Next.
 - Picture in picture in the web app and on Android phones and tablets.
 - Android Auto plays music, audiobooks and Live TV's channels as radio
   ([ANDROID.md](ANDROID.md#android-auto)).

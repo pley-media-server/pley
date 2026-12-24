@@ -45,6 +45,11 @@ interface PlayerTexts {
     fun upNext(label: String?): String
     val lastEpisode: String
     val lastInQueue: String
+
+    /** Shuffle in the player turned on or off, and a show with nothing else to shuffle. */
+    val shuffleOn: String
+    val shuffleOff: String
+    val nothingToShuffle: String
     val subtitlesOff: String
     val subtitlesFailed: String
 
@@ -203,6 +208,9 @@ class ResourcePlayerTexts(context: Context) : PlayerTexts {
 
     override val lastEpisode: String get() = s(R.string.session_last_episode)
     override val lastInQueue: String get() = s(R.string.session_last_in_queue)
+    override val shuffleOn: String get() = s(R.string.session_shuffle_on)
+    override val shuffleOff: String get() = s(R.string.session_shuffle_off)
+    override val nothingToShuffle: String get() = s(R.string.session_nothing_to_shuffle)
     override val subtitlesOff: String get() = s(R.string.session_subtitles_off)
     override val subtitlesFailed: String get() = s(R.string.session_subtitles_failed)
 

@@ -1217,10 +1217,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// This device as the event stream names it, so the profile's remotes
     /// cast to it: this install's client id, the name and kind its play
     /// requests give, and what it plays: titles, music and playlists
-    /// always, and Live TV's channels while Live TV shows.
+    /// always, shows and seasons shuffled, and Live TV's channels while Live TV shows.
     var receiver: EventReceiver {
         EventReceiver(id: receiverId, deviceName: playerSetup.deviceName(), deviceKind: playerSetup.deviceKind(),
-                      casts: shell.hasChannels ? [.item, .live] : [.item])
+                      casts: shell.hasChannels ? [.item, .live, .shuffle] : [.item, .shuffle])
     }
 
     /// The id the profile's remotes cast to this device by: its client id.

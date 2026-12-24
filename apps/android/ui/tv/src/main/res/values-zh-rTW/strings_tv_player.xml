@@ -5,6 +5,8 @@
     <string name="tv_player_pause">暫停</string>
     <string name="tv_player_previous">上一個</string>
     <string name="tv_player_next">下一個</string>
+    <string name="tv_player_shuffle">隨機播放</string>
+    <string name="tv_player_shuffle_off">關閉隨機播放</string>
     <string name="tv_player_subtitles">字幕</string>
     <string name="tv_player_audio">音訊</string>
     <string name="tv_player_quality">畫質</string>

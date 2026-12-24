@@ -16,6 +16,9 @@
     <string name="session_up_next_episode">Als Nächstes · %1$s</string>
     <string name="session_last_episode">Das ist die letzte Folge</string>
     <string name="session_last_in_queue">Das ist der letzte Eintrag</string>
+    <string name="session_shuffle_on">Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge.</string>
+    <string name="session_shuffle_off">Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach.</string>
+    <string name="session_nothing_to_shuffle">Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe.</string>
 
     <string name="session_subtitles_off">Aus</string>
     <string name="session_subtitles_failed">Diese Untertitel konnten nicht geladen werden.</string>

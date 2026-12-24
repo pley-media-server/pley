@@ -4,6 +4,7 @@
     "chapters": "チャプター",
     "speed": "速度",
     "speedAt": "速度 {{speed}}",
+    "shuffleOn": "シャッフル再生オン",
     "previous": "前へ",
     "pause": "一時停止",
     "next": "次へ",
@@ -33,7 +34,10 @@
     "subtitlesNotLoaded": "この字幕を読み込めませんでした。",
     "qualityLowered": "画質を{{quality}}に下げました",
     "lastEpisode": "これが最後のエピソードです",
-    "lastInQueue": "これが最後です"
+    "lastInQueue": "これが最後です",
+    "shuffleOn": "シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。",
+    "shuffleOff": "シャッフル再生をオフにしました。エピソードを順番に再生します。",
+    "nothingToShuffle": "この番組にはシャッフル再生できる他のエピソードがありません。"
   },
   "upNext": {
     "title": "次に再生",

@@ -66,6 +66,8 @@ fn item_requests(item: i64, file: i64) -> Vec<(Method, String, Option<Value>)> {
         (Method::GET, format!("/api/items/{item}/related"), None),
         (Method::GET, format!("/api/items/{item}/on-deck"), None),
         (Method::GET, format!("/api/items/{item}/next"), None),
+        (Method::GET, format!("/api/items/{item}/previous"), None),
+        (Method::GET, format!("/api/items/{item}/episodes?shuffle=true"), None),
         (Method::GET, format!("/api/items/{item}/collections"), None),
         (Method::GET, format!("/api/items/{item}/images/backdrop?w=300"), None),
         (
@@ -134,6 +136,9 @@ async fn all_hidden(app: &TestApp, token: &str, item: i64, file: i64, title: &st
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{method} {uri}: {}", reply.text());
         assert!(!reply.mentions(title), "{method} {uri} leaks {title}");
     }
+    // Asked for among others, it is left out.
+    let many = app.get(&format!("/api/items?ids={item}"), token).await;
+    assert_eq!((many.status, &many.body), (StatusCode::OK, &json!({"items": []})), "{title} by id");
     let (id, me, source) = (app.jf_item(item), app.jf_user(token).await, app.jf_source(file, token).await);
     for (method, uri, body) in jellyfin_requests(&id, &me, &source) {
         let reply = app.jf(method.clone(), &uri, token, body).await;
@@ -201,6 +206,9 @@ async fn seasons_and_episodes_go_by_their_show() {
     all_hidden(app, kid, pilot, app.file_of(pilot).await, "Pilot").await;
     let admin_next = app.get(&format!("/api/items/{pilot}/next"), &w.admin).await;
     assert_eq!(admin_next.body["item"]["title"], json!("Second"));
+    let admin_previous = app.get(&format!("/api/items/{second}/previous"), &w.admin).await;
+    assert_eq!(admin_previous.body["item"]["title"], json!("Pilot"));
+    assert_eq!(app.get(&format!("/api/items/{second}/previous"), kid).await.status, StatusCode::NOT_FOUND);
 
     // Search and the Jellyfin episode listing leave them out too, slips and
     // titles found alike included.

@@ -6,6 +6,7 @@
     <string name="tv_item_resume_episode">%1$sを続きから再生</string>
     <string name="tv_item_unavailable">利用不可</string>
     <string name="tv_item_from_start">最初から再生</string>
+    <string name="tv_item_shuffle">シャッフル再生</string>
     <string name="tv_item_mark_watched">視聴済みにする</string>
     <string name="tv_item_mark_unwatched">未視聴にする</string>
     <string name="tv_item_tracks">音声と字幕</string>

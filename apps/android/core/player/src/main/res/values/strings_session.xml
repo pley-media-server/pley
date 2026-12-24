@@ -39,6 +39,10 @@
     <string name="session_up_next_episode">Up next · %1$s</string>
     <string name="session_last_episode">This is the last episode</string>
     <string name="session_last_in_queue">This is the last one</string>
+    <!-- Shuffle in the player (VideoPlayer.tsx): said as it turns on or off, or when there is nothing to shuffle. -->
+    <string name="session_shuffle_on">Shuffle is now on. Episodes will play in a random order.</string>
+    <string name="session_shuffle_off">Shuffle is now off. Episodes will play in order.</string>
+    <string name="session_nothing_to_shuffle">This show has no other episodes to shuffle.</string>
 
     <!-- Tracks. -->
     <string name="session_subtitles_off">Off</string>

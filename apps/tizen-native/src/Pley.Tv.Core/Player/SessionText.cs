@@ -24,6 +24,9 @@ public static class SessionText
     /// <summary>A file on a drive whose picture never moved: nothing converts it, as a server would.</summary>
     public static string LocalStuck => Strings.T("storage.playback.stuck");
     public static string LastInQueue => Strings.T("player.upNext.lastInQueue");
+    public static string ShuffleNowOn => Strings.T("player.shuffle.nowOn");
+    public static string ShuffleNowOff => Strings.T("player.shuffle.nowOff");
+    public static string NothingToShuffle => Strings.T("player.shuffle.nothing");
     public static string SubtitlesOff => Strings.T("player.subtitles.off");
     public static string SubtitlesFailed => Strings.T("player.subtitles.failed");
     public static string MethodDirect => Strings.T("player.method.direct");

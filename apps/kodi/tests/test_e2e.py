@@ -202,11 +202,11 @@ class EndToEndTest(unittest.TestCase):
             playing = [s for s in client.get("/api/sessions") if s["session_id"] == info["session_id"]]
             self.assertEqual((playing[0]["audio_index"], playing[0]["subtitle_index"]), (1, -1))
             # The stream made this Kodi one the user's remotes cast to (a TV,
-            # titles only on a server without Live TV), and a cast to it
+            # titles, shuffled too, but no channels without Live TV), and a cast to it
             # comes as the service hears it, with the tracks the remote picked.
             mine = playback.install_id()
             devices = client.get("/api/remote/devices")
-            self.assertEqual([(d["receiver_id"], d["kind"], d["casts"]) for d in devices], [(mine, "tv", ["item"])])
+            self.assertEqual([(d["receiver_id"], d["kind"], d["casts"]) for d in devices], [(mine, "tv", ["item", "shuffle"])])
             body = {"item_id": item, "start_ms": 5000, "audio_index": 1, "subtitle_index": -1}
             cast = client.request("POST", "/api/remote/devices/%s/cast" % mine, json_body=body)
             self.assertEqual(cast.status, 202)

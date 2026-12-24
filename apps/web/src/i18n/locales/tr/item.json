@@ -5,8 +5,8 @@
   "pauseTitle": "Duraklat: {{title}}",
   "playEpisode": "Oynat: {{episode}}",
   "resumeEpisode": "Devam et: {{episode}}",
+  "fromBeginning": "Baştan oynat",
   "shuffle": "Karıştır",
-  "shuffleOn": "Şurada karıştır…",
   "smart": "Akıllı",
   "moveUp": "Yukarı taşı",
   "moveDown": "Aşağı taşı",
@@ -46,19 +46,15 @@
   },
   "watched": {
     "markWatched": "İzlendi olarak işaretle",
-    "markUnwatched": "İzlenmedi olarak işaretle",
-    "watched": "İzlendi",
-    "unwatched": "İzlenmedi"
+    "markUnwatched": "İzlenmedi olarak işaretle"
   },
   "myList": {
     "add": "Listeme ekle",
-    "remove": "Listemden kaldır",
-    "inList": "Listemde"
+    "remove": "Listemden kaldır"
   },
   "video": {
     "episodeNumber": "{{number}}. Bölüm",
     "unavailable": "Kullanılamıyor",
-    "fromStart": "Baştan",
     "version": "Sürüm",
     "audio": "Ses",
     "subtitles": "Altyazılar",
@@ -401,15 +397,12 @@
     "pause": "Duraklat",
     "resume": "Devam et",
     "listenAgain": "Yeniden dinle",
-    "fromStart": "Baştan",
     "upTo": "Kaldığınız yer: {{part}}",
     "parts": "Kısımlar",
     "chapters": "Bölümler",
     "heard": "Bitti",
     "markListened": "Dinlendi olarak işaretle",
     "markUnlistened": "Dinlenmedi olarak işaretle",
-    "listened": "Dinlendi",
-    "unlistened": "Dinlenmedi",
     "percentListened": "{{percent}} dinlendi"
   },
   "categories": {

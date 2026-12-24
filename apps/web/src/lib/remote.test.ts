@@ -4,6 +4,7 @@ import { makeItem, makeReceiver, makeSession } from "@/test/fixtures";
 import {
   activityPosition,
   asSent,
+  castTargets,
   commandAnswered,
   estimatedPosition,
   newestOn,
@@ -253,6 +254,20 @@ describe("otherDevices", () => {
     expect(device?.session?.session_id).toBe("new");
     expect(device?.name).toBe("Living room TV");
     expect(otherDevices([makeReceiver({ name: null })], []).map((d) => d.name)).toEqual(["Unknown device"]);
+  });
+
+  it("offers a show's shuffle only to the apps that shuffle one, never to Cast devices", () => {
+    const devices = otherDevices(
+      [
+        makeReceiver({ receiver_id: "web", device_id: "app-1", name: "Desk", casts: ["item", "shuffle"] }),
+        makeReceiver({ receiver_id: "tv", device_id: "app-2", name: "TV", casts: ["item", "live"] }),
+        makeReceiver({ receiver_id: "cast:1", device_id: "cast:1", name: "Speaker", casts: ["item", "live"], protocol: "cast" }),
+      ],
+      [],
+    );
+    expect(castTargets(devices, "shuffle").map((d) => d.name)).toEqual(["Desk"]);
+    expect(castTargets(devices, "item").map((d) => d.name)).toEqual(["Desk", "TV"]);
+    expect(castTargets(devices, "item", true).map((d) => d.name)).toEqual(["Desk", "Speaker", "TV"]);
   });
 
   it("lists the household's devices on another profile after the user's own, with that profile", () => {

@@ -35,6 +35,9 @@
     <string name="player_lock">Lock</string>
     <string name="player_unlock">Unlock</string>
     <string name="player_next_episode">Next episode</string>
+    <!-- The show's other episodes in a random order after this one; said, while on, as what a press does. -->
+    <string name="player_shuffle">Shuffle</string>
+    <string name="player_shuffle_off">Stop shuffling</string>
     <string name="player_fit">Fit</string>
     <string name="player_fill">Fill</string>
     <string name="player_zoom">Zoom</string>

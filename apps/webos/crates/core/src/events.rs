@@ -130,10 +130,11 @@ pub struct CastReceiver {
 }
 
 impl CastReceiver {
-    /// The stream's address as this receiver: `/api/events?receiver=…&device_kind=tv&casts=item,live,switch`.
+    /// The stream's address as this receiver: `/api/events?receiver=…&device_kind=tv&casts=item,live,shuffle,switch`.
     pub fn events_path(&self) -> String {
+        // shuffle: a show or a season cast shuffled plays shuffled, so remotes offer it Shuffle on….
         // switch: it switches to the profile of a remote of another profile that casts to it.
-        let casts = if self.live { "item,live,switch" } else { "item,switch" };
+        let casts = if self.live { "item,live,shuffle,switch" } else { "item,shuffle,switch" };
         format!("/api/events?receiver={}&device_kind={}&casts={casts}", encode_component(&self.id), DeviceKind::Tv)
     }
 }
@@ -633,11 +634,11 @@ mod tests {
         let tv = |live| CastReceiver { id: "webos-0123456789abcdef".into(), live };
         assert_eq!(
             tv(true).events_path(),
-            "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,live,switch"
+            "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,live,shuffle,switch"
         );
         assert_eq!(
             tv(false).events_path(),
-            "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,switch"
+            "/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,shuffle,switch"
         );
         // The stream asks at that address, every time it connects.
         let fake = Arc::new(FakeTransport::new(|_| Ok(Response::empty(403))));
@@ -648,7 +649,7 @@ mod tests {
         stream.stop();
         assert_eq!(
             fake.requests()[0].url,
-            "http://nas:7539/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,live,switch"
+            "http://nas:7539/api/events?receiver=webos-0123456789abcdef&device_kind=tv&casts=item,live,shuffle,switch"
         );
     }
 

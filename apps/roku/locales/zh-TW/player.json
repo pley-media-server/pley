@@ -40,7 +40,10 @@
     "qualityLowered": "畫質已降至 {{quality}}",
     "slowServer": "伺服器處理此影片的速度跟不上。請嘗試降低畫質：按「下」，再選「畫質」按鈕。",
     "notSaved": "無法儲存此次選擇供下次使用。",
-    "subtitlesAdded": "已新增字幕：{{track}}"
+    "subtitlesAdded": "已新增字幕：{{track}}",
+    "shuffleOn": "隨機播放已開啟。集數將以隨機順序播放。",
+    "shuffleOff": "隨機播放已關閉。集數將依序播放。",
+    "nothingToShuffle": "這部劇沒有其他集數可隨機播放。"
   },
   "errors": {
     "cantPlay": "無法播放此內容",
@@ -217,6 +220,8 @@
     "seekForward": "+{{seconds}} 秒",
     "chapter": "第 {{number}} 章",
     "chapterNamed": "第 {{number}} 章 · {{name}}",
-    "chapterWord": "章"
+    "chapterWord": "章",
+    "turnShuffleOn": "開啟隨機播放",
+    "turnShuffleOff": "關閉隨機播放"
   }
 }

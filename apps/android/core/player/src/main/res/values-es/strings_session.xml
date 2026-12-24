@@ -16,6 +16,9 @@
     <string name="session_up_next_episode">A continuación · %1$s</string>
     <string name="session_last_episode">Es el último episodio</string>
     <string name="session_last_in_queue">Es el último de la lista</string>
+    <string name="session_shuffle_on">El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio.</string>
+    <string name="session_shuffle_off">El modo aleatorio está desactivado. Los episodios se reproducirán en orden.</string>
+    <string name="session_nothing_to_shuffle">Esta serie no tiene otros episodios que mezclar.</string>
 
     <string name="session_subtitles_off">Desactivados</string>
     <string name="session_subtitles_failed">No se pudieron cargar estos subtítulos.</string>

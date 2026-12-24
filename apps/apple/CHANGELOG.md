@@ -259,3 +259,5 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "TÜRKİYE").
 - On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",
   not "晚上9:05".
+- The TV on a show's placeholder picture has its antenna standing on the
+  screen, not floating just above it.

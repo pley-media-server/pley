@@ -102,13 +102,28 @@ impl SettingsSection {
     }
 }
 
-/// Where a playback's Next and Previous go: a playlist's or a collection's order.
+/// Where a playback's Next and Previous go: a playlist's or a collection's order, or a show
+/// shuffled.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PlayQueue {
     Playlist(i64),
     Collection(i64),
     /// Several libraries' same-titled collections, in the merged page's order.
     Collections(Vec<i64>),
+    /// Show or season `of`'s episodes in a random order (Shuffle), each once, as `ids` has them.
+    Shuffled {
+        of: i64,
+        ids: Vec<i64>,
+    },
+}
+
+impl PlayQueue {
+    /// Show or season `of` shuffled as `ids` (`GET /api/items/{id}/episodes?shuffle=true`): its
+    /// first episode, the others after it in that order; none without episodes.
+    pub fn shuffled(of: i64, ids: Vec<i64>) -> Option<PlayRequest> {
+        let first = *ids.first()?;
+        Some(PlayRequest { queue: Some(PlayQueue::Shuffled { of, ids }), ..PlayRequest::item(first) })
+    }
 }
 
 /// A video to play, as the player opens with it (the TV app's `PlayRequest`,

@@ -828,8 +828,11 @@ export interface PlayingSession {
   volume?: number;
 }
 
-/** What a device plays when cast to: titles, music and playlists (`item`), Live TV channels (`live`). */
-export type CastKind = "item" | "live";
+/**
+ * What a device plays when cast to: titles, music and playlists (`item`), Live TV channels (`live`), and a show or a
+ * season shuffled (`shuffle`), which one without it plays in order.
+ */
+export type CastKind = "item" | "live" | "shuffle";
 
 /**
  * A device that takes casts (`GET /api/remote/devices`): one of the user's,

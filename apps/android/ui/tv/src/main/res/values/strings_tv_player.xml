@@ -5,6 +5,9 @@
     <string name="tv_player_pause">Pause</string>
     <string name="tv_player_previous">Previous</string>
     <string name="tv_player_next">Next</string>
+    <!-- The show's other episodes in a random order after this one: named for what a press does. -->
+    <string name="tv_player_shuffle">Shuffle</string>
+    <string name="tv_player_shuffle_off">Stop shuffling</string>
     <string name="tv_player_subtitles">Subtitles</string>
     <string name="tv_player_audio">Audio</string>
     <string name="tv_player_quality">Quality</string>

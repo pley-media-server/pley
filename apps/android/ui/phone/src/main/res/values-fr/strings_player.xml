@@ -27,6 +27,8 @@
     <string name="player_lock">Verrouiller</string>
     <string name="player_unlock">Déverrouiller</string>
     <string name="player_next_episode">Épisode suivant</string>
+    <string name="player_shuffle">Aléatoire</string>
+    <string name="player_shuffle_off">Arrêter la lecture aléatoire</string>
     <string name="player_fit">Ajuster</string>
     <string name="player_fill">Remplir</string>
     <string name="player_zoom">Zoom</string>

@@ -7,6 +7,7 @@
     <string name="item_resume_episode">继续播放 %1$s</string>
     <string name="item_unavailable">不可用</string>
     <string name="item_from_start">从头播放</string>
+    <string name="item_shuffle">随机播放</string>
     <string name="item_watched">已观看</string>
     <string name="item_mark_watched">标记为已观看</string>
     <string name="item_mark_unwatched">标记为未观看</string>

@@ -341,6 +341,8 @@ pub fn letterbox(rect: Rect, w: f32, h: f32) -> Rect {
 pub enum Btn {
     Chapters,
     Speed,
+    /// Shuffle's toggle, while an episode plays.
+    Shuffle,
     Previous,
     PlayPause,
     Next,
@@ -351,11 +353,14 @@ pub enum Btn {
 }
 
 impl Btn {
-    /// What it is called: shown under it when focused, if it is [`named`](Self::named).
-    pub fn label(self, playing: bool) -> &'static str {
+    /// What it is called: shown under it when focused, if it is [`named`](Self::named). `playing`
+    /// names Play/Pause, `shuffled` Shuffle, by what pressing them does.
+    pub fn label(self, playing: bool, shuffled: bool) -> &'static str {
         match self {
             Btn::Chapters => t!("player.controls.chapters"),
             Btn::Speed => t!("player.controls.speed"),
+            Btn::Shuffle if shuffled => t!("player.controls.shuffleOff"),
+            Btn::Shuffle => t!("player.controls.shuffleOn"),
             Btn::Previous => t!("player.controls.previous"),
             Btn::PlayPause if playing => t!("player.controls.pause"),
             Btn::PlayPause => t!("player.controls.play"),
@@ -382,17 +387,22 @@ pub struct RowOptions {
     pub audio: bool,
     pub quality: bool,
     pub chapters: bool,
+    /// Shuffle, while an episode plays ([`pley_player::PlayerState::shuffle`]): whether it is on.
+    pub shuffle: Option<bool>,
 }
 
 impl RowOptions {
-    /// The row's three groups, left to right: [Chapters] Speed · [Previous] Play/Pause [Next] ·
-    /// [Subtitles] [Audio] [Quality] Info, as the Android TV app's (Left and Right seek).
+    /// The row's three groups, left to right: [Chapters] Speed [Shuffle] · [Previous] Play/Pause
+    /// [Next] · [Subtitles] [Audio] [Quality] Info, as the Android TV app's (Left and Right seek).
     pub fn groups(&self) -> [Vec<Btn>; 3] {
         let mut left = Vec::new();
         if self.chapters {
             left.push(Btn::Chapters);
         }
         left.push(Btn::Speed);
+        if self.shuffle.is_some() {
+            left.push(Btn::Shuffle);
+        }
         let mut centre = Vec::new();
         if self.previous_next {
             centre.push(Btn::Previous);
@@ -465,9 +475,10 @@ pub fn row(
         .edge(Dir::Left, Edge::Stop)
         .edge(Dir::Right, Edge::Stop);
     let mut chosen = None;
+    let shuffled = options.shuffle == Some(true);
     ui.group(group, g, |ui| {
         for (b, rect) in layout_row(options) {
-            if button(ui, ids(b), rect, b, playing).activated {
+            if button(ui, ids(b), rect, b, playing, shuffled).activated {
                 chosen = Some(b);
             }
         }
@@ -491,18 +502,21 @@ fn look() -> ControlLook {
 
 /// One button of the row, its label fading in 8 dp under it while focused if it is
 /// [`named`](Btn::named): centered under it, but kept inside the safe area, where a long label
-/// under a button at either end would run off.
-fn button(ui: &mut Ui, id: Id, rect: Rect, b: Btn, playing: bool) -> Response {
+/// under a button at either end would run off. Shuffle on shows its glyph in the Accent while
+/// unfocused, as the scrubber's played part, so it reads as on at a glance.
+fn button(ui: &mut Ui, id: Id, rect: Rect, b: Btn, playing: bool, shuffled: bool) -> Response {
     let r = register(ui, id, rect, FocusOpts::default());
     let s = shade(ui, &look(), &r);
+    let lit = b == Btn::Shuffle && shuffled && !r.focused;
+    let content = if lit { theme::accent() } else { s.content };
     ui.transform(Point::ZERO, s.scale, rect.center(), |ui| {
         ui.fill(rect, s.fill, radius::CONTROL);
-        glyph(ui, rect, b, playing, s.content);
+        glyph(ui, rect, b, playing, content);
     });
     let shown =
         if b.named() { ui.animate(id.with("label"), if r.focused { 1.0 } else { 0.0 }, Motion::REVEAL) } else { 0.0 };
     if shown > 0.0 {
-        let l = ui.layout(b.label(playing), &theme::CAPTION, &TextOpts::default());
+        let l = ui.layout(b.label(playing, shuffled), &theme::CAPTION, &TextOpts::default());
         let x = (rect.center().x - l.size.w / 2.0).min(theme::CANVAS_W - theme::SAFE_X - l.size.w).max(theme::SAFE_X);
         let at = Point::new(x, rect.bottom() + LABEL_GAP);
         ui.opacity(shown, |ui| ui.draw_text(at, l, theme::fg()));
@@ -514,6 +528,7 @@ fn glyph(ui: &mut Ui, rect: Rect, b: Btn, playing: bool, color: Color) {
     let (icon, size) = match b {
         Btn::Chapters => (Icon::ListVideo, theme::ICON_SIZE),
         Btn::Speed => (Icon::FastForward, theme::ICON_SIZE),
+        Btn::Shuffle => (Icon::Shuffle, theme::ICON_SIZE),
         Btn::Previous => (Icon::SkipBack, TRANSPORT_ICON),
         Btn::Next => (Icon::SkipForward, TRANSPORT_ICON),
         Btn::PlayPause => (if playing { Icon::Pause } else { Icon::Play }, PLAY_ICON),
@@ -543,7 +558,14 @@ mod tests {
     use super::*;
 
     fn all() -> RowOptions {
-        RowOptions { previous_next: true, subtitles: true, audio: true, quality: true, chapters: true }
+        RowOptions {
+            previous_next: true,
+            subtitles: true,
+            audio: true,
+            quality: true,
+            chapters: true,
+            shuffle: Some(false),
+        }
     }
 
     #[test]
@@ -566,6 +588,7 @@ mod tests {
         let at = |b: Btn| row.iter().find(|(x, _)| *x == b).unwrap().1;
         assert_eq!(at(Btn::Chapters), Rect::new(48.0, 445.0, 36.0, 36.0));
         assert_eq!(at(Btn::Speed).x, 94.0);
+        assert_eq!(at(Btn::Shuffle).x, 140.0);
         assert_eq!(at(Btn::PlayPause), Rect::new(458.0, 441.0, 44.0, 44.0));
         assert_eq!(at(Btn::Info).right(), 912.0);
         assert_eq!(at(Btn::Previous).x, 480.0 - 74.0);
@@ -599,6 +622,39 @@ mod tests {
         h.step(Step::Press(Key::Right), &mut draw);
         let f = h.step(Step::Wait(0.5), &mut draw);
         assert_eq!(texts(&f.list), ["Subtitles"]);
+    }
+
+    #[test]
+    fn shuffle_is_named_by_what_it_does_and_lit_while_on() {
+        use pley_base::{Cmd, Key};
+        use pley_ui::testing::Step;
+
+        let mut h = Harness::new();
+        let draw_with = |on: bool| {
+            move |ui: &mut Ui| {
+                let buttons = ui.id("buttons");
+                let ids = move |b: Btn| buttons.with(b);
+                ui.initial_focus(ids(Btn::Speed));
+                let options = RowOptions { shuffle: Some(on), ..all() };
+                let (group, scrubber) = (ui.id("row"), ui.id("bar"));
+                row(ui, group, &ids, &options, true, scrubber);
+            }
+        };
+        let lit = |list: &pley_base::DisplayList| {
+            list.cmds.iter().any(|c| matches!(c, Cmd::Icon { color, .. } if *color == theme::accent()))
+        };
+        // Off, and not focused: drawn as the others are.
+        let f = h.step(Step::Wait(0.5), &mut draw_with(false));
+        assert!(!lit(&f.list));
+        // On: lit in the Accent until it takes focus, then named by what it does.
+        let f = h.step(Step::Wait(0.5), &mut draw_with(true));
+        assert!(lit(&f.list));
+        h.step(Step::Press(Key::Right), &mut draw_with(true));
+        let f = h.step(Step::Wait(0.5), &mut draw_with(true));
+        assert_eq!(texts(&f.list), ["Turn shuffle off"]);
+        assert!(!lit(&f.list));
+        let f = h.step(Step::Wait(0.5), &mut draw_with(false));
+        assert_eq!(texts(&f.list), ["Turn shuffle on"]);
     }
 
     #[test]

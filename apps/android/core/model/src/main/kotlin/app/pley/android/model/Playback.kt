@@ -300,6 +300,9 @@ enum class CastKind(override val wire: String) : WireEnum {
     /** Live TV channels. */
     Live("live"),
 
+    /** A show or a season shuffled: its episodes in a random order, which a device without it plays in order. */
+    Shuffle("shuffle"),
+
     /**
      * Not a kind of thing to play: the device switches to the profile of a
      * remote on another profile of the household, with the cast's ticket,

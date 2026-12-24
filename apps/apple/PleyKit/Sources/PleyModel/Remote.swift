@@ -348,6 +348,9 @@ public struct CastKind: WireValue {
 
     public static let item = CastKind(rawValue: "item")
     public static let live = CastKind(rawValue: "live")
+    /// A show or a season shuffled: its episodes in a random order, which a device without it
+    /// plays in order, so remotes offer Shuffle on… only to those with it.
+    public static let shuffle = CastKind(rawValue: "shuffle")
 }
 
 /// How the server plays on a device it finds itself, rather than an app of

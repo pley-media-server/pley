@@ -16,6 +16,9 @@
     <string name="session_up_next_episode">次に再生 · %1$s</string>
     <string name="session_last_episode">これが最後のエピソードです</string>
     <string name="session_last_in_queue">これが最後です</string>
+    <string name="session_shuffle_on">シャッフル再生をオンにしました。エピソードをランダムな順番で再生します。</string>
+    <string name="session_shuffle_off">シャッフル再生をオフにしました。エピソードを順番に再生します。</string>
+    <string name="session_nothing_to_shuffle">この番組にはシャッフル再生できる他のエピソードがありません。</string>
 
     <string name="session_subtitles_off">オフ</string>
     <string name="session_subtitles_failed">この字幕を読み込めませんでした。</string>
