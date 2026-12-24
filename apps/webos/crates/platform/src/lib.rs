@@ -70,6 +70,12 @@ pub trait Platform {
     /// types): it writes every language, which the interface's doesn't.
     fn show_keyboard(&mut self) {}
 
+    /// The surface of a [`PlatformEvent::Remade`] can't be drawn on, the GPU being gone again:
+    /// whether another comes. Without one, the app ends.
+    fn remake(&mut self) -> bool {
+        false
+    }
+
     /// Has `finish` called, on any thread, before the system freezes a hidden app, with the time
     /// it may take: what was on its way to the server goes out. A platform that doesn't freeze
     /// apps never calls it.

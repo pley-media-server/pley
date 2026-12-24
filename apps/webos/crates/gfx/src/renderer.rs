@@ -143,7 +143,11 @@ impl Renderer {
             }
             let Some((req, picture)) = images.take_upload() else { break };
             let texture = self.gpu.make_texture(picture.width, picture.height, &picture.pixels);
-            let Some(texture) = texture else { continue };
+            let Some(texture) = texture else {
+                // Nor will it take the next one: those wait for another frame.
+                images.refused(req);
+                break;
+            };
             images.install(req, texture, picture.width, picture.height);
             self.uploaded += bytes;
             self.stats.uploads += 1;

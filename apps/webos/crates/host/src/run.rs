@@ -325,7 +325,7 @@ pub fn run(app: &App, mut platform: impl Platform, gpu: MakeGpu, start: Start) -
                 PlatformEvent::Remade => {
                     if let Err(e) = gpu().and_then(|gpu| renderer.remake(gpu, &mut images)) {
                         log::error!("nothing draws on the new surface: {e}");
-                        quit = true;
+                        quit = !platform.remake();
                     }
                 }
                 PlatformEvent::Open(path) => opened = Some(path),
