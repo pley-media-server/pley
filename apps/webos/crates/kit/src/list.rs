@@ -514,7 +514,8 @@ impl List {
         state.index = state.index.min(len - 1);
         let (lo, hi) = (tops[state.index], tops[state.index + 1] - self.gap);
         let anchored = (lo - self.view.h * theme::SCROLL_ANCHOR).clamp(0.0, max);
-        let anchored = if anchored < SLIVER { 0.0 } else { anchored };
+        // A list barely scrolled stays at its top, unless that would cut the row off.
+        let anchored = if anchored < SLIVER && hi <= self.view.h { 0.0 } else { anchored };
         if !state.started {
             state.scroll = if enter.is_some() { 0.0 } else { anchored };
             state.started = true;

@@ -71,6 +71,7 @@ describes how they are made.
   description.
 - Settings → Appearance: the ring around a theme is clear of the heading over
   it.
+- A list that almost fits the screen no longer cuts off its last line.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
