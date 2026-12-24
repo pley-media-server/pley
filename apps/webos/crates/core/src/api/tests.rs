@@ -115,6 +115,43 @@ fn a_librarys_listing_asks_in_the_tv_apps_order() {
 }
 
 #[test]
+fn a_music_librarys_albums_are_asked_with_kind_album_first() {
+    let (api, fake) = api(|_| Ok(Response::json(200, &json!({"total": 0, "items": []}))));
+    let artists = LibraryQuery { sort: LibrarySort::Title, order: Some(SortOrder::Asc), ..LibraryQuery::default() };
+    let albums = LibraryQuery { list: LibraryList::Albums, sort: LibrarySort::Year, ..artists.clone() };
+    api.library_items(3, &artists, 0, 200).unwrap();
+    api.library_items(3, &albums, 0, 200).unwrap();
+    // Artists ask for no kind, as the web does; albums `kind=album` before the sort.
+    assert_eq!(
+        fake.asked(),
+        [
+            "GET /api/libraries/3/items?sort=title&order=asc&offset=0&limit=200",
+            "GET /api/libraries/3/items?kind=album&sort=year&order=asc&offset=0&limit=200",
+        ]
+    );
+    // Their first pages are saved apart, artists' under the keys they had.
+    assert_eq!(artists.key(), "title.asc");
+    assert_eq!(albums.key(), "albums.year.asc");
+}
+
+#[test]
+fn the_listing_is_kept_as_the_web_names_it() {
+    // `"list":"albums"`, as the web's `list=albums`; nothing for artists, so views kept before
+    // albums, and those of other libraries, read as they were.
+    let albums = LibraryQuery { list: LibraryList::Albums, ..LibraryQuery::default() };
+    let kept = serde_json::to_string(&albums).unwrap();
+    assert!(kept.starts_with(r#"{"list":"albums","sort":"title""#), "{kept}");
+    assert_eq!(serde_json::from_str::<LibraryQuery>(&kept).unwrap(), albums);
+    let artists = serde_json::to_string(&LibraryQuery::default()).unwrap();
+    assert!(!artists.contains("list"), "{artists}");
+    let old: LibraryQuery = serde_json::from_str(r#"{"sort":"added","order":"desc"}"#).unwrap();
+    assert_eq!(old.list, LibraryList::Artists);
+    // A listing this app doesn't know reads as artists.
+    let odd: LibraryQuery = serde_json::from_str(r#"{"list":"tracks"}"#).unwrap();
+    assert_eq!(odd.list, LibraryList::Artists);
+}
+
+#[test]
 fn views_kept_before_the_quality_filters_still_read() {
     let old: LibraryQuery = serde_json::from_str(r#"{"sort":"year","order":"desc","genre":"Drama"}"#).unwrap();
     assert_eq!((old.genre.as_deref(), old.resolution, old.dynamic_range), (Some("Drama"), None, None));

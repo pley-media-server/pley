@@ -23,6 +23,8 @@
     <string name="library_density_small">Küçük</string>
     <string name="library_density_medium">Orta</string>
     <string name="library_density_large">Büyük</string>
+    <string name="library_listing_artists">Sanatçılar</string>
+    <string name="library_listing_albums">Albümler</string>
     <string name="library_unwatched">İzlenmedi</string>
     <string name="library_watched">İzlendi</string>
     <string name="library_genre">Tür</string>
@@ -46,6 +48,10 @@
     <plurals name="library_count_artists">
         <item quantity="one">%s sanatçı</item>
         <item quantity="other">%s sanatçı</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="one">%s albüm</item>
+        <item quantity="other">%s albüm</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="one">%1$s / %2$s film</item>

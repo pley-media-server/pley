@@ -8,6 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library lists its albums as well as its artists: Artists and
+  Albums beside the sort, and an Albums folder in Kodi's lists.
+
+### Fixed
+
+- In a music library, Down from Sort and the chips beside it goes to the
+  grid.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added

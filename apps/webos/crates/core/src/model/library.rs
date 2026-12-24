@@ -140,10 +140,31 @@ wire_enum! {
     }
 }
 
-/// How a library's listing is asked for: sort, order and filters (kept per
+wire_enum! {
+    /// What a music library's listing holds (`list` in the web's address): its artists, or every
+    /// album (`kind=album`).
+    pub enum LibraryList or Artists {
+        #[default]
+        Artists = "artists",
+        Albums = "albums",
+    }
+}
+
+impl LibraryList {
+    /// Artists: what a listing holds unless asked otherwise.
+    pub fn is_artists(&self) -> bool {
+        *self == LibraryList::Artists
+    }
+}
+
+/// How a library's listing is asked for: what it lists, sort, order and filters (kept per
 /// library as the view it was left in), plus the page.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LibraryQuery {
+    /// A music library's artists or albums; left out for artists, so views kept before albums
+    /// read as artists.
+    #[serde(default, deserialize_with = "nd", skip_serializing_if = "LibraryList::is_artists")]
+    pub list: LibraryList,
     #[serde(default, deserialize_with = "nd")]
     pub sort: LibrarySort,
     /// None: the sort's own order.
@@ -162,9 +183,11 @@ pub struct LibraryQuery {
 
 impl LibraryQuery {
     /// The query string's parameters in the order the TV app sends them
-    /// (the server's listing ETag hashes the query as written), the page's included.
+    /// (the server's listing ETag hashes the query as written), the page's included: `kind=album`
+    /// first for albums, as the web asks, and no `kind` for artists.
     pub fn params(&self, offset: i64, limit: Option<i64>) -> Vec<(&'static str, Option<String>)> {
         vec![
+            ("kind", (self.list == LibraryList::Albums).then(|| "album".to_string())),
             ("sort", Some(self.sort.as_str().to_string())),
             ("order", self.order.map(|o| o.as_str().to_string())),
             ("watched", self.watched.map(|w| w.to_string())),
@@ -177,10 +200,11 @@ impl LibraryQuery {
         ]
     }
 
-    /// The query in a snapshot key: sort, order, watched, genre, year, resolution and dynamic
-    /// range.
+    /// The query in a snapshot key: albums, sort, order, watched, genre, year, resolution and
+    /// dynamic range.
     pub fn key(&self) -> String {
-        let mut key = format!("{}.{}", self.sort, self.order.unwrap_or(self.sort.default_order()));
+        let mut key = if self.list == LibraryList::Albums { "albums.".to_string() } else { String::new() };
+        key.push_str(&format!("{}.{}", self.sort, self.order.unwrap_or(self.sort.default_order())));
         match self.watched {
             Some(true) => key.push_str(".watched"),
             Some(false) => key.push_str(".unwatched"),

@@ -88,6 +88,10 @@
       "library": "Kütüphane",
       "collections": "Koleksiyonlar"
     },
+    "listing": {
+      "artists": "Sanatçılar",
+      "albums": "Albümler"
+    },
     "sorts": {
       "title": "Ad",
       "year": "Yıl",

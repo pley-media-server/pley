@@ -79,6 +79,10 @@
       "library": "라이브러리",
       "collections": "컬렉션"
     },
+    "listing": {
+      "artists": "아티스트",
+      "albums": "앨범"
+    },
     "sorts": {
       "title": "제목",
       "year": "연도",

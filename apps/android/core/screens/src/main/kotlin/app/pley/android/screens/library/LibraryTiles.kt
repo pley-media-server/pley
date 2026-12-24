@@ -2,6 +2,7 @@ package app.pley.android.screens.library
 
 import app.pley.android.data.LibraryItems
 import app.pley.android.model.CollectionSummary
+import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.LibraryKind
 import java.util.IdentityHashMap
@@ -46,12 +47,17 @@ class GridCells<T : Any>(
     val offset: Int,
     val tiles: List<T>,
     private val ids: LongArray,
+    /** Each loaded item's kind, as [ids]: what its tile opens (an artist's page, an album's). */
+    private val kinds: Array<ItemKind> = emptyArray(),
 ) {
     /** The tile at [position]; `null` while it isn't loaded. */
     operator fun get(position: Int): T? = tiles.getOrNull(position - offset)
 
     /** The item id at [position], or -1. */
     fun idAt(position: Int): Long = ids.getOrElse(position - offset) { -1L }
+
+    /** The kind of the item [itemId], if loaded. */
+    fun kindOf(itemId: Long): ItemKind? = kinds.getOrNull(ids.indexOf(itemId))
 
     /**
      * A stable key for the cell at [position]: its item's id, or a
@@ -96,6 +102,7 @@ internal class GridBuilder<T : Any>(private val factory: TileFactory<T>) {
         val next = IdentityHashMap<ItemSummary, T>(items.items.size * 2)
         val tiles = ArrayList<T>(items.items.size)
         val ids = LongArray(items.items.size)
+        val kinds = Array(items.items.size) { items.items[it].kind }
         items.items.forEachIndexed { i, item ->
             val tile = built[item] ?: factory.item(item, look, origin)
             next[item] = tile
@@ -103,6 +110,6 @@ internal class GridBuilder<T : Any>(private val factory: TileFactory<T>) {
             ids[i] = item.id
         }
         built = next
-        return GridCells(maxOf(items.total, items.offset + items.items.size), items.offset, tiles, ids)
+        return GridCells(maxOf(items.total, items.offset + items.items.size), items.offset, tiles, ids, kinds)
     }
 }

@@ -24,6 +24,9 @@ public sealed class LibraryWordsTests : IDisposable
         Assert.Equal($"23 sur 1{group}500 films", LibraryText.CountOf("movies", 23, 1_500));
         Assert.Equal("1 sur 1 artiste", LibraryText.CountOf("music", 1, 1));
         Assert.Equal($"1{group}000{group}000 de films", LibraryText.Count("movies", 1_000_000));
+        Assert.Equal(("Artistes", "Albums"), (LibraryText.ListArtists, LibraryText.ListAlbums));
+        Assert.Equal("200 albums", LibraryText.AlbumsCount(200));
+        Assert.Equal($"1{group}000{group}000 d’albums", LibraryText.AlbumsCount(1_000_000));
         // French counts 0 as one.
         Assert.Equal("0 lecture", HistoryText.Count(0));
         Assert.Equal("40 lectures", HistoryText.Count(40));
@@ -42,6 +45,9 @@ public sealed class LibraryWordsTests : IDisposable
         Assert.Equal("Ordenar bibliotecas", LibraryText.SortLibraries);
         Assert.Equal("1 serie", LibraryText.Count("shows", 1));
         Assert.Equal("3 de 120 artistas", LibraryText.CountOf("music", 3, 120));
+        Assert.Equal(("Artistas", "Álbumes"), (LibraryText.ListArtists, LibraryText.ListAlbums));
+        Assert.Equal("1 álbum", LibraryText.AlbumsCount(1));
+        Assert.Equal("8 álbumes", LibraryText.AlbumsCount(8));
         Assert.Equal("0 reproducciones", HistoryText.Count(0));
         Assert.Equal("¿Eliminar la lista de reproducción?", PlaylistText.DeleteTitle);
         Assert.Equal("Se quitó “Half Loop”", PlaylistText.Removed("Half Loop"));

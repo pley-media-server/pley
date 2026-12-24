@@ -129,6 +129,18 @@ describe("a library's listing", () => {
     await new Listing(api, 3, params, 5000, () => undefined).start();
     expect(t.asked).toEqual(["GET /api/libraries/3/items?sort=year&order=desc&watched=false&genre=Drama&year=1999&resolution=4k&dynamic_range=hdr&offset=0&limit=200"]);
   });
+
+  it("asks for a music library's albums with their kind first, and for its artists with none", async () => {
+    const t = transport(() => ok({ total: 0, items: [] }));
+    const api = new Api("http://192.168.1.20:7539", tokens, t.http);
+    const plain = { sort: "year", order: "desc", watched: null, genre: null, year: null, resolution: null, dynamicRange: null } as const;
+    await new Listing(api, 2, { ...plain, list: "albums" }, 5000, () => undefined).start();
+    await new Listing(api, 2, { ...plain, sort: "added" }, 5000, () => undefined).start();
+    expect(t.asked).toEqual([
+      "GET /api/libraries/2/items?kind=album&sort=year&order=desc&offset=0&limit=200",
+      "GET /api/libraries/2/items?sort=added&order=desc&offset=0&limit=200",
+    ]);
+  });
 });
 
 describe("search", () => {

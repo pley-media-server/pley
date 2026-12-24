@@ -4,6 +4,10 @@
     "library": "Kütüphane",
     "collections": "Koleksiyonlar"
   },
+  "listing": {
+    "artists": "Sanatçılar",
+    "albums": "Albümler"
+  },
   "sorts": {
     "title": "Ad",
     "year": "Yıl",
@@ -54,6 +58,8 @@
     "shows_other": "{{count, number}} dizi",
     "artists_one": "{{count, number}} sanatçı",
     "artists_other": "{{count, number}} sanatçı",
+    "albums_one": "{{count, number}} albüm",
+    "albums_other": "{{count, number}} albüm",
     "items_one": "{{count, number}} öğe",
     "items_other": "{{count, number}} öğe",
     "collections_one": "{{count, number}} koleksiyon",

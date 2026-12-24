@@ -80,6 +80,22 @@ class EndpointsTest {
     }
 
     @Test
+    fun aMusicLibraryListsItsAlbumsAsWellAsItsArtists() = withServer { server ->
+        val app = Client(server, server.accessToken())
+        val albums = app.read("/api/libraries/${FixtureIds.MUSIC}/items?kind=album", ItemsPage.serializer())
+        assertEquals(200, albums.total)
+        assertTrue(albums.items.all { it.kind == ItemKind.Album && !it.parentTitle.isNullOrEmpty() && it.year != null })
+        assertEquals(albums.items.map { it.sortTitle.lowercase() }, albums.items.map { it.sortTitle.lowercase() }.sorted())
+        val byYear = app.read("/api/libraries/${FixtureIds.MUSIC}/items?kind=album&sort=year&order=desc&limit=10", ItemsPage.serializer())
+        assertEquals(byYear.items.map { it.year }, byYear.items.map { it.year }.sortedByDescending { it })
+        // The library's own kind is its artists, as without one; albums only in music, and nothing else.
+        assertEquals(50, app.read("/api/libraries/${FixtureIds.MUSIC}/items?kind=artist&limit=0", ItemsPage.serializer()).total)
+        assertEquals(400, app.get("/api/libraries/1/items?kind=album").code)
+        assertEquals(400, app.get("/api/libraries/${FixtureIds.MUSIC}/items?kind=track").code)
+        assertEquals(200, app.get("/api/libraries/${FixtureIds.MUSIC}/filters?kind=album").code)
+    }
+
+    @Test
     fun listingsFilterByResolutionAndDynamicRange() = withServer { server ->
         val app = Client(server, server.accessToken())
         val filters = app.read("/api/libraries/1/filters", LibraryFilters.serializer())

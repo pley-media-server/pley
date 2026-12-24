@@ -4,6 +4,10 @@
     "library": "媒體庫",
     "collections": "合集"
   },
+  "listing": {
+    "artists": "藝人",
+    "albums": "專輯"
+  },
   "sorts": {
     "title": "標題",
     "year": "年份",
@@ -51,6 +55,7 @@
     "movies_other": "{{count, number}} 部電影",
     "shows_other": "{{count, number}} 部影集",
     "artists_other": "{{count, number}} 位藝人",
+    "albums_other": "{{count, number}} 張專輯",
     "items_other": "{{count, number}} 個內容",
     "collections_other": "{{count, number}} 個合集"
   },

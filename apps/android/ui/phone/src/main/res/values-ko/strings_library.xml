@@ -23,6 +23,8 @@
     <string name="library_density_small">작게</string>
     <string name="library_density_medium">보통</string>
     <string name="library_density_large">크게</string>
+    <string name="library_listing_artists">아티스트</string>
+    <string name="library_listing_albums">앨범</string>
     <string name="library_unwatched">시청 안 함</string>
     <string name="library_watched">시청함</string>
     <string name="library_genre">장르</string>
@@ -43,6 +45,9 @@
     </plurals>
     <plurals name="library_count_artists">
         <item quantity="other">아티스트 %s명</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="other">앨범 %s개</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="other">영화 %2$s편 중 %1$s편</item>

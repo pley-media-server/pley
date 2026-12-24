@@ -4,6 +4,10 @@
     "library": "Mediathek",
     "collections": "Sammlungen"
   },
+  "listing": {
+    "artists": "Künstler",
+    "albums": "Alben"
+  },
   "sorts": {
     "title": "Titel",
     "year": "Jahr",
@@ -62,7 +66,9 @@
     "collections_one": "{{count, number}} Sammlung",
     "collections_other": "{{count, number}} Sammlungen",
     "titles_one": "{{count, number}} Titel",
-    "titles_other": "{{count, number}} Titel"
+    "titles_other": "{{count, number}} Titel",
+    "albums_one": "{{count, number}} Album",
+    "albums_other": "{{count, number}} Alben"
   },
   "countOf": {
     "movies_one": "{{shown, number}} von {{count, number}} Film",

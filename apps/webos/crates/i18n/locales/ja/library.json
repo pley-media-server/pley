@@ -4,6 +4,10 @@
     "library": "ライブラリ",
     "collections": "コレクション"
   },
+  "listing": {
+    "artists": "アーティスト",
+    "albums": "アルバム"
+  },
   "sorts": {
     "title": "タイトル",
     "year": "年",
@@ -56,7 +60,8 @@
     "artists_other": "{{count, number}}人のアーティスト",
     "items_other": "{{count, number}}件",
     "collections_other": "{{count, number}}件のコレクション",
-    "titles_other": "{{count, number}}件の作品"
+    "titles_other": "{{count, number}}件の作品",
+    "albums_other": "{{count, number}}枚のアルバム"
   },
   "countOf": {
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",

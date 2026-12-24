@@ -26,6 +26,8 @@
     <string name="library_density_small">小</string>
     <string name="library_density_medium">中</string>
     <string name="library_density_large">大</string>
+    <string name="library_listing_artists">艺人</string>
+    <string name="library_listing_albums">专辑</string>
 
     <!-- Filters. -->
     <string name="library_unwatched">未观看</string>
@@ -50,6 +52,9 @@
     </plurals>
     <plurals name="library_count_artists">
         <item quantity="other">%s 位艺人</item>
+    </plurals>
+    <plurals name="library_count_albums">
+        <item quantity="other">%s 张专辑</item>
     </plurals>
     <plurals name="library_count_of_movies">
         <item quantity="other">%1$s / %2$s 部电影</item>

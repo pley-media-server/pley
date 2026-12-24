@@ -4,6 +4,10 @@
     "library": "라이브러리",
     "collections": "컬렉션"
   },
+  "listing": {
+    "artists": "아티스트",
+    "albums": "앨범"
+  },
   "sorts": {
     "title": "제목",
     "year": "연도",
@@ -51,6 +55,7 @@
     "movies_other": "영화 {{count, number}}편",
     "shows_other": "프로그램 {{count, number}}개",
     "artists_other": "아티스트 {{count, number}}명",
+    "albums_other": "앨범 {{count, number}}개",
     "items_other": "항목 {{count, number}}개",
     "collections_other": "컬렉션 {{count, number}}개"
   },

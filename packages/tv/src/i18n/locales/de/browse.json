@@ -43,6 +43,10 @@
       "library": "Mediathek",
       "collections": "Sammlungen"
     },
+    "listing": {
+      "artists": "Künstler",
+      "albums": "Alben"
+    },
     "missing": "Diese Mediathek gibt es hier nicht",
     "missingHint": "Vielleicht wurde sie entfernt, oder dieses Profil kann sie nicht sehen.",
     "cantLoad": "Diese Mediathek konnte nicht geladen werden",

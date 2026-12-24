@@ -4,6 +4,10 @@
     "library": "Library",
     "collections": "Collections"
   },
+  "listing": {
+    "artists": "Artists",
+    "albums": "Albums"
+  },
   "sorts": {
     "title": "Title",
     "year": "Year",
@@ -54,6 +58,8 @@
     "shows_other": "{{count, number}} shows",
     "artists_one": "{{count, number}} artist",
     "artists_other": "{{count, number}} artists",
+    "albums_one": "{{count, number}} album",
+    "albums_other": "{{count, number}} albums",
     "items_one": "{{count, number}} item",
     "items_other": "{{count, number}} items",
     "collections_one": "{{count, number}} collection",

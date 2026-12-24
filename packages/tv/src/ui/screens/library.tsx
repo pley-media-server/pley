@@ -33,7 +33,10 @@ import {
   hasFilter,
   inOrder,
   LETTERS,
+  listed,
   Listing,
+  listingOf,
+  listingsFor,
   moved,
   ParamsStore,
   qualityChoices,
@@ -83,7 +86,8 @@ export function openingTab(tabs: LibraryTab[], before: LibraryTab | undefined, a
 
 /**
  * A library (TvLibraryScreen): Recommended rows, the whole library as a
- * grid with its sort, filters and A–Z, and its collections.
+ * grid with its sort, filters and A–Z (a music library's artists or its
+ * albums), and its collections.
  */
 export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; sort?: LibrarySort }) {
   const app = useApp();
@@ -182,7 +186,7 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
   const [version, setVersion] = useState(0);
   const listing = useMemo(
     () => new Listing(ui.api, lib.id, params, ui.tier === "low" ? 2000 : 5000, () => setVersion((v) => v + 1)),
-    [lib.id, params.sort, params.order, params.watched, params.genre, params.year, params.resolution, params.dynamicRange],
+    [lib.id, params.list, params.sort, params.order, params.watched, params.genre, params.year, params.resolution, params.dynamicRange],
   );
   useEffect(() => {
     void listing.start();
@@ -243,6 +247,7 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
   const kind: TileKind = music ? "square" : "grid";
   const count = total ?? UNKNOWN_CELLS;
   const filterSet = hasFilter(params);
+  const musicList = listingOf(params);
   void version;
 
   const closePanel = () => {
@@ -330,6 +335,18 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
         elRef={(el) => (chipsRef.current = el)}
         onEnter={(dir) => (dir === "down" ? chipsRef.current?.querySelector<HTMLElement>("[data-f]") ?? null : null)}
       >
+        {/* A music library's artists or albums, the one listed checked: the other starts from the top, by title; the one listed changes nothing. */}
+        {listingsFor(lib.kind).map((l) => (
+          <Chip
+            key={l}
+            fid={`chip/${l}`}
+            label={t(`browse.library.listing.${l}`)}
+            selected={l === musicList}
+            onSelect={() => {
+              if (l !== musicList) setParams(listed(params, l));
+            }}
+          />
+        ))}
         <Chip
           fid="chip/sort"
           label={sortLabel(params.sort)}
@@ -360,13 +377,13 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
         )}
         {total !== null && (
           <div ref={countRef} class="t-caption c-muted chips-count">
-            {countLabel(total, lib.kind, filterSet && lib.item_count >= total ? lib.item_count : null)}
+            {countLabel(total, lib.kind, filterSet && lib.item_count >= total ? lib.item_count : null, musicList)}
           </div>
         )}
       </G>
       {message ?? (
         <PosterGrid
-          key={`${params.sort}.${params.order}.${params.watched}.${params.genre}.${params.year}.${params.resolution}.${params.dynamicRange}`}
+          key={`${musicList}.${params.sort}.${params.order}.${params.watched}.${params.genre}.${params.year}.${params.resolution}.${params.dynamicRange}`}
           kind={kind}
           count={count}
           top={GRID_TOP}
@@ -572,7 +589,7 @@ function SortPanel(p: { kind: LibraryKind; params: LibraryParams; onClose: () =>
   return (
     <SidePanel onClose={p.onClose} label={t("browse.library.sortBy")}>
       <PanelTitle>{t("browse.library.sortBy")}</PanelTitle>
-      {sortsFor(p.kind).map((s: LibrarySort) => (
+      {sortsFor(p.kind, listingOf(p.params)).map((s: LibrarySort) => (
         <PanelRow
           key={s}
           label={sortLabel(s)}

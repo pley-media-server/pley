@@ -88,6 +88,10 @@
       "library": "Library",
       "collections": "Collections"
     },
+    "listing": {
+      "artists": "Artists",
+      "albums": "Albums"
+    },
     "sorts": {
       "title": "Title",
       "year": "Year",
