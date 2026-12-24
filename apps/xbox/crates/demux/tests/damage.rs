@@ -370,6 +370,31 @@ fn a_song_of_nothing_but_beginnings_of_frames() {
     soon(data);
 }
 
+/// E-AC-3 whose first frame has more and more that belongs to it, in a file of its own and in an
+/// AVI.
+#[test]
+fn surround_that_never_ends() {
+    use common::avi::{About, Chunk, From, Table, avi, header, wave};
+    // Of 8 bytes each: 48 kHz, six blocks, stereo; by themselves, and what belongs to one.
+    let alone = [0x0B, 0x77, 0, 3, 0x34, 0x80, 0, 0].repeat(10);
+    let more = [0x0B, 0x77, 0x40, 3, 0x34, 0x80, 0, 0].repeat(1 << 16);
+    let sound = [alone, more].concat();
+    let about = About {
+        header: header(b"auds", 1, 24_000, sound.len() as u32, 1),
+        format: wave(0x2000, 2, 48_000, 24_000, 1, 0, &[]),
+        letters: *b"wb",
+    };
+    let chunks: Vec<Chunk> =
+        sound.chunks(4 << 10).map(|part| Chunk { stream: 0, keyframe: true, data: part.to_vec() }).collect();
+    for data in [sound, avi(&[about], &chunks, Table::Old(From::List), 0)] {
+        let mut demuxer =
+            open_with(&Arc::new(Server::with("a", data.clone())), "a", Kind::File, Options::default()).unwrap();
+        let largest = all(&mut *demuxer).iter().map(|s| s.data.len()).max();
+        assert!(largest <= Some(9 * 8), "{largest:?} bytes");
+        soon(data);
+    }
+}
+
 #[test]
 fn keyframes_shown_long_after_they_are_decoded() {
     let count = 30_000;

@@ -908,7 +908,8 @@ pub(crate) fn ac3_unit(data: &[u8], last: bool) -> Option<(usize, Frame, bool)> 
     if end > data.len() {
         return None;
     }
-    loop {
+    // No more than eight can belong to one.
+    for _ in 0..8 {
         match data.get(end..) {
             Some(rest) if rest.len() >= 8 => match ac3(rest) {
                 Some((more, true, true)) => {
