@@ -598,8 +598,12 @@ impl AppState {
     }
 
     /// The sign-in is done: "Who's watching?" isn't asked in this launch, who is watching and the
-    /// libraries are asked for, and the events start.
+    /// libraries are asked for, and the events start. It may be anyone's: nothing of the profile
+    /// before stays.
     pub fn signed_in_now(&mut self) {
+        self.end_playback();
+        self.forget_shown();
+        self.profile = None;
         self.kept = self.tokens.as_ref().is_some_and(|t| t.signed_in());
         self.signed_out = false;
         self.profile_gate_passed = true;
@@ -651,9 +655,13 @@ impl AppState {
     /// The app acts as `profile` now: what plays ends, what was shown for the profile before goes,
     /// that profile's saved answers show, and the server is asked again.
     pub fn switched(&mut self, profile: i64) {
+        self.profile_gate_passed = true;
+        self.acts_as(profile);
+    }
+
+    fn acts_as(&mut self, profile: i64) {
         self.end_playback();
         self.forget_shown();
-        self.profile_gate_passed = true;
         if let Some(server) = self.server.clone() {
             let _ = self.store.set_last_profile(&server, profile);
         }
@@ -943,6 +951,11 @@ impl AppState {
     /// Whether Home's rows came from the server in this launch (not only from what was saved).
     pub fn home_fresh(&self) -> bool {
         self.fetched.home.is_some()
+    }
+
+    /// Whether Home is asked for: the one shown may be from before a change made here.
+    pub fn home_on_its_way(&self) -> bool {
+        self.home_task.is_some()
     }
 
     /// Why the last try at who is watching and the libraries failed (the library pages' Retry).
@@ -1792,6 +1805,8 @@ impl AppState {
             log::info!("the server ended the sign-in");
             self.stop_events();
             self.end_playback();
+            self.forget_shown();
+            self.profile = None;
             self.kept = false;
             self.signed_out = true;
             self.generation += 1;
@@ -1814,13 +1829,14 @@ impl AppState {
             return;
         }
         match (me, libraries) {
+            // Another profile than the one saved answers showed for: a sign-in kept as the app closed.
+            (Ok(me), _) if self.profile.is_some_and(|p| p != me.id) => return self.acts_as(me.id),
             (Ok(me), Ok(libraries)) => {
                 self.account_error = None;
                 self.fetched.account = Some(self.now);
                 if let Some(server) = self.server.clone()
-                    && self.profile != Some(me.id)
+                    && self.profile.is_none()
                 {
-                    // Another profile than the one saved answers showed for (switched elsewhere).
                     let _ = self.store.set_last_profile(&server, me.id);
                     self.profile = Some(me.id);
                 }
@@ -1872,8 +1888,11 @@ impl AppState {
             Ok(hubs) => {
                 let failed_before = self.home_error.is_some();
                 self.fetched.home = Some(self.now);
-                self.save_snapshot(snapshot_keys::HOME, &hubs);
-                self.home_unsaved = self.profile().is_none();
+                // Saved once the server says who is watching, which may not be who did last.
+                self.home_unsaved = self.fetched.account.is_none();
+                if !self.home_unsaved {
+                    self.save_snapshot(snapshot_keys::HOME, &hubs);
+                }
                 self.home = Some(hubs.hubs);
                 self.home_error = None;
                 if failed_before {

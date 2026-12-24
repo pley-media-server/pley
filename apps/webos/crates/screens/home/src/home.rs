@@ -458,9 +458,11 @@ impl HomeScreen {
             return;
         }
         if self.source.is_none_or(|s| s.hubs != source.hubs || s.generation != source.generation) {
-            // New rows from the server: the marks it took are in them.
+            // New rows from the server: the marks it took are in them, unless others are on their way,
+            // asked for once the marks were taken.
             let before = self.marks.len();
-            self.marks.retain(|m| m.request.is_some());
+            let latest = !cx.state.home_on_its_way();
+            self.marks.retain(|m| m.request.is_some() || !latest);
             if self.marks.len() != before {
                 self.marks_version += 1;
             }

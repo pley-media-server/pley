@@ -75,14 +75,20 @@ pub const SHOW_S1E3: i64 = 20_003;
 pub const SHOW_S2E1: i64 = 20_004;
 
 /// "The Weathervane Years": Specials and [`LONG_SHOW_SEASONS`] seasons of
-/// [`LONG_SHOW_EPISODES`] episodes, nothing watched, its numbered seasons with
+/// [`long_show_episodes`] episodes, nothing watched, its numbered seasons with
 /// posters of their own. In no library's list: its page is opened by its id.
 pub const LONG_SHOW: i64 = 15_001;
 /// "The Lighthouse Years": as [`LONG_SHOW`], its seasons without posters of
 /// their own.
 pub const LONG_SHOW_TABS: i64 = 16_001;
 pub const LONG_SHOW_SEASONS: i64 = 14;
-pub const LONG_SHOW_EPISODES: i64 = 4;
+/// The season with more episodes than the screen shows at once.
+pub const LONG_SHOW_LONG_SEASON: i64 = 12;
+
+/// How many episodes season `season` of a long show has.
+pub const fn long_show_episodes(season: i64) -> i64 {
+    if season == LONG_SHOW_LONG_SEASON { 9 } else { 4 }
+}
 
 /// Season `season` of a long show, 0 its Specials.
 pub const fn long_show_season(show: i64, season: i64) -> i64 {

@@ -200,8 +200,11 @@ pub struct TopRated {
     /// The sign-in and the libraries they were asked of, and when.
     asked: Option<(u64, Vec<i64>, f64)>,
     stale: bool,
-    answer: Option<Promise<Result<Vec<ItemSummary>, ApiError>>>,
+    answer: Option<Promise<Result<Vec<Rated>, ApiError>>>,
 }
+
+/// A library's top rated titles; none when they couldn't be had.
+type Rated = (i64, Option<Vec<ItemSummary>>);
 
 impl TopRated {
     pub fn items(&self) -> &[ItemSummary] {
@@ -217,16 +220,24 @@ impl TopRated {
         self.stale = true;
     }
 
-    /// Asks for them when they aren't known, and takes the answer. A library that can't be had
-    /// gives none; the banner then has what is new alone.
+    /// Takes what the libraries gave. One that couldn't be had keeps the titles known, and is
+    /// asked again; without any, the banner has what is new alone.
+    fn take(&mut self, rated: Vec<Rated>) {
+        self.stale |= rated.iter().any(|(_, items)| items.is_none());
+        let known = |id: i64| self.items.iter().filter(|i| i.library_id == id).cloned().collect();
+        let items: Vec<_> = rated.into_iter().flat_map(|(id, items)| items.unwrap_or_else(|| known(id))).collect();
+        if items != self.items {
+            self.items = items;
+            self.version += 1;
+        }
+    }
+
+    /// Asks for them when they aren't known, and takes the answer.
     pub fn keep_up(&mut self, cx: &AppCx) {
         if let Some(answer) = self.answer.as_mut().and_then(answer_of) {
             self.answer = None;
-            if let Ok(items) = answer
-                && items != self.items
-            {
-                self.items = items;
-                self.version += 1;
+            if let Ok(rated) = answer {
+                self.take(rated);
             }
         }
         let Some(libraries) = cx.state.libraries() else { return };
@@ -259,10 +270,14 @@ impl TopRated {
                 match api.library_hubs(id) {
                     Ok(Hubs { hubs }) => {
                         let key = format!("top_rated:{id}");
-                        out.extend(hubs.into_iter().filter(|h| h.key == key).flat_map(|h| h.items));
+                        let items = hubs.into_iter().filter(|h| h.key == key).flat_map(|h| h.items).collect();
+                        out.push((id, Some(items)));
                     }
                     Err(e) if e.cancelled() => return Err(e),
-                    Err(e) => log::debug!("the top rated of library {id} not loaded: {e}"),
+                    Err(e) => {
+                        log::debug!("the top rated of library {id} not loaded: {e}");
+                        out.push((id, None));
+                    }
                 }
             }
             Ok(out)
@@ -571,6 +586,20 @@ mod tests {
                 .collect();
             assert_eq!(picked, expected, "{name}");
         }
+    }
+
+    #[test]
+    fn a_library_out_of_reach_keeps_its_top_rated_titles_and_is_asked_again() {
+        let of = |library_id, id| ItemSummary { library_id, ..art(id) };
+        let known = |rated: &TopRated| rated.items().iter().map(|i| i.id).collect::<Vec<_>>();
+        let mut rated = TopRated::default();
+        rated.take(vec![(1, Some(vec![of(1, 10), of(1, 11)])), (2, Some(vec![of(2, 20)]))]);
+        assert_eq!((known(&rated), rated.stale), (vec![10, 11, 20], false));
+        rated.take(vec![(1, None), (2, Some(vec![of(2, 21)]))]);
+        assert_eq!((known(&rated), rated.stale), (vec![10, 11, 21], true));
+        let version = rated.version();
+        rated.take(vec![(1, None), (2, None)]);
+        assert_eq!((known(&rated), rated.version()), (vec![10, 11, 21], version));
     }
 
     /// Android's `theBannerMixesTopRatedTitlesAmongTheNewestTheSameOnesAllDay`.

@@ -298,6 +298,31 @@ fn marking_the_hero_watched_tells_the_server() {
     assert!(app.until(gone), "the watched title is still in Continue Watching");
 }
 
+/// The rows asked for before the mark was made say the title isn't watched.
+#[test]
+fn a_mark_on_the_hero_stands_as_an_older_home_comes() {
+    let (mut app, cw) = home();
+    assert!(app.until(|a| a.focused() == Some(resume(a)) && a.state.listening() && !a.state.busy()));
+    for _ in 0..3 {
+        app.press(Key::Right);
+    }
+    assert!(app.until(|a| a.shows("Mark as watched")));
+    app.server.hold_back("/api/hubs/home");
+    app.state.refresh();
+    assert!(app.until(|a| a.server.holds_back()));
+    app.press(Key::Ok);
+    let path = format!("/api/items/{}/watched", cw[0]);
+    assert!(app.until(|a| !a.server.writes("POST", &path).is_empty()), "the mark didn't reach the server");
+    // The app hears that the mark was taken, and only then what was so before.
+    let heard = Instant::now();
+    app.until(|_| heard.elapsed() > Duration::from_millis(300));
+    app.server.hold_back("/api/hubs/home");
+    assert!(app.until(|a| a.server.holds_back()), "Home wasn't asked for again");
+    app.advance(0.1);
+    assert!(app.shows("Mark as unwatched"), "the mark went as the older rows came");
+    app.server.let_go();
+}
+
 #[test]
 fn a_slow_server_shows_nothing_then_the_skeleton_then_home() {
     let mut app = TestApp::start_with(Mode::Slow);

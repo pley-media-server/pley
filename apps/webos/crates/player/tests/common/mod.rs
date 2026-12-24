@@ -254,6 +254,8 @@ pub struct Fake {
     /// No transcode free for a session asked for beside another (503).
     busy: AtomicBool,
     restarting: AtomicBool,
+    /// The sessions are gone, as after the server started again (404).
+    gone: AtomicBool,
     refuse_bitrates: AtomicBool,
     fail_heads: AtomicBool,
     hold_heads: AtomicBool,
@@ -299,6 +301,7 @@ impl Fake {
             down: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             restarting: AtomicBool::new(false),
+            gone: AtomicBool::new(false),
             refuse_bitrates: AtomicBool::new(false),
             fail_heads: AtomicBool::new(false),
             hold_heads: AtomicBool::new(false),
@@ -353,6 +356,10 @@ impl Fake {
     /// The server answers, but its transcoder restarts: new sessions get `503 unavailable`.
     pub fn set_restarting(&self, restarting: bool) {
         self.restarting.store(restarting, Ordering::SeqCst);
+    }
+
+    pub fn set_gone(&self, gone: bool) {
+        self.gone.store(gone, Ordering::SeqCst);
     }
 
     pub fn set_busy(&self, busy: bool) {
@@ -518,6 +525,9 @@ impl PlayerServer for Fake {
             .lock()
             .unwrap()
             .map(|s| pley_core::model::TranscodeInfo { speed: Some(s), ..Default::default() });
+        if self.gone.load(Ordering::SeqCst) {
+            return Err(refused(404, "not_found", "no such session"));
+        }
         self.answered(|| Ok(SessionStatus { session_id: "s1".into(), method: PlaybackMethod::Direct, transcode }))
     }
 

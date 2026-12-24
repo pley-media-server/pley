@@ -646,6 +646,37 @@ fn a_list_keeps_its_focused_row_at_30_percent() {
 }
 
 #[test]
+fn a_list_a_little_too_tall_shows_its_last_row_whole() {
+    // Ten rows, 450 tall in all: 6 more than the view.
+    let last = std::cell::Cell::new(Rect::ZERO);
+    let mut state = ListState::default();
+    let view = Rect::new(0.0, 27.0, 300.0, 444.0);
+    let mut screen = |ui: &mut Ui| {
+        List::new(view).gap(0.0).show(
+            ui,
+            Id::new("list"),
+            &mut state,
+            10,
+            |_, _| 45.0,
+            |ui, slot| {
+                ListRow::new("Choice").show(ui, slot.id, slot.rect.origin(), slot.rect.w);
+                if slot.index == 9 {
+                    last.set(slot.rect);
+                }
+            },
+        );
+    };
+    let mut h = Harness::new();
+    h.idle(&mut screen);
+    for _ in 0..12 {
+        h.step(Step::Press(Key::Down), &mut screen);
+    }
+    settle(&mut h, &mut screen);
+    let bottom = last.get().y + last.get().h;
+    assert!(bottom <= view.y + view.h + 0.01, "the last row ends {} under the view", bottom - view.y - view.h);
+}
+
+#[test]
 fn a_list_never_cuts_a_sliver_off_its_first_row() {
     // Where the first row is in a list opening at row `index`.
     let first_row = |index: usize| {

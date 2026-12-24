@@ -2,7 +2,7 @@
 //! the key-repeat gate, OK's long press, and the pointer's rules (ported from the TV app's
 //! `packages/tv/src/ui/keys.ts` and `input.ts`, which follow the Android TV app).
 
-use pley_base::{Key, KeyEvent, PointerEvent};
+use pley_base::{Key, KeyEvent, PointerEvent, Product, product};
 
 /// OK held this long is a long press (Android's `ViewConfiguration` of older versions; the TV app
 /// uses the same 500 ms).
@@ -51,7 +51,8 @@ pub const WHEEL_STEP: f64 = 0.100;
 /// is held, rows, pages, grids and a tile's focus glide evenly over a little more than the time
 /// between moves ([`KeyGate::GLIDE`]), so each glide runs into the next; everything else snaps.
 /// Focus has rested once 400 ms passed with no direction key held and no move. A key whose
-/// key-up was lost counts as let go 500 ms after its last event.
+/// key-up was lost counts as let go 500 ms after its last event ([`KeyGate::FIRST_REPEAT`] on an
+/// Xbox).
 ///
 /// Times are seconds of the frame clock as `f64`, whose precision holds to well under a
 /// microsecond however long the TV has been on (the Samsung app's integer milliseconds overflowed
@@ -71,6 +72,8 @@ pub struct KeyGate {
     next_move: f64,
     last_move: f64,
     last_key: f64,
+    /// The key down has repeated.
+    repeats: bool,
 }
 
 impl Default for KeyGate {
@@ -94,6 +97,9 @@ impl KeyGate {
     /// A key is taken as let go this long after its last event when the key-up never came (the
     /// TV repeats every 50 ms or so).
     pub const LOST_KEY_UP: f64 = 0.500;
+    /// On an Xbox a key held may repeat for the first time only after this long (a keyboard's delay
+    /// can be a second), and its key-up isn't lost: a hold goes on until then.
+    pub const FIRST_REPEAT: f64 = 1.200;
     /// Frame times are sums of floats: a time scheduled for a limit must count as reaching it.
     const EPS: f64 = 1e-6;
 
@@ -109,7 +115,14 @@ impl KeyGate {
             next_move: f64::NEG_INFINITY,
             last_move: f64::NEG_INFINITY,
             last_key: f64::NEG_INFINITY,
+            repeats: false,
         }
+    }
+
+    /// When the key down counts as let go if nothing more is heard of it.
+    fn lost_at(&self) -> f64 {
+        let waits = product() == Product::Xbox && self.pressed.is_some() && !self.repeats;
+        self.last_key + if waits { KeyGate::FIRST_REPEAT } else { KeyGate::LOST_KEY_UP }
     }
 
     /// Whether a direction key's event goes through at `now`: a key-up and a first press do; the
@@ -129,7 +142,8 @@ impl KeyGate {
             return true;
         }
         self.last_key = now;
-        if !self.down.contains(&key) {
+        self.repeats = self.down.contains(&key);
+        if !self.repeats {
             self.down.push(key);
             self.holding = false;
             self.held = None;
@@ -253,7 +267,7 @@ impl KeyGate {
     pub fn next_change(&mut self, now: f64) -> Option<f64> {
         self.expire(now);
         if self.down() {
-            let lost = self.last_key + KeyGate::LOST_KEY_UP;
+            let lost = self.lost_at();
             let due = match (self.holding, self.held, self.pressed) {
                 (true, Some(_), _) => self.next_move,
                 (false, _, Some(_)) => self.pressed_at + KeyGate::HOLD_DELAY,
@@ -266,7 +280,7 @@ impl KeyGate {
     }
 
     fn expire(&mut self, now: f64) {
-        if self.down() && now - self.last_key >= KeyGate::LOST_KEY_UP - KeyGate::EPS {
+        if self.down() && now >= self.lost_at() - KeyGate::EPS {
             self.holding = false;
             self.held = None;
             self.paging = 0;
@@ -296,6 +310,8 @@ pub fn nudge(shift: f32, lo: f32, hi: f32, view_lo: f32, view_hi: f32, min: f32,
 
 #[cfg(test)]
 mod tests {
+    use pley_base::product::with_product;
+
     use super::*;
 
     // apps/tizen-native/test/Pley.Tv.Core.Tests/KeyRepeatGateTests.cs
@@ -389,6 +405,31 @@ mod tests {
         assert!((g.next_change(2.49).unwrap() - 2.5).abs() < 1e-9);
         assert!(!g.holding(2.5));
         assert!(!g.down());
+    }
+
+    #[test]
+    fn on_an_xbox_a_hold_goes_on_until_a_late_first_repeat() {
+        let hold = |product: Product| {
+            with_product(product, || {
+                let mut g = KeyGate::new();
+                g.admit(Key::Right, true, 1.0);
+                let moves = (0..60).filter(|i| g.tick(1.0 + f64::from(*i) / 60.0).is_some()).count();
+                // The keyboard's first repeat, a second later, is no new press.
+                (moves, g.admit(Key::Right, true, 2.0), g)
+            })
+        };
+        let (moves, again, mut g) = hold(Product::Xbox);
+        assert!((12..=14).contains(&moves), "{moves}");
+        assert!(!again && g.holding(2.0));
+        // From then on a gap ends it, as does a key that never repeats.
+        with_product(Product::Xbox, || {
+            assert!(!g.holding(2.5));
+            g.admit(Key::Right, true, 3.0);
+            g.tick(3.5);
+            assert!(g.holding(4.19) && !g.holding(4.2));
+        });
+        let (moves, again, _) = hold(Product::Lg);
+        assert!(moves <= 3 && again, "{moves}");
     }
 
     /// Two seconds of frames 17 ms apart from `start`, the TV repeating every 50 ms from 400 ms:

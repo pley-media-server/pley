@@ -350,6 +350,7 @@ impl<'a> Keyboard<'a> {
                 match k.key {
                     Key::Delete => out.changed |= edit.backspace(),
                     Key::Space => out.changed |= edit.insert(" "),
+                    Key::Enter if !k.repeat => out.done = true,
                     _ => {}
                 }
             }

@@ -500,7 +500,7 @@ impl Catalog {
                 season_ids.push(sid);
                 let year = first_year + (s - 1).max(0);
                 let mut episode_ids = Vec::new();
-                for e in 1..=ids::LONG_SHOW_EPISODES {
+                for e in 1..=ids::long_show_episodes(s) {
                     let eid = ids::long_show_episode(id, s, e);
                     episode_ids.push(eid);
                     let (s, e) = (s as usize, e as usize);
@@ -520,7 +520,7 @@ impl Catalog {
                 b.parent_title = Some(title.to_string());
                 b.poster_url = Some(image(if posters && s > 0 { sid } else { id }, "poster", added));
                 b.backdrop_url = Some(image(id, "backdrop", added));
-                b.leaf_count = Some(ids::LONG_SHOW_EPISODES);
+                b.leaf_count = Some(ids::long_show_episodes(s));
                 self.insert(season);
             }
             self.children.insert(id, season_ids);
@@ -530,7 +530,7 @@ impl Catalog {
             b.rating = Some(8.4);
             b.poster_url = Some(image(id, "poster", added));
             b.backdrop_url = Some(image(id, "backdrop", added));
-            b.leaf_count = Some((ids::LONG_SHOW_SEASONS + 1) * ids::LONG_SHOW_EPISODES);
+            b.leaf_count = Some((0..=ids::LONG_SHOW_SEASONS).map(ids::long_show_episodes).sum());
             b.child_count = Some(ids::LONG_SHOW_SEASONS + 1);
             b.summary = Some(summary(title, seed));
             b.release_date = Some(date(first_year, seed));

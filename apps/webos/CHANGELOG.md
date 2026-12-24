@@ -52,12 +52,18 @@ describes how they are made.
 ### Fixed
 
 - The track before no longer plays on under the next one's error.
+- A track the server converts goes on from where it was, and seeks without
+  loading again.
+- A track that loses the server for a moment comes back where it was, paused
+  if it was, however often that happens.
 - Live TV's search field is no longer cut off at its top.
 - Try again, once a USB drive is plugged back in, plays the video with its
   subtitles and chapters.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 - Home shows at once the first time the app starts after signing in.
+- Signing in as someone else no longer shows the last profile's Home for a
+  moment.
 - Home's rows no longer miss a change made while they load, such as a title
   taken off My List right after it was added.
 - Now Playing's buttons are level with Play.
@@ -67,6 +73,7 @@ describes how they are made.
   description.
 - Settings → Appearance: the ring around a theme is clear of the heading over
   it.
+- A list that almost fits the screen no longer cuts off its last line.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
