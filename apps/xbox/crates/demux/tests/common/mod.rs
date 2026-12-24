@@ -29,6 +29,8 @@ pub struct Server {
     pub refusals: Mutex<HashMap<String, VecDeque<u16>>>,
     pub without_ranges: bool,
     pub without_lengths: bool,
+    /// The most bytes that come at once, when not many do.
+    pub piece: Option<usize>,
     /// Time waited, which no test waits for.
     pub waited: Mutex<Duration>,
     /// Called at every wait: a live playlist's time goes by.
@@ -72,13 +74,14 @@ struct Answer {
     data: Arc<[u8]>,
     at: usize,
     end: usize,
+    piece: usize,
     breaks: Option<u64>,
     sent: Arc<Mutex<u64>>,
 }
 
 impl Read for Answer {
     fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
-        let mut n = into.len().min(self.end - self.at).min(64 << 10);
+        let mut n = into.len().min(self.end - self.at).min(self.piece);
         if let Some(left) = &mut self.breaks {
             if *left == 0 {
                 return Err(io::Error::new(io::ErrorKind::ConnectionReset, "the connection broke"));
@@ -112,9 +115,9 @@ impl Fetch for Server {
             _ => total,
         };
         let breaks = self.breaks.lock().unwrap().pop_front();
-        let sent = self.sent.clone();
+        let (piece, sent) = (self.piece.unwrap_or(64 << 10), self.sent.clone());
         Ok(Body {
-            read: Box::new(Answer { data, at: from, end, breaks, sent }),
+            read: Box::new(Answer { data, at: from, end, piece, breaks, sent }),
             from: from as u64,
             total: (!self.without_lengths).then_some(total as u64),
             content_type: None,

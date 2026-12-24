@@ -147,11 +147,12 @@ impl Parser {
 
     /// Reads the packets in `data`, whose first byte is the first one's; they lie `stride` bytes
     /// apart. How many bytes were read: less than a packet's are left, or something that is none
-    /// comes next.
+    /// comes next. The last one is left as well until all that lies between it and the next is there,
+    /// as reading would go on in the middle of that, unless there is nothing else.
     pub fn read(&mut self, data: &[u8], stride: usize) -> usize {
         let mut at = 0;
         while let Some(packet) = data.get(at..at + PACKET).and_then(<[u8]>::first_chunk::<PACKET>) {
-            if packet[0] != 0x47 {
+            if packet[0] != 0x47 || at > 0 && data.len() - at < stride {
                 break;
             }
             self.packet(packet);

@@ -120,6 +120,61 @@ fn a_blu_ray() {
     }
 }
 
+/// The stamp before each of a disc's packets may look like a packet's beginning for many of them in
+/// a row, and a network gives a file in pieces of any length.
+#[test]
+fn stamps_that_look_like_packets() {
+    let name = "bluray.m2ts";
+    let info = play(name).info().clone();
+    let sounds = |what: &str, data: &[u8], piece: Option<usize>| {
+        let mut server = Server::with(name, data.to_vec());
+        server.piece = piece;
+        let server = Arc::new(server);
+        let read = |(id, _): &(u32, Track)| {
+            let opened = open_with(&server, name, Kind::File, Options::default());
+            let mut demuxer = opened.unwrap_or_else(|e| panic!("{what}: {e}"));
+            assert_eq!(demuxer.info(), &info, "{what}");
+            demuxer.select(None, Some(*id));
+            let whole = all(&mut *demuxer);
+            let landed = demuxer.seek(ticks(0.1)).unwrap();
+            (whole, landed, all(&mut *demuxer))
+        };
+        info.tracks.iter().map(read).collect::<Vec<_>>()
+    };
+    let whole = sounds("as it is", &read(name), None);
+    // Once it is known where the packets are, and from the first one on.
+    for from in [8, 0] {
+        let mut data = read(name);
+        data.as_chunks_mut::<192>().0.iter_mut().skip(from).for_each(|packet| packet[1] = 0x47);
+        for piece in [192, 193, 1460, 64 << 10] {
+            let what = format!("from packet {from}, {piece} bytes at once");
+            assert!(sounds(&what, &data, Some(piece)) == whole, "{what}");
+        }
+    }
+}
+
+/// The same where a jump looks for its place, among pictures as long as a disc's.
+#[test]
+fn seeking_among_stamps_that_look_like_packets() {
+    let name = "ts-hevc.ts";
+    let filler = [&[0, 0, 1, 0x4C, 1][..], &[0xFF; 60_000]].concat();
+    let mut units: Vec<Unit> = Vec::new();
+    for sample in all(&mut *play(name)) {
+        let time = |t: Ticks| 90_000 + t * 9 / 1000;
+        let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+        let more = if sample.track == 0x100 { &filler[..] } else { &[] };
+        units.push(Unit { pid: sample.track as u16, times, data: [&sample.data, more].concat(), part: None });
+    }
+    units.sort_by_key(|unit| unit.times.unwrap().1);
+    let packets = mux(&[(0x24, 0x100, &[]), (0x87, 0x101, &[])], &units);
+    let mut server = Server::with(name, packets.chunks(188).flat_map(|p| [&[0, 0x47, 0, 0], p].concat()).collect());
+    server.piece = Some(193);
+    let server = Arc::new(server);
+    let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+    assert!((seconds(demuxer.info().duration.unwrap()) - 3.02).abs() < 0.02, "{:?}", demuxer.info().duration);
+    seeks(name, &server, 0.0011);
+}
+
 /// The frames of the test clip's track of a codec.
 fn frames(codec: AudioCodec) -> Vec<Vec<u8>> {
     let mut demuxer = play("mkv-sounds.mka");
