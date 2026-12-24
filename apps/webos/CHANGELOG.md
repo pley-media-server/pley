@@ -62,6 +62,8 @@ describes how they are made.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 - Home shows at once the first time the app starts after signing in.
+- Signing in as someone else no longer shows the last profile's Home for a
+  moment.
 - Home's rows no longer miss a change made while they load, such as a title
   taken off My List right after it was added.
 - Now Playing's buttons are level with Play.

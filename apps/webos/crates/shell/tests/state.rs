@@ -301,6 +301,52 @@ fn a_sign_in_the_server_ended_goes_back_to_its_code_screen() {
     assert!(!app.state.signed_in());
     assert!(!app.state.listening());
     assert!(heard.borrow().iter().any(|(_, e)| *e == AppEvent::SignedOut));
+    // Whoever signs in next is maybe someone else: nothing of the last profile is theirs.
+    let nothing = |s: &pley_shell::AppState| {
+        s.profile().is_none() && s.me().is_none() && s.libraries().is_none() && s.home().is_none()
+    };
+    assert!(nothing(&app.state), "the last profile's still shows");
+    let (store, http) = (app.state.store().clone(), app.state.http().clone());
+    sign_in(&server, ids::SAM, &store, &http);
+    app.state.signed_in_now();
+    assert!(nothing(&app.state));
+    app.settle();
+    assert_eq!(app.state.me().map(|m| m.name.as_str()), Some("Sam"));
+    assert_eq!(app.state.profile(), Some(ids::SAM));
+}
+
+/// The app closed as a sign-in for someone else came: it starts on what it saved for the last
+/// profile, until the server says who it is.
+#[test]
+fn a_start_as_another_profile_than_the_last_keeps_the_two_apart() {
+    let server = fixtures();
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let device = device();
+    let (store, http) = (store(&device), http());
+    let start = |profile: i64| {
+        sign_in(&server, profile, &store, &http);
+        TestApp::new(device.clone(), store.clone(), http.clone(), registry(&heard, &[]))
+    };
+    let url = server.url().to_string();
+    let mut app = start(ids::ALEX);
+    app.settle();
+    let snapshots = app.state.snapshots().clone();
+    let kept = |profile: i64| snapshots.read(&url, profile, snapshot_keys::HOME);
+    assert!(app.until(|_| kept(ids::ALEX).is_some()));
+    let alex = kept(ids::ALEX);
+    drop(app);
+
+    // Home comes before who is watching.
+    server.hold_back("/api/libraries");
+    let mut app = start(ids::SAM);
+    assert_eq!(app.state.profile(), Some(ids::ALEX));
+    assert!(app.until(|a| a.state.home_fresh()));
+    server.let_go();
+    assert!(app.until(|a| a.state.profile() == Some(ids::SAM)), "the profile didn't follow");
+    assert!(!app.state.profile_gate_passed(), "who is watching counts as answered");
+    assert!(app.until(|_| kept(ids::SAM).is_some()), "Sam's Home wasn't saved");
+    assert_eq!(app.state.me().map(|m| m.name.as_str()), Some("Sam"));
+    assert_eq!(kept(ids::ALEX), alex, "Sam's Home was saved as Alex's");
 }
 
 /// A registry that counts the pages it makes, by route name.
