@@ -168,6 +168,8 @@ pub struct XboxWindow {
     gone: bool,
     /// How many surfaces were made or tried for since a frame was last shown.
     tries: u32,
+    /// When it was asked for last: what wakes the loop meanwhile doesn't count as a try.
+    tried: Option<Instant>,
     stage: Rc<Stage>,
     inbox: Arc<Inbox>,
     waker: Waker,
@@ -210,6 +212,7 @@ impl XboxWindow {
             surface: Surface(Rc::new(RefCell::new(screen))),
             gone: false,
             tries: 0,
+            tried: None,
             stage,
             inbox: Arc::default(),
             waker,
@@ -453,6 +456,10 @@ impl XboxWindow {
         if !self.gone {
             return true;
         }
+        if self.tried.is_some_and(|at| at.elapsed() < GPU_RETRY) {
+            return false;
+        }
+        self.tried = Some(Instant::now());
         self.tries += 1;
         let made = Screen::new(self.size).and_then(|screen| {
             self.stage.draw_interface(screen.chain().expect("a screen's own swap chain"))?;
@@ -521,6 +528,12 @@ impl Platform for XboxWindow {
         if self.quit {
             out.push(PlatformEvent::Quit);
         }
+    }
+
+    /// It counts as another of the tries, which only a frame that shows starts over.
+    fn remake(&mut self) -> bool {
+        self.gone = true;
+        self.tries < GPU_TRIES
     }
 
     fn present(&mut self) {

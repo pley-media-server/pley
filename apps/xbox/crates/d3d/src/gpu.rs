@@ -260,7 +260,13 @@ impl Gpu for D3dGpu {
     }
 
     fn draw(&mut self, vertices: &[Vertex], draws: &[Draw]) -> usize {
-        if draws.is_empty() || self.load(vertices).and_then(|()| self.bind()).is_err() {
+        if draws.is_empty() {
+            return 0;
+        }
+        if self.load(vertices).and_then(|()| self.bind()).is_err() {
+            // The GPU is gone, most likely: showing the frame says so, which one without anything in it
+            // wouldn't.
+            self.screen.set_shows(true);
             return 0;
         }
         if !self.screen.shows() {
