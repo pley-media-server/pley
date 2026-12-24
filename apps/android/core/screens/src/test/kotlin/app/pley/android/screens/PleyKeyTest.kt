@@ -46,6 +46,7 @@ class PleyKeyTest {
         PleyKey.Appearance(),
         PleyKey.Appearance(accent = true),
         PleyKey.Diagnostics,
+        PleyKey.Addresses,
         PleyKey.ManageServer,
         PleyKey.Manage(AdminSection.Dashboard),
         PleyKey.Manage(AdminSection.Users, "7"),

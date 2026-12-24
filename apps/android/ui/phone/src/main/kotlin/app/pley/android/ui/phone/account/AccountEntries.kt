@@ -26,6 +26,7 @@ fun EntryProviderScope<NavKey>.accountEntries() {
     entry<PleyKey.Settings> { key -> WithGraph(key) { SettingsScreen() } }
     entry<PleyKey.Appearance> { AppearanceScreen() }
     entry<PleyKey.Diagnostics> { key -> WithGraph(key) { DiagnosticsScreen() } }
+    entry<PleyKey.Addresses> { key -> WithGraph(key) { AddressesScreen() } }
 }
 
 /**

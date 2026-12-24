@@ -384,6 +384,14 @@
     "wouldStop": "Pley가 이 페이지를 연 곳에서 연결 받기를 멈추게 되어, 여기서 더 이상 작동하지 않습니다.",
     "pageMoves": "이 페이지는 새 포트로 이동합니다."
   },
+  "addresses": {
+    "title": "주소",
+    "hint": "앱이 이 주소들 사이를 자동으로 전환합니다. 집 주소는 자동으로 추가됩니다.",
+    "automatic": "자동",
+    "addHere": "지금 사용 중인 주소 추가",
+    "remove": "{{address}} 제거",
+    "address": "주소"
+  },
   "proxy": {
     "title": "리버스 프록시를 통한 연결",
     "description": "일부 프록시는 주소를 포트 없이 전달합니다(nginx의 <code>$host</code>, Nginx Proxy Manager). 그러면 Pley가 포트 없는 이름을 쓰게 되어 앱이 연결을 거부합니다. 이런 방식으로 Pley에 연결하는 포트 포함 주소를 추가하거나, 프록시가 포트를 전달하도록 하세요(<code>proxy_set_header Host $http_host;</code>).",

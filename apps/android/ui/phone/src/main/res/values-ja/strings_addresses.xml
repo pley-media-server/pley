@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_addresses">アドレス</string>
+    <string name="account_addresses_home">自宅 · %1$s</string>
+    <string name="account_addresses_away">外出先 · %1$s</string>
+    <string name="addresses_hint">Pleyが最適なアドレスを自動で選びます。</string>
+    <string name="addresses_too_old">複数のアドレスを使うには、サーバーのPleyを更新してください。</string>
+    <string name="addresses_group_home">自宅</string>
+    <string name="addresses_group_away">外出先</string>
+    <string name="addresses_in_use">使用中</string>
+    <string name="addresses_ready">利用可能</string>
+    <string name="addresses_other_device">別のデバイスが応答しています</string>
+    <string name="addresses_needs_wifi">Wi-Fiが必要です</string>
+    <string name="addresses_one">もう1つ追加すると、自宅でも外出先でも再生できます。</string>
+    <string name="addresses_add">アドレスを追加</string>
+    <string name="addresses_add_confirm">追加</string>
+    <string name="addresses_remove">削除</string>
+    <string name="addresses_remove_title">%1$sを削除しますか？</string>
+    <string name="addresses_problem_internet">インターネットのアドレスはサーバーで追加します。</string>
+    <string name="addresses_problem_known">すでにリストにあります。</string>
+</resources>

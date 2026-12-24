@@ -384,6 +384,14 @@
     "wouldStop": "このページを開いている場所での待ち受けが止まり、ここでは使えなくなります。",
     "pageMoves": "このページは新しいポートに移動します。"
   },
+  "addresses": {
+    "title": "アドレス",
+    "hint": "アプリはこれらのアドレスを自動で切り替えます。自宅のアドレスは自動で追加されます。",
+    "automatic": "自動",
+    "addHere": "現在使用中のアドレスを追加",
+    "remove": "{{address}}を削除",
+    "address": "アドレス"
+  },
   "proxy": {
     "title": "リバースプロキシー経由で接続",
     "description": "一部のプロキシーは、ポートを付けずにアドレスを渡します（nginxの <code>$host</code>、Nginx Proxy Manager）。その場合Pleyはポートなしで名乗るため、アプリが接続を拒否します。そのようにPleyに接続するときのポート付きのアドレスを追加するか、プロキシーがポートを渡すように設定してください（<code>proxy_set_header Host $http_host;</code>）。",

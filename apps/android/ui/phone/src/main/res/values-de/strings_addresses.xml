@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_addresses">Adressen</string>
+    <string name="account_addresses_home">Zu Hause · %1$s</string>
+    <string name="account_addresses_away">Unterwegs · %1$s</string>
+    <string name="addresses_hint">Pley wählt von selbst die beste.</string>
+    <string name="addresses_too_old">Aktualisiere Pley auf deinem Server, um mehr als eine Adresse zu nutzen.</string>
+    <string name="addresses_group_home">Zu Hause</string>
+    <string name="addresses_group_away">Unterwegs</string>
+    <string name="addresses_in_use">In Verwendung</string>
+    <string name="addresses_ready">Bereit</string>
+    <string name="addresses_other_device">Ein anderes Gerät antwortet</string>
+    <string name="addresses_needs_wifi">Benötigt WLAN</string>
+    <string name="addresses_one">Füge eine weitere hinzu, um zu Hause und unterwegs abzuspielen.</string>
+    <string name="addresses_add">Adresse hinzufügen</string>
+    <string name="addresses_add_confirm">Hinzufügen</string>
+    <string name="addresses_remove">Entfernen</string>
+    <string name="addresses_remove_title">%1$s entfernen?</string>
+    <string name="addresses_problem_internet">Internetadressen werden auf dem Server hinzugefügt.</string>
+    <string name="addresses_problem_known">Bereits in der Liste.</string>
+</resources>

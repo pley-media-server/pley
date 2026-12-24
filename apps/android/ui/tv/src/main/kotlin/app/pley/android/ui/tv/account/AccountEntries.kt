@@ -13,8 +13,9 @@ import app.pley.android.ui.tv.settings.TvSettingsScreen
 import app.pley.android.ui.tv.shell.Placeholder
 
 /**
- * The TV's screens for your profile, history, settings, appearance and
- * diagnostics (Me, History, Settings, Appearance, Diagnostics), added to the app's back stack.
+ * The TV's screens for your profile, history, settings, appearance,
+ * diagnostics and the server's addresses (Me, History, Settings,
+ * Appearance, Diagnostics, Addresses), added to the app's back stack.
  * The TV has no Me page of its own: Me is Settings opened on Profile.
  */
 fun EntryProviderScope<NavKey>.accountEntries() {
@@ -22,6 +23,7 @@ fun EntryProviderScope<NavKey>.accountEntries() {
     entry<PleyKey.Me> { key -> WithGraph(key) { TvSettingsScreen(start = Category.Profile) } }
     entry<PleyKey.History> { key -> WithGraph(key) { TvHistoryScreen() } }
     entry<PleyKey.Diagnostics> { key -> WithGraph(key) { TvDiagnosticsScreen() } }
+    entry<PleyKey.Addresses> { key -> WithGraph(key) { TvAddressesScreen() } }
     entry<PleyKey.Appearance> { key -> TvAppearanceScreen(accent = key.accent) }
 }
 

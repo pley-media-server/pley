@@ -385,6 +385,14 @@
     "wouldStop": "Pley bu sayfanın bulunduğu yerde dinlemeyi bırakır: burası çalışmayı durdurur.",
     "pageMoves": "Bu sayfa yeni porta taşınır."
   },
+  "addresses": {
+    "title": "Adresler",
+    "hint": "Uygulamalar bunlar arasında kendiliğinden geçiş yapar. Ev adresleri otomatik eklenir.",
+    "automatic": "Otomatik",
+    "addHere": "Kullandığınız adresi ekleyin",
+    "remove": "{{address}} adresini kaldır",
+    "address": "Adres"
+  },
   "proxy": {
     "title": "Ters proxy üzerinden erişiliyor",
     "description": "Bazı proxy’ler adresi portu olmadan iletir (nginx’in <code>$host</code> değeri, Nginx Proxy Manager). Bu durumda Pley kendini portsuz adlandırır ve uygulamalar bunu reddeder. Pley’e bu şekilde ulaşılan adresleri portuyla ekleyin ya da proxy’nin portu iletmesini sağlayın (<code>proxy_set_header Host $http_host;</code>).",

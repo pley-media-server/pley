@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_settings_addresses">アドレス</string>
+    <string name="tv_settings_addresses_home">自宅 · %1$s</string>
+    <string name="tv_settings_addresses_away">外出先 · %1$s</string>
+    <string name="tv_addresses_hint">Pleyが最適なアドレスを自動で選びます。</string>
+    <string name="tv_addresses_too_old">複数のアドレスを使うには、サーバーのPleyを更新してください。</string>
+    <string name="tv_addresses_group_home">自宅</string>
+    <string name="tv_addresses_group_away">外出先</string>
+    <string name="tv_addresses_in_use">使用中</string>
+    <string name="tv_addresses_ready">利用可能</string>
+    <string name="tv_addresses_other_device">別のデバイスが応答しています</string>
+    <string name="tv_addresses_needs_network">Wi-Fiまたは有線LANが必要です</string>
+    <string name="tv_addresses_one">もう1つ追加すると、自宅でも外出先でも再生できます。</string>
+    <string name="tv_addresses_add">アドレスを追加</string>
+    <string name="tv_addresses_add_confirm">追加</string>
+    <string name="tv_addresses_remove">削除</string>
+    <string name="tv_addresses_remove_title">%1$sを削除しますか？</string>
+    <string name="tv_addresses_problem_internet">インターネットのアドレスはサーバーで追加します。</string>
+    <string name="tv_addresses_problem_known">すでにリストにあります。</string>
+</resources>

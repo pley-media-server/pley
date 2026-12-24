@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Network has Addresses: those an administrator adds, such as a
+  public one, and the home ones Pley finds by itself, which apps switch
+  between without signing in again.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

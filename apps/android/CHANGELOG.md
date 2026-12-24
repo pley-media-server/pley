@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Home and away: Pley reaches your server at whichever of its addresses
+  answers, at home and away, and moves between them by itself, without
+  signing in again, even while something plays. Me → Addresses (on TVs,
+  Settings → Server) shows them, and adds one at home.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

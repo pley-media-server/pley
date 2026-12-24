@@ -385,6 +385,14 @@
     "wouldStop": "Pley wäre dort nicht mehr erreichbar, wo diese Seite geöffnet ist: Sie würde hier nicht mehr funktionieren.",
     "pageMoves": "Diese Seite wechselt zum neuen Port."
   },
+  "addresses": {
+    "title": "Adressen",
+    "hint": "Apps wechseln von selbst zwischen diesen. Heimadressen werden automatisch hinzugefügt.",
+    "automatic": "Automatisch",
+    "addHere": "Die aktuell verwendete Adresse hinzufügen",
+    "remove": "{{address}} entfernen",
+    "address": "Adresse"
+  },
   "proxy": {
     "title": "Über einen Reverse-Proxy erreichbar",
     "description": "Manche Proxys geben die Adresse ohne ihren Port weiter (<code>$host</code> von nginx, Nginx Proxy Manager). Pley nennt sich dann ohne den Port, und Apps lehnen das ab. Füge die Adressen mit Port hinzu, unter denen Pley so erreicht wird, oder lass den Proxy den Port weitergeben (<code>proxy_set_header Host $http_host;</code>).",
