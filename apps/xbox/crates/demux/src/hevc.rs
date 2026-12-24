@@ -103,7 +103,7 @@ pub(crate) fn read_sequence(unit: &[u8]) -> Option<(Picture, Count)> {
     if width == 0 || height == 0 {
         return None;
     }
-    let depth = 8 + b.ue()?;
+    let depth = b.ue()?.checked_add(8)?;
     let mut picture = Picture {
         codec: VideoCodec::Hevc,
         width,

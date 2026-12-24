@@ -55,7 +55,7 @@ pub(crate) fn read_sequence(unit: &[u8]) -> Option<(Picture, Count)> {
         if chroma == 3 {
             separate = b.flag()?;
         }
-        depth = 8 + b.ue()?;
+        depth = b.ue()?.checked_add(8)?;
         b.ue()?;
         b.flag()?;
         if b.flag()? {

@@ -260,6 +260,23 @@ mod tests {
     }
 
     #[test]
+    fn a_depth_of_more_bits_than_can_be_counted() {
+        let bytes = |bits: String| -> Vec<u8> {
+            let byte = |bits: &[u8]| bits.iter().fold(0, |byte, bit| byte << 1 | (bit - b'0'));
+            bits.as_bytes().as_chunks::<8>().0.iter().map(|bits| byte(bits)).collect()
+        };
+        let depth = format!("{}{}", "0".repeat(31), "1".repeat(32));
+        // The high profile, 4.0, number 0, 4:2:0.
+        let sequence = bytes(format!("01100111{}0000000000101000{}{depth}1111111", "01100100", "1010"));
+        assert_eq!(avc::sequence(&sequence), None);
+        // No profile, number 1, 4:2:0, 16 by 16.
+        let tier = "0".repeat(96);
+        let size = "000010001".repeat(2);
+        let sequence = bytes(format!("010000100000000100000001{tier}010010{size}0{depth}1111111"));
+        assert_eq!(hevc::sequence(&sequence), None);
+    }
+
+    #[test]
     fn messages_are_read_past_those_unknown() {
         let mut sei = vec![39 << 1, 1, 200, 2, 9, 9, 137, 24];
         for n in [13250u16, 34500, 7500, 3000, 34000, 16000, 15635, 16450] {
