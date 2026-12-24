@@ -2,7 +2,7 @@
 //! E-AC-3, DTS, TrueHD, MPEG audio.
 
 use crate::bits::{Bits, be32, le32};
-use crate::{AudioCodec, SECOND, Ticks};
+use crate::{AudioCodec, FAR, SECOND, Ticks};
 
 /// What one frame says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,7 +30,11 @@ pub(crate) fn samples(n: u64, rate: u32) -> Ticks {
 
 /// When sample `n` starts, before 0 too.
 pub(crate) fn time(n: i64, rate: u32) -> Ticks {
-    if rate == 0 { 0 } else { (i128::from(n) * i128::from(SECOND)).div_euclid(i128::from(rate)) as Ticks }
+    if rate == 0 {
+        return 0;
+    }
+    let time = (i128::from(n) * i128::from(SECOND)).div_euclid(i128::from(rate));
+    time.clamp(i128::from(-FAR), i128::from(FAR)) as Ticks
 }
 
 /// How many samples a time holds, to the nearest.

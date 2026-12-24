@@ -256,6 +256,30 @@ fn finding_a_place_in_a_long_ogg() {
     assert_eq!((samples[49].data.len(), samples[0].trim.0, samples[19_999].trim.1), (600, 312, 500));
 }
 
+/// Pages with numbers no recording comes to, among others and by themselves.
+#[test]
+fn an_ogg_with_numbers_out_of_bounds() {
+    let plain = long_ogg(8);
+    let pages: Vec<usize> = plain.windows(5).enumerate().filter(|(_, w)| *w == b"OggS\0").map(|(at, _)| at).collect();
+    let ends = [i64::MAX, 1 << 62, 0, 47_040];
+    // Each of the first pages with sound, one in the middle, and the last.
+    for (first, second, middle, last) in ends.iter().flat_map(|a| ends.map(|b| (*a, b, b, *a))) {
+        let mut data = plain.clone();
+        for (page, number) in [(2, first), (3, second), (6, middle), (9, last)] {
+            data[pages[page] + 6..pages[page] + 14].copy_from_slice(&number.to_le_bytes());
+        }
+        let mut demuxer = open_with(&Arc::new(Server::with("a", data)), "a", Kind::File, Options::default()).unwrap();
+        for to in [None, Some(0), Some(ticks(4.0)), Some(1 << 53), Some(i64::MAX)] {
+            if let Some(to) = to {
+                demuxer.seek(to).unwrap();
+            }
+            while let Some(sample) = demuxer.next().unwrap() {
+                assert!(sample.pts.abs() <= 1 << 53, "{first} {second} {middle} {last}: {}", sample.pts);
+            }
+        }
+    }
+}
+
 /// Tags with a picture in them, longer than a page: the sound starts where they end.
 #[test]
 fn an_ogg_with_long_tags() {
