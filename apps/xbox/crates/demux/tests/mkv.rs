@@ -344,10 +344,8 @@ fn requests() {
     assert!(server.request_count() <= 3 + 20);
 }
 
-/// A server that can't give parts of files: what is near the front plays, and what would take
-/// reading through all of it says so.
-#[test]
-fn a_server_without_ranges() {
+/// A sound by itself of 64 seconds, in 12 MB.
+fn long_sound() -> Vec<u8> {
     let (_, frames) = frames("mkv-sounds.mka", 2, 1);
     let blocks = |cluster: u64| {
         let long = element(0xEC, &vec![0; 60_000]);
@@ -356,7 +354,30 @@ fn a_server_without_ranges() {
     };
     let data = matroska(&[ac3_entry()], &(0..200).map(blocks).collect::<Vec<_>>());
     assert!(data.len() > 10 << 20);
-    let mut server = Server::with("a", data);
+    data
+}
+
+/// Past the end of a sound by itself there is nothing, and what is before isn't read to see it.
+#[test]
+fn jumping_past_the_end_of_a_sound() {
+    let server = Arc::new(Server::with("a", long_sound()));
+    let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
+    for to in [ticks(64.0), ticks(100.0), Ticks::MAX] {
+        let before = *server.sent.lock().unwrap();
+        demuxer.seek(to).unwrap();
+        let sent = *server.sent.lock().unwrap() - before;
+        assert!(sent < 3 << 20, "{sent} bytes to get to {to}");
+        assert_eq!(demuxer.next(), Ok(None));
+    }
+    assert_eq!(demuxer.seek(ticks(63.99)), Ok(ticks(63.968)));
+    assert_eq!(all(&mut *demuxer).len(), 1);
+}
+
+/// A server that can't give parts of files: what is near the front plays, and what would take
+/// reading through all of it says so.
+#[test]
+fn a_server_without_ranges() {
+    let mut server = Server::with("a", long_sound());
     server.without_ranges = true;
     let server = Arc::new(server);
     let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();

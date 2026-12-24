@@ -133,6 +133,8 @@ pub(crate) struct Tracks {
     /// Where a jump goes while a later keyframe before it may still come: that one is landed at
     /// then.
     settling: Option<Ticks>,
+    /// Whether sound that is played by itself came since a jump, and was over before its place.
+    over: bool,
     /// Streams whose next sample comes after a gap.
     gaps: Vec<u32>,
     /// What is said of the video elsewhere: by a master playlist.
@@ -162,6 +164,7 @@ impl Tracks {
             priming: true,
             landing: Landing::Waiting { to: None, passed: 0, early: Early::default() },
             settling: None,
+            over: false,
             gaps: Vec::new(),
             told: Said::default(),
             may_change: false,
@@ -291,7 +294,7 @@ impl Tracks {
                         _ if is_video => *passed += 1,
                         None => self.push(false, sample),
                         // By itself, sound lands at the first that is of use.
-                        Some(_) if !with_video => {}
+                        Some(_) if !with_video => self.over = true,
                         // As much sound as may lie before a keyframe in the file and still go
                         // with it.
                         Some(_) => {
@@ -418,6 +421,7 @@ impl Tracks {
         self.gap();
         self.landing = Landing::Waiting { to: Some(to), passed: 0, early: Early::default() };
         self.settling = None;
+        self.over = false;
     }
 
     /// What was read so far is the beginning of what is played, not what follows a gap.
@@ -625,6 +629,11 @@ impl<C: Container> Reading<C> {
             }
             self.tracks.settling = None;
             let landed = self.tracks.landed();
+            if landed.is_none() && self.tracks.over && back > 0 {
+                // Tried once more for times that are guessed by the place: from still further back
+                // the same would come.
+                return Ok(to);
+            }
             // A place found without an index may lie past the last keyframe before it: from
             // further back, then.
             let late = landed.is_none_or(|at| at > to + self.container.late());
