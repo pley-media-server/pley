@@ -1779,9 +1779,12 @@ fn draw_episodes(ui: &mut Ui, m: &Model, view: &mut View, top: f32, ids: &Ids, o
         ui.text(at, t!("item.rows.noEpisodes"), &theme::BODY, &TextOpts::line(DETAILS_W), theme::muted());
         return;
     }
-    if view.episodes_for != s.selected {
-        // A season shown anew opens where focus was in it last, else on the episode to watch.
-        view.episodes = RowState::at(entry(s, episodes, view));
+    // A season shown anew opens where focus was in it last, else on the episode to watch. It moves
+    // with that episode while focus is elsewhere: focus goes to the entry, which has to be on screen.
+    let entry = entry(s, episodes, view);
+    let moved = view.episodes.index != entry && ui.focused_in(ids.episodes).is_none();
+    if view.episodes_for != s.selected || moved {
+        view.episodes = RowState::at(entry);
         view.episodes_for = s.selected;
     }
     let kind = TileKind::Episode;
