@@ -166,6 +166,49 @@ fn hdr10_said_half_by_the_stream_and_half_by_the_file() {
     assert_eq!(says(Some(137)), Hdr10 { max_cll: whole.max_cll, max_fall: whole.max_fall, ..of_file });
 }
 
+/// A sample of plain numbers is a frame of all the channels, unless it says that it lasts longer.
+#[test]
+fn numbers_of_many_frames_a_sample() {
+    let name = "mp4-sounds.mp4";
+    // One sample for each chunk, as long as the chunk is.
+    let data = made_over(&read(name), &|name, body| {
+        let ours = name == b"stbl" && body.windows(4).any(|w| w == b"ipcm");
+        ours.then(|| {
+            let mut runs = Vec::new();
+            places(body, 0, body.len(), b"stsc", &mut runs);
+            let word = |at: usize| u32::from_be_bytes(body[at..at + 4].try_into().unwrap());
+            let count = word(runs[0] + 4) as usize;
+            let run = |n: usize| (word(runs[0] + 8 + 12 * n), word(runs[0] + 12 + 12 * n));
+            let frames = (1..=20).map(|chunk| (0..count).map(run).take_while(|run| run.0 <= chunk).last().unwrap().1);
+            let frames: Vec<u32> = frames.collect();
+            assert_eq!(frames.iter().sum::<u32>(), 3_200);
+            made_over(body, &|name, _| match name {
+                b"stts" => Some(words([0, 20].into_iter().chain(frames.iter().flat_map(|n| [1, *n])))),
+                b"stsc" => Some(words([0, 1, 1, 1, 1])),
+                b"stsz" => Some(words([0, 0, 20].into_iter().chain(frames.iter().map(|n| n * 4)))),
+                _ => None,
+            })
+        })
+    });
+    let sound = |data: Vec<u8>, from: f64| {
+        let mut demuxer = open_with(&Arc::new(Server::with(name, data)), name, Kind::File, Options::default()).unwrap();
+        let id = audios(demuxer.info())[10].0;
+        demuxer.select(None, Some(id));
+        if from > 0.0 {
+            demuxer.seek(ticks(from)).unwrap();
+        }
+        all(&mut *demuxer)
+    };
+    let bytes = |samples: &[Sample]| samples.iter().flat_map(|s| s.data.clone()).collect::<Vec<u8>>();
+    let (frames, long) = (sound(read(name), 0.0), sound(data.clone(), 0.0));
+    assert_eq!(long.len(), 20);
+    assert!(bytes(&long) == bytes(&frames));
+    assert_eq!(long[0].duration, Some(155 * SECOND / 8_000));
+    let late = sound(data, 0.3);
+    assert!((0.27..=0.3).contains(&seconds(late[0].pts)));
+    assert!(bytes(&frames).ends_with(&bytes(&late)));
+}
+
 /// QuickTime's big-endian numbers come out as its little-endian ones do.
 #[test]
 fn numbers_are_little_endian() {

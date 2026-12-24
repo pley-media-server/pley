@@ -281,9 +281,7 @@ impl Movie {
             }
             _ => None,
         };
-        if let Some(frame) = frame {
-            table.all_of(frame);
-        }
+        let frame = frame.filter(|frame| table.all_of(*frame));
         let index = tracks.streams.len() - 1;
         let cursor = Cursor::at(&table, 0);
         let defaults = Defaults::default();

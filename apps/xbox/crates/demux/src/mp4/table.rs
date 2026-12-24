@@ -108,10 +108,15 @@ impl Table {
         }
     }
 
-    /// Every sample is `size` bytes, whatever the file says: QuickTime counts a byte for each of
-    /// the channels' numbers.
-    pub fn all_of(&mut self, size: u32) {
-        self.sizes = Sizes { fixed: size, count: self.sizes.count, each: Vec::new(), bits: 0 };
+    /// Makes every sample `size` bytes, a frame of plain numbers, whatever the file says: QuickTime
+    /// counts a byte for each of the channels' numbers. Whether they are: samples that last longer
+    /// than one hold many, and are as large as they say.
+    pub fn all_of(&mut self, size: u32) -> bool {
+        let single = self.times.iter().all(|(_, length)| *length <= 1);
+        if single {
+            self.sizes = Sizes { fixed: size, count: self.sizes.count, each: Vec::new(), bits: 0 };
+        }
+        single
     }
 
     /// Where the samples end, by the track's clock, when the last is said to be shorter than the
