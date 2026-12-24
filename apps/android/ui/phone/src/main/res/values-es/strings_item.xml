@@ -85,6 +85,35 @@
     <string name="item_action_go_to_season">Ir a la temporada</string>
     <string name="item_action_open">Abrir</string>
 
+    <string name="item_action_delete">Eliminar…</string>
+    <string name="item_deleting">Eliminando…</string>
+    <string name="item_delete_movie_title">¿Eliminar esta película?</string>
+    <string name="item_delete_show_title">¿Eliminar esta serie?</string>
+    <string name="item_delete_season_title">¿Eliminar esta temporada?</string>
+    <string name="item_delete_episode_title">¿Eliminar este episodio?</string>
+    <plurals name="item_delete_size">
+        <item quantity="one">%1$d archivo, %2$s</item>
+        <item quantity="many">%1$d de archivos, %2$s</item>
+        <item quantity="other">%1$d archivos, %2$s</item>
+    </plurals>
+    <string name="item_delete_with">Eliminar los archivos con</string>
+    <string name="item_delete_by_arr_hint">A su papelera de reciclaje, si tiene una</string>
+    <string name="item_delete_by_pley_hint">Borrados del disco para siempre</string>
+    <string name="item_delete_only_arr">%1$s eliminará los archivos, a su papelera de reciclaje si tiene una.</string>
+    <string name="item_delete_only_pley">Pley borrará los archivos del disco. No se puede deshacer.</string>
+    <string name="item_delete_no_way">Ninguno de los dos puede eliminar estos archivos ahora mismo.</string>
+    <string name="item_delete_in_service">En %1$s</string>
+    <string name="item_delete_unmonitor">Dejar de monitorizarlo</string>
+    <string name="item_delete_remove">Quitarlo</string>
+    <string name="item_delete_keep">Dejarlo como está</string>
+    <string name="item_delete_unmonitor_hint">Para que %1$s no lo vuelva a descargar.</string>
+    <string name="item_delete_keep_hint">%1$s podría volver a descargarlo.</string>
+    <string name="item_delete_remove_radarr_hint">Quita la película de Radarr y evita que sus listas de importación la vuelvan a añadir.</string>
+    <string name="item_delete_remove_sonarr_hint">Quita la serie de Sonarr cuando ya no le queden archivos y evita que sus listas de importación la vuelvan a añadir. Hasta entonces, lo eliminado deja de monitorizarse.</string>
+    <string name="item_delete_nothing">No se ha eliminado nada: %1$s</string>
+    <string name="item_delete_confirm">Eliminar</string>
+    <string name="item_deleted">Se eliminó “%1$s”</string>
+
     <string name="person_movies">Películas</string>
     <string name="person_shows">Series</string>
     <string name="person_in_libraries">%1$s en tus bibliotecas</string>

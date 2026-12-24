@@ -50,7 +50,9 @@ in Live TV alone.
   converted downloads; the transcoder prunes it
   ([TRANSCODER.md](TRANSCODER.md#work-folder)). Settings → Transcoder,
   `--transcode-dir` or `transcode_dir` in `pley.toml` move it elsewhere.
-- Pley never writes next to your media.
+- Pley never writes next to your media. It deletes there only the files of
+  a title an administrator deletes, where **Delete titles** lets Pley
+  ([API.md](API.md#deleting-titles)).
 
 ## Recordings
 

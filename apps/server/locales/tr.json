@@ -55,6 +55,19 @@
       "noTvdbId": "TMDB bu dizi için Sonarr’ın gerektirdiği TheTVDB kimliğini bilmiyor: diziyi Sonarr’a elle ekleyin",
       "qualityProfile": "Ayarlar → İstekler bölümünden {{service}} için kalite profilini seçin",
       "rootFolder": "Ayarlar → İstekler bölümünden {{service}} için kök klasörü seçin"
+    },
+    "delete": {
+      "notSet": "{{service}} bağlı değil: adresini ve API anahtarını Ayarlar → İstekler bölümünden ekleyin",
+      "notThere": "{{service}} üzerinde bu başlık yok",
+      "noId": "Pley, bu başlığı {{service}} üzerinde bulacak bir kimlik bilmiyor: önce eşleştirin",
+      "fileNotThere": "{{file}}, {{service}} dosyalarından biri değil; bu yüzden {{service}} onu silemez",
+      "noFiles": "bu başlığın silinecek dosyası yok",
+      "notInLibrary": "{{file}} kütüphanenin klasörlerinden birinde değil; bu yüzden Pley onu silmez",
+      "noWrite": "Pley bu kütüphanenin klasörlerine yazamıyor; bu yüzden dosyalarını silemez",
+      "busy": "bu başlık zaten siliniyor",
+      "partly_one": "{{count}} dosyadan {{deleted}} tanesi silindikten sonra durdu: {{why}}",
+      "partly_other": "{{count}} dosyadan {{deleted}} tanesi silindikten sonra durdu: {{why}}",
+      "arrAfter": "dosyalar silindi, ama ardından Radarr veya Sonarr hata verdi: {{why}}"
     }
   },
   "live": {

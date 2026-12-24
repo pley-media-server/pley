@@ -103,7 +103,42 @@
       "season": "Intros und Abspanne in dieser Staffel werden gesucht…",
       "show": "Intros und Abspanne in allen Staffeln werden gesucht…",
       "item": "Intro und Abspann in diesem Eintrag werden gesucht…"
-    }
+    },
+    "delete": "Löschen…",
+    "deleteTitle": {
+      "movie": "Diesen Film löschen?",
+      "show": "Diese Serie löschen?",
+      "season": "Diese Staffel löschen?",
+      "episode": "Diese Folge löschen?"
+    },
+    "deleteSize_one": "{{count, number}} Datei, {{size}}",
+    "deleteSize_other": "{{count, number}} Dateien, {{size}}",
+    "deleteWith": "Dateien löschen mit",
+    "deleteByHint": {
+      "arr": "In seinen Papierkorb, falls es einen hat",
+      "pley": "Endgültig von der Festplatte gelöscht"
+    },
+    "deleteOnly": {
+      "arr": "{{service}} löscht die Dateien, in seinen Papierkorb, falls es einen hat.",
+      "pley": "Pley löscht die Dateien von der Festplatte. Das lässt sich nicht rückgängig machen."
+    },
+    "deleteNoWay": "Gerade kann keiner von beiden diese Dateien löschen.",
+    "deleteInService": "In {{service}}",
+    "deleteThen": {
+      "unmonitor": "Nicht mehr überwachen",
+      "remove": "Entfernen",
+      "keep": "So lassen, wie es ist"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Damit {{service}} ihn nicht erneut herunterlädt.",
+      "remove": {
+        "radarr": "Entfernt den Film aus Radarr, und seine Importlisten fügen ihn nicht wieder hinzu.",
+        "sonarr": "Entfernt die Serie aus Sonarr, sobald sie keine Dateien mehr hat, und seine Importlisten fügen sie nicht wieder hinzu. Bis dahin wird nicht mehr überwacht, was gelöscht wurde."
+      },
+      "keep": "{{service}} lädt ihn womöglich erneut herunter."
+    },
+    "deleteNothing": "Nichts wurde gelöscht: <why>{{why}}</why>",
+    "deleted": "„{{title}}“ gelöscht"
   },
   "edit": {
     "menu": {

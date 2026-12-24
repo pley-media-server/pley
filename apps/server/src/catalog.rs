@@ -496,6 +496,10 @@ pub struct ItemDetail {
     pub crew: Vec<crate::people::Credit>,
     /// In the user's My List (movies and shows).
     pub in_watchlist: bool,
+    /// Whether this request may delete it, files included (a movie, a
+    /// show, a season or an episode, see `requests::delete`): an
+    /// administrator's, where the settings let someone delete it.
+    pub deletable: bool,
     /// A Live TV recording: it plays, and has no page among the libraries'
     /// titles (Live TV's Recordings lists it).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -1258,6 +1262,7 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        deletable: false,
         live_recording: false,
         book,
     })

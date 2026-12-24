@@ -103,7 +103,42 @@
       "season": "Bu sezonda giriş ve jenerikler aranıyor…",
       "show": "Tüm sezonlarda giriş ve jenerikler aranıyor…",
       "item": "Bu öğede giriş ve jenerikler aranıyor…"
-    }
+    },
+    "delete": "Sil…",
+    "deleteTitle": {
+      "movie": "Bu film silinsin mi?",
+      "show": "Bu dizi silinsin mi?",
+      "season": "Bu sezon silinsin mi?",
+      "episode": "Bu bölüm silinsin mi?"
+    },
+    "deleteSize_one": "{{count, number}} dosya, {{size}}",
+    "deleteSize_other": "{{count, number}} dosya, {{size}}",
+    "deleteWith": "Dosyaları silecek olan",
+    "deleteByHint": {
+      "arr": "Varsa geri dönüşüm kutusuna",
+      "pley": "Diskten kalıcı olarak silinir"
+    },
+    "deleteOnly": {
+      "arr": "Dosyaları {{service}} siler; varsa geri dönüşüm kutusuna taşır.",
+      "pley": "Pley dosyaları diskten siler. Bu işlem geri alınamaz."
+    },
+    "deleteNoWay": "Şu anda ikisi de bu dosyaları silemiyor.",
+    "deleteInService": "{{service}} üzerinde",
+    "deleteThen": {
+      "unmonitor": "Takibi bırak",
+      "remove": "Kaldır",
+      "keep": "Olduğu gibi bırak"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Böylece {{service}} onu yeniden indirmez.",
+      "remove": {
+        "radarr": "Filmi Radarr’dan kaldırır ve içe aktarma listelerinin onu geri eklemesini önler.",
+        "sonarr": "Diziyi, hiç dosyası kalmayınca Sonarr’dan kaldırır ve içe aktarma listelerinin onu geri eklemesini önler. O zamana kadar silinenlerin takibi bırakılır."
+      },
+      "keep": "{{service}} onu yeniden indirebilir."
+    },
+    "deleteNothing": "Hiçbir şey silinmedi: <why>{{why}}</why>",
+    "deleted": "Silindi: “{{title}}”"
   },
   "edit": {
     "menu": {

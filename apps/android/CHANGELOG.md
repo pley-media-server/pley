@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can delete a movie, a show, a season or an episode,
+  files included, from its More menu on a phone or tablet, where the server
+  allows it, choosing who deletes the files and what Radarr or Sonarr does
+  with the title.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

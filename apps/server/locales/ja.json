@@ -55,6 +55,19 @@
       "noTvdbId": "TMDBにはこの番組のTheTVDB IDがありませんが、Sonarrには必要です。Sonarrに手動で追加してください",
       "qualityProfile": "設定 → リクエストで{{service}}の品質プロファイルを選択してください",
       "rootFolder": "設定 → リクエストで{{service}}のルートフォルダーを選択してください"
+    },
+    "delete": {
+      "notSet": "{{service}}が接続されていません。設定 → リクエストでアドレスとAPIキーを追加してください",
+      "notThere": "{{service}}にこのタイトルがありません",
+      "noId": "{{service}}でこのタイトルを探すためのIDがPleyにありません。先に照合してください",
+      "fileNotThere": "{{file}}は{{service}}のファイルではないため、{{service}}では削除できません",
+      "noFiles": "このタイトルには削除するファイルがありません",
+      "notInLibrary": "{{file}}はライブラリのフォルダー内にないため、Pleyは削除しません",
+      "noWrite": "Pleyはこのライブラリのフォルダーに書き込めないため、ファイルを削除できません",
+      "busy": "このタイトルはすでに削除中です",
+      "partly_one": "{{count}}個中{{deleted}}個のファイルを削除したところで停止しました：{{why}}",
+      "partly_other": "{{count}}個中{{deleted}}個のファイルを削除したところで停止しました：{{why}}",
+      "arrAfter": "ファイルは削除されましたが、その後RadarrまたはSonarrでエラーが発生しました：{{why}}"
     }
   },
   "live": {

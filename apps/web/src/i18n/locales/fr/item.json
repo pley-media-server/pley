@@ -116,7 +116,43 @@
       "season": "Recherche des intros et génériques de cette saison…",
       "show": "Recherche des intros et génériques de toutes les saisons…",
       "item": "Recherche de l’intro et du générique de cet élément…"
-    }
+    },
+    "delete": "Supprimer…",
+    "deleteTitle": {
+      "movie": "Supprimer ce film ?",
+      "show": "Supprimer cette série ?",
+      "season": "Supprimer cette saison ?",
+      "episode": "Supprimer cet épisode ?"
+    },
+    "deleteSize_one": "{{count, number}} fichier, {{size}}",
+    "deleteSize_many": "{{count, number}} de fichiers, {{size}}",
+    "deleteSize_other": "{{count, number}} fichiers, {{size}}",
+    "deleteWith": "Supprimer les fichiers avec",
+    "deleteByHint": {
+      "arr": "Dans sa corbeille, s’il en a une",
+      "pley": "Effacés du disque pour de bon"
+    },
+    "deleteOnly": {
+      "arr": "{{service}} supprimera les fichiers, dans sa corbeille s’il en a une.",
+      "pley": "Pley effacera les fichiers du disque. C’est irréversible."
+    },
+    "deleteNoWay": "Aucun des deux ne peut supprimer ces fichiers pour l’instant.",
+    "deleteInService": "Dans {{service}}",
+    "deleteThen": {
+      "unmonitor": "Ne plus le surveiller",
+      "remove": "Le retirer",
+      "keep": "Le laisser tel quel"
+    },
+    "deleteThenHint": {
+      "unmonitor": "Pour que {{service}} ne le télécharge pas de nouveau.",
+      "remove": {
+        "radarr": "Retire le film de Radarr, et empêche ses listes d’importation de le rajouter.",
+        "sonarr": "Retire la série de Sonarr une fois qu’elle n’a plus de fichiers, et empêche ses listes d’importation de la rajouter. D’ici là, ce qui est supprimé n’est plus surveillé."
+      },
+      "keep": "{{service}} pourrait le télécharger de nouveau."
+    },
+    "deleteNothing": "Rien n’a été supprimé : <why>{{why}}</why>",
+    "deleted": "Supprimé : « {{title}} »"
   },
   "edit": {
     "menu": {

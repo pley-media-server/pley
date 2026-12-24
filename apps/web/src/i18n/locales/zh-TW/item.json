@@ -90,7 +90,41 @@
       "season": "正在此季中偵測片頭片尾…",
       "show": "正在每一季中偵測片頭片尾…",
       "item": "正在此項目中偵測片頭片尾…"
-    }
+    },
+    "delete": "刪除…",
+    "deleteTitle": {
+      "movie": "刪除這部電影？",
+      "show": "刪除這部影集？",
+      "season": "刪除這一季？",
+      "episode": "刪除這一集？"
+    },
+    "deleteSize_other": "{{count, number}} 個檔案，{{size}}",
+    "deleteWith": "刪除檔案的方式",
+    "deleteByHint": {
+      "arr": "移到它的資源回收筒（如有）",
+      "pley": "從磁碟永久刪除"
+    },
+    "deleteOnly": {
+      "arr": "{{service}} 將刪除這些檔案，如有資源回收筒則移到資源回收筒。",
+      "pley": "Pley 將從磁碟刪除這些檔案。此動作無法復原。"
+    },
+    "deleteNoWay": "目前兩者都無法刪除這些檔案。",
+    "deleteInService": "在 {{service}} 中",
+    "deleteThen": {
+      "unmonitor": "取消監控",
+      "remove": "移除",
+      "keep": "保持不變"
+    },
+    "deleteThenHint": {
+      "unmonitor": "這樣 {{service}} 不會再次下載它。",
+      "remove": {
+        "radarr": "從 Radarr 移除這部電影，並阻止匯入清單再次加入它。",
+        "sonarr": "影集沒有剩餘檔案時，將其從 Sonarr 移除，並阻止匯入清單再次加入它。在此之前，已刪除的內容將取消監控。"
+      },
+      "keep": "{{service}} 可能會再次下載它。"
+    },
+    "deleteNothing": "未刪除任何內容：<why>{{why}}</why>",
+    "deleted": "已刪除「{{title}}」"
   },
   "edit": {
     "menu": {

@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can delete a movie, a show, a season or an episode,
+  files included, from its More menu in the web app, once **Delete titles**
+  in Settings → Server says who deletes the files: Pley (it needs write
+  access to the media), Radarr and Sonarr (so Pley's access can stay
+  read-only), or either, chosen in the confirmation. The confirmation shows
+  what will go and can unmonitor the title in Radarr or Sonarr, or remove
+  it, so it isn't downloaded again.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

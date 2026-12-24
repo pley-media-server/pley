@@ -116,6 +116,8 @@ private fun SheetHandle() {
 /**
  * One row of a sheet (design spec §3.4): a 56 dp [ListItem] with a 24 dp
  * [icon] and [label]; [danger] rows read in [dangerText][PleyColors.DangerText].
+ * A row that isn't [enabled] (its action under way) shows in
+ * [disabled][PleyColors.Disabled] and does nothing; [trailing] goes at its end.
  */
 @Composable
 fun SheetAction(
@@ -125,12 +127,19 @@ fun SheetAction(
     icon: PleyIcon? = null,
     supporting: String? = null,
     danger: Boolean = false,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val color = if (danger) PleyColors.DangerText else PleyColors.Fg
+    val color = when {
+        !enabled -> PleyColors.Disabled
+        danger -> PleyColors.DangerText
+        else -> PleyColors.Fg
+    }
     ListItem(
         headlineContent = { Text(label, style = MaterialTheme.typography.bodyLarge) },
         supportingContent = supporting?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
         leadingContent = icon?.let { { Icon(it, contentDescription = null, size = 24.dp, tint = color) } },
+        trailingContent = trailing,
         colors = ListItemDefaults.colors(
             containerColor = PleyColors.Surface2,
             headlineColor = color,
@@ -138,7 +147,7 @@ fun SheetAction(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp),
     )
 }

@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.pley.android.common.AppLanguage
+import app.pley.android.data.AdminAccess
 import app.pley.android.data.DataGraph
 import app.pley.android.data.Loadable
+import app.pley.android.model.DeletePlan
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
@@ -24,12 +26,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -38,7 +43,9 @@ import kotlinx.coroutines.launch
  * part): playing, watched marks, leaving Continue Watching, My List,
  * playlists, and going to its show or season. Editing, refreshing and analyzing are the web's, for
  * administrators: never offered here, whatever the server says of the
- * profile.
+ * profile. Deleting a title, files included, is the phone's alone,
+ * outside these actions ([ItemActionsUiState.Ready.deletable]): it needs
+ * the `server` scope, which a TV's code never gets.
  */
 enum class ItemAction {
     Play,
@@ -130,7 +137,29 @@ sealed interface ItemActionsUiState {
         /** "S2 · E5 · Office Olympics", "2019", "3 seasons". */
         val subtitle: String,
         val actions: List<ItemAction>,
+        /**
+         * Delete… is offered: a title the server says this sign-in may
+         * delete, on a phone whose administrator manages the server. Never
+         * on a TV, which has no [ServerAdmin][app.pley.android.data.ServerAdmin].
+         */
+        val deletable: Boolean = false,
     ) : ItemActionsUiState
+}
+
+/**
+ * Delete…'s confirmation, while it is open: what deleting would do, asked
+ * of the server as it opens ([plan] `null` while on its way, [failed] if
+ * asking failed), and why the server last refused, nothing deleted
+ * ([refusal]), for the confirmation to say so and let another choice be
+ * made.
+ */
+data class DeleteConfirmation(
+    val plan: DeletePlan? = null,
+    val failed: Throwable? = null,
+    val refusal: String? = null,
+) {
+    /** Who deletes by default: the first who can, the server's default first. */
+    val firstAble: String? get() = plan?.ways?.firstOrNull { it.able }?.by
 }
 
 /**
@@ -138,7 +167,8 @@ sealed interface ItemActionsUiState {
  * on its card or the page's More. Play, the watched marks, Continue
  * Watching and My List are done here; the rest open a page ([destination]).
  * Opened from a Continue Watching tile ([continueWatching]), it offers to
- * take the item out of that row.
+ * take the item out of that row. On an administrator's phone it deletes
+ * the title, files included ([delete]).
  */
 class ItemActionsViewModel(
     private val data: DataGraph,
@@ -154,18 +184,35 @@ class ItemActionsViewModel(
     /** Failures and "nothing to play", told once. */
     val events: Flow<ItemEvent> = eventChannel.receiveAsFlow()
 
+    private val deletedChannel = Channel<ItemSummary>(Channel.BUFFERED)
+
+    /** The title [delete] deleted, told once: the sheet closes and leaves its page. */
+    val deleted: Flow<ItemSummary> = deletedChannel.receiveAsFlow()
+
+    private val deletingNow = MutableStateFlow(false)
+
+    /** A delete is on its way: Delete… waits, so it isn't sent twice. */
+    val deleting: StateFlow<Boolean> = deletingNow.asStateFlow()
+
+    private val confirmationNow = MutableStateFlow<DeleteConfirmation?>(null)
+
+    /** Delete…'s confirmation, while open ([confirmDelete]); `null` when closed. */
+    val confirmation: StateFlow<DeleteConfirmation?> = confirmationNow.asStateFlow()
+
     /** The sheet, made again when the language shown changes: its subtitle is written in it. */
-    val state: StateFlow<ItemActionsUiState> = combine(data.items.detail(itemId), data.servers.active, AppLanguage.shown) { load, origin, _ ->
-        when (load) {
-            Loadable.Loading -> ItemActionsUiState.Loading
-            is Loadable.Failed -> load.stale?.let { ready(it, origin.orEmpty()) } ?: ItemActionsUiState.Failed(load.error)
-            is Loadable.Ready -> ready(load.value, origin.orEmpty())
+    val state: StateFlow<ItemActionsUiState> =
+        combine(data.items.detail(itemId), data.servers.active, data.admin.access, AppLanguage.shown) { load, origin, access, _ ->
+            val manages = access == AdminAccess.Manages
+            when (load) {
+                Loadable.Loading -> ItemActionsUiState.Loading
+                is Loadable.Failed -> load.stale?.let { ready(it, origin.orEmpty(), manages) } ?: ItemActionsUiState.Failed(load.error)
+                is Loadable.Ready -> ready(load.value, origin.orEmpty(), manages)
+            }
         }
-    }
         .flowOn(compute)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ItemViewModel.STOP_MS), ItemActionsUiState.Loading)
 
-    private fun ready(detail: ItemDetail, origin: String): ItemActionsUiState.Ready {
+    private fun ready(detail: ItemDetail, origin: String, manages: Boolean): ItemActionsUiState.Ready {
         val item = detail.toSummary()
         val episode = item.kind == ItemKind.Episode
         val words = AppLanguage.formatWords()
@@ -180,6 +227,7 @@ class ItemActionsViewModel(
                 cardSubtitle(item, words)
             },
             actions = itemActions(item, detail.inWatchlist, continueWatching),
+            deletable = manages && detail.deletable && item.kind in DELETABLE_KINDS,
         )
     }
 
@@ -201,6 +249,96 @@ class ItemActionsViewModel(
             else -> return false
         }
         return true
+    }
+
+    /**
+     * Opens Delete…'s confirmation, when [ItemActionsUiState.Ready.deletable],
+     * and asks the server what deleting would do: how much goes, who may
+     * delete it and whether they can, and whether Radarr or Sonarr has it.
+     */
+    fun confirmDelete() {
+        val ready = state.value as? ItemActionsUiState.Ready ?: return
+        if (!ready.deletable) return
+        confirmationNow.value = DeleteConfirmation()
+        askPlan(ready.item.id)
+    }
+
+    /** Closes Delete…'s confirmation. */
+    fun dismissDelete() {
+        confirmationNow.value = null
+    }
+
+    private fun askPlan(id: Long) {
+        viewModelScope.launch {
+            val asked = try {
+                DeleteConfirmation(plan = data.admin.api().get(DeletePlan.serializer(), listOf("api", "items", id, "delete")))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if ((e as? ApiException)?.status == 403) recheck()
+                DeleteConfirmation(failed = e)
+            }
+            confirmationNow.update { open -> open?.let { asked.copy(refusal = it.refusal) } }
+        }
+    }
+
+    /**
+     * Deletes the title, files included, as its confirmation chose: its
+     * files by [by] (`"arr"` or `"pley"`, of the plan's ways), and in the
+     * service that has it, [inArr] (`"unmonitor"`, `"remove"` or `"keep"`).
+     * [deleted] tells once the server took it, and where some files went
+     * before it failed; a refusal that changed nothing stays in the
+     * confirmation, in the server's words, for another choice. It runs past
+     * the sheet, as the server deletes it anyway.
+     */
+    fun delete(by: String, inArr: String = "keep") {
+        val ready = state.value as? ItemActionsUiState.Ready ?: return
+        val plan = confirmationNow.value?.plan
+        if (!ready.deletable || deletingNow.value || plan?.ways?.any { it.by == by && it.able } != true) return
+        deletingNow.value = true
+        val query = listOf("by" to by, "arr" to (if (plan.inService) inArr else "keep"))
+        work.launch {
+            try {
+                data.admin.api().call("DELETE", listOf("api", "items", ready.item.id), query = query)
+                confirmationNow.value = null
+                deletedChannel.trySend(ready.item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val code = (e as? ApiException)?.code
+                when {
+                    // Nothing changed: the confirmation says why, and asks again what can be done.
+                    code in NOTHING_DELETED -> {
+                        confirmationNow.update { it?.copy(refusal = e.message) }
+                        askPlan(ready.item.id)
+                    }
+                    // Some or all of the files went: the title's page shows one that's gone.
+                    code == "partly_deleted" || code == "arr_failed_after" -> {
+                        confirmationNow.value = null
+                        eventChannel.trySend(ItemEvent.Failed(e))
+                        deletedChannel.trySend(ready.item)
+                    }
+                    else -> {
+                        // The sign-in no longer manages the server (the role or the scope gone): Delete… goes once that's known.
+                        if ((e as? ApiException)?.status == 403) recheck()
+                        confirmationNow.value = null
+                        eventChannel.trySend(ItemEvent.Failed(e))
+                    }
+                }
+            } finally {
+                deletingNow.value = false
+            }
+        }
+    }
+
+    private suspend fun recheck() {
+        try {
+            data.admin.recheck()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Me reads it again as it shows.
+        }
     }
 
     /** Runs [block] past the sheet; a change the data side undid is told. */
@@ -233,6 +371,13 @@ class ItemActionsViewModel(
  * to the sheet.
  */
 internal val OutlivingWork: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+/** The kinds the server deletes. */
+private val DELETABLE_KINDS = setOf(ItemKind.Movie, ItemKind.Show, ItemKind.Season, ItemKind.Episode)
+
+/** The codes of a refused delete that changed nothing. */
+private val NOTHING_DELETED =
+    setOf("arr_not_set", "not_in_arr", "file_not_in_arr", "no_files", "not_in_library", "no_write", "deleting", "arr_failed")
 
 /** A 404: the item or person isn't there for this profile. */
 internal fun Throwable.isNotFound(): Boolean = (this as? ApiException)?.status == 404

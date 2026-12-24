@@ -36,6 +36,31 @@ class PleyJsonTest {
 
         val detail = PleyJson.decodeFromString(ItemDetail.serializer(), """{"id":1,"library_id":2,"kind":"show","title":"Severance"}""")
         assertTrue(detail.files.isEmpty() && detail.cast.isEmpty() && detail.lockedFields.isEmpty())
+        // An older server's detail says nothing of deleting: not offered.
+        assertFalse(detail.deletable)
+    }
+
+    @Test
+    fun aDeletableTitleSaysSo() {
+        val detail = PleyJson.decodeFromString(
+            ItemDetail.serializer(),
+            """{"id":1,"library_id":2,"kind":"movie","title":"Arrival","deletable":true}""",
+        )
+        assertTrue(detail.deletable)
+    }
+
+    @Test
+    fun aDeletePlanReadsWhoMayDeleteAndWhy() {
+        val plan = PleyJson.decodeFromString(
+            DeletePlan.serializer(),
+            """{"files":2,"bytes":2048,"ways":[{"by":"arr","able":true},""" +
+                """{"by":"pley","able":false,"code":"no_write","why":"Pley can't write to this library's folders"}],""" +
+                """"service":"radarr","in_service":true}""",
+        )
+        assertEquals(2, plan.files)
+        assertEquals(listOf("arr", "pley"), plan.ways.map { it.by })
+        assertEquals("no_write", plan.ways[1].code)
+        assertTrue(plan.inService && plan.serviceWhy == null)
     }
 
     @Test

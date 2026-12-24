@@ -2890,6 +2890,8 @@ Delete the folder afterwards.
 - No Manage server on the Mac, which leaves it to the web app, nor on
   Apple TV, which signs in with a code ([Managing the
   server](#managing-the-server)).
+- No deleting titles, as Android phones have: they are deleted in the web
+  app.
 - Subtitles aren't shown over AirPlay, nor in Picture in Picture: the app
   draws them over its own view of the video, which neither shows.
 - Downloads are on iPhone, iPad and Mac only, as Android's are on phones
