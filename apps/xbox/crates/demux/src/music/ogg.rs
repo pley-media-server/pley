@@ -186,7 +186,7 @@ impl Ogg {
                 self.vorbis.iter_mut().for_each(Vorbis::after_gap);
                 self.start = if page.flags & LAST != 0 { 0 } else { last.saturating_sub(lasts) };
                 self.next = Some(self.start);
-                self.base += self.start.max(0);
+                self.base = self.base.saturating_add(self.start.max(0));
                 break;
             }
         }
@@ -259,7 +259,7 @@ impl Ogg {
             && !lengths.is_empty()
         {
             let start = last.saturating_sub(sum);
-            if self.next.is_some_and(|next| (next - start).abs() > 1) {
+            if self.next.is_some_and(|next| next.abs_diff(start) > 1) {
                 tracks.gap_in(0);
             }
             self.next = Some(start);
@@ -335,11 +335,11 @@ impl Container for Ogg {
     }
 
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
-        let to = count(to - tracks.streams[0].preroll, self.rate) + self.base;
+        let to = count(to - tracks.streams[0].preroll, self.rate).saturating_add(self.base);
         let mut reader = self.reader.another();
         let at = match reader.len() {
             Some(len) if to > self.base => {
-                let length = self.duration.map(|duration| count(duration, self.rate) + self.base);
+                let length = self.duration.map(|duration| count(duration, self.rate).saturating_add(self.base));
                 search::last_before(self.first..len, NEAR, length, to, |from, end| {
                     reader.seek(from);
                     while next_page(&mut reader)? && reader.position() < end {

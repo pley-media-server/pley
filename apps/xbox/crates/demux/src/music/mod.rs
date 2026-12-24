@@ -5,7 +5,7 @@ mod ogg;
 
 use std::sync::Arc;
 
-use headers::Gapless;
+use headers::{Gapless, Notes};
 use memchr::memchr_iter;
 
 use crate::audio::{self, Cut, count, flac_frame};
@@ -102,6 +102,32 @@ fn starts(data: &[u8]) -> Option<(usize, AudioCodec)> {
     firsts.min_by_key(|(at, _)| *at)
 }
 
+/// How long the frames at the front of `data` are, on average, and their bitrate where all have the
+/// same; none when there is no frame.
+fn in_a_row(codec: AudioCodec, data: &[u8]) -> Option<(f64, Option<u32>)> {
+    let (mut at, mut count) = (0, 0u32);
+    let (mut bitrate, mut even) = (None, true);
+    while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
+        at += frame.size;
+        count += 1;
+        even &= count == 1 || frame.bitrate == bitrate;
+        bitrate = frame.bitrate;
+    }
+    (count > 0).then(|| (at as f64 / f64::from(count), bitrate.filter(|_| even)))
+}
+
+/// Whether another MP3 follows at `at`, where one should end by its notes: behind its tags, and
+/// behind those of the next.
+fn goes_on(reader: &Reader, at: u64) -> Result<bool> {
+    let mut other = reader.another();
+    other.seek(at);
+    if other.peek(3)? == b"TAG" {
+        other.skip(128);
+    }
+    headers::id3(&mut other)?;
+    Ok(starts(other.peek(START)?).is_some_and(|(_, codec)| codec == AudioCodec::Mp3))
+}
+
 /// How a song's sound is laid out.
 enum Form {
     Flac(headers::Flac),
@@ -144,6 +170,22 @@ pub(crate) struct Song {
     lost: usize,
     /// The first sample of the next frame.
     next: i64,
+    ending: Ending,
+}
+
+/// Where a song of frames ends. A jump in one of uneven bitrate lands only about where it was to,
+/// so its last frames tell then, not the length its encoder noted.
+#[derive(Default)]
+struct Ending {
+    /// By the notes, and whether a jump comes to just the frame it was to.
+    said: Option<Ticks>,
+    exact: bool,
+    /// How many samples of the last frames are behind the song.
+    behind: Option<i64>,
+    /// Where the last frame ends in the file, or about there.
+    at: Option<u64>,
+    /// Whether it is still to be found, by those frames.
+    sought: bool,
 }
 
 impl Song {
@@ -162,6 +204,7 @@ impl Song {
             synced: true,
             lost: 0,
             next: 0,
+            ending: Ending::default(),
         }
     }
 
@@ -194,6 +237,11 @@ impl Song {
         let bytes = u64::from(wav.channels * wav.bits / 8);
         track.bitrate = u32::try_from(bytes * 8 * u64::from(wav.sample_rate)).ok();
         reader.seek(wav.first);
+        if (wav.codec, wav.channels, wav.bits) == (AudioCodec::Pcm, 2, 16)
+            && headers::is_surround(reader.peek_far(64 << 10)?)
+        {
+            return Err(Error::Unsupported("surround sound in a WAV".into()));
+        }
         let mut song = Song::new(reader, Form::Numbers { bytes }, wav.sample_rate);
         song.end = wav.end;
         let length = wav.end.map(|end| (end.saturating_sub(wav.first) / bytes) as i64);
@@ -210,67 +258,68 @@ impl Song {
         let notes = if codec == AudioCodec::Mp3 { headers::notes(&data[..first.size]) } else { None };
         let skipped = if notes.is_some() { first.size } else { 0 };
         // The frames at hand stand for the rest, unless something is said of it.
-        let (mut at, mut count) = (skipped, 0u32);
-        let (mut bitrate, mut even) = (None, codec == AudioCodec::Mp3);
-        while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
-            at += frame.size;
-            count += 1;
-            even &= bitrate.is_none_or(|bitrate| frame.bitrate == Some(bitrate));
-            bitrate = frame.bitrate;
-        }
-        if count == 0 {
-            return Err(unreadable());
-        }
+        let (mut each, bitrate) = in_a_row(codec, &data[skipped..]).ok_or_else(unreadable)?;
+        let bitrate = bitrate.filter(|_| codec == AudioCodec::Mp3);
+        let mut even = bitrate.is_some();
         let mut track = audio_track(codec, 0);
         if let Some((frame, _, config)) = audio::adts(data).filter(|_| codec == AudioCodec::Aac) {
             (track.sample_rate, track.channels) = (frame.sample_rate, frame.channels);
             track.header = config.to_vec();
         }
-        let mut each = (at - skipped) as f64 / f64::from(count);
-        if let (true, Some(bitrate)) = (even, bitrate) {
+        if let Some(bitrate) = bitrate {
             each = f64::from(first.samples / 8 * bitrate) / f64::from(first.sample_rate);
         }
         reader.seek(from + skipped as u64);
 
-        let notes = notes.unwrap_or_default();
+        let mut notes = notes.unwrap_or_default();
+        let mut gapless = notes.gapless.or(gapless.filter(|_| codec == AudioCodec::Mp3));
+        let joined = match notes.bytes.map(u64::from).zip(reader.len()) {
+            Some((bytes, len)) if len.saturating_sub(from) > bytes + bytes / 16 => goes_on(&reader, from + bytes)?,
+            _ => false,
+        };
+        if joined {
+            // Of songs put one behind the other, the notes are the first one's.
+            notes = Notes::default();
+            gapless = gapless.map(|gapless| Gapless { length: None, ..gapless });
+        }
         let sound = reader.len().map(|len| len.saturating_sub(reader.position()) as f64);
         let mut map = Map::Even(each);
-        if let (false, Some(frames)) = (even, notes.frames) {
-            let bytes = notes.bytes.map(f64::from).or(sound);
-            match (bytes, notes.places) {
-                (Some(bytes), Some(places)) if places.is_sorted() && places[99] > 0 => {
-                    map = Map::Places { from, bytes, frames: f64::from(frames), places };
+        // Its beginning says little of the rest: it may be silence.
+        if let Some(frames) = notes.frames.map(f64::from) {
+            if let Some(bytes) = notes.bytes.map(f64::from).or(sound) {
+                even &= notes.even || (bytes - each * frames).abs() < 3.0 * each;
+                match notes.places {
+                    _ if even => {}
+                    Some(places) if places.is_sorted() && places[99] > 0 => {
+                        map = Map::Places { from, bytes, frames, places };
+                    }
+                    _ => map = Map::Even(bytes / frames),
                 }
-                (Some(bytes), _) => map = Map::Even(bytes / f64::from(frames)),
-                _ => {}
             }
-        }
-        if let (Map::Even(each), false, Some(sound)) = (&mut map, even || notes.frames.is_some(), sound)
-            && sound > 16.0 * START as f64
-        {
-            // Its beginning says little of the rest: some more places say more.
-            let (mut sum, mut places) = (*each, 1.0);
+        } else if let Some(sound) = sound.filter(|sound| *sound > 16.0 * START as f64) {
+            let (mut sum, mut places) = (0.0, 0.0);
             let mut other = reader.another();
-            for part in 1..4 {
+            for part in [2, 1, 3] {
                 other.seek(reader.position() + (sound * f64::from(part) / 4.0) as u64);
                 let data = other.peek(START)?;
                 let Some((from, _)) = starts(data).filter(|(_, found)| *found == codec) else { continue };
-                let (mut at, mut count) = (from, 0);
-                while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
-                    at += frame.size;
-                    count += 1;
+                let Some((found, rate)) = in_a_row(codec, &data[from..]) else { continue };
+                even &= rate == bitrate;
+                if even && !joined {
+                    break;
                 }
-                sum += (at - from) as f64 / f64::from(count.max(1));
+                sum += found;
                 places += 1.0;
             }
-            *each = sum / places;
+            if !even && places > 0.0 {
+                map = Map::Even(sum / places);
+            }
         }
         let each = if let Map::Even(each) = map { each } else { each };
-        let gapless = notes.gapless.or(gapless.filter(|_| codec == AudioCodec::Mp3));
         let samples = i64::from(first.samples);
         let said = notes.frames.map(|frames| i64::from(frames) * samples);
-        let guessed = sound.map(|sound| (sound / each).round() as i64 * samples);
-        let length = gapless.and_then(|g| g.length).or(said).or(guessed);
+        let guessed = || sound.map(|sound| (sound / each).round() as i64 * samples);
+        let length = gapless.and_then(|g| g.length).or(said).or_else(guessed);
         let name = match codec {
             AudioCodec::Aac => "aac",
             AudioCodec::Mp3 => "mp3",
@@ -288,6 +337,16 @@ impl Song {
             // Only about there.
             stream.end = None;
         }
+        let len = song.reader.len();
+        let noted = notes.bytes.map(|bytes| from + u64::from(bytes));
+        let whole = said.filter(|_| noted.zip(len).is_none_or(|(noted, len)| noted <= len));
+        song.ending = Ending {
+            said: stream.end,
+            exact: even,
+            behind: whole.zip(gapless.and_then(|g| g.length)).map(|(whole, length)| whole - song.delay - length),
+            at: noted.or(len),
+            sought: false,
+        };
         Ok((song, tracks))
     }
 
@@ -330,6 +389,31 @@ impl Song {
         tracks.packet(0, pts, None, None, true, data);
     }
 
+    /// Whether what was read comes to about where the last frame ends.
+    fn is_near_the_end(&self) -> bool {
+        self.ended || self.ending.at.is_some_and(|end| self.reader.position() + START as u64 >= end)
+    }
+
+    /// Finds where the song ends from the frames that are left, the next one of which is at hand.
+    fn find_end(&mut self, codec: AudioCodec, tracks: &mut Tracks) -> Result<()> {
+        // A tag behind the song may be long.
+        let enough = self.ending.at.map_or(u64::MAX, |end| end + START as u64);
+        while !self.ended && self.reader.position() < enough {
+            self.fill()?;
+        }
+        self.ending.sought = false;
+        let (mut at, mut samples) = (self.at, 0);
+        while let Cut::Frame(frame, _) = audio::cut(codec, &self.data[at..], true) {
+            at += frame.size;
+            samples += i64::from(frame.samples);
+        }
+        // Frames that follow behind damage weren't counted.
+        if let (Some(behind), None) = (self.ending.behind, starts(&self.data[at..])) {
+            tracks.streams[0].end = Some(self.time(self.next + samples - self.delay - behind));
+        }
+        Ok(())
+    }
+
     fn step_frames(&mut self, codec: AudioCodec, tracks: &mut Tracks) -> Result<bool> {
         loop {
             let data = &self.data[self.at..];
@@ -348,6 +432,10 @@ impl Song {
                             Cut::None => rest.is_empty(),
                         };
                     if follows {
+                        if self.ending.sought && self.is_near_the_end() {
+                            self.find_end(codec, tracks)?;
+                            continue;
+                        }
                         self.give(tracks, header, frame.size, frame.samples);
                         return Ok(true);
                     }
@@ -487,7 +575,7 @@ impl Map {
     /// Where frame `n` is, a few bytes early rather than late; frames start at `first`.
     fn place(&self, first: u64, n: i64) -> u64 {
         match self {
-            Map::Even(each) => first + (n as f64 * each) as u64,
+            Map::Even(each) => first.saturating_add((n as f64 * each) as u64),
             Map::Places { from, bytes, frames, places } => {
                 let share = (n as f64 / frames * 100.0).clamp(0.0, 99.999);
                 let place = |n: usize| places.get(n).map_or(256.0, |place| f64::from(*place));
@@ -523,6 +611,9 @@ impl Container for Song {
                     }
                 }
                 self.next = frame * samples;
+                let said = self.ending.said;
+                self.ending.sought = said.is_some_and(|end| to < end) && frame > 0 && !self.ending.exact;
+                tracks.streams[0].end = said.filter(|_| !self.ending.sought);
                 map.place(self.first, frame).saturating_sub(4).max(self.first)
             }
             Form::Numbers { bytes } => {

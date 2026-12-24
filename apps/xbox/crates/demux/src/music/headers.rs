@@ -88,6 +88,8 @@ fn itunes(comment: &[u8]) -> Option<Gapless> {
 pub(crate) struct Notes {
     pub frames: Option<u32>,
     pub bytes: Option<u32>,
+    /// Whether the encoder says that every frame has the same bitrate.
+    pub even: bool,
     /// Where in the file, of 256, each hundredth of the song is.
     pub places: Option<[u8; 100]>,
     pub gapless: Option<Gapless>,
@@ -105,11 +107,13 @@ pub(crate) fn notes(frame: &[u8]) -> Option<Notes> {
     };
     let at = 4 + side;
     if frame.get(36..40) == Some(b"VBRI") {
-        return Some(Notes { frames: be32(frame, 50), bytes: be32(frame, 46), ..Notes::default() });
+        let number = |at| be32(frame, at).filter(|n| *n > 0);
+        return Some(Notes { frames: number(50), bytes: number(46), ..Notes::default() });
     }
     if !matches!(frame.get(at..at + 4)?, b"Xing" | b"Info") {
         return None;
     }
+    let even = &frame[at..at + 4] == b"Info";
     let flags = be32(frame, at + 4)?;
     let mut at = at + 8;
     let mut number = |flag: u32| {
@@ -129,7 +133,7 @@ pub(crate) fn notes(frame: &[u8]) -> Option<Notes> {
         let whole = frames.map(|frames| i64::from(frames) * i64::from(head.samples) - delay - padding);
         Gapless { delay, length: whole.filter(|length| *length > 0) }
     });
-    Some(Notes { frames, bytes, places, gapless })
+    Some(Notes { frames, bytes, even, places, gapless })
 }
 
 /// What FLAC says before its frames.
@@ -245,6 +249,25 @@ pub(crate) fn wav(reader: &mut Reader) -> Result<Wav> {
         reader.seek(next);
     }
     Err(Error::Format("a WAV without sound".into()))
+}
+
+/// Whether what a WAV calls numbers, of 16 bits in stereo, is DTS as CDs have it, or anything else
+/// the way it goes over a cable (IEC 61937): what starts its frames comes again a frame later.
+pub(crate) fn is_surround(data: &[u8]) -> bool {
+    const STARTS: [[u8; 4]; 5] = [
+        [0xFE, 0x7F, 0x01, 0x80],
+        [0x7F, 0xFE, 0x80, 0x01],
+        // With 14 bits in every 16.
+        [0xFF, 0x1F, 0x00, 0xE8],
+        [0x1F, 0xFF, 0xE8, 0x00],
+        [0x72, 0xF8, 0x1F, 0x4E],
+    ];
+    // DTS has frames of 512 to 2048 samples, AC-3 of 1536, and E-AC-3 takes the room of four.
+    let frames = [512, 1024, 1536, 2048, 6144].map(|samples| samples * 4);
+    STARTS.iter().any(|start| {
+        let again = |at: usize| frames.iter().any(|frame| data[at..].get(*frame..frame + 4) == Some(start));
+        memchr::memmem::find_iter(data, start).any(again)
+    })
 }
 
 /// WAVEFORMATEX, and WAVEFORMATEXTENSIBLE: codec, rate, channels, bits.
