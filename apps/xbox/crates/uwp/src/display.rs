@@ -14,7 +14,7 @@ use windows::Graphics::Display::Core::{
     HdmiDisplayColorSpace, HdmiDisplayHdr2086Metadata, HdmiDisplayHdrOption, HdmiDisplayInformation, HdmiDisplayMode,
 };
 use windows::UI::Core::{CoreDispatcher, CoreDispatcherPriority, DispatchedHandler};
-use windows::core::{IInspectable, Result};
+use windows::core::{Error, IInspectable, Result};
 
 /// How far a mode's rate may be from the video's: 23.976 never matches 24.
 const TOLERANCE_HZ: f64 = 0.01;
@@ -174,6 +174,11 @@ impl State {
         self.modes.now = self.own.or(self.modes.now);
     }
 
+    /// The console didn't go back: it is still in a video's mode.
+    fn stay(&mut self) {
+        (self.changed, self.going_back) = (true, false);
+    }
+
     /// What the console says of the TV: of its mode, also of one that is on its way out.
     fn read(&mut self, all: Vec<Mode>, now: Option<Mode>) {
         let now = if self.going_back { self.own.or(now) } else { now };
@@ -207,23 +212,31 @@ impl Inner {
         drop(state);
         let (info, weak) = (hdmi.info.clone(), Arc::downgrade(self));
         let handler = DispatchedHandler::new(move || {
+            let Some(inner) = weak.upgrade() else { return Ok(()) };
             let weak = weak.clone();
             let asked = info.SetDefaultDisplayModeAsync().and_then(|asked| {
                 asked.when(move |done| {
                     let Some(inner) = weak.upgrade() else { return };
-                    match done {
-                        Ok(()) => inner.state().going_back = false,
-                        Err(e) => log::warn!("the display keeps the video's mode: {e}"),
+                    if let Err(e) = done {
+                        return inner.stays(&e);
                     }
+                    inner.state().going_back = false;
                     inner.read();
                 })
             });
-            asked.inspect_err(|e| log::warn!("the display keeps the video's mode: {e}"))
+            asked.inspect_err(|e| inner.stays(e))
         });
         // As urgent as a video's own mode, so that the last asked for is the one that stays.
         if let Err(e) = hdmi.dispatcher.RunAsync(CoreDispatcherPriority::High, &handler) {
-            log::warn!("the display keeps the video's mode: {e}");
+            self.stays(&e);
         }
+    }
+
+    /// The console didn't go back to its own mode.
+    fn stays(&self, e: &Error) {
+        log::warn!("the display keeps the video's mode: {e}");
+        self.state().stay();
+        self.read();
     }
 
     /// Reads the modes anew.
@@ -547,6 +560,17 @@ mod tests {
         state.change();
         state.show(uhd(23.976), Range::Sdr);
         assert_eq!((state.own, state.modes.now), (Some(uhd(60.0)), Some(uhd(23.976))));
+    }
+
+    #[test]
+    fn a_video_after_one_whose_mode_stayed_chooses_by_that() {
+        let mut state = with_a_film();
+        state.give_back();
+        state.stay();
+        state.read(tv(), Some(uhd(23.976)));
+        let next = state.choose(&wanted(60.0, Range::Sdr)).map(|at| state.modes.all[at].hz);
+        assert_eq!(next, Some(60.0));
+        assert_eq!((state.own, state.changed), (Some(uhd(60.0)), true), "it is given back later");
     }
 
     #[test]
