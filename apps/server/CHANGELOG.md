@@ -26,6 +26,7 @@ describes how they are made.
 - Posters and backdrops appear sooner the first time they are shown.
 - Playing or downloading a file as it is takes the server less processor
   time.
+- Scans of movie libraries with many trailers and extras are faster.
 
 ### Fixed
 
