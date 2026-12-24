@@ -280,7 +280,7 @@ impl Stream {
             matrix: or(mine.matrix, said.color.matrix),
             full_range: mine.full_range || own.is_none() && said.color.full_range,
         };
-        video.hdr10 = self.messages.hdr10().or(said.hdr10);
+        video.hdr10 = self.messages.hdr10(said.hdr10);
         video.hdr10plus = self.messages.hdr10plus;
         video.dovi = said.dovi.map(|d| dovi::as_played(d, self.to_81));
         if let Making::Units(units) = &mut self.making {

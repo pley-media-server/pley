@@ -34,13 +34,14 @@ pub(crate) struct Messages {
 }
 
 impl Messages {
-    pub fn hdr10(&self) -> Option<Hdr10> {
+    /// HDR10's metadata, with what its container says of the half that no message holds.
+    pub fn hdr10(&self, said: Option<Hdr10>) -> Option<Hdr10> {
         if self.mastering.is_none() && self.light.is_none() {
-            return None;
+            return said;
         }
-        let mut hdr10 = self.mastering.unwrap_or_default();
-        (hdr10.max_cll, hdr10.max_fall) = self.light.unwrap_or_default();
-        Some(hdr10)
+        let said = said.unwrap_or_default();
+        let (max_cll, max_fall) = self.light.unwrap_or((said.max_cll, said.max_fall));
+        Some(Hdr10 { max_cll, max_fall, ..self.mastering.unwrap_or(said) })
     }
 
     /// Reads the messages of an SEI unit (with its header).
@@ -270,7 +271,7 @@ mod tests {
         sei.extend_from_slice(&[144, 4, 0x03, 0xE8, 0x01, 0x90, 4, 7, 0xB5, 0, 0x3C, 0, 1, 4, 1, 0x80]);
         let mut messages = Messages::default();
         messages.read(VideoCodec::Hevc, &sei);
-        let hdr10 = messages.hdr10().unwrap();
+        let hdr10 = messages.hdr10(None).unwrap();
         assert_eq!((hdr10.red, hdr10.white), ((34000, 16000), (15635, 16450)));
         assert_eq!((hdr10.max_luminance, hdr10.min_luminance), (10_000_000, 1));
         assert_eq!((hdr10.max_cll, hdr10.max_fall), (1000, 400));

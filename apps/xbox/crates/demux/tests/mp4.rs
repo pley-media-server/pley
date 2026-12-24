@@ -127,6 +127,46 @@ fn numbers_at_a_rate_that_does_not_fit() {
     }
 }
 
+/// Of the two halves of HDR10's metadata a stream may have one alone, and the file the other.
+#[test]
+fn hdr10_said_half_by_the_stream_and_half_by_the_file() {
+    let name = "mp4-hdr10.mp4";
+    let whole = videos(play(name).info())[0].1.hdr10.unwrap();
+    let light = [&words([12])[..], b"clli", &words([2_000 << 16 | 300])].concat();
+    let points = [1, 2, 3, 4, 5, 6, 7, 8].map(u16::to_be_bytes).concat();
+    let mastering = [&words([32])[..], b"mdcv", &points, &words([40_000_000, 50])].concat();
+    let of_file = Hdr10 {
+        green: (1, 2),
+        blue: (3, 4),
+        red: (5, 6),
+        white: (7, 8),
+        max_luminance: 40_000_000,
+        min_luminance: 50,
+        max_cll: 2_000,
+        max_fall: 300,
+    };
+    let both = [&light[..], &mastering].concat();
+    let says = |left_out: Option<u8>| {
+        let mut data = made_over(&read(name), &|name, body| {
+            (name == b"stsd").then(|| {
+                [&body[..8], &words([(body.len() - 8 + both.len()) as u32]), &body[12..], &both].concat()
+            })
+        });
+        // The message becomes one nobody knows.
+        for at in 0..data.len() - 3 {
+            if data[at..].starts_with(&[0x4E, 1]) && Some(data[at + 2]) == left_out {
+                data[at + 2] = 200;
+            }
+        }
+        let server = Arc::new(Server::with(name, data));
+        let demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        videos(demuxer.info())[0].1.hdr10.unwrap()
+    };
+    assert_eq!(says(None), whole);
+    assert_eq!(says(Some(144)), Hdr10 { max_cll: 2_000, max_fall: 300, ..whole });
+    assert_eq!(says(Some(137)), Hdr10 { max_cll: whole.max_cll, max_fall: whole.max_fall, ..of_file });
+}
+
 /// QuickTime's big-endian numbers come out as its little-endian ones do.
 #[test]
 fn numbers_are_little_endian() {
