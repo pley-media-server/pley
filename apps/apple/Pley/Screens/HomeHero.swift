@@ -12,7 +12,9 @@ import SwiftUI
 /// every 9 s, except while it is touched, while it is off the screen, and
 /// under Reduce Motion. A swipe, or a dot, turns it by hand; VoiceOver
 /// turns it with a swipe up or down on the title, and reads which of how
-/// many it is.
+/// many it is. A title with a logo shows it in place of its title in
+/// words, and the next title's backdrop and logo are fetched while one
+/// shows, so a turn shows them at once.
 struct HomeHero: View {
     let app: AppModel
     let titles: [FeaturedTitle]
@@ -26,6 +28,9 @@ struct HomeHero: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The theme, whose background the picture fades into.
     @Environment(\.palette) private var palette
+    @Environment(\.displayScale) private var displayScale
+    /// As `TitleLogoView` grows the logo's box with the text.
+    @ScaledMetric(relativeTo: .title) private var textScale: CGFloat = 1
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -53,6 +58,9 @@ struct HomeHero: View {
                 words(title)
                     .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                     .padding(.bottom, 16)
+            }
+            .task(id: "\(index) \(Int(geometry.size.width)) \(titles.map(\.id))") {
+                await prefetchNext(width: geometry.size.width)
             }
         }
         .frame(height: height)
@@ -89,10 +97,13 @@ struct HomeHero: View {
                     .textCase(.uppercase)
                     .tracking(1.2)
                     .foregroundStyle(Color.accentColor)
-                Text(title.info.title)
-                    .font(.largeTitle.bold())
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                TitleLogoView(app: app, logo: logo(title), title: title.info.title, maxWidth: logoBox.width,
+                              maxHeight: logoBox.height) {
+                    Text(title.info.title)
+                        .font(.largeTitle.bold())
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                }
                 if !title.info.meta.isEmpty {
                     Text(title.info.meta.joined(separator: " · "))
                         .font(.subheadline)
@@ -121,6 +132,30 @@ struct HomeHero: View {
         .frame(maxWidth: layout.wide ? 560 : .infinity, alignment: .leading)
         .id(title.id)
         .transition(.opacity)
+    }
+
+    /// The box a title's logo is drawn in: the phone's, or the iPad's and the Mac's.
+    private var logoBox: CGSize { layout.wide ? CGSize(width: 420, height: 132) : CGSize(width: 280, height: 104) }
+
+    /// `title`'s logo (an episode's show's, as its show's name is the title here), for the theme's
+    /// background, which the backdrop fades into under the words.
+    private func logo(_ title: FeaturedTitle) -> TitleLogo? {
+        TitleLogo(title.item, dark: !palette.light, show: title.info.namesShow)
+    }
+
+    /// The next title's backdrop, at the width the banner draws it, and its logo.
+    private func prefetchNext(width: CGFloat) async {
+        guard titles.count > 1, width > 0 else { return }
+        let next = titles[(min(index, titles.count - 1) + 1) % titles.count]
+        if let logo = logo(next) {
+            let want = logo.want(maxWidth: logoBox.width, maxHeight: logoBox.height, textScale: textScale,
+                                 displayScale: displayScale)
+            _ = try? await app.images.image(path: want.path, widthPx: want.pixels)
+        }
+        guard !Task.isCancelled, !next.backdrop.isEmpty else { return }
+        let pixels = ImageLoader.pixels(points: Double(width), scale: Double(displayScale),
+                                        limit: ImageLoader.deviceBackdropLimit)
+        _ = try? await app.images.image(path: next.backdrop, widthPx: pixels)
     }
 
     private func buttons(_ title: FeaturedTitle) -> some View {

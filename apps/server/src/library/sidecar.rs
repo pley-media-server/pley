@@ -74,9 +74,9 @@ type Tagged = (PathBuf, String);
 /// The sidecar files of a library, indexed by folder and video.
 #[derive(Debug, Default)]
 pub struct Sidecars {
-    /// Pictures by folder: lowercase name without extension → file name
-    /// (the first one found when pictures differ only by extension).
-    images: HashMap<PathBuf, HashMap<String, String>>,
+    /// Pictures by folder: lowercase name without extension → file names, in
+    /// the order found (pictures may differ only by extension).
+    images: HashMap<PathBuf, HashMap<String, Vec<String>>>,
     /// NFO files by folder: lowercase name without extension → file name
     /// (the first one found when names differ only by case).
     nfos: HashMap<PathBuf, HashMap<String, String>>,
@@ -117,7 +117,7 @@ impl Sidecars {
                     && IMAGE_EXTENSIONS.contains(&ext)
                 {
                     let images = index.images.entry(dir.clone()).or_default();
-                    images.entry(stem.to_owned()).or_insert_with(|| name.clone());
+                    images.entry(stem.to_owned()).or_default().push(name.clone());
                 }
                 let lower = name.to_lowercase();
                 let Some((base, ext)) = lower.rsplit_once('.') else { continue };
@@ -156,7 +156,21 @@ impl Sidecars {
     /// (`poster` finds `Poster.JPG`).
     pub fn image(&self, dir: &Path, bases: &[String]) -> Option<PathBuf> {
         let images = self.images.get(dir)?;
-        bases.iter().find_map(|base| images.get(&base.to_ascii_lowercase())).map(|name| dir.join(name))
+        bases.iter().find_map(|base| images.get(&base.to_ascii_lowercase())?.first()).map(|name| dir.join(name))
+    }
+
+    /// As [`Self::image`], a picture that can be see-through: a PNG or a
+    /// WebP, as title logos are (`clearlogo.png`, never `clearlogo.jpg`).
+    pub fn see_through_image(&self, dir: &Path, bases: &[String]) -> Option<PathBuf> {
+        let images = self.images.get(dir)?;
+        let fits = |name: &&String| {
+            name.rsplit_once('.')
+                .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("png") || ext.eq_ignore_ascii_case("webp"))
+        };
+        bases
+            .iter()
+            .find_map(|base| images.get(&base.to_ascii_lowercase())?.iter().find(fits))
+            .map(|name| dir.join(name))
     }
 
     /// The NFO file named after `video`, next to it (`Movie (2020).mkv` finds
@@ -377,6 +391,19 @@ mod tests {
         assert_eq!(index.image(dir, &bases(&["folder", "FANART"])), Some(dir.join("fanart.png")));
         assert_eq!(index.image(dir, &bases(&["movie"])), None, "subtitles are not pictures");
         assert_eq!(index.image(Path::new("/m/other"), &bases(&["poster"])), None);
+    }
+
+    #[test]
+    fn title_logos_are_only_pngs_and_webps() {
+        let dir = Path::new("/m/Movie (2020)");
+        let index = sidecars(&[(dir, &["logo.jpg", "Logo.PNG", "clearlogo.tbn", "Movie (2020)-clearlogo.webp"])]);
+        let bases = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        assert_eq!(index.see_through_image(dir, &bases(&["clearlogo", "logo"])), Some(dir.join("Logo.PNG")));
+        assert_eq!(
+            index.see_through_image(dir, &bases(&["movie (2020)-clearlogo", "logo"])),
+            Some(dir.join("Movie (2020)-clearlogo.webp"))
+        );
+        assert_eq!(index.see_through_image(dir, &bases(&["clearlogo"])), None, "a .tbn is a JPEG");
     }
 
     #[test]

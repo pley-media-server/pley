@@ -94,6 +94,24 @@ The hero's summary, content rating and quality come with its details
 do the info block's. With nothing to show, Home says why: No libraries
 yet, Scanning your libraries…, or Nothing here yet.
 
+A movie or show with a title logo (its name drawn as a picture, the
+server's `logo_url`) shows it in place of its name, in the hero, on its
+page and on a show's page with its seasons; an episode shows its show's
+in place of the show's name, and its own title stays text. The logo is
+drawn in the name's place, its foot where the name's last line sat, in a
+box of 928 × 144 (460 × 144 in a show's narrow column), sized by the
+rule every app shares so that a square emblem and a long wordmark weigh
+about the same (`components/lib/TitleLogos.brs`). It is asked at the size
+it is drawn, with `on=light` on a light theme and `on=dark` on a dark
+one, and its slot is kept from `logo_aspect` while it loads, so nothing
+moves when it comes. The slot waits empty for up to 0.4 s, and a logo
+there by then fades in (0.15 s). One that takes longer shows the name at
+the slot's foot, the slot keeping its height, and cross-fades with it
+(0.2 s) as it comes. The name takes its own place when there is no logo
+or when it fails, and a logo that failed isn't asked for again until the
+app restarts (`components/shared/TitleLogo.xml`). The info blocks over
+the rows keep the name as text.
+
 ### Remote keys
 
 | Key | Where | What it does |

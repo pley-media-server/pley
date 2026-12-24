@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -53,15 +54,32 @@ sealed class Images
     public void Load(IReadOnlyList<string> candidates, float widthDp, Action<string?> done, CancellationToken cancel = default)
     {
         var px = (int)Math.Ceiling(Ui.Dp(widthDp));
+        First(candidates.Select(c => Artwork.Sized(c, px)), done, cancel);
+    }
+
+    /// <summary>
+    /// <paramref name="url"/> as it is, its width set already (a title's logo), as a file for NUI:
+    /// <paramref name="done"/> hears it on the UI thread (null when it can't be had).
+    /// </summary>
+    public void LoadAddress(string url, Action<string?> done, CancellationToken cancel = default) => First(new[] { url }, done, cancel);
+
+    /// <summary><paramref name="url"/>'s file when the TV has it already, to show at once; null when it is still to come.</summary>
+    public string? Cached(string url)
+    {
+        var file = Path.Combine(dir, Hash(url) + ".img");
+        return File.Exists(file) ? file : null;
+    }
+
+    void First(IEnumerable<string> urls, Action<string?> done, CancellationToken cancel)
+    {
         _ = Run();
 
         async Task Run()
         {
             string? file = null;
-            foreach (var candidate in candidates)
+            foreach (var url in urls)
             {
                 if (cancel.IsCancellationRequested) return;
-                var url = Artwork.Sized(candidate, px);
                 if (missing.ContainsKey(url)) continue;
                 var asked = Profile.Start();
                 try

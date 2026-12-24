@@ -112,7 +112,8 @@
       "thumb": "Küçük resim seç…",
       "poster": "Afiş seç…",
       "cover": "Kapak seç…",
-      "backdrop": "Arka plan seç…"
+      "backdrop": "Arka plan seç…",
+      "logo": "Başlık logosu seç…"
     },
     "details": {
       "title": "Ayrıntıları düzenle",
@@ -166,7 +167,8 @@
         "poster": "Afiş seç",
         "cover": "Kapak seç",
         "backdrop": "Arka plan seç",
-        "thumb": "Küçük resim seç"
+        "thumb": "Küçük resim seç",
+        "logo": "Başlık logosu seç"
       },
       "reset": "Otomatik görselleri kullan",
       "resetDone": "Otomatik görsellere dönüldü",

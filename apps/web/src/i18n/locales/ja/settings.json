@@ -129,7 +129,7 @@
     "musicToggle": "MusicBrainzから音楽のメタデータを取得",
     "testMusicBrainz": "MusicBrainzをテスト",
     "fanartKey": "fanart.tv APIキー",
-    "fanartKeyHint": "MusicBrainzにないアーティストの写真と背景です。無料の個人用キーは <a>fanart.tv/get-an-api-key</a> で取得できます。アーティストのフォルダーにある画像が優先されます。",
+    "fanartKeyHint": "MusicBrainzにないアーティストの写真と背景、映画やテレビ番組のソースにないタイトルロゴです。無料の個人用キーは <a>fanart.tv/get-an-api-key</a> で取得できます。アーティストのフォルダーにある画像が優先されます。",
     "testFanart": "fanart.tv キーをテスト",
     "books": "オーディオブックのメタデータ",
     "booksHint": "あらすじ、年、カバーを、タイトルと著者から <openlibrary>Open Library</openlibrary> で取得します。LibationやOpenAudibleが書き込むように、ファイルにAudibleのASINがある本は、ナレーター、シリーズ、ジャンルも <audnexus>Audnexus</audnexus> から取得します。ファイルのタグが優先されます。キーは不要です。",
@@ -140,7 +140,7 @@
     "nfoToggle": "NFOファイルを読み込む",
     "language": "タイトルとあらすじ",
     "languageHint": "TMDBとTheTVDB用です。TVmazeは英語です。",
-    "attribution": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。テレビ番組のメタデータは <tvdb>TheTVDB</tvdb> から取得しています。TVmazeのテレビ番組データは <license>CC BY-SA</license> でライセンスされています。MusicBrainzの音楽データとOpen Libraryのオーディオブックデータはパブリックドメインです。Audnexusのオーディオブックデータとカバー、fanart.tv のアーティストの写真は、それぞれの所有者に帰属します。",
+    "attribution": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。テレビ番組のメタデータは <tvdb>TheTVDB</tvdb> から取得しています。TVmazeのテレビ番組データは <license>CC BY-SA</license> でライセンスされています。MusicBrainzの音楽データとOpen Libraryのオーディオブックデータはパブリックドメインです。Audnexusのオーディオブックデータとカバー、fanart.tv のアーティストの写真とタイトルロゴは、それぞれの所有者に帰属します。",
     "introdb": {
       "label": "TheIntroDBを使う",
       "hint": "Pleyが自分で指定できないエピソードに、コミュニティが登録した時間を使います。送信するのは番組とエピソードだけです。",

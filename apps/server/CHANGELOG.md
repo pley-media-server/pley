@@ -9,6 +9,14 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A movie's or show's page and Home's banner show its title logo when it
+  has one; an administrator picks another with Choose title logo. Logos
+  come from TMDB, else TheTVDB or fanart.tv (with its key), and a
+  `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
+  and tools see and set them too.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

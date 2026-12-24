@@ -85,6 +85,10 @@ public record ItemSummary
     public string? PosterUrl { get; init; }
     public string? BackdropUrl { get; init; }
     public string? ThumbUrl { get; init; }
+    /// <summary>A movie's or show's title as a picture; a season's and an episode's is its show's.</summary>
+    public string? LogoUrl { get; init; }
+    /// <summary>The logo's width ÷ height; null until the server has measured it.</summary>
+    public double? LogoAspect { get; init; }
     public UserState UserState { get; init; } = new UserState();
     public int? LeafCount { get; init; }
     public int? ViewedLeafCount { get; init; }

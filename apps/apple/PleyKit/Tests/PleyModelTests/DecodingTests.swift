@@ -126,6 +126,22 @@ struct FixtureTests {
         #expect(hub.libraryId == nil)
     }
 
+    @Test func aTitleLogoIsRead() throws {
+        let item = try decode(ItemSummary.self, json: """
+            {"id":1,"library_id":2,"kind":"movie","title":"Heat",
+             "logo_url":"/api/items/1/images/logo?v=50","logo_aspect":3.2}
+            """)
+        #expect(item.logoUrl == "/api/items/1/images/logo?v=50")
+        #expect(item.logoAspect == 3.2)
+        let detail = try decode(ItemDetail.self, json: """
+            {"id":1,"library_id":2,"kind":"show","title":"Severance","logo_url":"/api/items/1/images/logo?v=1"}
+            """)
+        #expect(detail.summary.logoUrl == "/api/items/1/images/logo?v=1")
+        #expect(detail.summary.logoAspect == nil)
+        let none = try decode(ItemSummary.self, json: #"{"id":1,"library_id":2,"kind":"movie","title":"Heat"}"#)
+        #expect(none.logoUrl == nil && none.logoAspect == nil)
+    }
+
     @Test func unknownNeedsDecode() throws {
         let profile = try decode(HouseholdProfile.self, json: #"{"id":9,"name":"New","current":false,"needs":"face"}"#)
         #expect(profile.needs == ProfileNeeds(rawValue: "face"))

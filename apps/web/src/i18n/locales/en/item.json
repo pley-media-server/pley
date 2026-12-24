@@ -112,7 +112,8 @@
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
       "cover": "Choose cover…",
-      "backdrop": "Choose background…"
+      "backdrop": "Choose background…",
+      "logo": "Choose title logo…"
     },
     "details": {
       "title": "Edit details",
@@ -166,7 +167,8 @@
         "poster": "Choose poster",
         "cover": "Choose cover",
         "backdrop": "Choose background",
-        "thumb": "Choose thumbnail"
+        "thumb": "Choose thumbnail",
+        "logo": "Choose title logo"
       },
       "reset": "Use automatic artwork",
       "resetDone": "Back to automatic artwork",

@@ -41,6 +41,10 @@ CONTENT = {
     "audiobook": "albums",
     "part": "songs",
 }
+# A title logo as skins draw it (Kodi's clearlogo, about 800 × 310). Skins
+# draw them on dark pages: the server turns around one that would vanish
+# on one.
+CLEARLOGO_WIDTH = 800
 
 
 def image(base: str, url, width: int):
@@ -77,7 +81,15 @@ def art(base: str, item: dict, posters: bool = False) -> dict:
         backdrop_url = "/api/items/%d/images/backdrop%s" % (item["id"], "?" + version if version else "")
     backdrop = image(base, backdrop_url, 1280)
     still = image(base, item.get("thumb_url"), 640)
+    # A movie's or a show's title logo; a season's or an episode's is its
+    # show's, as Kodi's own library keeps it.
+    logo_url = item.get("logo_url")
+    logo = image(base, logo_url + ("&" if "?" in logo_url else "?") + "on=dark", CLEARLOGO_WIDTH) if logo_url else None
     found = {}
+    if item["kind"] in ("movie", "show"):
+        found["clearlogo"] = logo
+    elif item["kind"] in ("season", "episode"):
+        found["tvshow.clearlogo"] = logo
     if item["kind"] == "episode":
         # An episode's poster is its show's (the server's fallback).
         found["thumb"] = still or poster

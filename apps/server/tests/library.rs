@@ -842,6 +842,48 @@ async fn artwork_falls_back_to_the_show_and_is_revalidated() {
     assert_eq!(again.status, StatusCode::NOT_MODIFIED);
 }
 
+/// A local title logo (Kodi's `clearlogo.png`, or the movie's own
+/// `<name>-clearlogo.png`) is the title's, and its show's seasons' and
+/// episodes'. A JPEG is none, and one that goes is gone at the next scan.
+#[tokio::test]
+async fn local_title_logos() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let mut png = Vec::new();
+    image::RgbaImage::from_fn(40, 10, |x, _| image::Rgba([200, 40, 40, if x < 20 { 255 } else { 0 }]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    app.media_file("movies/Alien (1979)/Alien (1979).mkv", 1024);
+    std::fs::write(app.media.path().join("movies/Alien (1979)/Alien (1979)-clearlogo.png"), &png).unwrap();
+    app.media_file("movies/Brazil (1985)/Brazil (1985).mkv", 1024);
+    std::fs::write(app.media.path().join("movies/Brazil (1985)/clearlogo.jpg"), &png).unwrap();
+    app.media_file("tv/Show (2015)/Season 01/Show - S01E01 - Pilot.mkv", 1024);
+    std::fs::write(app.media.path().join("tv/Show (2015)/clearlogo.png"), &png).unwrap();
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+
+    let ids = app.ids(movies, &admin).await;
+    let alien = app.get(&format!("/api/items/{}", ids["Alien"]), &admin).await.body;
+    assert_eq!(alien["logo_aspect"], json!(4.0), "{alien}");
+    let served = app.get(alien["logo_url"].as_str().unwrap(), &admin).await;
+    assert_eq!(served.status, StatusCode::OK);
+    assert_eq!(served.headers["content-type"], "image/png");
+    let brazil = app.get(&format!("/api/items/{}", ids["Brazil"]), &admin).await.body;
+    assert_eq!(brazil.get("logo_url"), None, "{brazil}");
+
+    let show = app.ids(tv, &admin).await["Show"];
+    let show_logo = app.get(&format!("/api/items/{show}"), &admin).await.body["logo_url"].clone();
+    assert!(show_logo.is_string(), "{show_logo}");
+    let season = app.children(show, &admin).await["Season 1"];
+    let pilot = app.children(season, &admin).await["Pilot"];
+    assert_eq!(app.get(&format!("/api/items/{pilot}"), &admin).await.body["logo_url"], show_logo);
+
+    std::fs::remove_file(app.media.path().join("tv/Show (2015)/clearlogo.png")).unwrap();
+    assert_eq!(app.post(&format!("/api/libraries/{tv}/scan"), &admin, json!({})).await.status, StatusCode::ACCEPTED);
+    app.wait_for_scans().await;
+    assert_eq!(app.get(&format!("/api/items/{show}"), &admin).await.body.get("logo_url"), None);
+}
+
 #[tokio::test]
 async fn metadata_edits_are_checked_and_cleaned() {
     let app = TestApp::new().await;
@@ -909,7 +951,8 @@ async fn metadata_edits_are_checked_and_cleaned() {
     };
     assert_eq!(upload("poster", b"not a picture".to_vec()).await, StatusCode::BAD_REQUEST);
     assert_eq!(upload("poster", Vec::new()).await, StatusCode::BAD_REQUEST);
-    assert_eq!(upload("logo", b"x".to_vec()).await, StatusCode::NOT_FOUND);
+    assert_eq!(upload("banner", b"x".to_vec()).await, StatusCode::NOT_FOUND);
+    assert_eq!(upload("logo", b"x".to_vec()).await, StatusCode::BAD_REQUEST);
     let mut png = Vec::new();
     image::RgbImage::from_pixel(10, 15, image::Rgb([9, 9, 9]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)

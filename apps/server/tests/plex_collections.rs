@@ -279,18 +279,37 @@ async fn collection_items_move_and_what_pley_lacks_says_so() {
     let refresh = format!("/library/collections/{collection}/refresh");
     assert_eq!(w.send(Method::PUT, &refresh).await.status, StatusCode::OK);
 
-    // Theme music, logos and square art: none kept, none taken.
+    // Theme music and square art: none kept, none taken. Title logos are
+    // movies' and shows', not collections'.
     for key in [w.alien, collection] {
         for list in ["themes", "clearLogos", "squareArts"] {
             assert_eq!(w.app.plex_json(&format!("/library/metadata/{key}/{list}"), &w.admin).await["size"], json!(0));
+            if list == "clearLogos" && key == w.alien {
+                continue;
+            }
             let upload =
                 w.app.plex_upload(Method::POST, &format!("/library/metadata/{key}/{list}"), &w.admin, png()).await;
             assert_eq!(upload.status, StatusCode::BAD_REQUEST, "{list}: {}", upload.text());
         }
-        let chosen =
-            format!("/library/metadata/{key}/clearLogo?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2Fx.png");
-        assert_eq!(w.send(Method::PUT, &chosen).await.status, StatusCode::BAD_REQUEST);
     }
+    let chosen =
+        format!("/library/metadata/{collection}/clearLogo?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2Fx.png");
+    assert_eq!(w.send(Method::PUT, &chosen).await.status, StatusCode::BAD_REQUEST);
+    // A movie's, uploaded as python-plexapi's uploadLogo() does, is listed
+    // as Plex lists its own and shown in its metadata.
+    let upload =
+        w.app.plex_upload(Method::POST, &format!("/library/metadata/{}/clearLogos", w.alien), &w.admin, png()).await;
+    assert_eq!(upload.status, StatusCode::OK, "{}", upload.text());
+    let logos = w.app.plex_json(&format!("/library/metadata/{}/clearLogos", w.alien), &w.admin).await;
+    assert_eq!(logos["size"], json!(1), "{logos}");
+    assert!(logos["Photo"][0]["ratingKey"].as_str().unwrap().starts_with("upload://clearLogos/"), "{logos}");
+    let alien = w.details(&format!("/library/metadata/{}", w.alien)).await;
+    let image = &alien["Image"][0];
+    assert_eq!((&image["type"], &image["alt"]), (&json!("clearLogo"), &json!("Alien")), "{alien}");
+    let served = w.app.plex(Method::GET, image["url"].as_str().unwrap(), &w.admin, &[]).await;
+    // An opaque one is a JPEG.
+    assert_eq!(served.status, StatusCode::OK, "{}", served.text());
+    assert_eq!(served.headers["content-type"], "image/jpeg");
 
     // Hubs: Kometa reads a collection's promotions (none yet) and sets them.
     let manage = format!("/hubs/sections/{}/manage", w.movies);

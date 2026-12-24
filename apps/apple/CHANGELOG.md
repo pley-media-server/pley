@@ -191,6 +191,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Home shows the backdrop of the title you rest on behind the page.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and films play from there, resuming
   where you stopped.
+- A movie's or show's page and Home's banner show its title logo when it has one (an
+  episode's, in the banner, is its show's).
 
 ### Changed
 

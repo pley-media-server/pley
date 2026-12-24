@@ -5,13 +5,14 @@ import { cardSubtitle, episodeLabel, formatRuntime, formatTimeLeft, isInProgress
 import { t } from "../../i18n";
 import { useUi } from "../context";
 import { artCandidates } from "../kit/art";
-import { Backdrop, useRested } from "../kit/backdrop";
+import { Backdrop, backdropUrls, useRested } from "../kit/backdrop";
 import { Pill, Round } from "../kit/buttons";
 import { G } from "../kit/focusable";
 import { Row, rowHeight, SectionPage, type Section } from "../kit/row";
 import { SeeAllTile, Tile, TILES, type TileKind } from "../kit/tile";
+import { HERO_LOGO_BOX, logoUrlOf, TitleLogo } from "../kit/title-logo";
 import type { Entry, PageKey } from "../shell/navigator";
-import { failedTitle, Message, MetaLine, problem, useApp } from "./common";
+import { drawnDark, failedTitle, Message, MetaLine, problem, useApp } from "./common";
 import { inMyList, pageOf, playItem, prefetchPlayback, setInMyList, setWatched } from "./item-actions";
 
 /** A row's tiles (rowShape): Continue Watching wide, music square, episodes wide, the rest posters. */
@@ -273,6 +274,15 @@ function HomeRows(p: { entry: Entry; rows: Hub[] }) {
     const play = document.querySelector<HTMLElement>('.home [data-fid="hero/play"]');
     if (play) ui.focus.focus(play);
   }, [focusPlay]);
+  // The next title's backdrop and logo come ahead of its turn: it is shown whole, never beside the last one's.
+  const coming = heroes.length > 1 ? heroes[(turn + 1) % heroes.length]!.item : null;
+  useEffect(() => {
+    if (!coming) return;
+    const backdrop = backdropUrls(ui, artCandidates(coming, "backdrop"))[0];
+    if (backdrop) ui.images.prefetch(backdrop);
+    const logo = logoUrlOf(ui, coming, HERO_LOGO_BOX, drawnDark(app));
+    if (logo) ui.images.prefetch(logo);
+  }, [coming?.id]);
   useEffect(() => {
     if (inRows || heroes.length < 2 || ui.reducedMotion) return;
     let since = Math.max(lastKey.current, Date.now());
@@ -513,7 +523,7 @@ function Hero(p: {
           {p.label && (
             <div class="hero-label t-label one-line">{p.label}</div>
           )}
-          <div class="t-hero c-fg lines-2">{info.title}</div>
+          <TitleLogo item={item} title={info.title} textClass="t-hero c-fg lines-2" box={HERO_LOGO_BOX} dark={drawnDark(app)} />
         </div>
         {info.context && <div class="t-title c-fg one-line" style="margin-top:10px;width:464px">{info.context}</div>}
         <div style="margin-top:8px">

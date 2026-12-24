@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useUi } from "../context";
+import { useUi, type Ui } from "../context";
 import { placeholderGradient } from "../images";
 
 /** Where the dark comes up from the bottom: Bg from 0 % at `from` to 100 % at `to`, solid below. */
@@ -19,8 +19,7 @@ export type ScrimKind = keyof typeof SCRIMS;
  */
 export function Backdrop(p: { candidates: string[]; title: string; scrim: ScrimKind }) {
   const ui = useUi();
-  const width = ui.tier === "low" ? 960 : 1280;
-  const urls = p.candidates.map((c) => ui.images.url(c, width, width));
+  const urls = backdropUrls(ui, p.candidates);
   const key = urls.join("|");
   // Two slots: the picture shown, and the one coming.
   const [slots, setSlots] = useState<{ a: string | null; b: string | null; top: "a" | "b" }>({ a: null, b: null, top: "a" });
@@ -79,6 +78,12 @@ export function Backdrop(p: { candidates: string[]; title: string; scrim: ScrimK
       />
     </div>
   );
+}
+
+/** The addresses a backdrop asks for its candidates at: 1280 wide, 960 on low-end TVs. */
+export function backdropUrls(ui: Pick<Ui, "images" | "tier">, candidates: string[]): string[] {
+  const width = ui.tier === "low" ? 960 : 1280;
+  return candidates.map((c) => ui.images.url(c, width, width));
 }
 
 /**

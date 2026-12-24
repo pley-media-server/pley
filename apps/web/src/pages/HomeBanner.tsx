@@ -7,6 +7,7 @@ import { errorMessage } from "@/api/client";
 import { queries, useItem, useLibraries, useSetInWatchlist } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
+import { BANNER_LOGO, preloadTitleLogo, TitleLogo } from "@/components/TitleLogo";
 import { useToast } from "@/components/Toast";
 import type { Featured } from "@/lib/featured";
 import { cn } from "@/lib/cn";
@@ -15,12 +16,18 @@ import { useMediaQuery } from "@/lib/hooks";
 import { backdropCandidates } from "@/lib/images";
 import { itemUrl } from "@/lib/urls";
 import { usePlayItem } from "@/lib/usePlayItem";
+import { themeTone, useTheme } from "@/theme";
 import { ContentRating, RatingBadge } from "./item/shared";
 
 /** How long each title stays before the next comes. */
 const TURN_MS = 9000;
 /** A touch moved this far sideways is a swipe to the next or previous title. */
 const SWIPE_PX = 48;
+
+/** A title's logo, for the kinds whose own it is (an episode's is its show's). */
+function logoOf(item: Featured["item"]): string | null {
+  return item.kind === "movie" || item.kind === "show" ? (item.logo_url ?? null) : null;
+}
 
 /** The banner's height; the rows below rise into its bottom by `ROWS_OVERLAP`. */
 const HEIGHT = "h-[74svh] min-h-[500px] max-h-[860px] sm:h-[min(86vh,50vw)] sm:min-h-[540px]";
@@ -53,6 +60,7 @@ export function HomeBanner({ featured }: { featured: Featured[] }) {
   // The first picture eases into its zoom too, rather than starting zoomed in.
   const [started, setStarted] = useState(false);
   const visible = usePageVisible();
+  const tone = themeTone(useTheme());
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
   const touch = useRef<{ x: number; y: number } | null>(null);
 
@@ -71,6 +79,14 @@ export function HomeBanner({ featured }: { featured: Featured[] }) {
   useEffect(() => {
     for (const f of featured) void qc.prefetchQuery(queries.item(f.item.id));
   }, [qc, featured]);
+
+  // The next title's logo loads with its backdrop, so it shows at once when it comes.
+  useEffect(() => {
+    for (const i of warm) {
+      const item = featured[i]?.item;
+      if (item) preloadTitleLogo(logoOf(item), item.logo_aspect, BANNER_LOGO, tone);
+    }
+  }, [featured, warm, tone]);
 
   const go = (to: number) => {
     const next = (to + count) % count;
@@ -195,9 +211,18 @@ function Slide({ featured: { item, from } }: { featured: Featured }) {
           size,
         )}
       >
-        <Link to={itemUrl(item.id)} className="outline-none focus-visible:underline">
-          {item.title}
-        </Link>
+        <TitleLogo
+          url={logoOf(item)}
+          aspect={item.logo_aspect}
+          title={item.title}
+          place={BANNER_LOGO}
+          to={itemUrl(item.id)}
+          className={(logo) =>
+            logo
+              ? "justify-items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:justify-items-start"
+              : "outline-none focus-visible:underline"
+          }
+        />
       </h2>
       <Details item={item} detail={detail} />
       {detail?.summary ? (

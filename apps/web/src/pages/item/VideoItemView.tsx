@@ -9,6 +9,7 @@ import { PartOfCollections } from "@/components/lists/PartOfCollections";
 import { MissingKeyNotice } from "@/components/MetadataNotice";
 import { PlayOn } from "@/components/PlayOn";
 import { StarRating } from "@/components/StarRating";
+import { HEADER_LOGO, SHOW_LINE_LOGO, TitleLogo } from "@/components/TitleLogo";
 import { Button, Select } from "@/components/ui";
 import { t as translate } from "@/i18n";
 import { audioPicked, automaticAudioLabel, codecLabel, formatBytes, formatDate, formatDuration, resolutionLabel, seasonTitle, streamLabel } from "@/lib/format";
@@ -37,6 +38,7 @@ import {
   Summary,
   WatchedButton,
 } from "./shared";
+import { cn } from "@/lib/cn";
 import { itemUrl } from "@/lib/urls";
 
 export function versionLabel(f: MediaFile, i: number): string {
@@ -136,12 +138,22 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
           {isEpisode ? (
             <div className="space-y-1">
               {item.grandparent_id ? (
-                <Link
-                  to={itemUrl(item.grandparent_id)}
-                  className="text-lg font-semibold text-fg/90 transition-colors hover:text-accent"
-                >
-                  {item.grandparent_title}
-                </Link>
+                <div>
+                  {/* An episode's logo is its show's: it names the show, and the episode's own title stays words. */}
+                  <TitleLogo
+                    url={item.logo_url}
+                    aspect={item.logo_aspect}
+                    title={item.grandparent_title ?? ""}
+                    place={SHOW_LINE_LOGO}
+                    to={itemUrl(item.grandparent_id)}
+                    className={(logo) =>
+                      cn(
+                        "text-lg font-semibold text-fg/90 transition-colors hover:text-accent",
+                        logo && "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      )
+                    }
+                  />
+                </div>
               ) : null}
               <div className="text-sm text-muted">
                 {item.parent_id ? (
@@ -156,7 +168,13 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
             </div>
           ) : null}
 
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">
+            {item.kind === "movie" ? (
+              <TitleLogo url={item.logo_url} aspect={item.logo_aspect} title={item.title} place={HEADER_LOGO} />
+            ) : (
+              item.title
+            )}
+          </h1>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <MetaLine

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,6 +87,8 @@ import app.pley.android.designsystem.TvSafeArea
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.LocalArtworkImageLoader
+import app.pley.android.designsystem.image.TitleLogo
+import app.pley.android.designsystem.image.rememberTitleLogo
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.text.asString
 import app.pley.android.designsystem.text.shownLocale
@@ -106,6 +109,7 @@ import app.pley.android.ui.tv.kit.LocalTvRowColumn
 import app.pley.android.ui.tv.kit.TvPillButton
 import app.pley.android.ui.tv.kit.TvRoundButton
 import app.pley.android.ui.tv.kit.initialFocus
+import app.pley.android.ui.tv.kit.tvLogoFade
 import app.pley.android.ui.tv.theme.LocalTvTier
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -121,8 +125,8 @@ import kotlin.math.roundToInt
 
 /**
  * The hero's stack at x = 96 (design spec §2.2): for a featured title why
- * it is there ([label], "New in Movies"), the title (logo art once the
- * server has it), an episode's "S2 · E5 · The Long Night", the metadata
+ * it is there ([label], "New in Movies"), the title (its [logo] when it
+ * has one, an episode's its show's), an episode's "S2 · E5 · The Long Night", the metadata
  * line, progress, three lines of summary, then Resume (or Play) and the
  * round buttons From start, Info, and My List for movies and shows (Watched
  * for the rest, Finished for a book). A missing piece closes its gap. Resume
@@ -157,6 +161,7 @@ internal fun TvHomeHero(
     onWatched: () -> Unit,
     onList: () -> Unit,
     modifier: Modifier = Modifier,
+    logo: TitleLogo? = null,
     label: String? = null,
     turns: Int = 1,
     turn: Int = 0,
@@ -164,14 +169,17 @@ internal fun TvHomeHero(
     onTurn: (Int) -> Unit = {},
     onDashesFocus: (Boolean) -> Unit = {},
 ) {
-    // The title's lines decide the summary's: measured here, so the page lays out once.
+    // The title's lines decide the summary's: measured here, so the page lays out once. A logo, in the
+    // title's box, has its own height; never the last title's, which a turn's new state forgets.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val titleLines = remember(hero.title, measurer, density) {
         val width = with(density) { HeroColumn.roundToPx() }
         measurer.measure(hero.title, PleyType.Tv.HeroTitle, maxLines = 2, constraints = Constraints(maxWidth = width)).lineCount
     }
-    val stack = (if (label != null) LabelLine else 0.dp) + HeroTitleLine * titleLines
+    val titleLogo = rememberTitleLogo(logo, LogoBox, tvLogoFade())
+    val titleHeight = titleLogo.height(LogoBox, HeroTitleLine * titleLines)
+    val stack = (if (label != null) LabelLine else 0.dp) + titleHeight
     // How far the label and title reach below their box: the summary gives that room up.
     val below = (stack - TitleBox - TitleRise).coerceAtLeast(0.dp)
     // An episode's line and the time left stand between the title and the summary, and take of its room too.
@@ -252,13 +260,15 @@ internal fun TvHomeHero(
                         )
                         Spacer(Modifier.height(12.dp))
                     }
-                    BasicText(
-                        hero.title,
-                        style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    TitleLogo(titleLogo, hero.title, LogoBox) {
+                        BasicText(
+                            hero.title,
+                            style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                 }
             }
             if (hero.context.isNotEmpty()) {
@@ -678,6 +688,9 @@ internal val TextColumn = 464.dp
  */
 private val HeroTop = 32.dp
 private val TitleBox = 72.dp
+
+/** The most a title logo takes (TitleLogos.size): the text column's width and the title's box's height. */
+internal val LogoBox = DpSize(464.dp, 72.dp)
 
 /** The label's line and its gap to the title, and a line of the title. */
 private val LabelLine = 30.dp

@@ -16,6 +16,31 @@ export function sizedImage(url: string | null | undefined, cssWidth: number): st
   return `${url}${sep}w=${bucketFor(cssWidth)}`;
 }
 
+/** The box a title logo is drawn in, in CSS pixels. */
+export interface LogoBox {
+  width: number;
+  height: number;
+}
+
+/** The shape a title logo's place takes before the picture says: most are about 3:1. */
+export const DEFAULT_LOGO_ASPECT = 3;
+
+/**
+ * A title logo's size in its box, the same in every app: a square emblem
+ * and an 8:1 wordmark weigh about the same, neither filling the box's
+ * width nor its height alone.
+ */
+export function titleLogoSize(aspect: number | null | undefined, box: LogoBox): LogoBox {
+  const a = Math.min(8, Math.max(0.8, aspect && Number.isFinite(aspect) ? aspect : DEFAULT_LOGO_ASPECT));
+  const width = Math.min(box.width, box.height * a, Math.sqrt(0.5 * box.width * box.height * a));
+  return { width, height: width / a };
+}
+
+/** A title logo's url at `cssWidth`, made to show on a page of tone `on`. */
+export function titleLogoUrl(url: string, cssWidth: number, on: "dark" | "light"): string {
+  return `${sizedImage(url, cssWidth)}&on=${on}`;
+}
+
 export type ImageKind = "poster" | "backdrop" | "thumb";
 
 /** Direct image url for an item id (used for parent/grandparent fallbacks). */

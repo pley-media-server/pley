@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.pley.android.common.TestTags
 import app.pley.android.designsystem.PleyColors
@@ -45,6 +46,9 @@ import app.pley.android.designsystem.PleyTv
 import app.pley.android.designsystem.PleyType
 import app.pley.android.designsystem.TvSafeArea
 import app.pley.android.designsystem.icon.PleyIcons
+import app.pley.android.designsystem.image.TitleLogo
+import app.pley.android.designsystem.image.TitleLogoState
+import app.pley.android.designsystem.image.rememberTitleLogo
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.model.CreditRole
 import app.pley.android.model.ItemKind
@@ -58,6 +62,7 @@ import app.pley.android.ui.tv.kit.FocusMemory
 import app.pley.android.ui.tv.kit.TvPillButton
 import app.pley.android.ui.tv.kit.TvRoundButton
 import app.pley.android.ui.tv.kit.rememberedFocus
+import app.pley.android.ui.tv.kit.tvLogoFade
 import app.pley.android.ui.tv.kit.tvRowColumnHero
 import app.pley.android.ui.tv.requests.TvItemRequestLine
 
@@ -99,7 +104,13 @@ internal fun TvHero(
     val genres = (page.genres + page.partOf.map { stringResource(R.string.tv_item_part_of, it.title) }).joinToString(" · ")
     // Who made it and who is in it: named by the Cast & Crew row when that is what follows, not twice.
     val credits = if (castFollows(page)) null else creditsLine(page)
-    val fit = heroFit(page, request, genres.isNotEmpty(), credits != null)
+    // The title as its logo when it has one: an episode's or a season's is its show's, where the show's name is.
+    val logo = rememberTitleLogo(
+        remember(page.item, page.origin) { TitleLogo.of(page.item, page.origin, show = page.context?.showTitle != null) },
+        LogoBox,
+        tvLogoFade(),
+    )
+    val fit = heroFit(page, request, genres.isNotEmpty(), credits != null, logo)
     Column(
         Modifier
             .fillMaxWidth()
@@ -111,7 +122,10 @@ internal fun TvHero(
             .padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = HeroTop, bottom = HeroBottom),
     ) {
         Box(Modifier.widthIn(max = HeroColumn).heightIn(min = TitleBox), contentAlignment = Alignment.BottomStart) {
-            BasicText(heroTitle(page), style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg), maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
+            val title = heroTitle(page)
+            TitleLogo(logo, title, LogoBox) {
+                BasicText(title, style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg), maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
+            }
         }
         contextLine(page)?.let {
             Spacer(Modifier.height(8.dp))
@@ -188,11 +202,11 @@ internal class HeroFit(val lines: Int, val credits: Boolean, val closer: Dp)
  * up first, by [CloserMost] at the most; then the summary gives up its
  * third line; then the credits go, before its second; one line stays.
  * Worked out from what the hero shows over and under the summary (the
- * title's lines and the summary's are measured), so the page is laid out
- * once.
+ * title's lines and the summary's are measured, and the title's height
+ * with its [logo] is [TitleLogoState.height]), so the page is laid out once.
  */
 @Composable
-private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean, credits: Boolean): HeroFit {
+private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean, credits: Boolean, logo: TitleLogoState): HeroFit {
     val follows = followsHeight(page) ?: return HeroFit(SUMMARY_LINES, credits, 0.dp)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -208,7 +222,8 @@ private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean,
         if (summary == null) 0 else measurer.measure(summary, PleyType.Tv.BodyLarge, maxLines = SUMMARY_LINES, constraints = Constraints(maxWidth = width)).lineCount
     }
     val resumed = page.primary.kind == PrimaryAction.Kind.Resume && page.primary.timeLeft.isNotEmpty()
-    val over = HeroTop + maxOf(TitleBox, TitleLine * titleLines) +
+    val titleHeight = logo.height(LogoBox, TitleLine * titleLines)
+    val over = HeroTop + maxOf(TitleBox, titleHeight) +
         (if (contextLine(page) != null) ContextRoom else 0.dp) + MetaRoom +
         (if (request?.request != null) RequestRoom else 0.dp) +
         (if (resumed) CaptionRoom else 0.dp) +
@@ -425,6 +440,9 @@ private val HeroTop = 40.dp
 
 /** The title's box at the least: a title of one line. */
 private val TitleBox = 44.dp
+
+/** The most a title logo takes (TitleLogos.size): the text column's width, and the home hero's title box's height. */
+private val LogoBox = DpSize(464.dp, 72.dp)
 
 /** A line of the title, of the summary, and of the captions (time left, genres, credits) with the gap over each. */
 private val TitleLine = 44.dp
