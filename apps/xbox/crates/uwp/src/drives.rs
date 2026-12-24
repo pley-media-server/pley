@@ -136,7 +136,11 @@ fn run(news: &Receiver<News>, told: impl Fn(Option<Drive>) -> bool) {
     let mut drive: Option<Drive> = None;
     loop {
         if pace.look(Instant::now()) {
-            drive = plugged_in(drive.as_ref().map(|d| &*d.root));
+            match plugged_in(drive.as_ref().map(|d| &*d.root)) {
+                Ok(found) => drive = found,
+                // No news of the drive: a video on it plays on, and the next look says more.
+                Err(e) => log::warn!("the drives can't be listed: {e}"),
+            }
             if !told(drive.clone()) {
                 return;
             }
@@ -210,17 +214,11 @@ fn letters_in_use() -> u32 {
 
 /// The drive at `now` while it can be read, whatever else is plugged in; else the first the app can
 /// read; else the first there is, as one it can't.
-fn plugged_in(now: Option<&Path>) -> Option<Drive> {
-    let roots = match drives() {
-        Ok(drives) => drives.into_iter().map(|(root, _)| root),
-        Err(e) => {
-            log::warn!("the drives can't be listed: {e}");
-            return None;
-        }
-    };
-    first(now, roots, |root| {
+fn plugged_in(now: Option<&Path>) -> Result<Option<Drive>> {
+    let roots = drives()?.into_iter().map(|(root, _)| root);
+    Ok(first(now, roots, |root| {
         AppFiles.list(root).inspect_err(|e| log::info!("a drive can't be read: {}", e.kind())).is_ok()
-    })
+    }))
 }
 
 fn first(now: Option<&Path>, roots: impl Iterator<Item = PathBuf>, readable: impl Fn(&Path) -> bool) -> Option<Drive> {
