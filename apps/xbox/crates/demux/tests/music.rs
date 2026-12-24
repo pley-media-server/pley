@@ -256,11 +256,109 @@ fn finding_a_place_in_a_long_ogg() {
     assert_eq!((samples[49].data.len(), samples[0].trim.0, samples[19_999].trim.1), (600, 312, 500));
 }
 
+/// Where the pages of an Ogg start.
+fn pages(data: &[u8]) -> Vec<usize> {
+    data.windows(5).enumerate().filter(|(_, w)| *w == b"OggS\0").map(|(at, _)| at).collect()
+}
+
+/// The same Ogg as the stream numbered `serial`.
+fn as_stream(mut data: Vec<u8>, serial: u32) -> Vec<u8> {
+    for at in pages(&data) {
+        data[at + 14..at + 18].copy_from_slice(&serial.to_le_bytes());
+    }
+    data
+}
+
+/// Songs joined to one file, or a radio's as they came, are streams one behind the other, each of
+/// which counts from 0.
+#[test]
+fn an_ogg_of_streams_behind_one_another() {
+    let ogg = |name: &str| if name == "made" { long_ogg(30) } else { read(name) };
+    for name in ["made", "song.opus", "song.ogg", "song.oga"] {
+        // With a number for each, as it should be, and with one for all.
+        for serials in [[7, 8, 9], [7, 7, 7]] {
+            let joined = serials.map(|serial| as_stream(ogg(name), serial)).concat();
+            let alone = all(&mut *file(ogg(name)));
+            let length = seconds(file(ogg(name)).info().duration.unwrap());
+            let mut demuxer = file(joined.clone());
+            let whole = all(&mut *demuxer);
+            assert_eq!(whole.len(), 3 * alone.len(), "{name}");
+            assert_eq!(demuxer.info().duration, None, "{name}: it isn't known how long all are");
+            assert!(!demuxer.changed(), "{name}: they are alike");
+            for (n, (got, expected)) in whole.iter().zip(alone.iter().cycle()).enumerate() {
+                let begins = length * (n / alone.len()) as f64;
+                assert!((seconds(got.pts) - begins - seconds(expected.pts)).abs() < 1e-6, "{name}: sample {n}");
+                assert_eq!((got.trim, got.duration), (expected.trim, expected.duration), "{name}: sample {n}");
+                assert_eq!(got.discontinuity, n > 0 && n % alone.len() == 0, "{name}: sample {n}");
+                assert!(got.data == expected.data, "{name}: sample {n}");
+            }
+            for to in [2.5, 0.5, 1.2, 2.9, 0.0].map(|songs| songs * length) {
+                let jump = |demuxer: &mut dyn Demuxer| {
+                    let landed = seconds(demuxer.seek(ticks(to)).unwrap());
+                    assert!(landed <= to && landed > to - 0.5, "{name}, to {to}: {landed}");
+                    let rest = all(demuxer);
+                    let expected = whole[whole.len() - rest.len()..].iter();
+                    assert!(
+                        rest.iter().map(|s| (s.pts, &s.data)).eq(expected.map(|s| (s.pts, &s.data))),
+                        "{name}, to {to}"
+                    );
+                };
+                jump(&mut *demuxer);
+                // Where the streams behind the first aren't known yet.
+                if serials[1] != 7 {
+                    jump(&mut *file(joined.clone()));
+                }
+            }
+        }
+    }
+    let joined = [long_ogg(20), as_stream(long_ogg(20), 8)].concat();
+    broken_among("ogg", &|| Arc::new(Server::with("ogg", joined.clone())));
+    // The first one may have no sound at all.
+    let (one, other) = (long_ogg(1), as_stream(long_ogg(20), 8));
+    assert!(all(&mut *file([&one[..pages(&one)[2]], &other].concat())) == all(&mut *file(long_ogg(20))));
+    // The last one says nothing of how long the others are.
+    assert_eq!(all(&mut *file([long_ogg(30), long_ogg(3)].concat())).len(), 33 * 50);
+}
+
+#[test]
+fn an_ogg_that_goes_on_as_something_else() {
+    // Where what the encoder put in front of the sound starts, and how many channels there are.
+    let (before, channels) = (28 + 10, 28 + 9);
+    let mut other = as_stream(long_ogg(3), 8);
+    other[before] = 0x40;
+    let mut demuxer = file([long_ogg(3), other].concat());
+    let (mut count, mut changed) = (0, Vec::new());
+    while let Some(sample) = demuxer.next().unwrap() {
+        if demuxer.changed() {
+            changed.push((count, track(&*demuxer).header[10], sample.trim.0));
+        }
+        count += 1;
+    }
+    assert_eq!((count, changed), (300, vec![(150, 0x40, 0x140)]));
+    // What can't be played on as it was isn't read either.
+    let mut mono = as_stream(long_ogg(400), 8);
+    mono[channels] = 1;
+    let mut speech = as_stream(long_ogg(400), 8);
+    speech[28..36].copy_from_slice(b"Speex   ");
+    for other in [mono, speech] {
+        let server = Arc::new(Server::with("a", [long_ogg(3), other].concat()));
+        let mut demuxer = open_with(&server, "a", Kind::File, Options::default()).unwrap();
+        let samples = all(&mut *demuxer);
+        assert_eq!((samples.len(), samples[149].trim.1), (150, 500));
+        assert_eq!(demuxer.next(), Ok(None));
+        let sent = *server.sent.lock().unwrap();
+        assert!(sent < 1 << 20, "{sent} bytes");
+        // Nor is it gone through for a jump.
+        assert!(seconds(demuxer.seek(ticks(1.0)).unwrap()) > 0.8);
+        assert!(*server.sent.lock().unwrap() - sent < 1 << 20);
+    }
+}
+
 /// Pages with numbers no recording comes to, among others and by themselves.
 #[test]
 fn an_ogg_with_numbers_out_of_bounds() {
     let plain = long_ogg(8);
-    let pages: Vec<usize> = plain.windows(5).enumerate().filter(|(_, w)| *w == b"OggS\0").map(|(at, _)| at).collect();
+    let pages = pages(&plain);
     let ends = [i64::MAX, 1 << 62, 0, 47_040];
     // Each of the first pages with sound, one in the middle, and the last.
     for (first, second, middle, last) in ends.iter().flat_map(|a| ends.map(|b| (*a, b, b, *a))) {
@@ -373,6 +471,10 @@ fn finding_a_place_in_a_long_flac() {
     let samples = all(&mut *file(long_flac(3000, false)));
     assert_eq!(samples.len(), 3000);
     assert!(samples.iter().enumerate().all(|(n, s)| s.data.len() as u64 - n as u64 % 77 * 100 < 6_009));
+    // Its places aren't needed: room for more than anyone has, all of it empty, is passed over.
+    let plain = long_flac(100, false);
+    let table = [&[3, 0x20, 0, 0][..], &vec![0xFF; 0x20_0000]].concat();
+    assert!(all(&mut *file([&plain[..42], &table, &plain[42..]].concat())) == samples[..100]);
 }
 
 fn tag(version: u8, frames: &[(&str, Vec<u8>)]) -> Vec<u8> {

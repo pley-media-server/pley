@@ -149,6 +149,9 @@ pub(crate) struct Flac {
     pub places: Vec<(u64, u64)>,
 }
 
+/// The largest table of places read; without one they are looked for.
+const MAX_PLACES: u64 = 1 << 20;
+
 /// Reads FLAC's metadata; `reader` is at the first frame then.
 pub(crate) fn flac(reader: &mut Reader) -> Result<Flac> {
     let damaged = || Error::Format("FLAC without its beginning".into());
@@ -169,9 +172,9 @@ pub(crate) fn flac(reader: &mut Reader) -> Result<Flac> {
                 let total = Some(total).filter(|total| *total > 0);
                 found = Some(Flac { header, block: largest, smallest, total, places: Vec::new() });
             }
-            (3, Some(flac)) => {
+            (3, Some(flac)) if size <= MAX_PLACES => {
                 reader.skip(4);
-                let table = reader.read(size, 1 << 20)?;
+                let table = reader.read(size, MAX_PLACES)?;
                 let places = table.as_chunks::<18>().0.iter().map(|place| {
                     let number = |at: usize| (0..8).fold(0u64, |n, i| n << 8 | u64::from(place[at + i]));
                     (number(0), number(8))

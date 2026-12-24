@@ -56,14 +56,21 @@ pub(crate) struct Stream {
     pub learned: bool,
     /// Its container marks its keyframes: it marked one.
     pub marked: bool,
-    /// Of sound: where it ends when its last samples hold more, and how much of the end of the
-    /// very next sample is padding, as containers say one or the other.
+    /// Of sound: where it begins, all before that being priming.
+    pub begin: Ticks,
+    /// Where it ends when its last samples hold more, and how much of the end of the very next
+    /// sample is padding, as containers say one or the other.
     pub end: Option<Ticks>,
     pub padding: Ticks,
     /// Where its next sample starts if nothing is missing, in samples of each channel: truer
     /// than a container's rounded times.
     next: Option<i64>,
     vorbis: Option<audio::Vorbis>,
+}
+
+/// What tells how long Vorbis' packets last.
+fn vorbis(track: &AudioTrack) -> Option<audio::Vorbis> {
+    if track.codec == AudioCodec::Vorbis { audio::Vorbis::new(&track.header) } else { None }
 }
 
 impl Stream {
@@ -149,7 +156,7 @@ impl Stream {
 
     pub fn audio(id: u32, track: AudioTrack) -> Stream {
         Stream {
-            vorbis: if track.codec == AudioCodec::Vorbis { audio::Vorbis::new(&track.header) } else { None },
+            vorbis: vorbis(&track),
             id,
             track: Track::Audio(track),
             making: Making::None,
@@ -160,6 +167,7 @@ impl Stream {
             preroll: 0,
             learned: false,
             marked: false,
+            begin: 0,
             end: None,
             padding: 0,
             next: None,
@@ -192,7 +200,7 @@ impl Stream {
         self.next = (holds > 0).then_some(from + holds);
         let past = self.end.map_or(0, |end| from + holds - audio::count(end, rate));
         let last = past.max(audio::count(padding, rate)).clamp(0, holds);
-        let first = (-from).clamp(0, holds - last);
+        let first = (audio::count(self.begin, rate) - from).clamp(0, holds - last);
         if last == holds && holds > 0 {
             return None;
         }
@@ -210,6 +218,7 @@ impl Stream {
 
     /// Sound turned out to be `track`.
     pub fn became(&mut self, track: AudioTrack) {
+        self.vorbis = vorbis(&track);
         self.track = Track::Audio(track);
     }
 
