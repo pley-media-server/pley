@@ -6,7 +6,7 @@
 //! the one it copies); `subtitle_index` only to burn pictures into HLS, and
 //! never when the TV draws them from the server's `.mks`.
 
-use pley_core::caps::{CapsDecision, best_file, range_of, video_of};
+use pley_core::caps::{CapsDecision, file_to_play, range_of, video_of};
 use pley_core::model::{
     ClientCaps, DeviceKind, DynamicRange, ItemDetail, MediaFile, MediaStream, PlaybackInfo, PlaybackMethod,
     PlaybackMode, PlaybackRequest, StreamKind,
@@ -53,7 +53,8 @@ pub fn subtitle_streams(file: Option<&MediaFile>) -> Vec<&MediaStream> {
     file.map(|f| f.streams_of(StreamKind::Subtitle).collect()).unwrap_or_default()
 }
 
-/// The file to play: the one asked for, else the one that plays best here, else the first.
+/// The file to play: the one asked for, else the profile's preferred cut in the copy that plays
+/// best here ([`file_to_play`]), else the first.
 pub fn choose_file<'a>(
     item: &'a ItemDetail,
     requested: Option<i64>,
@@ -62,7 +63,7 @@ pub fn choose_file<'a>(
     if let Some(asked) = requested.and_then(|id| item.file(id)) {
         return Some(asked);
     }
-    caps.and_then(|c| best_file(item, c)).or(item.files.first())
+    file_to_play(item, caps)
 }
 
 /// Where to start: as asked, else from the start when asked, else the resume point, watched or
@@ -374,6 +375,21 @@ mod tests {
         assert!(!refused.plays_audio("ac3"));
         assert_eq!(without_audio(Some(&caps), &[]), Some(caps));
         assert_eq!(without_audio(None, &words(&["ac3"])), None);
+    }
+
+    #[test]
+    fn a_version_asked_for_plays_before_the_profiles_pick() {
+        let file = |id| MediaFile { id, ..MediaFile::default() };
+        let item = ItemDetail {
+            files: vec![file(1), file(2), file(3)],
+            default_file_id: Some(1),
+            picked_file_id: Some(2),
+            ..ItemDetail::default()
+        };
+        let chosen = |asked| choose_file(&item, asked, None).map(|f| f.id);
+        assert_eq!(chosen(Some(3)), Some(3));
+        assert_eq!(chosen(None), Some(2), "without a version asked for, the profile's pick");
+        assert_eq!(chosen(Some(9)), Some(2), "a version that isn't the item's is no ask");
     }
 
     #[test]

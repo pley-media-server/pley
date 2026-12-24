@@ -288,7 +288,12 @@ export interface ItemDetail extends ItemSummary {
   content_rating_country?: string;
   tmdb_id: number | null;
   imdb_id: string | null;
+  /** Its versions, the movie's default first, then the tallest first. */
   files: MediaFile[];
+  /** The version an administrator made the movie's default (always `files[0]`); absent without one (Automatic). */
+  default_file_id?: Id;
+  /** The version this user last picked, which their item page starts with; absent without one. */
+  picked_file_id?: Id;
   /** Fields edited by hand; metadata refreshes keep them. "match" after Fix Match. */
   locked_fields?: string[];
   /** Fields the item's NFO file sets, named as `locked_fields` are, and "rating". Absent from servers before it. */

@@ -476,7 +476,16 @@ pub struct ItemDetail {
     pub content_rating_country: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
+    /// Its versions, a movie's default first ([`files_for_item`]).
     pub files: Vec<MediaFileDto>,
+    /// The version an administrator made the movie's default, first of
+    /// `files` ([`crate::versions`]); left out without one (Automatic).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_file_id: Option<i64>,
+    /// The version the user last picked, which their item page starts with;
+    /// left out without one, or when it is the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picked_file_id: Option<i64>,
     /// Intro and credits of the files (Skip Intro / Skip Credits).
     pub markers: Vec<crate::markers::Marker>,
     /// Fields edited by hand (kept on refresh), see [`crate::overrides`].
@@ -1174,13 +1183,20 @@ pub async fn media_filters(db: &Db, user_id: i64, library_id: i64, kind: &str) -
     Ok(MediaFilters { resolutions: offered(&resolutions, &RESOLUTIONS), dynamic_ranges: range_choices(&ranges) })
 }
 
+/// The item's files: a movie's default version first
+/// ([`crate::versions`]), then the tallest first, then in the order they
+/// were scanned.
 pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let mut files: Vec<FileRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{FILE_SELECT} WHERE item_id = ? ORDER BY COALESCE(height, 0) DESC, id"
     )))
     .bind(item_id)
     .fetch_all(&db.read)
-    .await
+    .await?;
+    if files.len() > 1 {
+        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref(), true);
+    }
+    Ok(files)
 }
 
 /// The files of each of `ids`, in [`files_for_item`]'s order. The caller
@@ -1198,6 +1214,12 @@ pub async fn files_for_items(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, 
         }
         for file in query.fetch_all(&db.read).await? {
             out.entry(file.item_id).or_default().push(file);
+        }
+    }
+    let several: Vec<i64> = out.iter().filter(|(_, files)| files.len() > 1).map(|(id, _)| *id).collect();
+    for (item_id, default) in crate::versions::default_choices(db, &several).await? {
+        if let Some(files) = out.get_mut(&item_id) {
+            crate::versions::put_first(files, Some(&default), true);
         }
     }
     Ok(out)
@@ -1231,6 +1253,10 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
     .fetch_one(&db.read)
     .await?;
     let files = files_for_item(db, row.id).await?;
+    let default_file_id = match files.len() > 1 {
+        true => crate::versions::default_choice(db, row.id).await?.and_then(|d| d.find(&files, true)),
+        false => None,
+    };
     let markers = crate::markers::for_item(db, row.id).await?;
     // Seasons have the cast and crew of their show.
     let credits_of = if row.kind == "season" { row.parent_id.unwrap_or(row.id) } else { row.id };
@@ -1258,6 +1284,8 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        default_file_id,
+        picked_file_id: None,
         live_recording: false,
         book,
     })

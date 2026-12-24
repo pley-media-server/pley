@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- A movie plays the version that plays best on Kodi, of the cut you picked
+  last in another app, else of its default version.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added

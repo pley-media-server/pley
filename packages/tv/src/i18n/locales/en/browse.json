@@ -269,6 +269,7 @@
     "details": "Details",
     "versions": "Versions",
     "version": "Version",
+    "defaultVersion": "Default",
     "facts": {
       "createdBy": "Created by",
       "director_one": "Director",
