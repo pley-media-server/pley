@@ -12,6 +12,7 @@ import { useDocumentTitle, useOnChange } from "@/lib/hooks";
 import { AirPlayPairings } from "./AirPlayPairings";
 import { CastDevices } from "./CastDevices";
 import { ProxyAddresses } from "./ProxyAddresses";
+import { TailscaleNetwork } from "./TailscaleNetwork";
 
 type Mode = "local" | "networks" | "all";
 
@@ -612,6 +613,8 @@ export function NetworkSettings() {
       <AirPlayPairings />
 
       <ProxyAddresses />
+
+      <TailscaleNetwork />
 
       <Card className="space-y-3">
         <div>

@@ -170,6 +170,44 @@ containers and SSH sessions never show it; `--no-tray` turns it off.
 - **From outside your network**, put Pley behind a reverse proxy with TLS
   (Caddy, nginx, Traefik). Docker publishes ports around host firewalls:
   with a proxy on the same computer, publish Pley on `127.0.0.1` only.
+  Or reach it over [Tailscale](#tailscale), with no port opened.
+
+## Tailscale
+
+With [Tailscale](https://tailscale.com) on the computer Pley runs on, the
+devices on your tailnet reach Pley wherever they are, with no port opened
+and no reverse proxy.
+
+1. Install Tailscale on that computer and sign it in. Pley needs nothing
+   more: it asks the computer's Tailscale (`tailscaled`) for its tailnet
+   name and addresses, and only reads.
+2. For HTTPS, turn on MagicDNS and HTTPS certificates in Tailscale's admin
+   console, then run `tailscale serve --bg 7539`. Tailscale serves Pley at
+   `https://<computer>.<tailnet>.ts.net` with a certificate and passes the
+   requests on to Pley. Without it, the apps use the computer's tailnet
+   address on port 7539, over plain HTTP inside Tailscale's encrypted
+   connection, while Pley listens there (it does on `0.0.0.0`).
+3. **Settings → Network → Tailscale** shows what Pley found and the
+   addresses it tells the apps. An address it can't see for itself goes in
+   **Tailnet address**; turning **Tell apps the tailnet addresses**
+   off tells them none.
+
+The apps learn the server's addresses, on the home network and the tailnet,
+once signed in. When the address an app saved stops answering, it tries the
+others, and moves to the first where the server proves it is the same one,
+still signed in. So an app signed in at home keeps working away from it, on
+a device with Tailscale on. To sign in away from home, type the server's
+tailnet name (`nas.tail1234.ts.net`): the apps try HTTPS, then port 7539.
+
+Samsung, LG and Roku TVs have no Tailscale app: they reach a tailnet
+address only through a [subnet router](https://tailscale.com/kb/1019/subnets)
+on their network. On a Mac, Tailscale's app doesn't let other programs ask
+it as `tailscaled` does: Pley goes by the computer's tailnet addresses
+instead, and finds no Serve address, which goes in **Tailnet
+address**. In Docker, add `compose.tailscale.yaml`
+([Pley in Docker](docker/README.md#tailscale)); elsewhere,
+`--tailscale-socket` (`PLEY_TAILSCALE_SOCKET`, `tailscale_socket` in
+`pley.toml`) says where `tailscaled` is when it isn't in its usual place.
 
 ## Apps and reverse proxies
 

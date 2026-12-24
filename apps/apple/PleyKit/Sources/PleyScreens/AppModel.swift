@@ -249,6 +249,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// Pley from before languages, whose Language row picks on this device.
     @Published private var languageRouteMissing = false
     private var started = false
+    /// The session tells the app when the server moves to another of its addresses (`followMoves`).
+    private var followingMoves = false
     /// Wakes the reconnect loop when the network changes.
     private var paths: NWPathMonitor?
     /// The network changed since the last try.
@@ -454,6 +456,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         // A wake for the downloads opens the session too: it finishes first.
         await wake?.value
         listen()
+        await followMoves()
         guard let last = await servers.lastUsed() else {
             root = .servers
             return
@@ -525,6 +528,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
 
     /// Opens `entry`: Home when the app is signed in to it, its sign-in otherwise.
     public func open(_ entry: ServerEntry) async throws {
+        await followMoves()
         let state = try await session.open(origin: entry.origin, id: entry.id)
         notice = nil
         let before = server?.origin
@@ -1531,27 +1535,19 @@ public final class AppModel: ObservableObject, SnapshotCache {
     @discardableResult
     public func reconnect() async -> Bool {
         guard offline, user != nil else { return !offline }
-        let session = session
-        let outcome = await withTaskGroup(of: (any Error)??.self) { group in
-            group.addTask {
-                do {
-                    try await session.reconnected()
-                    return .some(nil)
-                } catch {
-                    return .some(error)
-                }
-            }
-            group.addTask {
-                try? await Task.sleep(for: Self.reconnectWait)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        var outcome = await reconnectOnce()
+        // Not answering at its address, the server may answer at another of its own.
+        var moved = false
+        if Self.unanswered(outcome), offline, user != nil {
+            await followMoves()
+            moved = await session.moveToAnotherAddress()
+            if moved { outcome = await reconnectOnce() }
         }
         guard case .some(.none) = outcome, offline, let user else { return false }
         stopReconnecting()
         offline = false
+        // The event stream opens again at the new address.
+        if moved { stopEvents() }
         serverMetadata = await session.metadata
         if let api = await session.api, let fresh = try? await api.me() { self.user = fresh }
         let info = await session.serverInfo
@@ -1571,6 +1567,75 @@ public final class AppModel: ObservableObject, SnapshotCache {
         sessionsVersion += 1
         note(ServerChange(home: true, libraries: true, watchlist: true, everything: true))
         return true
+    }
+
+    /// One try of the server, `reconnectWait` at most: `nil` when no
+    /// answer came in time, else the try's error, if any.
+    private func reconnectOnce() async -> (any Error)?? {
+        let session = session
+        return await withTaskGroup(of: (any Error)??.self) { group in
+            group.addTask {
+                do {
+                    try await session.reconnected()
+                    return .some(nil)
+                } catch {
+                    return .some(error)
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(for: Self.reconnectWait)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+
+    /// Whether a try of the server got no answer, in time or at all: an
+    /// answer, even an error, says the server is at its address.
+    private nonisolated static func unanswered(_ outcome: (any Error)??) -> Bool {
+        switch outcome {
+        case .none: true
+        case .some(.none): false
+        case .some(.some(let error)): (error as? PleyError)?.noAnswer ?? false
+        }
+    }
+
+    /// The session tells the app when the server moves to another of its
+    /// addresses, before anything uses the new one (`serverMoved`).
+    private func followMoves() async {
+        guard !followingMoves else { return }
+        followingMoves = true
+        await session.whenMoved { [weak self] old, new in await self?.serverMoved(from: old, to: new) }
+    }
+
+    /// The server moved to another of its addresses (docs/API.md, "The
+    /// server's other addresses"): what the app keeps by the server's
+    /// address follows it. This device's settings for it, its saved
+    /// screens, downloads, waiting reports, subtitle offsets and
+    /// Automatic's ceiling. `new` is never on another saved server's host
+    /// (`Servers.moveOrder`), so nothing kept for another saved server gives way.
+    private func serverMoved(from old: String, to new: String) async {
+        let household = settings.household(origin: old).map(\.id)
+        let profiles = Set(household + [settings.lastProfile(origin: old)].compactMap { $0 })
+        settings.moveServer(from: old, to: new)
+        await snapshots?.move(from: old, to: new)
+        downloads.moveServer(from: old, to: new)
+        playerSetup.subtitleOffsets.moveServer(from: old, to: new)
+        let ceiling = playerSetup.ceilings(old)
+        if let held = ceiling.read() {
+            playerSetup.ceilings(new).write(kbps: held.kbps, atMs: held.atMs)
+            ceiling.forget()
+        }
+        for profileId in profiles {
+            LateReports.move(from: old, to: new, profileId: profileId, directory: playerSetup.lateReports)
+            late[LateReports.key(origin: old, profileId: profileId)] = nil
+        }
+        if let server, server.origin == old {
+            self.server = ServerEntry(origin: new, name: server.name, id: server.id, saved: server.saved,
+                                      found: server.found)
+        }
     }
 
     /// No longer taken for out of reach: the server or the sign-in changed,

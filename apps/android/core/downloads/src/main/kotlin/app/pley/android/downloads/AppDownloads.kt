@@ -35,9 +35,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -77,10 +79,20 @@ class AppDownloads internal constructor(
     private val playsHere: suspend (ItemDetail, MediaFile) -> Boolean = { _, _ -> true },
     /** What Settings → Downloads → Quality asks for: `null` for the original. */
     private val target: suspend () -> DownloadTarget? = { null },
+    /** The addresses servers moved from, and where to (ServersRepository.moved): their downloads follow. */
+    moved: Flow<Map<String, String>> = emptyFlow(),
 ) : Downloads {
     init {
         // Small, and read once: made off the main thread by the app's warm-up.
         store.load()
+        scope.launch(io) {
+            moved.collect { moves ->
+                for ((from, to) in moves) {
+                    store.moveServer(from, to)
+                    reports.moveServer(from, to)
+                }
+            }
+        }
     }
 
     private val runner = DownloadRunner(store, sources, gate, ::mobileAllowed, io, clock, profile = ::current)
@@ -478,6 +490,7 @@ class AppDownloads internal constructor(
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
                 playsHere = playsHere,
                 target = target,
+                moved = data.servers.moved,
             )
         }
 

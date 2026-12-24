@@ -128,11 +128,11 @@ impl Proofs {
         proofs
     }
 
-    fn key(&self, server: &Url) -> Option<Key> {
+    pub(crate) fn key(&self, server: &Url) -> Option<Key> {
         self.kept.lock().unwrap().keys.get(&address(server)).cloned()
     }
 
-    fn keep(&self, server: &Url, key: Key) {
+    pub(crate) fn keep(&self, server: &Url, key: Key) {
         let mut kept = self.kept.lock().unwrap();
         kept.keys.insert(address(server), key);
         self.save(&kept.keys);
@@ -180,6 +180,17 @@ impl Proofs {
             && kept.keys.keys().any(|other| {
                 Url::parse(other).is_ok_and(|other| other.host_str().is_some() && other.host_str() == server.host_str())
             })
+    }
+
+    /// Whether the window holds another server's key for an address on
+    /// `server`'s host, whose session would go to `server` too.
+    pub(crate) fn host_keyed_by_another(&self, server: &Url, key: &Key) -> bool {
+        let kept = self.kept.lock().unwrap();
+        kept.keys.iter().any(|(other, held)| {
+            held.server_id != key.server_id
+                && Url::parse(other)
+                    .is_ok_and(|other| other.host_str().is_some() && other.host_str() == server.host_str())
+        })
     }
 
     fn proved_lately(&self, server: &Url) -> bool {
@@ -256,7 +267,17 @@ struct Answer {
 /// `/api/server` of `server`, asked to prove it holds `key` when there is
 /// one, as JSON: what the app checks a server with before it opens it.
 pub async fn ask(server: &Url, proofs: &Proofs) -> Result<serde_json::Value, Refused> {
-    let key = proofs.key(server);
+    ask_with(server, proofs.key(server), proofs, ANSWER_TIMEOUT).await
+}
+
+/// [`ask`] with `key`, which may be another address's of the same server
+/// (the key is the sign-in's, not the address's), waiting `wait` at most.
+pub async fn ask_with(
+    server: &Url,
+    key: Option<Key>,
+    proofs: &Proofs,
+    wait: Duration,
+) -> Result<serde_json::Value, Refused> {
     let mut endpoint = server.join("/api/server").map_err(|e| Refused::Unreachable(e.to_string().into()))?;
     let challenge = match &key {
         Some(key) => {
@@ -266,9 +287,9 @@ pub async fn ask(server: &Url, proofs: &Proofs) -> Result<serde_json::Value, Ref
         }
         None => None,
     };
-    let response = client().get(endpoint).send().await.map_err(|err| {
+    let response = client().get(endpoint).timeout(wait).send().await.map_err(|err| {
         let why = if err.is_timeout() {
-            Said::NoAnswerWithin { seconds: ANSWER_TIMEOUT.as_secs() }
+            Said::NoAnswerWithin { seconds: wait.as_secs() }
         } else if err.is_connect() {
             Said::NothingAnswers
         } else {
@@ -410,6 +431,11 @@ pub(crate) mod tests {
 
     const ID: &str = "0123456789abcdef0123456789abcdef01234567";
     const CHALLENGE: &str = "AAECAwQFBgcICQoLDA0ODw";
+
+    /// The proof of `challenge` at `address` under [`key`], as the server writes it.
+    pub fn proof_for(address: &str, challenge: &str) -> String {
+        b64().encode(proof(&[1u8; 32], ID, address, challenge).as_ref())
+    }
 
     pub fn key() -> Key {
         let bytes = [1u8; 32];

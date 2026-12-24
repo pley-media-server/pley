@@ -21,10 +21,10 @@
 // Home whose movie's audio and subtitles are picked on its page, Settings
 // (a theme and an accent picked in Appearance, the walk going on in them;
 // its Language chosen for the account, Home asked for again in it), the
-// server gone and Try again, then signing out and in again on a server
-// too old for QR codes, requests, two-step sign-in and collections'
-// categories (a library's collections a grid there), whose Live TV has
-// recordings and no channels. Then it starts
+// server gone and Try again (its other address tried too), then signing
+// out and in again on a server too old for QR codes, requests, two-step
+// sign-in and collections' categories (a library's collections a grid
+// there), whose Live TV has recordings and no channels. Then it starts
 // the app again, signed in,
 // and times how soon Home is asked for. Fails on a BrightScript error or
 // on anything the fake server found wrong; saves what the screen showed
@@ -1594,6 +1594,11 @@ async function walk() {
   await press("select");
   await sleep(3000);
   shoot("unreachable");
+  // Try again while it's still down: the server's other address is tried,
+  // nothing answers there either, and the screen says so again.
+  await press("select");
+  await sleep(3000);
+  shoot("unreachable-again");
   fixture.down = false;
   since = mark();
   await press("select"); // Try again
@@ -1736,6 +1741,7 @@ const checks = [
   ["refreshed its token", fixture.refreshes > 0],
   // The fake server says so when a token goes before a proof.
   ["had the server prove itself before its token went", fixture.proofs > 0],
+  ["asked the server for its other addresses", fixture.addressesAsked > 0],
   ["loaded Home", asked(/^GET \/api\/hubs\/home$/)],
   ["asked to play with its capabilities", asked(/^POST \/api\/playback$/)],
   ["drew the PGS subtitles picked itself: nothing burned in, their list asked for where the playback starts", fixture.playbacks.some((p) => p.item === 103 && p.subtitle_index === null && p.keyed && p.draws_pgs) && fixture.picturesAsked.some((p) => p.session === "s2" && p.index === 4)],

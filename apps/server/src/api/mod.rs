@@ -47,6 +47,7 @@ pub fn router(state: AppState) -> Router {
         .route("/health", get(|| async { axum::Json(serde_json::json!({ "status": "ok" })) }))
         .route("/server", get(auth::server_status))
         .route("/server/proof-key", get(auth::server_proof_key))
+        .route("/server/addresses", get(auth::server_addresses))
         .route("/setup", post(auth::setup))
         .route("/auth/login", post(auth::login))
         .route("/auth/logout", post(auth::logout))
@@ -272,6 +273,7 @@ pub fn router(state: AppState) -> Router {
         .route("/network", get(admin::get_network).put(admin::put_network))
         .route("/network/airplay", get(admin::airplay_pairings))
         .route("/network/airplay/{id}", delete(admin::unpair_airplay))
+        .route("/network/tailscale", get(admin::tailscale_status))
         .route("/fs", post(admin::browse_fs))
         .fallback(|| async { AppError::not_found("no such endpoint") })
         .layer(SetResponseHeaderLayer::if_not_present(header::CACHE_CONTROL, HeaderValue::from_static("no-store")));

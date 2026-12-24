@@ -10,6 +10,11 @@ No token goes to the server's address before the server there proves it is
 the one signed in to (docs/API.md, "Telling servers apart"): an address can
 lead to another device later, on another network or after the router hands
 it out again.
+
+The service keeps the server's other addresses with the sign-in (learn), and
+when the saved address stops answering, moves the sign-in to the first of
+them where the server proves itself (docs/API.md, "The server's other
+addresses").
 """
 
 from __future__ import annotations
@@ -24,7 +29,8 @@ import re
 import threading
 import time
 
-from .api import ApiError, Client
+from . import addresses
+from .api import TIMEOUT, ApiError, Client
 
 CLIENT_ID = "https://pley-media-server.github.io/pley/oauth/kodi.json"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
@@ -48,6 +54,13 @@ PROOF_ID = re.compile(r"[1-9][0-9]{0,18}")
 PROOF_KEY = re.compile(r"[A-Za-z0-9_-]*")
 KEY_BYTES = 32
 CHALLENGE_BYTES = 16
+# Each of the server's other addresses gets this long to prove itself when
+# the saved one stops answering; one search that found none isn't made
+# again this soon on the same network, as every request waiting on the
+# sign-in would make it in turn.
+MOVE_TIMEOUT = 3
+SEARCH_AGAIN = 10
+ADDRESSES = "/api/server/addresses"
 
 # Counts the times Kodi may have changed networks: a proof counts on the
 # network it was made on.
@@ -65,6 +78,14 @@ class NotYourServer(ApiError):
 
     def __init__(self):
         super().__init__(0, "another_device", "another device answers there")
+
+
+class Unanswered(ApiError):
+    """Nothing answers at the address: no connection, or none in time. Any
+    answer, even an error, is the address answering."""
+
+    def __init__(self, message: str):
+        super().__init__(0, "unreachable", message)
 
 
 def network_may_have_changed() -> None:
@@ -117,15 +138,20 @@ def proof(key: bytes, server_id: str, address: str, challenge: str) -> str:
     return b64url(hmac.new(key, text.encode("utf-8"), hashlib.sha256).digest())
 
 
-def prove(server: str, keys: dict, user_agent: str, random=os.urandom) -> None:
+def prove(server: str, keys: dict, user_agent: str, random=os.urandom, timeout: float = PROOF_TIMEOUT) -> None:
     """Asks the server at `server` (its issuer, as kept) to prove it holds
     `keys`' key, for that address. Raises NotYourServer when what answers
-    can't, ApiError (status 0) when nothing answers or the server, or a
-    proxy before it, fails for now. http.client follows no redirect: a proof
-    counts only from the address itself."""
+    can't, Unanswered when nothing answers, ApiError (status 0) when the
+    server, or a proxy before it, fails for now. http.client follows no
+    redirect: a proof counts only from the address itself."""
     challenge = b64url(random(CHALLENGE_BYTES))
     query = {"challenge": challenge, "proof_id": keys["proof_id"]}
-    response = Client(server, user_agent, timeout=PROOF_TIMEOUT).request("GET", "/api/server", query=query)
+    try:
+        response = Client(server, user_agent, timeout=timeout).request("GET", "/api/server", query=query)
+    except ApiError as e:
+        if e.code == "unreachable":
+            raise Unanswered(e.message)
+        raise
     if response.status >= 500:
         raise ApiError(0, "unreachable", "the server couldn't answer (%d)" % response.status)
     try:
@@ -152,10 +178,10 @@ def proves(record: dict, user_agent: str, random=os.urandom) -> bool:
     return True
 
 
-def metadata(server: str, user_agent: str) -> dict:
+def metadata(server: str, user_agent: str, timeout: float = TIMEOUT) -> dict:
     """The server's OAuth metadata (RFC 8414), checked to be its own: the
     issuer is the address asked (§3.3), and the endpoints are on it."""
-    meta = Client(server, user_agent).get("/.well-known/oauth-authorization-server")
+    meta = Client(server, user_agent, timeout=timeout).get("/.well-known/oauth-authorization-server")
     if not isinstance(meta, dict):
         raise ApiError(0, "issuer", "{} isn't a Pley server".format(server))
     if meta.get("issuer") != server:
@@ -291,18 +317,23 @@ class Store:
 class Tokens:
     """The service's hold on the sign-in: a current access token, refreshed
     one at a time, going only to a server that proved itself. A file the
-    plugin wrote since is read again."""
+    plugin wrote since is read again. `moved(old, new, server_id)`: the
+    sign-in moved to another of the server's addresses (_move)."""
 
-    def __init__(self, store: Store, user_agent: str, clock=time.time, random=os.urandom):
+    def __init__(self, store: Store, user_agent: str, clock=time.time, random=os.urandom, moved=None):
         self.store = store
         self.user_agent = user_agent
         self.clock = clock
         self.random = random
+        self.moved = moved
         self.lock = threading.Lock()
         self.data = None
         self.stamp = None
         # When, and on which network, the server last proved itself.
         self.proved_at = None
+        # The last search of the other addresses that found none: the
+        # address that stopped answering, when, and on which network.
+        self.searched = None
 
     def current(self) -> dict | None:
         stamp = self.store.stamp()
@@ -329,8 +360,97 @@ class Tokens:
         if self._recently_proved():
             return
         network = _network
-        prove(data["server"], keys, self.user_agent, self.random)
+        try:
+            prove(data["server"], keys, self.user_agent, self.random)
+        except Unanswered:
+            if not self._move(data, keys):
+                raise
         self.proved_at = (self.clock(), network)
+
+    def _move(self, data: dict, keys: dict) -> bool:
+        """The sign-in's address doesn't answer: the server's other
+        addresses are tried in turn (addresses.try_order; plain http only at
+        home or on the tailnet, addresses.may_move), and the first
+        where the server proves itself takes the saved one's place, with the
+        endpoints its metadata gives there, checked as at sign-in. The
+        tokens stay as they are, and the address left joins the others. An
+        address that can't prove itself gets nothing more. Whether it moved;
+        `data` is the moved sign-in then. With the lock held."""
+        failed = data["server"]
+        network = _network
+        if self.searched is not None:
+            address, at, on = self.searched
+            if address == failed and on == network and 0 <= self.clock() - at < SEARCH_AGAIN:
+                return False
+        kept = [a for a in data.get("addresses") or [] if isinstance(a, str)]
+        for address in addresses.try_order(failed, kept):
+            if not addresses.may_move(address):
+                # Plain http beyond home or the tailnet: not even the
+                # challenge goes there.
+                continue
+            try:
+                prove(address, keys, self.user_agent, self.random, timeout=MOVE_TIMEOUT)
+                meta = metadata(address, self.user_agent, timeout=MOVE_TIMEOUT)
+            except ApiError:
+                continue
+            on_disk = self.store.load()
+            if not on_disk or on_disk.get("refresh_token") != data["refresh_token"]:
+                # Signed out, or in again, meanwhile: that sign-in stays as
+                # the plugin left it.
+                return False
+            moved = dict(
+                data,
+                server=address,
+                token_endpoint=meta["token_endpoint"],
+                revocation_endpoint=meta["revocation_endpoint"],
+                addresses=([failed] + [a for a in kept if a not in (address, failed)])[: addresses.MOST],
+            )
+            moved["server_id"] = moved.get("server_id") or keys["server_id"]
+            self.store.save(moved)
+            # In place: the caller goes on with the sign-in it holds.
+            data.clear()
+            data.update(moved)
+            self.data, self.stamp = data, self.store.stamp()
+            self.searched = None
+            if self.moved is not None:
+                self.moved(failed, address, keys["server_id"])
+            return True
+        self.searched = (failed, self.clock(), network)
+        return False
+
+    def learn(self) -> None:
+        """The server's other addresses (GET /api/server/addresses), kept
+        with the sign-in for when its address stops answering (_move): asked
+        each time the service reaches the server. A server from before them
+        answers 404, and none are kept; any other refusal keeps those kept."""
+        who = self.identity()
+        try:
+            server, token = self.session()
+            response = Client(server, self.user_agent, token, timeout=MOVE_TIMEOUT).request("GET", ADDRESSES)
+        except (ApiError, SignedOut):
+            return
+        if response.status == 404:
+            kept = []
+        elif response.status == 200:
+            try:
+                kept = addresses.keep(server, response.json())
+            except ValueError:
+                kept = []
+        else:
+            return
+        with self.lock:
+            data = self.current()
+            if not data or not who or (who[0], who[2]) != (server, data.get("sign_in")) or data["server"] != server:
+                # Another sign-in, or a move, while it was asked.
+                return
+            if (data.get("addresses") or []) == kept:
+                return
+            on_disk = self.store.load()
+            if not on_disk or on_disk.get("refresh_token") != data["refresh_token"]:
+                return
+            renewed = dict(data, addresses=kept)
+            self.store.save(renewed)
+            self.data, self.stamp = renewed, self.store.stamp()
 
     def _recently_proved(self) -> bool:
         if self.proved_at is None:

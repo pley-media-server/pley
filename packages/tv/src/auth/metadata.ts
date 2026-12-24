@@ -52,12 +52,12 @@ export function signsInWithCodes(m: ServerMetadata): boolean {
   return !!m.deviceAuthorizationEndpoint && (m.grantTypesSupported ?? []).indexOf(DEVICE_CODE_GRANT) >= 0;
 }
 
-export async function fetchMetadata(http: Transport, server: string): Promise<ServerMetadata> {
+export async function fetchMetadata(http: Transport, server: string, timeoutMs = 8000): Promise<ServerMetadata> {
   const home = origin(server);
   if (!home) throw new AuthError(t("onboarding.errors.notAnAddress"));
   let res;
   try {
-    res = await http({ method: "GET", url: home + METADATA_PATH, headers: { Accept: "application/json" }, timeoutMs: 8000 });
+    res = await http({ method: "GET", url: home + METADATA_PATH, headers: { Accept: "application/json" }, timeoutMs });
   } catch (e) {
     if (e instanceof NetworkError) throw new UnreachableError();
     throw e;

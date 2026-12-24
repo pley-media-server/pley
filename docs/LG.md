@@ -809,6 +809,25 @@ them), the next episode, and Find subtitles.
   and sends it nothing, and signing out then forgets the sign-in on the TV
   only (the server's Account → Apps ends it there). A sign-in from a server
   without proofs is checked from its next refresh, when it gets its key.
+- **The server's other addresses.** After signing in, and at each start
+  once the server answers, the app asks the server for its other
+  addresses, on the home network and on its Tailscale network, and keeps
+  them with the saved server ([API.md](API.md#the-servers-other-addresses)).
+  When nothing answers at the saved address (the connection fails or times
+  out), at a start, while the server is out of reach, when the app shows
+  again and when the server is chosen on Choose your server, the app tries
+  them in turn, 3 s each, those on another network than the saved one
+  first, but never one where sign-in would refuse plain http, nor one on
+  the host of another server the TV keeps or holds a sign-in for. It sends
+  each nothing but a proof's challenge: the first where the server proves
+  it is the one signed in to becomes the saved address, and the sign-in
+  (its endpoints read again there), the household, library views,
+  searches, themes, saved answers and the rest kept for the server move
+  with it; the address it left is kept among the others. A name under
+  `ts.net` typed without a scheme or port is tried as `https://` first,
+  then as `http://` on port 7539. webOS has no Tailscale app, so the TV
+  reaches a tailnet address only when its network routes there, through a
+  router that runs Tailscale for one.
 - **Signing in** uses a code (OAuth's device grant) with the client
   `https://pley-media-server.github.io/pley/oauth/webos.json`, built into
   the server, asking for `library`, `play`, `playlists` and `profiles`,

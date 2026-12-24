@@ -4,12 +4,15 @@ package app.pley.android.data
 
 import app.pley.android.auth.AuthEvent
 import app.pley.android.auth.AuthGraph
+import app.pley.android.common.Addresses
 import app.pley.android.common.DateTimeFormats
 import app.pley.android.model.Me
 import app.pley.android.model.PleyJson
 import app.pley.android.model.format.DateStyle
 import app.pley.android.model.format.TimeStyle
+import app.pley.android.network.OfflineException
 import app.pley.android.network.PleyApi
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -180,7 +183,9 @@ internal class SessionManager(
     /**
      * The server's language, for the profiles that haven't chosen their
      * own, and its default Date format and Time format, for the devices
-     * that haven't picked theirs (GET /api/server).
+     * that haven't picked theirs (GET /api/server); then its other
+     * addresses. A server that doesn't answer is looked for at those
+     * ([unanswered]).
      */
     private suspend fun fetchServer(active: String) {
         try {
@@ -192,8 +197,55 @@ internal class SessionManager(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OfflineException) {
+            if (!e.blocked) unanswered()
+            return
         } catch (_: Exception) {
             // Unknown until the next time: the language shown stays, and the formats kept from this server.
+            return
+        }
+        fetchAddresses(active)
+    }
+
+    /**
+     * The server's other addresses (GET /api/server/addresses), kept with
+     * it as Addresses.keep says: none from a server before them. Those kept
+     * stay when it doesn't answer.
+     */
+    private suspend fun fetchAddresses(active: String) {
+        val answer = try {
+            meApi(active).serverAddresses()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        if (origin == active) servers.setAddresses(active, Addresses.keep(active, answer))
+    }
+
+    /** A look for the server at its other addresses is under way. */
+    private val reaching = AtomicBoolean(false)
+
+    /**
+     * A request to the server in use got no answer: the server is looked
+     * for at its other addresses (ServersRepository.reach), in the
+     * background, one look at a time. Found at another, it is in use there,
+     * and the session follows it.
+     */
+    fun unanswered() {
+        val active = origin ?: return
+        if (state.value !is SessionState.SignedIn) return
+        if (!reaching.compareAndSet(false, true)) return
+        app.launch {
+            try {
+                servers.reach(active)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Not found this time: the next request without an answer looks again.
+            } finally {
+                reaching.set(false)
+            }
         }
     }
 

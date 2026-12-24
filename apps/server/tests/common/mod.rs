@@ -164,12 +164,23 @@ impl TestApp {
 
     /// A GET without a token from `peer` (the other end of the connection),
     /// with `extra` headers (a Host, a proxy's X-Forwarded-*).
+    /// The connection arrives where its `Host` says, an IP's, or at
+    /// 127.0.0.1:7539.
     pub async fn get_from(&self, peer: &str, uri: &str, extra: &[(&str, &str)]) -> Reply {
+        let host = extra.iter().find(|(k, _)| k.eq_ignore_ascii_case("host")).map(|(_, v)| *v);
+        let local = host.and_then(|h| h.parse::<std::net::SocketAddr>().ok()).unwrap_or(([127, 0, 0, 1], 7539).into());
+        self.get_at(peer, local, uri, extra).await
+    }
+
+    /// A GET from `peer` over a connection that arrived at `local`.
+    pub async fn get_at(&self, peer: &str, local: std::net::SocketAddr, uri: &str, extra: &[(&str, &str)]) -> Reply {
         let mut req = Request::builder().method(Method::GET).uri(uri);
         for (k, v) in extra {
             req = req.header(*k, *v);
         }
-        let req = req.extension(axum::extract::ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()));
+        let req = req
+            .extension(axum::extract::ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()))
+            .extension(pley::http::LocalAddr(local));
         reply(self.api.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap()).await
     }
 

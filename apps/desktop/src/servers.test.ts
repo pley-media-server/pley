@@ -55,6 +55,10 @@ describe("unencrypted addresses", () => {
     expect(candidates("http://pley.example.com")).toEqual(["http://pley.example.com"]);
     expect(candidates("pley.example.com:8443")).toEqual(["http://pley.example.com:8443"]);
     expect(candidates("two words")).toEqual([]);
+    // A tailnet name: Tailscale Serve's https first.
+    expect(candidates("box.tail1234.ts.net")).toEqual(["https://box.tail1234.ts.net", "http://box.tail1234.ts.net:7539"]);
+    expect(candidates("box.tail1234.ts.net:7539")).toEqual(["http://box.tail1234.ts.net:7539"]);
+    expect(candidates("https://box.tail1234.ts.net")).toEqual(["https://box.tail1234.ts.net"]);
   });
 });
 

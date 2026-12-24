@@ -206,6 +206,9 @@ Mac.
 ## Offline
 
 - Everything works on your home network without internet access.
+- Away from home over Tailscale: apps learn the server's tailnet
+  addresses and move to one, still signed in, when the home address stops
+  answering ([Tailscale](../deploy/README.md#tailscale)).
 - The Android and desktop apps download files to play while away.
 
 ## Performance

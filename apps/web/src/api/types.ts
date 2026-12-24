@@ -1157,6 +1157,13 @@ export interface Settings {
    * Absent from servers before it.
    */
   proxy_addresses?: string[];
+  /**
+   * Apps are told the server's tailnet addresses (Tailscale), with its home
+   * ones. On by default. Absent from servers before it.
+   */
+  tailscale?: boolean;
+  /** An address apps reach Pley at over the tailnet that Pley can't see for itself; "" = none. */
+  tailscale_address?: string;
   /** OpenSubtitles.com API key: subtitle search is off without it. Absent from servers before it. */
   opensubtitles_api_key?: string;
   /** An opensubtitles.com account, for its daily download quota. */
@@ -1366,6 +1373,30 @@ export interface NetworkAdapter {
   addresses: string[];
   /** The network it is on, as Windows knows it. */
   network: { name: string; kind: "public" | "private" | "domain" } | null;
+}
+
+/** An address apps reach the server at (`GET /api/server/addresses`). */
+export interface ServerAddress {
+  url: string;
+  network: "local" | "tailscale";
+}
+
+/** The server on the tailnet, as Tailscale on its computer says (Settings → Network). */
+export interface TailscaleStatus {
+  /** Where Pley asks Tailscale; `null`: nowhere. */
+  socket: string | null;
+  state: "running" | "needs_login" | "stopped" | "unavailable";
+  /** The computer's MagicDNS name. */
+  name: string | null;
+  ips: string[];
+  /** The tailnet gives the computer HTTPS certificates. */
+  https: boolean;
+  /** The address Tailscale Serve gives Pley's web app, if it does. */
+  serve_url: string | null;
+  /** The port `tailscale serve` should pass requests on to; `null` when Pley doesn't listen on this computer's loopback. */
+  serve_port: number | null;
+  /** What apps are told. */
+  addresses: ServerAddress[];
 }
 
 export interface NetworkSettings extends ListenChoice {

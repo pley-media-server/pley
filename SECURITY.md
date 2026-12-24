@@ -506,6 +506,47 @@ other apps (`pley_ct_…`), never with a session's
   `--no-discovery` (`PLEY_NO_DISCOVERY`) both; the Docker setup has them
   off.
 
+### Other addresses and Tailscale
+
+- Being on the tailnet never signs anyone in: every route asks for an
+  account as it does on the home network. For a proof, as for
+  `X-Forwarded-For`, the tailnet counts as home while the server is on it
+  (`identity::at_home`), and so do the devices a tailnet's owner shares
+  the server's node with.
+- Signed-in apps are told the server's other addresses
+  (`GET /api/server/addresses`): its private addresses on the home
+  network (not a container's, virtual machine's or VPN's network on the
+  same computer) and, unless an administrator turns it off, its tailnet
+  addresses and name. Nobody signed out gets them. Without Tailscale to
+  ask, only the addresses on Tailscale's own network adapter count, never
+  a carrier's shared 100.64.0.0/10 address. The address an administrator
+  gives must be on the tailnet: a `.ts.net` name, 100.64.0.0/10 or
+  fd7a:115c:a1e0::/48.
+- Pley asks the computer's Tailscale (`tailscaled`) through its local API,
+  at most every 30 seconds, for its state, tailnet name, addresses and
+  Serve settings. It only reads: it never changes Tailscale's settings,
+  reads 1 MiB at most an answer, and waits 3 seconds at most. Only
+  administrators see what it found (`GET /api/network/tailscale`). The
+  socket gives whoever holds it what `tailscaled` grants that user, so in
+  Docker the container's user must not be Tailscale's operator.
+- A proof for a plain-http address is made only over a connection that
+  arrived at that address: its IP, or a tailnet name at one of the
+  server's tailnet addresses (a name on the home network, such as
+  `nas.local`, can't be checked). A device at home or on the tailnet can't
+  pass on the challenge of an app that reached a device elsewhere at the
+  server's address through another one. Behind a proxy on the same
+  computer, and through Docker's published ports, the arriving address
+  isn't seen, and the proxy's own rules hold. Tailscale Serve passes on the
+  name a client asks for: anyone on the tailnet (and on the internet, with
+  Funnel) can have a proof made for any https name through it, which only
+  matters to an app that trusts a certificate for that name.
+- An app moves to another of the server's addresses only after the server
+  there passes the proof it passed at sign-in, with the key that sign-in
+  made, and sends it nothing else until then; it then reads the server's
+  sign-in details there and checks them as at sign-in. An app never moves
+  to the host of another server it keeps, nor to plain http beyond the home
+  network or the tailnet.
+
 ### Files
 
 - A symbolic link in a library is followed only to a file of the same kind

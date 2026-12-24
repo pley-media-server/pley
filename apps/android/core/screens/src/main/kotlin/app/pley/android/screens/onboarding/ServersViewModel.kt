@@ -245,9 +245,16 @@ class ServersViewModel(
                         is ProbeResult.Pley -> keep(answer.url, answer.info.name, idOf(url))
                         is ProbeResult.NotPley -> _state.update { it.copy(problem = ServersProblem.NotPley(addressOf(answer.url))) }
                         is ProbeResult.Unreachable -> {
-                            unreachable += url
-                            publish()
-                            _state.update { it.copy(problem = ServersProblem.Unreachable(addressOf(url), answer.reason)) }
+                            // A saved server may answer at another of its addresses, once it proves it is the same.
+                            val server = saved.firstOrNull { it.url == url }
+                            val moved = server?.let { source.servers.reach(it.url) }?.takeIf { it != url }
+                            if (server != null && moved != null) {
+                                keep(moved, server.name, server.id)
+                            } else {
+                                unreachable += url
+                                publish()
+                                _state.update { it.copy(problem = ServersProblem.Unreachable(addressOf(url), answer.reason)) }
+                            }
                         }
                         ProbeResult.Blocked -> {
                             _state.update { it.copy(access = LocalAccess.Denied) }

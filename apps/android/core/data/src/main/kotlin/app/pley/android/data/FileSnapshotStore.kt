@@ -7,6 +7,7 @@ import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +43,9 @@ class FileSnapshotStore(
     /** Every snapshot file and its size, the least recently used first; read from disk at first use. */
     private var index: LinkedHashMap<String, Long>? = null
     private var total = 0L
+
+    /** The folders of the addresses servers moved from ([move]) since the app started. */
+    private val movedAway: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Resolved on first use, on [io]: asking Android for filesDir touches the disk. */
     private val root: File by lazy(rootOf)
@@ -80,6 +84,8 @@ class FileSnapshotStore(
     /** Keeps [bytes] as [scope]'s snapshot of [key]. */
     override suspend fun write(scope: ProfileScope, key: String, bytes: ByteArray) {
         withContext(io) {
+            // An answer of a server's old address, come after it moved: its folder isn't made again.
+            if (scope.server in movedAway) return@withContext
             val file = fileOf(scope, key)
             try {
                 writeAtomically(file, bytes)
@@ -115,6 +121,8 @@ class FileSnapshotStore(
      */
     suspend fun activate(scope: ProfileScope?) {
         active = scope
+        // In use again at that address: its answers are kept.
+        scope?.let { movedAway -= it.server }
         withContext(io) {
             if (scope == null) {
                 clearStartup()
@@ -147,6 +155,30 @@ class FileSnapshotStore(
                 null
             }
             if (owner == null || owner.substringBefore('/') == server) clearStartup()
+        }
+    }
+
+    /**
+     * [from]'s snapshots become [to]'s: the same server, found at another
+     * address. The session makes its profile the one in use again there,
+     * which writes the startup copy anew.
+     */
+    suspend fun move(from: String, to: String) {
+        val old = ProfileScope.serverKey(from)
+        val new = ProfileScope.serverKey(to)
+        if (old == new) return
+        if (active?.server == old) active = null
+        movedAway += old
+        movedAway -= new
+        withContext(io) {
+            val source = File(root, old)
+            val target = File(root, new)
+            synchronized(lock) {
+                target.deleteRecursively()
+                if (source.isDirectory && !source.renameTo(target)) source.deleteRecursively()
+                // Read again from disk when next needed: the files' paths changed.
+                index = null
+            }
         }
     }
 

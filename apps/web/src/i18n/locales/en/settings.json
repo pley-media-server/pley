@@ -393,6 +393,40 @@
     "remove": "Remove {{address}}",
     "address": "Address with a port"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Apps switch to these addresses when the saved one stops answering.",
+    "state": {
+      "running": "Tailscale is on, as <code>{{name}}</code>.",
+      "noName": "Tailscale is on.",
+      "needsLogin": "Tailscale is waiting to be signed in or approved.",
+      "stopped": "Tailscale is off.",
+      "unavailable": "No answer from Tailscale at <code>{{socket}}</code>. Using this computer's tailnet addresses.",
+      "nowhere": "Using this computer's tailnet addresses."
+    },
+    "tell": {
+      "label": "Tell apps the tailnet addresses",
+      "hint": "Only signed-in apps get them."
+    },
+    "told": {
+      "title": "Addresses apps are told",
+      "none": "None.",
+      "noTailnet": "No tailnet address. Add one below."
+    },
+    "network": {
+      "local": "Home network",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "HTTPS on the tailnet: <address>{{url}}</address>",
+      "command": "For HTTPS, run <code>tailscale serve --bg {{port}}</code>.",
+      "certificates": "For HTTPS, turn on the tailnet's HTTPS certificates, then run <code>tailscale serve --bg {{port}}</code>."
+    },
+    "address": {
+      "label": "Tailnet address",
+      "hint": "One Pley can't find, such as Serve on a Docker host."
+    }
+  },
   "scanPhases": {
     "queued": "Queued",
     "walking": "Finding files",

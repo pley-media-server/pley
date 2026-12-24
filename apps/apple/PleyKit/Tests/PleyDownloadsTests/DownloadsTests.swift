@@ -486,4 +486,23 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
                                            caps: { ClientCaps() }))
         #expect(h.downloads.entries.isEmpty)
     }
+
+    @Test func downloadsFollowTheirServerToAnotherOfItsAddresses() async throws {
+        let server = try await started()
+        let h = Harness(server: server)
+        defer { h.close() }
+        _ = movie(server)
+        try await h.downloads.download([61])
+        #expect(await h.waitFor(61, .done))
+        let tailnet = "http://100.101.102.103:7539"
+        h.downloads.moveServer(from: server.origin, to: tailnet)
+        h.downloads.signedIn(DownloadScope(origin: tailnet, profileId: 2, api: h.api, tokens: h.tokens,
+                                           caps: { ClientCaps() }))
+        #expect(h.entry(61)?.state == .done)
+        let file = try #require(h.downloads.local?.file(610))
+        #expect(FileManager.default.fileExists(atPath: file.url.path))
+        h.downloads.signedIn(DownloadScope(origin: server.origin, profileId: 2, api: h.api, tokens: h.tokens,
+                                           caps: { ClientCaps() }))
+        #expect(h.downloads.entries.isEmpty)
+    }
 }

@@ -139,15 +139,36 @@ pub fn prove(
     proof: &ServerProof,
     random: &dyn Fn(usize) -> Vec<u8>,
 ) -> Result<(), NetError> {
+    prove_with(http, issuer, proof, random, |req| req.timeout(PROOF_TIMEOUT))
+}
+
+/// [`prove`], with `timeout` for connecting and for the whole answer: another
+/// of the server's addresses gets 3 s ([`crate::relocate`]).
+pub fn prove_within(
+    http: &Http,
+    issuer: &str,
+    proof: &ServerProof,
+    random: &dyn Fn(usize) -> Vec<u8>,
+    timeout: Duration,
+) -> Result<(), NetError> {
+    prove_with(http, issuer, proof, random, |req| req.timeout(timeout).connect_timeout(timeout))
+}
+
+fn prove_with(
+    http: &Http,
+    issuer: &str,
+    proof: &ServerProof,
+    random: &dyn Fn(usize) -> Vec<u8>,
+    limits: impl FnOnce(Request) -> Request,
+) -> Result<(), NetError> {
     let key = proof.key().ok_or(NetError::AnotherDevice)?;
     let challenge = base64url(&random(CHALLENGE_BYTES));
     // The address as the server reads it from the request: the proof covers it.
     let address = addresses::origin(issuer).unwrap_or_else(|| issuer.trim_end_matches('/').to_string());
     let req = Request::get(format!("{address}/api/server?challenge={challenge}&proof_id={}", proof.proof_id))
         .header("Accept", "application/json")
-        .timeout(PROOF_TIMEOUT)
         .cancel(None);
-    let answer = http.open(req)?;
+    let answer = http.open(limits(req))?;
     if answer.status >= 500 {
         return Err(NetError::ServerFailed);
     }

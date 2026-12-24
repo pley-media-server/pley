@@ -62,6 +62,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `PLEY_PROXY_NETWORK` | `proxy` | `compose.proxy.yaml`: the proxy's Docker network |
 | `PLEY_PLEX_LISTEN` | `127.0.0.1:32400` | `compose.plex.yaml`: where the Plex-compatible API is published |
 | `PLEY_JELLYFIN_LISTEN` | `127.0.0.1:8096` | `compose.jellyfin.yaml`: where the Jellyfin-compatible API is published |
+| `PLEY_TAILSCALE_DIR` | `/var/run/tailscale` | `compose.tailscale.yaml`: the folder of the host's `tailscaled.sock` |
 | `PLEY_IMAGE` | `pley:local` | The image; a release is `ghcr.io/pley-media-server/pley:<version>` |
 | `PLEY_PULL_POLICY` | `build` | `build` from this checkout, or `missing` for a release |
 | `PLEY_SHM_SIZE` | `2gb` | `/dev/shm`, for transcoding in memory |
@@ -82,6 +83,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `compose.proxy.yaml` | A reverse proxy in Docker: no published port |
 | `compose.plex.yaml` | The [Plex-compatible API](../../docs/COMPATIBILITY.md) on port 32400 (without it, it answers on Pley's port) |
 | `compose.jellyfin.yaml` | The [Jellyfin-compatible API](../../docs/COMPATIBILITY.md) on port 8096 (without it, it answers on Pley's port) |
+| `compose.tailscale.yaml` | The host's Tailscale: Pley tells the apps its tailnet addresses ([below](#tailscale)) |
 
 Your own changes go in `compose.override.yaml` next to `compose.yaml` (git
 ignores it). Compose reads it by itself unless `COMPOSE_FILE` is set; then
@@ -209,6 +211,28 @@ makes it reachable from the internet.
   `DOCKER-USER` chain:
   `iptables -I DOCKER-USER -p tcp --dport 7539 ! -s <proxy address> -j DROP`.
 
+## Tailscale
+
+With Tailscale on the host, apps on your tailnet reach Pley away from home
+([Tailscale](../README.md#tailscale) says how it works). On the host:
+
+```sh
+tailscale serve --bg 7539
+```
+
+Tailscale then serves Pley over HTTPS at the host's tailnet name
+(`https://nas.tail1234.ts.net`) and passes requests on to
+`127.0.0.1:7539`, where Docker publishes it. It needs MagicDNS and HTTPS
+certificates turned on in Tailscale's admin console.
+
+Add `compose.tailscale.yaml` so Pley can ask the host's Tailscale what it
+serves, and tell the apps. Pley only reads, but the container can do
+through the socket whatever Tailscale lets `PLEY_UID` do: `PLEY_UID` must
+not be Tailscale's operator (`tailscale set --operator`), who may change
+its settings. Without the add-on, give the Serve address in
+**Settings → Network → Tailscale** instead. On Docker's own network the
+container has no tailnet address of its own: Pley tells the apps the Serve
+address, or the one given there.
 ## Recording Live TV
 
 Turn on **Record Live TV** in **Settings → Live TV → Recording**.

@@ -450,4 +450,15 @@ impl Settings {
             None => self.always_start_as.remove(server),
         };
     }
+
+    /// The themes and "Always start as" of the server at `from` are its own at `to`, where the TV
+    /// moved it ([`crate::relocate`]).
+    pub fn move_server(&mut self, from: &str, to: &str) {
+        if let Some(themes) = self.themes.remove(from) {
+            self.themes.insert(to.to_string(), themes);
+        }
+        if let Some(profile) = self.always_start_as.remove(from) {
+            self.always_start_as.insert(to.to_string(), profile);
+        }
+    }
 }

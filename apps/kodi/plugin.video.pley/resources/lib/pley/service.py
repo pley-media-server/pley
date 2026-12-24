@@ -1276,6 +1276,32 @@ class Player(xbmc.Player):
         self.play("plugin://%s/?route=play&id=%d&kind=%s" % (kodi.ADDON_ID, item["id"], item.get("kind") or "episode"))
 
 
+def moved(old: str, new: str, server_id: str) -> None:
+    """The service moved the sign-in from the server's address `old` to
+    `new` (auth.Tokens._move): the add-on's server is there now. What this
+    Kodi keeps for a server found by its address alone (a profile's theme,
+    a library's tab, Automatic's ceiling) is kept by the server's id from
+    then on, which no move changes."""
+    kodi.begin()
+    try:
+        shown = api.normalize(kodi.setting("server_url"))
+    except ValueError:
+        shown = ""
+    if shown != old:
+        # Another server chosen meanwhile, whose sign-in is still to come.
+        return
+    if not kodi.setting("server_id") and server_id:
+        kodi.remember_also_as(kodi.setting("server_url"), server_id)
+        kodi.set_setting("server_id", server_id)
+    if kodi.setting("server_name") == old.split("://", 1)[1]:
+        # Named by its address, as one typed in is.
+        kodi.set_setting("server_name", new.split("://", 1)[1])
+    # Written so that it reads back as `new`: plain http without a port
+    # would read as Pley's port.
+    kodi.set_setting("server_url", new if api.normalize(new) == new else new + ":80")
+    kodi.log("the server's address %s stopped answering: moved to %s" % (old, new))
+
+
 def proxy_config(profile: str) -> dict:
     """The proxy's port and secret, kept so that the addresses Kodi caches
     artwork by stay the same from one start to the next."""
@@ -1367,7 +1393,7 @@ def run() -> None:
         worker.put(kodi.follow_language)
 
     monitor = Monitor(settings_changed, asking=lambda: told.asked())
-    tokens = auth.Tokens(auth.Store(os.path.join(profile, "tokens.json")), user_agent)
+    tokens = auth.Tokens(auth.Store(os.path.join(profile, "tokens.json")), user_agent, moved=moved)
     config = proxy_config(profile)
     worker = Worker()
     refresher = Refresher(kodi.refresh_listing, busy=lambda: player.isPlaying())
@@ -1401,6 +1427,8 @@ def run() -> None:
         # The account's language and the server's, as they are now (another
         # sign-in or profile opens the stream again too).
         news_worker.put(lambda: language.hear(player.call))
+        # The server's other addresses, for when its address stops answering.
+        news_worker.put(tokens.learn)
 
     # The windows' words, in the language last shown, before anything asks.
     kodi.show_language_at_start()

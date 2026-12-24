@@ -338,7 +338,26 @@ public sealed class SubtitleOffsets
 
     string? KeyOf(string server, long fileId) => profile() is long p ? $"{server.TrimEnd('/')}/api/files/{fileId}#u{p}" : null;
 
-    List<(string Key, long Value)> Read()
+    /// <summary>The offsets kept for <paramref name="from"/>'s files are <paramref name="to"/>'s: the same server, moved to another of its addresses.</summary>
+    public static void Move(IKeyValue store, string from, string to)
+    {
+        var prefix = from.TrimEnd('/') + "/api/files/";
+        var entries = Read(store);
+        if (!entries.Any(e => e.Key.StartsWith(prefix, StringComparison.Ordinal))) return;
+        var moved = entries.Select(e => e.Key.StartsWith(prefix, StringComparison.Ordinal) ? (to.TrimEnd('/') + e.Key.Substring(from.TrimEnd('/').Length), e.Value) : e);
+        try
+        {
+            store.Set(Key, JsonSerializer.Serialize(moved.Select(e => new object[] { e.Item1, e.Item2 })));
+        }
+        catch (Exception)
+        {
+            // Storage full or unavailable: the offsets set at the old address are lost.
+        }
+    }
+
+    List<(string Key, long Value)> Read() => Read(store);
+
+    static List<(string Key, long Value)> Read(IKeyValue store)
     {
         var entries = new List<(string, long)>();
         try

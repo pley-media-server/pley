@@ -111,6 +111,117 @@ export function candidates(input: string): string[] {
   const typedScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text);
   const typedPort = /^[^/]*:\d+$/.test(text.split("/")[0]!);
   const p = parse(url)!;
-  if (typedScheme || typedPort || isLocalHost(p.host)) return [url];
+  if (typedScheme || typedPort) return [url];
+  // A tailnet name: Tailscale Serve's https address first, then the server's own port.
+  if (/\.ts\.net$/.test(p.host)) return [`https://${p.host}`, url];
+  if (isLocalHost(p.host)) return [url];
   return [`https://${p.host}`, url];
+}
+
+/** How many of the server's other addresses an app keeps (docs/API.md, The server's other addresses). */
+export const MAX_OTHER_ADDRESSES = 16;
+
+/** The eight groups of an IPv6 address, or `null` when `h` isn't one. */
+function ipv6Groups(h: string): number[] | null {
+  if (h.indexOf(":") < 0 || !/^[0-9a-f:.]+$/.test(h)) return null;
+  const halves = h.split("::");
+  if (halves.length > 2) return null;
+  const groups = (part: string): number[] | null => {
+    if (!part) return [];
+    const out: number[] = [];
+    const pieces = part.split(":");
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i]!;
+      // An IPv4 address may end one (`::ffff:192.168.1.20`): two groups.
+      if (i === pieces.length - 1 && piece.indexOf(".") >= 0) {
+        const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(piece);
+        if (!v4 || v4.slice(1).some((n) => Number(n) > 255)) return null;
+        out.push(Number(v4[1]) * 256 + Number(v4[2]), Number(v4[3]) * 256 + Number(v4[4]));
+      } else if (/^[0-9a-f]{1,4}$/.test(piece)) {
+        out.push(parseInt(piece, 16));
+      } else {
+        return null;
+      }
+    }
+    return out;
+  };
+  const head = groups(halves[0]!);
+  const tail = halves.length === 2 ? groups(halves[1]!) : [];
+  if (!head || !tail) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  if (head.length + tail.length > 7) return null;
+  const zeros: number[] = [];
+  for (let i = head.length + tail.length; i < 8; i++) zeros.push(0);
+  return head.concat(zeros, tail);
+}
+
+/**
+ * Whether `url` is an address on a Tailscale network: its host in
+ * 100.64.0.0/10 or fd7a:115c:a1e0::/48, or a name under `ts.net`. Anything
+ * else, an address that isn't one included, isn't.
+ */
+export function onTailnet(url: string): boolean {
+  const p = parse(url);
+  if (!p) return false;
+  const h = p.host.replace(/^\[/, "").replace(/\]$/, "");
+  if (/\.ts\.net$/.test(h)) return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (v4) {
+    if (v4.slice(1).some((n) => Number(n) > 255)) return false;
+    return Number(v4[1]) === 100 && Number(v4[2]) >= 64 && Number(v4[2]) <= 127;
+  }
+  const v6 = ipv6Groups(h);
+  return !!v6 && v6[0] === 0xfd7a && v6[1] === 0x115c && v6[2] === 0xa1e0;
+}
+
+/**
+ * The server's other addresses to keep from its answer to
+ * `GET /api/server/addresses`: the entries of a kind this app knows (`local`,
+ * `tailscale`) whose `url` is an http or https address without a user name,
+ * as origins, in the server's order, without repeats or `saved` itself; at
+ * most 16. An answer that can't be read keeps none.
+ */
+export function keep(saved: string, answer: unknown): string[] {
+  if (!answer || typeof answer !== "object") return [];
+  const list = (answer as { addresses?: unknown }).addresses;
+  if (!Array.isArray(list)) return [];
+  const own = origin(saved);
+  const out: string[] = [];
+  for (const entry of list) {
+    if (out.length >= MAX_OTHER_ADDRESSES) break;
+    if (!entry || typeof entry !== "object") continue;
+    const { url, network } = entry as { url?: unknown; network?: unknown };
+    if (typeof url !== "string" || (network !== "local" && network !== "tailscale")) continue;
+    const o = origin(url);
+    if (!o || o === own || out.indexOf(o) >= 0) continue;
+    out.push(o);
+  }
+  return out;
+}
+
+/**
+ * The order to try the kept addresses in when `failed` doesn't answer:
+ * all but `failed`, those on the same network as it last. A home address
+ * that doesn't answer usually means the TV is away; a tailnet address that
+ * doesn't, that Tailscale is off.
+ */
+export function tryOrder(failed: string, kept: string[]): string[] {
+  const gone = origin(failed) ?? failed;
+  const rest = kept.filter((k) => (origin(k) ?? k) !== gone);
+  const tailnet = onTailnet(failed);
+  return rest.filter((k) => onTailnet(k) !== tailnet).concat(rest.filter((k) => onTailnet(k) === tailnet));
+}
+
+/**
+ * Whether a server may move to `url`, one of the other addresses it named:
+ * never plain http beyond the home network or the tailnet, where sign-in
+ * itself refuses to go (`unencrypted`).
+ */
+export function mayMove(url: string): boolean {
+  return !!parse(url) && !unencrypted(url);
+}
+
+/** The host of an http(s) address, in lower case (`192.168.1.20`, `[fd7a:115c:a1e0::1]`); `null` otherwise. */
+export function hostOf(url: string): string | null {
+  return parse(url)?.host ?? null;
 }

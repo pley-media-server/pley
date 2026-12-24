@@ -310,6 +310,20 @@ async fn a_tv_tells_its_server_from_another_device_at_its_address() {
         .await;
     let tailscale = pley::identity::at_home(shared.parse().unwrap());
     assert_eq!(relayed.status == StatusCode::OK, tailscale, "{}", relayed.text());
+    // Nor for the home address over a connection that came to another one:
+    // a device at home passing on, through the tailnet, the challenge of an
+    // app that reached a device elsewhere at the home address.
+    let contained = pley::network::on_container_network(pley::network::in_container(), &pley::network::adapters());
+    let tailnet: std::net::SocketAddr = "100.101.102.103:7539".parse().unwrap();
+    let passed_on = app.get_at("192.168.1.30:50000", tailnet, &ask, &home).await;
+    assert_eq!(passed_on.status == StatusCode::FORBIDDEN, !contained, "{}", passed_on.text());
+    // A tailnet name, over the tailnet only.
+    let name = [("host", "nas.tail1234.ts.net:7539")];
+    let lan: std::net::SocketAddr = "192.168.1.20:7539".parse().unwrap();
+    let by_name = app.get_at("192.168.1.30:50000", lan, &ask, &name).await;
+    assert_eq!(by_name.status == StatusCode::FORBIDDEN, !contained, "{}", by_name.text());
+    let over_tailnet = app.get_at("192.168.1.30:50000", tailnet, &ask, &name).await;
+    assert_eq!(over_tailnet.status, StatusCode::OK, "{}", over_tailnet.text());
     for wrong in [
         format!("/api/server?challenge={challenge}"),
         format!("/api/server?proof_id={proof_id}"),

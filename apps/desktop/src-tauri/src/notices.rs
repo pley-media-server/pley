@@ -972,6 +972,7 @@ mod tests {
             name: "Den".into(),
             id: None,
             last_used: 0,
+            addresses: Vec::new(),
         }];
         let at = |s: &str| title_for(&saved, &Url::parse(s).unwrap());
         assert_eq!(at("http://192.168.1.20:7539/"), "Den");

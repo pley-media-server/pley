@@ -116,6 +116,7 @@
     {
       "in": "box.tail1234.ts.net",
       "out": [
+        "https://box.tail1234.ts.net",
         "http://box.tail1234.ts.net:7539"
       ]
     },
@@ -134,6 +135,25 @@
       "in": "100.64.0.1",
       "out": [
         "http://100.64.0.1:7539"
+      ]
+    },
+    {
+      "in": "https://box.tail1234.ts.net",
+      "out": [
+        "https://box.tail1234.ts.net"
+      ]
+    },
+    {
+      "in": "box.tail1234.ts.net:7539",
+      "out": [
+        "http://box.tail1234.ts.net:7539"
+      ]
+    },
+    {
+      "in": "BOX.Tail1234.TS.NET",
+      "out": [
+        "https://box.tail1234.ts.net",
+        "http://box.tail1234.ts.net:7539"
       ]
     }
   ],

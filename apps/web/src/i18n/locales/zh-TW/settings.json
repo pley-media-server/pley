@@ -392,6 +392,40 @@
     "remove": "移除 {{address}}",
     "address": "帶埠的位址"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "已儲存的位址無法連線時，應用程式會改用這些位址。",
+    "state": {
+      "running": "Tailscale 已開啟，名稱為 <code>{{name}}</code>。",
+      "noName": "Tailscale 已開啟。",
+      "needsLogin": "Tailscale 正在等待登入或核准。",
+      "stopped": "Tailscale 已關閉。",
+      "unavailable": "<code>{{socket}}</code> 上的 Tailscale 沒有回應。正在使用這台電腦的 tailnet 位址。",
+      "nowhere": "正在使用這台電腦的 tailnet 位址。"
+    },
+    "tell": {
+      "label": "把 tailnet 位址告訴應用程式",
+      "hint": "只有已登入的應用程式會收到。"
+    },
+    "told": {
+      "title": "告訴應用程式的位址",
+      "none": "無。",
+      "noTailnet": "沒有 tailnet 位址。請在下方新增。"
+    },
+    "network": {
+      "local": "家用網路",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "tailnet 上的 HTTPS：<address>{{url}}</address>",
+      "command": "要使用 HTTPS，請執行 <code>tailscale serve --bg {{port}}</code>。",
+      "certificates": "要使用 HTTPS，請開啟 tailnet 的 HTTPS 憑證，然後執行 <code>tailscale serve --bg {{port}}</code>。"
+    },
+    "address": {
+      "label": "tailnet 位址",
+      "hint": "Pley 自己找不到的位址，例如 Docker 主機上的 Serve。"
+    }
+  },
   "scanPhases": {
     "queued": "排隊中",
     "walking": "正在尋找檔案",

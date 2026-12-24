@@ -63,6 +63,8 @@ sealed class MemoryKeyValue : IKeyValue
     public List<string> Written { get; } = new List<string>();
 
     public void Remove(string key) => Values.Remove(key);
+
+    public IEnumerable<string> Keys() => Values.Keys.ToList();
 }
 
 /// <summary>Timers that run when a test moves the clock past them; posts run at once.</summary>

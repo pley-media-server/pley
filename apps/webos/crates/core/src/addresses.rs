@@ -203,21 +203,89 @@ pub fn is_local_host(host: &str) -> bool {
 /// connect timeout.
 pub fn at_home(url: &str) -> bool {
     let Some(u) = Url::parse(url) else { return false };
-    let h = u.bare_host();
-    if h.ends_with(".ts.net") {
-        return false;
+    !on_tailnet(url) && is_local_host(u.bare_host())
+}
+
+/// Whether `url` is an address on a Tailscale network: its host in
+/// 100.64.0.0/10 or fd7a:115c:a1e0::/48, or a name under `ts.net`
+/// (docs/API.md, "The server's other addresses"). Anything else, an address
+/// that doesn't read included, isn't.
+pub fn on_tailnet(url: &str) -> bool {
+    let Some(u) = Url::parse(url) else { return false };
+    let host = u.bare_host();
+    if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
+        let [a, b, _, _] = ip.octets();
+        return a == 100 && (64..=127).contains(&b);
     }
-    if let Some((100, b)) = ipv4_prefix(h)
-        && (64..=127).contains(&b)
-    {
-        return false;
+    if let Ok(ip) = host.parse::<std::net::Ipv6Addr>() {
+        return ip.segments()[..3] == [0xfd7a, 0x115c, 0xa1e0];
     }
-    is_local_host(h)
+    host.strip_suffix(".ts.net").is_some_and(|name| !name.is_empty())
+}
+
+/// The most of a server's other addresses an app keeps.
+pub const MAX_OTHER_ADDRESSES: usize = 16;
+
+/// The server's other addresses to keep from its answer to
+/// `GET /api/server/addresses`, for the server saved at `saved`: the entries
+/// with a `url` and a `network` the app knows (`local`, `tailscale`), each an
+/// http or https address without user info, as its origin; each once, not
+/// `saved`'s, at most 16, in the server's order. An answer that doesn't read
+/// gives none.
+pub fn keep(saved: &str, answer: &serde_json::Value) -> Vec<String> {
+    let Some(entries) = answer.get("addresses").and_then(serde_json::Value::as_array) else { return Vec::new() };
+    let saved = origin(saved);
+    let mut kept: Vec<String> = Vec::new();
+    for entry in entries {
+        let network = entry.get("network").and_then(serde_json::Value::as_str);
+        if !matches!(network, Some("local" | "tailscale")) {
+            continue;
+        }
+        let Some(url) = entry.get("url").and_then(serde_json::Value::as_str).and_then(origin) else { continue };
+        if saved.as_deref() != Some(url.as_str()) && !kept.contains(&url) {
+            kept.push(url);
+        }
+        if kept.len() == MAX_OTHER_ADDRESSES {
+            break;
+        }
+    }
+    kept
+}
+
+/// The order the server's `kept` addresses are tried in when `failed` doesn't
+/// answer: all but `failed`, those on the same network as it (the tailnet or
+/// not, [`on_tailnet`]) last. A home address that doesn't answer usually means
+/// the TV is away, a tailnet one that Tailscale is off.
+pub fn try_order(failed: &str, kept: &[String]) -> Vec<String> {
+    let failed_origin = origin(failed).unwrap_or_else(|| failed.to_string());
+    let tailnet = on_tailnet(failed);
+    let (same, other): (Vec<String>, Vec<String>) = kept
+        .iter()
+        .filter(|k| origin(k).unwrap_or_else(|| k.to_string()) != failed_origin)
+        .cloned()
+        .partition(|k| on_tailnet(k) == tailnet);
+    other.into_iter().chain(same).collect()
 }
 
 /// Whether a connection to `url` would travel unencrypted beyond the local network.
 pub fn unencrypted(url: &str) -> bool {
     Url::parse(url).is_some_and(|u| u.scheme == "http" && !is_local_host(&u.host))
+}
+
+/// Whether the TV may move a server to `to`, one of the other addresses the
+/// server named ([`crate::relocate`]): an address that reads, https or, as
+/// sign-in asks ([`unencrypted`]), plain http only on the home network or the
+/// tailnet, never where the tokens would cross the internet in the clear.
+pub fn may_move(to: &str) -> bool {
+    origin(to).is_some() && !unencrypted(to)
+}
+
+/// Whether `a` and `b` are on the same host, whatever their schemes and ports.
+pub fn same_host(a: &str, b: &str) -> bool {
+    match (Url::parse(a), Url::parse(b)) {
+        (Some(x), Some(y)) => x.host == y.host,
+        _ => false,
+    }
 }
 
 /// The address to show for a server: its host and, unless it is Pley's, its port.
@@ -242,7 +310,8 @@ pub fn host_port(url: &str) -> String {
 
 /// The addresses to try, in turn, for what someone typed: a name on the
 /// internet typed without `http://` is tried with https first (Pley behind a
-/// proxy with a certificate), then with plain http on Pley's port.
+/// proxy with a certificate), then with plain http on Pley's port. So is a
+/// name under `ts.net`, which Tailscale Serve gives an https address.
 pub fn candidates(input: &str) -> Vec<String> {
     let Some(url) = normalize_server(input) else { return Vec::new() };
     let text = input.trim();
@@ -251,7 +320,8 @@ pub fn candidates(input: &str) -> Vec<String> {
     let typed_port =
         first.rsplit_once(':').is_some_and(|(_, p)| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
     let Some(parsed) = Url::parse(&url) else { return Vec::new() };
-    if typed_scheme || typed_port || is_local_host(&parsed.host) {
+    let tailnet_name = parsed.host.ends_with(".ts.net");
+    if typed_scheme || typed_port || (is_local_host(&parsed.host) && !tailnet_name) {
         return vec![url];
     }
     vec![format!("https://{}", parsed.host), url]
@@ -329,6 +399,8 @@ mod tests {
         assert!(at_home("http://nas.local:7539"));
         assert!(!at_home("http://100.101.102.103:7539"));
         assert!(!at_home("http://nas.tail1234.ts.net:7539"));
+        assert!(!at_home("http://[fd7a:115c:a1e0::1]:7539"));
+        assert!(at_home("http://[fd12::1]:7539"));
         assert!(!at_home("https://pley.example.com"));
     }
 
@@ -356,6 +428,71 @@ mod tests {
         assert_eq!(candidates("nas"), ["http://nas:7539"]);
         assert_eq!(candidates("192.168.1.20"), ["http://192.168.1.20:7539"]);
         assert!(candidates("not an address").is_empty());
+    }
+
+    /// What every TV app does with addresses (packages/tv/test/fixtures/addresses.json).
+    const ADDRESSES: &str = include_str!("../../../../../packages/tv/test/fixtures/addresses.json");
+    /// The server's other addresses as every app keeps and tries them
+    /// (packages/tv/test/fixtures/other-addresses.json).
+    const OTHER_ADDRESSES: &str = include_str!("../../../../../packages/tv/test/fixtures/other-addresses.json");
+
+    fn cases(fixture: &str, name: &str) -> Vec<serde_json::Value> {
+        let all: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        all[name].as_array().unwrap().clone()
+    }
+
+    fn strings(value: &serde_json::Value) -> Vec<String> {
+        value.as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+    }
+
+    #[test]
+    fn typed_addresses_become_the_shared_candidates() {
+        for case in cases(ADDRESSES, "candidates") {
+            let input = case["in"].as_str().unwrap();
+            assert_eq!(candidates(input), strings(&case["out"]), "{input}");
+        }
+    }
+
+    #[test]
+    fn tailnet_addresses_are_told_from_the_others() {
+        for case in cases(OTHER_ADDRESSES, "onTailnet") {
+            let input = case["in"].as_str().unwrap();
+            assert_eq!(on_tailnet(input), case["out"].as_bool().unwrap(), "{input}");
+        }
+    }
+
+    #[test]
+    fn the_servers_other_addresses_are_kept_as_the_shared_cases_say() {
+        for case in cases(OTHER_ADDRESSES, "keep") {
+            let saved = case["saved"].as_str().unwrap();
+            assert_eq!(keep(saved, &case["answer"]), strings(&case["out"]), "{case}");
+        }
+    }
+
+    #[test]
+    fn other_addresses_are_tried_on_another_network_first() {
+        for case in cases(OTHER_ADDRESSES, "tryOrder") {
+            let failed = case["failed"].as_str().unwrap();
+            assert_eq!(try_order(failed, &strings(&case["kept"])), strings(&case["out"]), "{case}");
+        }
+    }
+
+    #[test]
+    fn a_server_moves_only_where_sign_in_would_go() {
+        for case in cases(OTHER_ADDRESSES, "mayMove") {
+            let to = case["to"].as_str().unwrap();
+            assert_eq!(may_move(to), case["out"].as_bool().unwrap(), "{to}");
+        }
+        assert!(!may_move("not an address"));
+    }
+
+    #[test]
+    fn hosts_are_compared_without_scheme_or_port() {
+        assert!(same_host("http://100.101.102.103:7539", "https://100.101.102.103"));
+        assert!(same_host("https://NAS.tail1234.ts.net", "http://nas.tail1234.ts.net:7539"));
+        assert!(same_host("http://[FD7A:115c:a1e0::1]:7539", "http://[fd7a:115c:a1e0::1]:8000"));
+        assert!(!same_host("http://192.168.1.20:7539", "http://192.168.1.21:7539"));
+        assert!(!same_host("http://192.168.1.20:7539", "not an address"));
     }
 
     #[test]

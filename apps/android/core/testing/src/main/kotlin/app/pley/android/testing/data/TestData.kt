@@ -83,6 +83,9 @@ class TestData(
     /** The servers whose APIs the graph let go of (their HTTP caches deleted). */
     val forgottenApis: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 
+    /** The addresses where nothing answers (no connection): the app looks for the server at its others. */
+    val unanswering: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     val dispatcher = StandardTestDispatcher(test.testScheduler)
 
     val graph: AppDataGraph = AppDataGraph(
@@ -95,6 +98,7 @@ class TestData(
                 user?.let { apiOf[it] } ?: api
             },
             forgetApis = { forgottenApis += it },
+            answers = { it !in unanswering },
             events = { events },
             trackDefaults = trackDefaults,
             profile = profile,

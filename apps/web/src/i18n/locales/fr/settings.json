@@ -394,6 +394,40 @@
     "remove": "Retirer {{address}}",
     "address": "Adresse avec un port"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Les applications passent à ces adresses quand celle enregistrée ne répond plus.",
+    "state": {
+      "running": "Tailscale est activé, sous le nom <code>{{name}}</code>.",
+      "noName": "Tailscale est activé.",
+      "needsLogin": "Tailscale attend d'être connecté ou approuvé.",
+      "stopped": "Tailscale est désactivé.",
+      "unavailable": "Tailscale ne répond pas à <code>{{socket}}</code>. Pley utilise les adresses tailnet de cet ordinateur.",
+      "nowhere": "Pley utilise les adresses tailnet de cet ordinateur."
+    },
+    "tell": {
+      "label": "Donner les adresses tailnet aux applications",
+      "hint": "Seules les applications connectées les reçoivent."
+    },
+    "told": {
+      "title": "Adresses données aux applications",
+      "none": "Aucune.",
+      "noTailnet": "Aucune adresse tailnet. Ajoutez-en une ci-dessous."
+    },
+    "network": {
+      "local": "Réseau local",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "HTTPS sur le tailnet : <address>{{url}}</address>",
+      "command": "Pour HTTPS, exécutez <code>tailscale serve --bg {{port}}</code>.",
+      "certificates": "Pour HTTPS, activez les certificats HTTPS du tailnet, puis exécutez <code>tailscale serve --bg {{port}}</code>."
+    },
+    "address": {
+      "label": "Adresse tailnet",
+      "hint": "Une adresse que Pley ne trouve pas, comme Serve sur un hôte Docker."
+    }
+  },
   "scanPhases": {
     "queued": "En attente",
     "walking": "Recherche des fichiers",

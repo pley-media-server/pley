@@ -8,12 +8,30 @@ public struct SavedServer: Codable, Hashable, Sendable {
     /// The id it announces on the network, which stays across renames and new addresses.
     public var id: String?
     public var lastUsed: Date
+    /// The server's other addresses, as it last told them (`Servers.keep`):
+    /// on the home network or the tailnet, tried when `origin` doesn't answer.
+    public var others: [String]
 
-    public init(origin: String, name: String, id: String? = nil, lastUsed: Date) {
+    public init(origin: String, name: String, id: String? = nil, lastUsed: Date, others: [String] = []) {
         self.origin = origin
         self.name = name
         self.id = id
         self.lastUsed = lastUsed
+        self.others = others
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case origin, name, id, lastUsed, others
+    }
+
+    /// A server saved before servers told their other addresses has none.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        origin = try c.decode(String.self, forKey: .origin)
+        name = try c.decode(String.self, forKey: .name)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
+        lastUsed = try c.decode(Date.self, forKey: .lastUsed)
+        others = try c.decodeIfPresent([String].self, forKey: .others) ?? []
     }
 }
 
@@ -101,13 +119,14 @@ public enum Servers {
     /// The addresses to try, in turn, for what someone typed: a name on the
     /// internet typed without `http://` is tried with https first (Pley
     /// behind a proxy with a certificate), then with plain http on Pley's
-    /// port.
+    /// port. So is a tailnet name (`nas.tail1234.ts.net`), which Tailscale
+    /// Serve gives an https address.
     public static func candidates(_ input: String) -> [String] {
         guard let origin = normalize(input), let parts = URLParts(origin) else { return [] }
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let beforePath = text.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
         let typedPort = matches(String(beforePath), #"^[^/]*:\d+$"#)
-        if typedScheme(text) || typedPort || isLocalHost(parts.host) { return [origin] }
+        if typedScheme(text) || typedPort || (isLocalHost(parts.host) && !tailnetName(parts.host)) { return [origin] }
         return ["https://\(parts.host)", origin]
     }
 

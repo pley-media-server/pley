@@ -394,6 +394,40 @@
     "remove": "Quitar {{address}}",
     "address": "Dirección con puerto"
   },
+  "tailnet": {
+    "title": "Tailscale",
+    "description": "Las apps pasan a estas direcciones cuando la guardada deja de responder.",
+    "state": {
+      "running": "Tailscale está activado, como <code>{{name}}</code>.",
+      "noName": "Tailscale está activado.",
+      "needsLogin": "Tailscale espera que se inicie sesión o que lo aprueben.",
+      "stopped": "Tailscale está desactivado.",
+      "unavailable": "Tailscale no responde en <code>{{socket}}</code>. Se usan las direcciones del tailnet de este equipo.",
+      "nowhere": "Se usan las direcciones del tailnet de este equipo."
+    },
+    "tell": {
+      "label": "Dar a las apps las direcciones del tailnet",
+      "hint": "Solo las reciben las apps con sesión iniciada."
+    },
+    "told": {
+      "title": "Direcciones que reciben las apps",
+      "none": "Ninguna.",
+      "noTailnet": "Ninguna dirección del tailnet. Añade una abajo."
+    },
+    "network": {
+      "local": "Red local",
+      "tailscale": "Tailnet"
+    },
+    "https": {
+      "served": "HTTPS en el tailnet: <address>{{url}}</address>",
+      "command": "Para HTTPS, ejecuta <code>tailscale serve --bg {{port}}</code>.",
+      "certificates": "Para HTTPS, activa los certificados HTTPS del tailnet y ejecuta <code>tailscale serve --bg {{port}}</code>."
+    },
+    "address": {
+      "label": "Dirección del tailnet",
+      "hint": "Una que Pley no encuentra, como Serve en un host de Docker."
+    }
+  },
   "scanPhases": {
     "queued": "En cola",
     "walking": "Buscando archivos",

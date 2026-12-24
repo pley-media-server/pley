@@ -819,6 +819,43 @@ announcement is only a lead:
 A server that says goodbye (it stopped, or its announcement went) leaves
 the list. Servers are listed by name.
 
+### The server's other addresses
+
+A server is often reachable at more than one address: on the home
+network, and on its owner's [Tailscale](https://tailscale.com) network (a
+tailnet). After signing in, and each time the app reaches the server at
+start or after being offline, the app asks it for its other addresses
+(`GET /api/server/addresses`, [API.md](API.md#the-servers-other-addresses))
+and keeps up to 16 with the saved server. A server from before them has none.
+
+When the saved address doesn't answer (the connection fails or times out;
+any answer, an error too, means the server is there), at start, when the
+servers' list opens it, and when the app tries again while offline, the app
+tries the kept addresses one after another, 3 seconds each. Those on the
+same network as the address that failed go last: a home address that
+doesn't answer usually means the device is away, and a tailnet address
+that Tailscale is off on the device. None is tried that sign-in would
+refuse, plain http beyond the home network and the tailnet, nor one on the
+host of another saved server, whose sign-in a move there would take over.
+Each is sent nothing but a proof's challenge
+([Telling servers apart](#telling-servers-apart)), and the first
+where the server proves itself becomes the saved address. The sign-in
+moves there with the same tokens, its issuer and endpoints read again from
+that address's metadata, and the address it left joins the kept ones.
+What the app keeps by the server's address follows it: this device's
+settings for the server (its profiles, themes, searches, library views,
+listening time and Live TV's place), the saved screens, downloads, reports
+waiting to go, subtitle offsets and Automatic's ceiling. The app stays at
+the new address until it stops answering in turn. A sign-in kept before
+servers gave keys has no proof to check, so it doesn't move.
+
+A tailnet name typed without `http://` or a port (`nas.tail1234.ts.net`)
+is tried over https first, the address Tailscale Serve gives the server,
+then over plain http on Pley's port. The device reaches the tailnet
+through the Tailscale app. App Transport Security doesn't let plain http
+reach a tailnet name (below), so the app moves to the server's Tailscale IP
+address or its https name instead.
+
 ## Plain HTTP and HTTPS
 
 A server is reached over https, or over plain http on the home network.
@@ -859,7 +896,8 @@ requests.
 Apple's App Transport Security allows plain http to IP addresses, names
 without dots and `.local` names (`NSAllowsLocalNetworking`); the apps ask
 for nothing wider. A server whose http address is a name with dots
-(`nas.home.arpa`) is opened by its IP address or over https instead.
+(`nas.home.arpa`, `nas.tail1234.ts.net`) is opened by its IP address or
+over https instead.
 
 ## Signing in
 

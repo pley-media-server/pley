@@ -4,6 +4,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Auth;
@@ -130,7 +131,11 @@ public sealed record ServerFormats(string Date, string Time)
 
 /// <summary>A server this TV signed in to or chose, newest first on the server list.</summary>
 /// <param name="Id">The server's own id, when it was found by broadcast: the same server at a new address.</param>
-public sealed record SavedServer(string Url, string Name, long LastUsed, string? Id = null);
+/// <param name="OtherAddresses">
+/// The server's other addresses, on the home network and the tailnet, as it last told them
+/// (<see cref="Addresses.Keep"/>): where the app looks for it when <paramref name="Url"/> doesn't answer.
+/// </param>
+public sealed record SavedServer(string Url, string Name, long LastUsed, string? Id = null, IReadOnlyList<string>? OtherAddresses = null);
 
 /// <summary>The first screen, from what the TV kept (no network): the Android app's StartGate.</summary>
 public enum StartPage
@@ -353,11 +358,24 @@ public sealed class AppState
         ChooseLanguage();
     }
 
+    /// <summary>The check of the server under way (<see cref="LoadServer"/>): a second one waits for it.</summary>
+    Task? loadingServer;
+
     /// <summary>
     /// Asks the server in use for its language and its date and time formats (GET /api/server, no
-    /// token); out of reach, the language shown and the formats last heard stay.
+    /// token), and, signed in, for its other addresses, which are kept with it. Out of reach, the
+    /// language shown and the formats last heard stay. When the address doesn't answer at all
+    /// (any answer, an error too, is one), the server is looked for at its other addresses, and
+    /// the first that proves it is the server signed in to becomes its address
+    /// (<see cref="MoveElsewhere"/>). At start, and from Home's Retry.
     /// </summary>
-    public async Task LoadServer()
+    public Task LoadServer()
+    {
+        if (loadingServer is { IsCompleted: false } under) return under;
+        return loadingServer = CheckServer();
+    }
+
+    async Task CheckServer()
     {
         var server = Server.Value;
         if (server == null) return;
@@ -365,10 +383,138 @@ public sealed class AppState
         {
             if (await Servers.Probe(http, server) is { } info) HeardServer(info);
         }
+        catch (NetworkException e) when (!e.Cancelled)
+        {
+            if (Server.Value == server && await MoveElsewhere(server)) await CheckServer();
+            return;
+        }
         catch (Exception)
         {
             // Asked again at the next sign-in or start.
+            return;
         }
+        await LearnAddresses(server);
+    }
+
+    /// <summary>
+    /// Keeps the other addresses the server at <paramref name="server"/>, signed in to, tells
+    /// (docs/API.md, "The server's other addresses"); an older server tells none, and trouble
+    /// leaves those kept as they were.
+    /// </summary>
+    async Task LearnAddresses(string server)
+    {
+        var api = Api.Value;
+        if (api == null || Server.Value != server || tokens?.Kept != true) return;
+        try
+        {
+            var answer = await api.ServerAddresses();
+            if (Api.Value == api) KeepOtherAddresses(server, Addresses.Keep(server, answer));
+        }
+        catch (Exception)
+        {
+            // Asked again at the next start.
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="from"/>, the server in use's address, doesn't answer: its other addresses
+    /// are tried (<see cref="Servers.Elsewhere"/>), and the server moves to the first that proves
+    /// it holds the sign-in's key, with its sign-in and what is kept for it; the address it moved
+    /// from joins the others. False when none did, or the sign-in has no key to prove.
+    /// </summary>
+    async Task<bool> MoveElsewhere(string from)
+    {
+        var those = tokens;
+        if (those?.Load()?.Proof is not { } proof) return false;
+        var kept = OtherAddresses(from);
+        if (kept.Count == 0) return false;
+        var found = await Servers.Elsewhere(http, from, kept, OtherServers(from), proof, ServerProofs.RandomBytes);
+        // Another server, or a sign-out, since.
+        if (found == null || Server.Value != from || tokens != those || !those.Kept) return false;
+        var to = found.Issuer;
+        // Another server saved or signed in to there since: its sign-in and data stay its own.
+        if (OtherServers(from).Any(a => Addresses.Host(a) == Addresses.Host(to))) return false;
+        var there = TokensInUse(to);
+        try
+        {
+            await those.MoveTo(there, found.TokenEndpoint, found.RevocationEndpoint);
+        }
+        catch (AuthException)
+        {
+            // Signed out meanwhile, or the tokens can't be kept at the new address: the server stays where it was.
+            return false;
+        }
+        Moved(from, to, there);
+        return true;
+    }
+
+    /// <summary>
+    /// The addresses of the servers the TV keeps but the one at <paramref name="server"/>: those
+    /// saved, and those it has a sign-in for. The server never moves onto their hosts.
+    /// </summary>
+    IEnumerable<string> OtherServers(string server) =>
+        SavedServers().Select(s => s.Url)
+            .Concat(store.Keys().Where(k => k.StartsWith(Tokens.KeyPrefix, StringComparison.Ordinal)).Select(k => k.Substring(Tokens.KeyPrefix.Length)))
+            .Where(a => a != server)
+            .ToList();
+
+    /// <summary>The server in use is at <paramref name="to"/> from now on, signed in with <paramref name="there"/>.</summary>
+    void Moved(string from, string to, Tokens there)
+    {
+        var list = SavedServers().ToList();
+        var row = list.FirstOrDefault(s => s.Url == from);
+        var others = new[] { from }.Concat(OtherAddresses(from)).Where(a => a != to).Distinct().Take(Addresses.MostKept).ToList();
+        list = list.Where(s => s.Url != from && s.Url != to).ToList();
+        if (row != null) list.Add(row with { Url = to, OtherAddresses = others });
+        Write(ServersKey, list, Camel);
+        MoveKept(from, to);
+        SubtitleOffsets.Move(store, from, to);
+        store.Set(ServerKey, to);
+        if (serverLanguages.TryGetValue(from, out var language)) serverLanguages[to] = language;
+        if (noLanguageRoute.Contains(from)) noLanguageRoute.Add(to);
+        var listening = events?.Running == true;
+        events?.Stop();
+        events = null;
+        Server.Value = to;
+        tokens = there;
+        Api.Value = new Api.Api(to, there, http);
+        ShowServerFormats(to);
+        // What failed at the old address is asked again at the new one.
+        Refresh();
+        if (listening) Listen(true);
+    }
+
+    /// <summary>
+    /// What is kept for the server under <paramref name="from"/> (its household, each profile's
+    /// Home, theme and searches, the requests…) is kept under <paramref name="to"/> from now on.
+    /// </summary>
+    void MoveKept(string from, string to)
+    {
+        foreach (var key in store.Keys().ToList())
+        {
+            if (MovedKey(key, from, to) is not { } moved) continue;
+            var value = store.Get(key);
+            store.Remove(key);
+            if (value != null) store.Set(moved, value);
+        }
+    }
+
+    static readonly Regex AfterServer = new Regex(@"\A\.[0-9]+(\.|\z)", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// <paramref name="key"/> with <paramref name="to"/> in place of <paramref name="from"/>, when
+    /// it is one kept for that server: its address after the key's name, then nothing or a
+    /// profile's id (<c>pley.household.&lt;server&gt;</c>, <c>pley.home.&lt;server&gt;.&lt;profile&gt;</c>);
+    /// null for any other. The tokens aren't among them: they are sealed to their address, and move on their own.
+    /// </summary>
+    internal static string? MovedKey(string key, string from, string to)
+    {
+        if (key.StartsWith(Tokens.KeyPrefix, StringComparison.Ordinal)) return null;
+        var at = key.IndexOf("." + from, StringComparison.Ordinal);
+        if (at < 0 || key.Substring(0, at).IndexOf("://", StringComparison.Ordinal) >= 0) return null;
+        var rest = key.Substring(at + 1 + from.Length);
+        if (rest.Length > 0 && !AfterServer.IsMatch(rest)) return null;
+        return key.Substring(0, at + 1) + to + rest;
     }
 
     /// <summary>The TV was set to other languages: the app follows when the account has none.</summary>
@@ -527,6 +673,14 @@ public sealed class AppState
     Tokens NewTokens(string issuer, Action<SignOutReason>? onSignedOut = null) =>
         new Tokens(issuer, platform.ClientId, store, http, onSignedOut, () => scheduler.Now, platform.TokenVault);
 
+    /// <summary>The tokens of the server in use, at <paramref name="home"/>: the server ending the sign-in shows sign-in.</summary>
+    Tokens TokensInUse(string home) => NewTokens(home, _ => scheduler.Post(() =>
+    {
+        // Told by whichever request found out, on whichever thread: the screens hear it here.
+        SignedOut.Value = true;
+        events?.Stop();
+    }));
+
     /// <summary>The tokens of <paramref name="issuer"/>: the server in use's own, so a sign-in kept there is the one it uses.</summary>
     public Tokens TokensFor(string issuer) => issuer == Server.Value && tokens != null ? tokens : NewTokens(issuer);
 
@@ -549,12 +703,7 @@ public sealed class AppState
         if (Server.Value != null && Server.Value != home) LeaveServer();
         Server.Value = home;
         store.Set(ServerKey, home);
-        tokens = NewTokens(home, _ => scheduler.Post(() =>
-        {
-            // Told by whichever request found out, on whichever thread: the screens hear it here.
-            SignedOut.Value = true;
-            events?.Stop();
-        }));
+        tokens = TokensInUse(home);
         Api.Value = new Api.Api(home, tokens, http);
         SignedOut.Value = false;
         profile = long.TryParse(store.Get($"{ProfileKey}.{home}"), out var id) ? id : null;
@@ -577,8 +726,23 @@ public sealed class AppState
     {
         var home = Addresses.Origin(url);
         if (home == null) return;
+        var others = OtherAddresses(home);
         var list = SavedServers().Where(s => s.Url != home && (id == null || s.Id != id)).ToList();
-        list.Insert(0, new SavedServer(home, name, scheduler.Now, id));
+        list.Insert(0, new SavedServer(home, name, scheduler.Now, id, others.Count > 0 ? others : null));
+        Write(ServersKey, list, Camel);
+    }
+
+    /// <summary>The other addresses kept for the saved server at <paramref name="url"/>; none when it told none, or isn't saved.</summary>
+    public IReadOnlyList<string> OtherAddresses(string url) =>
+        SavedServers().FirstOrDefault(s => s.Url == url)?.OtherAddresses?.Where(a => a != null).ToList() ?? new List<string>();
+
+    /// <summary>Keeps <paramref name="others"/> as the other addresses of the saved server at <paramref name="url"/>, where it stays on the list.</summary>
+    void KeepOtherAddresses(string url, IReadOnlyList<string> others)
+    {
+        var list = SavedServers().ToList();
+        var at = list.FindIndex(s => s.Url == url);
+        if (at < 0 || (list[at].OtherAddresses ?? new List<string>()).SequenceEqual(others)) return;
+        list[at] = list[at] with { OtherAddresses = others.Count > 0 ? others : null };
         Write(ServersKey, list, Camel);
     }
 

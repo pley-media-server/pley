@@ -44,6 +44,14 @@ internal class PendingReports(private val file: File) {
         save()
     }
 
+    /** The reports of the server at [from] are for [to] now: the same server, moved. */
+    @Synchronized
+    fun moveServer(from: String, to: String) {
+        if (all().none { it.server == from }) return
+        reports = all().map { if (it.server == from) it.copy(server = to) else it }
+        save()
+    }
+
     @Synchronized
     fun clear() {
         reports = emptyList()

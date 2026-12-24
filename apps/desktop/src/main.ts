@@ -333,10 +333,11 @@ async function openLastUsed(server: SavedServer): Promise<void> {
   connecting.hidden = false;
   connectingText.textContent = t("picker.openingServer", { name: server.name });
   try {
-    const info = await invoke<ServerInfo>("check_server", { url: server.url });
+    // Where the saved address doesn't answer, one of the server's others may.
+    const { url, info } = await invoke<{ url: string; info: ServerInfo }>("reach_server", { url: server.url });
     if (cancelled.signal.aborted) return;
-    await invoke("save_server", { server: { ...server, name: info.name } });
-    await showServer(server.url);
+    await invoke("save_server", { server: { ...server, url, name: info.name, addresses: [] } });
+    await showServer(url);
   } catch (err) {
     if (cancelled.signal.aborted) return;
     reachable.set(server.url, false);

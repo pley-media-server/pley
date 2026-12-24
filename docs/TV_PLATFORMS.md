@@ -62,6 +62,30 @@ goes on as one with a PIN without it, with Always start as too: the TV
 keeps the profile it was left on (`GET /api/auth/me`, with `has_pin`), and
 until it has, asks "Who's watching?". What differs:
 
+### The server's other addresses
+
+Signed in, the app reads the server's addresses on the home network and
+on its tailnet ([The server's other addresses](API.md#the-servers-other-addresses))
+each time it hears who is watching, and keeps them with the server on the
+server list. When the saved address doesn't answer at all (at start, while
+"Pley is offline" asks again every 5 seconds, and when the TV comes back
+from another app or standby), it tries those addresses one after another,
+3 seconds each, the ones on the other network first: a home address that
+doesn't answer usually means the TV is away, a tailnet one that Tailscale
+is off. An address on plain http beyond the home network and the tailnet,
+or on the host of another server or sign-in the TV keeps, is skipped and
+sent nothing. The rest are sent only the proof's challenge; the first that
+proves it holds the sign-in's key becomes the server's address, with the same
+sign-in and the endpoints read there, and the address it left joins the
+others. What the TV keeps by the server's address (the household, Always
+start as, each profile's theme, searches and library views, subtitle
+offsets) goes with it; Automatic's memory of the way to the server starts
+again at the new address. While something plays, the app stays where it
+is until it ends. A name under `ts.net` typed without `http://` or a port
+is tried as `https://` first, then on Pley's port. Tailscale has no app
+for Samsung TVs: the TV reaches a tailnet address only through a router or
+another device on the home network that routes to the tailnet.
+
 ### Remote keys
 
 - Next and Previous move between a film's chapters (Next plays a playlist's
@@ -673,7 +697,7 @@ its packages into the SDK by hand and it runs on WHPX.
 
 | Path | What |
 |---|---|
-| `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
+| `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)), the server's other addresses |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
 | `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
@@ -1189,6 +1213,40 @@ and the music's reports share one queue, which the switch waits up to
 | Package | Tizen .NET app (`.tpk`, id `app.pley.tizen`), named "Pley (native)" on the TV |
 | Screens | NUI, Samsung's C# toolkit on its DALi engine |
 | Oldest TV | Tizen 9 |
+
+### The server at another address
+
+A server is often reachable at more than one address: on the home network
+and on the owner's Tailscale network (a tailnet). Each time the app starts
+with the server it is signed in to, it asks the server for its other
+addresses and keeps them with the saved server
+([The server's other addresses](API.md#the-servers-other-addresses)).
+When the saved address doesn't answer at start or at Home's Retry (nothing
+accepts the connection or answers in time; any answer, an error too, is
+the server answering), the app tries those addresses one after another,
+each for 3 seconds at most, those on another network than the saved one
+first. It sends each nothing but the proof's challenge
+([Telling servers apart](API.md#telling-servers-apart)), and the first
+that proves it is the server signed in to becomes the server's address:
+its row on the server list, the sign-in (the same tokens, with the
+endpoints read again at the new address, whose issuer must be that
+address) and what the TV keeps for the server (the household, each
+profile's saved Home, theme, searches and views, subtitle offsets). The
+address it moved from joins the others, and the app stays at the new one
+until that stops answering in turn. A plain-http address beyond the home
+network and the tailnet isn't tried, as at sign-in, and a sign-in from a
+server before proofs stays where it is. Nor is an address on the host of
+another server the TV keeps, saved or signed in to: a move there would
+overwrite that server's sign-in and what the TV keeps for it. A tailnet
+name typed on the servers' screen without a scheme (`nas.tail1234.ts.net`)
+is tried as `https://` first, the address Tailscale Serve gives the server,
+then as plain http on Pley's port. The rules are `Addresses.OnTailnet`,
+`Keep`, `TryOrder` and `MayMove`, pinned by
+`packages/tv/test/fixtures/other-addresses.json`.
+
+Samsung TVs have no Tailscale app: the TV reaches a tailnet address only
+through its network, a router or another device there that routes to the
+tailnet (a Tailscale subnet router).
 
 ### Language
 

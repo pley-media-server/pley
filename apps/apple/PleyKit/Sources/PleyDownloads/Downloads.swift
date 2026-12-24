@@ -140,6 +140,13 @@ public final class Downloads: DownloadsService {
         runner.pump()
     }
 
+    public func moveServer(from old: String, to new: String) {
+        // The one running carried the old address's token: it goes on from its partial file at the new one.
+        for r in store.all where r.origin == old { runner.cancel(r.key) }
+        store.moveServer(from: old, to: new)
+        runner.pump()
+    }
+
     public func resume() {
         for r in store.all where r.state == .waiting { store.update(r.key, persist: false) { $0.notBefore = .distantPast } }
         runner.pump()

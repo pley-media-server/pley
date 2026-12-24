@@ -51,6 +51,28 @@ a request there that got no answer); for the refresh token and a profile's
 PIN, one made then. What can't prove itself gets no token: the app shows
 what it saved and says "Another device answers there."
 
+A server often has more than one address: on the home network, and on the
+owner's Tailscale network (a tailnet). Signed in, the app reads the
+server's other addresses each time it opens it
+(`GET /api/server/addresses`, [API.md](API.md#the-servers-other-addresses))
+and keeps them with the saved server. When the saved address doesn't answer
+(no connection, or none in time) as the app opens, as a screen's request
+goes unanswered (its Retry, and what is asked again on coming back to the
+front, included), or as the server is chosen in the list, the app tries
+those addresses one after another, 3 s each, the ones on the other network
+first. Each gets nothing but the proof's challenge; the first where the
+server proves it is the same becomes its address. The sign-in moves there
+with its tokens, and so do the profile last used, what the app saved from
+the server, how libraries and Live TV were left, and the downloads; the
+address it moved from joins the others. Plain http beyond the home network
+or the tailnet, and an address on the host of another saved server, are
+never tried. An address that answers anything at all, an error included,
+counts as answering, and an older server lists no other address. A
+tailnet's addresses answer only while Tailscale runs on this device. A
+Tailscale name typed without a scheme or port
+(`nas.tail1234.ts.net`) is tried with https first, the address Tailscale
+Serve gives the server, then with plain http on Pley's port.
+
 ### Profiles
 
 A TV starts as the profile it was left on, straight into Home, when that
@@ -1293,7 +1315,8 @@ to the home server still goes over the Wi-Fi (`LocalRoute`).
 
 - **Server out of reach:** screens show what was saved, under "Pley is
   offline" (with Downloads on phones and tablets), and recover on their
-  own. A home address gets 3 s to connect.
+  own, at another of the server's addresses when one proves it is the
+  server ([Signing in](#signing-in)). A home address gets 3 s to connect.
 - **Playback that loses the server** plays what it has, then retries for
   90 s.
 - **Downloads** (phones and tablets): Download is among the actions

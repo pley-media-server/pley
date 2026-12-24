@@ -117,6 +117,12 @@ pub struct Cli {
     /// address typed in)
     #[arg(long, env = "PLEY_NO_BONJOUR", global = true)]
     pub no_bonjour: bool,
+
+    /// Where Tailscale on this computer answers, for the server's tailnet name and addresses
+    /// (default: /var/run/tailscale/tailscaled.sock on Linux, /var/run/tailscaled.socket on macOS,
+    /// tailscaled's named pipe on Windows)
+    #[arg(long, env = "PLEY_TAILSCALE_SOCKET", global = true)]
+    pub tailscale_socket: Option<PathBuf>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -173,6 +179,7 @@ struct FileConfig {
     bonjour: Option<bool>,
     bonjour_adapters: Option<Vec<String>>,
     bonjour_host_name: Option<String>,
+    tailscale_socket: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -243,6 +250,8 @@ pub struct Config {
     pub bonjour_adapters: Vec<String>,
     /// Bonjour's host name, a DNS label: the generated one when empty.
     pub bonjour_host_name: String,
+    /// Where Tailscale on this computer answers (see [`crate::tailnet`]).
+    pub tailscale_socket: Option<PathBuf>,
     /// See [`EVENT_RECHECK`] (tests shorten it).
     pub event_recheck: Duration,
     /// See [`EXTRA_BIND_RETRY`] (tests shorten it).
@@ -345,6 +354,11 @@ impl Config {
             bonjour: !cli.no_discovery && !cli.no_bonjour && file.bonjour.unwrap_or(false),
             bonjour_adapters,
             bonjour_host_name,
+            tailscale_socket: cli
+                .tailscale_socket
+                .clone()
+                .or(file.tailscale_socket)
+                .or_else(crate::tailnet::default_socket),
             event_recheck: EVENT_RECHECK,
             extra_bind_retry: EXTRA_BIND_RETRY,
             client_documents: crate::oauth::fetch::Source::Internet,
@@ -402,6 +416,7 @@ impl Config {
             bonjour: false,
             bonjour_adapters: Vec::new(),
             bonjour_host_name: String::new(),
+            tailscale_socket: None,
             event_recheck: EVENT_RECHECK,
             extra_bind_retry: EXTRA_BIND_RETRY,
             client_documents: crate::oauth::fetch::Source::Off,
@@ -948,6 +963,7 @@ mod tests {
             no_tray: false,
             no_discovery: false,
             no_bonjour: false,
+            tailscale_socket: None,
         }
     }
 

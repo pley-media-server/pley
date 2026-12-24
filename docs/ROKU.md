@@ -46,6 +46,22 @@ color; a PIN locked after too many wrong tries is said on the screen,
 since Roku's pad can't be dimmed. A profile that needs its password is
 signed in to with a code, choosing it in the browser.
 
+Signed in, the app keeps the server's other addresses, which the server
+tells it after the sign-in and at each start
+([API.md](API.md#the-servers-other-addresses)): its addresses on the home
+network and on its tailnet ([Tailscale](https://tailscale.com)). When the
+saved address doesn't answer (the router gave the server another address,
+say), at a start, at Try again or when a request goes unanswered, the app
+tries them in turn, 3 seconds each, and moves to the first where the server
+proves it is the one signed in to, with what the Roku keeps for it (its
+sign-in, the profiles' themes and views, recent searches). It stays there
+until that address stops answering in turn. It never tries plain `http://`
+beyond the home network and the tailnet, nor the host of another server it
+keeps, whose sign-in would be overwritten. An address typed under
+`ts.net` is tried with `https://` first, then on Pley's port. Roku has no
+Tailscale app: the server's tailnet addresses answer only where the home
+network reaches the tailnet (Tailscale on the router).
+
 ### Home
 
 The rail, at the left of Home and every page browsed from it, is the
@@ -1230,6 +1246,11 @@ Rules the code keeps:
   it) and connect to it again, rather than to check that the server is
   on. Roku's transfers follow redirects, but a proof made at any other
   address than the one asked doesn't verify.
+- The server's other addresses (`Addresses.brs`), tried when its address
+  gets no answer to a proof, get the challenge only, 3 seconds each; the
+  first that proves itself and gives its own metadata becomes the server's
+  address. The tokens, the saved server and the registry keys named after
+  its address move there before the scene hears of it.
 - Videos play from [keyed addresses](API.md#keyed-urls): Roku fetches a
   BIF file of seek previews without its HTTP agent's headers, so the
   previews come from the session's key, beside its media. So do the

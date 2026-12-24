@@ -79,13 +79,40 @@ public actor ServerRepository {
     }
 
     /// Keeps `server`, replacing one with the same address or id; the
-    /// least recently used go past 50.
+    /// least recently used go past 50. A server given without other
+    /// addresses keeps those of the one it replaces.
     public func remember(_ server: SavedServer) async throws {
         let before = try await load()
+        var server = server
+        let replaced = before.first { $0.origin == server.origin || (server.id != nil && $0.id == server.id) }
+        if server.others.isEmpty, let replaced {
+            server.others = replaced.others.filter { $0 != server.origin }
+        }
         var servers = Servers.withServer(before, server)
         if servers.count > Self.maxServers {
             servers = Array(servers.sorted { $0.lastUsed > $1.lastUsed }.prefix(Self.maxServers))
         }
+        try await save(servers, replacing: before)
+    }
+
+    /// Keeps `others` as the other addresses of the server at `origin`.
+    public func keepOthers(_ others: [String], origin: String) async throws {
+        let before = try await load()
+        guard let n = before.firstIndex(where: { $0.origin == origin }), before[n].others != others else { return }
+        var servers = before
+        servers[n].others = others
+        try await save(servers, replacing: before)
+    }
+
+    /// The server saved at `old` proved itself at `new`, one of its other
+    /// addresses: it is kept there, with `old` first among the others. An
+    /// entry saved at `new` before is the same server, and goes.
+    public func move(from old: String, to new: String) async throws {
+        let before = try await load()
+        var servers = before.filter { $0.origin != new }
+        guard old != new, let n = servers.firstIndex(where: { $0.origin == old }) else { return }
+        servers[n].others = Servers.othersAfterMove(servers[n].others, from: old, to: new)
+        servers[n].origin = new
         try await save(servers, replacing: before)
     }
 

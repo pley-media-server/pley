@@ -343,9 +343,13 @@ public sealed class HomeModel : IDisposable
     /// <summary>What the info block shows: the item focus rests on, with its details once in; null at the hero.</summary>
     public Signal<HomeInfo?> Info { get; } = new Signal<HomeInfo?>(null);
 
-    /// <summary>Asks the server again for the rows and the libraries (Retry).</summary>
+    /// <summary>
+    /// Asks the server again for the rows and the libraries (Retry); out of reach, it is looked
+    /// for at its other addresses too (<see cref="AppState.LoadServer"/>).
+    /// </summary>
     public void Refresh()
     {
+        if (app.Offline.Value) _ = app.LoadServer();
         _ = app.LoadHome();
         _ = app.LoadAccount();
     }

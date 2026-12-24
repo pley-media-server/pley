@@ -36,10 +36,16 @@ const MAX_CONNECTIONS: usize = 8192;
 /// proxy (on this computer or network) carries everyone's, so it has none.
 const MAX_CONNECTIONS_EACH: usize = 256;
 
+/// This computer's end of a request's connection: the address the client
+/// reached, which a plain-http proof must name (src/api/auth.rs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LocalAddr(pub SocketAddr);
+
 /// Serves `service` on `listener` until `shutdown` completes; then stops
 /// taking connections, lets the requests in progress finish (streams end
 /// with the server's own stop signal) and returns once every connection is
-/// closed. Handlers see the client's address as `ConnectInfo<SocketAddr>`.
+/// closed. Handlers see the client's address as `ConnectInfo<SocketAddr>`, and
+/// their own as [`LocalAddr`].
 pub async fn serve<S>(listener: TcpListener, service: S, shutdown: impl Future<Output = ()> + Send + 'static)
 where
     S: Service<Request, Response = Response, Error = Infallible> + Clone + Send + 'static,
@@ -87,12 +93,16 @@ async fn serve_with<S>(
             continue;
         };
         let _ = stream.set_nodelay(true);
+        let local = stream.local_addr().ok().map(LocalAddr);
         let service = service.clone();
         let stop = stop.clone();
         connections.spawn(async move {
             let _held = (permit, peer_slot);
             let service = hyper::service::service_fn(move |mut request: hyper::Request<Incoming>| {
                 request.extensions_mut().insert(ConnectInfo(peer));
+                if let Some(local) = local {
+                    request.extensions_mut().insert(local);
+                }
                 // Who the response goes to, for the dashboard's list (src/traffic.rs).
                 let slot = Arc::new(crate::traffic::Slot::default());
                 request.extensions_mut().insert(slot.clone());

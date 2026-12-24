@@ -56,7 +56,9 @@ pub async fn server_status(
     PeerIp(peer): PeerIp,
     SourceIp(source): SourceIp,
     Query(query): Query<ProofQuery>,
+    local: Option<axum::Extension<crate::http::LocalAddr>>,
 ) -> ApiResult<Response> {
+    let local = local.map(|axum::Extension(local)| local);
     let proof = match (query.challenge.as_deref(), query.proof_id.as_deref()) {
         (None, None) => None,
         (Some(challenge), Some(proof_id)) => {
@@ -78,6 +80,12 @@ pub async fn server_status(
             // proxy forwards for counts too.
             if address.starts_with("http://") && !home(source) {
                 return Err(AppError::forbidden("a proof for a plain-http address is made for the home network only"));
+            }
+            // Nor for another address than the one the app reached: a device
+            // at home or on the tailnet that answers an app elsewhere at the
+            // server's address could pass the challenge on through another.
+            if address.starts_with("http://") && !reached(&address, local.map(|l| l.0), peer) {
+                return Err(AppError::forbidden("a proof for a plain-http address is made at that address only"));
             }
             let proof = state.identity.prove(proof_id, &address, challenge).map_err(AppError::bad_request)?;
             Some((proof, address))
@@ -134,6 +142,28 @@ fn asked_by_a_page(headers: &HeaderMap) -> bool {
     !crate::api::tv_app_origin(origin) || (origin == b"null" && !webos)
 }
 
+/// Whether a request for a proof of the plain-http `address` came to that
+/// address: its IP, or a tailnet name to one of this computer's tailnet
+/// addresses. A proxy on this computer and Docker's published ports hide
+/// the address an app reached, so through them the proxy's rules hold
+/// (deploy/README.md); a name off the tailnet can't be checked.
+fn reached(address: &str, local: Option<std::net::SocketAddr>, peer: Option<std::net::IpAddr>) -> bool {
+    let Some(local) = local.map(|l| l.ip().to_canonical()) else { return false };
+    if peer.is_some_and(|p| p.to_canonical().is_loopback())
+        || crate::network::on_container_network(crate::network::in_container(), &crate::network::adapters())
+    {
+        return true;
+    }
+    let Ok(url) = url::Url::parse(address) else { return false };
+    match url.host() {
+        Some(url::Host::Ipv4(ip)) => local == std::net::IpAddr::V4(ip),
+        Some(url::Host::Ipv6(ip)) => local == std::net::IpAddr::V6(ip).to_canonical(),
+        Some(url::Host::Domain(name)) if name.ends_with(".ts.net") => crate::tailnet::in_tailnet(local),
+        Some(url::Host::Domain(_)) => true,
+        None => false,
+    }
+}
+
 /// `GET /api/server/proof-key`: a proof key for pley's own sign-in, which
 /// has no grant to carry one: the desktop app asks with its window's
 /// session, and checks the server with it before it opens it again. Apps
@@ -145,6 +175,16 @@ pub async fn server_proof_key(State(state): State<AppState>, _user: AuthUser) ->
         body["proof_key"] = serde_json::json!(proof.key);
     }
     ([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response()
+}
+
+/// `GET /api/server/addresses`: the server's other addresses, on the home
+/// network and the tailnet, for a signed-in app to try when its saved one
+/// stops answering (see [`crate::tailnet`]). Signed in only: they say where
+/// the server is, which anyone may ask its public endpoint for none of.
+pub async fn server_addresses(State(state): State<AppState>, _user: AuthUser) -> ApiResult<Response> {
+    let (_, addresses, _) = crate::tailnet::of(&state).await?;
+    let body = serde_json::json!({ "server_id": state.identity.id, "addresses": addresses });
+    Ok(([(header::CACHE_CONTROL, "no-store")], Json(body)).into_response())
 }
 
 pub(crate) async fn login_response(
@@ -870,4 +910,28 @@ pub async fn switch(
         state.auth.revoke(&token).await;
     }
     login_response(&state, body.user_id, &headers, ip.as_deref(), recovery_codes).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reached;
+    use std::net::SocketAddr;
+
+    #[test]
+    fn a_plain_http_proof_names_the_address_reached() {
+        let lan: SocketAddr = "192.168.1.20:7539".parse().unwrap();
+        let tailnet: SocketAddr = "100.101.102.103:7539".parse().unwrap();
+        let phone = Some("192.168.1.30".parse().unwrap());
+        let contained =
+            crate::network::on_container_network(crate::network::in_container(), &crate::network::adapters());
+        assert!(reached("http://192.168.1.20:7539", Some(lan), phone));
+        assert_eq!(reached("http://192.168.1.20:7539", Some(tailnet), phone), contained);
+        assert!(reached("http://nas.tail1234.ts.net:7539", Some(tailnet), phone));
+        assert_eq!(reached("http://nas.tail1234.ts.net:7539", Some(lan), phone), contained);
+        assert!(reached("http://[::ffff:192.168.1.20]:7539", Some(lan), phone));
+        // A proxy on this computer: its own rules hold.
+        assert!(reached("http://192.168.1.20:7539", Some(tailnet), Some("127.0.0.1".parse().unwrap())));
+        // Without the connection's own end, nothing is proved.
+        assert!(!reached("http://192.168.1.20:7539", None, phone));
+    }
 }

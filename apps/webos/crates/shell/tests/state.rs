@@ -1,6 +1,7 @@
 //! The app's state against the fake server: saved first then fresh, refreshes driven by the
 //! server's events (gathered, and held while a playback is on top), the server out of reach and
-//! back, signing out, and "saved first" for a screen's own answers.
+//! back or found at another of its addresses, signing out, and "saved first" for a screen's own
+//! answers.
 
 mod common;
 
@@ -166,6 +167,62 @@ fn the_server_out_of_reach_shows_what_was_saved_and_comes_back() {
     app.advance(OFFLINE_ASK);
     assert!(app.until(|app| !app.state.offline()), "the server never came back");
     assert!(app.until(|_| changes(&heard) > before));
+}
+
+#[test]
+fn a_server_whose_saved_address_stops_answering_is_used_at_another_of_its_addresses() {
+    use pley_core::auth::{ServerProof, StoredTokens, TokenAnswerParsed, Tokens};
+    use pley_core::store::keys;
+
+    let server = fixtures();
+    // The address the TV saved, where nothing answers now; the server's own is one of its others.
+    let gone = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port())
+    };
+    server.set_other_addresses(&[(gone.as_str(), "local")]);
+    let device = device();
+    let (store, http) = (store(&device), http());
+    let t = server.sign_in(ids::ALEX);
+    let parsed = TokenAnswerParsed {
+        access_token: t.access_token,
+        refresh_token: Some(t.refresh_token),
+        expires_in: t.expires_in as u64,
+        scope: t.scope,
+        proof: Some(ServerProof { server_id: ids::SERVER_ID.into(), proof_id: t.proof_id, proof_key: t.proof_key }),
+    };
+    let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let stored = StoredTokens::new(
+        &parsed,
+        &gone,
+        &format!("{gone}/api/oauth/token"),
+        &format!("{gone}/api/oauth/revoke"),
+        now_ms,
+    );
+    Tokens::shared(&gone, &store, &http).install(stored, &parsed.scope).unwrap();
+    store.set_active_server(Some(&gone)).unwrap();
+    store.remember_server(&gone, "Den", None, now_ms).unwrap();
+    store.set_other_addresses(&gone, vec![server.url().to_string()]).unwrap();
+    let mut settings = pley_core::Settings::load(&store);
+    settings.set_always_start_as(&gone, Some(ids::ALEX));
+    settings.save(&store).unwrap();
+
+    let heard: Heard = Rc::new(RefCell::new(Vec::new()));
+    let mut app = TestApp::new(device, store.clone(), http, registry(&heard, &[]));
+    assert!(
+        app.until(|app| app.state.server() == Some(server.url()) && !app.state.offline() && app.state.home().is_some()),
+        "the TV never moved to the server's other address"
+    );
+    // The same sign-in, at the address the server proved itself at.
+    assert!(app.state.signed_in());
+    let moved: StoredTokens = store.get(&keys::tokens(server.url())).unwrap();
+    assert_eq!(moved.token_endpoint, format!("{}/api/oauth/token", server.url()));
+    assert!(store.get_raw(&keys::tokens(&gone)).is_none());
+    assert_eq!(store.active_server().as_deref(), Some(server.url()));
+    assert_eq!(app.state.always_start_as(), Some(ids::ALEX));
+    // The server then names its other addresses there, the one the TV left among them.
+    assert!(app.until(|_| store.other_addresses(server.url()) == [gone.clone()]));
+    assert_eq!(app.state.saved_servers().len(), 1);
 }
 
 #[test]

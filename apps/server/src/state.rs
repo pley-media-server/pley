@@ -74,6 +74,8 @@ pub struct Inner {
     pub oauth: crate::oauth::AuthorizationServer,
     /// Where the server listens, and wants to (see [`crate::network`]).
     pub network: crate::network::Network,
+    /// The server on its owner's tailnet, as Tailscale here says (see [`crate::tailnet`]).
+    pub tailnet: crate::tailnet::Tailnet,
     /// The processors' and memory's use, for the dashboard.
     pub resources: Arc<crate::resources::Monitor>,
     /// The last plays asked for (Settings → Troubleshooting).
@@ -240,6 +242,7 @@ impl AppState {
         Ok(Self {
             inner: Arc::new(Inner {
                 network: crate::network::Network::new(&config),
+                tailnet: crate::tailnet::Tailnet::new(config.tailscale_socket.clone()),
                 resources,
                 plays: Default::default(),
                 diagnostics: Default::default(),

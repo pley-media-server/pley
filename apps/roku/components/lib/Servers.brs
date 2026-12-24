@@ -2,7 +2,13 @@
 ' TV app lists them: saved ones first, most recently used first, then the
 ' ones found that aren't saved.
 
-' The saved list from its JSON: [{ url, name, id, lastUsed }].
+' At most this many other addresses are kept for a server.
+function serversAddressesMax() as integer
+    return 16
+end function
+
+' The saved list from its JSON: [{ url, name, id, lastUsed, addresses }],
+' addresses the server's others (Addresses.brs), kept as they were.
 function serversParse(text as dynamic) as object
     list = []
     if GetInterface(text, "ifString") = invalid or text = "" then return list
@@ -12,7 +18,12 @@ function serversParse(text as dynamic) as object
             if url <> invalid
                 name = httpString(entry.name)
                 if name = "" then name = urlDisplayAddress(url)
-                list.Push({ url: url, name: name, id: httpString(entry.id), lastUsed: httpNumber(entry.last_used, 0) })
+                addresses = []
+                for each other in httpArray(entry.addresses)
+                    origin = urlOrigin(httpString(other))
+                    if origin <> invalid and origin <> url and addresses.Count() < serversAddressesMax() then addresses.Push(origin)
+                end for
+                list.Push({ url: url, name: name, id: httpString(entry.id), lastUsed: httpNumber(entry.last_used, 0), addresses: addresses })
             end if
         end if
     end for
@@ -22,7 +33,9 @@ end function
 function serversSerialize(list as object) as string
     out = []
     for each server in list
-        out.Push({ url: server.url, name: server.name, id: server.id, last_used: server.lastUsed })
+        addresses = server.addresses
+        if addresses = invalid then addresses = []
+        out.Push({ url: server.url, name: server.name, id: server.id, last_used: server.lastUsed, addresses: addresses })
     end for
     return FormatJson(out)
 end function
@@ -34,13 +47,23 @@ function serversSame(a as object, b as object) as boolean
 end function
 
 ' list with server in it, replacing one with the same address or id (a
-' server found at a new address).
+' server found at a new address), whose other addresses it keeps.
 function serversWith(list as object, server as object) as object
     out = []
+    addresses = []
     for each saved in list
-        if not serversSame(saved, server) then out.Push(saved)
+        if serversSame(saved, server)
+            for each url in httpArray(saved.addresses)
+                if url <> server.url then addresses.Push(url)
+            end for
+        else
+            out.Push(saved)
+        end if
     end for
-    out.Push(server)
+    entry = {}
+    entry.Append(server)
+    if entry.addresses = invalid then entry.addresses = addresses
+    out.Push(entry)
     return out
 end function
 

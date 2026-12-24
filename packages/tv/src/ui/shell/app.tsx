@@ -203,8 +203,11 @@ export function App(p: ShellProps) {
   }, [api]);
   useEffect(() => {
     state.platform.onVisibility((visible) => {
-      // Back from the TV's other apps or standby, maybe on another network.
-      if (visible) networkMayHaveChanged();
+      // Back from the TV's other apps or standby, maybe on another network: maybe one where only another of the server's addresses answers.
+      if (visible) {
+        networkMayHaveChanged();
+        state.cameBack();
+      }
       state.visible.value = visible;
       state.listen(visible);
     });

@@ -14,6 +14,8 @@
     <script type="text/brightscript" uri="pkg:/components/lib/Auth.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/TokenStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Servers.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/Addresses.brs" />
+    <script type="text/brightscript" uri="pkg:/components/lib/SubtitleSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Profiles.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Avatar.brs" />
     <script type="text/brightscript" uri="pkg:/components/lib/Caps.brs" />

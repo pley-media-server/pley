@@ -87,6 +87,7 @@ import app.pley.android.network.PleyApi
 import app.pley.android.network.SubtitleText
 import app.pley.android.testing.Fixtures
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.JsonElement
 
 /**
  * [PleyApi] without a network, answering from the JSON fixtures (the
@@ -156,6 +157,9 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
     override suspend fun health(): Health = respond("health") { fixture("server/health.json") }
 
     override suspend fun server(): ServerInfo = respond("server") { fixture("server/info.json") }
+
+    /** A server before its other addresses: none, unless a test answers some. */
+    override suspend fun serverAddresses(): JsonElement? = respond("serverAddresses") { null }
 
     override suspend fun me(): Me = respond("me") { fixture("me/app_token.json") }
 

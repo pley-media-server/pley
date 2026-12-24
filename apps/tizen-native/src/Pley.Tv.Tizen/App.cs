@@ -174,7 +174,8 @@ class App : NUIApplication
             if (signedOut && state.Server.Value != null) Go(new PageKey.Link(state.Server.Value));
         };
         var first = Profile.Start();
-        Go(state.Start() switch
+        var start = state.Start();
+        Go(start switch
         {
             StartPage.Servers => new PageKey.Servers(),
             StartPage.Link => new PageKey.Link(state.Server.Value ?? ""),
@@ -182,6 +183,9 @@ class App : NUIApplication
             StartPage.Pin => new PageKey.Profiles(Pin: true),
             _ => new PageKey.Home(),
         });
+        // Home checks the server as it shows; Who's watching? comes first, so here, for a server
+        // that answers at another of its addresses now to be found before a profile is picked.
+        if (start is StartPage.Profiles or StartPage.Pin) _ = state.LoadServer();
         Profile.Took("app: the first page", first);
     }
 

@@ -77,6 +77,14 @@ export class OffsetStore {
     return moved;
   }
 
+  /** The server moved from `from` to `to`, another address of its own: its files' offsets go with it. */
+  moveServer(from: string, to: string): void {
+    const prefix = `${from}/api/files/`;
+    const entries = this.read();
+    if (!entries.some(([k]) => k.indexOf(prefix) === 0)) return;
+    this.write(entries.map(([k, v]): [string, number] => [k.indexOf(prefix) === 0 ? `${to}/api/files/${k.slice(prefix.length)}` : k, v]));
+  }
+
   /** Remembers `ms` for the file and the profile; 0 forgets it. */
   set(server: string, fileId: number, ms: number): void {
     const profile = this.profile();

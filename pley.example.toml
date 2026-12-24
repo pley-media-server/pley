@@ -43,6 +43,13 @@
 # digits and hyphens. pley- and the server id's start when left out or empty.
 # bonjour_host_name = "media"
 
+# Where Pley asks this computer's Tailscale for its tailnet name and
+# addresses, which it tells the apps (deploy/README.md#tailscale). Pley only
+# reads there. Default: /var/run/tailscale/tailscaled.sock on Linux,
+# /var/run/tailscaled.socket on macOS, Tailscale's named pipe on Windows.
+# --tailscale-socket (PLEY_TAILSCALE_SOCKET) sets it too.
+# tailscale_socket = "/run/tailscale/tailscaled.sock"
+
 # Database, caches and artwork (default: %LOCALAPPDATA%\pley on Windows,
 # ~/Library/Application Support/pley on macOS, ~/.local/share/pley on Linux).
 # data_dir = "D:/Pley"

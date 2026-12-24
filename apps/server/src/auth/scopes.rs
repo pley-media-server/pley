@@ -212,6 +212,9 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     // Any app.
     ("GET", "/api/auth/me", AnyApp),
     ("GET", "/api/users/{id}/avatar", AnyApp),
+    // the server's other addresses, on the home network and the tailnet,
+    // which an app tries when its saved one stops answering
+    ("GET", "/api/server/addresses", AnyApp),
     // whether requests are on, and whether the app should sign in again to
     // ask for movies and shows
     ("GET", "/api/requests/summary", AnyApp),
@@ -471,7 +474,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 147);
+        assert_eq!(APP_ROUTES.len(), 148);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

@@ -161,6 +161,9 @@ pub(crate) struct State {
     /// A Pley from before categories: no `GET /api/collection-categories`, and collections name
     /// none.
     pub before_categories: bool,
+    /// What `GET /api/server/addresses` lists: the server's other addresses, `{ url, network }`
+    /// (none until a test names some).
+    pub other_addresses: Vec<serde_json::Value>,
 }
 
 impl State {

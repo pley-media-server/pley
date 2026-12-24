@@ -4,6 +4,7 @@ import app.pley.android.common.SavedServer
 import app.pley.android.model.Me
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The servers this device knows, and the one it uses. The web view app's
@@ -20,6 +21,22 @@ interface ServersRepository {
 
     /** Forgets [origin]: signs out there (ending the sign-in on the server) and deletes what was saved from it. */
     suspend fun forget(origin: String)
+
+    /**
+     * Whether the saved server [origin] answers, and when it doesn't, its
+     * other addresses on the home network and the tailnet, until one proves
+     * it is the same server, which then becomes its address (docs/API.md,
+     * "The server's other addresses"). Where it answers now; `null` when
+     * nothing does.
+     */
+    suspend fun reach(origin: String): String? = origin
+
+    /**
+     * The addresses servers moved from, and where each is now: what is
+     * kept by a server's address elsewhere (downloads) follows it. Kept
+     * across restarts.
+     */
+    val moved: Flow<Map<String, String>> get() = emptyFlow()
 
     /**
      * This installation as players tell it apart (`client_id` of

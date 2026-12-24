@@ -27,6 +27,8 @@ sealed class PreferenceStore : IKeyValue
     {
         if (Preference.Contains(key)) Preference.Remove(key);
     }
+
+    public IEnumerable<string> Keys() => Preference.Keys.ToList();
 }
 
 /// <summary>The TV as the shared state sees it: the app's name, version and client, and the TV's model.</summary>

@@ -124,6 +124,11 @@ pub struct SavedServer {
     /// Unix milliseconds.
     #[serde(default)]
     pub last_used: u64,
+    /// The server's other addresses, as it last named them
+    /// ([`crate::addresses::keep`]): where the TV looks for it when `url`
+    /// doesn't answer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_addresses: Vec<String>,
 }
 
 /// The most servers kept.
@@ -407,14 +412,107 @@ impl Store {
     }
 
     /// Puts `url` first in the saved servers, replacing an entry with the same
-    /// address or the same discovery id (a server found at a new address).
+    /// address or the same discovery id (a server found at a new address),
+    /// whose other addresses it keeps.
     pub fn remember_server(&self, url: &str, name: &str, id: Option<&str>, now_ms: u64) -> io::Result<()> {
         let url = crate::addresses::origin(url).unwrap_or_else(|| url.to_string());
         let mut list = self.servers();
-        list.retain(|s| s.url != url && !(id.is_some() && s.id.as_deref() == id));
-        list.insert(0, SavedServer { url, name: name.to_string(), id: id.map(str::to_string), last_used: now_ms });
+        let replaced = |s: &SavedServer| s.url == url || (id.is_some() && s.id.as_deref() == id);
+        let mut other_addresses = list
+            .iter()
+            .find(|s| s.url == url)
+            .or_else(|| list.iter().find(|s| replaced(s)))
+            .map(|s| s.other_addresses.clone())
+            .unwrap_or_default();
+        other_addresses.retain(|a| *a != url);
+        list.retain(|s| !replaced(s));
+        let entry =
+            SavedServer { url, name: name.to_string(), id: id.map(str::to_string), last_used: now_ms, other_addresses };
+        list.insert(0, entry);
         list.truncate(MAX_SERVERS);
         self.set(keys::SERVERS, &list)
+    }
+
+    /// The other addresses kept for the saved server at `server`.
+    pub fn other_addresses(&self, server: &str) -> Vec<String> {
+        let entry = self.servers().into_iter().find(|s| s.url == server);
+        let mut list = entry.map(|s| s.other_addresses).unwrap_or_default();
+        // Only what [`crate::addresses::keep`] keeps, however the file was written.
+        list.retain(|a| crate::addresses::origin(a).as_deref() == Some(a.as_str()) && a != server);
+        list.truncate(crate::addresses::MAX_OTHER_ADDRESSES);
+        list
+    }
+
+    /// The servers this TV keeps besides `server`: those saved, and those it
+    /// holds a sign-in for.
+    pub fn other_servers(&self, server: &str) -> Vec<String> {
+        let signed_in = keys::tokens("");
+        let mut list: Vec<String> = self.servers().into_iter().map(|s| s.url).collect();
+        list.extend(self.keys().iter().filter_map(|k| k.strip_prefix(signed_in.as_str())).map(str::to_string));
+        list.retain(|s| s != server);
+        list.sort();
+        list.dedup();
+        list
+    }
+
+    /// Keeps `addresses` as the other addresses of the saved server at
+    /// `server`; nothing when the TV hasn't saved it.
+    pub fn set_other_addresses(&self, server: &str, addresses: Vec<String>) -> io::Result<()> {
+        let mut list = self.servers();
+        let Some(entry) = list.iter_mut().find(|s| s.url == server) else { return Ok(()) };
+        if entry.other_addresses == addresses {
+            return Ok(());
+        }
+        entry.other_addresses = addresses;
+        self.set(keys::SERVERS, &list)
+    }
+
+    /// The saved server at `from` is at `to` from now on (it proved it there,
+    /// [`crate::relocate`]): its entry, the server in use, and what is kept
+    /// for it (its household, last profile, library views, searches,
+    /// Automatic's memory and subtitle sync) follow, and `from` comes first
+    /// among its other addresses. What is kept at `to` is overwritten, so
+    /// [`crate::relocate::move_server`] never moves a server onto the host of
+    /// another the TV keeps. The sign-in is
+    /// [`crate::auth::Tokens::move_to`]'s, and the snapshots
+    /// [`Snapshots::move_server`]'s.
+    pub fn move_server(&self, from: &str, to: &str) -> io::Result<()> {
+        let mut list = self.servers();
+        list.retain(|s| s.url != to);
+        if let Some(entry) = list.iter_mut().find(|s| s.url == from) {
+            let mut others = vec![from.to_string()];
+            others.extend(entry.other_addresses.iter().filter(|a| *a != from && *a != to).cloned());
+            others.truncate(crate::addresses::MAX_OTHER_ADDRESSES);
+            entry.url = to.to_string();
+            entry.other_addresses = others;
+        }
+        self.set(keys::SERVERS, &list)?;
+        let tokens = keys::tokens(from);
+        for key in self.keys() {
+            if key != tokens && keys::of_server(&key, from) {
+                let moved = key.replacen(from, to, 1);
+                if let Some(bytes) = self.get_raw(&key) {
+                    self.set_raw(&moved, &bytes)?;
+                }
+                self.remove(&key)?;
+            }
+        }
+        let offsets: Vec<(String, i64)> = self.get(keys::SUBTITLE_OFFSETS).unwrap_or_default();
+        let files = format!("{from}/api/files/");
+        if offsets.iter().any(|(k, _)| k.starts_with(&files)) {
+            let moved: Vec<(String, i64)> = offsets
+                .into_iter()
+                .map(|(k, ms)| match k.strip_prefix(&files) {
+                    Some(rest) => (format!("{to}/api/files/{rest}"), ms),
+                    None => (k, ms),
+                })
+                .collect();
+            self.set(keys::SUBTITLE_OFFSETS, &moved)?;
+        }
+        if self.active_server().as_deref() == Some(from) {
+            self.set_active_server(Some(to))?;
+        }
+        Ok(())
     }
 
     /// Forgets everything kept for `server`: its entry, sign-in, household,

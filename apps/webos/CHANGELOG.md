@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- When the server's saved address stops answering, the app moves to its
+  address on the home network or the tailnet (Tailscale), once the server
+  there proves it is the same one.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added

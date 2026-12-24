@@ -17,6 +17,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -367,7 +368,15 @@ object Auth {
 
     private class Base(val root: OkHttpClient, val userAgent: String)
 
-    private class Parts(val http: OkHttpClient, val store: TokenStore, val signIn: SignIn, val deviceSignIn: DeviceSignIn)
+    private class Parts(val http: OkHttpClient, val store: TokenStore, val signIn: SignIn, val deviceSignIn: DeviceSignIn) {
+        /** For another address of a server: each request given [AuthGraph.MOVE_SECONDS] at most. */
+        val moving: OkHttpClient by lazy {
+            http.newBuilder()
+                .connectTimeout(AuthGraph.MOVE_SECONDS, TimeUnit.SECONDS)
+                .callTimeout(AuthGraph.MOVE_SECONDS, TimeUnit.SECONDS)
+                .build()
+        }
+    }
 
     /**
      * The app's one OkHttp client, which the sign-in's clients derive from
@@ -397,6 +406,21 @@ object Auth {
     fun tokens(context: Context, issuer: String): Tokens = tokens.getOrPut(issuer) {
         val p = parts(context)
         Tokens(issuer, p.store, p.http, sink)
+    }
+
+    /**
+     * Moves the sign-in of [from] to [to], another address of the same
+     * server, once the server there proved itself (Tokens.moveTo). The
+     * tokens of both addresses are made again when next asked for: [from]
+     * holds none any more, and [to]'s, made before, would say it is signed
+     * out.
+     */
+    suspend fun move(context: Context, from: String, to: String): Boolean {
+        val p = parts(context)
+        if (!tokens(context, from).moveTo(to, p.moving)) return false
+        tokens.remove(from)
+        Addresses.origin(to)?.let { tokens.remove(it) }
+        return true
     }
 
     /** Whether tokens are kept for [issuer], read without the Keystore (see TokenStore.has). */

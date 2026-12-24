@@ -231,6 +231,9 @@ public protocol DownloadsService: AnyObject {
     func removeAll()
     /// Deletes the downloads of the server at `origin` (it was forgotten).
     func forgetServer(_ origin: String)
+    /// The server at `old` moved to `new`, another of its addresses: its
+    /// downloads go with it.
+    func moveServer(from old: String, to new: String)
     /// The app came to the foreground, or a network or the server came back.
     func resume()
 }
@@ -250,5 +253,6 @@ public final class NoDownloads: DownloadsService {
     public func retry(_ itemId: Int) {}
     public func removeAll() {}
     public func forgetServer(_ origin: String) {}
+    public func moveServer(from old: String, to new: String) {}
     public func resume() {}
 }

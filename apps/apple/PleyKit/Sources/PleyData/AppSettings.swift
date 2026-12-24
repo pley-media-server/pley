@@ -375,6 +375,53 @@ public final class AppSettings: @unchecked Sendable {
         prefix + "live.\(origin).\(profileId)."
     }
 
+    // MARK: A server's new address
+
+    /// What this device keeps for the server at `old`, kept for it at
+    /// `new` instead: the server moved to another of its addresses
+    /// (docs/API.md, "The server's other addresses"). Its profiles,
+    /// palettes, searches, requests' news, library views, listening time
+    /// and Live TV's place follow it; what was kept for `new` before gives way.
+    public func moveServer(from old: String, to new: String) {
+        guard old != new else { return }
+        for name in ["serverFormats", "alwaysStartAs", "lastProfile", "households"] {
+            moveEntries(name) { $0 == old ? new : nil }
+        }
+        // Kept by "<origin> <profile>", or "<origin> <profile> <library>".
+        for name in ["appearance", "recentSearches", "requestNews", "libraryViews"] {
+            moveEntries(name) { key -> String? in
+                key.hasPrefix(old + " ") ? new + String(key.dropFirst(old.count)) : nil
+            }
+        }
+        // Under keys of their own: `books.listening.<origin>.<profile>`, `live.<origin>.<profile>.<what>`.
+        let all = defaults.dictionaryRepresentation()
+        for base in ["books.listening.", "live."] {
+            let from = Self.prefix + base + old + "."
+            for (key, value) in all where key.hasPrefix(from) {
+                let rest = String(key.dropFirst(from.count))
+                // The profile's id first: not a longer name of another server's.
+                let profile = rest.prefix { $0 != "." }
+                guard !profile.isEmpty, profile.allSatisfy({ $0.isASCII && $0.isNumber }) else { continue }
+                defaults.set(value, forKey: Self.prefix + base + new + "." + rest)
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+
+    /// Gives the entries of the dictionary setting `name` the key `renamed` makes of theirs, if any.
+    private func moveEntries(_ name: String, _ renamed: (String) -> String?) {
+        guard let before = defaults.dictionary(forKey: Self.prefix + name) else { return }
+        var after = before
+        var changed = false
+        for (key, value) in before {
+            guard let moved = renamed(key) else { continue }
+            after[key] = nil
+            after[moved] = value
+            changed = true
+        }
+        if changed { defaults.set(after, forKey: Self.prefix + name) }
+    }
+
     private static func viewKey(_ origin: String, _ profileId: Int, _ libraryId: Int) -> String {
         "\(origin) \(profileId) \(libraryId)"
     }

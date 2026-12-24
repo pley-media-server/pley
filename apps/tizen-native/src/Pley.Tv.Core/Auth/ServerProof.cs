@@ -90,20 +90,25 @@ public static class ServerProofs
     /// Asks the server at <paramref name="issuer"/> to prove it holds <paramref name="proof"/>'s
     /// key. Throws a <see cref="NetworkException"/> when nothing answers or the server (or a proxy
     /// before it) fails for now, and one of <see cref="NetworkFailure.AnotherDevice"/> when what
-    /// answers can't prove it.
+    /// answers can't prove it. <paramref name="withinMs"/>: how long the whole may take (the
+    /// connection's and the answer's own limits otherwise).
     /// </summary>
-    public static async Task Prove(Transport http, string issuer, ServerProof proof, Func<int, byte[]> random)
+    public static async Task Prove(Transport http, string issuer, ServerProof proof, Func<int, byte[]> random, int? withinMs = null)
     {
         var key = KeyOf(proof.ProofKey) ?? throw new NetworkException(NetworkFailure.AnotherDevice);
         var challenge = Base64Url(random(ChallengeBytes));
         // The address as the server reads it from the request: the proof covers it.
         var address = Addresses.Origin(issuer) ?? issuer.TrimEnd('/');
+        using var limit = withinMs is { } ms ? new CancellationTokenSource(ms) : null;
         // No redirect is followed: a proof counts only from the address itself.
         var res = await http(new HttpRequest
         {
             Url = $"{address}/api/server?challenge={challenge}&proof_id={proof.ProofId}",
             Headers = new Dictionary<string, string> { ["Accept"] = "application/json" },
             ResponseType = ResponseType.Json,
+            ConnectTimeoutMs = withinMs,
+            TimeoutMs = withinMs ?? Transports.ReadTimeoutMs,
+            Cancel = limit?.Token ?? default,
         }).ConfigureAwait(false);
         if (res.Status >= 500) throw new NetworkException(NetworkFailure.ServerFailed);
         if (res.Status != 200 || res.Json() is not { ValueKind: JsonValueKind.Object } answer) throw new NetworkException(NetworkFailure.AnotherDevice);
