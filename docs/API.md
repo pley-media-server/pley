@@ -402,8 +402,11 @@ interface MediaFile {
   video_codec: string | null;       // ffprobe codec name: "h264", "hevc", "av1", ...
   audio_codec: string | null;       // codec of the default audio stream
   streams: MediaStream[];
-  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name, or of a
-                                    // movie's, its words there (`Film (2010) - Director's Cut`)
+  edition: string | null;           // the one an administrator set (Versions), else from `{edition-Final Cut}`
+                                    // in the file's or its folder's name, or of a movie's, its words there
+                                    // (`Film (2010) - Director's Cut`)
+  parsed_edition: string | null;    // the edition the name gives, whether or not one was set
+  edition_edited: boolean;          // an administrator set `edition` (to none when it is null)
   selected_audio: number | null;    // track to start with for this user (their choice, else their
                                     // defaults); null = the file's default. Not player-specific:
                                     // a play request picks that language's best track for its
@@ -1917,6 +1920,7 @@ there too.
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
 | PUT | `/api/items/{id}/version` | `play` | `{ file_id: number \| null }` → `204`: remembers the version of a movie, an episode or an extra the user picked; `null`, or the default, forgets it (Versions) |
 | PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: none, Automatic (Versions) |
+| PUT | `/api/items/{id}/files/{file_id}/edition` | `admin` | Movies and episodes: `{ edition: string \| null }` → `204`: the version's edition, kept through scans; `""`: none; `null`: the one its name gives (Versions). `400` for more than 100 characters, control characters or ones that hide or turn text, or another kind of item; `404` for a file that isn't the item's |
 | PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
@@ -2822,6 +2826,22 @@ A default or a pick names its file, and the file's edition and height:
 when the file is replaced (a better copy downloaded under another name),
 the version of the same edition and height takes its place, else the
 tallest of the same edition.
+
+A version's edition comes from its name (`{edition-Final Cut}`), unless an
+administrator sets it (`PUT /api/items/{id}/files/{file_id}/edition`, in
+the web app's Editions…, or `editionTitle` through the Plex-compatible
+API): a movie's or an episode's, to a name or to none, until it is set
+back to the one its name gives. An edition typed as another version's,
+but for case and spaces, is written as that version's, so the two are
+copies of one cut. Scans keep an edition set so, through a file written
+again in place or moved where its fingerprint finds it; a file under a
+new name, or moved before it has a fingerprint, is a new version, and
+takes its name's edition. Defaults and picks of a version, or of a file
+it replaced, follow its new edition. When a version whose edition was set
+by hand is replaced by a file under another name, a default or a pick
+finds the replacement only if its name gives the same edition; with no
+version of that edition left, it falls back to Automatic rather than play
+another cut.
 
 Where nothing names a version, each device plays the one that plays best
 there. The user's pick, else the default, chooses the cut and the device

@@ -114,7 +114,8 @@
       "poster": "Afiş seç…",
       "cover": "Kapak seç…",
       "backdrop": "Arka plan seç…",
-      "version": "Varsayılan sürüm…"
+      "version": "Varsayılan sürüm…",
+      "editions": "Kurgular…"
     },
     "details": {
       "title": "Ayrıntıları düzenle",
@@ -168,6 +169,15 @@
       "hint": "Kendisi bir sürüm seçmemiş herkes için oynatılır.",
       "automatic": "Otomatik",
       "automaticHint": "Her cihaz en iyi oynattığı sürümü seçer"
+    },
+    "editions": {
+      "title": "Kurgular",
+      "hint": "Her sürümün hangi kurgu olduğunu yazın: Yönetmen Kurgusu ya da Uzatılmış Kurgu gibi. Burada belirlenen ad, dosya adındakinin yerine geçer ve taramalarda korunur.",
+      "field": "Kurgu: {{version}}",
+      "fromName": "Dosya adından",
+      "setHere": "Burada belirlendi",
+      "none": "Kurgu yok",
+      "useName": "Dosya adını kullan"
     },
     "artwork": {
       "titles": {

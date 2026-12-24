@@ -140,7 +140,8 @@
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
       "backdrop": "Wybierz tło…",
-      "version": "Domyślna wersja…"
+      "version": "Domyślna wersja…",
+      "editions": "Wydania…"
     },
     "details": {
       "title": "Edytuj szczegóły",
@@ -194,6 +195,15 @@
       "hint": "Odtwarzana dla wszystkich, którzy sami nie wybrali wersji.",
       "automatic": "Automatycznie",
       "automaticHint": "Każde urządzenie wybiera wersję, którą odtwarza najlepiej"
+    },
+    "editions": {
+      "title": "Wydania",
+      "hint": "Nazwij wydanie każdej wersji, np. wersja reżyserska albo rozszerzona. Nazwa nadana tutaj zostaje po każdym skanowaniu, zamiast tej z nazwy pliku.",
+      "field": "Wydanie: {{version}}",
+      "fromName": "Z nazwy pliku",
+      "setHere": "Nadane tutaj",
+      "none": "Bez wydania",
+      "useName": "Użyj nazwy pliku"
     },
     "artwork": {
       "titles": {

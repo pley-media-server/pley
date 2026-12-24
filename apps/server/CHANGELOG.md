@@ -16,6 +16,10 @@ describes how they are made.
   or an episode you pick is remembered. Without either, each device plays
   the version it plays best. Jellyfin apps play the version you picked,
   else the default.
+- An administrator can name the edition of each version of a movie or an
+  episode, such as Director's Cut, in its page's More menu → Editions…,
+  in place of the one its file name gives; Plex tools can set a movie's
+  edition too.
 
 ## [0.1.34] - 2026-12-23
 

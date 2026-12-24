@@ -16,10 +16,13 @@
 //! is replaced (a better copy downloaded under another name), the version of
 //! the same edition and height takes its place, else the tallest of the same
 //! edition.
+//!
+//! A version's edition is the one its name gives, unless an administrator
+//! set another ([`set_edition`]), which every reader of editions sees
+//! ([`FileRow::edition`]).
 
 use crate::catalog::FileRow;
 use crate::db::Db;
-use crate::library::parse::edition;
 use crate::util::now;
 
 /// A version as a choice remembers it.
@@ -32,7 +35,7 @@ pub struct Choice {
 
 impl Choice {
     fn of(file: &FileRow, movie: bool) -> Self {
-        Choice { file_id: file.id, edition: edition_of(file, movie), height: file.height }
+        Choice { file_id: file.id, edition: file.edition(movie), height: file.height }
     }
 
     /// The file of `files` (in their order) that this choice names now.
@@ -40,7 +43,7 @@ impl Choice {
         if let Some(file) = files.iter().find(|f| f.id == self.file_id) {
             return Some(file.id);
         }
-        let same_edition = |f: &&FileRow| edition_of(f, movie) == self.edition;
+        let same_edition = |f: &&FileRow| f.edition(movie) == self.edition;
         files
             .iter()
             .filter(same_edition)
@@ -59,8 +62,119 @@ impl Choice {
     }
 }
 
-fn edition_of(file: &FileRow, movie: bool) -> Option<String> {
-    edition(std::path::Path::new(&file.path), movie)
+/// The most characters an edition set by hand has.
+pub const EDITION_MAX: usize = 100;
+
+/// An edition as an administrator typed it, made fit to keep: trimmed, with
+/// one space between its words; empty for none. Refused, with why, when it
+/// has control characters or characters that hide or turn text around it
+/// (zero-width and bidirectional formatting), or more than [`EDITION_MAX`]
+/// characters.
+pub fn clean_edition(typed: &str) -> Result<String, String> {
+    // Unicode's formatting characters, which show nothing: the soft hyphen,
+    // zero-width ones, bidirectional marks, embeddings and isolates,
+    // invisible operators, the byte order mark, annotations and tags.
+    let hides = |c: char| {
+        matches!(c, '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}' | '\u{E0000}'..='\u{E007F}')
+    };
+    if typed.chars().any(|c| c.is_control() || hides(c)) {
+        return Err("an edition has no control characters, nor characters that hide or turn text".into());
+    }
+    let clean = typed.split_whitespace().collect::<Vec<_>>().join(" ");
+    if clean.chars().count() > EDITION_MAX {
+        return Err(format!("an edition is at most {EDITION_MAX} characters"));
+    }
+    Ok(clean)
+}
+
+/// An edition as two spellings of it compare: without case or spaces.
+fn edition_key(edition: &str) -> String {
+    edition.chars().filter(|c| !c.is_whitespace()).flat_map(char::to_lowercase).collect()
+}
+
+/// Sets the edition of the versions `file_ids` of the item `item_id`, a
+/// `movie` or an episode, to `edition` ([`clean_edition`]'s): `None` gives
+/// each the edition its name gives back, `Some("")` none. An edition typed
+/// as another version's, but for case and spaces, takes its spelling, so
+/// that the two are one cut ([`best_for_device`]). The defaults and picks
+/// that name these files now, by their ids or, for a file replaced since
+/// they were made, by its edition and height ([`Choice::find`]), name them
+/// by id with the new edition, in the same write, so that they still name
+/// them and a later replacement is found by it. `Ok(false)`, and nothing
+/// written, when one of `file_ids` isn't the item's.
+pub async fn set_edition(
+    db: &Db,
+    item_id: i64,
+    file_ids: &[i64],
+    edition: Option<&str>,
+    movie: bool,
+) -> sqlx::Result<bool> {
+    let files = crate::catalog::files_for_item(db, item_id).await?;
+    let edition = edition.map(|typed| {
+        let key = edition_key(typed);
+        files
+            .iter()
+            .filter(|f| !file_ids.contains(&f.id))
+            .filter_map(|f| f.edition(movie))
+            .find(|other| !typed.is_empty() && edition_key(other) == key)
+            .unwrap_or_else(|| typed.to_owned())
+    });
+    let mut tx = db.write.begin().await?;
+    for &file_id in file_ids {
+        if !files.iter().any(|f| f.id == file_id) {
+            return Ok(false);
+        }
+        let changed = sqlx::query("UPDATE media_files SET edition = ? WHERE id = ? AND item_id = ?")
+            .bind(&edition)
+            .bind(file_id)
+            .bind(item_id)
+            .execute(&mut *tx)
+            .await?;
+        if changed.rows_affected() == 0 {
+            return Ok(false);
+        }
+    }
+    // Each choice is found among the files as they were, before the edit
+    // changes which edition finds them.
+    for (table, user) in [("version_defaults", "NULL"), ("version_picks", "user_id")] {
+        // The user, for a pick; the file, edition and height.
+        type Stored = (Option<i64>, i64, Option<String>, Option<i64>);
+        let rows: Vec<Stored> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT {user}, file_id, edition, height FROM {table} WHERE item_id = ?"
+        )))
+        .bind(item_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        for (user_id, file_id, choice_edition, height) in rows {
+            let choice = Choice { file_id, edition: choice_edition, height };
+            let Some(file) = choice.find(&files, movie).and_then(|id| files.iter().find(|f| f.id == id)) else {
+                continue;
+            };
+            if !file_ids.contains(&file.id) {
+                continue;
+            }
+            let now_edition = match edition.as_deref() {
+                None => file.parsed_edition(movie),
+                Some("") => None,
+                Some(set) => Some(set.to_owned()),
+            };
+            let mut update = sqlx::query(sqlx::AssertSqlSafe(format!(
+                "UPDATE {table} SET file_id = ?, edition = ?, height = ? WHERE item_id = ?{}",
+                if user_id.is_some() { " AND user_id = ?" } else { "" }
+            )))
+            .bind(file.id)
+            .bind(now_edition)
+            .bind(file.height)
+            .bind(item_id);
+            if let Some(user_id) = user_id {
+                update = update.bind(user_id);
+            }
+            update.execute(&mut *tx).await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// The movie's default version, as the administrator chose it.
@@ -271,10 +385,10 @@ pub fn best_for_device(
         return Some(file.id);
     }
     // Files without an edition are a cut of their own.
-    let edition = preferred.map(|p| edition_of(p, movie));
+    let edition = preferred.map(|p| p.edition(movie));
     files
         .iter()
-        .filter(|f| edition.as_ref().is_none_or(|e| edition_of(f, movie) == *e))
+        .filter(|f| edition.as_ref().is_none_or(|e| f.edition(movie) == *e))
         .map(|f| (f, plays(f)))
         .min_by_key(|(f, plays)| {
             (*plays, !fits(f), std::cmp::Reverse(f.height.unwrap_or(0)), std::cmp::Reverse(f.bitrate.unwrap_or(0)))
@@ -305,6 +419,7 @@ mod tests {
             external_subs: "[]".into(),
             fingerprint: None,
             added_subs: "[]".into(),
+            edited_edition: None,
         }
     }
 
@@ -359,6 +474,35 @@ mod tests {
         assert_eq!(best(Some(2), Some(720), &all_play), Some(2));
         // Converted, the tallest still beats a copy converted too.
         assert_eq!(best(None, Some(2160), &|_: &FileRow| Plays::Converted), Some(1));
+    }
+
+    #[test]
+    fn an_edition_set_by_hand_is_the_files_and_is_kept_clean() {
+        let mut files = cuts();
+        files[1].edited_edition = Some("Final Cut".into());
+        files[0].edited_edition = Some(String::new());
+        assert_eq!((files[0].edition(true), files[0].parsed_edition(true).as_deref()), (None, Some("Final Cut")));
+        assert_eq!(files[1].edition(true).as_deref(), Some("Final Cut"));
+        // An edited edition is the cut a choice finds and a device keeps to.
+        let replaced = Choice { file_id: 99, edition: Some("Final Cut".into()), height: Some(1080) };
+        assert_eq!(replaced.find(&files, true), Some(2));
+        assert_eq!(best_for_device(&files, Some(2), true, Some(720), |_| Plays::AsItIs), Some(2));
+
+        assert_eq!(clean_edition("  Director's   Cut ").as_deref(), Ok("Director's Cut"));
+        assert_eq!(clean_edition("   ").as_deref(), Ok(""));
+        assert_eq!(clean_edition(&"é".repeat(EDITION_MAX)).map(|e| e.chars().count()), Ok(EDITION_MAX));
+        assert!(clean_edition(&"é".repeat(EDITION_MAX + 1)).is_err());
+        for hidden in
+            ["a\u{0}b", "a\tb", "a\u{7F}", "\u{200B}", "\u{200D}", "\u{202E}cut", "\u{2067}", "\u{FEFF}", "\u{E0041}"]
+        {
+            assert!(clean_edition(hidden).is_err(), "{hidden:?}");
+        }
+        assert_eq!(
+            clean_edition("Noir: 4K / B&W").as_deref(),
+            Ok("Noir: 4K / B&W"),
+            "names are made safe where files are"
+        );
+        assert_eq!(edition_key(" Final  CUT"), edition_key("final cut"));
     }
 
     #[test]

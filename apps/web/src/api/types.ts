@@ -453,8 +453,12 @@ export interface MediaFile {
   video_codec: string | null;
   audio_codec: string | null;
   streams: MediaStream[];
-  /** The edition the file is tagged with (`{edition-Final Cut}`). */
+  /** The version's edition ("Final Cut"): the one an administrator set, else the one its name gives. */
   edition: string | null;
+  /** The edition the file's name gives (`{edition-Final Cut}`). Absent from older servers. */
+  parsed_edition?: string | null;
+  /** An administrator set `edition` (to none, when it is `null`). Absent from older servers. */
+  edition_edited?: boolean;
   /** Tracks to start with: the user's remembered choice for this show or movie. */
   selected_audio: number | null;
   selected_subtitle: number | null;
