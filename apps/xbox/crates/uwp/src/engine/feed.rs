@@ -172,7 +172,7 @@ struct State {
     open: bool,
     closed: bool,
     window: Option<(Ticks, Ticks)>,
-    /// Where the last jump of the reading went: what is held starts there.
+    /// Where the last jump of the reading went, while what is held starts there.
     from: Option<Ticks>,
     /// Where the player started last.
     started: Option<Ticks>,
@@ -305,8 +305,13 @@ impl Feed {
         // for being far ahead.
         let position = state.started.map_or(state.position, |started| position.max(started));
         state.position = position;
+        let mut went = false;
         for queue in state.queues.iter_mut().flatten() {
-            queue.tidy(position, self.plan.bytes / 4);
+            went |= queue.tidy(position, self.plan.bytes / 4);
+        }
+        if went {
+            // A jump back there has to read it again.
+            state.from = None;
         }
         if full && !self.full(&state) {
             self.wake.notify_all();
@@ -859,9 +864,9 @@ mod tests {
         Playing { video: None, audio: Some((1, track)) }
     }
 
-    #[test]
-    fn a_player_that_doesnt_say_yet_where_it_started_is_read_for() {
-        let (start, playing) = (3000 * SECOND, song(AudioCodec::Flac));
+    /// A song that starts at `start`, of which nothing was read yet.
+    fn feed(start: Ticks) -> Feed {
+        let playing = song(AudioCodec::Flac);
         let state = State {
             open: true,
             queues: queues(&playing),
@@ -871,29 +876,63 @@ mod tests {
             position: start,
             ..State::default()
         };
-        let feed = Feed {
+        Feed {
             net: Arc::new(Net::new(Http::new(Arc::new(Nowhere), "test"))),
             plan: Plan { bytes: 1 << 20, ahead: 50 * SECOND, start: SECOND, restart: SECOND },
             kind: Kind::File,
             state: Mutex::new(state),
             wake: Condvar::new(),
             news: Box::new(|_| ()),
-        };
-        assert_eq!(feed.starting(Some(0)), start);
-        let sample = Sample {
+        }
+    }
+
+    /// A second of it.
+    fn second(pts: Ticks) -> Sample {
+        Sample {
             track: 1,
-            pts: start,
+            pts,
             dts: None,
             duration: Some(SECOND),
             keyframe: true,
             discontinuity: false,
             trim: (0, 0),
             data: vec![0; 9],
-        };
-        push(&mut feed.state(), sample);
+        }
+    }
+
+    /// Plays what was read of it.
+    fn play(feed: &Feed) {
+        while feed.state().queues.iter_mut().flatten().any(|queue| queue.pop().is_some()) {}
+    }
+
+    #[test]
+    fn a_player_that_doesnt_say_yet_where_it_started_is_read_for() {
+        let start = 3000 * SECOND;
+        let feed = feed(start);
+        assert_eq!(feed.starting(Some(0)), start);
+        push(&mut feed.state(), second(start));
         assert_eq!(feed.at(0), SECOND);
         assert!(!feed.full(&feed.state()), "a second isn't enough");
         assert_eq!(feed.at(start + SECOND / 2), SECOND / 2);
+    }
+
+    #[test]
+    fn a_jump_back_to_the_start_is_read_again_once_that_went() {
+        let feed = feed(0);
+        feed.starting(Some(0));
+        (0..60).for_each(|n| push(&mut feed.state(), second(n * SECOND)));
+        play(&feed);
+        feed.at(10 * SECOND);
+        feed.go(0);
+        assert!(feed.state().jump.is_none(), "it is held yet");
+        play(&feed);
+        feed.at(60 * SECOND);
+        feed.go(SECOND);
+        assert_eq!(feed.state().jump.map(|jump| jump.to), Some(SECOND));
+        // The player starts there while that is read: once is enough.
+        feed.state().jump = None;
+        assert_eq!(feed.starting(Some(SECOND)), SECOND);
+        assert!(feed.state().jump.is_none());
     }
 
     #[test]
