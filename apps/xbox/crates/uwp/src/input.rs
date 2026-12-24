@@ -39,7 +39,7 @@ pub fn key_of(code: i32) -> Key {
         40 => Key::Down,
         37 => Key::Left,
         39 => Key::Right,
-        13 => Key::Ok,
+        13 => Key::Enter,
         27 | 166 => Key::Back,
         8 => Key::Delete,
         93 => Key::Menu,
@@ -111,7 +111,7 @@ mod tests {
         for (code, key) in [
             (VirtualKey::Up, Key::Up),
             (VirtualKey::Left, Key::Left),
-            (VirtualKey::Enter, Key::Ok),
+            (VirtualKey::Enter, Key::Enter),
             (VirtualKey::Escape, Key::Back),
             (VirtualKey::Back, Key::Delete),
             (VirtualKey::GoBack, Key::Back),
