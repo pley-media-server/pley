@@ -383,6 +383,8 @@ impl Lane {
                     }
                 }
                 Carries::Lpcm => self.close(events, true),
+                // Those of a packet that said how long it is were cut out at its end.
+                _ if self.left.is_none() => self.sounds(events, false),
                 _ => {}
             }
             self.left = left;

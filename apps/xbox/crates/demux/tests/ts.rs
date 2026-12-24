@@ -152,6 +152,24 @@ fn ac3_with_more_channels_beside_it() {
     assert!(samples.iter().enumerate().all(|(n, s)| (seconds(s.pts) - n as f64 * 0.032).abs() < 1e-6));
 }
 
+/// Only a video's packets may leave out how long they are, but some writers leave it out of all.
+#[test]
+fn sound_in_packets_that_do_not_say_their_length() {
+    let frames = frames(AudioCodec::Ac3);
+    let time = |n: i64| 90_000 + n * 2880;
+    let unit = |(n, data): (i64, &Vec<u8>)| Unit {
+        pid: 0x101,
+        times: Some((time(n), time(n))),
+        data: data.clone(),
+        part: None,
+    };
+    let units: Vec<Unit> = (0..4000).zip(frames.iter().cycle()).map(unit).collect();
+    let mut demuxer = file(mux(&[(0x81, 0x101, &[])], &units));
+    let samples = all(&mut *demuxer);
+    assert_eq!(samples.len(), units.len());
+    assert!(samples.iter().zip(&units).all(|(s, u)| s.data == u.data));
+}
+
 /// Films' TrueHD comes with an AC-3 for older receivers on the same PID.
 #[test]
 fn truehd_and_the_ac3_inside_it() {
