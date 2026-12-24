@@ -146,11 +146,11 @@ fn named(stream: &impl Interface, id: u32) -> Result<IMediaStreamDescriptor> {
 }
 
 fn answer(source: &MediaStreamSource, feed: &Arc<Feed>, state: &Arc<Mutex<State>>, picture: Option<u32>) -> Result<()> {
-    let starting = feed.clone();
+    let (starting, number) = (feed.clone(), feed.source());
     source.Starting(&TypedEventHandler::new(move |_, args: Ref<MediaStreamSourceStartingEventArgs>| {
         let request = args.ok()?.Request()?;
         let at = request.StartPosition().ok().and_then(|p| p.Value().ok()).map(|t| t.Duration);
-        let start = starting.starting(at);
+        let start = starting.starting(number, at);
         log::debug!("the player starts at {at:?}, from {start}");
         if at.is_some() {
             request.SetActualStartPosition(span(start))?;
@@ -167,17 +167,24 @@ fn answer(source: &MediaStreamSource, feed: &Arc<Feed>, state: &Arc<Mutex<State>
             if stream == Stream::Audio && lock(&state).sound != id {
                 return Ok(());
             }
-            ask(&asked, &state, stream, request)
+            ask(&asked, number, &state, stream, request)
         },
     ))?;
     Ok(())
 }
 
 /// Answers one request, once the feed has what it is for.
-fn ask(feed: &Feed, state: &Arc<Mutex<State>>, stream: Stream, request: MediaStreamSourceSampleRequest) -> Result<()> {
+fn ask(
+    feed: &Feed,
+    number: u64,
+    state: &Arc<Mutex<State>>,
+    stream: Stream,
+    request: MediaStreamSourceSampleRequest,
+) -> Result<()> {
     let later = request.GetDeferral()?;
     let state = state.clone();
     feed.ask(
+        number,
         stream,
         Box::new(move |given| {
             let answered = match given {
@@ -190,10 +197,11 @@ fn ask(feed: &Feed, state: &Arc<Mutex<State>>, stream: Stream, request: MediaStr
                     sample(&held).and_then(|sample| request.SetSample(&sample))
                 }
                 // Nothing given says that the stream ended.
-                Given::End => Ok(()),
+                Given::End | Given::Canceled => Ok(()),
             };
-            if let Err(e) = answered.and_then(|()| later.Complete()) {
-                log::debug!("a sample came too late: {e}");
+            // Completed whatever became of it: the player waits for that.
+            if let Err(e) = later.Complete().and(answered) {
+                log::debug!("a sample isn't taken: {e}");
             }
         }),
     );

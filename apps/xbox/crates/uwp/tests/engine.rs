@@ -28,6 +28,8 @@ const LIMIT: Duration = Duration::from_secs(30);
 const MINUTE: &str = "minute.wav";
 /// A song that says its samples have one bit each, which no decoder takes.
 const BROKEN: &str = "broken.flac";
+/// A stream whose pictures and sound are of another format from its fourth second to its sixth.
+const CHANGES: &str = "changes.m3u8";
 /// How many bytes the server sends in one go.
 const PART: usize = 512;
 
@@ -43,6 +45,15 @@ fn minute() -> Vec<u8> {
     wav.extend(bytes.to_le_bytes());
     wav.resize(wav.len() + bytes as usize, 0);
     wav
+}
+
+/// The test files one after the other: H.264 with AAC, MPEG-2 with MP2, and H.264 with AAC again.
+fn changes() -> Vec<u8> {
+    let mut list = "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXT-X-PLAYLIST-TYPE:VOD\n".to_owned();
+    for file in ["ts-h264.ts", "ts-mpeg2.ts", "ts-h264.ts"] {
+        list += &format!("#EXT-X-DISCONTINUITY\n#EXTINF:3.003,\n{file}\n");
+    }
+    (list + "#EXT-X-ENDLIST\n").into_bytes()
 }
 
 /// The song in FLAC, its header damaged where it has how many bits a sample is.
@@ -118,6 +129,7 @@ fn answer(mut stream: &TcpStream, slow: Duration) -> Option<()> {
     let all = match name {
         MINUTE => Ok(minute()),
         BROKEN => broken(&media),
+        CHANGES => Ok(changes()),
         name => std::fs::read(media.join(name)),
     };
     let Ok(all) = all else {
@@ -643,6 +655,44 @@ fn the_servers_streams_play_and_jump() {
         rig.engine.seek(1_000);
         assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{stream}: {:?}", rig.said);
         assert_eq!(rig.engine.has_video(), Some(true), "{stream}");
+    }
+}
+
+#[test]
+fn a_stream_whose_format_changes_plays_on_and_says_where_it_is() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    rig.load(CHANGES, |_| {});
+    if !rig.plays("a stream that changes") {
+        return;
+    }
+    for place in [2500, 3500, 5500, 6500, 8500] {
+        past(&mut rig, place);
+        let at = rig.engine.position_ms();
+        assert!(at < place + 1000, "{at}, just past {place}");
+    }
+    assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
+}
+
+#[test]
+fn a_jump_over_a_change_of_format_goes_where_it_was_asked_to() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    // Past one change, past two, and back before both, the changes read already or not.
+    for wait in [0, 700] {
+        rig.load(CHANGES, |_| {});
+        if !rig.plays("a stream that changes") {
+            return;
+        }
+        for to in [4500, 7500, 1000, 7000] {
+            std::thread::sleep(Duration::from_millis(wait));
+            rig.engine.seek(to);
+            assert!(rig.until("the place", |rig| rig.engine.reported_ms().is_some()), "{:?}", rig.said);
+            let at = rig.engine.position_ms();
+            assert!(at.abs_diff(to) < 500, "sent to {to} after {wait}, it is at {at}");
+            past(&mut rig, to + 300);
+        }
+        assert!(rig.until("the end", |rig| rig.heard(&EngineEvent::Ended)), "{:?}", rig.said);
     }
 }
 

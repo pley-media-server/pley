@@ -62,6 +62,9 @@ pub struct Opening {
 pub enum News {
     /// It is known what the source holds.
     Opened,
+    /// What there is where the player was sent to is of another format: its source has nothing to
+    /// play there ([`Feed::renew`]).
+    Elsewhere,
     /// Nothing more comes, and all that came was given.
     Failed(Error),
 }
@@ -71,6 +74,8 @@ pub enum Given {
     Sample(Held),
     /// The track has no more.
     End,
+    /// Nothing: whoever asked has no use for it any more.
+    Canceled,
 }
 
 pub type Answer = Box<dyn FnOnce(Given) + Send>;
@@ -150,10 +155,17 @@ struct State {
     /// By [`Stream`].
     queues: [Option<Queue>; 2],
     asks: [Option<Answer>; 2],
+    /// Which of the system's sources reads it: what one before still says is about another place.
+    source: u64,
+    /// What the ones before asked and never got. It is answered once the next one starts: until then
+    /// their player would take it for their end.
+    left: Vec<Answer>,
     /// The demuxer has no more, or none that this player's source can take.
     ended: bool,
     /// What comes after a change of format: the first sample of it.
     renewed: Option<Option<Sample>>,
+    /// What is read is of another format than what plays, also after a jump from before the change.
+    others: bool,
     failed: Option<Error>,
     told: bool,
     jump: Option<Jump>,
@@ -186,6 +198,24 @@ struct State {
     gave_all: bool,
     /// How many samples it took.
     taken: u64,
+}
+
+impl State {
+    /// The next of the system's sources reads it from here on.
+    fn next_source(&mut self) {
+        self.source += 1;
+        self.left.extend(std::mem::take(&mut self.asks).into_iter().flatten());
+    }
+
+    /// Whether nothing was read for the player since the last jump.
+    fn nothing(&self) -> bool {
+        self.queues.iter().flatten().all(|queue| queue.end().is_none())
+    }
+
+    /// Whether all there is where the player was sent to is of another format.
+    fn elsewhere(&self) -> bool {
+        self.renewed.is_some() && self.nothing()
+    }
 }
 
 /// The pictures given to the decoder, and those of them that came after their time: it is too slow
@@ -258,12 +288,13 @@ impl Feed {
         let mut state = self.state();
         state.closed = true;
         state.queues = [None, None];
-        let asks = std::mem::take(&mut state.asks);
+        state.next_source();
+        let asks = std::mem::take(&mut state.left);
         drop(state);
         self.net.stop();
         self.wake.notify_all();
         // One that is never answered keeps the player from taking its next source.
-        give(asks.into_iter().flatten().map(|answer| (answer, Given::End)).collect());
+        give(asks.into_iter().map(|answer| (answer, Given::End)).collect());
     }
 
     pub fn kbps(&self) -> Option<f64> {
@@ -352,7 +383,8 @@ impl Feed {
     }
 
     fn turn(&self, state: &mut State, to: Ticks) {
-        let ended = state.ended;
+        // Before a change of format, what is held ends, and not the source.
+        let ended = state.ended && state.renewed.is_none();
         let queues = || state.queues.iter().flatten();
         if state.jump.is_none() && queues().next().is_some() && queues().all(|q| q.holds(to, ended)) {
             for queue in state.queues.iter_mut().flatten() {
@@ -437,13 +469,23 @@ impl Feed {
     /// A new source of the system's plays it from here on, which was given nothing yet.
     pub fn renewed(&self) {
         let mut state = self.state();
+        state.next_source();
         (state.started, state.gave, state.gave_all) = (None, false, false);
     }
 
-    /// The player starts anew at `at`, or where it is when it doesn't say. Says where it is to
-    /// start: where the last jump goes, if it goes elsewhere by now.
-    pub fn starting(&self, at: Option<Ticks>) -> Ticks {
+    /// The number of the source that is made for it now.
+    pub fn source(&self) -> u64 {
+        self.state().source
+    }
+
+    /// The player starts the source numbered `source` anew at `at`, or where it is when it doesn't
+    /// say. Says where it is to start: where the last jump goes, if it goes elsewhere by now.
+    pub fn starting(&self, source: u64, at: Option<Ticks>) -> Ticks {
         let mut state = self.state();
+        if source != state.source {
+            return at.unwrap_or(state.position);
+        }
+        let left = std::mem::take(&mut state.left);
         (state.held, state.awaited, state.shift, state.gave_all) = (None, false, 0, false);
         // What it asked for before a jump is nobody's any more. When it goes on after a pause, it
         // still waits for it.
@@ -461,6 +503,7 @@ impl Feed {
         drop(state);
         self.wake.notify_all();
         give(answers);
+        give(left.into_iter().map(|answer| (answer, Given::Canceled)).collect());
         drop(asks);
         start
     }
@@ -490,9 +533,17 @@ impl Feed {
         self.state().gave_all
     }
 
-    /// Asks for the next sample of `stream`, answered now or once there is one.
-    pub fn ask(&self, stream: Stream, answer: Answer) {
+    /// Asks for the next sample of `stream` for the source numbered `source`, answered now or once
+    /// there is one.
+    pub fn ask(&self, source: u64, stream: Stream, answer: Answer) {
         let mut state = self.state();
+        if source != state.source && !state.closed {
+            if state.started.is_none() {
+                return state.left.push(answer);
+            }
+            drop(state);
+            return answer(Given::Canceled);
+        }
         if state.closed || state.open && state.queues[stream as usize].is_none() {
             drop(state);
             return answer(Given::End);
@@ -508,17 +559,25 @@ impl Feed {
         }
     }
 
+    /// Whether all there is where the player was sent to is of another format ([`News::Elsewhere`]).
+    /// It may say yet that it is where it was.
+    pub fn is_elsewhere(&self) -> bool {
+        self.state().elsewhere()
+    }
+
     /// Whether the source goes on in another format, once the player played what came before:
     /// what it holds is of that one from here on.
     pub fn renew(&self) -> bool {
         let mut state = self.state();
         let Some(first) = state.renewed.take() else { return false };
+        // After a jump it starts where that went, not at the keyframe before.
+        let to = state.from.filter(|_| state.nothing());
+        let start = to.or(first.as_ref().map(|s| s.pts)).unwrap_or(state.position);
         let sound = state.playing.audio.as_ref().map(|(_, a)| a.ordinal);
         state.playing = Playing::of(&state.info, sound);
         state.queues = queues(&state.playing);
-        state.asks = [None, None];
-        (state.ended, state.gave, state.gave_all) = (false, false, false);
-        let start = first.as_ref().map_or(state.position, |s| s.pts);
+        state.next_source();
+        (state.ended, state.others, state.gave, state.gave_all) = (false, false, false, false);
         (state.goal, state.position, state.from, state.started) = (Some(start), start, Some(start), None);
         state.filling = Some((start, self.plan.start));
         if let Some(first) = first {
@@ -532,7 +591,9 @@ impl Feed {
     /// What can be answered now.
     fn answers(&self, state: &mut State) -> Answers {
         let mut out = Vec::new();
-        if state.held.is_some() || !state.open {
+        // A player that is told that its source ends before it has anything of the place it was sent
+        // to takes that for a failure.
+        if state.held.is_some() || !state.open || state.elsewhere() {
             return out;
         }
         if let Some((from, level)) = state.filling {
@@ -726,16 +787,21 @@ impl Feed {
             return;
         }
         state.window = demuxer.window();
-        if changed {
+        if changed || state.others {
             state.info = demuxer.info().clone();
             let sound = state.playing.audio.as_ref().map(|(_, a)| a.ordinal);
             let now = Playing::of(&state.info, sound);
             demuxer.select(now.video.as_ref().map(|v| v.0), now.audio.as_ref().map(|a| a.0));
-            if !state.playing.goes_on_as(&now) {
+            state.others = !state.playing.goes_on_as(&now);
+            if state.others {
                 state.renewed = Some(sample);
                 state.ended = true;
+                let elsewhere = state.elsewhere();
                 let answers = self.answers(&mut state);
                 drop(state);
+                if elsewhere {
+                    (self.news)(News::Elsewhere);
+                }
                 return give(answers);
             }
             for (queue, id) in
@@ -834,7 +900,7 @@ fn first_samples(demuxer: &mut dyn Demuxer, video: Option<u32>) -> pley_demux::R
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use pley_core::http::{NetError, Request, Streamed, Transport};
     use pley_demux::AudioCodec;
@@ -864,11 +930,40 @@ mod tests {
         Playing { video: None, audio: Some((1, track)) }
     }
 
+    fn info(playing: &Playing) -> MediaInfo {
+        let tracks = playing.audio.iter().map(|(id, a)| (*id, Track::Audio(a.clone()))).collect();
+        MediaInfo { tracks, ..MediaInfo::default() }
+    }
+
+    /// What is read is as this says, and wasn't before.
+    struct Changing(MediaInfo, bool);
+
+    impl Demuxer for Changing {
+        fn info(&self) -> &MediaInfo {
+            &self.0
+        }
+
+        fn select(&mut self, _: Option<u32>, _: Option<u32>) {}
+
+        fn next(&mut self) -> pley_demux::Result<Option<Sample>> {
+            Ok(None)
+        }
+
+        fn seek(&mut self, to: Ticks) -> pley_demux::Result<Ticks> {
+            Ok(to)
+        }
+
+        fn changed(&mut self) -> bool {
+            std::mem::take(&mut self.1)
+        }
+    }
+
     /// A song that starts at `start`, of which nothing was read yet.
-    fn feed(start: Ticks) -> Feed {
+    pub fn feed(start: Ticks) -> Feed {
         let playing = song(AudioCodec::Flac);
         let state = State {
             open: true,
+            info: info(&playing),
             queues: queues(&playing),
             playing,
             goal: Some(start),
@@ -909,7 +1004,7 @@ mod tests {
     fn a_player_that_doesnt_say_yet_where_it_started_is_read_for() {
         let start = 3000 * SECOND;
         let feed = feed(start);
-        assert_eq!(feed.starting(Some(0)), start);
+        assert_eq!(feed.starting(0, Some(0)), start);
         push(&mut feed.state(), second(start));
         assert_eq!(feed.at(0), SECOND);
         assert!(!feed.full(&feed.state()), "a second isn't enough");
@@ -919,7 +1014,7 @@ mod tests {
     #[test]
     fn a_jump_back_to_the_start_is_read_again_once_that_went() {
         let feed = feed(0);
-        feed.starting(Some(0));
+        feed.starting(0, Some(0));
         (0..60).for_each(|n| push(&mut feed.state(), second(n * SECOND)));
         play(&feed);
         feed.at(10 * SECOND);
@@ -931,8 +1026,35 @@ mod tests {
         assert_eq!(feed.state().jump.map(|jump| jump.to), Some(SECOND));
         // The player starts there while that is read: once is enough.
         feed.state().jump = None;
-        assert_eq!(feed.starting(Some(SECOND)), SECOND);
+        assert_eq!(feed.starting(0, Some(SECOND)), SECOND);
         assert!(feed.state().jump.is_none());
+    }
+
+    #[test]
+    fn a_jump_past_a_change_of_format_is_read_and_so_is_one_back() {
+        let (before, after) = (song(AudioCodec::Flac), song(AudioCodec::Aac));
+        let feed = feed(0);
+        feed.starting(0, Some(0));
+        (0..60).for_each(|n| push(&mut feed.state(), second(n * SECOND)));
+        let mut demuxer = Changing(info(&after), true);
+        feed.came(&mut demuxer, Some(second(60 * SECOND)));
+        feed.go(100 * SECOND);
+        assert_eq!(feed.state().jump.take().map(|jump| jump.to), Some(100 * SECOND), "it isn't held");
+        // There the demuxer says nothing new: it was in that format already. It is at the keyframe
+        // before.
+        feed.came(&mut demuxer, Some(second(97 * SECOND)));
+        assert!(feed.state().queues.iter().flatten().all(Queue::dry), "the player's source can't take it");
+        assert!(feed.renew());
+        assert_eq!((feed.start(), feed.playing()), (100 * SECOND, after));
+        // The source before starts there only now, and the next one at its beginning.
+        assert_eq!(feed.starting(0, Some(100 * SECOND)), 100 * SECOND);
+        assert_eq!(feed.starting(feed.source(), Some(0)), 100 * SECOND);
+
+        feed.go(10 * SECOND);
+        feed.state().jump = None;
+        feed.came(&mut Changing(info(&before), true), Some(second(9 * SECOND)));
+        assert!(feed.renew());
+        assert_eq!((feed.start(), feed.playing()), (10 * SECOND, before));
     }
 
     #[test]

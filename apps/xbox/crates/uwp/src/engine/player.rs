@@ -525,6 +525,14 @@ impl Room {
             }
             Message::News(serial, news) if self.session(serial).is_some() => match news {
                 News::Opened => self.opened(),
+                News::Elsewhere => {
+                    // It may have been sent back meanwhile.
+                    if self.session.as_ref().is_some_and(|s| s.load.feed.is_elsewhere()) {
+                        self.let_go();
+                        self.unqueue();
+                        self.renewed();
+                    }
+                }
                 News::Failed(e) => self.unread(&e),
             },
             Message::News(serial, news) if self.beside.as_ref().is_some_and(|b| b.load.serial == serial) => {
@@ -998,7 +1006,8 @@ impl Room {
         self.introduce();
         let Some(session) = &mut self.session else { return };
         let Some((_, video)) = &session.playing.video else {
-            // Sound has no use for the display, which goes back once nothing needs it.
+            // Sound has no use for the display, which may have been a video's until now.
+            self.free_display();
             return self.matched(Matched::default());
         };
         let range = range_of(video, &self.setup);
@@ -1246,19 +1255,22 @@ impl Room {
             if session.load.feed.started() == Some(to) {
                 // It was sent there on its way.
                 session.missed = 0;
-                return self.arrived(number);
+                return self.arrived(to, number);
             }
             return self.jump(to, number);
         }
-        if let Some((_, number)) = done {
-            self.arrived(number);
+        if let Some((to, number)) = done {
+            self.arrived(to, number);
         }
     }
 
-    fn arrived(&mut self, number: u64) {
+    /// The jump `number` to `to` is made.
+    fn arrived(&mut self, to: Ticks, number: u64) {
         let (Some(session), Some((position, _))) = (&self.session, self.seat.as_ref().and_then(Seat::place)) else {
             return;
         };
+        // The player may say where it was until it plays from there.
+        let position = if session.load.feed.started() == Some(to) { to } else { position };
         session.tell(|view| {
             if view.jump == number {
                 view.clock.read(position, 0.0, Instant::now());
@@ -1267,20 +1279,52 @@ impl Room {
         });
     }
 
-    fn ended(&mut self) {
-        self.let_go();
-        self.unqueue();
-        let Some(session) = &mut self.session else { return };
-        if session.load.feed.renew() {
-            // A channel goes on in another format, which needs a source of its own.
-            session.playing = session.load.feed.playing();
-            session.source = None;
-            self.introduce();
-            if let Err(e) = self.open() {
-                self.fail(code::SOURCE, &format!("the source isn't taken: {e}"));
+    /// The source goes on in another format, which needs one of the system's of its own. False when
+    /// it doesn't.
+    fn renewed(&mut self) -> bool {
+        let Some(session) = &mut self.session else { return false };
+        if !session.load.feed.renew() {
+            return false;
+        }
+        // Until that plays, it is where that starts, as after a jump.
+        let start = session.load.feed.start();
+        let mut place = None;
+        session.tell(|view| {
+            // A jump asked for just now is on its way here: that is where it goes.
+            if view.clock.said().is_some() {
+                view.clock.go(start);
             }
+            place = Some((start, view.jump));
+        });
+        session.playing = session.load.feed.playing();
+        let opens = session.source.take().is_some();
+        (session.jumping, session.next_jump, session.began, session.missed) = (None, place, None, 0);
+        self.introduce();
+        // While the display changes, it isn't there yet.
+        if opens && let Err(e) = self.open() {
+            self.fail(code::SOURCE, &format!("the source isn't taken: {e}"));
+        }
+        true
+    }
+
+    /// The player says that it played to the end.
+    fn ended(&mut self) {
+        let Some(session) = &self.session else { return };
+        if session.load.feed.started().is_none() {
+            // That was the source before this one.
             return;
         }
+        if session.jumping.is_some() && session.load.feed.is_awaited() {
+            // It was sent elsewhere just before it said so. From its end it only stands there.
+            self.open_again();
+            return;
+        }
+        self.let_go();
+        self.unqueue();
+        if self.renewed() {
+            return;
+        }
+        let Some(session) = &mut self.session else { return };
         session.told_playing = Some(false);
         (session.wants, session.ended) = (false, true);
         session.event(EngineEvent::Ended);
@@ -1373,7 +1417,7 @@ impl Room {
             session.speeds_at = now + APART;
             self.last = None;
         }
-        let jumping = session.jumping.or(session.next_jump).is_some();
+        let jumping = session.jumping.or(session.next_jump).is_some() || session.load.feed.is_elsewhere();
         let ahead = if jumping { 0 } else { session.load.feed.at(position) };
         // Standing without being told to: the network, or a decoder that isn't fast enough.
         let stands = session.shown && session.wants && !runs && session.from.is_none() && !jumping;
@@ -1490,4 +1534,67 @@ fn fitted(video: &VideoTrack, into: Rect) -> Rect {
     let (w, h) =
         (if into.w - w < into.w / 500.0 { into.w } else { w }, if into.h - h < into.h / 500.0 { into.h } else { h });
     Rect { x: into.x + (into.w - w) / 2.0, y: into.y + (into.h - h) / 2.0, w, h }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::feed::tests::feed;
+    use super::*;
+
+    /// A song that plays, in a room that can tell nobody.
+    fn room() -> Room {
+        let setup = Setup {
+            picture: None,
+            display: Display::none(),
+            without_dolby_vision: Arc::default(),
+            screen: (1920, 1080),
+            volume: 0.0,
+        };
+        let engine = Shared::new(Waker::noop());
+        engine.view().serial = 1;
+        let mut room = Room::new(setup, mpsc::channel().0);
+        room.session = Some(Session::new(Load {
+            serial: 1,
+            engine,
+            feed: Arc::new(feed(0)),
+            match_rate: true,
+            duration_hint: None,
+            autoplay: true,
+            rate: 1.0,
+            delay: 0,
+        }));
+        room
+    }
+
+    fn has_ended(room: &Room) -> bool {
+        let session = room.session.as_ref().unwrap();
+        session.load.engine.view().events.contains(&EngineEvent::Ended)
+    }
+
+    #[test]
+    fn an_end_the_player_was_sent_away_from_isnt_one() {
+        let mut room = room();
+        room.ended();
+        assert!(!has_ended(&room), "it hasn't started: that was the last source's");
+
+        let session = room.session.as_mut().unwrap();
+        let feed = session.load.feed.clone();
+        feed.starting(feed.source(), Some(0));
+        feed.hold();
+        session.jumping = Some((SECOND, 1));
+        room.ended();
+        assert!(!has_ended(&room) && room.session.as_ref().unwrap().wants);
+
+        feed.starting(feed.source(), Some(SECOND));
+        room.ended();
+        assert!(has_ended(&room));
+    }
+
+    #[test]
+    fn a_song_gives_back_the_display_a_video_had() {
+        let mut room = room();
+        room.holder = Some(1);
+        room.opened();
+        assert_eq!(room.holder, None);
+    }
 }
