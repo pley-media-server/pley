@@ -223,6 +223,7 @@ impl Movie {
             title: find(trak, b"udta").and_then(title),
             default: flags & 1 == 1,
             rotation,
+            clock: scale,
         };
         let stbl = find(find(mdia, b"minf")?, b"stbl")?;
         let mut entries = Vec::new();

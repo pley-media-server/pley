@@ -102,6 +102,31 @@ fn every_audio_codec() {
     }
 }
 
+/// Rates of 88.2 kHz and more don't fit where a sound's is said: a box beside it says it, or nothing
+/// but the track's clock.
+#[test]
+fn numbers_at_a_rate_that_does_not_fit() {
+    let name = "mp4-sounds.mp4";
+    let whole = play(name);
+    let (id, track) = audios(whole.info())[10];
+    assert_eq!((track.codec, track.sample_rate), (AudioCodec::Pcm, 8_000));
+    let rate_box = [&words([16])[..], b"srat", &words([0, 96_000])].concat();
+    for (more, rate) in [(&[][..], 8_000), (&rate_box, 96_000)] {
+        let data = made_over(&read(name), &|name, body| {
+            (name == b"stsd" && &body[12..16] == b"ipcm").then(|| {
+                let size = body.len() - 8 + more.len();
+                [&body[..8], &words([size as u32]), &body[12..40], &[0; 4], &body[44..], more].concat()
+            })
+        });
+        let mut demuxer = open_with(&Arc::new(Server::with(name, data)), name, Kind::File, Options::default()).unwrap();
+        let expected = AudioTrack { sample_rate: rate, bitrate: Some(rate * 32), ..track.clone() };
+        let info = demuxer.info().clone();
+        assert_eq!(audios(&info).last(), Some(&(id, &expected)));
+        demuxer.select(None, Some(id));
+        assert_eq!(all(&mut *demuxer).iter().map(|s| s.data.len()).sum::<usize>(), 8_000 * 4 * 2 / 5);
+    }
+}
+
 /// QuickTime's big-endian numbers come out as its little-endian ones do.
 #[test]
 fn numbers_are_little_endian() {

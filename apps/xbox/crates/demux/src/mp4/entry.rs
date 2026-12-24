@@ -42,6 +42,8 @@ pub(crate) struct Label {
     pub default: bool,
     /// How the picture is turned.
     pub rotation: u16,
+    /// The rate of the track's clock.
+    pub clock: u32,
 }
 
 /// Makes a track of one entry of `stsd` (`name` and its body); none for what isn't read here.
@@ -228,6 +230,10 @@ fn sound(name: &[u8; 4], body: &[u8], label: &Label) -> Option<Stream> {
         _ => None,
     };
     if let Some(Numbers { codec, bits, big }) = numbers {
+        if track.sample_rate == 0 {
+            // Rates over 16 bits don't fit there. The clock of plain numbers counts them.
+            track.sample_rate = be32(config(b"srat"), 4).unwrap_or(label.clock);
+        }
         if !matches!(bits, 8 | 16 | 24 | 32 | 64) || !(1..=64).contains(&track.channels) || track.sample_rate == 0 {
             return None;
         }
