@@ -953,6 +953,11 @@ impl AppState {
         self.fetched.home.is_some()
     }
 
+    /// Whether Home is asked for: the one shown may be from before a change made here.
+    pub fn home_on_its_way(&self) -> bool {
+        self.home_task.is_some()
+    }
+
     /// Why the last try at who is watching and the libraries failed (the library pages' Retry).
     pub fn account_error(&self) -> Option<&ApiError> {
         self.account_error.as_ref()
