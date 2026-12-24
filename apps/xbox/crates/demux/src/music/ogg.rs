@@ -1,4 +1,6 @@
-//! Ogg: Opus, Vorbis and FLAC in pages, each with the number of its last sample.
+//! Ogg: Opus, Vorbis and FLAC in pages, each with the number of its last sample. A file may hold
+//! several streams one behind the other ("chained"): songs that were joined, or a radio's, which
+//! begins another with every song.
 
 use std::ops::Range;
 
@@ -7,7 +9,7 @@ use crate::audio::{self, Vorbis, count};
 use crate::reading::{Container, Tracks};
 use crate::source::Reader;
 use crate::track::{Stream, audio_track};
-use crate::{AudioCodec, AudioTrack, Error, Result, SECOND, Ticks, search};
+use crate::{AudioCodec, AudioTrack, Error, FAR, Result, SECOND, Ticks, Track, search};
 
 const HEADER: usize = 27;
 /// The longest packet believed, tags with pictures in them among them.
@@ -19,10 +21,18 @@ const MAX_LOST: u64 = 4 << 20;
 /// How much of the end is read for the last page: as long as one gets.
 const TAIL: u64 = 64 << 10;
 
+/// How many of a file's streams are remembered, to go back to, and how many that begin together
+/// are told apart from those that come later.
+const MAX_LINKS: usize = 10_000;
+const MAX_BESIDE: usize = 100;
+
 const CONTINUES: u8 = 1;
+const FIRST: u8 = 2;
 const LAST: u8 = 4;
 
 struct Page {
+    /// Where in the file it starts.
+    at: u64,
     flags: u8,
     /// The number of the last sample whose packet ends here.
     last: Option<i64>,
@@ -33,19 +43,35 @@ struct Page {
     data: Vec<u8>,
 }
 
-pub(crate) struct Ogg {
-    reader: Reader,
+/// One of the streams that come one behind the other.
+struct Link {
+    track: AudioTrack,
     serial: u32,
-    codec: AudioCodec,
+    /// The streams that begin with it, itself among them: their pages lie between its own.
+    beside: Vec<u32>,
     /// What Vorbis' packets last is told by the one before.
     vorbis: Option<Vorbis>,
-    rate: u32,
-    /// The number of the first packet's first sample, and of the sample that is heard first.
-    start: i64,
+    /// The number of the first packet's first sample, once a page said it, and of the sample that
+    /// is heard first.
+    start: Option<i64>,
     base: i64,
-    /// Where the first page with sound is.
+    /// Where its first page is, and the first one with sound.
+    at: u64,
     first: u64,
+    /// When it begins.
+    began: Ticks,
+}
+
+pub(crate) struct Ogg {
+    reader: Reader,
+    /// The stream being read.
+    link: Link,
+    /// Where the first page of each that was come to is, and when it begins.
+    links: Vec<(u64, Ticks)>,
+    /// How long the file is, as far as one stream tells.
     duration: Option<Ticks>,
+    /// Where the sound that was read so far ends.
+    until: Ticks,
     /// The beginning of a packet that goes on on the next page.
     begun: Option<Vec<u8>>,
     /// The number of the next packet's first sample.
@@ -61,6 +87,7 @@ fn page(reader: &mut Reader) -> Result<Option<Page>> {
     if !head.starts_with(b"OggS\0") && !next_page(reader)? {
         return Ok(None);
     }
+    let place = reader.position();
     let head = reader.peek(HEADER + 255)?;
     let Some((head, rest)) = head.split_first_chunk::<HEADER>() else { return Ok(None) };
     let Some(sizes) = rest.get(..usize::from(head[26])) else { return Ok(None) };
@@ -86,7 +113,7 @@ fn page(reader: &mut Reader) -> Result<Option<Page>> {
         Err(Error::Format(_)) => return Ok(None),
         other => other?,
     }
-    Ok(Some(Page { flags, last: Some(last).filter(|last| *last >= 0), serial, parts, whole, data }))
+    Ok(Some(Page { at: place, flags, last: Some(last).filter(|last| *last >= 0), serial, parts, whole, data }))
 }
 
 /// Goes to the next page from inside of one.
@@ -94,22 +121,42 @@ fn next_page(reader: &mut Reader) -> Result<bool> {
     Ok(reader.find(b"OggS\0", MAX_LOST)?.is_some())
 }
 
-impl Ogg {
-    pub fn open(mut reader: Reader) -> Result<(Ogg, Tracks)> {
+impl Page {
+    fn first_packet(&self) -> &[u8] {
+        self.parts.first().map(|part| &self.data[part.clone()]).unwrap_or_default()
+    }
+}
+
+impl Link {
+    /// Reads the headers of the stream that begins where `reader` stands, or with `page`, when that
+    /// was read from there already. Behind another stream it begins at once, if at all.
+    fn read(reader: &mut Reader, mut page: Option<Page>, began: Ticks) -> Result<Link> {
         let unknown = || Error::Unsupported("Ogg without Opus, Vorbis or FLAC".into());
+        let follows = page.is_some();
+        let at = page.as_ref().map_or(reader.position(), |page| page.at);
+        let mut beside = Vec::new();
         let mut found: Option<(u32, AudioTrack)> = None;
         let mut headers: Vec<Vec<u8>> = Vec::new();
         let mut begun = false;
         let mut needed = 1;
         // The last one may go on on the next page as well.
         while headers.len() < needed || begun && headers.len() == needed {
-            if reader.position() > MAX_START {
+            if reader.position().saturating_sub(at) > MAX_START {
                 return Err(unknown());
             }
-            let page = page(&mut reader)?.ok_or_else(unknown)?;
+            let page = match page.take() {
+                Some(page) => page,
+                None => self::page(reader)?.ok_or_else(unknown)?,
+            };
+            let begins = page.flags & FIRST != 0;
+            if begins && beside.len() < MAX_BESIDE {
+                beside.push(page.serial);
+            }
             if found.is_none() {
-                let packet = page.parts.first().map(|part| &page.data[part.clone()]).unwrap_or_default();
-                let Some((track, count)) = first_header(packet) else { continue };
+                if follows && !begins {
+                    return Err(unknown());
+                }
+                let Some((track, count)) = first_header(page.first_packet()) else { continue };
                 (found, needed) = (Some((page.serial, track)), count);
             }
             if !found.as_ref().is_some_and(|(serial, _)| *serial == page.serial) {
@@ -145,58 +192,61 @@ impl Ogg {
         if track.codec == AudioCodec::Vorbis && vorbis.is_none() {
             return Err(Error::Format("Vorbis with damaged headers".into()));
         }
-        let rate = track.sample_rate;
-        let mut ogg = Ogg {
-            first: reader.position(),
-            reader,
-            serial,
-            codec: track.codec,
-            vorbis,
-            rate,
-            start: 0,
-            base: before,
-            duration: None,
-            begun: None,
-            next: None,
-        };
-        let mut stream = Stream::audio(ID, track);
-        stream.preroll = match ogg.codec {
-            AudioCodec::Opus => SECOND * 80 / 1000,
-            // As long as the longest block.
-            AudioCodec::Vorbis => audio::samples(8192, rate),
-            _ => 0,
-        };
-        let mut tracks = Tracks::new("ogg");
-        ogg.settle()?;
-        ogg.duration = ogg.last()?.map(|last| ogg.time(last));
-        (stream.end, tracks.info.duration) = (ogg.duration, ogg.duration);
-        tracks.streams.push(stream);
-        Ok((ogg, tracks))
+        let first = reader.position();
+        Ok(Link { track, serial, beside, vorbis, start: None, base: before, at, first, began })
     }
 
-    /// Finds what the first page starts at: a recording may start at any number.
-    fn settle(&mut self) -> Result<()> {
-        let mut reader = self.reader.another();
+    /// Takes in what the first page that ends a packet says, whose packets last `sum` samples: a
+    /// recording may start at any number.
+    fn settle(&mut self, page: &Page, sum: i64) {
+        if let (None, Some(last)) = (self.start, page.last) {
+            let start = if page.flags & LAST != 0 { 0 } else { last.saturating_sub(sum) };
+            self.start = Some(start);
+            self.base = self.base.saturating_add(start.max(0));
+        }
+    }
+
+    /// The same before that page's turn.
+    fn look_ahead(&mut self, reader: &Reader) -> Result<()> {
+        let mut reader = reader.another();
         reader.seek(self.first);
-        while let Some(page) = page(&mut reader)? {
-            if page.serial == self.serial
-                && let Some(last) = page.last
-            {
-                let lasts: i64 = self.lengths(&page).into_iter().sum();
-                self.vorbis.iter_mut().for_each(Vorbis::after_gap);
-                self.start = if page.flags & LAST != 0 { 0 } else { last.saturating_sub(lasts) };
-                self.next = Some(self.start);
-                self.base = self.base.saturating_add(self.start.max(0));
+        while self.start.is_none()
+            && let Some(page) = page(&mut reader)?
+        {
+            if page.flags & FIRST != 0 {
+                // There is no sound in this one.
                 break;
             }
+            if page.serial == self.serial {
+                let sum = self.lengths(&page, None).into_iter().sum();
+                self.settle(&page, sum);
+            }
         }
+        self.vorbis.iter_mut().for_each(Vorbis::after_gap);
         Ok(())
     }
 
-    /// How many samples each packet that ends on a page adds.
-    fn lengths(&mut self, page: &Page) -> Vec<i64> {
+    /// Whether what plays `other` plays it too.
+    fn goes_on_from(&self, other: &Link) -> bool {
+        let of = |track: &AudioTrack| (track.codec, track.sample_rate, track.channels, track.bits);
+        of(&self.track) == of(&other.track)
+    }
+
+    /// When a sample is heard.
+    fn time(&self, sample: i64) -> Ticks {
+        let since = audio::time(sample.saturating_sub(self.base), self.track.sample_rate);
+        (self.began + since).clamp(-FAR, FAR)
+    }
+
+    /// The number of the sample that is heard at `time`.
+    fn number(&self, time: Ticks) -> i64 {
+        count(time - self.began, self.track.sample_rate).saturating_add(self.base)
+    }
+
+    /// How many samples each packet that ends on a page adds; `begun` is the beginning of one that
+    /// goes on there.
+    fn lengths(&mut self, page: &Page, begun: Option<&[u8]>) -> Vec<i64> {
         let ended = page.parts.len() - usize::from(!page.whole && !page.parts.is_empty());
-        let begun = self.begun.as_deref();
         let length = |(n, part): (usize, &Range<usize>)| {
             // Its beginning says it.
             let continues = n == 0 && page.flags & CONTINUES != 0;
@@ -204,7 +254,7 @@ impl Ogg {
             if packet.is_empty() {
                 return 0;
             }
-            let samples = match (&mut self.vorbis, self.codec) {
+            let samples = match (&mut self.vorbis, self.track.codec) {
                 (Some(vorbis), _) => vorbis.samples(packet),
                 (None, AudioCodec::Opus) => audio::opus_samples(packet),
                 _ => audio::flac_frame(packet).map(|(samples, _, _)| samples),
@@ -213,16 +263,37 @@ impl Ogg {
         };
         page.parts[..ended].iter().enumerate().map(length).collect()
     }
+}
+
+impl Ogg {
+    pub fn open(mut reader: Reader) -> Result<(Ogg, Tracks)> {
+        let mut link = Link::read(&mut reader, None, 0)?;
+        link.look_ahead(&reader)?;
+        let mut stream = Stream::audio(ID, link.track.clone());
+        stream.preroll = match link.track.codec {
+            AudioCodec::Opus => SECOND * 80 / 1000,
+            // As long as the longest block.
+            AudioCodec::Vorbis => audio::samples(8192, link.track.sample_rate),
+            _ => 0,
+        };
+        let (links, next) = (vec![(link.at, 0)], link.start);
+        let mut ogg = Ogg { reader, link, links, duration: None, until: 0, begun: None, next };
+        let mut tracks = Tracks::new("ogg");
+        ogg.duration = ogg.last()?.map(|last| ogg.link.time(last));
+        (stream.end, tracks.info.duration) = (ogg.duration, ogg.duration);
+        tracks.streams.push(stream);
+        Ok((ogg, tracks))
+    }
 
     /// The number after the last sample, as the last page has it.
     fn last(&self) -> Result<Option<i64>> {
         let mut reader = self.reader.another();
         let Some(len) = reader.len() else { return Ok(None) };
-        reader.seek(len.saturating_sub(TAIL + HEADER as u64 + 255).max(self.first));
+        reader.seek(len.saturating_sub(TAIL + HEADER as u64 + 255).max(self.link.first));
         let mut last = None;
         while next_page(&mut reader)? {
             match self.number(&mut reader)? {
-                Some((serial, number, _)) if serial == self.serial => last = number.or(last),
+                Some((serial, number, _)) if serial == self.link.serial => last = number.or(last),
                 _ => {}
             }
             reader.consume(4);
@@ -242,17 +313,59 @@ impl Ogg {
         }))
     }
 
-    fn time(&self, sample: i64) -> Ticks {
-        audio::time(sample.saturating_sub(self.base), self.rate)
+    /// Goes on with the stream that begins with `page`, behind the one before. False where that is
+    /// another kind of sound, or none: nothing of it is read then.
+    fn enter(&mut self, page: Page, tracks: &mut Tracks) -> Result<bool> {
+        let at = page.at;
+        let known = self.links.binary_search_by_key(&at, |(at, _)| *at);
+        let began = known.map_or(self.until, |n| self.links[n].1);
+        let link = match Link::read(&mut self.reader, Some(page), began) {
+            Err(Error::Format(_) | Error::Unsupported(_)) => None,
+            link => Some(link?).filter(|link| link.goes_on_from(&self.link)),
+        };
+        let Some(link) = link else {
+            self.reader.seek(at);
+            return Ok(false);
+        };
+        if let Err(n) = known
+            && self.links.len() < MAX_LINKS
+        {
+            self.links.insert(n, (at, began));
+        }
+        // It was the first one's.
+        (self.duration, tracks.info.duration) = (None, None);
+        if self.until > self.link.began {
+            tracks.gap_in(0);
+        }
+        self.change(link, tracks);
+        Ok(true)
+    }
+
+    /// Goes to the front of another stream.
+    fn change(&mut self, link: Link, tracks: &mut Tracks) {
+        (self.begun, self.next, self.until) = (None, link.start, link.began);
+        self.link = link;
+        let stream = &mut tracks.streams[0];
+        (stream.begin, stream.end) = (self.link.began, None);
+        if !matches!(&stream.track, Track::Audio(track) if track.header == self.link.track.header) {
+            stream.became(self.link.track.clone());
+            if tracks.is_primed() {
+                tracks.announce();
+            }
+        }
     }
 
     fn pass(&mut self, page: Page, tracks: &mut Tracks) {
         if page.flags & CONTINUES == 0 {
             self.begun = None;
         }
-        let lengths = self.lengths(&page);
+        let lengths = self.link.lengths(&page, self.begun.as_deref());
         let continued = page.flags & CONTINUES != 0;
         let sum: i64 = lengths.iter().sum();
+        if self.link.start.is_none() {
+            self.link.settle(&page, sum);
+            self.next = self.link.start;
+        }
         // Where the page's number and the packets don't agree, something is missing: but the last
         // page's number may leave out padding.
         if let Some(last) = page.last.filter(|_| page.flags & LAST == 0)
@@ -264,6 +377,14 @@ impl Ogg {
             }
             self.next = Some(start);
         }
+        let last = page.last.filter(|_| page.flags & LAST != 0);
+        if let Some(next) = self.next {
+            let given = next.saturating_add(sum);
+            self.until = self.link.time(last.map_or(given, |last| last.min(given))).max(self.link.began);
+        }
+        // What the end of the file says is another stream's when this one goes on past it.
+        let end = if last.is_some() { Some(self.until) } else { self.duration };
+        tracks.streams[0].end = end.filter(|end| self.until <= *end);
         let count = page.parts.len();
         for (n, part) in page.parts.into_iter().enumerate() {
             let data = &page.data[part];
@@ -287,10 +408,26 @@ impl Ogg {
             let start = *next;
             *next = next.saturating_add(lengths.get(n).copied().unwrap_or(0));
             if !packet.is_empty() {
-                let pts = self.time(start);
+                let pts = self.link.time(start);
                 tracks.packet(0, pts, None, None, true, packet);
             }
         }
+    }
+}
+
+impl Ogg {
+    /// Reads the next page; false at the end.
+    fn read_on(&mut self, tracks: &mut Tracks) -> Result<bool> {
+        let Some(page) = page(&mut self.reader)? else { return Ok(false) };
+        let own = page.serial == self.link.serial;
+        // Streams joined with no care for that may have the same number.
+        if page.flags & FIRST != 0 && (!own || first_header(page.first_packet()).is_some()) {
+            return self.enter(page, tracks);
+        }
+        if own {
+            self.pass(page, tracks);
+        }
+        Ok(true)
     }
 }
 
@@ -319,37 +456,37 @@ fn first_header(packet: &[u8]) -> Option<(AudioTrack, usize)> {
 impl Container for Ogg {
     fn step(&mut self, tracks: &mut Tracks) -> Result<bool> {
         let at = self.reader.position();
-        match page(&mut self.reader) {
-            Ok(Some(page)) => {
-                if page.serial == self.serial {
-                    self.pass(page, tracks);
-                }
-                Ok(true)
-            }
-            Ok(None) => Ok(false),
-            Err(e) => {
-                self.reader.seek(at);
-                Err(e)
-            }
-        }
+        self.read_on(tracks).inspect_err(|_| self.reader.seek(at))
     }
 
     fn seek(&mut self, tracks: &mut Tracks, to: Ticks) -> Result<bool> {
-        let to = count(to - tracks.streams[0].preroll, self.rate).saturating_add(self.base);
+        let after = self.links.partition_point(|(_, began)| *began <= to);
+        let (at, began) = self.links[after.saturating_sub(1)];
         let mut reader = self.reader.another();
-        let at = match reader.len() {
-            Some(len) if to > self.base => {
-                let length = self.duration.map(|duration| count(duration, self.rate).saturating_add(self.base));
-                search::last_before(self.first..len, NEAR, length, to, |from, end| {
+        if at != self.link.at {
+            reader.seek(at);
+            let mut link = Link::read(&mut reader, None, began)?;
+            link.look_ahead(&reader)?;
+            self.change(link, tracks);
+        }
+        let link = &self.link;
+        let to = link.number(to - tracks.streams[0].preroll);
+        let next = self.links.get(after);
+        let at = match next.map(|(at, _)| *at).or(reader.len()) {
+            Some(len) if to > link.base => {
+                let length = next.map(|(_, began)| *began).or(self.duration).map(|end| link.number(end));
+                search::last_before(link.first..len, NEAR, length, to, |from, end| {
                     reader.seek(from);
                     while next_page(&mut reader)? && reader.position() < end {
                         let at = reader.position();
+                        let Some((serial, number, flags)) = self.number(&mut reader)? else { break };
+                        // All of this stream is before one that comes later.
+                        if flags & FIRST != 0 || !link.beside.contains(&serial) {
+                            break;
+                        }
                         // The last one's number may leave out padding: its packets are timed from
                         // the page before.
-                        if let Some((serial, Some(number), flags)) = self.number(&mut reader)?
-                            && serial == self.serial
-                            && flags & LAST == 0
-                        {
+                        if let Some(number) = number.filter(|_| serial == link.serial && flags & LAST == 0) {
                             return Ok(Some((at, number)));
                         }
                         reader.consume(4);
@@ -357,14 +494,12 @@ impl Container for Ogg {
                     Ok(None)
                 })?
             }
-            _ => self.first,
+            _ => link.first,
         };
         self.reader.seek(at);
-        (self.begun, self.next) = (None, None);
-        self.vorbis.iter_mut().for_each(Vorbis::after_gap);
-        if at == self.first {
-            self.next = Some(self.start);
-        }
+        self.begun = None;
+        self.next = self.link.start.filter(|_| at == self.link.first);
+        self.link.vorbis.iter_mut().for_each(Vorbis::after_gap);
         Ok(true)
     }
 }

@@ -561,5 +561,7 @@ fn songs() {
     }
     for name in ["song.ogg", "song.opus", "song.oga"] {
         check(name, Kind::File);
+        // One behind the other.
+        check_data(&format!("{name}, joined"), &read(name).repeat(3));
     }
 }
