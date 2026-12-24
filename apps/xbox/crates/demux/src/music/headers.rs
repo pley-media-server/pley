@@ -88,6 +88,8 @@ fn itunes(comment: &[u8]) -> Option<Gapless> {
 pub(crate) struct Notes {
     pub frames: Option<u32>,
     pub bytes: Option<u32>,
+    /// Whether the encoder says that every frame has the same bitrate.
+    pub even: bool,
     /// Where in the file, of 256, each hundredth of the song is.
     pub places: Option<[u8; 100]>,
     pub gapless: Option<Gapless>,
@@ -110,6 +112,7 @@ pub(crate) fn notes(frame: &[u8]) -> Option<Notes> {
     if !matches!(frame.get(at..at + 4)?, b"Xing" | b"Info") {
         return None;
     }
+    let even = &frame[at..at + 4] == b"Info";
     let flags = be32(frame, at + 4)?;
     let mut at = at + 8;
     let mut number = |flag: u32| {
@@ -129,7 +132,7 @@ pub(crate) fn notes(frame: &[u8]) -> Option<Notes> {
         let whole = frames.map(|frames| i64::from(frames) * i64::from(head.samples) - delay - padding);
         Gapless { delay, length: whole.filter(|length| *length > 0) }
     });
-    Some(Notes { frames, bytes, places, gapless })
+    Some(Notes { frames, bytes, even, places, gapless })
 }
 
 /// What FLAC says before its frames.

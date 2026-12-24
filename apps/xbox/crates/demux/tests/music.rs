@@ -403,6 +403,27 @@ fn an_uneven_song_plays_to_its_end_after_a_jump() {
     }
 }
 
+/// A song may begin evenly, in silence say, and go on otherwise.
+#[test]
+fn a_song_that_goes_on_otherwise_than_it_begins() {
+    for (quiet, count, loud) in [(32, 200, 192), (320, 40, 128)] {
+        let kbps = [vec![quiet; count], vec![loud; 2_000]].concat();
+        let made = made_mp3(&kbps, 1000);
+        let bare = made[417..].to_vec();
+        // Its encoder says how long it is and where its parts are; without that it is looked at.
+        for (data, about) in [(made, 0.01), (bare, 0.15)] {
+            let mut demuxer = file(data);
+            let length = kbps.len() as f64 * 1152.0 / 44_100.0;
+            let said = seconds(demuxer.info().duration.unwrap());
+            assert!((said - length).abs() < about * length, "{quiet} to {loud}: {said} of {length}");
+            demuxer.seek(ticks(length / 2.0)).unwrap();
+            let sample = demuxer.next().unwrap().unwrap();
+            let (place, called) = (f64::from(numbered(&sample)) * 1152.0 / 44_100.0, seconds(sample.pts));
+            assert!((place - called).abs() < about * length, "{quiet} to {loud}: at {place}, said to be {called}");
+        }
+    }
+}
+
 /// Of songs put one behind the other, what the first one says of itself isn't true of the rest.
 #[test]
 fn songs_joined_in_one_file() {
@@ -427,6 +448,10 @@ fn songs_joined_in_one_file() {
         let tagged = file([&data[..], b"APETAGEX", &[0xD8; 60_000]].concat());
         assert_eq!(seconds(tagged.info().duration.unwrap()), length, "{name}");
     }
+    // Each may have a bitrate of its own.
+    let demuxer = file([made_mp3(&[128; 1_000], 1000), made_mp3(&[320; 1_000], 1000)].concat());
+    let (said, length) = (seconds(demuxer.info().duration.unwrap()), 2_000.0 * 1152.0 / 44_100.0);
+    assert!((said - length).abs() < 0.2 * length, "{said} of {length}");
 }
 
 /// Tags in front of a song and behind it are no part of it, whatever is in them.

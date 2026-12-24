@@ -102,6 +102,20 @@ fn starts(data: &[u8]) -> Option<(usize, AudioCodec)> {
     firsts.min_by_key(|(at, _)| *at)
 }
 
+/// How long the frames at the front of `data` are, on average, and their bitrate where all have the
+/// same; none when there is no frame.
+fn in_a_row(codec: AudioCodec, data: &[u8]) -> Option<(f64, Option<u32>)> {
+    let (mut at, mut count) = (0, 0u32);
+    let (mut bitrate, mut even) = (None, true);
+    while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
+        at += frame.size;
+        count += 1;
+        even &= count == 1 || frame.bitrate == bitrate;
+        bitrate = frame.bitrate;
+    }
+    (count > 0).then(|| (at as f64 / f64::from(count), bitrate.filter(|_| even)))
+}
+
 /// Whether another MP3 follows at `at`, where one should end by its notes: behind its tags, and
 /// behind those of the next.
 fn goes_on(reader: &Reader, at: u64) -> Result<bool> {
@@ -239,69 +253,62 @@ impl Song {
         let notes = if codec == AudioCodec::Mp3 { headers::notes(&data[..first.size]) } else { None };
         let skipped = if notes.is_some() { first.size } else { 0 };
         // The frames at hand stand for the rest, unless something is said of it.
-        let (mut at, mut count) = (skipped, 0u32);
-        let (mut bitrate, mut even) = (None, codec == AudioCodec::Mp3);
-        while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
-            at += frame.size;
-            count += 1;
-            even &= bitrate.is_none_or(|bitrate| frame.bitrate == Some(bitrate));
-            bitrate = frame.bitrate;
-        }
-        if count == 0 {
-            return Err(unreadable());
-        }
+        let (mut each, bitrate) = in_a_row(codec, &data[skipped..]).ok_or_else(unreadable)?;
+        let bitrate = bitrate.filter(|_| codec == AudioCodec::Mp3);
+        let mut even = bitrate.is_some();
         let mut track = audio_track(codec, 0);
         if let Some((frame, _, config)) = audio::adts(data).filter(|_| codec == AudioCodec::Aac) {
             (track.sample_rate, track.channels) = (frame.sample_rate, frame.channels);
             track.header = config.to_vec();
         }
-        let mut each = (at - skipped) as f64 / f64::from(count);
-        if let (true, Some(bitrate)) = (even, bitrate) {
+        if let Some(bitrate) = bitrate {
             each = f64::from(first.samples / 8 * bitrate) / f64::from(first.sample_rate);
         }
         reader.seek(from + skipped as u64);
 
         let mut notes = notes.unwrap_or_default();
         let mut gapless = notes.gapless.or(gapless.filter(|_| codec == AudioCodec::Mp3));
-        if let Some((bytes, len)) = notes.bytes.map(u64::from).zip(reader.len())
-            && len.saturating_sub(from) > bytes + bytes / 16
-            && goes_on(&reader, from + bytes)?
-        {
+        let joined = match notes.bytes.map(u64::from).zip(reader.len()) {
+            Some((bytes, len)) if len.saturating_sub(from) > bytes + bytes / 16 => goes_on(&reader, from + bytes)?,
+            _ => false,
+        };
+        if joined {
             // Of songs put one behind the other, the notes are the first one's.
             notes = Notes::default();
             gapless = gapless.map(|gapless| Gapless { length: None, ..gapless });
         }
         let sound = reader.len().map(|len| len.saturating_sub(reader.position()) as f64);
         let mut map = Map::Even(each);
-        if let (false, Some(frames)) = (even, notes.frames) {
-            let bytes = notes.bytes.map(f64::from).or(sound);
-            match (bytes, notes.places) {
-                (Some(bytes), Some(places)) if places.is_sorted() && places[99] > 0 => {
-                    map = Map::Places { from, bytes, frames: f64::from(frames), places };
+        // Its beginning says little of the rest: it may be silence.
+        if let Some(frames) = notes.frames.map(f64::from) {
+            if let Some(bytes) = notes.bytes.map(f64::from).or(sound) {
+                even &= notes.even || (bytes - each * frames).abs() < 3.0 * each;
+                match notes.places {
+                    _ if even => {}
+                    Some(places) if places.is_sorted() && places[99] > 0 => {
+                        map = Map::Places { from, bytes, frames, places };
+                    }
+                    _ => map = Map::Even(bytes / frames),
                 }
-                (Some(bytes), _) => map = Map::Even(bytes / f64::from(frames)),
-                _ => {}
             }
-        }
-        if let (Map::Even(each), false, Some(sound)) = (&mut map, even || notes.frames.is_some(), sound)
-            && sound > 16.0 * START as f64
-        {
-            // Its beginning says little of the rest: some more places say more.
-            let (mut sum, mut places) = (*each, 1.0);
+        } else if let Some(sound) = sound.filter(|sound| *sound > 16.0 * START as f64) {
+            let (mut sum, mut places) = (0.0, 0.0);
             let mut other = reader.another();
-            for part in 1..4 {
+            for part in [2, 1, 3] {
                 other.seek(reader.position() + (sound * f64::from(part) / 4.0) as u64);
                 let data = other.peek(START)?;
                 let Some((from, _)) = starts(data).filter(|(_, found)| *found == codec) else { continue };
-                let (mut at, mut count) = (from, 0);
-                while let Cut::Frame(frame, _) = audio::cut(codec, &data[at..], true) {
-                    at += frame.size;
-                    count += 1;
+                let Some((found, rate)) = in_a_row(codec, &data[from..]) else { continue };
+                even &= rate == bitrate;
+                if even && !joined {
+                    break;
                 }
-                sum += (at - from) as f64 / f64::from(count.max(1));
+                sum += found;
                 places += 1.0;
             }
-            *each = sum / places;
+            if !even && places > 0.0 {
+                map = Map::Even(sum / places);
+            }
         }
         let each = if let Map::Even(each) = map { each } else { each };
         let samples = i64::from(first.samples);
