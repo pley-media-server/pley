@@ -27,6 +27,8 @@ const MAX_BETWEEN: usize = 32;
 /// numbers many are read as one.
 const MAX_SAMPLES: usize = 1 << 22;
 const MAX_PIECES: usize = 1 << 20;
+/// How many fragments' starts are kept where no index has them: of a day in seconds, of many tracks.
+const MAX_STARTS: usize = 1 << 20;
 /// An encoder's padding is a few frames at most.
 const PADDING: Ticks = SECOND / 4;
 /// How far before a time a keyframe is looked for first when the index says of none where it is.
@@ -767,6 +769,9 @@ impl Mp4 {
                 if n == lead {
                     fragments.push((self.movie.lanes[n].ticks(first), at));
                 }
+            }
+            if starts.len() >= MAX_STARTS {
+                break;
             }
             reader.seek(after);
         }
