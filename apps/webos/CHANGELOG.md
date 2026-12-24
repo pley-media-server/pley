@@ -8,6 +8,20 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [1.0.26] - 2026-12-22
+
+### Changed
+
+- Pley's id on LG TVs is now `media.pley.app`. It installs beside an earlier
+  Pley and asks you to choose the server and sign in again. Before you remove
+  the earlier one, choose Settings → Sign out → Delete all local data in it.
+
+### Fixed
+
+- Where the TV gives Pley none of Developer Mode's folders, Pley keeps its
+  sign-in and settings in its home folder instead of losing them at each
+  restart.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added
@@ -705,7 +719,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-22.2...HEAD
+[1.0.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22.2
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

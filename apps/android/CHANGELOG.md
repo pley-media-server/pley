@@ -15,6 +15,12 @@ describes how they are made.
 - Live TV has Recordings, beside Guide and Channels, once something is
   recorded: shows and films play from there, resuming where you stopped.
 
+### Changed
+
+- Pley's id is now `media.pley.app`. It installs beside an earlier Pley and
+  asks you to choose the server and sign in again. On a phone or tablet,
+  remove the earlier one, and the downloads in it, before you sign in.
+
 ### Fixed
 
 - Lists no longer stay out of date when several things change at once, such
