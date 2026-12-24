@@ -314,6 +314,7 @@ impl FixtureServer {
             events: Arc::new(EventHub::default()),
             journal: Mutex::new(Vec::new()),
             slow: AtomicBool::new(false),
+            hold: Default::default(),
             routes: routes::all(),
         });
         let listener = Listener::bind(options.port, shared.clone())?;
@@ -353,6 +354,7 @@ impl FixtureServer {
             scans.stop();
         }
         self.shared.events.end_all();
+        self.let_go();
         if let Some(mut listener) = listening.listener.take() {
             listener.stop();
         }
@@ -466,6 +468,22 @@ impl FixtureServer {
     /// `GET /api/items/{id}/children` answers 500 the next `times`.
     pub fn refuse_children(&self, id: i64, times: usize) {
         lock(&self.shared.state).children_refused = Some((id, times));
+    }
+
+    /// Makes the next answer to `GET path` and keeps it back until this is called again or
+    /// [`let_go`](FixtureServer::let_go) is: it says what was so when it was asked for.
+    pub fn hold_back(&self, path: &str) {
+        self.shared.hold.turn(Some(path));
+    }
+
+    /// Whether an answer is being kept back.
+    pub fn holds_back(&self) -> bool {
+        self.shared.hold.waits()
+    }
+
+    /// Sends the answer kept back.
+    pub fn let_go(&self) {
+        self.shared.hold.turn(None);
     }
 
     /// How many of [`FixtureServer::refuse_children`]'s refusals are left.

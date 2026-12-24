@@ -3,6 +3,8 @@
 
 mod common;
 
+use std::time::{Duration, Instant};
+
 use common::TestApp;
 use pley_base::{Key, KeyEvent, Point, PointerEvent, Priority};
 use pley_core::model::ItemDetail;
@@ -480,6 +482,49 @@ fn the_banners_title_goes_on_my_list_and_off_it() {
     app.press(Key::Ok);
     assert!(app.until(|a| !a.server.writes("DELETE", &path).is_empty()));
     assert!(app.until(|a| a.shows("Add to My List")));
+}
+
+/// Puts the banner's title on My List and takes it off again, while the server's answer to `path`,
+/// asked for in between, is on its way. It comes last, and `path` is then asked for again.
+fn on_my_list_and_off_it_before(path: impl Fn(i64) -> String) -> (TestApp, i64) {
+    let (mut app, newest) = featuring();
+    let (path, title) = (path(newest[0]), format!("/api/watchlist/{}", newest[0]));
+    // Nothing from before the first press is on its way.
+    assert!(app.until(|a| a.state.listening() && !a.state.busy() && a.state.cached_item(newest[0]).is_some()));
+    app.press(Key::Right);
+    app.press(Key::Right);
+    app.server.hold_back(&path);
+    app.press(Key::Ok);
+    assert!(app.until(|a| !a.server.writes("PUT", &title).is_empty()));
+    assert!(app.until(|a| a.server.holds_back()), "{path} wasn't asked for with the title on My List");
+    app.press(Key::Ok);
+    assert!(app.until(|a| !a.server.writes("DELETE", &title).is_empty()));
+    // The app hears that the title is off the list, and only then what was so before.
+    let heard = Instant::now();
+    app.until(|_| heard.elapsed() > Duration::from_millis(300));
+    app.server.hold_back(&path);
+    assert!(app.until(|a| a.server.holds_back()), "{path} wasn't asked for again");
+    (app, newest[0])
+}
+
+#[test]
+fn details_from_before_a_title_left_my_list_dont_say_it_is_on_it() {
+    let (mut app, _) = on_my_list_and_off_it_before(|id| format!("/api/items/{id}"));
+    assert!(app.shows("Add to My List"), "the older answer counted");
+    app.server.let_go();
+    assert!(app.until(|a| a.shows("Add to My List")));
+}
+
+#[test]
+fn rows_from_before_a_title_left_my_list_are_asked_for_again() {
+    let (mut app, title) = on_my_list_and_off_it_before(|_| "/api/hubs/home".into());
+    let listed = |a: &mut TestApp| {
+        let row = a.state.home().unwrap().iter().find(|h| h.key == "my_list");
+        row.is_some_and(|h| h.items.iter().any(|i| i.id == title))
+    };
+    assert!(listed(&mut app), "the older rows never came");
+    app.server.let_go();
+    assert!(app.until(|a| !listed(a)), "the title stayed in the row");
 }
 
 #[test]

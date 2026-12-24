@@ -58,6 +58,8 @@ describes how they are made.
 - A page left before it loaded no longer makes the next one load slower or
   fail.
 - Home shows at once the first time the app starts after signing in.
+- Home's rows no longer miss a change made while they load, such as a title
+  taken off My List right after it was added.
 - Now Playing's buttons are level with Play.
 - Someone in a cast without a photo shows their initials.
 - A title without details no longer shows an empty Details heading.

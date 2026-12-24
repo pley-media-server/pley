@@ -212,6 +212,9 @@ pub struct AppState {
     libraries_kept: u64,
     account_libraries_from: u64,
     home_task: Option<Pending<Result<Hubs, ApiError>>>,
+    /// What Home shows changed while it was on its way: it is asked for again once it lands, as it
+    /// may be from before the change ([`AppState::reload_home`]).
+    home_again: bool,
     live_task: Option<Pending<Result<LiveSummary, ApiError>>>,
     /// The channels or the recordings changed while Live TV's summary was on its way: it is asked
     /// again once it lands, as it may be from before the change ([`AppState::reload_live`]).
@@ -315,6 +318,7 @@ impl AppState {
             libraries_kept: 0,
             account_libraries_from: 0,
             home_task: None,
+            home_again: false,
             live_task: None,
             live_again: false,
             requests: RequestState::default(),
@@ -803,6 +807,7 @@ impl AppState {
         self.account_libraries = None;
         self.account_again = false;
         self.home_task = None;
+        self.home_again = false;
         self.live_task = None;
         self.live_again = false;
         self.requests.reset();
@@ -1194,6 +1199,16 @@ impl AppState {
         self.home_task = Some(Pending { generation: self.generation, promise: self.spawn(|api| api.home()) });
     }
 
+    /// Asks for Home's rows because what they show changed. With an ask already on its way, which
+    /// may have been answered before the change, they are asked for again once it lands.
+    pub fn reload_home(&mut self) {
+        if self.home_task.is_some() {
+            self.home_again = true;
+            return;
+        }
+        self.load_home();
+    }
+
     /// Asks again for what is older than 30 s or was never asked (a screen showing it).
     pub fn revalidate(&mut self) {
         if !self.signed_in() {
@@ -1211,12 +1226,16 @@ impl AppState {
         }
     }
 
-    /// Home and the pages that list things ask again; while a playback is on top, once it ends.
+    /// Home and the pages that list things ask again, as something changed; while a playback is on
+    /// top, once it ends.
     pub fn refresh(&mut self) {
-        if self.holds > 0 {
-            return;
+        if self.holds == 0 {
+            self.reload_home();
+            self.refresh_the_rest();
         }
-        self.load_home();
+    }
+
+    fn refresh_the_rest(&mut self) {
         // Who is watching and the libraries, when the last try failed or none came yet.
         if self.account_error.is_some() || self.libraries.is_none() {
             self.load_account();
@@ -1239,7 +1258,7 @@ impl AppState {
             return;
         }
         self.items.clear();
-        self.load_home();
+        self.reload_home();
         self.out.push(AppEvent::Changed);
     }
 
@@ -1471,7 +1490,11 @@ impl AppState {
         if away || self.now - self.last_sync > REVALIDATE {
             self.last_sync = self.now;
             self.items.clear();
-            self.refresh();
+            if self.holds == 0 {
+                // Home on its way since the app started is new enough.
+                self.load_home();
+                self.refresh_the_rest();
+            }
         }
     }
 
@@ -1513,7 +1536,7 @@ impl AppState {
                 // Home asks once more when the last scan ends (Android's `HomeViewModel.kt:286-290`).
                 let last = self.scans.remove(library_id).is_some() && self.scans.is_empty();
                 if last {
-                    self.load_home();
+                    self.reload_home();
                 }
             }
             _ => {}
@@ -1689,6 +1712,7 @@ impl AppState {
         if self.signed_in() {
             // An answer on its way is in the language before.
             self.home_task = None;
+            self.home_again = false;
             self.load_home();
         }
     }
@@ -1832,11 +1856,15 @@ impl AppState {
         let Some(answer) = task.take() else {
             if task.promise.failed() {
                 self.home_task = None;
+                if std::mem::take(&mut self.home_again) {
+                    self.load_home();
+                }
             }
             return;
         };
         let generation = task.generation;
         self.home_task = None;
+        let again = std::mem::take(&mut self.home_again);
         if generation != self.generation {
             return;
         }
@@ -1857,6 +1885,9 @@ impl AppState {
                 self.report_failure(&e);
                 self.home_error = Some(e);
             }
+        }
+        if again {
+            self.load_home();
         }
     }
 
