@@ -471,6 +471,10 @@ fn finding_a_place_in_a_long_flac() {
     let samples = all(&mut *file(long_flac(3000, false)));
     assert_eq!(samples.len(), 3000);
     assert!(samples.iter().enumerate().all(|(n, s)| s.data.len() as u64 - n as u64 % 77 * 100 < 6_009));
+    // Its places aren't needed: room for more than anyone has, all of it empty, is passed over.
+    let plain = long_flac(100, false);
+    let table = [&[3, 0x20, 0, 0][..], &vec![0xFF; 0x20_0000]].concat();
+    assert!(all(&mut *file([&plain[..42], &table, &plain[42..]].concat())) == samples[..100]);
 }
 
 fn tag(version: u8, frames: &[(&str, Vec<u8>)]) -> Vec<u8> {
