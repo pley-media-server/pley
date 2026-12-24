@@ -31,7 +31,7 @@ use crate::db::Db;
 use crate::discover::pictures::{self, Picture, Pictures, Unavailable};
 use crate::discover::{self, CastMember, Details, Discover, Found, List, TitleKind};
 use crate::error::AppError;
-use crate::events::{Audience, EventBus, ServerEvent};
+use crate::events::{Audience, EventBus, Notice, RequestChange, RequestNotice, ServerEvent};
 use crate::i18n;
 use crate::metadata::{MetadataAgent, TmdbError};
 use crate::settings::{Settings, SettingsStore};
@@ -310,6 +310,20 @@ impl Failure {
             }
             Failure::Arr(err) => err.words(language),
             Failure::Unsaved(why) => i18n::t_with(language, "requests.unsaved", &[("why", why)]),
+        }
+    }
+
+    /// What went wrong, in `language`, for what is told outside the server
+    /// (webhooks): without what Radarr, Sonarr, the network or the database
+    /// said, which can name the server's folders and addresses.
+    pub fn told(&self, language: &str) -> String {
+        let t = |key: &str, service: Service| i18n::t_with(language, key, &[("service", service.name())]);
+        match self {
+            Failure::Arr(ArrError::Unreachable { service, .. }) => Failure::NotAnswering(*service).words(language),
+            Failure::Arr(ArrError::Refused { service, .. }) => t("requests.told.refused", *service),
+            Failure::Arr(ArrError::Unexpected { service, .. }) => t("requests.told.unexpected", *service),
+            Failure::Unsaved(_) => i18n::t(language, "requests.told.unsaved"),
+            Failure::NotAnswering(_) | Failure::Arr(_) => self.words(language),
         }
     }
 
@@ -714,6 +728,28 @@ impl RequestRow {
 
     fn seasons(&self) -> Option<Vec<i64>> {
         self.seasons.as_deref().map(seasons_of)
+    }
+
+    /// What webhooks are told of its `change`.
+    fn notice(&self, change: RequestChange, reason: Option<String>) -> Box<RequestNotice> {
+        Box::new(RequestNotice {
+            change,
+            id: self.id,
+            kind: self.kind(),
+            title: self.title.clone(),
+            year: self.year,
+            tmdb_id: self.tmdb_id,
+            tvdb_id: self.tvdb_id,
+            imdb_id: self.imdb_id.clone(),
+            seasons: self.seasons(),
+            seasons_ready: None,
+            complete: None,
+            status: self.status(),
+            user_id: self.user_id,
+            reason,
+            poster_path: self.poster_path.clone(),
+            item_id: self.item_id,
+        })
     }
 
     fn known(&self) -> Known {
@@ -1447,8 +1483,10 @@ impl Requests {
         self.events.send(ServerEvent::RequestsChanged { to, request_id: None, kind: None, tmdb_id: None });
     }
 
-    /// Someone asked (request `row`): managers but its maker hear it.
+    /// Someone asked (request `row`): managers but its maker hear it, and
+    /// webhooks.
     fn created(&self, row: &RequestRow) {
+        self.events.notice(Notice::Request(row.notice(RequestChange::Created, None)));
         self.events.send(ServerEvent::RequestCreated {
             to: Audience { except_user: Some(row.user_id), ..Audience::of(Vec::new()) },
             request_id: row.id,
@@ -1476,6 +1514,8 @@ impl Requests {
             reason,
         };
         let declined = status == RequestStatus::Declined;
+        let change = if declined { RequestChange::Declined } else { RequestChange::Approved };
+        self.events.notice(Notice::Request(row.notice(change, row.reason.clone().filter(|_| declined))));
         if row.user_id != decider {
             self.events.send(event(Audience::only(vec![row.user_id]), row.reason.clone().filter(|_| declined)));
         }
@@ -1493,7 +1533,14 @@ impl Requests {
     /// who can open the title in a library, each with the library's title
     /// where they may open it. The other followers hear only that it
     /// changed.
-    async fn ready(&self, row: &RequestRow, seasons: Option<Vec<i64>>, complete: bool) -> sqlx::Result<()> {
+    async fn ready(&self, row: &RequestRow, item: i64, seasons: Option<Vec<i64>>, complete: bool) -> sqlx::Result<()> {
+        // `row` is as it was before: what it is now.
+        let mut notice = row.notice(RequestChange::Available, None);
+        (notice.seasons_ready, notice.complete, notice.item_id) = (seasons.clone(), Some(complete), Some(item));
+        if complete {
+            notice.status = RequestStatus::Available;
+        }
+        self.events.notice(Notice::Request(notice));
         let mut people = vec![row.user_id];
         people.extend(self.followers(row.id).await?);
         for user_id in people {
@@ -2796,6 +2843,9 @@ impl Requests {
         tracing::info!("{} approved request {id} ({})", caller.user.username, row.title);
         if matches!(status, RequestStatus::Pending | RequestStatus::Declined) {
             self.decided(&row, caller.user.id).await?;
+        } else if status == RequestStatus::Failed {
+            // Its maker never heard it failed (managers did), but webhooks did.
+            self.events.notice(Notice::Request(row.notice(RequestChange::Approved, None)));
         }
         self.changed(id, row.kind(), row.tmdb_id).await;
         let answer = self.one(caller, id).await?;
@@ -2939,6 +2989,11 @@ impl Requests {
         .await?
         .rows_affected();
         if failed == 1 {
+            let language = i18n::server_language(&self.settings.get().language);
+            // `row` is as it was before: failed now.
+            let mut notice = row.notice(RequestChange::Failed, Some(failure.told(language)));
+            notice.status = RequestStatus::Failed;
+            self.events.notice(Notice::Request(notice));
             // Managers may read different languages: one event for each,
             // which only the streams in it get.
             for language in i18n::LANGUAGES {
@@ -3050,6 +3105,9 @@ impl Requests {
         tracing::info!("{} marked request {id} ({}) as added by hand", caller.user.username, row.title);
         if matches!(status, RequestStatus::Pending | RequestStatus::Declined) {
             self.decided(&row, caller.user.id).await?;
+        } else if status == RequestStatus::Failed {
+            // Its maker never heard it failed (managers did), but webhooks did.
+            self.events.notice(Notice::Request(row.notice(RequestChange::Approved, None)));
         }
         self.changed(id, row.kind(), row.tmdb_id).await;
         self.one(caller, id).await
@@ -3342,7 +3400,7 @@ impl Requests {
                 .execute(&self.db.write)
                 .await?;
                 if !newly.is_empty() {
-                    self.ready(&row, Some(newly), false).await?;
+                    self.ready(&row, item, Some(newly), false).await?;
                 }
                 self.changed(row.id, row.kind(), row.tmdb_id).await;
             }
@@ -3373,7 +3431,7 @@ impl Requests {
             let before = seasons_of(&row.available_seasons);
             let newly = (row.kind() == TitleKind::Show)
                 .then(|| seasons.iter().copied().filter(|n| !before.contains(n)).collect());
-            self.ready(row, newly, true).await?;
+            self.ready(row, item, newly, true).await?;
             self.changed(row.id, row.kind(), row.tmdb_id).await;
         }
         Ok(())

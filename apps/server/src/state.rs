@@ -76,6 +76,8 @@ pub struct Inner {
     pub network: crate::network::Network,
     /// The processors' and memory's use, for the dashboard.
     pub resources: Arc<crate::resources::Monitor>,
+    /// What other services are told of what happens here (see [`crate::webhooks`]).
+    pub webhooks: Arc<crate::webhooks::Webhooks>,
     /// The last plays asked for (Settings → Troubleshooting).
     pub plays: Arc<crate::plays::Plays>,
     /// What is wrong with this server, as last looked at.
@@ -233,6 +235,8 @@ impl AppState {
         // After two-step sign-in, which makes the key it derives its own from.
         let bandwidth = crate::bandwidth::Bandwidth::new(db.clone(), &config.data_dir);
         let identity = crate::identity::Identity::new(&config.data_dir);
+        let webhooks = Arc::new(crate::webhooks::Webhooks::new(db.clone(), settings.clone(), &config.data_dir));
+        webhooks.reload().await?;
         let users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users").fetch_one(&db.read).await?;
         if users == 0 {
             auth.setup.issue();
@@ -241,6 +245,7 @@ impl AppState {
             inner: Arc::new(Inner {
                 network: crate::network::Network::new(&config),
                 resources,
+                webhooks,
                 plays: Default::default(),
                 diagnostics: Default::default(),
                 auth,
@@ -286,6 +291,8 @@ impl AppState {
         self.schedule.start(self.stopping.clone());
         self.live.start(self.stopping.clone());
         self.requests.start(&self.events, self.stopping.clone());
+        let state = self.clone();
+        tokio::spawn(async move { state.webhooks.start(&state, state.stopping.clone()).await });
         let metadata = self.metadata.clone();
         tokio::spawn(async move {
             metadata.prune_people().await;

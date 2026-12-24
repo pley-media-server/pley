@@ -2124,11 +2124,11 @@ On iPhone and iPad, an administrator manages the server's libraries,
 accounts and invitations, and sees its dashboard, as Settings in the web
 app and Manage server on Android's phones do: Me → **Manage server**
 lists those parts, in the web's order, and each does what its web page
-does. The server's settings, its network, the transcoder and Live TV's
-sources hold its keys and passwords, and stay in the web app: the server
-doesn't let apps read or change them. Requests' settings and Live TV's
-channels and tuners are managed there too, and the page says so;
-troubleshooting, whose log can name anything, is there as well.
+does. The server's settings, its network, the transcoder, Live TV's
+sources and webhooks hold its keys and passwords, and stay in the web
+app: the server doesn't let apps read or change them. Requests' settings
+and Live TV's channels and tuners are managed there too, and the page says
+so; troubleshooting, whose log can name anything, is there as well.
 
 The app asks for the `server` scope as it signs in in the browser
 ([Signing in](#signing-in)), and the administrator gives it by ticking

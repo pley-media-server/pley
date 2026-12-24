@@ -86,6 +86,7 @@ pub mod trickplay;
 pub mod two_step;
 pub mod util;
 pub mod web;
+pub mod webhooks;
 pub mod webvtt;
 
 use std::net::SocketAddr;

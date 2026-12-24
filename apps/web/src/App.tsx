@@ -320,6 +320,14 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "webhooks",
+                ...onDemand(
+                  () => import("@/pages/settings/WebhooksSettings"),
+                  (m) => m.WebhooksSettings,
+                  (prefetch) => [prefetch(queries.libraries()), prefetch(queries.users())],
+                ),
+              },
+              {
                 path: "dashboard",
                 ...onDemand(
                   () => import("@/pages/settings/DashboardSettings"),

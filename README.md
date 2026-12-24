@@ -89,6 +89,7 @@ proxies.
 - [Storage](docs/STORAGE.md)
 - [API](docs/API.md)
 - [Compatibility APIs](docs/COMPATIBILITY.md)
+- [Webhooks](docs/WEBHOOKS.md)
 - [Transcoder](docs/TRANSCODER.md)
 - [Themes](docs/THEMES.md)
 - [Development](docs/DEVELOPMENT.md)
