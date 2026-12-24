@@ -109,6 +109,9 @@ pub(crate) struct Movie {
     /// where each starts, and when the first keyframe it has of a track is shown, by its clock.
     unsaid: bool,
     starts: Vec<(u64, usize, i64)>,
+    /// What the fragments of tracks that aren't read leave unsaid, by their ids: where the samples
+    /// of others lie may count from the end of theirs.
+    others: Vec<(u32, Defaults)>,
 }
 
 /// A sample of a fragment.
@@ -132,6 +135,7 @@ impl Movie {
             duration: None,
             unsaid: false,
             starts: Vec::new(),
+            others: Vec::new(),
         };
         let header = find(moov, b"mvhd").ok_or_else(|| Error::Format("a movie without a header".into()))?;
         let (scale, duration) = clock(header).ok_or_else(|| Error::Format("a damaged header".into()))?;
@@ -155,10 +159,13 @@ impl Movie {
             }
             for (name, body) in boxes(extends) {
                 let word = |n: usize| be32(body, 4 * n).unwrap_or(0);
-                if name == b"trex"
-                    && let Some(lane) = movie.lanes.iter_mut().find(|l| l.id == word(1))
-                {
-                    lane.defaults = Defaults { entry: word(2), length: word(3), size: word(4), flags: word(5) };
+                if name == b"trex" {
+                    let defaults = Defaults { entry: word(2), length: word(3), size: word(4), flags: word(5) };
+                    match movie.lanes.iter_mut().find(|l| l.id == word(1)) {
+                        Some(lane) => lane.defaults = defaults,
+                        None if movie.others.len() < 1000 => movie.others.push((word(1), defaults)),
+                        None => {}
+                    }
                 }
                 if name == b"mehd" {
                     let mut b = Bytes::new(body);
@@ -332,8 +339,11 @@ impl Movie {
             let mut b = Bytes::new(tfhd);
             let flags = b.u32().ok_or_else(damaged)?;
             let id = b.u32().ok_or_else(damaged)?;
-            let Some(n) = self.lanes.iter().position(|l| l.id == id) else { continue };
-            let mut defaults = self.lanes[n].defaults;
+            let lane = self.lanes.iter().position(|l| l.id == id);
+            let mut defaults = match lane {
+                Some(n) => self.lanes[n].defaults,
+                None => self.others.iter().find(|(other, _)| *other == id).map(|(_, d)| *d).unwrap_or_default(),
+            };
             let base = if flags & 1 != 0 {
                 b.u64().ok_or_else(damaged)?
             } else if flags & 0x2_0000 != 0 {
@@ -351,15 +361,18 @@ impl Movie {
                     *value = b.u32().ok_or_else(damaged)?;
                 }
             }
-            self.describe(n, defaults.entry, tracks);
-            let mut dts = match find(traf, b"tfdt") {
-                Some(tfdt) => start_time(tfdt).ok_or_else(damaged)?,
-                // Going on from the fragment before.
-                None => {
-                    self.unsaid = true;
-                    self.lanes[n].cursor.dts()
-                }
-            };
+            let mut dts = 0;
+            if let Some(n) = lane {
+                self.describe(n, defaults.entry, tracks);
+                dts = match find(traf, b"tfdt") {
+                    Some(tfdt) => start_time(tfdt).ok_or_else(damaged)?,
+                    // Going on from the fragment before.
+                    None => {
+                        self.unsaid = true;
+                        self.lanes[n].cursor.dts()
+                    }
+                };
+            }
             end = base;
             for (_, trun) in boxes(traf).filter(|(name, _)| *name == b"trun") {
                 let mut b = Bytes::new(trun);
@@ -381,6 +394,10 @@ impl Movie {
                     let size = said(0x200, defaults.size).ok_or_else(damaged)?;
                     let own = said(0x400, defaults.flags).ok_or_else(damaged)?;
                     let shown = said(0x800, 0).ok_or_else(damaged)? as i32;
+                    let Some(n) = lane else {
+                        end = end.saturating_add(u64::from(size));
+                        continue;
+                    };
                     let own = first.filter(|_| sample == 0).unwrap_or(own);
                     // Neither said not to be a keyframe, nor to depend on others.
                     let key = !self.lanes[n].video || own & 0x0101_0000 == 0;
@@ -404,7 +421,9 @@ impl Movie {
                     dts = dts.saturating_add(i64::from(length));
                 }
             }
-            self.lanes[n].cursor.start_at(dts);
+            if let Some(n) = lane {
+                self.lanes[n].cursor.start_at(dts);
+            }
         }
         pieces.sort_by_key(|p| p.offset);
         Ok(())

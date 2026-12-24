@@ -148,9 +148,8 @@ fn hdr10_said_half_by_the_stream_and_half_by_the_file() {
     let both = [&light[..], &mastering].concat();
     let says = |left_out: Option<u8>| {
         let mut data = made_over(&read(name), &|name, body| {
-            (name == b"stsd").then(|| {
-                [&body[..8], &words([(body.len() - 8 + both.len()) as u32]), &body[12..], &both].concat()
-            })
+            (name == b"stsd")
+                .then(|| [&body[..8], &words([(body.len() - 8 + both.len()) as u32]), &body[12..], &both].concat())
         });
         // The message becomes one nobody knows.
         for at in 0..data.len() - 3 {
@@ -230,6 +229,33 @@ fn an_index_before_the_fragments() {
         }
         seeks(name, &Arc::new(Server::with(name, odd)), 0.0002);
     }
+}
+
+/// Older fragments' tracks lie where the one before ends, which may be one that isn't read here.
+#[test]
+fn fragments_after_those_of_an_unknown_track() {
+    let name = "fmp4-bare.mp4";
+    let mut data = read(name);
+    let all_of = |data: &[u8], name: &[u8]| (0..data.len()).filter(|at| data[*at..].starts_with(name)).collect();
+    let (heads, runs): (Vec<usize>, Vec<usize>) = (all_of(&data, b"tfhd"), all_of(&data, b"trun"));
+    for (head, run) in heads.into_iter().zip(runs) {
+        assert_eq!(data[head + 5], 2, "it lies where its fragment starts");
+        data[head + 5] = 0;
+        if data[head + 11] == 2 {
+            data[run + 12..run + 16].fill(0);
+        }
+    }
+    let sound = |data: Vec<u8>| {
+        let server = Arc::new(Server::with(name, data));
+        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        demuxer.select(None, Some(2));
+        all(&mut *demuxer)
+    };
+    let expected = sound(read(name));
+    assert!(sound(data.clone()) == expected);
+    let video = data.windows(4).position(|w| w == b"vide").unwrap();
+    data[video..video + 4].copy_from_slice(b"text");
+    assert!(sound(data.clone()) == expected);
 }
 
 /// A fragment that says its first picture lies before it, and its next is larger than any: reading
