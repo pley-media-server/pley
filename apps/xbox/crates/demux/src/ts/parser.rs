@@ -79,6 +79,8 @@ pub(crate) struct Lane {
     counter: Option<u8>,
     /// Whether what comes belongs to a unit whose beginning was seen.
     reading: bool,
+    /// The beginning of a unit's header that goes on in the next packet.
+    head: Vec<u8>,
     data: Vec<u8>,
     /// Where the times said so far count from in `data`.
     marks: VecDeque<(usize, i64, Option<i64>)>,
@@ -295,6 +297,7 @@ impl Lane {
             wanted: true,
             counter: None,
             reading: false,
+            head: Vec::new(),
             data: Vec::new(),
             marks: VecDeque::new(),
             left: None,
@@ -358,6 +361,7 @@ impl Lane {
     }
 
     fn forget(&mut self) {
+        self.head.clear();
         self.data.clear();
         self.marks.clear();
         self.scan.reset();
@@ -368,7 +372,20 @@ impl Lane {
     /// Adds a packet's payload.
     fn add(&mut self, payload: &[u8], starts: bool, events: &mut VecDeque<Event>) {
         let mut payload = payload;
+        let mut head = std::mem::take(&mut self.head);
         if starts {
+            head.clear();
+        }
+        let goes_on = !head.is_empty();
+        if goes_on {
+            head.extend_from_slice(payload);
+            payload = &head;
+        }
+        if starts || goes_on {
+            if is_cut(payload) {
+                self.head = payload.to_vec();
+                return;
+            }
             let Some(Header { time, left, part, body }) = header(payload) else {
                 self.forget();
                 return;
@@ -403,7 +420,8 @@ impl Lane {
                 _ if self.left.is_none() => self.sounds(events, false),
                 _ => {}
             }
-            self.left = left;
+            // A picture may be longer than there is room to say: it ends where the next one starts.
+            self.left = left.filter(|_| !self.is_video());
             if let Some((pts, dts)) = time {
                 self.marks.push_back((self.data.len(), pts, dts));
             }
@@ -418,10 +436,8 @@ impl Lane {
         if self.data.len() > self.most() {
             self.forget();
         } else if self.left == Some(0) {
-            // Whole, so there is no need to wait for the next: for pictures there is, when a
-            // picture may go on in it.
+            // Whole, so there is no need to wait for the next.
             match self.carries {
-                Carries::Video(_) => {}
                 Carries::Lpcm => self.close(events, true),
                 _ => self.sounds(events, false),
             }
@@ -598,6 +614,12 @@ pub(crate) struct Header<'a> {
     /// Which of several streams on a PID it belongs to.
     part: Option<u8>,
     pub body: &'a [u8],
+}
+
+/// Whether a unit's header goes on past `data`.
+fn is_cut(data: &[u8]) -> bool {
+    let length = data.get(8).map_or(0, |length| usize::from(*length));
+    data.len() < 9 + length && data.iter().zip([0, 0, 1]).all(|(byte, start)| *byte == start)
 }
 
 pub(crate) fn header(data: &[u8]) -> Option<Header<'_>> {

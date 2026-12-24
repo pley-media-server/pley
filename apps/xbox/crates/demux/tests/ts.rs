@@ -255,6 +255,65 @@ fn tables_that_share_their_packets() {
     }
 }
 
+/// Where a packet's payload starts.
+fn payload(packet: &[u8]) -> usize {
+    if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 }
+}
+
+/// What a packet has before its payload may leave a few bytes of it for the header of what starts
+/// there, which goes on in the next one then.
+#[test]
+fn headers_that_go_on_in_the_next_packet() {
+    let data = read("ts-h264.ts");
+    let whole = all(&mut *file(data.clone()));
+    for held in [1, 8, 9, 13, 18] {
+        let (mut counters, mut out) = ([0; 2], Vec::new());
+        for packet in data.chunks(188) {
+            let pid = usize::from(packet[1] & 0x1F) << 8 | usize::from(packet[2]);
+            if !(0x100..0x102).contains(&pid) {
+                out.extend_from_slice(packet);
+                continue;
+            }
+            let body = &packet[payload(packet)..];
+            let (first, rest) = body.split_at(if packet[1] & 0x40 != 0 { held } else { body.len() });
+            for (start, part) in [(packet[1], first), (packet[1] & 0x1F, rest)] {
+                if part.is_empty() {
+                    continue;
+                }
+                let filler = 184 - part.len();
+                out.extend([0x47, start, packet[2], if filler > 0 { 0x30 } else { 0x10 } | counters[pid - 0x100]]);
+                out.extend((0..filler).map(|n| [filler as u8 - 1, 0].get(n).copied().unwrap_or(0xFF)));
+                out.extend_from_slice(part);
+                counters[pid - 0x100] = (counters[pid - 0x100] + 1) & 15;
+            }
+        }
+        assert!(all(&mut *file(out)) == whole, "{held} bytes");
+    }
+}
+
+/// A picture larger than its packet can say, from a writer that says the rest of the number.
+#[test]
+fn pictures_longer_than_their_length_says() {
+    let filler = [&[0, 0, 1, 0x4C, 1][..], &[0xFF; 70_000]].concat();
+    let mut units: Vec<Unit> = Vec::new();
+    for sample in all(&mut *play("ts-hevc.ts")).into_iter().filter(|s| s.track == 0x100) {
+        let time = |t: Ticks| 90_000 + t * 9 / 1000;
+        let times = Some((time(sample.pts), time(sample.dts.unwrap_or(sample.pts))));
+        units.push(Unit { pid: 0x100, times, data: [&sample.data[..], &filler].concat(), part: None });
+    }
+    let mut data = mux(&[(0x24, 0x100, &[])], &units);
+    let mut lengths = units.iter().map(|unit| unit.data.len() as u16);
+    for packet in data.chunks_mut(188).skip(2).filter(|packet| packet[1] & 0x40 != 0) {
+        let from = payload(packet);
+        packet[from + 4..from + 6].copy_from_slice(&(lengths.next().unwrap().wrapping_add(13)).to_be_bytes());
+    }
+    let samples = all(&mut *file(data));
+    assert_eq!(samples.len(), units.len());
+    for (n, (sample, unit)) in samples.iter().zip(&units).enumerate() {
+        assert!(sample.data == unit.data, "picture {n}: {} bytes of {}", sample.data.len(), unit.data.len());
+    }
+}
+
 /// Only a video's packets may leave out how long they are, but some writers leave it out of all.
 #[test]
 fn sound_in_packets_that_do_not_say_their_length() {
