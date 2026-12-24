@@ -71,10 +71,15 @@ impl Lane {
         scaled(time, self.scale) + self.shift
     }
 
+    /// A time by the track's own clock.
+    fn time(&self, time: Ticks) -> i64 {
+        let time = i128::from(time - self.shift) * i128::from(self.scale) / i128::from(SECOND);
+        time.clamp(0, i128::from(i64::MAX / 4)) as i64
+    }
+
     /// Goes to the keyframe at or before a time.
     fn go_to(&mut self, time: Ticks) {
-        let time = i128::from(time - self.shift) * i128::from(self.scale) / i128::from(SECOND);
-        let sample = self.table.keyframe_at(time.clamp(0, i128::from(i64::MAX / 4)) as i64);
+        let sample = self.table.keyframe_at(self.time(time));
         self.cursor = Cursor::at(&self.table, sample);
         self.left = false;
     }
@@ -100,6 +105,10 @@ pub(crate) struct Movie {
     /// Whether the first samples are listed in `moov`, before those in fragments.
     mixed: bool,
     duration: Option<Ticks>,
+    /// Whether there are fragments that don't say when they start, and for those what an index says:
+    /// where each starts, and when the first keyframe it has of a track is shown, by its clock.
+    unsaid: bool,
+    starts: Vec<(u64, usize, i64)>,
 }
 
 /// A sample of a fragment.
@@ -115,7 +124,15 @@ struct Piece {
 
 impl Movie {
     pub fn read(moov: &[u8], tracks: &mut Tracks, to_81: bool) -> Result<Movie> {
-        let mut movie = Movie { lanes: Vec::new(), to_81, fragmented: false, mixed: false, duration: None };
+        let mut movie = Movie {
+            lanes: Vec::new(),
+            to_81,
+            fragmented: false,
+            mixed: false,
+            duration: None,
+            unsaid: false,
+            starts: Vec::new(),
+        };
         let header = find(moov, b"mvhd").ok_or_else(|| Error::Format("a movie without a header".into()))?;
         let (scale, duration) = clock(header).ok_or_else(|| Error::Format("a damaged header".into()))?;
         movie.duration = duration.map(|d| scaled(d, scale));
@@ -338,7 +355,10 @@ impl Movie {
             let mut dts = match find(traf, b"tfdt") {
                 Some(tfdt) => start_time(tfdt).ok_or_else(damaged)?,
                 // Going on from the fragment before.
-                None => self.lanes[n].cursor.dts(),
+                None => {
+                    self.unsaid = true;
+                    self.lanes[n].cursor.dts()
+                }
             };
             end = base;
             for (_, trun) in boxes(traf).filter(|(name, _)| *name == b"trun") {
@@ -390,6 +410,35 @@ impl Movie {
         Ok(())
     }
 
+    /// When the first keyframe of each track is shown among these samples of a fragment.
+    fn firsts(&self, pieces: &[Piece]) -> Vec<Option<i64>> {
+        let mut firsts = vec![None; self.lanes.len()];
+        for piece in pieces.iter().filter(|p| p.key) {
+            firsts[piece.lane].get_or_insert(piece.dts.saturating_add(i64::from(piece.shown)));
+        }
+        firsts
+    }
+
+    /// When the index says the first keyframe of a track is shown in the fragment at `at`.
+    fn start(&self, at: u64, lane: usize) -> Option<i64> {
+        let next = self.starts.partition_point(|(a, n, _)| (*a, *n) < (at, lane));
+        self.starts.get(next).filter(|(a, n, _)| (*a, *n) == (at, lane)).map(|(.., time)| *time)
+    }
+
+    /// Moves the samples of the fragment at `at`, which was read after a jump and doesn't say when it
+    /// starts, to when the index says it does.
+    fn put_in_place(&mut self, at: u64, pieces: &mut [Piece]) {
+        let firsts = self.firsts(pieces).into_iter().enumerate();
+        let off = firsts.map(|(n, first)| first.zip(self.start(at, n)).map_or(0, |(is, said)| said.saturating_sub(is)));
+        let off: Vec<i64> = off.collect();
+        for (lane, off) in self.lanes.iter_mut().zip(&off) {
+            lane.cursor.start_at(lane.cursor.dts().saturating_add(*off));
+        }
+        for piece in pieces {
+            piece.dts = piece.dts.saturating_add(off[piece.lane]);
+        }
+    }
+
     /// How long a fragment's video lasts, else its first track.
     fn fragment_length(&self, moof: &[u8]) -> Ticks {
         let (mut found, mut video) = (0, 0i64);
@@ -424,13 +473,18 @@ impl Movie {
         found
     }
 
-    /// When the first keyframe of a fragment is decoded: its video's, else its first track's.
-    fn fragment_time(&self, moof: &[u8]) -> Option<Ticks> {
+    /// When the first keyframe of a fragment is decoded: its video's, else its first track's. The
+    /// end of time where neither it nor an index says.
+    fn fragment_time(&self, moof: &[u8], at: u64) -> Option<Ticks> {
         let mut found = None;
         for (_, traf) in boxes(moof).filter(|(name, _)| *name == b"traf") {
             let id = be32(find(traf, b"tfhd")?, 4)?;
-            let Some(lane) = self.lanes.iter().find(|l| l.id == id) else { continue };
-            let time = lane.ticks(start_time(find(traf, b"tfdt")?)?);
+            let Some(n) = self.lanes.iter().position(|l| l.id == id) else { continue };
+            let lane = &self.lanes[n];
+            let time = match find(traf, b"tfdt") {
+                Some(tfdt) => lane.ticks(start_time(tfdt)?),
+                None => self.start(at, n).map_or(Ticks::MAX, |time| lane.ticks(time)),
+            };
             if lane.video {
                 return Some(time);
             }
@@ -663,7 +717,8 @@ impl Mp4 {
             {
                 reader.seek(len - size);
                 let body = reader.read(size, 64 << 20)?;
-                fragments = find(&body, b"mfra").map(|mfra| self.random_access(mfra)).unwrap_or_default();
+                (fragments, self.movie.starts) =
+                    find(&body, b"mfra").map(|mfra| self.random_access(mfra)).unwrap_or_default();
                 end = len - size;
             }
         }
@@ -671,18 +726,62 @@ impl Mp4 {
         Ok(())
     }
 
-    fn random_access(&self, mfra: &[u8]) -> Vec<(Ticks, u64)> {
+    /// Makes an index of fragments that don't say when they start, where no index does: each starts
+    /// where those before it end.
+    fn add_up(&mut self, tracks: &mut Tracks) -> Result<()> {
+        self.start_clocks(None);
+        let lead = self.movie.lanes.iter().position(|lane| lane.video).unwrap_or(0);
+        let mut reader = self.readers.first.another();
+        reader.seek(self.first);
+        let (mut read, mut fragments, mut starts) = (Fragments::default(), Vec::new(), Vec::new());
+        loop {
+            let at = reader.position();
+            match read.read_box(at, &mut self.movie, &mut reader, tracks) {
+                Ok(true) => {}
+                Ok(false) | Err(Error::Format(_)) => break,
+                Err(e) => return Err(e),
+            }
+            let Some(after) = read.after.take() else { continue };
+            for (n, first) in self.movie.firsts(&read.pieces).into_iter().enumerate() {
+                let Some(first) = first else { continue };
+                starts.push((at, n, first));
+                if n == lead {
+                    fragments.push((self.movie.lanes[n].ticks(first), at));
+                }
+            }
+            reader.seek(after);
+        }
+        fragments.sort_unstable();
+        self.movie.starts = starts;
+        self.index = Some(Index { fragments, end: u64::MAX });
+        Ok(())
+    }
+
+    /// Where the times of fragments that don't say theirs go on from: a time that was jumped to, else
+    /// the end of what `moov` lists.
+    fn start_clocks(&mut self, at: Option<Ticks>) {
+        for lane in &mut self.movie.lanes {
+            let time = at.map_or(lane.table.end(), |at| lane.time(at));
+            lane.cursor.start_at(time);
+        }
+    }
+
+    /// What `mfra` says: when the video's fragments start and where, else another track's, and the
+    /// same of every track.
+    fn random_access(&self, mfra: &[u8]) -> (Vec<(Ticks, u64)>, Vec<(u64, usize, i64)>) {
         let mut found: Vec<(Ticks, u64)> = Vec::new();
+        let mut starts = Vec::new();
         for (_, tfra) in boxes(mfra).filter(|(name, _)| *name == b"tfra") {
             let mut b = Bytes::new(tfra);
             let (Some(flags), Some(id), Some(lengths), Some(count)) = (b.u32(), b.u32(), b.u32(), b.u32()) else {
                 continue;
             };
-            let Some(lane) = self.movie.lanes.iter().find(|l| l.id == id) else { continue };
-            if !found.is_empty() && !lane.video {
-                continue;
+            let Some(n) = self.movie.lanes.iter().position(|l| l.id == id) else { continue };
+            let lane = &self.movie.lanes[n];
+            let leads = found.is_empty() || lane.video;
+            if leads {
+                found.clear();
             }
-            found.clear();
             let wide = flags >> 24 == 1;
             let skip = (lengths >> 4 & 3) + (lengths >> 2 & 3) + (lengths & 3) + 3;
             for _ in 0..count {
@@ -693,12 +792,17 @@ impl Mp4 {
                     break;
                 }
                 // Its times are those samples are shown at.
-                found.push((lane.ticks(time.min(i64::MAX as u64 / 4) as i64), at));
+                let time = time.min(i64::MAX as u64 / 4) as i64;
+                starts.push((at, n, time));
+                if leads {
+                    found.push((lane.ticks(time), at));
+                }
             }
         }
         found.sort_unstable();
         found.dedup_by_key(|(_, at)| *at);
-        found
+        starts.sort_unstable();
+        (found, starts)
     }
 
     /// When the last fragment ends: of the last one the index names, else of those in the end of the
@@ -721,7 +825,8 @@ impl Mp4 {
                 if fragment && size <= MAX_FRAGMENT {
                     reader.consume(head);
                     let moof = reader.read(size - head as u64, MAX_FRAGMENT).ok()?;
-                    last = last.max(self.movie.fragment_time(&moof).and_then(|time| ends(time, &moof)));
+                    let time = self.movie.fragment_time(&moof, at).filter(|time| *time < FAR);
+                    last = last.max(time.and_then(|time| ends(time, &moof)));
                 }
                 reader.seek(after);
             }
@@ -763,7 +868,7 @@ impl Mp4 {
             if head.get(12..16) == Some(b"mfhd") && (24..=MAX_FRAGMENT).contains(&size) && at + size <= end {
                 reader.consume(8);
                 let moof = reader.read(size - 8, MAX_FRAGMENT)?;
-                if let Some(time) = self.movie.fragment_time(&moof) {
+                if let Some(time) = self.movie.fragment_time(&moof, at) {
                     return Ok(Some((at, time, moof)));
                 }
             }
@@ -826,9 +931,7 @@ impl Mp4 {
     /// Goes on with the fragments, after the samples listed in `moov`.
     fn leave_table(&mut self) {
         self.in_table = false;
-        for lane in &mut self.movie.lanes {
-            lane.cursor.start_at(lane.table.end());
-        }
+        self.start_clocks(None);
         self.read_fragments(self.first);
     }
 
@@ -846,6 +949,9 @@ impl Mp4 {
             let at = self.readers.first.position();
             if !self.fragments.read_box(at, &mut self.movie, &mut self.readers.first, tracks)? {
                 return Ok(true);
+            }
+            if self.movie.unsaid {
+                self.movie.put_in_place(at, &mut self.fragments.pieces);
             }
         }
         let Some(video) = video else { return Ok(true) };
@@ -1048,6 +1154,9 @@ impl Container for Mp4 {
             return Ok(sure);
         }
         self.find_index()?;
+        if self.movie.unsaid && self.movie.starts.is_empty() && self.readers.first.len().is_some() {
+            self.add_up(tracks)?;
+        }
         let fragments = self.index.as_ref().map(|i| &i.fragments[..]).unwrap_or_default();
         // Where nothing says where the last one before it is, reading on tells.
         let found = !fragments.is_empty() || self.readers.first.len().is_some();
@@ -1064,6 +1173,7 @@ impl Container for Mp4 {
                 })?
             }
         };
+        self.start_clocks(next.checked_sub(1).map(|n| fragments[n].0));
         self.read_fragments(at);
         // Reading on tells what is wrong with a damaged one, and finds the next.
         match self.start_in_fragment(tracks, to + SECOND / 2000) {

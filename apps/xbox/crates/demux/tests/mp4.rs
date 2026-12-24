@@ -192,6 +192,27 @@ fn an_index_before_the_fragments() {
     }
 }
 
+/// Smooth Streaming's files and those of older writers don't say when each fragment starts: their
+/// index does, or how long those before it are.
+#[test]
+fn fragments_that_do_not_say_when_they_start() {
+    for name in ["fmp4-mfra.mp4", "fmp4-bare.mp4", "fmp4-sidx.mp4"] {
+        let mut data = read(name);
+        for at in 0..data.len() - 4 {
+            if &data[at..at + 4] == b"tfdt" {
+                data[at..at + 4].copy_from_slice(b"free");
+            }
+        }
+        let server = Arc::new(Server::with(name, data));
+        let mut demuxer = open_with(&server, name, Kind::File, Options::default()).unwrap();
+        assert!(all(&mut *demuxer) == all(&mut *play(name)), "{name}");
+        let duration = demuxer.info().duration.map(seconds);
+        assert!(duration.is_none_or(|end| (2.95..3.1).contains(&end)), "{name}: {duration:?}");
+        assert_eq!(duration.is_some(), name != "fmp4-bare.mp4");
+        seeks(name, &server, 0.0002);
+    }
+}
+
 /// The clip in fragments with the samples of the first one listed in the index of the file, as
 /// FFmpeg writes one it can't go back in.
 fn mixed() -> Vec<u8> {
