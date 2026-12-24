@@ -156,6 +156,22 @@ pub(crate) struct Song {
     lost: usize,
     /// The first sample of the next frame.
     next: i64,
+    ending: Ending,
+}
+
+/// Where a song of frames ends. A jump in one of uneven bitrate lands only about where it was to,
+/// so its last frames tell then, not the length its encoder noted.
+#[derive(Default)]
+struct Ending {
+    /// By the notes, and whether a jump comes to just the frame it was to.
+    said: Option<Ticks>,
+    exact: bool,
+    /// How many samples of the last frames are behind the song.
+    behind: Option<i64>,
+    /// Where the last frame ends in the file, or about there.
+    at: Option<u64>,
+    /// Whether it is still to be found, by those frames.
+    sought: bool,
 }
 
 impl Song {
@@ -174,6 +190,7 @@ impl Song {
             synced: true,
             lost: 0,
             next: 0,
+            ending: Ending::default(),
         }
     }
 
@@ -308,6 +325,16 @@ impl Song {
             // Only about there.
             stream.end = None;
         }
+        let len = song.reader.len();
+        let noted = notes.bytes.map(|bytes| from + u64::from(bytes));
+        let whole = said.filter(|_| noted.zip(len).is_none_or(|(noted, len)| noted <= len));
+        song.ending = Ending {
+            said: stream.end,
+            exact: even,
+            behind: whole.zip(gapless.and_then(|g| g.length)).map(|(whole, length)| whole - song.delay - length),
+            at: noted.or(len),
+            sought: false,
+        };
         Ok((song, tracks))
     }
 
@@ -350,6 +377,31 @@ impl Song {
         tracks.packet(0, pts, None, None, true, data);
     }
 
+    /// Whether what was read comes to about where the last frame ends.
+    fn is_near_the_end(&self) -> bool {
+        self.ended || self.ending.at.is_some_and(|end| self.reader.position() + START as u64 >= end)
+    }
+
+    /// Finds where the song ends from the frames that are left, the next one of which is at hand.
+    fn find_end(&mut self, codec: AudioCodec, tracks: &mut Tracks) -> Result<()> {
+        // A tag behind the song may be long.
+        let enough = self.ending.at.map_or(u64::MAX, |end| end + START as u64);
+        while !self.ended && self.reader.position() < enough {
+            self.fill()?;
+        }
+        self.ending.sought = false;
+        let (mut at, mut samples) = (self.at, 0);
+        while let Cut::Frame(frame, _) = audio::cut(codec, &self.data[at..], true) {
+            at += frame.size;
+            samples += i64::from(frame.samples);
+        }
+        // Frames that follow behind damage weren't counted.
+        if let (Some(behind), None) = (self.ending.behind, starts(&self.data[at..])) {
+            tracks.streams[0].end = Some(self.time(self.next + samples - self.delay - behind));
+        }
+        Ok(())
+    }
+
     fn step_frames(&mut self, codec: AudioCodec, tracks: &mut Tracks) -> Result<bool> {
         loop {
             let data = &self.data[self.at..];
@@ -368,6 +420,10 @@ impl Song {
                             Cut::None => rest.is_empty(),
                         };
                     if follows {
+                        if self.ending.sought && self.is_near_the_end() {
+                            self.find_end(codec, tracks)?;
+                            continue;
+                        }
                         self.give(tracks, header, frame.size, frame.samples);
                         return Ok(true);
                     }
@@ -543,6 +599,9 @@ impl Container for Song {
                     }
                 }
                 self.next = frame * samples;
+                let said = self.ending.said;
+                self.ending.sought = said.is_some_and(|end| to < end) && frame > 0 && !self.ending.exact;
+                tracks.streams[0].end = said.filter(|_| !self.ending.sought);
                 map.place(self.first, frame).saturating_sub(4).max(self.first)
             }
             Form::Numbers { bytes } => {

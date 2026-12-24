@@ -368,6 +368,41 @@ fn made_mp3(kbps: &[u32], padding: u32) -> Vec<u8> {
     [notes, frames].concat()
 }
 
+/// The number a frame of [`made_mp3`] carries.
+fn numbered(sample: &Sample) -> u32 {
+    u32::from_be_bytes(sample.data[36..40].try_into().unwrap())
+}
+
+/// Where a jump lands in one of uneven bitrate is known only about, and where the song ends then by
+/// its last frames alone.
+#[test]
+fn an_uneven_song_plays_to_its_end_after_a_jump() {
+    // Nearly four minutes. The last samples are part of the last frame, or all of it and more.
+    let kbps: Vec<u32> = (0..9_000).map(|n| [128, 192, 320, 160, 224][(n + 365) / 370 % 5]).collect();
+    for padding in [1000, 1780] {
+        let data = made_mp3(&kbps, padding);
+        let old = [&b"TAG"[..], &[b' '; 125]].concat();
+        for data in [data.clone(), [data, old].concat()] {
+            let mut demuxer = file(data);
+            let whole = all(&mut *demuxer);
+            let length = seconds(demuxer.info().duration.unwrap());
+            for to in [length / 2.0, 0.0, 10.0, length - 0.25, length - 30.0] {
+                let landed = seconds(demuxer.seek(ticks(to)).unwrap());
+                assert!(landed <= to && landed > to - 0.1, "to {to}: {landed}");
+                let samples = all(&mut *demuxer);
+                let place = f64::from(numbered(&samples[0])) * 1152.0 / 44_100.0;
+                assert!((place - landed).abs() < 0.01 * length, "to {to}: at {place}, said to be {landed}");
+                let (last, expected) = (samples.last().unwrap(), whole.last().unwrap());
+                assert_eq!((numbered(last), last.trim), (numbered(expected), expected.trim), "{padding}, to {to}");
+                assert!(samples.windows(2).all(|pair| numbered(&pair[1]) == numbered(&pair[0]) + 1), "to {to}");
+            }
+            // Past the end there is nothing.
+            demuxer.seek(ticks(2.0 * length)).unwrap();
+            assert_eq!(demuxer.next(), Ok(None));
+        }
+    }
+}
+
 /// Of songs put one behind the other, what the first one says of itself isn't true of the rest.
 #[test]
 fn songs_joined_in_one_file() {
