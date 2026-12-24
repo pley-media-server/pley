@@ -91,14 +91,15 @@ pub struct Object {
 /// `STATUS_END_OF_FILE`.
 const END_OF_FILE: i32 = 0xC000_0011_u32 as i32;
 
-/// The random bytes behind every `HashMap`.
+/// The random bytes behind every `HashMap`. The library counts on them, as the function this stands
+/// for never fails.
 unsafe extern "system" fn process_prng(buffer: *mut u8, len: usize) -> i32 {
     let mut at = 0;
     while at < len {
         let n = (len - at).min(1 << 20);
         // SAFETY: the caller's buffer holds `len` bytes, of which `n` from `at` are left.
         if unsafe { BCryptGenRandom(null_mut(), buffer.add(at), n as u32, PREFERRED) } < 0 {
-            return 0;
+            std::process::abort();
         }
         at += n;
     }
