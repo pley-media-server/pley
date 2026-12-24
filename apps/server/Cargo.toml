@@ -48,6 +48,8 @@ bytes = "1"
 clap = { version = "4", features = ["derive", "env"] }
 dashmap = "6"
 dirs = "7"
+# Artwork made smaller, with SIMD (MIT OR Apache-2.0).
+fast_image_resize = "6"
 futures = "0.3"
 getrandom = "0.4"
 hex = "0.4"

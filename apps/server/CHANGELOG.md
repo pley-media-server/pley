@@ -23,6 +23,13 @@ describes how they are made.
   once.
 - Libraries, their filters and Home open faster, TV libraries with many
   episodes most of all.
+- Posters and backdrops appear sooner the first time they are shown.
+
+### Fixed
+
+- A picture several people or pages ask for at the same moment is no longer
+  sent to some of them at its full size.
+- Channel logos shown small have no dark edge.
 
 ## [0.1.34] - 2026-12-23
 
