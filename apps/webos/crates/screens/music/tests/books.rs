@@ -225,6 +225,8 @@ fn a_chapter_picked_in_a_paused_converted_book_plays() {
     let mut app = TestApp::start_with_books();
     paused_and_converted(&mut app);
     book(&mut app, ids::BOOK_CHAPTERS, "What the Divers Brought Up");
+    // Past From the start, Mark as finished and Now Playing: the conversion kept the book's place.
+    app.press(Key::Right);
     app.press(Key::Right);
     app.press(Key::Right);
     app.press(Key::Right);

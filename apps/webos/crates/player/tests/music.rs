@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use common::*;
 use pley_base::Waker;
 use pley_core::CapsReport;
+use pley_core::media::MediaKind;
 use pley_core::model::{
     Chapter, Control, DeviceKind, ItemDetail, ItemKind, ItemSummary, PlaybackMethod, PlaybackMode, ServerEvent,
 };
@@ -240,6 +241,196 @@ fn a_track_that_fails_plays_as_a_conversion_once_then_in_new_sessions_then_cant_
     assert_eq!(modes, [PlaybackMode::Auto, PlaybackMode::Transcode, PlaybackMode::Transcode, PlaybackMode::Transcode]);
     assert_eq!(w.m.now_playing().and_then(|n| n.error), Some(MusicError::Unplayable));
     assert_eq!(MusicError::Unplayable.text(), "This track can't be played.");
+}
+
+/// A part the TV can't decode, playing converted from `at` on.
+fn converted(at: i64) -> Music {
+    let mut w = Music::new();
+    w.m.play_from(vec![part(1), part(2)], 0, false, at);
+    w.settle();
+    w.advance(SIM_LOAD_MS);
+    w.sim.fail(3, "decode");
+    w.settle();
+    w.advance(SIM_LOAD_MS);
+    assert!(w.m.now_playing().unwrap().playing);
+    w
+}
+
+#[test]
+fn a_conversion_plays_from_where_the_track_was() {
+    let mut w = Music::new();
+    w.m.play(vec![part(1)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS + 70_000);
+    w.sim.fail(3, "decode");
+    w.settle();
+    // The playlist lists the whole file: the player is told where in it to start.
+    let load = w.sim.loads().pop().unwrap();
+    assert_eq!((load.kind, load.start_ms), (MediaKind::Hls, 70_000));
+    w.advance(SIM_LOAD_MS + 10_000);
+    let last = w.fake.reports().pop().unwrap();
+    assert!(last.position_ms >= 70_000, "the place went back to {}", last.position_ms);
+}
+
+#[test]
+fn seeking_in_a_conversion_stays_in_it() {
+    let mut w = converted(30_000);
+    assert!(w.m.seek_to(90_000), "it wasn't moved in place");
+    w.settle();
+    w.advance(2_000);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto, PlaybackMode::Transcode], "another session was asked for");
+    let now = w.m.now_playing().unwrap();
+    assert_eq!((now.playing, now.error), (true, None));
+    assert_eq!(w.m.position_ms(), 92_000);
+    // A new session for the same track is a conversion too.
+    w.m.yield_to_video();
+    w.settle();
+    w.m.toggle();
+    w.settle();
+    assert_eq!(w.fake.modes().last(), Some(&PlaybackMode::Transcode));
+}
+
+#[test]
+fn failures_far_apart_never_add_up_to_a_part_that_cant_be_played() {
+    let mut w = Music::new();
+    w.m.play(vec![part(1), part(2)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS);
+    for i in 1..=6 {
+        w.advance(20_000);
+        w.sim.fail(2, "network");
+        w.settle();
+        w.advance(1_000 + SIM_LOAD_MS);
+        let now = w.m.now_playing().unwrap();
+        assert_eq!((now.index, now.playing, now.error), (0, true, None), "after failure {i}");
+    }
+    assert!(w.m.position_ms() >= 120_000);
+}
+
+#[test]
+fn a_session_that_is_gone_again_and_again_ends_as_one_that_cant_be_played() {
+    let mut w = Music::new();
+    w.m.play(vec![track(1)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS + 5_000);
+    w.fake.set_gone(true);
+    for _ in 0..6 {
+        w.sim.fail(404, "gone");
+        w.settle();
+        w.advance(1_000 + SIM_LOAD_MS);
+    }
+    assert_eq!(w.fake.requests().len(), 4);
+    assert_eq!(w.m.now_playing().and_then(|n| n.error), Some(MusicError::Unplayable));
+    // Each session played a second more.
+    assert_eq!(w.m.position_ms(), 8_000);
+}
+
+#[test]
+fn a_player_that_lost_its_place_doesnt_lose_the_tracks() {
+    // Closed after a load that failed, it says 0.
+    let lose = |w: &mut Music| {
+        w.sim.set_position(0);
+        w.sim.fail(4, "closed");
+        w.sim.set_position(0);
+    };
+    for gone in [false, true] {
+        let mut w = Music::new();
+        w.m.play(vec![part(1)], 0, false);
+        w.settle();
+        w.advance(SIM_LOAD_MS + 50_000);
+        w.m.pause();
+        w.settle();
+        w.m.resume();
+        w.fake.set_gone(gone);
+        lose(&mut w);
+        w.settle();
+        assert_eq!(w.fake.requests().last().unwrap().start_ms, Some(50_000), "gone: {gone}");
+        assert!(w.fake.reports().is_sorted_by_key(|r| r.position_ms), "a report took the place back");
+    }
+    // Out of reach, Play goes on from there.
+    let mut w = Music::new();
+    w.m.play(vec![part(1)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS + 50_000);
+    w.fake.set_down(true);
+    lose(&mut w);
+    w.settle();
+    assert_eq!(w.m.now_playing().and_then(|n| n.error), Some(MusicError::Offline));
+    assert_eq!(w.m.position_ms(), 50_000);
+}
+
+#[test]
+fn a_seek_after_a_failure_moves_where_play_starts() {
+    let mut w = Music::new();
+    w.m.play(vec![part(1)], 0, false);
+    w.settle();
+    w.advance(SIM_LOAD_MS + 50_000);
+    w.fake.set_down(true);
+    w.sim.fail(2, "network");
+    w.settle();
+    assert_eq!(w.m.now_playing().and_then(|n| n.error), Some(MusicError::Offline));
+    let asked = w.fake.requests().len();
+    w.m.seek_to(90_000);
+    w.settle();
+    assert_eq!((w.m.position_ms(), w.fake.requests().len()), (90_000, asked), "a seek alone asks for nothing");
+    w.fake.set_down(false);
+    w.m.resume();
+    w.settle();
+    assert_eq!(w.fake.requests().last().unwrap().start_ms, Some(90_000));
+}
+
+#[test]
+fn a_paused_track_that_fails_comes_back_paused() {
+    for gone in [false, true] {
+        let mut w = Music::new();
+        w.m.play(vec![part(1)], 0, false);
+        w.settle();
+        w.advance(SIM_LOAD_MS + 50_000);
+        w.m.pause();
+        w.settle();
+        w.fake.set_gone(gone);
+        w.sim.fail(4, "gone");
+        w.settle();
+        w.advance(1_000 + SIM_LOAD_MS + 2_000);
+        let now = w.m.now_playing().unwrap();
+        assert_eq!((now.playing, now.loading, now.error), (false, false, None), "gone: {gone}");
+        assert_eq!(w.m.position_ms(), 50_000);
+        w.m.resume();
+        w.settle();
+        assert!(w.m.now_playing().unwrap().playing);
+    }
+}
+
+#[test]
+fn a_track_paused_as_it_waits_for_the_network_isnt_starting() {
+    let mut w = Music::new();
+    w.m.play(vec![track(1)], 0, false);
+    assert!(w.m.starting());
+    w.settle();
+    w.advance(SIM_LOAD_MS + 5_000);
+    w.sim.wait(true);
+    w.settle();
+    w.m.pause();
+    w.settle();
+    let now = w.m.now_playing().unwrap();
+    assert_eq!((now.playing, now.loading), (false, true));
+    // Play plays it, rather than change how it opens.
+    assert!(!w.m.starting());
+}
+
+#[test]
+fn turning_repeat_off_as_it_counts_down_stops_the_count() {
+    let mut w = Music::new();
+    w.m.play(vec![track(1), track(2)], 1, false);
+    w.m.set_repeat(Repeat::All);
+    w.settle();
+    w.advance(SIM_LOAD_MS);
+    w.fail_for_good();
+    assert_eq!(w.m.now_playing().unwrap().next_in, Some(5));
+    w.m.set_repeat(Repeat::Off);
+    w.advance(6_000);
+    let now = w.m.now_playing().unwrap();
+    assert_eq!((now.index, now.next_in, now.error), (1, None, Some(MusicError::Unplayable)));
 }
 
 #[test]

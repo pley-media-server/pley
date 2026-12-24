@@ -278,7 +278,13 @@ impl MusicPlayer {
 
     /// Whether the track is starting: the engine hasn't played it yet.
     fn starting(&self) -> bool {
-        self.session.now_playing().is_some_and(|n| n.loading && !n.playing && n.error.is_none() && !n.ended)
+        self.session.starting()
+    }
+
+    /// The track that is starting opens paused, or plays after all.
+    fn hold(&mut self, on: bool) {
+        self.hold = on;
+        self.session.open_paused(on);
     }
 
     /// Plays `tracks` from `at` (shuffled with `at` first); an artist's Play still on its way gives
@@ -299,7 +305,7 @@ impl MusicPlayer {
     /// again); after giving way, plays from where it was.
     pub fn toggle(&mut self) {
         if self.starting() {
-            self.hold = !self.hold;
+            self.hold(!self.hold);
         } else {
             self.session.toggle();
         }
@@ -308,7 +314,7 @@ impl MusicPlayer {
     /// The remote's Play: plays, never pauses.
     pub fn press_play(&mut self) {
         if self.starting() {
-            self.hold = false;
+            self.hold(false);
         } else {
             self.session.resume();
         }
@@ -317,7 +323,7 @@ impl MusicPlayer {
     /// The remote's Pause: pauses, or opens a starting track paused.
     pub fn press_pause(&mut self) {
         if self.starting() {
-            self.hold = true;
+            self.hold(true);
         } else {
             self.session.pause();
         }

@@ -58,6 +58,8 @@ pub const PAUSED_REPORT_MS: i64 = 30_000;
 pub const MAX_RETRIES: u32 = 3;
 /// A failing track is asked for again this long after.
 const RETRY_AFTER_MS: i64 = 1_000;
+/// How far a track plays before a failure is one of its own, not one more in a row.
+const STEADY_MS: i64 = 10_000;
 /// Earlier reports go first, this long at most, so the server ends the last session before this one starts.
 const FLUSH_MS: u64 = 3_000;
 /// How long a session's state is waited for after the engine fails.
@@ -171,8 +173,12 @@ pub struct MusicSession {
     now_playing: Option<NowPlaying>,
     session: Option<PlaybackInfo>,
     generation: Arc<AtomicU64>,
+    /// The sessions asked for in a row for a track that fails.
     retries: u32,
-    retry_at: Option<(i64, i64, Option<PlaybackMode>)>,
+    /// When it is asked for again, and from where.
+    retry_at: Option<(i64, i64)>,
+    /// The TV can't play the track's file as it is: it is asked for as a conversion.
+    fallback: bool,
     report_at: Option<i64>,
     last_report_at: i64,
     /// Where the track is while the engine doesn't hold it: where it was asked for as it opens, where
@@ -181,8 +187,10 @@ pub struct MusicSession {
     waiting_at: Option<i64>,
     /// A video took over, or the queue was brought back: the track waits, and a seek moves where.
     yielded: bool,
-    /// Where the track opens: where it is until the engine plays it.
+    /// Where the track opens, or was moved to last: where it is until the engine plays it.
     opens_at: i64,
+    /// Where the engine last said the track is: one that closed after a failure says 0.
+    last_at: i64,
     duration_ms: Option<u64>,
     buffered_end: Option<i64>,
     /// The track opens to play: the engine hasn't played or paused it yet. The remote counts it
@@ -227,11 +235,13 @@ impl MusicSession {
             generation: Arc::new(AtomicU64::new(0)),
             retries: 0,
             retry_at: None,
+            fallback: false,
             report_at: None,
             last_report_at: 0,
             waiting_at: None,
             yielded: false,
             opens_at: 0,
+            last_at: 0,
             duration_ms: None,
             buffered_end: None,
             opening: false,
@@ -293,6 +303,25 @@ impl MusicSession {
             return self.waiting_at.unwrap_or(self.opens_at);
         }
         self.waiting_at.unwrap_or_else(|| self.engine.position_ms() as i64)
+    }
+
+    /// Whether the track is on its way: asked for, or loading in the engine, which hasn't played or
+    /// paused it yet.
+    pub fn starting(&self) -> bool {
+        let waits = self.now_playing.as_ref().is_some_and(|n| n.loading && !n.playing && n.error.is_none() && !n.ended);
+        waits && (self.opening || self.session.is_none())
+    }
+
+    /// A track on its way opens paused, or playing after all.
+    pub fn open_paused(&mut self, paused: bool) {
+        if !self.starting() {
+            return;
+        }
+        self.opens_paused = paused;
+        self.wants_play = !paused;
+        if self.session.is_some() && self.waiting_at.is_none() {
+            if paused { self.engine.pause() } else { self.engine.play() }
+        }
     }
 
     /// Whether the music gave way to a video, or was brought back: it waits at
@@ -434,7 +463,7 @@ impl MusicSession {
             self.start_track(0);
         } else if now.error.is_some() || self.session.is_none() {
             self.retries = 0;
-            self.start(self.position_ms(), None);
+            self.start(self.position_ms());
         } else {
             self.wants_play = true;
             self.engine.play();
@@ -535,28 +564,30 @@ impl MusicSession {
         self.start_track(0);
     }
 
-    /// Seeks: in place in direct play, else a new session there; given way, the track goes on
-    /// waiting, there. Whether it moved within the session playing.
+    /// Seeks in place: a conversion's playlist lists the whole track too. A track still asked for is
+    /// asked for there instead; one that waits (the music gave way, or it failed) goes on waiting,
+    /// there. Whether it moved within the session playing.
     pub fn seek_to(&mut self, ms: i64) -> bool {
         self.catch_up();
-        if self.given_way() {
-            self.waiting_at = Some(ms.max(0));
-            self.follow_chapter();
-            self.changed();
+        let ms = ms.max(0);
+        let failed = self.now_playing.as_ref().is_some_and(|n| n.error.is_some());
+        // The engine gave up, and the server is being asked why.
+        let asking = self.session.is_some() && self.waiting_at.is_some();
+        if self.given_way() || failed || asking {
+            self.waiting_at = Some(ms);
+        } else if self.session.is_some() {
+            self.engine.seek(ms as u64);
+        } else {
+            if !self.queue.is_empty() {
+                let ended = self.now_playing.as_ref().is_some_and(|n| n.ended);
+                if ended { self.start(ms) } else { self.start_again(ms) }
+            }
             return false;
         }
-        if self.session.as_ref().is_some_and(|s| s.method == PlaybackMethod::Direct || !s.hls) {
-            self.engine.seek(ms.max(0) as u64);
-            self.opens_at = ms.max(0);
-            self.follow_chapter();
-            self.changed();
-            return true;
-        }
-        if !self.queue.is_empty() {
-            self.end_session();
-            self.start(ms.max(0), None);
-        }
-        false
+        (self.opens_at, self.last_at) = (ms, ms);
+        self.follow_chapter();
+        self.changed();
+        self.waiting_at.is_none()
     }
 
     /// Shuffle on (the track playing first) or off (the given order, at the same track).
@@ -698,12 +729,23 @@ impl MusicSession {
     /// Plays the queue's current track from `from_ms`: another one than before, or the same again.
     fn start_track(&mut self, from_ms: i64) {
         self.retries = 0;
+        self.fallback = false;
         self.ahead_refused = false;
         self.ahead_after = 0;
-        self.start(from_ms, None);
+        self.start(from_ms);
     }
 
-    fn start(&mut self, from_ms: i64, mode: Option<PlaybackMode>) {
+    /// The same track in a new session: paused, it opens paused.
+    fn start_again(&mut self, from_ms: i64) {
+        let paused = !self.wants_play;
+        self.start(from_ms);
+        if paused {
+            self.opens_paused = true;
+            self.wants_play = false;
+        }
+    }
+
+    fn start(&mut self, from_ms: i64) {
         let Some(track) = self.queue.current().cloned() else { return };
         // Asked for as it comes: whatever was asked for ahead is let go.
         self.drop_ahead();
@@ -712,7 +754,7 @@ impl MusicSession {
         self.skip_at = None;
         self.yielded = false;
         self.waiting_at = Some(from_ms);
-        self.opens_at = from_ms;
+        (self.opens_at, self.last_at) = (from_ms, from_ms);
         self.duration_ms = None;
         self.buffered_end = None;
         self.opening = true;
@@ -723,7 +765,8 @@ impl MusicSession {
         self.update(|n| n.loading = true);
         self.read_chapters();
         let reporter = self.env.reporter.clone();
-        let ask = self.ask(id, from_ms, mode.unwrap_or(PlaybackMode::Auto), false, g);
+        let mode = if self.fallback { PlaybackMode::Transcode } else { PlaybackMode::Auto };
+        let ask = self.ask(id, from_ms, mode, false, g);
         self.jobs.push(self.env.tasks.spawn(move || {
             // Earlier reports first, so the server ends the last session before this one starts.
             reporter.flush(Duration::from_millis(FLUSH_MS));
@@ -840,8 +883,8 @@ impl MusicSession {
     fn source(&self, info: &PlaybackInfo, from_ms: i64) -> LoadRequest {
         let kind = if info.hls { MediaKind::Hls } else { MediaKind::File };
         let mut req = LoadRequest::new(self.env.server.url(&info.url), kind);
-        // A direct play resumed starts where it was; a stream starts there on the server.
-        req.start_ms = if info.hls { 0 } else { from_ms.max(0) as u64 };
+        // A conversion's playlist lists the whole track: it too starts where it was.
+        req.start_ms = from_ms.max(0) as u64;
         req.duration_hint_ms = (info.duration_ms > 0).then_some(info.duration_ms as u64);
         req.autoplay = true;
         req
@@ -992,6 +1035,8 @@ impl MusicSession {
         };
         self.queue.advance();
         self.retries = 0;
+        self.fallback = false;
+        (self.opens_at, self.last_at) = (0, 0);
         self.skipped = 0;
         self.ahead_refused = false;
         self.ahead_after = 0;
@@ -1015,11 +1060,11 @@ impl MusicSession {
             self.on_engine(event);
         }
         self.count_down();
-        if let Some((at, from, mode)) = self.retry_at
+        if let Some((at, from)) = self.retry_at
             && self.now >= at
         {
             self.retry_at = None;
-            self.start(from, mode);
+            self.start_again(from);
         }
         if self.report_at.is_some_and(|t| self.now >= t) {
             self.report_at = Some(self.now + REPORT_MS);
@@ -1035,6 +1080,9 @@ impl MusicSession {
         self.collect();
         self.look_ahead();
         self.follow_chapter();
+        if self.holds_track() && self.position_ms() > 0 {
+            self.last_at = self.position_ms();
+        }
         self.version != before
     }
 
@@ -1061,7 +1109,8 @@ impl MusicSession {
                 Ok(info) if !current(g) => self.let_go(&info),
                 Err(_) if !current(g) => {}
                 Ok(info) => {
-                    let req = self.source(&info, from_ms);
+                    let mut req = self.source(&info, from_ms);
+                    req.autoplay = !self.opens_paused;
                     self.session = Some(info);
                     self.engine.load(req);
                     self.waiting_at = None;
@@ -1108,8 +1157,13 @@ impl MusicSession {
                     Err(ApiError::SessionStopped { .. }) => self.stopped_by_server(&session.session_id),
                     Err(e) if e.is(404) => {
                         self.session = None;
-                        let mode = (session.method != PlaybackMethod::Direct).then_some(PlaybackMode::Transcode);
-                        self.start(self.position_ms(), mode);
+                        self.report_at = None;
+                        if self.retries < MAX_RETRIES {
+                            self.retries += 1;
+                            self.start_again(self.position_ms());
+                        } else {
+                            self.fail(MusicError::Unplayable);
+                        }
                     }
                     Err(e) if e.unreachable() => self.fail(MusicError::Offline),
                     Err(_) => self.track_failed(session),
@@ -1166,6 +1220,16 @@ impl MusicSession {
         if self.now_playing.is_none() {
             return;
         }
+        // The place is kept here from now on: an engine that closed says 0.
+        let at = match self.position_ms() {
+            0 => self.last_at,
+            at => at,
+        };
+        self.waiting_at = Some(at);
+        self.opening = false;
+        if at - self.opens_at >= STEADY_MS {
+            self.retries = 0;
+        }
         let g = self.generation.load(Ordering::SeqCst);
         let server = self.env.server.clone();
         self.jobs.push(self.env.tasks.spawn(move || {
@@ -1177,17 +1241,17 @@ impl MusicSession {
     fn track_failed(&mut self, session: PlaybackInfo) {
         // A file the TV can't decode: once more as a conversion; other trouble: a few new sessions.
         let at = self.position_ms();
-        if session.method == PlaybackMethod::Direct && self.retries == 0 {
+        if session.method == PlaybackMethod::Direct && !self.fallback {
+            self.fallback = true;
             self.retries += 1;
             self.end_session();
-            self.start(at, Some(PlaybackMode::Transcode));
+            self.start_again(at);
             return;
         }
         if self.retries < MAX_RETRIES {
             self.retries += 1;
             self.end_session();
-            let mode = (session.method != PlaybackMethod::Direct).then_some(PlaybackMode::Transcode);
-            self.retry_at = Some((self.now + RETRY_AFTER_MS, at, mode));
+            self.retry_at = Some((self.now + RETRY_AFTER_MS, at));
             // It loads until then: Pause opens it paused, as while any track opens.
             self.update(|n| {
                 n.playing = false;
@@ -1207,6 +1271,8 @@ impl MusicSession {
         // Play tries again from there, whatever the engine says without a session.
         self.waiting_at = Some(self.position_ms());
         self.opening = false;
+        // Out of reach, the session goes too: Play asks for one of its own.
+        self.end_session();
         // The track before may play on until another comes: none will.
         self.engine.pause();
         let skips = why == MusicError::Unplayable
@@ -1230,6 +1296,9 @@ impl MusicSession {
             self.skipped += 1;
             if self.queue.go_next() {
                 self.start_track(0);
+            } else {
+                // Repeat or Shuffle changed meanwhile: there is none after it any more.
+                self.update(|n| n.next_in = None);
             }
             return;
         }

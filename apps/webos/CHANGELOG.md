@@ -52,6 +52,10 @@ describes how they are made.
 ### Fixed
 
 - The track before no longer plays on under the next one's error.
+- A track the server converts goes on from where it was, and seeks without
+  loading again.
+- A track that loses the server for a moment comes back where it was, paused
+  if it was, however often that happens.
 - Live TV's search field is no longer cut off at its top.
 - Try again, once a USB drive is plugged back in, plays the video with its
   subtitles and chapters.
