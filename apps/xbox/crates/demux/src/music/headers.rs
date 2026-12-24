@@ -107,7 +107,8 @@ pub(crate) fn notes(frame: &[u8]) -> Option<Notes> {
     };
     let at = 4 + side;
     if frame.get(36..40) == Some(b"VBRI") {
-        return Some(Notes { frames: be32(frame, 50), bytes: be32(frame, 46), ..Notes::default() });
+        let number = |at| be32(frame, at).filter(|n| *n > 0);
+        return Some(Notes { frames: number(50), bytes: number(46), ..Notes::default() });
     }
     if !matches!(frame.get(at..at + 4)?, b"Xing" | b"Info") {
         return None;

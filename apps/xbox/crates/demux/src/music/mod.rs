@@ -318,8 +318,8 @@ impl Song {
         let each = if let Map::Even(each) = map { each } else { each };
         let samples = i64::from(first.samples);
         let said = notes.frames.map(|frames| i64::from(frames) * samples);
-        let guessed = sound.map(|sound| (sound / each).round() as i64 * samples);
-        let length = gapless.and_then(|g| g.length).or(said).or(guessed);
+        let guessed = || sound.map(|sound| (sound / each).round() as i64 * samples);
+        let length = gapless.and_then(|g| g.length).or(said).or_else(guessed);
         let name = match codec {
             AudioCodec::Aac => "aac",
             AudioCodec::Mp3 => "mp3",
@@ -575,7 +575,7 @@ impl Map {
     /// Where frame `n` is, a few bytes early rather than late; frames start at `first`.
     fn place(&self, first: u64, n: i64) -> u64 {
         match self {
-            Map::Even(each) => first + (n as f64 * each) as u64,
+            Map::Even(each) => first.saturating_add((n as f64 * each) as u64),
             Map::Places { from, bytes, frames, places } => {
                 let share = (n as f64 / frames * 100.0).clamp(0.0, 99.999);
                 let place = |n: usize| places.get(n).map_or(256.0, |place| f64::from(*place));

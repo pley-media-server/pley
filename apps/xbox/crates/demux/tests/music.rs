@@ -456,6 +456,33 @@ fn a_song_that_goes_on_otherwise_than_it_begins() {
     }
 }
 
+/// Notes of nothing, and of more than there can be: Fraunhofer's, and Xing's.
+#[test]
+fn notes_that_say_nothing() {
+    let made = made_mp3(&[128, 192, 320, 160].repeat(100), 1000);
+    let length = 400.0 * 1152.0 / 44_100.0;
+    for (frames, bytes) in [(0u32, 0u32), (0, 50_000), (400, 0), (1, u32::MAX), (u32::MAX, 1)] {
+        let mut fraunhofer = made.clone();
+        fraunhofer[36..417].fill(0);
+        fraunhofer[36..40].copy_from_slice(b"VBRI");
+        fraunhofer[46..54].copy_from_slice(&[bytes.to_be_bytes(), frames.to_be_bytes()].concat());
+        let mut xing = made.clone();
+        xing[44..52].copy_from_slice(&[frames.to_be_bytes(), bytes.to_be_bytes()].concat());
+        for data in [fraunhofer, xing] {
+            let mut demuxer = file(data);
+            let said = seconds(demuxer.info().duration.unwrap());
+            if frames == 0 || frames == 400 {
+                assert!((said - length).abs() < 0.1 * length, "{frames} frames of {bytes} bytes: {said}");
+            }
+            for to in [0.0, 5.0, 1e9] {
+                demuxer.seek(ticks(to)).unwrap();
+                let samples = all(&mut *demuxer);
+                assert!(to > 0.0 || frames == 1 || samples.len() >= 399, "{frames} frames of {bytes} bytes");
+            }
+        }
+    }
+}
+
 /// Of songs put one behind the other, what the first one says of itself isn't true of the rest.
 #[test]
 fn songs_joined_in_one_file() {
