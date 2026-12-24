@@ -24,7 +24,6 @@
     "toServer": "登录 {{server}}",
     "toServerForApp": "以允许应用使用 {{server}}",
     "toServerForTv": "以允许你的电视使用 {{server}}",
-    "wrongPassword": "用户名或密码错误。",
     "codesSubtitle": "已开启两步验证。",
     "setupSubtitle": "{{server}} 要求所有人在密码之后输入验证器应用生成的验证码。只需一分钟。",
     "codeTitle": "两步验证",
@@ -33,7 +32,11 @@
     "recoveryCode": "恢复代码",
     "useApp": "使用验证器应用",
     "useRecoveryCode": "使用恢复代码",
-    "otherServer": "使用其他服务器"
+    "otherServer": "使用其他服务器",
+    "withPasskey": "使用通行密钥登录",
+    "withProvider": "使用 {{name}} 登录",
+    "continueAs": "以 {{name}} 继续",
+    "or": "或"
   },
   "setup": {
     "documentTitle": "欢迎",
@@ -129,7 +132,8 @@
     "yourName": "你的姓名",
     "yourNameHint": "可选：Pley 如何称呼你。",
     "passwordHint": "至少 {{min}} 个字符。",
-    "haveAccount": "已有账户？"
+    "haveAccount": "已有账户？",
+    "withProvider": "使用 {{name}} 加入"
   },
   "twoStepSetup": {
     "thisServer": "此服务器",
@@ -182,10 +186,89 @@
     "turnOffHint": "关闭时需要你的密码和应用验证码，或恢复代码。",
     "offToast": "两步验证已关闭"
   },
+  "signIn": {
+    "title": "登录",
+    "change": "更改",
+    "manage": "管理",
+    "link": "关联",
+    "linkNamed": "关联 {{name}}",
+    "unlink": "取消关联",
+    "unlinkNamed": "取消关联 {{name}}",
+    "unlinkTitle": "取消关联 {{name}}？",
+    "linked": "已关联",
+    "justLinked": "已关联",
+    "notLinked": "未关联",
+    "unlinked": "已取消关联",
+    "lastUsed": "上次使用 {{when}}",
+    "neverUsed": "从未使用",
+    "openAtToLink": "请在 {{address}} 打开 Pley 以关联。",
+    "signsOutElsewhere": "你将在其他设备和应用上退出登录。",
+    "password": {
+      "set": "已设置",
+      "none": "没有密码。管理员可以设置。",
+      "title": "更改密码"
+    },
+    "twoStep": {
+      "on_other": "已开启 · 还剩 {{count}} 个恢复代码",
+      "off": "已关闭",
+      "manage": "管理两步验证"
+    },
+    "passkeys": {
+      "title": "通行密钥",
+      "none": "无",
+      "count_other": "{{count}} 个通行密钥",
+      "openAt": "请在 {{address}} 打开 Pley 以使用通行密钥。",
+      "unsupported": "此浏览器无法使用通行密钥。",
+      "add": "添加通行密钥",
+      "added": "已添加通行密钥",
+      "removed": "已移除通行密钥",
+      "removeNamed": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "synced": "已同步"
+    },
+    "tailscale": {
+      "here": "此设备：{{who}}",
+      "thisDevice": "此设备",
+      "openAt": "请通过 tailnet 地址打开 Pley 以关联。"
+    },
+    "confirm": {
+      "title": "确认是你本人",
+      "confirm": "确认",
+      "codeHint": "来自身份验证器应用，或一个恢复代码。",
+      "codeLeft": "现在输入你的验证码。",
+      "withPasskey": "使用通行密钥",
+      "withProvider": "使用 {{name}} 确认",
+      "done": "已确认",
+      "openAt": "请在 {{address}} 打开 Pley 以确认。",
+      "noWay": "请向管理员索要密码。"
+    },
+    "errors": {
+      "wrongPassword": "用户名或密码错误。",
+      "wrongCode": "验证码错误，请重试。",
+      "passkey": "此通行密钥无效。请重试，或用其他方式登录。",
+      "usePasskey": "此账户的第二步是通行密钥，请用它登录。",
+      "notLinked": "没有账户关联到此 {{name}} 登录。请用其他方式登录，然后在“账户”中关联。",
+      "tookTooLong": "耗时过长，请重试。",
+      "disabled": "此账户已停用。",
+      "tooMany": "尝试次数过多，请等几分钟。",
+      "notForAdministrators": "管理员不能使用 {{name}} 登录，请使用密码。",
+      "canceled": "登录已取消。",
+      "unavailable": "无法连接 {{name}}，请稍后重试。",
+      "linkedElsewhere": "此 {{name}} 登录已关联到另一个账户。",
+      "alreadyLinked": "此账户已关联 {{name}}。请先取消关联。",
+      "taken": "该用户名已被占用。",
+      "invite": "此邀请已失效。",
+      "signedOut": "你已退出登录。请登录后重试。",
+      "notHere": "此地址不支持该操作。",
+      "alreadyOnDevice": "此设备上已有该账户的通行密钥。",
+      "failed": "未成功，请重试。"
+    }
+  },
   "account": {
     "title": "账户",
     "nav": {
-      "profile": "个人资料与安全",
+      "profile": "个人资料",
+      "security": "登录与安全",
       "appearance": "外观",
       "language": "语言",
       "history": "观看记录"
@@ -297,13 +380,9 @@
     "password": {
       "noMatch": "两次输入的密码不一致。",
       "changed": "密码已更改",
-      "title": "更改密码",
       "current": "当前密码",
       "new": "新密码",
-      "confirm": "确认新密码",
-      "update": "更新密码",
-      "noPasswordTitle": "密码",
-      "noPassword": "此账户没有密码：管理员可以为其设置。"
+      "confirm": "确认新密码"
     },
     "history": {
       "title": "观看记录",
@@ -580,6 +659,7 @@
     "turnOnAndSwitch": "开启并切换",
     "cantLoad": "加载配置文件失败",
     "locked": "{{name}} 可查看的内容比你更多：管理员可为其设置 PIN 码以限制切换。",
+    "notFromTailscale": "此设备通过 Tailscale 登录，而管理员不能使用 Tailscale。请先退出，再以 {{name}} 的身份登录。",
     "continueAs": "以 {{name}} 身份继续"
   },
   "saveFilters": {

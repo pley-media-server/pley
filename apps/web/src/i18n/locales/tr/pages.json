@@ -24,7 +24,6 @@
     "toServer": "Sunucu: {{server}}",
     "toServerForApp": "bir uygulamanın şu sunucuyu kullanabilmesi için: {{server}}",
     "toServerForTv": "TV’nizin şu sunucuyu kullanabilmesi için: {{server}}",
-    "wrongPassword": "Kullanıcı adı veya parola yanlış.",
     "codesSubtitle": "İki adımlı oturum açma etkin.",
     "setupSubtitle": "{{server}}, parolanın ardından herkesten bir doğrulama uygulamasından kod ister. Kurulumu bir dakika sürer.",
     "codeTitle": "İki adımlı oturum açma",
@@ -33,7 +32,11 @@
     "recoveryCode": "Kurtarma kodu",
     "useApp": "Doğrulama uygulamanızı kullanın",
     "useRecoveryCode": "Kurtarma kodu kullanın",
-    "otherServer": "Başka bir sunucu kullan"
+    "otherServer": "Başka bir sunucu kullan",
+    "withPasskey": "Geçiş anahtarıyla oturum aç",
+    "withProvider": "{{name}} ile oturum aç",
+    "continueAs": "{{name}} olarak devam et",
+    "or": "veya"
   },
   "setup": {
     "documentTitle": "Hoş geldiniz",
@@ -129,7 +132,8 @@
     "yourName": "Adınız",
     "yourNameHint": "İsteğe bağlı: Pley’in sizi nasıl selamlayacağı.",
     "passwordHint": "En az {{min}} karakter.",
-    "haveAccount": "Zaten hesabınız var mı?"
+    "haveAccount": "Zaten hesabınız var mı?",
+    "withProvider": "{{name}} ile katıl"
   },
   "twoStepSetup": {
     "thisServer": "Bu sunucu",
@@ -184,10 +188,91 @@
     "turnOffHint": "Kapatmak için parolanız ve uygulamadaki kod ya da bir kurtarma kodu gerekir.",
     "offToast": "İki adımlı oturum açma kapalı"
   },
+  "signIn": {
+    "title": "Oturum açma",
+    "change": "Değiştir",
+    "manage": "Yönet",
+    "link": "Bağla",
+    "linkNamed": "Bağla: {{name}}",
+    "unlink": "Bağlantıyı kaldır",
+    "unlinkNamed": "Bağlantıyı kaldır: {{name}}",
+    "unlinkTitle": "Bağlantı kaldırılsın mı: {{name}}?",
+    "linked": "Bağlı",
+    "justLinked": "Bağlandı",
+    "notLinked": "Bağlı değil",
+    "unlinked": "Bağlantı kaldırıldı",
+    "lastUsed": "son kullanım: {{when}}",
+    "neverUsed": "hiç kullanılmadı",
+    "openAtToLink": "Bağlamak için Pley'i {{address}} adresinde açın.",
+    "signsOutElsewhere": "Diğer cihazlarınızda ve uygulamalarınızda oturumunuz kapatılır.",
+    "password": {
+      "set": "Ayarlı",
+      "none": "Parola yok. Bir yönetici parola verebilir.",
+      "title": "Parolayı değiştir"
+    },
+    "twoStep": {
+      "on_one": "Açık · {{count}} kurtarma kodu kaldı",
+      "on_other": "Açık · {{count}} kurtarma kodu kaldı",
+      "off": "Kapalı",
+      "manage": "İki adımlı oturum açmayı yönet"
+    },
+    "passkeys": {
+      "title": "Geçiş anahtarları",
+      "none": "Yok",
+      "count_one": "{{count}} geçiş anahtarı",
+      "count_other": "{{count}} geçiş anahtarı",
+      "openAt": "Geçiş anahtarlarını kullanmak için Pley'i {{address}} adresinde açın.",
+      "unsupported": "Bu tarayıcı geçiş anahtarlarını kullanamıyor.",
+      "add": "Geçiş anahtarı ekle",
+      "added": "Geçiş anahtarı eklendi",
+      "removed": "Geçiş anahtarı kaldırıldı",
+      "removeNamed": "Kaldır: {{name}}",
+      "removeTitle": "Kaldırılsın mı: {{name}}?",
+      "synced": "Eşitlendi"
+    },
+    "tailscale": {
+      "here": "Bu cihaz: {{who}}",
+      "thisDevice": "bu cihaz",
+      "openAt": "Bağlamak için Pley'i tailnet adresinde açın."
+    },
+    "confirm": {
+      "title": "Siz olduğunuzu doğrulayın",
+      "confirm": "Doğrula",
+      "codeHint": "Kimlik doğrulama uygulamanızdan veya bir kurtarma kodu.",
+      "codeLeft": "Şimdi kodunuzu girin.",
+      "withPasskey": "Geçiş anahtarı kullan",
+      "withProvider": "{{name}} ile doğrula",
+      "done": "Doğrulandı",
+      "openAt": "Doğrulamak için Pley'i {{address}} adresinde açın.",
+      "noWay": "Bir yöneticiden parola isteyin."
+    },
+    "errors": {
+      "wrongPassword": "Kullanıcı adı veya parola yanlış.",
+      "wrongCode": "Yanlış kod. Yeniden deneyin.",
+      "passkey": "Bu geçiş anahtarı çalışmadı. Yeniden deneyin veya başka bir yolla oturum açın.",
+      "usePasskey": "Bu hesabın ikinci adımı bir geçiş anahtarı. Onunla oturum açın.",
+      "notLinked": "Bu {{name}} oturum açmasına bağlı hesap yok. Başka bir yolla oturum açın, sonra Hesap bölümünden bağlayın.",
+      "tookTooLong": "Bu çok uzun sürdü. Yeniden deneyin.",
+      "disabled": "Bu hesap devre dışı.",
+      "tooMany": "Çok fazla deneme. Birkaç dakika bekleyin.",
+      "notForAdministrators": "Yöneticiler {{name}} ile oturum açamaz. Parolanızı kullanın.",
+      "canceled": "Oturum açma iptal edildi.",
+      "unavailable": "{{name}} hizmetine ulaşılamıyor. Daha sonra yeniden deneyin.",
+      "linkedElsewhere": "Bu {{name}} oturum açması başka bir hesaba bağlı.",
+      "alreadyLinked": "Bu hesap zaten bağlı: {{name}}. Önce bağlantıyı kaldırın.",
+      "taken": "Bu kullanıcı adı alınmış.",
+      "invite": "Bu davet artık çalışmıyor.",
+      "signedOut": "Oturumunuz kapatıldı. Oturum açıp yeniden deneyin.",
+      "notHere": "Bu, bu adreste çalışmıyor.",
+      "alreadyOnDevice": "Bu cihazda bu hesap için zaten bir geçiş anahtarı var.",
+      "failed": "İşe yaramadı. Yeniden deneyin."
+    }
+  },
   "account": {
     "title": "Hesap",
     "nav": {
-      "profile": "Profil ve Güvenlik",
+      "profile": "Profil",
+      "security": "Oturum açma ve güvenlik",
       "appearance": "Görünüm",
       "language": "Dil",
       "history": "İzleme geçmişi"
@@ -299,13 +384,9 @@
     "password": {
       "noMatch": "Parolalar eşleşmiyor.",
       "changed": "Parola değiştirildi",
-      "title": "Parolayı değiştir",
       "current": "Mevcut parola",
       "new": "Yeni parola",
-      "confirm": "Yeni parolayı onaylayın",
-      "update": "Parolayı güncelle",
-      "noPasswordTitle": "Parola",
-      "noPassword": "Bu hesabın parolası yok: bir yönetici parola verebilir."
+      "confirm": "Yeni parolayı onaylayın"
     },
     "history": {
       "title": "İzleme geçmişi",
@@ -593,6 +674,7 @@
     "turnOnAndSwitch": "Aç ve geç",
     "cantLoad": "Profiller yüklenemedi",
     "locked": "{{name}} profilinizden daha fazlasını görebilir: bu profile geçebilmeniz için bir yönetici ona PIN verebilir.",
+    "notFromTailscale": "Bu cihaz, yöneticilerin kullanamadığı Tailscale ile oturum açtı. Oturumu kapatın, ardından şu hesapla oturum açın: {{name}}.",
     "continueAs": "Devam et: {{name}}"
   },
   "saveFilters": {

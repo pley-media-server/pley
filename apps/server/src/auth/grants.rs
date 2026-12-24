@@ -13,7 +13,7 @@
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 
 use super::scopes::Scopes;
-use super::{SESSION_TTL_SECS, hash_token, new_token};
+use super::{Began, SESSION_TTL_SECS, hash_token, new_token};
 use crate::db::Db;
 use crate::error::AppError;
 use crate::util::now;
@@ -56,8 +56,9 @@ pub struct NewGrant {
     pub first_party: bool,
     /// SHA-256 of the token of the browser session where the person allowed
     /// it: the grant is recorded only while that session is signed in, to
-    /// the account that allowed it. `None` for grants made without a
-    /// browser (tests, tools).
+    /// the account that allowed it, and carries how that session began
+    /// ([`Began`]). `None` for grants made without a browser (tests,
+    /// tools).
     pub session_hash: Option<String>,
     pub user_agent: Option<String>,
     pub ip: Option<String>,
@@ -199,23 +200,28 @@ pub async fn issue(db: &Db, grant: NewGrant) -> Result<(Issued, Vec<i64>), Issue
     let now = now();
     let ends_at = (!grant.first_party).then_some(now + THIRD_PARTY_GRANT_SECS);
     let mut tx = db.write.begin().await?;
+    // An app is no more than the session that allowed it: one begun a way
+    // administrators don't sign in with stays out of their profiles too.
+    let mut began = Began::Otherwise;
     if let Some(session_hash) = &grant.session_hash {
-        let signed_in: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?)",
+        let signed_in: Option<bool> = sqlx::query_scalar(
+            "SELECT by_tailscale FROM sessions
+             WHERE token_hash = ? AND user_id = ? AND expires_at > ?",
         )
         .bind(session_hash)
         .bind(grant.approved_by)
         .bind(now)
-        .fetch_one(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await?;
-        if !signed_in {
+        let Some(by_tailscale) = signed_in else {
             return Err(IssueError::SignedOut);
-        }
+        };
+        began = Began::of(by_tailscale);
     }
     let grant_id: i64 = sqlx::query_scalar(
         "INSERT INTO app_grants (id, user_id, approved_by, client_id, client_name, scope, created_at, last_used_at,
-                                 expires_at, ends_at, user_agent, last_ip)
-         VALUES ((SELECT last + 1 FROM grant_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                 expires_at, ends_at, user_agent, last_ip, by_tailscale)
+         VALUES ((SELECT last + 1 FROM grant_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
     )
     .bind(grant.user_id)
     .bind(grant.approved_by)
@@ -228,6 +234,7 @@ pub async fn issue(db: &Db, grant: NewGrant) -> Result<(Issued, Vec<i64>), Issue
     .bind(ends_at)
     .bind(agent(grant.user_agent.as_deref()))
     .bind(&grant.ip)
+    .bind(began == Began::Tailscale)
     .fetch_one(&mut *tx)
     .await?;
     let access_expires = capped(now + ACCESS_TOKEN_SECS, ends_at);
@@ -382,6 +389,9 @@ pub struct Holder {
     pub client_id: String,
     pub scopes: Scopes,
     pub approved_by: i64,
+    /// How the session that allowed the app began, which the grant keeps
+    /// through every refresh and switch.
+    pub began: Began,
     /// The profile the app acts as, with the app's rights: never an
     /// administrator's (as [`super::AuthService::validate_app`]).
     pub user: super::AuthUser,
@@ -401,10 +411,10 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
     let now = now();
     let mut tx = db.write.begin().await?;
     #[allow(clippy::type_complexity)]
-    let row: Option<(i64, i64, Option<i64>, String, String, i64, bool, i64, Option<i64>, bool, bool, bool)> =
+    let row: Option<(i64, i64, Option<i64>, String, String, i64, bool, i64, Option<i64>, bool, bool, bool, bool)> =
         sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "SELECT t.grant_id, t.expires_at, t.used_at, g.client_id, g.scope, g.approved_by, g.by_cast,
-                    g.expires_at, g.ends_at, u.disabled, a.disabled, {} OR {}
+                    g.expires_at, g.ends_at, u.disabled, a.disabled, {} OR {}, g.by_tailscale
              FROM app_tokens t
              JOIN app_grants g ON g.id = t.grant_id
              JOIN users u ON u.id = g.user_id
@@ -429,6 +439,7 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
         user_off,
         approver_off,
         no_two_step,
+        by_tailscale,
     )) = row
     else {
         return Err(RefreshError::Invalid("unknown refresh token"));
@@ -485,7 +496,8 @@ pub async fn holder(db: &Db, token: &str, client_id: &str, two_step_required: bo
         compatibility: None,
         shows_audiobooks: false,
     };
-    Ok(Holder { grant_id, client_id: owner, scopes, approved_by, user })
+    let began = Began::of(by_tailscale);
+    Ok(Holder { grant_id, client_id: owner, scopes, approved_by, began, user })
 }
 
 /// A profile switch (pley's switch-profile grant, an extension grant of RFC
@@ -506,11 +518,14 @@ pub struct SwitchInput {
 
 /// Moves a grant to another profile in one transaction: the refresh token
 /// shown is spent (one spent meanwhile means two holders, and ends the
-/// grant), the grant acts as the new profile (whoever allowed it, its app
-/// and its scope stay) and keeps whether a cast moved it there, every
-/// access token it had stops working, and a new pair is issued. The new
-/// profile's grants past [`MAX_GRANTS_PER_USER`] end (the least recently
-/// used): their ids come second.
+/// grant), the grant acts as the new profile (whoever allowed it, its app,
+/// its scope and how the session that allowed it began stay) and keeps
+/// whether a cast moved it there, every access token it had stops working,
+/// and a new pair is issued. The new profile's grants past
+/// [`MAX_GRANTS_PER_USER`] end (the least recently used): their ids come
+/// second. A grant that began a way administrators don't sign in with
+/// ([`Began`]) isn't moved to an administrator's profile, whatever was
+/// checked before: the profile may have been made one since.
 pub async fn switch_profile(db: &Db, input: SwitchInput) -> Result<(Issued, Vec<i64>), RefreshError> {
     let key = hash_token(&input.token);
     let now = now();
@@ -542,7 +557,9 @@ pub async fn switch_profile(db: &Db, input: SwitchInput) -> Result<(Issued, Vec<
     }
     let row: Option<(String, Option<i64>)> = sqlx::query_as(
         "UPDATE app_grants SET user_id = ?, by_cast = ?, last_used_at = ?, expires_at = ?, user_agent = ?, last_ip = ?
-         WHERE id = ? RETURNING scope, ends_at",
+         WHERE id = ?
+           AND NOT (by_tailscale AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))
+         RETURNING scope, ends_at",
     )
     .bind(input.user_id)
     .bind(input.by_cast)
@@ -551,6 +568,7 @@ pub async fn switch_profile(db: &Db, input: SwitchInput) -> Result<(Issued, Vec<
     .bind(agent(input.user_agent.as_deref()))
     .bind(&input.ip)
     .bind(input.grant_id)
+    .bind(input.user_id)
     .fetch_optional(&mut *tx)
     .await?;
     let Some((scope, ends_at)) = row else {
@@ -740,6 +758,30 @@ pub async fn delete_for_within(conn: &mut SqliteConnection, user_id: i64) -> Res
         .bind(user_id)
         .fetch_all(conn)
         .await?)
+}
+
+/// Ends the grants acting as `user_id` or allowed by them whose session
+/// began a way administrators don't sign in with ([`Began`]), within
+/// `conn`'s transaction, as the account is made an administrator. Whoever
+/// commits it has the cache forget them
+/// ([`super::AuthService::forget_user`]).
+pub async fn delete_begun_for_within(conn: &mut SqliteConnection, user_id: i64) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM app_grants WHERE (user_id = ? OR approved_by = ?) AND by_tailscale")
+        .bind(user_id)
+        .bind(user_id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// How the session that allowed grant `grant_id` began; `None` when there
+/// is no such grant.
+pub async fn began(db: &Db, grant_id: i64) -> Result<Option<Began>, AppError> {
+    let by_tailscale: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM app_grants WHERE id = ?")
+        .bind(grant_id)
+        .fetch_optional(&db.read)
+        .await?;
+    Ok(by_tailscale.map(Began::of))
 }
 
 /// Ends the grants of every app but `clients` (pley's own, when apps by

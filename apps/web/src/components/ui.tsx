@@ -30,6 +30,18 @@ export function buttonClass(variant: Variant = "secondary", size: Size = "md", c
   );
 }
 
+/**
+ * For a control under 44px tall (a small button in a list's row, a link among
+ * words, a small icon): on a touch screen it answers a finger over 44px
+ * around its middle, and looks the same. `touchTarget` keeps the control's
+ * width, `touchTargetText` adds 8px to each side of a line of text, and
+ * `touchTargetAround` is 44px both ways.
+ */
+const touchArea = "relative pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2";
+export const touchTarget = `${touchArea} pointer-coarse:after:inset-x-0`;
+export const touchTargetText = `${touchArea} pointer-coarse:after:-inset-x-2`;
+export const touchTargetAround = `${touchArea} pointer-coarse:after:left-1/2 pointer-coarse:after:w-11 pointer-coarse:after:-translate-x-1/2`;
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;

@@ -44,6 +44,8 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   server lists them in `scopes_supported` (ask for movies and shows; decide
   on them, on an administrator's account). A sign-in from before is
   offered Sign in again where it would help ([Requests](#requests)).
+- The code is approved on the server's page, where passkeys, the server's
+  sign-in provider and Tailscale work as in the web app.
 - When the server requires two-step sign-in, the screen with the code says
   so under its notes. Someone who doesn't use it yet sets it up on the
   phone or computer where they approve the code.

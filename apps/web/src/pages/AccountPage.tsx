@@ -1,13 +1,11 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, Outlet, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   AppWindow,
   Camera,
   Check,
   History,
-  KeyRound,
   Languages,
   Laptop,
   Lock,
@@ -19,11 +17,9 @@ import {
   Tv,
   UserRound,
 } from "lucide-react";
-import { appKeys, appLabel, scopesLabel, useMyApps, useSignOutMyApp } from "@/api/apps";
+import { appLabel, scopesLabel, useMyApps, useSignOutMyApp } from "@/api/apps";
 import { errorMessage } from "@/api/client";
-import { compatibilityTokenKeys } from "@/api/compatibilityTokens";
 import {
-  useChangePassword,
   useDeleteAvatar,
   useDevices,
   useServer,
@@ -44,11 +40,11 @@ import { cn } from "@/lib/cn";
 import { formatAgo, formatDay } from "@/lib/format";
 import { LANGUAGES } from "@/lib/languages";
 import { useDocumentTitle } from "@/lib/hooks";
-import { passwordProblem } from "@/lib/passwords";
 import { LanguageCard } from "./LanguageCard";
 import { ThemeCard } from "./ThemeCard";
 import { CompatibilityTokensCard } from "./CompatibilityTokensCard";
-import { TwoStepCard } from "./TwoStepCard";
+import { useWithConfirmation } from "./ConfirmIdentity";
+import { SignInCard } from "./SignInCard";
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
@@ -282,11 +278,14 @@ export function PlaybackCard() {
   );
 }
 
-function PinCard() {
+export function PinCard() {
   const { t } = useTranslation("pages");
   const user = useAuth();
   const toast = useToast();
   const setPin = useSetPin();
+  // An account without a password confirms who it is another way.
+  const { run, dialog } = useWithConfirmation();
+  const withPassword = user.has_password;
   const [pin, setPinValue] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -303,18 +302,16 @@ function PinCard() {
   const submit = (next: string | null) => {
     setError(null);
     if (next !== null && !/^\d{4,8}$/.test(next)) return setError(t("account.pin.badPin"));
-    if (!password) return setError(t("account.pin.needPassword"));
-    setPin.mutate(
-      { pin: next, password },
-      {
-        onSuccess: () => {
+    if (withPassword && !password) return setError(t("account.pin.needPassword"));
+    run(
+      () =>
+        setPin.mutateAsync({ pin: next, ...(withPassword ? { password } : {}) }).then(() => {
           toast.success(next ? t("account.pin.saved") : t("account.pin.removed"));
           setPinValue("");
           setPassword("");
-        },
-        // The server says which: the password, or the PIN.
-        onError: (err) => setError(errorMessage(err)),
-      },
+        }),
+      // The server says which: the password, or the PIN.
+      (err) => setError(errorMessage(err)),
     );
   };
 
@@ -340,15 +337,17 @@ function PinCard() {
               onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
             />
           </Field>
-          <Field label={t("fields.yourPassword")} htmlFor="pin-password">
-            <TextInput
-              id="pin-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
+          {withPassword ? (
+            <Field label={t("fields.yourPassword")} htmlFor="pin-password">
+              <TextInput
+                id="pin-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Field>
+          ) : null}
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <div className="flex justify-end gap-2">
@@ -362,91 +361,7 @@ function PinCard() {
           </Button>
         </div>
       </form>
-    </Card>
-  );
-}
-
-function PasswordCard() {
-  const { t } = useTranslation("pages");
-  const toast = useToast();
-  const qc = useQueryClient();
-  const change = useChangePassword();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    const problem = passwordProblem(next);
-    if (problem) return setError(problem);
-    if (next !== confirm) return setError(t("account.password.noMatch"));
-    change.mutate(
-      { current_password: current, new_password: next },
-      {
-        onSuccess: () => {
-          toast.success(t("account.password.changed"));
-          // A new password signs the account's apps out, and ends its tokens for other apps.
-          void qc.invalidateQueries({ queryKey: appKeys.mine });
-          void qc.invalidateQueries({ queryKey: compatibilityTokenKeys.mine });
-          setCurrent("");
-          setNext("");
-          setConfirm("");
-        },
-        // The server says which: the current password, or the new one.
-        onError: (err) => setError(errorMessage(err)),
-      },
-    );
-  };
-
-  return (
-    <Card>
-      <CardTitle icon={<KeyRound />}>{t("account.password.title")}</CardTitle>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <Field label={t("account.password.current")} htmlFor="pw-current">
-          <TextInput
-            id="pw-current"
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            required
-          />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("account.password.new")} htmlFor="pw-new">
-            <TextInput id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
-          </Field>
-          <Field label={t("account.password.confirm")} htmlFor="pw-confirm">
-            <TextInput
-              id="pw-confirm"
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-            />
-          </Field>
-        </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <div className="flex justify-end">
-          <Button type="submit" variant="primary" loading={change.isPending}>
-            {t("account.password.update")}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-/** In place of the password form, for an account that has no password to change. */
-function NoPasswordCard() {
-  const { t } = useTranslation("pages");
-  return (
-    <Card>
-      <CardTitle icon={<KeyRound />}>{t("account.password.noPasswordTitle")}</CardTitle>
-      <p className="text-sm text-muted">{t("account.password.noPassword")}</p>
+      {dialog}
     </Card>
   );
 }
@@ -636,18 +551,20 @@ function AppsCard() {
   );
 }
 
-/**
- * Oneself: name and picture, how one signs in (the password, then the
- * second step), the PIN that guards switching to the profile, and what is
- * signed in: devices, Pley's apps, and the tokens other apps use.
- */
+/** Oneself: name, picture and color. */
 function ProfileSection() {
   const user = useAuth();
+  return <ProfileCard key={user.id} />;
+}
+
+/**
+ * How one signs in, the PIN that guards switching to the profile, and what
+ * is signed in: devices, Pley's apps, and the tokens other apps use.
+ */
+function SecuritySection() {
   return (
     <>
-      <ProfileCard key={user.id} />
-      {user.managed ? null : user.has_password === false ? <NoPasswordCard /> : <PasswordCard />}
-      <TwoStepCard />
+      <SignInCard />
       <PinCard />
       <DevicesCard />
       <AppsCard />
@@ -669,6 +586,7 @@ function LanguageSection() {
 /** Account's sections, in its sidebar's order (`account.nav.<path>`); the first is where Account opens. */
 export const ACCOUNT_SECTIONS = [
   { path: "profile", icon: UserRound, element: <ProfileSection /> },
+  { path: "security", icon: ShieldCheck, element: <SecuritySection /> },
   { path: "appearance", icon: Palette, element: <ThemeCard /> },
   { path: "language", icon: Languages, element: <LanguageSection /> },
   { path: "history", icon: History, element: <HistoryCard /> },

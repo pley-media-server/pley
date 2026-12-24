@@ -21,7 +21,8 @@ export function twoStepSetupOf(err: unknown): TwoStepSetup | null {
 
 /** Whether `user` has to set up two-step sign-in, which the server requires, at their next sign-in. */
 export function mustSetUpTwoStep(user: User, server: ServerStatus | undefined): boolean {
-  return !!server?.two_step_required && user.has_password && !user.managed && !user.two_step;
+  const oneFactor = user.has_password || !!user.links?.length;
+  return !!server?.two_step_required && oneFactor && !user.managed && !user.two_step && !user.passkeys;
 }
 
 /** What a typed code is: one from the authenticator app (6 digits), a recovery code, or neither yet. */

@@ -14,7 +14,7 @@ use serde::Serialize;
 
 use super::ids::Kind;
 use super::{Body, Client, ClientOf, Jellyfin, JfError, JfResult, JfUser, Q};
-use crate::auth::{AuthUser, ClientIp, SourceIp, UsedFrom, compatibility};
+use crate::auth::{AuthUser, Began, ClientIp, SourceIp, UsedFrom, compatibility};
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -303,8 +303,9 @@ async fn authenticate(
         origins: compatibility::Origins::default(),
     };
     let account = crate::api::auth::check_password(&state, &username, password, source).await?;
-    crate::api::auth::second_step(&state, account.id, &account.username, None, None).await?;
-    let (token, _) = state.auth.create_compatibility_token(account.id, &asked).await?;
+    crate::api::auth::second_step(&state, account.id, &account.username, crate::sign_in::Strength::One, None, None)
+        .await?;
+    let (token, _) = state.auth.create_compatibility_token(account.id, &asked, Began::Otherwise).await?;
     tracing::info!("'{}' signed in to the Jellyfin-compatible API from {}", account.username, asked.name);
     // Its first use, from where it signed in: the account page shows it.
     let user_agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(str::to_owned);

@@ -24,7 +24,6 @@
     "toServer": "登入 {{server}}",
     "toServerForApp": "以允許應用使用 {{server}}",
     "toServerForTv": "以允許你的電視使用 {{server}}",
-    "wrongPassword": "使用者名稱或密碼錯誤。",
     "codesSubtitle": "已開啟兩步驗證。",
     "setupSubtitle": "{{server}} 要求所有人在密碼之後輸入驗證器應用產生的驗證碼。只需一分鐘。",
     "codeTitle": "兩步驗證",
@@ -33,7 +32,11 @@
     "recoveryCode": "復原代碼",
     "useApp": "使用驗證器應用",
     "useRecoveryCode": "使用復原代碼",
-    "otherServer": "使用其他伺服器"
+    "otherServer": "使用其他伺服器",
+    "withPasskey": "使用通行密鑰登入",
+    "withProvider": "使用 {{name}} 登入",
+    "continueAs": "以 {{name}} 繼續",
+    "or": "或"
   },
   "setup": {
     "documentTitle": "歡迎",
@@ -129,7 +132,8 @@
     "yourName": "你的姓名",
     "yourNameHint": "可選：Pley 如何稱呼你。",
     "passwordHint": "至少 {{min}} 個字元。",
-    "haveAccount": "已有帳戶？"
+    "haveAccount": "已有帳戶？",
+    "withProvider": "使用 {{name}} 加入"
   },
   "twoStepSetup": {
     "thisServer": "此伺服器",
@@ -182,10 +186,89 @@
     "turnOffHint": "關閉時需要你的密碼和應用驗證碼，或復原代碼。",
     "offToast": "兩步驗證已關閉"
   },
+  "signIn": {
+    "title": "登入",
+    "change": "變更",
+    "manage": "管理",
+    "link": "連結",
+    "linkNamed": "連結 {{name}}",
+    "unlink": "取消連結",
+    "unlinkNamed": "取消連結 {{name}}",
+    "unlinkTitle": "要取消連結 {{name}} 嗎？",
+    "linked": "已連結",
+    "justLinked": "已連結",
+    "notLinked": "未連結",
+    "unlinked": "已取消連結",
+    "lastUsed": "上次使用 {{when}}",
+    "neverUsed": "從未使用",
+    "openAtToLink": "請在 {{address}} 開啟 Pley 以連結。",
+    "signsOutElsewhere": "你將在其他裝置和應用程式上登出。",
+    "password": {
+      "set": "已設定",
+      "none": "沒有密碼。管理員可以設定。",
+      "title": "更改密碼"
+    },
+    "twoStep": {
+      "on_other": "已開啟 · 還剩 {{count}} 個復原代碼",
+      "off": "已關閉",
+      "manage": "管理兩步驗證"
+    },
+    "passkeys": {
+      "title": "通行密鑰",
+      "none": "無",
+      "count_other": "{{count}} 個通行密鑰",
+      "openAt": "請在 {{address}} 開啟 Pley 以使用通行密鑰。",
+      "unsupported": "此瀏覽器無法使用通行密鑰。",
+      "add": "新增通行密鑰",
+      "added": "已新增通行密鑰",
+      "removed": "已移除通行密鑰",
+      "removeNamed": "移除 {{name}}",
+      "removeTitle": "要移除 {{name}} 嗎？",
+      "synced": "已同步"
+    },
+    "tailscale": {
+      "here": "此裝置：{{who}}",
+      "thisDevice": "此裝置",
+      "openAt": "請透過 tailnet 位址開啟 Pley 以連結。"
+    },
+    "confirm": {
+      "title": "確認是你本人",
+      "confirm": "確認",
+      "codeHint": "來自驗證器應用程式，或一組復原代碼。",
+      "codeLeft": "現在輸入你的驗證碼。",
+      "withPasskey": "使用通行密鑰",
+      "withProvider": "使用 {{name}} 確認",
+      "done": "已確認",
+      "openAt": "請在 {{address}} 開啟 Pley 以確認。",
+      "noWay": "請向管理員索取密碼。"
+    },
+    "errors": {
+      "wrongPassword": "使用者名稱或密碼錯誤。",
+      "wrongCode": "驗證碼錯誤，請再試一次。",
+      "passkey": "此通行密鑰無效。請再試一次，或用其他方式登入。",
+      "usePasskey": "此帳戶的第二步是通行密鑰，請用它登入。",
+      "notLinked": "沒有帳戶連結到這個 {{name}} 登入。請用其他方式登入，然後在「帳戶」中連結。",
+      "tookTooLong": "花了太久時間，請再試一次。",
+      "disabled": "此帳戶已停用。",
+      "tooMany": "嘗試次數過多，請等幾分鐘。",
+      "notForAdministrators": "管理員不能使用 {{name}} 登入，請使用密碼。",
+      "canceled": "登入已取消。",
+      "unavailable": "無法連線到 {{name}}，請稍後再試。",
+      "linkedElsewhere": "這個 {{name}} 登入已連結到另一個帳戶。",
+      "alreadyLinked": "此帳戶已連結 {{name}}。請先取消連結。",
+      "taken": "這個使用者名稱已被使用。",
+      "invite": "此邀請已失效。",
+      "signedOut": "你已登出。請登入後再試一次。",
+      "notHere": "此位址不支援這項操作。",
+      "alreadyOnDevice": "此裝置上已有該帳戶的通行密鑰。",
+      "failed": "沒有成功，請再試一次。"
+    }
+  },
   "account": {
     "title": "帳戶",
     "nav": {
-      "profile": "個人資料與安全",
+      "profile": "個人資料",
+      "security": "登入與安全",
       "appearance": "外觀",
       "language": "語言",
       "history": "觀看記錄"
@@ -297,13 +380,9 @@
     "password": {
       "noMatch": "兩次輸入的密碼不一致。",
       "changed": "密碼已更改",
-      "title": "更改密碼",
       "current": "目前密碼",
       "new": "新密碼",
-      "confirm": "確認新密碼",
-      "update": "更新密碼",
-      "noPasswordTitle": "密碼",
-      "noPassword": "此帳戶沒有密碼：管理員可以為其設定。"
+      "confirm": "確認新密碼"
     },
     "history": {
       "title": "觀看記錄",
@@ -580,6 +659,7 @@
     "turnOnAndSwitch": "開啟並切換",
     "cantLoad": "載入設定檔失敗",
     "locked": "{{name}} 可檢視的內容比你更多：管理員可為其設定 PIN 碼以限制切換。",
+    "notFromTailscale": "此裝置透過 Tailscale 登入，而管理員不能使用 Tailscale。請先登出，再以 {{name}} 的身分登入。",
     "continueAs": "以 {{name}} 身分繼續"
   },
   "saveFilters": {

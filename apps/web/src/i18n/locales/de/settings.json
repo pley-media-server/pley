@@ -7,6 +7,7 @@
       "livetv": "Live-TV",
       "users": "Benutzer",
       "invitations": "Einladungen",
+      "signIn": "Anmeldung",
       "requests": "Anfragen",
       "server": "Server",
       "metadata": "Metadaten",
@@ -84,21 +85,66 @@
       "waitForOthersHint": "Mediathek-Aufgaben warten, solange andere Programme die Prozessoren stärker auslasten als hier eingestellt.",
       "never": "Nie",
       "over": "Wenn sie über {{percent}} % nutzen"
+    }
+  },
+  "signIn": {
+    "title": "Anmeldung",
+    "ways": "Anmeldewege",
+    "needsAddress": "Braucht eine öffentliche Adresse.",
+    "addHere": "{{address}} hinzufügen",
+    "addInNetwork": "Unter Netzwerk hinzufügen",
+    "worksAt": "Funktioniert unter {{addresses}}.",
+    "notHere": "Du bist unter {{here}}. Passkeys und Single Sign-on werden hier nicht angeboten.",
+    "linked_one": "{{count, number}} Konto verknüpft.",
+    "linked_other": "{{count, number}} Konten verknüpft.",
+    "password": {
+      "label": "Passwort",
+      "hint": "Immer an."
     },
-    "signIn": {
-      "title": "Anmeldung",
-      "requireTwoStep": "Zwei-Faktor-Anmeldung verlangen",
-      "requireTwoStepHint": "Alle mit Passwort melden sich mit einem Code aus einer Authenticator-App an. Wer sie noch nicht eingerichtet hat, tut das bei der nächsten Anmeldung im Browser (bei einem Fernseher auf dem Handy, mit dem die Anmeldung läuft).",
-      "ownFirst": "Schalte zuerst die Zwei-Faktor-Anmeldung für dein eigenes Konto ein, unter <a>Konto</a>.",
-      "everyoneHasIt": "Alle mit Passwort nutzen sie schon.",
-      "signsOut_one": "Beim Speichern wird {{count, number}} Person, die sie noch nicht eingerichtet hat, auf allen Geräten und in allen Apps abgemeldet, bis sie sie einrichtet.",
-      "signsOut_other": "Beim Speichern werden {{count, number}} Personen, die sie noch nicht eingerichtet haben, auf allen Geräten und in allen Apps abgemeldet, bis sie sie einrichten.",
-      "noSecretKey": "Der Server kann seine secret.key nicht nutzen, daher lassen sich Authenticator-Apps weder einrichten noch prüfen. Bis dahin kann sich nicht anmelden, wer keine Zwei-Faktor-Anmeldung eingerichtet hat, und wer sie eingerichtet hat, meldet sich mit einem Wiederherstellungscode an. Im Log steht, warum."
+    "passkeys": {
+      "label": "Passkeys",
+      "hint": "Fingerabdruck, Gesicht oder Geräte-PIN."
+    },
+    "provider": {
+      "label": "Single Sign-on",
+      "hint": "Ein OpenID-Connect-Anbieter.",
+      "setUp": "Einrichten",
+      "setUpNamed": "Single Sign-on einrichten",
+      "editNamed": "{{name}} bearbeiten",
+      "name": "Name",
+      "nameHint": "Steht auf der Schaltfläche zum Anmelden.",
+      "issuer": "Aussteller",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Geheimnis",
+      "clientSecretHint": "Leer für einen öffentlichen Client.",
+      "clientSecretKept": "Leer behält das gespeicherte.",
+      "redirectUris": "Weiterleitungs-URIs",
+      "redirectUrisHint": "Trage sie beim Anbieter ein.",
+      "notCopied": "Adresse konnte nicht kopiert werden",
+      "removed": "Single Sign-on entfernt",
+      "removeTitle": "{{name}} entfernen?",
+      "removeHint": "Verknüpfte Konten werden getrennt und abgemeldet."
+    },
+    "tailscale": {
+      "hint": "Von den eigenen Tailnet-Geräten der Leute. Nicht für Administratoren.",
+      "at": "Unter {{address}}.",
+      "unreachable": "tailscaled unter {{socket}} ist nicht erreichbar.",
+      "noSocket": "Tailscale ist auf diesem System nicht verfügbar."
+    },
+    "twoStep": {
+      "title": "Zwei-Faktor-Anmeldung",
+      "require": "Zwei-Faktor-Anmeldung verlangen",
+      "hint": "Alle richten sie bei der nächsten Anmeldung ein.",
+      "ownFirst": "Schalte sie zuerst für dein eigenes Konto ein, unter <account>Konto</account>.",
+      "everyoneHasIt": "Alle nutzen sie schon.",
+      "signsOut_one": "Speichern meldet {{count, number}} Person ab, die sie nicht eingerichtet hat.",
+      "signsOut_other": "Speichern meldet {{count, number}} Personen ab, die sie nicht eingerichtet haben.",
+      "noSecretKey": "Der Server kann seine secret.key nicht lesen, daher lassen sich Codes weder einrichten noch prüfen. Im Log steht, warum."
     },
     "apps": {
       "title": "Apps",
       "thirdParty": "Apps anderer Anbieter",
-      "thirdPartyHint": "Die eigenen Apps von Pley können sich immer anmelden. Schalte das ein, damit Leute Apps anderer Anbieter zulassen können; ausschalten meldet diese ab."
+      "thirdPartyHint": "Die eigenen Apps von Pley können es immer. Ausschalten meldet die anderen ab."
     }
   },
   "metadata": {
@@ -385,6 +431,13 @@
     "wouldStop": "Pley wäre dort nicht mehr erreichbar, wo diese Seite geöffnet ist: Sie würde hier nicht mehr funktionieren.",
     "pageMoves": "Diese Seite wechselt zum neuen Port."
   },
+  "publicAddresses": {
+    "title": "Öffentliche Adressen",
+    "description": "Wo Pley geöffnet wird. Passkeys und Single Sign-on funktionieren nur dort.",
+    "addHere": "{{address}} hinzufügen",
+    "remove": "{{address}} entfernen",
+    "address": "Adresse"
+  },
   "proxy": {
     "title": "Über einen Reverse-Proxy erreichbar",
     "description": "Manche Proxys geben die Adresse ohne ihren Port weiter (<code>$host</code> von nginx, Nginx Proxy Manager). Pley nennt sich dann ohne den Port, und Apps lehnen das ab. Füge die Adressen mit Port hinzu, unter denen Pley so erreicht wird, oder lass den Proxy den Port weitergeben (<code>proxy_set_header Host $http_host;</code>).",
@@ -522,13 +575,16 @@
     "deleted": "{{name}} gelöscht",
     "twoStep": {
       "title": "Zwei-Faktor-Anmeldung",
-      "hint": "Meldet sich nach dem Passwort mit einem Code aus einer Authenticator-App an.",
-      "hintRequired": "Meldet sich nach dem Passwort mit einem Code aus einer Authenticator-App an. Ausschalten meldet {{name}} überall ab; eingerichtet wird sie dann bei der nächsten Anmeldung neu.",
-      "keep": "Beibehalten",
       "turnOff": "Ausschalten",
-      "turnOffTitle": "Für jemanden, der Handy und Wiederherstellungscodes verloren hat",
       "signedOut": "{{name}} ist abgemeldet und richtet die Zwei-Faktor-Anmeldung bei der nächsten Anmeldung neu ein",
-      "off": "Zwei-Faktor-Anmeldung ist für {{name}} aus"
+      "off": "Zwei-Faktor-Anmeldung ist für {{name}} aus",
+      "passkeysToo": "Entfernt auch die Passkeys.",
+      "passkeysRemoved": "{{name}} ist abgemeldet, und die Passkeys sind entfernt",
+      "lost": "Wenn Handy und Wiederherstellungscodes verloren sind.",
+      "turnOffNamed": "Zwei-Faktor-Anmeldung ausschalten"
+    },
+    "signIn": {
+      "title": "Anmeldung"
     },
     "devices": {
       "title": "Angemeldete Geräte",
@@ -596,6 +652,12 @@
         "devices": "Geräte"
       },
       "tabNeedsLook": "Hier ist etwas zu prüfen"
+    },
+    "links": {
+      "hint": "Meldet {{name}} überall ab.",
+      "unlink": "Trennen",
+      "removed": "{{name}} ist getrennt und abgemeldet",
+      "unlinkNamed": "{{name}} trennen"
     }
   },
   "invites": {

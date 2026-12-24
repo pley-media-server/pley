@@ -66,6 +66,9 @@ pub struct Inner {
     /// Live TV: its sources, channels, guide and connections (see [`crate::livetv`]).
     pub live: Arc<crate::livetv::LiveTv>,
     pub two_step: crate::two_step::TwoStep,
+    pub passkeys: crate::sign_in::passkeys::Passkeys,
+    pub providers: crate::sign_in::provider::Providers,
+    pub tailscale: Arc<crate::sign_in::tailscale::Tailscale>,
     /// What Automatic quality knows of each client's networks.
     pub bandwidth: crate::bandwidth::Bandwidth,
     /// This server's id and its proofs to apps (see [`crate::identity`]).
@@ -233,6 +236,9 @@ impl AppState {
         // After two-step sign-in, which makes the key it derives its own from.
         let bandwidth = crate::bandwidth::Bandwidth::new(db.clone(), &config.data_dir);
         let identity = crate::identity::Identity::new(&config.data_dir);
+        let server_key = crate::two_step::load_key(&config.data_dir.join(crate::two_step::KEY_FILE)).ok();
+        let providers = crate::sign_in::provider::Providers::new(db.clone(), settings.clone(), server_key.as_ref());
+        let tailscale = Arc::new(crate::sign_in::tailscale::Tailscale::new(config.tailscale_socket.clone()));
         let users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users").fetch_one(&db.read).await?;
         if users == 0 {
             auth.setup.issue();
@@ -255,6 +261,9 @@ impl AppState {
                 strm: Arc::new(crate::strm::Relay::new(&config.data_dir)),
                 live,
                 two_step,
+                passkeys: crate::sign_in::passkeys::Passkeys::new(db.clone(), settings.clone()),
+                providers,
+                tailscale,
                 bandwidth,
                 identity,
                 oauth,

@@ -1,9 +1,7 @@
 import { Link as RouterLink } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { appKeys } from "@/api/apps";
-import { keys, useSettings, useSystemInfo, useUsers, useWatchingHours } from "@/api/hooks";
+import { keys, useSystemInfo, useWatchingHours } from "@/api/hooks";
 import type { LibraryWork, Settings } from "@/api/types";
-import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
 import { Select, TextInput, Toggle } from "@/components/ui";
 import { DATE_FORMATS, TIME_FORMATS, writeDate, writeTime } from "@/i18n/dates";
@@ -16,7 +14,7 @@ import { Group, Note, Row, SettingsForm, useSettingsForm } from "./SettingsForm"
 import { knownTranscoder } from "./transcodeChoices";
 import { hourOfDay, WatchingHoursChart } from "./WatchingHoursChart";
 
-/** The settings this page edits (the transcoder's, and metadata's and subtitles', are on their own pages). */
+/** The settings this page edits (the transcoder's, metadata's, subtitles' and sign-in's are on their own pages). */
 const KEYS = [
   "server_name",
   "language",
@@ -34,8 +32,6 @@ const KEYS = [
   "library_work_from",
   "library_work_to",
   "library_work_max_cpu",
-  "third_party_apps",
-  "require_two_step",
 ] as const satisfies readonly (keyof Settings)[];
 
 export function ServerSettings() {
@@ -48,20 +44,10 @@ export function ServerSettings() {
   const qc = useQueryClient();
   const { set } = draft;
   const onSaved = (changes: Partial<Settings>) => {
-    // Turning apps by other publishers off signed them out.
-    if (changes.third_party_apps === false) {
-      void qc.invalidateQueries({ queryKey: appKeys.mine });
-      void qc.invalidateQueries({ queryKey: ["users"] });
-    }
     // The pages before signing in, and accounts without their own, show the server's language.
     // So do their dates and times, while a device's formats are Automatic.
     if (changes.language !== undefined || changes.date_format !== undefined || changes.time_format !== undefined) {
       void qc.invalidateQueries({ queryKey: keys.server });
-    }
-    // Requiring two-step sign-in signed out everyone without it.
-    if (changes.require_two_step !== undefined) {
-      void qc.invalidateQueries({ queryKey: keys.server });
-      void qc.invalidateQueries({ queryKey: ["users"] });
     }
     // The hours library work may begin in follow its settings.
     if (Object.keys(changes).some((k) => k.startsWith("library_work"))) {
@@ -180,25 +166,6 @@ export function ServerSettings() {
                 </div>
               </Row>
             </Group>
-
-            <Group title={t("server.signIn.title")}>
-              <RequireTwoStepRow
-                checked={form.require_two_step ?? false}
-                onChange={(v) => set("require_two_step", v)}
-                known={form.require_two_step !== undefined}
-              />
-            </Group>
-
-            <Group title={t("server.apps.title")}>
-              <Row label={t("server.apps.thirdParty")} hint={t("server.apps.thirdPartyHint")}>
-                {/* Off until a server that knows the setting sends it. */}
-                <Toggle
-                  checked={form.third_party_apps ?? false}
-                  onChange={(v) => set("third_party_apps", v)}
-                  label={t("server.apps.thirdParty")}
-                />
-              </Row>
-            </Group>
           </>
         );
       }}
@@ -208,38 +175,6 @@ export function ServerSettings() {
 
 /** Shares of the processors other programs may keep busy before library work waits; 100: it never waits. */
 const MAX_CPU = [25, 50, 75, 100];
-
-/**
- * Requiring two-step sign-in: only an administrator who uses it can turn it
- * on, and turning it on signs out everyone without it, who sets it up at
- * their next sign-in.
- */
-function RequireTwoStepRow({ checked, onChange, known }: { checked: boolean; onChange: (v: boolean) => void; known: boolean }) {
-  const { t } = useTranslation("settings");
-  const me = useAuth();
-  const saved = useSettings().data?.require_two_step ?? false;
-  const noKey = useSystemInfo().data?.secret_key_ok === false;
-  const users = useUsers();
-  const without = (users.data ?? []).filter((u) => u.has_password && !u.two_step && !u.disabled).length;
-  // Off, it turns on only for someone who uses it; on, it can always go off.
-  const blocked = !checked && !me.two_step;
-
-  return (
-    <Row label={t("server.signIn.requireTwoStep")} hint={t("server.signIn.requireTwoStepHint")}>
-      {/* Off until a server that knows the setting sends it. */}
-      <Toggle checked={checked} onChange={onChange} label={t("server.signIn.requireTwoStep")} disabled={!known || blocked} />
-      {blocked ? (
-        <Note>
-          <Trans t={t} i18nKey="server.signIn.ownFirst" components={{ a: <RouterLink to="/account" className="text-accent hover:underline" /> }} />
-        </Note>
-      ) : checked && !saved && users.data ? (
-        <Note notice>{without === 0 ? t("server.signIn.everyoneHasIt") : t("server.signIn.signsOut", { count: without })}</Note>
-      ) : checked && saved && noKey ? (
-        <Note notice>{t("server.signIn.noSecretKey")}</Note>
-      ) : null}
-    </Row>
-  );
-}
 
 /** When intro and credits detection and previews for whole libraries run. */
 function LibraryWorkRows({ form, set }: { form: Settings; set: <K extends keyof Settings>(key: K, value: Settings[K]) => void }) {

@@ -19,9 +19,12 @@ mod oauth;
 pub(crate) mod people;
 pub(crate) mod playback;
 mod playlists;
+mod provider;
 pub(crate) mod remote;
 mod requests;
+mod sign_in;
 mod subtitles;
+mod tailscale;
 mod two_step;
 mod watchlist;
 
@@ -49,6 +52,13 @@ pub fn router(state: AppState) -> Router {
         .route("/server/proof-key", get(auth::server_proof_key))
         .route("/setup", post(auth::setup))
         .route("/auth/login", post(auth::login))
+        .route("/auth/options", post(sign_in::options))
+        .route("/auth/passkey", post(sign_in::passkey_sign_in))
+        .route("/auth/passkey/options", post(sign_in::passkey_options))
+        .route("/auth/provider/start", post(provider::start))
+        .route("/auth/provider/callback", get(provider::callback))
+        .route("/auth/continue", post(provider::continue_sign_in))
+        .route("/auth/tailscale", post(tailscale::sign_in))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
         .route("/auth/password", put(auth::change_password))
@@ -57,6 +67,17 @@ pub fn router(state: AppState) -> Router {
         .route("/me/two-step", get(two_step::status).post(two_step::enable).delete(two_step::disable))
         .route("/me/two-step/setup", post(two_step::setup))
         .route("/me/two-step/recovery-codes", post(two_step::recovery_codes))
+        .route("/me/sign-in", get(sign_in::mine))
+        .route("/me/confirm", post(sign_in::confirm))
+        .route("/me/passkeys", post(sign_in::add_passkey))
+        .route("/me/passkeys/options", post(sign_in::passkey_registration_options))
+        .route("/me/passkeys/{id}", delete(sign_in::remove_passkey))
+        .route("/me/provider", delete(provider::unlink))
+        .route("/me/provider/link", post(provider::link))
+        .route("/me/provider/confirm", post(provider::confirm))
+        .route("/me/tailscale", post(tailscale::link).delete(tailscale::unlink))
+        .route("/sign-in", get(sign_in::status))
+        .route("/sign-in-provider", put(provider::save_provider).delete(provider::remove_provider))
         .route("/me", patch(accounts::update_me))
         .route("/me/pin", put(accounts::set_my_pin))
         .route("/me/track-defaults", put(accounts::set_track_defaults))
@@ -247,6 +268,7 @@ pub fn router(state: AppState) -> Router {
         .route("/users/{id}/apps", get(oauth::user_apps))
         .route("/users/{id}/apps/{grant}", delete(oauth::sign_out_user_app))
         .route("/users/{id}/two-step", delete(two_step::reset_user))
+        .route("/users/{id}/sign-in-links/{kind}", delete(accounts::remove_sign_in_link))
         .route("/invites", get(accounts::list_invites).post(accounts::create_invite))
         .route("/invites/{code}", get(accounts::check_invite).delete(accounts::delete_invite))
         .route("/invites/{code}/accept", post(accounts::accept_invite))
@@ -400,12 +422,19 @@ pub(crate) fn tv_app_origin(origin: &[u8]) -> bool {
 }
 
 /// What CORS opens to the TV apps: the API and the server's metadata, but
-/// never the consent page's own endpoints (they take pley's page only).
+/// never the consent page's own endpoints (they take pley's page only), nor
+/// what answers by the connection itself rather than a token (which ways
+/// to sign in it is offered, and who is on the other end on the tailnet),
+/// which another site's frame would read.
 fn cors_path(path: &str) -> bool {
     if path == "/.well-known/oauth-authorization-server" {
         return true;
     }
-    path.starts_with("/api/") && !path.starts_with("/api/oauth/requests") && path != "/api/oauth/device/verify"
+    path.starts_with("/api/")
+        && !path.starts_with("/api/oauth/requests")
+        && path != "/api/oauth/device/verify"
+        && path != "/api/auth/options"
+        && path != "/api/auth/tailscale"
 }
 
 /// Keyed media addresses (docs/API.md, "Keyed URLs"): the key in the path is
@@ -663,6 +692,7 @@ mod tests {
         assert!(cors_path("/.well-known/oauth-authorization-server"));
         assert!(!cors_path("/api/oauth/requests") && !cors_path("/api/oauth/requests/7/continue"));
         assert!(!cors_path("/api/oauth/device/verify") && !cors_path("/link") && !cors_path("/"));
+        assert!(!cors_path("/api/auth/options") && !cors_path("/api/auth/tailscale"));
         assert!(keyed_path("/api/media/pley_mk_a/index.m3u8") && keyed_path("/api/live/media/pley_mk_a/0.ts"));
         assert!(!keyed_path("/api/files/1/subtitles/2.vtt") && !keyed_path("/api/playback/a/index.m3u8"));
     }

@@ -9,6 +9,21 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Sign in with a passkey, single sign-on (an OpenID Connect provider such
+  as Authentik, Keycloak or Pocket ID), or Tailscale from your own device
+  on the server's tailnet. An administrator turns each on in Settings →
+  Sign-in, where requiring two-step sign-in and apps by other publishers
+  now are too.
+- People add passkeys and link their account in Account → Sign-in and
+  security, or accept an invitation with single sign-on. Administrators
+  can't use Tailscale.
+- Passkeys and single sign-on work at the public addresses listed in
+  Settings → Network. A single sign-on provider must use HTTPS.
+- An administrator can remove someone's provider or Tailscale link in
+  Users, which signs them out everywhere.
+
 ## [0.1.34] - 2026-12-23
 
 ### Added

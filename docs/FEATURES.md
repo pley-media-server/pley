@@ -175,6 +175,9 @@ Mac.
 - Age limits by rating (29 countries), by age, or by birthday.
 - Profile PINs, invite links, and remote sign-out of devices.
 - Two-step sign-in, optional or required for everyone.
+- Passkeys, single sign-on with an OpenID Connect provider (Authentik,
+  Keycloak, Pocket ID and the like), and signing in from your own devices
+  on a Tailscale tailnet ([API.md](API.md#ways-to-sign-in)).
 - Apps sign in through Pley and only get what you allow; TVs sign in with
   a code ([API.md](API.md#apps-oauth-21)).
 - Separate tokens for tools that use the compatibility APIs

@@ -184,6 +184,12 @@ export function ProfilesPage() {
             if (secret.code) setError(errorMessage(err));
             return;
           }
+          // This device signed in with Tailscale: an administrator signs in.
+          if (isApiError(err) && err.code === "not_from_tailscale") {
+            setTarget(null);
+            setError(t("profiles.notFromTailscale", { name: user.name }));
+            return;
+          }
           // A profile that has a PIN since the list was loaded: its pad.
           if (isApiError(err) && err.code === "wrong_pin" && !secret.pin) {
             void profiles.refetch();

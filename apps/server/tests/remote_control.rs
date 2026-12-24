@@ -1854,6 +1854,51 @@ async fn a_freer_profile_casts_to_another_profiles_device_only_with_its_pin() {
 }
 
 #[tokio::test]
+async fn an_administrator_doesnt_cast_to_an_app_begun_with_tailscale() {
+    // The viewer's TV was allowed from a session Tailscale began: it never
+    // acts as an administrator, and a cast gets it there no more than the
+    // PIN does.
+    let w = world().await;
+    let app = &w.app;
+    let admin_id = id_of(&w, &w.admin).await;
+    let pinned = app.put("/api/me/pin", &w.admin, json!({"pin": "2468", "password": "secret-one"})).await;
+    assert_eq!(pinned.status, StatusCode::NO_CONTENT, "{}", pinned.text());
+    let (access, refresh) = app.app_token(w.viewer_id, "library play profiles").await;
+    let mut tv = stream(&w, &access, "receiver=tv-1&casts=item,switch").await;
+    let by_tailscale = async |on: bool| {
+        sqlx::query("UPDATE app_grants SET by_tailscale = ?").bind(on).execute(&app.state.db.write).await.unwrap();
+    };
+    let body = json!({"item_id": w.film, "profile_id": w.viewer_id, "pin": "2468"});
+    by_tailscale(true).await;
+    let refused = cast(&w, &w.admin, "tv-1", body.clone()).await;
+    assert_eq!((refused.status, &refused.body["code"]), (StatusCode::FORBIDDEN, &json!("not_allowed")));
+    assert!(refused.body["message"].as_str().unwrap().contains("Tailscale"), "{}", refused.text());
+    // Another member's cast switches it, as any app.
+    let sent = cast(&w, &w.other, "tv-1", json!({"item_id": w.film, "profile_id": w.viewer_id})).await;
+    assert_eq!(sent.status, StatusCode::ACCEPTED, "{}", sent.text());
+    assert!(heard_cast(&mut tv).await["switch_ticket"].is_string());
+    by_tailscale(false).await;
+    // A ticket issued before doesn't switch it either.
+    let sent = cast(&w, &w.admin, "tv-1", body).await;
+    assert_eq!(sent.status, StatusCode::ACCEPTED, "{}", sent.text());
+    let ticket = heard_cast(&mut tv).await["switch_ticket"].as_str().unwrap().to_owned();
+    by_tailscale(true).await;
+    let admin = admin_id.to_string();
+    let pairs = [
+        ("grant_type", SWITCH),
+        ("client_id", common::ANDROID_APP),
+        ("refresh_token", refresh.as_str()),
+        ("profile", admin.as_str()),
+        ("ticket", ticket.as_str()),
+    ];
+    let refused = app.form_post("/api/oauth/token", &form(&pairs), &[]).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.text());
+    assert_eq!(refused.body["reason"], "not_allowed", "{}", refused.text());
+    assert!(refused.body["error_description"].as_str().unwrap().contains("Tailscale"), "{}", refused.text());
+    assert_eq!(id_of(&w, &access).await, w.viewer_id);
+}
+
+#[tokio::test]
 async fn a_cast_switches_an_app_to_an_administrator_without_their_rights_over_others() {
     let w = world().await;
     let app = &w.app;

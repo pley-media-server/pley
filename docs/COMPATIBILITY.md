@@ -186,7 +186,9 @@ A token ends when:
   with the token, or Jellyfin's `POST /Sessions/Logout`);
 - it goes 90 days unused;
 - the account's password changes (its owner's change, an administrator's
-  or `pley reset-password`), it is signed out everywhere, or it is deleted.
+  or `pley reset-password`), it is signed out everywhere, or it is deleted;
+- the account is made an administrator, for a token made in a session
+  that began with Tailscale, which administrators don't sign in with ([SECURITY.md](../SECURITY.md)).
 
 It doesn't work while the account is disabled, and works again once the
 account is enabled. Requiring two-step sign-in ends the tokens of every
@@ -685,11 +687,13 @@ signs in with, as Jellyfin's is, not its display name.
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with
 two-step sign-in can't sign in this way (`401`), nor one without it while
-the server requires it: an app has nowhere to type the code. Quick Connect
-isn't offered: such an app takes a token made in Account. The body must be
-JSON (`400` otherwise), as Jellyfin's is: another site's page could send
-text without asking the server first, and lock an account out with wrong
-passwords.
+the server requires it: an app has nowhere to type the code. Nor does an
+account without a password, such as one made with the sign-in provider:
+passkeys, the provider and Tailscale sign in on Pley's own pages only.
+Quick Connect isn't offered: such an app takes a token made in Account.
+The body must be JSON (`400` otherwise), as Jellyfin's is: another site's
+page could send text without asking the server first, and lock an account
+out with wrong passwords.
 
 Apps send the token as Jellyfin's apps do:
 

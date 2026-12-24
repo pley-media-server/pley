@@ -212,13 +212,14 @@ impl TwoStep {
             .await
     }
 
-    /// The accounts that sign in with a password and don't use two-step
-    /// sign-in: the ones that set it up when the server requires it.
+    /// The accounts that sign in with a password, a sign-in provider or
+    /// Tailscale and have neither an authenticator app nor a passkey that
+    /// works: the ones that set it up when the server requires it.
     pub async fn accounts_without(&self) -> sqlx::Result<Vec<i64>> {
-        sqlx::query_scalar(
-            "SELECT id FROM users WHERE password_hash NOT LIKE '!%'
-             AND NOT EXISTS (SELECT 1 FROM two_step t WHERE t.user_id = users.id)",
-        )
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT u.id FROM users u WHERE {}",
+            crate::auth::without_two_step("u")
+        )))
         .fetch_all(&self.db.read)
         .await
     }

@@ -11,6 +11,14 @@ export type ApiErrorCode =
   | "two_step"
   /** A sign-in that sets up two-step sign-in first, which the server requires: the answer has the secret (`setup`). */
   | "two_step_setup"
+  /** The account signs in with its passkey: another way's second step isn't offered. */
+  | "use_passkey"
+  /** A passkey that didn't work, whatever the reason. */
+  | "passkey_refused"
+  /** Changing how the account signs in takes a recent confirmation of who one is. */
+  | "confirm"
+  /** Passkeys and the sign-in provider work only at the server's public addresses, and this page isn't at one. */
+  | "not_a_public_address"
   /** A profile switch: the PIN is missing or wrong. */
   | "wrong_pin"
   /** A profile switch: the PIN is locked after too many wrong ones in a row. */
@@ -117,7 +125,7 @@ export async function requestWithStatus<T>(path: string, opts: RequestOptions = 
       // not JSON
     }
     // A second step asked for, or to set up, is not an expired session.
-    if (res.status === 401 && !noAuthRedirect && code !== "two_step" && code !== "two_step_setup") unauthorizedHandler?.();
+    if (res.status === 401 && !noAuthRedirect && !code.startsWith("two_step")) unauthorizedHandler?.();
     throw new ApiError(res.status, code, message, answer);
   }
 

@@ -7,6 +7,7 @@
       "livetv": "TV en vivo",
       "users": "Usuarios",
       "invitations": "Invitaciones",
+      "signIn": "Inicio de sesión",
       "requests": "Solicitudes",
       "server": "Servidor",
       "metadata": "Metadatos",
@@ -84,22 +85,68 @@
       "waitForOthersHint": "El trabajo en las bibliotecas espera mientras otros programas ocupen los procesadores más que esto.",
       "never": "Nunca",
       "over": "Cuando usen más del {{percent}} %"
+    }
+  },
+  "signIn": {
+    "title": "Inicio de sesión",
+    "ways": "Formas de iniciar sesión",
+    "needsAddress": "Necesita una dirección pública.",
+    "addHere": "Añadir {{address}}",
+    "addInNetwork": "Añade una en Red",
+    "worksAt": "Funciona en {{addresses}}.",
+    "notHere": "Estás en {{here}}. Aquí no se ofrecen las llaves de acceso ni el inicio de sesión único.",
+    "linked_one": "{{count, number}} cuenta vinculada.",
+    "linked_many": "{{count, number}} de cuentas vinculadas.",
+    "linked_other": "{{count, number}} cuentas vinculadas.",
+    "password": {
+      "label": "Contraseña",
+      "hint": "Siempre activada."
     },
-    "signIn": {
-      "title": "Inicio de sesión",
-      "requireTwoStep": "Exigir el inicio de sesión en dos pasos",
-      "requireTwoStepHint": "Todos los que tienen contraseña inician sesión con un código de una app de autenticación. Quien no lo haya configurado lo hará en su próximo inicio de sesión, en el navegador (para una TV, en el teléfono con el que inicia sesión).",
-      "ownFirst": "Activa primero el inicio de sesión en dos pasos para tu propia cuenta, en <a>Cuenta</a>.",
-      "everyoneHasIt": "Todos los que tienen contraseña ya lo usan.",
-      "signsOut_one": "Al guardar se cierra la sesión de {{count, number}} persona que no lo ha configurado, en todos los dispositivos y aplicaciones, hasta que lo configure.",
-      "signsOut_many": "Al guardar se cierra la sesión de {{count, number}} de personas que no lo han configurado, en todos los dispositivos y aplicaciones, hasta que lo configuren.",
-      "signsOut_other": "Al guardar se cierra la sesión de {{count, number}} personas que no lo han configurado, en todos los dispositivos y aplicaciones, hasta que lo configuren.",
-      "noSecretKey": "El servidor no puede usar su secret.key, así que las apps de autenticación no se pueden configurar ni comprobar. Mientras tanto, quienes no hayan configurado el inicio de sesión en dos pasos no pueden iniciar sesión, y quienes sí lo hayan hecho inician sesión con un código de recuperación. Su registro indica el motivo."
+    "passkeys": {
+      "label": "Llaves de acceso",
+      "hint": "Huella, rostro o PIN del dispositivo."
+    },
+    "provider": {
+      "label": "Inicio de sesión único",
+      "hint": "Un proveedor OpenID Connect.",
+      "setUp": "Configurar",
+      "setUpNamed": "Configurar el inicio de sesión único",
+      "editNamed": "Editar {{name}}",
+      "name": "Nombre",
+      "nameHint": "Se muestra en el botón de inicio de sesión.",
+      "issuer": "Emisor",
+      "clientId": "ID de cliente",
+      "clientSecret": "Secreto de cliente",
+      "clientSecretHint": "Vacío para un cliente público.",
+      "clientSecretKept": "Vacío conserva el guardado.",
+      "redirectUris": "URI de redirección",
+      "redirectUrisHint": "Regístralas en el proveedor.",
+      "notCopied": "No se pudo copiar la dirección",
+      "removed": "Inicio de sesión único quitado",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeHint": "Las cuentas vinculadas se desvinculan y se cierra su sesión."
+    },
+    "tailscale": {
+      "hint": "Desde los dispositivos de cada persona en el tailnet. No para administradores.",
+      "at": "En {{address}}.",
+      "unreachable": "No se puede contactar con tailscaled en {{socket}}.",
+      "noSocket": "Tailscale no está disponible en este sistema."
+    },
+    "twoStep": {
+      "title": "Inicio de sesión en dos pasos",
+      "require": "Exigir el inicio de sesión en dos pasos",
+      "hint": "Todos lo configuran en su próximo inicio de sesión.",
+      "ownFirst": "Actívalo primero para tu propia cuenta, en <account>Cuenta</account>.",
+      "everyoneHasIt": "Todos lo usan ya.",
+      "signsOut_one": "Al guardar se cierra la sesión de {{count, number}} persona que no lo ha configurado.",
+      "signsOut_many": "Al guardar se cierra la sesión de {{count, number}} de personas que no lo han configurado.",
+      "signsOut_other": "Al guardar se cierra la sesión de {{count, number}} personas que no lo han configurado.",
+      "noSecretKey": "El servidor no puede leer su secret.key, así que los códigos no se pueden configurar ni comprobar. El registro indica el motivo."
     },
     "apps": {
       "title": "Aplicaciones",
       "thirdParty": "Aplicaciones de otros editores",
-      "thirdPartyHint": "Las aplicaciones de Pley siempre pueden iniciar sesión. Actívalo para que la gente pueda permitir aplicaciones de otros editores; desactivarlo cierra su sesión."
+      "thirdPartyHint": "Las de Pley siempre pueden. Desactivarlo cierra la sesión de las demás."
     }
   },
   "metadata": {
@@ -386,6 +433,13 @@
     "wouldStop": "Pley dejaría de escuchar donde está esta página: dejaría de funcionar aquí.",
     "pageMoves": "Esta página se moverá al nuevo puerto."
   },
+  "publicAddresses": {
+    "title": "Direcciones públicas",
+    "description": "Donde se abre Pley. Las llaves de acceso y el inicio de sesión único solo funcionan en estas direcciones.",
+    "addHere": "Añadir {{address}}",
+    "remove": "Quitar {{address}}",
+    "address": "Dirección"
+  },
   "proxy": {
     "title": "Acceso a través de un proxy inverso",
     "description": "Algunos proxies transmiten la dirección sin su puerto (<code>$host</code> de nginx, Nginx Proxy Manager). Pley se presenta entonces sin el puerto, y las apps lo rechazan. Añade las direcciones con puerto por las que se llega así a Pley, o haz que el proxy transmita el puerto (<code>proxy_set_header Host $http_host;</code>).",
@@ -527,13 +581,16 @@
     "deleted": "Se eliminó a {{name}}",
     "twoStep": {
       "title": "Inicio de sesión en dos pasos",
-      "hint": "Inicia sesión con un código de una app de autenticación después de la contraseña.",
-      "hintRequired": "Inicia sesión con un código de una app de autenticación después de la contraseña. Desactivarlo cierra la sesión de {{name}} en todas partes, para que lo vuelva a configurar en el próximo inicio de sesión.",
-      "keep": "Mantenerlo",
       "turnOff": "Desactivar",
-      "turnOffTitle": "Para quien perdió su teléfono y sus códigos de recuperación",
       "signedOut": "Se cerró la sesión de {{name}}, que volverá a configurar el inicio de sesión en dos pasos en su próximo inicio de sesión",
-      "off": "El inicio de sesión en dos pasos está desactivado para {{name}}"
+      "off": "El inicio de sesión en dos pasos está desactivado para {{name}}",
+      "passkeysToo": "También quita sus llaves de acceso.",
+      "passkeysRemoved": "Se cerró la sesión de {{name}} y se quitaron sus llaves de acceso",
+      "lost": "Para quien perdió su teléfono y sus códigos de recuperación.",
+      "turnOffNamed": "Desactivar el inicio de sesión en dos pasos"
+    },
+    "signIn": {
+      "title": "Inicio de sesión"
     },
     "devices": {
       "title": "Dispositivos con sesión iniciada",
@@ -601,6 +658,12 @@
         "devices": "Dispositivos"
       },
       "tabNeedsLook": "Algo aquí necesita revisión"
+    },
+    "links": {
+      "hint": "Cierra la sesión de {{name}} en todas partes.",
+      "unlink": "Desvincular",
+      "removed": "{{name}} quedó desvinculado y con la sesión cerrada",
+      "unlinkNamed": "Desvincular {{name}}"
     }
   },
   "invites": {

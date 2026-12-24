@@ -24,6 +24,9 @@ describe("two-step sign-in helpers", () => {
     expect(mustSetUpTwoStep(testUser, required)).toBe(true);
     expect(mustSetUpTwoStep({ ...testUser, two_step: true }, required)).toBe(false);
     expect(mustSetUpTwoStep({ ...testUser, has_password: false }, required)).toBe(false);
+    // A link to the provider or the tailnet is one factor too; a passkey is two by itself.
+    expect(mustSetUpTwoStep({ ...testUser, has_password: false, links: [{ kind: "provider", name: "Home ID" }] }, required)).toBe(true);
+    expect(mustSetUpTwoStep({ ...testUser, passkeys: true }, required)).toBe(false);
     expect(mustSetUpTwoStep(testUser, { ...required, two_step_required: false })).toBe(false);
     expect(mustSetUpTwoStep(testUser, { name: "Den", version: "0.9.0", setup_required: false })).toBe(false);
     expect(mustSetUpTwoStep(testUser, undefined)).toBe(false);

@@ -24,7 +24,6 @@
     "toServer": "do serwera {{server}}",
     "toServerForApp": "aby aplikacja mogła korzystać z serwera {{server}}",
     "toServerForTv": "aby telewizor mógł korzystać z serwera {{server}}",
-    "wrongPassword": "Nieprawidłowa nazwa użytkownika lub hasło.",
     "codesSubtitle": "Logowanie dwuetapowe jest włączone.",
     "setupSubtitle": "Serwer {{server}} wymaga od wszystkich kodu z aplikacji uwierzytelniającej po wpisaniu hasła. To zajmie chwilę.",
     "codeTitle": "Logowanie dwuetapowe",
@@ -33,7 +32,11 @@
     "recoveryCode": "Kod odzyskiwania",
     "useApp": "Użyj aplikacji uwierzytelniającej",
     "useRecoveryCode": "Użyj kodu odzyskiwania",
-    "otherServer": "Użyj innego serwera"
+    "otherServer": "Użyj innego serwera",
+    "withPasskey": "Zaloguj się kluczem dostępu",
+    "withProvider": "Zaloguj się przez {{name}}",
+    "continueAs": "Kontynuuj jako {{name}}",
+    "or": "lub"
   },
   "setup": {
     "documentTitle": "Witamy",
@@ -129,7 +132,8 @@
     "yourName": "Twoje imię",
     "yourNameHint": "Opcjonalne: tak Pley będzie się do ciebie zwracać.",
     "passwordHint": "Minimalna liczba znaków: {{min}}.",
-    "haveAccount": "Masz już konto?"
+    "haveAccount": "Masz już konto?",
+    "withProvider": "Dołącz przez {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Ten serwer",
@@ -188,10 +192,95 @@
     "turnOffHint": "Aby je wyłączyć, potrzebne jest hasło i kod z aplikacji albo kod odzyskiwania.",
     "offToast": "Wyłączono logowanie dwuetapowe"
   },
+  "signIn": {
+    "title": "Logowanie",
+    "change": "Zmień",
+    "manage": "Zarządzaj",
+    "link": "Połącz",
+    "linkNamed": "Połącz {{name}}",
+    "unlink": "Odłącz",
+    "unlinkNamed": "Odłącz {{name}}",
+    "unlinkTitle": "Odłączyć {{name}}?",
+    "linked": "Połączono",
+    "justLinked": "Połączono",
+    "notLinked": "Nie połączono",
+    "unlinked": "Odłączono",
+    "lastUsed": "ostatnio użyto {{when}}",
+    "neverUsed": "nigdy nie użyto",
+    "openAtToLink": "Otwórz Pley pod adresem {{address}}, aby połączyć.",
+    "signsOutElsewhere": "Wylogujemy Cię na innych urządzeniach i w aplikacjach.",
+    "password": {
+      "set": "Ustawione",
+      "none": "Brak hasła. Administrator może je nadać.",
+      "title": "Zmień hasło"
+    },
+    "twoStep": {
+      "on_one": "Włączone · został {{count}} kod odzyskiwania",
+      "on_few": "Włączone · zostały {{count}} kody odzyskiwania",
+      "on_many": "Włączone · zostało {{count}} kodów odzyskiwania",
+      "on_other": "Włączone · zostało {{count}} kodu odzyskiwania",
+      "off": "Wyłączone",
+      "manage": "Zarządzaj logowaniem dwuetapowym"
+    },
+    "passkeys": {
+      "title": "Klucze dostępu",
+      "none": "Brak",
+      "count_one": "{{count}} klucz dostępu",
+      "count_few": "{{count}} klucze dostępu",
+      "count_many": "{{count}} kluczy dostępu",
+      "count_other": "{{count}} klucza dostępu",
+      "openAt": "Otwórz Pley pod adresem {{address}}, aby używać kluczy dostępu.",
+      "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu.",
+      "add": "Dodaj klucz dostępu",
+      "added": "Dodano klucz dostępu",
+      "removed": "Usunięto klucz dostępu",
+      "removeNamed": "Usuń {{name}}",
+      "removeTitle": "Usunąć {{name}}?",
+      "synced": "Synchronizowany"
+    },
+    "tailscale": {
+      "here": "To urządzenie: {{who}}",
+      "thisDevice": "to urządzenie",
+      "openAt": "Otwórz Pley pod jego adresem w tailnecie, aby połączyć."
+    },
+    "confirm": {
+      "title": "Potwierdź, że to Ty",
+      "confirm": "Potwierdź",
+      "codeHint": "Z aplikacji uwierzytelniającej albo kod odzyskiwania.",
+      "codeLeft": "Teraz wpisz swój kod.",
+      "withPasskey": "Użyj klucza dostępu",
+      "withProvider": "Potwierdź przez {{name}}",
+      "done": "Potwierdzono",
+      "openAt": "Otwórz Pley pod adresem {{address}}, aby potwierdzić.",
+      "noWay": "Poproś administratora o hasło."
+    },
+    "errors": {
+      "wrongPassword": "Nieprawidłowa nazwa użytkownika lub hasło.",
+      "wrongCode": "Błędny kod. Spróbuj ponownie.",
+      "passkey": "Ten klucz dostępu nie zadziałał. Spróbuj ponownie lub zaloguj się inaczej.",
+      "usePasskey": "Drugim etapem tego konta jest klucz dostępu. Zaloguj się nim.",
+      "notLinked": "Żadne konto nie jest połączone z tym logowaniem {{name}}. Zaloguj się inaczej, a potem połącz je w sekcji Konto.",
+      "tookTooLong": "To trwało zbyt długo. Spróbuj ponownie.",
+      "disabled": "To konto jest wyłączone.",
+      "tooMany": "Zbyt wiele prób. Odczekaj kilka minut.",
+      "notForAdministrators": "Administratorzy nie mogą logować się przez {{name}}. Użyj hasła.",
+      "canceled": "Logowanie anulowane.",
+      "unavailable": "{{name}} nie odpowiada. Spróbuj później.",
+      "linkedElsewhere": "To logowanie {{name}} jest połączone z innym kontem.",
+      "alreadyLinked": "To konto jest już połączone z {{name}}. Najpierw je odłącz.",
+      "taken": "Ta nazwa użytkownika jest zajęta.",
+      "invite": "To zaproszenie już nie działa.",
+      "signedOut": "Wylogowano Cię. Zaloguj się i spróbuj ponownie.",
+      "notHere": "To nie działa pod tym adresem.",
+      "alreadyOnDevice": "To urządzenie ma już klucz dostępu do tego konta.",
+      "failed": "Nie udało się. Spróbuj ponownie."
+    }
+  },
   "account": {
     "title": "Konto",
     "nav": {
-      "profile": "Profil i bezpieczeństwo",
+      "profile": "Profil",
+      "security": "Logowanie i bezpieczeństwo",
       "appearance": "Wygląd",
       "language": "Język",
       "history": "Historia oglądania"
@@ -303,13 +392,9 @@
     "password": {
       "noMatch": "Hasła się nie zgadzają.",
       "changed": "Zmieniono hasło",
-      "title": "Zmień hasło",
       "current": "Obecne hasło",
       "new": "Nowe hasło",
-      "confirm": "Potwierdź nowe hasło",
-      "update": "Zaktualizuj hasło",
-      "noPasswordTitle": "Hasło",
-      "noPassword": "To konto nie ma hasła: administrator może je nadać."
+      "confirm": "Potwierdź nowe hasło"
     },
     "history": {
       "title": "Historia oglądania",
@@ -619,6 +704,7 @@
     "turnOnAndSwitch": "Włącz i przełącz",
     "cantLoad": "Nie udało się wczytać profili",
     "locked": "Profil {{name}} widzi więcej niż twój: administrator może nadać mu PIN, aby można było się na niego przełączyć.",
+    "notFromTailscale": "To urządzenie zalogowało się przez Tailscale, z którego administratorzy nie mogą korzystać. Wyloguj się, a potem zaloguj jako {{name}}.",
     "continueAs": "Kontynuuj jako {{name}}"
   },
   "saveFilters": {

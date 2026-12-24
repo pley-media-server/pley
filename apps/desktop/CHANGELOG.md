@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Signing in with the server's single sign-on provider shows the provider's
+  page in the window, then comes back to the server.
+
 ## [0.1.18] - 2026-12-22
 
 ### Security

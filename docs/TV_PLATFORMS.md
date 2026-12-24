@@ -23,6 +23,10 @@ Samsung app is being built beside the web one
 
 It isn't in a store: it is installed on a TV in developer mode.
 
+Both Samsung apps sign in with a code approved on the server's `/link`
+page, where passkeys, the server's sign-in provider and Tailscale work as
+in the web app; the TV itself offers none of them.
+
 - [Install](#install)
 - [Using it](#using-it)
 - [Building and testing](#building-and-testing)

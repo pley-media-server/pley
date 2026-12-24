@@ -24,7 +24,6 @@
     "toServer": "en {{server}}",
     "toServerForApp": "para que una aplicación use {{server}}",
     "toServerForTv": "para que tu TV use {{server}}",
-    "wrongPassword": "Nombre de usuario o contraseña incorrectos.",
     "codesSubtitle": "El inicio de sesión en dos pasos está activado.",
     "setupSubtitle": "{{server}} pide a todos un código de una aplicación de autenticación después de la contraseña. Solo lleva un minuto.",
     "codeTitle": "Inicio de sesión en dos pasos",
@@ -33,7 +32,11 @@
     "recoveryCode": "Código de recuperación",
     "useApp": "Usar tu aplicación de autenticación",
     "useRecoveryCode": "Usar un código de recuperación",
-    "otherServer": "Usar otro servidor"
+    "otherServer": "Usar otro servidor",
+    "withPasskey": "Iniciar sesión con una llave de acceso",
+    "withProvider": "Iniciar sesión con {{name}}",
+    "continueAs": "Continuar como {{name}}",
+    "or": "o"
   },
   "setup": {
     "documentTitle": "Bienvenida",
@@ -129,7 +132,8 @@
     "yourName": "Tu nombre",
     "yourNameHint": "Opcional: cómo te saluda Pley.",
     "passwordHint": "Al menos {{min}} caracteres.",
-    "haveAccount": "¿Ya tienes una cuenta?"
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "withProvider": "Unirse con {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Este servidor",
@@ -186,10 +190,93 @@
     "turnOffHint": "Para desactivarlo hacen falta tu contraseña y un código de la aplicación, o un código de recuperación.",
     "offToast": "Inicio de sesión en dos pasos desactivado"
   },
+  "signIn": {
+    "title": "Inicio de sesión",
+    "change": "Cambiar",
+    "manage": "Gestionar",
+    "link": "Vincular",
+    "linkNamed": "Vincular {{name}}",
+    "unlink": "Desvincular",
+    "unlinkNamed": "Desvincular {{name}}",
+    "unlinkTitle": "¿Desvincular {{name}}?",
+    "linked": "Vinculada",
+    "justLinked": "Cuenta vinculada",
+    "notLinked": "Sin vincular",
+    "unlinked": "Cuenta desvinculada",
+    "lastUsed": "último uso {{when}}",
+    "neverUsed": "sin usar",
+    "openAtToLink": "Abre Pley en {{address}} para vincular.",
+    "signsOutElsewhere": "Se cerrará tu sesión en tus otros dispositivos y aplicaciones.",
+    "password": {
+      "set": "Establecida",
+      "none": "Sin contraseña. Un administrador puede ponerle una.",
+      "title": "Cambiar contraseña"
+    },
+    "twoStep": {
+      "on_one": "Activado · queda {{count}} código de recuperación",
+      "on_many": "Activado · quedan {{count}} de códigos de recuperación",
+      "on_other": "Activado · quedan {{count}} códigos de recuperación",
+      "off": "Desactivado",
+      "manage": "Gestionar el inicio de sesión en dos pasos"
+    },
+    "passkeys": {
+      "title": "Llaves de acceso",
+      "none": "Ninguna",
+      "count_one": "{{count}} llave de acceso",
+      "count_many": "{{count}} de llaves de acceso",
+      "count_other": "{{count}} llaves de acceso",
+      "openAt": "Abre Pley en {{address}} para usar llaves de acceso.",
+      "unsupported": "Este navegador no puede usar llaves de acceso.",
+      "add": "Añadir una llave de acceso",
+      "added": "Llave de acceso añadida",
+      "removed": "Llave de acceso quitada",
+      "removeNamed": "Quitar {{name}}",
+      "removeTitle": "¿Quitar {{name}}?",
+      "synced": "Sincronizada"
+    },
+    "tailscale": {
+      "here": "Este dispositivo: {{who}}",
+      "thisDevice": "este dispositivo",
+      "openAt": "Abre Pley en su dirección tailnet para vincular."
+    },
+    "confirm": {
+      "title": "Confirma que eres tú",
+      "confirm": "Confirmar",
+      "codeHint": "De tu aplicación de autenticación, o un código de recuperación.",
+      "codeLeft": "Ahora introduce tu código.",
+      "withPasskey": "Usar una llave de acceso",
+      "withProvider": "Confirmar con {{name}}",
+      "done": "Confirmado",
+      "openAt": "Abre Pley en {{address}} para confirmar.",
+      "noWay": "Pide una contraseña a un administrador."
+    },
+    "errors": {
+      "wrongPassword": "Nombre de usuario o contraseña incorrectos.",
+      "wrongCode": "Código incorrecto. Inténtalo de nuevo.",
+      "passkey": "Esa llave de acceso no funcionó. Inténtalo de nuevo o inicia sesión de otra forma.",
+      "usePasskey": "El segundo paso de esta cuenta es una llave de acceso. Inicia sesión con ella.",
+      "notLinked": "Ninguna cuenta está vinculada a ese inicio de sesión de {{name}}. Inicia sesión de otra forma y vincúlalo en Cuenta.",
+      "tookTooLong": "Tardó demasiado. Inténtalo de nuevo.",
+      "disabled": "Esta cuenta está desactivada.",
+      "tooMany": "Demasiados intentos. Espera unos minutos.",
+      "notForAdministrators": "Los administradores no pueden iniciar sesión con {{name}}. Usa tu contraseña.",
+      "canceled": "Inicio de sesión cancelado.",
+      "unavailable": "No se puede contactar con {{name}}. Inténtalo más tarde.",
+      "linkedElsewhere": "Ese inicio de sesión de {{name}} está vinculado a otra cuenta.",
+      "alreadyLinked": "Esta cuenta ya está vinculada a {{name}}. Desvincúlala primero.",
+      "taken": "Ese nombre de usuario está en uso.",
+      "invite": "Esta invitación ya no funciona.",
+      "signedOut": "Se cerró tu sesión. Inicia sesión e inténtalo de nuevo.",
+      "notHere": "Eso no funciona en esta dirección.",
+      "alreadyOnDevice": "Este dispositivo ya tiene una llave de acceso para esta cuenta.",
+      "failed": "No funcionó. Inténtalo de nuevo."
+    }
+  },
   "account": {
     "title": "Cuenta",
     "nav": {
-      "profile": "Perfil y seguridad",
+      "profile": "Perfil",
+      "security": "Inicio de sesión y seguridad",
       "appearance": "Apariencia",
       "language": "Idioma",
       "history": "Historial"
@@ -301,13 +388,9 @@
     "password": {
       "noMatch": "Las contraseñas no coinciden.",
       "changed": "Contraseña cambiada",
-      "title": "Cambiar contraseña",
       "current": "Contraseña actual",
       "new": "Nueva contraseña",
-      "confirm": "Confirmar nueva contraseña",
-      "update": "Actualizar contraseña",
-      "noPasswordTitle": "Contraseña",
-      "noPassword": "Esta cuenta no tiene contraseña: un administrador puede ponerle una."
+      "confirm": "Confirmar nueva contraseña"
     },
     "history": {
       "title": "Historial de reproducción",
@@ -606,6 +689,7 @@
     "turnOnAndSwitch": "Activar y cambiar de perfil",
     "cantLoad": "No se pudieron cargar los perfiles",
     "locked": "{{name}} puede ver más que tu perfil: un administrador puede ponerle un PIN para que puedas cambiar a él.",
+    "notFromTailscale": "Este dispositivo inició sesión con Tailscale, que los administradores no pueden usar. Cierra sesión y luego inicia sesión como {{name}}.",
     "continueAs": "Continuar como {{name}}"
   },
   "saveFilters": {

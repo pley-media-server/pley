@@ -60,11 +60,15 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--no-tray` | | Never show the tray icon |
 | `--no-discovery` | | Don't answer apps looking for servers on the local network, nor announce Pley there by Bonjour |
 | `--no-bonjour` | | Keep Bonjour off, whatever Settings → Network says: Apple's apps need the server's address typed in |
+| `--tailscale-socket` | `/var/run/tailscale/tailscaled.sock` on Linux, `/var/run/tailscaled.socket` on macOS | `tailscaled`'s socket, for signing in with Tailscale ([API.md](API.md#tailscale)) |
 
 Everything else is set in the web app:
 
-- **Settings → Server**: the server name, language and country, scanning,
-  sign-in and apps.
+- **Settings → Server**: the server name, language and country, and
+  scanning.
+- **Settings → Sign-in**: the ways people sign in (passkeys, a sign-in
+  provider, Tailscale), requiring two-step sign-in, and apps by other
+  publishers ([API.md](API.md#ways-to-sign-in)).
 - **Settings → Metadata**: where titles' details and subtitles come from,
   with their keys, in sections for movies and TV shows, music, audiobooks,
   intros and credits (TheIntroDB), and subtitles.
@@ -78,7 +82,8 @@ Everything else is set in the web app:
   Bonjour is off until turned on there, and has the networks it announces
   Pley on (`bonjour_adapters`, every network Pley listens on unless some
   are chosen, 100.64.0.0/10's only when chosen) and its host name (`bonjour_host_name`, `pley-` and the
-  server id's start unless one is chosen).
+  server id's start unless one is chosen). The public addresses people
+  reach Pley at from outside are listed there too.
 - **Settings → Live TV**: IPTV sources, which channels show, and who may
   watch.
 - **Settings → Requests**: Discover and requests, their limits, and Radarr and

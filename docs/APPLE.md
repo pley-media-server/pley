@@ -177,6 +177,9 @@ behind it.
   code". Apple TV shows a code straight away: a QR code of the server's
   `/link` page with the code in it, the code, the page's address and how
   long the code lasts. A code that runs out or is refused offers a new one.
+  Passkeys, the server's sign-in provider and Tailscale work on the
+  server's page, in the browser or on the device that approves a code, as
+  they do in the web app; the app itself offers none of them.
 - **Who's watching?**: after signing in, when the household has more than
   one profile, and from Me's Switch profile (where Cancel, or Menu on
   Apple TV, keeps the profile in use). Each profile shows its picture, or

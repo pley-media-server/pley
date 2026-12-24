@@ -24,7 +24,6 @@
     "toServer": "to {{server}}",
     "toServerForApp": "to let an app use {{server}}",
     "toServerForTv": "to let your TV use {{server}}",
-    "wrongPassword": "Wrong username or password.",
     "codesSubtitle": "Two-step sign-in is on.",
     "setupSubtitle": "{{server}} asks everyone for a code from an authenticator app after their password. It takes a minute.",
     "codeTitle": "Two-step sign-in",
@@ -33,7 +32,11 @@
     "recoveryCode": "Recovery code",
     "useApp": "Use your authenticator app",
     "useRecoveryCode": "Use a recovery code",
-    "otherServer": "Use another server"
+    "otherServer": "Use another server",
+    "withPasskey": "Sign in with a passkey",
+    "withProvider": "Sign in with {{name}}",
+    "continueAs": "Continue as {{name}}",
+    "or": "or"
   },
   "setup": {
     "documentTitle": "Welcome",
@@ -129,7 +132,8 @@
     "yourName": "Your name",
     "yourNameHint": "Optional: how Pley greets you.",
     "passwordHint": "At least {{min}} characters.",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "withProvider": "Join with {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "This server",
@@ -184,10 +188,91 @@
     "turnOffHint": "Turning it off takes your password and a code from the app, or a recovery code.",
     "offToast": "Two-step sign-in is off"
   },
+  "signIn": {
+    "title": "Sign-in",
+    "change": "Change",
+    "manage": "Manage",
+    "link": "Link",
+    "linkNamed": "Link {{name}}",
+    "unlink": "Unlink",
+    "unlinkNamed": "Unlink {{name}}",
+    "unlinkTitle": "Unlink {{name}}?",
+    "linked": "Linked",
+    "justLinked": "Linked",
+    "notLinked": "Not linked",
+    "unlinked": "Unlinked",
+    "lastUsed": "last used {{when}}",
+    "neverUsed": "never used",
+    "openAtToLink": "Open Pley at {{address}} to link.",
+    "signsOutElsewhere": "You'll be signed out on your other devices and apps.",
+    "password": {
+      "set": "Set",
+      "none": "No password. An administrator can set one.",
+      "title": "Change password"
+    },
+    "twoStep": {
+      "on_one": "On · {{count}} recovery code left",
+      "on_other": "On · {{count}} recovery codes left",
+      "off": "Off",
+      "manage": "Manage two-step sign-in"
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "none": "None",
+      "count_one": "{{count}} passkey",
+      "count_other": "{{count}} passkeys",
+      "openAt": "Open Pley at {{address}} to use passkeys.",
+      "unsupported": "This browser can't use passkeys.",
+      "add": "Add a passkey",
+      "added": "Passkey added",
+      "removed": "Passkey removed",
+      "removeNamed": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "synced": "Synced"
+    },
+    "tailscale": {
+      "here": "This device: {{who}}",
+      "thisDevice": "this device",
+      "openAt": "Open Pley at its tailnet address to link."
+    },
+    "confirm": {
+      "title": "Confirm it's you",
+      "confirm": "Confirm",
+      "codeHint": "From your authenticator app, or a recovery code.",
+      "codeLeft": "Now enter your code.",
+      "withPasskey": "Use a passkey",
+      "withProvider": "Confirm with {{name}}",
+      "done": "Confirmed",
+      "openAt": "Open Pley at {{address}} to confirm.",
+      "noWay": "Ask an administrator for a password."
+    },
+    "errors": {
+      "wrongPassword": "Wrong username or password.",
+      "wrongCode": "Wrong code. Try again.",
+      "passkey": "That passkey didn't work. Try again, or sign in another way.",
+      "usePasskey": "This account's second step is a passkey. Sign in with it.",
+      "notLinked": "No account is linked to that {{name}} sign-in. Sign in another way, then link it in Account.",
+      "tookTooLong": "That took too long. Try again.",
+      "disabled": "This account is disabled.",
+      "tooMany": "Too many tries. Wait a few minutes.",
+      "notForAdministrators": "Administrators can't sign in with {{name}}. Use your password.",
+      "canceled": "Sign-in canceled.",
+      "unavailable": "Can't reach {{name}}. Try again later.",
+      "linkedElsewhere": "That {{name}} sign-in is linked to another account.",
+      "alreadyLinked": "This account is already linked to {{name}}. Unlink it first.",
+      "taken": "That username is taken.",
+      "invite": "This invitation no longer works.",
+      "signedOut": "You were signed out. Sign in and try again.",
+      "notHere": "That doesn't work at this address.",
+      "alreadyOnDevice": "This device already has a passkey for this account.",
+      "failed": "That didn't work. Try again."
+    }
+  },
   "account": {
     "title": "Account",
     "nav": {
-      "profile": "Profile and Security",
+      "profile": "Profile",
+      "security": "Sign-in and security",
       "appearance": "Appearance",
       "language": "Language",
       "history": "Watch history"
@@ -299,13 +384,9 @@
     "password": {
       "noMatch": "Passwords don't match.",
       "changed": "Password changed",
-      "title": "Change password",
       "current": "Current password",
       "new": "New password",
-      "confirm": "Confirm new password",
-      "update": "Update password",
-      "noPasswordTitle": "Password",
-      "noPassword": "This account has no password: an administrator can give it one."
+      "confirm": "Confirm new password"
     },
     "history": {
       "title": "Watch history",
@@ -593,6 +674,7 @@
     "turnOnAndSwitch": "Turn on and switch",
     "cantLoad": "Couldn't load the profiles",
     "locked": "{{name}} can see more than your profile: an administrator can give it a PIN to switch to it.",
+    "notFromTailscale": "This device signed in with Tailscale, which administrators can't use. Sign out, then sign in as {{name}}.",
     "continueAs": "Continue as {{name}}"
   },
   "saveFilters": {

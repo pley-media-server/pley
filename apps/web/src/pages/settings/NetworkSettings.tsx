@@ -12,6 +12,7 @@ import { useDocumentTitle, useOnChange } from "@/lib/hooks";
 import { AirPlayPairings } from "./AirPlayPairings";
 import { CastDevices } from "./CastDevices";
 import { ProxyAddresses } from "./ProxyAddresses";
+import { PublicAddresses } from "./PublicAddresses";
 
 type Mode = "local" | "networks" | "all";
 
@@ -610,6 +611,8 @@ export function NetworkSettings() {
       <CastDevices />
 
       <AirPlayPairings />
+
+      <PublicAddresses />
 
       <ProxyAddresses />
 

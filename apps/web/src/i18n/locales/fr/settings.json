@@ -7,6 +7,7 @@
       "livetv": "TV en direct",
       "users": "Utilisateurs",
       "invitations": "Invitations",
+      "signIn": "Connexion",
       "requests": "Demandes",
       "server": "Serveur",
       "metadata": "Métadonnées",
@@ -84,22 +85,68 @@
       "waitForOthersHint": "Le travail sur les bibliothèques attend tant que d’autres programmes occupent les processeurs davantage que ceci.",
       "never": "Jamais",
       "over": "Quand ils dépassent {{percent}} %"
+    }
+  },
+  "signIn": {
+    "title": "Connexion",
+    "ways": "Moyens de connexion",
+    "needsAddress": "Nécessite une adresse publique.",
+    "addHere": "Ajouter {{address}}",
+    "addInNetwork": "Ajoutez-en une dans Réseau",
+    "worksAt": "Fonctionne à {{addresses}}.",
+    "notHere": "Vous êtes à {{here}}. Les clés d’accès et l’authentification unique ne sont pas proposées ici.",
+    "linked_one": "{{count, number}} compte lié.",
+    "linked_many": "{{count, number}} de comptes liés.",
+    "linked_other": "{{count, number}} comptes liés.",
+    "password": {
+      "label": "Mot de passe",
+      "hint": "Toujours activé."
     },
-    "signIn": {
-      "title": "Connexion",
-      "requireTwoStep": "Exiger la connexion en deux étapes",
-      "requireTwoStepHint": "Toute personne ayant un mot de passe se connecte avec un code d’une application d’authentification. Celles qui ne l’ont pas configurée le font à leur prochaine connexion, dans le navigateur (pour une TV, sur le téléphone avec lequel elles se connectent).",
-      "ownFirst": "Activez d’abord la connexion en deux étapes pour votre propre compte, dans <a>Compte</a>.",
-      "everyoneHasIt": "Toutes les personnes ayant un mot de passe l’utilisent déjà.",
-      "signsOut_one": "Enregistrer déconnecte {{count, number}} personne qui ne l’a pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elle la configure.",
-      "signsOut_many": "Enregistrer déconnecte {{count, number}} de personnes qui ne l’ont pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elles la configurent.",
-      "signsOut_other": "Enregistrer déconnecte {{count, number}} personnes qui ne l’ont pas configurée, sur tous les appareils et applications, jusqu’à ce qu’elles la configurent.",
-      "noSecretKey": "Le serveur ne peut pas utiliser son fichier secret.key : les applications d’authentification ne peuvent être ni configurées ni vérifiées. En attendant, les personnes qui n’ont pas configuré la connexion en deux étapes ne peuvent pas se connecter, et celles qui l’ont configurée se connectent avec un code de secours. Son journal en donne la raison."
+    "passkeys": {
+      "label": "Clés d’accès",
+      "hint": "Empreinte, visage ou code de l’appareil."
+    },
+    "provider": {
+      "label": "Authentification unique",
+      "hint": "Un fournisseur OpenID Connect.",
+      "setUp": "Configurer",
+      "setUpNamed": "Configurer l’authentification unique",
+      "editNamed": "Modifier {{name}}",
+      "name": "Nom",
+      "nameHint": "Affiché sur le bouton de connexion.",
+      "issuer": "Émetteur",
+      "clientId": "ID client",
+      "clientSecret": "Secret client",
+      "clientSecretHint": "Vide pour un client public.",
+      "clientSecretKept": "Vide, le secret enregistré est gardé.",
+      "redirectUris": "URI de redirection",
+      "redirectUrisHint": "Enregistrez-les chez le fournisseur.",
+      "notCopied": "Impossible de copier l’adresse",
+      "removed": "Authentification unique retirée",
+      "removeTitle": "Retirer {{name}} ?",
+      "removeHint": "Les comptes liés sont déliés et déconnectés."
+    },
+    "tailscale": {
+      "hint": "Depuis les appareils de chacun sur le tailnet. Pas pour les administrateurs.",
+      "at": "À {{address}}.",
+      "unreachable": "Impossible de joindre tailscaled à {{socket}}.",
+      "noSocket": "Tailscale n’est pas disponible sur ce système."
+    },
+    "twoStep": {
+      "title": "Connexion en deux étapes",
+      "require": "Exiger la connexion en deux étapes",
+      "hint": "Chacun la configure à sa prochaine connexion.",
+      "ownFirst": "Activez-la d’abord pour votre propre compte, dans <account>Compte</account>.",
+      "everyoneHasIt": "Tout le monde l’utilise déjà.",
+      "signsOut_one": "Enregistrer déconnecte {{count, number}} personne qui ne l’a pas configurée.",
+      "signsOut_many": "Enregistrer déconnecte {{count, number}} de personnes qui ne l’ont pas configurée.",
+      "signsOut_other": "Enregistrer déconnecte {{count, number}} personnes qui ne l’ont pas configurée.",
+      "noSecretKey": "Le serveur ne peut pas lire son fichier secret.key : les codes ne peuvent être ni configurés ni vérifiés. Le journal en donne la raison."
     },
     "apps": {
       "title": "Applications",
       "thirdParty": "Applications d’autres éditeurs",
-      "thirdPartyHint": "Les applications de Pley peuvent toujours se connecter. Activez cette option pour permettre d’autoriser les applications d’autres éditeurs ; la désactiver les déconnecte."
+      "thirdPartyHint": "Celles de Pley le peuvent toujours. Désactiver cette option déconnecte les autres."
     }
   },
   "metadata": {
@@ -386,6 +433,13 @@
     "wouldStop": "Pley cesserait d’écouter là où se trouve cette page : elle ne fonctionnerait plus ici.",
     "pageMoves": "Cette page passe au nouveau port."
   },
+  "publicAddresses": {
+    "title": "Adresses publiques",
+    "description": "Là où l’on ouvre Pley. Les clés d’accès et l’authentification unique ne fonctionnent qu’à ces adresses.",
+    "addHere": "Ajouter {{address}}",
+    "remove": "Retirer {{address}}",
+    "address": "Adresse"
+  },
   "proxy": {
     "title": "Accès par un proxy inverse",
     "description": "Certains proxys transmettent l’adresse sans son port (<code>$host</code> de nginx, Nginx Proxy Manager). Pley se nomme alors sans le port, et les applications le refusent. Ajoutez les adresses avec port par lesquelles Pley est atteint ainsi, ou faites transmettre le port par le proxy (<code>proxy_set_header Host $http_host;</code>).",
@@ -527,13 +581,16 @@
     "deleted": "Compte de {{name}} supprimé",
     "twoStep": {
       "title": "Connexion en deux étapes",
-      "hint": "Se connecte avec un code d’une application d’authentification après le mot de passe.",
-      "hintRequired": "Se connecte avec un code d’une application d’authentification après le mot de passe. La désactiver déconnecte {{name}} partout, pour la configurer à nouveau à la prochaine connexion.",
-      "keep": "La garder",
       "turnOff": "Désactiver",
-      "turnOffTitle": "Pour quelqu’un qui a perdu son téléphone et ses codes de secours",
       "signedOut": "Sessions de {{name}} fermées : la connexion en deux étapes sera à configurer à nouveau à la prochaine connexion",
-      "off": "La connexion en deux étapes est désactivée pour {{name}}"
+      "off": "La connexion en deux étapes est désactivée pour {{name}}",
+      "passkeysToo": "Retire aussi ses clés d’accès.",
+      "passkeysRemoved": "{{name}} est déconnecté, et ses clés d’accès sont retirées",
+      "lost": "Si la personne a perdu son téléphone et ses codes de secours.",
+      "turnOffNamed": "Désactiver la connexion en deux étapes"
+    },
+    "signIn": {
+      "title": "Connexion"
     },
     "devices": {
       "title": "Appareils connectés",
@@ -601,6 +658,12 @@
         "devices": "Appareils"
       },
       "tabNeedsLook": "Un point à revoir ici"
+    },
+    "links": {
+      "hint": "Déconnecte {{name}} partout.",
+      "unlink": "Délier",
+      "removed": "{{name}} est délié et déconnecté",
+      "unlinkNamed": "Délier {{name}}"
     }
   },
   "invites": {

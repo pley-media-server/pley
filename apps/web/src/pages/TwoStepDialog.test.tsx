@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { TwoStepStatus } from "@/api/types";
 import { apiError, mockApi, renderWithProviders, testUser } from "@/test/render";
-import { TwoStepCard } from "./TwoStepCard";
+import { TwoStepDialog } from "./TwoStepDialog";
 
 const CODES = Array.from({ length: 10 }, (_, i) => `${i}aaa-bbbb-cccc-dddd`);
 
@@ -13,7 +13,9 @@ function serve(initial: TwoStepStatus = { enabled: false, since: null, recovery_
     "GET /api/server": () => ({ name: "Living Room", version: "1.0.0", setup_required: false, two_step_required: required }),
     "GET /api/me/two-step": () => status,
     "POST /api/me/two-step/setup": (req) => {
-      const { password, code } = req.body as { password: string; code?: string };
+      const { password, code } = req.body as { password?: string; code?: string };
+      // An account without a password confirms who it is another way first.
+      if (password === undefined) return apiError(403, "confirm", "confirm it's you first");
       if (password !== "hunter22") return apiError(403, "forbidden", "the password is wrong");
       // On already: moving it to another app takes a code of the current one.
       if (status.enabled && code !== "654321") return apiError(401, "two_step", "that code didn't work");
@@ -32,16 +34,24 @@ function serve(initial: TwoStepStatus = { enabled: false, since: null, recovery_
       return undefined;
     },
     "POST /api/me/two-step/recovery-codes": () => ({ recovery_codes: CODES }),
+    "GET /api/me/sign-in": () => ({
+      methods: [
+        { kind: "password", set: false },
+        { kind: "provider", name: "Home ID", link: { shown_as: null, created_at: 1_700_000_000, last_used_at: null } },
+      ],
+      public_addresses: [window.location.origin],
+      confirm_with: ["provider"],
+    }),
   });
 }
 
-describe("TwoStepCard", () => {
+describe("TwoStepDialog", () => {
   it("sets up with the password, the QR code and a first code, then shows the recovery codes once", async () => {
     const user = userEvent.setup();
     const requests = serve();
-    renderWithProviders(<TwoStepCard />);
+    renderWithProviders(<TwoStepDialog open start="setup" onClose={() => {}} />);
 
-    await user.click(await screen.findByRole("button", { name: "Set up" }));
+    expect(await screen.findByRole("dialog", { name: "Two-step sign-in" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Your password"), "wrong");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("The password is wrong")).toBeInTheDocument();
@@ -70,8 +80,9 @@ describe("TwoStepCard", () => {
 
   it("turns off with the password and a code", async () => {
     const user = userEvent.setup();
-    serve({ enabled: true, since: 1_700_000_000, recovery_codes_left: 10 });
-    renderWithProviders(<TwoStepCard />, { user: { ...testUser, two_step: true } });
+    const onClose = vi.fn();
+    const requests = serve({ enabled: true, since: 1_700_000_000, recovery_codes_left: 10 });
+    renderWithProviders(<TwoStepDialog open onClose={onClose} />, { user: { ...testUser, two_step: true } });
 
     await user.click(await screen.findByRole("button", { name: "Turn off" }));
     const turnOff = screen.getByRole("button", { name: "Turn off" });
@@ -83,13 +94,15 @@ describe("TwoStepCard", () => {
     await user.clear(screen.getByLabelText("Code"));
     await user.type(screen.getByLabelText("Code"), "654321");
     await user.click(turnOff);
-    expect(await screen.findByRole("button", { name: "Set up" })).toBeInTheDocument();
+    // Off, there is nothing left to manage: the dialog closes.
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(requests.filter((r) => r.method === "DELETE").at(-1)?.body).toEqual({ password: "hunter22", code: "654321" });
   });
 
   it("makes new recovery codes with the password", async () => {
     const user = userEvent.setup();
     serve({ enabled: true, since: 1_700_000_000, recovery_codes_left: 2 });
-    renderWithProviders(<TwoStepCard />, { user: { ...testUser, two_step: true } });
+    renderWithProviders(<TwoStepDialog open onClose={() => {}} />, { user: { ...testUser, two_step: true } });
 
     expect(await screen.findByText("Only 2 recovery codes left: make new ones before they run out.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "New recovery codes" }));
@@ -102,7 +115,7 @@ describe("TwoStepCard", () => {
   it("moves to another app with the password and a code from the current one", async () => {
     const user = userEvent.setup();
     const requests = serve({ enabled: true, since: 1_700_000_000, recovery_codes_left: 4 });
-    renderWithProviders(<TwoStepCard />, { user: { ...testUser, two_step: true } });
+    renderWithProviders(<TwoStepDialog open onClose={() => {}} />, { user: { ...testUser, two_step: true } });
 
     await user.click(await screen.findByRole("button", { name: "Use another app" }));
     expect(screen.getByText(/the current one keeps working/)).toBeInTheDocument();
@@ -125,7 +138,7 @@ describe("TwoStepCard", () => {
 
   it("stays on while the server requires it", async () => {
     serve({ enabled: true, since: 1_700_000_000, recovery_codes_left: 10 }, { required: true });
-    renderWithProviders(<TwoStepCard />, { user: { ...testUser, two_step: true } });
+    renderWithProviders(<TwoStepDialog open onClose={() => {}} />, { user: { ...testUser, two_step: true } });
 
     expect(await screen.findByText(/This server requires it, so it stays on\./)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn off" })).not.toBeInTheDocument();
@@ -133,10 +146,25 @@ describe("TwoStepCard", () => {
     expect(screen.getByRole("button", { name: "New recovery codes" })).toBeInTheDocument();
   });
 
-  it("isn't there for accounts without a password", async () => {
+  it("asks an account without a password to confirm it's the one using it another way", async () => {
+    const user = userEvent.setup();
     const requests = serve();
-    renderWithProviders(<TwoStepCard />, { user: { ...testUser, has_password: false } });
-    await waitFor(() => expect(requests).toHaveLength(0));
-    expect(screen.queryByText("Two-step sign-in")).not.toBeInTheDocument();
+    renderWithProviders(<TwoStepDialog open start="setup" onClose={() => {}} />, { user: { ...testUser, has_password: false } });
+
+    // No password to ask for.
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    expect(screen.queryByLabelText("Your password")).not.toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Confirm it's you" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Confirm with Home ID" })).toBeInTheDocument();
+    expect(requests.find((r) => r.path === "/api/me/two-step/setup")?.body).toEqual({});
+  });
+
+  it("leaves setting it up by closing, with nothing to go back to", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    serve();
+    renderWithProviders(<TwoStepDialog open start="setup" onClose={onClose} />);
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
   });
 });

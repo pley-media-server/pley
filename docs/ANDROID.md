@@ -40,7 +40,8 @@ without a browser, show a code and a QR code to approve at the server's
 `/link` page, on a phone or computer. When the server requires two-step
 sign-in, the sign-in screen says so, and whoever hasn't set it up yet does
 it on that page as they sign in (for a code, on the device that approves
-it).
+it). Passkeys, the server's sign-in provider and Tailscale work on that
+page as they do in the web app; the app itself offers none of them.
 
 Before its token goes to the server's address, the app has the server
 prove it is the one signed in to, at that address

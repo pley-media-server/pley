@@ -129,15 +129,22 @@ export function useMe(enabled = true) {
   });
 }
 
+/**
+ * A sign-in with a password and, for accounts with two-step sign-in, its
+ * code: with `setup_id`, the first code of the secret the server showed
+ * (see TwoStepSetup). The sign-in page's other ways are in `lib/signIn`.
+ */
+export interface LoginBody {
+  username: string;
+  password: string;
+  code?: string;
+  setup_id?: string;
+}
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    /**
-     * `code`: the second step, for accounts with two-step sign-in; with
-     * `setup_id`, the first code of the secret it shows (see TwoStepSetup).
-     */
-    mutationFn: (body: { username: string; password: string; code?: string; setup_id?: string }) =>
-      api.post<LoginResponse>("/api/auth/login", body, { noAuthRedirect: true }),
+    mutationFn: (body: LoginBody) => api.post<LoginResponse>("/api/auth/login", body, { noAuthRedirect: true }),
     onSuccess: (res) => {
       qc.setQueryData(keys.me, res.user);
     },
@@ -178,7 +185,7 @@ export function useTwoStep(enabled = true) {
  */
 export function useStartTwoStep() {
   return useMutation({
-    mutationFn: (body: { password: string; code?: string }) =>
+    mutationFn: (body: { password?: string; code?: string }) =>
       api.post<TwoStepSetup>("/api/me/two-step/setup", body, { noAuthRedirect: true }),
   });
 }
@@ -198,22 +205,25 @@ export function useEnableTwoStep() {
   });
 }
 
-/** Turns it off: takes the password and a code (or a recovery code). */
+/**
+ * Turns it off: takes the password and a code (or a recovery code). An
+ * account without a password confirms who it is first instead.
+ */
 export function useDisableTwoStep() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { password: string; code: string }) =>
+    mutationFn: (body: { password?: string; code: string }) =>
       request<void>("/api/me/two-step", { method: "DELETE", body, noAuthRedirect: true }),
     onSuccess: () => twoStepChanged(qc, false),
   });
 }
 
-/** New recovery codes; the old ones stop working. */
+/** New recovery codes, with the password, or a code for an account without one; the old ones stop working. */
 export function useNewRecoveryCodes() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (password: string) =>
-      api.post<RecoveryCodes>("/api/me/two-step/recovery-codes", { password }, { noAuthRedirect: true }),
+    mutationFn: (body: { password?: string; code?: string }) =>
+      api.post<RecoveryCodes>("/api/me/two-step/recovery-codes", body, { noAuthRedirect: true }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.twoStep }),
   });
 }
@@ -319,7 +329,7 @@ export function useSetPin() {
   const qc = useQueryClient();
   return useMutation({
     // A wrong password must not look like an expired session.
-    mutationFn: (body: { pin: string | null; password: string }) =>
+    mutationFn: (body: { pin: string | null; password?: string }) =>
       api.put<void>("/api/me/pin", body, { noAuthRedirect: true }),
     onSuccess: (_data, body) => {
       qc.setQueryData<User | undefined>(keys.me, (u) => (u ? { ...u, has_pin: !!body.pin } : u));

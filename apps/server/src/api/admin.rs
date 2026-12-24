@@ -41,10 +41,11 @@ pub async fn put_settings(
         }
         if !state.two_step.is_on(admin.id).await? {
             return Err(AppError::bad_request(
-                "turn on two-step sign-in for your own account first (Account → Two-step sign-in)",
+                "turn on two-step sign-in for your own account first (Account → Sign-in and security)",
             ));
         }
     }
+    sign_in_can_change(&state, &before, &patch).await?;
     // A choice that can't work here is refused; one saved before (another
     // GPU, another FFmpeg) stays, and the transcoder does without it.
     let info = state.transcoder.info();
@@ -84,6 +85,26 @@ pub async fn put_settings(
     }
     if before.require_two_step != after.require_two_step {
         require_two_step(&state, after.require_two_step).await?;
+    } else if before.passkey_sign_in != after.passkey_sign_in {
+        // A passkey counts only while passkeys are on: turned off on a
+        // server that requires two-step sign-in, whoever relied on one is
+        // signed out as when the requirement was new, and sets up an
+        // authenticator app at their next sign-in.
+        state.auth.read_again();
+        if after.require_two_step && !after.passkey_sign_in {
+            let signed_out = sign_out_without_two_step(&state).await?;
+            tracing::info!(
+                "passkeys were turned off: {signed_out} account(s) left without two-step sign-in were signed out"
+            );
+        }
+    }
+    if before.provider_sign_in && !after.provider_sign_in {
+        // Sign-ins waiting at the provider end with it.
+        state.providers.forget();
+    } else if after.provider_sign_in && !before.provider_sign_in && state.providers.sign_in_page_origin().is_none() {
+        // Saving the provider kept its discovery; a restart since lost it.
+        let state = state.clone();
+        tokio::spawn(async move { state.providers.warm(true).await });
     }
     // A new key or source: fetch metadata for everything that has none yet
     // (shows are fetched again from a new TV source).
@@ -118,6 +139,57 @@ pub async fn put_settings(
     Ok(Json(after.for_admin()))
 }
 
+/// Refuses a change to how people sign in that can't work, or would lock
+/// someone out: the provider turned on with none set up or no public
+/// address for it to answer at, and a way turned off while an account
+/// signs in with nothing else.
+async fn sign_in_can_change(
+    state: &AppState,
+    before: &crate::settings::Settings,
+    patch: &SettingsPatch,
+) -> ApiResult<()> {
+    let provider_on = patch.provider_sign_in.unwrap_or(before.provider_sign_in);
+    if provider_on && (patch.provider_sign_in.is_some() || patch.public_addresses.is_some()) {
+        if state.providers.name().await.is_none() {
+            return Err(AppError::bad_request("set up the sign-in provider before you turn it on"));
+        }
+        let addresses = patch.public_addresses.as_ref().unwrap_or(&before.public_addresses);
+        if addresses.iter().all(|address| address.trim().is_empty()) {
+            return Err(AppError::bad_request(
+                "the sign-in provider needs a public address to answer at (Settings → Network)",
+            ));
+        }
+    }
+    let mut after = before.clone();
+    after.passkey_sign_in = patch.passkey_sign_in.unwrap_or(before.passkey_sign_in);
+    after.provider_sign_in = provider_on;
+    after.tailscale_sign_in = patch.tailscale_sign_in.unwrap_or(before.tailscale_sign_in);
+    let turned_off = (before.passkey_sign_in && !after.passkey_sign_in)
+        || (before.provider_sign_in && !after.provider_sign_in)
+        || (before.tailscale_sign_in && !after.tailscale_sign_in);
+    if turned_off {
+        let mut conn = state.db.read.acquire().await?;
+        let without_password: Vec<i64> =
+            sqlx::query_scalar("SELECT id FROM users WHERE password_hash LIKE '!%' AND NOT managed AND NOT disabled")
+                .fetch_all(&mut *conn)
+                .await?;
+        let mut locked_out = 0;
+        for id in without_password {
+            if crate::sign_in::ways_in(&mut conn, id, before).await?.count() > 0
+                && crate::sign_in::ways_in(&mut conn, id, &after).await?.count() == 0
+            {
+                locked_out += 1;
+            }
+        }
+        if locked_out > 0 {
+            return Err(AppError::conflict(format!(
+                "{locked_out} account(s) would have no way to sign in: give them a password first (Settings → Users)"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Requires two-step sign-in of every account with a password, or stops
 /// requiring it. Turned on, whoever signs in with a password alone is
 /// signed out everywhere, browsers and apps, and sets it up at their next
@@ -129,16 +201,23 @@ async fn require_two_step(state: &AppState, on: bool) -> ApiResult<()> {
         tracing::info!("two-step sign-in is no longer required");
         return Ok(());
     }
+    let signed_out = sign_out_without_two_step(state).await?;
+    tracing::info!(
+        "two-step sign-in is required: {signed_out} account(s) without it were signed out, and set it up at their \
+         next sign-in"
+    );
+    Ok(())
+}
+
+/// Signs out, everywhere, the accounts a server that requires two-step
+/// sign-in doesn't let in: how many.
+async fn sign_out_without_two_step(state: &AppState) -> ApiResult<usize> {
     let without = state.two_step.accounts_without().await?;
     for &id in &without {
         state.oauth.forget_user(id);
         state.auth.sign_out_everywhere(id, None).await?;
     }
-    tracing::info!(
-        "two-step sign-in is required: {} account(s) without it were signed out, and set it up at their next sign-in",
-        without.len()
-    );
-    Ok(())
+    Ok(without.len())
 }
 
 /// The transcoder's operating system, when known: a managed one runs on

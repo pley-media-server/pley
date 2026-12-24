@@ -73,6 +73,7 @@ pub mod search;
 pub mod service;
 pub mod settings;
 pub mod setup;
+pub mod sign_in;
 pub mod state;
 pub mod store;
 pub mod streams;
@@ -419,6 +420,18 @@ pub async fn reset_password(config: Config, username: &str, password: &str, admi
                 .await?
                 .rows_affected();
             sqlx::query("DELETE FROM recovery_codes WHERE user_id = ?").bind(id).execute(&db.write).await?;
+            // Its passkeys too, a second step that may be what was lost.
+            let passkeys = sqlx::query("DELETE FROM passkeys WHERE user_id = ?")
+                .bind(id)
+                .execute(&db.write)
+                .await?
+                .rows_affected();
+            // Administrators don't sign in with Tailscale (`crate::sign_in::tailscale`).
+            let user_is_admin: bool =
+                sqlx::query_scalar("SELECT is_admin FROM users WHERE id = ?").bind(id).fetch_one(&db.read).await?;
+            if user_is_admin {
+                sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&db.write).await?;
+            }
             // Apps using the account or allowed by it end too, and its tokens
             // for other apps. A server running meanwhile reads tokens from its
             // cache for up to a minute, as it does sessions: its apps stop
@@ -435,15 +448,15 @@ pub async fn reset_password(config: Config, username: &str, password: &str, admi
                     .await?
                     .rows_affected();
             let required = settings::SettingsStore::load(&db).await?.get().require_two_step;
-            let off = match (two_step > 0, required) {
-                (true, true) => {
-                    "; two-step sign-in is off, and set up again at the next sign-in (the server requires it)"
-                }
-                (true, false) => "; two-step sign-in is off",
-                (false, _) => "",
+            let off = if two_step > 0 { "; two-step sign-in is off" } else { "" };
+            let keys = if passkeys > 0 { "; its passkeys were removed" } else { "" };
+            let again = if (two_step > 0 || passkeys > 0) && required {
+                ", and set up again at the next sign-in (the server requires it)"
+            } else {
+                ""
             };
             let apps = if apps > 0 { "; apps signed out" } else { "" };
-            println!("password updated for '{username}'{off}{apps}");
+            println!("password updated for '{username}'{off}{keys}{again}{apps}");
         }
         None => {
             sqlx::query(

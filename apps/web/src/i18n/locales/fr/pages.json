@@ -24,7 +24,6 @@
     "toServer": "à {{server}}",
     "toServerForApp": "pour qu’une application puisse utiliser {{server}}",
     "toServerForTv": "pour que votre TV puisse utiliser {{server}}",
-    "wrongPassword": "Nom d’utilisateur ou mot de passe incorrect.",
     "codesSubtitle": "La connexion en deux étapes est activée.",
     "setupSubtitle": "{{server}} demande à chacun un code d’une application d’authentification après son mot de passe. Cela ne prend qu’une minute.",
     "codeTitle": "Connexion en deux étapes",
@@ -33,7 +32,11 @@
     "recoveryCode": "Code de secours",
     "useApp": "Utiliser votre application d’authentification",
     "useRecoveryCode": "Utiliser un code de secours",
-    "otherServer": "Utiliser un autre serveur"
+    "otherServer": "Utiliser un autre serveur",
+    "withPasskey": "Se connecter avec une clé d’accès",
+    "withProvider": "Se connecter avec {{name}}",
+    "continueAs": "Continuer en tant que {{name}}",
+    "or": "ou"
   },
   "setup": {
     "documentTitle": "Bienvenue",
@@ -129,7 +132,8 @@
     "yourName": "Votre nom",
     "yourNameHint": "Facultatif : le nom avec lequel Pley vous accueille.",
     "passwordHint": "Au moins {{min}} caractères.",
-    "haveAccount": "Vous avez déjà un compte ?"
+    "haveAccount": "Vous avez déjà un compte ?",
+    "withProvider": "Rejoindre avec {{name}}"
   },
   "twoStepSetup": {
     "thisServer": "Ce serveur",
@@ -186,10 +190,93 @@
     "turnOffHint": "Pour la désactiver, il faut votre mot de passe et un code de l’application, ou un code de secours.",
     "offToast": "Connexion en deux étapes désactivée"
   },
+  "signIn": {
+    "title": "Connexion",
+    "change": "Modifier",
+    "manage": "Gérer",
+    "link": "Lier",
+    "linkNamed": "Lier {{name}}",
+    "unlink": "Délier",
+    "unlinkNamed": "Délier {{name}}",
+    "unlinkTitle": "Délier {{name}} ?",
+    "linked": "Lié",
+    "justLinked": "Compte lié",
+    "notLinked": "Non lié",
+    "unlinked": "Compte délié",
+    "lastUsed": "dernière utilisation {{when}}",
+    "neverUsed": "jamais utilisée",
+    "openAtToLink": "Ouvrez Pley à {{address}} pour lier.",
+    "signsOutElsewhere": "Vous serez déconnecté de vos autres appareils et applications.",
+    "password": {
+      "set": "Défini",
+      "none": "Pas de mot de passe. Un administrateur peut en définir un.",
+      "title": "Changer de mot de passe"
+    },
+    "twoStep": {
+      "on_one": "Activée · {{count}} code de secours restant",
+      "on_many": "Activée · {{count}} de codes de secours restants",
+      "on_other": "Activée · {{count}} codes de secours restants",
+      "off": "Désactivée",
+      "manage": "Gérer la connexion en deux étapes"
+    },
+    "passkeys": {
+      "title": "Clés d’accès",
+      "none": "Aucune",
+      "count_one": "{{count}} clé d’accès",
+      "count_many": "{{count}} de clés d’accès",
+      "count_other": "{{count}} clés d’accès",
+      "openAt": "Ouvrez Pley à {{address}} pour utiliser les clés d’accès.",
+      "unsupported": "Ce navigateur ne prend pas en charge les clés d’accès.",
+      "add": "Ajouter une clé d’accès",
+      "added": "Clé d’accès ajoutée",
+      "removed": "Clé d’accès retirée",
+      "removeNamed": "Retirer {{name}}",
+      "removeTitle": "Retirer {{name}} ?",
+      "synced": "Synchronisée"
+    },
+    "tailscale": {
+      "here": "Cet appareil : {{who}}",
+      "thisDevice": "cet appareil",
+      "openAt": "Ouvrez Pley à son adresse tailnet pour lier."
+    },
+    "confirm": {
+      "title": "Confirmez que c’est vous",
+      "confirm": "Confirmer",
+      "codeHint": "De votre application d’authentification, ou un code de secours.",
+      "codeLeft": "Saisissez maintenant votre code.",
+      "withPasskey": "Utiliser une clé d’accès",
+      "withProvider": "Confirmer avec {{name}}",
+      "done": "Confirmé",
+      "openAt": "Ouvrez Pley à {{address}} pour confirmer.",
+      "noWay": "Demandez un mot de passe à un administrateur."
+    },
+    "errors": {
+      "wrongPassword": "Nom d’utilisateur ou mot de passe incorrect.",
+      "wrongCode": "Code incorrect. Réessayez.",
+      "passkey": "Cette clé d’accès n’a pas fonctionné. Réessayez, ou connectez-vous autrement.",
+      "usePasskey": "La deuxième étape de ce compte est une clé d’accès. Connectez-vous avec elle.",
+      "notLinked": "Aucun compte n’est lié à cette connexion {{name}}. Connectez-vous autrement, puis liez-la dans Compte.",
+      "tookTooLong": "Cela a pris trop de temps. Réessayez.",
+      "disabled": "Ce compte est désactivé.",
+      "tooMany": "Trop de tentatives. Attendez quelques minutes.",
+      "notForAdministrators": "Les administrateurs ne peuvent pas se connecter avec {{name}}. Utilisez votre mot de passe.",
+      "canceled": "Connexion annulée.",
+      "unavailable": "{{name}} est injoignable. Réessayez plus tard.",
+      "linkedElsewhere": "Cette connexion {{name}} est liée à un autre compte.",
+      "alreadyLinked": "Ce compte est déjà lié à {{name}}. Déliez-le d’abord.",
+      "taken": "Ce nom d’utilisateur est pris.",
+      "invite": "Cette invitation ne fonctionne plus.",
+      "signedOut": "Vous avez été déconnecté. Connectez-vous et réessayez.",
+      "notHere": "Cela ne fonctionne pas à cette adresse.",
+      "alreadyOnDevice": "Cet appareil a déjà une clé d’accès pour ce compte.",
+      "failed": "Cela n’a pas fonctionné. Réessayez."
+    }
+  },
   "account": {
     "title": "Compte",
     "nav": {
-      "profile": "Profil et sécurité",
+      "profile": "Profil",
+      "security": "Connexion et sécurité",
       "appearance": "Apparence",
       "language": "Langue",
       "history": "Historique"
@@ -301,13 +388,9 @@
     "password": {
       "noMatch": "Les mots de passe ne correspondent pas.",
       "changed": "Mot de passe modifié",
-      "title": "Changer de mot de passe",
       "current": "Mot de passe actuel",
       "new": "Nouveau mot de passe",
-      "confirm": "Confirmer le nouveau mot de passe",
-      "update": "Mettre à jour le mot de passe",
-      "noPasswordTitle": "Mot de passe",
-      "noPassword": "Ce compte n’a pas de mot de passe : un administrateur peut lui en donner un."
+      "confirm": "Confirmer le nouveau mot de passe"
     },
     "history": {
       "title": "Historique de visionnage",
@@ -606,6 +689,7 @@
     "turnOnAndSwitch": "Activer et changer de profil",
     "cantLoad": "Impossible de charger les profils",
     "locked": "{{name}} a accès à plus de contenus que votre profil : un administrateur peut lui donner un code PIN pour que vous puissiez y passer.",
+    "notFromTailscale": "Cet appareil s’est connecté avec Tailscale, que les administrateurs ne peuvent pas utiliser. Déconnectez-vous, puis connectez-vous en tant que {{name}}.",
     "continueAs": "Continuer en tant que {{name}}"
   },
   "saveFilters": {

@@ -24,7 +24,6 @@
     "toServer": "bei {{server}}",
     "toServerForApp": "damit eine App {{server}} nutzen kann",
     "toServerForTv": "damit dein Fernseher {{server}} nutzen kann",
-    "wrongPassword": "Benutzername oder Passwort falsch.",
     "codesSubtitle": "Die Zwei-Faktor-Anmeldung ist an.",
     "setupSubtitle": "{{server}} verlangt von allen nach dem Passwort einen Code aus einer Authenticator-App. Das dauert nur eine Minute.",
     "codeTitle": "Zwei-Faktor-Anmeldung",
@@ -33,7 +32,11 @@
     "recoveryCode": "Wiederherstellungscode",
     "useApp": "Authenticator-App verwenden",
     "useRecoveryCode": "Wiederherstellungscode verwenden",
-    "otherServer": "Anderen Server verwenden"
+    "otherServer": "Anderen Server verwenden",
+    "withPasskey": "Mit einem Passkey anmelden",
+    "withProvider": "Mit {{name}} anmelden",
+    "continueAs": "Weiter als {{name}}",
+    "or": "oder"
   },
   "setup": {
     "documentTitle": "Willkommen",
@@ -129,7 +132,8 @@
     "yourName": "Dein Name",
     "yourNameHint": "Optional: So begrüßt dich Pley.",
     "passwordHint": "Mindestens {{min}} Zeichen.",
-    "haveAccount": "Du hast schon ein Konto?"
+    "haveAccount": "Du hast schon ein Konto?",
+    "withProvider": "Mit {{name}} beitreten"
   },
   "twoStepSetup": {
     "thisServer": "Dieser Server",
@@ -184,10 +188,91 @@
     "turnOffHint": "Zum Ausschalten brauchst du dein Passwort und einen Code aus der App oder einen Wiederherstellungscode.",
     "offToast": "Zwei-Faktor-Anmeldung ist aus"
   },
+  "signIn": {
+    "title": "Anmeldung",
+    "change": "Ändern",
+    "manage": "Verwalten",
+    "link": "Verknüpfen",
+    "linkNamed": "{{name}} verknüpfen",
+    "unlink": "Trennen",
+    "unlinkNamed": "{{name}} trennen",
+    "unlinkTitle": "{{name}} trennen?",
+    "linked": "Verknüpft",
+    "justLinked": "Verknüpft",
+    "notLinked": "Nicht verknüpft",
+    "unlinked": "Getrennt",
+    "lastUsed": "zuletzt verwendet {{when}}",
+    "neverUsed": "noch nie verwendet",
+    "openAtToLink": "Öffne Pley unter {{address}}, um zu verknüpfen.",
+    "signsOutElsewhere": "Du wirst auf deinen anderen Geräten und in deinen Apps abgemeldet.",
+    "password": {
+      "set": "Festgelegt",
+      "none": "Kein Passwort. Ein Administrator kann eines festlegen.",
+      "title": "Passwort ändern"
+    },
+    "twoStep": {
+      "on_one": "An · noch {{count}} Wiederherstellungscode",
+      "on_other": "An · noch {{count}} Wiederherstellungscodes",
+      "off": "Aus",
+      "manage": "Zwei-Faktor-Anmeldung verwalten"
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "none": "Keine",
+      "count_one": "{{count}} Passkey",
+      "count_other": "{{count}} Passkeys",
+      "openAt": "Öffne Pley unter {{address}}, um Passkeys zu verwenden.",
+      "unsupported": "Dieser Browser kann keine Passkeys verwenden.",
+      "add": "Passkey hinzufügen",
+      "added": "Passkey hinzugefügt",
+      "removed": "Passkey entfernt",
+      "removeNamed": "{{name}} entfernen",
+      "removeTitle": "{{name}} entfernen?",
+      "synced": "Synchronisiert"
+    },
+    "tailscale": {
+      "here": "Dieses Gerät: {{who}}",
+      "thisDevice": "dieses Gerät",
+      "openAt": "Öffne Pley unter seiner Tailnet-Adresse, um zu verknüpfen."
+    },
+    "confirm": {
+      "title": "Bestätige, dass du es bist",
+      "confirm": "Bestätigen",
+      "codeHint": "Aus deiner Authenticator-App, oder ein Wiederherstellungscode.",
+      "codeLeft": "Gib jetzt deinen Code ein.",
+      "withPasskey": "Passkey verwenden",
+      "withProvider": "Mit {{name}} bestätigen",
+      "done": "Bestätigt",
+      "openAt": "Öffne Pley unter {{address}}, um zu bestätigen.",
+      "noWay": "Bitte einen Administrator um ein Passwort."
+    },
+    "errors": {
+      "wrongPassword": "Benutzername oder Passwort falsch.",
+      "wrongCode": "Falscher Code. Versuch es noch einmal.",
+      "passkey": "Dieser Passkey hat nicht funktioniert. Versuch es noch einmal oder melde dich anders an.",
+      "usePasskey": "Der zweite Schritt dieses Kontos ist ein Passkey. Melde dich damit an.",
+      "notLinked": "Mit dieser {{name}}-Anmeldung ist kein Konto verknüpft. Melde dich anders an und verknüpfe sie dann unter Konto.",
+      "tookTooLong": "Das hat zu lange gedauert. Versuch es noch einmal.",
+      "disabled": "Dieses Konto ist deaktiviert.",
+      "tooMany": "Zu viele Versuche. Warte ein paar Minuten.",
+      "notForAdministrators": "Administratoren können sich nicht mit {{name}} anmelden. Nimm dein Passwort.",
+      "canceled": "Anmeldung abgebrochen.",
+      "unavailable": "{{name}} ist nicht erreichbar. Versuch es später noch einmal.",
+      "linkedElsewhere": "Diese {{name}}-Anmeldung ist mit einem anderen Konto verknüpft.",
+      "alreadyLinked": "Dieses Konto ist schon mit {{name}} verknüpft. Trenne es zuerst.",
+      "taken": "Dieser Benutzername ist vergeben.",
+      "invite": "Diese Einladung funktioniert nicht mehr.",
+      "signedOut": "Du wurdest abgemeldet. Melde dich an und versuch es noch einmal.",
+      "notHere": "Das funktioniert unter dieser Adresse nicht.",
+      "alreadyOnDevice": "Dieses Gerät hat schon einen Passkey für dieses Konto.",
+      "failed": "Das hat nicht geklappt. Versuch es noch einmal."
+    }
+  },
   "account": {
     "title": "Konto",
     "nav": {
-      "profile": "Profil und Sicherheit",
+      "profile": "Profil",
+      "security": "Anmeldung und Sicherheit",
       "appearance": "Darstellung",
       "language": "Sprache",
       "history": "Wiedergabeverlauf"
@@ -299,13 +384,9 @@
     "password": {
       "noMatch": "Die Passwörter stimmen nicht überein.",
       "changed": "Passwort geändert",
-      "title": "Passwort ändern",
       "current": "Aktuelles Passwort",
       "new": "Neues Passwort",
-      "confirm": "Neues Passwort bestätigen",
-      "update": "Passwort ändern",
-      "noPasswordTitle": "Passwort",
-      "noPassword": "Dieses Konto hat kein Passwort: Ein Administrator kann ihm eines geben."
+      "confirm": "Neues Passwort bestätigen"
     },
     "history": {
       "title": "Wiedergabeverlauf",
@@ -593,6 +674,7 @@
     "turnOnAndSwitch": "Einschalten und wechseln",
     "cantLoad": "Die Profile konnten nicht geladen werden",
     "locked": "{{name}} sieht mehr als dein Profil: Ein Administrator kann ihm eine PIN geben, damit du zu ihm wechseln kannst.",
+    "notFromTailscale": "Dieses Gerät hat sich mit Tailscale angemeldet, das Administratoren nicht nutzen können. Melde dich ab und dann als {{name}} an.",
     "continueAs": "Weiter als {{name}}"
   },
   "saveFilters": {

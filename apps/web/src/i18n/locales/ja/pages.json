@@ -24,7 +24,6 @@
     "toServer": "{{server}}へ",
     "toServerForApp": "アプリに{{server}}の利用を許可します",
     "toServerForTv": "テレビに{{server}}の利用を許可します",
-    "wrongPassword": "ユーザー名またはパスワードが違います。",
     "codesSubtitle": "2段階サインインがオンになりました。",
     "setupSubtitle": "{{server}}では、全員にパスワードの後で認証アプリのコードの入力を求めています。設定は1分ほどで終わります。",
     "codeTitle": "2段階サインイン",
@@ -33,7 +32,11 @@
     "recoveryCode": "回復コード",
     "useApp": "認証アプリを使う",
     "useRecoveryCode": "回復コードを使う",
-    "otherServer": "別のサーバーを使う"
+    "otherServer": "別のサーバーを使う",
+    "withPasskey": "パスキーでサインイン",
+    "withProvider": "{{name}}でサインイン",
+    "continueAs": "{{name}}として続行",
+    "or": "または"
   },
   "setup": {
     "documentTitle": "ようこそ",
@@ -129,7 +132,8 @@
     "yourName": "名前",
     "yourNameHint": "任意：Pleyがあなたを呼ぶときの名前です。",
     "passwordHint": "{{min}}文字以上。",
-    "haveAccount": "アカウントをお持ちですか？"
+    "haveAccount": "アカウントをお持ちですか？",
+    "withProvider": "{{name}}で参加"
   },
   "twoStepSetup": {
     "thisServer": "このサーバー",
@@ -182,10 +186,89 @@
     "turnOffHint": "オフにするには、パスワードとアプリのコード、または回復コードが必要です。",
     "offToast": "2段階サインインをオフにしました"
   },
+  "signIn": {
+    "title": "サインイン",
+    "change": "変更",
+    "manage": "管理",
+    "link": "リンク",
+    "linkNamed": "{{name}}をリンク",
+    "unlink": "リンク解除",
+    "unlinkNamed": "{{name}}のリンクを解除",
+    "unlinkTitle": "{{name}}のリンクを解除しますか？",
+    "linked": "リンク済み",
+    "justLinked": "リンクしました",
+    "notLinked": "未リンク",
+    "unlinked": "リンクを解除しました",
+    "lastUsed": "最終使用：{{when}}",
+    "neverUsed": "未使用",
+    "openAtToLink": "リンクするには{{address}}でPleyを開いてください。",
+    "signsOutElsewhere": "ほかのデバイスとアプリからサインアウトします。",
+    "password": {
+      "set": "設定済み",
+      "none": "パスワードがありません。管理者が設定できます。",
+      "title": "パスワードを変更"
+    },
+    "twoStep": {
+      "on_other": "オン · 回復コード残り{{count}}個",
+      "off": "オフ",
+      "manage": "2段階サインインを管理"
+    },
+    "passkeys": {
+      "title": "パスキー",
+      "none": "なし",
+      "count_other": "パスキー{{count}}個",
+      "openAt": "パスキーを使うには{{address}}でPleyを開いてください。",
+      "unsupported": "このブラウザではパスキーを使えません。",
+      "add": "パスキーを追加",
+      "added": "パスキーを追加しました",
+      "removed": "パスキーを削除しました",
+      "removeNamed": "{{name}}を削除",
+      "removeTitle": "{{name}}を削除しますか？",
+      "synced": "同期済み"
+    },
+    "tailscale": {
+      "here": "このデバイス：{{who}}",
+      "thisDevice": "このデバイス",
+      "openAt": "リンクするにはtailnetアドレスでPleyを開いてください。"
+    },
+    "confirm": {
+      "title": "本人確認",
+      "confirm": "確認",
+      "codeHint": "認証アプリのコード、または回復コード。",
+      "codeLeft": "続けてコードを入力してください。",
+      "withPasskey": "パスキーを使う",
+      "withProvider": "{{name}}で確認",
+      "done": "確認しました",
+      "openAt": "確認するには{{address}}でPleyを開いてください。",
+      "noWay": "管理者にパスワードの設定を依頼してください。"
+    },
+    "errors": {
+      "wrongPassword": "ユーザー名またはパスワードが違います。",
+      "wrongCode": "コードが違います。もう一度お試しください。",
+      "passkey": "このパスキーは使えませんでした。もう一度試すか、別の方法でサインインしてください。",
+      "usePasskey": "このアカウントの2段階目はパスキーです。パスキーでサインインしてください。",
+      "notLinked": "この{{name}}のサインインにリンクしたアカウントはありません。別の方法でサインインしてから、「アカウント」でリンクしてください。",
+      "tookTooLong": "時間がかかりすぎました。もう一度お試しください。",
+      "disabled": "このアカウントは無効です。",
+      "tooMany": "試行回数が多すぎます。数分お待ちください。",
+      "notForAdministrators": "管理者は{{name}}でサインインできません。パスワードを使ってください。",
+      "canceled": "サインインをキャンセルしました。",
+      "unavailable": "{{name}}に接続できません。しばらくしてからお試しください。",
+      "linkedElsewhere": "この{{name}}のサインインは別のアカウントにリンクされています。",
+      "alreadyLinked": "このアカウントはすでに{{name}}にリンクされています。先にリンクを解除してください。",
+      "taken": "そのユーザー名は使われています。",
+      "invite": "この招待はもう使えません。",
+      "signedOut": "サインアウトされました。サインインしてもう一度お試しください。",
+      "notHere": "このアドレスでは使えません。",
+      "alreadyOnDevice": "このデバイスにはすでにこのアカウントのパスキーがあります。",
+      "failed": "うまくいきませんでした。もう一度お試しください。"
+    }
+  },
   "account": {
     "title": "アカウント",
     "nav": {
-      "profile": "プロフィールとセキュリティ",
+      "profile": "プロフィール",
+      "security": "サインインとセキュリティ",
       "appearance": "外観",
       "language": "言語",
       "history": "視聴履歴"
@@ -297,13 +380,9 @@
     "password": {
       "noMatch": "パスワードが一致しません。",
       "changed": "パスワードを変更しました",
-      "title": "パスワードを変更",
       "current": "現在のパスワード",
       "new": "新しいパスワード",
-      "confirm": "新しいパスワード（確認）",
-      "update": "パスワードを更新",
-      "noPasswordTitle": "パスワード",
-      "noPassword": "このアカウントにはパスワードがありません。管理者が設定できます。"
+      "confirm": "新しいパスワード（確認）"
     },
     "history": {
       "title": "視聴履歴",
@@ -580,6 +659,7 @@
     "turnOnAndSwitch": "オンにして切り替え",
     "cantLoad": "プロフィールを読み込めませんでした",
     "locked": "{{name}}はあなたのプロフィールより多くのものを見られます。切り替えられるようにするには、管理者がPINを設定できます。",
+    "notFromTailscale": "このデバイスはTailscaleでサインインしていますが、管理者はTailscaleを使えません。サインアウトしてから、{{name}}としてサインインしてください。",
     "continueAs": "{{name}}として続行"
   },
   "saveFilters": {

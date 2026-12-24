@@ -8,11 +8,12 @@ use super::remote;
 use crate::accounts::{self, UserDto};
 use crate::auth::grants::APP_TOKEN_PREFIX;
 use crate::auth::{
-    AuthUser, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
+    AuthUser, Began, ClientIp, CurrentToken, PeerIp, SourceIp, clear_cookie, compatibility, dummy_password_hash,
     forwarded_https, hash_password, hash_token, session_cookie, signs_out_from_another_site, token_from_parts,
     validate_password, validate_username, verify_password,
 };
 use crate::error::{ApiResult, AppError};
+use crate::sign_in::Strength;
 use crate::state::AppState;
 use crate::util::now;
 
@@ -91,6 +92,13 @@ pub async fn server_status(
         // the tray no longer opens the setup page.
         state.auth.setup.clear();
     }
+    let provider = state.providers.shown_name().await;
+    let provider_origin = provider.as_ref().and_then(|_| state.providers.sign_in_page_origin());
+    if provider.is_some() && provider_origin.is_none() {
+        // Not fetched since the server started: the next answer has it.
+        let state = state.clone();
+        tokio::spawn(async move { state.providers.warm(false).await });
+    }
     let settings = state.settings.get();
     let mut body = serde_json::json!({
         "id": state.identity.id,
@@ -108,6 +116,10 @@ pub async fn server_status(
         "setup_code_required": users == 0,
         // Signing in may take setting it up first (see second_step).
         "two_step_required": state.auth.two_step_required(),
+        // Where the sign-in provider's page is, while one is on and once
+        // its discovery document was fetched: the only site the desktop
+        // app's window shows during a sign-in.
+        "sign_in_provider_origin": provider_origin,
     });
     let Some((proof, address)) = proof else { return Ok(Json(body).into_response()) };
     body["proof"] = serde_json::json!(proof);
@@ -154,10 +166,28 @@ pub(crate) async fn login_response(
     ip: Option<&str>,
     recovery_codes: Option<Vec<String>>,
 ) -> ApiResult<Response> {
+    login_response_by(state, user_id, headers, ip, recovery_codes, Began::Otherwise).await
+}
+
+/// [`login_response`], for a session that began a way administrators don't
+/// sign in with, or was switched to from one (`began`, see
+/// [`check_switch`]).
+pub(crate) async fn login_response_by(
+    state: &AppState,
+    user_id: i64,
+    headers: &HeaderMap,
+    ip: Option<&str>,
+    recovery_codes: Option<Vec<String>>,
+    began: Began,
+) -> ApiResult<Response> {
     let agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok());
-    let token = state.auth.create_session(user_id, agent, ip).await?;
+    let token = state.auth.create_session_by(user_id, agent, ip, began).await?;
     let user = accounts::user(&state.db, user_id).await?.ok_or(AppError::Unauthorized)?;
-    let cookie = session_cookie(&token, forwarded_https(headers));
+    // A page at an https public address is reached over HTTPS whatever the
+    // proxy in front says of the request: its cookie stays off plain HTTP.
+    let at_https = crate::sign_in::reached_origin(headers, &state.settings.get())
+        .is_some_and(|address| address.starts_with("https://"));
+    let cookie = session_cookie(&token, at_https || forwarded_https(headers));
     // Browsers (whose requests carry an Origin, which page scripts can't
     // remove) keep the session in the HttpOnly cookie only: no script on the
     // page, an injected one included, ever sees it. Scripts and apps that
@@ -166,27 +196,48 @@ pub(crate) async fn login_response(
     Ok(([(header::SET_COOKIE, cookie)], Json(LoginResponse { user, token, recovery_codes })).into_response())
 }
 
-/// The second step of signing in as `user_id`, whose password was right:
-/// a code from the authenticator app or a recovery code when two-step
-/// sign-in is on. When it is off and the server requires it, setting it up:
-/// the error carries a secret to add to an authenticator app until `code`
-/// is its first code, sent with the secret's `setup_id`, and then the new
-/// recovery codes come back. The password comes with every try, so nothing
-/// is signed in until then, nor while the server can't set it up
-/// ([`can_set_up_two_step`]).
+/// Whether signing in as `user_id` takes a second step after a first step
+/// of strength `first`: one factor, for an account with two-step sign-in or
+/// on a server that requires it. Each way to sign in says its own strength;
+/// nothing here looks at what the account has for a password.
+pub(crate) async fn owes_second_step(state: &AppState, user_id: i64, first: Strength) -> ApiResult<bool> {
+    Ok(first == Strength::One && (state.two_step.is_on(user_id).await? || state.auth.two_step_required()))
+}
+
+/// What an account whose passkey is all it has beyond one factor is told,
+/// on a server that requires two-step sign-in: the passkey signs it in.
+pub(crate) fn use_passkey() -> AppError {
+    AppError::ForbiddenAs("use_passkey", "this account signs in with its passkey".into())
+}
+
+/// The second step of signing in as `user_id`, after a first step of
+/// strength `first` that was right ([`owes_second_step`]): a code from the
+/// authenticator app or a recovery code when two-step sign-in is on. When
+/// it is off and the server requires it, an account with a passkey signs
+/// in with that instead (`403 use_passkey`): the first step alone never
+/// sets up an authenticator app on it. An account with neither sets one
+/// up: the error carries a secret to add to an authenticator app until
+/// `code` is its first code, sent with the secret's `setup_id`, and then
+/// the new recovery codes come back. The first step comes with every try,
+/// so nothing is signed in until then, nor while the server can't set it
+/// up ([`can_set_up_two_step`]).
 pub(crate) async fn second_step(
     state: &AppState,
     user_id: i64,
     username: &str,
+    first: Strength,
     code: Option<&str>,
     setup_id: Option<&str>,
 ) -> ApiResult<Option<Vec<String>>> {
+    if !owes_second_step(state, user_id, first).await? {
+        return Ok(None);
+    }
     if state.two_step.is_on(user_id).await? {
         state.two_step.check(&state.auth.throttle, user_id, code).await?;
         return Ok(None);
     }
-    if !state.auth.two_step_required() {
-        return Ok(None);
+    if state.passkeys.any(user_id).await? {
+        return Err(use_passkey());
     }
     can_set_up_two_step(state)?;
     let server_name = state.settings.get().server_name.clone();
@@ -274,8 +325,15 @@ pub async fn login(
     Json(body): Json<Credentials>,
 ) -> ApiResult<Response> {
     let account = check_password(&state, &body.username, body.password, source).await?;
-    let recovery_codes =
-        second_step(&state, account.id, &account.username, body.code.as_deref(), body.setup_id.as_deref()).await?;
+    let recovery_codes = second_step(
+        &state,
+        account.id,
+        &account.username,
+        Strength::One,
+        body.code.as_deref(),
+        body.setup_id.as_deref(),
+    )
+    .await?;
     login_response(&state, account.id, &headers, ip.as_deref(), recovery_codes).await
 }
 
@@ -327,9 +385,18 @@ pub(crate) async fn check_password(
 }
 
 /// Checks that the signed-in user may change how their account signs in:
-/// not a managed profile, not an account without a password, and with its
-/// password (a session alone isn't enough).
-pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password: Option<String>) -> ApiResult<()> {
+/// not a managed profile, and with its password (a session alone isn't
+/// enough). An account without a password confirms who they are first
+/// instead, in a way it has ([`super::sign_in::confirm_kinds`]): `session`,
+/// the request's token, must have done so within the last minutes. So does
+/// an account that signs in with its passkey on a server that requires
+/// two-step sign-in, the password alone being less than its sign-in takes.
+pub(crate) async fn confirm_password(
+    state: &AppState,
+    user: &AuthUser,
+    password: Option<String>,
+    session: Option<&str>,
+) -> ApiResult<()> {
     let (hash, managed): (String, bool) = sqlx::query_as("SELECT password_hash, managed FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_one(&state.db.read)
@@ -337,8 +404,24 @@ pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password
     if managed {
         return Err(AppError::forbidden("managed profiles are signed in to through their household"));
     }
+    let confirmed = async {
+        match session {
+            Some(token) if user.app.is_none() && user.compatibility.is_none() => {
+                crate::sign_in::confirmed(&state.db, user.id, &hash_token(token)).await
+            }
+            _ => Ok(false),
+        }
+    };
     if hash.starts_with('!') {
-        return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
+        if confirmed.await? {
+            return Ok(());
+        }
+        // An account with no way to confirm (one that signs in through a
+        // proxy's header) can't.
+        if super::sign_in::confirm_kinds(state, user).await?.is_empty() {
+            return Err(AppError::forbidden("this account has no password: an administrator can give it one"));
+        }
+        return Err(AppError::ForbiddenAs("confirm", "confirm it's you first".into()));
     }
     // Counted apart from sign-ins, which anyone can fail on purpose.
     let attempt = state.auth.throttle.begin(&format!("confirm:{}", user.id))?;
@@ -347,6 +430,12 @@ pub(crate) async fn confirm_password(state: &AppState, user: &AuthUser, password
         return Err(AppError::forbidden("the password is wrong"));
     }
     attempt.succeeded();
+    if !state.two_step.is_on(user.id).await?
+        && super::sign_in::signs_in_with_its_passkey(state, user.id).await?
+        && !confirmed.await?
+    {
+        return Err(AppError::ForbiddenAs("confirm", "confirm it's you with your passkey first".into()));
+    }
     Ok(())
 }
 
@@ -539,8 +628,11 @@ pub(crate) struct SwitchTarget {
     /// It always sees a label the current profile doesn't, which shows
     /// titles above an age limit.
     pub more_shown_labels: bool,
-    /// It uses two-step sign-in.
+    /// It uses two-step sign-in with an authenticator app.
     pub two_step: bool,
+    /// It has a passkey that works, which it signs in with when the server
+    /// requires two-step sign-in.
+    pub passkey: bool,
 }
 
 impl SwitchTarget {
@@ -548,11 +640,11 @@ impl SwitchTarget {
     /// (`required`), before anyone acts as it: it signs in with a password
     /// and doesn't use it yet.
     pub fn sets_up_two_step(&self, required: bool) -> bool {
-        required && !self.two_step && !self.password_hash.starts_with('!')
+        required && !self.two_step && !self.passkey && !self.password_hash.starts_with('!')
     }
 }
 
-const SWITCH_TARGETS: &str = "SELECT t.id, t.username, t.home AND me.home AS both_home, t.disabled, t.is_admin,
+const SWITCH_TARGET_COLUMNS: &str = "SELECT t.id, t.username, t.home AND me.home AS both_home, t.disabled, t.is_admin,
         t.pin_hash, t.pin_failures, t.password_hash, t.all_libraries, t.max_age,
         EXISTS (SELECT library_id FROM user_libraries WHERE user_id = t.id
                 EXCEPT SELECT library_id FROM user_libraries WHERE user_id = me.id) AS more_libraries,
@@ -560,13 +652,20 @@ const SWITCH_TARGETS: &str = "SELECT t.id, t.username, t.home AND me.home AS bot
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'hide') AS fewer_hidden_labels,
         NOT t.is_admin AND EXISTS (SELECT label FROM user_label_rules WHERE user_id = t.id AND kind = 'show'
                 EXCEPT SELECT label FROM user_label_rules WHERE user_id = me.id AND kind = 'show') AS more_shown_labels,
-        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step
- FROM users t, users me WHERE me.id = ?";
+        EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = t.id) AS two_step";
+
+/// The [`SwitchTarget`]s seen from the profile bound first.
+fn switch_targets_sql() -> String {
+    format!(
+        "{SWITCH_TARGET_COLUMNS}, {} AS passkey FROM users t, users me WHERE me.id = ?",
+        crate::sign_in::has_passkey("t")
+    )
+}
 
 /// Profile `target` as seen from `from`'s; `None` when there is no such
 /// profile.
 pub(crate) async fn switch_target(state: &AppState, from: i64, target: i64) -> ApiResult<Option<SwitchTarget>> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!("{SWITCH_TARGETS} AND t.id = ?")))
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!("{} AND t.id = ?", switch_targets_sql())))
         .bind(from)
         .bind(target)
         .fetch_optional(&state.db.read)
@@ -575,7 +674,7 @@ pub(crate) async fn switch_target(state: &AppState, from: i64, target: i64) -> A
 
 /// Every profile as seen from `from`'s.
 pub(crate) async fn switch_targets(state: &AppState, from: i64) -> ApiResult<Vec<SwitchTarget>> {
-    Ok(sqlx::query_as(SWITCH_TARGETS).bind(from).fetch_all(&state.db.read).await?)
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(switch_targets_sql())).bind(from).fetch_all(&state.db.read).await?)
 }
 
 /// Whether `target` is freer than the profile `from` acts as: an
@@ -630,6 +729,8 @@ pub(crate) enum SwitchError {
     WrongPin,
     /// A freer profile with neither PIN nor password.
     NoWayIn,
+    /// An administrator's profile, from a session begun with Tailscale.
+    NotFromTailscale,
     /// A freer profile without a PIN, and no password was given.
     PasswordNeeded,
     /// A profile that has to set up two-step sign-in, which the server
@@ -668,6 +769,7 @@ impl From<SwitchError> for AppError {
             SwitchError::PinNeeded => AppError::ForbiddenAs("wrong_pin", PIN_NEEDED.to_owned()),
             SwitchError::WrongPin => AppError::ForbiddenAs("wrong_pin", "wrong PIN".to_owned()),
             SwitchError::NoWayIn => AppError::forbidden(NO_WAY_IN),
+            SwitchError::NotFromTailscale => AppError::ForbiddenAs("not_from_tailscale", NOT_FROM_TAILSCALE.to_owned()),
             SwitchError::PasswordNeeded => {
                 AppError::forbidden("this profile can see more than yours: it needs its password")
             }
@@ -685,9 +787,13 @@ pub(crate) const PIN_LOCKED: &str =
     "this profile's PIN is locked after too many wrong tries. Its owner or an administrator can reset it";
 pub(crate) const NO_WAY_IN: &str =
     "this profile can see more than yours: an administrator can give it a PIN to switch to it";
+pub(crate) const NOT_FROM_TAILSCALE: &str = "this device signed in with Tailscale, which administrators don't: \
+    sign out, then sign in to the administrator's account";
 pub(crate) const TICKET_SPENT: &str = "this cast's switch has expired or was used: cast again";
 pub(crate) const CAST_NEEDS_PIN: &str =
     "this device's profile can see less than yours: give your profile a PIN to cast to it";
+pub(crate) const CAST_ADMIN_TO_TAILSCALE: &str = "an administrator's profile isn't cast to a device that signed in \
+    with Tailscale, which administrators don't: sign in to the administrator's account there";
 pub(crate) const CAST_ADMIN_TO_BROWSER: &str = "an administrator's profile isn't cast to a browser or the desktop app, \
     which would stay signed in with its administrator rights: switch to it there";
 pub(crate) const SET_UP_FIRST: &str =
@@ -701,15 +807,20 @@ pub(crate) const SET_UP_FIRST: &str =
 /// library choices hold. One that has neither can only be switched to from
 /// a profile at least as free, until it gets a PIN. Attempts are throttled
 /// per profile (`profile:{id}`) and wrong PINs counted in a row
-/// (`users.pin_failures`), for the web app and apps alike.
+/// (`users.pin_failures`), for the web app and apps alike. A session begun
+/// with Tailscale, which whoever reached a linked device has (`began`),
+/// doesn't switch to an administrator's profile at all, nor does an app
+/// allowed from one: they sign in to it.
 ///
 /// While the server requires two-step sign-in, a profile that has to set it
 /// up takes its password whatever else it has, administrators' switches
 /// too, and then sets it up as a sign-in does ([`second_step`]): its
 /// recovery codes come back. A PIN can't set up how an account signs in.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn check_switch(
     state: &AppState,
     from: &AuthUser,
+    began: Began,
     target: i64,
     pin: Option<&str>,
     password: Option<&str>,
@@ -725,6 +836,9 @@ pub(crate) async fn check_switch(
     if target == from.id {
         return Ok(None);
     }
+    if profile.is_admin {
+        not_held_back(began)?;
+    }
     let freer = is_freer(from, &profile);
     let attempt = state.auth.throttle.begin(&format!("profile:{target}")).map_err(SwitchError::Throttled)?;
     if profile.sets_up_two_step(state.auth.two_step_required()) {
@@ -734,7 +848,9 @@ pub(crate) async fn check_switch(
             return Err(SwitchError::WrongPassword);
         }
         attempt.succeeded();
-        return second_step(state, target, &profile.username, code, setup_id).await.map_err(SwitchError::TwoStep);
+        return second_step(state, target, &profile.username, Strength::One, code, setup_id)
+            .await
+            .map_err(SwitchError::TwoStep);
     }
     let ok = match (&profile.pin_hash, freer) {
         (Some(pin_hash), _) => match pin {
@@ -753,11 +869,22 @@ pub(crate) async fn check_switch(
         return Err(if profile.pin_hash.is_some() { SwitchError::WrongPin } else { SwitchError::WrongPassword });
     }
     if profile.pin_hash.is_none() && freer {
-        // Its password signs in to it: so does its second step.
-        state.two_step.check(&state.auth.throttle, target, code).await.map_err(SwitchError::TwoStep)?;
+        // Its password signs in to it: so does its second step (a profile
+        // that signs in with its passkey is switched to with its PIN, or
+        // signed in to).
+        second_step(state, target, &profile.username, Strength::One, code, None).await.map_err(SwitchError::TwoStep)?;
     }
     attempt.succeeded();
     Ok(None)
+}
+
+/// Refuses an administrator's profile to a session that began a way
+/// administrators don't sign in with, and to an app allowed from one.
+fn not_held_back(began: Began) -> Result<(), SwitchError> {
+    match began {
+        Began::Tailscale => Err(SwitchError::NotFromTailscale),
+        Began::Otherwise => Ok(()),
+    }
 }
 
 /// Checks a switch a cast asked for ([`crate::api::remote::cast`]):
@@ -771,7 +898,9 @@ pub(crate) async fn check_switch(
 /// hold only where the administrator allowed the app and picked their
 /// profile on its device ([`AuthUser::role_holds`]). A browser's or the
 /// desktop app's sign-in would keep them (casts there aren't sent; this
-/// holds whatever a ticket says).
+/// holds whatever a ticket says). Nor does an app whose session began a way
+/// administrators don't sign in with (`began`): a ticket gets it there no
+/// more than a PIN does.
 pub(crate) async fn check_ticket_switch(
     state: &AppState,
     from: &AuthUser,
@@ -779,6 +908,7 @@ pub(crate) async fn check_ticket_switch(
     target: i64,
     ticket: &str,
     app: bool,
+    began: Began,
 ) -> Result<(), SwitchError> {
     if !device_id.is_some_and(|device| state.receivers.redeem(ticket, device, from.id, target)) {
         return Err(SwitchError::TicketSpent);
@@ -788,6 +918,9 @@ pub(crate) async fn check_ticket_switch(
     };
     if !profile.both_home || profile.disabled || (profile.is_admin && !app) {
         return Err(SwitchError::NotAllowed);
+    }
+    if profile.is_admin {
+        not_held_back(began)?;
     }
     match switch_needs(from, &profile, state.auth.two_step_required()) {
         Needs::None | Needs::Pin => Ok(()),
@@ -847,16 +980,21 @@ pub async fn switch(
     CurrentToken(token): CurrentToken,
     Json(body): Json<Switch>,
 ) -> ApiResult<Response> {
+    let began = match token.as_deref() {
+        Some(token) => state.auth.began(token).await?,
+        None => Began::Otherwise,
+    };
     let recovery_codes = match body.ticket.as_deref() {
         Some(ticket) => {
             let device = remote::device_id_of(&user, token.as_deref());
-            check_ticket_switch(&state, &user, device.as_deref(), body.user_id, ticket, false).await?;
+            check_ticket_switch(&state, &user, device.as_deref(), body.user_id, ticket, false, began).await?;
             None
         }
         None => {
             check_switch(
                 &state,
                 &user,
+                began,
                 body.user_id,
                 body.pin.as_deref(),
                 body.password.as_deref(),
@@ -869,5 +1007,6 @@ pub async fn switch(
     if let Some(token) = token {
         state.auth.revoke(&token).await;
     }
-    login_response(&state, body.user_id, &headers, ip.as_deref(), recovery_codes).await
+    // Switched, a session is still one that began as the one it came from.
+    login_response_by(&state, body.user_id, &headers, ip.as_deref(), recovery_codes, began).await
 }

@@ -245,7 +245,31 @@ another port (`https://media.example.com:9999`), add the address in
 port back.
 
 Pley's own apps can always sign in. Apps by other publishers are off until an
-administrator turns them on in **Settings → Server → Apps**.
+administrator turns them on in **Settings → Sign-in**.
+
+Passkeys and a sign-in provider, once turned on in **Settings → Sign-in**,
+work only at the public addresses listed in **Settings → Network**
+(`https://media.example.com`): Pley can't tell its own address from the
+`Host` and `X-Forwarded-Proto` a client sends, so the browser's `Origin`
+must be one of them exactly.
+
+Signing in with Tailscale works only over a direct connection to the
+server's tailnet address or MagicDNS name, never through a reverse proxy,
+`tailscale serve` or Funnel, which hide who is connecting. In Docker it
+needs the host's network (`--network host`) and `tailscaled`'s socket
+(`-v /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock`);
+on Docker's bridge network every connection comes from the bridge, and is
+refused. Keep Pley's user (`PUID`) other than root with the socket mounted:
+Pley only asks it who is connecting, which any user may, while root could
+change the host's Tailscale settings through it. Tailscale's App Store and
+standalone Mac apps, and Tailscale on Windows, have no Unix socket for Pley
+to ask: there, Tailscale sign-in isn't available.
+
+Tailscale can only say whose device a connection comes from. A reverse
+proxy, a port forward or `socat` on a linked person's own device, pointed
+at Pley's tailnet address, signs in whoever reaches it as that person: run
+those on a tagged device, or don't link that person's account. Subnet
+routers and exit nodes are refused for the same reason.
 
 Docker-specific setups (a proxy in Docker, Traefik labels, a proxy on another
 computer) are in [docker/README.md](docker/README.md#behind-a-reverse-proxy).

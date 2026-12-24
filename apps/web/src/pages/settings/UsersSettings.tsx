@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { joinSentences } from "@/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppWindow, ChevronRight, Laptop, Lock, LogOut, Plus, ShieldAlert, ShieldCheck, Smartphone, Trash2, UserPlus } from "lucide-react";
 import { appKeys, appLabel, scopesLabel, useSignOutUserApp, useUserApps } from "@/api/apps";
@@ -17,13 +18,14 @@ import {
   useUsers,
   type UserPatch,
 } from "@/api/hooks";
+import { useRemoveUserSignInLink } from "@/api/signIn";
 import type { Device, RequestAccess, User } from "@/api/types";
 import { useAuth } from "@/auth";
 import { AccessFields, type AccessValue } from "@/components/AccessFields";
 import { Avatar } from "@/components/Avatar";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, EmptyState, Field, PageSpinner, Select, TextInput, Toggle } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, PageSpinner, Select, TextInput, Toggle, touchTarget } from "@/components/ui";
 import { ageBadge, librariesLabel } from "@/lib/access";
 import { inBoth, sameLabels } from "@/lib/labels";
 import { cn } from "@/lib/cn";
@@ -61,50 +63,118 @@ function SwitchRow({
   );
 }
 
-/**
- * Two-step sign-in, which an administrator can turn off for someone who lost
- * their phone and recovery codes. When the server requires it, they are
- * signed out everywhere, and set it up again at their next sign-in.
- */
-function TwoStepReset({ user }: { user: User }) {
-  const { t } = useTranslation("settings");
-  const reset = useResetUserTwoStep();
-  const server = useServer();
-  const toast = useToast();
+/** One of the ways `user` signs in, with the one thing an administrator does about it, asked twice. */
+function SignInRow({
+  title,
+  hint,
+  action,
+  label,
+  loading,
+  onConfirm,
+}: {
+  title: string;
+  hint: string;
+  /** What the button says ("Unlink"). */
+  action: string;
+  /** What it says to a screen reader, where the rows' buttons say the same. */
+  label: string;
+  loading: boolean;
+  /** Does it; `done` once it settled. */
+  onConfirm: (done: () => void) => void;
+}) {
+  const { t } = useTranslation("common");
   const [confirming, setConfirming] = useState(false);
-  const required = !!server.data?.two_step_required;
   return (
-    <section className="flex items-center justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-medium">{t("users.twoStep.title")}</h3>
-        <p className="text-xs text-subtle">{required ? t("users.twoStep.hintRequired", { name: user.name }) : t("users.twoStep.hint")}</p>
+    <li className="flex items-center justify-between gap-3 px-3 py-2.5">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium">{title}</div>
+        <div className="text-xs text-subtle">{hint}</div>
       </div>
       {confirming ? (
         <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={reset.isPending}>
-            {t("users.twoStep.keep")}
+          <Button size="sm" variant="ghost" className={touchTarget} onClick={() => setConfirming(false)} disabled={loading}>
+            {t("actions.cancel")}
           </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            loading={reset.isPending}
-            onClick={() =>
-              reset.mutate(user.id, {
-                onSuccess: () =>
-                  toast.success(required ? t("users.twoStep.signedOut", { name: user.name }) : t("users.twoStep.off", { name: user.name })),
-                onError: (e) => toast.error(errorMessage(e)),
-                onSettled: () => setConfirming(false),
-              })
-            }
-          >
-            {t("users.twoStep.turnOff")}
+          <Button size="sm" variant="danger" className={touchTarget} loading={loading} aria-label={label} onClick={() => onConfirm(() => setConfirming(false))}>
+            {action}
           </Button>
         </div>
       ) : (
-        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)} title={t("users.twoStep.turnOffTitle")}>
-          {t("users.twoStep.turnOff")}
+        <Button size="sm" variant="ghost" className={cn("shrink-0", touchTarget)} aria-label={label} onClick={() => setConfirming(true)}>
+          {action}
         </Button>
       )}
+    </li>
+  );
+}
+
+/**
+ * How `user` signs in, as far as an administrator can undo it: two-step
+ * sign-in, for someone who lost their phone and recovery codes (an account
+ * with a password loses its passkeys too), and each link to the sign-in
+ * provider or the tailnet, say one its owner didn't make. Nothing for an
+ * account with neither.
+ */
+function SignInSection({ user }: { user: User }) {
+  const { t } = useTranslation("settings");
+  const reset = useResetUserTwoStep();
+  const unlink = useRemoveUserSignInLink();
+  const server = useServer();
+  const toast = useToast();
+  const required = !!server.data?.two_step_required;
+  // An account with a password loses its passkeys too, and is signed out.
+  const passkeys = !!user.passkeys && user.has_password;
+  const links = user.links ?? [];
+  if (!user.two_step && !passkeys && !links.length) return null;
+  return (
+    <section>
+      <h3 className="text-sm font-medium">{t("users.signIn.title")}</h3>
+      {/* On the tab's own tone, as the switches above it. */}
+      <ul className="mt-1.5 divide-y divide-border rounded-md border border-border bg-surface-2">
+        {user.two_step || passkeys ? (
+          <SignInRow
+            title={t("users.twoStep.title")}
+            hint={joinSentences(t("users.twoStep.lost"), passkeys && t("users.twoStep.passkeysToo"))}
+            action={t("users.twoStep.turnOff")}
+            label={t("users.twoStep.turnOffNamed")}
+            loading={reset.isPending}
+            onConfirm={(done) =>
+              reset.mutate(user.id, {
+                onSuccess: () =>
+                  toast.success(
+                    passkeys
+                      ? t("users.twoStep.passkeysRemoved", { name: user.name })
+                      : required
+                        ? t("users.twoStep.signedOut", { name: user.name })
+                        : t("users.twoStep.off", { name: user.name }),
+                  ),
+                onError: (e) => toast.error(errorMessage(e)),
+                onSettled: done,
+              })
+            }
+          />
+        ) : null}
+        {links.map((link) => (
+          <SignInRow
+            key={link.kind}
+            title={link.name}
+            hint={t("users.links.hint", { name: user.name })}
+            action={t("users.links.unlink")}
+            label={t("users.links.unlinkNamed", { name: link.name })}
+            loading={unlink.isPending && unlink.variables?.kind === link.kind}
+            onConfirm={(done) =>
+              unlink.mutate(
+                { id: user.id, kind: link.kind },
+                {
+                  onSuccess: () => toast.success(t("users.links.removed", { name: user.name })),
+                  onError: (e) => toast.error(errorMessage(e)),
+                  onSettled: done,
+                },
+              )
+            }
+          />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -623,7 +693,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
                 </div>
               </Field>
             )}
-            {!isNew && user?.two_step && !self ? <TwoStepReset user={user} /> : null}
+            {!isNew && user && !self ? <SignInSection user={user} /> : null}
           </div>
         ) : null}
         {tab === "access" ? (

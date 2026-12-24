@@ -19,6 +19,7 @@ use crate::events::ServerEvent;
 use crate::i18n;
 use crate::ratings;
 use crate::requests::{self, RequestAccess};
+use crate::sign_in::Strength;
 use crate::state::AppState;
 use crate::streams::{self, SubtitleMode};
 use crate::util::now;
@@ -418,6 +419,28 @@ pub async fn update_user(
     // From an app, only `false` on an account that isn't an administrator's
     // gets here (see the checks above): an app gives and takes no one's role.
     if let Some(is_admin) = body.is_admin {
+        if is_admin && !current.is_admin {
+            // Administrators don't sign in with Tailscale: the link goes,
+            // but not when that leaves the account no way in.
+            let settings = state.settings.get();
+            let before = crate::sign_in::ways_in(&mut tx, id, &settings).await?.count();
+            sqlx::query("DELETE FROM tailscale_links WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
+            // So do the sessions on it that Tailscale began, which whoever
+            // reached a linked device may have: its own, and those switched
+            // to it from another profile.
+            sqlx::query("DELETE FROM sessions WHERE user_id = ? AND by_tailscale").bind(id).execute(&mut *tx).await?;
+            // And the apps allowed from such sessions, on this profile or
+            // allowed by it, with the tokens for other apps made in them.
+            crate::auth::grants::delete_begun_for_within(&mut tx, id).await?;
+            crate::auth::compatibility::delete_begun_for_within(&mut tx, id).await?;
+            sqlx::query("UPDATE users SET is_admin = 1 WHERE id = ?").bind(id).execute(&mut *tx).await?;
+            if before > 0 && crate::sign_in::ways_in(&mut tx, id, &settings).await?.count() == 0 {
+                return Err(AppError::conflict(format!(
+                    "{} signs in only with Tailscale, which administrators can't: give them a password first",
+                    current.username
+                )));
+            }
+        }
         sqlx::query("UPDATE users SET is_admin = ? WHERE id = ?").bind(is_admin).bind(id).execute(&mut *tx).await?;
     }
     if let Some(home) = body.home {
@@ -685,6 +708,45 @@ pub async fn sign_out_everywhere(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `DELETE /api/users/{id}/sign-in-links/{kind}`: an administrator unlinks
+/// someone from the sign-in provider (`provider`) or the tailnet
+/// (`tailscale`), say after a link they didn't make, and signs them out
+/// everywhere. Their passkeys and password stay (an administrator can give
+/// them a new password); one's own links are unlinked in Account. Only in
+/// Pley's web and desktop apps, never an app's token (it isn't in
+/// `APP_ROUTES`).
+pub async fn remove_sign_in_link(
+    State(state): State<AppState>,
+    AdminUser(admin): AdminUser,
+    Path((id, kind)): Path<(i64, String)>,
+) -> ApiResult<StatusCode> {
+    let table = match kind.as_str() {
+        "provider" => "provider_links",
+        "tailscale" => "tailscale_links",
+        _ => return Err(AppError::not_found("no such kind of link")),
+    };
+    if id == admin.id {
+        return Err(AppError::bad_request("unlink your own account in Account"));
+    }
+    let mut tx = state.db.write.begin().await?;
+    not_another_administrator(&mut tx, &admin, id).await?;
+    let removed = sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {table} WHERE user_id = ?")))
+        .bind(id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    if removed == 0 {
+        return Err(AppError::not_found("this user has no such link"));
+    }
+    state.oauth.forget_user(id);
+    crate::auth::sign_out_within(&mut tx, id, None).await?;
+    tx.commit().await?;
+    state.auth.forget_user(id);
+    state.providers.forget_user(id);
+    tracing::info!("'{}' removed user {id}'s {kind} sign-in link, and signed them out", admin.username);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 // ------------------------------------------------------------------ own profile
 
 #[derive(Deserialize)]
@@ -848,6 +910,7 @@ pub struct PinChange {
 pub async fn set_my_pin(
     State(state): State<AppState>,
     user: AuthUser,
+    CurrentToken(token): CurrentToken,
     Json(body): Json<PinChange>,
 ) -> ApiResult<StatusCode> {
     let managed: bool =
@@ -855,7 +918,7 @@ pub async fn set_my_pin(
     if managed {
         return Err(AppError::forbidden("ask an administrator to change this profile's PIN"));
     }
-    confirm_password(&state, &user, body.password).await?;
+    confirm_password(&state, &user, body.password, token.as_deref()).await?;
     let hash = match body.pin.filter(|p| !p.is_empty()) {
         Some(pin) => {
             accounts::validate_pin(&pin)?;
@@ -1070,7 +1133,7 @@ pub async fn delete_invite(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn valid_invite(state: &AppState, code: &str) -> ApiResult<InviteDto> {
+pub(crate) async fn valid_invite(state: &AppState, code: &str) -> ApiResult<InviteDto> {
     let invite: Option<InviteRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {INVITE_COLUMNS} FROM invites WHERE code = ? AND uses_left > 0 AND (expires_at IS NULL OR expires_at > ?)"
     )))
@@ -1112,19 +1175,41 @@ pub async fn accept_invite(
     let username = body.username.trim().to_owned();
     validate_username(&username)?;
     validate_password(&body.password, &username)?;
-    let invite = valid_invite(&state, &code).await?;
+    valid_invite(&state, &code).await?;
     if state.auth.two_step_required() {
         // No account that couldn't sign in: the invitation stays for later.
         can_set_up_two_step(&state)?;
     }
     let hash = hash_password(body.password).await?;
+    let display_name = body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
+    let id = create_invited(&state, &code, &username, display_name.as_deref(), &hash, None).await?;
+    tracing::info!("'{username}' joined with an invitation");
+    // A server that requires two-step sign-in answers as a sign-in that sets
+    // it up does: the account is made, and the person goes on signing in to
+    // it with its first code.
+    second_step(&state, id, &username, Strength::One, None, None).await?;
+    login_response(&state, id, &headers, ip.as_deref(), None).await
+}
+
+/// Makes the account `username` with the invitation `code`, spending one of
+/// its uses: with a password (its hash), or none (`!provider`) and a link to
+/// someone at the sign-in provider.
+pub(crate) async fn create_invited(
+    state: &AppState,
+    code: &str,
+    username: &str,
+    display_name: Option<&str>,
+    password_hash: &str,
+    link: Option<crate::sign_in::provider::NewLink<'_>>,
+) -> ApiResult<i64> {
+    let invite = valid_invite(state, code).await?;
     let mut tx = state.db.write.begin().await?;
     // Claim a use first so concurrent sign-ups can't overdraw the invitation.
     let claimed = sqlx::query(
         "UPDATE invites SET uses_left = uses_left - 1
          WHERE code = ? AND uses_left > 0 AND (expires_at IS NULL OR expires_at > ?)",
     )
-    .bind(&code)
+    .bind(code)
     .bind(now())
     .execute(&mut *tx)
     .await?;
@@ -1132,7 +1217,7 @@ pub async fn accept_invite(
         return Err(AppError::not_found("this invitation is invalid or has expired"));
     }
     let taken: Option<i64> =
-        sqlx::query_scalar("SELECT id FROM users WHERE username = ?").bind(&username).fetch_optional(&mut *tx).await?;
+        sqlx::query_scalar("SELECT id FROM users WHERE username = ?").bind(username).fetch_optional(&mut *tx).await?;
     if taken.is_some() {
         return Err(AppError::conflict(format!("the username '{username}' is taken")));
     }
@@ -1145,9 +1230,9 @@ pub async fn accept_invite(
                             request_access, created_at)
          VALUES ((SELECT last + 1 FROM user_ids), ?, ?, ?, 0, ?, ?, ?, ?, ?) RETURNING id",
     )
-    .bind(&username)
-    .bind(hash)
-    .bind(body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty()))
+    .bind(username)
+    .bind(password_hash)
+    .bind(display_name)
     .bind(invite.all_libraries)
     .bind(invite.max_age)
     .bind(&invite.max_age_system)
@@ -1158,14 +1243,12 @@ pub async fn accept_invite(
     // Made with the account: it never signs in without them.
     accounts::add_label_rules(&mut tx, id, "show", &invite.show_labels).await?;
     accounts::add_label_rules(&mut tx, id, "hide", &invite.hide_labels).await?;
+    if let Some(link) = link {
+        crate::sign_in::provider::add_link(&mut tx, id, link).await?;
+    }
     tx.commit().await?;
     if !invite.all_libraries {
         accounts::set_libraries(&state.db, id, &invite.library_ids).await?;
     }
-    tracing::info!("'{username}' joined with an invitation");
-    // A server that requires two-step sign-in answers as a sign-in that sets
-    // it up does: the account is made, and the person goes on signing in to
-    // it with its first code.
-    second_step(&state, id, &username, None, None).await?;
-    login_response(&state, id, &headers, ip.as_deref(), None).await
+    Ok(id)
 }

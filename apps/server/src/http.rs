@@ -36,6 +36,11 @@ const MAX_CONNECTIONS: usize = 8192;
 /// proxy (on this computer or network) carries everyone's, so it has none.
 const MAX_CONNECTIONS_EACH: usize = 256;
 
+/// The address of this server a request's connection came to: which of
+/// its addresses the client reached (see [`crate::sign_in::tailscale`]).
+#[derive(Debug, Clone, Copy)]
+pub struct LocalAddr(pub SocketAddr);
+
 /// Serves `service` on `listener` until `shutdown` completes; then stops
 /// taking connections, lets the requests in progress finish (streams end
 /// with the server's own stop signal) and returns once every connection is
@@ -87,12 +92,16 @@ async fn serve_with<S>(
             continue;
         };
         let _ = stream.set_nodelay(true);
+        let local = stream.local_addr().ok();
         let service = service.clone();
         let stop = stop.clone();
         connections.spawn(async move {
             let _held = (permit, peer_slot);
             let service = hyper::service::service_fn(move |mut request: hyper::Request<Incoming>| {
                 request.extensions_mut().insert(ConnectInfo(peer));
+                if let Some(local) = local {
+                    request.extensions_mut().insert(LocalAddr(local));
+                }
                 // Who the response goes to, for the dashboard's list (src/traffic.rs).
                 let slot = Arc::new(crate::traffic::Slot::default());
                 request.extensions_mut().insert(slot.clone());

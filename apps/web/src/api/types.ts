@@ -45,6 +45,14 @@ export interface User {
   has_password: boolean;
   /** Signs in with a code from an authenticator app after the password. */
   two_step: boolean;
+  /** Has passkeys, while the server has them on: they sign in by themselves. Absent from servers before them. */
+  passkeys?: boolean;
+  /**
+   * What the account is linked to for signing in: by `kind` (`provider`,
+   * `tailscale`, or one a newer server knows), with the name to show.
+   * Absent from servers before them.
+   */
+  links?: { kind: string; name: string }[];
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
 }
@@ -1145,6 +1153,21 @@ export interface Settings {
    * who sets it up at their next sign-in. Absent from servers before it.
    */
   require_two_step?: boolean;
+  /**
+   * The addresses people open Pley at (`https://media.example.com`, or
+   * `http://localhost:port`): passkeys and the sign-in provider work only
+   * at these. Absent from servers before them.
+   */
+  public_addresses?: string[];
+  /** People sign in with passkeys. Absent from servers before it. */
+  passkey_sign_in?: boolean;
+  /** People sign in with the sign-in provider set up. Absent from servers before it. */
+  provider_sign_in?: boolean;
+  /**
+   * People sign in from their own devices on the server's tailnet, once
+   * linked. Absent from servers before it.
+   */
+  tailscale_sign_in?: boolean;
   /**
    * Pley lists the Google Cast and AirPlay devices on its network in the
    * household's Play on… and casts to them; off, it doesn't look for any.

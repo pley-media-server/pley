@@ -21,7 +21,7 @@ use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use axum::extract::{FromRequestParts, MatchedPath};
 use axum::http::request::Parts;
-use axum::http::{Method, header};
+use axum::http::{HeaderMap, Method, header};
 use base64::Engine;
 use dashmap::DashMap;
 use sha2::{Digest, Sha256};
@@ -64,6 +64,26 @@ pub struct AuthUser {
     /// set for Pley's own sign-in, which always gets them, nor a
     /// compatibility token.
     pub shows_audiobooks: bool,
+}
+
+/// How a session began. One Tailscale began, which whoever reached a linked
+/// device has, never switches to an administrator's profile, nor does one
+/// switched to from it, nor an app allowed from it, and they end when the
+/// profile they are on is made an administrator, with the tokens for other
+/// apps made in them (`by_tailscale`, of `sessions`, `app_grants` and
+/// `compatibility_tokens`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Began {
+    /// Another way: nothing is held back.
+    #[default]
+    Otherwise,
+    Tailscale,
+}
+
+impl Began {
+    fn of(by_tailscale: bool) -> Began {
+        if by_tailscale { Began::Tailscale } else { Began::Otherwise }
+    }
 }
 
 /// What a compatibility token allows (see [`compatibility`]).
@@ -606,6 +626,13 @@ impl AuthService {
     /// with a password alone. Cached ones are read again.
     pub fn require_two_step(&self, on: bool) {
         self.two_step_required.store(on, Ordering::SeqCst);
+        self.read_again();
+    }
+
+    /// Reads every cached session and token again: which accounts a server
+    /// that requires two-step sign-in lets in changed (passkeys were turned
+    /// on or off).
+    pub fn read_again(&self) {
         self.epoch.fetch_add(1, Ordering::SeqCst);
         self.cache.clear();
         self.apps.clear();
@@ -636,7 +663,29 @@ impl AuthService {
         user_agent: Option<&str>,
         ip: Option<&str>,
     ) -> Result<String, AppError> {
-        self.create_session_drawing(new_token, user_id, user_agent, ip).await
+        self.create_session_drawing(new_token, user_id, user_agent, ip, Began::Otherwise).await
+    }
+
+    /// [`AuthService::create_session`], for a session that began a way
+    /// administrators don't sign in with, or was switched to from one
+    /// (`began`). It is refused for an administrator's account.
+    pub async fn create_session_by(
+        &self,
+        user_id: i64,
+        user_agent: Option<&str>,
+        ip: Option<&str>,
+        began: Began,
+    ) -> Result<String, AppError> {
+        self.create_session_drawing(new_token, user_id, user_agent, ip, began).await
+    }
+
+    /// How session `token` began, or the one it was switched to from.
+    pub async fn began(&self, token: &str) -> Result<Began, AppError> {
+        let by_tailscale: Option<bool> = sqlx::query_scalar("SELECT by_tailscale FROM sessions WHERE token_hash = ?")
+            .bind(hash_token(token))
+            .fetch_optional(&self.db.read)
+            .await?;
+        Ok(by_tailscale.map(Began::of).unwrap_or_default())
     }
 
     /// [`AuthService::create_session`], with tokens from `draw`.
@@ -646,12 +695,18 @@ impl AuthService {
         user_id: i64,
         user_agent: Option<&str>,
         ip: Option<&str>,
+        began: Began,
     ) -> Result<String, AppError> {
         let token = session_token(draw);
         let now = now();
-        sqlx::query(
-            "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip)
-             VALUES (?, ?, ?, ?, ?, ?, ?)",
+        // One that began a way administrators don't sign in with is never an
+        // administrator's. That is checked as it is written: the account
+        // may have been made one since whoever asked for it looked.
+        let made = sqlx::query(
+            "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, user_agent, last_ip,
+                                   by_tailscale)
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?
+             WHERE NOT (? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND is_admin))",
         )
         .bind(hash_token(&token))
         .bind(user_id)
@@ -660,8 +715,14 @@ impl AuthService {
         .bind(now + SESSION_TTL_SECS)
         .bind(user_agent.map(|ua| ua.chars().take(200).collect::<String>()))
         .bind(ip)
+        .bind(began == Began::Tailscale)
+        .bind(began != Began::Otherwise)
+        .bind(user_id)
         .execute(&self.db.write)
         .await?;
+        if made.rows_affected() == 0 {
+            return Err(AppError::forbidden("administrators don't sign in this way"));
+        }
         Ok(token)
     }
 
@@ -1054,13 +1115,15 @@ impl AuthService {
     }
 
     /// Makes a compatibility token for `user_id` (see [`compatibility::create`]):
-    /// the token, shown once, and its row.
+    /// the token, shown once, and its row. `began`: how the session it is
+    /// made in began.
     pub async fn create_compatibility_token(
         &self,
         user_id: i64,
         asked: &compatibility::Asked,
+        began: Began,
     ) -> Result<(String, compatibility::TokenRow), AppError> {
-        let (token, row, dropped) = compatibility::create(&self.db, user_id, asked).await?;
+        let (token, row, dropped) = compatibility::create(&self.db, user_id, asked, began).await?;
         if !dropped.is_empty() {
             self.forget_compatibility_tokens(&dropped);
         }
@@ -1186,11 +1249,17 @@ pub async fn sign_out_within(
 }
 
 /// SQL that is true when the account of the `users` row `alias` signs in
-/// with a password and doesn't use two-step sign-in: what a server that
-/// requires it doesn't let in ([`AuthService::require_two_step`]).
+/// with a password, a sign-in provider or Tailscale (one factor each) and
+/// has neither an authenticator app nor a passkey that works
+/// ([`crate::sign_in::has_passkey`]): what a server that requires two-step
+/// sign-in doesn't let in ([`AuthService::require_two_step`]).
 pub(crate) fn without_two_step(alias: &str) -> String {
     format!(
-        "({alias}.password_hash NOT LIKE '!%' AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id))"
+        "(({alias}.password_hash NOT LIKE '!%' OR EXISTS (SELECT 1 FROM provider_links l WHERE l.user_id = \
+         {alias}.id) OR EXISTS (SELECT 1 FROM tailscale_links s WHERE s.user_id = {alias}.id)) \
+         AND NOT EXISTS (SELECT 1 FROM two_step w WHERE w.user_id = {alias}.id) \
+         AND NOT {})",
+        crate::sign_in::has_passkey(alias)
     )
 }
 
@@ -1456,7 +1525,7 @@ async fn authenticate(parts: &Parts, state: &AppState) -> Result<AuthUser, AppEr
     if signed_in_by_cookie(parts) {
         let elsewhere = match parts.method {
             Method::GET | Method::HEAD | Method::OPTIONS => from_another_sites_page(parts),
-            _ => from_another_site(parts),
+            _ => from_another_site(&parts.headers),
         };
         if elsewhere {
             return Err(AppError::forbidden("this request didn't come from Pley's page"));
@@ -1472,7 +1541,7 @@ async fn authenticate(parts: &Parts, state: &AppState) -> Result<AuthUser, AppEr
 /// Checked whether or not a cookie came: a cross-site form doesn't send a
 /// `SameSite=Lax` one, yet the answer's `Set-Cookie` would still clear it.
 pub(crate) fn signs_out_from_another_site(parts: &Parts) -> bool {
-    header_token(parts).is_none() && from_another_site(parts)
+    header_token(parts).is_none() && from_another_site(&parts.headers)
 }
 
 /// Whether the browser's cookie signs this request in (no token in a
@@ -1493,22 +1562,26 @@ fn from_another_sites_page(parts: &Parts) -> bool {
 /// `Sec-Fetch-Site`, or, without it (older browsers, and plain HTTP to an
 /// address other than localhost), by an `Origin` other than the server it
 /// went to. A request saying neither isn't a page's.
-fn from_another_site(parts: &Parts) -> bool {
-    if let Some(site) = parts.headers.get("sec-fetch-site") {
+pub(crate) fn from_another_site(headers: &HeaderMap) -> bool {
+    if let Some(site) = headers.get("sec-fetch-site") {
         return site.as_bytes() != b"same-origin";
     }
-    parts.headers.contains_key(header::ORIGIN) && !origin_is_host(parts)
+    headers.contains_key(header::ORIGIN) && !origin_is_host_of(headers)
 }
 
 /// Whether the request's `Origin` is the server it was sent to (its
 /// `Host`): scheme-less hosts and ports compared, nothing else in `Host`.
 pub(crate) fn origin_is_host(parts: &Parts) -> bool {
-    let Some(origin) = parts.headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else { return false };
+    origin_is_host_of(&parts.headers)
+}
+
+fn origin_is_host_of(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else { return false };
     let Ok(origin) = url::Url::parse(origin) else { return false };
     if !matches!(origin.scheme(), "http" | "https") {
         return false;
     }
-    let Some(host) = parts.headers.get(header::HOST).and_then(|v| v.to_str().ok()) else { return false };
+    let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) else { return false };
     if host.contains(['/', '\\', '?', '#', '@']) {
         return false;
     }
@@ -1799,6 +1872,21 @@ mod tests {
         assert!(admin.is_admin && admin.account_admin && admin.manages_requests() && admin.first_party());
         assert!(admin.oversees_playback() && !user.oversees_playback());
         assert!(auth.validate("not-a-token").await.is_none());
+    }
+
+    #[tokio::test]
+    async fn a_session_begun_a_way_administrators_dont_sign_in_is_never_an_administrators() {
+        let dir = crate::testing::tempdir();
+        let (db, auth) = service_with_user(dir.path()).await;
+        let kid = auth.create_session_by(1, None, None, Began::Tailscale).await.unwrap();
+        assert_eq!(auth.began(&kid).await.unwrap(), Began::Tailscale);
+        // Whatever whoever asked for it checked before.
+        assert!(matches!(auth.create_session_by(2, None, None, Began::Tailscale).await, Err(AppError::Forbidden(_))));
+        let sessions: Vec<i64> = sqlx::query_scalar("SELECT user_id FROM sessions").fetch_all(&db.read).await.unwrap();
+        assert_eq!(sessions, [1]);
+        let usual = auth.create_session_by(2, None, None, Began::Otherwise).await.unwrap();
+        assert_eq!(auth.began(&usual).await.unwrap(), Began::Otherwise);
+        assert_eq!(auth.began("pley_no_such_session").await.unwrap(), Began::Otherwise);
     }
 
     #[tokio::test]
@@ -2095,7 +2183,8 @@ mod tests {
         let dir = crate::testing::tempdir();
         let (_db, auth) = service_with_user(dir.path()).await;
         let mut draws = ["pley_at_x", "pley_rt_y", "pleyfine"].into_iter().map(str::to_owned);
-        let token = auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None).await.unwrap();
+        let token =
+            auth.create_session_drawing(|| draws.next().unwrap(), 1, None, None, Began::Otherwise).await.unwrap();
         assert_eq!(token, "pleyfine");
         assert!(auth.validate(&token).await.is_some());
     }
@@ -2109,7 +2198,7 @@ mod tests {
     async fn limited_token(auth: &AuthService, user_id: i64, scope: &str, origins: &[&str]) -> String {
         let origins: Vec<String> = origins.iter().map(|o| (*o).to_owned()).collect();
         let asked = compatibility::asked("A tool", Some(scope), &origins).unwrap();
-        auth.create_compatibility_token(user_id, &asked).await.unwrap().0
+        auth.create_compatibility_token(user_id, &asked, Began::Otherwise).await.unwrap().0
     }
 
     #[tokio::test]
