@@ -83,15 +83,15 @@ pub struct Wanted {
 }
 
 /// Which of `modes` plays the video, by its place; none when the display stays as it is, in the
-/// mode `now` sending `showing`.
+/// mode `now` sending `showing`. The console's own mode is `own`.
 ///
 /// The resolution stays unless only another one shows the video's range. The rate is the video's
-/// or the lowest multiple of it up to 60 Hz; without one it stays, unless it is one no video plays
-/// in.
-pub fn choose(modes: &[Mode], now: &Mode, showing: Range, wanted: &Wanted) -> Option<usize> {
+/// or the lowest multiple of it up to 60 Hz; without one it is the console's own, or the nearest
+/// to it that videos play in.
+pub fn choose(modes: &[Mode], now: &Mode, own: &Mode, showing: Range, wanted: &Wanted) -> Option<usize> {
     let fps = wanted.fps;
     let settled = showing == wanted.range && now.plays() && (wanted.range == Range::Sdr || now.shows(wanted.range));
-    if settled && fps.is_none_or(|fps| now.multiple_of(fps).is_some()) {
+    if settled && fps.map_or((now.hz - own.hz).abs() <= TOLERANCE_HZ, |fps| now.multiple_of(fps).is_some()) {
         return None;
     }
     let shows = || modes.iter().enumerate().filter(|(_, m)| m.plays() && m.shows(wanted.range));
@@ -113,7 +113,7 @@ pub fn choose(modes: &[Mode], now: &Mode, showing: Range, wanted: &Wanted) -> Op
         fit.iter().filter_map(|(at, m)| Some((m.multiple_of(fps)?, rank(m), *at))).min().map(|(.., at)| at)
     });
     let best = matching.or_else(|| {
-        let away = |m: &Mode| ((m.hz - now.hz).abs() * 1000.0) as u64;
+        let away = |m: &Mode| ((m.hz - own.hz).abs() * 1000.0) as u64;
         fit.iter().map(|(at, m)| (away(m), rank(m), *at)).min().map(|(.., at)| at)
     })?;
     let as_now = modes[best].size() == now.size() && (modes[best].hz - now.hz).abs() <= TOLERANCE_HZ;
@@ -139,6 +139,8 @@ struct State {
     /// The system's own modes, in the order of [`Modes::all`].
     listed: Vec<HdmiDisplayMode>,
     modes: Modes,
+    /// The console's own mode, from before the first video changed it.
+    own: Option<Mode>,
     showing: Range,
     /// A video changed it, and it wasn't given back since.
     changed: bool,
@@ -146,6 +148,44 @@ struct State {
     going_back: bool,
     /// The last video that asked: only it gives the display back.
     holder: u64,
+}
+
+impl State {
+    /// A video changes the mode.
+    fn change(&mut self) {
+        if !self.changed && !self.going_back {
+            self.own = self.modes.now;
+        }
+        self.changed = true;
+    }
+
+    /// The TV shows a video's mode, unless it was given back meanwhile and is on its way to the
+    /// console's own.
+    fn show(&mut self, mode: Mode, range: Range) {
+        if self.changed {
+            (self.modes.now, self.showing, self.going_back) = (Some(mode), range, false);
+        }
+    }
+
+    /// The console's own mode is asked for. A video that comes before it is back chooses by that,
+    /// and not by the last video's.
+    fn give_back(&mut self) {
+        (self.showing, self.changed, self.going_back) = (Range::Sdr, false, true);
+        self.modes.now = self.own.or(self.modes.now);
+    }
+
+    /// What the console says of the TV: of its mode, also of one that is on its way out.
+    fn read(&mut self, all: Vec<Mode>, now: Option<Mode>) {
+        let now = if self.going_back { self.own.or(now) } else { now };
+        self.modes = Modes { all, now };
+    }
+
+    /// Which mode a video gets, as [`choose`] says.
+    fn choose(&self, wanted: &Wanted) -> Option<usize> {
+        let now = self.modes.now?;
+        let own = self.own.filter(|_| self.changed).unwrap_or(now);
+        choose(&self.modes.all, &now, &own, self.showing, wanted)
+    }
 }
 
 struct Inner {
@@ -163,19 +203,22 @@ impl Inner {
     /// Asks for the console's own mode, without waiting for it.
     fn go_back(self: &Arc<Inner>, mut state: MutexGuard<'_, State>) {
         let Some(hdmi) = &self.hdmi else { return };
-        (state.showing, state.changed, state.going_back) = (Range::Sdr, false, true);
+        state.give_back();
         drop(state);
         let (info, weak) = (hdmi.info.clone(), Arc::downgrade(self));
         let handler = DispatchedHandler::new(move || {
             let weak = weak.clone();
-            info.SetDefaultDisplayModeAsync()?.when(move |done| {
-                let Some(inner) = weak.upgrade() else { return };
-                match done {
-                    Ok(()) => inner.state().going_back = false,
-                    Err(e) => log::warn!("the display keeps the video's mode: {e}"),
-                }
-                inner.read();
-            })
+            let asked = info.SetDefaultDisplayModeAsync().and_then(|asked| {
+                asked.when(move |done| {
+                    let Some(inner) = weak.upgrade() else { return };
+                    match done {
+                        Ok(()) => inner.state().going_back = false,
+                        Err(e) => log::warn!("the display keeps the video's mode: {e}"),
+                    }
+                    inner.read();
+                })
+            });
+            asked.inspect_err(|e| log::warn!("the display keeps the video's mode: {e}"))
         });
         // As urgent as a video's own mode, so that the last asked for is the one that stays.
         if let Err(e) = hdmi.dispatcher.RunAsync(CoreDispatcherPriority::High, &handler) {
@@ -195,7 +238,7 @@ impl Inner {
         let mut state = self.state();
         state.listed = listed;
         let others = state.modes.all != all;
-        state.modes = Modes { all, now };
+        state.read(all, now);
         drop(state);
         if let Some(tell) = self.changed.get().filter(|_| others) {
             tell();
@@ -280,8 +323,8 @@ impl Display {
         state.holder += 1;
         let holder = state.holder;
         let as_it_is = Matched { switched: false, range: state.showing };
-        let found = self.inner.hdmi.as_ref().zip(state.modes.now).and_then(|(hdmi, now)| {
-            let at = choose(&state.modes.all, &now, state.showing, wanted)?;
+        let found = self.inner.hdmi.as_ref().and_then(|hdmi| {
+            let at = state.choose(wanted)?;
             Some((hdmi, state.modes.all[at], state.listed[at].clone()))
         });
         let Some((hdmi, mode, listed)) = found else {
@@ -290,7 +333,7 @@ impl Display {
             return holder;
         };
         // Even a change refused may go part of the way.
-        state.changed = true;
+        state.change();
         drop(state);
         log::info!("the display goes to {}×{} at {:.3} Hz, {:?}", mode.width, mode.height, mode.hz, wanted.range);
         let range = wanted.range;
@@ -305,11 +348,7 @@ impl Display {
         let done = Arc::new(Mutex::new(Some(move |made: Result<bool>| {
             let switched = matches!(made, Ok(true));
             if switched {
-                let mut state = inner.state();
-                // Given back meanwhile, it is on its way to the console's own mode.
-                if state.changed {
-                    (state.modes.now, state.showing) = (Some(mode), range);
-                }
+                inner.state().show(mode, range);
             } else {
                 log::warn!("the display stays as it was: {made:?}");
             }
@@ -419,7 +458,7 @@ mod tests {
 
     fn chosen(now: Mode, showing: Range, wanted: &Wanted) -> Option<Mode> {
         let modes = tv();
-        choose(&modes, &now, showing, wanted).map(|at| modes[at])
+        choose(&modes, &now, &now, showing, wanted).map(|at| modes[at])
     }
 
     #[test]
@@ -453,7 +492,9 @@ mod tests {
             assert_eq!(chosen(uhd(120.0), Range::Sdr, &asked).map(|m| m.hz), Some(60.0));
         }
         let only = [uhd(120.0)];
-        assert_eq!(choose(&only, &only[0], Range::Sdr, &unmatched), None, "a TV with no other mode");
+        assert_eq!(choose(&only, &only[0], &only[0], Range::Sdr, &unmatched), None, "a TV with no other mode");
+        // It is in 60 already, for a video, and stays.
+        assert_eq!(choose(&tv(), &uhd(60.0), &uhd(120.0), Range::Sdr, &unmatched), None);
     }
 
     #[test]
@@ -464,9 +505,9 @@ mod tests {
         assert!(dolby.dolby_vision && dolby.hz == 24.0);
         // 24 bits are better than no HDR.
         let few = [uhd(60.0), mode((3840, 2160), 60.0, 24, true)];
-        assert_eq!(choose(&few, &few[0], Range::Sdr, &wanted(FILM, Range::Hdr10)), Some(1));
+        assert_eq!(choose(&few, &few[0], &few[0], Range::Sdr, &wanted(FILM, Range::Hdr10)), Some(1));
         // The TV shows none: it stays.
-        assert_eq!(choose(&few, &few[0], Range::Sdr, &wanted(60.0, Range::DolbyVision)), None);
+        assert_eq!(choose(&few, &few[0], &few[0], Range::Sdr, &wanted(60.0, Range::DolbyVision)), None);
     }
 
     #[test]
@@ -479,10 +520,40 @@ mod tests {
     #[test]
     fn the_next_episode_changes_nothing_and_an_sdr_one_leaves_hdr() {
         let modes = tv();
-        let first = choose(&modes, &uhd(60.0), Range::Sdr, &wanted(FILM, Range::Hdr10)).unwrap();
-        assert_eq!(choose(&modes, &modes[first], Range::Hdr10, &wanted(FILM, Range::Hdr10)), None);
+        let first = choose(&modes, &uhd(60.0), &uhd(60.0), Range::Sdr, &wanted(FILM, Range::Hdr10)).unwrap();
+        assert_eq!(choose(&modes, &modes[first], &uhd(60.0), Range::Hdr10, &wanted(FILM, Range::Hdr10)), None);
         let sdr = chosen(modes[first], Range::Hdr10, &wanted(FILM, Range::Sdr)).unwrap();
         assert_eq!((sdr.hz, sdr.bt2020), (23.976, false));
+    }
+
+    /// A TV at 60 Hz that a film has changed to its own rate.
+    fn with_a_film() -> State {
+        let mut state = State::default();
+        state.read(tv(), Some(uhd(60.0)));
+        state.change();
+        state.show(uhd(23.976), Range::Sdr);
+        state
+    }
+
+    #[test]
+    fn a_video_right_after_another_chooses_by_the_mode_that_is_coming_back() {
+        let mut state = with_a_film();
+        assert_eq!(state.choose(&wanted(FILM, Range::Sdr)), None, "it is in the film's rate");
+        state.give_back();
+        // The console says yet what it was.
+        state.read(tv(), Some(uhd(23.976)));
+        let again = state.choose(&wanted(FILM, Range::Sdr)).map(|at| state.modes.all[at].hz);
+        assert_eq!(again, Some(23.976), "the console is leaving it");
+        state.change();
+        state.show(uhd(23.976), Range::Sdr);
+        assert_eq!((state.own, state.modes.now), (Some(uhd(60.0)), Some(uhd(23.976))));
+    }
+
+    #[test]
+    fn a_video_of_no_known_rate_after_a_film_gets_the_consoles_own() {
+        let state = with_a_film();
+        let unmatched = Wanted { fps: None, range: Range::Sdr };
+        assert_eq!(state.choose(&unmatched).map(|at| state.modes.all[at].hz), Some(60.0));
     }
 
     #[test]
