@@ -1,5 +1,5 @@
-//! The sign-in's tokens, kept so that only this app on this console reads them: Windows' data
-//! protection holds the key.
+//! The sign-in's tokens, encrypted with a key Windows' data protection holds for the user the app
+//! runs as. The file is in the app's own folder, which keeps other apps out.
 
 use pley_core::store::Seal;
 use windows::Security::Cryptography::CryptographicBuffer;

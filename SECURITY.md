@@ -980,8 +980,8 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
   token goes only to the server's own origin and never follows a redirect
   elsewhere, refreshes run one at a time with the new pair saved before it
   is used, and signing out revokes the tokens on the server. Windows
-  encrypts them for this app on this console; where that fails they are kept
-  in memory only.
+  encrypts them for the user the app runs as, in the app's own folder, which
+  other apps can't read; where that fails they are kept in memory only.
 - Kodi's player and artwork cache reach the server through the add-on's
   proxy on 127.0.0.1, behind a random path checked in constant time, for
   requests addressed to it alone.
