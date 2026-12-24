@@ -207,6 +207,54 @@ fn ac3_with_more_channels_beside_it() {
     assert!(samples.iter().enumerate().all(|(n, s)| (seconds(s.pts) - n as f64 * 0.032).abs() < 1e-6));
 }
 
+/// Packets of a PID with tables, one right after the other.
+fn sections(pid: u16, tables: &[&[u8]]) -> Vec<u8> {
+    let (data, mut at, mut out) = (tables.concat(), 0, Vec::new());
+    let starts: Vec<usize> = (0..tables.len()).map(|n| tables[..n].concat().len()).collect();
+    while at < data.len() {
+        let next = starts.iter().find(|start| (at..at + 183).contains(*start));
+        let pointer = next.map(|start| (start - at) as u8);
+        let end = data.len().min(at + 184 - pointer.iter().len());
+        out.extend([0x47, (pid >> 8) as u8 | if pointer.is_some() { 0x40 } else { 0 }, pid as u8, 0x10]);
+        out.extend(pointer);
+        out.extend(&data[at..end]);
+        out.resize(out.len().next_multiple_of(188), 0xFF);
+        at = end;
+    }
+    out
+}
+
+/// Programs may share the PID of their tables, and a packet hold the end of one and the next.
+#[test]
+fn tables_that_share_their_packets() {
+    let frames = frames(AudioCodec::Ac3);
+    let time = |n: usize| 90_000 + n as i64 * 2880;
+    let unit = |n: usize| Unit { pid: 0x101, times: Some((time(n), time(n))), data: frames[n % 3].clone(), part: None };
+    let packets = mux(&[(0x81, 0x101, &[])], &(0..200).map(unit).collect::<Vec<_>>());
+    let whole = all(&mut *file(packets.clone()));
+    // Its first two packets are the tables.
+    let packets = &packets[2 * 188..];
+    for (apart, about) in [(true, 0), (false, 0), (false, 250), (false, 181), (false, 182)] {
+        let about = [&[0x80, about as u8][..], &vec![1; about]].concat();
+        let first = table(2, 1, &program(&[(0x81, 0x101, &about)]));
+        let second = table(2, 2, &program(&[(0x81, 0x201, &about), (0x81, 0x202, &[])]));
+        let mut data = sections(0, &[&table(0, 1, &[0, 1, 0xF0, 0, 0, 2, 0xF0, 0])]);
+        for packets in packets.chunks(5 * 188) {
+            if apart {
+                data.extend([&first, &second].map(|table| sections(0x1000, &[table])).concat());
+            } else {
+                data.extend(sections(0x1000, &[&first, &second, &first, &second]));
+            }
+            data.extend_from_slice(packets);
+        }
+        let mut demuxer = file(data);
+        let what = format!("{} bytes each, apart: {apart}", first.len());
+        assert_eq!(demuxer.info().tracks.iter().map(|(id, _)| *id).collect::<Vec<_>>(), [0x101], "{what}");
+        assert!(all(&mut *demuxer) == whole, "{what}");
+        assert!(!demuxer.changed(), "{what}");
+    }
+}
+
 /// Only a video's packets may leave out how long they are, but some writers leave it out of all.
 #[test]
 fn sound_in_packets_that_do_not_say_their_length() {

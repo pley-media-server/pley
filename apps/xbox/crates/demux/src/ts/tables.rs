@@ -25,48 +25,69 @@ pub(crate) struct Entry {
 }
 
 /// A table being put together from the packets of its PID.
-#[derive(Default)]
 pub(crate) struct Section {
+    /// Its kind, and the program it must be about where others' share the PID.
+    kind: u8,
+    program: Option<u16>,
     data: Vec<u8>,
     /// The last whole one: tables repeat many times a second.
     whole: Vec<u8>,
 }
 
 impl Section {
+    pub fn of(kind: u8, program: Option<u16>) -> Section {
+        Section { kind, program, data: Vec::new(), whole: Vec::new() }
+    }
+
     /// Adds a packet's payload. True once a table is whole that differs from the last; it is in
     /// [`Section::table`] then.
     pub fn add(&mut self, payload: &[u8], starts: bool) -> bool {
-        let mut payload = payload;
+        // Where one starts in it, the one before may go on until there.
+        let next = payload.first().map_or(0, |pointer| usize::from(*pointer) + 1);
+        let (rest, next) = match starts {
+            true => (payload.get(1..next).unwrap_or_default(), payload.get(next..).unwrap_or_default()),
+            false => (payload, &[][..]),
+        };
+        let mut news = false;
+        if !self.data.is_empty() {
+            self.data.extend_from_slice(rest);
+            news = self.cut();
+        }
         if starts {
-            let from = payload.first().map_or(0, |pointer| usize::from(*pointer) + 1);
-            payload = payload.get(from..).unwrap_or_default();
             self.data.clear();
-        } else if self.data.is_empty() {
-            return false;
+            self.data.extend_from_slice(next);
+            news |= self.cut();
         }
-        self.data.extend_from_slice(payload);
-        let Some(head) = self.data.first_chunk::<3>() else { return false };
-        let size = (usize::from(head[1] & 0x0F) << 8 | usize::from(head[2])) + 3;
-        if self.data.len() < size {
-            return false;
+        news
+    }
+
+    /// Takes the tables that are whole out of what came. Whether one differs from the last.
+    fn cut(&mut self) -> bool {
+        let (mut at, mut news) = (0, false);
+        while let Some(head) = self.data.get(at..).and_then(<[u8]>::first_chunk::<3>) {
+            if head[0] == 0xFF {
+                // Nothing but filler follows.
+                at = self.data.len();
+                break;
+            }
+            let size = (usize::from(head[1] & 0x0F) << 8 | usize::from(head[2])) + 3;
+            let Some(table) = self.data.get(at..at + size) else { break };
+            at += size;
+            // One that holds already, not from some time on.
+            let holds = size >= 12 && table[0] == self.kind && table[5] & 1 == 1;
+            let ours = holds && self.program.is_none_or(|program| program.to_be_bytes() == table[3..5]);
+            if ours && table != self.whole && checksum(table) == 0 {
+                self.whole = table.to_vec();
+                news = true;
+            }
         }
-        self.data.truncate(size);
-        if self.data == self.whole || size < 12 || checksum(&self.data) != 0 {
-            self.data.clear();
-            return false;
-        }
-        self.whole = std::mem::take(&mut self.data);
-        true
+        self.data.drain(..at);
+        news
     }
 
     /// The table without its header and its checksum.
     pub fn table(&self) -> &[u8] {
         self.whole.get(8..self.whole.len().saturating_sub(4)).unwrap_or_default()
-    }
-
-    /// Its kind, and whether it holds already.
-    pub fn kind(&self) -> Option<u8> {
-        self.whole.first().copied().filter(|_| self.whole.get(5).is_some_and(|b| b & 1 == 1))
     }
 }
 
@@ -77,11 +98,11 @@ pub(crate) fn checksum(data: &[u8]) -> u32 {
     })
 }
 
-/// The PIDs of the programs' own tables, from the first table's body.
-pub(crate) fn programs(table: &[u8]) -> impl Iterator<Item = u16> + '_ {
+/// The programs by their numbers and the PIDs of their own tables, from the first table's body.
+pub(crate) fn programs(table: &[u8]) -> impl Iterator<Item = (u16, u16)> + '_ {
     let entries = table.as_chunks::<4>().0.iter();
     let entries = entries.map(|e| (u16::from_be_bytes([e[0], e[1]]), u16::from_be_bytes([e[2], e[3]]) & 0x1FFF));
-    entries.filter(|(program, _)| *program != 0).map(|(_, pid)| pid)
+    entries.filter(|(program, _)| *program != 0)
 }
 
 /// The streams of a program's table that are video or sound. `disc` when the packets are a
@@ -245,17 +266,31 @@ mod tests {
         let mut body = vec![2, 0, 0, 0, 1, 0xC1, 0, 0];
         body.extend((0..300).map(|n| n as u8));
         let table = with_checksum(body.clone());
-        let mut section = Section::default();
+        let mut section = Section::of(2, None);
         assert!(!section.add(&table[..100], false), "its beginning is missing");
         for (again, expected) in [(0, true), (1, false)] {
             assert!(!section.add(&[&[0], &table[..180]].concat(), true));
             assert_eq!(section.add(&table[180..], false), expected, "{again}");
         }
-        assert_eq!((section.kind(), section.table()), (Some(2), &body[8..]));
+        assert_eq!(section.table(), &body[8..]);
         let mut damaged = table;
         damaged[50] ^= 1;
         assert!(!section.add(&[&[0], &damaged[..]].concat(), true));
         assert_eq!(section.table(), &body[8..]);
+    }
+
+    /// One packet may hold several, of which those of another kind, and one that is to hold later,
+    /// are none of ours.
+    #[test]
+    fn a_table_among_others() {
+        let table = |kind, holds: u8, says| with_checksum(vec![kind, 0, 0, 0, 1, 0xC0 | holds, 0, 0, says]);
+        let mut section = Section::of(2, None);
+        let others = [&[0][..], &table(0xC0, 1, 1), &table(2, 1, 2), &table(2, 0, 3), &table(0xC0, 1, 4), &[0xFF; 9]];
+        assert!(section.add(&others.concat(), true));
+        assert_eq!(section.table(), [2]);
+        assert!(!section.add(&others.concat(), true));
+        assert!(section.add(&[&[0][..], &table(2, 1, 5), &[0xFF; 2]].concat(), true));
+        assert_eq!(section.table(), [5]);
     }
 
     #[test]

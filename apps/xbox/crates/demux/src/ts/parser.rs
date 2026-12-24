@@ -95,15 +95,14 @@ pub(crate) struct Lane {
     latm: Latm,
 }
 
-#[derive(Default)]
 pub(crate) struct Parser {
     /// A Blu-ray's packets, which carry four bytes more.
     disc: bool,
     to_81: bool,
     programs: Section,
-    /// The program that is played, by the PID of its table.
-    program: Option<u16>,
-    candidates: Vec<(u16, Section)>,
+    /// The program that is played, by its number and the PID of its table.
+    program: Option<(u16, u16)>,
+    candidates: Vec<((u16, u16), Section)>,
     lanes: Vec<Lane>,
     events: VecDeque<Event>,
 }
@@ -137,7 +136,15 @@ impl Packets for Parser {
 
 impl Parser {
     pub fn new(disc: bool, to_81: bool) -> Parser {
-        Parser { disc, to_81, ..Parser::default() }
+        Parser {
+            disc,
+            to_81,
+            programs: Section::of(0, None),
+            program: None,
+            candidates: Vec::new(),
+            lanes: Vec::new(),
+            events: VecDeque::new(),
+        }
     }
 
     /// Whether the program's table was read.
@@ -197,25 +204,33 @@ impl Parser {
             return;
         }
         if pid == 0 {
-            if self.programs.add(payload, starts) && self.programs.kind() == Some(0) {
-                let pids: Vec<u16> = tables::programs(self.programs.table()).take(64).collect();
-                self.candidates.retain(|(pid, _)| pids.contains(pid));
-                for pid in pids {
-                    if !self.candidates.iter().any(|(known, _)| *known == pid) {
-                        self.candidates.push((pid, Section::default()));
+            if self.programs.add(payload, starts) {
+                let programs: Vec<(u16, u16)> = tables::programs(self.programs.table()).take(64).collect();
+                self.candidates.retain(|(program, _)| programs.contains(program));
+                for program in &programs {
+                    if !self.candidates.iter().any(|(known, _)| known == program) {
+                        // By itself on its PID, it needn't have the number it is listed by.
+                        let shares = programs.iter().filter(|(_, pid)| *pid == program.1).count() > 1;
+                        self.candidates.push((*program, Section::of(2, shares.then_some(program.0))));
                     }
                 }
-                if self.program.is_some_and(|p| !self.candidates.iter().any(|(pid, _)| *pid == p)) {
+                if self.program.is_some_and(|p| !self.candidates.iter().any(|(program, _)| *program == p)) {
                     self.program = None;
                 }
             }
-        } else if let Some((_, section)) = self.candidates.iter_mut().find(|(candidate, _)| *candidate == pid)
-            && section.add(payload, starts)
-            && section.kind() == Some(2)
-            && self.program.is_none_or(|program| program == pid)
-            && let Some(entries) = tables::streams(section.table(), self.disc).filter(|e| !e.is_empty())
-        {
-            self.program = Some(pid);
+            return;
+        }
+        let mut found = None;
+        for (program, section) in self.candidates.iter_mut().filter(|((_, on), _)| *on == pid) {
+            if section.add(payload, starts)
+                && self.program.is_none_or(|playing| playing == *program)
+                && let Some(entries) = tables::streams(section.table(), self.disc).filter(|e| !e.is_empty())
+            {
+                self.program = Some(*program);
+                found = Some(entries);
+            }
+        }
+        if let Some(entries) = found {
             self.take_on(entries);
         }
     }
