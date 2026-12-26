@@ -34,8 +34,9 @@ type Packet = [u8; TS_PACKET];
 /// kilobytes.
 const SEGMENT_BYTES: usize = 2 << 20;
 /// The most audio segments, and bytes of them, read for one segment of the
-/// picture: enough to catch up after a gap.
-const ROUND_SEGMENTS: usize = 4;
+/// picture: enough for those of 10 s beside ones of 2 s, and to catch up
+/// after a gap.
+const ROUND_SEGMENTS: usize = 8;
 const ROUND_BYTES: usize = 8 << 20;
 /// The most audio packets put into one segment of the picture (packing
 /// makes tiny frames a packet each).
@@ -53,6 +54,10 @@ pub(super) const FIRST_SOUND_WAIT: Duration = Duration::from_secs(5);
 /// Packed audio segments without a timestamp, before any had one, after
 /// which the rendition is given up on.
 const UNTIMED: u32 = 3;
+
+/// How much longer or shorter than the picture's segments, on average, those
+/// of the audio may be to be taken for segments of the same moments.
+const SAME_LENGTH: f64 = 0.25;
 
 /// The PES stream id of the first MPEG audio stream.
 const AUDIO_STREAM_ID: u8 = 0xc0;
@@ -108,6 +113,42 @@ pub(super) fn attribute<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
         rest = next;
     }
     None
+}
+
+/// Where the picture is: a segment of it in its playlist.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Picture {
+    sequence: u64,
+    /// The segments listed from this one on, and their seconds.
+    left: u64,
+    seconds: f64,
+}
+
+impl Picture {
+    pub(super) fn of(segment: &Segment, playlist: &MediaPlaylist) -> Self {
+        let left = playlist.segments.iter().filter(|s| s.sequence >= segment.sequence);
+        let (left, seconds) = left.fold((0, 0.0), |(n, seconds), s| (n + 1, seconds + s.duration));
+        Self { sequence: segment.sequence, left, seconds }
+    }
+
+    /// The segment of `audio` that is of the same moment. The one of the same
+    /// number, when the two number their segments alike, as packagers do (it
+    /// may be listed a little later), and make them as long: a number counts
+    /// other seconds in segments of another length. Else the one as many
+    /// seconds from the live edge.
+    fn beside(self, audio: &MediaPlaylist) -> u64 {
+        let (long, listed) = (self.seconds / self.left as f64, audio.segments.len() as f64);
+        let audio_long = audio.segments.iter().map(|s| s.duration).sum::<f64>() / listed;
+        if audio.goes_on_from(self.sequence) && (audio_long - long).abs() <= long * SAME_LENGTH {
+            return self.sequence;
+        }
+        let mut seconds = 0.0;
+        let nearest = audio.segments.iter().rev().find(|s| {
+            seconds += s.duration;
+            seconds + s.duration / 2.0 > self.seconds
+        });
+        nearest.or(audio.segments.first()).map_or(0, |s| s.sequence)
+    }
 }
 
 /// An audio rendition's playlist, followed beside the picture's.
@@ -188,14 +229,13 @@ impl Rendition {
     }
 
     /// The audio segments that cover `seconds` more of the picture, whose
-    /// segment `at` (its number, and how many the picture's playlist has
-    /// after it) is read alongside, as many as come by `by`. Each may take
+    /// segment `at` is read alongside, as many as come by `by`. Each may take
     /// about its own length; one that fails is read again next time.
     pub(super) async fn take(
         &mut self,
         tuner: &Tuner,
         http: &reqwest::Client,
-        at: (u64, u64),
+        at: Picture,
         seconds: f64,
         by: Instant,
     ) -> Vec<Sound> {
@@ -240,15 +280,11 @@ impl Rendition {
     }
 
     /// The segments to read for the audio to catch up with the picture:
-    /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts at
-    /// the picture's segment when the two number their segments alike, as
-    /// packagers do (its own may be listed a little later); else as far
-    /// behind its live edge as the picture.
-    fn due(&mut self, (sequence, behind): (u64, u64)) -> Vec<Segment> {
+    /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts
+    /// where the picture is ([`Picture::beside`]).
+    fn due(&mut self, at: Picture) -> Vec<Segment> {
         let Some(playlist) = &self.playlist else { return Vec::new() };
-        let next = *self.next.get_or_insert_with(|| {
-            if playlist.goes_on_from(sequence) { sequence } else { playlist.last_sequence().saturating_sub(behind) }
-        });
+        let next = *self.next.get_or_insert_with(|| at.beside(playlist));
         let mut ahead = self.ahead;
         playlist
             .segments
@@ -768,23 +804,33 @@ mod tests {
         media_playlist(text).unwrap()
     }
 
+    /// The picture's segment `sequence`, of 2 s, with `behind` after it.
+    fn at(sequence: u64, behind: u64) -> Picture {
+        Picture { sequence, left: behind + 1, seconds: 2.0 * (behind + 1) as f64 }
+    }
+
     #[test]
     fn audio_is_read_as_far_as_the_picture_goes() {
         let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
-        assert!(r.due((10, 2)).is_empty());
+        assert!(r.due(at(10, 2)).is_empty());
         let text =
             "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:8\n".to_owned() + &"#EXTINF:2,\na.aac\n".repeat(8);
         r.playlist = Some(segments(&text));
         // It starts where the picture does, when the numbers match.
         r.ahead = -2.0;
-        let due = r.due((10, 2));
+        let due = r.due(at(10, 2));
         assert_eq!(due.iter().map(|s| s.sequence).collect::<Vec<_>>(), [10]);
         r.read(&due[0]);
-        // Caught up: nothing until the picture goes on. Behind: no more than
-        // a round's worth.
-        assert!(r.due((11, 2)).is_empty());
-        r.ahead = -60.0;
-        assert_eq!(r.due((11, 2)).iter().map(|s| s.sequence).collect::<Vec<_>>(), [11, 12, 13, 14]);
+        // Caught up: nothing until the picture goes on. A picture of 10 s has
+        // all its sound; further behind, no more than a round's worth.
+        assert!(r.due(at(11, 2)).is_empty());
+        let mut due = |playlist: &str, ahead: f64| {
+            (r.playlist, r.ahead) = (Some(segments(playlist)), ahead);
+            r.due(at(11, 2)).iter().map(|s| s.sequence).collect::<Vec<_>>()
+        };
+        assert_eq!(due(&text, -10.0), [11, 12, 13, 14, 15]);
+        let longer = text.clone() + &"#EXTINF:2,\na.aac\n".repeat(20);
+        assert_eq!(due(&longer, -60.0).len(), ROUND_SEGMENTS);
         // Numbered otherwise: as far behind the live edge as the picture.
         let start = |at| {
             let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
@@ -792,10 +838,30 @@ mod tests {
             r.ahead = -2.0;
             r.due(at).first().map(|s| s.sequence)
         };
-        assert_eq!(start((500, 2)), Some(13));
-        assert_eq!(start((500, 0)), Some(15), "a connection made again goes on at the edge");
+        assert_eq!(start(at(500, 2)), Some(13));
+        assert_eq!(start(at(500, 0)), Some(15), "a connection made again goes on at the edge");
         // Numbered alike, and not listed yet: it waits for it.
-        assert_eq!(start((16, 0)), None);
+        assert_eq!(start(at(16, 0)), None);
+    }
+
+    #[test]
+    fn audio_in_segments_of_another_length_starts_where_the_picture_is() {
+        // Pictures of 6 s, numbered from 100: the third from the end starts
+        // 18 s before it.
+        let list = |first: u64, count: usize, seconds: f64| {
+            let listed = format!("#EXTINF:{seconds},\na.ts\n").repeat(count);
+            segments(&format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{first}\n{listed}"))
+        };
+        let picture = list(100, 6, 6.0);
+        let beside = |audio: MediaPlaylist| Picture::of(&picture.segments[3], &picture).beside(&audio);
+        assert_eq!(beside(list(100, 6, 6.0)), 103);
+        assert_eq!(beside(list(101, 6, 5.8)), 103, "as long, but for the cut");
+        // Numbers that happen to be listed say other moments: 9 segments of
+        // 2 s are 18 s, and so are 2 of 10 s, to the nearest.
+        assert_eq!(beside(list(95, 18, 2.0)), 104);
+        assert_eq!(beside(list(101, 4, 10.0)), 103);
+        // Fewer listed than the picture is behind: from the first.
+        assert_eq!(beside(list(100, 5, 2.0)), 100);
     }
 
     #[test]
@@ -811,7 +877,7 @@ mod tests {
         // Picked up at its live edge, not where it stopped: from a playlist
         // read after the pause, and not timed from before it.
         assert_eq!((r.next, r.last, r.ahead), (None, None, 0.0));
-        assert!(r.playlist.is_none() && r.due((5, 2)).is_empty());
+        assert!(r.playlist.is_none() && r.due(at(5, 2)).is_empty());
         r.paused_until = Some(Instant::now() - Duration::from_secs(1));
         assert!(r.active());
     }

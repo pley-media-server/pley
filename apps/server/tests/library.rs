@@ -2013,6 +2013,61 @@ async fn shows_of_the_same_name_stay_apart_when_their_ids_differ() {
     assert_eq!(shows_by_folder(&app).await, shows);
 }
 
+/// The show split off keeps the labels and the rating set by hand of the
+/// one it was in, and its seasons theirs: a profile kept from it by them
+/// isn't shown it. What an administrator changes after is theirs.
+#[tokio::test]
+async fn a_show_split_off_keeps_its_labels() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("tv-a/Harbor Watch/Season 01/Harbor Watch - S01E01.mkv", 1024);
+    app.media_file("tv-b/Harbor Watch/Season 01/Harbor Watch - S01E02.mkv", 1024);
+    let paths = [app.media_path("tv-a"), app.media_path("tv-b")];
+    let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+    let lib = created.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let db = &app.state.db;
+    let show = app.ids(lib, &admin).await["Harbor Watch"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let edit = json!({"labels": ["Not Here"], "content_rating": "TV-MA"});
+    assert_eq!(app.patch(&format!("/api/items/{show}"), &admin, edit).await.status, StatusCode::OK);
+    sqlx::query("INSERT INTO item_labels (item_id, label) VALUES (?, 'Late')")
+        .bind(season)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    let (teen, _) = app.user(&admin, "teen", json!({"all_libraries": true, "hide_labels": ["Not Here"]})).await;
+    assert!(app.ids(lib, &teen).await.is_empty());
+
+    tvshow_nfo(&app, "tv-a/Harbor Watch", 900001);
+    tvshow_nfo(&app, "tv-b/Harbor Watch", 900002);
+    rescan(&app, &admin, lib).await;
+    let shows = shows_by_folder(&app).await;
+    assert_eq!(shows.len(), 2, "{shows:?}");
+    assert!(app.ids(lib, &teen).await.is_empty());
+    let other = *shows.keys().find(|id| **id != show).unwrap();
+    let detail = app.get(&format!("/api/items/{other}"), &admin).await.body;
+    assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Not Here"]), &json!("TV-MA")), "{detail}");
+    let labels = || async {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT i.kind, l.label FROM item_labels l JOIN items i ON i.id = l.item_id
+             WHERE ? IN (i.id, i.parent_id) ORDER BY i.kind, l.label",
+        )
+        .bind(other)
+        .fetch_all(&db.read)
+        .await
+        .unwrap()
+    };
+    let pair = |kind: &str, label: &str| (kind.to_owned(), label.to_owned());
+    assert_eq!(labels().await, [pair("season", "Late"), pair("show", "Not Here")]);
+
+    // Another scan doesn't put back a label taken off.
+    assert_eq!(app.patch(&format!("/api/items/{other}"), &admin, json!({"labels": []})).await.status, StatusCode::OK);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(labels().await, [pair("season", "Late")]);
+    assert_eq!(app.ids(lib, &teen).await.into_values().collect::<Vec<_>>(), [other]);
+}
+
 /// What a scan made when shows of the same name were one show: once the
 /// `tvshow.nfo` files of its folders tell them apart, the next scan splits
 /// it without reading the files again, and each episode keeps what was

@@ -1136,7 +1136,8 @@ impl Scanner {
             super::shows::prepare(&mut tx, &placement).await?;
             tx.commit().await?;
         }
-        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys);
+        let last = super::merge::last_item(&mut *self.db.read.acquire().await?).await?;
+        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys, last);
         let (as_they_are, moves) = (&as_they_are, &moves);
         let mut batch: Vec<(FoundFile, ProbeOutcome)> = Vec::with_capacity(WRITE_BATCH);
         let mut processed = 0u64;
@@ -1469,6 +1470,7 @@ impl Scanner {
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
+                    super::merge::keep_limits(&mut tx, item, known.item_id, writer.last).await?;
                     match writer.kind {
                         // A movie whose every file now makes another (copies
                         // their names once made a movie of their own, now
@@ -1558,6 +1560,8 @@ struct Writer<'a> {
     /// Show folder → the key of the show its episodes go into
     /// ([`super::shows`]).
     shows: HashMap<PathBuf, String>,
+    /// The last item there was before the scan wrote any.
+    last: i64,
 }
 
 struct NewItem {
@@ -1612,6 +1616,7 @@ impl<'a> Writer<'a> {
         force: bool,
         moved: HashMap<String, i64>,
         shows: HashMap<PathBuf, String>,
+        last: i64,
     ) -> Self {
         Self {
             library_id: lib.id,
@@ -1624,6 +1629,7 @@ impl<'a> Writer<'a> {
             versions: Vec::new(),
             written: HashSet::new(),
             shows,
+            last,
         }
     }
 

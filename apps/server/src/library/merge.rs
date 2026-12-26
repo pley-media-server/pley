@@ -226,11 +226,51 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
     Ok(())
 }
 
+/// The id of the last item made: those made after have higher ones.
+pub(super) async fn last_item(conn: &mut SqliteConnection) -> sqlx::Result<i64> {
+    sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(conn).await
+}
+
+/// A file of the item `was` now makes `made`: where `made`, or the season or
+/// show it is in, was itself made for it (after the item `last`), it gets
+/// the labels and the content rating set by hand of the one the file was in.
+/// Who may see the file stays as it was: a profile kept from a title by its
+/// label isn't shown a copy of it that became a title of its own. One that
+/// was in the library before has labels of its own.
+pub(super) async fn keep_limits(conn: &mut SqliteConnection, made: i64, was: i64, last: i64) -> sqlx::Result<()> {
+    // The item, its season and its show, each with the one it stands for.
+    const PAIRS: &str = "WITH pairs (made, was) AS (
+             SELECT m.id, w.id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
+             UNION SELECT m.parent_id, w.parent_id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
+             UNION SELECT m.grandparent_id, w.grandparent_id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
+         ), new (made, was) AS (SELECT made, was FROM pairs WHERE made > ?3 AND made != was)";
+    for sql in [
+        "INSERT OR IGNORE INTO item_labels (item_id, label)
+         SELECT n.made, l.label FROM new n JOIN item_labels l ON l.item_id = n.was",
+        "UPDATE items SET content_rating = w.content_rating, content_rating_country = w.content_rating_country,
+                          rating_age = w.rating_age
+         FROM new n JOIN items w ON w.id = n.was
+         WHERE items.id = n.made
+           AND EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = n.was AND o.field = 'content_rating')",
+        "INSERT OR IGNORE INTO item_overrides (item_id, field, value)
+         SELECT n.made, o.field, o.value FROM new n JOIN item_overrides o ON o.item_id = n.was
+         WHERE o.field = 'content_rating'",
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(format!("{PAIRS} {sql}")))
+            .bind(made)
+            .bind(was)
+            .bind(last)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
 /// Before a movie is matched by hand: what it was kept apart from is
 /// forgotten (the person says what it is), its files that its own key
-/// doesn't make go back to the movies their names make, kept apart from it,
-/// and the keys merged into it are let go. Returns those movies, which have
-/// yet to be matched.
+/// doesn't make go back to the movies their names make, kept apart from it
+/// (with its labels, see [`keep_limits`]), and the keys merged into it are
+/// let go. Returns those movies, which have yet to be matched.
 pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i64>> {
     let roots = lib.paths();
     let mut tx = db.write.begin().await?;
@@ -287,6 +327,7 @@ pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i6
             .execute(&mut *tx)
             .await?;
     }
+    let last = last_item(&mut tx).await?;
     let mut made = Vec::new();
     for (file, path, root) in leaving {
         let duration: Option<i64> = sqlx::query_scalar("SELECT duration_ms FROM media_files WHERE id = ?")
@@ -303,6 +344,7 @@ pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i6
             .execute(&mut *tx)
             .await?;
         if id != movie && !made.contains(&id) {
+            keep_limits(&mut tx, id, movie, last).await?;
             made.push(id);
         }
     }

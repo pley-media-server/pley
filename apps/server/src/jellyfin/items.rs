@@ -268,9 +268,71 @@ fn sort_of(q: &Q) -> String {
     out.join(",")
 }
 
+/// The most titles a search answers with.
+const SEARCHED: i64 = 200;
+
+/// The ages `MinOfficialRating` and `MaxOfficialRating` ask for, and whether
+/// titles must have a rating or have none (`HasParentalRating`).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Ratings {
+    min: Option<i64>,
+    max: Option<i64>,
+    rated: Option<bool>,
+}
+
+impl Ratings {
+    /// Of a rating (`PG-13`) read as `region`'s, or an age (`13`, as apps
+    /// send too). One Pley doesn't know limits nothing, as in Jellyfin.
+    fn of(q: &Q, region: &str) -> Ratings {
+        let age = |name: &str| {
+            let rating = q.get(name)?.trim();
+            // A limit counts for films and shows alike, whose ratings are
+            // names apart in each country.
+            let named = || crate::ratings::age(Some(region), crate::ratings::Kind::Film, rating);
+            rating.parse().ok().or_else(named)
+        };
+        Ratings { min: age("minOfficialRating"), max: age("maxOfficialRating"), rated: q.flag("hasParentalRating") }
+    }
+
+    /// As the listing's filters. A title without a rating passes a limit,
+    /// as in Jellyfin: `HasParentalRating` asks for those that have one.
+    fn params(self) -> Vec<(String, String)> {
+        let pair = |key: &str, value: &str| (key.to_owned(), value.to_owned());
+        let mut pairs = Vec::new();
+        for (key, age) in [("contentRatingAge>", self.min), ("contentRatingAge<", self.max)] {
+            let Some(age) = age else { continue };
+            pairs.extend([pair("push", "1"), pair(key, &age.to_string()), pair("or", "1")]);
+            pairs.extend([pair("contentRatingAge", "-1"), pair("pop", "1")]);
+        }
+        match self.rated {
+            Some(true) => pairs.push(pair("contentRatingAge!", "-1")),
+            Some(false) => pairs.push(pair("contentRatingAge", "-1")),
+            None => {}
+        }
+        pairs
+    }
+
+    /// The rows of `rows` that pass, for lists the listing doesn't make (a
+    /// search, a collection).
+    async fn keep(self, state: &AppState, mut rows: Vec<ItemRow>) -> sqlx::Result<Vec<ItemRow>> {
+        if self == Ratings::default() || rows.is_empty() {
+            return Ok(rows);
+        }
+        let ids: Vec<i64> = rows.iter().map(|r| r.id).collect();
+        let ages = listing::rating_ages(&state.db, &ids).await?;
+        rows.retain(|row| {
+            let age = ages.get(&row.id).copied();
+            self.min.is_none_or(|min| age.is_none_or(|age| age >= min))
+                && self.max.is_none_or(|max| age.is_none_or(|age| age <= max))
+                && self.rated.is_none_or(|rated| age.is_some() == rated)
+        });
+        Ok(rows)
+    }
+}
+
 /// A listing's filters (`Filters=IsUnplayed`, `Genres=…`, `Years=…`) as the
 /// listing query smart collections use.
-fn filter_params(q: &Q, kind: &str) -> Vec<(String, String)> {
+fn filter_params(q: &Q, kind: &str, ratings: Ratings) -> Vec<(String, String)> {
     let mut pairs = vec![("type".to_owned(), listing::type_number(kind).to_string())];
     let sort = sort_of(q);
     if !sort.is_empty() && sort != "random" {
@@ -302,6 +364,7 @@ fn filter_params(q: &Q, kind: &str) -> Vec<(String, String)> {
     if let Some(prefix) = q.get("nameStartsWith") {
         pairs.push(("title<".into(), prefix.to_owned()));
     }
+    pairs.extend(ratings.params());
     pairs
 }
 
@@ -353,8 +416,9 @@ async fn list_libraries(
     } else {
         page
     };
+    let ratings = Ratings::of(q, &crate::ratings::region_in(&state.settings.get()));
     for (lib, kind) in queries {
-        let mut pairs = filter_params(q, kind);
+        let mut pairs = filter_params(q, kind, ratings);
         if let Some(ids) = restrict {
             if ids.is_empty() {
                 continue;
@@ -426,9 +490,12 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
         page.apply(rows)
     };
 
+    let ratings = Ratings::of(q, &crate::ratings::region_in(&state.settings.get()));
+
     let ids: Vec<i64> = q.list("ids").iter().filter_map(|id| jellyfin.ids.number(Kind::Item, id)).collect();
     if q.get("ids").is_some() {
-        return Ok(paged(visible(catalog::items_by_ids(&state.db, user.id, &ids).await?)));
+        let rows = visible(catalog::items_by_ids(&state.db, user.id, &ids).await?);
+        return Ok(paged(ratings.keep(state, rows).await?));
     }
     if let Some(term) = q.get("searchTerm") {
         // Narrowed before the limit, so titles found by their summary don't crowd out the kinds asked for.
@@ -437,7 +504,11 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
                 && (wanted.is_empty() || wanted.contains(&r.kind.as_str()))
                 && !excluded.contains(&r.kind.as_str())
         };
-        let rows = crate::search::items_kept(&state.db, user.id, term, 200, &keep).await?;
+        // Ratings are read of what is found: more is looked at to have as many left.
+        let found = if ratings == Ratings::default() { SEARCHED } else { 5 * SEARCHED };
+        let rows = crate::search::items_kept(&state.db, user.id, term, found, &keep).await?;
+        let mut rows = ratings.keep(state, rows).await?;
+        rows.truncate(SEARCHED as usize);
         return Ok(paged(rows));
     }
 
@@ -483,7 +554,7 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
             if let Some(ids) = &restrict {
                 rows.retain(|r| ids.contains(&r.id));
             }
-            Ok(page.apply(rows))
+            Ok(page.apply(ratings.keep(state, rows).await?))
         }
         Some((Kind::Collection, id)) => {
             let (_, rows) = crate::collections::get(
@@ -494,11 +565,12 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
             )
             .await?
             .ok_or(JfError::NotFound)?;
-            Ok(paged(visible(rows)))
+            Ok(paged(ratings.keep(state, visible(rows)).await?))
         }
         Some((Kind::Playlist, id)) => {
             let (_, entries) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
-            Ok(paged(visible(entries.into_iter().map(|(_, row)| row).collect())))
+            let rows = visible(entries.into_iter().map(|(_, row)| row).collect());
+            Ok(paged(ratings.keep(state, rows).await?))
         }
         Some(_) => Err(JfError::NotFound),
         None if parent.is_some() => Err(JfError::NotFound),
