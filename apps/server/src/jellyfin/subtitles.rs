@@ -12,6 +12,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use base64::Engine;
 use serde::Serialize;
+use tokio::sync::Mutex;
 
 use super::items::visible_item;
 use super::playback::pick;
@@ -33,6 +34,10 @@ pub fn routes() -> Router<AppState> {
 /// The largest subtitle file Pley takes ([`subtitles::MAX_BYTES`]), as
 /// base64 in JSON.
 const UPLOAD_BODY_MAX: usize = 3 * 1024 * 1024;
+
+/// Held while a result is added to a file, by the file's id: one picked twice
+/// in a row is there the second time, not downloaded alongside the first.
+static ADDING: [Mutex<()>; 16] = [const { Mutex::const_new(()) }; 16];
 
 /// The title `id` names, as the caller may see it, and its file: the version
 /// a media source's id names, else its first. Only what has subtitles.
@@ -141,6 +146,7 @@ async fn add(
 ) -> JfResult<StatusCode> {
     let (_, file) = video(&state, &jellyfin, &user, &id).await?;
     let picked = Picked::parse(&result).ok_or(JfError::NotFound)?;
+    let _adding = ADDING[file.id.unsigned_abs() as usize % ADDING.len()].lock().await;
     if !subtitles::has(&state.db, file.id, &picked.source()).await? {
         add_found(&state, &user, &file, &picked).await?.map_err(failure)?;
     }

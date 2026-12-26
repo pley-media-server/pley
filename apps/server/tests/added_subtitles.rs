@@ -582,6 +582,19 @@ async fn jellyfin_apps_find_and_add_subtitles() {
 }
 
 #[tokio::test]
+async fn a_result_picked_twice_at_once_is_added_once() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.put("/api/settings", admin, json!({"opensubtitles_api_key": "key-1"})).await;
+    let uri = format!("/Items/{}/RemoteSearch/Subtitles/opensubtitles:1923552:en", app.jf_item(w.joker));
+    let pick = || app.jf(Method::POST, &uri, admin, None);
+    let (one, two) = tokio::join!(pick(), pick());
+    assert_eq!((one.status, two.status), (StatusCode::NO_CONTENT, StatusCode::NO_CONTENT));
+    assert_eq!(w.mock.requested("POST /os/download").len(), 1);
+    assert_eq!(listed(app, admin, w.joker).await.len(), 1);
+}
+
+#[tokio::test]
 async fn jellyfin_apps_add_subtitles_to_the_version_they_name() {
     let w = world().await;
     let (app, admin, joker) = (&w.app, w.admin.as_str(), w.joker);
