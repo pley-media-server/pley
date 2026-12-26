@@ -1,4 +1,4 @@
-//! Five functions Rust's standard library calls that Windows doesn't offer apps from the Store,
+//! Six functions Rust's standard library calls that Windows doesn't offer apps from the Store,
 //! made from ones it does. The library reaches each through an import (`__imp_…`), so defining
 //! the imports here keeps the functions out of the app's list of what it uses, which the Store
 //! checks.
@@ -90,6 +90,8 @@ pub struct Object {
 
 /// `STATUS_END_OF_FILE`.
 const END_OF_FILE: i32 = 0xC000_0011_u32 as i32;
+/// `STATUS_NOT_SUPPORTED`.
+const NOT_SUPPORTED: i32 = 0xC000_00BB_u32 as i32;
 
 /// The random bytes behind every `HashMap`. The library counts on them, as the function this stands
 /// for never fails.
@@ -241,6 +243,27 @@ unsafe extern "system" fn nt_open(
     }
 }
 
+/// `NtQueryVolumeInformationFile`.
+type NtQueryVolume = unsafe extern "system" fn(
+    file: *mut c_void,
+    status: *mut IoStatus,
+    buffer: *mut c_void,
+    len: u32,
+    class: i32,
+) -> i32;
+
+/// What kind of device a file is on, which the library asks (from Rust 1.101 on) to tell a terminal.
+/// An app has none, and the library takes no answer for that.
+unsafe extern "system" fn nt_query_volume(
+    _file: *mut c_void,
+    _status: *mut IoStatus,
+    _buffer: *mut c_void,
+    _len: u32,
+    _class: i32,
+) -> i32 {
+    NOT_SUPPORTED
+}
+
 // SAFETY: each has the signature its name's import has; nothing else defines these names, since
 // the app links none of the libraries that would.
 #[unsafe(no_mangle)]
@@ -258,6 +281,9 @@ pub static __imp_NtWriteFile: NtIo = nt_write;
 #[unsafe(no_mangle)]
 #[used]
 pub static __imp_NtOpenFile: NtOpen = nt_open;
+#[unsafe(no_mangle)]
+#[used]
+pub static __imp_NtQueryVolumeInformationFile: NtQueryVolume = nt_query_volume;
 
 #[cfg(test)]
 mod tests {
@@ -299,6 +325,14 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
         assert!(!root.exists());
         assert_eq!(std::fs::remove_dir_all(&root).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn nothing_is_a_terminal() {
+        use std::ptr::null_mut;
+        // SAFETY: it reads and writes nothing.
+        let status = unsafe { super::__imp_NtQueryVolumeInformationFile(null_mut(), null_mut(), null_mut(), 0, 4) };
+        assert!(status < 0, "the library reads an answer that isn't there");
     }
 
     #[test]
