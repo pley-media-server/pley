@@ -595,6 +595,23 @@ async fn a_result_picked_twice_at_once_is_added_once() {
 }
 
 #[tokio::test]
+async fn subtitles_uploaded_for_the_hearing_impaired_say_so() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // In lines, as some write base64.
+    let srt = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, SRT);
+    let (first, rest) = srt.split_at(20);
+    let body = json!({"Language": "eng", "Format": "srt", "IsHearingImpaired": true, "Data": format!("{first}\r\n{rest}\r\n")});
+    let item = app.jf_item(w.joker);
+    let sent = app.jf(Method::POST, &format!("/Videos/{item}/Subtitles"), admin, Some(body)).await;
+    assert_eq!(sent.status, StatusCode::NO_CONTENT, "{}", sent.text());
+    let details = app.jf_json(&format!("/Items/{item}"), admin).await;
+    let streams = details["MediaSources"][0]["MediaStreams"].as_array().unwrap();
+    let added = streams.iter().find(|s| s["Index"] == 9000).unwrap();
+    assert_eq!((&added["IsHearingImpaired"], &added["Title"]), (&json!(true), &json!("SDH")), "{added}");
+}
+
+#[tokio::test]
 async fn jellyfin_apps_add_subtitles_to_the_version_they_name() {
     let w = world().await;
     let (app, admin, joker) = (&w.app, w.admin.as_str(), w.joker);

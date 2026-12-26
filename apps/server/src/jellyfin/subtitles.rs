@@ -55,7 +55,13 @@ fn language(code: &str) -> JfResult<String> {
     subtitles::language(code).ok_or_else(|| JfError::BadRequest(format!("{} isn't a language code", code.trim())))
 }
 
+/// A download that failed, as the app is told and the log: jellyfin-web says
+/// nothing of it.
 fn failure(err: SearchError) -> JfError {
+    // ([`explain`] logs the others.)
+    if !matches!(err, SearchError::Other(_)) {
+        tracing::warn!("a subtitle a Jellyfin app asked for wasn't downloaded: {err}");
+    }
     match err {
         SearchError::NotFound => JfError::NotFound,
         err => JfError::Unavailable(explain(&err)),
@@ -165,19 +171,23 @@ async fn upload(
 ) -> JfResult<StatusCode> {
     let (_, file) = video(&state, &jellyfin, &user, &id).await?;
     let language = language(body.str("Language").unwrap_or_default())?;
+    // (Base64 may come in lines.)
+    let data: String = body.str("Data").unwrap_or_default().split_ascii_whitespace().collect();
     let data = base64::engine::general_purpose::STANDARD
-        .decode(body.str("Data").unwrap_or_default().trim())
+        .decode(data)
         .map_err(|_| JfError::BadRequest("send the subtitle file as base64, in `Data`".into()))?;
     let name = format!("subtitles.{}", body.str("Format").unwrap_or_default().trim());
     let (format, text) = subtitles::read(&data, &name)?;
+    let sdh = body.flag("IsHearingImpaired").unwrap_or(false);
     let sub = NewSub {
         format,
         text,
         language,
-        // Apps don't send the file's name.
-        title: None,
+        // Apps don't send the file's name, and a track's title is what says
+        // it is for the hearing impaired.
+        title: sdh.then(|| "SDH".to_owned()),
         forced: body.flag("IsForced").unwrap_or(false),
-        sdh: body.flag("IsHearingImpaired").unwrap_or(false),
+        sdh,
         source: "upload".into(),
         added_by: user.id,
     };

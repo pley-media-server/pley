@@ -968,14 +968,16 @@ look in, by name after the one Pley would look in for the user.
 - `POST /Items/{id}/RemoteSearch/Subtitles/{subtitleId}` downloads one, by
   its `Id`, and adds it to the title (`204`), once however often it is
   asked. When it can't be downloaded, as when the day's downloads are used
-  up, the answer is `503` with the reason, where Jellyfin says it is done.
+  up, the answer is `503` with the reason, which the log has too, where
+  Jellyfin says it is done.
 - `POST /Videos/{id}/Subtitles` adds a file of the app's own
   (`UploadSubtitleDto`: `Language`, `Format`, `IsForced`,
   `IsHearingImpaired`, and `Data` in base64): SRT, WebVTT, ASS or SSA, 2 MiB
   at most (`400` otherwise).
 
 A media source's id in place of the item's adds them to that version;
-otherwise they go to the first. Subtitles are deleted in Pley's own apps, by
+otherwise they go to the first, as they always do from jellyfin-web, which
+sends the item's. Subtitles are deleted in Pley's own apps, by
 an administrator or whoever added them: Jellyfin leaves that to
 administrators, which no token is here.
 
