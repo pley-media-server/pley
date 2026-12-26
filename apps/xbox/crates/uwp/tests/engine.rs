@@ -548,6 +548,40 @@ fn a_song_that_cant_be_decoded_says_so() {
     }
 }
 
+/// It shows that it is at `place` all the while.
+fn stands(rig: &Rig, place: u64, what: &str) {
+    let begun = Instant::now();
+    while begun.elapsed() < Duration::from_millis(400) {
+        let at = rig.engine.position_ms();
+        assert!(at.abs_diff(place) < 100, "{what} stands at {at} after {:?}, not {place}", begun.elapsed());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn a_paused_player_shows_where_it_goes_all_the_while() {
+    let _one = alone();
+    let mut rig = Rig::new();
+    let opened = |rig: &Rig| rig.said.iter().any(|e| matches!(e, EngineEvent::Loaded { .. }));
+    for file in ["hls-ts/index.m3u8", MINUTE] {
+        for start in [0, 1000] {
+            rig.load(file, |request| (request.autoplay, request.start_ms) = (false, start));
+            if let Some(lacks) = rig.lacks {
+                println!("skipped: {lacks}");
+                return;
+            }
+            rig.until("the file", opened);
+            stands(&rig, start, &format!("{file} opened at {start}"));
+            for to in [1500, 500, 2000, 0, 1500] {
+                rig.engine.seek(to);
+                stands(&rig, to, &format!("{file} opened at {start}, sent to {to}"));
+            }
+            rig.engine.play();
+            past(&mut rig, 1800);
+        }
+    }
+}
+
 #[test]
 fn a_jump_asked_for_as_it_opens_is_made() {
     let _one = alone();
@@ -565,9 +599,7 @@ fn a_jump_asked_for_as_it_opens_is_made() {
                 std::thread::sleep(Duration::from_millis(wait));
                 rig.engine.seek(to);
                 if !plays {
-                    std::thread::sleep(Duration::from_millis(300));
-                    let at = rig.engine.position_ms();
-                    assert!(at.abs_diff(to) < 100, "{file} after {wait} stands at {at}");
+                    stands(&rig, to, &format!("{file} after {wait}"));
                     rig.engine.play();
                 }
                 past(&mut rig, to + 300);

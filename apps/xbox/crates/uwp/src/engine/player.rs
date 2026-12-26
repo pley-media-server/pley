@@ -276,6 +276,8 @@ struct Session {
     /// The next is not made before.
     jumps_at: Instant,
     next_jump: Option<(Ticks, u64)>,
+    /// Where it was before the last jump, which the player says until it plays from the new place.
+    stale: Option<Ticks>,
     /// The player isn't told yet how fast it is to play, and not before then ([`APART`]).
     new_speed: bool,
     speeds_at: Instant,
@@ -316,6 +318,7 @@ impl Session {
             missed: 0,
             jumps_at: Instant::now(),
             next_jump: None,
+            stale: None,
             new_speed: false,
             speeds_at: Instant::now(),
             waits: None,
@@ -647,7 +650,16 @@ impl Room {
                     _ => Ok(()),
                 }
             }
-            Ask::Jump(to, number) => return self.jump(to, number),
+            Ask::Jump(to, number) => {
+                // The player may have come to its start since this was asked for, and the clock
+                // left the jump for that.
+                session.tell(|view| {
+                    if view.jump == number && view.clock.said().is_some() {
+                        view.clock.go(to);
+                    }
+                });
+                return self.jump(to, number);
+            }
             Ask::Rate(rate) => {
                 session.load.rate = rate;
                 session.new_speed = true;
@@ -1266,11 +1278,12 @@ impl Room {
 
     /// The jump `number` to `to` is made.
     fn arrived(&mut self, to: Ticks, number: u64) {
-        let (Some(session), Some((position, _))) = (&self.session, self.seat.as_ref().and_then(Seat::place)) else {
+        let (Some(session), Some((position, _))) = (&mut self.session, self.seat.as_ref().and_then(Seat::place)) else {
             return;
         };
-        // The player may say where it was until it plays from there.
-        let position = if session.load.feed.started() == Some(to) { to } else { position };
+        let is_there = session.load.feed.started() == Some(to);
+        session.stale = (is_there && position != to).then_some(position);
+        let position = if is_there { to } else { position };
         session.tell(|view| {
             if view.jump == number {
                 view.clock.read(position, 0.0, Instant::now());
@@ -1431,11 +1444,16 @@ impl Room {
             session.told_buffered = Some(now);
         }
         let counts = session.load.feed.counts();
-        let rate = if runs { session.rate() } else { 0.0 };
+        session.stale = session.stale.filter(|at| *at == position);
+        let place = match session.load.feed.started() {
+            Some(started) if session.stale.is_some() => started,
+            _ => session.load.feed.place(position),
+        };
+        let rate = if runs && place == position { session.rate() } else { 0.0 };
         let has_video = session.playing.video.is_some();
         session.tell(|view| {
             if !jumping {
-                view.clock.read(position, rate, now);
+                view.clock.read(place, rate, now);
                 if first {
                     view.clock.arrived();
                 }

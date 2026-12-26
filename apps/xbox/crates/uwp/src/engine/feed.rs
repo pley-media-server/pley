@@ -513,6 +513,13 @@ impl Feed {
         self.state().started
     }
 
+    /// Where a player is that says `position`: it says 0 until it plays from where it started, or
+    /// is to start.
+    pub fn place(&self, position: Ticks) -> Ticks {
+        let state = self.state();
+        state.started.or(state.goal).map_or(position, |start| position.max(start))
+    }
+
     /// Whether the player waits for samples.
     pub fn is_asked(&self) -> bool {
         self.state().asks.iter().any(Option::is_some)
