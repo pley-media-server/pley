@@ -326,8 +326,8 @@ pub async fn all(
         .await;
     }
     let (lib, libraries) = library_for(&state, &user, &id).await?;
-    let kind = params.get("type").and_then(kind_for_number).unwrap_or(lib.kind().top_level_kind());
-    let (rows, total) = if kinds_of(&lib).contains(&kind) {
+    let kind = params.get("type").and_then(kind_for_number).unwrap_or_else(|| lib.listed_kind());
+    let (rows, total) = if kind == "video" || kinds_of(&lib).contains(&kind) {
         SectionQuery::asked_by(&user, lib.id, kind, &params)?.page(&state.db, user.id, &page).await?
     } else {
         (Vec::new(), 0)
@@ -335,7 +335,7 @@ pub async fn all(
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
     let mut mc = list_container(Some(&lib), &info, nodes, total, &page)
         .attr("title2", format!("All {}", plural(kind)))
-        .attr("viewGroup", plex_type(kind));
+        .attr("viewGroup", if kind == "video" { "secondary" } else { plex_type(kind) });
     if params.flag("includeMeta") {
         mc.push(filter_meta(&lib));
     }
@@ -374,7 +374,7 @@ pub async fn library_all(
         let kinds: Vec<&str> = match wanted {
             Some(kind) if kinds_of(lib).contains(&kind) => vec![kind],
             Some(_) => continue,
-            None => vec![lib.kind().top_level_kind()],
+            None => vec![lib.listed_kind()],
         };
         for kind in kinds {
             let (found, count) =
@@ -394,6 +394,7 @@ pub async fn library_all(
 fn plural(kind: &str) -> &'static str {
     match kind {
         "movie" => "Movies",
+        "video" => "Titles",
         "show" => "Shows",
         "season" => "Seasons",
         "episode" => "Episodes",
@@ -960,7 +961,7 @@ pub(super) async fn recent_rows(
     lib: &LibraryRow,
     limit: i64,
 ) -> PlexResult<Vec<ItemRow>> {
-    Ok(catalog::recently_added(&state.db, user.id, lib.id, lib.kind().as_str(), limit).await?)
+    Ok(catalog::recently_added(&state.db, user.id, lib, limit).await?)
 }
 
 pub async fn recently_added(

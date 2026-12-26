@@ -34,6 +34,45 @@ function opened(library: Library) {
 }
 
 describe("LibraryFormModal", () => {
+  it("keeps a type with each folder when converting an existing library", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    opened({ ...films, kind: "shows", paths: ["/media/films", "/media/tv"] });
+    await user.click(await screen.findByRole("checkbox", { name: "Mixed library" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Type for /media/films" }), "movies");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sent(requests, "PATCH")).toEqual({
+      name: "Films", paths: ["/media/films", "/media/tv"], folder_kinds: ["movies", "shows"],
+    }));
+  });
+
+  it("detects both kinds in one folder by default", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    expect(screen.getByRole("combobox")).toHaveValue("auto");
+    await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
+    await user.click(screen.getByRole("button", { name: "Add library" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
+      paths: ["/media/docs"], folder_kinds: ["auto"],
+    }));
+  });
+
+  it("creates a mixed library with an explicitly typed manual path", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
+    await user.selectOptions(screen.getByRole("combobox"), "movies");
+    await user.click(screen.getByText("Add", { exact: true }));
+    await user.click(screen.getByRole("button", { name: "Add library" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
+      name: "Mixed library", paths: ["/media/docs"], folder_kinds: ["movies"],
+    }));
+  });
+
   it("turns off a film library's collections from TMDB once that is confirmed", async () => {
     const user = userEvent.setup();
     const requests = serve();

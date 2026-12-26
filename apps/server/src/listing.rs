@@ -59,6 +59,9 @@ pub fn kind_for_number(number: &str) -> Option<&'static str> {
 
 /// Item kinds that live in a library of this kind.
 pub fn kinds_of(lib: &LibraryRow) -> &'static [&'static str] {
+    if lib.is_mixed() {
+        return &["movie", "show", "season", "episode"];
+    }
     match lib.kind() {
         LibraryKind::Movies => &["movie"],
         LibraryKind::Shows => &["show", "season", "episode"],
@@ -1041,6 +1044,12 @@ const VIEW_COUNT_SQL: &str = "(CASE WHEN COALESCE(s.watched, 0) THEN MAX(COALESC
 /// it (shows and seasons: every episode), and whether that reads `s`.
 fn watched_sql(kind: &str) -> (&'static str, bool) {
     match kind {
+        "video" => (
+            "(CASE WHEN i.kind = 'show' THEN (COALESCE(i.leaf_count, 0) > 0 AND COALESCE(i.leaf_count, 0) <= (SELECT COUNT(*) FROM items e
+               JOIN user_item_state us ON us.item_id = e.id WHERE e.grandparent_id = i.id AND e.kind = 'episode'
+               AND us.user_id = (SELECT uid FROM me) AND us.watched = 1)) ELSE COALESCE(s.watched, 0) END)",
+            true,
+        ),
         "show" => (
             "(COALESCE(i.leaf_count, 0) > 0 AND COALESCE(i.leaf_count, 0) <= (SELECT COUNT(*) FROM items e
                JOIN user_item_state us ON us.item_id = e.id WHERE e.grandparent_id = i.id AND e.kind = 'episode'
@@ -1401,7 +1410,7 @@ impl<'a> SectionQuery<'a> {
         let mut sort = parse_sort(params.get("sort"));
         // Only shows and seasons have episodes to go by; the others' own
         // date (`episode.addedAt` on episodes) sorts as the column does.
-        if !matches!(kind, "show" | "season") {
+        if !matches!(kind, "show" | "season" | "video") {
             for (field, _) in &mut sort {
                 if *field == SortField::EpisodeAdded {
                     *field = SortField::Added;
@@ -1541,6 +1550,9 @@ pub(crate) fn smart_sort(filter: &str) -> Vec<(SortField, bool)> {
 
 /// The kind a smart filter lists in `lib`, when the library has it.
 fn smart_kind(lib: &LibraryRow, params: &Params) -> Option<&'static str> {
+    if lib.is_mixed() && params.get("type").is_none() {
+        return Some("video");
+    }
     let kind = params.get("type").and_then(kind_for_number).unwrap_or(lib.kind().top_level_kind());
     kinds_of(lib).contains(&kind).then_some(kind)
 }

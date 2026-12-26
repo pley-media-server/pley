@@ -120,15 +120,20 @@ pub fn kind_of_type(name: &str) -> Option<&'static str> {
 }
 
 /// A library's collection type.
-pub fn collection_type(lib: &LibraryRow) -> &'static str {
-    match lib.kind() {
+pub fn collection_type(lib: &LibraryRow) -> Option<&'static str> {
+    // Jellyfin omits CollectionType for a mixed view. The value "mixed"
+    // is a creation option, not a collection type in client SDKs.
+    if lib.is_mixed() {
+        return None;
+    }
+    Some(match lib.kind() {
         LibraryKind::Movies => "movies",
         LibraryKind::Shows => "tvshows",
         LibraryKind::Music => "music",
         // Jellyfin's own; the API lists no audiobook library (see
         // `AuthUser::audiobooks`).
         LibraryKind::Audiobooks => "books",
-    }
+    })
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -373,7 +378,7 @@ impl Item {
             sort_name: Some(lib.name.to_lowercase()),
             is_folder: true,
             kind: "CollectionFolder",
-            collection_type: Some(collection_type(lib)),
+            collection_type: collection_type(lib),
             media_type: "Unknown",
             location_type: Some("FileSystem"),
             play_access: Some("Full"),

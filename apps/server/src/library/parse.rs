@@ -387,6 +387,16 @@ pub fn show_dir(path: &Path, root: &Path) -> Option<PathBuf> {
     season_from_dir(first).is_none().then(|| root.join(first))
 }
 
+/// Only an explicit season and episode identifies a loose episode in a
+/// mixed folder. Dates, years and bare numbers also occur in movie names.
+pub(super) fn episode_prefix(stem: &str) -> Option<String> {
+    let stem = strip_brackets(stem);
+    [&*SEASON_EPISODE, &*SXXEYY, &*NXNN]
+        .into_iter()
+        .find_map(|re| re.find(&stem))
+        .map(|m| title_and_year(&stem[..m.start()]).0)
+}
+
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {
     let comps = rel_components(path, root);
     let dirs = &comps[..comps.len().saturating_sub(1)];
