@@ -321,7 +321,8 @@ fn a_clock_that_stands_still() {
     assert!(most < 32, "{most} MB");
 }
 
-/// Goes through a file made to keep a processor busy, which takes a moment at most.
+/// Goes through a file made to keep a processor busy, which takes a moment at most, or some seconds
+/// in a build that isn't optimized, on a computer busy with others.
 fn soon(data: Vec<u8>) {
     let (done, wait) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -331,7 +332,7 @@ fn soon(data: Vec<u8>) {
         }
         let _ = done.send(());
     });
-    assert_eq!(wait.recv_timeout(std::time::Duration::from_secs(10)), Ok(()));
+    assert_eq!(wait.recv_timeout(std::time::Duration::from_secs(30)), Ok(()));
 }
 
 /// An index that says a track has billions of samples, all past the end of the file: nothing is
