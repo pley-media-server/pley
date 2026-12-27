@@ -18,8 +18,10 @@ Anyone who may watch a title can download it. Administrators can't turn that off
 
 1. Open the movie or the show.
 2. Tap **Download** on a movie, or the download button beside an episode. For a
-   whole season, tap **Download season**.
+   whole season, tap the download button at the top of its list.
 3. Follow it under **Me → Downloads**, and tap it there to play it.
+
+![Two screens of the Android phone app: a season with its download buttons, and Downloads with a movie on its way and episodes that are ready](../../images/guide/phones-downloads.webp)
 
 Pley downloads one video at a time, with its text subtitles. Your place and
 what you've watched go to the server when the phone reaches it again, and the

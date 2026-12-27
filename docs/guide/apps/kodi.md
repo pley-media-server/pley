@@ -38,6 +38,8 @@ Kodi doesn't update the add-on by itself. Install the newer zip the same way.
 To use another server later, choose your picture at the top of Pley's menu, then
 **Choose a server**. **Sign out** is in the same menu.
 
+![Pley's menu in Kodi, open over Home: your picture at the top, the libraries, and Settings at the foot](../../images/guide/kodi-menu.webp)
+
 ## Use the remote
 
 On Pley's screens:

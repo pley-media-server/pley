@@ -104,6 +104,8 @@ With LG's tools, that is steps 2 and 6. You stay signed in.
 3. Sign in there if it asks. Check that the code is the one on your TV, then
    choose **Continue** and **Allow**. The TV then shows Home.
 
+![Pley's Home on an LG TV: the menu on the left, Continue Watching and My List](../../images/guide/lg-home.webp)
+
 To use another server later, choose **Settings → Server → Switch server**. To sign
 out, choose **Settings → Sign out**.
 

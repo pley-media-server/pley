@@ -123,6 +123,8 @@ last two commands of step 6.
 3. Sign in there if it asks. Check that the code is the one on your TV, then
    choose **Continue** and **Allow**. The TV then shows Home.
 
+![Pley's Home on a Samsung TV: the menu on the left, a new movie with a Play button, and Continue Watching](../../images/guide/samsung-home.webp)
+
 To use another server later, choose **Settings → Server → Switch server**. To sign
 out, choose **Settings → Sign out**.
 

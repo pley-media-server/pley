@@ -65,6 +65,9 @@ on it.
 2. The TV shows a QR code and a code of eight letters. Scan the QR code with
    your phone, or open the address shown, such as
    `https://media.example.com/link`, in a browser.
+
+   ![Pley's sign-in on a TV: a QR code, the address to open and a code of eight letters](../images/guide/tv-sign-in.webp)
+
 3. Sign in if you're asked to. Check that the code is the one on your TV, or type
    the TV's letters.
 

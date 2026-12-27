@@ -17,6 +17,8 @@ Tracks and languages are in [Subtitles and audio](subtitles-and-audio.md).
 The menu lists only the qualities below the file's own. If an administrator stopped
 the server from converting video, **Original** is the only choice.
 
+![The Quality menu over a 1080p episode on Android TV: Original, Automatic, 4 Mbps 720p and 2 Mbps 480p](../../images/guide/tv-quality.webp)
+
 | App | While you watch | The default |
 |---|---|---|
 | Web, desktop | **Playback settings** (the sliders) **→ Quality** | Your last choice |
@@ -73,6 +75,8 @@ screen and the server's graphics card allow it. See
 Choose **Skip Intro** or **Skip Credits** when it appears. It shows for eight
 seconds, then comes back with the controls (not in Kodi). In a browser,
 <kbd>S</kbd> does the same. Pley never skips by itself.
+
+![An episode on an LG TV with the Skip Intro button in the corner](../../images/guide/tv-skip-intro.webp)
 
 The server looks for intros and credits in the background, so a new episode may
 not have the buttons right away. A movie has them only when its file has
