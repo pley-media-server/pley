@@ -98,7 +98,8 @@ details.
 accepting an invitation). The answer sets an `HttpOnly` cookie named
 `pley_token`. Clients that send no `Origin` header (not browsers) also get
 the token in the body; a browser keeps it in the cookie only, so no script
-on the page sees it.
+on the page sees it. Signing in with the cookie of an earlier sign-in ends
+that one's session, which the new cookie takes the place of.
 
 Every endpoint but the `public` ones takes the token in one of these:
 

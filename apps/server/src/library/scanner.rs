@@ -1162,7 +1162,8 @@ impl Scanner {
             super::shows::prepare(&mut tx, &placement).await?;
             tx.commit().await?;
         }
-        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys);
+        let last = super::merge::last_item(&mut *self.db.read.acquire().await?).await?;
+        let mut writer = Writer::new(lib, &sidecars, force, moved, placement.keys, last);
         let (as_they_are, moves) = (&as_they_are, &moves);
         let mut batch: Vec<(FoundFile, ProbeOutcome)> = Vec::with_capacity(WRITE_BATCH);
         let mut processed = 0u64;
@@ -1499,11 +1500,34 @@ impl Scanner {
                 outcome => outcome,
             };
             // A file renamed or moved is a file changed.
-            let is_new = known.is_none() && !writer.moved.contains_key(path.as_str());
+            let moved = writer.moved.get(path.as_str()).copied();
+            let is_new = known.is_none() && moved.is_none();
+            // Where the file was: what kept people from it goes with it.
+            let was = match (known, moved) {
+                (Some(known), _) => super::merge::place(&mut tx, known.item_id).await?,
+                (None, Some(id)) => {
+                    let item: Option<i64> = sqlx::query_scalar("SELECT item_id FROM media_files WHERE id = ?")
+                        .bind(id)
+                        .fetch_optional(&mut *tx)
+                        .await?;
+                    match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    }
+                }
+                (None, None) => None,
+            };
             match writer.write(&mut tx, &file, outcome).await {
                 Ok(_) if is_new => totals.added += 1,
                 Ok(item) => {
                     totals.updated += 1;
+                    let made = match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    };
+                    if let (Some(made), Some(was)) = (made, was) {
+                        super::merge::keep_limits(&mut tx, made, was, writer.last).await?;
+                    }
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
@@ -1595,6 +1619,8 @@ struct Writer<'a> {
     /// Show folder → the key of the show its episodes go into
     /// ([`super::shows`]).
     shows: HashMap<PathBuf, String>,
+    /// The last item there was before the scan wrote any.
+    last: i64,
 }
 
 struct NewItem {
@@ -1649,6 +1675,7 @@ impl<'a> Writer<'a> {
         force: bool,
         moved: HashMap<String, i64>,
         shows: HashMap<PathBuf, String>,
+        last: i64,
     ) -> Self {
         Self {
             library_id: lib.id,
@@ -1660,6 +1687,7 @@ impl<'a> Writer<'a> {
             versions: Vec::new(),
             written: HashSet::new(),
             shows,
+            last,
         }
     }
 

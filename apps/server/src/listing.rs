@@ -88,6 +88,8 @@ pub struct Extras {
     pub genres: Vec<String>,
     pub studio: Option<String>,
     pub content_rating: Option<String>,
+    /// The age its content rating stands for ([`RATING_AGE_SQL`]).
+    pub rating_age: Option<i64>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
     /// Shows: the TheTVDB series (`tvdb://` guid).
@@ -109,11 +111,18 @@ struct ExtrasRow {
     genres: Option<String>,
     studio: Option<String>,
     content_rating: Option<String>,
+    rating_age: Option<i64>,
     tmdb_id: Option<i64>,
     imdb_id: Option<String>,
     tvdb_id: Option<i64>,
     musicbrainz_id: Option<String>,
 }
+
+/// The age item `i` is rated for: the highest of its own and its season's
+/// and show's, as the profiles' age limits take it ([`catalog::VISIBLE`]).
+/// `NULL` when none has one.
+pub(crate) const RATING_AGE_SQL: &str =
+    "(SELECT MAX(r.rating_age) FROM items r WHERE r.id IN (i.id, i.parent_id, i.grandparent_id))";
 
 /// The extras of items the caller loaded through the catalog (so access
 /// rules were applied there).
@@ -121,8 +130,9 @@ async fn load_extras(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, Extras>>
     let mut out = HashMap::with_capacity(ids.len());
     for chunk in ids.chunks(500) {
         let sql = format!(
-            "SELECT id, genres, studio, content_rating, tmdb_id, imdb_id, tvdb_id, musicbrainz_id
-             FROM items WHERE id IN ({})",
+            "SELECT i.id, i.genres, i.studio, i.content_rating, {RATING_AGE_SQL} AS rating_age, i.tmdb_id, i.imdb_id,
+                    i.tvdb_id, i.musicbrainz_id
+             FROM items i WHERE i.id IN ({})",
             vec!["?"; chunk.len()].join(",")
         );
         let mut query = sqlx::query_as::<_, ExtrasRow>(sqlx::AssertSqlSafe(sql.as_str()));
@@ -136,6 +146,7 @@ async fn load_extras(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, Extras>>
                     genres: row.genres.and_then(|g| serde_json::from_str(&g).ok()).unwrap_or_default(),
                     studio: row.studio,
                     content_rating: row.content_rating,
+                    rating_age: row.rating_age,
                     tmdb_id: row.tmdb_id,
                     imdb_id: row.imdb_id,
                     tvdb_id: row.tvdb_id,
@@ -152,6 +163,17 @@ async fn load_extras(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, Extras>>
         out.entry(id).or_default().labels = labels;
     }
     Ok(out)
+}
+
+/// The ages `ids` are rated for ([`RATING_AGE_SQL`]), without the unrated.
+pub(crate) async fn rating_ages(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, i64>> {
+    let ages: Vec<(i64, Option<i64>)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT i.id, {RATING_AGE_SQL} FROM items i WHERE i.id IN (SELECT value FROM json_each(?))"
+    )))
+    .bind(serde_json::to_string(ids).unwrap_or_else(|_| "[]".into()))
+    .fetch_all(&db.read)
+    .await?;
+    Ok(ages.into_iter().filter_map(|(id, age)| Some((id, age?))).collect())
 }
 
 /// Cast and crew of `ids` into their extras (seasons get their show's).
@@ -391,7 +413,6 @@ const UNREAD_FIELDS: &[&str] = &[
     "duplicate",
     "trash",
     "location",
-    "contentRatingAge",
     "mood",
     "style",
     "format",
@@ -426,7 +447,7 @@ impl FieldKind {
             (
                 Level::Own,
                 "year" | "decade" | "index" | "id" | "duration" | "viewCount" | "viewOffset" | "rating"
-                | "audienceRating" | "userRating" | "leafCount",
+                | "audienceRating" | "userRating" | "leafCount" | "contentRatingAge",
             ) => FieldKind::Number,
             // `dynamicRange` is Pley's: `hdr`, `dolby_vision`, `hdr10plus`, `hdr10`, `hlg` or `sdr`.
             (Level::Own, "genre" | "label" | "contentRating" | "resolution" | "dynamicRange") => FieldKind::Tag,
@@ -665,7 +686,7 @@ impl Filter {
     }
 
     fn needs_extras(&self) -> bool {
-        matches!(self.field.as_str(), "genre" | "label" | "contentRating" | "studio" | "guid")
+        matches!(self.field.as_str(), "genre" | "label" | "contentRating" | "contentRatingAge" | "studio" | "guid")
             || self.needs_people()
             || self.needs_media()
     }
@@ -724,6 +745,7 @@ impl Filter {
             "rating" | "audienceRating" => Some(self.number(row.rating)),
             "userRating" => Some(self.number(row.user_rating)),
             "leafCount" => Some(self.number(row.leaf_count.map(|l| l as f64))),
+            "contentRatingAge" => Some(self.number(extras.and_then(|e| e.rating_age).map(|age| age as f64))),
             "genre" => Some(self.tags(extras.map(|e| e.genres.as_slice()).unwrap_or(&[]))),
             "label" => Some(self.tags(extras.map(|e| e.labels.as_slice()).unwrap_or(&[]))),
             "contentRating" => {
@@ -1119,6 +1141,7 @@ impl Filter {
             (Level::Own, "rating" | "audienceRating") => self.number_sql("i.rating"),
             (Level::Own, "userRating") => self.number_sql("s.rating").reading_state(true),
             (Level::Own, "leafCount") => self.number_sql("i.leaf_count"),
+            (Level::Own, "contentRatingAge") => self.number_sql(RATING_AGE_SQL),
             (Level::Own, "genre") => self.tags_sql(|list| {
                 format!(
                     "EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(i.genres) THEN i.genres END) g
@@ -2574,6 +2597,11 @@ mod tests {
             vec![("contentRating!", "R")],
             vec![("contentRating", "PG-13,g")],
             vec![("contentRating!", "")],
+            vec![("contentRatingAge<", "13")],
+            vec![("contentRatingAge>", "13")],
+            vec![("contentRatingAge", "-1")],
+            vec![("contentRatingAge!", "-1")],
+            vec![("push", "1"), ("contentRatingAge<", "10"), ("or", "1"), ("contentRatingAge", "-1"), ("pop", "1")],
             vec![("actor", "1")],
             vec![("actor", "ann actor")],
             vec![("actor!", "1")],

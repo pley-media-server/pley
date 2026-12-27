@@ -2013,6 +2013,174 @@ async fn shows_of_the_same_name_stay_apart_when_their_ids_differ() {
     assert_eq!(shows_by_folder(&app).await, shows);
 }
 
+/// The show split off keeps the labels and the rating set by hand of the
+/// one it was in, and its seasons theirs: a profile kept from it by them
+/// isn't shown it. What an administrator changes after is theirs.
+#[tokio::test]
+async fn a_show_split_off_keeps_its_labels() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("tv-a/Harbor Watch/Season 01/Harbor Watch - S01E01.mkv", 1024);
+    app.media_file("tv-b/Harbor Watch/Season 01/Harbor Watch - S01E02.mkv", 1024);
+    let paths = [app.media_path("tv-a"), app.media_path("tv-b")];
+    let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+    let lib = created.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let db = &app.state.db;
+    let show = app.ids(lib, &admin).await["Harbor Watch"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let edit = json!({"labels": ["Not Here"], "content_rating": "TV-MA"});
+    assert_eq!(app.patch(&format!("/api/items/{show}"), &admin, edit).await.status, StatusCode::OK);
+    sqlx::query("INSERT INTO item_labels (item_id, label) VALUES (?, 'Late')")
+        .bind(season)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    let (teen, _) = app.user(&admin, "teen", json!({"all_libraries": true, "hide_labels": ["Not Here"]})).await;
+    assert!(app.ids(lib, &teen).await.is_empty());
+
+    tvshow_nfo(&app, "tv-a/Harbor Watch", 900001);
+    tvshow_nfo(&app, "tv-b/Harbor Watch", 900002);
+    rescan(&app, &admin, lib).await;
+    let shows = shows_by_folder(&app).await;
+    assert_eq!(shows.len(), 2, "{shows:?}");
+    assert!(app.ids(lib, &teen).await.is_empty());
+    let other = *shows.keys().find(|id| **id != show).unwrap();
+    let detail = app.get(&format!("/api/items/{other}"), &admin).await.body;
+    assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Not Here"]), &json!("TV-MA")), "{detail}");
+    let labels = || async {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT i.kind, l.label FROM item_labels l JOIN items i ON i.id = l.item_id
+             WHERE ? IN (i.id, i.parent_id) ORDER BY i.kind, l.label",
+        )
+        .bind(other)
+        .fetch_all(&db.read)
+        .await
+        .unwrap()
+    };
+    let pair = |kind: &str, label: &str| (kind.to_owned(), label.to_owned());
+    assert_eq!(labels().await, [pair("season", "Late"), pair("show", "Not Here")]);
+
+    // Another scan doesn't put back a label taken off.
+    assert_eq!(app.patch(&format!("/api/items/{other}"), &admin, json!({"labels": []})).await.status, StatusCode::OK);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(labels().await, [pair("season", "Late")]);
+    assert_eq!(app.ids(lib, &teen).await.into_values().collect::<Vec<_>>(), [other]);
+}
+
+/// What only let people in stays with the show it was said of: the one
+/// split off is another show, hidden from a child until its own rating is
+/// known. A rating that keeps a younger one out goes with it.
+#[tokio::test]
+async fn a_show_split_off_lets_no_one_in() {
+    for younger in [false, true] {
+        let app = TestApp::new().await;
+        let admin = app.setup_admin().await;
+        app.media_file("tv-a/Harbor Watch/Season 01/Harbor Watch - S01E01.mkv", 1024);
+        app.media_file("tv-b/Harbor Watch/Season 01/Harbor Watch - S01E02.mkv", 1024);
+        let paths = [app.media_path("tv-a"), app.media_path("tv-b")];
+        let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+        let lib = created.body["id"].as_i64().unwrap();
+        app.wait_for_scans().await;
+        let show = app.ids(lib, &admin).await["Harbor Watch"];
+        let edit = json!({"labels": ["Kids OK", "Winter"], "content_rating": "TV-PG"});
+        assert_eq!(app.patch(&format!("/api/items/{show}"), &admin, edit).await.status, StatusCode::OK);
+        let (by_age, _) = app.user(&admin, "by-age", json!({"max_age": 12})).await;
+        let limits = json!({"max_age": if younger { 6 } else { 12 }, "show_labels": ["Kids OK"]});
+        let (by_label, _) = app.user(&admin, "by-label", limits).await;
+
+        tvshow_nfo(&app, "tv-a/Harbor Watch", 900001);
+        tvshow_nfo(&app, "tv-b/Harbor Watch", 900002);
+        rescan(&app, &admin, lib).await;
+        let shows = shows_by_folder(&app).await;
+        assert_eq!(shows.len(), 2, "{shows:?}");
+        let other = *shows.keys().find(|id| **id != show).unwrap();
+        let detail = app.get(&format!("/api/items/{other}"), &admin).await.body;
+        let rating = if younger { json!("TV-PG") } else { Value::Null };
+        assert_eq!((&detail["labels"], &detail["content_rating"]), (&json!(["Winter"]), &rating), "{detail}");
+        assert_eq!(app.ids(lib, &by_label).await.into_values().collect::<Vec<_>>(), [show]);
+        assert_eq!(app.get(&format!("/api/items/{other}"), &by_label).await.status, StatusCode::NOT_FOUND);
+        let older = app.get(&format!("/api/items/{other}"), &by_age).await.status;
+        assert_eq!(older, if younger { StatusCode::OK } else { StatusCode::NOT_FOUND });
+    }
+}
+
+/// A show made of folders of two others has the stricter of the ratings
+/// set by hand on them, whichever is scanned first.
+#[tokio::test]
+async fn a_show_made_of_two_has_the_stricter_rating() {
+    for (first, second) in [("TV-PG", "TV-MA"), ("TV-MA", "TV-PG")] {
+        let app = TestApp::new().await;
+        let admin = app.setup_admin().await;
+        for (n, (root, tvdb)) in
+            [("tv-a", 900001), ("tv-b", 900001), ("tv-c", 900002), ("tv-d", 900002)].into_iter().enumerate()
+        {
+            app.media_file(&format!("{root}/Harbor Watch/Season 01/Harbor Watch - S01E0{}.mkv", n + 1), 1024);
+            tvshow_nfo(&app, &format!("{root}/Harbor Watch"), tvdb);
+        }
+        let paths = ["tv-a", "tv-b", "tv-c", "tv-d"].map(|root| app.media_path(root));
+        let created = app.post("/api/libraries", &admin, json!({"name": "TV", "kind": "shows", "paths": paths})).await;
+        let lib = created.body["id"].as_i64().unwrap();
+        app.wait_for_scans().await;
+        let shows = shows_by_folder(&app).await;
+        let of = |folder: &str| *shows.iter().find(|(_, folders)| folders.contains(folder)).unwrap().0;
+        for (folder, rating) in [("tv-a/Harbor Watch", first), ("tv-c/Harbor Watch", second)] {
+            let rated =
+                app.patch(&format!("/api/items/{}", of(folder)), &admin, json!({"content_rating": rating})).await;
+            assert_eq!(rated.status, StatusCode::OK);
+        }
+        // A show keeps the folder it is named after, the first one scanned:
+        // the other one of each leaves. (Its new id is of another length, as
+        // a file changed within the second is told by its size.)
+        let mut leaving = Vec::new();
+        for (show, of_show) in &shows {
+            let named: String = sqlx::query_scalar("SELECT path FROM items WHERE id = ?")
+                .bind(show)
+                .fetch_one(&app.state.db.read)
+                .await
+                .unwrap();
+            leaving.extend(of_show.iter().filter(|folder| scanned(&app, folder) != named).map(String::as_str));
+        }
+        assert_eq!(leaving.len(), 2, "{shows:?}");
+        for folder in &leaving {
+            tvshow_nfo(&app, folder, 9000003);
+        }
+        rescan(&app, &admin, lib).await;
+        let now = shows_by_folder(&app).await;
+        let (made, from) = now.iter().find(|(id, _)| !shows.contains_key(id)).unwrap();
+        assert_eq!(*from, folders(&leaving));
+        let detail = app.get(&format!("/api/items/{made}"), &admin).await.body;
+        assert_eq!(detail["content_rating"], json!("TV-MA"), "{detail}");
+    }
+}
+
+/// An album whose tags name it anew is another album, with the labels of
+/// the one it was, and an artist too: music has no age limit, so a label is
+/// all that keeps a child from it.
+#[tokio::test]
+async fn an_album_named_anew_by_its_tags_keeps_its_labels() {
+    let (app, admin) = crate::audiobooks::tagged_app().await;
+    let track = |artist: &str, album: &str, length: usize| {
+        let tags = json!({"artist": artist, "album": album, "title": "First Light", "comment": "x".repeat(length)});
+        crate::audiobooks::tagged(&app, "music/one/01.flac", tags);
+    };
+    track("Pale Orchard", "Lantern Sogns", 1);
+    let lib = app.library(&admin, "Music", "music", "music").await;
+    let artist = app.ids(lib, &admin).await["Pale Orchard"];
+    let album = app.children(artist, &admin).await["Lantern Sogns"];
+    assert_eq!(
+        app.patch(&format!("/api/items/{album}"), &admin, json!({"labels": ["Not Here"]})).await.status,
+        StatusCode::OK
+    );
+    let (teen, _) = app.user(&admin, "teen", json!({"hide_labels": ["Not Here"]})).await;
+    assert!(app.children(artist, &teen).await.is_empty());
+
+    track("Pale Orchard", "Lantern Songs", 2);
+    rescan(&app, &admin, lib).await;
+    assert_eq!(app.children(artist, &admin).await.into_keys().collect::<Vec<_>>(), ["Lantern Songs"]);
+    assert!(app.children(artist, &teen).await.is_empty());
+}
+
 /// What a scan made when shows of the same name were one show: once the
 /// `tvshow.nfo` files of its folders tell them apart, the next scan splits
 /// it without reading the files again, and each episode keeps what was
