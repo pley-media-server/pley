@@ -260,7 +260,9 @@ paths:
       summary: Stream a channel as MPEG-TS
       description: |
         The channel as its provider sends it, not converted, for a player that reads MPEG-TS itself.
-        The answer has no end: it goes on for as long as it is read. Close the connection to stop.
+        A channel the provider serves as HLS comes as one stream, repackaged as MPEG-TS when its
+        segments are fragmented MP4. The answer has no end: it goes on for as long as it is read.
+        Close the connection to stop.
 
         It starts at the last keyframe, so the picture is there at once. Use
         `GET /api/live/sessions/{session}/plan` to know whether the device can play what is in it.
