@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Carpetas",
     "recommended": "Recomendado",
     "library": "Biblioteca",
-    "collections": "Colecciones"
+    "mixed": "Películas y series",
+    "collections": "Colecciones",
+    "playlists": "Listas de reproducción"
   },
   "sorts": {
     "title": "Título",
@@ -85,7 +88,10 @@
     "artists_other": "{{shown, number}} de {{count, number}} artistas",
     "books_one": "{{shown, number}} de {{count, number}} libro",
     "books_many": "{{shown, number}} de {{count, number}} libros",
-    "books_other": "{{shown, number}} de {{count, number}} libros"
+    "books_other": "{{shown, number}} de {{count, number}} libros",
+    "titles_one": "{{shown, number}} de {{count, number}} título",
+    "titles_many": "{{shown, number}} de {{count, number}} títulos",
+    "titles_other": "{{shown, number}} de {{count, number}} títulos"
   },
   "messages": {
     "offline": "No se puede conectar con tu servidor",
@@ -102,7 +108,8 @@
     "collectionsFailed": "No se pudieron cargar las colecciones",
     "collectionsEmptyTitle": "Aún no hay colecciones",
     "collectionsEmptyMovies": "Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca.",
-    "collectionsEmptyShows": "Esta biblioteca aún no tiene colecciones."
+    "collectionsEmptyShows": "Esta biblioteca aún no tiene colecciones.",
+    "playlistsEmpty": "Añade una película o un episodio de esta biblioteca a una lista de reproducción para verla aquí."
   },
   "retry": "Reintentar",
   "seeAll": "Ver todo",

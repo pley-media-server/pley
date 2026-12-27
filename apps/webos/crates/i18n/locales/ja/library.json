@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "フォルダー",
     "recommended": "おすすめ",
     "library": "ライブラリ",
-    "collections": "コレクション"
+    "mixed": "映画とテレビ番組",
+    "collections": "コレクション",
+    "playlists": "プレイリスト"
   },
   "sorts": {
     "title": "タイトル",
@@ -63,7 +66,8 @@
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
     "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
     "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
-    "books_other": "{{count, number}}冊中{{shown, number}}冊"
+    "books_other": "{{count, number}}冊中{{shown, number}}冊",
+    "titles_other": "{{count, number}}件中{{shown, number}}件の作品"
   },
   "messages": {
     "offline": "サーバーに接続できません",
@@ -80,7 +84,8 @@
     "collectionsFailed": "コレクションを読み込めませんでした",
     "collectionsEmptyTitle": "まだコレクションがありません",
     "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
+    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。",
+    "playlistsEmpty": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
   },
   "retry": "再試行",
   "seeAll": "すべて表示",

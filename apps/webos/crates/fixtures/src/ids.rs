@@ -7,8 +7,9 @@
 //! titles are made up in bulk with realistic lengths, and their files stream
 //! one of the two sample clips. The items named here play exactly what their
 //! files say: 20 s clips whose durations, streams and chapters are the real
-//! ones. A fourth library, [`AUDIOBOOKS`], is there when asked for
-//! ([`Options::audiobooks`](crate::Options::audiobooks)).
+//! ones. Two more libraries are there when asked for: [`AUDIOBOOKS`]
+//! ([`Options::audiobooks`](crate::Options::audiobooks)) and [`MIXED`]
+//! ([`Options::mixed`](crate::Options::mixed)).
 
 /// The client id of Pley for LG TV.
 pub const CLIENT_ID: &str = "https://pley-media-server.github.io/pley/oauth/webos.json";
@@ -30,6 +31,8 @@ pub const MUSIC: i64 = 3;
 /// The books, when the server has them: only for requests that say the app
 /// shows them (`X-Pley-Features: audiobooks`).
 pub const AUDIOBOOKS: i64 = 4;
+/// "Documentaries", movies and shows in one library, when the server has it.
+pub const MIXED: i64 = 5;
 
 /// 1080p24 H.264 and stereo AAC in MP4, played directly by most devices.
 pub const SAMPLE_1080P: i64 = 1;
@@ -132,6 +135,15 @@ pub const BOOK_SHORT_CHAPTER_2_MS: i64 = 6_000;
 /// The first book's first part; the parts are numbered book after book.
 pub const PART: i64 = 71_001;
 
+/// "Kite Weather", the first of the mixed library's films: its file is in no folder.
+pub const MIXED_MOVIE: i64 = 80_001;
+/// Its short films, in one folder: more than a page of it.
+pub const MIXED_SHORT: i64 = 80_101;
+pub const MIXED_SHORTS: i64 = 230;
+/// "Workshop Notes": a show of one season whose two episodes are in no folder either.
+pub const MIXED_SHOW: i64 = 81_001;
+pub const MIXED_EPISODE: i64 = 83_001;
+
 /// A smart collection of the movies library: its comedies of the 1990s.
 pub const SMART_COLLECTION: i64 = 1;
 pub const COLLECTION: i64 = 2;
@@ -139,6 +151,9 @@ pub const COLLECTION: i64 = 2;
 /// merged page.
 pub const HOLIDAY_MOVIES: i64 = 30;
 pub const HOLIDAY_SHOWS: i64 = 31;
+
+/// "Slow Journeys", in the mixed library: a show, then two movies.
+pub const MIXED_COLLECTION: i64 = 40;
 
 /// The categories of collections: Pley's three (Other among them), then an administrator's.
 pub const CATEGORY_HIGHLIGHTS: i64 = 1;
@@ -151,6 +166,8 @@ pub const CATEGORY_OTHER: i64 = 4;
 pub const PLAYLIST_VIDEO: i64 = 1;
 pub const PLAYLIST_AUDIO: i64 = 2;
 pub const PLAYLIST_SMART: i64 = 3;
+/// "Rainy Sunday": an episode and two movies of the mixed library, when the server has it.
+pub const PLAYLIST_MIXED: i64 = 4;
 
 /// The household. Signing in acts as Alex unless told otherwise.
 pub const ALEX: i64 = 1;

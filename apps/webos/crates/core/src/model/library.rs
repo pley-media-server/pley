@@ -26,6 +26,20 @@ impl LibraryKind {
     }
 }
 
+/// What a library is to the person looking at it: its words, its icon and its tabs follow this. A
+/// mixed library's `kind` is only the one it was made as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LibraryCategory {
+    Movies,
+    Shows,
+    Music,
+    Audiobooks,
+    /// Movies and shows together.
+    Mixed,
+    /// A kind this app doesn't know.
+    Unknown,
+}
+
 /// A library: `GET /api/libraries` (in the profile's order) and `…/{id}`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Library {
@@ -34,6 +48,9 @@ pub struct Library {
     pub name: String,
     #[serde(default, deserialize_with = "nd")]
     pub kind: LibraryKind,
+    /// It holds both movies and shows (never so from an older server).
+    #[serde(default, deserialize_with = "nd")]
+    pub mixed: bool,
     /// Always empty for an app's token.
     #[serde(default, deserialize_with = "nd")]
     pub paths: Vec<String>,
@@ -46,6 +63,20 @@ pub struct Library {
     /// A scan is queued or running.
     #[serde(default, deserialize_with = "nd")]
     pub scanning: bool,
+}
+
+impl Library {
+    /// What it is to the person looking at it.
+    pub fn category(&self) -> LibraryCategory {
+        match self.kind {
+            _ if self.mixed => LibraryCategory::Mixed,
+            LibraryKind::Movies => LibraryCategory::Movies,
+            LibraryKind::Shows => LibraryCategory::Shows,
+            LibraryKind::Music => LibraryCategory::Music,
+            LibraryKind::Audiobooks => LibraryCategory::Audiobooks,
+            LibraryKind::Unknown => LibraryCategory::Unknown,
+        }
+    }
 }
 
 /// `{ ids }`: the body of `PUT /api/me/libraries/order`, every library the profile may open once.
@@ -63,6 +94,42 @@ pub struct ItemsPage {
     pub total: i64,
     #[serde(default, deserialize_with = "nd")]
     pub items: Vec<ItemSummary>,
+}
+
+/// A folder of a mixed library. `key` is what the server asks for to open it, and nothing else.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Folder {
+    #[serde(default, deserialize_with = "nd")]
+    pub name: String,
+    #[serde(default, deserialize_with = "nd")]
+    pub key: String,
+}
+
+/// A page of `GET /api/libraries/{id}/folders`: the folders of one level, then the titles whose
+/// files are right in it. While `more`, the next page starts after all of those received.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FolderPage {
+    #[serde(default, deserialize_with = "nd")]
+    pub folders: Vec<Folder>,
+    #[serde(default, deserialize_with = "nd")]
+    pub items: Vec<ItemSummary>,
+    #[serde(default, deserialize_with = "nd")]
+    pub more: bool,
+}
+
+impl FolderPage {
+    /// How many folders and titles it holds: where the page after it starts.
+    pub fn entries(&self) -> usize {
+        self.folders.len() + self.items.len()
+    }
+
+    /// Adds the page after it. One with nothing in it is the last, whatever it says: asking for
+    /// more would only bring it again.
+    pub fn append(&mut self, next: FolderPage) {
+        self.more = next.more && next.entries() > 0;
+        self.folders.extend(next.folders);
+        self.items.extend(next.items);
+    }
 }
 
 /// `GET /api/libraries/{id}/filters`: the genres (by name) and years (newest first) to filter by,

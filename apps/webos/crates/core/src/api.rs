@@ -217,6 +217,14 @@ impl Api {
         self.get(&id_path("/api/libraries/{id}/filters", id))
     }
 
+    /// A page of a mixed library's folder (its key; empty at the top), from its `offset`th entry.
+    /// Any other library answers an error.
+    pub fn library_folder(&self, id: i64, folder: &str, offset: usize) -> Result<FolderPage, ApiError> {
+        let folder = Some(folder.to_string()).filter(|f| !f.is_empty());
+        let offset = (offset > 0).then(|| offset.to_string());
+        self.get_query(&id_path("/api/libraries/{id}/folders", id), &[("folder", folder), ("offset", offset)])
+    }
+
     /// A library's collections, by title.
     pub fn library_collections(&self, id: i64) -> Result<CollectionList, ApiError> {
         self.get(&id_path("/api/libraries/{id}/collections", id))
@@ -373,6 +381,11 @@ impl Api {
     /// The profile's playlists, by title.
     pub fn playlists(&self) -> Result<PlaylistList, ApiError> {
         self.get("/api/playlists")
+    }
+
+    /// The profile's playlists with a video from a library, and its smart playlists.
+    pub fn library_playlists(&self, library_id: i64) -> Result<PlaylistList, ApiError> {
+        self.get_query("/api/playlists", &[("library_id", Some(library_id.to_string()))])
     }
 
     /// A playlist and its entries.

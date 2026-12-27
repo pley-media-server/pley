@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 use crate::ids;
 use crate::media::Clip;
+use crate::mixed::{FILMS, Folders, SERIES, SHORTS};
 use crate::model::{Chapter, Credit, ItemDetail, Kind, Library, Marker, MediaFile, MediaStream};
 use crate::random::KotlinRandom;
 use crate::words::{
@@ -103,6 +104,8 @@ pub(crate) struct Catalog {
     /// What each person is credited in (movies, shows, episodes).
     pub credits: HashMap<i64, Vec<i64>>,
     collections: Vec<Collection>,
+    /// The mixed library's.
+    folders: Folders,
     item_collections: HashMap<i64, Vec<i64>>,
     random: KotlinRandom,
     sdr_size: i64,
@@ -122,6 +125,7 @@ impl Catalog {
             people: Vec::new(),
             credits: HashMap::new(),
             collections: Vec::new(),
+            folders: Vec::new(),
             item_collections: HashMap::new(),
             random: KotlinRandom::new(7539),
             sdr_size,
@@ -157,6 +161,114 @@ impl Catalog {
         let library = self.make_library(ids::AUDIOBOOKS, "Audiobooks", "audiobooks");
         self.libraries.push(library);
         self
+    }
+
+    /// The catalog with a library of movies and shows together after the others.
+    pub fn with_mixed(mut self) -> Catalog {
+        let mut top = Vec::new();
+        for (n, (folder, title, year)) in FILMS.iter().enumerate() {
+            let id = ids::MIXED_MOVIE + n as i64;
+            self.mixed_movie(id, title, *year, n);
+            self.put_in(folder, id);
+            top.push(id);
+        }
+        for n in 0..ids::MIXED_SHORTS {
+            let id = ids::MIXED_SHORT + n;
+            self.mixed_movie(id, &format!("Short Film {:03}", n + 1), 2000 + n % 24, n as usize);
+            self.put_in(SHORTS, id);
+            top.push(id);
+        }
+        let mut episode_id = ids::MIXED_EPISODE;
+        for (n, (title, folder, year, episodes)) in SERIES.into_iter().enumerate() {
+            let show = ids::MIXED_SHOW + n as i64;
+            let ids: Vec<i64> = (episode_id..episode_id + episodes).collect();
+            episode_id += episodes;
+            self.mixed_show(show, title, year, &ids, n);
+            ids.iter().for_each(|id| self.put_in(folder, *id));
+            top.push(show);
+        }
+        self.top_level.insert(ids::MIXED, top);
+        self.add_collection(Collection {
+            id: ids::MIXED_COLLECTION,
+            library_id: ids::MIXED,
+            title: "Slow Journeys".to_string(),
+            summary: None,
+            automatic: false,
+            sort: "custom",
+            smart_filter: None,
+            category_id: None,
+            item_ids: vec![ids::MIXED_SHOW + 1, ids::MIXED_MOVIE + 3, ids::MIXED_MOVIE + 8],
+            created_at: BASE_TIME - 15 * DAY,
+        });
+        let library = Library { mixed: true, ..self.make_library(ids::MIXED, "Documentaries", "movies") };
+        self.libraries.push(library);
+        self
+    }
+
+    fn put_in(&mut self, folder: &str, item: i64) {
+        match self.folders.iter_mut().find(|(path, _)| path == folder) {
+            Some((_, items)) => items.push(item),
+            None => self.folders.push((folder.to_string(), vec![item])),
+        }
+    }
+
+    fn mixed_movie(&mut self, id: i64, title: &str, year: i64, n: usize) {
+        let added = BASE_TIME - (3 * n as i64 + 7) * DAY;
+        let duration = (52 + n as i64 % 40) * MINUTE_MS;
+        let mut movie = ItemDetail::new(id, ids::MIXED, Kind::Movie, title, sort_title(title), added);
+        let b = &mut movie.base;
+        b.year = Some(year);
+        b.duration_ms = Some(duration);
+        b.rating = Some((55 + n % 40) as f64 / 10.0);
+        b.poster_url = Some(image(id, "poster", added));
+        b.backdrop_url = Some(image(id, "backdrop", added));
+        b.thumb_url = Some(image(id, "thumb", added));
+        b.summary = Some(summary(title, n));
+        b.release_date = Some(date(year, n));
+        movie.genres = vec!["Documentary".to_string()];
+        movie.files = self.movie_files(id, title, year, duration, n, None);
+        movie.cast = self.cast(id, 3, n);
+        self.insert(movie);
+    }
+
+    /// A show of one season, its episodes `ids`.
+    fn mixed_show(&mut self, show: i64, title: &str, year: i64, ids: &[i64], n: usize) {
+        let added = BASE_TIME - (n as i64 + 2) * DAY;
+        let season = show + 1_000;
+        for (e, id) in ids.iter().enumerate() {
+            let place = EpisodePlace { season, show, s: 1, e: e + 1, year, added, fixture: false };
+            let mut episode = self.episode(*id, &place, title, n + e);
+            episode.base.library_id = ids::MIXED;
+            self.insert(episode);
+        }
+        self.children.insert(season, ids.to_vec());
+        self.children.insert(show, vec![season]);
+        let parts = [(season, Kind::Season, "Season 1"), (show, Kind::Show, title)];
+        for (id, kind, name) in parts {
+            let mut item = ItemDetail::new(id, ids::MIXED, kind, name, sort_title(name), added);
+            let b = &mut item.base;
+            b.year = Some(year);
+            b.poster_url = Some(image(show, "poster", added));
+            b.backdrop_url = Some(image(show, "backdrop", added));
+            b.leaf_count = Some(ids.len() as i64);
+            b.release_date = Some(date(year, n));
+            if kind == Kind::Season {
+                b.index = Some(1);
+                b.parent_id = Some(show);
+                b.parent_title = Some(title.to_string());
+            } else {
+                b.child_count = Some(1);
+                b.summary = Some(summary(title, n));
+                item.cast = self.cast(id, 3, n + 40);
+            }
+            item.genres = vec!["Documentary".to_string()];
+            self.insert(item);
+        }
+    }
+
+    /// The mixed library's folders with titles right in them.
+    pub fn folders(&self) -> &Folders {
+        &self.folders
     }
 
     pub fn item(&self, id: i64) -> Option<&ItemDetail> {
@@ -239,6 +351,7 @@ impl Catalog {
             id,
             name: name.to_string(),
             kind,
+            mixed: false,
             paths: Vec::new(),
             item_count: self.top_ids(id).len() as i64,
             created_at: BASE_TIME - 400 * DAY,

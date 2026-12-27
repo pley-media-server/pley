@@ -71,6 +71,7 @@ pub(crate) fn routes() -> Vec<Route> {
             Ok(json(200, library))
         }),
         locked("GET", "/api/libraries/*/items", Need::Scope(LIBRARY), listing),
+        locked("GET", "/api/libraries/*/folders", Need::Scope(LIBRARY), crate::mixed::level),
         locked("GET", "/api/libraries/*/filters", Need::Scope(LIBRARY), filters),
         locked("GET", "/api/libraries/*/hubs", Need::Scope(LIBRARY), |cx, state| {
             let id = cx.id(0)?;
@@ -253,7 +254,7 @@ fn shown(cx: &Cx<'_>, id: i64) -> bool {
 }
 
 /// The library `id`; 404 for one the app isn't told of.
-fn library<'a>(cx: &'a Cx<'_>, id: i64) -> Result<&'a Library, Response> {
+pub(crate) fn library<'a>(cx: &'a Cx<'_>, id: i64) -> Result<&'a Library, Response> {
     cx.catalog().library(id).filter(|_| shown(cx, id)).ok_or_else(|| not_found(&format!("library {id} not found")))
 }
 

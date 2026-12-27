@@ -184,6 +184,9 @@ impl Household {
         if catalog.library(ids::AUDIOBOOKS).is_some() {
             household.seed_books(catalog);
         }
+        if catalog.library(ids::MIXED).is_some() {
+            household.seed_mixed();
+        }
         household
     }
 
@@ -258,6 +261,15 @@ impl Household {
         };
         alex.states.insert(half[2], left);
         alex.history.sort_by_key(|r| std::cmp::Reverse(r.viewed_at));
+    }
+
+    /// Alex's playlist of the mixed library.
+    fn seed_mixed(&mut self) {
+        let id = self.new_playlist(ids::ALEX, "Rainy Sunday", "video", None, None, BASE_TIME - 3 * DAY);
+        for item in [ids::MIXED_EPISODE, ids::MIXED_MOVIE, ids::MIXED_MOVIE + 5] {
+            let entry = self.new_entry();
+            self.playlists.get_mut(&id).expect("just made").entries.push((entry, item));
+        }
     }
 
     fn seed(&mut self, catalog: &Catalog) {

@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Foldery",
     "recommended": "Polecane",
     "library": "Biblioteka",
-    "collections": "Kolekcje"
+    "mixed": "Filmy i seriale",
+    "collections": "Kolekcje",
+    "playlists": "Playlisty"
   },
   "sorts": {
     "title": "Tytuł",
@@ -96,7 +99,11 @@
     "books_one": "{{shown, number}} z {{count, number}} książki",
     "books_few": "{{shown, number}} z {{count, number}} książek",
     "books_many": "{{shown, number}} z {{count, number}} książek",
-    "books_other": "{{shown, number}} z {{count, number}} książki"
+    "books_other": "{{shown, number}} z {{count, number}} książki",
+    "titles_one": "{{shown, number}} z {{count, number}} tytułu",
+    "titles_few": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_many": "{{shown, number}} z {{count, number}} tytułów",
+    "titles_other": "{{shown, number}} z {{count, number}} tytułu"
   },
   "messages": {
     "offline": "Nie można połączyć się z serwerem",
@@ -113,7 +120,8 @@
     "collectionsFailed": "Nie udało się wczytać kolekcji",
     "collectionsEmptyTitle": "Nie ma jeszcze kolekcji",
     "collectionsEmptyMovies": "Filmy z tej samej kolekcji TMDB są tu grupowane, gdy co najmniej dwa z nich są w tej bibliotece.",
-    "collectionsEmptyShows": "W tej bibliotece nie ma jeszcze kolekcji."
+    "collectionsEmptyShows": "W tej bibliotece nie ma jeszcze kolekcji.",
+    "playlistsEmpty": "Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć."
   },
   "retry": "Spróbuj ponownie",
   "seeAll": "Pokaż wszystko",

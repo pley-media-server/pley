@@ -21,6 +21,8 @@ pub struct Args {
     pub server: Option<String>,
     /// `--fixtures`: start the fake server and sign in to it as its household, with the device code.
     pub fixtures: bool,
+    /// `--mixed`: the fake server has a library of movies and shows together too.
+    pub mixed: bool,
     /// `--data <dir>`: where the app keeps its data (a folder under the temporary folder by default).
     pub data: Option<PathBuf>,
     /// `--drive <dir>|fixtures`: a USB drive plugged into the TV.
@@ -56,6 +58,7 @@ pley: Pley for LG TV (the simulator on a computer)
 
   --server <url>         use this Pley server
   --fixtures             start the fake server and sign in to it
+  --mixed                with a library of movies and shows together too (library:5)
   --data <dir>           keep the app's data here
   --drive <dir>          a folder stands in for a USB drive plugged into the TV; `fixtures`
                          makes a sample one in the data folder
@@ -91,6 +94,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Args>, Str
             "--help" | "-h" => return Ok(None),
             "--server" => out.server = Some(value("--server")?),
             "--fixtures" => out.fixtures = true,
+            "--mixed" => out.mixed = true,
             "--data" => out.data = Some(PathBuf::from(value("--data")?)),
             "--drive" => {
                 out.drive = Some(match value("--drive")?.as_str() {
@@ -154,6 +158,7 @@ mod tests {
     fn options_are_read() {
         let a = parse_all(&[
             "--fixtures",
+            "--mixed",
             "--size",
             "1920x1080",
             "--keys",
@@ -175,7 +180,7 @@ mod tests {
         ])
         .unwrap()
         .unwrap();
-        assert!(a.fixtures && a.reduced_motion && a.stats);
+        assert!(a.fixtures && a.mixed && a.reduced_motion && a.stats);
         assert_eq!(a.size, Some((1920, 1080)));
         assert_eq!(a.keys.as_deref(), Some("down ok"));
         assert_eq!(a.screenshot, Some(PathBuf::from("shot.png")));

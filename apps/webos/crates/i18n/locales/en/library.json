@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Folders",
     "recommended": "Recommended",
     "library": "Library",
-    "collections": "Collections"
+    "mixed": "Movies and shows",
+    "collections": "Collections",
+    "playlists": "Playlists"
   },
   "sorts": {
     "title": "Title",
@@ -74,7 +77,9 @@
     "artists_one": "{{shown, number}} of {{count, number}} artist",
     "artists_other": "{{shown, number}} of {{count, number}} artists",
     "books_one": "{{shown, number}} of {{count, number}} book",
-    "books_other": "{{shown, number}} of {{count, number}} books"
+    "books_other": "{{shown, number}} of {{count, number}} books",
+    "titles_one": "{{shown, number}} of {{count, number}} title",
+    "titles_other": "{{shown, number}} of {{count, number}} titles"
   },
   "messages": {
     "offline": "Can't reach your server",
@@ -91,7 +96,8 @@
     "collectionsFailed": "Couldn't load collections",
     "collectionsEmptyTitle": "No collections yet",
     "collectionsEmptyMovies": "Movies of the same TMDB collection are grouped here once two of them are in this library.",
-    "collectionsEmptyShows": "There are no collections in this library yet."
+    "collectionsEmptyShows": "There are no collections in this library yet.",
+    "playlistsEmpty": "Add a movie or episode from this library to a playlist to see it here."
   },
   "retry": "Retry",
   "seeAll": "See all",

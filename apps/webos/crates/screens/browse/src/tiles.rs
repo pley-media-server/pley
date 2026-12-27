@@ -182,10 +182,18 @@ impl Cell {
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
                 .join(" · ")
-        } else if left.is_empty() {
-            card_subtitle(&item)
-        } else {
+        } else if !left.is_empty() {
             left
+        } else if item.kind == ItemKind::Episode {
+            // Among titles of every kind (a mixed library's folder), its show is what tells it apart.
+            [Some(card_subtitle(&item)), item.grandparent_title.clone()]
+                .into_iter()
+                .flatten()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ")
+        } else {
+            card_subtitle(&item)
         };
         let unwatched =
             if matches!(item.kind, ItemKind::Show | ItemKind::Season) { unwatched_count(&item) as u32 } else { 0 };
@@ -293,6 +301,17 @@ mod tests {
             Quality::NONE,
         );
         assert_eq!((c.unwatched, c.watched), (3, false));
+        // An episode among them, as a folder of a mixed library has.
+        let episode = ItemSummary {
+            kind: ItemKind::Episode,
+            title: "Dovetails".into(),
+            index: Some(2),
+            parent_index: Some(1),
+            grandparent_title: Some("Workshop Notes".into()),
+            ..ItemSummary::default()
+        };
+        let c = Cell::with_art(episode, TileKind::LibraryGrid, Vec::new(), Quality::NONE);
+        assert_eq!((c.title.as_str(), c.subtitle.as_str()), ("Dovetails", "S1 · E2 · Workshop Notes"));
     }
 
     #[test]

@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Dossiers",
     "recommended": "Recommandations",
     "library": "Bibliothèque",
-    "collections": "Collections"
+    "mixed": "Films et séries",
+    "collections": "Collections",
+    "playlists": "Playlists"
   },
   "sorts": {
     "title": "Titre",
@@ -85,7 +88,10 @@
     "artists_other": "{{shown, number}} sur {{count, number}} artistes",
     "books_one": "{{shown, number}} sur {{count, number}} livre",
     "books_many": "{{shown, number}} sur {{count, number}} de livres",
-    "books_other": "{{shown, number}} sur {{count, number}} livres"
+    "books_other": "{{shown, number}} sur {{count, number}} livres",
+    "titles_one": "{{shown, number}} sur {{count, number}} titre",
+    "titles_many": "{{shown, number}} sur {{count, number}} de titres",
+    "titles_other": "{{shown, number}} sur {{count, number}} titres"
   },
   "messages": {
     "offline": "Impossible de joindre votre serveur",
@@ -102,7 +108,8 @@
     "collectionsFailed": "Impossible de charger les collections",
     "collectionsEmptyTitle": "Aucune collection pour l’instant",
     "collectionsEmptyMovies": "Les films d’une même collection TMDB sont regroupés ici dès que deux d’entre eux sont dans cette bibliothèque.",
-    "collectionsEmptyShows": "Cette bibliothèque n’a pas encore de collection."
+    "collectionsEmptyShows": "Cette bibliothèque n’a pas encore de collection.",
+    "playlistsEmpty": "Ajoutez un film ou un épisode de cette bibliothèque à une playlist pour la voir ici."
   },
   "retry": "Réessayer",
   "seeAll": "Tout voir",
