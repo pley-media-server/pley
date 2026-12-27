@@ -19,6 +19,7 @@ describes how they are made.
   surround sound it can't play is converted to AC-3 5.1.
 - Audio and subtitle settings changed in a Jellyfin app are saved, and
   Jellyfin apps start titles with the languages you chose.
+- Live TV channels that come as HLS in fragmented MP4 play and record.
 
 ### Changed
 
