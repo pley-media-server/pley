@@ -5,13 +5,14 @@ import PleyModel
 import PleyNetwork
 
 /// A library's page: its tabs (Recommended, its rows; Library, every title
-/// sorted and filtered; Collections, not for music), opened on the tab and
-/// view it was left in on this device, or on the view See all asks for. A
-/// tab reads only once shown. Save as… keeps the Library tab's filters and
-/// order as a smart playlist. A music library's Library tab lists its
-/// artists or its albums (`kind=album`), and Make a Mix is offered on it
-/// while the server makes mixes (`GET /api/mixes`); a server older than
-/// either keeps to artists and offers no mix.
+/// sorted and filtered; Collections, not for music; for a mixed library
+/// Folders and Playlists too), opened on the tab and view it was left in on
+/// this device, or on the view See all asks for. A tab reads only once
+/// shown. Save as… keeps the Library tab's filters and order as a smart
+/// playlist. A music library's Library tab lists its artists or its albums
+/// (`kind=album`), and Make a Mix is offered on it while the server makes
+/// mixes (`GET /api/mixes`); a server older than either keeps to artists
+/// and offers no mix.
 /// The Library tab's grid reads 100 titles at a time (`LibraryGrid`); sorted
 /// by title with more than 30 and at most 2,000 titles it reads them all
 /// for the A to Z (`alpha`).
@@ -51,6 +52,10 @@ public final class LibraryModel: ObservableObject {
     @Published public private(set) var notice: String?
     /// Its collections: the Collections tab.
     public let collections: CollectionsModel
+    /// The top of a mixed library's folders: the Folders tab.
+    public let folders: LibraryFolderModel
+    /// The playlists with a video from a mixed library: the Playlists tab.
+    public let playlists: PlaylistsModel
 
     public let app: AppModel
     public let libraryId: Int
@@ -69,6 +74,8 @@ public final class LibraryModel: ObservableObject {
         asked = view
         params = LibraryParams.parse(view ?? "")
         collections = CollectionsModel(app: app, libraryId: libraryId)
+        folders = LibraryFolderModel(app: app, libraryId: libraryId)
+        playlists = PlaylistsModel(app: app, libraryId: libraryId)
         forwarding = collections.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         listener = app.$change.dropFirst().compactMap { $0 }.sink { [weak self] change in
             guard let self, self.follows(change) else { return }
@@ -79,8 +86,16 @@ public final class LibraryModel: ObservableObject {
     /// The library's name, for the title.
     public var title: String { library?.name ?? "" }
 
+    /// It holds movies and shows together.
+    public var mixed: Bool { library?.category == .mixed }
+
     /// The tabs this library has: music has no collections.
-    public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.kind) }
+    public var tabs: [LibraryTab] { LibraryParams.tabs(for: library?.category) }
+
+    /// `tab`'s name: a mixed library's Library tab says what it lists.
+    public func title(of tab: LibraryTab) -> String {
+        mixed && tab == .library ? localized("Movies and shows") : tab.title
+    }
 
     /// The sorts this library offers: a music library's albums sort by year too.
     public var sorts: [LibrarySort] { LibraryParams.sorts(for: library?.kind ?? .movies, shows: params.shows) }
@@ -117,11 +132,11 @@ public final class LibraryModel: ObservableObject {
         do {
             let id = libraryId
             let library = try await app.cached(SnapshotKeys.library(id)) { try await $0.library(id) }
+            // Only the first time: coming back to the page keeps its tab and view.
+            let params = self.library == nil ? LibraryParams.parse(asked ?? remembered() ?? "") : self.params
             self.library = library
-            var params = LibraryParams.parse(asked ?? remembered() ?? "")
-            params = params.valid(for: library.kind)
-            self.params = params
-            collections.kind = library.kind
+            self.params = params.valid(for: library.kind, mixed: library.category == .mixed)
+            collections.kind = library.category
             state = .loaded
             notice = nil
             // Whether Make a Mix is offered (a server without mixes answers 404), beside the listing.
@@ -150,10 +165,14 @@ public final class LibraryModel: ObservableObject {
     public func reload() async {
         if library == nil { return await load() }
         switch params.tab {
+        case .folders:
+            await folders.reload()
         case .recommended:
             await loadRows()
         case .collections:
             await collections.load()
+        case .playlists:
+            await playlists.load()
         case .library:
             if let grid { await grid.reload() } else { await showTab() }
             refreshAlpha()
@@ -250,10 +269,14 @@ public final class LibraryModel: ObservableObject {
 
     private func showTab() async {
         switch params.tab {
+        case .folders:
+            await folders.load()
         case .recommended:
             if rows == nil { await loadRows() }
         case .collections:
             if !collections.loaded { await collections.load() }
+        case .playlists:
+            await playlists.load()
         case .library:
             if grid == nil { await startGrid() }
         }
@@ -346,9 +369,13 @@ public final class LibraryModel: ObservableObject {
     private func followed(_ change: ServerChange) async {
         guard library != nil else { return }
         if change.libraries || change.touches(library: libraryId) {
-            if let api = await app.session.api, let fresh = try? await api.library(libraryId) { library = fresh }
+            if let api = await app.session.api, let fresh = try? await api.library(libraryId) {
+                library = fresh
+                collections.kind = fresh.category
+            }
         }
-        await reload()
+        // Folders and Playlists follow changes themselves.
+        if params.tab != .folders, params.tab != .playlists { await reload() }
     }
 
     private func remembered() -> String? {

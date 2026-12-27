@@ -26,7 +26,6 @@ struct PlaylistsView: View {
         case .failed(let why):
             StateView(kind: .failed(title: PlaylistsModel.failedTitle, why: why) { Task { await model.load() } })
         case .loaded:
-            let width: CGFloat = 300
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     HStack(spacing: 24) {
@@ -49,20 +48,67 @@ struct PlaylistsView: View {
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, Metrics.gutter)
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: width, maximum: width),
-                                                 spacing: Metrics.tileSpacing, alignment: .top)],
-                              alignment: .leading, spacing: Metrics.rowSpacing) {
-                        ForEach(model.cards) { card in
-                            PlaylistTile(app: app, card: card, width: width) { app.shell.open(.playlist(card.id)) }
-                        }
-                    }
-                    .padding(.horizontal, Metrics.gutter)
-                    .focusSection()
-                    .accessibilityIdentifier("playlists.grid")
+                    PlaylistTiles(app: app, cards: model.cards)
                 }
                 .padding(.vertical, 40)
             }
             .scrollClipDisabled()
+        }
+    }
+}
+
+/// Playlists in a grid across the page.
+private struct PlaylistTiles: View {
+    let app: AppModel
+    let cards: [PlaylistCard]
+
+    var body: some View {
+        let width: CGFloat = 300
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: width, maximum: width),
+                                     spacing: Metrics.tileSpacing, alignment: .top)],
+                  alignment: .leading, spacing: Metrics.rowSpacing) {
+            ForEach(cards) { card in
+                PlaylistTile(app: app, card: card, width: width) { app.shell.open(.playlist(card.id)) }
+            }
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .focusSection()
+        .accessibilityIdentifier("playlists.grid")
+    }
+}
+
+/// A mixed library's Playlists tab, under the top of its page.
+struct LibraryPlaylists: View {
+    let app: AppModel
+    @ObservedObject var model: PlaylistsModel
+    let header: AnyView
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                header
+                switch model.state {
+                case .loading:
+                    StateView(kind: .loading)
+                        .frame(minHeight: 500)
+                case .failed(let why):
+                    StateView(kind: .failed(title: PlaylistsModel.failedTitle, why: why) {
+                        Task { await model.load() }
+                    })
+                    .frame(minHeight: 500)
+                case .loaded where model.cards.isEmpty:
+                    StateView(kind: .empty(symbol: "music.note.list", text: PlaylistsModel.emptyTitle,
+                                           hint: PlaylistsModel.libraryHint, action: nil))
+                        .frame(minHeight: 500)
+                case .loaded:
+                    if let notice = model.notice {
+                        Text(asSentence(notice)).font(.callout).foregroundStyle(.red)
+                            .padding(.horizontal, Metrics.gutter)
+                    }
+                    PlaylistTiles(app: app, cards: model.cards)
+                }
+            }
+            .padding(.bottom, 60)
         }
     }
 }

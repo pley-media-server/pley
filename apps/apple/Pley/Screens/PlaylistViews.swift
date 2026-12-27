@@ -8,28 +8,14 @@ import SwiftUI
 struct PlaylistsView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: PlaylistsModel
-    private let layout = WideLayout()
-    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(app: AppModel) {
         self.app = app
         _model = StateObject(wrappedValue: PlaylistsModel(app: app))
     }
 
-    private var width: CGFloat {
-        (layout.wide ? 170 : 150) * min(max(typeScale, 1), Metrics.maxTileScale)
-    }
-
-    private var columns: [GridItem] {
-        if !layout.wide && typeSize.isAccessibilitySize {
-            return [GridItem(.flexible(), alignment: .top)]
-        }
-        return [GridItem(.adaptive(minimum: width, maximum: width * 1.3), spacing: Metrics.tileSpacing, alignment: .top)]
-    }
-
     var body: some View {
-        content
+        PlaylistsGrid(app: app, model: model)
             .navigationTitle("Playlists")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -43,13 +29,37 @@ struct PlaylistsView: View {
             .task { await model.load() }
             .reloads(app) { await model.load() }
     }
+}
 
-    @ViewBuilder private var content: some View {
+/// The playlists' tiles: the profile's, with New Playlist while there are
+/// none, or a mixed library's Playlists tab.
+struct PlaylistsGrid: View {
+    let app: AppModel
+    @ObservedObject var model: PlaylistsModel
+    private let layout = WideLayout()
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var width: CGFloat {
+        (layout.wide ? 170 : 150) * min(max(typeScale, 1), Metrics.maxTileScale)
+    }
+
+    private var columns: [GridItem] {
+        if !layout.wide && typeSize.isAccessibilitySize {
+            return [GridItem(.flexible(), alignment: .top)]
+        }
+        return [GridItem(.adaptive(minimum: width, maximum: width * 1.3), spacing: Metrics.tileSpacing, alignment: .top)]
+    }
+
+    var body: some View {
         switch model.state {
         case .loading:
             StateView(kind: .loading)
         case .failed(let why):
             StateView(kind: .failed(title: PlaylistsModel.failedTitle, why: why) { Task { await model.load() } })
+        case .loaded where model.cards.isEmpty && model.libraryId != nil:
+            StateView(kind: .empty(symbol: "music.note.list", text: PlaylistsModel.emptyTitle,
+                                   hint: PlaylistsModel.libraryHint, action: nil))
         case .loaded where model.cards.isEmpty:
             StateView(kind: .empty(symbol: "music.note.list", text: PlaylistsModel.emptyTitle,
                                    action: (localized("New Playlist"), { model.new() })))

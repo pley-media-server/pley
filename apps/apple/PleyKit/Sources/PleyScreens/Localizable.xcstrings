@@ -8080,6 +8080,65 @@
         }
       }
     },
+    "Add a movie or episode from this library to a playlist to see it here." : {
+      "comment" : "Under “No playlists yet”, on a mixed library's Playlists tab; “it” is the playlist",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una película o un episodio de esta biblioteca a una lista de reproducción para verla aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un film ou un épisode de cette bibliothèque à une playlist pour la voir ici."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此媒体库中的电影或剧集添加到播放列表后，该列表就会显示在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將此媒體庫中的電影或單集加入播放清單後，該清單就會顯示在這裡。"
+          }
+        }
+      }
+    },
     "Add at least one folder." : {
       "comment" : "Manage server → Libraries (iPhone and iPad), as Android's admin_libraries_at_least_one_folder says it.",
       "localizations" : {
@@ -16179,6 +16238,65 @@
         }
       }
     },
+    "Detect movies and TV shows in the same folder, or choose a type for each folder." : {
+      "comment" : "Under a mixed library's folders",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détectez les films et les séries dans un même dossier ou choisissez un type par dossier."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 폴더의 영화와 TV 프로그램을 자동으로 구분하거나 폴더별로 유형을 선택하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykrywaj filmy i seriale w jednym folderze lub wybierz typ dla każdego folderu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı klasördeki filmleri ve dizileri otomatik olarak algılayın veya her klasör için bir tür seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动识别同一文件夹内的电影和剧集，也可以为每个文件夹指定类型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動辨識同一資料夾內的電影和影集，也可以為每個資料夾指定類型。"
+          }
+        }
+      }
+    },
     "Didn't download: %@" : {
       "comment" : "A failed download's status, with the reason.",
       "localizations" : {
@@ -23444,6 +23562,65 @@
         }
       }
     },
+    "Mixed library" : {
+      "comment" : "A library that holds movies and shows together: a type of library, and its name when none is typed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemischte Mediathek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteca mixta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothèque mixte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "混合ライブラリ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "혼합 라이브러리"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteka mieszana"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karma kütüphane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "混合媒体库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "混合媒體庫"
+          }
+        }
+      }
+    },
     "Most played first" : {
       "comment" : "A smart filter's order.",
       "localizations" : {
@@ -23676,6 +23853,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電影"
+          }
+        }
+      }
+    },
+    "Movies and shows" : {
+      "comment" : "A mixed library's tab with all its titles",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme und Serien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Películas y series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Films et séries"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映画と番組"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영화 및 TV 프로그램"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy i seriale"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmler ve diziler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电影和剧集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電影和影集"
           }
         }
       }
@@ -40263,6 +40499,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入路徑，例如 D:\\Media\\Movies 或 /mnt/media"
+          }
+        }
+      }
+    },
+    "Type for %@" : {
+      "comment" : "What VoiceOver calls the choice of what a mixed library's folder holds; %@ is the folder's path",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ für %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo de contenido de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type de contenu de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の種類"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 유형(%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ zawartości folderu %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör türü (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的媒体类型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的媒體類型"
           }
         }
       }

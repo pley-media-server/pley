@@ -4,18 +4,24 @@ import PleyNetwork
 
 /// A library page's tabs.
 public enum LibraryTab: String, CaseIterable, Hashable, Sendable {
+    /// A mixed library's folders, as they are on the server.
+    case folders
     /// The library's rows (Continue Watching, Recently Added…).
     case recommended
     /// Every title, sorted and filtered.
     case library
     /// Its collections (not for music).
     case collections
+    /// The profile's playlists with a video from a mixed library.
+    case playlists
 
     public var title: String {
         switch self {
+        case .folders: localized("Folders")
         case .recommended: localized("Recommended")
         case .library: localized("Library")
         case .collections: localized("Collections")
+        case .playlists: localized("Playlists")
         }
     }
 }
@@ -155,20 +161,19 @@ public struct LibraryParams: Hashable, Sendable {
         return out
     }
 
-    /// What a library of `kind` can show: a sort it offers (else Title),
-    /// and for music and audiobooks no filters, which they have none of on
-    /// the web, nor a Collections tab. Only music lists albums.
-    public func valid(for kind: LibraryKind) -> LibraryParams {
+    /// What a library of `kind` can show: a tab it has (else Library), a
+    /// sort it offers (else Title), and for music and audiobooks no
+    /// filters, which they have none of on the web. Only music lists
+    /// albums. A `mixed` one keeps its kind's sorts and has its own tabs.
+    public func valid(for kind: LibraryKind, mixed: Bool = false) -> LibraryParams {
         var out = self
         if kind != .music { out.shows = .artists }
         if !Self.sorts(for: kind, shows: out.shows).contains(sort) {
             out.sort = .title
             out.order = nil
         }
-        if kind == .music || kind == .audiobooks {
-            if out.tab == .collections { out.tab = .library }
-            out = out.cleared()
-        }
+        if !Self.tabs(for: mixed ? .mixed : kind).contains(tab) { out.tab = .library }
+        if kind == .music || kind == .audiobooks { out = out.cleared() }
         return out
     }
 
@@ -200,9 +205,12 @@ public struct LibraryParams: Hashable, Sendable {
         }
     }
 
-    /// The tabs of a library of `kind`: music and audiobooks have no collections.
-    public static func tabs(for kind: LibraryKind?) -> [LibraryTab] {
-        kind == .music || kind == .audiobooks ? [.recommended, .library] : LibraryTab.allCases
+    /// The tabs of a library of `category`, in order: music and audiobooks
+    /// have no collections, and only a mixed one has folders and playlists.
+    public static func tabs(for category: LibraryKind?) -> [LibraryTab] {
+        if category == .mixed { return [.folders, .recommended, .library, .collections, .playlists] }
+        return category == .music || category == .audiobooks ? [.recommended, .library]
+            : [.recommended, .library, .collections]
     }
 
     /// Titles A to Z; everything else newest, biggest or best first, as on the web.

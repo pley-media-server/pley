@@ -297,7 +297,7 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let server = try await fixture()
         defer { server.stop() }
         let app = try await signedIn(server)
-        #expect(LibraryAdmin.kinds == [.movies, .shows, .music, .audiobooks])
+        #expect(LibraryAdmin.kinds == [.movies, .shows, .music, .audiobooks, .mixed])
         #expect(LibraryAdmin.layoutExample(.audiobooks) == "Author/Book Title/01 - Chapter.mp3")
         let model = LibraryAdminModel(app: app, libraryId: nil)
         model.form?.kind = .audiobooks
@@ -312,6 +312,90 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         #expect(LibraryAdmin.kindName(added.kind) == "Audiobooks")
         #expect(LibraryAdmin.count(Library(id: 11, name: "Books", kind: .audiobooks, itemCount: 56)) == "56 books")
         #expect(LibraryAdmin.count(Library(id: 11, name: "Books", kind: .audiobooks, itemCount: 1)) == "1 book")
+    }
+
+    @Test func aMixedLibraryIsAddedWithATypeForEachFolder() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        await LibrariesModel(app: app).reload()
+        let model = LibraryAdminModel(app: app, libraryId: nil)
+        #expect(model.kinds == LibraryAdmin.kinds)
+        model.form?.category = .mixed
+        #expect(model.form?.holdsFilms == true)
+        model.addPath("/mnt/media/Films")
+        model.addPath("/mnt/media/Everything")
+        model.form?.setFolderKind(.movies, of: "/mnt/media/Films")
+        await model.save()
+        #expect(model.finished)
+        let sent = try #require(server.libraryChanges.last)
+        #expect(sent["name"] as? String == "Mixed library")
+        #expect(sent["kind"] as? String == "shows")
+        #expect(sent["paths"] as? [String] == ["/mnt/media/Films", "/mnt/media/Everything"])
+        #expect(sent["folder_kinds"] as? [String] == ["movies", "auto"])
+        #expect(sent["tmdb_collections"] as? Bool == true)
+
+        // Another type again: no folder types.
+        let films = LibraryAdminModel(app: app, libraryId: nil)
+        films.form?.category = .mixed
+        films.form?.category = .movies
+        films.addPath("/mnt/media/More")
+        await films.save()
+        #expect(server.libraryChanges.last?["kind"] as? String == "movies")
+        #expect(server.libraryChanges.last?["folder_kinds"] == nil)
+    }
+
+    @Test func aLibraryIsMadeMixedAndStaysSo() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        let model = LibraryAdminModel(app: app, libraryId: 2)
+        await model.open()
+        #expect(model.offersMixed && !model.savedMixed && !model.changed)
+        model.form?.setMixed(true)
+        #expect(model.changed)
+        // Its folders keep their type until changed; put back, nothing changed.
+        #expect(model.form?.folderKind(of: "/mnt/media/Shows") == .shows)
+        model.form?.setMixed(false)
+        #expect(!model.changed)
+        model.form?.setMixed(true)
+        model.addPath("/mnt/media/More")
+        await model.save()
+        #expect(model.finished)
+        let sent = try #require(server.libraryChanges.last)
+        #expect(sent["paths"] as? [String] == ["/mnt/media/Shows", "/mnt/media/More"])
+        #expect(sent["folder_kinds"] as? [String] == ["shows", "auto"])
+        #expect(sent["kind"] == nil && sent["tmdb_collections"] == nil)
+
+        let again = LibraryAdminModel(app: app, libraryId: 2)
+        await again.open()
+        #expect(again.savedMixed && again.form?.category == .mixed && !again.changed)
+        again.form?.setFolderKind(.automatic, of: "/mnt/media/Shows")
+        #expect(again.changed)
+        // Removed and added again, a folder is automatic.
+        again.form?.setFolderKind(.movies, of: "/mnt/media/More")
+        again.removePath("/mnt/media/More")
+        again.addPath("/mnt/media/More")
+        #expect(again.form?.sentFolderKinds == [.automatic, .automatic])
+
+        // Music can't be one.
+        let music = LibraryAdminModel(app: app, libraryId: 3)
+        await music.open()
+        #expect(!music.offersMixed)
+    }
+
+    @Test func anOlderServerIsNotOfferedMixedLibraries() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let app = try await signedIn(server)
+        server.answer(path: "/api/libraries", status: 200, json: #"[{"id":1,"name":"Movies","kind":"movies"}]"#)
+        server.answer(path: "/api/libraries/1", status: 200,
+                      json: #"{"id":1,"name":"Movies","kind":"movies","paths":["/mnt/media/Movies"]}"#)
+        await LibrariesModel(app: app).reload()
+        #expect(LibraryAdminModel(app: app, libraryId: nil).kinds == [.movies, .shows, .music, .audiobooks])
+        let model = LibraryAdminModel(app: app, libraryId: 1)
+        await model.open()
+        #expect(model.form != nil && !model.offersMixed)
     }
 
     @Test func turningCollectionsOffAsksFirstAndIsSentOnlyWhenChanged() async throws {

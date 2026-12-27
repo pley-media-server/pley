@@ -6,14 +6,15 @@ import SwiftUI
 /// A library's page for the sofa: its name (a menu of the other movie and
 /// show libraries, which switches to the one chosen, then Edit order,
 /// which opens Libraries to put them in order) and Recommended,
-/// Library and Collections (not for music) across the top. Recommended has the rows of
-/// collections administrators put there. On Library a row of Artists and
-/// Albums (in a music library), Sort, the order, Filter (watched, genre,
-/// year, resolution and dynamic range; with Clear while filtered) and, at
-/// the far end, Save as Smart Playlist; then the grid, read 100 titles at a
-/// time, with the letters down the right of the screen when sorted by
-/// title. The top of the page scrolls away with the titles, so the grid has
-/// the screen once the focus is in it.
+/// Library and Collections (not for music) across the top; a mixed library
+/// has Folders and Playlists too, its tabs in a row under its name.
+/// Recommended has the rows of collections administrators put there. On
+/// Library a row of Artists and Albums (in a music library), Sort, the
+/// order, Filter (watched, genre, year, resolution and dynamic range; with
+/// Clear while filtered) and, at the far end, Save as Smart Playlist; then
+/// the grid, read 100 titles at a time, with the letters down the right of
+/// the screen when sorted by title. The top of the page scrolls away with
+/// the titles, so the grid has the screen once the focus is in it.
 /// Each row is a focus section, so up and down go from one to the next.
 struct LibraryView: View {
     @ObservedObject private var app: AppModel
@@ -40,6 +41,10 @@ struct LibraryView: View {
             StateView(kind: .empty(symbol: "questionmark.folder", text: LibraryModel.notFoundTitle, action: nil))
         case .loaded:
             switch model.params.tab {
+            case .folders:
+                LibraryFolderGrid(app: app, model: model.folders, header: AnyView(header))
+            case .playlists:
+                LibraryPlaylists(app: app, model: model.playlists, header: AnyView(header))
             case .recommended:
                 recommended
             case .collections:
@@ -56,29 +61,31 @@ struct LibraryView: View {
         }
     }
 
-    /// The library's name, Recommended, Library and Collections, and what
-    /// went wrong last. It scrolls with the page: switching tabs makes the
-    /// page anew, and the focus stays on the tab chosen.
+    /// The library's name, its tabs, and what went wrong last. It scrolls
+    /// with the page: switching tabs makes the page anew, and the focus
+    /// stays on the tab chosen.
     private var header: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center, spacing: 20) {
+            if model.mixed {
+                // Five tabs beside a long name don't fit in every language: they go under it.
                 title
-                    .padding(.trailing, 28)
-                // The tabs at the right, as the other TV apps have them; the one showing filled, in bold.
-                Spacer(minLength: 20)
-                if model.tabs.count > 1 {
-                    ForEach(model.tabs, id: \.self) { tab in
-                        Button { choose(tab) } label: {
-                            Text(tab.title)
-                        }
-                        .buttonStyle(.pleyTab(selected: model.params.tab == tab))
-                        .focused($tabFocus, equals: tab)
-                        .accessibilityAddTraits(model.params.tab == tab ? .isSelected : [])
-                        .accessibilityIdentifier("library.tab.\(tab.rawValue)")
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .focusSection()
+                HStack(spacing: 20) {
+                    tabs
+                    Spacer(minLength: 0)
                 }
+                .focusSection()
+            } else {
+                HStack(alignment: .center, spacing: 20) {
+                    title
+                        .padding(.trailing, 28)
+                    // The tabs at the right, as the other TV apps have them.
+                    Spacer(minLength: 20)
+                    if model.tabs.count > 1 { tabs }
+                }
+                .focusSection()
             }
-            .focusSection()
             if let notice = model.notice {
                 Text(asSentence(notice))
                     .font(.callout)
@@ -87,6 +94,19 @@ struct LibraryView: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 20)
+    }
+
+    /// A button for each tab; the one showing filled, in bold.
+    private var tabs: some View {
+        ForEach(model.tabs, id: \.self) { tab in
+            Button { choose(tab) } label: {
+                Text(model.title(of: tab)).lineLimit(1)
+            }
+            .buttonStyle(.pleyTab(selected: model.params.tab == tab))
+            .focused($tabFocus, equals: tab)
+            .accessibilityAddTraits(model.params.tab == tab ? .isSelected : [])
+            .accessibilityIdentifier("library.tab.\(tab.rawValue)")
+        }
     }
 
     /// The movie and show libraries the title's menu switches between.

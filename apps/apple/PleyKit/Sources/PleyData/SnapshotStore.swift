@@ -50,6 +50,10 @@ public enum SnapshotKeys {
     /// The first items of a library's listing as `query` (its sort, order and filters) asks.
     public static func libraryHead(_ libraryId: Int, _ query: String) -> String { "library:\(libraryId):\(query):head" }
     public static func collections(_ libraryId: Int) -> String { "collections:\(libraryId)" }
+    /// The first page of a mixed library's folder; `key` is empty at its top.
+    public static func libraryFolder(_ libraryId: Int, _ key: String) -> String { "libfolder:\(libraryId):\(key)" }
+    /// `GET /api/playlists?library_id=`.
+    public static func libraryPlaylists(_ libraryId: Int) -> String { "libplaylists:\(libraryId)" }
     public static func item(_ itemId: Int) -> String { "item:\(itemId)" }
     public static func children(_ itemId: Int) -> String { "children:\(itemId)" }
     public static func person(_ personId: Int) -> String { "person:\(personId)" }

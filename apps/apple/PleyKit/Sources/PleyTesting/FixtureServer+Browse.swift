@@ -16,6 +16,22 @@ extension FixtureServer {
         var scanning = false
         /// Its items are made up (`Title 0001`…), as many as `count`.
         var generated = false
+        var mixed = false
+        /// A mixed library's folders, by key (`""`: its top).
+        var folders: [String: MixedFolder] = [:]
+    }
+
+    /// What a folder of a mixed library holds.
+    public struct MixedFolder: Sendable {
+        /// The names of the folders in it; one's key is its parent's, `/` and its name (`0/Nature` at the top).
+        public var folders: [String]
+        /// Its titles, by their index in the library.
+        public var titles: [Int]
+
+        public init(folders: [String] = [], titles: [Int] = []) {
+            self.folders = folders
+            self.titles = titles
+        }
     }
 
     /// An open event stream.
@@ -62,6 +78,24 @@ extension FixtureServer {
     public func addLibrary(id: Int, name: String, kind: String = "movies", count: Int) {
         state.withLock {
             $0.browse.libraries.append(FixtureLibrary(id: id, name: name, kind: kind, count: count, generated: true))
+        }
+    }
+
+    /// Adds a mixed library of `count` made-up titles, a movie then a show
+    /// in turn, with what each of its folders holds, by key (`""`: its top).
+    public func addMixedLibrary(id: Int, name: String, count: Int, folders: [String: MixedFolder] = [:]) {
+        state.withLock {
+            $0.browse.libraries.append(FixtureLibrary(id: id, name: name, kind: "shows", count: count, generated: true,
+                                                      mixed: true, folders: folders))
+        }
+    }
+
+    /// What `folder` of mixed library `id` holds from now on.
+    public func setMixedFolder(_ folder: String, of id: Int, _ holds: MixedFolder) {
+        state.withLock { s in
+            if let at = s.browse.libraries.firstIndex(where: { $0.id == id }) {
+                s.browse.libraries[at].folders[folder] = holds
+            }
         }
     }
 
@@ -250,6 +284,7 @@ extension FixtureServer {
                 case "filters": return fixture("libraries/filters.json")
                 case "collections": return json(200, ["collections": libraryCollections(s, library.id)])
                 case "items": return items(&s, library, request)
+                case "folders": return folders(s, library, request)
                 default: return notFound(request.path)
                 }
             }
@@ -384,7 +419,26 @@ extension FixtureServer {
     private static func libraryJSON(_ library: FixtureLibrary) -> [String: Any] {
         ["id": library.id, "name": library.name, "kind": library.kind, "paths": [String](),
          "item_count": library.count, "created_at": 1_758_000_000, "scanned_at": 1_761_300_000,
-         "scanning": library.scanning]
+         "scanning": library.scanning, "mixed": library.mixed]
+    }
+
+    /// A page of what a mixed library's folder holds, 200 at most, its
+    /// folders first; `400` for another library.
+    private static func folders(_ s: State, _ library: FixtureLibrary, _ request: Request) -> Answer {
+        guard library.mixed else { return json(400, ["code": "bad_request", "message": "not a mixed library"]) }
+        let key = request.query["folder"] ?? ""
+        let level = library.folders[key] ?? MixedFolder()
+        let folders = level.folders.map { ["name": $0, "key": "\(key.isEmpty ? "0" : key)/\($0)"] }
+        let items = level.titles.map { patched(s, generated(library, $0)) }
+        let total = folders.count + items.count
+        let start = min(max(Int(request.query["offset"] ?? "") ?? 0, 0), total)
+        let end = min(start + 200, total)
+        let page: [String: Any] = [
+            "folders": (start..<end).filter { $0 < folders.count }.map { folders[$0] },
+            "items": (start..<end).filter { $0 >= folders.count }.map { items[$0 - folders.count] },
+            "more": end < total,
+        ]
+        return json(200, page)
     }
 
     /// A page of a library's listing, with its `ETag`; `304` for the tag it has.
@@ -448,14 +502,15 @@ extension FixtureServer {
 
     /// The made-up title at `index` of a generated library: "A 0001" to
     /// "Z 5000", in title order; a music library's artists, or its albums
-    /// (each by "Artist" and its number).
+    /// (each by "Artist" and its number); a mixed library's movies and shows in turn.
     private static func generated(_ library: FixtureLibrary, _ index: Int, albums: Bool = false) -> [String: Any] {
         let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
         let letter = letters[min(index * letters.count / max(library.count, 1), letters.count - 1)]
         let title = "\(letter) \(String(format: "%05d", index + 1))"
+        let kind = library.kind == "music" ? "artist" : library.kind == "audiobooks" ? "audiobook"
+            : library.mixed && !index.isMultiple(of: 2) ? "show" : "movie"
         var item: [String: Any] = [
-            "id": library.id * 100_000 + index, "library_id": library.id,
-            "kind": library.kind == "music" ? "artist" : library.kind == "audiobooks" ? "audiobook" : "movie",
+            "id": library.id * 100_000 + index, "library_id": library.id, "kind": kind,
             "title": title, "sort_title": title,
             "added_at": 1_761_300_000, "user_state": ["position_ms": 0, "watched": false, "play_count": 0],
         ]
