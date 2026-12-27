@@ -1,8 +1,10 @@
 # Contributing
 
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) says how Pley is built and
-tested, and [AGENTS.md](AGENTS.md) the rules every change keeps: the
-checks to run, licensing, security, and how commits read.
+[Build and contribute](docs/guide/develop/contributing.md) goes from a clone
+to a pull request. It also says how to correct a translation and report a bug.
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers building and testing in full.
+[AGENTS.md](AGENTS.md) has the rules every change follows: the checks to run,
+licensing, security and how commits are written.
 
 ## The license of a contribution
 

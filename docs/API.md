@@ -2,8 +2,10 @@
 
 The API the web app and Pley's own apps use (Android, desktop, Kodi, Roku,
 Samsung, LG and Home Assistant, and the Xbox and Apple apps, which are in
-development), for anyone writing a client or a script. Tools built on Plex's API
-(Kometa, Tautulli, `python-plexapi`) and Jellyfin's apps go through the Plex- and
+development), for anyone writing a client or a script. [Use the
+API](guide/develop/api.md) in the guide is the place to start: it signs an app
+in and makes its first requests. Tools built on Plex's API (Kometa, Tautulli,
+`python-plexapi`) and Jellyfin's apps go through the Plex- and
 Jellyfin-compatible APIs instead, with tokens of their own that this API
 refuses: [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -12,7 +14,8 @@ The API is written down in two places:
 - **This page** explains how things behave and why: signing in, who sees what,
   how a play is decided, what a player has to do.
 - **An OpenAPI 3.1 description** lists every route, with its parameters, every
-  field and every answer. Make a client from it, or open it in an API viewer.
+  field and every answer. Read it as a reference at
+  <https://pley.media/docs/api/reference/>, or make a client from it.
 
 The description is in [apps/server/openapi](../apps/server/openapi):
 `openapi.yaml` has what every area shares, and each area has a file of its own.
@@ -384,7 +387,7 @@ interface ItemDetail extends ItemSummary {
   book?: Book;                      // audiobooks only
 }
 
-interface Book {                    // from its first part's tags, else its folders (docs/FEATURES.md, "Audiobooks")
+interface Book {                    // from its first part's tags, else its folders (docs/guide/libraries/music-and-audiobooks.md)
   authors: string[];                // "Unknown Author" when nothing says
   narrators: string[];              // may be empty
   series: string | null;            // "Series X"
@@ -844,12 +847,13 @@ fixture are shared with every app
 
 ## Compatibility tokens
 
-Tokens for other apps and tools that use the
-[compatibility APIs](COMPATIBILITY.md#tokens-for-other-apps): those made
-here for a tool, a player or a script, and one for each Jellyfin app signed
-in, named after it and its device. They work there only, never on this API,
-for what their scopes allow, from where their origins allow. The web app's
-Account page lists, makes and revokes them ("Tokens for other apps").
+Tokens for other apps and tools that use the [compatibility
+APIs](COMPATIBILITY.md#tokens-for-other-apps): those made here for a tool, a
+player or a script, and one for each Jellyfin app signed in, named after it
+and its device. They work there only, never on this API, for what their
+scopes allow, from where their origins allow. The web app lists, makes and
+revokes them in Account → Profile and Security, under Tokens for other apps
+([the steps](guide/integrations.md#make-a-token)).
 
 | Method | Path | Who | What |
 |---|---|---|---|
@@ -1012,9 +1016,9 @@ Every other `/.well-known/` path answers `404`.
   with a lower-case host, no default port and no trailing slash. A server
   reached at a home and a public address has a different issuer at each.
 - Apps check that the issuer is the address they used (RFC 8414 §3.3), so a
-  reverse proxy must pass the original `Host`
-  ([deploy/README.md](../deploy/README.md)). For a proxy that drops the
-  port, list the public address in the settings' `proxy_addresses`
+  reverse proxy must pass the original `Host` ([Reverse
+  proxies](guide/server/reverse-proxy.md)). For a proxy that drops the port,
+  list the public address in the settings' `proxy_addresses`
   (`https://media.example.com:9999`): a `Host` without a port, for that
   scheme and host name, takes that port.
 - A missing `Host`, or one with a path or a user name: `400`.
@@ -1820,7 +1824,7 @@ Invitations have fixed limits only.
 
 **Mixed libraries.** When creating or editing a movie or TV library, send
 `folder_kinds` with `paths` to give each folder a type. Use `["auto"]` for
-one folder with both movies and shows ([how Pley tells them apart](CONFIGURATION.md#mixed-libraries)).
+one folder with both movies and shows ([how Pley tells them apart](guide/libraries.md#mix-movies-and-tv-shows)).
 For example,
 `["movies", "shows"]` makes the first folder movies and the second TV
 shows. The folders must be distinct and cannot contain one another.
@@ -2044,17 +2048,17 @@ there too.
     title without a choice. Players send it only when the person picked an
     audio track.
 - **`PATCH`**: a value edits and locks the field (refreshes and scans keep
-  it); `null` unlocks it. `ItemDetail.locked_fields` lists locked fields.
-  An edit wins over the item's NFO file
-  ([CONFIGURATION.md](CONFIGURATION.md#nfo-files)), whose fields
-  `ItemDetail.nfo_fields` lists. `match` takes only `null`, which undoes
-  Fix Match: the NFO file's ids decide the match again (any other value:
-  `400`). `labels` replaces the labels of a movie, show, season, episode,
-  artist or album (at most 100, of at most 120 characters); labels aren't
-  metadata, so they aren't locked and no refresh changes them. `authors`
-  and `narrators` (lists of at most 50 names of at most 500 characters),
-  `series` and `series_index` (a number from 0) are an audiobook's only
-  (another kind: `400`).
+  it); `null` unlocks it. `ItemDetail.locked_fields` lists locked fields. An
+  edit wins over the item's [NFO
+  file](guide/libraries/metadata.md#use-nfo-files), whose fields
+  `ItemDetail.nfo_fields` lists. `match` takes only `null`, which undoes Fix
+  Match: the NFO file's ids decide the match again (any other value: `400`).
+  `labels` replaces the labels of a movie, show, season, episode, artist or
+  album (at most 100, of at most 120 characters); labels aren't metadata, so
+  they aren't locked and no refresh changes them. `year` is 1800 to 2200.
+  `authors` and `narrators` (lists of at most 50 names of at most 500
+  characters), `series` (at most 500 characters) and `series_index` (0 to
+  100,000, with decimals) are an audiobook's only (another kind: `400`).
 - **`match`**: a show whose TV source is TVmaze or TheTVDB is found there by
   the chosen entry's IMDb and TheTVDB ids. The choice wins over the NFO
   file's ids, and `locked_fields` then lists `"match"`. When none of the
@@ -3420,8 +3424,9 @@ The player's details (`GET /api/playback/{session}`) say what became of it:
 ### .strm files
 
 A `.strm` file in a movie or TV library names the address its media is at
-([CONFIGURATION.md](CONFIGURATION.md#strm-files)). To an app it is a
-`MediaFile` like any other, and nothing in the API gives the address.
+([Play videos from web
+addresses](guide/libraries.md#play-videos-from-web-addresses-strm)). To an app
+it is a `MediaFile` like any other, and nothing in the API gives the address.
 
 - `MediaFile.path` is the `.strm` file's. Until the media is known,
   `container` is `"strm"`, `size` is 0 and `streams` holds only the
@@ -5835,7 +5840,7 @@ interface Settings {
                                     // that miss a picture or background
   book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
-                                    // true; see CONFIGURATION.md). A change scans every library
+                                    // true; see docs/guide/libraries/metadata.md). A change scans every library
   strm_files: boolean;              // movie and TV libraries list and play .strm files (default false; see
                                     // .strm files). A change scans those libraries
   strm_probe: boolean;              // after a scan, find what each .strm file's media is before anyone opens
@@ -6086,18 +6091,18 @@ own included, and nothing here runs until it is asked for.
 
 ## Moving from Plex *(admin)*
 
-The Plex import reads a Plex Media Server through Plex's own API, never
-its database, and brings over its libraries, its Home users as profiles
-with their restrictions, the titles' labels and dates added, and each
-person's watched titles, resume points, ratings and plays. Pley's scan
-makes the titles; the import finds which of them each of Plex's is, by
-its file (through the folders' mapping, with the same size), then by its
-TMDB, IMDb or TheTVDB id (an episode by its show's and its numbers),
-never by its title. Music is matched by file only. Movies, shows and
-episodes found take Plex's title, year and summary where Pley hasn't
-fetched its own (or found none); posters and other artwork come from
-Pley's own fetch, never from Plex. None of these routes are open to
-apps.
+[Move from Plex](guide/moving-from-plex.md) is for someone moving a server.
+The Plex import reads a Plex Media Server through Plex's own API, never its
+database, and brings over its libraries, its Home users as profiles with
+their restrictions, the titles' labels and dates added, and each person's
+watched titles, resume points, ratings and plays. Pley's scan makes the
+titles; the import finds which of them each of Plex's is, by its file
+(through the folders' mapping, with the same size), then by its TMDB, IMDb
+or TheTVDB id (an episode by its show's and its numbers), never by its
+title. Music is matched by file only. Movies, shows and episodes found take
+Plex's title, year and summary where Pley hasn't fetched its own (or found
+none); posters and other artwork come from Pley's own fetch, never from
+Plex. None of these routes are open to apps.
 
 | Method | Path | Who | What |
 |---|---|---|---|
