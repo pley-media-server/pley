@@ -26,6 +26,7 @@ import app.pley.android.model.TitleKind
 import app.pley.android.model.TitleStatus
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
+import app.pley.android.model.FolderPage
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -198,6 +199,11 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
         page.copy(items = if (limit != null) items.take(limit) else items)
     }
 
+    override suspend fun libraryFolder(libraryId: Long, folder: String?, offset: Int): FolderPage =
+        respond("libraryFolder", libraryId, folder, offset) {
+            fixture(if (folder == null) "libraries/folders_top.json" else "libraries/folders_inside.json")
+        }
+
     override suspend fun libraryFilters(libraryId: Long): LibraryFilters =
         respond("libraryFilters", libraryId) { fixture("libraries/filters.json") }
 
@@ -221,7 +227,8 @@ class FakePleyApi(val issuer: String = "http://127.0.0.1:7539") : PleyApi {
 
     // ---------------------------------------------------------------- playlists (reading)
 
-    override suspend fun playlists(): PlaylistList = respond("playlists") { fixture("playlists/list.json") }
+    override suspend fun playlists(libraryId: Long?): PlaylistList =
+        respond("playlists", libraryId) { fixture("playlists/list.json") }
 
     override suspend fun playlist(id: Long): PlaylistDetail = respond("playlist", id) {
         fixture(if (id == 902L) "playlists/smart_detail.json" else "playlists/detail.json")

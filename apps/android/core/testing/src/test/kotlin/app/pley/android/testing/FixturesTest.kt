@@ -30,6 +30,7 @@ import app.pley.android.model.DynamicRange
 import app.pley.android.model.DynamicRangeFilter
 import app.pley.android.model.EntryIds
 import app.pley.android.model.ExtraType
+import app.pley.android.model.FolderPage
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -111,6 +112,8 @@ class FixturesTest {
         "libraries/library.json" to Library.serializer(),
         "libraries/items.json" to ItemsPage.serializer(),
         "libraries/items_by_bitrate.json" to ItemsPage.serializer(),
+        "libraries/folders_top.json" to FolderPage.serializer(),
+        "libraries/folders_inside.json" to FolderPage.serializer(),
         "libraries/filters.json" to LibraryFilters.serializer(),
         "libraries/hubs.json" to Hubs.serializer(),
         "libraries/collections.json" to CollectionList.serializer(),
@@ -219,7 +222,7 @@ class FixturesTest {
         assertTrue("no fixtures found on the classpath", files.isNotEmpty())
         assertEquals("fixtures missing from the table", emptyList<String>(), files - table.keys)
         assertEquals("table entries without a file", emptyList<String>(), (table.keys - files.toSet()).toList())
-        assertEquals(104, files.size)
+        assertEquals(106, files.size)
     }
 
     @Test

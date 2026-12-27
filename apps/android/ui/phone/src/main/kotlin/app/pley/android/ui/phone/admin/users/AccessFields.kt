@@ -58,7 +58,6 @@ import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.shownLocale
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryKind
 import app.pley.android.model.admin.LabelUse
 import app.pley.android.model.admin.RatingSystems
 import app.pley.android.screens.admin.users.AGES
@@ -93,6 +92,7 @@ import app.pley.android.ui.phone.account.ChoiceSheet
 import app.pley.android.ui.phone.account.RowDivider
 import app.pley.android.ui.phone.account.SettingsGroup
 import app.pley.android.ui.phone.account.SettingsRow
+import app.pley.android.ui.phone.home.libraryIcon
 import app.pley.android.ui.phone.kit.PleySheet
 import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.kit.SegmentedControl
@@ -640,7 +640,7 @@ internal fun LibrariesSheet(
                             ),
                         )
                         Spacer(Modifier.width(16.dp))
-                        Icon(kindIcon(library.kind), contentDescription = null, size = 20.dp, tint = PleyColors.Subtle)
+                        Icon(libraryIcon(library.category), contentDescription = null, size = 20.dp, tint = PleyColors.Subtle)
                         Spacer(Modifier.width(12.dp))
                         Text(library.name, style = MaterialTheme.typography.bodyLarge, color = PleyColors.Fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -661,15 +661,6 @@ internal fun LibrariesSheet(
             )
         }
     }
-}
-
-/** A library's icon, as the web's AccessFields shows it. */
-private fun kindIcon(kind: LibraryKind): PleyIcon = when (kind) {
-    LibraryKind.Movies -> PleyIcons.Clapperboard
-    LibraryKind.Shows -> PleyIcons.Tv
-    LibraryKind.Music -> PleyIcons.Music
-    LibraryKind.Audiobooks -> PleyIcons.BookHeadphones
-    LibraryKind.Unknown -> PleyIcons.LibraryBig
 }
 
 /** "All libraries", "Movies", "2 libraries", "No libraries". */

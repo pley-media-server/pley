@@ -8,6 +8,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Browse a mixed library's movies and TV shows together, by folder or in
+  your playlists. On a phone, administrators can make one and choose each
+  folder's type.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

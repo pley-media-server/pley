@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="library_tab_folders">Ordner</string>
     <string name="library_tab_recommended">Empfohlen</string>
     <string name="library_tab_library">Mediathek</string>
+    <string name="library_tab_mixed">Filme und Serien</string>
     <string name="library_tab_collections">Sammlungen</string>
     <string name="library_search">Suchen</string>
     <string name="library_sort_title">Titel</string>
@@ -43,6 +45,10 @@
         <item quantity="one">%s Serie</item>
         <item quantity="other">%s Serien</item>
     </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="one">%s Titel</item>
+        <item quantity="other">%s Titel</item>
+    </plurals>
     <plurals name="library_count_artists">
         <item quantity="one">%s Künstler</item>
         <item quantity="other">%s Künstler</item>
@@ -54,6 +60,10 @@
     <plurals name="library_count_of_shows">
         <item quantity="one">%1$s von %2$s Serie</item>
         <item quantity="other">%1$s von %2$s Serien</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="one">%1$s von %2$s Titel</item>
+        <item quantity="other">%1$s von %2$s Titeln</item>
     </plurals>
     <plurals name="library_count_of_artists">
         <item quantity="one">%1$s von %2$s Künstler</item>
@@ -68,6 +78,8 @@
     <string name="library_missing_body">Vielleicht wurde sie entfernt, oder dieses Profil kann sie nicht sehen.</string>
     <string name="library_empty_title">Diese Mediathek ist leer</string>
     <string name="library_empty_body">Hier ist noch nichts. Titel erscheinen, sobald der Server sie hinzufügt.</string>
+    <string name="library_folder_empty_title">Hier gibt es nichts abzuspielen</string>
+    <string name="library_folder_empty_body">In diesem Ordner sind keine Videos oder Ordner.</string>
     <string name="library_no_matches_title">Keine Treffer</string>
     <string name="library_no_matches_body">Nichts in dieser Mediathek passt zu den aktuellen Filtern.</string>
     <string name="library_recommended_failed">Empfehlungen konnten nicht geladen werden</string>
@@ -77,6 +89,7 @@
     <string name="library_collections_empty_title">Noch keine Sammlungen</string>
     <string name="library_collections_empty_movies">Filme aus derselben TMDB-Sammlung werden hier zusammengefasst, sobald zwei davon in dieser Mediathek sind.</string>
     <string name="library_collections_empty_shows">In dieser Mediathek gibt es noch keine Sammlungen.</string>
+    <string name="library_playlists_empty_body">Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint.</string>
     <string name="library_collections_category">Kategorie</string>
     <string name="library_collections_all_categories">Alle Kategorien</string>
     <string name="collection_label">Sammlung</string>

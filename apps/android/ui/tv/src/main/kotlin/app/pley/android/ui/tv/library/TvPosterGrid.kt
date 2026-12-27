@@ -3,6 +3,7 @@
 package app.pley.android.ui.tv.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -58,6 +60,10 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pley.android.common.TestTags
@@ -65,8 +71,11 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.PleyFocus
 import app.pley.android.designsystem.PleyShape
 import app.pley.android.designsystem.PleyTv
+import app.pley.android.designsystem.PleyType
 import app.pley.android.designsystem.TvSafeArea
+import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.image.ArtworkImage
+import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.image.rememberImagePrefetcher
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.designsystem.tile.ArtworkTile
@@ -78,6 +87,7 @@ import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
 import app.pley.android.designsystem.tile.skeleton
 import app.pley.android.designsystem.tile.tvTileSize
+import app.pley.android.model.LibraryFolder
 import app.pley.android.ui.tv.kit.FocusMemory
 import app.pley.android.ui.tv.kit.FocusSlots
 import app.pley.android.ui.tv.kit.KeyRepeatGate
@@ -429,6 +439,8 @@ private val LocalGridMotion = staticCompositionLocalOf<GridMotion?> { null }
  *   above, take a press of their own.
  * - Pictures load about a row ahead; [badge] puts a count on a tile's
  *   top right (collections).
+ * - A cell [folderAt] gives a folder for is that folder's, with its name
+ *   on it (a mixed library's Folders tab); it opens with [onFolder].
  * - [footer] adds cells after the [total] (a grid's Show more).
  */
 @Composable
@@ -451,6 +463,8 @@ internal fun TvPosterGrid(
     heroHeight: Dp = 0.dp,
     header: (LazyGridScope.() -> Unit)? = null,
     badge: ((Int) -> String?)? = null,
+    folderAt: ((Int) -> LibraryFolder?)? = null,
+    onFolder: (LibraryFolder) -> Unit = {},
     onRight: (() -> Boolean)? = null,
     footer: (LazyGridScope.() -> Unit)? = null,
 ) {
@@ -516,12 +530,14 @@ internal fun TvPosterGrid(
             // its focus (and the grid its scroll anchor) when its page arrives.
             items(count = total, key = keyAt, contentType = { kind }) { position ->
                 val tile = tileAt(position)
+                val folder = folderAt?.invoke(position)
                 GridCell(
                     tile = tile,
+                    folder = folder?.name,
                     kind = kind,
                     skeleton = skeleton,
                     badge = if (tile != null) badge?.invoke(position) else null,
-                    onClick = { if (tile != null) onOpen(position, tile) },
+                    onClick = { if (folder != null) onFolder(folder) else if (tile != null) onOpen(position, tile) },
                     onLongClick = if (tile != null) onActions?.let { { it(tile) } } else null,
                     modifier = Modifier.onFocusChanged {
                         if (it.hasFocus) {
@@ -533,7 +549,7 @@ internal fun TvPosterGrid(
                     },
                     focusModifier = Modifier
                         .focusSlot(focus.slots, position)
-                        .rememberedFocus(memory, "$memoryPrefix/${tile?.id ?: "cell$position"}", initial = initialFocus && position == 0),
+                        .rememberedFocus(memory, "$memoryPrefix/${folder?.let { "folder:${it.key}" } ?: tile?.id ?: "cell$position"}", initial = initialFocus && position == 0),
                 )
             }
             footer?.invoke(this)
@@ -566,12 +582,14 @@ internal fun rememberTvGridState(): LazyGridState =
 
 /**
  * A grid's cell: [tile], with [badge] (a count) on its art's top right
- * when given; while [tile] is `null` (its page not loaded yet), a still
- * well and two caption bars, focusable like the tile it stands for.
+ * when given, or the [folder] of this name; while it has neither (its page
+ * not loaded yet), a still well and two caption bars, focusable like the
+ * tile it stands for.
  */
 @Composable
 private fun GridCell(
     tile: ArtworkTileModel?,
+    folder: String?,
     kind: TileKind,
     skeleton: SkeletonState,
     badge: String?,
@@ -580,6 +598,10 @@ private fun GridCell(
     modifier: Modifier,
     focusModifier: Modifier,
 ) {
+    if (folder != null) {
+        FolderCell(folder, kind, onClick, modifier, focusModifier)
+        return
+    }
     TvTileFrame(
         kind = kind,
         onClick = onClick,
@@ -612,6 +634,31 @@ private fun GridCell(
                     modifier = Modifier.align(Alignment.TopEnd).padding(TileStyle.Tv.inset).clearAndSetSemantics { },
                 )
             }
+        }
+    }
+}
+
+/** A folder among a grid's tiles: a well of their size with the folder's icon and its whole [name], as a caption would cut it short. */
+@Composable
+private fun FolderCell(name: String, kind: TileKind, onClick: () -> Unit, modifier: Modifier, focusModifier: Modifier) {
+    TvTileFrame(kind = kind, onClick = onClick, onLongClick = null, modifier = modifier, focusModifier = focusModifier, caption = { }) {
+        Column(
+            Modifier
+                .tvTileSize(kind)
+                .background(PleyColors.Surface2, TileStyle.Tv.shape(kind))
+                // From the top, so a row's icons are on one line whatever the names' lengths.
+                .padding(start = 4.dp, top = 32.dp, end = 4.dp)
+                .semantics { contentDescription = name },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(PleyIcons.Folder, contentDescription = null, size = 32.dp, tint = PleyColors.AccentBright)
+            BasicText(
+                name,
+                style = PleyType.Tv.Caption.copy(color = PleyColors.Fg, textAlign = TextAlign.Center),
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

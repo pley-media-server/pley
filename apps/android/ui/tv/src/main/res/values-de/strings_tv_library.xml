@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tv_library_tab_folders">Ordner</string>
     <string name="tv_library_tab_recommended">Empfohlen</string>
     <string name="tv_library_tab_library">Mediathek</string>
+    <string name="tv_library_tab_mixed">Filme und Serien</string>
     <string name="tv_library_tab_collections">Sammlungen</string>
+    <string name="tv_library_tab_playlists">Playlists</string>
 
     <string name="tv_library_sort_title">Titel</string>
     <string name="tv_library_sort_year">Jahr</string>
@@ -42,6 +45,10 @@
         <item quantity="one">%s Serie</item>
         <item quantity="other">%s Serien</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="one">%s Titel</item>
+        <item quantity="other">%s Titel</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="one">%s Künstler</item>
         <item quantity="other">%s Künstler</item>
@@ -53,6 +60,10 @@
     <plurals name="tv_library_count_of_shows">
         <item quantity="one">%1$s von %2$s Serie</item>
         <item quantity="other">%1$s von %2$s Serien</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="one">%1$s von %2$s Titel</item>
+        <item quantity="other">%1$s von %2$s Titeln</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="one">%1$s von %2$s Künstler</item>
@@ -79,6 +90,7 @@
     <string name="tv_library_collections_empty_title">Noch keine Sammlungen</string>
     <string name="tv_library_collections_empty_movies">Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.</string>
     <string name="tv_library_collections_empty_shows">In dieser Mediathek gibt es noch keine Sammlungen.</string>
+    <string name="tv_library_playlists_empty_body">Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint.</string>
     <string name="tv_library_collections_category">Kategorie</string>
     <string name="tv_library_collections_all_categories">Alle Kategorien</string>
     <string name="tv_library_retry">Erneut versuchen</string>

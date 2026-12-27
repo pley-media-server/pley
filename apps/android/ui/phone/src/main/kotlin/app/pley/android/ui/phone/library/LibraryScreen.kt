@@ -38,10 +38,11 @@ import kotlinx.coroutines.flow.map
 /**
  * A library's page on the phone (design spec §4.2, mockup phone-library):
  * the library's name and Search in the top bar, the Recommended, Library
- * and Collections tabs, then the tab's content. The tab, sort and
- * filters are kept with the page, so they come back after process death,
- * and on the device for each library and profile, so the library opens
- * again on the tab it was left on.
+ * and Collections tabs, between Folders and Playlists in a mixed library,
+ * then the tab's content. The tab, sort and filters are kept with the
+ * page, so they come back after process death, and on the device for each
+ * library and profile, so the library opens again on the tab it was left
+ * on.
  */
 @Composable
 internal fun LibraryScreen(key: PleyKey.Library) {
@@ -82,23 +83,27 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
                 // Saved tiles shown while the server is out of reach raise the offline banner.
                 ReportLoad(
                     when (state.params.tab) {
+                        LibraryTab.Folders -> state.folders.cells
                         LibraryTab.Recommended -> state.recommended
                         LibraryTab.Library -> state.grid.cells
                         LibraryTab.Collections -> state.collections
+                        LibraryTab.Playlists -> state.playlists
                     },
                 )
-                LibraryTabs(state.tabs, state.params.tab, onSelect = vm::select)
+                LibraryTabs(state, onSelect = vm::select)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (state.params.tab) {
+                        LibraryTab.Folders -> FoldersPane(state, vm, skeleton)
                         LibraryTab.Recommended -> RecommendedPane(state, vm, skeleton)
                         LibraryTab.Library -> LibraryPane(state, vm, skeleton)
                         LibraryTab.Collections -> CollectionsPane(
                             state.collections,
-                            state.kind,
+                            state.category,
                             onRetry = vm::retry,
                             skeleton = skeleton,
                             filters = remember(vm) { CollectionFilters(vm::collectionCategory, vm::clearCollectionFilters) },
                         )
+                        LibraryTab.Playlists -> PlaylistsPane(state.playlists, onRetry = vm::retry)
                     }
                 }
             }
@@ -108,16 +113,20 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
 
 /** The library's tabs ([PageTabs]). */
 @Composable
-private fun LibraryTabs(tabs: List<LibraryTab>, selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
+private fun LibraryTabs(state: LibraryUiState<*>, onSelect: (LibraryTab) -> Unit) {
     PageTabs(
-        labels = tabs.map { stringResource(tabLabel(it)) },
-        selected = tabs.indexOf(selected).coerceAtLeast(0),
-        onSelect = { onSelect(tabs[it]) },
+        // The tabs of its own say it is mixed before the library is known.
+        labels = state.tabs.map { stringResource(tabLabel(it, mixed = LibraryTab.Folders in state.tabs)) },
+        selected = state.tabs.indexOf(state.params.tab).coerceAtLeast(0),
+        onSelect = { onSelect(state.tabs[it]) },
     )
 }
 
-internal fun tabLabel(tab: LibraryTab): Int = when (tab) {
+/** A tab's name; a [mixed] library's Library tab says what it lists, the library being its folders too. */
+internal fun tabLabel(tab: LibraryTab, mixed: Boolean): Int = when (tab) {
+    LibraryTab.Folders -> R.string.library_tab_folders
     LibraryTab.Recommended -> R.string.library_tab_recommended
-    LibraryTab.Library -> R.string.library_tab_library
+    LibraryTab.Library -> if (mixed) R.string.library_tab_mixed else R.string.library_tab_library
     LibraryTab.Collections -> R.string.library_tab_collections
+    LibraryTab.Playlists -> R.string.playlists_title
 }

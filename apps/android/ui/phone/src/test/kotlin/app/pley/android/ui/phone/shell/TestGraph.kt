@@ -233,6 +233,7 @@ class TestGraph(server: String? = SERVER) : ScreensGraph {
         // The Playlists tab: none yet.
         override val playlists = object : PlaylistsRepository {
             override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = flowOf(Loadable.Ready(emptyList(), fresh = true))
+            override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> = playlists()
             override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = flowOf(Loadable.Loading)
             override suspend fun create(title: String, kind: PlaylistKind?, itemIds: List<Long>): Long = unused("create")
             override suspend fun createSmart(title: String, libraryId: Long, query: String): Long = unused("createSmart")

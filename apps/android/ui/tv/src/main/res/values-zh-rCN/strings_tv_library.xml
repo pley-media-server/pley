@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- A library's page on TV (apps/web/src/pages/LibraryPage.tsx, design spec §4.2). -->
+    <string name="tv_library_tab_folders">文件夹</string>
     <string name="tv_library_tab_recommended">推荐</string>
     <string name="tv_library_tab_library">媒体库</string>
+    <string name="tv_library_tab_mixed">电影和剧集</string>
     <string name="tv_library_tab_collections">合集</string>
+    <string name="tv_library_tab_playlists">播放列表</string>
 
     <string name="tv_library_sort_title">标题</string>
     <string name="tv_library_sort_year">年份</string>
@@ -42,6 +45,9 @@
     <plurals name="tv_library_count_shows">
         <item quantity="other">%s 部剧集</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="other">%s 部影片</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="other">%s 位艺人</item>
     </plurals>
@@ -50,6 +56,9 @@
     </plurals>
     <plurals name="tv_library_count_of_shows">
         <item quantity="other">%2$s 部剧集中的 %1$s 部</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="other">%2$s 部影片中的 %1$s 部</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="other">%2$s 位艺人中的 %1$s 位</item>
@@ -76,6 +85,7 @@
     <string name="tv_library_collections_empty_title">暂无合集</string>
     <string name="tv_library_collections_empty_movies">当同一 TMDB 合集有两部电影在媒体库中时，会在此归为一组。</string>
     <string name="tv_library_collections_empty_shows">此媒体库中暂无合集。</string>
+    <string name="tv_library_playlists_empty_body">将此媒体库中的电影或分集添加到播放列表后，该列表就会显示在这里。</string>
     <string name="tv_library_collections_category">类别</string>
     <string name="tv_library_collections_all_categories">所有类别</string>
     <string name="tv_library_retry">重试</string>

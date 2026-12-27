@@ -10,6 +10,7 @@ import app.pley.android.data.Loadable
 import app.pley.android.data.PlaylistsRepository
 import app.pley.android.data.map
 import app.pley.android.model.PlaylistKind
+import app.pley.android.model.PlaylistSummary
 import app.pley.android.screens.ScreensGraph
 import app.pley.android.screens.screensGraph
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,16 @@ sealed interface CreateEvent {
 }
 
 /**
+ * These playlists' cards, their pictures on [origin]. Made again when the
+ * language shown changes: their durations are written in it.
+ */
+internal fun Flow<Loadable<List<PlaylistSummary>>>.cards(origin: Flow<String?>): Flow<Loadable<List<PlaylistCard>>> =
+    combine(this, origin.map { it.orEmpty() }.distinctUntilChanged(), AppLanguage.shown) { load, address, _ ->
+        val words = AppLanguage.formatWords()
+        load.map { list -> list.map { Playlists.card(it, address, words) } }
+    }
+
+/**
  * The profile's playlists (apps/web/src/pages/playlists/PlaylistsPage.tsx):
  * a card each, by title, and New playlist (a title of at most 200
  * characters, for Movies & TV or Music), which opens the playlist made.
@@ -70,13 +81,7 @@ class PlaylistsViewModel(private val deps: PlaylistDeps) : ViewModel() {
     val busy: StateFlow<Boolean> = creating
 
     val state: StateFlow<Loadable<List<PlaylistCard>>> = retries
-        .flatMapLatest {
-            // Made again when the language shown changes: the cards' durations are written in it.
-            combine(deps.playlists.playlists(), deps.origin.map { it.orEmpty() }.distinctUntilChanged(), AppLanguage.shown) { load, origin, _ ->
-                val words = AppLanguage.formatWords()
-                load.map { list -> list.map { Playlists.card(it, origin, words) } }
-            }
-        }
+        .flatMapLatest { deps.playlists.playlists().cards(deps.origin) }
         .flowOn(deps.compute)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), Loadable.Loading)
 

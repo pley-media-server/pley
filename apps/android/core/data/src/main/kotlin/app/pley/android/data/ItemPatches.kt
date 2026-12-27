@@ -1,6 +1,7 @@
 package app.pley.android.data
 
 import app.pley.android.model.CollectionDetail
+import app.pley.android.model.FolderPage
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hub
 import app.pley.android.model.HubKeys
@@ -45,6 +46,7 @@ internal class ItemPatch(
         }
         is ItemList -> items(value.items).let { if (it === value.items) value else ItemList(it) }
         is ItemsPage -> items(value.items).let { if (it === value.items) value else value.copy(items = it) }
+        is FolderPage -> items(value.items).let { if (it === value.items) value else value.copy(items = it) }
         is LibraryItems -> items(value.items).let { if (it === value.items) value else value.copy(items = it) }
         is MaybeItem -> value.item?.let(summary)?.let { if (it === value.item) value else MaybeItem(it) } ?: value
         is SearchResults -> items(value.items).let { if (it === value.items) value else value.copy(items = it) }

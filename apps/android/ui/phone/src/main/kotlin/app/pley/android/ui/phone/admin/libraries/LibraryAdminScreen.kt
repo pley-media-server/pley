@@ -1,5 +1,6 @@
 package app.pley.android.ui.phone.admin.libraries
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,7 +31,7 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.icon.Icon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryKind
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.admin.libraries.LibraryAdminViewModel
 import app.pley.android.screens.admin.libraries.LibraryForm
 import app.pley.android.screens.admin.libraries.LibraryPage
@@ -47,20 +49,21 @@ import app.pley.android.ui.phone.admin.AdminPage
 import app.pley.android.ui.phone.admin.TextEntryDialog
 import app.pley.android.ui.phone.admin.adminWidth
 import app.pley.android.ui.phone.admin.folders.FolderPickerSheet
-import app.pley.android.ui.phone.home.kindIcon
+import app.pley.android.ui.phone.home.libraryIcon
 import app.pley.android.ui.phone.kit.ConfirmDialog
 import app.pley.android.ui.phone.kit.PleyIconButton
 import app.pley.android.ui.phone.kit.PrimaryButton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 
 /** What the library's page has open over it. */
-private enum class LibraryDialog { Kind, Name, Path, TmdbCollectionsOff, Delete }
+private enum class LibraryDialog { Kind, Name, Path, FolderKind, TmdbCollectionsOff, Delete }
 
 /**
  * A library's page, or a new library's (the web's library form): its kind
- * (a new one's), name and folders, picked on the server or typed, and
- * for films whether Pley makes collections from TMDB, sent together with
- * Add library or Save changes (turning that off asks first); then, for a library, Scan,
+ * (a new one's), name, whether a movie or TV library becomes a mixed one,
+ * the folders, picked on the server or typed, and for films whether Pley
+ * makes collections from TMDB, sent together with Add library or Save
+ * changes (turning that off asks first); then, for a library, Scan,
  * Force full rescan and Delete, which asks first. The page closes once the
  * library is made, saved or deleted.
  */
@@ -70,9 +73,12 @@ internal fun LibraryAdminScreen(id: String) {
     val load by vm.page.state.collectAsStateWithLifecycle()
     val form by vm.form.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val mixes by vm.mixes.collectAsStateWithLifecycle()
     val navigator = LocalPhoneNavigator.current
     val resources = LocalResources.current
     var dialog by rememberSaveable { mutableStateOf<LibraryDialog?>(null) }
+    // The folder whose type is being chosen.
+    var folder by rememberSaveable { mutableStateOf<String?>(null) }
     AdminEvents(vm) { librariesSaid(resources, it) }
     LaunchedEffect(vm) { vm.finished.collect { navigator.back() } }
     WhileShown(vm) { vm.watchScans() }
@@ -87,14 +93,14 @@ internal fun LibraryAdminScreen(id: String) {
     val lost by vm.lost.collectAsStateWithLifecycle()
     AdminPage(title = title, load = load, onRetry = vm.page::reload, tag = LIBRARY_PAGE, lost = lost) { page ->
         if (current == null) return@AdminPage
-        val defaultName = resources.getString(kindDefaultName(current.kind))
+        val defaultName = resources.getString(kindDefaultName(current.category))
         item(key = "details") {
             SettingsGroup(null, Modifier.adminWidth) {
                 if (vm.isNew) {
                     SettingsRow(
                         stringResource(R.string.admin_libraries_type),
-                        value = stringResource(kindLabel(current.kind)),
-                        icon = kindIcon(current.kind),
+                        value = stringResource(kindLabel(current.category)),
+                        icon = libraryIcon(current.category),
                         onClick = { dialog = LibraryDialog.Kind },
                         modifier = Modifier.testTag(LIBRARY_KIND),
                     )
@@ -107,18 +113,39 @@ internal fun LibraryAdminScreen(id: String) {
                     onClick = { dialog = LibraryDialog.Name },
                     modifier = Modifier.testTag(LIBRARY_NAME),
                 )
+                if (vm.canMix(library)) {
+                    RowDivider()
+                    SwitchRow(
+                        stringResource(R.string.admin_libraries_kind_mixed),
+                        checked = current.mixed,
+                        onChange = vm::setMixed,
+                        subtitle = stringResource(R.string.admin_libraries_layout_mixed),
+                        icon = PleyIcons.LibraryBig,
+                        modifier = Modifier.testTag(LIBRARY_MIXED),
+                    )
+                }
             }
         }
         item(key = "folders") {
             FolderGroup(
                 form = current,
+                footer = when {
+                    !current.mixed -> stringResource(R.string.admin_libraries_layout, stringResource(kindLayout(current.category)))
+                    // The switch above says it.
+                    vm.canMix(library) -> null
+                    else -> stringResource(kindLayout(current.category))
+                },
                 onBrowse = { vm.folders.open(current.paths.lastOrNull()) },
                 onType = { dialog = LibraryDialog.Path },
                 onRemove = vm::removePath,
+                onKind = { path ->
+                    folder = path
+                    dialog = LibraryDialog.FolderKind
+                },
             )
         }
-        // TMDB groups films only: the switch shows for a film library, and for a new one once Movies is picked.
-        if (current.kind == LibraryKind.Movies) {
+        // TMDB groups films only: the switch shows for a library that holds them, a new one's once its kind is picked.
+        if (current.holdsFilms) {
             item(key = "collections") {
                 SettingsGroup(null, Modifier.adminWidth) {
                     SwitchRow(
@@ -164,15 +191,15 @@ internal fun LibraryAdminScreen(id: String) {
     when (dialog) {
         LibraryDialog.Kind -> ChoiceSheet(
             title = stringResource(R.string.admin_libraries_type),
-            choices = LIBRARY_KINDS.map { Choice(it, stringResource(kindLabel(it)), stringResource(kindLayout(it))) },
-            selected = current.kind,
-            onPick = vm::setKind,
+            choices = LIBRARY_KINDS.filter { it != LibraryCategory.Mixed || mixes }.map { Choice(it, stringResource(kindLabel(it)), stringResource(kindLayout(it))) },
+            selected = current.category,
+            onPick = vm::setCategory,
             onDismiss = { dialog = null },
         )
         LibraryDialog.Name -> TextEntryDialog(
             title = stringResource(R.string.admin_libraries_name),
             initial = current.name,
-            hint = stringResource(kindDefaultName(current.kind)),
+            hint = stringResource(kindDefaultName(current.category)),
             onSave = { name ->
                 vm.setName(name)
                 dialog = null
@@ -190,6 +217,15 @@ internal fun LibraryAdminScreen(id: String) {
             },
             onDismiss = { dialog = null },
         )
+        LibraryDialog.FolderKind -> folder?.let { path ->
+            ChoiceSheet(
+                title = stringResource(R.string.admin_libraries_type),
+                choices = FOLDER_KINDS.map { Choice(it, stringResource(folderKindLabel(it))) },
+                selected = current.folderKind(path),
+                onPick = { vm.setFolderKind(path, it) },
+                onDismiss = { dialog = null },
+            )
+        }
         LibraryDialog.TmdbCollectionsOff -> ConfirmDialog(
             title = stringResource(R.string.admin_libraries_tmdb_collections_off_title),
             body = stringResource(R.string.admin_libraries_tmdb_collections_off_message, library?.name.orEmpty()),
@@ -197,7 +233,7 @@ internal fun LibraryAdminScreen(id: String) {
             destructive = true,
             onConfirm = {
                 dialog = null
-                vm.save(resources.getString(kindDefaultName(current.kind)))
+                vm.save(resources.getString(kindDefaultName(current.category)))
             },
             onDismiss = { dialog = null },
         )
@@ -217,33 +253,58 @@ internal fun LibraryAdminScreen(id: String) {
 }
 
 /**
- * The library's folders, each with a button to take it out; Browse… picks
- * one on the server and the next row types one; the kind's recommended
- * layout under them. Saving without one says so here.
+ * The library's folders, each with a button to take it out, and in a mixed
+ * library its type, which a tap changes; Browse… picks one on the server
+ * and the next row types one. Saving without one says so here.
  */
 @Composable
-private fun FolderGroup(form: LibraryForm, onBrowse: () -> Unit, onType: () -> Unit, onRemove: (String) -> Unit) {
+private fun FolderGroup(
+    form: LibraryForm,
+    footer: String?,
+    onBrowse: () -> Unit,
+    onType: () -> Unit,
+    onRemove: (String) -> Unit,
+    onKind: (String) -> Unit,
+) {
     Column(Modifier.adminWidth) {
         SettingsGroup(
             stringResource(R.string.admin_libraries_folders),
-            footer = stringResource(R.string.admin_libraries_layout, stringResource(kindLayout(form.kind))),
+            footer = footer,
         ) {
             for (path in form.paths) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (form.mixed) {
+                                Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.admin_libraries_type)) { onKind(path) }.testTag(LIBRARY_FOLDER_KIND + path)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .heightIn(min = 56.dp)
+                        .padding(start = 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(PleyIcons.Folder, contentDescription = null, size = 24.dp, tint = PleyColors.Muted)
                     Spacer(Modifier.width(16.dp))
-                    Text(
-                        path,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = PleyColors.Fg,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f).padding(vertical = if (form.mixed) 8.dp else 0.dp)) {
+                        Text(
+                            path,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = PleyColors.Fg,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (form.mixed) {
+                            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(folderKindLabel(form.folderKind(path))), style = MaterialTheme.typography.bodyMedium, color = PleyColors.Muted)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(PleyIcons.ChevronDown, contentDescription = null, size = 16.dp, tint = PleyColors.Muted)
+                            }
+                        }
+                    }
                     PleyIconButton(PleyIcons.X, stringResource(R.string.admin_libraries_remove_path, path), onClick = { onRemove(path) }, tint = PleyColors.Muted)
                 }
                 RowDivider()
@@ -296,6 +357,8 @@ private fun ScanGroup(page: LibraryPage, onScan: (Boolean) -> Unit) {
 internal const val LIBRARY_PAGE = "pley.admin.library"
 internal const val LIBRARY_KIND = "pley.admin.library.kind"
 internal const val LIBRARY_NAME = "pley.admin.library.name"
+internal const val LIBRARY_MIXED = "pley.admin.library.mixed"
+internal const val LIBRARY_FOLDER_KIND = "pley.admin.library.folder_kind."
 internal const val LIBRARY_BROWSE = "pley.admin.library.browse"
 internal const val LIBRARY_TMDB_COLLECTIONS = "pley.admin.library.tmdb_collections"
 internal const val LIBRARY_SAVE = "pley.admin.library.save"

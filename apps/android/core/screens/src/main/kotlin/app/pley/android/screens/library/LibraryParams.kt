@@ -2,6 +2,8 @@ package app.pley.android.screens.library
 
 import app.pley.android.data.LibraryQuery
 import app.pley.android.model.DynamicRangeFilter
+import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.ResolutionFilter
@@ -70,18 +72,19 @@ data class LibraryParams(
     fun flipped(): LibraryParams = copy(order = if (effectiveOrder == SortOrder.Ascending) SortOrder.Descending else SortOrder.Ascending)
 
     /**
-     * What a library of [kind] can show: a sort it offers (else Title),
-     * and no filters for music and audiobooks, nor a Collections tab.
+     * What [library] can show: one of its tabs (else [first], the one it
+     * opens on), a sort it offers (else Title), and no filters for music
+     * and audiobooks.
      */
-    fun validFor(kind: LibraryKind): LibraryParams {
-        val sorts = sortsFor(kind)
+    fun validFor(library: Library, first: LibraryTab = LibraryTab.Library): LibraryParams {
+        val sorts = sortsFor(library.kind)
         val sort = if (sort in sorts) sort else LibrarySort.Title
-        val base = copy(sort = sort, order = if (sort != this.sort) null else order)
-        return if (kind.audio) {
-            base.copy(tab = if (tab == LibraryTab.Collections) LibraryTab.Library else tab).cleared()
-        } else {
-            base
-        }
+        val base = copy(
+            tab = if (tab in tabsFor(library.category)) tab else first,
+            sort = sort,
+            order = if (sort != this.sort) null else order,
+        )
+        return if (library.kind.audio) base.cleared() else base
     }
 
     /**
@@ -100,7 +103,7 @@ data class LibraryParams(
     }.joinToString("&") { (k, v) -> "$k=${encode(v)}" }
 
     companion object {
-        /** Sorts the web offers each kind of library, in its order. */
+        /** Sorts the web offers each kind of library, in its order; a mixed one has those of the kind it was made as. */
         fun sortsFor(kind: LibraryKind): List<LibrarySort> = when (kind) {
             LibraryKind.Music -> listOf(LibrarySort.Title, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed)
             LibraryKind.Audiobooks -> listOf(LibrarySort.Title, LibrarySort.Year, LibrarySort.Added)
@@ -114,9 +117,23 @@ data class LibraryParams(
             )
         }
 
-        /** The tabs of a library of [kind]: music and audiobooks have no collections. */
-        fun tabsFor(kind: LibraryKind?): List<LibraryTab> =
-            if (kind?.audio == true) listOf(LibraryTab.Recommended, LibraryTab.Library) else LibraryTab.entries
+        /**
+         * The tabs of a library of [category], in their order: a mixed one
+         * alone has its folders and its playlists, and music and audiobooks
+         * have no collections.
+         */
+        fun tabsFor(category: LibraryCategory?): List<LibraryTab> = when {
+            category == LibraryCategory.Mixed -> LibraryTab.entries
+            category?.audio == true -> listOf(LibraryTab.Recommended, LibraryTab.Library)
+            else -> listOf(LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections)
+        }
+
+        /**
+         * The tabs of a page on [tab] while its library isn't known yet:
+         * those of a mixed one when the tab is one of its own, so the page
+         * comes back to it with its tabs about it.
+         */
+        fun tabsAround(tab: LibraryTab): List<LibraryTab> = tabsFor(null).let { if (tab in it) it else tabsFor(LibraryCategory.Mixed) }
 
         /** Titles A to Z; everything else newest, biggest or best first, as on the web. */
         fun defaultOrder(sort: LibrarySort): SortOrder = if (sort == LibrarySort.Title) SortOrder.Ascending else SortOrder.Descending
@@ -162,7 +179,9 @@ data class LibraryParams(
 /** The tab's name in the web's address. */
 val LibraryTab.wire: String
     get() = when (this) {
+        LibraryTab.Folders -> "folders"
         LibraryTab.Recommended -> "recommended"
         LibraryTab.Library -> "library"
         LibraryTab.Collections -> "collections"
+        LibraryTab.Playlists -> "playlists"
     }

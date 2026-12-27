@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,12 +24,15 @@ import app.pley.android.screens.library.LibraryUiState
 import app.pley.android.screens.library.LibraryViewModel
 import app.pley.android.screens.library.TileLook
 import app.pley.android.screens.library.TileRow
+import app.pley.android.screens.playlists.PlaylistCard
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.kit.EmptyState
 import app.pley.android.ui.phone.kit.ErrorState
 import app.pley.android.ui.phone.kit.HubRow
 import app.pley.android.ui.phone.kit.HubRowModel
 import app.pley.android.ui.phone.kit.PRESS_ROOM
+import app.pley.android.ui.phone.playlists.PlaylistsGrid
+import app.pley.android.ui.phone.playlists.PlaylistsSkeleton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 
 /**
@@ -76,6 +79,26 @@ internal fun RecommendedPane(state: LibraryUiState<ArtworkTileModel>, vm: Librar
                 }
             }
         }
+    }
+}
+
+/** A mixed library's Playlists tab (apps/web's PlaylistsGrid): the playlists with something from it, and its smart ones. */
+@Composable
+internal fun PlaylistsPane(playlists: Loadable<List<PlaylistCard>>, onRetry: () -> Unit) {
+    val navigator = LocalPhoneNavigator.current
+    val list = playlists.valueOrNull
+    when {
+        list == null && playlists is Loadable.Failed ->
+            Scrolling { ErrorState(stringResource(R.string.playlists_failed), playlists.error, onRetry = onRetry) }
+        list == null -> PlaylistsSkeleton()
+        list.isEmpty() -> Scrolling {
+            EmptyState(
+                title = stringResource(R.string.playlists_none_title),
+                body = stringResource(R.string.library_playlists_empty_body),
+                icon = PleyIcons.ListPlus,
+            )
+        }
+        else -> PlaylistsGrid(list, rememberLazyGridState()) { navigator.open(PleyKey.Playlist(it.id)) }
     }
 }
 

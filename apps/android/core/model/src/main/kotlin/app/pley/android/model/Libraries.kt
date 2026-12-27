@@ -21,6 +21,48 @@ enum class LibraryKind(override val wire: String) : WireEnum {
 }
 
 /**
+ * How a folder of a mixed library is read (`FolderKind` there): films, shows,
+ * or by its file names. A kind this app doesn't know is read as [Auto].
+ */
+@Serializable(with = FolderKind.Serializer::class)
+enum class FolderKind(override val wire: String) : WireEnum {
+    Auto("auto"),
+    Movies("movies"),
+    Shows("shows"),
+    ;
+
+    object Serializer : LenientEnumSerializer<FolderKind>("FolderKind", FolderKind.entries, FolderKind.Auto)
+}
+
+/**
+ * What a library is to the person looking at it ([Library.category]): its
+ * kind, but for a mixed one, which holds movies and shows whatever its kind
+ * says. Icons, counts, tabs and words go by this, never by the kind.
+ */
+enum class LibraryCategory {
+    Movies,
+    Shows,
+    Mixed,
+    Music,
+    Audiobooks,
+    Unknown,
+    ;
+
+    /** Music and audiobooks, as [LibraryKind.audio]. */
+    val audio: Boolean get() = this == Music || this == Audiobooks
+}
+
+/** What a library of this kind is while it isn't a mixed one. */
+val LibraryKind.category: LibraryCategory
+    get() = when (this) {
+        LibraryKind.Movies -> LibraryCategory.Movies
+        LibraryKind.Shows -> LibraryCategory.Shows
+        LibraryKind.Music -> LibraryCategory.Music
+        LibraryKind.Audiobooks -> LibraryCategory.Audiobooks
+        LibraryKind.Unknown -> LibraryCategory.Unknown
+    }
+
+/**
  * A library: GET /api/libraries (in the profile's own order, else the one
  * administrators chose) and GET /api/libraries/{id}
  * (apps/server/src/api/libraries.rs, `LibraryDto`). Times are unix seconds.
@@ -44,7 +86,16 @@ data class Library(
      * say, and always makes them.
      */
     val tmdbCollections: Boolean = true,
-)
+    /**
+     * It holds movies and TV shows together, and its [kind] says nothing of
+     * what is in it. `null` from an older server, which has none.
+     */
+    val mixed: Boolean? = null,
+    /** How each of a mixed library's [paths] is read, in their order: given, and kept from the device, with them. */
+    val folderKinds: List<FolderKind> = emptyList(),
+) {
+    val category: LibraryCategory get() = if (mixed == true) LibraryCategory.Mixed else kind.category
+}
 
 /** `{ ids }`: the body of PUT /api/me/libraries/order, every library the profile may open once, in its order. */
 @Serializable
@@ -62,6 +113,29 @@ data class LibraryIds(
 data class ItemsPage(
     val total: Int = 0,
     val items: List<ItemSummary> = emptyList(),
+)
+
+/**
+ * A page of GET /api/libraries/{id}/folders, a mixed library's titles as
+ * they lie in its folders: the folders in the one asked for, then the
+ * movies and episodes in it. [more] says another page follows, at the
+ * count of both received so far.
+ */
+@Serializable
+data class FolderPage(
+    val folders: List<LibraryFolder> = emptyList(),
+    val items: List<ItemSummary> = emptyList(),
+    val more: Boolean = false,
+) {
+    /** Folders and titles together. */
+    val size: Int get() = folders.size + items.size
+}
+
+/** A folder of a mixed library: its name, and the [key] the server opens it by, which only the server makes. */
+@Serializable
+data class LibraryFolder(
+    val name: String,
+    val key: String,
 )
 
 /**

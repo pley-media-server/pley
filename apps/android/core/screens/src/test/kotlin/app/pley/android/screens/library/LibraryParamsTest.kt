@@ -2,6 +2,8 @@ package app.pley.android.screens.library
 
 import app.pley.android.data.LibraryQuery
 import app.pley.android.model.DynamicRangeFilter
+import app.pley.android.model.Library
+import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.ResolutionFilter
@@ -14,6 +16,8 @@ import org.junit.Test
 
 /** The library page's address, as the web's LibraryPage reads and writes it, and the listing it asks for. */
 class LibraryParamsTest {
+    private fun library(kind: LibraryKind, mixed: Boolean = false) = Library(id = 1, name = "A library", kind = kind, mixed = mixed)
+
     @Test
     fun aFreshPageIsTheLibraryTabByTitle() {
         val params = LibraryParams.parse("")
@@ -121,7 +125,32 @@ class LibraryParamsTest {
             listOf(LibrarySort.Title, LibrarySort.Added, LibrarySort.UserRating, LibrarySort.LastPlayed),
             LibraryParams.sortsFor(LibraryKind.Music),
         )
-        assertEquals(listOf(LibraryTab.Recommended, LibraryTab.Library), LibraryParams.tabsFor(LibraryKind.Music))
+    }
+
+    @Test
+    fun aMixedLibraryHasItsFoldersAndPlaylistsBeside() {
+        val ordinary = listOf(LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections)
+        val mixed = listOf(LibraryTab.Folders, LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections, LibraryTab.Playlists)
+        assertEquals(ordinary, LibraryParams.tabsFor(LibraryCategory.Movies))
+        assertEquals(ordinary, LibraryParams.tabsFor(LibraryCategory.Shows))
+        assertEquals(ordinary, LibraryParams.tabsFor(null))
+        assertEquals(mixed, LibraryParams.tabsFor(LibraryCategory.Mixed))
+        assertEquals(listOf(LibraryTab.Recommended, LibraryTab.Library), LibraryParams.tabsFor(LibraryCategory.Music))
+        assertEquals(listOf(LibraryTab.Recommended, LibraryTab.Library), LibraryParams.tabsFor(LibraryCategory.Audiobooks))
+        // Before the library is known, the tabs that have the one it was left on.
+        assertEquals(ordinary, LibraryParams.tabsAround(LibraryTab.Library))
+        assertEquals(mixed, LibraryParams.tabsAround(LibraryTab.Playlists))
+    }
+
+    @Test
+    fun aTabTheLibraryDoesNotHaveOpensItsUsualOne() {
+        for (tab in listOf(LibraryTab.Folders, LibraryTab.Playlists)) {
+            val left = LibraryParams.parse("tab=${tab.wire}&sort=year")
+            assertEquals(LibraryParams(tab, LibrarySort.Year), left)
+            assertEquals(left, left.validFor(library(LibraryKind.Shows, mixed = true), LibraryTab.Recommended))
+            assertEquals(LibraryTab.Library, left.validFor(library(LibraryKind.Movies)).tab)
+            assertEquals(LibraryParams(LibraryTab.Recommended, LibrarySort.Year), left.validFor(library(LibraryKind.Shows), LibraryTab.Recommended))
+        }
     }
 
     @Test
@@ -135,15 +164,17 @@ class LibraryParamsTest {
             resolution = ResolutionFilter.Uhd,
             dynamicRange = DynamicRangeFilter.Hdr,
         )
-        assertEquals(LibraryParams(tab = LibraryTab.Library), params.validFor(LibraryKind.Music))
+        assertEquals(LibraryParams(tab = LibraryTab.Library), params.validFor(library(LibraryKind.Music)))
         // Shows keep them, as movies do.
         val shows = LibraryParams(resolution = ResolutionFilter.Uhd, dynamicRange = DynamicRangeFilter.Hdr)
-        assertEquals(shows, shows.validFor(LibraryKind.Shows))
+        assertEquals(shows, shows.validFor(library(LibraryKind.Shows)))
         // Shows can't sort by duration: back to titles, in their order.
-        assertEquals(LibraryParams(), LibraryParams(sort = LibrarySort.Duration, order = SortOrder.Descending).validFor(LibraryKind.Shows))
+        assertEquals(LibraryParams(), LibraryParams(sort = LibrarySort.Duration, order = SortOrder.Descending).validFor(library(LibraryKind.Shows)))
         // What a kind offers stays as it is.
         val movies = LibraryParams(sort = LibrarySort.Duration, order = SortOrder.Ascending, year = 2001)
-        assertEquals(movies, movies.validFor(LibraryKind.Movies))
+        assertEquals(movies, movies.validFor(library(LibraryKind.Movies)))
+        // As in a movie library made a mixed one.
+        assertEquals(movies, movies.validFor(library(LibraryKind.Movies, mixed = true)))
     }
 
     @Test

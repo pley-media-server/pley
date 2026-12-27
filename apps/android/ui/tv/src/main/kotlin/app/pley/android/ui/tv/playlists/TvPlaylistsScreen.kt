@@ -18,13 +18,16 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,15 +49,18 @@ import app.pley.android.screens.PleyKey
 import app.pley.android.screens.playlists.PlaylistCard
 import app.pley.android.screens.playlists.PlaylistsViewModel
 import app.pley.android.ui.tv.R
+import app.pley.android.ui.tv.kit.FocusMemory
 import app.pley.android.ui.tv.kit.HeldEnds
 import app.pley.android.ui.tv.kit.LocalTvRailFocus
 import app.pley.android.ui.tv.kit.TvPillButton
 import app.pley.android.ui.tv.kit.TvTileFrame
+import app.pley.android.ui.tv.kit.focusSlot
 import app.pley.android.ui.tv.kit.heldKeyStaysIn
 import app.pley.android.ui.tv.kit.railFade
 import app.pley.android.ui.tv.kit.railOnLeftStopOnRight
 import app.pley.android.ui.tv.kit.rememberFocusMemory
 import app.pley.android.ui.tv.kit.rememberedFocus
+import app.pley.android.ui.tv.library.TvGridFocus
 import app.pley.android.ui.tv.library.TvMessage
 import app.pley.android.ui.tv.shell.LocalTvNavigator
 import app.pley.android.ui.tv.shell.failedBody
@@ -113,7 +119,7 @@ internal fun TvPlaylistsContent(state: Loadable<List<PlaylistCard>>, onRetry: ()
                 onAction = onRetry,
                 top = 40.dp,
             )
-            list == null -> Skeletons()
+            list == null -> TvPlaylistsSkeleton(28.dp)
             list.isEmpty() -> Column(
                 Modifier.padding(start = PleyTv.Gutter, top = 40.dp, end = TvSafeArea.Horizontal),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -121,28 +127,49 @@ internal fun TvPlaylistsContent(state: Loadable<List<PlaylistCard>>, onRetry: ()
                 BasicText(stringResource(R.string.tv_playlists_none_title), style = PleyType.Tv.Section.copy(color = PleyColors.Fg))
                 BasicText(stringResource(R.string.tv_playlists_none_body), style = PleyType.Tv.Body.copy(color = PleyColors.Muted))
             }
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(COLUMNS),
-                modifier = Modifier.fillMaxSize().railFade().railOnLeftStopOnRight(rail).heldKeyStaysIn(HeldEnds.UpDown).testTag(TV_PLAYLISTS_GRID),
-                contentPadding = PaddingValues(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = 28.dp, bottom = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(PleyTv.TileGap),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+            else -> TvPlaylistsGrid(list, memory, top = 28.dp)
+        }
+    }
+}
+
+/**
+ * Playlists' covers, five across, on their page and on a mixed library's
+ * Playlists tab, [top] under what is above. [focus] is where the page
+ * keeps the grid's focus, when it does.
+ */
+@Composable
+internal fun TvPlaylistsGrid(
+    list: List<PlaylistCard>,
+    memory: FocusMemory,
+    top: Dp,
+    modifier: Modifier = Modifier,
+    initialFocus: Boolean = true,
+    focus: TvGridFocus = remember { TvGridFocus() },
+) {
+    val navigator = LocalTvNavigator.current
+    val rail = LocalTvRailFocus.current
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(COLUMNS),
+        modifier = modifier.fillMaxSize().railFade().railOnLeftStopOnRight(rail).heldKeyStaysIn(HeldEnds.UpDown).testTag(TV_PLAYLISTS_GRID),
+        contentPadding = PaddingValues(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = top, bottom = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(PleyTv.TileGap),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        itemsIndexed(list, key = { _, card -> card.id }, contentType = { _, _ -> "playlist" }) { index, card ->
+            val subtitle = listOfNotNull(card.metaTexts.asString().ifEmpty { null }, smartWord(card)).joinToString(" · ")
+            TvTileFrame(
+                kind = TileKind.Square,
+                onClick = { navigator.open(PleyKey.Playlist(card.id)) },
+                onLongClick = null,
+                modifier = Modifier.onFocusChanged { if (it.hasFocus) focus.focused = index },
+                // What the card says to screen readers: its caption, which (as every tile's) says nothing itself.
+                focusModifier = Modifier
+                    .focusSlot(focus.slots, index)
+                    .rememberedFocus(memory, "playlist/${card.id}", initial = initialFocus && index == 0)
+                    .semantics { contentDescription = listOf(card.title, subtitle).filter { it.isNotEmpty() }.joinToString(", ") },
+                caption = { focused -> TileCaption(card.title, subtitle, TileStyle.Tv, emphasized = focused) },
             ) {
-                itemsIndexed(list, key = { _, card -> card.id }, contentType = { _, _ -> "playlist" }) { index, card ->
-                    val subtitle = listOfNotNull(card.metaTexts.asString().ifEmpty { null }, smartWord(card)).joinToString(" · ")
-                    TvTileFrame(
-                        kind = TileKind.Square,
-                        onClick = { navigator.open(PleyKey.Playlist(card.id)) },
-                        onLongClick = null,
-                        // What the card says to screen readers: its caption, which (as every tile's) says nothing itself.
-                        focusModifier = Modifier
-                            .rememberedFocus(memory, "playlist/${card.id}", initial = index == 0)
-                            .semantics { contentDescription = listOf(card.title, subtitle).filter { it.isNotEmpty() }.joinToString(", ") },
-                        caption = { focused -> TileCaption(card.title, subtitle, TileStyle.Tv, emphasized = focused) },
-                    ) {
-                        TvPlaylistArt(card.artwork, card.origin, card.video, card.title, Modifier.tvTileSize(TileKind.Square))
-                    }
-                }
+                TvPlaylistArt(card.artwork, card.origin, card.video, card.title, Modifier.tvTileSize(TileKind.Square))
             }
         }
     }
@@ -151,10 +178,11 @@ internal fun TvPlaylistsContent(state: Loadable<List<PlaylistCard>>, onRetry: ()
 @Composable
 private fun smartWord(card: PlaylistCard): String? = if (card.smart) stringResource(R.string.tv_playlists_smart) else null
 
+/** A row of covers to come, where [TvPlaylistsGrid]'s first is. */
 @Composable
-private fun Skeletons() {
+internal fun TvPlaylistsSkeleton(top: Dp) {
     val skeleton = rememberSkeleton(animated = false)
-    Row(Modifier.padding(start = PleyTv.Gutter, top = 28.dp), horizontalArrangement = Arrangement.spacedBy(PleyTv.TileGap)) {
+    Row(Modifier.padding(start = PleyTv.Gutter, top = top), horizontalArrangement = Arrangement.spacedBy(PleyTv.TileGap)) {
         repeat(COLUMNS) { SkeletonTile(skeleton, TileKind.Square, TileStyle.Tv) }
     }
     Spacer(Modifier.height(22.dp))

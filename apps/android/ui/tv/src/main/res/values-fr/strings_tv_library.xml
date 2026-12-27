@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tv_library_tab_folders">Dossiers</string>
     <string name="tv_library_tab_recommended">Recommandations</string>
     <string name="tv_library_tab_library">Bibliothèque</string>
+    <string name="tv_library_tab_mixed">Films et séries</string>
     <string name="tv_library_tab_collections">Collections</string>
+    <string name="tv_library_tab_playlists">Playlists</string>
 
     <string name="tv_library_sort_title">Titre</string>
     <string name="tv_library_sort_year">Année</string>
@@ -44,6 +47,11 @@
         <item quantity="many">%1$s de séries</item>
         <item quantity="other">%1$s séries</item>
     </plurals>
+    <plurals name="tv_library_count_titles">
+        <item quantity="one">%s titre</item>
+        <item quantity="many">%s de titres</item>
+        <item quantity="other">%s titres</item>
+    </plurals>
     <plurals name="tv_library_count_artists">
         <item quantity="one">%1$s artiste</item>
         <item quantity="many">%1$s d’artistes</item>
@@ -58,6 +66,11 @@
         <item quantity="one">%1$s sur %2$s série</item>
         <item quantity="many">%1$s sur %2$s de séries</item>
         <item quantity="other">%1$s sur %2$s séries</item>
+    </plurals>
+    <plurals name="tv_library_count_of_titles">
+        <item quantity="one">%1$s sur %2$s titre</item>
+        <item quantity="many">%1$s sur %2$s de titres</item>
+        <item quantity="other">%1$s sur %2$s titres</item>
     </plurals>
     <plurals name="tv_library_count_of_artists">
         <item quantity="one">%1$s sur %2$s artiste</item>
@@ -86,6 +99,7 @@
     <string name="tv_library_collections_empty_title">Aucune collection pour l’instant</string>
     <string name="tv_library_collections_empty_movies">Les films d’une même collection TMDB sont regroupés ici dès que deux d’entre eux sont dans cette bibliothèque.</string>
     <string name="tv_library_collections_empty_shows">Cette bibliothèque n’a pas encore de collection.</string>
+    <string name="tv_library_playlists_empty_body">Ajoutez un film ou un épisode de cette bibliothèque à une playlist pour la voir ici.</string>
     <string name="tv_library_collections_category">Catégorie</string>
     <string name="tv_library_collections_all_categories">Toutes les catégories</string>
     <string name="tv_library_retry">Réessayer</string>
