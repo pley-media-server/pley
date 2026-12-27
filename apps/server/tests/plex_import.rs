@@ -1172,6 +1172,38 @@ async fn brings_libraries_people_and_what_they_watched() {
 }
 
 #[tokio::test]
+async fn a_title_a_sync_tool_marked_takes_the_date_plex_has() {
+    let plex = fake_plex().await;
+    let app = TestApp::with_config(|c| c.plex_tv = plex.clone()).await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Alien (1979).mkv", 1024);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let alien = app.jf_item(app.ids(movies, &admin).await["Alien"]);
+    // Copied from Plex with the time of the sync.
+    let marked = app.jf(Method::POST, &format!("/UserPlayedItems/{alien}"), &admin, None).await;
+    assert_eq!(marked.body["Played"], json!(true), "{}", marked.text());
+
+    let mut watched = Vec::new();
+    for _ in 0..2 {
+        sign_in(&app, &admin).await;
+        let choices = json!({
+            "libraries": [{"key": "1", "library_id": movies}],
+            "folders": [{"plex": "/plexdata/movies", "pley": app.media_path("movies")}],
+            "users": [],
+        });
+        let r = app.post("/api/import/plex/start", &admin, choices).await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+        let done = finished(&app, &admin).await;
+        assert_eq!(done["state"], "done", "{done:?}");
+        watched.push(done["report"]["profiles"][0]["watched"].clone());
+        let state = app.jf_json(&format!("/Items/{alien}"), &admin).await["UserData"].clone();
+        assert_eq!((&state["Played"], &state["PlayCount"]), (&json!(true), &json!(2)));
+        assert_eq!(state["LastPlayedDate"], json!("2017-07-14T02:40:00.0000000Z"), "Plex's");
+    }
+    assert_eq!(watched, [json!(1), json!(0)], "nothing left to correct");
+}
+
+#[tokio::test]
 async fn a_wrong_plex_pin_brings_nobody_and_gives_no_profile_a_pin() {
     let plex = fake_plex().await;
     let app = TestApp::with_config(|c| c.plex_tv = plex.clone()).await;

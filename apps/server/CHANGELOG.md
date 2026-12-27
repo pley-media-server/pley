@@ -50,6 +50,9 @@ describes how they are made.
   that hide it from a profile.
 - Jellyfin apps that ask for titles up to an age rating, as some
   screensavers do, get only those.
+- Importing from Plex gives titles that were only marked watched in Pley, by
+  hand or by a sync tool, the dates they were watched on Plex. Import again
+  to correct titles that have the date of a sync.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.
