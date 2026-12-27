@@ -2104,6 +2104,10 @@ async fn hand_on(
                     rendition.refresh(tuner, http, by).await;
                     audio = rendition.take(tuner, http, picture, 0.0, by).await;
                 }
+            } else if audio.is_empty() && rendition.unlisted(picture) {
+                // Its segment is often listed a moment after the picture's.
+                rendition.refresh(tuner, http, round).await;
+                audio = rendition.take(tuner, http, picture, 0.0, round).await;
             }
             push_whole(tuner, rendition.join(tuner.channel_id, &video, &audio));
         }

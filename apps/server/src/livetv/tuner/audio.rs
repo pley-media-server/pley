@@ -13,9 +13,10 @@
 //!   of its own.
 //! - The picture's PMT names the new stream. A picture that has audio of its
 //!   own already keeps it, and the rendition is no longer read.
-//! - Each round's audio is spread among the picture's packets, so neither
-//!   runs ahead of the other by more than a segment. The timestamps keep them
-//!   together; the spreading only keeps a demuxer from waiting for one.
+//! - Each segment of the picture gets the audio of its own moments, spread
+//!   among its packets. The timestamps keep them together; this only keeps a
+//!   demuxer from waiting for one, or, started at the last keyframe, from
+//!   finding no sound.
 //! - The picture leads. Audio is read alongside it, given about a segment's
 //!   time, and let be for a while after failing a few times in a row: a
 //!   provider whose audio doesn't answer leaves gaps in the sound, not in the
@@ -127,6 +128,11 @@ impl<'a> Picture<'a> {
         Self { sequence: segment.sequence, listed: &playlist.segments }
     }
 
+    /// The segment's seconds.
+    fn long(self) -> f64 {
+        self.listed.iter().find(|s| s.sequence == self.sequence).map_or(0.0, |s| s.duration)
+    }
+
     /// The segment of `audio` that is of the same moment. The one of the same
     /// number, when the two number their segments alike, as packagers do (it
     /// may be listed a little later), and make them as long: a number counts
@@ -209,6 +215,16 @@ impl Rendition {
     /// Whether it is read now: not let be after failing.
     pub(super) fn active(&self) -> bool {
         self.wanted() && self.paused_until.is_none_or(|until| Instant::now() >= until)
+    }
+
+    /// Whether the sound of the picture's segment `at` is still to come.
+    pub(super) fn late(&self, at: Picture<'_>) -> bool {
+        self.active() && self.ahead < -at.long() / 2.0
+    }
+
+    /// Whether it is because the playlist doesn't have it yet.
+    pub(super) fn unlisted(&self, at: Picture<'_>) -> bool {
+        self.late(at) && self.failures == 0
     }
 
     /// Reads the picture's segment's tables before its sound is waited for:
@@ -294,7 +310,10 @@ impl Rendition {
 
     /// The segments to read for the audio to catch up with the picture:
     /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts
-    /// where the picture is ([`Picture::beside`]).
+    /// where the picture is ([`Picture::beside`]). Less than half a segment
+    /// behind is caught up: segments cut at the same moments differ by a few
+    /// frames, and one more read for those would put the sound a segment
+    /// before its picture, and none beside the last.
     fn due(&mut self, at: Picture<'_>) -> Vec<Segment> {
         let Some(playlist) = &self.playlist else { return Vec::new() };
         let next = *self.next.get_or_insert_with(|| at.beside(playlist));
@@ -304,7 +323,7 @@ impl Rendition {
             .iter()
             .filter(|s| s.sequence >= next)
             .take_while(|s| {
-                let behind = ahead < 0.0;
+                let behind = ahead < -at.long().min(s.duration) / 2.0;
                 ahead += s.duration;
                 behind
             })
@@ -857,6 +876,27 @@ mod tests {
         assert_eq!(start(at(500, 0)), Some(15), "a connection made again goes on at the edge");
         // Numbered alike, and not listed yet: it waits for it.
         assert_eq!(start(at(16, 0)), None);
+    }
+
+    #[test]
+    fn each_segment_of_the_picture_has_its_own_sound() {
+        // The sound's segments are a few frames shorter or longer than the
+        // picture's, of 2 s.
+        let durations = [1.984, 2.005, 1.984, 1.984, 2.027, 1.984, 2.005, 2.005];
+        let text: String = durations.iter().map(|d| format!("#EXTINF:{d},\na.aac\n")).collect();
+        let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
+        r.playlist = Some(segments(&("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:10\n".to_owned() + &text)));
+        let mut read = |sequence| {
+            r.ahead -= 2.0;
+            assert!(r.late(at(sequence, 2)));
+            let due = r.due(at(sequence, 2));
+            due.iter().for_each(|s| r.read(s));
+            assert!(!r.late(at(sequence, 2)));
+            due.iter().map(|s| s.sequence).collect::<Vec<_>>()
+        };
+        for sequence in 10..18 {
+            assert_eq!(read(sequence), [sequence]);
+        }
     }
 
     #[test]
