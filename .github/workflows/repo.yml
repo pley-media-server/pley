@@ -32,8 +32,11 @@ on:
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
+      - scripts/check-docs.mjs
       - scripts/openapi.mjs
       - apps/server/openapi/**
+      - docs/guide/**
+      - docs/images/**
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
@@ -63,8 +66,11 @@ on:
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
+      - scripts/check-docs.mjs
       - scripts/openapi.mjs
       - apps/server/openapi/**
+      - docs/guide/**
+      - docs/images/**
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
@@ -121,6 +127,9 @@ jobs:
       - name: Spelling
         if: ${{ !cancelled() }}
         run: bun scripts/check-spelling.mjs
+      - name: The docs' links and pages
+        if: ${{ !cancelled() }}
+        run: bun scripts/check-docs.mjs
       # How it is written. That it is what the server answers is for the
       # server's tests (server.yml).
       - name: The API's description

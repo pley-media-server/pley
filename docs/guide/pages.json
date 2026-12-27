@@ -1,0 +1,125 @@
+{
+  "groups": [
+    {
+      "title": "Get started",
+      "pages": [
+        { "path": "quick-start", "label": "Quick start", "description": "Install Pley, make your account, add a library and play your first movie." },
+        { "path": "join-a-server", "label": "Join someone's server", "description": "Invited to a Pley server? Open the invitation, get the app for your phone or TV, and sign in. You don't install a server.", "keywords": ["invite link", "invitation", "friend", "shared", "family", "log in"] },
+        { "path": "requirements", "label": "Requirements", "description": "The systems, processor, memory, disk space and graphics cards that Pley Media Server needs, and when you need a graphics card.", "keywords": ["hardware", "RAM", "CPU", "Raspberry Pi", "ARM", "minimum", "NAS"] },
+        { "path": "moving-from-plex", "label": "Moving from Plex", "description": "Bring your libraries, Home users, watch history, ratings, collections and playlists from Plex to Pley, and run both side by side.", "keywords": ["migrate", "import", "switch", "Plex Pass", "sync"] }
+      ]
+    },
+    {
+      "title": "Install the server",
+      "pages": [
+        { "path": "install/docker", "label": "Docker", "description": "Run Pley in Docker with Compose or docker run: media folders, user and group, graphics cards, networking and updates.", "keywords": ["container", "docker compose", "PUID", "PGID", "image", "ghcr", "docker run", "host network", "NVIDIA Container Toolkit", "setup.sh"] },
+        { "path": "install/unraid", "label": "Unraid", "description": "Install Pley on Unraid from its Docker template, with your shares, appdata and graphics card set up.", "keywords": ["community applications", "appdata", "template", "nobody", "br0", "Nvidia Driver plugin", "Apps tab"] },
+        { "path": "install/synology", "label": "Synology", "description": "Install the Pley package on a Synology NAS with DSM 7.0 or newer, or run it in Container Manager on an ARM model.", "keywords": ["DSM", "spk", "DiskStation", "Package Center", "NAS", "Container Manager", "SynoCommunity", "ffmpeg", "ARM"] },
+        { "path": "install/windows", "label": "Windows", "description": "Install Pley on Windows with its installer, for one account or as a service, then update or remove it.", "keywords": ["exe", "setup", "SmartScreen", "service", "tray"] },
+        { "path": "install/macos", "label": "macOS", "description": "Install Pley on a Mac with Apple silicon, as a menu bar app or with Homebrew, then update or remove it.", "keywords": ["dmg", "M1", "M2", "Mac mini", "Gatekeeper", "launchd", "menu bar", "Homebrew"] },
+        { "path": "install/linux", "label": "Linux", "description": "Install Pley on Linux with systemd and your own FFmpeg, on x86-64 or 64-bit ARM.", "keywords": ["systemd", "Ubuntu", "Debian", "Fedora", "Arch", "Raspberry Pi", "tar.gz", "arm64"] },
+        { "path": "install/updating", "label": "Updating", "description": "How to update the server and each app, what Pley saves before it changes the database, and how to go back.", "keywords": ["upgrade", "new version", "release", "downgrade", "roll back", "changelog"] }
+      ]
+    },
+    {
+      "title": "Libraries",
+      "pages": [
+        { "path": "libraries", "label": "Add and scan libraries", "description": "Add folders of movies, shows, music and audiobooks, keep them up to date, and sort out drives that go offline.", "keywords": ["scan", "refresh", "watch folder", "rescan", "strm", "mergerfs", "offline drive", "NAS", "network share", "force full rescan", "docker media folder", "mixed library", "documentaries"] },
+        { "path": "libraries/naming", "label": "Naming movies and shows", "title": "How to name movies and TV shows for Pley", "description": "How to name movie, episode, extra and subtitle files so that Pley finds the right match, with example folders.", "keywords": ["folder structure", "S01E01", "tmdb id", "edition", "anime", "specials", "extras", "trailers", "versions", "subtitle files", "daily shows", "poster.jpg", "tvdb id"] },
+        { "path": "libraries/music-and-audiobooks", "label": "Naming music and audiobooks", "title": "How to name and tag music and audiobooks for Pley", "description": "How to arrange and tag albums and audiobooks so that artists, authors, series and chapters come out right.", "keywords": ["m4b", "mp3", "flac", "tags", "narrator", "Audible", "multi-disc", "album artist", "compilation", "cover.jpg"] },
+        { "path": "libraries/metadata", "label": "Metadata and artwork", "title": "Metadata and artwork: posters, matches and NFO files", "description": "Choose where titles, posters and ratings come from, use NFO files, fix a wrong match, and edit details or artwork.", "keywords": ["TMDB API key", "TheTVDB", "TVmaze", "posters missing", "fix match", "nfo", "fanart.tv", "labels", "edit details", "refresh metadata", "wrong poster", "OpenSubtitles", "TheIntroDB"] },
+        { "path": "libraries/collections", "label": "Collections and Home rows", "title": "Collections and Home rows in Pley", "description": "Group movies and shows by hand, by rules or from TMDB, and choose which rows appear on Home and in each library.", "keywords": ["smart collection", "franchise", "home screen", "recommended", "categories", "Arrange Home", "Recently Added", "Kometa"] }
+      ]
+    },
+    {
+      "title": "Apps",
+      "pages": [
+        { "path": "apps", "label": "Compare the apps", "description": "Which Pley app to get for your phone, TV, stick or computer, and what each one can do.", "keywords": ["download", "clients", "iPhone", "iPad", "Apple TV", "Xbox", "compare", "supported devices", "Google Play", "App Store", "Appstore", "iOS"] },
+        { "path": "apps/web", "label": "Web browser", "description": "Watch in Chrome, Edge, Firefox or Safari, add Pley to your home screen, and use the keyboard shortcuts.", "keywords": ["browser", "PWA", "keyboard shortcuts", "iPhone", "install as app", "MKV", "Firefox", "add to home screen"] },
+        { "path": "apps/desktop", "label": "Windows, macOS and Linux app", "description": "Install the Pley app on Windows, macOS or Linux, keep your servers in one list, and download titles to watch offline.", "keywords": ["desktop", "deb", "rpm", "AppImage", "dmg", "GStreamer", "offline", "Gatekeeper"] },
+        { "path": "apps/android", "label": "Android phone and tablet", "description": "Install Pley on an Android phone or tablet, sign in, use the player's gestures, and listen in Android Auto.", "keywords": ["APK", "Google Play", "Android Auto", "gestures", "picture in picture", "mobile"] },
+        { "path": "apps/android-tv", "label": "Android TV, Google TV and Fire TV", "description": "Install Pley on Android TV, Google TV or a Fire TV Stick, sign in with a code, and set up HDR and surround sound.", "keywords": ["Fire Stick", "Chromecast with Google TV", "Shield", "sideload", "Downloader", "passthrough", "Dolby Vision", "Vega OS", "Fire OS", "adb", "USB drive", "NVIDIA Shield"] },
+        { "path": "apps/samsung", "label": "Samsung TV", "description": "Install Pley on a Samsung TV from 2018 or newer with developer mode, then sign in with a code.", "keywords": ["Tizen", "developer mode", "certificate", "wgt", "tpk", "Frame", "Apps2Samsung", "Tizen Studio", "DUID", "native app"] },
+        { "path": "apps/lg", "label": "LG TV", "description": "Install Pley on an LG TV with webOS 4.0 or newer using developer mode, and keep the app from expiring.", "keywords": ["webOS", "developer mode", "ipk", "Homebrew Channel", "OLED", "1000 hours", "webOS Dev Manager", "ares-install", "Key Server"] },
+        { "path": "apps/roku", "label": "Roku", "description": "Install Pley on a Roku player or Roku TV, sign in with a code, and learn what the remote's buttons do.", "keywords": ["developer mode", "sideload", "channel", "Roku OS", "Streaming Stick", "rokudev"] },
+        { "path": "apps/kodi", "label": "Kodi", "description": "Install the Pley add-on in Kodi 20 or newer, sign in with a code, and use Pley's own windows or Kodi's folders.", "keywords": ["add-on", "addon", "LibreELEC", "CoreELEC", "repository", "zip"] },
+        { "path": "apps/jellyfin-apps", "label": "Jellyfin apps", "description": "Watch your Pley server in an app made for Jellyfin, on an iPhone, iPad, Apple TV or Android device, and see which apps are tested.", "keywords": ["Infuse", "Swiftfin", "Findroid", "Finamp", "iPhone", "iPad", "Apple TV", "third-party", "Streamyfin", "Moonfin", "Plezy", "JellyCon", "Quick Connect", "iOS", "tvOS"] }
+      ]
+    },
+    {
+      "title": "Watch and listen",
+      "pages": [
+        { "path": "watch/home-and-search", "label": "Home, browsing and search", "title": "Home, browsing and search in Pley", "description": "Find something to watch: Home and its rows, library filters and sorting, search, and what a title's page offers.", "keywords": ["continue watching", "filter", "sort", "resolution", "More Like This", "history", "banner"] },
+        { "path": "watch/playback", "label": "Playback and quality", "title": "Playback and video quality in Pley", "description": "Skip intros, change speed and quality, and read how a video plays: direct play, direct stream or transcoding.", "keywords": ["direct play", "transcode", "buffering", "bitrate", "HDR", "Dolby Vision", "skip intro", "up next", "autoplay", "version", "4K"] },
+        { "path": "watch/subtitles-and-audio", "label": "Subtitles and audio", "title": "Subtitles, audio tracks and surround sound in Pley", "description": "Pick languages, find missing subtitles, add a subtitle file, fix the timing, and change how subtitles look.", "keywords": ["captions", "OpenSubtitles", "srt", "sync", "delay", "forced", "surround", "Atmos", "font size"] },
+        { "path": "watch/music-and-audiobooks", "label": "Music and audiobooks", "description": "Play albums, playlists and audiobooks: the queue, shuffle, chapters, speed, and picking up a book on another device.", "keywords": ["queue", "gapless", "Android Auto", "playback speed", "chapters", "listening", "Continue Listening", "repeat"] },
+        { "path": "watch/lists", "label": "My List, playlists and ratings", "title": "My List, playlists and ratings in Pley", "description": "Save titles for later, make playlists by hand or by rules, rate what you watch, and keep your watch history right.", "keywords": ["watchlist", "favorites", "smart playlist", "stars", "mark as watched", "history"] },
+        { "path": "watch/downloads", "label": "Downloads", "description": "Save movies and episodes on an Android phone, a tablet or a computer, and watch them without a connection.", "keywords": ["offline", "airplane", "travel", "sync", "save", "wifi"] },
+        { "path": "watch/casting-and-remote", "label": "Casting and remote control", "description": "Send a title to a TV, cast to Google Cast and AirPlay devices, and use your phone as a remote.", "keywords": ["Chromecast", "Google Cast", "AirPlay", "play on", "remote", "Apple TV", "cast"] },
+        { "path": "watch/requests", "label": "Requests", "description": "Discover movies and shows, ask for the ones your server doesn't have, and approve requests that go to Radarr and Sonarr.", "keywords": ["Overseerr", "Jellyseerr", "discover", "request", "approve", "quota", "TMDB", "Seerr"] },
+        { "path": "watch/your-account", "label": "Your account", "description": "Change your picture, password, PIN, language and theme, turn on two-step sign-in, and sign devices out.", "keywords": ["theme", "accent", "language", "profile picture", "switch profile", "sign out", "recovery codes", "dark mode", "change password", "PIN", "two-step", "2FA", "MFA", "TOTP"] }
+      ]
+    },
+    {
+      "title": "Live TV",
+      "pages": [
+        { "path": "live-tv", "label": "Set up Live TV", "title": "Set up Live TV in Pley: IPTV, M3U and HDHomeRun", "description": "Add channels from an M3U playlist, Xtream Codes or an HDHomeRun tuner, then choose who can watch them.", "keywords": ["IPTV", "M3U", "Xtream", "HDHomeRun", "antenna", "tuner", "connections"] },
+        { "path": "live-tv/channels-and-guide", "label": "Channels and the guide", "description": "Match channels to an XMLTV guide, tidy up a long channel list, and watch, search and change channels in the apps.", "keywords": ["EPG", "XMLTV", "program guide", "favorites", "hide channels", "time zone"] },
+        { "path": "live-tv/recordings", "label": "Record programs", "description": "Record a program or a whole series, choose who may record and how much space recordings may take.", "beta": true, "keywords": ["DVR", "recording", "series", "padding", "schedule"] }
+      ]
+    },
+    {
+      "title": "Run the server",
+      "pages": [
+        { "path": "server/people", "label": "People and profiles", "title": "People and profiles: accounts, invitations and sign-in", "description": "Add profiles for your home, invite friends with their own accounts, and choose which libraries each person sees.", "keywords": ["users", "managed user", "invite", "invitation", "home", "administrator", "PIN", "sharing"] },
+        { "path": "server/age-limits", "label": "Kids and age limits", "title": "Kids' profiles and age limits in Pley", "description": "Limit a profile by rating, age or birthday, and always show or hide the titles you label.", "keywords": ["parental controls", "children", "content rating", "restrict", "labels", "PG-13"] },
+        { "path": "server/remote-access", "label": "Watch away from home", "description": "Reach your Pley server from outside your home with a VPN such as Tailscale, a reverse proxy or a tunnel.", "keywords": ["remote access", "port forwarding", "Tailscale", "WireGuard", "Cloudflare Tunnel", "VPN", "outside", "domain"] },
+        { "path": "server/reverse-proxy", "label": "Reverse proxies and HTTPS", "title": "Reverse proxy and HTTPS for Pley: Caddy, Nginx, Cloudflare", "description": "Put Pley behind Caddy, nginx, Nginx Proxy Manager, Traefik or a Cloudflare Tunnel, with a working HTTPS address.", "keywords": ["SSL", "certificate", "NPM", "X-Forwarded-Proto", "Host header", "subdomain"] },
+        { "path": "server/transcoding", "label": "Hardware transcoding", "title": "Hardware transcoding with Intel, NVIDIA, AMD and Rockchip", "description": "Convert video on an NVIDIA, Intel, AMD, Apple or Rockchip graphics card, check that it's used, and tune quality and limits.", "keywords": ["GPU", "NVENC", "QSV", "Quick Sync", "VAAPI", "VideoToolbox", "RKMPP", "tone mapping", "HDR to SDR", "remote transcoder"] },
+        { "path": "server/monitoring", "label": "Dashboard and logs", "title": "Dashboard, activity and logs of a Pley server", "description": "See who is watching and how, check the server's health, read its log, and make a report to share when you ask for help.", "keywords": ["now playing", "stop playback", "activity", "debug log", "bug report", "storage", "clean up"] },
+        { "path": "server/backups", "label": "Back up and restore", "description": "What Pley backs up by itself, what to copy yourself, how to stop and start Pley, and how to restore a backup.", "keywords": ["database", "restore", "secret key", "corrupt", "restart", "stop"] },
+        { "path": "server/move", "label": "Move to another computer", "description": "Move Pley to a new computer or NAS with its accounts, watch history, lists and settings, even when your media's folders change.", "keywords": ["migrate", "new server", "new computer", "change drive letter", "Windows to Linux"] },
+        { "path": "server/security", "label": "Security", "description": "How sign-ins are protected, how to require two-step sign-in, and which settings matter before Pley faces the internet.", "keywords": ["2FA", "password", "two-factor", "TOTP", "rate limit", "privacy", "fail2ban", "signed-in devices"] }
+      ]
+    },
+    {
+      "title": "Integrations",
+      "pages": [
+        { "path": "integrations", "label": "Connect other tools", "description": "Connect tools made for Plex or Jellyfin to Pley: make a token, choose what it may do, and find the guide for each tool.", "keywords": ["access token", "API key", "X-Plex-Token", "Plex API", "Jellyfin API", "Autoscan", "Tracearr", "port 32400", "Seerr", "Jellyseerr"] },
+        { "path": "integrations/radarr-sonarr", "label": "Radarr and Sonarr", "description": "Have Radarr and Sonarr tell Pley about new files at once, and send them the requests you approve.", "keywords": ["arr", "Emby", "connect", "import", "root folder", "quality profile", "Bazarr", "HolyArrs", "Map Paths", "scan on import"] },
+        { "path": "integrations/kometa", "label": "Kometa", "description": "Use Kometa with Pley to build collections, overlays and posters: the token, the config file and what works.", "keywords": ["Plex Meta Manager", "PMM", "overlays", "config.yml", "collections"] },
+        { "path": "integrations/tautulli", "label": "Tautulli", "description": "Point Tautulli at Pley to see what plays and keep statistics and history, without a plex.tv account.", "keywords": ["statistics", "stats", "config.ini", "monitoring", "history", "token no longer valid"] },
+        { "path": "integrations/crosswatch", "label": "CrossWatch", "description": "Sync watch history, progress and My List between Pley and Trakt, SIMKL or another server with CrossWatch.", "keywords": ["Trakt", "SIMKL", "scrobble", "sync", "watched", "two-way sync", "MDBList", "Jellyfin", "Watcher", "wrong date"] },
+        { "path": "integrations/home-assistant", "label": "Home Assistant", "description": "Add Pley to Home Assistant for a media player per device, automations when something plays, and a media browser.", "keywords": ["HACS", "smart home", "automation", "media player", "lights"] }
+      ]
+    },
+    {
+      "title": "Troubleshooting",
+      "pages": [
+        { "path": "troubleshooting", "label": "Find your problem", "title": "Pley troubleshooting: find your problem", "description": "Start here when something doesn't work: a table of symptoms with the fix for each, and how to ask for help.", "keywords": ["help", "error", "not working", "support", "Discord", "bug", "FAQ"] },
+        { "path": "troubleshooting/playback", "label": "Playback problems", "title": "Pley doesn't play, buffers or stutters", "description": "Fix video that stutters, converts when it shouldn't, has no sound or picture, shows wrong colors, or won't start.", "keywords": ["buffering", "stutter", "black screen", "no audio", "transcoding", "washed out", "green", "freezes", "high CPU", "direct play", "HDR", "subtitles missing", "GPU not used", "Firefox", "503"] },
+        { "path": "troubleshooting/library", "label": "Missing or wrong titles", "title": "Movies or shows missing or wrong in Pley", "description": "Fix an empty library, titles that don't show up, wrong matches, missing posters and deleted files that stay.", "keywords": ["not found", "scan", "permissions", "no posters", "duplicate", "empty library", "unmatched", "duplicate movies", "NFO", "PUID", "movie doesn't show up", "missing movie"] },
+        { "path": "troubleshooting/connection", "label": "Connecting and signing in", "title": "Can't connect or sign in to Pley", "description": "Fix apps that can't find the server, sign-ins that fail through a domain, lost passwords and setup codes.", "keywords": ["can't connect", "forgot password", "reset password", "setup code", "offline", "discovery", "locked out", "lost authenticator", "too many attempts", "port is already allocated", "isn't encrypted", "this server calls itself", "reset-password", "2FA"] },
+        { "path": "troubleshooting/live-tv", "label": "Live TV problems", "title": "Live TV problems in Pley: channels, guide and recordings", "description": "Fix channels that won't load, a guide with no programs or the wrong times, and messages about connections in use.", "keywords": ["no EPG", "no guide", "connections in use", "buffering", "HDHomeRun", "wrong time", "all connections are in use", "XMLTV", "user agent", "recording failed"] }
+      ]
+    },
+    {
+      "title": "Reference",
+      "pages": [
+        { "path": "reference/settings", "label": "Every setting", "description": "Each setting in Pley's web app, page by page, with what it does and its default.", "keywords": ["options", "preferences", "default", "administration", "defaults", "Dashboard", "Invitations", "Transcoder", "Network", "Metadata"] },
+        { "path": "reference/configuration", "label": "Configuration file", "title": "pley.toml, environment variables and command line", "description": "The pley.toml file, environment variables and command line of the Pley server, and which one wins.", "keywords": ["pley.toml", "environment variables", "PLEY_", "command line", "flags", "port", "change the port", "different port", "listen address", "CLI", "port number"] },
+        { "path": "reference/formats", "label": "Supported formats", "title": "Video, audio and subtitle formats that Pley supports", "description": "The video, audio, subtitle and picture formats Pley reads, and which apps play them without converting.", "keywords": ["codec", "HEVC", "AV1", "MKV", "DTS", "TrueHD", "PGS", "container", "Dolby Vision profile"] },
+        { "path": "reference/data-folder", "label": "Data folder", "description": "Where Pley keeps its database, pictures, previews and cache on each system, what grows, and what is safe to delete.", "keywords": ["database location", "cache", "appdata", "disk space", "pley.db", "transcodes"] },
+        { "path": "reference/privacy", "label": "What Pley contacts", "title": "Privacy: what a Pley server contacts", "description": "Every outside service that Pley's server and apps can contact, what each is sent, and how to turn it off.", "keywords": ["telemetry", "tracking", "analytics", "phone home", "privacy", "internet access", "firewall"] }
+      ]
+    },
+    {
+      "title": "Develop",
+      "pages": [
+        { "path": "develop/api", "label": "Use the API", "description": "Build on Pley's HTTP API: describe your app, sign someone in, make the first request, and handle scopes, errors and events.", "keywords": ["OpenAPI", "REST", "SDK", "OAuth", "scopes", "PKCE", "events"] },
+        { "path": "develop/compatibility", "label": "Plex and Jellyfin APIs", "title": "Pley's Plex-compatible and Jellyfin-compatible APIs", "description": "What Pley's Plex-compatible and Jellyfin-compatible APIs can do, for people who write or adapt tools.", "keywords": ["python-plexapi", "plexapi", "Jellyfin SDK", "endpoints", "port 32400"] },
+        { "path": "develop/contributing", "label": "Build and contribute", "title": "Build Pley and contribute", "description": "Get Pley's source, build the server and the apps, and send a change, a translation or a bug report.", "keywords": ["source code", "GitHub", "compile", "Rust", "translate", "pull request", "license", "AGPL"] }
+      ]
+    }
+  ]
+}
