@@ -183,6 +183,25 @@ fn routes_in(source: &str) -> Vec<(String, String)> {
     routes
 }
 
+/// Ways to add a route to the API that [`routes_in`] doesn't read, found in
+/// `source`: a route added so would be in no class and in no description,
+/// and no test would say so.
+fn unread_routes(source: &str) -> Vec<String> {
+    let start = source.find("let api = Router::new()").expect("the api router");
+    let fallback = start + source[start..].find(".fallback(").expect("its fallback");
+    let end = start + source[start..].find("\n}\n").expect("the end of the function");
+    let (api, rest) = (&source[start..fallback], &source[fallback..end]);
+    let mut unread = Vec::new();
+    for call in [".merge(", ".nest(", ".nest_service(", ".route_service("] {
+        unread.extend(api.contains(call).then(|| format!("{call}…) in the api router")));
+    }
+    // The router around it has the api router alone under /api.
+    if rest.matches("\"/api").count() != 1 || !rest.contains(".nest(\"/api\", api)") {
+        unread.push("a route under /api outside the api router".to_owned());
+    }
+    unread
+}
+
 /// The rest of a call's arguments: up to the parenthesis that closes it.
 fn call_arguments(text: &str) -> &str {
     let mut depth = 1;
@@ -296,6 +315,8 @@ fn every_route_is_classified() {
     assert!(routes.contains(&("POST".into(), "/api/items/{id}/artwork/{kind}/upload".into())), "a multi-line route");
     let problems = classification_problems(&routes);
     assert!(problems.is_empty(), "{problems:#?}");
+    let unread = unread_routes(include_str!("../src/api/mod.rs"));
+    assert!(unread.is_empty(), "add each route to the api router with .route(, which the tests read: {unread:#?}");
     // The household's profiles, for apps allowed to switch between them.
     assert!(routes.contains(&("GET".into(), "/api/oauth/profiles".into())));
     assert_eq!(app_route("GET", "/api/oauth/profiles"), Some(Need::Scope(pley::auth::scopes::Scope::Profiles)));
@@ -336,6 +357,22 @@ fn the_classification_notices_new_routes_and_misspellings() {
     let source = include_str!("../src/api/mod.rs").replacen(".route(\"/hubs/home\", get(browse::home))", "", 1);
     let problems = classification_problems(&routes_in(&source));
     assert_eq!(problems, ["APP_ROUTES lists GET /api/hubs/home, which api/mod.rs doesn't route"]);
+}
+
+#[test]
+fn routes_added_another_way_are_noticed() {
+    let with = |at: &str, more: &str| {
+        let source = include_str!("../src/api/mod.rs");
+        assert!(source.contains(at), "{at}");
+        unread_routes(&source.replacen(at, &format!("{more}{at}"), 1))
+    };
+    let health = ".route(\"/health\"";
+    assert_eq!(with(health, ".merge(secrets::routes())\n        "), [".merge(…) in the api router"]);
+    assert_eq!(with(health, ".nest(\"/secrets\", secrets::routes())\n        "), [".nest(…) in the api router"]);
+    let around = ".nest(\"/api\", api)";
+    let outside = ["a route under /api outside the api router"];
+    assert_eq!(with(around, ".route(\"/api/secrets\", get(secrets::all))\n        "), outside);
+    assert_eq!(with(around, ".nest(\"/api\", secrets::routes())\n        "), outside);
 }
 
 // ------------------------------------------------------------------ requests

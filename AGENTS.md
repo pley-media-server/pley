@@ -151,6 +151,21 @@ Contributor License Agreement ([CONTRIBUTING.md](CONTRIBUTING.md),
   JPEG, PNG, WebP or GIF, never SVG or HTML from Pley's address.
 - No secrets, tokens or personal data in logs, code, tests or docs.
 
+**The API's description** ([apps/server/openapi](apps/server/openapi)).
+Every endpoint of Pley's own API is described in OpenAPI, in the commit that
+adds or changes it. The Plex- and Jellyfin-compatible APIs aren't.
+
+- A route goes in the API router of `apps/server/src/api/mod.rs` with
+  `.route(`, and in the file of its area: who may call it, its parameters and
+  body, every field and answer, and an example. The test
+  `every_route_is_described` fails without that, and prints a draft to start
+  from.
+- A test gets each success answer of a new endpoint. Only answers that a test
+  gets are compared with the description, so one that none gets may be wrong
+  without anyone noticing.
+- When the two differ, find out which is wrong. Don't loosen the description,
+  or add to `SENT_ON_PURPOSE`, only to make a test pass.
+
 **Themes** ([docs/THEMES.md](docs/THEMES.md)). Every theme must be
 readable by everyone, balanced and considered down to its last detail. The
 web app draws only in the theme's colors (white and black only on pictures

@@ -32,8 +32,12 @@ on:
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
+      # The API's description, and the sources its check reads the routes and who may call them from.
       - scripts/openapi.mjs
       - apps/server/openapi/**
+      - apps/server/src/api/mod.rs
+      - apps/server/src/auth/scopes.rs
+      - apps/server/tests/app_tokens.rs
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
@@ -65,6 +69,9 @@ on:
       - scripts/check-spelling.mjs
       - scripts/openapi.mjs
       - apps/server/openapi/**
+      - apps/server/src/api/mod.rs
+      - apps/server/src/auth/scopes.rs
+      - apps/server/tests/app_tokens.rs
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
