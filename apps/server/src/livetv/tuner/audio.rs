@@ -155,7 +155,7 @@ fn as_long(picture: &[Segment], audio: &[Segment]) -> bool {
     let average = |of: &[Segment], beside: Option<&[Segment]>| {
         let long = of.iter().filter(|s| beside.is_none_or(|b| lists(b, s.sequence))).map(|s| s.duration);
         let (count, seconds) = long.fold((0.0, 0.0), |(count, seconds), long| (count + 1.0, seconds + long));
-        (count > 0.0).then(|| seconds / count)
+        (count > 0.0).then_some(seconds / count)
     };
     let (long, audio_long) = match (average(picture, Some(audio)), average(audio, Some(picture))) {
         (Some(long), Some(audio_long)) => (long, audio_long),
