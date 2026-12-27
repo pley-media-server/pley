@@ -108,12 +108,39 @@ public class LibraryParamsTests
     public void Music_keeps_no_filters_or_collections()
     {
         var p = new LibraryParams(LibraryTab.Collections, LibrarySort.Bitrate, SortOrder.Ascending, false, "Jazz", Resolution: "4k", DynamicRange: "hdr");
-        Assert.Equal(new LibraryParams(LibraryTab.Library), p.ValidFor("music"));
+        Assert.Equal(new LibraryParams(LibraryTab.Library), p.ValidFor(LibraryKit.Music));
         // Shows can't sort by duration: back to titles, in their order.
-        Assert.Equal(new LibraryParams(), new LibraryParams(Sort: LibrarySort.Duration, Order: SortOrder.Descending).ValidFor("shows"));
+        Assert.Equal(new LibraryParams(), new LibraryParams(Sort: LibrarySort.Duration, Order: SortOrder.Descending).ValidFor(LibraryKit.Shows));
         // What a kind offers stays as it is.
         var movies = new LibraryParams(Sort: LibrarySort.Duration, Order: SortOrder.Ascending, Year: 2001);
-        Assert.Equal(movies, movies.ValidFor("movies"));
+        Assert.Equal(movies, movies.ValidFor(LibraryKit.Movies));
+    }
+
+    [Fact]
+    public void A_mixed_library_alone_has_folders_and_playlists()
+    {
+        foreach (var tab in new[] { LibraryTab.Folders, LibraryTab.Playlists })
+        {
+            var p = new LibraryParams(tab, LibrarySort.Year, Year: 2001);
+            Assert.Equal(p, p.ValidFor(LibraryKit.Mixed));
+            // An ordinary library left on one (it was mixed) opens on its usual tab, in the same view.
+            Assert.Equal(p with { Tab = LibraryTab.Library }, p.ValidFor(LibraryKit.Shows));
+            Assert.Equal(LibraryTab.Library, p.ValidFor(LibraryKit.Music).Tab);
+            Assert.Equal(p, LibraryParams.Parse(p.ToQueryString()));
+            // Until the library is known, the page comes back with its tabs about it.
+            Assert.Equal(LibraryParams.TabsFor("mixed"), LibraryParams.TabsAround(tab));
+        }
+        Assert.Equal(LibraryParams.TabsFor("movies"), LibraryParams.TabsAround(LibraryTab.Library));
+        Assert.Equal("tab=folders", new LibraryParams(LibraryTab.Folders).ToQueryString());
+        Assert.Equal("tab=playlists", new LibraryParams(LibraryTab.Playlists).ToQueryString());
+    }
+
+    [Fact]
+    public void A_mixed_library_has_the_sorts_of_the_kind_it_was_made_as()
+    {
+        var byLength = new LibraryParams(Sort: LibrarySort.Duration);
+        Assert.Equal(new LibraryParams(), byLength.ValidFor(LibraryKit.Mixed));
+        Assert.Equal(byLength, byLength.ValidFor(LibraryKit.Mixed with { Kind = "movies" }));
     }
 
     [Fact]

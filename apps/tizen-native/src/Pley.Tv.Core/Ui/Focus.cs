@@ -233,6 +233,18 @@ public class FocusGroup : FocusNode
         Last = -1;
     }
 
+    /// <summary>Keeps the first <paramref name="count"/> children; the rest go (a grid whose listing got shorter).</summary>
+    public void Keep(int count)
+    {
+        for (var i = children.Count - 1; i >= count; i--)
+        {
+            children[i].Parent = null;
+            children[i].FormerParent = this;
+            children.RemoveAt(i);
+        }
+        if (Last >= children.Count) Last = -1;
+    }
+
     static void Detach(FocusNode node) => node.Parent?.Remove(node);
 
     internal void Focused(int index)

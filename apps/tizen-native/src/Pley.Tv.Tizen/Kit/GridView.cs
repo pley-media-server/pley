@@ -7,6 +7,16 @@ using Tizen.NUI.BaseComponents;
 
 namespace Pley.Tv.Tizen.Kit;
 
+/// <summary>What a grid's cell shows in place of a title's tile.</summary>
+abstract record GridCard
+{
+    /// <summary>A folder, by its name.</summary>
+    public sealed record Folder(string Name) : GridCard;
+
+    /// <summary>Something to do, as the grid's last cell (Retry).</summary>
+    public sealed record Button(string Label, string Icon) : GridCard;
+}
+
 /// <summary>
 /// A TV grid of tiles (the Android app's TvPosterGrid, design spec §4.2): <see cref="Columns"/>
 /// wells from the gutter, a tile's gap apart, 20 dp between a caption and the next row.
@@ -18,6 +28,8 @@ namespace Pley.Tv.Tizen.Kit;
 /// always peeks in; a held key moves a row at a time, gliding.</item>
 /// <item>Pictures load for the rows near the screen, not under a held key: where it lands loads when
 /// it comes up.</item>
+/// <item>A cell may hold no title: a folder, or a button (<see cref="GridCard"/>). They have no
+/// caption, so the row after one of folders alone comes closer by it.</item>
 /// </list>
 /// </summary>
 sealed class GridView : View
@@ -32,14 +44,18 @@ sealed class GridView : View
     readonly Images images;
     readonly Func<int, TileModel?> tileAt;
     readonly Func<int, string?>? badgeAt;
+    readonly Func<int, GridCard?>? cardAt;
     readonly View content = new View();
     readonly Dictionary<int, View> cells = new Dictionary<int, View>();
-    readonly Dictionary<int, TileModel?> drawn = new Dictionary<int, TileModel?>();
+    /// <summary>What each cell shows: its <see cref="TileModel"/> or <see cref="GridCard"/>, or null for a skeleton.</summary>
+    readonly Dictionary<int, object?> drawn = new Dictionary<int, object?>();
     readonly float pitch;
     readonly float height;
     FocusItem[] items = Array.Empty<FocusItem>();
     Animation? scroll;
     int topRow;
+    /// <summary>The first rows, of cards alone: without captions, they are that much shorter.</summary>
+    int cardRows;
     bool heldHere;
     /// <summary>
     /// While Up or Down is held, one ring stays still on the top row and the rows slide up or down
@@ -51,13 +67,15 @@ sealed class GridView : View
 
     /// <param name="height">The grid's height in dp, from its top (the wells' top less <see cref="TileRoom"/>).</param>
     /// <param name="badgeAt">A count on a tile's top right (a collection's titles).</param>
-    public GridView(TileKind kind, int columns, float height, KeyRepeatGate gate, Images images, Func<int, TileModel?> tileAt, Func<int, string?>? badgeAt = null)
+    /// <param name="cardAt">What a position without a title shows; null where one is.</param>
+    public GridView(TileKind kind, int columns, float height, KeyRepeatGate gate, Images images, Func<int, TileModel?> tileAt, Func<int, string?>? badgeAt = null, Func<int, GridCard?>? cardAt = null)
     {
         this.kind = kind;
         this.gate = gate;
         this.images = images;
         this.tileAt = tileAt;
         this.badgeAt = badgeAt;
+        this.cardAt = cardAt;
         this.height = height;
         Columns = columns;
         pitch = kind.Height + PleyTv.TilesToCaption + PleyTv.CaptionHeight + RowGap;
@@ -94,6 +112,9 @@ sealed class GridView : View
     /// <summary>OK on a loaded tile, by position.</summary>
     public Action<int, TileModel>? Open { get; set; }
 
+    /// <summary>OK on a card, by position.</summary>
+    public Action<int>? OpenCard { get; set; }
+
     /// <summary>OK held or Menu on a loaded tile.</summary>
     public Action<int, TileModel>? Actions { get; set; }
 
@@ -103,44 +124,57 @@ sealed class GridView : View
     /// <summary>The first position of the rows on screen changed: a listing reads around it.</summary>
     public event Action<int>? Showing;
 
+    /// <summary>The top of a row's wells in the grid's content, in dp.</summary>
+    float RowTop(int row) => row * pitch - Math.Min(row, cardRows) * (PleyTv.TilesToCaption + PleyTv.CaptionHeight);
+
     /// <summary>The focus item of <paramref name="position"/>, to focus it.</summary>
     public FocusItem? ItemAt(int position) => position >= 0 && position < items.Length ? items[position] : null;
 
     /// <summary>
     /// The grid holds <paramref name="total"/> positions, its tiles from <c>tileAt</c> as they are
-    /// now (a page came in, a tile changed). The positions' focus items stay while the total does,
-    /// so focus stays where it was.
+    /// now (a page came in, a tile changed). The positions it had keep their focus items and views,
+    /// so focus stays where it was, and nothing on screen is drawn again for a page added below; with
+    /// fewer, focus on one that went is the page's to put back. The first <paramref name="cards"/>
+    /// positions hold cards.
     /// </summary>
-    public void Update(int total)
+    public void Update(int total, int cards = 0)
     {
-        if (total != items.Length)
+        if (cards / Columns != cardRows)
         {
-            foreach (var cell in cells.Values) cell.Dispose();
-            cells.Clear();
-            drawn.Clear();
-            // The positions' focus items go: tiles that listen to them go too.
-            while (spare.Count > 0) spare.Pop().Dispose();
-            counts.Clear();
-            Group.Clear();
-            items = new FocusItem[total];
-            for (var i = 0; i < total; i++)
+            cardRows = cards / Columns;
+            foreach (var cell in cells) cell.Value.PositionY = Ui.Dp(RowTop(cell.Key / Columns));
+            scroll?.Stop();
+            content.PositionY = Ui.Dp(TileRoom - RowTop(topRow));
+        }
+        var had = items.Length;
+        if (total < had)
+        {
+            foreach (var position in cells.Keys.Where(p => p >= total).ToList()) Let(position);
+            Group.Keep(total);
+            if (Current >= total) Current = total - 1;
+            var lastRow = Math.Max(0, total - 1) / Columns;
+            if (topRow > lastRow)
+            {
+                topRow = lastRow;
+                scroll?.Stop();
+                content.PositionY = Ui.Dp(TileRoom - RowTop(topRow));
+            }
+        }
+        if (total != had)
+        {
+            Array.Resize(ref items, total);
+            for (var i = had; i < total; i++)
             {
                 var at = i;
-                var item = new FocusItem("cell" + i)
+                items[i] = Group.Add(new FocusItem("cell" + i)
                 {
                     Selected = () =>
                     {
-                        if (tileAt(at) is { } tile) Open?.Invoke(at, tile);
+                        if (cardAt?.Invoke(at) != null) OpenCard?.Invoke(at);
+                        else if (tileAt(at) is { } tile) Open?.Invoke(at, tile);
                     },
-                };
-                item.LongSelected = () =>
-                {
-                    if (tileAt(at) is { } tile) Actions?.Invoke(at, tile);
-                };
-                item.Menu = item.LongSelected;
-                items[i] = Group.Add(item);
+                });
             }
-            if (Current >= total) Current = total - 1;
         }
         Draw();
     }
@@ -163,7 +197,7 @@ sealed class GridView : View
         if (position < 0 || position >= items.Length) return;
         topRow = position / Columns;
         scroll?.Stop();
-        content.PositionY = Ui.Dp(TileRoom - topRow * pitch);
+        content.PositionY = Ui.Dp(TileRoom - RowTop(topRow));
         Draw();
     }
 
@@ -179,7 +213,7 @@ sealed class GridView : View
             topRow = row;
             scroll?.Stop();
             scroll = Scrolling.Glide(gate);
-            scroll.AnimateTo(content, "PositionY", Ui.Dp(TileRoom - row * pitch));
+            scroll.AnimateTo(content, "PositionY", Ui.Dp(TileRoom - RowTop(row)));
             scroll.Play();
             Showing?.Invoke(row * Columns);
         }
@@ -206,7 +240,10 @@ sealed class GridView : View
         if (on) slideRing.Show();
         else slideRing.Hide();
         foreach (var cell in cells.Values)
+        {
             if (cell is TileView tile) tile.Quiet = on;
+            else if (cell is WellTile well) well.Quiet = on;
+        }
     }
 
     /// <summary>Tiles off screen, kept to show the rows coming on: making a row's tiles was most of a move's cost.</summary>
@@ -219,9 +256,10 @@ sealed class GridView : View
     void Draw()
     {
         if (Disposed) return;
-        var rows = (int)Math.Ceiling(height / pitch) + 1;
+        var below = topRow;
+        while (RowTop(below) - RowTop(topRow) < height) below++;
         var first = Math.Max(0, topRow - 1) * Columns;
-        var last = Math.Min(items.Length - 1, (topRow + rows) * Columns + Columns - 1);
+        var last = Math.Min(items.Length - 1, (below + 1) * Columns + Columns - 1);
         foreach (var position in cells.Keys.ToList())
         {
             if (position >= first && position <= last) continue;
@@ -229,21 +267,30 @@ sealed class GridView : View
         }
         for (var p = first; p <= last; p++)
         {
-            var tile = tileAt(p);
+            var card = cardAt?.Invoke(p);
+            var tile = card == null ? tileAt(p) : null;
             if (cells.TryGetValue(p, out var cell))
             {
-                if (ReferenceEquals(drawn[p], tile)) continue;
+                if (card != null ? card.Equals(drawn[p]) : ReferenceEquals(drawn[p], tile)) continue;
                 Let(p);
             }
-            cell = tile != null ? Tile(p, tile) : new SkeletonCell(kind, items[p], gate);
-            cell.Position = new Position(Ui.Dp(PleyTv.Gutter + p % Columns * (kind.Width + PleyTv.TileGap)), Ui.Dp(p / Columns * pitch));
+            cell = card != null ? Card(p, card) : tile != null ? Tile(p, tile) : new SkeletonCell(kind, items[p], gate);
+            cell.Position = new Position(Ui.Dp(PleyTv.Gutter + p % Columns * (kind.Width + PleyTv.TileGap)), Ui.Dp(RowTop(p / Columns)));
             if (cell.GetParent() == null) content.Add(cell);
             cells[p] = cell;
-            drawn[p] = tile;
+            drawn[p] = (object?)card ?? tile;
+            items[p].LongSelected = items[p].Menu = Held(p, tile);
         }
         // Focused tiles draw over their neighbors.
         if (Current >= 0 && cells.TryGetValue(Current, out var focused)) focused.RaiseToTop();
         if (!gate.Holding) LoadPictures();
+    }
+
+    /// <summary>What OK held does on a cell: null without actions, so that it opens the cell as it comes up, like a press.</summary>
+    Action? Held(int position, TileModel? tile)
+    {
+        if (tile == null || Actions is not { } actions) return null;
+        return () => actions(position, tile);
     }
 
     /// <summary>The cell at <paramref name="position"/> goes: a tile is kept for another, hidden; a skeleton goes.</summary>
@@ -263,6 +310,18 @@ sealed class GridView : View
         else cell.Dispose();
         cells.Remove(position);
         drawn.Remove(position);
+    }
+
+    WellTile Card(int position, GridCard card)
+    {
+        WellTile view = card switch
+        {
+            GridCard.Folder folder => new FolderTile(kind, folder.Name, items[position]),
+            GridCard.Button button => new SeeAllTile(kind, button.Label, items[position], button.Icon),
+            _ => throw new InvalidOperationException(),
+        };
+        view.Quiet = quiet;
+        return view;
     }
 
     View Tile(int position, TileModel tile)

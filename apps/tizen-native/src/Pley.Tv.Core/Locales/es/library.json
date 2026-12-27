@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Carpetas",
     "recommended": "Recomendado",
     "library": "Biblioteca",
-    "collections": "Colecciones"
+    "mixed": "Películas y series",
+    "collections": "Colecciones",
+    "playlists": "Listas"
   },
   "sorts": {
     "title": "Título",
@@ -54,6 +57,9 @@
     "shows_one": "{{count, number}} serie",
     "shows_many": "{{count, number}} series",
     "shows_other": "{{count, number}} series",
+    "titles_one": "{{count, number}} título",
+    "titles_many": "{{count, number}} títulos",
+    "titles_other": "{{count, number}} títulos",
     "artists_one": "{{count, number}} artista",
     "artists_many": "{{count, number}} artistas",
     "artists_other": "{{count, number}} artistas",
@@ -71,6 +77,9 @@
     "shows_one": "{{shown, number}} de {{count, number}} serie",
     "shows_many": "{{shown, number}} de {{count, number}} series",
     "shows_other": "{{shown, number}} de {{count, number}} series",
+    "titles_one": "{{shown, number}} de {{count, number}} título",
+    "titles_many": "{{shown, number}} de {{count, number}} títulos",
+    "titles_other": "{{shown, number}} de {{count, number}} títulos",
     "artists_one": "{{shown, number}} de {{count, number}} artista",
     "artists_many": "{{shown, number}} de {{count, number}} artistas",
     "artists_other": "{{shown, number}} de {{count, number}} artistas"
@@ -89,7 +98,8 @@
     "collectionsFailed": "No se pudieron cargar las colecciones",
     "collectionsEmptyTitle": "Aún no hay colecciones",
     "collectionsEmptyMovies": "Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca.",
-    "collectionsEmptyShows": "Esta biblioteca aún no tiene colecciones."
+    "collectionsEmptyShows": "Esta biblioteca aún no tiene colecciones.",
+    "playlistsEmptyBody": "Añade una película o un episodio de esta biblioteca a una lista de reproducción para verla aquí."
   },
   "retry": "Reintentar",
   "seeAll": "Ver todo",

@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "Klasörler",
     "recommended": "Önerilenler",
     "library": "Kütüphane",
-    "collections": "Koleksiyonlar"
+    "mixed": "Filmler ve diziler",
+    "collections": "Koleksiyonlar",
+    "playlists": "Çalma listeleri"
   },
   "sorts": {
     "title": "Ad",
@@ -52,6 +55,8 @@
     "movies_other": "{{count, number}} film",
     "shows_one": "{{count, number}} dizi",
     "shows_other": "{{count, number}} dizi",
+    "titles_one": "{{count, number}} içerik",
+    "titles_other": "{{count, number}} içerik",
     "artists_one": "{{count, number}} sanatçı",
     "artists_other": "{{count, number}} sanatçı",
     "items_one": "{{count, number}} öğe",
@@ -64,6 +69,8 @@
     "movies_other": "{{count, number}} filmden {{shown, number}} tanesi",
     "shows_one": "{{count, number}} diziden {{shown, number}} tanesi",
     "shows_other": "{{count, number}} diziden {{shown, number}} tanesi",
+    "titles_one": "{{count, number}} içerikten {{shown, number}} tanesi",
+    "titles_other": "{{count, number}} içerikten {{shown, number}} tanesi",
     "artists_one": "{{count, number}} sanatçıdan {{shown, number}} tanesi",
     "artists_other": "{{count, number}} sanatçıdan {{shown, number}} tanesi"
   },
@@ -81,7 +88,8 @@
     "collectionsFailed": "Koleksiyonlar yüklenemedi",
     "collectionsEmptyTitle": "Henüz koleksiyon yok",
     "collectionsEmptyMovies": "Aynı TMDB koleksiyonundaki filmlerden ikisi bu kütüphaneye girdiğinde burada gruplanır.",
-    "collectionsEmptyShows": "Bu kütüphanede henüz koleksiyon yok."
+    "collectionsEmptyShows": "Bu kütüphanede henüz koleksiyon yok.",
+    "playlistsEmptyBody": "Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin."
   },
   "retry": "Tekrar dene",
   "seeAll": "Tümünü gör",

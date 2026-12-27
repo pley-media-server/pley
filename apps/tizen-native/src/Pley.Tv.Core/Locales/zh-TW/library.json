@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "資料夾",
     "recommended": "推薦",
     "library": "媒體庫",
-    "collections": "合集"
+    "mixed": "電影和影集",
+    "collections": "合集",
+    "playlists": "播放清單"
   },
   "sorts": {
     "title": "標題",
@@ -50,6 +53,7 @@
   "count": {
     "movies_other": "{{count, number}} 部電影",
     "shows_other": "{{count, number}} 部影集",
+    "titles_other": "{{count, number}} 部影片",
     "artists_other": "{{count, number}} 位藝人",
     "items_other": "{{count, number}} 個內容",
     "collections_other": "{{count, number}} 個合集"
@@ -57,6 +61,7 @@
   "countOf": {
     "movies_other": "{{shown, number}} / {{count, number}} 部電影",
     "shows_other": "{{shown, number}} / {{count, number}} 部影集",
+    "titles_other": "{{shown, number}} / {{count, number}} 部影片",
     "artists_other": "{{shown, number}} / {{count, number}} 位藝人"
   },
   "messages": {
@@ -73,7 +78,8 @@
     "collectionsFailed": "無法載入合集",
     "collectionsEmptyTitle": "還沒有合集",
     "collectionsEmptyMovies": "當同一 TMDB 合集裡有兩部電影進入此媒體庫後，它們會在此歸為一組。",
-    "collectionsEmptyShows": "此媒體庫中還沒有合集。"
+    "collectionsEmptyShows": "此媒體庫中還沒有合集。",
+    "playlistsEmptyBody": "將此媒體庫中的電影或單集新增到播放清單後，該清單就會顯示在這裡。"
   },
   "retry": "重試",
   "seeAll": "檢視全部",

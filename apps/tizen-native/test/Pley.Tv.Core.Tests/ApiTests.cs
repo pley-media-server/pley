@@ -37,6 +37,26 @@ public class ApiTests
     }
 
     [Fact]
+    public async Task Reads_a_mixed_library_and_its_folders()
+    {
+        var (api, server, _) = SignedIn();
+        server.On("GET", Home + "/api/libraries", 200, @"[{""id"":1,""name"":""TV"",""kind"":""shows"",""item_count"":3},
+            {""id"":3,""name"":""Family"",""kind"":""shows"",""mixed"":true,""folder_kinds"":[""movies"",""shows""],""item_count"":9}]");
+        var libraries = await api.Libraries();
+        // A server from before mixed libraries doesn't say: the library is as it was.
+        Assert.Equal(new[] { (false, "shows"), (true, "mixed") }, libraries.Select(l => (l.Mixed, l.Category)));
+
+        server.On("GET", Home + "/api/libraries/3/folders", 200, @"{""folders"":[{""name"":""Films & more"",""key"":""0/Films & more""}],""items"":[],""parent"":null,""more"":true}");
+        var top = await api.LibraryFolder(3, null, 0);
+        Assert.Equal((new LibraryFolder("Films & more", "0/Films & more"), true), (Assert.Single(top.Folders), top.More));
+        server.On("GET", Home + "/api/libraries/3/folders?folder=0%2FFilms%20%26%20more&offset=200", 200, @"{""folders"":[],""items"":[{""id"":7,""kind"":""movie""}],""parent"":"""",""more"":false}");
+        Assert.Equal(7L, Assert.Single((await api.LibraryFolder(3, top.Folders[0].Key, 200)).Items).Id);
+
+        server.On("GET", Home + "/api/playlists?library_id=3", 200, @"{""playlists"":[{""id"":4,""title"":""Rainy Sunday""}]}");
+        Assert.Equal(4L, Assert.Single((await api.Playlists(3)).Playlists).Id);
+    }
+
+    [Fact]
     public async Task Reads_the_servers_snake_case_and_leaves_missing_fields_null()
     {
         var (api, server, _) = SignedIn();

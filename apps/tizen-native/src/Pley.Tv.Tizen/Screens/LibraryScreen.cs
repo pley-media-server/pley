@@ -16,12 +16,16 @@ namespace Pley.Tv.Tizen.Screens;
 /// y = 80 over a grid of posters from y = 136, with the A to Z jump beside it; Recommended: the
 /// library's rows; Collections: the Category chip, Clear filters and the count at y = 80, then from
 /// y = 136 the collections' posters with their counts, or a row per category when more than one
-/// shows. Sort, filters and the category open in a side panel. Content takes focus on its own only
-/// on the tab the page opened on.
+/// shows. Sort, filters and the category open in a side panel. A mixed library has its folders
+/// before them, and the playlists with something from it after. Content takes focus on its own only
+/// on the tab the page opened on. In a folder, Back goes up from anywhere on the page; the rail
+/// keeps its own.
 /// </summary>
 sealed class LibraryScreen : ShellPage
 {
     const float HeaderHeight = 44, ChipsTop = 80, GridTop = 136, ChipHeight = 40, MessageWidth = 520;
+    /// <summary>The library's name: as wide as this, or as its tabs leave it, clear of them.</summary>
+    const float NameWidth = 480, NameToTabs = 16;
     /// <summary>Skeleton tiles while nothing is known: three rows.</summary>
     const int Skeletons = 18;
 
@@ -33,6 +37,7 @@ sealed class LibraryScreen : ShellPage
     readonly List<IDisposable> watches = new List<IDisposable>();
 
     readonly TextLabel name;
+    string nameText = "";
     readonly View tabsView = new View();
     readonly FocusGroup tabs = new FocusGroup(Axis.Row, "tabs");
     readonly View body = new View();
@@ -68,6 +73,17 @@ sealed class LibraryScreen : ShellPage
     View? collectionsPart;
     FocusGroup? collectionsGroup;
 
+    // The Folders and Playlists tabs' parts.
+    FoldersView folders = new FoldersView();
+    /// <summary>Which folder is drawn; null before any.</summary>
+    FolderTrail? shownTrail;
+    /// <summary>In a folder, the chip that goes up and where the tab is, and their focus group.</summary>
+    View? folderBar;
+    FocusGroup? folderBarGroup;
+    PlaylistCovers? covers;
+    /// <summary>The tab focus came in on, while the content had nothing to give it to.</summary>
+    FocusItem? waiting;
+
     public LibraryScreen(TvShell shell, Shell layers, LibraryModel model, Images images, KeyRepeatGate gate, Action<PageKey> go)
         : base(shell, new PageKey.Library(model.LibraryId), "library")
     {
@@ -77,7 +93,7 @@ sealed class LibraryScreen : ShellPage
         this.gate = gate;
         this.go = go;
         View.Add(body);
-        name = Text.Label("", PleyType.PageTitle, PleyColors.Fg, width: 480);
+        name = Text.Label("", PleyType.PageTitle, PleyColors.Fg, width: NameWidth);
         name.Position = new Position(Ui.Dp(PleyTv.Gutter), Ui.Dp(PleyTv.SafeVertical + (HeaderHeight - PleyType.PageTitle.Line) / 2));
         View.Add(name);
         View.Add(tabsView);
@@ -93,8 +109,13 @@ sealed class LibraryScreen : ShellPage
 
     public override void Enter()
     {
-        if (!Tree.Enter(content) && !Tree.Enter(tabs)) Shell.FocusRail();
+        waiting = null;
+        if (Tree.Enter(content)) return;
+        if (Tree.Enter(tabs)) waiting = Tree.Current;
+        else Shell.FocusRail();
     }
+
+    public override bool Back() => model.FolderUp();
 
     public override void Gone()
     {
@@ -104,9 +125,9 @@ sealed class LibraryScreen : ShellPage
 
     void Show(LibraryState s)
     {
-        Text.Show(name, s.Library?.Name ?? "");
         var page = LibraryText.PageMessage(s);
         ShowTabs(page != null ? Array.Empty<LibraryTab>() : s.Tabs, s.Params.Tab);
+        ShowName(s.Library?.Name ?? "");
         if (page != null)
         {
             shownTab = null;
@@ -122,6 +143,9 @@ sealed class LibraryScreen : ShellPage
         }
         switch (s.Params.Tab)
         {
+            case LibraryTab.Folders:
+                ShowFolders(s);
+                break;
             case LibraryTab.Library:
                 ShowLibrary(s);
                 break;
@@ -131,11 +155,28 @@ sealed class LibraryScreen : ShellPage
             case LibraryTab.Collections:
                 ShowCollections(s);
                 break;
+            case LibraryTab.Playlists:
+                ShowPlaylists(s);
+                break;
         }
+    }
+
+    /// <summary>The library's name, cut short where it would run into the tabs.</summary>
+    void ShowName(string text)
+    {
+        var end = shownTabs.Count > 0 ? tabsView.PositionX / Ui.Scale - NameToTabs : PleyTv.CanvasWidth - PleyTv.SafeHorizontal;
+        var width = Ui.Dp(Math.Min(NameWidth, end - PleyTv.Gutter));
+        if (text == nameText && width == name.SizeWidth) return;
+        nameText = text;
+        name.SizeWidth = width;
+        Text.Show(name, text);
     }
 
     /// <summary>Whether content may take focus on its own: on the tab the page opened on, before another was chosen.</summary>
     bool Initial(LibraryState s) => !switched && s.Params.Tab == s.OpenedOn;
+
+    /// <summary>Whether focus still waits for the content the page opened on: once someone has moved it, what comes late leaves it there.</summary>
+    bool Waits(LibraryState s) => Initial(s) && (Tree.Current == null || Tree.Current == waiting);
 
     /// <summary>The tabs at the right safe edge, 8 dp apart: the current one on Surface3 in Fg, the others Muted; OK shows one.</summary>
     void ShowTabs(IReadOnlyList<LibraryTab> list, LibraryTab selected)
@@ -144,6 +185,8 @@ sealed class LibraryScreen : ShellPage
         if (!list.SequenceEqual(shownTabs) || tabs.Children.Count == 0 && list.Count > 0)
         {
             shownTabs = list;
+            // The tabs of its own say it is mixed before the library is known.
+            var category = list.Contains(LibraryTab.Folders) ? "mixed" : null;
             foreach (var child in tabsView.Children.ToList())
             {
                 tabsView.Remove(child);
@@ -154,7 +197,7 @@ sealed class LibraryScreen : ShellPage
             foreach (var tab in list)
             {
                 var t = tab;
-                var button = new ButtonView(LibraryText.TabLabel(tab), ButtonKind.Text, () => model.Select(t));
+                var button = new ButtonView(LibraryText.TabLabel(tab, category), ButtonKind.Text, () => model.Select(t));
                 button.PositionX = Ui.Dp(x);
                 tabsView.Add(button);
                 tabs.Add(button.Item);
@@ -203,6 +246,10 @@ sealed class LibraryScreen : ShellPage
         shownRows = null;
         collectionsPart = null;
         collectionsGroup = null;
+        shownTrail = null;
+        folderBar = null;
+        folderBarGroup = null;
+        covers = null;
         // Focus was in what went: the selected tab has it now.
         if (hadFocus && !Tree.Enter(tabs)) Shell.FocusRail();
     }
@@ -281,7 +328,7 @@ sealed class LibraryScreen : ShellPage
         }
         else if (hadFocus && Tree.Current?.Parent != grid.Group)
         {
-            // Its positions were made again (the total changed): focus goes back where it was.
+            // The position it was on went (fewer titles): focus goes to the last there is.
             var at = Math.Max(0, Math.Min(before, grid.Total - 1));
             if (grid.ItemAt(at) is { } item)
             {
@@ -577,6 +624,7 @@ sealed class LibraryScreen : ShellPage
         shownMessage = null;
         shownRows = null;
         grid = null;
+        covers = null;
         if (hadFocus && !Tree.Enter(tabs)) Shell.FocusRail();
     }
 
@@ -691,6 +739,147 @@ sealed class LibraryScreen : ShellPage
         grid = null;
     }
 
+    // ---- the Folders tab
+
+    /// <summary>
+    /// The folders of the one open, then its titles, in the Library tab's grid (the Android app's
+    /// TvFoldersTab); wells while it is read. In a folder, a chip over the grid goes up, as Back
+    /// does, beside where the tab is. A folder opens on its first cell; going up lands on the one it
+    /// came from.
+    /// </summary>
+    void ShowFolders(LibraryState s)
+    {
+        folders = s.Folders;
+        var trail = folders.Trail;
+        var opened = !ReferenceEquals(trail, shownTrail);
+        // What takes the place of what had focus has it next: the folder opened, or its cells once read.
+        var hadFocus = Tree.Current != null && (Tree.Lost || InContent(Tree.Current));
+        if (opened)
+        {
+            RemoveGrid();
+            RemoveMessage();
+            RemoveFolderBar();
+            shownTrail = trail;
+            if (!trail.Top) AddFolderBar(trail.Path);
+        }
+        var top = trail.Top ? ChipsTop : GridTop - GridView.TileRoom;
+        if (LibraryText.FoldersMessage(s) is { } msg)
+        {
+            RemoveGrid();
+            if (msg != shownMessage)
+            {
+                RemoveMessage();
+                Message(msg, top + GridView.TileRoom, takeFocus: hadFocus || Waits(s));
+            }
+            return;
+        }
+        RemoveMessage();
+
+        var before = Math.Max(0, grid?.Current ?? 0);
+        if (grid == null)
+        {
+            var made = new GridView(TileKind.LibraryGrid, LibraryRules.GridColumns(TileKind.LibraryGrid), PleyTv.CanvasHeight - top, gate, images,
+                p => folders.Cells.Value?.TitleAt(p), cardAt: FolderCard);
+            made.PositionY = Ui.Dp(top);
+            made.Open = (_, tile) => go(new PageKey.Item(tile.Id));
+            made.OpenCard = p =>
+            {
+                if (folders.Cells.Value?.FolderAt(p) is { } folder) model.OpenFolder(folder);
+                else model.MoreOfFolder();
+            };
+            made.Actions = (_, tile) => Shell.Actions?.Invoke(tile.Id, false);
+            made.Moved += model.ShowingFolder;
+            made.Group.Exit = d => d switch
+            {
+                Direction.Left => Scrolling.Left(gate, Shell.FocusRail),
+                Direction.Down or Direction.Right => true,
+                // A held Up stays in the grid: the chip and the tabs take a press of their own.
+                Direction.Up => gate.Holding,
+                _ => false,
+            };
+            body.Add(made);
+            content.Add(made.Group);
+            content.RememberChild(content.Children.Count - 1);
+            grid = made;
+        }
+        grid.Update(folders.Positions(grid.Columns) ?? Skeletons, folders.Cells.Value?.Folders.Count ?? 0);
+        // The cell the folder opens on; after that, only a cell that went (wells for a short folder) gives focus up.
+        if (!opened && !Tree.Lost && !(Initial(s) && Tree.Current == null)) return;
+        var at = Math.Min(opened ? folders.Cells.Value?.Landing(trail) ?? 0 : before, grid.Total - 1);
+        grid.Jump(at);
+        grid.Group.RememberChild(at);
+        if ((hadFocus || Initial(s) && Tree.Current == null) && grid.ItemAt(at) is { } cell) Tree.Focus(cell);
+    }
+
+    /// <summary>A folder's cell, and Retry's after the last once the next page didn't come; null where a title is, or a well.</summary>
+    GridCard? FolderCard(int position) =>
+        folders.Cells.Value?.FolderAt(position) is { } folder ? new GridCard.Folder(folder.Name)
+        : folders.RetryAt(position) ? new GridCard.Button(LibraryText.Retry, "refresh-cw")
+        : null;
+
+    /// <summary>The chip that goes up a folder, and where the tab is (<paramref name="path"/>), its end kept when it is too long: the folder shown.</summary>
+    void AddFolderBar(string path)
+    {
+        var bar = new View { Position = new Position(Ui.Dp(PleyTv.Gutter), Ui.Dp(ChipsTop)) };
+        var up = new ButtonView(LibraryText.FolderUp, ButtonKind.Text, () => model.FolderUp(), iconName: "corner-left-up") { Rest = PleyColors.Surface3 };
+        bar.Add(up);
+        var left = up.WidthDp + PleyTv.TileGap;
+        var room = PleyTv.CanvasWidth - PleyTv.Gutter - PleyTv.SafeHorizontal - left;
+        var where = Text.Label(Text.FitEnd(path, PleyType.Label, room), PleyType.Label, PleyColors.Fg, width: room);
+        where.Position = new Position(Ui.Dp(left), Ui.Dp((ChipHeight - PleyType.Label.Line) / 2));
+        bar.Add(where);
+        body.Add(bar);
+        folderBar = bar;
+        folderBarGroup = new FocusGroup(Axis.Row, "folder");
+        folderBarGroup.Add(up.Item);
+        content.Insert(0, folderBarGroup);
+    }
+
+    void RemoveFolderBar()
+    {
+        if (folderBar == null) return;
+        content.Remove(folderBarGroup!);
+        folderBar.Unparent();
+        folderBar.Dispose();
+        folderBar = null;
+        folderBarGroup = null;
+    }
+
+    // ---- the Playlists tab
+
+    /// <summary>The playlists with something from the library, as their own page draws them; a row of still covers while they are read.</summary>
+    void ShowPlaylists(LibraryState s)
+    {
+        if (LibraryText.PlaylistsMessage(s) is { } msg)
+        {
+            if (msg != shownMessage)
+            {
+                ClearRows();
+                Message(msg, ChipsTop + GridView.TileRoom, takeFocus: Waits(s));
+            }
+            return;
+        }
+        if (s.Playlists.Value is not { } list)
+        {
+            if (message != null) ClearRows();
+            if (body.ChildCount == 0) body.Add(PlaylistCovers.Skeletons(ChipsTop + GridView.TileRoom));
+            return;
+        }
+        if (covers == null)
+        {
+            // Retry had focus: the covers it brought take it.
+            var hadFocus = Tree.Current != null && InContent(Tree.Current);
+            ClearRows();
+            covers = new PlaylistCovers(GridView.TileRoom, PleyTv.CanvasHeight - ChipsTop, Tree, images, gate, go, Shell.FocusRail) { PositionY = Ui.Dp(ChipsTop) };
+            covers.Set(list);
+            body.Add(covers);
+            content.Add(covers.Group);
+            if (hadFocus || Waits(s)) Tree.Enter(covers.Group);
+            return;
+        }
+        covers.Set(list);
+    }
+
     static bool Within(FocusNode node, FocusGroup group)
     {
         for (var n = node.Parent; n != null; n = n.Parent)
@@ -703,11 +892,14 @@ sealed class LibraryScreen : ShellPage
     /// <summary>
     /// Nothing to show (design spec §8): the title in Section, the sentence in Body Muted, and the
     /// one thing to do (Retry, Clear filters) as a pill with focus. Without one, focus goes to the
-    /// selected tab, else to the rail, so the remote is never dead.
+    /// chip that goes up from a folder, else to the selected tab, else to the rail, so the remote is
+    /// never dead.
     /// </summary>
     void Message(LibraryMessage m, float top, bool takeFocus)
     {
         shownMessage = m;
+        // On nothing, on the content, or on what went from it.
+        var free = Tree.Current == null || Tree.Lost || InContent(Tree.Current);
         var view = new View { Position = new Position(Ui.Dp(PleyTv.Gutter), Ui.Dp(top)) };
         var title = Text.Label(m.Title, PleyType.Section, PleyColors.Fg, width: PleyTv.CanvasWidth - 2 * PleyTv.Gutter);
         view.Add(title);
@@ -729,11 +921,11 @@ sealed class LibraryScreen : ShellPage
             view.Add(buttons);
             content.Add(buttons.Group);
             messageGroup = buttons.Group;
-            if (Tree.Current == null || InContent(Tree.Current) || takeFocus) Tree.Enter(buttons.Group);
+            if (free || takeFocus) Tree.Enter(buttons.Group);
         }
-        else if (takeFocus && (Tree.Current == null || InContent(Tree.Current)))
+        else if (takeFocus && free)
         {
-            if (!Tree.Enter(tabs)) Shell.FocusRail();
+            if (!(folderBarGroup != null && Tree.Enter(folderBarGroup)) && !Tree.Enter(tabs)) Shell.FocusRail();
         }
     }
 

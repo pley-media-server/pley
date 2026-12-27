@@ -294,6 +294,18 @@ public static class PlaylistRules
         !string.IsNullOrEmpty(playlist.SmartFilter),
         playlist.Artwork.Where(a => !string.IsNullOrEmpty(a)).Select(a => Artwork.Absolute(a, origin)).ToList());
 
+    /// <summary>Playlists read, as cards.</summary>
+    public static Loadable<IReadOnlyList<PlaylistCard>> Cards(Loadable<IReadOnlyList<Playlist>> read, string origin)
+    {
+        IReadOnlyList<PlaylistCard>? Made(IReadOnlyList<Playlist>? list) => list?.Select(p => Card(p, origin)).ToList();
+        return read switch
+        {
+            Loadable<IReadOnlyList<Playlist>>.Ready r => new Loadable<IReadOnlyList<PlaylistCard>>.Ready(Made(r.Data)!),
+            Loadable<IReadOnlyList<Playlist>>.Failed f => new Loadable<IReadOnlyList<PlaylistCard>>.Failed(f.Error, Made(f.Stale)),
+            _ => new Loadable<IReadOnlyList<PlaylistCard>>.Loading(),
+        };
+    }
+
     /// <summary>The page of <paramref name="detail"/>, its entries in <paramref name="order"/> (null: the server's), those <paramref name="hidden"/> left out.</summary>
     public static PlaylistPage Page(PlaylistDetail detail, string origin, IReadOnlyList<long>? order = null, ISet<long>? hidden = null)
     {
@@ -410,15 +422,7 @@ public sealed class PlaylistsModel : IDisposable
 
     void Compute()
     {
-        if (gone) return;
-        var origin = source.Origin;
-        IReadOnlyList<PlaylistCard>? Cards(IReadOnlyList<Playlist>? l) => l?.Select(p => PlaylistRules.Card(p, origin)).ToList();
-        State.Value = list.State switch
-        {
-            Loadable<IReadOnlyList<Playlist>>.Ready r => new Loadable<IReadOnlyList<PlaylistCard>>.Ready(Cards(r.Data)!),
-            Loadable<IReadOnlyList<Playlist>>.Failed f => new Loadable<IReadOnlyList<PlaylistCard>>.Failed(f.Error, Cards(f.Stale)),
-            _ => new Loadable<IReadOnlyList<PlaylistCard>>.Loading(),
-        };
+        if (!gone) State.Value = PlaylistRules.Cards(list.State, source.Origin);
     }
 }
 

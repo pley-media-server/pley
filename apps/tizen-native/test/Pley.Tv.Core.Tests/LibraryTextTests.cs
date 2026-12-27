@@ -24,6 +24,10 @@ public class LibraryTextTests
         Assert.Equal("23 of 1,500 movies", LibraryText.CountOf("movies", 23, 1_500));
         Assert.Equal("1 of 1 artist", LibraryText.CountOf("music", 1, 1));
         Assert.Equal("3 collections", LibraryText.CollectionsCount(3));
+        Assert.Equal("1 title", LibraryText.Count("mixed", 1));
+        Assert.Equal("3 of 12 titles", LibraryText.CountOf("mixed", 3, 12));
+        Assert.Equal("264 titles", LibraryText.LibraryCount(LibraryKit.Mixed));
+        Assert.Equal("12 titles", LibraryText.CollectionCount("mixed", 12));
         Assert.Equal("12 shows", LibraryText.CollectionCount("shows", 12));
         Assert.Equal("1 movie", LibraryText.CollectionCount("movies", 1));
         Assert.Equal("412 movies", LibraryText.LibraryCount(Movies with { ItemCount = 412 }));
@@ -191,10 +195,10 @@ public class LibraryTextTests
     [Fact]
     public void Tabs_and_sorts_have_the_tvs_words()
     {
-        Assert.Equal(new[] { "Recommended", "Library", "Collections" }, StateOf().Tabs.Select(LibraryText.TabLabel));
+        Assert.Equal(new[] { "Recommended", "Library", "Collections" }, StateOf().Tabs.Select(t => LibraryText.TabLabel(t)));
         Assert.Equal(new[] { "Title", "Year", "Date added", "Rating", "Your rating", "Release date", "Duration", "Last played", "Bitrate" },
             LibraryParams.AllSorts.Select(LibraryText.SortLabel));
-        Assert.Equal("film", LibraryText.KindIcon("other"));
+        Assert.Equal("film", LibraryText.LibraryIcon("other"));
     }
 
     [Fact]

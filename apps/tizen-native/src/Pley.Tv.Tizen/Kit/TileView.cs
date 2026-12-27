@@ -505,16 +505,17 @@ sealed class TileView : View
 }
 
 /// <summary>
-/// The last tile of a row that has more (the Android app's TvSeeAllTile, design spec §2.4): a well of
-/// the row's tile size on Surface2 with an arrow and "See all", focused like any tile so Right stays
-/// meaningful at the row's end.
+/// A tile that is no title's: a well of its row's or grid's size on Surface2 that says itself what it
+/// is, with no caption under it. Focused, it grows and gets the ring as any tile does.
 /// </summary>
-sealed class SeeAllTile : View
+abstract class WellTile : View
 {
     readonly View frame;
     readonly View ring;
+    Animation? focusAnimation;
+    bool quiet;
 
-    public SeeAllTile(TileKind kind, string label, FocusItem focus)
+    protected WellTile(TileKind kind, FocusItem focus)
     {
         Focus = focus;
         var w = Ui.Dp(kind.Width);
@@ -535,38 +536,103 @@ sealed class SeeAllTile : View
             Opacity = 0,
         };
         frame.Add(ring);
-        var well = new View { Size = new Size(w, h), CornerRadius = radius, BackgroundColor = PleyColors.Surface2 };
-        var text = Text.Label(label, PleyType.Label, PleyColors.Fg, width: kind.Width - 8);
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        var block = 32 + 8 + PleyType.Label.Line;
-        var top = (kind.Height - block) / 2;
-        var arrow = Icons.Icon("arrow-right", 32, PleyColors.Fg);
-        arrow.Position = new Position((w - Ui.Dp(32)) / 2, Ui.Dp(top));
-        well.Add(arrow);
-        text.Position = new Position(Ui.Dp(4), Ui.Dp(top + 32 + 8));
-        well.Add(text);
-        frame.Add(well);
+        Well = new View { Size = new Size(w, h), CornerRadius = radius, BackgroundColor = PleyColors.Surface2 };
+        frame.Add(Well);
         Add(frame);
         focus.FocusChanged += Look;
+        // Made for a place that has focus already: it looks so at once.
+        if (focus.Focused)
+        {
+            frame.Scale = new Vector3(PleyShape.TileScale, PleyShape.TileScale, 1);
+            ring.Opacity = 1;
+        }
     }
 
     public FocusItem Focus { get; }
 
+    protected View Well { get; }
+
+    /// <summary>It keeps its resting look while its grid slides under a still ring (<see cref="TileView.Quiet"/>).</summary>
+    public bool Quiet
+    {
+        set
+        {
+            if (quiet == value) return;
+            quiet = value;
+            if (Focus.Focused) Show(!value);
+        }
+    }
+
     void Look(bool on)
     {
+        if (!quiet) Show(on);
+    }
+
+    void Show(bool on)
+    {
+        // Let go already: a focus change can still reach it on its way to the view in its place.
         if (Disposed) return;
         if (on) RaiseToTop();
         var scale = on ? PleyShape.TileScale : 1f;
-        var a = new Animation(on ? PleyMotion.FocusMs : PleyMotion.UnfocusMs);
-        a.AnimateTo(frame, "Scale", new Vector3(scale, scale, 1));
-        a.AnimateTo(ring, "Opacity", on ? 1f : 0f);
-        a.PlayHeld();
+        focusAnimation?.Stop();
+        focusAnimation = new Animation(on ? PleyMotion.FocusMs : PleyMotion.UnfocusMs)
+        {
+            DefaultAlphaFunction = new AlphaFunction(on ? AlphaFunction.BuiltinFunctions.EaseOut : AlphaFunction.BuiltinFunctions.EaseIn),
+        };
+        focusAnimation.AnimateTo(frame, "Scale", new Vector3(scale, scale, 1));
+        focusAnimation.AnimateTo(ring, "Opacity", on ? 1f : 0f);
+        focusAnimation.Play();
     }
 
     protected override void Dispose(DisposeTypes type)
     {
         if (Disposed) return;
         Focus.FocusChanged -= Look;
+        // Only when disposed by the app: collected, the animation may have gone first (Kit/Held.cs).
+        if (type == DisposeTypes.Explicit) focusAnimation?.Stop();
         base.Dispose(type);
+    }
+}
+
+/// <summary>
+/// The last tile of a row that has more (the Android app's TvSeeAllTile, design spec §2.4): an arrow
+/// and "See all", focused like any tile so Right stays meaningful at the row's end; and of a folder
+/// whose next page didn't come, Retry.
+/// </summary>
+sealed class SeeAllTile : WellTile
+{
+    public SeeAllTile(TileKind kind, string label, FocusItem focus, string iconName = "arrow-right") : base(kind, focus)
+    {
+        var text = Text.Label(label, PleyType.Label, PleyColors.Fg, width: kind.Width - 8);
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        var block = 32 + 8 + PleyType.Label.Line;
+        var top = (kind.Height - block) / 2;
+        var icon = Icons.Icon(iconName, 32, PleyColors.Fg);
+        icon.Position = new Position(Ui.Dp((kind.Width - 32) / 2), Ui.Dp(top));
+        Well.Add(icon);
+        text.Position = new Position(Ui.Dp(4), Ui.Dp(top + 32 + 8));
+        Well.Add(text);
+    }
+}
+
+/// <summary>
+/// A folder among a grid's tiles (the Android app's FolderCell): the folder's icon and its whole name
+/// in the well, as a caption would cut it short. From the top, so a row's icons are on one line
+/// whatever the names' lengths.
+/// </summary>
+sealed class FolderTile : WellTile
+{
+    const float IconTop = 32, IconSide = 32, Side = 4;
+
+    public FolderTile(TileKind kind, string name, FocusItem focus) : base(kind, focus)
+    {
+        var icon = Icons.Icon("folder", IconSide, PleyColors.AccentBright);
+        icon.Position = new Position(Ui.Dp((kind.Width - IconSide) / 2), Ui.Dp(IconTop));
+        Well.Add(icon);
+        var text = Text.Label(name, PleyType.Caption, PleyColors.Fg, maxLines: 4, width: kind.Width - 2 * Side);
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        text.VerticalAlignment = VerticalAlignment.Top;
+        text.Position = new Position(Ui.Dp(Side), Ui.Dp(IconTop + IconSide + 8));
+        Well.Add(text);
     }
 }

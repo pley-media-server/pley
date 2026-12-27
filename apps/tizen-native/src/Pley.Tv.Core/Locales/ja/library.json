@@ -1,8 +1,11 @@
 {
   "tabs": {
+    "folders": "フォルダー",
     "recommended": "おすすめ",
     "library": "ライブラリ",
-    "collections": "コレクション"
+    "mixed": "映画と番組",
+    "collections": "コレクション",
+    "playlists": "プレイリスト"
   },
   "sorts": {
     "title": "タイトル",
@@ -50,6 +53,7 @@
   "count": {
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
+    "titles_other": "{{count, number}}作品",
     "artists_other": "{{count, number}}人のアーティスト",
     "items_other": "{{count, number}}件",
     "collections_other": "{{count, number}}件のコレクション"
@@ -57,6 +61,7 @@
   "countOf": {
     "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
     "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
+    "titles_other": "{{count, number}}作品中{{shown, number}}作品",
     "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
   },
   "messages": {
@@ -73,7 +78,8 @@
     "collectionsFailed": "コレクションを読み込めませんでした",
     "collectionsEmptyTitle": "まだコレクションがありません",
     "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
+    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。",
+    "playlistsEmptyBody": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
   },
   "retry": "再試行",
   "seeAll": "すべて表示",

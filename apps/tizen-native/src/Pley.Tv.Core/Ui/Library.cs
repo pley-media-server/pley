@@ -10,9 +10,13 @@ namespace Pley.Tv.Core.Ui;
 /// <summary>A library page's tabs (the Android app's LibraryTab).</summary>
 public enum LibraryTab
 {
+    /// <summary>A mixed library as it lies in its folders.</summary>
+    Folders,
     Recommended,
     Library,
     Collections,
+    /// <summary>The playlists with something from a mixed library.</summary>
+    Playlists,
 }
 
 /// <summary>A listing's order, as the server names it.</summary>
@@ -64,7 +68,13 @@ public sealed record LibraryParams(
 
     static readonly IReadOnlyList<string> ShowSorts = AllSorts.Where(s => s != LibrarySort.Duration).ToList();
 
-    static readonly IReadOnlyList<LibraryTab> AllTabs = new[] { LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections };
+    static readonly IReadOnlyList<LibraryTab> VideoTabs = new[] { LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections };
+
+    /// <summary>Every tab: a mixed library's.</summary>
+    static readonly IReadOnlyList<LibraryTab> MixedTabs = new[]
+    {
+        LibraryTab.Folders, LibraryTab.Recommended, LibraryTab.Library, LibraryTab.Collections, LibraryTab.Playlists,
+    };
 
     static readonly IReadOnlyList<LibraryTab> MusicTabs = new[] { LibraryTab.Recommended, LibraryTab.Library };
 
@@ -99,15 +109,19 @@ public sealed record LibraryParams(
     public LibraryParams Flipped() => this with { Order = EffectiveOrder == SortOrder.Ascending ? SortOrder.Descending : SortOrder.Ascending };
 
     /// <summary>
-    /// What a library of <paramref name="kind"/> can show: a sort it offers (else Title), and no
-    /// filters for music, which has none on the web, nor a Collections tab.
+    /// What <paramref name="library"/> can show: one of its tabs (else Library), a sort it offers
+    /// (else Title), and no filters for music, which has none on the web.
     /// </summary>
-    public LibraryParams ValidFor(string? kind)
+    public LibraryParams ValidFor(Library library)
     {
-        var sort = SortsFor(kind).Contains(Sort) ? Sort : LibrarySort.Title;
-        var valid = this with { Sort = sort, Order = sort != Sort ? null : Order };
-        if (kind != "music") return valid;
-        return valid.Cleared() with { Tab = Tab == LibraryTab.Collections ? LibraryTab.Library : Tab };
+        var sort = SortsFor(library.Kind).Contains(Sort) ? Sort : LibrarySort.Title;
+        var valid = this with
+        {
+            Tab = TabsFor(library.Category).Contains(Tab) ? Tab : LibraryTab.Library,
+            Sort = sort,
+            Order = sort != Sort ? null : Order,
+        };
+        return library.Kind == "music" ? valid.Cleared() : valid;
     }
 
     /// <summary>The web's query: parameters at their default are left out, so a fresh page is "" and the Library tab is never named.</summary>
@@ -125,7 +139,7 @@ public sealed record LibraryParams(
         return string.Join("&", parts.Select(p => $"{p.Key}={Encode(p.Value)}"));
     }
 
-    /// <summary>Sorts the web offers each kind of library, in its order.</summary>
+    /// <summary>Sorts the web offers each kind of library, in its order; a mixed one has those of the kind it was made as.</summary>
     public static IReadOnlyList<string> SortsFor(string? kind) => kind switch
     {
         "music" => MusicSorts,
@@ -133,8 +147,22 @@ public sealed record LibraryParams(
         _ => AllSorts,
     };
 
-    /// <summary>The tabs of a library of <paramref name="kind"/>: music has no collections.</summary>
-    public static IReadOnlyList<LibraryTab> TabsFor(string? kind) => kind == "music" ? MusicTabs : AllTabs;
+    /// <summary>
+    /// The tabs of a library of <paramref name="category"/> (<see cref="Library.Category"/>), in
+    /// order: a mixed one alone has its folders and its playlists, and music has no collections.
+    /// </summary>
+    public static IReadOnlyList<LibraryTab> TabsFor(string? category) => category switch
+    {
+        "mixed" => MixedTabs,
+        "music" => MusicTabs,
+        _ => VideoTabs,
+    };
+
+    /// <summary>
+    /// The tabs of a page on <paramref name="tab"/> while its library isn't known yet: a mixed one's
+    /// when the tab is one only those have, so the page comes back to it among its own.
+    /// </summary>
+    public static IReadOnlyList<LibraryTab> TabsAround(LibraryTab tab) => VideoTabs.Contains(tab) ? VideoTabs : MixedTabs;
 
     /// <summary>Titles A to Z; everything else newest, biggest or best first, as on the web.</summary>
     public static string DefaultOrder(string sort) => sort == LibrarySort.Title ? SortOrder.Ascending : SortOrder.Descending;
@@ -142,8 +170,10 @@ public sealed record LibraryParams(
     /// <summary>The tab's name in the web's address.</summary>
     public static string Wire(LibraryTab tab) => tab switch
     {
+        LibraryTab.Folders => "folders",
         LibraryTab.Recommended => "recommended",
         LibraryTab.Collections => "collections",
+        LibraryTab.Playlists => "playlists",
         _ => "library",
     };
 
@@ -164,7 +194,7 @@ public sealed record LibraryParams(
         }
         string? Value(string key) => values.TryGetValue(key, out var v) ? v : null;
         var sort = Value("sort") is { } s && AllSorts.Contains(s) ? s : LibrarySort.Title;
-        var named = AllTabs.Where(t => Wire(t) == Value("tab")).Select(t => (LibraryTab?)t).FirstOrDefault();
+        var named = MixedTabs.Where(t => Wire(t) == Value("tab")).Select(t => (LibraryTab?)t).FirstOrDefault();
         return new LibraryParams(
             named ?? tab,
             sort,
@@ -429,7 +459,7 @@ public sealed record LibraryState
     public bool Missing { get; init; }
     /// <summary>Why the library couldn't be read, while nothing saved shows.</summary>
     public Exception? LibraryError { get; init; }
-    /// <summary>The tab, sort and filters shown: those chosen, as the library's kind allows them.</summary>
+    /// <summary>The tab, sort and filters shown: those chosen, as far as the library has them.</summary>
     public LibraryParams Params { get; init; } = new LibraryParams();
     /// <summary>The tab the page opened on: content takes focus by itself only there, before another tab is chosen.</summary>
     public LibraryTab OpenedOn { get; init; } = LibraryTab.Library;
@@ -444,15 +474,22 @@ public sealed record LibraryState
     public Loadable<IReadOnlyList<LibraryRow>> Recommended { get; init; } = new Loadable<IReadOnlyList<LibraryRow>>.Loading();
     /// <summary>The Collections tab: the collections by category, as filtered.</summary>
     public Loadable<CollectionsView> Collections { get; init; } = new Loadable<CollectionsView>.Loading();
+    /// <summary>The Folders tab: where it is, and what is there.</summary>
+    public FoldersView Folders { get; init; } = new FoldersView();
+    /// <summary>The Playlists tab: the playlists with something from the library.</summary>
+    public Loadable<IReadOnlyList<PlaylistCard>> Playlists { get; init; } = new Loadable<IReadOnlyList<PlaylistCard>>.Loading();
 
-    /// <summary>"movies", "shows" or "music", once known.</summary>
-    public string? Kind => Library?.Kind;
+    /// <summary>"movies", "shows", "music" or "mixed" (<see cref="Library.Category"/>), once known.</summary>
+    public string? Category => Library?.Category;
+
+    /// <summary>Back goes up a folder (<see cref="LibraryModel.FolderUp"/>): the Folders tab shows, with a folder open.</summary>
+    public bool BackGoesUp => Params.Tab == LibraryTab.Folders && !Folders.Trail.Top;
 
     /// <summary>The listing is narrowed by a filter.</summary>
     public bool Filtered => Params.Filtered;
 
     /// <summary>Where a tile of the grid goes: an artist's page in music, else the item's.</summary>
-    public PageKey Opens(long itemId) => Kind == "music" ? new ArtistPage(itemId) : new PageKey.Item(itemId);
+    public PageKey Opens(long itemId) => Category == "music" ? new ArtistPage(itemId) : new PageKey.Item(itemId);
 }
 
 /// <summary>The library page's rules that aren't words (the Android app's LibraryViewModel, LibraryTiles and TvTiles).</summary>
@@ -483,19 +520,19 @@ public static class LibraryRules
     public static int RowStart(int position, int columns) => columns <= 1 ? position : position - position % columns;
 
     /// <summary>
-    /// How the grid draws a library of <paramref name="kind"/> listed as <paramref name="p"/> says:
+    /// How the grid draws a library of <paramref name="category"/> listed as <paramref name="p"/> says:
     /// sorted by bitrate, with each file's line and badges; filtered by resolution or dynamic range,
     /// with the badges; otherwise plain posters, though every listing has its files' summary.
     /// </summary>
-    public static TileLook GridLook(string? kind, LibraryParams p) =>
-        kind == "music" ? TileLook.Square
+    public static TileLook GridLook(string? category, LibraryParams p) =>
+        category == "music" ? TileLook.Square
         : p.Sort == LibrarySort.Bitrate ? TileLook.Bitrate
         : p.ShowsBadges ? TileLook.Quality
         : TileLook.Poster;
 
     /// <summary>How a Recommended row draws its tiles: Continue Watching as stills, music as squares.</summary>
-    public static TileLook RowLook(string hubKey, string? kind) =>
-        hubKey.StartsWith("continue_watching", StringComparison.Ordinal) ? TileLook.Landscape : kind == "music" ? TileLook.Square : TileLook.Poster;
+    public static TileLook RowLook(string hubKey, string? category) =>
+        hubKey.StartsWith("continue_watching", StringComparison.Ordinal) ? TileLook.Landscape : category == "music" ? TileLook.Square : TileLook.Poster;
 
     /// <summary>Where opening <paramref name="item"/> goes: artists and albums have pages of their own.</summary>
     public static PageKey Opens(ItemSummary item) => item.Kind switch
@@ -534,10 +571,10 @@ public static class LibraryRules
         }
     }
 
-    /// <summary>The row of <paramref name="hub"/> in a library of <paramref name="kind"/>, with its See all.</summary>
-    public static LibraryRow Row(Hub hub, string? kind, string origin)
+    /// <summary>The row of <paramref name="hub"/> in a library of <paramref name="category"/>, with its See all.</summary>
+    public static LibraryRow Row(Hub hub, string? category, string origin)
     {
-        var look = RowLook(hub.Key, kind);
+        var look = RowLook(hub.Key, category);
         return new LibraryRow(
             hub.Key,
             hub.Title,

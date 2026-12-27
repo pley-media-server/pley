@@ -396,9 +396,9 @@ on, and the first time on the whole library.
   shows alone, a show's next episode.
 
 Making such a library, and choosing what each of its folders holds, is in
-the web and desktop apps. A server from before mixed libraries never says
-that a library is one, and nothing changes. The tabs, the words, how a
-folder's pages add up and where Back goes are pinned by
+the web, desktop and phone apps. A server from before mixed libraries
+never says that a library is one, and nothing changes. The tabs, the
+words, how a folder's pages add up and where Back goes are pinned by
 `packages/tv/test/fixtures/library.json`.
 
 ### Requests
@@ -1002,8 +1002,10 @@ Home: the hero, the server's rows and the rail, and item pages: the hero
 and its buttons, seasons and episodes, Extras, Cast and More Like This,
 and the side panels; library pages (the chips and panels, the filters by
 resolution and dynamic range among them, the grid with the A to Z jump,
-Recommended, and Collections grouped by category with the Category chip,
-as [Collections](#collections) describes) and the Libraries page;
+Recommended, Collections grouped by category with the Category chip,
+as [Collections](#collections) describes, and a [mixed
+library's](#mixed-libraries) folders, as tiles in the grid, and its
+playlists) and the Libraries page;
 search (the field and the TV's keyboard, results in rows in the order
 the server first lists each kind, each with all the server finds, up to
 200, Live TV's channels in a row before People
