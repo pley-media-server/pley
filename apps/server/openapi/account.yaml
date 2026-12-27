@@ -142,7 +142,8 @@ paths:
       summary: Sign in with a username and a password
       description: |
         Starts a session. The answer has its `token`, and sets it as the `pley_token` cookie. A
-        browser's request, which has an `Origin`, gets the cookie only.
+        browser's request, which has an `Origin`, gets the cookie only. A cookie sent with the
+        request is replaced by the new one, and its session ends.
 
         **With two-step sign-in**, send `code` too. Without it, or with a wrong one, the answer is
         `401` with the code `two_step`. After 100 wrong codes in a row, only a recovery code works.
