@@ -123,7 +123,8 @@ paths:
       tags: [Libraries]
       summary: Change a library
       description: |
-        Fields that are left out stay as they are. A library's kind can't change.
+        Fields that are left out stay as they are. A library's kind can't change, but a `movies` or
+        `shows` library becomes a mixed one with `folder_kinds`, and stays one.
 
         A change to `paths` queues a scan, which removes the titles of a folder that was taken out.
         Answers `400` for a name or folders that aren't as described.
@@ -330,8 +331,9 @@ paths:
         - name: kind
           in: query
           description: >-
-            `album` lists a music library's albums instead of its artists. Otherwise it is the kind
-            the library lists without this, and any other answers `400`.
+            `album` lists a music library's albums instead of its artists, and `movie` or `show`
+            only those of a mixed library. Otherwise it is the kind the library lists without this,
+            and any other answers `400`.
           schema: {type: string, enum: [movie, show, artist, album, audiobook]}
         - name: sort
           in: query
@@ -424,8 +426,9 @@ paths:
         - name: kind
           in: query
           description: >-
-            `album` answers for a music library's albums instead of its artists. Otherwise it is the
-            kind the library lists without this, and any other answers `400`.
+            `album` answers for a music library's albums instead of its artists, and `movie` or
+            `show` only for those of a mixed library. Otherwise it is the kind the library lists
+            without this, and any other answers `400`.
           schema: {type: string, enum: [movie, show, artist, album, audiobook]}
       responses:
         '200':
@@ -433,6 +436,36 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LibraryFilters'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/libraries/{id}/folders:
+    get:
+      operationId: listLibraryFolders
+      tags: [Libraries]
+      summary: Browse a mixed library by folder
+      description: |
+        A folder of the library: the folders in it, then its movies and episodes. Only folders with
+        a title the account may see are listed, by name, and never where they are on the server.
+
+        Start without `folder`. A library with one folder opens it, and one with several lists them.
+
+        Answers `400` for a library that isn't mixed, and for a `folder` that can't be one.
+      security: [{session: []}, {app: [library]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: folder
+          in: query
+          description: The `key` of the folder to open, or the `parent` of one to go back.
+          schema: {type: string}
+        - name: offset
+          in: query
+          description: How many folders and titles to skip, counted together.
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        '200':
+          description: What the folder holds, up to 200 folders and titles together.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LibraryFolder'}
         default: {$ref: '#/components/responses/Error'}
   /api/libraries/{id}/hubs:
     get:
@@ -461,6 +494,14 @@ components:
       type: string
       description: What a library holds.
       enum: [movies, shows, music, audiobooks]
+    FolderKind:
+      type: string
+      description: |
+        What a folder of a mixed library holds:
+
+        - `auto`: both. Pley tells movies and episodes apart by their names
+        - `movies` or `shows`: only that
+      enum: [auto, movies, shows]
     Library:
       type: object
       description: A library, as the account sees it.
@@ -469,6 +510,7 @@ components:
         - name
         - kind
         - paths
+        - mixed
         - item_count
         - created_at
         - scanned_at
@@ -484,10 +526,23 @@ components:
             Its folders on the server. Empty, unless an administrator asks with a session or an app
             allowed `server`.
           items: {type: string}
+        mixed:
+          type: boolean
+          description: >-
+            Whether it holds both movies and shows. `kind` is then the one it was made with, for
+            apps that don't know mixed libraries.
+        folder_kinds:
+          type: array
+          description: >-
+            What each folder of `paths` holds, in the same order. Sent only for a mixed library, to
+            those who get its `paths`.
+          items: {$ref: '#/components/schemas/FolderKind'}
         item_count:
           type: integer
           format: int64
-          description: How many movies, shows, artists or audiobooks the account sees in it.
+          description: >-
+            How many movies, shows, artists or audiobooks the account sees in it. For a mixed
+            library, its movies and shows together.
         created_at: {type: integer, format: int64, description: Unix seconds.}
         scanned_at:
           type: [integer, "null"]
@@ -504,13 +559,14 @@ components:
         tmdb_collections:
           type: boolean
           description: >-
-            Whether Pley makes collections from TMDB's in it. Only a `movies` library uses this, and
-            the others always have `true`.
+            Whether Pley makes collections from TMDB's in it. Only a `movies` or a mixed library
+            uses this, and the others always have `true`.
       examples:
         - id: 1
           name: Movies
           kind: movies
           paths: [/media/movies]
+          mixed: false
           item_count: 412
           created_at: 1764576000
           scanned_at: 1764662400
@@ -534,7 +590,13 @@ components:
           default: true
           description: >-
             `false` keeps Pley from making collections from TMDB's, for another tool to make them.
-            It answers `400` for a library that isn't `movies`.
+            It answers `400` for a library that is neither `movies` nor mixed.
+        folder_kinds:
+          type: array
+          description: >-
+            Makes a `movies` or `shows` library a mixed one: what each folder of `paths` holds, in
+            the same order. The folders can't be the same, or hold one another.
+          items: {$ref: '#/components/schemas/FolderKind'}
     LibraryUpdate:
       type: object
       description: What to change of a library.
@@ -542,8 +604,16 @@ components:
         name: {type: string, description: 1 to 100 characters.}
         paths:
           type: array
-          description: All its folders from now on, as for a new library.
+          description: >-
+            All its folders from now on, as for a new library. In a mixed library without
+            `folder_kinds`, the folders it had keep theirs, and the new ones are `auto`.
           items: {type: string}
+        folder_kinds:
+          type: array
+          description: >-
+            What each folder of `paths` holds, as for a new library. Without `paths` it answers
+            `400`.
+          items: {$ref: '#/components/schemas/FolderKind'}
         labels_pending:
           type: boolean
           description: >-
@@ -554,7 +624,7 @@ components:
           description: >-
             `false` deletes the collections made from TMDB's, with every change made to them. `true`
             fetches the metadata of the whole library again, which makes them anew. `false` answers
-            `400` for a library that isn't `movies`.
+            `400` for a library that is neither `movies` nor mixed.
     LibraryCover:
       type: object
       description: What a library's cover is, as the administrator who asks sees it.
@@ -609,6 +679,40 @@ components:
                 height: 1600
                 video_codec: hevc
                 dynamic_range: dolby_vision
+    LibraryFolder:
+      type: object
+      description: What a folder of a mixed library holds.
+      required: [folders, items, more, parent]
+      properties:
+        folders:
+          type: array
+          description: The folders in it, by name. They come before `items`.
+          items:
+            type: object
+            required: [name, key]
+            properties:
+              name: {type: string}
+              key: {type: string, description: 'What to send as `folder` to open it.'}
+        items:
+          type: array
+          description: The movies and episodes whose files are in it, by title.
+          items: {$ref: '#/components/schemas/ItemSummary'}
+        more:
+          type: boolean
+          description: >-
+            Whether there are more. Ask again with `offset` as the number of folders and titles sent
+            so far.
+        parent:
+          type: [string, "null"]
+          description: >-
+            What to send as `folder` to go back, which is empty for the first level. `null` on the
+            first level itself.
+      examples:
+        - folders:
+            - {name: Coastlines, key: 0/Coastlines}
+          items: []
+          more: false
+          parent: null
     LibraryFilters:
       type: object
       description: What a library's titles can be filtered by.
