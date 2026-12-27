@@ -1736,7 +1736,6 @@ async fn played(
     Path(id): Path<String>,
     q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     mark(&s, &j, &user, &id, true, date_played(&q)?).await
 }
 
@@ -1745,9 +1744,7 @@ async fn unplayed(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
-    q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     mark(&s, &j, &user, &id, false, None).await
 }
 
@@ -1800,9 +1797,7 @@ async fn favorite(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
-    q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     set_favorite(&s, &j, &user, &id, true).await
 }
 
@@ -1811,9 +1806,7 @@ async fn unfavorite(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
-    q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     set_favorite(&s, &j, &user, &id, false).await
 }
 
@@ -1931,10 +1924,8 @@ async fn set_user_data(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
-    q: Q,
     body: Body,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     update_user_data(&s, &j, &user, &id, body).await
 }
 
@@ -1975,7 +1966,6 @@ async fn rate(
     Path(id): Path<String>,
     q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     set_rating(&s, &j, &user, &id, likes(&q)).await
 }
 
@@ -1984,9 +1974,7 @@ async fn unrate(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
-    q: Q,
 ) -> JfResult<Response> {
-    j.for_the_caller(&user, q.get("userId"))?;
     set_rating(&s, &j, &user, &id, None).await
 }
 

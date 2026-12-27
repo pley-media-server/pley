@@ -262,10 +262,9 @@ async fn set_configuration(
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     path: Option<Path<String>>,
-    q: Q,
     body: Body,
 ) -> JfResult<StatusCode> {
-    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()).or(q.get("userId")))?;
+    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()))?;
     // Not what an app that saves its settings sends: nothing is cleared.
     if body.0.as_object().is_none_or(|settings| settings.is_empty()) {
         return Err(JfError::BadRequest("the body must be the user's configuration".into()));
