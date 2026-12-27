@@ -1,9 +1,29 @@
 import type { Api } from "../../api/client";
-import type { ItemSummary, LibraryFilters, LibraryKind, LibrarySort } from "../../api/types";
+import type { ItemSummary, Library, LibraryFilters, LibraryKind, LibrarySort } from "../../api/types";
 import type { KeyValue } from "../../auth/tokens";
 import { t } from "../../i18n";
 import { Cancel } from "../../net/transport";
+import type { IconName } from "../kit/icons";
 import type { LibraryTab } from "../shell/navigator";
+
+/** What a library holds, for its words, its icon and its tabs: its kind, or movies and shows together. */
+export type LibraryCategory = LibraryKind | "mixed";
+
+export function categoryOf(l: Pick<Library, "kind" | "mixed">): LibraryCategory {
+  return l.mixed ? "mixed" : l.kind;
+}
+
+const CATEGORY_ICONS: Record<LibraryCategory, IconName> = { movies: "clapperboard", shows: "tv", music: "music", mixed: "library-big" };
+
+export function libraryIcon(l: Pick<Library, "kind" | "mixed">): IconName {
+  return CATEGORY_ICONS[categoryOf(l)] ?? "film";
+}
+
+/** A library's tabs, in order. */
+export function tabsFor(category: LibraryCategory): LibraryTab[] {
+  if (category === "mixed") return ["folders", "recommended", "library", "collections", "playlists"];
+  return category === "music" ? ["recommended", "library"] : ["recommended", "library", "collections"];
+}
 
 /** The resolutions a library can be filtered by, as the server names them, best first. */
 export type Resolution = "4k" | "1080" | "720" | "sd";
@@ -292,9 +312,9 @@ export class ParamsStore {
 }
 
 /**
- * The tab each library was last on (Recommended, Library or Collections),
- * so it opens on it again, after a restart too: one per server, profile and
- * library, kept on the TV. Without a profile nothing is read or kept.
+ * The tab each library was last on, so it opens on it again, after a
+ * restart too: one per server, profile and library, kept on the TV. Without
+ * a profile nothing is read or kept.
  */
 export class TabStore {
   private readonly store: KeyValue;
@@ -317,7 +337,7 @@ export class TabStore {
     } catch {
       value = null;
     }
-    return value === "recommended" || value === "library" || value === "collections" ? value : null;
+    return tabsFor("mixed").indexOf(value as LibraryTab) >= 0 ? (value as LibraryTab) : null;
   }
   set(id: number, tab: LibraryTab): void {
     const key = this.key(id);
@@ -330,9 +350,9 @@ export class TabStore {
   }
 }
 
-/** "1,500 movies", "1 show", "12 artists"; of a filtered listing, "23 of 1,500 movies". */
-export function countLabel(n: number, kind: LibraryKind, of: number | null = null): string {
-  const what = kind === "movies" ? "movies" : kind === "shows" ? "shows" : "artists";
+/** "1,500 movies", "1 show", "12 artists", a mixed library's "264 titles"; of a filtered listing, "23 of 1,500 movies". */
+export function countLabel(n: number, category: LibraryCategory, of: number | null = null): string {
+  const what = category === "mixed" ? "titles" : category === "movies" || category === "shows" ? category : "artists";
   const count = Math.round(n);
   return of === null ? t(`format.counts.${what}`, { count }) : t(`browse.library.countOf.${what}`, { shown: count, count: Math.round(of) });
 }

@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "フォルダー",
       "recommended": "おすすめ",
       "library": "ライブラリ",
+      "mixed": "映画と番組",
       "collections": "コレクション"
     },
     "missing": "このライブラリはありません",
@@ -84,7 +86,8 @@
     "countOf": {
       "movies_other": "{{count, number}}本中{{shown, number}}本の映画",
       "shows_other": "{{count, number}}本中{{shown, number}}本の番組",
-      "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト"
+      "artists_other": "{{count, number}}人中{{shown, number}}人のアーティスト",
+      "titles_other": "{{count, number}}件中{{shown, number}}件の作品"
     },
     "bitrateUnknown": "ビットレート不明",
     "jumpTo": "文字へ移動：{{letter}}",
@@ -92,7 +95,8 @@
     "nothingToRecommend": "まだおすすめはありません",
     "nothingToRecommendHint": "ライブラリに作品が入ると、おすすめが表示されます。",
     "noCollectionsHint": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "noCollectionsHere": "このライブラリにはまだコレクションがありません。"
+    "noCollectionsHere": "このライブラリにはまだコレクションがありません。",
+    "noPlaylistsHint": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
   },
   "libraries": {
     "title": "ライブラリ",

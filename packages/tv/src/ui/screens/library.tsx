@@ -1,17 +1,18 @@
 import { useSignal, type Signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { errorMessage, isApiError } from "../../api/client";
-import type { Collection, Hub, ItemSummary, Library, LibraryFilters, LibraryKind, LibrarySort } from "../../api/types";
+import { errorMessage, isApiError, unreachable } from "../../api/client";
+import type { Collection, Hub, ItemSummary, Library, LibraryFilters, LibraryFolder, LibraryKind, LibrarySort } from "../../api/types";
 import { formatBitrate, formatBytes, pluralize } from "../../format/format";
 import { formatNumber, t } from "../../i18n";
+import type { Cancel } from "../../net/transport";
 import type { AppState } from "../../state";
-import { useUi } from "../context";
+import { useUi, type Ui } from "../context";
 import { nudge } from "../focus";
 import { Chip, PanelRow, Pill, Tab } from "../kit/buttons";
 import { F, G } from "../kit/focusable";
 import { gridColumns, PosterGrid } from "../kit/grid";
-import { Icon, type IconName } from "../kit/icons";
+import { Icon } from "../kit/icons";
 import { useRested } from "../kit/backdrop";
 import { useSlides } from "../kit/slides";
 import { PanelTitle, SidePanel } from "../kit/panel";
@@ -22,8 +23,11 @@ import { collectionsView, type CategoryChoice } from "./collection-groups";
 import { ColumnMessage, failedTitle, problem, sentence, useApp, useLoad } from "./common";
 import { collectionOf, seeAllSort } from "./home";
 import { pageOf, prefetchPlayback } from "./item-actions";
+import { folderPlace, FolderReader, folderSize, levelsAbove, newLevel, type FolderLevel } from "./library-folders";
+import { PlaylistGrid } from "./playlists";
 import {
   AlphaIndex,
+  categoryOf,
   cleared,
   countLabel,
   defaultOrder,
@@ -33,6 +37,7 @@ import {
   hasFilter,
   inOrder,
   LETTERS,
+  libraryIcon,
   Listing,
   moved,
   ParamsStore,
@@ -45,8 +50,10 @@ import {
   smartFilterOf,
   sortLabel,
   sortsFor,
+  tabsFor,
   withChosen,
   type DynamicRangeFilter,
+  type LibraryCategory,
   type LibraryParams,
   type Resolution,
 } from "./library-data";
@@ -58,17 +65,14 @@ const GRID_CLIP = 122;
 /** Skeleton cells while the total isn't known: two rows and a bit. */
 const UNKNOWN_CELLS = 18;
 
-export function kindIcon(kind: LibraryKind): IconName {
-  return kind === "movies" ? "clapperboard" : kind === "shows" ? "tv" : "music";
+/** "12 movies", "3 shows", "5 titles" for a collection, by its library's category. */
+export function collectionCount(c: Collection, category: LibraryCategory): string {
+  return pluralize(c.item_count, category === "shows" ? "show" : category === "mixed" ? "title" : "movie");
 }
 
-function tabsFor(kind: LibraryKind): LibraryTab[] {
-  return kind === "music" ? ["recommended", "library"] : ["recommended", "library", "collections"];
-}
-
-/** "12 movies", "3 shows" for a collection. */
-export function collectionCount(c: Collection, kind: LibraryKind | null): string {
-  return kind === "shows" ? pluralize(c.item_count, "show") : pluralize(c.item_count, "movie");
+export function tabLabel(tab: LibraryTab, category: LibraryCategory): string {
+  if (tab === "playlists") return t("browse.playlists.title");
+  return t(`browse.library.tabs.${tab === "library" && category === "mixed" ? "mixed" : tab}`);
 }
 
 /**
@@ -83,7 +87,8 @@ export function openingTab(tabs: LibraryTab[], before: LibraryTab | undefined, a
 
 /**
  * A library (TvLibraryScreen): Recommended rows, the whole library as a
- * grid with its sort, filters and A–Z, and its collections.
+ * grid with its sort, filters and A–Z, and its collections; for a mixed
+ * library also its folders and the playlists with videos from it.
  */
 export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; sort?: LibrarySort }) {
   const app = useApp();
@@ -91,7 +96,8 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
   const libraries = app.libraries.value;
   const library = libraries?.filter((l) => l.id === p.id)[0] ?? null;
   const entry = p.entry;
-  const tabs = library ? tabsFor(library.kind) : ["library" as LibraryTab];
+  const category = library ? categoryOf(library) : null;
+  const tabs = category ? tabsFor(category) : ["library" as LibraryTab];
   // A library opens on the tab it was last on, else on the whole of it, as on
   // Android; music's Collections is its Library.
   const profile = app.me.value?.id ?? null;
@@ -106,10 +112,12 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
   const tabsRef = useRef<HTMLElement | null>(null);
 
   if (!libraries) return <LibrariesFailed />;
-  if (!library) return <ColumnMessage title={t("browse.library.missing")} body={t("browse.library.missingHint")} />;
+  if (!library || !category) return <ColumnMessage title={t("browse.library.missing")} body={t("browse.library.missingHint")} />;
 
   const showTab = (tab: LibraryTab) => {
     entry.state.tab = tab;
+    // Folders starts at the library's top each time it is chosen.
+    entry.state.folders = undefined;
     setTabState((n) => n + 1);
   };
   // A row's See all: the Library tab in that row's order, until the view is changed there.
@@ -132,10 +140,12 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
         </div>
         <G
           kind="row"
-          class="library-tabs"
+          class={`library-tabs${tabs.length > 3 ? " many" : ""}`}
           elRef={(el) => (tabsRef.current = el)}
           onEnter={() => tabsRef.current?.querySelector<HTMLElement>(`[data-fid="tab/${shown}"]`) ?? null}
           onEdge={(dir) => {
+            // In a folder, Back comes first, above what the folder holds.
+            if (dir === "down" && (shown === "folders" || shown === "playlists")) return ui.focus.focus(document.querySelector<HTMLElement>(".library-chips [data-f]")) || enterGrid(ui);
             // Recommended's rows are placed in a box of no height of its own, which a move by geometry passes
             // over: Down goes back to the tile focused last in them, else into the nearest row.
             // The Collections tab's chips come first, above its rows.
@@ -148,7 +158,7 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
           }}
         >
           {tabs.map((tab) => (
-            <Tab key={tab} fid={`tab/${tab}`} label={t(`browse.library.tabs.${tab}`)} shown={tab === shown} onSelect={() => showTab(tab)} />
+            <Tab key={tab} fid={`tab/${tab}`} label={tabLabel(tab, category)} shown={tab === shown} onSelect={() => showTab(tab)} />
           ))}
         </G>
       </div>
@@ -157,8 +167,20 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
         <RecommendedTab key={`rec-${library.id}`} entry={entry} library={library} initial={initial} focusTab={focusShownTab} onSeeAll={seeAll} />
       )}
       {shown === "collections" && <CollectionsTab key={`col-${library.id}`} entry={entry} library={library} initial={initial} focusTab={focusShownTab} />}
+      {shown === "folders" && <FoldersTab key={`fol-${library.id}`} entry={entry} library={library} initial={initial} focusTab={focusShownTab} />}
+      {shown === "playlists" && <PlaylistsTab key={`pl-${library.id}`} entry={entry} library={library} initial={initial} focusTab={focusShownTab} />}
     </div>
   );
+}
+
+/**
+ * Down into a tab's grid: to the cell focused last in it, else its first. A
+ * grid is placed in a box of no height, which a move by geometry passes
+ * over once the grid is scrolled.
+ */
+function enterGrid(ui: Ui): boolean {
+  const grid = document.querySelector<HTMLElement>(".library-page .grid-content [data-fg]");
+  return !!grid && ui.focus.focus(ui.focus.rememberedIn(grid) ?? ui.focus.enter(grid, null, null));
 }
 
 // ---- the Library tab
@@ -360,7 +382,7 @@ function LibraryGridTab(p: { entry: Entry; library: Library; asked?: LibrarySort
         )}
         {total !== null && (
           <div ref={countRef} class="t-caption c-muted chips-count">
-            {countLabel(total, lib.kind, filterSet && lib.item_count >= total ? lib.item_count : null)}
+            {countLabel(total, categoryOf(lib), filterSet && lib.item_count >= total ? lib.item_count : null)}
           </div>
         )}
       </G>
@@ -795,6 +817,7 @@ const choiceOf = (key: string | null): CategoryChoice => (key === null ? "all" :
 function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; focusTab: () => boolean }) {
   const ui = useUi();
   const lib = p.library;
+  const category = categoryOf(lib);
   const loaded = useLoad((c) => ui.api.collections(lib.id, c), [lib.id]);
   const categories = useLoad((c) => ui.api.collectionCategories(c).then((r) => r.categories), []);
   const [chosen, setChosenState] = useState<CategoryChoice>(() => (p.entry.state.colCategory as CategoryChoice | undefined) ?? "all");
@@ -841,7 +864,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
     );
   }
   if (view && !view.total) {
-    const body = lib.kind === "movies" ? t("browse.library.noCollectionsHint") : t("browse.library.noCollectionsHere");
+    const body = category === "shows" ? t("browse.library.noCollectionsHere") : t("browse.library.noCollectionsHint");
     return <ColumnMessage top={CHIPS_TOP} title={t("browse.collections.none")} body={body} focusInstead={p.focusTab} takeFocus={p.initial} />;
   }
   const open = (c: Collection) => ui.nav.open({ name: "collection", id: c.id });
@@ -910,7 +933,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
             <ArtTile
               kind="poster"
               title={c.title}
-              subtitle={collectionCount(c, lib.kind)}
+              subtitle={collectionCount(c, category)}
               candidates={[c.poster_url]}
               mark="play"
               fid={`collections/${c.id}`}
@@ -954,7 +977,7 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
             <ArtTile
               kind="grid"
               title={c.title}
-              subtitle={collectionCount(c, lib.kind)}
+              subtitle={collectionCount(c, category)}
               candidates={[c.poster_url]}
               mark="play"
               badge={formatNumber(c.item_count)}
@@ -998,11 +1021,218 @@ function CollectionsTab(p: { entry: Entry; library: Library; initial: boolean; f
   );
 }
 
+// ---- Folders
+
+/** The folders' cards: three across, in line with the posters under them. */
+const FOLDER_CARDS = { columns: 3, w: 242, h: 64, gap: 15 };
+/** The grid at the library's top, where no chips are above it. */
+const FOLDERS_TOP = 96;
+const FOLDERS_CLIP = 82;
+
+/**
+ * A mixed library's Folders tab (apps/web's FoldersTab): the folders of the
+ * library's top, then the titles that are in none. A folder opens in the
+ * tab, under Back and where it is; Back goes up to the folder it was in, on
+ * the folder left. The folders open stay on the page's entry, so Back from a
+ * title comes to it in its folder.
+ */
+function FoldersTab(p: { entry: Entry; library: Library; initial: boolean; focusTab: () => boolean }) {
+  const ui = useUi();
+  const [, redraw] = useState(0);
+  const levels = (p.entry.state.folders as FolderLevel[] | undefined) ?? [newLevel(null)];
+  p.entry.state.folders = levels;
+  const show = (next: FolderLevel[]) => {
+    p.entry.state.folders = next;
+    redraw((n) => n + 1);
+  };
+  const up = () => {
+    const above = levelsAbove(levels);
+    if (above) show(above);
+  };
+  const upNow = useRef(up);
+  upNow.current = up;
+  const level = levels[levels.length - 1]!;
+  const inside = level.folder !== null;
+  // The remote's Back in a folder, from anywhere on the page; in the rail it is the rail's.
+  useEffect(() => {
+    if (!inside) return;
+    return ui.input.push((key, e) => {
+      const at = ui.focus.current;
+      if (key !== "back" || (at && at.isConnected && !at.closest(".library-page"))) return false;
+      if (e.type === "down" && !e.repeat) upNow.current();
+      return true;
+    });
+  }, [inside]);
+  return (
+    <Folder
+      key={`${levels.length}/${level.folder?.key ?? ""}`}
+      library={p.library}
+      level={level}
+      initial={p.initial}
+      focusTab={p.focusTab}
+      onOpen={(folder) => show(levels.concat([newLevel(folder)]))}
+      onUp={up}
+    />
+  );
+}
+
+/** One folder: its folders' cards and its titles' posters in one grid, its next pages read as focus comes near its end. */
+function Folder(p: { library: Library; level: FolderLevel; initial: boolean; focusTab: () => boolean; onOpen: (folder: LibraryFolder) => void; onUp: () => void }) {
+  const app = useApp();
+  const ui = useUi();
+  const { library, level } = p;
+  const inside = level.folder !== null;
+  const [, redraw] = useState(0);
+  const reader = useMemo(() => {
+    const ask = (folder: string, offset: number, cancel: Cancel) =>
+      ui.api.libraryFolder(library.id, folder, offset, cancel).then(
+        (page) => {
+          app.serverAnswered();
+          return page;
+        },
+        (e) => {
+          if (!cancel.cancelled && unreachable(e)) app.serverAway();
+          throw e;
+        },
+      );
+    return new FolderReader(level, ask, () => redraw((n) => n + 1));
+  }, []);
+  const changes = app.changes.value;
+  useEffect(() => {
+    void reader.start();
+    return () => reader.stop();
+  }, [changes]);
+  const focusedIndex = useSignal(level.index);
+  // Pages that came short of where focus is: the next one.
+  useEffect(() => reader.near(focusedIndex.peek()));
+  const opened = useRef(level.index).current;
+  const backRef = useRef<HTMLElement | null>(null);
+
+  const c = level.contents;
+  const folders = c ? c.folders : [];
+  const items = c ? c.items : [];
+  const size = folderSize(c);
+  const cols = gridColumns("grid");
+  // Gray wells where the next page goes: the last row filled, and one more. Retry in their place when it didn't come.
+  const coming = !c ? UNKNOWN_CELLS : reader.error ? 1 : c.more ? 2 * cols - (items.length % cols) : 0;
+  const count = size + coming;
+  const start = Math.min(opened, Math.max(0, count - 1));
+
+  const cell = (i: number, place: { onFocus: (el: HTMLElement) => void; priority: number }) => {
+    const folder = folders[i];
+    // What had focus before this folder showed went with it.
+    const initial = i === start;
+    if (folder) {
+      return (
+        <F class="library-card folder-card" fid={`folders/folder${i}`} label={folder.name} initial={initial} onFocus={place.onFocus} onSelect={() => p.onOpen(folder)}>
+          <Icon name="folder" size={24} />
+          <div class="t-label lines-2 folder-name">{folder.name}</div>
+        </F>
+      );
+    }
+    const item = items[i - folders.length];
+    if (item) {
+      return (
+        <Tile
+          item={item}
+          kind="grid"
+          fid={`folders/${item.id}`}
+          initial={initial}
+          priority={place.priority}
+          onFocus={place.onFocus}
+          onSelect={() => ui.nav.open(pageOf(item))}
+          onActions={() => ui.nav.open({ name: "actions", id: item.id })}
+        />
+      );
+    }
+    if (c && reader.error) return <SeeAllTile kind="grid" fid="folders/more" icon="refresh-cw" label={t("common.actions.retry")} onFocus={place.onFocus} onSelect={() => void reader.retry()} />;
+    return <SkeletonTile kind="grid" fid={`folders/cell${i}`} focusable initial={initial && (inside || !!c)} onFocus={place.onFocus} />;
+  };
+
+  let content: ComponentChildren;
+  if (!c && reader.error) {
+    content = (
+      <ColumnMessage
+        top={inside ? 146 : CHIPS_TOP}
+        title={failedTitle(reader.error, t("browse.library.cantLoad"))}
+        body={problem(reader.error)}
+        action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: () => void reader.retry() }}
+      />
+    );
+  } else if (!count) {
+    content = (
+      <ColumnMessage
+        top={inside ? 146 : CHIPS_TOP}
+        title={inside ? t("browse.home.empty") : t("browse.library.empty")}
+        body={inside ? null : t("browse.library.emptyHint")}
+        focusInstead={() => (inside ? ui.focus.focus(backRef.current) : p.focusTab())}
+        takeFocus={p.initial || inside}
+      />
+    );
+  } else {
+    content = (
+      <>
+        <PosterGrid
+          kind="grid"
+          count={count}
+          cards={{ ...FOLDER_CARDS, count: folders.length }}
+          top={inside ? GRID_TOP : FOLDERS_TOP}
+          clipTop={inside ? GRID_CLIP : FOLDERS_CLIP}
+          startIndex={start}
+          cell={cell}
+          onFocusIndex={(i) => {
+            focusedIndex.value = i;
+            level.index = i;
+            reader.near(i);
+          }}
+        />
+        <GridRest at={focusedIndex} itemAt={(i) => items[i - folders.length] ?? null} />
+      </>
+    );
+  }
+  return (
+    <>
+      {inside && (
+        <G kind="row" class="library-chips" elRef={(el) => (backRef.current = el ? el.querySelector<HTMLElement>("[data-f]") : null)} onEdge={(dir) => dir === "down" && enterGrid(ui)}>
+          <Chip fid="chip/up" label={t("common.actions.back")} icon="arrow-up" onSelect={p.onUp} />
+          <div class="t-label c-muted one-line folder-place">{folderPlace(level.folder)}</div>
+        </G>
+      )}
+      {content}
+    </>
+  );
+}
+
+// ---- Playlists
+
+/** A mixed library's Playlists tab: the profile's playlists with a video from it, and its smart ones. */
+function PlaylistsTab(p: { entry: Entry; library: Library; initial: boolean; focusTab: () => boolean }) {
+  const ui = useUi();
+  const loaded = useLoad((c) => ui.api.playlists(c, p.library.id), [p.library.id]);
+  const list = loaded.data?.playlists ?? null;
+  const at = (p.entry.state.playlistAt as { index?: number } | undefined) ?? {};
+  p.entry.state.playlistAt = at;
+  if (!list && loaded.error) {
+    return (
+      <ColumnMessage
+        top={CHIPS_TOP}
+        title={failedTitle(loaded.error, t("browse.playlists.cantLoad"))}
+        body={problem(loaded.error)}
+        action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: loaded.reload }}
+      />
+    );
+  }
+  if (list && !list.length) {
+    return <ColumnMessage top={CHIPS_TOP} title={t("browse.playlists.none")} body={t("browse.library.noPlaylistsHint")} focusInstead={p.focusTab} takeFocus={p.initial} />;
+  }
+  return <PlaylistGrid list={list} at={at} initial={p.initial} />;
+}
+
 // ---- Libraries (the rail's entry with more than six)
 
-/** "412 movies", "38 shows · Scanning…", "120 artists". */
+/** "412 movies", "38 shows · Scanning…", "264 titles", "120 artists". */
 export function libraryCountLine(l: Library): string {
-  const base = l.kind === "music" ? pluralize(l.item_count, "artist") : l.kind === "shows" ? pluralize(l.item_count, "show") : pluralize(l.item_count, "movie");
+  const base = countLabel(l.item_count, categoryOf(l));
   return l.scanning ? t("browse.libraries.scanning", { counts: base }) : base;
 }
 
@@ -1390,7 +1620,7 @@ function LibraryCard(p: {
         }}
       >
         <div class="library-card-icon">
-          <Icon name={kindIcon(l.kind)} size={20} />
+          <Icon name={libraryIcon(l)} size={20} />
         </div>
         <div style="flex:1;min-width:0;margin-left:14px">
           <div class="t-title one-line">{l.name}</div>

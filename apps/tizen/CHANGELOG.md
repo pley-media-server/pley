@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Libraries with movies and TV shows together: both in one grid, Folders to
+  browse them folder by folder, and the playlists with videos from them.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added

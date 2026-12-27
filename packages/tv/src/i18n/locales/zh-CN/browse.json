@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "文件夹",
       "recommended": "推荐",
       "library": "媒体库",
+      "mixed": "电影和剧集",
       "collections": "合集"
     },
     "missing": "此媒体库不存在",
@@ -84,7 +86,8 @@
     "countOf": {
       "movies_other": "{{shown, number}} / {{count, number}} 部电影",
       "shows_other": "{{shown, number}} / {{count, number}} 部剧集",
-      "artists_other": "{{shown, number}} / {{count, number}} 位艺人"
+      "artists_other": "{{shown, number}} / {{count, number}} 位艺人",
+      "titles_other": "{{shown, number}} / {{count, number}} 个标题"
     },
     "bitrateUnknown": "码率未知",
     "jumpTo": "跳转到字母：{{letter}}",
@@ -92,7 +95,8 @@
     "nothingToRecommend": "暂无推荐",
     "nothingToRecommendHint": "媒体库中有内容后就会出现推荐。",
     "noCollectionsHint": "当同一 TMDB 合集有两部作品在此媒体库中时，就会归到这里。",
-    "noCollectionsHere": "此媒体库中还没有合集。"
+    "noCollectionsHere": "此媒体库中还没有合集。",
+    "noPlaylistsHint": "将此媒体库中的电影或单集添加到播放列表后，该列表就会显示在这里。"
   },
   "libraries": {
     "title": "媒体库",

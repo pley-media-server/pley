@@ -51,7 +51,8 @@ export type PageKey =
   /** A live channel playing; channel up and down stay in `category` ("all", "favorites", "recent", "group:<name>"). */
   | { name: "livePlayer"; channelId: number; category: string; pressedAt: number };
 
-export type LibraryTab = "recommended" | "library" | "collections";
+/** Folders and Playlists are a mixed library's alone. */
+export type LibraryTab = "folders" | "recommended" | "library" | "collections" | "playlists";
 
 /**
  * Pages outside a profile, which draw Midnight whatever it picked

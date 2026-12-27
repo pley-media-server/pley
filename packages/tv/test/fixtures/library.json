@@ -1,0 +1,76 @@
+{
+  "about": "A library's page: its category, its tabs, and a mixed library's folders. The category is \"mixed\" for a library the server says is mixed, else its kind (a server from before mixed libraries never says); its words and icon go by it: `titles` is what its titles are counted as, `collection` what a collection's titles are, both keys of the format words' `counts`, and `library_words` the key of its Library tab's name. `opening` is the tab a page shows: the one shown before on it, else the one asked for (See all), else the one the library was last on, and Library for one it hasn't; what a library with none of the three opens on is each app's own. `pages` are the answers to one folder, in order, with how many folders and titles each holds: `asked` are the offsets asked for, `more` whether another page is there. In `places`, `tree` is what each folder lists (\"\" is the library's top), and each step opens a folder or presses Back: `folder` is then the one shown, `place` the words that say where it is, `lands` the cell with focus, and `taken` whether Back went up a folder or was left to the page.",
+  "libraries": [
+    { "kind": "movies", "category": "movies", "icon": "clapperboard", "titles": "movies", "collection": "movies", "library_words": "library", "tabs": ["recommended", "library", "collections"] },
+    { "kind": "shows", "category": "shows", "icon": "tv", "titles": "shows", "collection": "shows", "library_words": "library", "tabs": ["recommended", "library", "collections"] },
+    { "kind": "music", "category": "music", "icon": "music", "titles": "artists", "collection": null, "library_words": "library", "tabs": ["recommended", "library"] },
+    { "kind": "movies", "mixed": false, "category": "movies", "icon": "clapperboard", "titles": "movies", "collection": "movies", "library_words": "library", "tabs": ["recommended", "library", "collections"] },
+    { "kind": "shows", "mixed": false, "category": "shows", "icon": "tv", "titles": "shows", "collection": "shows", "library_words": "library", "tabs": ["recommended", "library", "collections"] },
+    { "kind": "movies", "mixed": true, "category": "mixed", "icon": "library-big", "titles": "titles", "collection": "titles", "library_words": "mixed", "tabs": ["folders", "recommended", "library", "collections", "playlists"] },
+    { "kind": "shows", "mixed": true, "category": "mixed", "icon": "library-big", "titles": "titles", "collection": "titles", "library_words": "mixed", "tabs": ["folders", "recommended", "library", "collections", "playlists"] }
+  ],
+  "opening": [
+    { "kind": "shows", "mixed": true, "shown": null, "asked": null, "kept": "folders", "opens": "folders" },
+    { "kind": "shows", "mixed": true, "shown": null, "asked": null, "kept": "playlists", "opens": "playlists" },
+    { "kind": "shows", "mixed": true, "shown": null, "asked": null, "kept": "recommended", "opens": "recommended" },
+    { "kind": "shows", "mixed": true, "shown": null, "asked": "library", "kept": "folders", "opens": "library" },
+    { "kind": "shows", "mixed": true, "shown": "folders", "asked": "library", "kept": "playlists", "opens": "folders" },
+    { "kind": "shows", "mixed": false, "shown": null, "asked": null, "kept": "folders", "opens": "library" },
+    { "kind": "movies", "mixed": false, "shown": null, "asked": null, "kept": "playlists", "opens": "library" },
+    { "kind": "movies", "mixed": false, "shown": null, "asked": null, "kept": "collections", "opens": "collections" },
+    { "kind": "music", "mixed": false, "shown": null, "asked": null, "kept": "collections", "opens": "library" }
+  ],
+  "pages": [
+    { "name": "a folder in one page", "answers": [{ "folders": 4, "items": 3, "more": false }], "asked": [0], "folders": 4, "items": 3, "more": false },
+    {
+      "name": "folders and titles both count towards the next page's offset",
+      "answers": [{ "folders": 30, "items": 170, "more": true }, { "folders": 0, "items": 200, "more": true }, { "folders": 0, "items": 5, "more": false }],
+      "asked": [0, 200, 400],
+      "folders": 30,
+      "items": 375,
+      "more": false
+    },
+    {
+      "name": "more folders than a page holds: the titles come after the last of them",
+      "answers": [{ "folders": 200, "items": 0, "more": true }, { "folders": 12, "items": 40, "more": false }],
+      "asked": [0, 200],
+      "folders": 212,
+      "items": 40,
+      "more": false
+    },
+    { "name": "an empty page ends the folder, whatever it says", "answers": [{ "folders": 0, "items": 200, "more": true }, { "folders": 0, "items": 0, "more": true }], "asked": [0, 200], "folders": 0, "items": 200, "more": false },
+    { "name": "an empty folder", "answers": [{ "folders": 0, "items": 0, "more": false }], "asked": [0], "folders": 0, "items": 0, "more": false }
+  ],
+  "places": [
+    {
+      "name": "a library of one folder lists what is in it at its top",
+      "tree": {
+        "": [{ "name": "History", "key": "0/History" }, { "name": "Nature", "key": "0/Nature" }],
+        "0/Nature": [{ "name": "Coasts", "key": "0/Nature/Coasts" }, { "name": "Forests", "key": "0/Nature/Forests" }, { "name": "Mountains", "key": "0/Nature/Mountains" }],
+        "0/Nature/Mountains": []
+      },
+      "steps": [
+        { "open": "0/Nature", "folder": "0/Nature", "place": "Nature", "lands": 0 },
+        { "open": "0/Nature/Mountains", "folder": "0/Nature/Mountains", "place": "Nature / Mountains", "lands": 0 },
+        { "back": true, "taken": true, "folder": "0/Nature", "place": "Nature", "lands": 2 },
+        { "back": true, "taken": true, "folder": "", "place": "", "lands": 1 },
+        { "back": true, "taken": false, "folder": "", "place": "", "lands": 1 }
+      ]
+    },
+    {
+      "name": "a library of several folders lists them at its top: opened, one is known by its name",
+      "tree": {
+        "": [{ "name": "Family Films", "key": "0" }, { "name": "Family Shows", "key": "1" }],
+        "1": [{ "name": "Puddle Patrol", "key": "1/Puddle Patrol" }],
+        "1/Puddle Patrol": []
+      },
+      "steps": [
+        { "open": "1", "folder": "1", "place": "Family Shows", "lands": 0 },
+        { "open": "1/Puddle Patrol", "folder": "1/Puddle Patrol", "place": "Puddle Patrol", "lands": 0 },
+        { "back": true, "taken": true, "folder": "1", "place": "Family Shows", "lands": 0 },
+        { "back": true, "taken": true, "folder": "", "place": "", "lands": 1 },
+        { "back": true, "taken": false, "folder": "", "place": "", "lands": 1 }
+      ]
+    }
+  ]
+}

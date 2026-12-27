@@ -9,6 +9,7 @@ import type {
   DiscoverDetail,
   DiscoverList,
   DiscoverPage,
+  FolderContents,
   Hub,
   HistoryEntry,
   HouseholdProfile,
@@ -334,6 +335,11 @@ export class Api {
     return this.get(`/api/libraries/${id}/items`, { query, cancel });
   }
 
+  /** What a folder of a mixed library holds (`""`: its top), from the `offset`th on; any other library is refused. */
+  libraryFolder(id: Id, folder: string, offset: number, cancel?: Cancel): Promise<FolderContents> {
+    return this.get(`/api/libraries/${id}/folders`, { query: { folder: folder || undefined, offset: offset || undefined }, cancel });
+  }
+
   libraryHubs(id: Id, cancel?: Cancel): Promise<{ hubs: Hub[] }> {
     return this.get(`/api/libraries/${id}/hubs`, { cancel });
   }
@@ -392,8 +398,9 @@ export class Api {
     return this.get("/api/search", { query: { q, limit: 200 }, cancel });
   }
 
-  playlists(cancel?: Cancel): Promise<{ playlists: Playlist[] }> {
-    return this.get("/api/playlists", { cancel });
+  /** The profile's playlists; with a library, those with a video from it, and its smart playlists. */
+  playlists(cancel?: Cancel, libraryId?: Id): Promise<{ playlists: Playlist[] }> {
+    return this.get("/api/playlists", { query: { library_id: libraryId }, cancel });
   }
 
   playlist(id: Id, cancel?: Cancel): Promise<Playlist & { entries: PlaylistEntry[] }> {

@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Klasörler",
       "recommended": "Önerilenler",
       "library": "Kütüphane",
+      "mixed": "Filmler ve diziler",
       "collections": "Koleksiyonlar"
     },
     "missing": "Bu kütüphane burada değil",
@@ -87,7 +89,9 @@
       "shows_one": "{{shown, number}} / {{count, number}} dizi",
       "shows_other": "{{shown, number}} / {{count, number}} dizi",
       "artists_one": "{{shown, number}} / {{count, number}} sanatçı",
-      "artists_other": "{{shown, number}} / {{count, number}} sanatçı"
+      "artists_other": "{{shown, number}} / {{count, number}} sanatçı",
+      "titles_one": "{{shown, number}} / {{count, number}} içerik",
+      "titles_other": "{{shown, number}} / {{count, number}} içerik"
     },
     "bitrateUnknown": "Bit hızı bilinmiyor",
     "jumpTo": "Harfe atla: {{letter}}",
@@ -95,7 +99,8 @@
     "nothingToRecommend": "Henüz önerilecek bir şey yok",
     "nothingToRecommendHint": "Kütüphanede birkaç öğe olunca öneriler görünür.",
     "noCollectionsHint": "Aynı TMDB koleksiyonundan iki film bu kütüphanede olduğunda filmler burada gruplanır.",
-    "noCollectionsHere": "Bu kütüphanede henüz koleksiyon yok."
+    "noCollectionsHere": "Bu kütüphanede henüz koleksiyon yok.",
+    "noPlaylistsHint": "Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin."
   },
   "libraries": {
     "title": "Kütüphaneler",

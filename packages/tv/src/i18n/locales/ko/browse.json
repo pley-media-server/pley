@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "폴더",
       "recommended": "추천",
       "library": "라이브러리",
+      "mixed": "영화 및 TV 프로그램",
       "collections": "컬렉션"
     },
     "missing": "이 라이브러리가 없습니다",
@@ -84,7 +86,8 @@
     "countOf": {
       "movies_other": "영화 {{count, number}}편 중 {{shown, number}}편",
       "shows_other": "프로그램 {{count, number}}개 중 {{shown, number}}개",
-      "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명"
+      "artists_other": "아티스트 {{count, number}}명 중 {{shown, number}}명",
+      "titles_other": "작품 {{count, number}}개 중 {{shown, number}}개"
     },
     "bitrateUnknown": "비트레이트 알 수 없음",
     "jumpTo": "글자로 이동: {{letter}}",
@@ -92,7 +95,8 @@
     "nothingToRecommend": "아직 추천할 항목이 없습니다",
     "nothingToRecommendHint": "라이브러리에 항목이 생기면 추천이 표시됩니다.",
     "noCollectionsHint": "같은 TMDB 컬렉션의 영화가 이 라이브러리에 두 편 이상 있으면 여기에 묶여 표시됩니다.",
-    "noCollectionsHere": "이 라이브러리에는 아직 컬렉션이 없습니다."
+    "noCollectionsHere": "이 라이브러리에는 아직 컬렉션이 없습니다.",
+    "noPlaylistsHint": "이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다."
   },
   "libraries": {
     "title": "라이브러리",

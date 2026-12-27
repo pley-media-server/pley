@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Folders",
       "recommended": "Recommended",
       "library": "Library",
+      "mixed": "Movies and shows",
       "collections": "Collections"
     },
     "missing": "This library isn't here",
@@ -87,7 +89,9 @@
       "shows_one": "{{shown, number}} of {{count, number}} show",
       "shows_other": "{{shown, number}} of {{count, number}} shows",
       "artists_one": "{{shown, number}} of {{count, number}} artist",
-      "artists_other": "{{shown, number}} of {{count, number}} artists"
+      "artists_other": "{{shown, number}} of {{count, number}} artists",
+      "titles_one": "{{shown, number}} of {{count, number}} title",
+      "titles_other": "{{shown, number}} of {{count, number}} titles"
     },
     "bitrateUnknown": "Bitrate unknown",
     "jumpTo": "Jump to a letter: {{letter}}",
@@ -95,7 +99,8 @@
     "nothingToRecommend": "Nothing to recommend yet",
     "nothingToRecommendHint": "Recommendations appear once the library has some items.",
     "noCollectionsHint": "Movies of the same TMDB collection are grouped here once two of them are in this library.",
-    "noCollectionsHere": "There are no collections in this library yet."
+    "noCollectionsHere": "There are no collections in this library yet.",
+    "noPlaylistsHint": "Add a movie or episode from this library to a playlist to see it here."
   },
   "libraries": {
     "title": "Libraries",

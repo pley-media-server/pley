@@ -39,8 +39,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Carpetas",
       "recommended": "Recomendado",
       "library": "Biblioteca",
+      "mixed": "Películas y series",
       "collections": "Colecciones"
     },
     "missing": "No se encuentra esta biblioteca",
@@ -90,7 +92,10 @@
       "shows_other": "{{shown, number}} de {{count, number}} series",
       "artists_one": "{{shown, number}} de {{count, number}} artista",
       "artists_many": "{{shown, number}} de {{count, number}} artistas",
-      "artists_other": "{{shown, number}} de {{count, number}} artistas"
+      "artists_other": "{{shown, number}} de {{count, number}} artistas",
+      "titles_one": "{{shown, number}} de {{count, number}} título",
+      "titles_many": "{{shown, number}} de {{count, number}} títulos",
+      "titles_other": "{{shown, number}} de {{count, number}} títulos"
     },
     "bitrateUnknown": "Tasa de bits desconocida",
     "jumpTo": "Ir a una letra: {{letter}}",
@@ -98,7 +103,8 @@
     "nothingToRecommend": "Aún no hay nada que recomendar",
     "nothingToRecommendHint": "Las recomendaciones aparecen cuando la biblioteca tiene algunos elementos.",
     "noCollectionsHint": "Las películas de una misma colección de TMDB se agrupan aquí en cuanto haya dos en esta biblioteca.",
-    "noCollectionsHere": "Esta biblioteca aún no tiene colecciones."
+    "noCollectionsHere": "Esta biblioteca aún no tiene colecciones.",
+    "noPlaylistsHint": "Añade una película o un episodio de esta biblioteca a una lista de reproducción para verla aquí."
   },
   "libraries": {
     "title": "Bibliotecas",

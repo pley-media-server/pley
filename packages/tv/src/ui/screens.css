@@ -344,6 +344,10 @@
 }
 .library-tabs { display: flex; flex: none; }
 .library-tabs > * + * { margin-left: 8px; }
+/* A mixed library's five leave its name room in every language. */
+.library-tabs.many { margin-left: 12px; }
+.library-tabs.many .tab { padding: 0 12px; }
+.library-tabs.many > * + * { margin-left: 4px; }
 /* The chips between the gutter and the safe area's edge; wider than that, they slide to keep the focused one in view. */
 .library-chips {
   position: absolute;
@@ -461,6 +465,10 @@
 .library-card[data-focused] .library-card-icon { background: rgba(var(--on-accent-rgb), 0.12); }
 .library-card.lifted .library-card-icon { background: rgba(var(--fg-rgb), 0.12); }
 .card-sub { opacity: 0.75; margin-top: 2px; }
+/* A folder in a mixed library's Folders; a name of one long word breaks rather than run out of it. */
+.folder-card { width: 242px; height: 64px; padding: 0 16px; }
+.folder-name { flex: 1; min-width: 0; margin-left: 12px; overflow-wrap: break-word; }
+.folder-place { min-width: 0; padding-left: 8px; }
 
 /* ---------------------------------------------------------------- item */
 

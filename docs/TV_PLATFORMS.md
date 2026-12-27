@@ -374,6 +374,33 @@ app runs too. A server from before categories answers
 did, in one grid, and its rows' See all opens the library in the row's
 order.
 
+### Mixed libraries
+
+A library of movies and shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own in the rail and on the Libraries page, and counts titles, as its
+collections do. Its tabs are Folders, Recommended, Movies and shows (the
+Library tab by another name: the same sorts, filters and A to Z),
+Collections and Playlists. Like any other, it opens on the tab it was last
+on, and the first time on the whole library.
+
+- **Folders:** the folders first, as cards, then the titles in none of
+  them, as posters; the server's next page is asked for as focus comes near
+  the end of what is there. A folder opens in the tab, under Back and where
+  it is ("Nature / Mountains"). Back, the remote's too, goes up a folder,
+  onto the one it left; at the top it does what it does elsewhere. Choosing
+  the tab again starts at the top.
+- **Playlists:** the profile's playlists with a video from the library, and
+  its smart playlists.
+- **A collection** of both kinds plays its movies one after another; one of
+  shows alone, a show's next episode.
+
+Making such a library, and choosing what each of its folders holds, is in
+the web and desktop apps. A server from before mixed libraries never says
+that a library is one, and nothing changes. The tabs, the words, how a
+folder's pages add up and where Back goes are pinned by
+`packages/tv/test/fixtures/library.json`.
+
 ### Requests
 
 Where the server takes requests ([API.md](API.md#requests)), the rail has
