@@ -17,6 +17,11 @@ Both take tokens for other apps, which an account makes for each app or
 tool, and nothing else. This page is for people pointing such an app or
 tool at Pley, and for anyone extending the APIs.
 
+A [mixed library](CONFIGURATION.md#mixed-libraries) lists movies and shows
+together unless the app asks for a particular type. The Jellyfin API leaves
+out `CollectionType` for mixed views. A Plex section keeps its original type, so
+an app that requests only that type sees only those titles.
+
 ## Contents
 
 - [Turning them on](#turning-them-on)

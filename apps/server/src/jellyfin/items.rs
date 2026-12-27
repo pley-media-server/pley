@@ -315,7 +315,9 @@ struct Found {
 fn kinds_in(lib: &LibraryRow, wanted: &[&'static str], recursive: bool) -> Vec<&'static str> {
     let kinds = listing::kinds_of(lib);
     if wanted.is_empty() {
-        return if recursive && lib.kind() != crate::library::LibraryKind::Shows {
+        return if lib.is_mixed() {
+            vec!["movie", "show"]
+        } else if recursive && lib.kind() != crate::library::LibraryKind::Shows {
             vec![kinds[0]]
         } else {
             vec![lib.kind().top_level_kind()]
@@ -704,7 +706,7 @@ async fn latest(
     }
     let mut rows = Vec::new();
     for lib in &libs {
-        rows.extend(catalog::recently_added(&state.db, user.id, lib.id, lib.kind().as_str(), limit).await?);
+        rows.extend(catalog::recently_added(&state.db, user.id, lib, limit).await?);
     }
     // One library's are in its order already; several are merged.
     if libs.len() > 1 {
@@ -840,7 +842,7 @@ async fn suggestions(
         if lib.kind() == crate::library::LibraryKind::Music {
             continue;
         }
-        let found = catalog::recently_added(&state.db, user.id, lib.id, lib.kind().as_str(), limit as i64 * 2).await?;
+        let found = catalog::recently_added(&state.db, user.id, &lib, limit as i64 * 2).await?;
         rows.extend(
             found
                 .into_iter()
@@ -1110,8 +1112,11 @@ async fn genres_and_years(
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let (mut genres, mut years) = (Vec::new(), Vec::new());
     for lib in &libs {
-        let kind =
-            wanted.iter().find(|k| listing::kinds_of(lib).contains(k)).copied().unwrap_or(lib.kind().top_level_kind());
+        let kind = if lib.is_mixed() && wanted.contains(&"movie") && wanted.contains(&"show") {
+            "video"
+        } else {
+            wanted.iter().find(|k| listing::kinds_of(lib).contains(k)).copied().unwrap_or_else(|| lib.listed_kind())
+        };
         let (g, y) = catalog::library_filters(&state.db, user.id, lib.id, kind).await?;
         genres.extend(g);
         years.extend(y);
@@ -1259,15 +1264,16 @@ async fn studios(
     let libs = libraries(&state, &user).await?;
     let mut names: Vec<String> = Vec::new();
     for lib in libs.iter().filter(|l| l.kind() != crate::library::LibraryKind::Music) {
+        let (predicate, kind) = catalog::kind_filter(lib.listed_kind());
         let found: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-            "{} SELECT DISTINCT i.studio FROM {} WHERE {} AND i.library_id = ? AND i.kind = ? AND i.studio IS NOT NULL",
+            "{} SELECT DISTINCT i.studio FROM {} WHERE {} AND i.library_id = ? AND i.kind {predicate} AND i.studio IS NOT NULL",
             catalog::ME_CTE,
             catalog::VISIBLE_ITEMS,
             catalog::VISIBLE
         )))
         .bind(user.id)
         .bind(lib.id)
-        .bind(lib.kind().top_level_kind())
+        .bind(kind)
         .fetch_all(&state.db.read)
         .await?;
         names.extend(found);
