@@ -46,6 +46,9 @@ The Roku doesn't update Pley by itself. Install the newer zip the same way.
    `192.168.1.10:8000`.
 2. Scan the QR code with your phone, or open the address the TV shows in a browser
    and type the code.
+
+   ![Pley's sign-in on a Roku: the address to open, the code to type there, and a QR code to scan instead](../../images/guide/roku-sign-in.webp)
+
 3. Sign in there if it asks. Check that the code is the one on your TV, then
    choose **Continue** and **Allow**. The TV then shows Home.
 

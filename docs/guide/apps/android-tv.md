@@ -60,6 +60,9 @@ the old one. You stay signed in.
    `192.168.1.10:8000`.
 2. Scan the QR code with your phone, or open the address the TV shows in a browser
    and type the code.
+
+   ![Pley's sign-in on Android TV: a QR code to scan, the address to open and the code to type there](../../images/guide/tv-sign-in.webp)
+
 3. Sign in there if it asks. Check that the code is the one on your TV, then
    choose **Continue** and **Allow**. The TV then shows Home.
 
@@ -93,6 +96,8 @@ Dolby TrueHD and DTS:
 | **Auto** | The default. Follows what the TV or receiver says it plays |
 | **On** | Your receiver plays the format, but Pley converts it |
 | **Off** | You hear nothing in this format |
+
+![Settings → Audio on Android TV, with Auto, On and Off to choose from for Dolby Digital Plus](../../images/guide/tv-audio-formats.webp)
 
 Google TV Streamer, Chromecast and onn. 4K Pro don't pass on Dolby TrueHD, DTS-HD
 or DTS:X.

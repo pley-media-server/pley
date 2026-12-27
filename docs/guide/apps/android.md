@@ -57,6 +57,8 @@ In the video player:
 | Pinch | Zooms |
 | Swipe up or down, in Live TV | Changes channel |
 
+![The player on an Android phone: a picture of the scene above the seek bar, and below it Subtitles, Quality, Fill, Chapters and Lock](../../images/guide/phone-player.webp)
+
 **Lock** stops touches from doing anything. If you leave Pley while a video plays,
 it continues in a small window.
 

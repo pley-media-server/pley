@@ -47,6 +47,8 @@ The remote button shows while Pley is open on another of your devices: at the to
 of **Home** on an Android phone, in the top bar of the web and desktop apps. The
 remote works for whatever plays there, even if you started it on the TV.
 
+![Two screens of the Android phone app: Home with the remote button at the top, and the remote with a movie that plays on the TV](../../images/guide/phones-remote.webp)
+
 From the remote, pause, seek, skip an intro or credits, go to the next episode
 or channel, stop, and change **Audio**, **Subtitles** and **Quality**.
 

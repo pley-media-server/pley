@@ -32,6 +32,8 @@ Live TV can't be paused or rewound. To watch a program later,
 | Roku | Up, Down | Left | No |
 | Kodi | Next, Previous | Back to the Live TV page | On the Live TV page |
 
+![The list of channels beside the channel that plays on an LG TV, with what each one shows now](../../images/guide/tv-channel-list.webp)
+
 ## Hide channels and groups
 
 For administrators. What you hide disappears for everyone, you included.
