@@ -2079,7 +2079,7 @@ async fn hand_on(
     tuner: &Tuner,
     http: &reqwest::Client,
     url: url::Url,
-    (segment, picture): (&Segment, audio::Picture),
+    (segment, picture): (&Segment, audio::Picture<'_>),
     sound: &mut Option<audio::Rendition>,
     held: &mut bool,
 ) -> Result<(), String> {

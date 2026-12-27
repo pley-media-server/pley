@@ -117,18 +117,14 @@ pub(super) fn attribute<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
 
 /// Where the picture is: a segment of it in its playlist.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Picture {
+pub(super) struct Picture<'a> {
     sequence: u64,
-    /// The segments listed from this one on, and their seconds.
-    left: u64,
-    seconds: f64,
+    listed: &'a [Segment],
 }
 
-impl Picture {
-    pub(super) fn of(segment: &Segment, playlist: &MediaPlaylist) -> Self {
-        let left = playlist.segments.iter().filter(|s| s.sequence >= segment.sequence);
-        let (left, seconds) = left.fold((0, 0.0), |(n, seconds), s| (n + 1, seconds + s.duration));
-        Self { sequence: segment.sequence, left, seconds }
+impl<'a> Picture<'a> {
+    pub(super) fn of(segment: &Segment, playlist: &'a MediaPlaylist) -> Self {
+        Self { sequence: segment.sequence, listed: &playlist.segments }
     }
 
     /// The segment of `audio` that is of the same moment. The one of the same
@@ -137,18 +133,35 @@ impl Picture {
     /// other seconds in segments of another length. Else the one as many
     /// seconds from the live edge.
     fn beside(self, audio: &MediaPlaylist) -> u64 {
-        let (long, listed) = (self.seconds / self.left as f64, audio.segments.len() as f64);
-        let audio_long = audio.segments.iter().map(|s| s.duration).sum::<f64>() / listed;
-        if audio.goes_on_from(self.sequence) && (audio_long - long).abs() <= long * SAME_LENGTH {
+        if audio.goes_on_from(self.sequence) && as_long(self.listed, &audio.segments) {
             return self.sequence;
         }
+        let left: f64 = self.listed.iter().filter(|s| s.sequence >= self.sequence).map(|s| s.duration).sum();
         let mut seconds = 0.0;
         let nearest = audio.segments.iter().rev().find(|s| {
             seconds += s.duration;
-            seconds + s.duration / 2.0 > self.seconds
+            seconds + s.duration / 2.0 > left
         });
         nearest.or(audio.segments.first()).map_or(0, |s| s.sequence)
     }
+}
+
+/// Whether the segments of the two playlists are as long. Those of the same
+/// numbers are compared, where both list some: a channel's segments may be
+/// of uneven lengths (cut at its keyframes, or at an ad), and one list is
+/// often a segment ahead of the other. Else all of them are.
+fn as_long(picture: &[Segment], audio: &[Segment]) -> bool {
+    let lists = |segments: &[Segment], sequence| segments.iter().any(|s| s.sequence == sequence);
+    let average = |of: &[Segment], beside: Option<&[Segment]>| {
+        let long = of.iter().filter(|s| beside.is_none_or(|b| lists(b, s.sequence))).map(|s| s.duration);
+        let (count, seconds) = long.fold((0.0, 0.0), |(count, seconds), long| (count + 1.0, seconds + long));
+        (count > 0.0).then(|| seconds / count)
+    };
+    let (long, audio_long) = match (average(picture, Some(audio)), average(audio, Some(picture))) {
+        (Some(long), Some(audio_long)) => (long, audio_long),
+        _ => (average(picture, None).unwrap_or_default(), average(audio, None).unwrap_or_default()),
+    };
+    (audio_long - long).abs() <= long * SAME_LENGTH
 }
 
 /// An audio rendition's playlist, followed beside the picture's.
@@ -235,7 +248,7 @@ impl Rendition {
         &mut self,
         tuner: &Tuner,
         http: &reqwest::Client,
-        at: Picture,
+        at: Picture<'_>,
         seconds: f64,
         by: Instant,
     ) -> Vec<Sound> {
@@ -282,7 +295,7 @@ impl Rendition {
     /// The segments to read for the audio to catch up with the picture:
     /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts
     /// where the picture is ([`Picture::beside`]).
-    fn due(&mut self, at: Picture) -> Vec<Segment> {
+    fn due(&mut self, at: Picture<'_>) -> Vec<Segment> {
         let Some(playlist) = &self.playlist else { return Vec::new() };
         let next = *self.next.get_or_insert_with(|| at.beside(playlist));
         let mut ahead = self.ahead;
@@ -805,8 +818,10 @@ mod tests {
     }
 
     /// The picture's segment `sequence`, of 2 s, with `behind` after it.
-    fn at(sequence: u64, behind: u64) -> Picture {
-        Picture { sequence, left: behind + 1, seconds: 2.0 * (behind + 1) as f64 }
+    fn at(sequence: u64, behind: u64) -> Picture<'static> {
+        let listed =
+            (sequence..=sequence + behind).map(|sequence| Segment { sequence, duration: 2.0, uri: String::new() });
+        Picture { sequence, listed: listed.collect::<Vec<_>>().leak() }
     }
 
     #[test]
@@ -862,6 +877,27 @@ mod tests {
         assert_eq!(beside(list(101, 4, 10.0)), 103);
         // Fewer listed than the picture is behind: from the first.
         assert_eq!(beside(list(100, 5, 2.0)), 100);
+    }
+
+    #[test]
+    fn audio_in_segments_of_uneven_lengths_starts_at_the_pictures_number() {
+        // Cut at keyframes, segments are of any length, the sound's the same
+        // as the picture's. One list may be a segment ahead of the other.
+        let list = |first: u64, seconds: &[f64]| {
+            let listed: String = seconds.iter().map(|s| format!("#EXTINF:{s},\na.ts\n")).collect();
+            segments(&format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{first}\n{listed}"))
+        };
+        let long = [9.0, 8.0, 9.0, 2.0, 2.5, 2.0, 9.0];
+        let picture = list(100, &long[..6]);
+        for at in 3..6 {
+            let at = Picture::of(&picture.segments[at], &picture);
+            assert_eq!(at.beside(&list(100, &long[..6])), at.sequence);
+            assert_eq!(at.beside(&list(101, &long[1..])), at.sequence, "a segment ahead");
+        }
+        // None listed by both: as long on average.
+        let at = Picture::of(&picture.segments[5], &picture);
+        assert_eq!(at.beside(&list(97, &[6.0, 5.0, 6.0])), 105 - 6);
+        assert_eq!(at.beside(&list(103, &[6.0, 5.0, 6.0])), 105);
     }
 
     #[test]

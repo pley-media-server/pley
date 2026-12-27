@@ -170,7 +170,10 @@ fn dto_of(
         last_login_date: seen.clone(),
         last_activity_date: seen,
         configuration: UserConfiguration {
-            play_default_audio_track: audio_language.is_none(),
+            // Never said to be on, though without a language the file's own
+            // track plays: an app sends it back beside the language chosen,
+            // and it would undo the choice ([`configured`]).
+            play_default_audio_track: false,
             audio_language_preference: audio_language,
             subtitle_language_preference: subtitle_language,
             display_missing_episodes: false,
@@ -283,6 +286,11 @@ async fn set_configuration(
 fn configured(before: &Defaults, body: &Body) -> JfResult<Defaults> {
     let language = |field: &str, before: &Option<String>| -> JfResult<Option<String>> {
         let Some(code) = body.str(field).map(str::trim).filter(|code| !code.is_empty()) else { return Ok(None) };
+        // jellyfin-web's "Original language", which Pley's settings don't
+        // have: the file's own track, as without one.
+        if code == "OriginalLanguage" {
+            return Ok(None);
+        }
         let code = language_code(code);
         if before.as_deref().is_some_and(|before| language_code(before) == code) {
             return Ok(before.clone());
@@ -293,10 +301,8 @@ fn configured(before: &Defaults, body: &Body) -> JfResult<Defaults> {
         Ok(Some(code))
     };
     let mut audio_language = language("AudioLanguagePreference", &before.audio_language)?;
-    // Shown as off with a language and on without: turned on, the language
-    // goes. Sent back on with a language chosen, it is as it was, and the
-    // language counts.
-    if body.flag("PlayDefaultAudioTrack") == Some(true) && before.audio_language.is_some() {
+    // The file's own track, whatever the language.
+    if body.flag("PlayDefaultAudioTrack") == Some(true) {
         audio_language = None;
     }
     let subtitle_mode = match body.str("SubtitleMode") {

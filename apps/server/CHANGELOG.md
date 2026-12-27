@@ -42,8 +42,9 @@ describes how they are made.
 - Drawings and notes in ASS subtitles no longer show as text.
 - Live TV channels whose sound comes in pieces of another length than their
   picture no longer have it seconds late.
-- A copy or a show that becomes a title of its own keeps the labels and the
-  age rating you set, so profiles they hide it from still don't see it.
+- A copy, show or album that becomes a title of its own, because it was split
+  off, renamed or tagged anew, keeps the labels and the age rating you set
+  that hide it from a profile.
 - Jellyfin apps that ask for titles up to an age rating, as some
   screensavers do, get only those.
 - Signing in again in a browser ends its earlier session, which stayed in

@@ -1462,15 +1462,37 @@ impl Scanner {
                 outcome => outcome,
             };
             // A file renamed or moved is a file changed.
-            let is_new = known.is_none() && !writer.moved.contains_key(path.as_str());
+            let moved = writer.moved.get(path.as_str()).copied();
+            let is_new = known.is_none() && moved.is_none();
+            // Where the file was: what kept people from it goes with it.
+            let was = match (known, moved) {
+                (Some(known), _) => super::merge::place(&mut tx, known.item_id).await?,
+                (None, Some(id)) => {
+                    let item: Option<i64> = sqlx::query_scalar("SELECT item_id FROM media_files WHERE id = ?")
+                        .bind(id)
+                        .fetch_optional(&mut *tx)
+                        .await?;
+                    match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    }
+                }
+                (None, None) => None,
+            };
             match writer.write(&mut tx, &file, outcome).await {
                 Ok(_) if is_new => totals.added += 1,
                 Ok(item) => {
                     totals.updated += 1;
+                    let made = match item {
+                        Some(item) => super::merge::place(&mut tx, item).await?,
+                        None => None,
+                    };
+                    if let (Some(made), Some(was)) = (made, was) {
+                        super::merge::keep_limits(&mut tx, made, was, writer.last).await?;
+                    }
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
-                    super::merge::keep_limits(&mut tx, item, known.item_id, writer.last).await?;
                     match writer.kind {
                         // A movie whose every file now makes another (copies
                         // their names once made a movie of their own, now

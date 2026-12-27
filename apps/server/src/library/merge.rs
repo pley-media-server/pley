@@ -231,37 +231,63 @@ pub(super) async fn last_item(conn: &mut SqliteConnection) -> sqlx::Result<i64> 
     sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(conn).await
 }
 
-/// A file of the item `was` now makes `made`: where `made`, or the season or
-/// show it is in, was itself made for it (after the item `last`), it gets
-/// the labels and the content rating set by hand of the one the file was in.
-/// Who may see the file stays as it was: a profile kept from a title by its
-/// label isn't shown a copy of it that became a title of its own. One that
-/// was in the library before has labels of its own.
-pub(super) async fn keep_limits(conn: &mut SqliteConnection, made: i64, was: i64, last: i64) -> sqlx::Result<()> {
-    // The item, its season and its show, each with the one it stands for.
-    const PAIRS: &str = "WITH pairs (made, was) AS (
-             SELECT m.id, w.id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
-             UNION SELECT m.parent_id, w.parent_id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
-             UNION SELECT m.grandparent_id, w.grandparent_id FROM items m JOIN items w ON w.id = ?2 WHERE m.id = ?1
-         ), new (made, was) AS (SELECT made, was FROM pairs WHERE made > ?3 AND made != was)";
-    for sql in [
-        "INSERT OR IGNORE INTO item_labels (item_id, label)
-         SELECT n.made, l.label FROM new n JOIN item_labels l ON l.item_id = n.was",
-        "UPDATE items SET content_rating = w.content_rating, content_rating_country = w.content_rating_country,
-                          rating_age = w.rating_age
-         FROM new n JOIN items w ON w.id = n.was
-         WHERE items.id = n.made
-           AND EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = n.was AND o.field = 'content_rating')",
-        "INSERT OR IGNORE INTO item_overrides (item_id, field, value)
-         SELECT n.made, o.field, o.value FROM new n JOIN item_overrides o ON o.item_id = n.was
-         WHERE o.field = 'content_rating'",
-    ] {
-        sqlx::query(sqlx::AssertSqlSafe(format!("{PAIRS} {sql}")))
-            .bind(made)
-            .bind(was)
-            .bind(last)
-            .execute(&mut *conn)
+/// An item, the season or album it is in, and the show or artist.
+pub(super) type Place = [Option<i64>; 3];
+
+/// Where `item` is; `None` once it's gone.
+pub(super) async fn place(conn: &mut SqliteConnection, item: i64) -> sqlx::Result<Option<Place>> {
+    let found: Option<(Option<i64>, Option<i64>)> =
+        sqlx::query_as("SELECT parent_id, grandparent_id FROM items WHERE id = ?")
+            .bind(item)
+            .fetch_optional(conn)
             .await?;
+    Ok(found.map(|(parent, grandparent)| [Some(item), parent, grandparent]))
+}
+
+/// A file that was at `was` is now at `made`: those of `made` that were
+/// themselves made for it (after the item `last`) get what kept people from
+/// the ones the file was in, their labels and the content rating set by
+/// hand. A profile kept from a title by its label isn't shown a copy of it
+/// that became a title of its own. One that was in the library before has
+/// labels of its own.
+///
+/// What only lets people in stays behind, for it was said of another title:
+/// a label profiles always see (and none never sees), and a rating that is
+/// above no profile's age limit. The new title is then hidden from those
+/// with an age limit until its own rating is known.
+pub(super) async fn keep_limits(conn: &mut SqliteConnection, made: Place, was: Place, last: i64) -> sqlx::Result<()> {
+    for (made, was) in made.into_iter().zip(was) {
+        let (Some(made), Some(was)) = (made, was) else { continue };
+        if made <= last || made == was {
+            continue;
+        }
+        for sql in [
+            "INSERT OR IGNORE INTO item_labels (item_id, label)
+             SELECT ?1, l.label FROM item_labels l
+             WHERE l.item_id = ?2
+               AND (NOT EXISTS (SELECT 1 FROM user_label_rules r WHERE r.label = l.label AND r.kind = 'show')
+                    OR EXISTS (SELECT 1 FROM user_label_rules r WHERE r.label = l.label AND r.kind = 'hide'))",
+            // Of the ratings of several titles whose files make this one,
+            // the strictest: none at all, else the highest age.
+            "INSERT INTO item_overrides (item_id, field, value)
+             SELECT m.id, o.field, o.value
+             FROM item_overrides o JOIN items w ON w.id = o.item_id JOIN items m ON m.id = ?1
+             WHERE o.item_id = ?2 AND o.field = 'content_rating'
+               AND (w.rating_age IS NULL
+                    OR NOT EXISTS (SELECT 1 FROM users u WHERE NOT u.is_admin AND u.max_age >= w.rating_age)
+                    OR EXISTS (SELECT 1 FROM users u WHERE NOT u.is_admin AND u.max_age < w.rating_age))
+               AND (w.rating_age IS NULL OR w.rating_age > m.rating_age
+                    OR NOT EXISTS (SELECT 1 FROM item_overrides k WHERE k.item_id = m.id AND k.field = o.field))
+             ON CONFLICT (item_id, field) DO UPDATE SET value = excluded.value",
+            "UPDATE items SET content_rating = w.content_rating, content_rating_country = w.content_rating_country,
+                              rating_age = w.rating_age
+             FROM items w JOIN item_overrides o ON o.item_id = w.id AND o.field = 'content_rating'
+             WHERE items.id = ?1 AND w.id = ?2
+               AND EXISTS (SELECT 1 FROM item_overrides k
+                           WHERE k.item_id = ?1 AND k.field = o.field AND k.value IS o.value)",
+        ] {
+            sqlx::query(sql).bind(made).bind(was).execute(&mut *conn).await?;
+        }
     }
     Ok(())
 }
@@ -344,7 +370,7 @@ pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i6
             .execute(&mut *tx)
             .await?;
         if id != movie && !made.contains(&id) {
-            keep_limits(&mut tx, id, movie, last).await?;
+            keep_limits(&mut tx, [Some(id), None, None], [Some(movie), None, None], last).await?;
             made.push(id);
         }
     }

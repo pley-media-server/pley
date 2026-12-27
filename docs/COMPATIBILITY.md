@@ -840,7 +840,8 @@ tracks, unless the profile says that the device plays only the first
 (`IsSecondaryAudio`, as jellyfin-web does in most browsers).
 
 `POST /Users/Configuration` saves those settings for the token's own user:
-`AudioLanguagePreference` (none with `PlayDefaultAudioTrack`),
+`AudioLanguagePreference` (none with `PlayDefaultAudioTrack`, or as
+`OriginalLanguage`),
 `SubtitleLanguagePreference` and `SubtitleMode` (`None` is Pley's Off,
 `OnlyForced` and `Default` Forced, `Smart` Foreign, `Always` Always). Pley
 has no other setting of a `UserConfiguration`, and leaves the rest be.

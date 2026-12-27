@@ -115,15 +115,24 @@ pub fn without_drawings(vtt: &str) -> String {
 /// What ASS shows of a cue's text; `None` when that is nothing.
 fn shown(text: &str) -> Option<String> {
     let mut kept = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(open) = rest.find('{') {
-        // An escaped brace is text, and so is one that is never closed.
-        let Some(close) = rest[open..].find('}') else { break };
-        let end = if rest[..open].ends_with('\\') { open + 1 } else { open };
-        kept.push_str(&rest[..end]);
-        rest = if end > open { &rest[end..] } else { &rest[open + close + 1..] };
+    // `close` is the first closing brace after the last opening one, looked
+    // for again only once passed: a cue may be a megabyte of braces.
+    let (mut at, mut close) = (0, 0);
+    while let Some(open) = text[at..].find('{').map(|next| at + next) {
+        if close <= open {
+            // A brace that is never closed is text, and so is an escaped one.
+            let Some(next) = text[open..].find('}') else { break };
+            close = open + next;
+        }
+        if text[at..open].ends_with('\\') {
+            kept.push_str(&text[at..=open]);
+            at = open + 1;
+        } else {
+            kept.push_str(&text[at..open]);
+            at = close + 1;
+        }
     }
-    kept.push_str(rest);
+    kept.push_str(&text[at..]);
     let kept = without_paths(&kept.replace("\\h", " "));
     if kept == text {
         return seen(text).then_some(kept);
@@ -145,30 +154,39 @@ fn shown(text: &str) -> Option<String> {
     any.then_some(out)
 }
 
-/// Whether a line has more than tags and spaces.
+/// Whether a line has more than tags and spaces. FFmpeg writes a `<` of the
+/// text as it is: one that starts no tag ("<3") is text.
 fn seen(line: &str) -> bool {
     let mut tag = false;
-    line.chars().any(|c| {
-        tag = (tag || c == '<') && c != '>';
-        !tag && c != '>' && !c.is_whitespace()
-    })
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if tag {
+            tag = c != '>';
+        } else if c == '<' && chars.peek().is_some_and(|next| *next == '/' || next.is_ascii_alphabetic()) {
+            tag = true;
+        } else if !c.is_whitespace() {
+            return true;
+        }
+    }
+    false
 }
 
 /// `text` without the paths of ASS drawings.
 fn without_paths(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find('m') {
-        let starts = !rest[..at].ends_with(|c: char| c.is_alphanumeric());
-        let path = if starts { path_len(&rest[at..]) } else { 0 };
+    let mut from = 0;
+    while let Some(at) = text[from..].find('m').map(|next| from + next) {
+        // The m of a word, "I'm" say, starts none.
+        let in_word = text[..at].ends_with(|c: char| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}'));
+        let path = if in_word { 0 } else { path_len(&text[at..]) };
         let kept = if path == 0 { at + 1 } else { at };
-        out.push_str(&rest[..kept]);
-        rest = &rest[kept + path..];
+        out.push_str(&text[from..kept]);
+        from = kept + path;
         if path > 0 && out.ends_with(' ') {
-            rest = rest.trim_start_matches(' ');
+            from = text.len() - text[from..].trim_start_matches(' ').len();
         }
     }
-    out.push_str(rest);
+    out.push_str(&text[from..]);
     out
 }
 
@@ -1360,7 +1378,12 @@ mod tests {
         }
         for text in [
             "I'm 5 6 years ago",
+            "I'm 5 10",
+            "I\u{2019}m 5 10\nand you?",
+            "35 mm 1 2",
             "m 5 6 people",
+            "<3",
+            "<i><3</i>",
             "It is 5 m 20 l 3",
             "Room 5 l 3",
             "an open { brace",
@@ -1370,6 +1393,11 @@ mod tests {
         ] {
             assert_eq!(shown(text).as_deref(), Some(text));
         }
+        // A cue of nothing but braces takes no longer than its length says.
+        let braces = "\\{a".repeat(200_000) + "}";
+        let started = std::time::Instant::now();
+        assert_eq!(shown(&braces).as_deref(), Some(braces.as_str()));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
         // The other cues are as they were, those still being written too.
         assert_eq!(
             without_drawings(&vtt(&["One", "m 0 0 l 1 1", "Two\nlines"])),

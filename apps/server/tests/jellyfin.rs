@@ -394,17 +394,32 @@ async fn an_app_saves_the_users_audio_and_subtitle_settings() {
     changed["SubtitleMode"] = json!("OnlyForced");
     assert_eq!(save("/Users/Configuration", changed.clone()).await, StatusCode::NO_CONTENT);
     assert_eq!(account().await, [json!("jpn"), json!("eng"), json!("forced")]);
-    // The file's own track instead, then a language while that still says so.
+    // The file's own track instead. Saved again from the same page, as
+    // jellyfin-web does without reading them anew, they are the same.
     changed["PlayDefaultAudioTrack"] = json!(true);
-    assert_eq!(save(&by_path, changed).await, StatusCode::NO_CONTENT);
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!(null), json!("eng"), json!("forced")]);
+    }
+    // Then a language, on the page as it is shown now.
     let mut changed = shown().await;
     assert!(changed.get("AudioLanguagePreference").is_none(), "{changed}");
-    assert_eq!(changed["PlayDefaultAudioTrack"], json!(true));
+    assert_eq!(changed["PlayDefaultAudioTrack"], json!(false));
     changed["AudioLanguagePreference"] = json!("kor");
     changed["SubtitleLanguagePreference"] = json!("");
     changed["SubtitleMode"] = json!("Default");
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
+    }
+    // jellyfin-web's list has the title's original language too: the rest is
+    // saved with it.
+    let mut original = changed.clone();
+    original["AudioLanguagePreference"] = json!("OriginalLanguage");
+    original["SubtitleMode"] = json!("Always");
+    assert_eq!(save(&by_path, original).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!(null), json!(null), json!("always")]);
     assert_eq!(save(&by_path, changed).await, StatusCode::NO_CONTENT);
-    assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
 
     // Not someone else's, not a language that isn't one, not nothing.
     for uri in [format!("/Users/{bobs}/Configuration"), format!("/Users/Configuration?userId={bobs}")] {
