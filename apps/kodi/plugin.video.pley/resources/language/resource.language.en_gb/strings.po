@@ -2390,6 +2390,26 @@ msgctxt "#30411"
 msgid "%s books"
 msgstr ""
 
+#. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
+msgctxt "#30412"
+msgid "%s of %s title"
+msgstr ""
+
+#. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
+msgctxt "#30413"
+msgid "%s of %s titles"
+msgstr ""
+
+#. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
+msgctxt "#30414"
+msgid "%s of %s titles"
+msgstr ""
+
+#. Counted, other: in Polish, a number with a fraction (1,5 filmu)
+msgctxt "#30415"
+msgid "%s of %s titles"
+msgstr ""
+
 #. A setting: Home opens on its rows unless it is on
 msgctxt "#30850"
 msgid "Home banner"
@@ -2725,4 +2745,19 @@ msgstr ""
 #. What holds a connection of Live TV's, in the list of those in use: a recording under way ("Recording · 2 people")
 msgctxt "#30896"
 msgid "Recording"
+msgstr ""
+
+#. A mixed library's tab: its titles by their folders
+msgctxt "#30897"
+msgid "Folders"
+msgstr ""
+
+#. In a folder of a mixed library: to the folder it is in
+msgctxt "#30898"
+msgid "Back"
+msgstr ""
+
+#. The Playlists tab of a mixed library without any
+msgctxt "#30899"
+msgid "No playlists yet. Add a movie or episode from this library to a playlist to see it here."
 msgstr ""

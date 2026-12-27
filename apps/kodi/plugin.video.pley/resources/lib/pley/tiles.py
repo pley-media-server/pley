@@ -172,6 +172,13 @@ def discover(base: str, title: dict, subtitle: str) -> xbmcgui.ListItem:
     return li
 
 
+def folder(name: str) -> xbmcgui.ListItem:
+    """A folder of a mixed library, among its titles."""
+    li = xbmcgui.ListItem(name, offscreen=True)
+    li.setProperty("folder", "1")
+    return li
+
+
 def see_all(text: str) -> xbmcgui.ListItem:
     """The tile at the end of a library's row that opens the library (or of
     search's Discover row, that opens Discover's results for the words, or asks

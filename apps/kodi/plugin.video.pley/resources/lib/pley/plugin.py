@@ -18,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import api, asking, books, categories, kodi, listing, livetv, playback, recordings, requests
+from . import api, asking, books, categories, kodi, listing, livetv, mixed, playback, recordings, requests
 
 PAGE = 300
 
@@ -262,10 +262,17 @@ class Plugin(asking.Asking):
             # web's sidebar: without channels, it is the recordings.
             route = "live" if livetv.opens(live) == "kept" else "live_recordings"
             self.folder(kodi.text("live_tv"), {"route": route}, "DefaultPVRChannels.png")
-        icons = {"movies": "DefaultMovies.png", "shows": "DefaultTVShows.png", "music": "DefaultMusicAlbums.png", "audiobooks": "DefaultAudio.png"}
+        icons = {
+            "movies": "DefaultMovies.png",
+            "shows": "DefaultTVShows.png",
+            "mixed": "DefaultAddonVideo.png",
+            "music": "DefaultMusicAlbums.png",
+            "audiobooks": "DefaultAudio.png",
+        }
         for library in libraries:
-            params = {"route": "library", "id": library["id"], "kind": library["kind"]}
-            self.folder(library["name"], params, icons.get(library["kind"], "DefaultFolder.png"))
+            kind = mixed.kind(library)
+            params = {"route": "library", "id": library["id"], "kind": kind}
+            self.folder(library["name"], params, icons.get(kind, "DefaultFolder.png"))
         self.folder(kodi.text("playlists"), {"route": "playlists"}, "DefaultPlaylist.png")
         self.folder(kodi.text("search"), {"route": "search"}, "DefaultAddonsSearch.png")
         # Discover and the requests, where the server takes them.
@@ -281,16 +288,26 @@ class Plugin(asking.Asking):
         self.end()
 
     def route_library(self) -> None:
+        """A library's titles, after what else its page has: its collections,
+        and a mixed one's folders and playlists."""
         library, kind = self.params["id"], self.params.get("kind")
         offset = int(self.params.get("offset", 0))
         client = self.client()
         items = lambda: client.get(  # noqa: E731
             "/api/libraries/%s/items" % library, sort="title", offset=offset, limit=PAGE, summaries=1
         )
-        if offset == 0 and kind in ("movies", "shows"):
-            sets, page = api.together(lambda: client.get("/api/libraries/%s/collections" % library), items)
+        if offset == 0 and kind in ("movies", "shows", "mixed"):
+            sets, lists, page = api.together(
+                lambda: client.get("/api/libraries/%s/collections" % library),
+                lambda: client.get("/api/playlists", library_id=library) if kind == "mixed" else {},
+                items,
+            )
+            if kind == "mixed":
+                self.folder(kodi.text("folders"), {"route": "folders", "id": library})
             if sets.get("collections"):
                 self.folder(kodi.text("collections"), {"route": "collections", "id": library}, "DefaultSets.png")
+            if lists.get("playlists"):
+                self.folder(kodi.text("playlists"), {"route": "playlists", "library": library}, "DefaultPlaylist.png")
         else:
             page = items()
         self.items(page.get("items", []))
@@ -299,6 +316,25 @@ class Plugin(asking.Asking):
             self.folder(kodi.text("next_page"), params, "DefaultFolder.png", last=True)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
         xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_VIDEO_YEAR)
+        self.end()
+
+    def route_folders(self) -> None:
+        """A folder of a mixed library (its top, without `folder`): the
+        folders in it, then its titles. `name` is what it was listed as."""
+        library, key = self.params["id"], self.params.get("folder", "")
+        name = self.params.get("name", "")
+        offset = int(self.params.get("offset", 0))
+        page = mixed.page(self.client(), library, key, offset)
+        if key:
+            xbmcplugin.setPluginCategory(self.handle, " / ".join(mixed.path(key, name)))
+        folders = [entry for entry in page["entries"] if entry["kind"] == "folder"]
+        for folder in folders:
+            self.folder(folder["name"], {"route": "folders", "id": library, "folder": folder["key"], "name": folder["name"]})
+        self.items(page["entries"][len(folders) :])
+        if page["more"]:
+            params = {"route": "folders", "id": library, "folder": key, "name": name, "offset": offset + len(page["entries"])}
+            self.folder(kodi.text("next_page"), params, last=True)
+        xbmcplugin.addSortMethod(self.handle, xbmcplugin.SORT_METHOD_UNSORTED)
         self.end()
 
     def route_item(self) -> None:
@@ -390,7 +426,11 @@ class Plugin(asking.Asking):
         self.end()
 
     def route_playlists(self) -> None:
-        for playlist in self.client().get("/api/playlists").get("playlists", []):
+        """The profile's playlists; `library`: those with something of a mixed
+        library."""
+        library = self.params.get("library")
+        only = {"library_id": library} if library else {}
+        for playlist in self.client().get("/api/playlists", **only).get("playlists", []):
             li = xbmcgui.ListItem("%s (%d)" % (playlist["title"], playlist.get("item_count", 0)), offscreen=True)
             artwork = playlist.get("artwork") or []
             if artwork:

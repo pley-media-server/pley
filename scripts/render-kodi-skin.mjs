@@ -77,18 +77,20 @@ const pictures = [];
 const add = (name, width, height, body) => pictures.push({ name, width, height, svg: svg(width, height, body) });
 
 // Icons, white, as big as the screens draw them: 40 px (20 dp) in the rail,
-// buttons and rows; the star of a rating 28; See all's arrow 48.
+// buttons and rows; the star of a rating 28; See all's arrow 48; the folder
+// of a folder's tile 80.
 for (const name of [
   "search", "house", "clapperboard", "tv", "music", "image", "folder", "list-music", "layers", "settings",
   "play", "refresh-cw", "arrow-up-narrow-wide", "arrow-down-wide-narrow", "sliders-horizontal", "chevron-down",
   "check", "circle-check", "server", "log-out", "lock", "tv-minimal", "chevron-right", "book-headphones",
   "arrow-up-down", "rotate-ccw", "eye-off", "bookmark-plus", "bookmark-check", "list-plus", "film", "ellipsis",
-  "info", "shuffle",
+  "info", "shuffle", "library-big", "arrow-up",
 ]) {
   add(`icon-${name}.png`, 40, 40, icon(name, 40, WHITE));
 }
 add("icon-star.png", 28, 28, icon("star", 28, WHITE));
 add("icon-arrow-right.png", 48, 48, icon("arrow-right", 48, WHITE));
+add("icon-folder-80.png", 80, 80, icon("folder", 80, WHITE));
 
 // Plain shapes to tint: corners of 4 (badges), 8 (tiles), 12 (controls);
 // circles. A round button (TvRoundButton) is round12 in its fill, edge12 in

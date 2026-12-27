@@ -503,6 +503,9 @@ TEXT = {
     "recordings_didnt_load": 30895,
     # What holds a connection of Live TV's (livetv.who).
     "connection_recording": 30896,
+    # Mixed libraries (mixed.py).
+    "folders": 30897,
+    "no_playlists_here": 30899,
 }
 
 # Words that count, by name: their first id, the form "one", then "few",
@@ -536,6 +539,7 @@ COUNTS = {
     "collections": 30400,
     "parts": 30404,
     "books": 30408,
+    "count_of_titles": 30412,
 }
 
 # The months as a date writes them ("Mar", Polish's genitive "marca") and the

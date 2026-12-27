@@ -8,6 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A mixed library shows its movies and TV shows together, and has tabs for
+  its folders and for the playlists with something from it.
+
+### Fixed
+
+- A library no longer jumps back to its first title as more of them load.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added

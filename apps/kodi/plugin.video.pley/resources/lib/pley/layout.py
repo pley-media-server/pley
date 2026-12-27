@@ -21,7 +21,7 @@ WIDTH, HEIGHT = 1920, 1080
 WORDS = (
     30003, 30004, 30005, 30019, 30020, 30021, 30027, 30100, 30101, 30102, 30103, 30104, 30105, 30106, 30107, 30109,
     30110, 30111, 30171, 30172, 30174, 30175, 30176, 30177, 30178, 30180, 30207, 30214, 30219, 30247, 30257,
-    30577, 30800, 30801, 30803,
+    30537, 30577, 30800, 30801, 30803, 30897, 30898,
 )
 
 
@@ -318,6 +318,14 @@ ITEM_BAR_WIDTH = 480
 LIBRARY_TITLE = 4011
 LIBRARY_TABS = 4012
 LIBRARY_RECOMMENDED, LIBRARY_ALL, LIBRARY_COLLECTIONS = 4013, 4014, 4015
+# A mixed library's five tabs, by name in their order: too wide for the
+# title's line in most languages, they have the next one, and the controls
+# and what is under them are LIBRARY_TABS_LINE lower.
+LIBRARY_MIXED_TABS = 4050
+LIBRARY_MIXED = {"folders": 4051, "recommended": 4052, "all": 4053, "collections": 4054, "playlists": 4055}
+LIBRARY_TABS_LINE = 96
+# How wide the library's name may be: beside the tabs, or alone on its line.
+LIBRARY_TITLE_WIDTH, LIBRARY_TITLE_ALONE = 900, WIDTH - GUTTER - SAFE_X
 LIBRARY_CONTROLS = 4020
 # The sort chip twice: ascending and descending (its icon says which).
 LIBRARY_SORT, LIBRARY_SORT_DOWN, LIBRARY_UNWATCHED, LIBRARY_GENRE, LIBRARY_YEAR = 4021, 4121, 4023, 4024, 4025
@@ -329,7 +337,11 @@ LIBRARY_UNWATCHED_ON, LIBRARY_GENRE_ON, LIBRARY_YEAR_ON = 4123, 4124, 4125
 LIBRARY_FILTER_ON = 4122
 # The Collections tab's chip, off and on, in the same row: Category.
 LIBRARY_CATEGORY, LIBRARY_CATEGORY_ON = 4028, 4128
+# In a folder of a mixed library: Back, to the folder it is in.
+LIBRARY_UP = 4029
+# How much is listed, or the folder open, this wide at most.
 LIBRARY_COUNT = 4026
+LIBRARY_PATH_WIDTH = 1240
 LIBRARY_GRID = 4030  # one list per grid shape
 LIBRARY_EMPTY = 4040
 # The Recommended tab's rows, and the Collections tab's categories when it
