@@ -50,6 +50,10 @@ describes how they are made.
   that hide it from a profile.
 - Jellyfin apps that ask for titles up to an age rating, as some
   screensavers do, get only those.
+- Watch history that sync tools such as CrossWatch copy to Pley through the
+  Jellyfin-compatible API keeps the dates titles were watched, instead of
+  the time of the sync. A change they send for another account is refused,
+  instead of made to the account of the token they use.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.

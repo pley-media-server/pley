@@ -865,6 +865,15 @@ tells the device's socket (`Playstate` `Stop`), and its reports don't start
 it again until it stops. `/MediaSegments/{id}` gives the intro and credits
 Pley found as `Intro` and `Outro`, for Skip buttons.
 
+`POST /UserPlayedItems/{id}` marks an item played: now, or at the
+`datePlayed` in its query (an ISO 8601 date or time, or `yyyyMMddHHmmss` in
+UTC), today at the latest. A show's or season's episodes get the date too,
+and so does an item already played. What isn't a date is refused (`400`).
+Sync tools such as CrossWatch copy watch history this way.
+
+A `userId` in the query of a change to the watch state, My List or a rating
+must be the token's own: another account's is refused (`403`).
+
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,
 which moves the resume point of a movie, episode, track or extra (to 90 %
