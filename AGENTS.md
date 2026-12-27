@@ -12,7 +12,7 @@ Read the doc for the part you touch; they say how things work and why.
 
 | Part | Read |
 |---|---|
-| Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md) |
+| Server, its HTTP API, app sign-in | [docs/API.md](docs/API.md), the OpenAPI description in [apps/server/openapi](apps/server/openapi), [SECURITY.md](SECURITY.md) |
 | Transcoder and its protocol | [docs/TRANSCODER.md](docs/TRANSCODER.md) |
 | Quality, Automatic, playback decisions | [docs/QUALITY.md](docs/QUALITY.md) |
 | Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
@@ -33,6 +33,7 @@ too, each app's workflow when that app changes.
 |---|---|
 | Rust (server, transcoder, protocol) | `cargo clippy --workspace --all-targets`, `cargo fmt --all`, `cargo test -p <crate>` (the whole workspace before a large change) |
 | A Rust dependency | `scripts/check-licenses.ps1` and `cargo deny check licenses` |
+| An API route, its fields or who may call it | `bun scripts/openapi.mjs --check`, and `cargo test -p pley-server`, which holds the server's answers to `apps/server/openapi` |
 | Web or desktop app | `bun run check` (type check, ESLint, Vitest) |
 | Docs, or an app's English words | `bun scripts/check-spelling.mjs` |
 | Samsung app, `packages/tv` | `bun run tv:check` |
@@ -194,8 +195,11 @@ anywhere else people can see.
 - **Code** reads like the code around it: its naming, structure, error
   handling and comment density. Comments explain why, in plain sentences.
 - **Docs** are plain and in the present tense: what Pley does, for whom,
-  and how. Update the doc a change affects in the same commit (a new route
-  goes in [docs/API.md](docs/API.md)).
+  and how. Update the doc a change affects in the same commit. A change to the
+  API goes in both the OpenAPI description (`apps/server/openapi`: each area's
+  file has its routes, fields, answers and who may call them) and
+  [docs/API.md](docs/API.md) (how it behaves and why).
+  `bun scripts/openapi.mjs openapi.json` joins the files into one description.
 - **Changelogs**: a line under `## [Unreleased]` in each changed app's
   `CHANGELOG.md`, saying what changed as a user sees it. Keep it short and
   plain, one sentence where it can be: what people see or can now do, not

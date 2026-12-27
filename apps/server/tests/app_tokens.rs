@@ -20,7 +20,7 @@ use common::TestApp;
 // ------------------------------------------------------------------ routes
 
 /// Routes anyone may call.
-const PUBLIC: &[(&str, &str)] = &[
+pub(crate) const PUBLIC: &[(&str, &str)] = &[
     ("GET", "/api/health"),
     ("GET", "/api/server"),
     ("POST", "/api/setup"),
@@ -47,7 +47,7 @@ const PUBLIC: &[(&str, &str)] = &[
 
 /// Routes for pley's own sign-in only: how an account signs in, its
 /// profiles and devices.
-const FIRST_PARTY: &[(&str, &str)] = &[
+pub(crate) const FIRST_PARTY: &[(&str, &str)] = &[
     ("PUT", "/api/auth/password"),
     ("GET", "/api/auth/profiles"),
     ("POST", "/api/auth/switch"),
@@ -76,7 +76,7 @@ const FIRST_PARTY: &[(&str, &str)] = &[
 /// server's keys, passwords and providers' addresses, which stay with the
 /// web app, as do a Plex import and AirPlay pairings, and Live TV's lineup
 /// and tuners, managed there with its sources.
-const ADMIN: &[(&str, &str)] = &[
+pub(crate) const ADMIN: &[(&str, &str)] = &[
     ("POST", "/api/libraries/{id}/collections"),
     ("PATCH", "/api/collections/{id}"),
     ("DELETE", "/api/collections/{id}"),
@@ -153,7 +153,7 @@ const ADMIN: &[(&str, &str)] = &[
 
 /// Routes that take pley's own page's cookie and nothing else: allowing
 /// an app, or a TV by the code it shows (api/oauth.rs WebUser).
-const COOKIE_ONLY: &[(&str, &str)] = &[
+pub(crate) const COOKIE_ONLY: &[(&str, &str)] = &[
     ("POST", "/api/oauth/requests"),
     ("POST", "/api/oauth/requests/{id}"),
     ("GET", "/api/oauth/requests/{id}/continue"),
@@ -247,7 +247,7 @@ fn methods_in(args: &str) -> Vec<String> {
     methods
 }
 
-fn api_routes() -> Vec<(String, String)> {
+pub(crate) fn api_routes() -> Vec<(String, String)> {
     routes_in(include_str!("../src/api/mod.rs"))
 }
 
@@ -363,7 +363,7 @@ async fn status_of(app: &TestApp, req: Request<Body>) -> (StatusCode, String) {
 }
 
 /// A request path for a routed path: every parameter 1.
-fn concrete(path: &str) -> String {
+pub(crate) fn concrete(path: &str) -> String {
     let mut out = String::new();
     let mut rest = path;
     while let Some(open) = rest.find('{') {
