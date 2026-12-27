@@ -1,18 +1,25 @@
 ' A library's page as the web app has it (apps/web/src/pages/LibraryPage.tsx):
-' its tabs (Recommended, Library, and Collections for movies and shows),
-' and the Library tab's sort and filters. A library opens on Recommended;
-' the sort and filters it was left with are kept on the Roku for each
-' server, profile and library, and the Library tab shows them again.
+' its tabs (Recommended, Library, and Collections for movies and shows; a
+' mixed library's Folders and Playlists too), and the Library tab's sort
+' and filters. A library opens on Recommended; the sort and filters it was
+' left with are kept on the Roku for each server, profile and library, and
+' the Library tab shows them again.
 
-' The tabs of a library of kind, in order.
-function libTabs(kind as string) as object
-    if kind = "music" then return ["recommended", "library"]
+' The tabs of a library of category (Content.brs's contentCategory), in
+' order.
+function libTabs(category as string) as object
+    if category = "music" then return ["recommended", "library"]
+    if category = "mixed" then return ["folders", "recommended", "library", "collections", "playlists"]
     return ["recommended", "library", "collections"]
 end function
 
-function libTabLabel(which as string) as string
+' A tab's words: a mixed library's Library tab says what is in it.
+function libTabLabel(which as string, category as string) as string
+    if which = "folders" then return t("browse.library.tabs.folders")
     if which = "recommended" then return t("browse.library.tabs.recommended")
     if which = "collections" then return t("browse.library.tabs.collections")
+    if which = "playlists" then return t("browse.menu.playlists")
+    if category = "mixed" then return t("browse.library.tabs.mixed")
     return t("browse.library.tabs.library")
 end function
 
@@ -306,6 +313,71 @@ sub libSaveView(section as object, key as string, view as object)
     section.Write(key, FormatJson(view))
     section.Flush()
 end sub
+
+' --- The Folders tab ---
+
+' A page of a mixed library's folder (GET /api/libraries/{id}/folders):
+' { folders, titles (their tiles), listed (what it listed, for the next
+' page's offset, shown or not), more, sig (its fingerprint) }. Nothing
+' listed ends the folder, whatever more said.
+function libFolderPage(data as dynamic, server as string) as object
+    answer = httpObject(data)
+    if answer = invalid then answer = {}
+    folders = []
+    for each folder in httpArray(answer.folders)
+        if GetInterface(folder, "ifAssociativeArray") <> invalid and httpString(folder.key) <> "" then folders.Push(libFolderTile(folder))
+    end for
+    listed = httpArray(answer.folders).Count() + httpArray(answer.items).Count()
+    return {
+        folders: folders,
+        titles: contentTiles(answer.items, server),
+        listed: listed,
+        more: httpTrue(answer.more) and listed > 0,
+        sig: contentSignature([answer.folders, answer.items])
+    }
+end function
+
+' A folder among the titles, in a poster's shape: its icon over its name.
+function libFolderTile(folder as object) as object
+    return { title: httpSentence(folder.name), subtitle: "", image: "", wide: false, square: false, progress: 0.0, watched: false, itemId: 0, kind: "folder", folderKey: folder.key }
+end function
+
+' Where a folder is, as its names from under the library's own folder:
+' ["Nature", "Mountains"]. One of several folders the library is made of
+' has none in its key: name, as its tile called it.
+function libFolderPath(key as string, name as string) as object
+    names = []
+    for each part in key.Split("/")
+        names.Push(httpSentence(part))
+    end for
+    names.Shift()
+    if names.Count() = 0 then names.Push(name)
+    return names
+end function
+
+' The address of a folder's page at offset ("" for the first level).
+function libFolderQuery(libraryId as dynamic, key as string, offset as integer) as string
+    query = { offset: offset }
+    if key <> "" then query.folder = key
+    return urlWithQuery("/api/libraries/" + urlValue(libraryId) + "/folders", query)
+end function
+
+' Where the focus goes in a folder read again: on the tile it was on
+' (its folderKey, or its itemId), wherever that moved, else as far down as
+' it was (at).
+function libFolderFocus(nodes as object, folderKey as string, itemId as integer, at as integer) as integer
+    for i = 0 to nodes.Count() - 1
+        node = nodes[i]
+        if folderKey <> ""
+            if node.kind = "folder" and node.folderKey = folderKey then return i
+        else if itemId > 0 and node.itemId = itemId
+            return i
+        end if
+    end for
+    if at >= nodes.Count() then at = nodes.Count() - 1
+    if at < 0 then at = 0
+    return at
+end function
 
 ' --- A to Z ---
 

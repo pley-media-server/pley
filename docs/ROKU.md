@@ -56,13 +56,14 @@ then Search, Home, Discover and the requests (where the server has them,
 the number of what waits in them on Discover's icon), Live TV, the
 libraries, Playlists, Collections (every library's collections, a row
 each), Now Playing while music plays, and Settings, each with its icon
-(a library's by its kind). Settings is at the foot, whatever comes above
-it, and every entry is in view: up to eleven 80 px tall, thirteen at 72
-and fourteen at 64, past which those above Settings scroll. Collapsed, it
-shows the icons alone, the current page's with an accent mark; Left at a
-page's edge, or Back on Home, opens it over the page, their names beside
-them (the profile's over Switch profile), as wide as the longest needs
-up to 640 px, and Right or Back closes it, the focus back where it was.
+(a library's by its kind, books on a shelf for a mixed one). Settings is
+at the foot, whatever comes above it, and every entry is in view: up to
+eleven 80 px tall, thirteen at 72 and fourteen at 64, past which those
+above Settings scroll. Collapsed, it shows the icons alone, the current
+page's with an accent mark; Left at a page's edge, or Back on Home, opens
+it over the page, their names beside them (the profile's over Switch
+profile), as wide as the longest needs up to 640 px, and Right or Back
+closes it, the focus back where it was.
 An entry chosen there switches
 pages, closing the pages opened over Home, as Android TV's rail does; Back
 on Home's rail leaves the app. The pages start at Android TV's gutter,
@@ -236,13 +237,14 @@ it. A playlist's entries move with the Options key's Move.
 ### Libraries
 
 A library has the tabs Recommended, Library and Collections (a music
-library has no Collections), and opens on Recommended. The Library tab
-shows the sort and filters it was left with, kept on the Roku for each
-server, profile and library. The sort's chip shows its name and its
-order's arrow ("Title" and the rising bars), and its panel marks the
-current sort with that arrow; OK on it turns the order around. Audiobook
-libraries are in the web and desktop apps: the server gives this app none,
-nor their books on Home, in search or in history.
+library has no Collections; a mixed one has more, below), and opens on
+Recommended. The Library tab shows the sort and filters it was left with,
+kept on the Roku for each server, profile and library. The sort's chip
+shows its name and its order's arrow ("Title" and the rising bars), and
+its panel marks the current sort with that arrow; OK on it turns the
+order around. Audiobook libraries are in the web and desktop apps: the
+server gives this app none, nor their books on Home, in search or in
+history.
 
 - **Library** is a grid of posters, 70 at a time as the focus comes near
   the next ones; places a jump passes over show empty frames until their
@@ -250,6 +252,23 @@ nor their books on Home, in search or in history.
   the hours' minutes short where the language writes them so ("Reste 1 h
   30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
   poster.
+- **A mixed library**, of movies and TV shows
+  ([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)), has the tabs
+  Folders, Recommended, Movies and shows (its Library tab), Collections
+  and Playlists, and counts titles: "264 titles". Its sort and filters are
+  at the end of its title's line, Up from the tabs, and its count at the
+  end of the tabs', since five tabs leave no room for both beside them.
+- **Folders** lists the library's folders, then the titles beside them, in
+  the Library tab's grid: a folder is its icon over its name in a poster's
+  frame. OK opens it, its path shown after the library's name. Back, or
+  the Back chip over the tabs, goes to the folder above, onto the one it
+  came from. The rest of a long folder comes as the focus nears its end.
+  The folder shown is read again when the library changes, or a title is
+  watched on another device (from an `http://` server, as the other live
+  updates). The tab always opens at the library's first level.
+- **Playlists** lists the profile's playlists with titles from the
+  library (`GET /api/playlists?library_id=`). New playlist is on the
+  Playlists page.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's
@@ -1339,12 +1358,12 @@ bun run themes    # components/lib/ThemeTable.brs from packages/themes/themes.js
   player's menu; it jumps down a library with its A to Z,
   sorts it by bitrate and filters it by resolution, saves another's
   filters as a smart playlist, shows a library's collections by category
-  and one category alone, plays a collection of movies and a smart one
-  of shows, opens a Home row of two libraries' collections together and
-  one library's from it, plays an artist's tracks, makes a playlist,
-  plays a track from Now Playing's Up next, shuffles the queue and puts
-  its order back, plays a track from under an album's "Disc 2", opens
-  the See all of Search's Discover row,
+  and one category alone, a mixed library's folders and playlists, plays
+  a collection of movies and a smart one of shows, opens a Home row of
+  two libraries' collections together and one library's from it, plays an
+  artist's tracks, makes a playlist, plays a track from Now Playing's Up
+  next, shuffles the queue and puts its order back, plays a track from
+  under an album's "Disc 2", opens the See all of Search's Discover row,
   asks for a movie and three seasons from Discover, approves a request,
   opens a title from its ready-to-watch card on Home (which waited while
   the requests showed), picks Twilight and Gold in Settings → Appearance

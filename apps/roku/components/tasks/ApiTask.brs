@@ -520,6 +520,12 @@ sub apiBuild(job as object, answer as object)
         job.request.content = nodesContent(tiles)
         ' listed: the page's items (the next page's offset), shown or not.
         answer.data = { total: httpNumber(data.total, -1), listed: items.Count(), shown: tiles.Count() }
+    else if job.build = "folder"
+        ' A page of a mixed library's folder: its folders, then its titles.
+        page = libFolderPage(data, server)
+        job.request.content = nodesContent(page.folders)
+        nodesAppend(job.request.content, page.titles)
+        answer.data = { listed: page.listed, more: page.more, sig: page.sig }
     else if job.build = "searchRows"
         ' Search's results in rows by kind (Search.brs), the Live TV
         ' channels among them as cards; the channels themselves too, for

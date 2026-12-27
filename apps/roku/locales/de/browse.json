@@ -84,8 +84,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Ordner",
       "recommended": "Empfohlen",
       "library": "Mediathek",
+      "mixed": "Filme und Serien",
       "collections": "Sammlungen"
     },
     "sorts": {
@@ -167,6 +169,7 @@
     "saveFiltersHint": "{{filters}}. Die Playlist hält sich von selbst auf dem Stand der Mediathek.",
     "noRecommendations": "Hier gibt es noch nichts zu empfehlen.",
     "noCollections": "Diese Mediathek hat keine Sammlungen.",
+    "noPlaylists": "Noch keine Playlists. Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint.",
     "empty": "Diese Mediathek ist leer.",
     "noMatches": "Kein Titel passt zu diesen Filtern."
   },

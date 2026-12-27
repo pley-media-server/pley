@@ -93,8 +93,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Carpetas",
       "recommended": "Recomendado",
       "library": "Biblioteca",
+      "mixed": "Películas y series",
       "collections": "Colecciones"
     },
     "sorts": {
@@ -176,6 +178,7 @@
     "saveFiltersHint": "{{filters}}. La lista se mantiene al día con la biblioteca por sí sola.",
     "noRecommendations": "Aún no hay nada que recomendar aquí.",
     "noCollections": "Esta biblioteca no tiene colecciones.",
+    "noPlaylists": "Aún no hay listas. Añade una película o un episodio de esta biblioteca a una lista para verla aquí.",
     "empty": "Esta biblioteca está vacía.",
     "noMatches": "Ningún título coincide con estos filtros."
   },

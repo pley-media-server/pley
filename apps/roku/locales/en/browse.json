@@ -84,8 +84,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Folders",
       "recommended": "Recommended",
       "library": "Library",
+      "mixed": "Movies and shows",
       "collections": "Collections"
     },
     "sorts": {
@@ -167,6 +169,7 @@
     "saveFiltersHint": "{{filters}}. It keeps up with the library by itself.",
     "noRecommendations": "Nothing to recommend here yet.",
     "noCollections": "This library has no collections.",
+    "noPlaylists": "No playlists yet. Add a movie or episode from this library to a playlist to see it here.",
     "empty": "This library is empty.",
     "noMatches": "No titles match these filters."
   },

@@ -4,15 +4,21 @@
 ' it when sorted by title) and Collections (GET …/collections, grouped by
 ' GET /api/collection-categories as the web's tab: a row a category when
 ' there are several, else a grid, filtered by Category for this visit).
-' The tab, sort and filters it was left on are kept on the Roku for each
-' server, profile and library (lib/Library.brs), and it opens on them
-' again.
+' A mixed library, of movies and shows, has Folders (GET …/folders, a
+' folder at a time) before them and Playlists (GET
+' /api/playlists?library_id=) after them. The sort and filters it was left
+' with are kept on the Roku for each server, profile and library
+' (lib/Library.brs), and the Library tab shows them again.
 
 sub init()
+    ' Without it the page can't take the focus from what is in it
+    ' (showMessage).
+    m.top.focusable = true
     m.c = uiColors()
     ' The page dimmed behind the panel, in the theme's shade.
     m.top.findNode("dim").color = themeShade(m.c, 0.5)
     m.title = m.top.findNode("title")
+    m.path = m.top.findNode("path")
     m.countLabel = m.top.findNode("count")
     m.tabs = m.top.findNode("tabs")
     m.viewChips = m.top.findNode("view")
@@ -21,8 +27,11 @@ sub init()
     m.jumpTimer = m.top.findNode("jumpTimer")
     m.rows = m.top.findNode("rows")
     m.groups = m.top.findNode("groups")
+    m.playlists = m.top.findNode("playlists")
     m.message = m.top.findNode("message")
     m.message.text = t("common.states.loading")
+    m.retry = m.top.findNode("retry")
+    m.retry.buttons = [t("common.actions.tryAgain")]
     m.panel = m.top.findNode("panel")
     m.panelTitle = m.top.findNode("panelTitle")
     ' A side panel's title as the player's and Settings' (a section's).
@@ -32,6 +41,7 @@ sub init()
     m.panelHint = m.top.findNode("panelHint")
     m.started = false
     m.library = invalid
+    m.mixed = false
     m.view = libDefaultView()
     m.viewKey = ""
     ' Whether the view is a row's See all's, which isn't kept.
@@ -64,6 +74,17 @@ sub init()
     m.categoryGroups = []
     m.recommended = invalid
     m.recommendedKeys = []
+    ' The Folders tab: the folders opened, the library's first level first
+    ' (newLevel), and what is being read into the last of them (readFolder;
+    ' invalid for nothing), counted so that an earlier reading's answer is
+    ' left.
+    m.levels = []
+    m.reading = invalid
+    m.readings = 0
+    ' How many playlists the Playlists tab shows, -1 until the server said.
+    m.playlistsShown = -1
+    ' The scene's count of changes elsewhere, as last heeded.
+    m.remoteSeen = 0
     ' What the titles can be filtered by, once the server said
     ' (lib/Library.brs's libFilters); whether it's being asked, and the
     ' filter whose choices wait for it.
@@ -87,9 +108,13 @@ sub init()
     m.jumpTimer.observeField("fire", "onJumpDue")
     m.rows.observeField("rowItemSelected", "onRowTile")
     m.groups.observeField("rowItemSelected", "onGroupTile")
+    m.playlists.observeField("itemSelected", "onPlaylist")
+    m.retry.observeField("buttonSelected", "onRetry")
     m.choices.observeField("itemSelected", "onChoice")
     m.menu.observeField("itemSelected", "onMenu")
     m.top.observeField("active", "onActive")
+    m.top.observeField("refresh", "onRefresh")
+    m.top.observeField("focusedChild", "onOwnFocus")
 end sub
 
 function pageSize() as integer
@@ -100,17 +125,20 @@ sub onActive()
     if not m.top.active
         m.lastFocus = m.tabs
         if m.viewChips.isInFocusChain() then m.lastFocus = m.viewChips
-        if m.grid.isInFocusChain() then m.lastFocus = m.grid
-        if m.letters.isInFocusChain() then m.lastFocus = m.letters
-        if m.rows.isInFocusChain() then m.lastFocus = m.rows
-        if m.groups.isInFocusChain() then m.lastFocus = m.groups
+        inside = focusedInside()
+        if inside <> invalid then m.lastFocus = inside
         return
     end if
     if not m.started
         m.started = true
         uiChangesSince()
+        m.remoteSeen = m.top.getScene().remoteChanges
         m.library = m.top.params.library
+        m.mixed = m.library.category = "mixed"
         m.title.text = m.library.name
+        ' Beside five tabs there is no room for a long sort and filters: the
+        ' chips are over the tabs (placeTitle), the count at the tabs' end.
+        if m.mixed then m.countLabel.translation = [1424, 152]
         session = m.global.session
         m.viewKey = libViewKey(session.server, session.profileId, m.library.id)
         m.view = libLoadView(viewSection(), m.viewKey, m.library.kind)
@@ -120,7 +148,7 @@ sub onActive()
             m.view = libSeeAllView(sort, m.library.kind)
             m.seeAll = true
         end if
-        m.tabList = libTabs(m.library.kind)
+        m.tabList = libTabs(m.library.category)
         ' A music library's artists are square.
         if m.library.kind = "music"
             m.grid.itemSize = [220, 320]
@@ -128,7 +156,7 @@ sub onActive()
         end if
         chips = []
         for each shownTab in m.tabList
-            chips.Push({ label: libTabLabel(shownTab), width: 0 })
+            chips.Push({ label: libTabLabel(shownTab, m.library.category), width: 0 })
         end for
         m.tabs.chips = chips
         m.letters.letters = libLetters()
@@ -152,6 +180,27 @@ sub onActive()
     else
         m.tabs.setFocus(true)
     end if
+    ' A playlist renamed, emptied or deleted meanwhile.
+    if m.view.tab = "playlists" then loadPlaylists()
+    heedChanges()
+end sub
+
+' The libraries changed, or a title was watched on another device, while
+' the page shows.
+sub onRefresh()
+    if m.top.active and m.started then heedChanges()
+end sub
+
+' What changed elsewhere since the page last asked: the folder shown is
+' read again, and each over it once it shows.
+sub heedChanges()
+    changes = m.top.getScene().remoteChanges
+    if changes = m.remoteSeen then return
+    m.remoteSeen = changes
+    for each level in m.levels
+        level.stale = true
+    end for
+    if m.view.tab = "folders" then readFolder(true)
 end sub
 
 ' Where each library's tab, sort and filters are kept on this Roku.
@@ -169,19 +218,26 @@ end sub
 sub onTitleChanged(change as object)
     uiPatchTiles(m.content, change)
     uiPatchTiles(m.recommended, change)
+    for each level in m.levels
+        uiPatchTiles(level.content, change)
+    end for
 end sub
 
 ' --- Tabs ---
 
 sub onTabChosen(event as object)
     shownTab = m.tabList[event.getData()]
-    if shownTab <> m.view.tab then showTab(shownTab)
+    ' Folders chosen again goes back to the library's first level.
+    if shownTab <> m.view.tab or m.levels.Count() > 1 then showTab(shownTab)
 end sub
 
 ' Shows tab, loading it the first time; the Roku keeps it for next time.
 sub showTab(wanted as string)
     m.view.tab = wanted
     keepView()
+    while m.levels.Count() > 1
+        m.levels.Pop()
+    end while
     for i = 0 to m.tabList.Count() - 1
         if m.tabList[i] = wanted
             m.tabs.current = i
@@ -189,12 +245,25 @@ sub showTab(wanted as string)
         end if
     end for
     showViewChips()
-    if m.grid.isInFocusChain() or m.rows.isInFocusChain() or m.groups.isInFocusChain() or m.letters.isInFocusChain() then m.tabs.setFocus(true)
+    if focusedInside() <> invalid then m.tabs.setFocus(true)
     m.grid.visible = false
     m.rows.visible = false
     m.groups.visible = false
+    m.playlists.visible = false
+    m.retry.visible = false
     showLetters()
-    if wanted = "library"
+    if wanted = "folders"
+        if m.levels.Count() = 0 then m.levels.Push(newLevel("", ""))
+        m.levels[0].at = 0
+        showFolder()
+    else if wanted = "playlists"
+        if m.playlistsShown < 0
+            showMessage(t("common.states.loading"))
+        else
+            showContent()
+        end if
+        loadPlaylists()
+    else if wanted = "library"
         m.grid.content = m.content
         if m.content.getChildCount() > 0 or m.total = 0
             showContent()
@@ -233,58 +302,95 @@ sub showContent()
         if m.recommended.getChildCount() = 0 then empty = t("browse.library.noRecommendations")
     else if shownTab = "collections"
         if m.collectionsShown = 0 then empty = t("browse.library.noCollections")
+    else if shownTab = "playlists"
+        if m.playlistsShown = 0 then empty = t("browse.library.noPlaylists")
+    else if shownTab = "folders"
+        if m.grid.content.getChildCount() = 0
+            empty = t("browse.library.empty")
+            if m.levels.Count() > 1 then empty = t("browse.home.empty")
+        end if
     else if m.content.getChildCount() = 0
         empty = t("browse.library.empty")
         if libFiltered(m.view) then empty = t("browse.library.noMatches")
     end if
     if empty <> ""
-        showMessage(empty)
+        ' An empty folder has only its way back to focus.
+        if m.levels.Count() > 1 then showMessage(empty, m.viewChips) else showMessage(empty)
         return
     end if
     m.message.visible = false
+    m.retry.visible = false
+    if m.retry.isInFocusChain() then m.top.setFocus(true)
     ' Several groups of collections are rows; one is the grid.
     grouped = shownTab = "collections" and m.groups.content <> invalid and m.groups.content.getChildCount() > 1
     m.rows.visible = shownTab = "recommended"
     m.groups.visible = grouped
-    m.grid.visible = shownTab <> "recommended" and not grouped
+    m.playlists.visible = shownTab = "playlists"
+    m.grid.visible = shownTab <> "recommended" and shownTab <> "playlists" and not grouped
     showLetters()
     if m.focusContent and m.top.isInFocusChain() and not m.panel.visible
         m.focusContent = false
         focusContent()
     end if
+    onOwnFocus()
 end sub
 
-sub showMessage(text as string)
+' Text in the titles' place. The focus leaves them for heir: the tabs, or
+' m.retry, which shows under the text then, the page itself while a folder
+' loads, or an empty folder's Back.
+sub showMessage(text as string, heir = invalid as dynamic)
+    if heir = invalid then heir = m.tabs
     m.grid.visible = false
     m.rows.visible = false
     m.groups.visible = false
+    m.playlists.visible = false
+    m.retry.visible = heir.isSameNode(m.retry)
     showLetters()
     m.message.text = text
     m.message.visible = true
-    if not m.panel.visible and m.top.isInFocusChain() and not m.viewChips.isInFocusChain() then m.tabs.setFocus(true)
+    if not m.panel.visible and m.top.isInFocusChain() and not m.viewChips.isInFocusChain() and not m.tabs.isInFocusChain() then heir.setFocus(true)
 end sub
 
+' The page itself has the focus while a folder loads, or when the menu
+' gives it back to titles gone meanwhile: the titles showing take it.
+sub onOwnFocus()
+    if m.top.hasFocus() and not m.panel.visible then focusContent()
+end sub
+
+' What the focus goes to under the tabs, the titles or Try again; invalid
+' while there is neither.
+function shownInside() as dynamic
+    for each node in [m.rows, m.groups, m.grid, m.playlists, m.retry]
+        if node.visible then return node
+    end for
+    return invalid
+end function
+
+' What has the focus under the tabs, or invalid.
+function focusedInside() as dynamic
+    for each node in [m.grid, m.letters, m.rows, m.groups, m.playlists, m.retry]
+        if node.isInFocusChain() then return node
+    end for
+    return invalid
+end function
+
 sub focusContent()
-    if m.rows.visible
-        m.rows.setFocus(true)
-    else if m.groups.visible
-        m.groups.setFocus(true)
-    else if m.grid.visible
-        m.grid.setFocus(true)
-    end if
+    inside = shownInside()
+    if inside <> invalid then inside.setFocus(true)
 end sub
 
 sub showCount()
     if m.view.tab = "library" and m.total >= 0
         ' Filtered, how many of the library's: "3 of 175 movies".
-        text = ""
-        if libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total then text = fmtCountOf(m.total, m.library.itemCount, m.library.kind)
-        if text = "" then text = fmtCount(m.total, m.library.kind)
-        m.countLabel.text = text
+        if libFiltered(m.view) and httpNumber(m.library.itemCount, -1) >= m.total
+            m.countLabel.text = fmtCountOf(m.total, m.library.itemCount, m.library.category)
+        else
+            m.countLabel.text = fmtCount(m.total, m.library.category)
+        end if
     else if m.view.tab = "collections" and m.collections <> invalid
         m.countLabel.text = t("browse.counts.collections", { count: m.collectionsShown })
     else
-        m.countLabel.text = fmtCount(m.library.itemCount, m.library.kind)
+        m.countLabel.text = fmtCount(m.library.itemCount, m.library.category)
     end if
 end sub
 
@@ -373,6 +479,154 @@ sub onRecommended(event as object)
     if m.view.tab = "recommended" then showContent()
 end sub
 
+' --- The Folders tab ---
+
+' A folder opened, key "" for the library's first level: { key; names,
+' where it is (libFolderPath); content, its tiles, invalid until its first
+' page came; listed and more, how far it was read; sigs, its pages'
+' fingerprints; at, the tile the focus was on as another opened; stale,
+' whether something changed since it was read }.
+function newLevel(key as string, name as string) as object
+    names = []
+    if key <> "" then names = libFolderPath(key, name)
+    return { key: key, names: names, content: invalid, listed: 0, more: false, sigs: "", at: 0, stale: false }
+end function
+
+' The folder opened last, at the tile it was left on; the first time, once
+' its first page came.
+sub showFolder()
+    m.reading = invalid
+    level = m.levels.Peek()
+    if level.content = invalid
+        showMessage(t("common.states.loading"), m.top)
+        readFolder(true)
+        return
+    end if
+    m.grid.content = level.content
+    if level.at > 0 then m.grid.jumpToItem = level.at
+    showContent()
+    if level.stale then readFolder(true)
+end sub
+
+sub openFolder(tile as object)
+    m.levels.Peek().at = m.grid.itemFocused
+    m.levels.Push(newLevel(tile.folderKey, tile.title))
+    showViewChips()
+    showFolder()
+end sub
+
+' The folder above, on the one it came from.
+sub leaveFolder()
+    m.levels.Pop()
+    showViewChips()
+    showFolder()
+    focusContent()
+end sub
+
+' Reads the folder shown: afresh, as many titles as it had, or its next
+' page.
+sub readFolder(afresh as boolean)
+    level = m.levels.Peek()
+    m.reading = { level: level, content: level.content, listed: level.listed, sigs: level.sigs, wanted: 0 }
+    if afresh
+        level.stale = false
+        m.reading = { level: level, content: CreateObject("roSGNode", "ContentNode"), listed: 0, sigs: "", wanted: level.listed }
+    end if
+    askFolder()
+end sub
+
+sub askFolder()
+    m.readings = m.readings + 1
+    uiRequest({ method: "GET", path: libFolderQuery(m.library.id, m.reading.level.key, m.reading.listed), build: "folder", reading: m.readings }, "onFolder")
+end sub
+
+sub onFolder(event as object)
+    request = event.getRoSGNode()
+    reading = m.reading
+    if reading = invalid or request.spec.reading <> m.readings then return
+    level = reading.level
+    answer = event.getData()
+    if not answer.ok
+        m.reading = invalid
+        ' With tiles showing, asked again as the focus nears their end, or
+        ' as something changes.
+        if level.content = invalid and not uiFailed(answer) and m.view.tab = "folders" then showMessage(answer.message, m.retry)
+        return
+    end if
+    page = answer.data
+    nodes = request.content.getChildren(-1, 0)
+    if nodes.Count() > 0 then reading.content.appendChildren(nodes)
+    reading.listed = reading.listed + page.listed
+    reading.sigs = reading.sigs + page.sig + " "
+    if page.more and (reading.listed < reading.wanted or reading.content.getChildCount() = 0)
+        askFolder()
+        return
+    end if
+    m.reading = invalid
+    level.listed = reading.listed
+    level.more = page.more
+    ' The same as before, read again, or a page more: nothing moves.
+    same = reading.wanted > 0 and reading.sigs = level.sigs
+    level.sigs = reading.sigs
+    if same or reading.content.isSameNode(level.content)
+        nearFolderEnd()
+        return
+    end if
+    shown = m.view.tab = "folders"
+    if level.content <> invalid and shown then level.at = placeKept(level.content, reading.content, m.grid.itemFocused)
+    level.content = reading.content
+    if shown then showFolder()
+end sub
+
+' Where the focus goes as a folder's tiles change under it.
+function placeKept(was as object, fresh as object, at as integer) as integer
+    focused = was.getChild(at)
+    if focused = invalid then return 0
+    folderKey = ""
+    if focused.kind = "folder" then folderKey = focused.folderKey
+    return libFolderFocus(fresh.getChildren(-1, 0), folderKey, focused.itemId, at)
+end function
+
+' Two rows before the folder's end, its next page comes.
+sub nearFolderEnd()
+    if m.view.tab <> "folders" or m.reading <> invalid or not m.levels.Peek().more then return
+    if m.grid.content.getChildCount() - m.grid.itemFocused <= 14 then readFolder(false)
+end sub
+
+' --- The Playlists tab ---
+
+' Asked for each time the tab or the page shows.
+sub loadPlaylists()
+    uiRequest({ method: "GET", path: urlWithQuery("/api/playlists", { library_id: m.library.id }), build: "playlists" }, "onPlaylists")
+end sub
+
+sub onPlaylists(event as object)
+    answer = event.getData()
+    if not answer.ok
+        if m.playlistsShown < 0 and not uiFailed(answer) and m.view.tab = "playlists" then showMessage(answer.message, m.retry)
+        return
+    end if
+    m.playlistsShown = answer.data.shown
+    focused = m.playlists.itemFocused
+    m.playlists.content = event.getRoSGNode().content
+    if focused > 0 and focused < m.playlistsShown then m.playlists.jumpToItem = focused
+    if m.view.tab = "playlists" then showContent()
+end sub
+
+sub onPlaylist(event as object)
+    uiOpenTile(m.playlists.content.getChild(event.getData()))
+end sub
+
+' Try again under a folder or the playlists that didn't come.
+sub onRetry()
+    showMessage(t("common.states.loading"), m.top)
+    if m.view.tab = "playlists"
+        loadPlaylists()
+    else
+        readFolder(true)
+    end if
+end sub
+
 ' --- The Library tab ---
 
 ' A page of posters, by its number; the task makes their ContentNodes.
@@ -441,6 +695,7 @@ end sub
 
 ' The pages near the focus come, and the A to Z follows it.
 sub onFocused(event as object)
+    nearFolderEnd()
     if m.view.tab <> "library" then return
     near(event.getData())
     if m.alpha <> invalid then m.letters.current = libAlphaLetterAt(m.alpha, event.getData())
@@ -456,7 +711,12 @@ sub near(index as integer)
 end sub
 
 sub onSelected(event as object)
-    uiOpenTile(m.grid.content.getChild(event.getData()))
+    tile = m.grid.content.getChild(event.getData())
+    if m.view.tab = "folders" and tile <> invalid and tile.kind = "folder"
+        openFolder(tile)
+    else
+        uiOpenTile(tile)
+    end if
 end sub
 
 ' A title opens; See all shows the Library tab in its row's order, which
@@ -479,14 +739,58 @@ end sub
 
 ' The sort and the filters as chips, at the right of the tabs; on the
 ' Collections tab, its Category filter, where there are two groups or
-' more to choose between.
+' more to choose between; in a folder, Back.
 sub showViewChips()
-    m.viewChips.visible = m.view.tab = "library" or (m.view.tab = "collections" and m.collectionTiles <> invalid and m.categories <> invalid and m.categoryGroups.Count() > 1)
+    grouped = m.view.tab = "collections" and m.collectionTiles <> invalid and m.categories <> invalid and m.categoryGroups.Count() > 1
+    m.viewChips.visible = m.view.tab = "library" or grouped or m.levels.Count() > 1
     if not m.viewChips.visible and m.viewChips.isInFocusChain() then m.tabs.setFocus(true)
-    if m.view.tab = "collections"
-        if m.viewChips.visible then showCollectionChips()
+    if m.view.tab = "library"
+        showLibraryChips()
+    else if grouped
+        showCollectionChips()
+    else if m.levels.Count() > 1
+        m.viewChips.chips = [{ label: t("common.actions.back"), icon: "arrow-left", width: 0 }]
+        m.viewChips.current = -1
+        m.viewChips.focusIndex = 0
+    end if
+    m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
+    if m.mixed then placeTitle()
+end sub
+
+' A mixed library's chips at the end of its title's line, and between
+' them, in a folder, where it is. A long name gives way to that down to
+' half of the line; the path then loses its first folders.
+sub placeTitle()
+    room = 1632
+    if m.viewChips.visible
+        m.viewChips.translation = [1824 - m.viewChips.rowWidth, 44]
+        room = room - m.viewChips.rowWidth - 32
+    end if
+    names = []
+    if m.levels.Count() > 1 then names.Append(m.levels.Peek().names)
+    m.path.visible = names.Count() > 0
+    if names.Count() = 0
+        m.title.width = room
         return
     end if
+    m.title.width = 0
+    title = Int(m.title.boundingRect().width) + 2
+    m.path.width = 0
+    m.path.text = names.Join(" / ")
+    left = room - Int(m.path.boundingRect().width) - 26
+    if left < room / 2 then left = Int(room / 2)
+    if title > left then title = left
+    m.title.width = title
+    room = room - title - 24
+    while names.Count() > 1 and m.path.boundingRect().width > room
+        names.Shift()
+        m.path.text = "… / " + names.Join(" / ")
+    end while
+    m.path.width = room
+    m.path.translation = [192 + title + 24, 74]
+end sub
+
+sub showLibraryChips()
     ' As wide as their words, the filters' at most 420 pixels, so that many
     ' filters clear the tabs; the filters' led by the sliders, as Android
     ' TV's Filter chip, or by the accent's check once some are kept.
@@ -498,7 +802,6 @@ sub showViewChips()
     m.viewChips.chips = [libSortChip(m.view.sort, m.view.order), { label: filterLabel, icon: filterIcon, width: filterWidth }]
     m.viewChips.current = -1
     if libFiltered(m.view) then m.viewChips.current = 1
-    m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
 sub showCollectionChips()
@@ -507,7 +810,6 @@ sub showCollectionChips()
     m.viewChips.current = -1
     if chosen then m.viewChips.current = 0
     m.viewChips.focusIndex = 0
-    m.viewChips.translation = [1824 - m.viewChips.rowWidth, 132]
 end sub
 
 ' A chip as wide as its words, at most 400 pixels: a long category's name
@@ -628,6 +930,10 @@ end sub
 ' --- The sort's and the filters' panel ---
 
 sub onViewChosen(event as object)
+    if m.view.tab = "folders"
+        leaveFolder()
+        return
+    end if
     if m.view.tab = "collections"
         openCollectionCategories()
         return
@@ -882,9 +1188,10 @@ end sub
 ' Down from the chips goes to the titles, up from their top row (or the
 ' A to Z's first letter) back; right from the last tab reaches the sort
 ' and filters, and from the grid's last column the A to Z, at the letter
-' of the title it leaves, which Left goes back to. Back closes the
-' panel (a filter's choices go back to the filters). The Options key on a
-' title offers what can be done with it.
+' of the title it leaves, which Left goes back to. A mixed library's chips
+' are over its tabs, Up from them. Back closes the panel (a filter's
+' choices go back to the filters), and in a folder goes to the one above.
+' The Options key on a title offers what can be done with it.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if m.panel.visible
@@ -898,12 +1205,24 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return false
     end if
+    if key = "back" and m.levels.Count() > 1
+        leaveFolder()
+        return true
+    end if
+    if m.mixed and key = "down" and m.viewChips.isInFocusChain()
+        m.tabs.setFocus(true)
+        return true
+    end if
+    if m.mixed and key = "up" and m.tabs.isInFocusChain() and m.viewChips.visible
+        m.viewChips.setFocus(true)
+        return true
+    end if
     chips = m.tabs.isInFocusChain() or m.viewChips.isInFocusChain()
-    if key = "down" and chips and (m.grid.visible or m.rows.visible or m.groups.visible)
+    if key = "down" and chips and shownInside() <> invalid
         focusContent()
         return true
     end if
-    if key = "up" and (m.grid.isInFocusChain() or m.rows.isInFocusChain() or m.groups.isInFocusChain() or m.letters.isInFocusChain())
+    if key = "up" and (focusedInside() <> invalid or m.top.hasFocus())
         m.tabs.setFocus(true)
         return true
     end if
@@ -926,8 +1245,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     ' Play plays the title in focus, as on Roku's own screens.
-    if key = "play" and m.grid.isInFocusChain() and m.grid.content <> invalid
-        uiPlayTile(m.grid.content.getChild(m.grid.itemFocused))
+    tile = gridTile()
+    if key = "play" and tile <> invalid
+        if httpString(tile.kind) = "folder"
+            openFolder(tile)
+        else
+            uiPlayTile(tile)
+        end if
         return true
     end if
     if key = "play" and (m.rows.isInFocusChain() or m.groups.isInFocusChain())
@@ -938,8 +1262,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if row <> invalid then uiPlayTile(row.getChild(position[1]))
         return true
     end if
-    if key = "options" and m.grid.isInFocusChain() and m.grid.content <> invalid
-        uiTileOptions(m.grid.content.getChild(m.grid.itemFocused), false)
+    if key = "options" and tile <> invalid
+        uiTileOptions(tile, false)
         return true
     end if
     if key = "options" and m.groups.isInFocusChain()
@@ -955,4 +1279,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     return false
+end function
+
+' The tile in focus in the grid or among the playlists, or invalid.
+function gridTile() as dynamic
+    for each grid in [m.grid, m.playlists]
+        if grid.isInFocusChain() and grid.content <> invalid then return grid.content.getChild(grid.itemFocused)
+    end for
+    return invalid
 end function

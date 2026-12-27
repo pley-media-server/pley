@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A library: its tabs (Recommended, Library, Collections), and on the
+<!-- A library: its tabs (Recommended, Library, Collections; a library of
+     movies and shows has Folders and Playlists too), and on the
      Library tab its sort and filters, chosen in a panel at the right. The
      Library tab is a grid of posters loaded a page at a time, with the A to
      Z beside it when sorted by title; Recommended is the library's rows;
      Collections its collections by category, with the Category filter
-     at the right. -->
+     at the right; Folders the folders and titles of one folder at a time;
+     Playlists those with a title from the library. -->
 <component name="LibraryScreen" extends="Group">
     <interface>
         <field id="route" type="string" />
         <field id="params" type="assocarray" />
         <field id="navigate" type="assocarray" alwaysNotify="true" />
         <field id="active" type="boolean" alwaysNotify="true" />
+        <!-- The libraries, or what was watched, changed on the server. -->
+        <field id="refresh" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/LibraryScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/shared/Paint.brs" />
@@ -31,6 +35,8 @@
     <children>
         <Label id="title" translation="[192, 54]" width="1300" color="0xE9EBEFFF" font="font:ExtraLargeBoldSystemFont" />
         <Label id="count" translation="[1424, 74]" width="400" horizAlign="right" color="0xA1A9B6FF" font="font:SmallerSystemFont" />
+        <!-- Where the Folders tab is, after the library's name. -->
+        <Label id="path" translation="[192, 74]" color="0xA1A9B6FF" font="font:SmallerSystemFont" visible="false" />
         <!-- The tabs as wide as their words, and the sort's and the filters'
              chips, 24 px either side of their words, as Android TV's. -->
         <ChipRow id="tabs" translation="[192, 132]" pad="48" />
@@ -48,7 +54,11 @@
         <!-- The Collections tab by category, a row each, when there are
              several; one category's are in the grid. -->
         <QuickRowList id="groups" translation="[168, 236]" clippingRect="[-48, 0, 1800, 844]" itemComponentName="Tile" itemSize="[1728, 514]" rowItemSize="[[240, 450]]" numRows="2" itemSpacing="[0, 28]" rowItemSpacing="[[4, 0]]" showRowLabel="[true]" rowLabelOffset="[[24, 12]]" rowLabelColor="0xE9EBEFFF" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" rowLabelFont="font:MediumBoldSystemFont" visible="false" />
+        <!-- The Playlists tab, as the Playlists page. -->
+        <QuickGrid id="playlists" translation="[168, 212]" itemComponentName="Tile" numColumns="5" numRows="2" itemSize="[288, 390]" itemSpacing="[4, 16]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <Label id="message" translation="[192, 480]" width="1632" wrap="true" horizAlign="center" color="0xA1A9B6FF" font="font:MediumSystemFont" />
+        <!-- Under what went wrong with a folder or the playlists. -->
+        <PillButtons id="retry" translation="[848, 560]" minWidth="320" visible="false" />
         <!-- The sort's or the filters' choices, over the right half. -->
         <Group id="panel" visible="false">
             <Rectangle id="dim" width="1920" height="1080" />

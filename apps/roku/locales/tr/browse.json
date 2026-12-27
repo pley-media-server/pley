@@ -84,8 +84,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "Klasörler",
       "recommended": "Önerilenler",
       "library": "Kütüphane",
+      "mixed": "Filmler ve diziler",
       "collections": "Koleksiyonlar"
     },
     "sorts": {
@@ -167,6 +169,7 @@
     "saveFiltersHint": "{{filters}}. Kütüphanedeki değişiklikleri kendiliğinden izler.",
     "noRecommendations": "Burada henüz önerilecek bir şey yok.",
     "noCollections": "Bu kütüphanede koleksiyon yok.",
+    "noPlaylists": "Henüz çalma listesi yok. Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin.",
     "empty": "Bu kütüphane boş.",
     "noMatches": "Bu filtrelere uyan içerik yok."
   },

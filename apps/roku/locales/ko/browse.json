@@ -75,8 +75,10 @@
   },
   "library": {
     "tabs": {
+      "folders": "폴더",
       "recommended": "추천",
       "library": "라이브러리",
+      "mixed": "영화 및 TV 프로그램",
       "collections": "컬렉션"
     },
     "sorts": {
@@ -158,6 +160,7 @@
     "saveFiltersHint": "{{filters}}. 라이브러리에 맞춰 자동으로 업데이트됩니다.",
     "noRecommendations": "아직 추천할 항목이 없습니다.",
     "noCollections": "이 라이브러리에는 컬렉션이 없습니다.",
+    "noPlaylists": "아직 재생목록이 없습니다. 이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다.",
     "empty": "이 라이브러리는 비어 있습니다.",
     "noMatches": "이 필터와 일치하는 작품이 없습니다."
   },

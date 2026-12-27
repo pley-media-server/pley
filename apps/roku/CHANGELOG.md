@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Mixed libraries list their movies and TV shows together, by folder too,
+  with the playlists that have titles from them.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added
