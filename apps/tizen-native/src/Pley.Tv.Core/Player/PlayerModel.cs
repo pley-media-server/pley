@@ -1074,7 +1074,6 @@ public sealed class PlayerModel : IDisposable
         {
             case RemoteAct.Play:
                 Play();
-                Report("playing");
                 Remark(PlayerText.PlayingToast);
                 break;
             case RemoteAct.Pause:
@@ -1194,7 +1193,12 @@ public sealed class PlayerModel : IDisposable
             if (!ended) Report("paused");
             if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Paused);
         }
-        else if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Playing);
+        else
+        {
+            // At once, as a pause: the dashboard and the remotes would show it paused until the next report, 10 s on.
+            if (!ended) Report("playing");
+            if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Playing);
+        }
         ArmProgress();
     }
 

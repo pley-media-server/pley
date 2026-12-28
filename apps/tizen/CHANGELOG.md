@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added
