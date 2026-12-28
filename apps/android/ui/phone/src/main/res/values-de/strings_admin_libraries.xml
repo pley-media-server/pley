@@ -46,6 +46,7 @@
     <string name="admin_libraries_layout_shows">Serienname/Season 01/Serienname - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Künstler/Album/01 - Titel.flac</string>
     <string name="admin_libraries_layout_mixed">Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen.</string>
+    <string name="admin_libraries_mixed_for_good">Nach dem Speichern lässt sich das nicht rückgängig machen.</string>
     <string name="admin_libraries_default_movies">Filme</string>
     <string name="admin_libraries_default_shows">Serien</string>
     <string name="admin_libraries_default_music">Musik</string>

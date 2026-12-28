@@ -95,7 +95,9 @@ internal fun LibraryAdminScreen(id: String) {
         if (current == null) return@AdminPage
         val defaultName = resources.getString(kindDefaultName(current.category))
         item(key = "details") {
-            SettingsGroup(null, Modifier.adminWidth) {
+            // The server doesn't turn a mixed library back: said while the switch is on, before it is saved.
+            val forGood = vm.canMix(library) && current.mixed
+            SettingsGroup(null, Modifier.adminWidth, footer = if (forGood) stringResource(R.string.admin_libraries_mixed_for_good) else null) {
                 if (vm.isNew) {
                     SettingsRow(
                         stringResource(R.string.admin_libraries_type),

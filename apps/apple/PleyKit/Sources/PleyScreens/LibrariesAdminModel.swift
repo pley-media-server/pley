@@ -70,6 +70,8 @@ public enum LibraryAdmin {
     public static var tmdbCollectionsOffConfirm: String { localized("Remove") }
 
     public static var mixedLibrary: String { localized("Mixed library") }
+    /// Under the switch while it is on and not saved: the server doesn't turn a mixed library back.
+    public static var mixedForGood: String { localized("Once saved, this can't be undone.") }
     public static func folderType(_ path: String) -> String { localized("Type for \(path)") }
 
     /// What a folder of a mixed library can hold, in the web's order.
@@ -333,6 +335,9 @@ public final class LibraryAdminModel: AdminModel {
 
     /// It was saved as a mixed library, and stays one.
     public var savedMixed: Bool { (library.value ?? nil)?.category == .mixed }
+
+    /// The switch is on and not saved yet: the form says that saving is for good.
+    public var mixedForGood: Bool { offersMixed && !savedMixed && form?.mixed == true }
 
     /// A scan of it is queued or running.
     public var scanning: Bool {

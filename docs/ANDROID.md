@@ -1267,8 +1267,8 @@ they sign in with a code, and the server never gives the scope to a code.
   library Make collections from TMDB, which asks before turning them off;
   then scanning, a full rescan and deleting it. Mixed library is one of a
   new library's types, and a switch that makes a movie or TV library a
-  mixed one, for good once saved. Each folder of a mixed library has its
-  type under it: Automatic, Movies or TV Shows.
+  mixed one, for good once saved, as the page says under it. Each folder
+  of a mixed library has its type under it: Automatic, Movies or TV Shows.
 - **Users** and **Invitations**: the accounts and profiles; an account's
   page with what an administrator changes on the web (name, password,
   disabled, household, requests, libraries, age limit, label exceptions,

@@ -43,6 +43,7 @@
     <string name="admin_libraries_layout_shows">剧集名称/Season 01/剧集名称 - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">艺人/专辑/01 - 曲目.flac</string>
     <string name="admin_libraries_layout_mixed">自动识别同一文件夹内的电影和剧集，也可以为每个文件夹指定类型。</string>
+    <string name="admin_libraries_mixed_for_good">保存后无法撤销。</string>
     <string name="admin_libraries_default_movies">电影</string>
     <string name="admin_libraries_default_shows">剧集</string>
     <string name="admin_libraries_default_music">音乐</string>

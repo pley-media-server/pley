@@ -50,6 +50,7 @@
     <string name="admin_libraries_layout_shows">Nom de la série/Saison 01/Nom de la série - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artiste/Album/01 - Titre.flac</string>
     <string name="admin_libraries_layout_mixed">Détectez les films et les séries dans un même dossier ou choisissez un type par dossier.</string>
+    <string name="admin_libraries_mixed_for_good">Une fois enregistré, ce choix est définitif.</string>
     <string name="admin_libraries_default_movies">Films</string>
     <string name="admin_libraries_default_shows">Séries</string>
     <string name="admin_libraries_default_music">Musique</string>

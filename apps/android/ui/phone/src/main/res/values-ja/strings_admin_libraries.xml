@@ -42,6 +42,7 @@
     <string name="admin_libraries_layout_shows">番組名/Season 01/番組名 - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">アーティスト/アルバム/01 - トラック.flac</string>
     <string name="admin_libraries_layout_mixed">同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。</string>
+    <string name="admin_libraries_mixed_for_good">保存すると元に戻せません。</string>
     <string name="admin_libraries_default_movies">映画</string>
     <string name="admin_libraries_default_shows">テレビ番組</string>
     <string name="admin_libraries_default_music">音楽</string>

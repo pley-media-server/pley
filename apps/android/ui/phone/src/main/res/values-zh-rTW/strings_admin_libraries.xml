@@ -43,6 +43,7 @@
     <string name="admin_libraries_layout_shows">影集名稱/Season 01/影集名稱 - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">藝人/專輯/01 - 曲目.flac</string>
     <string name="admin_libraries_layout_mixed">自動辨識同一資料夾內的電影和影集，也可以為每個資料夾指定類型。</string>
+    <string name="admin_libraries_mixed_for_good">儲存後無法復原。</string>
     <string name="admin_libraries_default_movies">電影</string>
     <string name="admin_libraries_default_shows">影集</string>
     <string name="admin_libraries_default_music">音樂</string>

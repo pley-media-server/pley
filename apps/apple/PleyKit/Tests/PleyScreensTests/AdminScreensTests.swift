@@ -351,13 +351,15 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let app = try await signedIn(server)
         let model = LibraryAdminModel(app: app, libraryId: 2)
         await model.open()
-        #expect(model.offersMixed && !model.savedMixed && !model.changed)
+        #expect(model.offersMixed && !model.savedMixed && !model.changed && !model.mixedForGood)
         model.form?.setMixed(true)
-        #expect(model.changed)
+        // Said while it is on and not saved yet.
+        #expect(model.changed && model.mixedForGood)
+        #expect(LibraryAdmin.mixedForGood == "Once saved, this can't be undone.")
         // Its folders keep their type until changed; put back, nothing changed.
         #expect(model.form?.folderKind(of: "/mnt/media/Shows") == .shows)
         model.form?.setMixed(false)
-        #expect(!model.changed)
+        #expect(!model.changed && !model.mixedForGood)
         model.form?.setMixed(true)
         model.addPath("/mnt/media/More")
         await model.save()
@@ -369,7 +371,7 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
 
         let again = LibraryAdminModel(app: app, libraryId: 2)
         await again.open()
-        #expect(again.savedMixed && again.form?.category == .mixed && !again.changed)
+        #expect(again.savedMixed && again.form?.category == .mixed && !again.changed && !again.mixedForGood)
         again.form?.setFolderKind(.automatic, of: "/mnt/media/Shows")
         #expect(again.changed)
         // Removed and added again, a folder is automatic.

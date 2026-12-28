@@ -47,6 +47,7 @@
     <string name="admin_libraries_layout_shows">Show Name/Season 01/Show Name - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artist/Album/01 - Track.flac</string>
     <string name="admin_libraries_layout_mixed">Detect movies and TV shows in the same folder, or choose a type for each folder.</string>
+    <string name="admin_libraries_mixed_for_good">Once saved, this can\'t be undone.</string>
     <string name="admin_libraries_default_movies">Movies</string>
     <string name="admin_libraries_default_shows">TV Shows</string>
     <string name="admin_libraries_default_music">Music</string>

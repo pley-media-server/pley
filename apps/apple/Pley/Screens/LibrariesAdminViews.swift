@@ -230,6 +230,11 @@ struct LibraryAdminView: View {
                             .disabled(model.savedMixed)
                             .accessibilityIdentifier("library.mixed")
                     }
+                } footer: {
+                    if model.mixedForGood {
+                        Text(LibraryAdmin.mixedForGood)
+                            .accessibilityIdentifier("library.mixedForGood")
+                    }
                 }
                 Section {
                     ForEach(shown.paths, id: \.self) { path in

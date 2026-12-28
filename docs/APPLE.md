@@ -2175,9 +2175,9 @@ server.
   typed, and for a film or mixed library Make collections from TMDB, which
   asks before turning them off; then scanning, a full rescan and deleting
   it. A new library can be a Mixed library, and a movie or TV library can
-  be made one, for good once it is saved; each of its folders is then
-  Automatic, Movies or TV Shows. A server older than mixed libraries isn't
-  offered them.
+  be made one, for good once it is saved, which the form says under the
+  switch; each of its folders is then Automatic, Movies or TV Shows. A
+  server older than mixed libraries isn't offered them.
 - **Users**: the accounts and profiles, with what each sees; an account's
   page with what an administrator changes on the web (name, password,
   home, disabled, requests, libraries, age limit by rating, age or

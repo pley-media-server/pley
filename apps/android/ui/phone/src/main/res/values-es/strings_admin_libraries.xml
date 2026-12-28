@@ -50,6 +50,7 @@
     <string name="admin_libraries_layout_shows">Nombre de la serie/Temporada 01/Nombre de la serie - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artista/Álbum/01 - Pista.flac</string>
     <string name="admin_libraries_layout_mixed">Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta.</string>
+    <string name="admin_libraries_mixed_for_good">Una vez guardado, no se puede deshacer.</string>
     <string name="admin_libraries_default_movies">Películas</string>
     <string name="admin_libraries_default_shows">Series</string>
     <string name="admin_libraries_default_music">Música</string>
