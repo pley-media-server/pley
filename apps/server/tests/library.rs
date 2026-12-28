@@ -80,9 +80,10 @@ async fn libraries_are_checked_when_created_and_changed() {
 async fn only_a_movie_library_turns_off_its_collections_from_tmdb() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    std::fs::create_dir_all(app.media.path().join("media")).unwrap();
-    let folder = app.media_path("media");
+    // One each: music and audiobooks can't share a folder.
     let made = |kind: &str, on: bool| {
+        let folder = app.media.path().join(kind);
+        std::fs::create_dir_all(&folder).unwrap();
         let body = json!({"name": kind, "kind": kind, "paths": [folder], "tmdb_collections": on});
         app.post("/api/libraries", &admin, body)
     };
@@ -2827,4 +2828,39 @@ async fn a_show_in_a_grouping_folder_keeps_its_name_without_its_nfo_title() {
     rescan(&app, &admin, id).await;
     let ids = app.ids(id, &admin).await;
     assert!(ids.contains_key("Blue"), "{ids:?}");
+}
+
+#[tokio::test]
+async fn two_libraries_never_take_the_same_files() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/New/Alpha (2003).mkv", 2000);
+    app.media_file("films/New/Song.mp3", 2000);
+    app.media_file("other/Bravo (2004).mkv", 2000);
+    let films = app.library(&admin, "Films", "movies", "films").await;
+    let other = app.library(&admin, "Other", "movies", "other").await;
+    let refused = |reply: &common::Reply| {
+        assert_eq!((reply.status, reply.body["code"].as_str()), (StatusCode::CONFLICT, Some("library_folder")));
+        assert!(reply.body["message"].as_str().unwrap().contains("Films"), "names the library: {}", reply.body);
+    };
+    // The same folder, one inside it, and one that holds it.
+    for (kind, folder) in [("movies", "films"), ("shows", "films/New"), ("movies", "")] {
+        let folder = app.media.path().join(folder);
+        let body = json!({"name": "Again", "kind": kind, "paths": [folder]});
+        refused(&app.post("/api/libraries", &admin, body).await);
+    }
+    let mixed = json!({"name": "Again", "kind": "shows", "paths": [app.media_path("films")], "folder_kinds": ["auto"]});
+    refused(&app.post("/api/libraries", &admin, mixed).await);
+    // Nor by a folder added to one there is.
+    let url = format!("/api/libraries/{other}");
+    let paths = json!({"paths": [app.media_path("other"), app.media_path("films/New")]});
+    refused(&app.patch(&url, &admin, paths).await);
+    // A library may hold its own folders anew, and music takes other files.
+    let inside = app.media.path().join("films").join("New");
+    let wider = json!({"paths": [app.media_path("films"), inside]});
+    assert_eq!(app.patch(&format!("/api/libraries/{films}"), &admin, wider).await.status, StatusCode::OK);
+    app.library(&admin, "Songs", "music", "films").await;
+    let alpha = app.ids(films, &admin).await["Alpha"];
+    let files = app.get(&format!("/api/items/{alpha}"), &admin).await.body["files"].as_array().unwrap().len();
+    assert_eq!(files, 1, "it still plays");
 }

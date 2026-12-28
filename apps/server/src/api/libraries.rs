@@ -188,6 +188,53 @@ async fn refuse_recordings_folder(state: &AppState, paths: &[String]) -> ApiResu
     Ok(())
 }
 
+/// Refuses a folder that another library takes the same files from: the same
+/// one, one inside it or one that holds it. A file is in one library, the one
+/// scanned last, so the other's titles would be left with nothing to play. A
+/// music library may share a movie library's folder: they take other files.
+async fn refuse_shared_folders(
+    state: &AppState,
+    id: Option<i64>,
+    kind: LibraryKind,
+    paths: &[String],
+) -> ApiResult<()> {
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let others: Vec<LibraryRow> =
+        sqlx::query_as("SELECT * FROM libraries ORDER BY id").fetch_all(&state.db.read).await?;
+    let theirs: Vec<(String, PathBuf)> = others
+        .iter()
+        .filter(|l| Some(l.id) != id && l.kind().is_audio() == kind.is_audio())
+        .flat_map(|l| l.paths().into_iter().map(|p| (l.name.clone(), p)))
+        .collect();
+    let paths = paths.to_vec();
+    // Off the async threads: a sleeping share takes its time to answer.
+    let shared = tokio::task::spawn_blocking(move || shared_folder(&paths, &theirs))
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?;
+    match shared {
+        Some((path, library)) => Err(AppError::ConflictAs(
+            "library_folder",
+            format!("{path} shares its files with the library {library}: a file can be in one library only"),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// The first of `paths` that is, holds or is inside one of `theirs`, other
+/// libraries' folders by library, with that library.
+fn shared_folder(paths: &[String], theirs: &[(String, PathBuf)]) -> Option<(String, String)> {
+    // As the disk names it, where it can be read: links and letter case too.
+    let real = |path: &std::path::Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let theirs: Vec<(&String, PathBuf)> = theirs.iter().map(|(library, path)| (library, real(path))).collect();
+    paths.iter().find_map(|path| {
+        let root = real(std::path::Path::new(path));
+        let (library, _) = theirs.iter().find(|(_, p)| p.starts_with(&root) || root.starts_with(p))?;
+        Some((path.clone(), (*library).clone()))
+    })
+}
+
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
     let mut out = Vec::new();
     for raw in paths {
@@ -310,6 +357,10 @@ async fn insert(
     let (paths, json) = folder_config(kind, paths, folder_kinds)?;
     let _changing = state.live.changing_folders().await;
     refuse_recordings_folder(state, &paths).await?;
+    // Plex lets its libraries share folders, and an import brings them all.
+    if !labels_pending {
+        refuse_shared_folders(state, None, kind, &paths).await?;
+    }
     let mut tx = state.db.write.begin().await?;
     // Listed last, with an id no library has had (migrations/0021).
     let id: i64 = sqlx::query_scalar(
@@ -393,6 +444,7 @@ pub async fn update(
         let before = lib.paths();
         let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
         refuse_recordings_folder(&state, &added).await?;
+        refuse_shared_folders(&state, Some(id), lib.kind(), &added).await?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
                 .bind(json)

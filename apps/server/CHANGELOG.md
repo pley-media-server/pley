@@ -60,6 +60,8 @@ describes how they are made.
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
   moment once its scan is done.
+- Adding a library on a folder another library already uses is refused, and
+  no longer leaves that library's titles with nothing to play.
 
 ## [0.1.34] - 2026-12-23
 

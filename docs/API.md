@@ -1792,12 +1792,12 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], folder_kinds?, tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)) |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], folder_kinds?, tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)); `409 library_folder` for a folder that is, holds or is inside a folder of another library, unless only one of the two is a music or audiobook library: a file is in one library |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` as for a new library |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` and `409 library_folder` as for a new library, for folders it didn't have |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
