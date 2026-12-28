@@ -1659,14 +1659,15 @@ pub async fn set_watched(
             > 0;
         // `marked`: the date is no play's, unless it was given, or the title
         // was part way through (apps mark what they played at its end) or
-        // watched before.
+        // keeps the date it had.
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
                                           marked)
              SELECT ?1, id, 0, 1, 1, ?4, ?2, ?5 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
                 marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
-                              WHEN user_item_state.watched = 1 THEN user_item_state.marked ELSE 1 END,
+                              WHEN user_item_state.watched = 1 AND user_item_state.last_played_at IS NOT NULL
+                              THEN user_item_state.marked ELSE 1 END,
                 play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
                 last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
                                       THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
@@ -2642,8 +2643,10 @@ mod tests {
         let marked = async || -> bool {
             sqlx::query_scalar("SELECT marked FROM user_item_state").fetch_one(&db.read).await.unwrap()
         };
-        mark(&db, 1, true).await;
-        assert!(marked().await, "never played");
+        for why in ["never played", "marked twice"] {
+            mark(&db, 1, true).await;
+            assert!(marked().await, "{why}");
+        }
         mark(&db, 1, false).await;
         assert!(marked().await, "unmarking is no play");
         mark(&db, 1, true).await;
@@ -2662,6 +2665,15 @@ mod tests {
         assert!(!marked().await, "part way through");
         mark(&db, 1, true).await;
         assert!(!marked().await, "marked at its end");
+        mark(&db, 1, false).await;
+        report(&db, 1, 85_000, 100_000, None).await;
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "marked at its end, not watched before");
+
+        // Imported as watched, with no date, then marked.
+        sqlx::query("UPDATE user_item_state SET last_played_at = NULL").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        assert!(marked().await, "the only date is the mark's");
 
         // A date given for it, with the mark (today's too) or after it.
         for at in [1_700_000_000, now()] {

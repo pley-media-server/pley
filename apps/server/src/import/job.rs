@@ -2898,7 +2898,7 @@ async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx
                      WHERE user_item_state.watched = 0 OR user_item_state.play_count < excluded.play_count
                         OR COALESCE(user_item_state.last_played_at, 0) < COALESCE(excluded.last_played_at, 0)
                         OR (user_item_state.marked = 1
-                            AND excluded.last_played_at < user_item_state.last_played_at)",
+                            AND excluded.last_played_at <= user_item_state.last_played_at)",
                 )
                 .bind(user_id)
                 .bind(id)
@@ -3358,6 +3358,7 @@ mod tests {
             Case { why: "Plex has no date", plex: None, date: MARK, ..marked },
             Case { why: "Plex says 0", plex: Some(0), date: MARK, ..marked },
             Case { why: "Plex's is later", plex: Some(MARK + HOUR), date: MARK + HOUR, ..marked },
+            Case { why: "Plex's is the same", plex: Some(MARK), date: MARK, ..marked },
             marked,
         ];
         let dir = crate::testing::tempdir();
@@ -3387,9 +3388,28 @@ mod tests {
             let found = seen(id, case.plex);
             let changed = merge(&db, 1, "watched", &found).await.unwrap();
             assert_eq!(last_played(&db, id).await, Some(case.date), "{}", case.why);
-            assert_eq!(changed, u64::from(case.date != MARK || !case.watched), "{}", case.why);
+            let known = case.plex.is_some_and(|at| at > 0);
+            assert_eq!(changed, u64::from(!case.watched || (case.marked && known)), "{}", case.why);
             assert_eq!(merge(&db, 1, "watched", &found).await.unwrap(), 0, "{}: again", case.why);
+            // Another server's older view corrects only what has no date yet.
+            merge(&db, 1, "watched", &seen(id, Some(PLEX - HOUR))).await.unwrap();
+            let date = if known { case.date } else { PLEX - HOUR };
+            assert_eq!(last_played(&db, id).await, Some(date), "{}: an older view", case.why);
         }
+    }
+
+    /// A rewatch begun on Plex is a play: a server with an older view leaves
+    /// its date.
+    #[tokio::test]
+    async fn a_resume_point_from_plex_is_a_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 1, "movie", true, None).await.unwrap();
+        let later = now() + 60;
+        let begun = Item { view_offset: Some(60_000), last_viewed_at: Some(later), ..Default::default() };
+        assert_eq!(merge(&db, 1, "resume", &[(1, begun)]).await.unwrap(), 1);
+        merge(&db, 1, "watched", &seen(1, Some(500))).await.unwrap();
+        assert_eq!(last_played(&db, 1).await, Some(later));
     }
 
     /// Two libraries, or two Plex servers, can have a title, each with its
