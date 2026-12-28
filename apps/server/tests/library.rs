@@ -1818,10 +1818,11 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
     let db = &app.state.db.write;
     for sql in [
         "UPDATE items SET tmdb_id = 949 WHERE kind = 'movie'",
-        // Played once to the end as the first, twice and halfway as the
+        // Marked watched as the first, played twice and halfway as the
         // second, later.
-        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-         VALUES (?1, ?2, 0, 1, 1, 100, 100), (?1, ?3, 60000, 0, 2, 200, 200)",
+        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
+                                      marked)
+         VALUES (?1, ?2, 0, 1, 1, 100, 100, 1), (?1, ?3, 60000, 0, 2, 200, 200, 0)",
         "INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?1, ?2, 100), (?1, ?3, 200)",
         "INSERT INTO playlists (id, user_id, title, kind, created_at, updated_at) VALUES (1, ?1, 'Both', 'video', 0, 0),
                                                                                        (2, ?1, 'One', 'video', 0, 0)",
@@ -1840,14 +1841,14 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
         sqlx::query_scalar("SELECT id FROM items WHERE kind = 'movie'").fetch_all(&app.state.db.read).await.unwrap();
     assert_eq!(left, [first]);
     let read = &app.state.db.read;
-    let state: (i64, i64, i64, i64) = sqlx::query_as(
-        "SELECT position_ms, watched, play_count, last_played_at FROM user_item_state WHERE item_id = ?",
+    let state: (i64, i64, i64, i64, bool) = sqlx::query_as(
+        "SELECT position_ms, watched, play_count, last_played_at, marked FROM user_item_state WHERE item_id = ?",
     )
     .bind(first)
     .fetch_one(read)
     .await
     .unwrap();
-    assert_eq!(state, (60_000, 1, 3, 200), "the latest position, watched, plays added up");
+    assert_eq!(state, (60_000, 1, 3, 200, false), "the latest position and play, watched, plays added up");
     let history: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM play_history WHERE item_id = ?")
         .bind(first)
         .fetch_one(read)

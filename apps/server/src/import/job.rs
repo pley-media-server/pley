@@ -2777,7 +2777,6 @@ impl Run {
     /// what Pley has.
     async fn watch_state(&mut self, person: &Person, paired: &[Paired], matches: &Matches) -> ImportResult<()> {
         let (mut watched, mut resumed, mut rated) = (0, 0, 0);
-        let mut last_views = HashMap::new();
         for library in paired.iter().filter(|p| person.sections.contains(&p.key)) {
             let path = format!("/library/sections/{}/all", library.key);
             for (plex_type, kind) in types(library.kind) {
@@ -2791,11 +2790,8 @@ impl Run {
                 for (list, query) in lists {
                     let mut pager = Pager::on(person.server.clone(), &path, &query);
                     while let Some(items) = pager.next(self).await? {
-                        let mut found: Vec<(i64, Item)> =
+                        let found: Vec<(i64, Item)> =
                             items.into_iter().filter_map(|i| Some((matches.get(&i.rating_key)?, i))).collect();
-                        if list == "watched" {
-                            latest_views(&mut last_views, &mut found);
-                        }
                         let n = merge(&self.state.db, person.user_id, list, &found).await?;
                         match list {
                             "watched" => watched += n,
@@ -2864,58 +2860,36 @@ fn unless_gone<T>(result: sqlx::Result<T>) -> sqlx::Result<Option<T>> {
     }
 }
 
-/// Gives the titles `found` the latest view any copy of theirs had so far
-/// (`latest`): two Plex libraries brought into one can both have a title.
-fn latest_views(latest: &mut HashMap<i64, i64>, found: &mut [(i64, Item)]) {
-    for (id, item) in found {
-        let Some(viewed) = item.last_viewed_at else { continue };
-        let last = latest.entry(*id).or_insert(viewed);
-        *last = viewed.max(*last);
-        item.last_viewed_at = Some(*last);
-    }
-}
-
-/// Whether Pley's date is no play's: the title was marked watched, by hand
-/// or by a sync tool, which stamps the row as written then, or unmarked
-/// since. Only the history tells a mark from a play, and its play may be
-/// hours older than the date, which moves on through the credits. A date
-/// from before the profile was made is one an import brought, from another
-/// Plex server say.
-const ONLY_MARKED: &str = "user_item_state.position_ms = 0
-    AND (user_item_state.watched = 0 OR user_item_state.last_played_at = user_item_state.updated_at)
-    AND user_item_state.last_played_at >= (SELECT u.created_at FROM users u WHERE u.id = user_item_state.user_id)
-    AND NOT EXISTS (SELECT 1 FROM play_history h
-                    WHERE h.user_id = user_item_state.user_id AND h.item_id = user_item_state.item_id
-                      AND h.viewed_at > user_item_state.last_played_at - 43200)";
-
 /// Merges one list of a person's watch state into Pley's: `watched` is
 /// never taken away and keeps the larger count and the later date, but
-/// Plex's over that of a mark ([`ONLY_MARKED`]); a resume point comes when
-/// Plex's is newer than Pley's row; a rating when Pley has none. How many
-/// rows changed.
+/// Plex's (or that of a play Pley has) over that of a mark; a resume point
+/// comes when Plex's is newer than Pley's row; a rating when Pley has none.
+/// How many rows changed.
 async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx::Result<u64> {
     let mut tx = db.write.begin().await?;
     let mut changed = 0;
     let stamp = now();
     for (id, item) in found {
-        let viewed = item.last_viewed_at;
+        let viewed = item.last_viewed_at.filter(|at| *at > 0);
         let result = match list {
             "watched" => {
                 let count = item.view_count.unwrap_or(1).max(1);
-                sqlx::query(sqlx::AssertSqlSafe(format!(
+                sqlx::query(
                     "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
                      VALUES (?, ?, 0, 1, ?, ?, ?)
                      ON CONFLICT(user_id, item_id) DO UPDATE SET
                         watched = 1,
                         play_count = MAX(user_item_state.play_count, excluded.play_count),
                         last_played_at = CASE
-                            WHEN excluded.last_played_at < user_item_state.last_played_at AND {ONLY_MARKED}
+                            WHEN user_item_state.marked = 1
+                                 AND excluded.last_played_at < user_item_state.last_played_at
                             THEN MAX(excluded.last_played_at,
                                      COALESCE((SELECT MAX(h.viewed_at) FROM play_history h
-                                               WHERE h.user_id = user_item_state.user_id
-                                                 AND h.item_id = user_item_state.item_id), 0))
+                                               WHERE h.item_id = user_item_state.item_id
+                                                 AND +h.user_id = user_item_state.user_id), 0))
                             ELSE NULLIF(MAX(COALESCE(user_item_state.last_played_at, 0),
                                             COALESCE(excluded.last_played_at, 0)), 0) END,
+                        marked = CASE WHEN excluded.last_played_at IS NULL THEN user_item_state.marked ELSE 0 END,
                         -- A resume point Pley has from after Plex's watch is
                         -- a rewatch, and stays.
                         position_ms = CASE WHEN user_item_state.watched = 0
@@ -2923,8 +2897,9 @@ async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx
                                            THEN 0 ELSE user_item_state.position_ms END
                      WHERE user_item_state.watched = 0 OR user_item_state.play_count < excluded.play_count
                         OR COALESCE(user_item_state.last_played_at, 0) < COALESCE(excluded.last_played_at, 0)
-                        OR (excluded.last_played_at < user_item_state.last_played_at AND {ONLY_MARKED})"
-                )))
+                        OR (user_item_state.marked = 1
+                            AND excluded.last_played_at < user_item_state.last_played_at)",
+                )
                 .bind(user_id)
                 .bind(id)
                 .bind(count)
@@ -2941,7 +2916,7 @@ async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx
                      ON CONFLICT(user_id, item_id) DO UPDATE SET
                         position_ms = excluded.position_ms,
                         last_played_at = MAX(COALESCE(user_item_state.last_played_at, 0), excluded.last_played_at),
-                        updated_at = excluded.updated_at
+                        updated_at = excluded.updated_at, marked = 0
                      WHERE user_item_state.updated_at <= excluded.updated_at
                         AND COALESCE(user_item_state.last_played_at, 0) <= excluded.last_played_at
                         AND user_item_state.position_ms != excluded.position_ms",
@@ -3271,6 +3246,7 @@ impl Pager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::EventBus;
 
     #[test]
     fn smart_collections_name_their_tags() {
@@ -3320,109 +3296,86 @@ mod tests {
         assert!(unless_gone(other).is_err());
     }
 
-    /// A profile made `at` a time, with a library of `titles` movies
-    /// numbered from 1.
-    async fn profile_with(db: &Db, at: i64, titles: i64) -> i64 {
-        let user: i64 = sqlx::query_scalar(
-            "INSERT INTO users (username, password_hash, is_admin, created_at) VALUES ('kid', '!', 0, ?) RETURNING id",
-        )
-        .bind(at)
-        .fetch_one(&db.write)
-        .await
-        .unwrap();
-        let library: i64 = sqlx::query_scalar(
-            "INSERT INTO libraries (name, kind, paths, created_at) VALUES ('Movies', 'movies', '[]', 0) RETURNING id",
-        )
-        .fetch_one(&db.write)
-        .await
-        .unwrap();
-        for id in 1..=titles {
+    /// Two profiles, 1 and 2, and a library of `titles` movies numbered
+    /// from 1.
+    async fn db_with_movies(dir: &std::path::Path, titles: usize) -> Db {
+        let db = Db::open(&dir.join("pley.db")).await.unwrap();
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, is_admin, created_at)
+             VALUES (1, 'kid', '!', 0, 0), (2, 'other', '!', 0, 0)",
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+        ] {
+            sqlx::query(sql).execute(&db.write).await.unwrap();
+        }
+        for id in 1..=titles as i64 {
             sqlx::query(
                 "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
-                 VALUES (?1, ?2, 'movie', 'movie ' || ?1, 'Movie', 'movie', 0, 0)",
+                 VALUES (?1, 1, 'movie', 'movie ' || ?1, 'Movie', 'movie', 0, 0)",
             )
             .bind(id)
-            .bind(library)
             .execute(&db.write)
             .await
             .unwrap();
         }
-        user
+        db
+    }
+
+    /// When movie `id` was last played, for profile 1.
+    async fn last_played(db: &Db, id: i64) -> Option<i64> {
+        sqlx::query_scalar("SELECT last_played_at FROM user_item_state WHERE user_id = 1 AND item_id = ?")
+            .bind(id)
+            .fetch_one(&db.read)
+            .await
+            .unwrap()
+    }
+
+    /// A title as Plex lists it, last seen `at` a time.
+    fn seen(id: i64, at: Option<i64>) -> [(i64, Item); 1] {
+        [(id, Item { view_count: Some(1), last_viewed_at: at, ..Default::default() })]
     }
 
     #[tokio::test]
-    async fn a_title_never_played_in_pley_takes_plexs_date() {
-        /// The time of the sync, when the profile was made before it, and
-        /// when Plex says the title was watched.
-        const SYNC: i64 = 1_700_000_000;
-        const MADE: i64 = 1_600_000_000;
+    async fn a_title_only_marked_watched_takes_plexs_date() {
+        const MARK: i64 = 1_700_000_000;
         const PLEX: i64 = 1_500_000_000;
         const HOUR: i64 = 3600;
         struct Case {
             why: &'static str,
+            marked: bool,
             watched: bool,
-            position_ms: i64,
-            /// When the row was written, and its last play.
-            updated: i64,
-            played: i64,
             /// Plays in Pley's history.
             history: &'static [i64],
             plex: Option<i64>,
             /// The last play after the import.
             date: i64,
         }
-        let marked = Case {
-            why: "marked at the sync",
-            watched: true,
-            position_ms: 0,
-            updated: SYNC,
-            played: SYNC,
-            history: &[],
-            plex: Some(PLEX),
-            date: PLEX,
-        };
+        let marked = Case { why: "marked", marked: true, watched: true, history: &[], plex: Some(PLEX), date: PLEX };
         let cases = [
-            Case { why: "unmarked since, to sync it again", watched: false, updated: SYNC + HOUR, ..marked },
-            Case {
-                why: "played in Pley long before the mark, after Plex",
-                history: &[PLEX + HOUR, PLEX - HOUR],
-                date: PLEX + HOUR,
-                ..marked
-            },
-            Case { why: "played in Pley", history: &[SYNC], date: SYNC, ..marked },
-            Case { why: "played in Pley, credits and all", history: &[SYNC - HOUR], date: SYNC, ..marked },
-            Case { why: "played, then unmarked", watched: false, history: &[SYNC], date: SYNC, ..marked },
-            Case { why: "a date a sync tool gave", played: SYNC - HOUR, date: SYNC - HOUR, ..marked },
-            Case {
-                why: "brought from another Plex server",
-                updated: PLEX,
-                played: PLEX,
-                plex: Some(PLEX - HOUR),
-                ..marked
-            },
-            Case { why: "part way through again", position_ms: 60_000, date: SYNC, ..marked },
-            Case { why: "Plex has no date", plex: None, date: SYNC, ..marked },
-            Case { why: "Plex's is later", plex: Some(SYNC + HOUR), date: SYNC + HOUR, ..marked },
+            Case { why: "unmarked since", watched: false, ..marked },
+            Case { why: "played before the mark", history: &[PLEX + HOUR, PLEX - HOUR], date: PLEX + HOUR, ..marked },
+            Case { why: "played", marked: false, date: MARK, ..marked },
+            Case { why: "played, then unmarked", marked: false, watched: false, date: MARK, ..marked },
+            Case { why: "Plex has no date", plex: None, date: MARK, ..marked },
+            Case { why: "Plex says 0", plex: Some(0), date: MARK, ..marked },
+            Case { why: "Plex's is later", plex: Some(MARK + HOUR), date: MARK + HOUR, ..marked },
             marked,
         ];
         let dir = crate::testing::tempdir();
-        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
-        let user = profile_with(&db, MADE, cases.len() as i64).await;
+        let db = db_with_movies(dir.path(), cases.len()).await;
         for (id, case) in (1i64..).zip(&cases) {
             sqlx::query(
-                "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-                 VALUES (?, ?, ?, ?, 1, ?, ?)",
+                "INSERT INTO user_item_state (user_id, item_id, watched, play_count, last_played_at, updated_at, marked)
+                 VALUES (1, ?1, ?2, 1, ?3, ?3, ?4)",
             )
-            .bind(user)
             .bind(id)
-            .bind(case.position_ms)
             .bind(case.watched)
-            .bind(case.played)
-            .bind(case.updated)
+            .bind(MARK)
+            .bind(case.marked)
             .execute(&db.write)
             .await
             .unwrap();
-            for at in case.history {
+            // The other profile played it since, which says nothing of this one.
+            for (user, at) in case.history.iter().map(|at| (1, *at)).chain([(2, MARK)]) {
                 sqlx::query("INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?, ?, ?)")
                     .bind(user)
                     .bind(id)
@@ -3431,40 +3384,27 @@ mod tests {
                     .await
                     .unwrap();
             }
-            let found = [(id, Item { view_count: Some(1), last_viewed_at: case.plex, ..Default::default() })];
-            let changed = merge(&db, user, "watched", &found).await.unwrap();
-            let (watched, position, played): (bool, i64, i64) = sqlx::query_as(
-                "SELECT watched, position_ms, last_played_at FROM user_item_state WHERE user_id = ? AND item_id = ?",
-            )
-            .bind(user)
-            .bind(id)
-            .fetch_one(&db.read)
-            .await
-            .unwrap();
-            assert_eq!((watched, position, played), (true, case.position_ms, case.date), "{}", case.why);
-            assert_eq!(changed, u64::from(case.date != case.played || !case.watched), "{}", case.why);
-            assert_eq!(merge(&db, user, "watched", &found).await.unwrap(), 0, "{}: again", case.why);
+            let found = seen(id, case.plex);
+            let changed = merge(&db, 1, "watched", &found).await.unwrap();
+            assert_eq!(last_played(&db, id).await, Some(case.date), "{}", case.why);
+            assert_eq!(changed, u64::from(case.date != MARK || !case.watched), "{}", case.why);
+            assert_eq!(merge(&db, 1, "watched", &found).await.unwrap(), 0, "{}: again", case.why);
         }
     }
 
+    /// Two libraries, or two Plex servers, can have a title, each with its
+    /// own date: the latest stays, whichever is imported and how often.
     #[tokio::test]
-    async fn a_title_in_two_plex_libraries_keeps_its_latest_view() {
+    async fn a_title_plex_has_twice_keeps_its_latest_view() {
         let dir = crate::testing::tempdir();
-        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
-        let user = profile_with(&db, 0, 2).await;
-        let seen = |at| Item { view_count: Some(1), last_viewed_at: at, ..Default::default() };
-        let mut latest = HashMap::new();
-        for mut library in
-            [vec![(1, seen(Some(900))), (2, seen(Some(500)))], vec![(1, seen(Some(500))), (2, seen(None))]]
-        {
-            latest_views(&mut latest, &mut library);
-            merge(&db, user, "watched", &library).await.unwrap();
+        let db = db_with_movies(dir.path(), 2).await;
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true).await.unwrap();
+        for id in [1, 2] {
+            for (at, latest) in [(500, 500), (900, 900), (500, 900), (900, 900)] {
+                merge(&db, 1, "watched", &seen(id, Some(at))).await.unwrap();
+                assert_eq!(last_played(&db, id).await, Some(latest), "movie {id}, {at}");
+            }
         }
-        let dates: Vec<i64> = sqlx::query_scalar("SELECT last_played_at FROM user_item_state ORDER BY item_id")
-            .fetch_all(&db.read)
-            .await
-            .unwrap();
-        assert_eq!(dates, [900, 500]);
     }
 
     #[test]

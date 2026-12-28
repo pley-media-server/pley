@@ -367,6 +367,84 @@ mod tests {
         pool
     }
 
+    /// Titles marked watched before Pley kept which are (0096) are told
+    /// from those played, by each person.
+    #[tokio::test]
+    async fn titles_marked_watched_are_told_from_plays_by_the_upgrade() {
+        const MADE: i64 = 1_600_000_000;
+        const MARK: i64 = 1_700_000_000;
+        const HOUR: i64 = 3600;
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(96, &path).await;
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, is_admin, created_at)
+             VALUES (1, 'kid', '!', 0, 1600000000), (2, 'other', '!', 0, 0)",
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        // (what it is, watched, position, plays, last play, row written, play in the history, marked)
+        let cases = [
+            ("marked", true, 0, 1, MARK, MARK, None, true),
+            ("unmarked since", false, 0, 1, MARK, MARK + HOUR, None, true),
+            ("played long before the mark", true, 0, 2, MARK, MARK, Some(MADE), true),
+            ("played", true, 0, 1, MARK, MARK, Some(MARK), false),
+            ("played, credits and all", true, 0, 1, MARK, MARK, Some(MARK - HOUR), false),
+            ("played, then unmarked", false, 0, 1, MARK, MARK + HOUR, Some(MARK), false),
+            ("a date a sync tool gave", true, 0, 1, MARK - HOUR, MARK, None, false),
+            ("imported", true, 0, 1, MADE - HOUR, MADE - HOUR, None, false),
+            ("part way through again", true, 60_000, 1, MARK, MARK, None, false),
+            ("opened and left", false, 0, 0, MARK, MARK, None, false),
+        ];
+        for (id, (why, watched, position, plays, played, written, history, _)) in (1i64..).zip(cases) {
+            sqlx::query(
+                "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+                 VALUES (?1, 1, 'movie', ?2, ?2, ?2, 0, 0)",
+            )
+            .bind(id)
+            .bind(why)
+            .execute(&pool)
+            .await
+            .unwrap();
+            sqlx::query(
+                "INSERT INTO user_item_state (user_id, item_id, watched, position_ms, play_count, last_played_at, updated_at)
+                 VALUES (1, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(id)
+            .bind(watched)
+            .bind(position)
+            .bind(plays)
+            .bind(played)
+            .bind(written)
+            .execute(&pool)
+            .await
+            .unwrap();
+            // The other person's plays say nothing of this one's.
+            for (user, at) in history.map(|at| (1, at)).into_iter().chain([(2, MARK)]) {
+                sqlx::query("INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?, ?, ?)")
+                    .bind(user)
+                    .bind(id)
+                    .bind(at)
+                    .execute(&pool)
+                    .await
+                    .unwrap();
+            }
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        for (id, (why, .., marked)) in (1i64..).zip(cases) {
+            let kept: bool = sqlx::query_scalar("SELECT marked FROM user_item_state WHERE item_id = ?")
+                .bind(id)
+                .fetch_one(&db.read)
+                .await
+                .unwrap();
+            assert_eq!(kept, marked, "{why}");
+        }
+        db.close().await;
+    }
+
     /// Audiobook libraries come with a table of libraries made again: what
     /// every library holds stays, and so does a library's id after it is
     /// deleted (`library_ids`).
