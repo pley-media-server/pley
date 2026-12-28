@@ -177,6 +177,29 @@ class Media3EngineTest {
         assertNotNull(state.stats.videoDecoder)
     }
 
+    /** Another stream of the same video (a quality chosen, the next episode) plays on the decoder that is there. */
+    @Test
+    fun theDecodersAreStillNamedOnceAnotherStreamPlaysOnThem() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val engine = engine()
+        engine.player.setVideoSurface(Surface(SurfaceTexture(1)))
+        val source = EngineSource(file(), hls = false, mimeType = "video/mp4")
+        engine.prepare(source, startMs = 0, playWhenReady = false)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        engine.player.play()
+        TestPlayerRunHelper.run(engine.player).untilPositionAtLeast(1_000)
+        val before = engine.state.value.stats
+        assertNotNull(before.videoDecoder)
+        assertNotNull(before.audioDecoder)
+
+        engine.prepare(source, startMs = 0, playWhenReady = true)
+        TestPlayerRunHelper.run(engine.player).untilPositionAtLeast(1_000)
+        val after = engine.state.value.stats
+        assertEquals(before.videoDecoder, after.videoDecoder)
+        assertEquals(before.videoDecoderMime, after.videoDecoderMime)
+        assertEquals(before.audioDecoder, after.audioDecoder)
+    }
+
     @Test
     fun musicPlaysTheAudioAloneAndMissesNothing() {
         codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
