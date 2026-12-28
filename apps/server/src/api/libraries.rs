@@ -454,7 +454,13 @@ pub async fn update(
         let before = lib.paths();
         let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
         refuse_recordings_folder(&state, &added).await?;
-        refuse_shared_folders(&state, Some(id), lib.kind(), &added).await?;
+        // One inside a folder it has takes nothing more from another library:
+        // two that shared a folder can each move to their own part of it.
+        let wider: Vec<String> = added
+            .into_iter()
+            .filter(|p| !before.iter().any(|had| std::path::Path::new(p).starts_with(had)))
+            .collect();
+        refuse_shared_folders(&state, Some(id), lib.kind(), &wider).await?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
                 .bind(json)
@@ -464,11 +470,12 @@ pub async fn update(
             if lib.kind() == LibraryKind::Movies && body.folder_kinds.is_some() && !lib.is_mixed() {
                 crate::collections::became_mixed(&state.db, id).await?;
             }
-            state.scanner.enqueue(id, false);
             state.watcher.reload().await;
             let gone: Vec<PathBuf> =
                 before.into_iter().filter(|p| !paths.iter().any(|kept| p == std::path::Path::new(kept))).collect();
+            // The others first: this one, scanned last, keeps what they still share.
             give_back(&state, &list_libraries(&state.db).await?, id, lib.kind(), &gone);
+            state.scanner.enqueue(id, false);
         }
     }
     if let Some(name) = name {

@@ -1797,7 +1797,7 @@ Invitations have fixed limits only.
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` and `409 library_folder` as for a new library, for folders it didn't have |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` and `409 library_folder` as for a new library, for folders it didn't have (one inside a folder it had is never `library_folder`) |
 | DELETE | `/api/libraries/{id}` | `admin` | `204`; a library that shared its folders, from before that was refused, is scanned to get its files back |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |

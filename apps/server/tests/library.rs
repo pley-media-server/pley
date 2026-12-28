@@ -2908,3 +2908,66 @@ async fn a_library_gets_its_files_back_from_the_one_that_took_them() {
     app.wait_for_scans().await;
     assert_eq!(files().await, 1);
 }
+
+/// Gives a library folders another one has, as before that was refused.
+async fn share(app: &TestApp, library: i64, folders: &[&str]) {
+    let paths: Vec<_> = folders.iter().map(|folder| app.media.path().join(folder)).collect();
+    sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
+        .bind(serde_json::to_string(&paths).unwrap())
+        .bind(library)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+}
+
+/// How many files each of the two libraries has.
+async fn held(app: &TestApp, one: i64, other: i64) -> (i64, i64) {
+    sqlx::query_as("SELECT SUM(library_id = ?), SUM(library_id = ?) FROM media_files")
+        .bind(one)
+        .bind(other)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
+}
+
+/// Two libraries on one folder each move to their own part of it.
+#[tokio::test]
+async fn libraries_that_share_a_folder_can_split_it() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("media/films/Alpha (2003).mkv", 2000);
+    app.media_file("media/shows/Bravo/Season 01/Bravo S01E01.mkv", 2000);
+    let films = app.library(&admin, "Films", "movies", "media").await;
+    let shows = app.library(&admin, "Shows", "shows", "elsewhere").await;
+    share(&app, shows, &["media"]).await;
+
+    for (library, part) in [(films, "films"), (shows, "shows")] {
+        let paths = json!({"paths": [app.media.path().join("media").join(part)]});
+        let split = app.patch(&format!("/api/libraries/{library}"), &admin, paths).await;
+        assert_eq!(split.status, StatusCode::OK, "{:?}", split.body);
+    }
+    app.wait_for_scans().await;
+    assert_eq!(held(&app, films, shows).await, (1, 1));
+}
+
+/// A library that lets one shared folder go keeps the files of the other.
+#[tokio::test]
+async fn a_library_keeps_the_folder_it_still_shares() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/Alpha (2003).mkv", 2000);
+    app.media_file("more/Bravo (2004).mkv", 2000);
+    let one = app.library(&admin, "One", "movies", "films").await;
+    let other = app.library(&admin, "Other", "movies", "more").await;
+    for library in [one, other] {
+        share(&app, library, &["films", "more"]).await;
+        rescan(&app, &admin, library).await;
+    }
+    assert_eq!(held(&app, one, other).await, (0, 2), "the one scanned last has them");
+
+    let paths = json!({"paths": [app.media_path("more")]});
+    let moved = app.patch(&format!("/api/libraries/{other}"), &admin, paths).await;
+    assert_eq!(moved.status, StatusCode::OK, "{:?}", moved.body);
+    app.wait_for_scans().await;
+    assert_eq!(held(&app, one, other).await, (1, 1));
+}
