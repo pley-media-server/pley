@@ -871,9 +871,10 @@ UTC), today at the latest. A show's or season's episodes get the date too,
 and so does an item already played. What isn't a date is refused (`400`).
 Sync tools such as CrossWatch copy watch history this way.
 
-A `userId` in a query must be the token's own, on every endpoint: another
-account's is refused (`403`), for an administrator's token too, where
-Jellyfin would answer for that account.
+A `userId` in a query must be the token's own: another account's is refused
+(`403`), for an administrator's token too, where Jellyfin would answer for
+that account. Media and pictures, which hold no one's watch state, don't
+check it.
 
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,

@@ -302,9 +302,11 @@ impl FromRequestParts<AppState> for JfUser {
         let used = UsedFrom { ip, user_agent };
         let user = state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(JfError::Unauthorized)?;
         crate::traffic::name(&parts.extensions, &user.username, || client.shown_device().unwrap_or_default());
-        let jellyfin = parts.extensions.get::<Arc<Jellyfin>>();
+        let jellyfin = parts.extensions.get::<Arc<Jellyfin>>().cloned();
         let jellyfin = jellyfin.ok_or_else(|| anyhow::anyhow!("the API's ids are not at hand"))?;
-        jellyfin.for_the_caller(&user, query_value(parts.uri.query(), &["userid"]).as_deref())?;
+        // Read as the endpoints read it, so that none sees another one.
+        let query = Q::from_request_parts(parts, state).await?;
+        jellyfin.for_the_caller(&user, query.get("userId"))?;
         Ok(JfUser { user: this_apis(user), client })
     }
 }

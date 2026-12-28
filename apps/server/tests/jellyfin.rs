@@ -1513,7 +1513,7 @@ async fn a_user_id_in_a_query_is_the_callers_own() {
     let monitor = app.compatibility_token(admin, "activity").await;
     for (token, id) in [(admin, bobs.as_str()), (admin, "someone"), (&monitor, &bobs)] {
         for read in &reads {
-            for name in ["userId", "UserId"] {
+            for name in ["userId", "UserId", "%75serId"] {
                 let refused = app.jf(Method::GET, &format!("{read}&{name}={id}"), token, None).await;
                 assert_eq!(refused.status, StatusCode::FORBIDDEN, "{read}&{name}={id}: {}", refused.text());
                 assert_eq!(refused.text(), "userId is not this token's account", "{read}");
