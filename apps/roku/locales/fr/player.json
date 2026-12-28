@@ -57,7 +57,7 @@
     "automatic": "Automatique",
     "automaticAt": "Auto · {{quality}}",
     "preset": "{{mbps}} Mbit/s {{lines}}",
-    "originalHint": "Qualité maximale. Peut s’interrompre pour charger sur une connexion lente.",
+    "originalHint": "Qualité maximale. Exige un bon débit.",
     "automaticHint": "S’adapte aux conditions."
   },
   "find": {

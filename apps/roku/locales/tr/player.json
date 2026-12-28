@@ -57,7 +57,7 @@
     "automatic": "Otomatik",
     "automaticAt": "Otomatik · {{quality}}",
     "preset": "{{mbps}} Mbps {{lines}}",
-    "originalHint": "Tam kalite. Yavaş bir bağlantıda arabelleğe alabilir.",
+    "originalHint": "Tam kalite. Hızlı bağlantı gerektirir.",
     "automaticHint": "Koşullara göre kendini ayarlar."
   },
   "find": {

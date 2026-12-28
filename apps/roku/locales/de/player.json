@@ -57,7 +57,7 @@
     "automatic": "Automatisch",
     "automaticAt": "Automatisch · {{quality}}",
     "preset": "{{mbps}} Mbit/s {{lines}}",
-    "originalHint": "Volle Qualität. Kann bei langsamer Verbindung puffern.",
+    "originalHint": "Volle Qualität. Braucht viel Bandbreite.",
     "automaticHint": "Passt sich laufend den Bedingungen an."
   },
   "find": {

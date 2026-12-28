@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- The words under Original in the Quality menu fit their line.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added
