@@ -553,7 +553,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     }),
     [],
   );
-  /** The server was told of a pause that still lasts. */
+  /** The server is to hear when it plays: it was told of a pause that still lasts. */
   const saidPaused = useRef(false);
   const report = useCallback(
     (state: PlaybackState, keepalive = false) => {
@@ -1718,11 +1718,10 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     switch (ev.command) {
       case "play":
         if (v.paused || v.ended) {
+          // Its play event reports, also where no pause was said before.
+          saidPaused.current = true;
           void v.play().then(
-            () => {
-              report("playing");
-              toast.info(t("video.remotePlaying"));
-            },
+            () => toast.info(t("video.remotePlaying")),
             // A browser that wants a click first: its Play shows, as it must.
             () => setNeedsGesture(true),
           );

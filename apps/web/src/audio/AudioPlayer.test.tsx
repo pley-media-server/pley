@@ -147,15 +147,20 @@ describe("AudioPlayer obeying the remote", () => {
     expect(requests.slice(before)).toEqual([]);
   });
 
-  it("pauses and plays, and says it plays again at once", async () => {
-    const { requests, setPaused } = await playing();
+  it("pauses and plays, and says once and at once that it plays again", async () => {
+    const { requests, audio, setPaused } = await playing();
     send(command("pause"));
     expect(media.pause).toHaveBeenCalledTimes(1);
+    fireEvent.pause(audio);
+    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "paused" }));
 
     setPaused(true);
+    const before = reports(requests).length;
+    // The browser says that it plays, as for a Play pressed here.
+    media.play.mockImplementationOnce(() => Promise.resolve(void fireEvent.play(audio)));
     send(command("play"));
     expect(media.play).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "playing", session_id: "t1" }));
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "t1" }]));
   });
 
   it("says at once that it plays on after a pause here, and only then", async () => {

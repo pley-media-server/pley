@@ -357,7 +357,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, playToken, restartAt]);
 
-  /** The session the server was told is paused, until it plays again. */
+  /** The session the server is to hear plays again: it was told of a pause that still lasts. */
   const saidPaused = useRef<Session | null>(null);
 
   // Media element events.
@@ -631,10 +631,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       switch (ev.command) {
         case "play":
           if (audio.paused) {
-            void audio.play().then(
-              () => reportNow(s, "playing"),
-              () => undefined,
-            );
+            // Its play event reports, also where no pause was said before.
+            saidPaused.current = s;
+            void audio.play().catch(() => undefined);
           } else {
             // Playing already: said again, so a remote a little behind settles.
             reportNow(s, "playing");

@@ -994,7 +994,8 @@ class SessionPlaybackController(
                 if (link?.status == EngineStatus.Ready) phase(PlayerPhase.Paused)
             } else {
                 // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
-                if (!was && !ended) report(ProgressState.Playing)
+                // Not after an error, where nothing plays until it is tried again.
+                if (!was && !ended && ui.value.phase !is PlayerPhase.Error) report(ProgressState.Playing)
                 if (link?.status == EngineStatus.Ready) phase(PlayerPhase.Playing)
             }
         }
