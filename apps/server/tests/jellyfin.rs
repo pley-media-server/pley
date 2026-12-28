@@ -1523,7 +1523,8 @@ async fn a_user_id_in_a_query_is_the_callers_own() {
             for name in ["userId", "UserId", "%75serId"] {
                 let refused = app.jf(Method::GET, &format!("{read}&{name}={id}"), token, None).await;
                 assert_eq!(refused.status, StatusCode::FORBIDDEN, "{read}&{name}={id}: {}", refused.text());
-                assert_eq!(refused.text(), "userId is not this token's account", "{read}");
+                let why = "userId is not this token's account; use a token made on that account";
+                assert_eq!(refused.text(), why, "{read}");
             }
         }
     }
@@ -1811,6 +1812,14 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     // By id, as made, not by display name with managed profiles last.
     let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
     assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
+    // The token's own account comes first, whoever made theirs before: some
+    // tools take the first for the token's, and ask for its titles.
+    let bobs_monitor = app.compatibility_token(&bob, "activity").await;
+    let listed = app.jf(Method::GET, "/Users", &bobs_monitor, None).await;
+    let ids: Vec<&str> = listed.body.as_array().unwrap().iter().map(|u| u["Id"].as_str().unwrap()).collect();
+    assert_eq!(ids, [&bobs, &mine, &kids]);
+    let first = app.jf(Method::GET, &format!("/Items/Latest?userId={}", ids[0]), &bobs_monitor, None).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.text());
     let plex = app.plex_json("/accounts", &monitor).await;
     let plex_names: HashSet<&str> =
         plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();

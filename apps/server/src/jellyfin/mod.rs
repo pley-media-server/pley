@@ -113,7 +113,10 @@ impl IntoResponse for JfError {
         let (status, detail) = match self {
             JfError::Unauthorized => (StatusCode::UNAUTHORIZED, String::new()),
             JfError::Forbidden => (StatusCode::FORBIDDEN, String::new()),
-            JfError::NotTheCaller => (StatusCode::FORBIDDEN, "userId is not this token's account".into()),
+            JfError::NotTheCaller => (
+                StatusCode::FORBIDDEN,
+                "userId is not this token's account; use a token made on that account".into(),
+            ),
             JfError::NotFound => (StatusCode::NOT_FOUND, String::new()),
             JfError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             JfError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, m),

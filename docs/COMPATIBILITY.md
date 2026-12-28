@@ -874,8 +874,8 @@ Sync tools such as CrossWatch copy watch history this way.
 
 A `userId` in a query must be the token's own: another account's is refused
 (`403`), for an administrator's token too, where Jellyfin would answer for
-that account. Media and pictures, which hold no one's watch state, don't
-check it.
+that account. For someone else's titles, give the tool a token made on their
+account. Media and pictures, which hold no one's watch state, don't check it.
 
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,
@@ -1113,7 +1113,7 @@ monitor Pley's address and the token as its API key.
   users need: the token's own in full, others by name and picture alone.
 - They read titles and watch state as the token's own account alone: a tool
   that asks account by account, as Streamystats does, gets `403` for the
-  others.
+  others. `/Users` lists the token's own account first.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
