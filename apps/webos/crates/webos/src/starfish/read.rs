@@ -131,13 +131,16 @@ impl Shared {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn fail(&self, error: Error) {
+    /// False when that counts no more: a jump came, or the end.
+    fn fail(&self, error: Error) -> bool {
         let mut state = self.state();
-        if !state.closed && state.jump.is_none() {
-            state.failed = Some(error);
-            drop(state);
-            (self.news)();
+        if state.closed || state.jump.is_some() {
+            return false;
         }
+        state.failed = Some(error);
+        drop(state);
+        (self.news)();
+        true
     }
 
     /// Waits before asking again; a jump or the end comes first.
@@ -171,19 +174,16 @@ impl Shared {
                 Ok(mut demuxer) => {
                     let tracks = Tracks::of(demuxer.info(), opening.sound);
                     demuxer.select(tracks.video.as_ref().map(|v| v.0), tracks.audio.as_ref().map(|a| a.0));
-                    let mut state = self.state();
-                    (state.tracks, state.position) = (Some(tracks), start);
-                    drop(state);
+                    // The position stays: it is where a jump made meanwhile goes.
+                    self.state().tracks = Some(tracks);
                     (self.news)();
                     return Some(demuxer);
                 }
                 Err(Error::Canceled) => {}
                 Err(e) => match retries.after(&e, false, Instant::now()) {
                     Some(wait) => self.pause(wait),
-                    None => {
-                        self.fail(e);
-                        return None;
-                    }
+                    None if self.fail(e) => return None,
+                    None => {}
                 },
             }
         }
@@ -376,6 +376,8 @@ fn spans(queue: &VecDeque<Sample>, time: Ticks) -> bool {
 pub mod tests {
     use std::io;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::{OnceLock, Weak};
 
     use pley_core::http::{NetError, Request, Streamed, Transport};
 
@@ -461,6 +463,76 @@ pub mod tests {
         reader.seek(last);
         let end = all(&reader, Stream::Video);
         assert!(end[0].keyframe && end[0].pts <= last && end.len() <= first.len());
+    }
+
+    /// A film whose person jumps a second in at one step of its reading: a request, or some of the
+    /// answer.
+    struct Jumping {
+        reader: Weak<OnceLock<Reader>>,
+        /// The steps left before it.
+        left: AtomicUsize,
+        /// The first request is answered 404.
+        missing: AtomicBool,
+    }
+
+    impl Jumping {
+        fn step(&self) {
+            if self.left.fetch_sub(1, Ordering::SeqCst) == 0
+                && let Some(reader) = self.reader.upgrade()
+            {
+                reader.wait().seek(SECOND);
+            }
+        }
+    }
+
+    struct Server(Arc<Jumping>);
+
+    impl Transport for Server {
+        fn open(&self, request: Request) -> Result<Streamed, NetError> {
+            self.0.step();
+            if self.0.missing.swap(false, Ordering::SeqCst) {
+                return Ok(Streamed { status: 404, headers: Vec::new(), body: Box::new(io::empty()) });
+            }
+            let answer = OnDisk("mkv-h264.mkv").open(request)?;
+            Ok(Streamed { body: Box::new(Bytes(answer.body, self.0.clone())), ..answer })
+        }
+    }
+
+    struct Bytes(Box<dyn io::Read + Send>, Arc<Jumping>);
+
+    impl io::Read for Bytes {
+        fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+            self.1.step();
+            self.0.read(into)
+        }
+    }
+
+    /// Reads the film with a jump at `step`; false when it was read without coming to that.
+    fn jumps_at(step: usize, missing: bool) -> bool {
+        let reader = Arc::new(OnceLock::new());
+        let jumping = Arc::new(Jumping { reader: Arc::downgrade(&reader), left: step.into(), missing: missing.into() });
+        let http = Http::new(Arc::new(Server(jumping.clone())), "test");
+        assert!(reader.set(Reader::open(http, opening(0), || ())).is_ok());
+        let reader = reader.wait();
+        until(|| ended(reader).then_some(()));
+        let from = reader.first(Stream::Video, 1, |first| first[0].pts).unwrap();
+        let position = reader.shared.state().position;
+        // It counts on, around zero.
+        if jumping.left.load(Ordering::SeqCst) <= step {
+            return false;
+        }
+        // The keyframe before it, half a second in.
+        assert!(position == SECOND && (SECOND / 4..=SECOND).contains(&from), "{step}: {position}, {from}");
+        true
+    }
+
+    #[test]
+    fn a_jump_while_the_file_opens_is_where_reading_goes_on() {
+        // At each step in turn, the last of the opening among them.
+        let steps = (0..).take_while(|step| jumps_at(*step, false)).count();
+        assert!(steps > 1, "{steps}");
+        // As the last try fails.
+        assert!(jumps_at(0, true));
     }
 
     #[test]
