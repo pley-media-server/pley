@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Library } from "@/api/types";
-import { mockApi, renderWithProviders } from "@/test/render";
+import { apiError, mockApi, renderWithProviders } from "@/test/render";
 import { LibraryFormModal } from "./LibraryFormModal";
 
 const films: Library = {
@@ -71,6 +71,22 @@ describe("LibraryFormModal", () => {
     await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
       name: "Mixed library", paths: ["/media/docs"], folder_kinds: ["movies"],
     }));
+  });
+
+  it("brings into sight why a library wasn't added", async () => {
+    const user = userEvent.setup();
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView");
+    mockApi({
+      "POST /api/fs": () => ({ path: null, parent: null, entries: [] }),
+      "POST /api/libraries": () => apiError(409, "library_folder", "/media/films shares its files with the library Films"),
+    });
+    renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/films");
+    await user.click(screen.getByRole("button", { name: "Add library" }));
+    const why = await screen.findByRole("alert");
+    expect(why).toHaveTextContent("/media/films shares its files with the library Films");
+    expect(seen.mock.contexts).toContain(why);
+    seen.mockRestore();
   });
 
   it("turns off a film library's collections from TMDB once that is confirmed", async () => {
