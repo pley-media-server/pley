@@ -1,5 +1,6 @@
 import { seekError, type EngineListener, type EngineSource, type EngineStats, type EngineStatus, type EngineTrack, type PlayerEngine, type SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
+import type { AvplayBuffer } from "./buffer";
 
 /** AVPlay's error names as the session's recovery reads them. */
 export function avplayError(error: string, source: EngineSource | null, httpStatus: number | null): EngineError {
@@ -150,14 +151,19 @@ export class AvplayEngine implements PlayerEngine {
   private settling: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly buffer: AvplayBuffer | null;
+  /** AVPlay took a buffer other than its own for the source playing: its stalls say whether that was enough. */
+  private buffersLess = false;
   /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
   private lastDuration = 0;
   private lastTracks: AvplayTrack[] = [];
 
-  constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false) {
+  /** `buffer` says how much AVPlay buffers for each source; without one, its own amount. */
+  constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false, buffer: AvplayBuffer | null = null) {
     this.player = webapis!.avplay;
     this.uhd = uhd;
     this.hlsFromFirstSegment = hlsFromFirstSegment;
+    this.buffer = buffer;
     const object = document.createElement("object");
     object.setAttribute("type", "application/avplayer");
     object.className = "engine-avplay";
@@ -383,6 +389,31 @@ export class AvplayEngine implements PlayerEngine {
     this.listener?.firstFrame();
   }
 
+  /**
+   * How much AVPlay buffers before it plays the source just opened, and
+   * plays on after a seek or a stall: it takes this only before it prepares.
+   */
+  private setBuffer(source: EngineSource): void {
+    this.buffersLess = false;
+    const seconds = this.buffer?.seconds(source) ?? null;
+    if (seconds === null) return;
+    try {
+      this.player.setBufferingParam("PLAYER_BUFFER_FOR_PLAY", "PLAYER_BUFFER_SIZE_IN_SECOND", seconds);
+      this.buffersLess = true;
+      this.player.setBufferingParam("PLAYER_BUFFER_FOR_RESUME", "PLAYER_BUFFER_SIZE_IN_SECOND", seconds);
+      console.info("[avplay] buffers", seconds);
+    } catch (e) {
+      // This set buffers as it does.
+      console.info("[avplay] buffer refused", nameOf(e));
+    }
+  }
+
+  /** AVPlay started to buffer: a stall when it was playing, and no seek of its own asked for the wait. */
+  private onBuffering(): void {
+    if (this.buffersLess && this.source && this.shown && this.wantPlay && !this.seeking && this.state === "ready") this.buffer?.stalled(this.source);
+    this.set("buffering");
+  }
+
   private seekDone(): void {
     this.seeking = false;
     const q = this.queued;
@@ -409,7 +440,7 @@ export class AvplayEngine implements PlayerEngine {
     try {
       p.open(source.url);
       p.setListener({
-        onbufferingstart: () => mine === this.generation && this.set("buffering"),
+        onbufferingstart: () => mine === this.generation && this.onBuffering(),
         // Not ready before it started (prepared, at its resume point, asked to play): the session would take it as paused.
         onbufferingcomplete: () => {
           if (mine !== this.generation) return;
@@ -459,6 +490,7 @@ export class AvplayEngine implements PlayerEngine {
           // Older sets take 4K streams without it.
         }
       }
+      this.setBuffer(source);
     } catch (e) {
       this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null));
       return;

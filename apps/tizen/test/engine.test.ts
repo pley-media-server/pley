@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EngineListener, EngineSource } from "pley-tv/player/engine";
+import type { AvplayBuffer } from "../src/buffer";
 import { AvplayEngine } from "../src/engine";
 
 /**
@@ -24,6 +25,9 @@ function fakeAvplay() {
      */
     early: "ignored" as "taken" | "ignored" | "error" | "throw",
     told: [] as number[],
+    /** The buffer amounts AVPlay was told, with its state then; `refusesBuffer`: it throws at them. */
+    buffers: [] as string[],
+    refusesBuffer: false,
     prepared: null as null | (() => void),
     listener: null as null | AvplayListener,
   };
@@ -44,6 +48,10 @@ function fakeAvplay() {
     setDisplayRect: () => undefined,
     setDisplayMethod: () => undefined,
     setStreamingProperty: () => undefined,
+    setBufferingParam: (option: string, unit: string, amount: number) => {
+      if (player.refusesBuffer) throw Object.assign(new Error("no"), { name: "InvalidValuesError" });
+      player.buffers.push(`${player.state} ${option} ${unit} ${amount}`);
+    },
     getStreamingProperty: () => "0",
     setSilentSubtitle: () => undefined,
     prepareAsync: (ok: () => void) => {
@@ -104,8 +112,8 @@ let hows: (string | undefined)[];
 let engine: AvplayEngine;
 
 /** The engine of a set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment, or of a later one. */
-function makeEngine(before2020: boolean) {
-  engine = new AvplayEngine(document.createElement("div"), false, before2020);
+function makeEngine(before2020: boolean, buffer: AvplayBuffer | null = null) {
+  engine = new AvplayEngine(document.createElement("div"), false, before2020, buffer);
   const listener: EngineListener = {
     status: (s) => heard.push(s),
     firstFrame: () => heard.push("firstFrame"),
@@ -983,5 +991,66 @@ describe("AVPlay's picture", () => {
     expect(engine.hasVideo()).toBe(false);
     fake.avplay.getCurrentStreamInfo = () => [];
     expect(engine.hasVideo()).toBeNull();
+  });
+});
+
+describe("AVPlay's buffer", () => {
+  let seconds: number | null;
+  let stalled: string[];
+  beforeEach(() => {
+    engine.release();
+    seconds = 4;
+    stalled = [];
+    makeEngine(false, { seconds: () => seconds, stalled: (s) => stalled.push(s.url) });
+  });
+  /** Playing, its first picture shown. */
+  const shown = () => {
+    playing();
+    fake.player.listener!.oncurrentplaytime!(500);
+  };
+
+  it("is told between opening and preparing, for the start and for seeks and stalls", () => {
+    engine.prepare(source(0), true);
+    expect(fake.player.buffers).toEqual([
+      "IDLE PLAYER_BUFFER_FOR_PLAY PLAYER_BUFFER_SIZE_IN_SECOND 4",
+      "IDLE PLAYER_BUFFER_FOR_RESUME PLAYER_BUFFER_SIZE_IN_SECOND 4",
+    ]);
+  });
+
+  it("is left alone when it is to be AVPlay's own, and its stalls say nothing", () => {
+    seconds = null;
+    shown();
+    fake.player.listener!.onbufferingstart!();
+    expect(fake.player.buffers).toEqual([]);
+    expect(stalled).toEqual([]);
+  });
+
+  it("plays on a set that refuses it", () => {
+    fake.player.refusesBuffer = true;
+    shown();
+    expect(engine.status()).toBe("ready");
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual([]);
+  });
+
+  it("hears of a stall once, and not of the start's wait, a seek's or a pause's", () => {
+    engine.prepare(source(0), true);
+    fake.player.listener!.onbufferingstart!();
+    fake.player.prepared!();
+    fake.player.listener!.onbufferingcomplete!();
+    fake.player.time = 500;
+    fake.player.listener!.oncurrentplaytime!(500);
+    engine.seekTo(60_000);
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingcomplete!();
+    fake.endSeek();
+    engine.pause();
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingcomplete!();
+    expect(stalled).toEqual([]);
+    engine.play();
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual(["http://nas/f.mkv"]);
   });
 });
