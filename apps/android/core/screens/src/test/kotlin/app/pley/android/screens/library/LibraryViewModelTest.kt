@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -563,6 +565,28 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.state.value.backGoesUp)
         job.cancel()
+    }
+
+    @Test
+    fun aPageComeBackToAfterAWhileIsStillInItsFolder() = runTest(dispatcher) {
+        val nature = LibraryFolder("Nature", "0/Nature")
+        items.set(null, FolderPage(listOf(nature)))
+        items.set(nature.key, FolderPage(items = listOf(movie(1))))
+        val vm = viewModel(libraryId = 4, tab = LibraryTab.Folders)
+        val job = launch { vm.state.collect {} }
+        advanceUntilIdle()
+        vm.openFolder(nature)
+        advanceUntilIdle()
+        job.cancel()
+        advanceTimeBy(LibraryViewModel.STOP_AFTER_MS + 1_000)
+
+        val seen = mutableListOf<FoldersView<FakeTile>>()
+        val back = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { seen += it.folders } }
+        advanceUntilIdle()
+        assertEquals("read again", listOf(null, nature.key, nature.key), items.foldersAsked)
+        assertEquals("never the library's top", listOf("0/Nature"), seen.map { it.trail.key }.distinct())
+        assertTrue("nor a folder of nothing", seen.all { it.cells.valueOrNull?.size == 1 })
+        back.cancel()
     }
 
     @Test

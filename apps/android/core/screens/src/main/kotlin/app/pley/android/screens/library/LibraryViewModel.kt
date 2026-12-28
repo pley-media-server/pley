@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
@@ -327,16 +328,19 @@ class LibraryViewModel<T : Any>(
     private var readingMore: Job? = null
     private val folderBuilder = GridBuilder(tiles)
 
+    /** The Folders tab as it last was: a page come back to after a while starts from it, not from the library's top. */
+    @Volatile private var lastFolders = FoldersView<T>()
+
     // Asked for only once the library says it is mixed: any other has neither, and refuses its folders.
     private val mixed: Flow<Boolean> = category.map { it == LibraryCategory.Mixed }.distinctUntilChanged()
 
     private val folders: Flow<FoldersView<T>> = combine(opened(LibraryTab.Folders), mixed) { open, mixed -> open && mixed }.flatMapLatest { shown ->
-        if (!shown) return@flatMapLatest flowOf(FoldersView())
+        if (!shown) return@flatMapLatest flowOf(lastFolders)
         combine(trail, origin, retry) { trail, origin, retry -> Triple(trail, origin, retry) }.flatMapLatest { (trail, origin) ->
             val cells = deps.items.folder(libraryId, trail.key).mapLatest { page -> page.map { cells(it, origin) } }
             combine(cells, moreFailed) { shown, failed -> FoldersView(trail, shown, failed) }
         }
-    }.onStart { emit(FoldersView()) }.flowOn(deps.compute)
+    }.onStart { emit(lastFolders) }.onEach { lastFolders = it }.flowOn(deps.compute)
 
     private val playlists: Flow<Loadable<List<PlaylistCard>>> = combine(opened(LibraryTab.Playlists), mixed) { open, mixed -> open && mixed }
         .flatMapLatest { shown ->
