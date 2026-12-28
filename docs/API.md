@@ -2256,7 +2256,9 @@ Continue Watching holds the movies and episodes the user is part way
 through, a rewatch too, plus the *next up* episode of each show they've
 watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
-is in progress.
+is in progress. Nor does one left part way hold the show back once a later
+one was finished since: Play goes on after that one, while there is more to
+see there. A special finished doesn't count for an episode left.
 
 Next up is the episode right after the one watched most recently, when
 that one is unwatched. When it was seen before:

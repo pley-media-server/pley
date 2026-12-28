@@ -1134,15 +1134,24 @@ sections of those names do ("HEVC 10-bit · 3840×2160 · 50 fps → H.264
 1080p", "EAC3 5.1 → AAC 2.0"). The video's bit depth is written only above
 8, in its line and in the reason, and a transcode's size by a film's name
 for it ("4K", "1080p").
-This TV has a film's lines: what the TV's player says it decodes, its
-buffer, the channel's stalls and the time to its first picture. A line
-whose value isn't known is left out. While the panel shows, the plan is
+This TV has a film's lines: what the TV's player says it decodes, the
+channel's stalls and the time to its first picture. A line
+whose value isn't known is left out, and Tizen's player doesn't say how
+far it has loaded. While the panel shows, the plan is
 asked again 2.5 s after each answer, for the provider's bitrate as it is
 now; asking starts no transcode. A channel that stops closes the panel for
 its card. The bar over the picture says the way too, in the film player's
 badge beside Live, as on Android TV: from the plan the player asked for as
 it tuned, with nothing more asked of the server, so a channel on HLS whose
 plan isn't known has no badge until Playback details have asked for it.
+
+**Settings → Playback details** keeps Android TV's compact readout over a
+film or a channel, at the top left, while nothing else is over the picture:
+the controls, a panel or the channel list, Up Next, and a film's title as it
+begins. It says the way, then a film's video, what it is converted to, its
+sound, subtitles and bitrate, or a channel's Video, Audio, Bitrate and
+Encoder lines, then the TV's network speed. It is read once a second, and
+the server is asked for the details only while it or the Info panel shows.
 
 Someone taking over a channel's connection (the server's
 `live_taken_over`) stops it at once, as on Android TV: the card says "Live
