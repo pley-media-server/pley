@@ -165,7 +165,8 @@ after Plex's stays. A title only marked watched in Pley, by hand or by a
 sync tool that gave no date, takes the date it was watched on Plex, even if
 you marked it later; one played in Pley keeps its own. (Of titles marked
 before Pley told the two apart, in server 0.1.34 and older, only those marked
-ten or more at once do.) A title you marked unwatched in Pley that Plex has as
+ten or more at once do. For another one, mark it unwatched, then watched, and
+import again.) A title you marked unwatched in Pley that Plex has as
 watched is watched again. Edits made in Pley stay, and so does a title
 matched with Fix Match in Pley, locked, or matched by its NFO file. A collection or playlist found again by its title
 gets the titles it lacks, and nothing is reordered or removed. Profiles
