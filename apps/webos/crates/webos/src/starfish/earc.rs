@@ -75,8 +75,7 @@ pub struct Receiver {
     left: Option<u32>,
     /// The base time both run by, while it plays.
     running: Option<u64>,
-    /// Since when the picture plays without the sound having come up.
-    alone: Option<Instant>,
+    beside: Beside,
 }
 
 impl Receiver {
@@ -140,7 +139,7 @@ impl Receiver {
             segment: None,
             left: None,
             running: None,
-            alone: None,
+            beside: Beside::default(),
         };
         if !gst.set_state(&this.ours, gst::PAUSED) {
             return Err("the sound's pipeline doesn't open".into());
@@ -222,7 +221,7 @@ impl Receiver {
 
     /// The picture's pipeline pauses: the sound does at once.
     pub fn pause(&mut self) {
-        self.running = None;
+        (self.running, self.beside.from) = (None, None);
         self.gst.set_state(&self.ours, gst::PAUSED);
     }
 
@@ -269,12 +268,11 @@ impl Receiver {
             if !self.gst.set_state(&self.ours, gst::PLAYING) {
                 return Err("the sound doesn't play".into());
             }
-            self.running = Some(base);
+            (self.running, self.beside.from) = (Some(base), Some(self.way.buffers.load(Ordering::SeqCst)));
         }
-        let up = self.running.is_some() && self.way.buffers.load(Ordering::SeqCst) >= 3;
-        if !plays || up {
-            self.alone = None;
-        } else if self.alone.get_or_insert_with(Instant::now).elapsed() > COMING_UP {
+        let more = !self.held.is_empty() || self.gst.number_of(&self.source, c"current-level-bytes") > 0;
+        let buffers = self.way.buffers.load(Ordering::SeqCst);
+        if self.beside.stands_still(plays, buffers, more, Instant::now()) {
             return Err("the sound stands still in the TV".into());
         }
         Ok(())
@@ -287,6 +285,31 @@ impl Drop for Receiver {
         // It holds the sink, which holds it.
         self.gst.unwatch(&self.going_in.0, self.going_in.1);
         self.way.leave();
+    }
+}
+
+/// Whether the sound comes up beside a picture that plays, each time it starts to run.
+#[derive(Default)]
+struct Beside {
+    /// The buffers that had reached the sink as it started to run; none while it doesn't.
+    from: Option<u32>,
+    /// It has come up before.
+    came_up: bool,
+    /// Since when the picture plays without it.
+    alone: Option<Instant>,
+}
+
+impl Beside {
+    /// `plays`: the picture does. `buffers` reached the sink so far, and there may be `more` for it.
+    fn stands_still(&mut self, plays: bool, buffers: u32, more: bool, now: Instant) -> bool {
+        let up = self.from.is_some_and(|from| buffers.wrapping_sub(from) >= 3);
+        self.came_up |= up;
+        // One that played has nothing left near the track's end.
+        if !plays || up || self.came_up && !more {
+            self.alone = None;
+            return false;
+        }
+        now.duration_since(*self.alone.get_or_insert(now)) > COMING_UP
     }
 }
 
@@ -671,6 +694,30 @@ mod tests {
         let mut guard = Guard::default();
         guard.judge(Some(mixed), at(0));
         assert_eq!(guard.judge(Some(mixed), at(60_000)), Verdict::Silence);
+    }
+
+    #[test]
+    fn sound_that_stands_still_is_noticed_at_every_start() {
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        let mut beside = Beside::default();
+        // It never runs, or takes nothing: with nothing to give it either.
+        assert!(!beside.stands_still(true, 1, false, at(0)));
+        beside.from = Some(1);
+        assert!(!beside.stands_still(true, 2, false, at(5)));
+        assert!(beside.stands_still(true, 2, false, at(6)));
+        // It comes up, and stays up.
+        assert!(!beside.stands_still(true, 4, true, at(7)));
+        assert!(!beside.stands_still(true, 4, true, at(600)));
+        // A jump: the picture is back, the sound isn't, whatever it took before.
+        beside.from = None;
+        assert!(!beside.stands_still(false, 5000, true, at(601)));
+        beside.from = Some(5001);
+        assert!(!beside.stands_still(true, 5002, true, at(602)));
+        assert!(beside.stands_still(true, 5002, true, at(608)));
+        // Close to the end there may be no three left.
+        assert!(!beside.stands_still(true, 5002, false, at(609)));
+        assert!(!beside.stands_still(true, 5002, false, at(700)));
     }
 
     #[test]
