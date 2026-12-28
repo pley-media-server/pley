@@ -18,6 +18,8 @@ describes how they are made.
   can't be reached.
 - Playing on after a pause shows at once in the dashboard and on your other
   devices.
+- Back from playing a title, its page's Details keep their distance from the
+  buttons.
 
 ## [0.1.26] - 2026-12-23
 
