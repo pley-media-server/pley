@@ -4,7 +4,9 @@ name: Repository
 # that version and release the apps (docs/RELEASING.md), with every unit's
 # manifests and CHANGELOG checked against each other, its version against
 # the last release's, and README.md's latest releases against the CHANGELOGs;
-# and the spelling of the docs and the apps' English words.
+# the spelling of the docs and the apps' English words; how the API's
+# description is written; and the Xbox app's Store listing against the Store's
+# limits.
 on:
   push:
     branches: [master]
@@ -15,6 +17,8 @@ on:
       - scripts/changelog.mjs
       - scripts/release.mjs
       - scripts/release.test.mjs
+      - scripts/store-listing.test.mjs
+      - deploy/stores/**
       - "**/CHANGELOG.md"
       - README.md
       - apps/server/Cargo.toml
@@ -23,9 +27,17 @@ on:
       - apps/tizen/package.json
       - apps/tizen-native/Directory.Build.props
       - apps/webos/appinfo.json
+      - apps/xbox/crates/app/Cargo.toml
+      - apps/xbox/package/AppxManifest.xml
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
+      # The API's description, and the sources its check reads the routes and who may call them from.
+      - scripts/openapi.mjs
+      - apps/server/openapi/**
+      - apps/server/src/api/mod.rs
+      - apps/server/src/auth/scopes.rs
+      - apps/server/tests/app_tokens.rs
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
@@ -40,6 +52,8 @@ on:
       - scripts/changelog.mjs
       - scripts/release.mjs
       - scripts/release.test.mjs
+      - scripts/store-listing.test.mjs
+      - deploy/stores/**
       - "**/CHANGELOG.md"
       - README.md
       - apps/server/Cargo.toml
@@ -48,9 +62,16 @@ on:
       - apps/tizen/package.json
       - apps/tizen-native/Directory.Build.props
       - apps/webos/appinfo.json
+      - apps/xbox/crates/app/Cargo.toml
+      - apps/xbox/package/AppxManifest.xml
       - apps/kodi/plugin.video.pley/addon.xml
       - apps/roku/manifest
       - scripts/check-spelling.mjs
+      - scripts/openapi.mjs
+      - apps/server/openapi/**
+      - apps/server/src/api/mod.rs
+      - apps/server/src/auth/scopes.rs
+      - apps/server/tests/app_tokens.rs
       - "**/*.md"
       - "**/locales/en/**"
       - "**/locales/en.json"
@@ -107,3 +128,8 @@ jobs:
       - name: Spelling
         if: ${{ !cancelled() }}
         run: bun scripts/check-spelling.mjs
+      # How it is written. That it is what the server answers is for the
+      # server's tests (server.yml).
+      - name: The API's description
+        if: ${{ !cancelled() }}
+        run: bun scripts/openapi.mjs --check

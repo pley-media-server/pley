@@ -1,19 +1,31 @@
 import { seekError, type EngineListener, type EngineSource, type EngineStats, type EngineStatus, type EngineTrack, type PlayerEngine, type SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
+import { twoLetterCode } from "pley-tv/format/format";
+import type { AvplayBuffer } from "./buffer";
 
-/** AVPlay's error names as the session's recovery reads them. */
-export function avplayError(error: string, source: EngineSource | null, httpStatus: number | null): EngineError {
+/** AVPlay's error names as the session's recovery reads them; `opening`: it hadn't opened the source yet. */
+export function avplayError(error: string, source: EngineSource | null, httpStatus: number | null, opening = false): EngineError {
   const e = String(error);
   if (httpStatus === 410) return { kind: "stopped", message: null };
   if (httpStatus && httpStatus >= 400) return { kind: "http", status: httpStatus, detail: e };
   // AVPlay says only that it couldn't, whatever failed (vague): a 2019 set fails a file now and then that plays the next time.
   // Its documented names never mention audio; `audio` is for any that would.
-  if (/NOT_SUPPORTED_FILE/.test(e)) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
+  // To a file that holds no video it can find (an empty or damaged one), it answers with a name of the browser's own; of a
+  // stream the server makes, the name says nothing.
+  if (/NOT_SUPPORTED_FILE/.test(e) || (opening && !source?.hls && e === "InvalidAccessError")) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
   if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e, vague: true };
   if (/CONNECTION_FAILED|NETWORK|TIMEOUT/.test(e)) return { kind: "network", detail: e };
   if (/INVALID_URI|NO_SUCH_FILE/.test(e)) return { kind: "http", status: 404, detail: e };
   if (source?.hls && /INVALID|PLAYLIST|MANIFEST/.test(e)) return { kind: "playlist", detail: e };
   return { kind: "other", detail: e };
+}
+
+/** Whether AVPlay's name for a track's language ("de") and the server's ("ger") are the same language. */
+function sameLanguage(named: string, wanted: string): boolean {
+  const [a, b] = [twoLetterCode(named), twoLetterCode(wanted)];
+  if (a.length === 2 && b.length === 2) return a === b;
+  // One of them isn't a language Pley names.
+  return a.slice(0, 2) === b.slice(0, 2);
 }
 
 /** The HTTP status in AVPlay's error message (Tizen 6.0 and later), when it gives one. */
@@ -43,6 +55,8 @@ export const LAND_CAP_MS = 15_000;
  */
 export const LAND_JUDGED_MS = 30_000;
 export const STAYED_MS = 1_000;
+/** A wait this soon after AVPlay said a seek was over is the seek's, not a stall (as the session has it). */
+export const SEEK_SETTLE_MS = 2_000;
 /** AVPlay's time this near a seek's target is taken as its own, not a stale one. */
 const HOLD_NEAR_MS = 2_000;
 
@@ -105,6 +119,8 @@ export class AvplayEngine implements PlayerEngine {
   private readonly uhd: boolean;
   /** Bumped by each seek and each close: a callback of an older seek is ignored. */
   private seekToken = 0;
+  /** When AVPlay's last seek was over, made or not. */
+  private seekEndedAt = 0;
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   /**
    * Where a seek went (from `origin`), until AVPlay's own time comes near
@@ -150,14 +166,21 @@ export class AvplayEngine implements PlayerEngine {
   private settling: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The audio track to switch to once it plays: AVPlay switches only while it plays or is paused, not before it first did. */
+  private audioIndex: number | null = null;
+  private readonly buffer: AvplayBuffer | null;
+  /** AVPlay took a buffer other than its own for the source playing: its stalls say whether that was enough. */
+  private buffersLess = false;
   /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
   private lastDuration = 0;
   private lastTracks: AvplayTrack[] = [];
 
-  constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false) {
+  /** `buffer` says how much AVPlay buffers for each source; without one, its own amount. */
+  constructor(host: HTMLElement, uhd: boolean, hlsFromFirstSegment = false, buffer: AvplayBuffer | null = null) {
     this.player = webapis!.avplay;
     this.uhd = uhd;
     this.hlsFromFirstSegment = hlsFromFirstSegment;
+    this.buffer = buffer;
     const object = document.createElement("object");
     object.setAttribute("type", "application/avplayer");
     object.className = "engine-avplay";
@@ -220,6 +243,7 @@ export class AvplayEngine implements PlayerEngine {
         this.clearTimer("watchdog");
         // The seek is over: AVPlay answers again, before the calls that waited for it run.
         this.seeking = false;
+        this.seekEndedAt = Date.now();
         try {
           fn(...a);
         } finally {
@@ -383,6 +407,33 @@ export class AvplayEngine implements PlayerEngine {
     this.listener?.firstFrame();
   }
 
+  /**
+   * How much AVPlay buffers before it plays the source just opened, and
+   * plays on after a seek or a stall: it takes this only before it prepares.
+   */
+  private setBuffer(source: EngineSource): void {
+    this.buffersLess = false;
+    const seconds = this.buffer?.seconds(source) ?? null;
+    if (seconds === null) return;
+    try {
+      this.player.setBufferingParam("PLAYER_BUFFER_FOR_PLAY", "PLAYER_BUFFER_SIZE_IN_SECOND", seconds);
+      this.buffersLess = true;
+      this.player.setBufferingParam("PLAYER_BUFFER_FOR_RESUME", "PLAYER_BUFFER_SIZE_IN_SECOND", seconds);
+      console.info("[avplay] buffers", seconds);
+    } catch (e) {
+      // This set buffers as it does.
+      console.info("[avplay] buffer refused", nameOf(e));
+    }
+  }
+
+  /** AVPlay started to buffer: a stall when it was playing, and no seek asked for the wait, under way or just over. */
+  private onBuffering(): void {
+    const playing = this.shown && this.wantPlay && this.state === "ready";
+    const seeks = this.seeking || Date.now() - this.seekEndedAt <= SEEK_SETTLE_MS;
+    if (this.buffersLess && this.source && playing && !seeks) this.buffer?.stalled(this.source);
+    this.set("buffering");
+  }
+
   private seekDone(): void {
     this.seeking = false;
     const q = this.queued;
@@ -404,12 +455,13 @@ export class AvplayEngine implements PlayerEngine {
     this.lastTime = source.startMs;
     this.lastDuration = 0;
     this.lastTracks = [];
+    this.audioIndex = null;
     this.set("buffering");
     const p = this.player;
     try {
       p.open(source.url);
       p.setListener({
-        onbufferingstart: () => mine === this.generation && this.set("buffering"),
+        onbufferingstart: () => mine === this.generation && this.onBuffering(),
         // Not ready before it started (prepared, at its resume point, asked to play): the session would take it as paused.
         onbufferingcomplete: () => {
           if (mine !== this.generation) return;
@@ -440,7 +492,7 @@ export class AvplayEngine implements PlayerEngine {
             // Already stopped.
           }
         },
-        onerror: (e) => mine === this.generation && this.listener?.error(avplayError(e, this.source, this.httpStatus)),
+        onerror: (e) => mine === this.generation && this.listener?.error(avplayError(e, this.source, this.httpStatus, !this.opened)),
         onerrormsg: (_id, message) => {
           if (mine !== this.generation) return;
           const status = statusOf(message);
@@ -459,8 +511,9 @@ export class AvplayEngine implements PlayerEngine {
           // Older sets take 4K streams without it.
         }
       }
+      this.setBuffer(source);
     } catch (e) {
-      this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null));
+      this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null, true));
       return;
     }
     // AVPlay can't seek to 0; the start of a file needs no seek. A stream isn't told a place: it seeks to it, below.
@@ -534,7 +587,7 @@ export class AvplayEngine implements PlayerEngine {
           }, () => made(!source.hls, true));
         } else start();
       },
-      (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus)),
+      (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus, true)),
     );
   }
 
@@ -544,21 +597,27 @@ export class AvplayEngine implements PlayerEngine {
    */
   private resume(): void {
     try {
-      const s = this.player.getState();
-      if (s === "READY" || s === "PAUSED") this.player.play();
+      this.playNow();
     } catch {
       // The state allows nothing now.
     }
+  }
+
+  /** Has AVPlay play, when it is ready or paused, on the audio track chosen before it could switch. */
+  private playNow(): void {
+    const s = this.player.getState();
+    if (s !== "READY" && s !== "PAUSED") return;
+    this.player.play();
+    const index = this.audioIndex;
+    this.audioIndex = null;
+    if (index !== null) this.player.setSelectTrack("AUDIO", index);
   }
 
   play(): void {
     this.wantPlay = true;
     if (this.landing && this.capTimer === null) this.armCap();
     this.landingRuns();
-    this.run(() => {
-      const s = this.player.getState();
-      if (s === "READY" || s === "PAUSED") this.player.play();
-    });
+    this.run(() => this.playNow());
   }
 
   pause(): void {
@@ -758,13 +817,20 @@ export class AvplayEngine implements PlayerEngine {
   selectAudio(ordinal: number, language: string | null): boolean {
     const tracks = this.tracksOf("AUDIO");
     if (!tracks.length) return false;
-    const lang = (language ?? "").toLowerCase();
     let pick = tracks[ordinal];
-    if (pick && lang && info(pick).language && info(pick).language!.toLowerCase().indexOf(lang.slice(0, 2)) !== 0) pick = undefined;
-    if (!pick && lang) pick = tracks.filter((t) => (info(t).language ?? "").toLowerCase().indexOf(lang.slice(0, 2)) === 0)[0];
+    if (language) {
+      const named = pick && info(pick).language;
+      if (named && !sameLanguage(named, language)) pick = undefined;
+      if (!pick) pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+    }
     if (!pick) return false;
+    // Its only one plays already.
+    if (tracks.length === 1) return true;
     const index = pick.index;
-    this.run(() => this.player.setSelectTrack("AUDIO", index));
+    this.run(() => {
+      if (this.player.getState() === "READY") this.audioIndex = index;
+      else this.player.setSelectTrack("AUDIO", index);
+    });
     return true;
   }
 

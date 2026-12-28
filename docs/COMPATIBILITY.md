@@ -17,6 +17,11 @@ Both take tokens for other apps, which an account makes for each app or
 tool, and nothing else. This page is for people pointing such an app or
 tool at Pley, and for anyone extending the APIs.
 
+A [mixed library](CONFIGURATION.md#mixed-libraries) lists movies and shows
+together unless the app asks for a particular type. The Jellyfin API leaves
+out `CollectionType` for mixed views. A Plex section keeps its original type, so
+an app that requests only that type sees only those titles.
+
 ## Contents
 
 - [Turning them on](#turning-them-on)
@@ -117,7 +122,7 @@ may be used from, and where and with what it was last used, and revokes it.
 
 | Scope | In Pley | What it allows |
 |---|---|---|
-| `play` | Watch | Every token has it. Browsing what the account may open, playing, its own watch state, ratings, sessions, history, playlists and play queues, and notifications about its own sessions and the libraries it may open. |
+| `play` | Watch | Every token has it. Browsing what the account may open, playing, its own watch state, ratings, sessions, history, playlists and play queues, adding subtitles to a title, and notifications about its own sessions and the libraries it may open. |
 | `activity` | See everyone's activity | Every account's sessions, history and accounts, notifications about everyone's sessions, and where files are, as activity monitors such as Tautulli and Tracearr need. It changes nothing. |
 | `manage` | Manage libraries | Refreshing libraries and items, editing metadata, artwork and collections (those still empty listed too), stopping anyone's session and deleting anyone's history, as library tools such as Kometa need. It shows no one else's sessions or history, nor where files are: a tool that reads them, as Kometa does, needs `activity` too. |
 
@@ -341,7 +346,7 @@ them.
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
   marks watched); `/:/scrobble` and `/:/unscrobble` mark watched and
-  unwatched.
+  unwatched. One marked watched again keeps its `lastViewedAt`.
 - **Sessions.** A client that reports `/:/timeline` while playing becomes a
   Pley playback session. It is listed in `/status/sessions` (with `User`,
   `Player` and `Session`, plus `TranscodeSession` for HLS) and in Pley's
@@ -511,9 +516,9 @@ comma-separated), `limit` and the API's filters with their operators:
 - strings (`title`, `studio`): contains, `!=` does not contain, `==` is,
   `!==` is not, `<=` begins with, `>=` ends with;
 - numbers (`year`, `decade`, `viewCount`, `duration`, `rating`,
-  `audienceRating`, `userRating`, `index`, `id`): is, `!=`, `>>=` greater,
-  `<<=` less, `>=` at least, `<=` at most. To `=` and `!=` a missing value
-  is `-1`, so `rating!=-1` finds what is rated;
+  `audienceRating`, `userRating`, `contentRatingAge`, `index`, `id`): is,
+  `!=`, `>>=` greater, `<<=` less, `>=` at least, `<=` at most. To `=` and
+  `!=` a missing value is `-1`, so `rating!=-1` finds what is rated;
 - dates (`addedAt`, `lastViewedAt`, `originallyAvailableAt`, as unix time,
   a date or relative like `-30d`): the same day, `!=`, `>>=` after, `<<=`
   before, `>=` on or after, `<=` on or before;
@@ -842,6 +847,22 @@ Opened again with the same settings, as players do to probe it, it is the
 same stream. `DELETE /Videos/ActiveEncodings?DeviceId=…` ends a device's
 streams.
 
+An app that names no tracks starts with the user's, as Pley's own apps do:
+those chosen for the title, or else those the account's audio and subtitle
+settings pick (`DefaultAudioStreamIndex`, `DefaultSubtitleStreamIndex`).
+`SubtitleStreamIndex=-1` is none. Picture subtitles are burned in only when
+the app asks for them, so only `PlaybackInfo` names them as the default, for
+a file that plays as it is. Files play as they are with any of their audio
+tracks, unless the profile says that the device plays only the first
+(`IsSecondaryAudio`, as jellyfin-web does in most browsers).
+
+`POST /Users/Configuration` saves those settings for the token's own user:
+`AudioLanguagePreference` (none with `PlayDefaultAudioTrack`, or as
+`OriginalLanguage`),
+`SubtitleLanguagePreference` and `SubtitleMode` (`None` is Pley's Off,
+`OnlyForced` and `Default` Forced, `Smart` Foreign, `Always` Always). Pley
+has no other setting of a `UserConfiguration`, and leaves the rest be.
+
 Files play with ranges at `/Videos/{id}/stream`, `/Audio/{id}/stream` or
 `/Audio/{id}/universal`, and `/Items/{id}/Download` hands one over as it is.
 Text subtitles, embedded or beside the file or added in Pley, are served as
@@ -855,6 +876,18 @@ player's streams with it. Playback stopped from Pley
 tells the device's socket (`Playstate` `Stop`), and its reports don't start
 it again until it stops. `/MediaSegments/{id}` gives the intro and credits
 Pley found as `Intro` and `Outro`, for Skip buttons.
+
+`POST /UserPlayedItems/{id}` marks an item played: now, or at the
+`datePlayed` in its query (an ISO 8601 date or time, or `yyyyMMddHHmmss` in
+UTC), today at the latest. A show's or season's episodes get the date too,
+and so does an item already played; without a date, that one keeps its
+own. What isn't a date is refused (`400`).
+Sync tools such as CrossWatch copy watch history this way.
+
+A `userId` in a query must be the token's own: another account's is refused
+(`403`), for an administrator's token too, where Jellyfin would answer for
+that account. For someone else's titles, give the tool a token made on their
+account. Media and pictures, which hold no one's watch state, don't check it.
 
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,
@@ -961,6 +994,39 @@ apps do, by Pley's rules ([API.md](API.md#playlists)):
 - `DELETE /Items/{id}` deletes the caller's playlist, or with `manage` a
   collection; `CanDelete` says which. A title is never deleted (`403`).
 
+### Finding and adding subtitles
+
+Jellyfin's apps add subtitles to movies, episodes and extras as Pley's own
+apps do ([API.md](API.md#added-subtitles)): any token may, for a title its
+account sees. Apps check `Policy.EnableSubtitleManagement` before they offer
+it, so it is `true` only while the server has an OpenSubtitles API key
+(Settings → Metadata): without one, apps show neither the search nor the
+upload beside it. `/Localization/Cultures` lists the languages they offer to
+look in, by name after the one Pley would look in for the user.
+
+- `GET /Items/{id}/RemoteSearch/Subtitles/{language}` lists OpenSubtitles'
+  subtitles (`RemoteSubtitleInfo`) in that language (`eng`, `en`, `pt-BR`),
+  those made for the very file first (`IsHashMatch`; those alone with
+  `isPerfectMatch=true`). `Comment` says which Portuguese or Chinese one is
+  in. As in Jellyfin, it lists none without an API key or when OpenSubtitles
+  can't be reached or refuses the key; the server's log says why.
+- `POST /Items/{id}/RemoteSearch/Subtitles/{subtitleId}` downloads one, by
+  its `Id`, and adds it to the title (`204`), once however often it is
+  asked. When it can't be downloaded, as when the day's downloads are used
+  up, the answer is `503` with the reason, which the log has too, where
+  Jellyfin says it is done.
+- `POST /Videos/{id}/Subtitles` adds a file of the app's own
+  (`UploadSubtitleDto`: `Language`, `Format`, `IsForced`,
+  `IsHearingImpaired`, and `Data` in base64): SRT, WebVTT, ASS or SSA, 2 MiB
+  at most (`400` otherwise).
+
+A media source's id in place of the item's adds them to that version;
+otherwise, as always from jellyfin-web, which sends the item's, they go to
+the one listed first: the version the user picked last, else the movie's
+default. Subtitles are deleted in Pley's own apps, by an administrator or
+whoever added them: Jellyfin leaves that to
+administrators, which no token is here.
+
 ### Editing metadata
 
 A token with `manage` (an administrator's, made in Account) edits titles'
@@ -1058,6 +1124,9 @@ monitor Pley's address and the token as its API key.
   anything without `manage`, nor administer anything at all.
 - `/Users` lists every account but disabled ones, as tools that import
   users need: the token's own in full, others by name and picture alone.
+- They read titles and watch state as the token's own account alone: a tool
+  that asks account by account, as Streamystats does, gets `403` for the
+  others. `/Users` lists the token's own account first.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
@@ -1066,15 +1135,16 @@ monitor Pley's address and the token as its API key.
 
 | Area | Endpoints |
 |---|---|
-| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
-| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Localization/Cultures`, `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
+| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `POST /Users/Configuration`, `/Users/{id}/Configuration`, `GET /Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
+| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `MinOfficialRating`, `MaxOfficialRating` (a rating or an age; unrated titles pass), `HasParentalRating`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
 | Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
+| Subtitles | `GET /Items/{id}/RemoteSearch/Subtitles/{language}`, `POST /Items/{id}/RemoteSearch/Subtitles/{subtitleId}`, `POST /Videos/{id}/Subtitles` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
 | Socket | `GET /socket` |
 
@@ -1103,6 +1173,8 @@ Run against Pley with the API on Pley's port and on a port of its own:
 - Shared and public playlists: Pley's are their owner's alone.
 - Editing cast and crew, ratings and countries, which Pley takes from the
   metadata source, and searching other sources than TMDB.
+- Deleting added subtitles, and reading one found before it is added
+  (`/Providers/Subtitles/Subtitles/{id}`).
 - Lyrics, instant mixes, theme songs and videos, and intros before a
   title.
 - Downloads converted for a device: `/Items/{id}/Download` hands over the

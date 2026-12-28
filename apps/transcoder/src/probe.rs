@@ -16,9 +16,11 @@ use pley_transcoder_api::{
 use serde::Deserialize;
 use tokio::sync::Semaphore;
 
+use crate::error::ApiError;
 use crate::ffmpeg::Ffmpeg;
 use crate::metrics::Metrics;
 use crate::plan::MAX_DURATION_MS;
+use crate::readable::{LOOKS_AT_ONCE, says_unread, why_unread};
 use crate::util::{file_key, input_arg, input_options};
 
 const CACHE_ENTRIES: usize = 4096;
@@ -46,6 +48,8 @@ pub struct Prober {
     /// Slots of their own for probes a playback waits for, so that they
     /// don't wait behind a library scan's.
     urgent: Semaphore,
+    /// Looks at files ffprobe failed on ([`Self::failure`]).
+    looks: Arc<Semaphore>,
     cache: Mutex<ProbeCache>,
 }
 
@@ -65,6 +69,7 @@ impl Prober {
             metrics,
             limiter: Semaphore::new(concurrency.max(1)),
             urgent: Semaphore::new(URGENT_PROBES),
+            looks: Arc::new(Semaphore::new(LOOKS_AT_ONCE)),
             cache: Mutex::default(),
         }
     }
@@ -109,6 +114,39 @@ impl Prober {
                 Metrics::inc(&self.metrics.probe_failures);
                 Err(err)
             }
+        }
+    }
+
+    /// What a probe of `path` that failed with `err` answers. Only a file
+    /// ffprobe reads and can't make out is a failure for good, which the
+    /// server keeps until the file changes: a timeout (a share whose disks
+    /// sleep), ffprobe failing to start, or a file that can't be read just
+    /// now (a share that dropped, permissions still to be set) is worth
+    /// another try. Probed again to tell, it waits in line as the first probe
+    /// did (`urgent`: one a playback waits for, [`Self::probe_now`]).
+    pub async fn failure(&self, path: &Path, err: anyhow::Error, urgent: bool) -> ApiError {
+        let Some(Rejected(message)) = err.downcast_ref::<Rejected>() else {
+            return match err.downcast_ref::<tokio::time::error::Elapsed>() {
+                Some(_) => ApiError::Timeout(format!("{err:#}")),
+                None => ApiError::Internal(err),
+            };
+        };
+        // An address isn't a file to look at.
+        if crate::source::is_remote(path) {
+            return ApiError::Failed(format!("{err:#}"));
+        }
+        let slots = if urgent { &self.urgent } else { &self.limiter };
+        match why_unread(self.looks.clone(), path).await {
+            // The file reads now, though ffprobe says that it couldn't: it
+            // says so of files that end early too, whenever it is asked.
+            Ok(None)
+                if says_unread(message) && !self.probe_with(path, slots).await.is_err_and(|e| e.is::<Rejected>()) =>
+            {
+                ApiError::Internal(err)
+            }
+            Ok(None) => ApiError::Failed(format!("{err:#}")),
+            Ok(Some(why)) => ApiError::Internal(anyhow::anyhow!("the file couldn't be read: {why}")),
+            Err(why) => ApiError::Internal(why.into()),
         }
     }
 
@@ -419,7 +457,7 @@ pub fn hdr10_peak_in_frames(json: &[u8]) -> Option<u32> {
                 serde_json::Value::String(s) => match s.split_once('/') {
                     Some((num, den)) => {
                         let (num, den) = (num.trim().parse::<f64>().ok()?, den.trim().parse::<f64>().ok()?);
-                        (den > 0.0).then(|| num / den)
+                        (den > 0.0).then_some(num / den)
                     }
                     None => s.trim().parse().ok(),
                 },
@@ -992,6 +1030,70 @@ mod tests {
         // Run at once (and fail: there's no ffprobe here).
         let urgent = tokio::time::timeout(waits, prober.probe_now(&movie)).await;
         assert!(urgent.is_ok_and(|r| r.is_err()), "not in line");
+    }
+
+    /// The server keeps `ffmpeg_failed` until the file changes, so only a
+    /// file that reads and isn't media may answer with it.
+    #[tokio::test]
+    async fn a_file_that_cant_be_read_isnt_a_failure_for_good() {
+        let dir = crate::testing::tempdir();
+        let movie = dir.path().join("movie.mkv");
+        std::fs::write(&movie, vec![7; 100_000]).unwrap();
+        let prober = |log: &str| {
+            let ffprobe = crate::testing::program(
+                dir.path(),
+                &format!("echo '{log}' >&2\nexit 1"),
+                &format!("echo {log}>&2\nexit /b 1"),
+            );
+            let ff = Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe,
+                caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+                segment_times_relative: true,
+            };
+            Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1)
+        };
+        let answer = async |prober: &Prober, path: &Path| {
+            let err = prober.probe(path).await.unwrap_err();
+            prober.failure(path, err, false).await
+        };
+
+        let damaged = prober("movie.mkv: Invalid data found when processing input");
+        assert!(matches!(answer(&damaged, &movie).await, ApiError::Failed(_)));
+        // The same words, of a file the system can't give.
+        let err = damaged.probe(&movie).await.unwrap_err();
+        std::fs::remove_file(&movie).unwrap();
+        let gone = damaged.failure(&movie, err, false).await;
+        assert!(matches!(gone, ApiError::Internal(_)), "{gone:?}");
+        std::fs::write(&movie, vec![7; 100_000]).unwrap();
+        // Or couldn't: ffprobe says so once, and has it the next time...
+        let been = dir.path().join("been");
+        let been = been.display();
+        let (refused, info) = ("movie.mkv: Input/output error", r#"{"format":{},"streams":[]}"#);
+        let mut once = prober("x");
+        Arc::get_mut(&mut once.ff).unwrap().ffprobe = crate::testing::program(
+            dir.path(),
+            &format!("[ -e '{been}' ] && echo '{info}' && exit 0\ntouch '{been}'\necho '{refused}' >&2\nexit 1"),
+            &format!(
+                "if exist \"{been}\" (echo {info}& exit /b 0)\n\
+                 echo x> \"{been}\"\necho {refused}>&2\nexit /b 1"
+            ),
+        );
+        let answer_once = answer(&once, &movie).await;
+        assert!(matches!(answer_once, ApiError::Internal(_)), "{answer_once:?}");
+        assert!(once.probe(&movie).await.is_ok());
+        // ...or each time, though the file reads: one that ends early.
+        assert!(matches!(answer(&prober(refused), &movie).await, ApiError::Failed(_)));
+        // A playback hears that at once, whatever a scan is probing.
+        let busy = prober(refused);
+        let _scan = busy.limiter.acquire().await.unwrap();
+        let heard = async { busy.failure(&movie, busy.probe_now(&movie).await.unwrap_err(), true).await };
+        let heard = tokio::time::timeout(Duration::from_secs(30), heard).await;
+        assert!(matches!(heard, Ok(ApiError::Failed(_))), "{heard:?}");
+        // Nor is ffprobe that doesn't start the file's fault.
+        let mut none = prober("x");
+        Arc::get_mut(&mut none.ff).unwrap().ffprobe = dir.path().join("no-ffprobe");
+        assert!(matches!(answer(&none, &movie).await, ApiError::Internal(_)));
     }
 
     /// Media info from before probes read the pixels' shape (the server's)

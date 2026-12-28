@@ -13,6 +13,46 @@ fn reports(w: &World) -> Vec<String> {
 }
 
 #[test]
+fn playing_on_after_a_pause_is_said_at_once_and_once() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.c.pause();
+    w.settle();
+    w.advance(3_000);
+    let paused = reports(&w);
+    assert!(paused.last().unwrap().starts_with("progress paused"), "{paused:?}");
+    w.c.play();
+    w.settle();
+    let said = reports(&w)[paused.len()..].to_vec();
+    assert_eq!(said, [paused.last().unwrap().replace("paused", "playing")]);
+    // Played already: nothing more to say, until the next report 10 s on.
+    w.c.play();
+    w.settle();
+    w.advance(9_000);
+    assert_eq!(reports(&w).len(), paused.len() + 1);
+    w.advance(1_000);
+    assert_eq!(reports(&w).len(), paused.len() + 2);
+}
+
+#[test]
+fn play_on_the_error_screen_says_nothing() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.c.pause();
+    for _ in 0..5 {
+        w.sim.fail(3, "decoder");
+        w.settle();
+    }
+    assert!(matches!(w.c.state().phase, Phase::Error { .. }));
+    let before = reports(&w);
+    w.c.play();
+    w.settle();
+    assert_eq!(reports(&w), before);
+}
+
+#[test]
 fn reports_every_10_s_while_playing_at_once_on_pause_every_30_s_paused_and_1_s_after_the_last_seek() {
     let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
     w.start();
@@ -135,6 +175,20 @@ fn the_file_ending_while_the_credits_countdown_runs_keeps_the_cards_seconds() {
     w.advance(left * 1000);
     let last = w.fake.requests().last().cloned().unwrap();
     assert_eq!((last.item_id, last.start_ms), (71, Some(0)));
+}
+
+#[test]
+fn the_next_title_plays_in_sync_again() {
+    let mut w = episode();
+    // The player can move the sound from its next session on.
+    w.sim.set_can_delay(true);
+    w.c.select_quality("4m");
+    w.advance(500);
+    w.c.set_audio_delay(300);
+    assert_eq!(w.sim.delay(), Some(300));
+    w.c.play_next();
+    w.advance(500);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (Some(0), Some(0)));
 }
 
 #[test]

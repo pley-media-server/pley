@@ -23,9 +23,9 @@ const MOVIES: Library = {
 const KEY = viewStorageKey(testUser.id, MOVIES.id);
 const TAB_KEY = tabStorageKey(testUser.id, MOVIES.id);
 
-function open(query = "") {
+function open(query = "", library = MOVIES) {
   const requests = mockApi({
-    "GET /api/libraries": () => [MOVIES],
+    "GET /api/libraries": () => [library],
     "GET /api/libraries/3/items": (req) =>
       req.path.includes("watched=false")
         ? { total: 23, items: [makeItem({ id: 7, title: "Heat" })] }
@@ -53,6 +53,13 @@ function open(query = "") {
 
 describe("LibraryPage", () => {
   afterEach(() => window.localStorage.clear());
+
+  it("lists a mixed library's movies and shows as titles", async () => {
+    open("", { ...MOVIES, mixed: true });
+    expect(await screen.findByText("342 titles")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Recommended", "Titles", "Collections"]);
+    expect(screen.getByRole("tab", { name: "Titles" })).toHaveAttribute("aria-selected", "true");
+  });
 
   it("opens a library as it was left, listing it once", async () => {
     window.localStorage.setItem(KEY, JSON.stringify("sort=added&watched=false"));
@@ -114,15 +121,15 @@ describe("LibraryPage", () => {
     const user = userEvent.setup();
     const listings = open();
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("?tab=recommended"));
-    expect(screen.getByRole("tab", { name: "recommended" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Recommended" })).toHaveAttribute("aria-selected", "true");
     expect(listings()).toHaveLength(0);
 
-    await user.click(screen.getByRole("tab", { name: "library" }));
+    await user.click(screen.getByRole("tab", { name: "Library" }));
     expect(await screen.findByText("342 movies")).toBeInTheDocument();
     expect(leftTab(TAB_KEY)).toBe("library");
     expect(screen.getByTestId("location")).toHaveTextContent(new RegExp(`^${libraryUrl(MOVIES.id)}$`));
 
-    await user.click(screen.getByRole("tab", { name: "collections" }));
+    await user.click(screen.getByRole("tab", { name: "Collections" }));
     await waitFor(() => expect(leftTab(TAB_KEY)).toBe("collections"));
   });
 

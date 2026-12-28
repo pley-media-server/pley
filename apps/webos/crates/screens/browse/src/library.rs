@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use pley_base::{Icon, MarkGlyph, Point, Size, TextOpts};
 use pley_core::model::{
-    CollectionCategories, CollectionGroup, CollectionList, CollectionSummary, Hub, Hubs, Library, LibraryFilters,
-    LibraryKind, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder, group_by_category,
+    CollectionCategories, CollectionGroup, CollectionList, CollectionSummary, Hub, Hubs, Library, LibraryCategory,
+    LibraryFilters, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder, group_by_category,
 };
 use pley_core::store::{keys, snapshot_keys};
 use pley_core::{ApiError, Promise};
@@ -170,7 +170,8 @@ impl LibraryScreen {
         shown: LibraryTab,
         down: Id,
     ) -> Option<LibraryTab> {
-        let buttons: Vec<Button> = tabs.iter().map(|t| Button::tab(tab_label(*t), *t == shown)).collect();
+        let buttons: Vec<Button> =
+            tabs.iter().map(|t| Button::tab(tab_label(*t, library.category()), *t == shown)).collect();
         let widths: Vec<f32> = buttons.iter().map(|b| b.size(ui).w).collect();
         let total: f32 = widths.iter().sum::<f32>() + TAB_GAP * (widths.len().saturating_sub(1)) as f32;
         let right = theme::CANVAS_W - theme::SAFE_X;
@@ -240,7 +241,7 @@ impl Screen for LibraryScreen {
             Some(t) => t,
             None => {
                 let kept = kept_tab.as_deref().and_then(LibraryTab::parse);
-                let t = opening_tab(tabs, self.asked_tab, kept);
+                let t = opening_tab(tabs, self.asked_tab, kept, kept_view.is_some());
                 self.tab = Some(t);
                 self.opened = Some(t);
                 t
@@ -385,7 +386,7 @@ enum FilterLine {
 struct GridTab {
     view: LibraryQuery,
     kind: TileKind,
-    music: bool,
+    audio: bool,
     listing: Listing,
     filters: Resource<LibraryFilters>,
     /// The Year panel's labels, worked out when the filters come.
@@ -409,18 +410,18 @@ struct GridTab {
 
 impl GridTab {
     fn new(library: &Library, view: LibraryQuery, low: bool) -> GridTab {
-        let music = library.kind == LibraryKind::Music;
-        let kind = if music { TileKind::Square } else { TileKind::LibraryGrid };
+        let audio = library.kind.audio();
+        let kind = if audio { TileKind::Square } else { TileKind::LibraryGrid };
         let window_above = if low { WINDOW_ABOVE_LOW } else { WINDOW_ABOVE };
         let id = library.id;
         let filters = Resource::new(Some(snapshot_keys::filters(id)), move |api| {
-            if music { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
+            if audio { Ok(LibraryFilters::default()) } else { api.library_filters(id) }
         });
         GridTab {
             listing: Listing::new(id, view.clone(), kind, window_above),
             view,
             kind,
-            music,
+            audio,
             filters,
             years: Vec::new(),
             grid: GridState::default(),
@@ -602,7 +603,7 @@ impl GridTab {
         // Each chip's name, label and button.
         let sort = sort_label(self.view.sort);
         let mut chips: Vec<(&'static str, &str, Button)> = vec![("sort", sort, Button::chip(sort).icon(sort_icon))];
-        if !self.music {
+        if !self.audio {
             let filter = t!("library.chips.filter");
             chips.push(("filter", filter, Button::chip(filter).icon(Icon::SlidersHorizontal)));
             let unwatched = t!("library.chips.unwatched");
@@ -676,7 +677,7 @@ impl GridTab {
         // ("23 of 1,5…") it would say nothing.
         if let Some(total) = total {
             let of = (filtered_view && library.item_count >= total as i64).then_some(library.item_count);
-            let text = count_label(total as i64, library.kind, of);
+            let text = count_label(total as i64, library.category(), of);
             let room = right - end - COUNT_GAP;
             if ui.measure(&text, &theme::CAPTION, &TextOpts::line(f32::MAX)).w <= room {
                 let y = CHIPS_Y + (theme::BUTTON_HEIGHT - theme::CAPTION.line_height) / 2.0;
@@ -989,7 +990,8 @@ struct RecRow {
     kind: TileKind,
     cells: Vec<Cell>,
     see_all: Option<SeeAll>,
-    continue_watching: bool,
+    /// Its titles can be taken out of it: Continue Watching, and Continue Listening.
+    removes: bool,
     /// Where the row is scrolled and focused, kept when the rows come again.
     state: RowState,
 }
@@ -1017,13 +1019,13 @@ struct CollectionCell {
 }
 
 impl CollectionCell {
-    fn new(cx: &AppCx, collection: CollectionSummary, kind: Option<LibraryKind>, px: u32) -> CollectionCell {
+    fn new(cx: &AppCx, collection: CollectionSummary, category: Option<LibraryCategory>, px: u32) -> CollectionCell {
         let art = match (cx.api(), &collection.poster_url) {
             (Some(api), Some(path)) => requests(api, std::slice::from_ref(path), px),
             _ => Vec::new(),
         };
         CollectionCell {
-            subtitle: collection_count(collection.item_count, kind),
+            subtitle: collection_count(collection.item_count, category),
             count: pley_i18n::number(collection.item_count),
             art,
             collection,
@@ -1060,7 +1062,7 @@ impl RecommendedTab {
     }
 
     fn build_rows(&mut self, ui: &Ui, cx: &AppCx, library: &Library) {
-        let music = library.kind == LibraryKind::Music;
+        let audio = library.kind.audio();
         let hubs: Vec<Hub> = self.hubs.value().map(|h| h.hubs.clone()).unwrap_or_default();
         let mut states: std::collections::HashMap<String, RowState> =
             self.rows.drain(..).map(|r| (r.key, r.state)).collect();
@@ -1068,11 +1070,11 @@ impl RecommendedTab {
             .into_iter()
             .filter(|h| !h.items.is_empty())
             .map(|hub| {
-                let continue_watching = hub.continue_watching();
+                let (continue_watching, continue_listening) = (hub.continue_watching(), hub.continue_listening());
                 let see_all = see_all_of(&hub);
                 let kind = if continue_watching {
                     TileKind::Landscape
-                } else if music {
+                } else if audio {
                     TileKind::Square
                 } else {
                     TileKind::Poster
@@ -1089,7 +1091,7 @@ impl RecommendedTab {
                     title: hub.title,
                     kind,
                     cells,
-                    continue_watching,
+                    removes: continue_watching || continue_listening,
                 }
             })
             .collect();
@@ -1190,7 +1192,7 @@ impl RecommendedTab {
                     };
                 }
                 if let Some(cell) = r.actions.and_then(|k| row.cells.get(k)) {
-                    cx.tile_actions(cell.item.id, row.continue_watching);
+                    cx.tile_actions(cell.item.id, row.removes);
                 }
                 if let Some(k) = r.focused.filter(|k| *k < row.cells.len()) {
                     focused_at = Some((i, k));
@@ -1342,7 +1344,8 @@ impl CollectionsTab {
         if self.list.update(cx) {
             let px = ui.image_px(TileKind::LibraryGrid.size().w);
             let list = self.list.value().map_or(&[][..], |c| c.collections.as_slice());
-            self.cells = list.iter().map(|c| CollectionCell::new(cx, c.clone(), Some(library.kind), px)).collect();
+            self.cells =
+                list.iter().map(|c| CollectionCell::new(cx, c.clone(), Some(library.category()), px)).collect();
             self.regroup = true;
         }
         if self.categories.update(cx) {
@@ -1364,7 +1367,7 @@ impl CollectionsTab {
         }
         let known = self.list.value().is_some() && categories_known;
         if known && self.cells.is_empty() {
-            let body = if library.kind == LibraryKind::Shows {
+            let body = if library.category() == LibraryCategory::Shows {
                 t!("library.messages.collectionsEmptyShows")
             } else {
                 t!("library.messages.collectionsEmptyMovies")

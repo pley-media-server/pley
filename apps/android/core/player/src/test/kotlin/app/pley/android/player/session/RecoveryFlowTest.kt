@@ -5,6 +5,7 @@ import app.pley.android.data.LocalMedia
 import app.pley.android.fixtures.FixtureIds
 import app.pley.android.model.MediaStream
 import app.pley.android.model.PlaybackMode
+import app.pley.android.model.ProgressState
 import app.pley.android.model.StreamKind
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.PlayerPhase
@@ -186,6 +187,13 @@ class RecoveryFlowTest {
             listOf("start", "progress stopped", "delete", "start", "progress stopped", "delete", "start"),
             h.timeline(),
         )
+
+        // Nothing plays there, whatever is pressed.
+        val said = h.progress(FixtureIds.SAMPLE_1080P).size
+        c.pause()
+        c.play()
+        h.settle()
+        assertFalse(h.progress(FixtureIds.SAMPLE_1080P).drop(said).any { it.second.state == ProgressState.Playing })
     }
 
     @Test
@@ -296,6 +304,17 @@ class RecoveryFlowTest {
         h.engine.fail(EngineError.Unsupported(audio = false, container = false, detail = "ERROR_CODE_DECODING_FORMAT_UNSUPPORTED"))
         h.settle()
         assertEquals(listOf(PlaybackMode.Auto, PlaybackMode.Transcode), h.playbackRequests().map { it.mode })
+    }
+
+    @Test
+    fun `a file cut short plays as the server's stream`() {
+        val c = h.play(PlayRequest(FixtureIds.SAMPLE_1080P))
+        assertFalse(h.engine.source!!.hls)
+        h.engine.fail(EngineError.Http(416, "ERROR_CODE_IO_BAD_HTTP_STATUS"))
+        h.settle()
+        assertEquals(listOf(PlaybackMode.Auto, PlaybackMode.Remux), h.playbackRequests().map { it.mode })
+        assertTrue(h.engine.source!!.hls)
+        assertEquals(PlayerPhase.Buffering, c.state.value.phase)
     }
 
     @Test

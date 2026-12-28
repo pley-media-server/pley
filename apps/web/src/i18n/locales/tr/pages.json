@@ -476,9 +476,10 @@
   },
   "library": {
     "tabs": {
-      "recommended": "önerilenler",
-      "library": "kütüphane",
-      "collections": "koleksiyonlar"
+      "mixed": "İçerikler",
+      "recommended": "Önerilenler",
+      "library": "Kütüphane",
+      "collections": "Koleksiyonlar"
     },
     "listing": {
       "label": "Göster",
@@ -497,7 +498,9 @@
       "bitrate": "Bit hızı"
     },
     "count": {
+      "mixed_one": "{{count, number}} içerik",
       "movies_one": "{{count, number}} film",
+      "mixed_other": "{{count, number}} içerik",
       "movies_other": "{{count, number}} film",
       "shows_one": "{{count, number}} dizi",
       "shows_other": "{{count, number}} dizi",
@@ -509,7 +512,9 @@
       "albums_other": "{{count, number}} albüm"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}}/{{count, number}} içerik",
       "movies_one": "{{shown, number}}/{{count, number}} film",
+      "mixed_other": "{{shown, number}}/{{count, number}} içerik",
       "movies_other": "{{shown, number}}/{{count, number}} film",
       "shows_one": "{{shown, number}}/{{count, number}} dizi",
       "shows_other": "{{shown, number}}/{{count, number}} dizi",
@@ -519,6 +524,7 @@
       "audiobooks_other": "{{shown, number}}/{{count, number}} kitap"
     },
     "all": {
+      "mixed": "Tüm içerikler",
       "movies": "Tüm filmler",
       "shows": "Tüm diziler",
       "audiobooks": "Tüm kitaplar"

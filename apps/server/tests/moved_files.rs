@@ -164,6 +164,31 @@ async fn renamed_and_moved_movies_keep_what_people_did_with_them() {
     assert_eq!(app.get(&format!("/api/items/{night}"), &admin).await.status, StatusCode::NOT_FOUND);
 }
 
+/// One of a movie's two files, renamed into a movie of its own, keeps the
+/// movie's labels: a profile kept from it by them isn't shown the new one.
+#[tokio::test]
+async fn a_copy_renamed_into_a_movie_of_its_own_keeps_its_labels() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    file_of_its_own(&app, "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001).mkv", 1, 4096);
+    file_of_its_own(&app, "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001) - 4K.mkv", 2, 4096);
+    let lib = library(&app, &admin, "Movies", "movies", "movies").await;
+    let hollow = app.ids(lib, &admin).await["Fenwik Hollow"];
+    let labelled = app.patch(&format!("/api/items/{hollow}"), &admin, json!({"labels": ["Not Here"]})).await;
+    assert_eq!(labelled.body["files"].as_array().map(Vec::len), Some(2), "{:?}", labelled.body);
+    let (teen, _) = app.user(&admin, "teen", json!({"hide_labels": ["Not Here"]})).await;
+    assert!(app.ids(lib, &teen).await.is_empty());
+
+    rename(
+        &app,
+        "movies/Fenwik Hollow (2001)/Fenwik Hollow (2001) - 4K.mkv",
+        "movies/Fenwik Rising (2004)/Fenwik Rising (2004).mkv",
+    );
+    rescan(&app, &admin, lib).await;
+    assert_eq!(sorted(&app.ids(lib, &admin).await), ["Fenwik Hollow", "Fenwik Rising"]);
+    assert_eq!(sorted(&app.ids(lib, &teen).await), Vec::<String>::new());
+}
+
 #[tokio::test]
 async fn episodes_moved_to_another_show_folder_keep_their_state() {
     let app = TestApp::new().await;
@@ -180,6 +205,11 @@ async fn episodes_moved_to_another_show_folder_keep_their_state() {
     progress(&app, &admin, episodes["Departure"], 40_000).await;
     assert_eq!(app.put(&format!("/api/watchlist/{show}"), &admin, json!({})).await.status, StatusCode::NO_CONTENT);
     rate(&app, &admin, show, 6.0).await;
+    sqlx::query("INSERT INTO shows_marked_watched (user_id, item_id, marked_at) VALUES (1, ?, 500)")
+        .bind(show)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
 
     // The show's folder named with its year: another show to the scanner,
     // with seasons and episodes of its own.
@@ -201,6 +231,11 @@ async fn episodes_moved_to_another_show_folder_keep_their_state() {
     let on_deck = app.get(&format!("/api/items/{moved}/on-deck"), &admin).await;
     assert_eq!(on_deck.body["item"]["title"], json!("Departure"), "{}", on_deck.text());
     assert_eq!(history(&app, &admin).await, ["Arrival"]);
+    let marked: Vec<(i64, i64)> = sqlx::query_as("SELECT item_id, marked_at FROM shows_marked_watched")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(marked, [(moved, 500)]);
 }
 
 #[tokio::test]
@@ -225,6 +260,17 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
         .unwrap();
     progress(&app, &admin, hollow, 95_000).await;
     rate(&app, &admin, hollow, 7.0).await;
+    // Whether its date is a mark's stays with it too.
+    let db = app.state.db.clone();
+    sqlx::query("UPDATE user_item_state SET marked = 1 WHERE item_id = ?")
+        .bind(hollow)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    let marked = async |item: i64| -> bool {
+        let sql = "SELECT marked FROM user_item_state WHERE item_id = ?";
+        sqlx::query_scalar(sql).bind(item).fetch_one(&db.read).await.unwrap()
+    };
     let show = app.ids(tv, &admin).await["Quillon Street"];
     let season = app.children(show, &admin).await["Season 1"];
     let pilot = app.children(season, &admin).await["Episode 1"];
@@ -240,6 +286,7 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     let copy = ids["Fenwick Hollow"];
     assert_ne!(copy, hollow);
     assert_eq!(watched(&app, &admin, copy).await, (json!(0), json!(true), json!(7.0)));
+    assert!(marked(copy).await);
     assert_eq!(history(&app, &admin).await, ["Episode 1", "Fenwick Hollow"]);
 
     // Deleted for good: gone from the library, and from history.
@@ -252,6 +299,7 @@ async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     rescan(&app, &admin, movies).await;
     let again = app.ids(movies, &admin).await["Fenwick Hollow"];
     assert_eq!(watched(&app, &admin, again).await, (json!(0), json!(true), json!(7.0)));
+    assert!(marked(again).await);
     assert_eq!(history(&app, &admin).await, ["Episode 1", "Fenwick Hollow"]);
 
     // An episode deleted and added again, as another file.

@@ -12,6 +12,20 @@ describes how they are made.
 
 - The version of a movie or an episode you pick is remembered, and a
   movie's default version is marked in the Version list.
+- Browse a mixed library's movies and TV shows together, under Titles and in
+  collections.
+- Settings → Playback → Automatic buffer, off by default, starts and skips
+  videos sooner, and buffers more where they stall.
+
+### Fixed
+
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
+- A title starts with the audio track you chose, not with the first one in
+  its file.
+- The page keeps its size while the TV's keyboard is open.
+- An empty or damaged file says that it can't be played, not that the TV's
+  player gave up.
 
 ## [0.1.28] - 2026-12-23
 

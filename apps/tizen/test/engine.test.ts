@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EngineListener, EngineSource } from "pley-tv/player/engine";
-import { AvplayEngine } from "../src/engine";
+import type { AvplayBuffer } from "../src/buffer";
+import { AvplayEngine, SEEK_SETTLE_MS } from "../src/engine";
+import { tizenPlatform } from "../src/platform";
 
 /**
  * A pretend AVPlay: it records the calls that reach it, and the test says
@@ -24,8 +26,13 @@ function fakeAvplay() {
      */
     early: "ignored" as "taken" | "ignored" | "error" | "throw",
     told: [] as number[],
+    /** The buffer amounts AVPlay was told, with its state then; `refusesBuffer`: it throws at them. */
+    buffers: [] as string[],
+    refusesBuffer: false,
     prepared: null as null | (() => void),
+    refused: null as null | ((e: unknown) => void),
     listener: null as null | AvplayListener,
+    tracks: [] as AvplayTrack[],
   };
   const avplay = {
     open: () => {
@@ -44,9 +51,14 @@ function fakeAvplay() {
     setDisplayRect: () => undefined,
     setDisplayMethod: () => undefined,
     setStreamingProperty: () => undefined,
+    setBufferingParam: (option: string, unit: string, amount: number) => {
+      if (player.refusesBuffer) throw Object.assign(new Error("no"), { name: "InvalidValuesError" });
+      player.buffers.push(`${player.state} ${option} ${unit} ${amount}`);
+    },
     getStreamingProperty: () => "0",
     setSilentSubtitle: () => undefined,
-    prepareAsync: (ok: () => void) => {
+    prepareAsync: (ok: () => void, err: (e: unknown) => void) => {
+      player.refused = err;
       player.prepared = () => {
         player.state = "READY";
         const place = player.told.at(-1);
@@ -77,7 +89,14 @@ function fakeAvplay() {
       if (player.seek === "throw") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
       player.pendingSeek = { ok, err };
     },
-    getTotalTrackInfo: (): AvplayTrack[] => [],
+    getTotalTrackInfo: (): AvplayTrack[] => {
+      if (player.state === "NONE" || player.state === "IDLE") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
+      return player.tracks;
+    },
+    setSelectTrack: (type: string, index: number) => {
+      if (player.state !== "PLAYING" && player.state !== "PAUSED") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
+      calls.push(`setSelectTrack ${type} ${index}`);
+    },
     getCurrentStreamInfo: (): AvplayTrack[] => [],
   };
   /** Ends the seek in flight as `player.seek` says. */
@@ -102,15 +121,17 @@ let slow: number[];
 /** How each seek the session heard of failed, as the server's log will say. */
 let hows: (string | undefined)[];
 let engine: AvplayEngine;
+/** What the session does once the engine lists the source's tracks. */
+let opened: (() => void) | null;
 
 /** The engine of a set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment, or of a later one. */
-function makeEngine(before2020: boolean) {
-  engine = new AvplayEngine(document.createElement("div"), false, before2020);
+function makeEngine(before2020: boolean, buffer: AvplayBuffer | null = null) {
+  engine = new AvplayEngine(document.createElement("div"), false, before2020, buffer);
   const listener: EngineListener = {
     status: (s) => heard.push(s),
     firstFrame: () => heard.push("firstFrame"),
     error: (e) => heard.push(`error ${e.kind}`),
-    tracks: () => undefined,
+    tracks: () => opened?.(),
     seekFailed: (ms, s, how) => {
       failed.push(ms);
       if (s) slow.push(ms);
@@ -129,6 +150,7 @@ beforeEach(() => {
   failed = [];
   slow = [];
   hows = [];
+  opened = null;
   makeEngine(true);
 });
 
@@ -144,6 +166,71 @@ function playing(startMs = 0) {
   if (startMs >= 1000) fake.endSeek();
   fake.player.time = startMs + 1;
 }
+
+describe("a file AVPlay can't open", () => {
+  it("is one the TV doesn't support, by whichever way AVPlay says so", () => {
+    engine.prepare(source(0), true);
+    fake.player.listener!.onerror!("InvalidAccessError");
+    fake.player.refused!({ name: "InvalidAccessError" });
+    expect(heard.filter((h) => h.startsWith("error"))).toEqual(["error unsupported", "error unsupported"]);
+    // Once it is open, the same name is the player's own trouble.
+    playing();
+    fake.player.listener!.onerror!("InvalidAccessError");
+    expect(heard.at(-1)).toBe("error other");
+  });
+});
+
+describe("AVPlay's audio tracks", () => {
+  const track = (index: number, language: string): AvplayTrack => ({ index, type: "AUDIO", extra_info: JSON.stringify({ language }) });
+
+  beforeEach(() => {
+    fake.player.tracks = [track(1, "eng"), track(2, "jpn")];
+    opened = () => void engine.selectAudio(1, "jpn");
+  });
+
+  it("switches to the one chosen as the file starts, when its tracks are known", () => {
+    engine.prepare(source(0), true);
+    // Still opening: no track to switch to yet, and the session is told so.
+    expect(engine.selectAudio(1, "jpn")).toBe(false);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play", "setSelectTrack AUDIO 2"]);
+  });
+
+  it("switches once it plays, for a file opened paused", () => {
+    engine.prepare(source(0), false);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open"]);
+    engine.play();
+    expect(fake.calls).toEqual(["open", "play", "setSelectTrack AUDIO 2"]);
+    // Once: played again after a pause, the track is the one it plays already.
+    engine.pause();
+    engine.play();
+    expect(fake.calls.slice(3)).toEqual(["pause", "play"]);
+  });
+
+  it("knows a language by either of its codes: AVPlay says \"de\" where the file says \"ger\"", () => {
+    fake.player.tracks = [track(1, "en"), track(2, "de"), track(3, "zh"), track(4, "xx")];
+    const chosen: [number, string][] = [[1, "ger"], [2, "chi"], [3, "xxx"], [0, "deu"]];
+    for (const [ordinal, language] of chosen) {
+      opened = () => expect(engine.selectAudio(ordinal, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+    }
+    // The last is found by its language, where the ordinal is another's.
+    expect(fake.calls.filter((c) => c.startsWith("setSelectTrack"))).toEqual([2, 3, 4, 2].map((i) => `setSelectTrack AUDIO ${i}`));
+    opened = () => expect(engine.selectAudio(0, "fre")).toBe(false);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+  });
+
+  it("leaves a file's only one as it is", () => {
+    fake.player.tracks = [track(1, "eng")];
+    opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+  });
+});
 
 describe("AVPlay's seeks", () => {
   it("tells the session of a seek AVPlay refuses, and stops waiting for it", () => {
@@ -983,5 +1070,120 @@ describe("AVPlay's picture", () => {
     expect(engine.hasVideo()).toBe(false);
     fake.avplay.getCurrentStreamInfo = () => [];
     expect(engine.hasVideo()).toBeNull();
+  });
+});
+
+describe("AVPlay's buffer", () => {
+  let seconds: number | null;
+  let stalled: string[];
+  beforeEach(() => {
+    engine.release();
+    seconds = 4;
+    stalled = [];
+    makeEngine(false, { seconds: () => seconds, stalled: (s) => stalled.push(s.url) });
+  });
+  /** Playing, its first picture shown. */
+  const shown = () => {
+    playing();
+    fake.player.listener!.oncurrentplaytime!(500);
+  };
+
+  it("is told between opening and preparing, for the start and for seeks and stalls", () => {
+    engine.prepare(source(0), true);
+    expect(fake.player.buffers).toEqual([
+      "IDLE PLAYER_BUFFER_FOR_PLAY PLAYER_BUFFER_SIZE_IN_SECOND 4",
+      "IDLE PLAYER_BUFFER_FOR_RESUME PLAYER_BUFFER_SIZE_IN_SECOND 4",
+    ]);
+  });
+
+  it("is left alone when it is to be AVPlay's own, and its stalls say nothing", () => {
+    seconds = null;
+    shown();
+    fake.player.listener!.onbufferingstart!();
+    expect(fake.player.buffers).toEqual([]);
+    expect(stalled).toEqual([]);
+  });
+
+  it("plays on a set that refuses it", () => {
+    fake.player.refusesBuffer = true;
+    shown();
+    expect(engine.status()).toBe("ready");
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual([]);
+  });
+
+  it("hears of a stall once, and not of the start's wait, a seek's or a pause's", () => {
+    engine.prepare(source(0), true);
+    fake.player.listener!.onbufferingstart!();
+    fake.player.prepared!();
+    fake.player.listener!.onbufferingcomplete!();
+    fake.player.time = 500;
+    fake.player.listener!.oncurrentplaytime!(500);
+    engine.seekTo(60_000);
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingcomplete!();
+    fake.endSeek();
+    engine.pause();
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingcomplete!();
+    expect(stalled).toEqual([]);
+    engine.play();
+    vi.advanceTimersByTime(SEEK_SETTLE_MS + 1);
+    fake.player.listener!.onbufferingstart!();
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual(["http://nas/f.mkv"]);
+  });
+
+  it("takes a wait right after a seek as the seek's, made or refused, and one later as a stall", () => {
+    shown();
+    for (const how of ["ok", "error"] as const) {
+      fake.player.seek = how;
+      engine.seekTo(1_200_000);
+      fake.endSeek();
+      fake.player.time = 1_200_000;
+      vi.advanceTimersByTime(300);
+      fake.player.listener!.onbufferingstart!();
+      fake.player.listener!.onbufferingcomplete!();
+      expect(stalled).toEqual([]);
+    }
+    vi.advanceTimersByTime(SEEK_SETTLE_MS);
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual(["http://nas/f.mkv"]);
+  });
+});
+
+describe("the setting for AVPlay's buffer", () => {
+  let on: boolean;
+  /** The player opened as the app opens it, a file playing until it stalls once, then closed. */
+  const stallOnce = () => {
+    const made = tizenPlatform().createEngine;
+    return () => {
+      const player = made(document.createElement("div"), { player: () => "avplay", automaticBuffer: () => on });
+      player.setListener({ status: () => undefined, firstFrame: () => undefined, error: () => undefined, tracks: () => undefined });
+      fake.player.buffers = [];
+      player.prepare(source(0), true);
+      fake.player.prepared!();
+      fake.player.time = 500;
+      fake.player.listener!.oncurrentplaytime!(500);
+      fake.player.listener!.onbufferingstart!();
+      player.release();
+      return fake.player.buffers.length;
+    };
+  };
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("leaves AVPlay as it was while it is off", () => {
+    on = false;
+    const play = stallOnce();
+    expect([play(), play(), play()]).toEqual([0, 0, 0]);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("counts two stalls together though the player was closed between them", () => {
+    on = true;
+    const play = stallOnce();
+    expect([play(), play(), play()]).toEqual([2, 2, 0]);
   });
 });

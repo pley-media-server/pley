@@ -1171,6 +1171,87 @@ async fn brings_libraries_people_and_what_they_watched() {
     assert_eq!(r.body["code"], "plex_signed_out");
 }
 
+/// Imports the movie library, and gives how many titles' watch state it
+/// changed and what the administrator's of `film` is then.
+async fn movies_imported(app: &TestApp, admin: &str, movies: i64, film: &str) -> (Value, Value) {
+    sign_in(app, admin).await;
+    let choices = json!({
+        "libraries": [{"key": "1", "library_id": movies}],
+        "folders": [{"plex": "/plexdata/movies", "pley": app.media_path("movies")}],
+        "users": [],
+    });
+    let r = app.post("/api/import/plex/start", admin, choices).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+    let done = finished(app, admin).await;
+    assert_eq!(done["state"], "done", "{done:?}");
+    let state = app.jf_json(&format!("/Items/{film}"), admin).await["UserData"].clone();
+    (done["report"]["profiles"][0]["watched"].clone(), state)
+}
+
+/// Pley's libraries can share folders: Plex's goes to the one with its
+/// folder, whose titles take what was done with them, not another's.
+#[tokio::test]
+async fn a_library_that_shares_its_folder_pairs_with_plexs() {
+    let plex = fake_plex().await;
+    let app = TestApp::with_config(|c| c.plex_tv = plex.clone()).await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Alien (1979).mkv", 1024);
+    app.media_file("movies/Brazil (1985).mkv", 2048);
+    app.media_file("movies/Casablanca (1942).mkv", 4096);
+    let around = app.library(&admin, "Everything", "movies", "").await;
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let twin = app.library(&admin, "Movies again", "movies", "movies").await;
+    sign_in(&app, &admin).await;
+    let pairing = async || app.get("/api/import/plex/plan", &admin).await.body["libraries"][0]["pairing"].clone();
+    let paired = pairing().await;
+    assert_eq!((&paired["status"], &paired["library_id"]), (&json!("matched"), &json!(movies)), "the older of two");
+    assert_eq!(paired["folders"], json!([{"plex": "/plexdata/movies", "pley": app.media_path("movies")}]));
+    // Plex's name tells two with its folder apart.
+    let named = app.patch(&format!("/api/libraries/{twin}"), &admin, json!({"name": "Films"})).await;
+    assert_eq!(named.status, StatusCode::OK, "{:?}", named.body);
+    assert_eq!(pairing().await["library_id"], json!(twin));
+
+    let alien = app.ids(movies, &admin).await["Alien"];
+    let (watched, state) = movies_imported(&app, &admin, movies, &app.jf_item(alien)).await;
+    assert_eq!((watched, &state["Played"]), (json!(1), &json!(true)));
+    let other = app.ids(around, &admin).await["Alien"];
+    let untouched = app.get(&format!("/api/items/{other}"), &admin).await.body["user_state"]["watched"].clone();
+    assert_eq!(untouched, false);
+}
+
+#[tokio::test]
+async fn a_title_a_sync_tool_marked_takes_the_date_plex_has() {
+    let plex = fake_plex().await;
+    let app = TestApp::with_config(|c| c.plex_tv = plex.clone()).await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Alien (1979).mkv", 1024);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let id = app.ids(movies, &admin).await["Alien"];
+    let alien = app.jf_item(id);
+    // Copied from Plex with the time of the sync.
+    let mark = async || {
+        let marked = app.jf(Method::POST, &format!("/UserPlayedItems/{alien}"), &admin, None).await;
+        assert_eq!(marked.body["Played"], json!(true), "{}", marked.text());
+    };
+    mark().await;
+    for changed in [1, 0] {
+        let (watched, state) = movies_imported(&app, &admin, movies, &alien).await;
+        assert_eq!(watched, json!(changed), "nothing left to correct the second time");
+        assert_eq!((&state["Played"], &state["PlayCount"]), (&json!(true), &json!(2)));
+        assert_eq!(state["LastPlayedDate"], json!("2017-07-14T02:40:00.0000000Z"), "Plex's");
+    }
+
+    // Watched again here, by an app that marks it as it ends.
+    let today = pley::util::now();
+    let report = json!({"position_ms": 85_000, "duration_ms": 100_000, "state": "stopped"});
+    let r = app.post(&format!("/api/items/{id}/progress"), &admin, report).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.text());
+    mark().await;
+    let (_, state) = movies_imported(&app, &admin, movies, &alien).await;
+    let played = pley::util::iso_secs(state["LastPlayedDate"].as_str().unwrap()).unwrap();
+    assert!(played >= today, "it was played: {state}");
+}
+
 #[tokio::test]
 async fn a_wrong_plex_pin_brings_nobody_and_gives_no_profile_a_pin() {
     let plex = fake_plex().await;

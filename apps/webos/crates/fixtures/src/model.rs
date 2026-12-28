@@ -20,12 +20,14 @@ pub(crate) enum Kind {
     Album,
     Track,
     Extra,
+    Audiobook,
+    Part,
 }
 
 impl Kind {
     /// Items with files of their own.
     pub fn playable(self) -> bool {
-        matches!(self, Kind::Movie | Kind::Episode | Kind::Track | Kind::Extra)
+        matches!(self, Kind::Movie | Kind::Episode | Kind::Track | Kind::Extra | Kind::Part)
     }
 }
 
@@ -101,6 +103,18 @@ pub(crate) struct ItemSummary {
     pub extra_type: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub media: Option<MediaSummary>,
+    /// An audiobook's writers.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub authors: Vec<String>,
+}
+
+/// Who wrote and reads an audiobook, and its series.
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct Book {
+    pub authors: Vec<String>,
+    pub narrators: Vec<String>,
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
 }
 
 /// An item with everything about it: GET /api/items/{id}.
@@ -128,6 +142,9 @@ pub(crate) struct ItemDetail {
     pub cast: Vec<Credit>,
     pub crew: Vec<Credit>,
     pub in_watchlist: bool,
+    /// Audiobooks only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub book: Option<Book>,
 }
 
 impl ItemDetail {
@@ -161,6 +178,7 @@ impl ItemDetail {
                 release_date: None,
                 extra_type: None,
                 media: None,
+                authors: Vec::new(),
             },
             original_title: None,
             tagline: None,
@@ -178,6 +196,7 @@ impl ItemDetail {
             cast: Vec::new(),
             crew: Vec::new(),
             in_watchlist: false,
+            book: None,
         }
     }
 
@@ -317,6 +336,8 @@ pub(crate) struct Library {
     pub id: i64,
     pub name: String,
     pub kind: &'static str,
+    /// It holds both movies and shows; `kind` is then what it was made as.
+    pub mixed: bool,
     /// Always empty for apps.
     pub paths: Vec<String>,
     pub item_count: i64,
