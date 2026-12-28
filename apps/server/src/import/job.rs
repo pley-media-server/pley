@@ -455,8 +455,8 @@ pub enum FolderCheck {
 /// How a Plex library pairs with Pley's.
 #[derive(Debug, Serialize)]
 pub struct Pairing {
-    /// `matched`: its files are a Pley library's; `unsure`: some are, or in
-    /// more than one it could be; `not_in_pley`: none are.
+    /// `matched`: its files are a Pley library's; `unsure`: some surely
+    /// are; `not_in_pley`: none are.
     pub status: &'static str,
     pub library_id: Option<i64>,
     /// Where its folders are for Pley, as read off the files found.
@@ -1157,8 +1157,8 @@ async fn pair(
     let places: Vec<PathBuf> = locations.iter().filter_map(|l| map_path(&folders, l)).map(PathBuf::from).collect();
     let (library_id, status) = match best_library(&votes, &list_libraries(db).await?, &places, title) {
         None => (None, "not_in_pley"),
-        Some((id, found, true)) if found == files.len() => (Some(id), "matched"),
-        Some((id, ..)) => (Some(id), "unsure"),
+        Some((id, found)) if found == files.len() => (Some(id), "matched"),
+        Some((id, _)) => (Some(id), "unsure"),
     };
     let folders_here = locations.iter().filter(|l| std::path::Path::new(l).is_dir()).cloned().collect::<Vec<String>>();
     let unknown: Vec<String> = locations
@@ -1194,25 +1194,21 @@ async fn pair(
 }
 
 /// The library with the most of a Plex library's sampled files (`votes`: how
-/// many each has), how many, and whether it is the only one it can be. Those
-/// that share a folder have the same ones: the one with Plex's folder (one of
-/// `places`, where they are for Pley) comes first, then the one of its name.
+/// many each has), and how many. Those that share a folder have the same
+/// ones: the one with Plex's folder (one of `places`, where they are for
+/// Pley) comes first, then the one of its name, then the oldest.
 fn best_library(
     votes: &HashMap<i64, usize>,
     libraries: &[crate::library::LibraryRow],
     places: &[PathBuf],
     title: &str,
-) -> Option<(i64, usize, bool)> {
-    let mut ranked: Vec<_> = libraries
-        .iter()
-        .filter_map(|lib| {
-            let found = *votes.get(&lib.id)?;
-            Some(((found, lib.paths().iter().any(|path| places.contains(path)), lib.name == title), lib.id))
-        })
-        .collect();
-    ranked.sort_by_key(|&(rank, id)| (std::cmp::Reverse(rank), id));
-    let &(rank, id) = ranked.first()?;
-    Some((id, rank.0, ranked.get(1).is_none_or(|&(next, _)| next < rank)))
+) -> Option<(i64, usize)> {
+    let ranked = libraries.iter().filter_map(|lib| {
+        let found = *votes.get(&lib.id)?;
+        let same_folder = lib.paths().iter().any(|path| places.contains(path));
+        Some((found, same_folder, lib.name == title, std::cmp::Reverse(lib.id)))
+    });
+    ranked.max().map(|(found, _, _, id)| (id.0, found))
 }
 
 /// One import as it runs.
@@ -3476,13 +3472,13 @@ mod tests {
             best_library(&votes.iter().copied().collect(), &libraries, &[PathBuf::from(place)], title)
         };
         // More of its files first, whatever the folder.
-        assert_eq!(best(&[(1, 4), (2, 1), (3, 1)], "/m/films", "Movies"), Some((1, 4, true)));
-        assert_eq!(best(&[(1, 4), (2, 3)], "/m/films/kids", "Kids"), Some((1, 4, true)));
+        assert_eq!(best(&[(1, 4), (2, 1), (3, 1)], "/m/films", "Movies"), Some((1, 4)));
+        assert_eq!(best(&[(1, 4), (2, 3)], "/m/films/kids", "Kids"), Some((1, 4)));
         // All its files in each: by the folder, then the name.
-        assert_eq!(best(&[(1, 4), (2, 4)], "/m/films/kids/", "Children"), Some((2, 4, true)));
-        assert_eq!(best(&[(1, 4), (2, 4), (3, 4)], "/m/films/kids", "Kids too"), Some((3, 4, true)));
-        // Nothing tells them apart: the first, which isn't sure.
-        assert_eq!(best(&[(3, 4), (2, 4)], "/m/films/kids", "Children"), Some((2, 4, false)));
+        assert_eq!(best(&[(1, 4), (2, 4)], "/m/films/kids/", "Children"), Some((2, 4)));
+        assert_eq!(best(&[(1, 4), (2, 4), (3, 4)], "/m/films/kids", "Kids too"), Some((3, 4)));
+        // Nothing tells them apart: the oldest.
+        assert_eq!(best(&[(3, 4), (2, 4)], "/m/films/kids", "Children"), Some((2, 4)));
         assert_eq!(best(&[], "/m/films", "Films"), None);
     }
 

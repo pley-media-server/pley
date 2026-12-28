@@ -1203,12 +1203,13 @@ async fn a_library_that_shares_its_folder_pairs_with_plexs() {
     let twin = app.library(&admin, "Movies again", "movies", "movies").await;
     sign_in(&app, &admin).await;
     let pairing = async || app.get("/api/import/plex/plan", &admin).await.body["libraries"][0]["pairing"].clone();
-    let unsure = pairing().await;
-    assert_eq!((&unsure["status"], &unsure["library_id"]), (&json!("unsure"), &json!(movies)), "two have its folder");
-    assert_eq!(unsure["folders"], json!([{"plex": "/plexdata/movies", "pley": app.media_path("movies")}]));
-    assert_eq!(app.delete(&format!("/api/libraries/{twin}"), &admin).await.status, StatusCode::NO_CONTENT);
-    let sure = pairing().await;
-    assert_eq!((&sure["status"], &sure["library_id"]), (&json!("matched"), &json!(movies)));
+    let paired = pairing().await;
+    assert_eq!((&paired["status"], &paired["library_id"]), (&json!("matched"), &json!(movies)), "the older of two");
+    assert_eq!(paired["folders"], json!([{"plex": "/plexdata/movies", "pley": app.media_path("movies")}]));
+    // Plex's name tells two with its folder apart.
+    let named = app.patch(&format!("/api/libraries/{twin}"), &admin, json!({"name": "Films"})).await;
+    assert_eq!(named.status, StatusCode::OK, "{:?}", named.body);
+    assert_eq!(pairing().await["library_id"], json!(twin));
 
     let alien = app.ids(movies, &admin).await["Alien"];
     let (watched, state) = movies_imported(&app, &admin, movies, &app.jf_item(alien)).await;
