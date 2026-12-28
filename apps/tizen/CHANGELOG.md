@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Browse a mixed library's movies and TV shows together, under Titles and in
+  collections.
 - Settings → Playback → Automatic buffer, off by default, starts and skips
   videos sooner, and buffers more where they stall.
 

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Browse a mixed library's movies and TV shows together, under Titles and in
+  collections.
+
 ### Fixed
 
 - Playing on after a pause shows at once in the dashboard and on your other
