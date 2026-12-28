@@ -72,6 +72,7 @@ import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.theme.LocalPhoneMetrics
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -146,11 +147,11 @@ private fun FolderGrid(
     val rows = remember(cells.folders, sizes) { cells.folders.chunked(sizes.folderColumns) }
     val grid = rememberItemGridState()
     val current = rememberUpdatedState(cells)
-    LaunchedEffect(grid, vm) {
+    LaunchedEffect(grid, vm, sizes.folderColumns) {
         // A page that came moves the end: asked again even where the grid stands still.
         snapshotFlow { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) to current.value.size }
             .distinctUntilChanged()
-            .collect { (last, _) -> vm.showingFolder(current.value.folders.size + last - rows.size) }
+            .collect { (last, _) -> vm.showingFolder(lastCell(last, current.value.folders.size, sizes.folderColumns)) }
     }
     val images = remember(cells) { rows.map { null } + (0..<cells.titles.total).map { cells.titles[it]?.image } }
     rememberImagePrefetcher(
@@ -196,6 +197,16 @@ private fun FolderGrid(
             }
         }
     }
+}
+
+/**
+ * The last cell, as [FolderCells] counts them, of the grid's item at
+ * [item]: of [folders] folders, [columns] of them are one item, a row;
+ * each title after them is one.
+ */
+internal fun lastCell(item: Int, folders: Int, columns: Int): Int {
+    val rows = (folders + columns - 1) / columns
+    return if (item < rows) min(folders, (item + 1) * columns) - 1 else folders + item - rows
 }
 
 /** Folders side by side, one as tall as the other: a long name takes a second line. */

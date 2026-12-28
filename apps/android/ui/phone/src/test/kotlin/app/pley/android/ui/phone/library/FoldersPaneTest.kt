@@ -210,6 +210,37 @@ class FoldersPaneTest {
     }
 
     @Test
+    fun theLastCellOnScreenIsTheLastFolderOfItsRow() {
+        // 200 folders two in a row, then titles.
+        assertEquals(1, lastCell(0, folders = 200, columns = 2))
+        assertEquals(131, lastCell(65, folders = 200, columns = 2))
+        assertEquals(199, lastCell(99, folders = 200, columns = 2))
+        assertEquals("the first title", 200, lastCell(100, folders = 200, columns = 2))
+        assertEquals(210, lastCell(110, folders = 200, columns = 2))
+        // A last row that isn't full.
+        assertEquals(listOf(4, 6, 7), listOf(0, 1, 2).map { lastCell(it, folders = 7, columns = 5) })
+        assertEquals("titles alone", 12, lastCell(12, folders = 0, columns = 5))
+    }
+
+    @Test
+    fun manyFoldersAreReadAPageAtATime() {
+        var pages = 1
+        fun read() = page(*Array(pages * 200) { "Folder ${it + 1}" }, more = pages < 10)
+        nextPage = {
+            pages++
+            folders.value = mapOf(null to read())
+        }
+        folders.value = mapOf(null to read())
+        show()
+        assertEquals("as it opens", 1, pages)
+        for ((folder, read) in listOf("Folder 120" to 1, "Folder 180" to 2, "Folder 300" to 2, "Folder 380" to 3)) {
+            grid.performScrollToNode(hasText(folder))
+            compose.waitForIdle()
+            assertEquals("pages read at $folder", read, pages)
+        }
+    }
+
+    @Test
     fun aFolderThatCantBeReadSaysSoAndAnEmptyOneToo() {
         folders.value = mapOf(null to page("Drafts", "Offline"), "0/Drafts" to page(), "0/Offline" to Loadable.Failed(IOException("offline")))
         show()
