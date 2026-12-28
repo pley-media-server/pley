@@ -1234,6 +1234,8 @@ async fn sync_tools_say_when_a_title_was_played() {
     // A time to come is today at the latest, and without a date it is now.
     let today = pley::util::now();
     for query in ["?datePlayed=2999-01-01T00:00:00Z", "?datePlayed=", ""] {
+        mark("?datePlayed=2024-05-05").await;
+        app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
         let marked = mark(query).await;
         let at = pley::util::iso_secs(marked.body["LastPlayedDate"].as_str().unwrap()).unwrap();
         assert!((today..=pley::util::now()).contains(&at), "{query}: {}", marked.text());

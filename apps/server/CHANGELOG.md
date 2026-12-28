@@ -53,10 +53,10 @@ describes how they are made.
   that hide it from a profile.
 - Jellyfin apps that ask for titles up to an age rating, as some
   screensavers do, get only those.
-- Watch history that sync tools such as CrossWatch copy to Pley through the
-  Jellyfin-compatible API keeps the dates titles were watched, instead of
-  the time of the sync. What they read or change for another account is
-  refused, instead of answered or done for the token's own.
+- Titles that sync tools such as CrossWatch mark watched through the
+  Jellyfin-compatible API keep the date they were watched, instead of the
+  time of the sync. A tool that asks for another account than its token's
+  gets an error, instead of that token's own titles.
 - Marking a show or a season watched keeps the dates of the episodes that
   were watched already.
 - Signing in again in a browser ends its earlier session, which stayed in
