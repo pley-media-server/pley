@@ -30,6 +30,7 @@ function fakeAvplay() {
     buffers: [] as string[],
     refusesBuffer: false,
     prepared: null as null | (() => void),
+    refused: null as null | ((e: unknown) => void),
     listener: null as null | AvplayListener,
     tracks: [] as AvplayTrack[],
   };
@@ -56,7 +57,8 @@ function fakeAvplay() {
     },
     getStreamingProperty: () => "0",
     setSilentSubtitle: () => undefined,
-    prepareAsync: (ok: () => void) => {
+    prepareAsync: (ok: () => void, err: (e: unknown) => void) => {
+      player.refused = err;
       player.prepared = () => {
         player.state = "READY";
         const place = player.told.at(-1);
@@ -164,6 +166,19 @@ function playing(startMs = 0) {
   if (startMs >= 1000) fake.endSeek();
   fake.player.time = startMs + 1;
 }
+
+describe("a file AVPlay can't open", () => {
+  it("is one the TV doesn't support, by whichever way AVPlay says so", () => {
+    engine.prepare(source(0), true);
+    fake.player.listener!.onerror!("InvalidAccessError");
+    fake.player.refused!({ name: "InvalidAccessError" });
+    expect(heard.filter((h) => h.startsWith("error"))).toEqual(["error unsupported", "error unsupported"]);
+    // Once it is open, the same name is the player's own trouble.
+    playing();
+    fake.player.listener!.onerror!("InvalidAccessError");
+    expect(heard.at(-1)).toBe("error other");
+  });
+});
 
 describe("AVPlay's audio tracks", () => {
   const track = (index: number, language: string): AvplayTrack => ({ index, type: "AUDIO", extra_info: JSON.stringify({ language }) });
