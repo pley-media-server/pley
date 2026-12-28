@@ -73,7 +73,8 @@ describes how they are made.
 - Libraries can share a folder, or have one inside another's, such as Kids
   inside Movies. Titles this left with nothing to play have their files
   again after their library's next scan.
-- Playing a damaged file says that it can't be read.
+- Playing a damaged file says that it can't be played, instead of showing a
+  server error.
 - In a short window, the form for a library shows why it wasn't saved.
 
 ## [0.1.34] - 2026-12-23

@@ -300,8 +300,14 @@ async fn files_taken_before_come_back_to_their_titles() {
         .unwrap();
     assert_eq!(paths(&app, films).await, [HEAT]);
 
-    rescan(&app, &admin, films).await;
-    assert_eq!(files(&app, films).await, before);
+    // Also when that scan is of another title's folder, where something changed.
+    let new = "films/Blue (1993)/Blue (1993).mkv";
+    film(&app, new, 3);
+    app.state.scanner.enqueue_changes(films, vec![app.media.path().join(new)]);
+    app.wait_for_scans().await;
+    let mut now = files(&app, films).await;
+    assert!(now.remove(new).is_some());
+    assert_eq!(now, before);
     assert_eq!(watched(&app, &admin, before[UP]).await, true);
     assert_eq!(files(&app, kids).await, taker, "the other keeps its own");
 }

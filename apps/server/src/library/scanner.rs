@@ -676,9 +676,12 @@ impl Scanner {
             status.first = true;
         }
         // Where paths changed: the part of the library they're in, unless
-        // it was never scanned or every file is probed again.
+        // it was never scanned, every file is probed again, or titles of it
+        // have lost their files, wherever those are.
         let scope = match &req.changed {
-            Some(paths) if req.files && !force && lib.scanned_at.is_some() => {
+            Some(paths)
+                if req.files && !force && lib.scanned_at.is_some() && !lost_files(&self.db, library_id).await? =>
+            {
                 let (roots, kind, mut paths, meanwhile) = (lib.paths(), lib.kind(), paths.clone(), req.meanwhile);
                 crate::util::blocking(move || {
                     // For what went, the library folder's own files are
@@ -2664,6 +2667,22 @@ async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sq
     Ok(())
 }
 
+/// Whether titles of a library are without files, as no scan leaves them:
+/// another library on the same folder took them, before each had its own. A
+/// scan of all of it finds them again; one of a part would remove the titles
+/// ([`cleanup_orphans`]).
+async fn lost_files(db: &Db, library_id: i64) -> sqlx::Result<bool> {
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT EXISTS ({ORPHANS})")))
+        .bind(library_id)
+        .fetch_one(&db.read)
+        .await
+}
+
+/// The titles of a library without files.
+const ORPHANS: &str =
+    "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
+     AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)";
+
 /// Removes the items left without files: titles, then the containers left
 /// empty. What people watched of the movies and episodes that go is kept a
 /// while ([`super::gone`]). A container whose titles were all renamed or
@@ -2675,13 +2694,7 @@ async fn cleanup_orphans(
     library_id: i64,
     containers: &[(i64, i64)],
 ) -> anyhow::Result<()> {
-    let orphans: Vec<i64> = sqlx::query_scalar(
-        "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
-         AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)",
-    )
-    .bind(library_id)
-    .fetch_all(&mut *conn)
-    .await?;
+    let orphans: Vec<i64> = sqlx::query_scalar(ORPHANS).bind(library_id).fetch_all(&mut *conn).await?;
     if !orphans.is_empty() {
         let orphans = serde_json::to_string(&orphans)?;
         super::gone::keep(conn, &orphans, now()).await?;
