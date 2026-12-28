@@ -2529,6 +2529,9 @@ mod tests {
         // …nor when the one finished last leads up to it, whatever was seen before.
         let eps = vec![ep(1, false, 0, None), seen(2, 1, 40), left(3, 20), ep(4, false, 0, None), seen(5, 1, 30)];
         assert_eq!(next_of(&eps, true, None), Some(3));
+        // …nor with another still to see between the two.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 40), ep(3, false, 0, None), left(4, 30)];
+        assert_eq!(next_of(&eps, true, None), Some(4));
         // Seen before it was left, the later one doesn't count.
         let eps = vec![seen(1, 1, 10), left(2, 50), seen(3, 1, 30), ep(4, false, 0, None)];
         assert_eq!(next_of(&eps, true, None), Some(2));

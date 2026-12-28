@@ -2270,7 +2270,7 @@ watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress. Nor does one left part way hold the show back once a later
 one was finished since: Play goes on after that one, while there is more to
-see there. A special finished doesn't count for this.
+see there. A special finished doesn't count for an episode left.
 
 Next up is the episode right after the one watched most recently, when
 that one is unwatched. When it was seen before:
