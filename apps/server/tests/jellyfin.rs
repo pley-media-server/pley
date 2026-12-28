@@ -1241,9 +1241,12 @@ async fn sync_tools_say_when_a_title_was_played() {
 
     // A show's episodes were played then, by the older route too.
     let uri = format!("/Users/{me}/PlayedItems/{}?datePlayed=2024-05-06T08:00:00Z", app.jf_item(w.show));
-    assert_eq!(app.jf(Method::POST, &uri, admin, None).await.status, StatusCode::OK);
-    let pilot = app.jf_json(&format!("/Items/{}", app.jf_item(w.pilot)), admin).await;
-    assert_eq!(pilot["UserData"]["LastPlayedDate"], json!("2024-05-06T08:00:00.0000000Z"));
+    // Marked again without a date, they keep it.
+    for uri in [uri.as_str(), uri.split('?').next().unwrap()] {
+        assert_eq!(app.jf(Method::POST, uri, admin, None).await.status, StatusCode::OK);
+        let pilot = app.jf_json(&format!("/Items/{}", app.jf_item(w.pilot)), admin).await;
+        assert_eq!(pilot["UserData"]["LastPlayedDate"], json!("2024-05-06T08:00:00.0000000Z"), "{uri}");
+    }
 }
 
 #[tokio::test]
