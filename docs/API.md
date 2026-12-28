@@ -1791,7 +1791,9 @@ root opens directly. With several roots, each is a folder. Pass a returned
 containing visible movies or episodes appear. Pley reads its index and
 returns no absolute paths. Each page holds up to 200 folders and items
 together, folders first. While `more` is true, send the number already
-received in `offset`. An invalid key or a single-type library returns `400`.
+received in `offset`. A folder that isn't there, or has nothing the viewer
+may see, is an empty page: the two look alike. A malformed key, one of a root
+the library doesn't have, or a single-type library returns `400`.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
