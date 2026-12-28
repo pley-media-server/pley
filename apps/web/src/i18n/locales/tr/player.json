@@ -44,8 +44,7 @@
       "failed": "Oynatma başarısız oldu ({{details}}).",
       "cantPlay": "Bu video tarayıcınızda oynatılamıyor.",
       "sameSpot": "Bu video bu tarayıcıda oynatılamıyor: her seferinde aynı noktada duruyor.",
-      "stalled": "Oynatma durdu ve yeniden başlatılamadı.",
-      "endsEarly": "Bu video, oynatılacağı noktadan önce bitiyor."
+      "stalled": "Oynatma durdu ve yeniden başlatılamadı."
     }
   },
   "page": {

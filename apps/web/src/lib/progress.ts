@@ -37,14 +37,6 @@ export function endedAt(reachedMs: number, durationMs: number): number {
   return early ? Math.round(reachedMs) : durationMs;
 }
 
-/**
- * Whether a video resumed at `startMs` had nothing to play there: it ended
- * within 5 s, a minute or more before its length. The TV apps' rule.
- */
-export function nothingLeft(startMs: number, reachedMs: number, durationMs: number): boolean {
-  return startMs > 0 && reachedMs < startMs + 5_000 && reachedMs + 60_000 < durationMs;
-}
-
 /** Why playback was ended on the server (`DELETE /api/sessions/{id}`). */
 export interface StoppedBy {
   message: string | null;

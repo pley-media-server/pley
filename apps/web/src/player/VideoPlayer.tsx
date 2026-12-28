@@ -50,7 +50,6 @@ import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
 import {
   endedAt,
   endSession,
-  nothingLeft,
   reportProgress,
   saveStreamChoice,
   startPlayback,
@@ -1031,18 +1030,11 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   // Media element events.
   // ---------------------------------------------------------------------
   const onMediaEnded = useEffectEvent(() => {
+    setEnded(true);
     setPlaying(false);
     const s = sessionRef.current;
     const durMs = s?.duration_ms || Math.round(duration * 1000);
-    const reachedMs = positionRef.current * 1000;
-    if (nothingLeft(startMsRef.current, reachedMs, durMs)) {
-      // Resumed where a file cut short stops. Its place stays as it was.
-      positionRef.current = startMsRef.current / 1000;
-      setError(t("video.errors.endsEarly"));
-      return;
-    }
-    setEnded(true);
-    const positionMs = endedAt(reachedMs, durMs);
+    const positionMs = endedAt((videoRef.current?.currentTime ?? 0) * 1000, durMs);
     positionRef.current = positionMs / 1000;
     const done = s
       ? reportProgress(item.id, {
@@ -1260,8 +1252,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     const onTime = () => {
       if (!showsMedia()) return;
       mediaShown.current = true;
-      // As a file ends, wherever it was cut, Chrome says its stated length.
-      if (!v.ended) positionRef.current = v.currentTime;
+      positionRef.current = v.currentTime;
       setCurrent(v.currentTime);
       const from = playedFrom.current;
       if (from === null || v.currentTime < from) {

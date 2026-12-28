@@ -44,8 +44,7 @@
       "failed": "Playback failed ({{details}}).",
       "cantPlay": "This video can't be played in your browser.",
       "sameSpot": "This video doesn't play in this browser: it stops at the same spot each time.",
-      "stalled": "Playback stopped and couldn't get going again.",
-      "endsEarly": "This video ends before the point it was to play from."
+      "stalled": "Playback stopped and couldn't get going again."
     }
   },
   "page": {

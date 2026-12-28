@@ -929,33 +929,21 @@ describe("VideoPlayer at the credits", () => {
 });
 
 describe("VideoPlayer at the end", () => {
-  /** A 1,400 s episode whose media ends at `at` seconds, where Chrome then says the stated length. */
-  async function playedTo(at: number, startMs = 0) {
+  /** The place kept once the video of a 1,400 s episode ends at `at` seconds. */
+  async function keptWhenEndedAt(at: number) {
     const episode = detail({ id: 8, kind: "episode", title: "Pilot", duration_ms: 1_400_000 });
     episode.files[0]!.duration_ms = 1_400_000;
     const requests = serve([session("s1", { duration_ms: 1_400_000 })], {
       "POST /api/items/8/progress": () => undefined,
       "GET /api/items/8/next": () => ({ item: null }),
     });
-    const { container } = renderWithProviders(<VideoPlayer item={episode} startMs={startMs} fileId={null} audio={null} sub={null} />);
+    const { container } = renderWithProviders(<VideoPlayer item={episode} startMs={0} fileId={null} audio={null} sub={null} />);
     await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
     const video = container.querySelector("video")!;
-    const state = { time: at, ended: false };
-    Object.defineProperty(video, "readyState", { configurable: true, get: () => 4 });
-    Object.defineProperty(video, "currentTime", { configurable: true, get: () => state.time, set: () => undefined });
-    Object.defineProperty(video, "ended", { configurable: true, get: () => state.ended });
-    act(() => void video.dispatchEvent(new Event("timeupdate")));
-    Object.assign(state, { time: 1_400, ended: true });
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => at, set: () => undefined });
     act(() => {
-      video.dispatchEvent(new Event("timeupdate"));
       video.dispatchEvent(new Event("ended"));
     });
-    return requests;
-  }
-
-  /** The place kept once it ended. */
-  async function keptWhenEndedAt(at: number) {
-    const requests = await playedTo(at);
     const stopped = () => requests.find((r) => r.path === "/api/items/8/progress" && (r.body as { state: string }).state === "stopped");
     await waitFor(() => expect(stopped()).toBeDefined());
     return (stopped()!.body as { position_ms: number }).position_ms;
@@ -967,12 +955,6 @@ describe("VideoPlayer at the end", () => {
 
   it("keeps the place of a file cut short", async () => {
     expect(await keptWhenEndedAt(420)).toBe(420_000);
-  });
-
-  it("says so when a file cut short has nothing where it is resumed", async () => {
-    const requests = await playedTo(421, 420_000);
-    expect(await screen.findByText("This video ends before the point it was to play from.")).toBeInTheDocument();
-    expect(requests.filter((r) => r.path === "/api/items/8/progress" && (r.body as { state: string }).state === "stopped")).toEqual([]);
   });
 });
 
