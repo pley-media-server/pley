@@ -399,7 +399,7 @@ pub async fn update(
                 .bind(id)
                 .execute(&state.db.write)
                 .await?;
-            if body.folder_kinds.is_some() && !lib.is_mixed() {
+            if lib.kind() == LibraryKind::Movies && body.folder_kinds.is_some() && !lib.is_mixed() {
                 crate::collections::became_mixed(&state.db, id).await?;
             }
             state.scanner.enqueue(id, false);
