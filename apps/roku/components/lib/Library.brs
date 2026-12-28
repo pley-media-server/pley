@@ -379,6 +379,13 @@ function libFolderFocus(nodes as object, folderKey as string, itemId as integer,
     return at
 end function
 
+' Lets go of a folder's reading (LibraryScreen's m.reading, invalid for
+' none), left for another folder's or failed. One that read the folder
+' afresh leaves it as stale as it was: it is read again as it next shows.
+sub libLetGoOfReading(reading as dynamic)
+    if reading <> invalid and reading.afresh then reading.level.stale = true
+end sub
+
 ' --- A to Z ---
 
 ' The Library tab sorted by title jumps to a letter, as on the other apps

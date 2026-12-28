@@ -59,6 +59,15 @@ sub test_library_folder_focus_follows_its_tile()
     tkEqual(libFolderFocus([], "0/Gone", 0, 3), 0)
 end sub
 
+sub test_library_folder_reading_let_go_of()
+    level = { stale: false }
+    libLetGoOfReading({ level: level, afresh: false })
+    tkFalse(level.stale, "only its next page was asked for")
+    libLetGoOfReading({ level: level, afresh: true })
+    tkTrue(level.stale, "what changed is still to be read")
+    libLetGoOfReading(invalid)
+end sub
+
 function libraryTestFolder() as object
     return {
         parent: "",

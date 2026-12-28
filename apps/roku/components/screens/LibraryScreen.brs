@@ -495,6 +495,7 @@ end function
 ' The folder opened last, at the tile it was left on; the first time, once
 ' its first page came.
 sub showFolder()
+    libLetGoOfReading(m.reading)
     m.reading = invalid
     level = m.levels.Peek()
     if level.content = invalid
@@ -527,10 +528,10 @@ end sub
 ' page.
 sub readFolder(afresh as boolean)
     level = m.levels.Peek()
-    m.reading = { level: level, content: level.content, listed: level.listed, sigs: level.sigs, wanted: 0 }
+    m.reading = { level: level, afresh: false, content: level.content, listed: level.listed, sigs: level.sigs, wanted: 0 }
     if afresh
         level.stale = false
-        m.reading = { level: level, content: CreateObject("roSGNode", "ContentNode"), listed: 0, sigs: "", wanted: level.listed }
+        m.reading = { level: level, afresh: true, content: CreateObject("roSGNode", "ContentNode"), listed: 0, sigs: "", wanted: level.listed }
     end if
     askFolder()
 end sub
@@ -547,9 +548,10 @@ sub onFolder(event as object)
     level = reading.level
     answer = event.getData()
     if not answer.ok
+        libLetGoOfReading(reading)
         m.reading = invalid
-        ' With tiles showing, asked again as the focus nears their end, or
-        ' as something changes.
+        ' With tiles showing, asked again as the focus nears their end, as
+        ' something changes, or as the folder shows again.
         if level.content = invalid and not uiFailed(answer) and m.view.tab = "folders" then showMessage(answer.message, m.retry)
         return
     end if
