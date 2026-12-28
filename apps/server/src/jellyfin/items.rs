@@ -1719,11 +1719,8 @@ async fn mark(
     at: Option<i64>,
 ) -> JfResult<Response> {
     let row = visible_item(state, jellyfin, user, id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched).await? && watched {
+    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched, at).await? && watched {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
-    }
-    if let Some(at) = at {
-        catalog::set_last_played(&state.db, &state.events, user.id, row.id, &row.kind, at, false).await?;
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())
@@ -1895,7 +1892,7 @@ async fn update_user_data(
         _ => None,
     };
     if let Some(played) = marked {
-        mark(state, jellyfin, user, id, played, None).await?;
+        mark(state, jellyfin, user, id, played, last_played.and_then(played_at)).await?;
     }
     if let Some((favorite, listed)) = favorite
         && favorite != listed
