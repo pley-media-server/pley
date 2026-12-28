@@ -116,8 +116,9 @@ export function LibraryScreen(p: { entry: Entry; id: number; tab?: LibraryTab; s
 
   const showTab = (tab: LibraryTab) => {
     entry.state.tab = tab;
-    // Folders starts at the library's top each time it is chosen.
-    entry.state.folders = undefined;
+    // Folders starts at the library's top each time it is chosen; there already, it stays as it is.
+    const levels = entry.state.folders as FolderLevel[] | undefined;
+    if (tab !== shown || levels?.length !== 1) entry.state.folders = undefined;
     setTabState((n) => n + 1);
   };
   // A row's See all: the Library tab in that row's order, until the view is changed there.

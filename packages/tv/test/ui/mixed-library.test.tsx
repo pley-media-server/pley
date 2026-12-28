@@ -136,7 +136,7 @@ function setup(o: Options = {}) {
   const focused = () => (focus.current && focus.current.isConnected ? focus.current.getAttribute("data-fid") : null);
   const tabs = () => Array.from(root!.querySelectorAll(".library-tabs .tab")).map((x) => x.textContent);
   const place = () => root!.querySelector(".folder-place")?.textContent ?? null;
-  return { app, entry, asked, opened, left, settle, el, key, press, focused, tabs, place };
+  return { app, entry, asked, opened, left, focus, settle, el, key, press, focused, tabs, place };
 }
 
 beforeEach(() => {
@@ -243,6 +243,16 @@ describe("a mixed library's folders", () => {
     expect(t.left).toHaveBeenCalledTimes(1);
   });
 
+  it("stays where it is when the tab is chosen again at the top", async () => {
+    const t = setup({ tab: "folders" });
+    await t.settle();
+    const cells = () => Array.from(document.querySelectorAll(".grid-slot [data-f]")).map((x) => x.getAttribute("data-fid"));
+    const before = cells();
+    await t.press("tab/folders");
+    expect(cells()).toEqual(before);
+    expect(t.focused()).toBe("tab/folders");
+  });
+
   it("reads the folder again when the library changes", async () => {
     const t = setup({ tab: "folders" });
     await t.settle();
@@ -292,6 +302,19 @@ describe("a mixed library's playlists", () => {
     await t.press("playlist/7");
     expect(t.opened).toEqual([{ name: "playlist", id: 7 }]);
     expect(t.el("new")).toBeNull();
+  });
+
+  it("comes back to a playlist far down the list", async () => {
+    const list = Array.from({ length: 40 }, (_, i) => ({ id: 100 + i, title: `Playlist ${i}`, kind: "video", item_count: 3, artwork: [] })) as unknown as Playlist[];
+    const t = setup({ tab: "playlists", playlists: list });
+    await t.settle();
+    act(() => void t.focus.focus(t.el("playlist/110")!));
+    act(() => void t.focus.focus(t.el("playlist/125")!));
+    await t.press("playlist/135");
+    act(() => render(null, root!));
+    const back = setup({ tab: "playlists", playlists: list, entry: t.entry });
+    await back.settle();
+    expect(back.focused()).toBe("playlist/135");
   });
 
   it("say how one comes to be there", async () => {

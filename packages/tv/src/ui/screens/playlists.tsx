@@ -34,7 +34,8 @@ const UNKNOWN_CELLS = 10;
 /** Playlists as tiles; gray wells until they come (`null`). `at` keeps the tile focused last, so Back lands on it. */
 export function PlaylistGrid(p: { list: Playlist[] | null; at: { index?: number }; initial: boolean }) {
   const ui = useUi();
-  const count = p.list ? p.list.length : UNKNOWN_CELLS;
+  // The wells reach the tile focused last: the grid opens scrolled to it, before the playlists are here.
+  const count = p.list ? p.list.length : Math.max(UNKNOWN_CELLS, (p.at.index ?? 0) + 1);
   // A playlist deleted on its page leaves focus on the one now in its place.
   const start = Math.min(p.at.index ?? 0, Math.max(0, count - 1));
   return (
