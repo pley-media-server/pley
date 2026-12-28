@@ -43,11 +43,23 @@ export function folderSize(c: FolderContents | null): number {
   return c ? c.folders.length + c.items.length : 0;
 }
 
-/** `page` after what came before it. An empty page is the last, whatever it says. */
+/**
+ * `page` after what came before it. The server's list may have shifted between the two: what is
+ * here already isn't added again, and a page with nothing new is the last, whatever it says.
+ */
 export function withPage(before: FolderContents | null, page: FolderContents): FolderContents {
-  const more = page.more && folderSize(page) > 0;
-  if (!before) return { ...page, more };
-  return { folders: before.folders.concat(page.folders), items: before.items.concat(page.items), parent: page.parent, more };
+  const folders = before?.folders ?? [];
+  const items = before?.items ?? [];
+  const keys = new Set(folders.map((f) => f.key));
+  const ids = new Set(items.map((i) => i.id));
+  const newFolders = page.folders.filter((f) => !keys.has(f.key));
+  const newItems = page.items.filter((i) => !ids.has(i.id));
+  return {
+    folders: folders.concat(newFolders),
+    items: items.concat(newItems),
+    parent: page.parent,
+    more: page.more && newFolders.length + newItems.length > 0,
+  };
 }
 
 /** The next page is asked for this many cells before the end: ten rows of posters. */

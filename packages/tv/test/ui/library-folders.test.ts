@@ -9,12 +9,24 @@ import fixture from "../fixtures/library.json";
 
 type LibraryCase = { kind: LibraryKind; mixed?: boolean };
 
-const contents = (folders: LibraryFolder[], items: number, more = false): FolderContents => ({
+/** `before`: how many titles came on the pages before it. */
+const contents = (folders: LibraryFolder[], items: number, more = false, before = 0): FolderContents => ({
   folders,
-  items: Array.from({ length: items }, (_, i) => ({ id: i + 1 }) as ItemSummary),
+  items: Array.from({ length: items }, (_, i) => ({ id: before + i + 1 }) as ItemSummary),
   parent: null,
   more,
 });
+/** A case's pages: each holds new folders and titles, after the last `again` of what came before it. */
+function pagesOf(answers: { folders: number; items: number; again?: number; more: boolean }[]): FolderContents[] {
+  const all = contents([], 0);
+  return answers.map((a) => {
+    const items = all.items.length - Math.min(a.again ?? 0, all.items.length);
+    const folders = all.folders.length - Math.max((a.again ?? 0) - all.items.length, 0);
+    all.folders = someFolders(folders + a.folders);
+    all.items = contents([], items + a.items).items;
+    return { ...all, folders: all.folders.slice(folders), items: all.items.slice(items), more: a.more };
+  });
+}
 const someFolders = (n: number): LibraryFolder[] => Array.from({ length: n }, (_, i) => ({ name: `Folder ${i}`, key: `0/Folder ${i}` }));
 
 describe("a library's category, words and tabs", () => {
@@ -43,13 +55,13 @@ describe("a folder's pages", () => {
   for (const c of fixture.pages) {
     it(c.name, async () => {
       const asked: number[] = [];
+      const pages = pagesOf(c.answers);
       const level = newLevel(null);
       const reader = new FolderReader(
         level,
         (_folder, offset) => {
-          const a = c.answers[asked.length]!;
           asked.push(offset);
-          return Promise.resolve(contents(someFolders(a.folders), a.items, a.more));
+          return Promise.resolve(pages[asked.length - 1]!);
         },
         // Focus at the end of what there is, as after each page.
         () => reader.near(folderSize(level.contents)),
@@ -59,6 +71,7 @@ describe("a folder's pages", () => {
       expect(asked).toEqual(c.asked);
       const got = level.contents!;
       expect([got.folders.length, got.items.length, got.more]).toEqual([c.folders, c.items, c.more]);
+      expect([new Set(got.folders.map((f) => f.key)).size, new Set(got.items.map((i) => i.id)).size]).toEqual([c.folders, c.items]);
     });
   }
 
@@ -84,7 +97,7 @@ describe("a folder's pages", () => {
       level,
       (_folder, offset) => {
         asked.push(offset);
-        return down ? Promise.reject(new Error("no answer")) : Promise.resolve(contents([], offset ? 31 : 200, !offset));
+        return down ? Promise.reject(new Error("no answer")) : Promise.resolve(contents([], offset ? 31 : 200, !offset, offset));
       },
       () => undefined,
     );
@@ -108,7 +121,7 @@ describe("a folder's pages", () => {
       level,
       (_folder, offset) => {
         asked.push(offset);
-        return down ? Promise.reject(new Error("no answer")) : Promise.resolve(contents([], offset ? 30 : 200, !offset));
+        return down ? Promise.reject(new Error("no answer")) : Promise.resolve(contents([], offset ? 30 : 200, !offset, offset));
       },
       () => undefined,
     );

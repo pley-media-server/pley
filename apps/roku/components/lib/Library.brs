@@ -379,6 +379,33 @@ function libFolderFocus(nodes as object, folderKey as string, itemId as integer,
     return at
 end function
 
+' What a folder's tiles so far are known by, for libFolderNew.
+function libFolderHeld() as object
+    held = {}
+    ' Folders "Nature" and "nature" are two.
+    held.SetModeCaseSensitive()
+    return held
+end function
+
+' The tiles of a folder's next page that aren't held yet, held from now on.
+' The server's list may have shifted between two pages, and the second then
+' starts with what the first ended with.
+function libFolderNew(tiles as object, held as object) as object
+    fresh = []
+    for each tile in tiles
+        if tile.kind = "folder"
+            id = "folder " + tile.folderKey
+        else
+            id = "title " + tile.itemId.ToStr()
+        end if
+        if not held.DoesExist(id)
+            held.AddReplace(id, true)
+            fresh.Push(tile)
+        end if
+    end for
+    return fresh
+end function
+
 ' Lets go of a folder's reading (LibraryScreen's m.reading, invalid for
 ' none), left for another folder's or failed. One that read the folder
 ' afresh leaves it as stale as it was: it is read again as it next shows.

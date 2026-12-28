@@ -33,8 +33,12 @@ class Level(NamedTuple):
     changes: int = 0
 
     def then(self, page: dict) -> Level:
-        """With its next page."""
-        return self._replace(entries=self.entries + page["entries"], more=page["more"])
+        """With its next page. The server's list may have shifted between the
+        two: what is here already isn't added again, and a page with nothing
+        new is the last, whatever it says."""
+        here = {which(entry) for entry in self.entries}
+        new = [entry for entry in page["entries"] if which(entry) not in here]
+        return self._replace(entries=self.entries + new, more=page["more"] and bool(new))
 
 
 def which(entry: dict):

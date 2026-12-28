@@ -94,12 +94,16 @@ public class LibraryFoldersTests
     public void A_folders_pages_add_up_as_the_fixture_has_them(int i)
     {
         var c = Fixture.GetProperty("pages")[i];
-        var made = 0;
+        // How many folders and titles came before: a page starts `again` of them back.
+        int folders = 0, titles = 0;
         Folder("", c.GetProperty("answers").EnumerateArray().Select(a =>
         {
-            var folders = Enumerable.Range(0, a.GetProperty("folders").GetInt32()).Select(_ => new LibraryFolder($"Folder {++made}", $"0/{made}")).ToList();
-            var items = Enumerable.Range(0, a.GetProperty("items").GetInt32()).Select(_ => (long)++made).ToList();
-            return Page(folders, items, a.GetProperty("more").GetBoolean());
+            var again = a.TryGetProperty("again", out var some) ? some.GetInt32() : 0;
+            var (firstFolder, firstTitle) = (folders - Math.Max(again - titles, 0), titles - Math.Min(again, titles));
+            folders = firstFolder + a.GetProperty("folders").GetInt32();
+            titles = firstTitle + a.GetProperty("items").GetInt32();
+            return Page(Ids(firstFolder, folders - firstFolder).Select(n => new LibraryFolder($"Folder {n}", $"0/{n}")), Ids(firstTitle + 1, titles - firstTitle),
+                a.GetProperty("more").GetBoolean());
         }).ToArray());
         var model = Model();
         // To the end, then once more: nothing further is asked for.

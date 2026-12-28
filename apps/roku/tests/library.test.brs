@@ -59,6 +59,28 @@ sub test_library_folder_focus_follows_its_tile()
     tkEqual(libFolderFocus([], "0/Gone", 0, 3), 0)
 end sub
 
+sub test_library_folder_pages_that_overlap()
+    folder = function(key as string) as object
+        return libFolderTile({ name: key, key: key })
+    end function
+    title = function(id as integer) as object
+        return { kind: "movie", itemId: id, folderKey: "" }
+    end function
+    ids = function(tiles as object) as object
+        out = []
+        for each tile in tiles
+            out.Push([tile.folderKey, tile.itemId])
+        end for
+        return out
+    end function
+    held = libFolderHeld()
+    tkEqual(libFolderNew([folder("0/Nature"), title(7)], held).Count(), 2)
+    tkEqual(ids(libFolderNew([title(7), title(8)], held)), [["", 8]], "the title before shows once")
+    tkEqual(ids(libFolderNew([folder("0/Nature"), folder("0/nature")], held)), [["0/nature", 0]], "another folder where case counts")
+    tkEqual(libFolderNew([title(8)], held), [])
+    tkEqual(libFolderNew([title(8)], libFolderHeld()).Count(), 1, "read afresh")
+end sub
+
 sub test_library_folder_reading_let_go_of()
     level = { stale: false }
     libLetGoOfReading({ level: level, afresh: false })

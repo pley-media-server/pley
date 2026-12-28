@@ -82,10 +82,17 @@ fn a_mixed_library_and_its_folders() {
     .unwrap();
     assert_eq!((level.folders[0].name.as_str(), level.folders[0].key.as_str()), ("Coasts", "0/Nature/Coasts"));
     assert!(level.more && level.entries() == 2);
-    level.append(FolderPage { items: vec![ItemSummary::default(); 3], more: true, ..FolderPage::default() });
-    assert!(level.more && level.entries() == 5);
-    level.append(FolderPage { more: true, ..FolderPage::default() });
-    assert!(!level.more, "nothing came after what there was");
+    // A title added meanwhile: the next page starts with what is here already.
+    let titles = |ids: &[i64]| ids.iter().map(|id| ItemSummary { id: *id, ..ItemSummary::default() }).collect();
+    let coasts = level.folders.clone();
+    level.append(FolderPage { folders: coasts, items: titles(&[8, 9, 10]), more: true });
+    let ids: Vec<i64> = level.items.iter().map(|i| i.id).collect();
+    assert_eq!((level.folders.len(), ids, level.more), (1, vec![8, 9, 10], true));
+    for page in [titles(&[9, 10]), Vec::new()] {
+        level.more = true;
+        level.append(FolderPage { items: page, more: true, ..FolderPage::default() });
+        assert!(!level.more && level.entries() == 4, "nothing new came after what there was");
+    }
 }
 
 #[test]

@@ -483,13 +483,14 @@ end sub
 
 ' A folder opened, key "" for the library's first level: { key; names,
 ' where it is (libFolderPath); content, its tiles, invalid until its first
-' page came; listed and more, how far it was read; sigs, its pages'
-' fingerprints; at, the tile the focus was on as another opened; stale,
-' whether something changed since it was read }.
+' page came; listed and more, how far it was read; held, what its tiles are
+' known by (libFolderHeld); sigs, its pages' fingerprints; at, the tile the
+' focus was on as another opened; stale, whether something changed since it
+' was read }.
 function newLevel(key as string, name as string) as object
     names = []
     if key <> "" then names = libFolderPath(key, name)
-    return { key: key, names: names, content: invalid, listed: 0, more: false, sigs: "", at: 0, stale: false }
+    return { key: key, names: names, content: invalid, listed: 0, more: false, held: libFolderHeld(), sigs: "", at: 0, stale: false }
 end function
 
 ' The folder opened last, at the tile it was left on; the first time, once
@@ -528,10 +529,10 @@ end sub
 ' page.
 sub readFolder(afresh as boolean)
     level = m.levels.Peek()
-    m.reading = { level: level, afresh: false, content: level.content, listed: level.listed, sigs: level.sigs, wanted: 0 }
+    m.reading = { level: level, afresh: false, content: level.content, listed: level.listed, held: level.held, sigs: level.sigs, wanted: 0 }
     if afresh
         level.stale = false
-        m.reading = { level: level, afresh: true, content: CreateObject("roSGNode", "ContentNode"), listed: 0, sigs: "", wanted: level.listed }
+        m.reading = { level: level, afresh: true, content: CreateObject("roSGNode", "ContentNode"), listed: 0, held: libFolderHeld(), sigs: "", wanted: level.listed }
     end if
     askFolder()
 end sub
@@ -556,7 +557,7 @@ sub onFolder(event as object)
         return
     end if
     page = answer.data
-    nodes = request.content.getChildren(-1, 0)
+    nodes = libFolderNew(request.content.getChildren(-1, 0), reading.held)
     if nodes.Count() > 0 then reading.content.appendChildren(nodes)
     reading.listed = reading.listed + page.listed
     reading.sigs = reading.sigs + page.sig + " "
@@ -566,6 +567,7 @@ sub onFolder(event as object)
     end if
     m.reading = invalid
     level.listed = reading.listed
+    level.held = reading.held
     level.more = page.more
     ' The same as before, read again, or a page more: nothing moves.
     same = reading.wanted > 0 and reading.sigs = level.sigs

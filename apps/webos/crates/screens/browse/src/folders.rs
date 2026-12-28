@@ -336,12 +336,18 @@ fn up_line(ui: &mut Ui, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::ops::Range;
+
     use super::*;
     use pley_core::model::{Folder, ItemSummary};
 
-    /// A page of `folders` folders, then `titles` titles.
-    fn page(folders: usize, titles: usize, more: bool) -> FolderPage {
-        FolderPage { folders: vec![Folder::default(); folders], items: vec![ItemSummary::default(); titles], more }
+    /// A page of a level's folders, by their numbers, then of its titles.
+    fn page(folders: Range<i64>, titles: Range<i64>, more: bool) -> FolderPage {
+        FolderPage {
+            folders: folders.map(|n| Folder { key: format!("0/{n}"), ..Folder::default() }).collect(),
+            items: titles.map(|id| ItemSummary { id, ..ItemSummary::default() }).collect(),
+            more,
+        }
     }
 
     #[test]
@@ -349,9 +355,9 @@ mod tests {
         // 200 folders, 50 folders and 150 titles, 30 titles.
         let answer = |offset| {
             Ok(match offset {
-                0 => page(200, 0, true),
-                200 => page(50, 150, true),
-                400 => page(0, 30, false),
+                0 => page(0..200, 0..0, true),
+                200 => page(200..250, 0..150, true),
+                400 => page(0..0, 150..180, false),
                 _ => panic!("no page starts at {offset}"),
             })
         };
@@ -366,9 +372,12 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_page_ends_a_level_that_says_it_goes_on() {
-        let answer = |offset| Ok(if offset == 0 { page(2, 1, true) } else { page(0, 0, true) });
-        assert!(!read(answer, 200).unwrap().more);
+    fn a_page_with_nothing_new_ends_a_level_that_says_it_goes_on() {
+        for last in [page(0..0, 0..0, true), page(0..0, 0..1, true)] {
+            let answer = |offset| Ok(if offset == 0 { page(0..2, 0..1, true) } else { last.clone() });
+            let level = read(answer, 200).unwrap();
+            assert_eq!((level.entries(), level.more), (3, false));
+        }
     }
 
     #[test]

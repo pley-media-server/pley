@@ -1,5 +1,6 @@
 //! Libraries and their listings, hubs, collections, playlists, history and search.
 
+use std::collections::HashSet;
 use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
@@ -123,9 +124,14 @@ impl FolderPage {
         self.folders.len() + self.items.len()
     }
 
-    /// Adds the page after it. One with nothing in it is the last, whatever it says: asking for
-    /// more would only bring it again.
-    pub fn append(&mut self, next: FolderPage) {
+    /// Adds the page after it. The server's list may have shifted between the two: what is here
+    /// already isn't added again, and a page with nothing new is the last, whatever it says.
+    /// Asking for more would only bring it again.
+    pub fn append(&mut self, mut next: FolderPage) {
+        let keys: HashSet<&str> = self.folders.iter().map(|f| f.key.as_str()).collect();
+        let ids: HashSet<i64> = self.items.iter().map(|i| i.id).collect();
+        next.folders.retain(|f| !keys.contains(f.key.as_str()));
+        next.items.retain(|i| !ids.contains(&i.id));
         self.more = next.more && next.entries() > 0;
         self.folders.extend(next.folders);
         self.items.extend(next.items);

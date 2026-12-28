@@ -101,6 +101,17 @@ class RulesTest(unittest.TestCase):
         # An empty page is the last, whatever it says.
         self.assertFalse(mixed.page(mock.Mock(get=lambda path, **query: {"more": True}), 4)["more"])
 
+    def test_a_folders_pages_together(self):
+        folder, film, other = {"kind": "folder", "name": "46", "key": "46"}, movie(46, "Loose Kite"), movie(47, "Salt Lines")
+        level = mixed.Level().then({"entries": [folder], "more": True})
+        # A folder and a title of the same name aren't the same.
+        level = level.then({"entries": [folder, film], "more": True})
+        self.assertEqual((level.entries, level.more), ([folder, film], True))
+        level = level.then({"entries": [film, other], "more": True})
+        self.assertEqual((level.entries, level.more), ([folder, film, other], True))
+        level = level.then({"entries": [other], "more": True})
+        self.assertEqual((level.entries, level.more), ([folder, film, other], False))
+
     def test_where_an_entry_is(self):
         entries = mixed.page(Server(), 4)["entries"]
         self.assertEqual([mixed.find(entries, which) for which in ("0/Reels", 46, "0/Gone", 1)], [1, 2, None, None])
@@ -269,6 +280,15 @@ class PageTest(unittest.TestCase):
         asked = len(self.server.asked)
         page.moved(GRID, 0)
         self.assertEqual(len(self.server.asked), asked)
+
+    def test_a_title_added_before_the_next_page_moves_the_list(self):
+        win, page = self.page(tab="folders")
+        self.pick(win, page, 1)
+        self.server.folders["0/Reels"].insert(0, movie(299, "Reel 000"))
+        page.more_of_folder()
+        # The page starts with the last title here, which shows once.
+        self.assertEqual(self.labels(win), ["Reel %03d" % n for n in range(1, 71)])
+        self.assertFalse(page.level.more)
 
     def test_the_next_entries_of_a_folder_left_since(self):
         win, page = self.page(tab="folders")

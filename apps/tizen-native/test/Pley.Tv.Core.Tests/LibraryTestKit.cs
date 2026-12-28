@@ -204,11 +204,13 @@ sealed class FakeLibraries : ILibrarySource, ILibrariesSource
     /// <summary>The page that starts after <paramref name="offset"/> folders and titles, as the server cuts them.</summary>
     FolderPage FolderAt(string key, int offset)
     {
-        var before = 0;
+        // What two pages both hold (the list moved between them) counts once.
+        var before = new HashSet<(string?, long)>();
         foreach (var page in Tree.TryGetValue(key, out var pages) ? pages : new List<FolderPage>())
         {
-            if (before == offset) return page;
-            before += page.Folders.Count + page.Items.Count;
+            if (before.Count == offset) return page;
+            before.UnionWith(page.Folders.Select(f => ((string?)f.Key, 0L)));
+            before.UnionWith(page.Items.Select(i => ((string?)null, i.Id)));
         }
         return new FolderPage();
     }
