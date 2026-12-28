@@ -77,16 +77,6 @@ pub mod snapshot_keys {
         format!("collections:{library}")
     }
 
-    /// A level of a mixed library's folders (the folder's key; empty at the top).
-    pub fn library_folder(library: i64, folder: &str) -> String {
-        format!("folders:{library}:{folder}")
-    }
-
-    /// A library's playlists.
-    pub fn library_playlists(library: i64) -> String {
-        format!("libplaylists:{library}")
-    }
-
     /// A collection and its items.
     pub fn collection(id: i64) -> String {
         format!("collection:{id}")

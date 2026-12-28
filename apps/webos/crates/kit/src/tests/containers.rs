@@ -10,7 +10,6 @@ use pley_ui::{Dir, Edge, Group, Id, Ui};
 use super::{close, press, settle};
 use crate::button::Button;
 use crate::column::{ColumnState, RowColumn, Section};
-use crate::folder::FolderCard;
 use crate::grid::{GridState, JumpControl, PosterGrid};
 use crate::list::{List, ListRow, ListState};
 use crate::row::{Row, RowState};
@@ -475,88 +474,6 @@ fn a_grid_never_scrolls_past_its_end_and_jumps_to_a_cell() {
     let f = settle(&mut h, &mut screen);
     assert_eq!(f.focused, Some(Id::new("grid").with(2000u64)));
     assert_eq!(focused.get().unwrap().1, 136.0);
-}
-
-/// A library's grid of `folders` folder cards, then `tiles` tiles; what has focus and where goes in
-/// `focused`.
-fn folders_then_tiles<'a>(
-    folders: usize,
-    tiles: usize,
-    state: &'a RefCell<GridState>,
-    focused: &'a Cell<Option<(usize, Rect)>>,
-) -> impl FnMut(&mut Ui) + 'a {
-    move |ui: &mut Ui| {
-        let grid = PosterGrid::new(TileKind::LibraryGrid, 122.0).folders(folders);
-        grid.show(ui, Id::new("grid"), &mut state.borrow_mut(), folders + tiles, |ui, slot| {
-            if slot.response.focused {
-                focused.set(Some((slot.index, slot.rect)));
-            }
-            if slot.index < folders {
-                FolderCard { name: Some("Nature") }.paint(ui, slot);
-            } else {
-                Tile::new(TileKind::LibraryGrid, "T").paint(ui, slot);
-            }
-        });
-    }
-}
-
-#[test]
-fn a_grids_folders_are_three_to_a_row_over_its_tiles() {
-    let (state, focused) = (RefCell::new(GridState::default()), Cell::new(None));
-    let mut screen = folders_then_tiles(4, 9, &state, &focused);
-    let mut h = Harness::new();
-    h.idle(&mut screen);
-    let (i, first) = focused.get().unwrap();
-    assert_eq!((i, first.x, first.y, first.h), (0, 96.0, 136.0, 56.0));
-    let mut at = |key: Key| {
-        press(&mut h, key, &mut screen);
-        focused.get().unwrap()
-    };
-    assert_eq!(at(Key::Right).0, 1);
-    let (i, third) = at(Key::Right);
-    assert_eq!(i, 2);
-    assert!(close(third.right(), 96.0 + 7.0 * 96.0 + 6.0 * 14.0), "as wide as a row of tiles: {third:?}");
-    assert_eq!(at(Key::Right).0, 2, "Right stops at the end of a row of folders");
-    // The last row of folders has one: Down goes to it, then to the tiles, and Up comes back.
-    let (i, last) = at(Key::Down);
-    assert_eq!((i, last.x), (3, 96.0));
-    let (i, tile) = at(Key::Down);
-    assert_eq!((i, tile.x, tile.w), (5, 206.0, 96.0), "the tile nearest under the folder");
-    assert_eq!(at(Key::Down).0, 12);
-    assert_eq!(at(Key::Up).0, 5);
-    assert_eq!(at(Key::Up).0, 3);
-    assert_eq!(at(Key::Up).0, 0);
-}
-
-#[test]
-fn a_long_list_of_folders_keeps_the_row_above_the_focused_one_in_view() {
-    let (state, focused) = (RefCell::new(GridState::default()), Cell::new(None));
-    let mut screen = folders_then_tiles(60, 70, &state, &focused);
-    let mut h = Harness::new();
-    h.idle(&mut screen);
-    let tops: Vec<f32> = (0..4)
-        .map(|_| {
-            press(&mut h, Key::Down, &mut screen);
-            focused.get().unwrap().1.y
-        })
-        .collect();
-    assert_eq!(tops, [206.0; 4]);
-    // The tiles under them keep the focused row on the line, as in a grid without folders.
-    state.borrow_mut().focus_to(60 + 14);
-    h.idle(&mut screen);
-    settle(&mut h, &mut screen);
-    assert_eq!(focused.get(), Some((74, Rect::new(96.0, 136.0, 96.0, 144.0))));
-}
-
-#[test]
-fn a_held_down_goes_through_folders_and_tiles_to_the_end() {
-    let (state, focused) = (RefCell::new(GridState::default()), Cell::new(None));
-    let mut screen = folders_then_tiles(8, 30, &state, &focused);
-    let mut h = Harness::new();
-    h.idle(&mut screen);
-    let frames = hold(&mut h, Key::Down, &mut screen);
-    assert!(frames.iter().all(|f| f.focused.is_some()), "focus was lost on the way");
-    assert!(state.borrow().index >= 8 + 28, "{:?}", state.borrow().index);
 }
 
 /// Holds `key` for 1.4 seconds, the TV repeating every 50 ms from 400 ms, as focus starts moving

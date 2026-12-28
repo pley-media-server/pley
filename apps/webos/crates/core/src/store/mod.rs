@@ -81,7 +81,7 @@ pub mod keys {
         format!("pley.library.{server}.{profile}.{library}")
     }
 
-    /// The tab a library was last on, by its name (`recommended`, `library`, `folders`…).
+    /// The tab a library was last on: `recommended`, `library` or `collections`.
     pub fn library_tab(server: &str, profile: i64, library: i64) -> String {
         format!("pley.libraryTab.{server}.{profile}.{library}")
     }

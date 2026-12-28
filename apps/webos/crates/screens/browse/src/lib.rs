@@ -1,13 +1,11 @@
-//! Pley for LG TV's library pages, collections and playlists: a library with its Recommended rows,
-//! its whole listing as a grid (sort, filters, the A–Z jump) and its collections, and a mixed
-//! library's folders and playlists too; the Collections page and a collection's; Playlists, a
-//! playlist's page with its sheets (rename, remove, move, delete, shuffle), New playlist (and Save
-//! these filters) and Add to playlist. Each follows the Android TV app's screen of the same name on
-//! the 960 × 540 canvas.
+//! Pley for LG TV's library pages, collections and playlists: a library with its Recommended
+//! rows, its whole listing as a grid (sort, filters, the A–Z jump) and its collections; the
+//! Collections page and a collection's; Playlists, a playlist's page with its sheets (rename,
+//! remove, move, delete, shuffle), New playlist (and Save these filters) and Add to playlist.
+//! Each follows the Android TV app's screen of the same name on the 960 × 540 canvas.
 
 mod alpha;
 mod collections;
-mod folders;
 mod library;
 mod listing;
 mod parts;

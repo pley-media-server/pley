@@ -148,32 +148,19 @@ pub fn quality_of(query: &LibraryQuery) -> Quality {
     Quality { badges: bitrate || query.resolution.is_some() || query.dynamic_range.is_some(), bitrate }
 }
 
-/// The tabs a library has: only a mixed one has Folders and Playlists, and music and audiobooks
-/// have no Collections.
-pub fn tabs_for(category: LibraryCategory) -> &'static [LibraryTab] {
-    const ALL: [LibraryTab; 5] = [
-        LibraryTab::Folders,
-        LibraryTab::Recommended,
-        LibraryTab::Library,
-        LibraryTab::Collections,
-        LibraryTab::Playlists,
-    ];
-    match category {
-        LibraryCategory::Mixed => &ALL,
-        LibraryCategory::Music | LibraryCategory::Audiobooks => &ALL[1..3],
-        _ => &ALL[1..4],
-    }
+/// The tabs a library of `kind` has: music and audiobooks have no Collections.
+pub fn tabs_for(kind: LibraryKind) -> &'static [LibraryTab] {
+    const ALL: [LibraryTab; 3] = [LibraryTab::Recommended, LibraryTab::Library, LibraryTab::Collections];
+    if kind.audio() { &ALL[..2] } else { &ALL }
 }
 
-/// A tab's name: the Library tab of a mixed library says what it lists.
+/// A tab's name: a mixed library's Library tab is Titles.
 pub fn tab_label(tab: LibraryTab, category: LibraryCategory) -> &'static str {
     match tab {
-        LibraryTab::Folders => t!("library.tabs.folders"),
         LibraryTab::Recommended => t!("library.tabs.recommended"),
         LibraryTab::Library if category == LibraryCategory::Mixed => t!("library.tabs.mixed"),
         LibraryTab::Library => t!("library.tabs.library"),
         LibraryTab::Collections => t!("library.tabs.collections"),
-        LibraryTab::Playlists => t!("library.tabs.playlists"),
     }
 }
 
@@ -442,35 +429,25 @@ mod tests {
 
     #[test]
     fn libraries_open_on_the_tab_asked_then_kept_then_the_one_they_were_left_in_a_view_of() {
-        let movies = tabs_for(LibraryCategory::Movies);
-        let music = tabs_for(LibraryCategory::Music);
+        let movies = tabs_for(LibraryKind::Movies);
+        let music = tabs_for(LibraryKind::Music);
         assert_eq!(opening_tab(movies, None, None, false), LibraryTab::Recommended);
         assert_eq!(opening_tab(movies, None, None, true), LibraryTab::Library, "left sorted or filtered");
         assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections), true), LibraryTab::Collections);
         let see_all = opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended), false);
         assert_eq!(see_all, LibraryTab::Library);
         assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections), false), LibraryTab::Library);
-        assert_eq!(tabs_for(LibraryCategory::Audiobooks), music);
+        assert_eq!(tabs_for(LibraryKind::Audiobooks), music);
         assert_eq!(see_all_sort("recently_added:1"), Some(LibrarySort::Added));
         assert_eq!(see_all_sort("top_rated:1"), Some(LibrarySort::Rating));
         assert_eq!(see_all_sort("continue_watching:1"), None);
     }
 
     #[test]
-    fn a_mixed_library_has_folders_and_playlists_too() {
-        let mixed = tabs_for(LibraryCategory::Mixed);
-        let names: Vec<&str> = mixed.iter().map(|t| tab_label(*t, LibraryCategory::Mixed)).collect();
-        assert_eq!(names, ["Folders", "Recommended", "Movies and shows", "Collections", "Playlists"]);
-        for category in [LibraryCategory::Movies, LibraryCategory::Shows, LibraryCategory::Unknown] {
-            let names: Vec<&str> = tabs_for(category).iter().map(|t| tab_label(*t, category)).collect();
-            assert_eq!(names, ["Recommended", "Library", "Collections"]);
-        }
-        // It opens on the tab any library does, or either of its own it was left on.
-        assert_eq!(opening_tab(mixed, None, None, false), LibraryTab::Recommended);
-        assert_eq!(opening_tab(mixed, None, Some(LibraryTab::Folders), true), LibraryTab::Folders);
-        assert_eq!(opening_tab(mixed, None, Some(LibraryTab::Playlists), false), LibraryTab::Playlists);
-        let shows = tabs_for(LibraryCategory::Shows);
-        assert_eq!(opening_tab(shows, None, Some(LibraryTab::Folders), false), LibraryTab::Library);
+    fn a_mixed_librarys_library_tab_is_titles() {
+        assert_eq!(tab_label(LibraryTab::Library, LibraryCategory::Mixed), "Titles");
+        assert_eq!(tab_label(LibraryTab::Library, LibraryCategory::Shows), "Library");
+        assert_eq!(tab_label(LibraryTab::Collections, LibraryCategory::Mixed), "Collections");
     }
 
     #[test]

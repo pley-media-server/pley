@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "폴더",
     "recommended": "추천",
     "library": "라이브러리",
-    "mixed": "영화 및 TV 프로그램",
-    "collections": "컬렉션",
-    "playlists": "재생목록"
+    "mixed": "작품",
+    "collections": "컬렉션"
   },
   "sorts": {
     "title": "제목",
@@ -84,8 +82,7 @@
     "collectionsFailed": "컬렉션을 불러오지 못했습니다",
     "collectionsEmptyTitle": "아직 컬렉션이 없습니다",
     "collectionsEmptyMovies": "같은 TMDB 컬렉션의 영화가 이 라이브러리에 두 편 이상 있으면 여기에 함께 묶입니다.",
-    "collectionsEmptyShows": "이 라이브러리에는 아직 컬렉션이 없습니다.",
-    "playlistsEmpty": "이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다."
+    "collectionsEmptyShows": "이 라이브러리에는 아직 컬렉션이 없습니다."
   },
   "retry": "다시 시도",
   "seeAll": "모두 보기",

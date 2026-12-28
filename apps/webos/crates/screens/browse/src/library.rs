@@ -1,17 +1,16 @@
 //! A library (`TvLibraryScreen.kt`, `TvLibraryControls.kt`, `TvLibraryParts.kt`, `JumpControl.kt`;
 //! the TV app's `library.tsx`): its name and tabs; Recommended's rows; the whole library as a grid
-//! with its sort, filters and A–Z jump; its collections; and a mixed library's folders
-//! ([`crate::folders`]) and playlists.
+//! with its sort, filters and A–Z jump; and its collections.
 //!
-//! The header is a 44 dp row at y 27: the name at x 96 (a long one smaller, on two lines) and the
-//! tabs at the right safe edge, 8 apart; Up from a tab's content goes to the tab shown. The Library
-//! tab has its chips at y 80 (Sort, Filter, Unwatched, Genre, Year, the resolution and dynamic range
-//! while chosen, then the count where it fits whole; sliding with focus when they don't all fit) and
-//! its grid's focused row at y 136; the jump control sits at x 872, level with that row. The view
-//! (sort, order, filters) and the tab are kept per server, profile and library, read off the main
-//! thread before the page shows (500 ms at most); a row's See all opens its collection, or for a row
-//! that is none (a server before collections were rows) the Library tab in its order, kept only once
-//! changed.
+//! The header is a 44 dp row at y 27: the name at x 96 and the tabs at the right safe edge, 8
+//! apart; Up from a tab's content goes to the tab shown. The Library tab has its chips at y 80
+//! (Sort, Filter, Unwatched, Genre, Year, the resolution and dynamic range while chosen, then the
+//! count where it fits whole; sliding with focus when they don't all fit) and its grid's focused
+//! row at y 136;
+//! the jump control sits at x 872, level with that row. The view (sort, order, filters) and the
+//! tab are kept per server, profile and library, read off the main thread before the page shows
+//! (500 ms at most); a row's See all opens its collection, or for a row that is none (a server
+//! before collections were rows) the Library tab in its order, kept only once changed.
 
 use std::time::{Duration, Instant};
 
@@ -32,10 +31,8 @@ use pley_ui::theme;
 use pley_ui::{Dir, Dirs, Edge, Group, Id, Tier, Ui, nudge};
 
 use crate::alpha::{AlphaIndex, JUMP_FROM};
-use crate::folders::FoldersTab;
 use crate::listing::{Listing, WINDOW_ABOVE, WINDOW_ABOVE_LOW};
 use crate::parts::{Line, Rest, column_message, failed_title, titled_panel_lines};
-use crate::playlists::Covers;
 use crate::tiles::{Cell, Quality, page_of, requests};
 use crate::view::{
     collection_count, collections_label, count_label, default_order, default_view, filtered, fit, opening_tab,
@@ -49,16 +46,16 @@ const HEADER_H: f32 = 44.0;
 /// Between the tabs.
 const TAB_GAP: f32 = 8.0;
 /// The chips' row, and the Recommended rows' and Collections count's line.
-pub(crate) const CHIPS_Y: f32 = theme::HEADER_Y_LIBRARY;
+const CHIPS_Y: f32 = theme::HEADER_Y_LIBRARY;
 /// Between chips.
 const CHIP_GAP: f32 = 10.0;
 /// The grid's box: its focused row's wells 14 below, at 136.
-pub(crate) const GRID_TOP: f32 = 122.0;
+const GRID_TOP: f32 = 122.0;
 /// Where the Library tab's states start.
-pub(crate) const STATE_TOP: f32 = 146.0;
+const STATE_TOP: f32 = 146.0;
 /// Cells shown while the total isn't known (`UNKNOWN_CELLS`), and skeletons while a library's
 /// collections come (`SKELETONS`).
-pub(crate) const UNKNOWN_CELLS: usize = 18;
+const UNKNOWN_CELLS: usize = 18;
 /// How long the page waits for its kept view before it shows anyway.
 const KEPT_WAIT: f64 = 0.5;
 /// Genre and Year chips cut their label at this width.
@@ -66,7 +63,7 @@ const CHIP_LABEL_MAX: f32 = 220.0;
 /// The least the Genre and Sort chips' labels give way to, for the row to fit.
 const CHIP_LABEL_MIN: f32 = 48.0;
 /// Between the last chip and the count.
-pub(crate) const COUNT_GAP: f32 = 8.0;
+const COUNT_GAP: f32 = 8.0;
 
 /// What this TV kept of a library: its view and its tab.
 type Kept = (Option<LibraryQuery>, Option<String>);
@@ -86,10 +83,6 @@ pub struct LibraryScreen {
     grid: Option<GridTab>,
     recommended: Option<RecommendedTab>,
     collections: Option<CollectionsTab>,
-    folders: Option<FoldersTab>,
-    playlists: Option<Covers>,
-    /// Whether the first cover took focus from the tab once the playlists came.
-    playlists_placed: bool,
     /// The libraries couldn't be had: the page says so, with Retry.
     libraries_failed: bool,
 }
@@ -109,9 +102,6 @@ impl LibraryScreen {
             grid: None,
             recommended: None,
             collections: None,
-            folders: None,
-            playlists: None,
-            playlists_placed: false,
             libraries_failed: false,
         }
     }
@@ -187,15 +177,14 @@ impl LibraryScreen {
         let right = theme::CANVAS_W - theme::SAFE_X;
         let mut x = right - total;
         let name_w = (x - 16.0 - theme::GUTTER).max(40.0);
-        // Five tabs leave some names too little room: one that would be cut is smaller, on two lines.
-        let whole = ui.measure(&library.name, &theme::PAGE_TITLE, &TextOpts::line(f32::MAX)).w <= name_w;
-        let (style, opts) = if whole {
-            (&theme::PAGE_TITLE, TextOpts::line(name_w))
-        } else {
-            (&theme::TITLE, TextOpts::wrap(name_w, 2))
-        };
-        let name_y = HEADER_Y + (HEADER_H - ui.measure(&library.name, style, &opts).h) / 2.0;
-        ui.text(Point::new(theme::GUTTER, name_y), &library.name, style, &opts, theme::fg());
+        let name_y = HEADER_Y + (HEADER_H - theme::PAGE_TITLE.line_height) / 2.0;
+        ui.text(
+            Point::new(theme::GUTTER, name_y),
+            &library.name,
+            &theme::PAGE_TITLE,
+            &TextOpts::line(name_w),
+            theme::fg(),
+        );
         let tabs_id = ui.id("tabs");
         let shown_id = tabs_id.with(shown.as_str());
         // Up from the content comes back to the tab shown, not the nearest one; Down goes to the
@@ -247,11 +236,10 @@ impl Screen for LibraryScreen {
             ui.repaint_after(KEPT_WAIT);
             return;
         };
-        let tabs = tabs_for(library.category());
+        let tabs = tabs_for(library.kind);
         let shown = match self.tab {
-            Some(t) if tabs.contains(&t) => t,
-            // Not yet, or the server's answer took away a tab the saved libraries had.
-            _ => {
+            Some(t) => t,
+            None => {
                 let kept = kept_tab.as_deref().and_then(LibraryTab::parse);
                 let t = opening_tab(tabs, self.asked_tab, kept, kept_view.is_some());
                 self.tab = Some(t);
@@ -269,8 +257,6 @@ impl Screen for LibraryScreen {
                 Some(col) if col.has_chip() => ui.id("collection-chips").with("category"),
                 _ => ui.id("collections-grid"),
             },
-            LibraryTab::Folders => self.folders.as_ref().map_or(tab_id, |f| f.first(ui)),
-            LibraryTab::Playlists => ui.id("playlists-grid"),
         };
         let chosen_tab = self.header(ui, &library, tabs, shown, down);
         let low = ui.tier() == Tier::Low;
@@ -312,43 +298,16 @@ impl Screen for LibraryScreen {
                     cx.push(route);
                 }
             }
-            LibraryTab::Folders => {
-                let folders = self.folders.get_or_insert_with(|| FoldersTab::new(library.id));
-                if let Some(route) = folders.ui(ui, cx, initial, tab_id) {
-                    cx.push(route);
-                }
-            }
-            LibraryTab::Playlists => {
-                let covers = self.playlists.get_or_insert_with(|| Covers::new(Some(library.id)));
-                covers.update(ui, cx);
-                let (grid_id, none_body) = (ui.id("playlists-grid"), t!("library.messages.playlistsEmpty"));
-                if initial {
-                    match covers.first(grid_id) {
-                        Some(cover) => {
-                            ui.initial_focus(cover);
-                            place(ui, &mut self.playlists_placed, tab_id, cover);
-                        }
-                        None => ui.initial_focus(tab_id),
-                    }
-                }
-                if let Some(route) = covers.show(ui, grid_id, STATE_TOP, none_body) {
-                    cx.push(route);
-                }
-            }
         }
         if let Some(tab) = chosen_tab {
             self.show_tab(cx, tab);
-            if let Some(f) = &mut self.folders {
-                f.close_all();
-            }
         }
     }
 
-    fn back(&mut self, cx: &mut AppCx) -> bool {
+    fn back(&mut self, _cx: &mut AppCx) -> bool {
         match self.tab {
             Some(LibraryTab::Library) => self.grid.as_mut().is_some_and(GridTab::close_panel),
             Some(LibraryTab::Collections) => self.collections.as_mut().is_some_and(CollectionsTab::close_panel),
-            Some(LibraryTab::Folders) => self.folders.as_mut().is_some_and(|f| f.up(cx.now)),
             _ => false,
         }
     }
@@ -366,12 +325,6 @@ impl Screen for LibraryScreen {
                 if let Some(c) = &mut self.collections {
                     c.invalidate();
                 }
-                if let Some(f) = &mut self.folders {
-                    f.invalidate();
-                }
-                if let Some(p) = &mut self.playlists {
-                    p.invalidate();
-                }
             }
             AppEvent::Shown => {
                 if let Some(g) = &mut self.grid {
@@ -383,12 +336,6 @@ impl Screen for LibraryScreen {
                 }
                 if let Some(c) = &mut self.collections {
                     c.revalidate(cx.now);
-                }
-                if let Some(f) = &mut self.folders {
-                    f.revalidate(cx.now);
-                }
-                if let Some(p) = &mut self.playlists {
-                    p.invalidate();
                 }
             }
             _ => {}

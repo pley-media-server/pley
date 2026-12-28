@@ -20,7 +20,7 @@ use crate::parts::{column_message, failed_title};
 const HEADER_Y: f32 = theme::SAFE_Y;
 const HEADER_H: f32 = theme::BUTTON_HEIGHT;
 /// The grid's box: its wells 28 under the header (y 95).
-pub(crate) const GRID_TOP: f32 = HEADER_Y + HEADER_H + 28.0 - theme::GRID_CONTENT_TOP;
+const GRID_TOP: f32 = HEADER_Y + HEADER_H + 28.0 - theme::GRID_CONTENT_TOP;
 /// Where the page's states start: 40 under the header.
 const STATE_TOP: f32 = HEADER_Y + HEADER_H + 40.0;
 /// The empty cover's glyph.
@@ -127,88 +127,11 @@ pub fn cover(ui: &mut Ui, rect: Rect, card: &Card, corner: f32, glyph: f32) {
     ui.stroke(rect.expand(-0.5), theme::TILE_HAIRLINE, corner - 0.5, 1.0);
 }
 
-/// Playlists as covers five across: the Playlists page's, and a mixed library's tab.
-pub(crate) struct Covers {
+/// The rail's Playlists page.
+pub struct PlaylistsScreen {
     list: Resource<PlaylistList>,
     cards: Vec<Card>,
     grid: GridState,
-}
-
-impl Covers {
-    /// The profile's playlists, or those of a `library`.
-    pub fn new(library: Option<i64>) -> Covers {
-        let list = match library {
-            Some(id) => Resource::new(Some(snapshot_keys::library_playlists(id)), move |api| api.library_playlists(id)),
-            None => Resource::new(Some(snapshot_keys::PLAYLISTS.to_string()), |api| api.playlists()),
-        };
-        Covers { list, cards: Vec::new(), grid: GridState::default() }
-    }
-
-    /// Asks for what is needed and collects what came.
-    pub fn update(&mut self, ui: &Ui, cx: &mut AppCx) {
-        if self.list.update(cx) {
-            let px = ui.image_px(TileKind::Square.size().w);
-            let quarter = ui.image_px(TileKind::Square.size().w / 2.0);
-            let playlists = self.list.value().map(|l| l.playlists.clone()).unwrap_or_default();
-            self.cards = playlists.iter().map(|p| Card::new(cx, p, px, quarter)).collect();
-        }
-    }
-
-    /// Asks again: playlists change from other pages (made, renamed, emptied, deleted) without an
-    /// event from the server, so whenever they show again.
-    pub fn invalidate(&mut self) {
-        self.list.invalidate();
-    }
-
-    /// The cover focus starts on in the grid `grid_id`, once there are any: the one left.
-    pub fn first(&self, grid_id: Id) -> Option<Id> {
-        let last = self.cards.len().checked_sub(1)?;
-        Some(grid_id.with(self.grid.index.min(last) as u64))
-    }
-
-    /// Draws the covers as `grid_id`, shapes while they come, or from `state_top` why there are
-    /// none (`none_body`). Returns the playlist to open.
-    pub fn show(&mut self, ui: &mut Ui, grid_id: Id, state_top: f32, none_body: &str) -> Option<Route> {
-        match self.list.state() {
-            Load::Loading => {
-                skeleton_row(ui, GRID_TOP + theme::GRID_CONTENT_TOP, Size::ZERO, 0.0, TileKind::Square, 5);
-                return None;
-            }
-            Load::Failed { error, stale: None } => {
-                let title = failed_title(error, t!("playlists.list.failed"));
-                let problem = error.problem();
-                let r =
-                    column_message(ui, ui.id("state"), state_top, title, &problem, Some(t!("playlists.list.retry")));
-                if r.is_some_and(|r| r.activated) {
-                    self.list.invalidate();
-                }
-                return None;
-            }
-            _ => {}
-        }
-        if self.cards.is_empty() {
-            column_message(ui, ui.id("state"), state_top, t!("playlists.list.noneTitle"), none_body, None);
-            return None;
-        }
-        let cards = &self.cards;
-        let r = PosterGrid::new(TileKind::Square, GRID_TOP).long_press(false).show(
-            ui,
-            grid_id,
-            &mut self.grid,
-            cards.len(),
-            |ui, slot| {
-                let card = &cards[slot.index];
-                let draw = |ui: &mut Ui, rect: Rect| cover(ui, rect, card, TileKind::Square.radius(), GLYPH);
-                Tile::new(TileKind::Square, &card.title).subtitle(&card.caption).custom(&draw).paint(ui, slot);
-            },
-        );
-        r.activated.map(|i| Route::Playlist { id: cards[i].id })
-    }
-}
-
-/// The rail's Playlists page.
-pub struct PlaylistsScreen {
-    covers: Covers,
 }
 
 impl Default for PlaylistsScreen {
@@ -220,7 +143,11 @@ impl Default for PlaylistsScreen {
 impl PlaylistsScreen {
     /// The page.
     pub fn new() -> PlaylistsScreen {
-        PlaylistsScreen { covers: Covers::new(None) }
+        PlaylistsScreen {
+            list: Resource::new(Some(snapshot_keys::PLAYLISTS.to_string()), |api| api.playlists()),
+            cards: Vec::new(),
+            grid: GridState::default(),
+        }
     }
 
     /// Draws "Playlists" and, unless nothing could be had, New playlist (which can't take focus
@@ -259,26 +186,64 @@ impl PlaylistsScreen {
 
 impl Screen for PlaylistsScreen {
     fn ui(&mut self, ui: &mut Ui, cx: &mut AppCx) {
-        self.covers.update(ui, cx);
-        let list = &self.covers.list;
-        let failed = matches!(list.state(), Load::Failed { stale: None, .. });
-        let known = list.value().is_some();
-        let none = known && self.covers.cards.is_empty();
+        if self.list.update(cx) {
+            let px = ui.image_px(TileKind::Square.size().w);
+            let quarter = ui.image_px(TileKind::Square.size().w / 2.0);
+            let playlists = self.list.value().map(|l| l.playlists.clone()).unwrap_or_default();
+            self.cards = playlists.iter().map(|p| Card::new(cx, p, px, quarter)).collect();
+        }
+        let failed = matches!(self.list.state(), Load::Failed { stale: None, .. });
+        let known = self.list.value().is_some();
+        let none = known && self.cards.is_empty();
         if self.header(ui, !failed, known, none) {
             cx.push(Route::NewPlaylist { item_ids: Vec::new(), smart: None });
         }
-        let grid_id = ui.id("grid");
-        if let Some(cover) = self.covers.first(grid_id) {
-            ui.initial_focus(cover);
+        match self.list.state() {
+            Load::Loading => {
+                skeleton_row(ui, GRID_TOP + theme::GRID_CONTENT_TOP, Size::ZERO, 0.0, TileKind::Square, 5);
+                return;
+            }
+            Load::Failed { error, stale: None } => {
+                let title = failed_title(error, t!("playlists.list.failed"));
+                let problem = error.problem();
+                let r =
+                    column_message(ui, ui.id("state"), STATE_TOP, title, &problem, Some(t!("playlists.list.retry")));
+                if r.is_some_and(|r| r.activated) {
+                    self.list.invalidate();
+                }
+                return;
+            }
+            _ => {}
         }
-        if let Some(playlist) = self.covers.show(ui, grid_id, STATE_TOP, t!("playlists.list.noneBody")) {
-            cx.push(playlist);
+        if none {
+            let (title, body) = (t!("playlists.list.noneTitle"), t!("playlists.list.noneBody"));
+            column_message(ui, ui.id("state"), STATE_TOP, title, body, None);
+            return;
+        }
+        let grid_id = ui.id("grid");
+        ui.initial_focus(grid_id.with(self.grid.index.min(self.cards.len() - 1) as u64));
+        let cards = &self.cards;
+        let r = PosterGrid::new(TileKind::Square, GRID_TOP).long_press(false).show(
+            ui,
+            grid_id,
+            &mut self.grid,
+            cards.len(),
+            |ui, slot| {
+                let card = &cards[slot.index];
+                let draw = |ui: &mut Ui, rect: Rect| cover(ui, rect, card, TileKind::Square.radius(), GLYPH);
+                Tile::new(TileKind::Square, &card.title).subtitle(&card.caption).custom(&draw).paint(ui, slot);
+            },
+        );
+        if let Some(i) = r.activated {
+            cx.push(Route::Playlist { id: cards[i].id });
         }
     }
 
     fn event(&mut self, event: &AppEvent, _cx: &mut AppCx) {
+        // Playlists change from other pages (made, renamed, emptied, deleted) without an event from
+        // the server: the page asks again whenever it shows again.
         if matches!(event, AppEvent::Changed | AppEvent::Shown) {
-            self.covers.invalidate();
+            self.list.invalidate();
         }
     }
 
@@ -287,7 +252,7 @@ impl Screen for PlaylistsScreen {
     }
 
     fn takes_focus(&self) -> bool {
-        self.covers.list.value().is_some() || self.covers.list.error().is_some()
+        self.list.value().is_some() || self.list.error().is_some()
     }
 
     /// Its own name, for Audio Guidance to read as it opens.

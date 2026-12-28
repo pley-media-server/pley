@@ -1,6 +1,5 @@
 //! Libraries and their listings, hubs, collections, playlists, history and search.
 
-use std::collections::HashSet;
 use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
@@ -27,8 +26,8 @@ impl LibraryKind {
     }
 }
 
-/// What a library is to the person looking at it: its words, its icon and its tabs follow this. A
-/// mixed library's `kind` is only the one it was made as.
+/// What a library is to the person looking at it: its words and its icon follow this. A mixed
+/// library's `kind` is only the one it was made as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LibraryCategory {
     Movies,
@@ -95,47 +94,6 @@ pub struct ItemsPage {
     pub total: i64,
     #[serde(default, deserialize_with = "nd")]
     pub items: Vec<ItemSummary>,
-}
-
-/// A folder of a mixed library. `key` is what the server asks for to open it, and nothing else.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Folder {
-    #[serde(default, deserialize_with = "nd")]
-    pub name: String,
-    #[serde(default, deserialize_with = "nd")]
-    pub key: String,
-}
-
-/// A page of `GET /api/libraries/{id}/folders`: the folders of one level, then the titles whose
-/// files are right in it. While `more`, the next page starts after all of those received.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct FolderPage {
-    #[serde(default, deserialize_with = "nd")]
-    pub folders: Vec<Folder>,
-    #[serde(default, deserialize_with = "nd")]
-    pub items: Vec<ItemSummary>,
-    #[serde(default, deserialize_with = "nd")]
-    pub more: bool,
-}
-
-impl FolderPage {
-    /// How many folders and titles it holds: where the page after it starts.
-    pub fn entries(&self) -> usize {
-        self.folders.len() + self.items.len()
-    }
-
-    /// Adds the page after it. The server's list may have shifted between the two: what is here
-    /// already isn't added again, and a page with nothing new is the last, whatever it says.
-    /// Asking for more would only bring it again.
-    pub fn append(&mut self, mut next: FolderPage) {
-        let keys: HashSet<&str> = self.folders.iter().map(|f| f.key.as_str()).collect();
-        let ids: HashSet<i64> = self.items.iter().map(|i| i.id).collect();
-        next.folders.retain(|f| !keys.contains(f.key.as_str()));
-        next.items.retain(|i| !ids.contains(&i.id));
-        self.more = next.more && next.entries() > 0;
-        self.folders.extend(next.folders);
-        self.items.extend(next.items);
-    }
 }
 
 /// `GET /api/libraries/{id}/filters`: the genres (by name) and years (newest first) to filter by,

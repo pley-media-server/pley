@@ -64,7 +64,7 @@ fn audiobooks() {
 }
 
 #[test]
-fn a_mixed_library_and_its_folders() {
+fn a_mixed_library_is_its_own_category() {
     let category = |json: &str| serde_json::from_str::<Library>(json).unwrap().category();
     // Its kind is the one it was made as; what it is to people is `mixed`.
     assert_eq!(category(r#"{ "id": 5, "kind": "shows", "mixed": true }"#), LibraryCategory::Mixed);
@@ -74,25 +74,6 @@ fn a_mixed_library_and_its_folders() {
     assert_eq!(category(r#"{ "id": 1, "kind": "movies", "mixed": null }"#), LibraryCategory::Movies);
     assert_eq!(category(r#"{ "id": 3, "kind": "music" }"#), LibraryCategory::Music);
     assert_eq!(category(r#"{ "id": 9, "kind": "photos" }"#), LibraryCategory::Unknown);
-
-    let mut level: FolderPage = serde_json::from_str(
-        r#"{ "folders": [{ "name": "Coasts", "key": "0/Nature/Coasts" }],
-             "items": [{ "id": 8, "kind": "movie", "title": "Salt and Stone" }], "parent": "", "more": true }"#,
-    )
-    .unwrap();
-    assert_eq!((level.folders[0].name.as_str(), level.folders[0].key.as_str()), ("Coasts", "0/Nature/Coasts"));
-    assert!(level.more && level.entries() == 2);
-    // A title added meanwhile: the next page starts with what is here already.
-    let titles = |ids: &[i64]| ids.iter().map(|id| ItemSummary { id: *id, ..ItemSummary::default() }).collect();
-    let coasts = level.folders.clone();
-    level.append(FolderPage { folders: coasts, items: titles(&[8, 9, 10]), more: true });
-    let ids: Vec<i64> = level.items.iter().map(|i| i.id).collect();
-    assert_eq!((level.folders.len(), ids, level.more), (1, vec![8, 9, 10], true));
-    for page in [titles(&[9, 10]), Vec::new()] {
-        level.more = true;
-        level.append(FolderPage { items: page, more: true, ..FolderPage::default() });
-        assert!(!level.more && level.entries() == 4, "nothing new came after what there was");
-    }
 }
 
 #[test]

@@ -21,7 +21,6 @@ pub mod badge;
 pub mod button;
 pub mod column;
 pub mod feedback;
-pub mod folder;
 pub mod gallery;
 pub mod glow;
 pub mod grid;
@@ -44,7 +43,6 @@ pub use feedback::{
     InfoBlock, LoadingRing, Message, MessageResponse, MessageStyle, ProgressBar, ToastPlacement, ToastState,
     skeleton_block, skeleton_row, toast,
 };
-pub use folder::FolderCard;
 pub use gallery::{GalleryState, gallery};
 pub use glow::{sidebar_glow, theme_glow};
 pub use grid::{GRID_END, GridResponse, GridState, JUMP_LETTERS, JUMP_X, JumpControl, JumpResponse, PosterGrid};

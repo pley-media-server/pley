@@ -4,7 +4,6 @@
 
 use serde_json::{Value, json};
 
-use crate::household::Playlist;
 use crate::ids;
 use crate::model::{ItemDetail, PlaylistSummary};
 use crate::server::{
@@ -20,18 +19,11 @@ pub(crate) fn routes() -> Vec<Route> {
         locked("GET", "/api/playlists", Need::Scope(LIBRARY), |cx, state| {
             let me = cx.caller().profile;
             let profile = state.profile(me);
-            // Of one library: its smart ones and those with something from it.
-            let library = crate::browse::number(cx, "library_id")?;
-            let of_library = |p: &Playlist| match library {
-                Some(id) if p.smart_filter.is_some() => p.library_id == Some(id),
-                Some(id) => p.entries.iter().any(|(_, item)| crate::mixed::holds(cx, id, *item)),
-                None => true,
-            };
             let mut list: Vec<PlaylistSummary> = state
                 .household
                 .playlists
                 .values()
-                .filter(|p| p.owner == me && of_library(p))
+                .filter(|p| p.owner == me)
                 .map(|p| views::playlist_detail(cx.catalog(), p, profile, ListOpts::default()).base)
                 .collect();
             list.sort_by_key(|p| p.title.to_lowercase());

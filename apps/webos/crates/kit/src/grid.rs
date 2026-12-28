@@ -12,12 +12,9 @@
 //! stops at the sides [`PosterGrid::held_stop`] names. Only the rows on screen and one either side
 //! are drawn; the pictures of the next 1.5 screens are asked for ahead.
 //!
-//! A grid may start with folders ([`PosterGrid::folders`]): cards three to a row over the tiles,
-//! ending where the tiles do and scrolling with them.
-//!
 //! [`JumpControl`] is the library's A–Z jump (`JumpControl.kt`).
 
-use pley_base::{Color, Key, Point, Priority, Rect, Size};
+use pley_base::{Color, Key, Point, Priority, Rect};
 use pley_ui::theme::{self, focus, radius};
 use pley_ui::{Dir, Dirs, Edge, FocusOpts, Group, Id, Response, Ui, nudge};
 
@@ -32,10 +29,6 @@ pub const GRID_END: f32 = 858.0;
 pub const JUMP_X: f32 = 872.0;
 /// The room a grid leaves under its last row.
 pub const GRID_BOTTOM_PAD: f32 = 41.0;
-/// How many folder cards are in a row, and their height; [`theme::GRID_COLUMN_GAP`] is between them
-/// both ways.
-const FOLDER_COLUMNS: usize = 3;
-const FOLDER_HEIGHT: f32 = 56.0;
 
 /// What a grid keeps between frames (owned by the screen).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -96,90 +89,6 @@ pub struct PosterGrid {
     bottom_pad: f32,
     long_press: bool,
     held_stops: Dirs,
-    folders: usize,
-}
-
-/// Where a grid's cells are: rows of folder cards, then rows of tiles, with y from the first row's
-/// top.
-struct Rows {
-    folders: usize,
-    len: usize,
-    columns: usize,
-    size: Size,
-}
-
-impl Rows {
-    fn of_folders(&self) -> usize {
-        self.folders.div_ceil(FOLDER_COLUMNS)
-    }
-
-    fn count(&self) -> usize {
-        self.of_folders() + (self.len - self.folders).div_ceil(self.columns)
-    }
-
-    /// The row cell `i` is in, and its column.
-    fn place(&self, i: usize) -> (usize, usize) {
-        match i.checked_sub(self.folders) {
-            Some(tile) => (self.of_folders() + tile / self.columns, tile % self.columns),
-            None => (i / FOLDER_COLUMNS, i % FOLDER_COLUMNS),
-        }
-    }
-
-    /// The first cell of `row`; past the last row, the number of cells.
-    fn first(&self, row: usize) -> usize {
-        match row.checked_sub(self.of_folders()) {
-            Some(r) => (self.folders + r * self.columns).min(self.len),
-            None => row * FOLDER_COLUMNS,
-        }
-    }
-
-    fn top(&self, row: usize) -> f32 {
-        const PITCH: f32 = FOLDER_HEIGHT + theme::GRID_COLUMN_GAP;
-        let folders = self.of_folders();
-        match row.checked_sub(folders) {
-            Some(r) => {
-                let under = if folders == 0 { 0.0 } else { theme::GRID_ROW_GAP - theme::GRID_COLUMN_GAP };
-                folders as f32 * PITCH + under + r as f32 * tile_pitch(self.size)
-            }
-            None => row as f32 * PITCH,
-        }
-    }
-
-    /// A row's height, a tile's caption included.
-    fn height(&self, row: usize) -> f32 {
-        if row < self.of_folders() { FOLDER_HEIGHT } else { tile_pitch(self.size) - theme::GRID_ROW_GAP }
-    }
-
-    /// How many rows from the first pass `test`, which none does after one that doesn't.
-    fn while_true(&self, test: impl Fn(usize) -> bool) -> usize {
-        let (mut lo, mut hi) = (0, self.count());
-        while lo < hi {
-            let mid = (lo + hi) / 2;
-            if test(mid) { lo = mid + 1 } else { hi = mid }
-        }
-        lo
-    }
-
-    /// Cell `i`'s card or well, the first row's top at `y`.
-    fn cell(&self, i: usize, y: f32) -> Rect {
-        let (row, column) = self.place(i);
-        let size = if i < self.folders { self.folder_size() } else { self.size };
-        let x = theme::GUTTER + column as f32 * (size.w + theme::GRID_COLUMN_GAP);
-        Rect::new(x, y + self.top(row), size.w, size.h)
-    }
-
-    /// A folder's card: a row of them is as wide as a row of tiles.
-    fn folder_size(&self) -> Size {
-        let columns = self.columns as f32;
-        let tiles = columns * self.size.w + (columns - 1.0) * theme::GRID_COLUMN_GAP;
-        let gaps = (FOLDER_COLUMNS - 1) as f32 * theme::GRID_COLUMN_GAP;
-        Size::new((tiles - gaps) / FOLDER_COLUMNS as f32, FOLDER_HEIGHT)
-    }
-}
-
-/// From one row of tiles' wells to the next: well + 14 + 34 + 20 (212 for library posters).
-fn tile_pitch(size: Size) -> f32 {
-    size.h + theme::TILES_TO_CAPTION + theme::CAPTION_HEIGHT + theme::GRID_ROW_GAP
 }
 
 impl PosterGrid {
@@ -194,13 +103,7 @@ impl PosterGrid {
             bottom_pad: GRID_BOTTOM_PAD,
             long_press: true,
             held_stops: Dirs::NONE,
-            folders: 0,
         }
-    }
-
-    /// The first `count` cells are folders, drawn as cards ([`crate::FolderCard`]).
-    pub fn folders(self, count: usize) -> PosterGrid {
-        PosterGrid { folders: count, ..self }
     }
 
     /// Sides a held key stops at, where a press leaves the grid: a library's Up to its chips and
@@ -246,26 +149,25 @@ impl PosterGrid {
         self.columns.unwrap_or_else(|| PosterGrid::columns_for(self.kind))
     }
 
-    fn rows(&self, len: usize) -> Rows {
-        Rows { folders: self.folders.min(len), len, columns: self.column_count(), size: self.kind.size() }
+    /// From one row's wells to the next: well + 14 + 34 + 20 (212 for library posters).
+    pub fn row_pitch(&self) -> f32 {
+        self.kind.size().h + theme::TILES_TO_CAPTION + theme::CAPTION_HEIGHT + theme::GRID_ROW_GAP
     }
 
     /// The farthest the content scrolls for `len` cells: until its last row's caption ends the pad
     /// above the screen's bottom.
     pub fn max_scroll(&self, len: usize) -> f32 {
-        let rows = self.rows(len);
-        let Some(last) = rows.count().checked_sub(1) else { return 0.0 };
-        let content = theme::GRID_CONTENT_TOP + rows.top(last) + rows.height(last) + self.bottom_pad;
+        let rows = len.div_ceil(self.column_count());
+        if rows == 0 {
+            return 0.0;
+        }
+        let content = theme::GRID_CONTENT_TOP + rows as f32 * self.row_pitch() - theme::GRID_ROW_GAP + self.bottom_pad;
         (content - (theme::CANVAS_H - self.top)).max(0.0)
     }
 
-    /// The scroll that puts cell `index`'s row on the focused line; a folder's sits second, the low
-    /// row above it still showing.
+    /// The scroll that puts cell `index`'s row on the focused line.
     pub fn scroll_for(&self, index: usize, len: usize) -> f32 {
-        let rows = self.rows(len);
-        let row = rows.place(index).0;
-        let on_line = if row < rows.of_folders() { row.saturating_sub(1) } else { row };
-        rows.top(on_line).min(self.max_scroll(len))
+        ((index / self.column_count()) as f32 * self.row_pitch()).min(self.max_scroll(len))
     }
 
     /// Draws the grid of `len` cells; `draw` draws a cell (a tile, or a skeleton for a position
@@ -284,11 +186,13 @@ impl PosterGrid {
             state.drawn = (0, 0);
             return out;
         }
-        let rows = self.rows(len);
+        let size = self.kind.size();
+        let pitch = self.row_pitch();
+        let col_pitch = size.w + theme::GRID_COLUMN_GAP;
         let max = self.max_scroll(len);
 
         let mut focused_now = false;
-        let row_before = rows.place(state.index).0;
+        let row_before = state.index / cols;
         if let Some(f) = ui.focused().filter(|_| ui.focused_in(id).is_some())
             && let Some(i) = find_key(state.drawn, len, |i| id.with(i as u64) == f)
         {
@@ -299,7 +203,7 @@ impl PosterGrid {
         // growing and shrinking at each step, its ring with it, made the page stutter).
         if !ui.holding() {
             state.quiet = false;
-        } else if focused_now && rows.place(state.index).0 != row_before {
+        } else if focused_now && state.index / cols != row_before {
             state.quiet = true;
         }
         let jump = state.focus_to.take();
@@ -313,9 +217,8 @@ impl PosterGrid {
             state.jumps = state.jumps.wrapping_add(jump.is_some() as u32);
             state.started = true;
         } else if focused_now && ui.pointer_mode() {
-            let row = rows.place(state.index).0;
-            let lo = wells_top + rows.top(row);
-            let hi = lo + rows.height(row);
+            let lo = wells_top + (state.index / cols) as f32 * pitch;
+            let hi = lo + size.h + theme::TILES_TO_CAPTION + theme::CAPTION_HEIGHT;
             state.scroll = nudge(state.scroll, lo, hi, self.top, theme::CANVAS_H, 0.0, max);
         } else if focused_now {
             state.scroll = self.scroll_for(state.index, len);
@@ -324,31 +227,33 @@ impl PosterGrid {
         let shown = ui.scroll(id.with(("kit.scroll", state.jumps)), state.scroll, SCROLL);
         state.shown = shown;
 
-        let past_row = rows.while_true(|r| rows.top(r) < theme::CANVAS_H - wells_top + shown);
-        let first_row = rows.while_true(|r| rows.top(r) + rows.height(r) <= shown - theme::GRID_CONTENT_TOP);
+        let rows = len.div_ceil(cols);
+        let cell_h = size.h + theme::TILES_TO_CAPTION + theme::CAPTION_HEIGHT;
+        let row_y = |r: usize| wells_top + r as f32 * pitch - shown;
+        let first_row = (((shown - theme::GRID_CONTENT_TOP - cell_h) / pitch).floor() + 1.0).max(0.0) as usize;
+        let past_row = ((((theme::CANVAS_H - wells_top) + shown) / pitch).ceil().max(0.0) as usize).min(rows);
         let first_row = first_row.min(past_row);
         // The focused row and its neighbors are drawn even while the grid is still sliding.
-        let focused_row = rows.place(state.index).0;
+        let focused_row = state.index / cols;
         let r0 = first_row.saturating_sub(1).min(focused_row.saturating_sub(1));
-        let r1 = (past_row + 1).max(focused_row + 2).min(rows.count());
-        let per_screen = ((theme::CANVAS_H - self.top) / tile_pitch(rows.size)).ceil() as usize;
-        let ahead = (r1 + (per_screen as f32 * 1.5).ceil() as usize).min(rows.count());
-        let (d0, d1) = (rows.first(r0), rows.first(r1));
+        let r1 = (past_row + 1).max(focused_row + 2).min(rows);
+        let per_screen = ((theme::CANVAS_H - self.top) / pitch).ceil() as usize;
+        let ahead = (r1 + (per_screen as f32 * 1.5).ceil() as usize).min(rows);
+        let (d0, d1) = (r0 * cols, (r1 * cols).min(len));
         state.drawn = (d0, d1);
-        out.visible = (rows.first(first_row), rows.first(past_row));
+        out.visible = ((first_row * cols).min(len), (past_row * cols).min(len));
 
         let opts = if self.long_press { FocusOpts::default().long_press() } else { FocusOpts::default() };
-        // Folders and tiles are each a grid of their own, one over the other: focus going from one
-        // to the other goes to the nearest rather than the last it was on there.
-        let tiles = Group::grid(cols as u16);
-        let group = if rows.folders == 0 { tiles } else { Group::column() };
         // Down from the last row stays.
-        let group = group
+        let group = Group::grid(cols as u16)
             .edge(Dir::Left, self.left)
             .edge(Dir::Right, self.right)
             .edge(Dir::Down, Edge::Stop)
             .held_stop(self.held_stops);
-        let cell = |i: usize| rows.cell(i, wells_top - shown);
+        let cell = |i: usize| {
+            let x = theme::GUTTER + (i % cols) as f32 * col_pitch;
+            Rect::new(x, row_y(i / cols), size.w, size.h)
+        };
         let (fr, fv) = (out.visible.0, out.visible.1);
         let quiet = state.quiet;
         // Gliding, the rows going by ask for their pictures behind everything else: where focus
@@ -359,8 +264,8 @@ impl PosterGrid {
         let mut slots: Vec<TileSlot> = Vec::with_capacity(d1 - d0);
         let kind = self.kind;
         ui.clip(clip, |ui| {
-            let mut add = |ui: &mut Ui, cells: std::ops::Range<usize>| {
-                for i in cells {
+            ui.group(id, group, |ui| {
+                for i in d0..d1 {
                     let cell_id = id.with(i as u64);
                     let response = register(ui, cell_id, cell(i), opts);
                     let priority = if i >= fr && i < fv { on_screen } else { near };
@@ -374,16 +279,6 @@ impl PosterGrid {
                         priority,
                     });
                 }
-            };
-            ui.group(id, group, |ui| {
-                if rows.folders == 0 {
-                    add(ui, d0..d1);
-                    return;
-                }
-                let split = rows.folders.clamp(d0, d1);
-                let folders = Group::grid(FOLDER_COLUMNS as u16).no_memory();
-                ui.group(id.with("folders"), folders, |ui| add(ui, d0..split));
-                ui.group(id.with("tiles"), tiles.no_memory(), |ui| add(ui, split..d1));
             });
             let mut focused_slot = None;
             for slot in &slots {
@@ -403,8 +298,10 @@ impl PosterGrid {
             if quiet {
                 // The ring where the focused cell is heading: on the focused line, or where the
                 // content's end leaves it.
+                let x = theme::GUTTER + (state.index % cols) as f32 * col_pitch;
+                let y = wells_top + (state.index / cols) as f32 * pitch - state.scroll;
                 let rest = TileLook { progress: 1.0, scale: 1.0 };
-                ring(ui, rows.cell(state.index, wells_top - state.scroll), kind, &rest);
+                ring(ui, Rect::new(x, y, size.w, size.h), kind, &rest);
             }
         });
         let mut rr = RowResponse::default();
@@ -414,7 +311,7 @@ impl PosterGrid {
         (out.focused, out.gained, out.activated, out.actions) = (rr.focused, rr.gained, rr.activated, rr.actions);
         // Nothing is fetched ahead while gliding.
         let ahead = if quiet { r1 } else { ahead };
-        for i in d1..rows.first(ahead) {
+        for i in d1..(ahead * cols).min(len) {
             let cell_id = id.with(i as u64);
             let slot = TileSlot {
                 index: i,

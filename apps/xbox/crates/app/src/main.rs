@@ -181,7 +181,7 @@ fn start(started: f64, first_frame: FirstFrame, files: &Files) -> std::result::R
     let app = App { version: VERSION, screens: screens::registry };
     #[cfg(feature = "fixtures")]
     let _fixtures = if args.fixtures {
-        Some(pley_host::fake::sign_in_to_fixtures(&store, &http, args.mixed, beside("media").ok())?)
+        Some(pley_host::fake::sign_in_to_fixtures(&store, &http, beside("media").ok())?)
     } else {
         None
     };

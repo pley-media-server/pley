@@ -9,36 +9,30 @@ use pley_i18n::t;
 
 use crate::screen::Chrome;
 
-/// A library page's tabs, as on the web and Android; Folders and Playlists are a mixed library's.
+/// A library page's tabs, as on the web and Android.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LibraryTab {
-    Folders,
     Recommended,
     Library,
     Collections,
-    Playlists,
 }
 
 impl LibraryTab {
     /// How the tab is named in stored views and on the simulator's command line.
     pub fn as_str(self) -> &'static str {
         match self {
-            LibraryTab::Folders => "folders",
             LibraryTab::Recommended => "recommended",
             LibraryTab::Library => "library",
             LibraryTab::Collections => "collections",
-            LibraryTab::Playlists => "playlists",
         }
     }
 
     /// The tab named `s`.
     pub fn parse(s: &str) -> Option<LibraryTab> {
         Some(match s {
-            "folders" => LibraryTab::Folders,
             "recommended" => LibraryTab::Recommended,
             "library" => LibraryTab::Library,
             "collections" => LibraryTab::Collections,
-            "playlists" => LibraryTab::Playlists,
             _ => return None,
         })
     }
@@ -572,10 +566,6 @@ mod tests {
         assert_eq!(
             Route::parse("library:3:collections"),
             Some(Route::Library { id: 3, tab: Some(LibraryTab::Collections), sort: None })
-        );
-        assert_eq!(
-            Route::parse("library:3:folders"),
-            Some(Route::Library { id: 3, tab: Some(LibraryTab::Folders), sort: None })
         );
         assert_eq!(Route::parse("settings:about"), Some(Route::Settings { section: Some(SettingsSection::About) }));
         assert_eq!(Route::parse("search:alien"), Some(Route::Search { query: "alien".into() }));

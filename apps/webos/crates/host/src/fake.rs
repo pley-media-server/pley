@@ -17,20 +17,13 @@ pub fn sample_drive(data: &Path) -> Result<PathBuf, String> {
 /// fake household, polled for the tokens, which are kept in `store`; the server becomes the one in
 /// use. The server must live as long as the app.
 ///
-/// `mixed`: with a library of movies and shows together. `media`: the folder of its sample videos,
-/// where the app can't read the repository's.
-pub fn sign_in_to_fixtures(
-    store: &Store,
-    http: &Http,
-    mixed: bool,
-    media: Option<PathBuf>,
-) -> Result<FixtureServer, String> {
+/// `media`: the folder of its sample videos, where the app can't read the repository's.
+pub fn sign_in_to_fixtures(store: &Store, http: &Http, media: Option<PathBuf>) -> Result<FixtureServer, String> {
     // Tokens kept from an earlier run sign in again; the device grant asks for polls a second apart.
     let options = Options {
         adopt_unknown_tokens: true,
         device_interval_secs: 1,
         audiobooks: true,
-        mixed,
         media_dir: media,
         ..Options::default()
     };

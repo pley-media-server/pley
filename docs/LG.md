@@ -118,9 +118,9 @@ profile in use and goes back to the page. What differs on LG:
   in the Samsung app: a held Left stops at the start of a row, list or
   grid and only a press opens the rail; in a library's grid a held Up or
   Right stays in the grid (a press reaches the chips or the A–Z jump), as
-  does a held Up at the top of the Collections and Folders tabs and of
-  Live TV's categories, guide and channel cards. Right at a row's end
-  and Down on a grid's last row always stay.
+  does a held Up at the top of the Collections tab and of Live TV's
+  categories, guide and channel cards. Right at a row's end and Down on a
+  grid's last row always stay.
 - **In the player** the keys follow the Samsung app's, but for when Left
   and Right seek: on LG they seek once let go rather than on OK, as the
   TV's remote repeats a held key late and unevenly
@@ -755,28 +755,13 @@ at the TV picks.
 
 ### Mixed libraries
 
-A library of movies and shows together has an icon of its own wherever
-libraries show, counts titles, and has five tabs: Folders, Recommended,
-Movies and shows (the Library tab, with the sorts of the library's own
-`kind`), Collections and Playlists. With a server from before them, a
-library has its usual tabs.
-
-- **Folders** has a level's folders as cards, three to a row, then the
-  titles right in it as posters. OK on a folder opens it in place, under
-  "Up a folder" and the way to it. Back or that button goes up one, onto the
-  folder it came from; at the top, Back does what it does on the other
-  tabs. The levels gone through are kept, so each shows as it was left. The
-  server gives a level 200 entries at a time: the app asks for the next with
-  100 still to come, and still shapes stand in for them. Choosing a tab, or
-  opening the library again, starts Folders at its top.
-- **Playlists** has the profile's playlists with something from the
-  library, and its smart ones.
-
-A title's tile, page, menu and Play go by what the title is, never by its
-library. Play on a collection plays its movies; one without a movie plays
-its first show's next episode.
-
-A library's name that would be cut beside its tabs is smaller, on two lines.
+A library of movies and TV shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own wherever libraries show, and counts titles. Its Library tab is called
+Titles, with the sorts of the library's own `kind`. A title's tile, page,
+menu and Play go by what the title is, never by its library. Play and
+Shuffle on a collection play its movies; one without a movie plays a
+show's next episode.
 
 ### Collections
 
@@ -1181,7 +1166,6 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 |---|---|
 | `--server <url>` | Use this Pley server |
 | `--fixtures` | Start the fake server (`crates/fixtures`) and sign in to it with a code, as a TV does |
-| `--mixed` | With `--fixtures`: a library of movies and shows together too (`library:5`), with folders |
 | `--data <dir>` | Keep the app's data here (by default `pley-lg-sim` in the temporary folder, or a new folder each run with `--fixtures`); the log is `logs/pley.log` in it |
 | `--drive <dir>` | A folder of the computer's stands in for a USB drive plugged into the TV; `--drive fixtures` makes a sample drive in the data folder (`crates/fixtures`: films that are heads only, with tracks, chapters, HDR10+, Dolby Vision profile 7, a subtitle file, a folder and what a drive holds that is never listed) |
 | `--size <w>x<h>` | The window's size (1280x720; `1920x1080` for the TV's) |

@@ -12,8 +12,7 @@
 //!   Home's and libraries' hubs, items with files, streams, chapters, markers
 //!   and people, collections, playlists, My List, history and search; with
 //!   [`Options::audiobooks`] a library of books too, for the requests that say
-//!   the app shows them, and with [`Options::mixed`] one of movies and shows
-//!   together, browsed by folder as well;
+//!   the app shows them;
 //! - playback: sessions answered direct or as HLS, at keyed addresses when
 //!   the player can't send a token, serving the Android fixtures' sample clips
 //!   with Range; WebVTT subtitles, PGS as `.mks`, seek previews and chapter
@@ -49,7 +48,6 @@ mod jpeg;
 mod lists;
 mod live;
 mod media;
-mod mixed;
 mod model;
 mod oauth;
 mod pgs;
@@ -172,7 +170,7 @@ pub struct Options {
     pub adopt_unknown_tokens: bool,
     /// The household has an audiobooks library too ([`ids::AUDIOBOOKS`]).
     pub audiobooks: bool,
-    /// The household has a library of movies and shows together ([`ids::MIXED`]).
+    /// The household's movies and shows are in one mixed library ([`ids::MOVIES`]).
     pub mixed: bool,
 }
 
