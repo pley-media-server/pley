@@ -918,9 +918,16 @@ impl JobManager {
             .filter(|m| !wants_copy || m.start_ms.is_some())
         {
             Some(media) => Arc::new(media),
-            None => {
-                self.prober.probe_now(&input).await.map_err(|e| ApiError::Failed(format!("probe failed: {e:#}")))?
-            }
+            None => match self.prober.probe_now(&input).await {
+                Ok(media) => media,
+                // Whether it's the file's trouble, or that it can't be read just now.
+                Err(e) => {
+                    return Err(match self.prober.failure(&input, e).await {
+                        ApiError::Failed(why) => ApiError::Failed(format!("probe failed: {why}")),
+                        other => other,
+                    });
+                }
+            },
         };
         // Media info from before probes looked for HDR10's static metadata:
         // Quick Sync's tone mapping does nothing without it (see
