@@ -12,6 +12,8 @@ describes how they are made.
 
 - Libraries with movies and TV shows together: both in one grid, Folders to
   browse them folder by folder, and the playlists with videos from them.
+- Settings → Playback → Automatic buffer, off by default, starts and skips
+  videos sooner, and buffers more where they stall.
 
 ### Fixed
 
