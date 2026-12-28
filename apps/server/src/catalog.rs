@@ -1924,34 +1924,45 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
-/// else the first. With `episodic`, a show's: one left part way no longer
-/// counts once the show went on, the last finished coming after it (a special
-/// says nothing of where the show is); and a seen one counts while it is the
-/// last played, a scene seen again.
+/// else the first. With `episodic`, a show's: one the show went on past gives
+/// way to where it went ([`went_on_to`]), and a seen one part way through
+/// counts while it is the last played, a scene seen again.
 fn next_of(episodes: &[EpisodeState], episodic: bool, marked_at: Option<i64>) -> Option<i64> {
     let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
-    let last_finished = |special: bool| {
-        let of_kind = episodes.iter().enumerate().filter(|(_, e)| e.watched && e.special == special);
-        of_kind.max_by_key(|(_, e)| e.last_played_at).map(|(i, e)| (i, e.last_played_at))
-    };
-    let (story, specials) = (last_finished(false), last_finished(true));
-    let went_on = |i: usize, e: &EpisodeState| {
-        let last = if e.special { specials } else { story };
-        episodic && last.is_some_and(|(at, when)| at > i && when > e.last_played_at)
-    };
-    let in_progress = episodes
+    let left = episodes
         .iter()
         .enumerate()
-        .filter(|(i, e)| {
-            let counts = if e.watched { episodic && e.last_played_at == latest } else { !went_on(*i, e) };
-            e.position_ms > 0 && counts
-        })
-        .max_by_key(|(_, e)| e.last_played_at)
-        .map(|(_, e)| e.id);
-    in_progress
-        .or_else(|| next_after_last_watched(episodes, marked_at))
+        .filter(|(_, e)| e.position_ms > 0 && (!e.watched || (episodic && e.last_played_at == latest)))
+        .max_by_key(|(_, e)| e.last_played_at);
+    if let Some((at, left)) = left {
+        let further = if episodic { went_on_to(episodes, at) } else { None };
+        return Some(further.unwrap_or(left.id));
+    }
+    next_after_last_watched(episodes, marked_at)
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
         .or_else(|| episodes.first().map(|e| e.id))
+}
+
+/// Where a show went on past the episode at `at`, left part way: the first
+/// one still to see after the last finished, when that was finished since and
+/// comes after the one left. `None` with nothing more to see there: the one
+/// left is what remains.
+///
+/// Specials come last in the list, wherever they belong in the story: one
+/// finished says nothing of an episode left, and an episode finished after a
+/// special was left went on past it.
+fn went_on_to(episodes: &[EpisodeState], at: usize) -> Option<i64> {
+    let left = &episodes[at];
+    let (finished, last) = episodes
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.watched && (left.special || !e.special))
+        .max_by_key(|(_, e)| e.last_played_at)?;
+    let past = finished > at || (left.special && !last.special);
+    if !past || last.last_played_at <= left.last_played_at {
+        return None;
+    }
+    episodes[finished + 1..].iter().find(|e| !e.watched && e.special == last.special).map(|e| e.id)
 }
 
 /// An audiobook's parts in order with the user's state.
@@ -2500,15 +2511,24 @@ mod tests {
         let special = |e| EpisodeState { special: true, ..e };
         let eps = vec![left(1, 10), ep(2, false, 0, None), special(seen(3, 1, 20)), special(ep(4, false, 0, None))];
         assert_eq!(next_of(&eps, true, None), Some(1));
+        // …while a special left doesn't hold the show back: on to the third…
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 30), ep(3, false, 0, None), special(left(4, 20))];
+        assert_eq!(next_of(&eps, true, None), Some(3));
+        // …and one seen last doesn't bring back an episode the show went on past.
+        let eps = vec![seen(1, 1, 10), left(2, 20), seen(3, 1, 30), ep(4, false, 0, None), special(seen(5, 1, 40))];
+        assert_eq!(next_of(&eps, true, None), Some(4));
         // …nor when the one finished last leads up to it, whatever was seen before.
         let eps = vec![ep(1, false, 0, None), seen(2, 1, 40), left(3, 20), ep(4, false, 0, None), seen(5, 1, 30)];
         assert_eq!(next_of(&eps, true, None), Some(3));
         // Seen before it was left, the later one doesn't count.
         let eps = vec![seen(1, 1, 10), left(2, 50), seen(3, 1, 30), ep(4, false, 0, None)];
         assert_eq!(next_of(&eps, true, None), Some(2));
-        // Nothing else is left to see: back to it.
-        let eps = vec![seen(1, 1, 10), left(2, 20), seen(3, 1, 30)];
+        // Nothing more to see after it: back to the one left, not to one never
+        // seen before it, nor to a special.
+        let eps = vec![ep(1, false, 0, None), left(2, 20), seen(3, 1, 30), special(ep(4, false, 0, None))];
         assert_eq!(next_of(&eps, true, None), Some(2));
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 30), special(left(3, 20)), special(ep(4, false, 0, None))];
+        assert_eq!(next_of(&eps, true, None), Some(3));
         // A book is heard in order, whatever was played of it since.
         let eps = vec![left(1, 20), seen(2, 1, 30), ep(3, false, 0, None)];
         assert_eq!(next_of(&eps, false, None), Some(1));
