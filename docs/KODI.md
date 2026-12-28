@@ -716,7 +716,9 @@ window.
   does, at their drawn width.
 - **Discovery:** a broadcast of `pley?` to UDP port 7539
   (`discovery.py`, answered by `apps/server/src/discovery.rs`).
-- **The window:** one window (`window.py`) holds every screen.
+- **The window:** one window (`window.py`) holds every screen. Left with
+  the remote's Home key it stays open, and opening the add-on again shows
+  it where it was (`kodi.return_to_window`).
   `apps/kodi/skin.py` writes its XML from `resources/lib/pley/layout.py`;
   run `python apps/kodi/skin.py` after changing the layout, or the tests
   fail. `bun scripts/render-kodi-skin.mjs` renders its pictures from the

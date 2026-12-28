@@ -396,7 +396,9 @@ class Window(xbmcgui.WindowXML):
                         kodi.log("back on %s: %s" % (self.screen.name, e.message), xbmc.LOGWARNING)
                 return
             self.ready = True
-            kodi.set_property(UI, "1")
+            # Its number, for the add-on opened again to come back to it.
+            kodi.set_property(UI, str(self.window_id))
+            self.prop(UI, "1")
             self.monitor = Monitor(self)
             started = time.perf_counter()
             # What the server knows of this network, kept by the proxy by the

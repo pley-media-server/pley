@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import support
+import xbmc
 import xbmcaddon
 import xbmcgui
 from pley import api, kodi, plugin, profiles, signin
@@ -42,6 +43,61 @@ class QrTest(unittest.TestCase):
         self.assertEqual(self.server.requests, [])
         self.assertEqual(os.listdir(self.root), ["temp"])
         self.assertEqual(os.listdir(self.temp), [])
+
+
+class ReopenTest(unittest.TestCase):
+    """The add-on opened with Pley's window open: left (a remote's Home key)
+    or behind another of Kodi's, it shows again where it was."""
+
+    NUMBER = 13000
+
+    def setUp(self):
+        self.addCleanup(kodi.clear_property, kodi.WINDOW_OPEN)
+        self.addCleanup(setattr, xbmcgui, "current_window", xbmcgui.current_window)
+        del xbmc.builtins[:]
+        self.ran = []
+        patch = mock.patch("pley.window.run", lambda plugin_, base, screen="": self.ran.append(screen))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def open(self, current, route="", handle=7):
+        xbmcgui.current_window = current
+        asked = plugin.Plugin(["plugin://plugin.video.pley/", str(handle), "?route=" + route if route else ""])
+        asked.proxy_base = "http://127.0.0.1:5000/s"
+        asked.signed_in = lambda: True
+        with mock.patch.object(plugin, "server_setting", return_value="http://pley.lan"):
+            self.assertTrue(asked.opened())
+            asked.route_appearance() if route == "appearance" else asked.route_root()
+
+    def test_the_window_left_open_shows_again(self):
+        kodi.set_property(kodi.WINDOW_OPEN, str(self.NUMBER))
+        self.open(10025)
+        self.assertEqual((xbmc.builtins, self.ran), (["ActivateWindow(13000)"], []))
+
+    def test_appearance_shows_on_the_window_left_open(self):
+        kodi.set_property(kodi.WINDOW_OPEN, str(self.NUMBER))
+        self.open(10040, "appearance", -1)
+        self.assertEqual((xbmc.builtins, self.ran), (["ActivateWindow(13000)", "NotifyAll(plugin.video.pley,pley.appearance)"], []))
+
+    def test_a_window_whose_script_ended_opens_anew(self):
+        kodi.set_property(kodi.WINDOW_OPEN, str(self.NUMBER))
+
+        class Window(xbmcgui.Window):
+            def __init__(self, number):
+                if number != kodi.HOME:
+                    raise RuntimeError("Window id does not exist")
+
+        with mock.patch.object(xbmcgui, "Window", Window):
+            self.open(10025)
+        self.assertEqual((xbmc.builtins, self.ran), ([], [""]))
+        self.assertEqual(kodi.get_property(kodi.WINDOW_OPEN), "")
+
+    def test_what_asks_for_folders_as_the_window_shows_opens_nothing(self):
+        kodi.set_property(kodi.WINDOW_OPEN, str(self.NUMBER))
+        # On screen, and behind a video or music playing from it.
+        for current in (self.NUMBER, 12005, 12006):
+            xbmcgui.current_window = current
+            self.assertFalse(plugin.Plugin(["plugin://plugin.video.pley/", "7", ""]).opened())
 
 
 class SwitchProfileTest(unittest.TestCase):

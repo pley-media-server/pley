@@ -191,7 +191,12 @@ class Plugin(asking.Asking):
 
     def open_window(self, screen: str = "") -> None:
         """pley's window (window.py), once a server is chosen and signed in
-        to; `screen`: a page it opens on (window.run)."""
+        to; `screen`: a page it opens on (window.run). One left open (a
+        remote's Home key) shows again, where it was."""
+        if kodi.return_to_window():
+            if screen == "appearance":
+                self.ask_window_for_appearance()
+            return
         try:
             if not server_setting():
                 self.route_choose_server()
@@ -220,8 +225,8 @@ class Plugin(asking.Asking):
     def opened(self) -> bool:
         """Whether someone opened the add-on (from Kodi's add-ons, a
         favorite), rather than a skin's widget filling itself on Home, or
-        something asking for its folders while pley's window is open."""
-        if kodi.get_property(kodi.WINDOW_OPEN):
+        something asking for its folders while pley's window shows."""
+        if kodi.window_shown():
             return False
         return self.handle < 0 or xbmcgui.getCurrentWindowId() != kodi.HOME
 
@@ -879,10 +884,12 @@ class Plugin(asking.Asking):
         """Appearance (from the add-on's settings): a profile's theme and
         accent on this Kodi, on Pley's own page: over the window when it is
         open, else in the window, opened on it."""
-        if kodi.get_property(kodi.WINDOW_OPEN):
-            xbmc.executebuiltin("NotifyAll(%s,%s)" % (kodi.ADDON_ID, "pley.appearance"))
-            return
+        if kodi.window_shown():
+            return self.ask_window_for_appearance()
         self.open_window(screen="appearance")
+
+    def ask_window_for_appearance(self) -> None:
+        xbmc.executebuiltin("NotifyAll(%s,%s)" % (kodi.ADDON_ID, "pley.appearance"))
 
     def route_subtitles(self) -> None:
         """Kodi's subtitle dialog (Subtitles → Download in the player), with
