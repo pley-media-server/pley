@@ -25,11 +25,8 @@ PLAYING = "pley.playing"
 # The live channel the plugin last watched, and its session, for the
 # user's remote: Kodi's stream of it never learns the session.
 LIVE = "pley.live"
-# Pley's own window's number while it is open: the service tells it of changes,
-# and the add-on opened again shows it again.
+# Set while pley's own window is open: the service tells it of changes.
 WINDOW_OPEN = "pley.ui"
-# Kodi's full-screen video and its music's, over the window as it plays.
-PLAYER_WINDOWS = ("12005", "12006")
 
 # strings.po ids, by name.
 TEXT = {
@@ -871,31 +868,6 @@ def addon_icon() -> str:
 
 def log(message: str, level: int = xbmc.LOGINFO) -> None:
     xbmc.log("[pley] " + message, level)
-
-
-def window_shown() -> bool:
-    """Whether pley's window is on screen, or behind what plays from it: open,
-    it can also have been left (a remote's Home key), and stays as it was."""
-    number = get_property(WINDOW_OPEN)
-    return bool(number) and str(xbmcgui.getCurrentWindowId()) in (number, *PLAYER_WINDOWS)
-
-
-def return_to_window() -> bool:
-    """Shows pley's window again where it was left, if it is open."""
-    number = get_property(WINDOW_OPEN)
-    if not number:
-        return False
-    try:
-        # Its own mark: with the window gone (Kodi ended its script), another
-        # add-on's can have its number.
-        there = xbmcgui.Window(int(number)).getProperty(WINDOW_OPEN)
-    except (RuntimeError, ValueError):
-        there = ""
-    if not there:
-        clear_property(WINDOW_OPEN)
-        return False
-    xbmc.executebuiltin("ActivateWindow(%s)" % number)
-    return True
 
 
 def refresh_listing() -> None:

@@ -10,8 +10,6 @@ describes how they are made.
 
 ### Fixed
 
-- Opening Pley again after leaving it with the remote's Home key shows it
-  where you left it.
 - On a title's page, focus goes to the button that takes the place of Mark
   watched or Add to My List once you press it.
 - A focused button with an icon, such as Play or Filter, is the accent color
