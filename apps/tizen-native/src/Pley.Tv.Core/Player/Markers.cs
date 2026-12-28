@@ -143,23 +143,6 @@ public static class NextUp
         return at < 0 || at + 1 >= videos.Count ? null : videos[at + 1];
     }
 
-    /// <summary>
-    /// Where a title the player says ended at <paramref name="reachedMs"/> is said to have stopped:
-    /// at its end, or where it got to when that is before 90 % of its length, the part the server
-    /// counts as watched, and more than 5 s short of it (a short clip's player can say its place
-    /// that late). A file cut short (a copy or a download that never finished) ends so: it isn't
-    /// watched, and its place is kept. <paramref name="lengthMs"/> is 0 when nobody knows it.
-    /// </summary>
-    public static long EndedAt(long reachedMs, long lengthMs)
-    {
-        if (lengthMs <= 0) return reachedMs;
-        var early = reachedMs * 10 < lengthMs * 9 && lengthMs - reachedMs > EndsWithinMs;
-        return early ? reachedMs : lengthMs;
-    }
-
-    /// <summary>A player that stops this close to the length has played to the end.</summary>
-    const long EndsWithinMs = 5_000;
-
     /// <summary>Where <paramref name="next"/> starts: its resume point, a rewatch's too.</summary>
     public static long StartOf(ItemSummary next) => next.UserState.PositionMs;
 

@@ -18,8 +18,6 @@ describes how they are made.
 - A title starts with the audio track you chose, not with the first one in
   its file.
 - The page keeps its size while the TV's keyboard is open.
-- A video whose file ends well before its length, such as a copy that never
-  finished, keeps its place instead of being marked watched.
 
 ## [0.1.28] - 2026-12-23
 

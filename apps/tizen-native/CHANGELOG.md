@@ -10,8 +10,6 @@ describes how they are made.
 
 ### Fixed
 
-- A video whose file ends well before its length, such as a copy that never
-  finished, keeps its place instead of being marked watched.
 - A file of a kind the TV doesn't know, such as an old AVI, plays converted by
   the server.
 - Back from playing a title, its page's Details keep their distance from the

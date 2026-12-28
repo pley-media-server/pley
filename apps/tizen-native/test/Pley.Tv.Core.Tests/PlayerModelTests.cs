@@ -517,9 +517,6 @@ public class PlayerModelTests
         h.Engine.Tell(EngineStatus.Ended);
         Assert.Equal(PhaseKind.Ended, h.State.Phase.Kind);
         Assert.Equal(2, h.Source.Bodies.Count);
-        // Its place is kept: at the film's end, it would be marked watched.
-        Assert.Equal(("stopped", 2_000_500L), (h.Source.Reports.Last().State, h.Source.Reports.Last().Position));
-        Assert.Equal(2_000_500, h.Model.Clock.Value.PositionMs);
     }
 
     [Fact]
