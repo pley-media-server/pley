@@ -37,6 +37,8 @@ describes how they are made.
 
 ### Fixed
 
+- A show's Play no longer goes back to an episode left part way once later ones
+  were watched.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.

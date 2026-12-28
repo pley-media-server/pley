@@ -1703,6 +1703,8 @@ pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: 
 #[derive(FromRow)]
 struct EpisodeState {
     id: i64,
+    /// Of season 0, listed after every other.
+    special: bool,
     watched: bool,
     position_ms: i64,
     /// Times watched to the end: more than one is a rewatch.
@@ -1713,8 +1715,8 @@ struct EpisodeState {
 /// Episodes of a show in viewing order (specials last) with the user's state.
 async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(
-        "SELECT e.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
-                COALESCE(s.play_count, 0) AS play_count, s.last_played_at
+        "SELECT e.id, COALESCE(se.idx = 0, 0) AS special, COALESCE(s.watched, 0) AS watched,
+                COALESCE(s.position_ms, 0) AS position_ms, COALESCE(s.play_count, 0) AS play_count, s.last_played_at
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id = ? AND e.kind = 'episode'
@@ -1779,20 +1781,28 @@ async fn shows_episodes(db: &Db, user_id: i64, show_ids: &[i64]) -> sqlx::Result
     }
     let placeholders = vec!["?"; show_ids.len()].join(",");
     let sql = format!(
-        "SELECT e.grandparent_id, e.id, COALESCE(s.watched, 0), COALESCE(s.position_ms, 0), COALESCE(s.play_count, 0),
-                s.last_played_at
+        "SELECT e.grandparent_id, e.id, COALESCE(se.idx = 0, 0), COALESCE(s.watched, 0), COALESCE(s.position_ms, 0),
+                COALESCE(s.play_count, 0), s.last_played_at
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id IN ({placeholders}) AND e.kind = 'episode'
          ORDER BY e.grandparent_id, se.idx = 0, se.idx, e.idx IS NULL, e.idx, e.sort_title"
     );
     let mut query =
-        sqlx::query_as::<_, (i64, i64, bool, i64, i64, Option<i64>)>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id);
+        sqlx::query_as::<_, (i64, i64, bool, bool, i64, i64, Option<i64>)>(sqlx::AssertSqlSafe(sql.as_str()))
+            .bind(user_id);
     for id in show_ids {
         query = query.bind(id);
     }
-    for (show, id, watched, position_ms, play_count, last_played_at) in query.fetch_all(&db.read).await? {
-        out.entry(show).or_default().push(EpisodeState { id, watched, position_ms, play_count, last_played_at });
+    for (show, id, special, watched, position_ms, play_count, last_played_at) in query.fetch_all(&db.read).await? {
+        out.entry(show).or_default().push(EpisodeState {
+            id,
+            special,
+            watched,
+            position_ms,
+            play_count,
+            last_played_at,
+        });
     }
     Ok(out)
 }
@@ -1886,15 +1896,30 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
-/// else the first. With `rewatches`, a seen one part way through counts while
-/// it is the last played: a scene seen again doesn't hold back what came after.
-fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
+/// else the first. With `episodic`, a show's: one left part way no longer
+/// counts once the show went on, the last finished coming after it (a special
+/// says nothing of where the show is); and a seen one counts while it is the
+/// last played, a scene seen again.
+fn next_of(episodes: &[EpisodeState], episodic: bool) -> Option<i64> {
     let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
+    let last_finished = |special: bool| {
+        let of_kind = episodes.iter().enumerate().filter(|(_, e)| e.watched && e.special == special);
+        of_kind.max_by_key(|(_, e)| e.last_played_at).map(|(i, e)| (i, e.last_played_at))
+    };
+    let (story, specials) = (last_finished(false), last_finished(true));
+    let went_on = |i: usize, e: &EpisodeState| {
+        let last = if e.special { specials } else { story };
+        episodic && last.is_some_and(|(at, when)| at > i && when > e.last_played_at)
+    };
     let in_progress = episodes
         .iter()
-        .filter(|e| e.position_ms > 0 && (!e.watched || (rewatches && e.last_played_at == latest)))
-        .max_by_key(|e| e.last_played_at)
-        .map(|e| e.id);
+        .enumerate()
+        .filter(|(i, e)| {
+            let counts = if e.watched { episodic && e.last_played_at == latest } else { !went_on(*i, e) };
+            e.position_ms > 0 && counts
+        })
+        .max_by_key(|(_, e)| e.last_played_at)
+        .map(|(_, e)| e.id);
     in_progress
         .or_else(|| next_after_last_watched(episodes))
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
@@ -1904,7 +1929,7 @@ fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
 /// An audiobook's parts in order with the user's state.
 async fn book_parts(db: &Db, user_id: i64, book_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(concat!(
-        "SELECT p.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
+        "SELECT p.id, 0 AS special, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
                 COALESCE(s.play_count, 0) AS play_count, s.last_played_at
          FROM items p LEFT JOIN user_item_state s ON s.item_id = p.id AND s.user_id = ?
          WHERE p.parent_id = ? AND p.kind = 'part'
@@ -2344,12 +2369,12 @@ mod tests {
     }
 
     fn ep(id: i64, watched: bool, position_ms: i64, last: Option<i64>) -> EpisodeState {
-        EpisodeState { id, watched, position_ms, play_count: i64::from(watched), last_played_at: last }
+        EpisodeState { id, special: false, watched, position_ms, play_count: i64::from(watched), last_played_at: last }
     }
 
     /// An episode watched `count` times, last at `at`.
     fn seen(id: i64, count: i64, at: i64) -> EpisodeState {
-        EpisodeState { id, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at) }
+        EpisodeState { id, special: false, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at) }
     }
 
     #[test]
@@ -2401,6 +2426,33 @@ mod tests {
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
         assert_eq!(next_after_last_watched(&eps), Some(2));
+    }
+
+    #[test]
+    fn a_show_goes_on_past_an_episode_left_part_way_once_later_ones_were_finished() {
+        let left = |id, at| ep(id, false, 600_000, Some(at));
+        // The third left part way last: Play takes it up there.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), ep(4, false, 0, None)];
+        assert_eq!(next_of(&eps, true), Some(3));
+        // The fourth finished after it: on to the fifth, as in Continue Watching.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), seen(4, 1, 40), ep(5, false, 0, None)];
+        assert_eq!(next_of(&eps, true), Some(5));
+        // Not when it is a special, though those come last in the list…
+        let special = |e| EpisodeState { special: true, ..e };
+        let eps = vec![left(1, 10), ep(2, false, 0, None), special(seen(3, 1, 20)), special(ep(4, false, 0, None))];
+        assert_eq!(next_of(&eps, true), Some(1));
+        // …nor when the one finished last leads up to it, whatever was seen before.
+        let eps = vec![ep(1, false, 0, None), seen(2, 1, 40), left(3, 20), ep(4, false, 0, None), seen(5, 1, 30)];
+        assert_eq!(next_of(&eps, true), Some(3));
+        // Seen before it was left, the later one doesn't count.
+        let eps = vec![seen(1, 1, 10), left(2, 50), seen(3, 1, 30), ep(4, false, 0, None)];
+        assert_eq!(next_of(&eps, true), Some(2));
+        // Nothing else is left to see: back to it.
+        let eps = vec![seen(1, 1, 10), left(2, 20), seen(3, 1, 30)];
+        assert_eq!(next_of(&eps, true), Some(2));
+        // A book is heard in order, whatever was played of it since.
+        let eps = vec![left(1, 20), seen(2, 1, 30), ep(3, false, 0, None)];
+        assert_eq!(next_of(&eps, false), Some(1));
     }
 
     #[test]
