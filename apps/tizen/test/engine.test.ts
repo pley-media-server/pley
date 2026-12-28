@@ -26,6 +26,7 @@ function fakeAvplay() {
     told: [] as number[],
     prepared: null as null | (() => void),
     listener: null as null | AvplayListener,
+    tracks: [] as AvplayTrack[],
   };
   const avplay = {
     open: () => {
@@ -77,7 +78,14 @@ function fakeAvplay() {
       if (player.seek === "throw") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
       player.pendingSeek = { ok, err };
     },
-    getTotalTrackInfo: (): AvplayTrack[] => [],
+    getTotalTrackInfo: (): AvplayTrack[] => {
+      if (player.state === "NONE" || player.state === "IDLE") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
+      return player.tracks;
+    },
+    setSelectTrack: (type: string, index: number) => {
+      if (player.state !== "PLAYING" && player.state !== "PAUSED") throw Object.assign(new Error("not now"), { name: "InvalidStateError" });
+      calls.push(`setSelectTrack ${type} ${index}`);
+    },
     getCurrentStreamInfo: (): AvplayTrack[] => [],
   };
   /** Ends the seek in flight as `player.seek` says. */
@@ -102,6 +110,8 @@ let slow: number[];
 /** How each seek the session heard of failed, as the server's log will say. */
 let hows: (string | undefined)[];
 let engine: AvplayEngine;
+/** What the session does once the engine lists the source's tracks. */
+let opened: (() => void) | null;
 
 /** The engine of a set before 2020 (Tizen 5), whose AVPlay starts streams at their first segment, or of a later one. */
 function makeEngine(before2020: boolean) {
@@ -110,7 +120,7 @@ function makeEngine(before2020: boolean) {
     status: (s) => heard.push(s),
     firstFrame: () => heard.push("firstFrame"),
     error: (e) => heard.push(`error ${e.kind}`),
-    tracks: () => undefined,
+    tracks: () => opened?.(),
     seekFailed: (ms, s, how) => {
       failed.push(ms);
       if (s) slow.push(ms);
@@ -129,6 +139,7 @@ beforeEach(() => {
   failed = [];
   slow = [];
   hows = [];
+  opened = null;
   makeEngine(true);
 });
 
@@ -144,6 +155,43 @@ function playing(startMs = 0) {
   if (startMs >= 1000) fake.endSeek();
   fake.player.time = startMs + 1;
 }
+
+describe("AVPlay's audio tracks", () => {
+  const track = (index: number, language: string): AvplayTrack => ({ index, type: "AUDIO", extra_info: JSON.stringify({ language }) });
+
+  beforeEach(() => {
+    fake.player.tracks = [track(1, "eng"), track(2, "jpn")];
+    opened = () => void engine.selectAudio(1, "jpn");
+  });
+
+  it("switches to the one chosen as the file starts, when its tracks are known", () => {
+    engine.prepare(source(0), true);
+    // Still opening: no track to switch to yet, and the session is told so.
+    expect(engine.selectAudio(1, "jpn")).toBe(false);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play", "setSelectTrack AUDIO 2"]);
+  });
+
+  it("switches once it plays, for a file opened paused", () => {
+    engine.prepare(source(0), false);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open"]);
+    engine.play();
+    expect(fake.calls).toEqual(["open", "play", "setSelectTrack AUDIO 2"]);
+    // Once: played again after a pause, the track is the one it plays already.
+    engine.pause();
+    engine.play();
+    expect(fake.calls.slice(3)).toEqual(["pause", "play"]);
+  });
+
+  it("leaves a file's only one as it is", () => {
+    fake.player.tracks = [track(1, "eng")];
+    opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+  });
+});
 
 describe("AVPlay's seeks", () => {
   it("tells the session of a seek AVPlay refuses, and stops waiting for it", () => {

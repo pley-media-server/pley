@@ -82,7 +82,8 @@ until it has, asks "Who's watching?". What differs:
 - The server picks the audio track that this TV plays best in the
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
-  saved without the audio.
+  saved without the audio. In a file played as it is, the app switches to
+  that track once AVPlay has opened the file: before that it lists none.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on

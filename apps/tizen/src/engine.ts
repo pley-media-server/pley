@@ -150,6 +150,8 @@ export class AvplayEngine implements PlayerEngine {
   private settling: number | null = null;
   private landTimer: ReturnType<typeof setTimeout> | null = null;
   private capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The audio track to switch to once it plays: AVPlay switches only while it plays or is paused, not before it first did. */
+  private audioIndex: number | null = null;
   /** What AVPlay last said of the source, given while a seek runs (it is asked nothing then). */
   private lastDuration = 0;
   private lastTracks: AvplayTrack[] = [];
@@ -404,6 +406,7 @@ export class AvplayEngine implements PlayerEngine {
     this.lastTime = source.startMs;
     this.lastDuration = 0;
     this.lastTracks = [];
+    this.audioIndex = null;
     this.set("buffering");
     const p = this.player;
     try {
@@ -544,21 +547,27 @@ export class AvplayEngine implements PlayerEngine {
    */
   private resume(): void {
     try {
-      const s = this.player.getState();
-      if (s === "READY" || s === "PAUSED") this.player.play();
+      this.playNow();
     } catch {
       // The state allows nothing now.
     }
+  }
+
+  /** Has AVPlay play, when it is ready or paused, on the audio track chosen before it could switch. */
+  private playNow(): void {
+    const s = this.player.getState();
+    if (s !== "READY" && s !== "PAUSED") return;
+    this.player.play();
+    const index = this.audioIndex;
+    this.audioIndex = null;
+    if (index !== null) this.player.setSelectTrack("AUDIO", index);
   }
 
   play(): void {
     this.wantPlay = true;
     if (this.landing && this.capTimer === null) this.armCap();
     this.landingRuns();
-    this.run(() => {
-      const s = this.player.getState();
-      if (s === "READY" || s === "PAUSED") this.player.play();
-    });
+    this.run(() => this.playNow());
   }
 
   pause(): void {
@@ -763,8 +772,13 @@ export class AvplayEngine implements PlayerEngine {
     if (pick && lang && info(pick).language && info(pick).language!.toLowerCase().indexOf(lang.slice(0, 2)) !== 0) pick = undefined;
     if (!pick && lang) pick = tracks.filter((t) => (info(t).language ?? "").toLowerCase().indexOf(lang.slice(0, 2)) === 0)[0];
     if (!pick) return false;
+    // Its only one plays already.
+    if (tracks.length === 1) return true;
     const index = pick.index;
-    this.run(() => this.player.setSelectTrack("AUDIO", index));
+    this.run(() => {
+      if (this.player.getState() === "READY") this.audioIndex = index;
+      else this.player.setSelectTrack("AUDIO", index);
+    });
     return true;
   }
 

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A title starts with the audio track you chose, not with the first one in
+  its file.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added
