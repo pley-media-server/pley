@@ -99,15 +99,11 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
     if to_receiver {
         passthrough.extend(strings(&["ac3", "eac3"]));
         let edid = f.edid.as_deref().unwrap_or("").to_lowercase();
-        if o.dts() || (!dts_decoded && edid.contains("dts") && (v == 23 || v == 24)) {
+        if !dts_decoded && (f.dts_sent || edid.contains("dts") && (v == 23 || v == 24)) {
             passthrough.push("dts".into());
         }
-        // TrueHD from an app isn't known to reach a receiver on any LG: only when asked for.
-        if o.truehd() {
-            passthrough.push("truehd".into());
-        }
-    } else if o.dts() && !dts_decoded {
-        passthrough.push("dts".into());
+        // TrueHD isn't known to reach a receiver through the TV's player on any LG: the app's own
+        // sends it, once Settings lets it.
     }
     let channels = if to_receiver || f.atmos {
         8
@@ -349,6 +345,7 @@ mod tests {
             digital_output: Some("auto".into()),
             atmos: false,
             truehd_receiver: None,
+            dts_sent: false,
             edid: None,
             memory: Some("3G".into()),
             codecs: None,
@@ -362,14 +359,6 @@ mod tests {
 
     fn caps(f: &WebosFacts) -> ClientCaps {
         webos_caps(f, &CapsOverrides::default()).caps
-    }
-
-    fn overrides(truehd: bool, dts: bool) -> CapsOverrides {
-        let mut o = CapsOverrides::default();
-        let on = |b| if b { PassthroughChoice::On } else { PassthroughChoice::Auto };
-        o.passthrough.set(PassthroughFormat::TrueHd, on(truehd));
-        o.passthrough.set(PassthroughFormat::Dts, on(dts));
-        o
     }
 
     #[test]
@@ -403,11 +392,27 @@ mod tests {
     }
 
     #[test]
-    fn sends_truehd_and_dts_only_when_settings_asks() {
+    fn sends_dts_when_the_tv_says_it_does_and_never_truehd() {
+        let pass = |webos: u32, output: &str, sent: bool, edid: &str| {
+            caps(&tv(|f| {
+                f.webos = webos;
+                f.sound_output = Some(output.into());
+                f.dts_sent = sent;
+                f.edid = Some(edid.into());
+            }))
+            .audio_passthrough
+        };
+        assert_eq!(pass(25, "external_arc", false, "TrueHD+dts"), ["ac3", "eac3"]);
+        assert_eq!(pass(25, "external_arc", true, "TrueHD"), ["ac3", "eac3", "dts"]);
+        assert_eq!(pass(23, "external_arc", false, "TrueHD+dts"), ["ac3", "eac3", "dts"]);
+        assert!(pass(23, "tv_speaker", true, "TrueHD+dts").is_empty());
+        // Turned on in Settings before it went by what the TV says: that counts no more.
+        let mut asked = CapsOverrides::default();
+        for format in [PassthroughFormat::TrueHd, PassthroughFormat::Dts] {
+            asked.passthrough.set(format, PassthroughChoice::On);
+        }
         let arc = tv(|f| f.sound_output = Some("external_arc".into()));
-        assert!(!caps(&arc).audio_passthrough.contains(&"truehd".to_string()));
-        let on = webos_caps(&arc, &overrides(true, true)).caps.audio_passthrough;
-        assert!(on.contains(&"truehd".to_string()) && on.contains(&"dts".to_string()));
+        assert_eq!(webos_caps(&arc, &asked).caps, caps(&arc));
     }
 
     #[test]

@@ -27,9 +27,8 @@ pub const LANGUAGES: [&str; 34] = [
 pub const SUBTITLE_MODES: [SubtitleMode; 4] =
     [SubtitleMode::Off, SubtitleMode::Forced, SubtitleMode::Foreign, SubtitleMode::Always];
 
-/// The passthrough switches: what an LG TV or an Xbox can only pass through. Dolby Digital, Dolby
-/// Digital Plus and Atmos the TV's pipeline always passes on, and the console decodes, so these two
-/// are the choices.
+/// The passthrough switches: what an Xbox can only pass through. It decodes Dolby Digital, Dolby
+/// Digital Plus and Atmos itself. An LG TV says what goes to its receiver.
 const PASSTHROUGH_SWITCHES: [PassthroughFormat; 2] = [PassthroughFormat::TrueHd, PassthroughFormat::Dts];
 
 /// A passthrough switch's label and the line under it.
@@ -231,6 +230,16 @@ pub struct Facts {
     pub dolby_vision_choice: bool,
     /// The app can play Dolby Vision FEL and TrueHD itself.
     pub own_player_choice: bool,
+    /// Which sound goes to a receiver as it is, is asked in Audio.
+    pub passthrough_choice: bool,
+}
+
+impl Facts {
+    /// The categories Settings lists.
+    pub fn categories(&self) -> impl Iterator<Item = SettingsSection> {
+        let audio = self.passthrough_choice;
+        SettingsSection::ALL.into_iter().filter(move |c| audio || *c != SettingsSection::Audio)
+    }
 }
 
 /// Who the Profile category's header shows.
@@ -904,6 +913,7 @@ mod tests {
             matches_frame_rate: true,
             dolby_vision_choice: true,
             own_player_choice: false,
+            passthrough_choice: true,
             settings: with_product(Product::Xbox, Settings::default),
             ..alex()
         }
@@ -1128,6 +1138,14 @@ mod tests {
         assert_eq!((r[0].label.as_str(), r[0].danger, &r[0].action), ("Sign out", true, &RowAction::SignOut));
         let delete = (r[1].label.as_str(), r[1].danger, &r[1].action);
         assert_eq!(delete, ("Delete all local data", true, &RowAction::DeleteData));
+    }
+
+    #[test]
+    fn audio_is_listed_only_where_the_device_cant_tell_what_a_receiver_takes() {
+        assert!(on_xbox().categories().eq(SettingsSection::ALL));
+        let on_lg: Vec<_> = alex().categories().collect();
+        assert_eq!(on_lg.len(), SettingsSection::ALL.len() - 1);
+        assert!(!on_lg.contains(&SettingsSection::Audio));
     }
 
     #[test]

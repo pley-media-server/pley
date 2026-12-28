@@ -28,6 +28,7 @@ describes how they are made.
 
 ### Changed
 
+- Settings → Audio is gone: Pley goes by what the TV says its receiver takes.
 - A title's page starts higher and gives its title and description more room.
   What follows its buttons (a show's seasons or episodes, a movie's cast) is
   no longer cut off at the screen's bottom edge.

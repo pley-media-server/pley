@@ -85,6 +85,9 @@ pub struct WebosFacts {
     pub atmos: bool,
     /// Whether the receiver takes TrueHD over eARC, when the TV says what it takes.
     pub truehd_receiver: Option<bool>,
+    /// Whether the TV passes DTS on to its receiver on eARC: it says what of the receiver's formats
+    /// it sends.
+    pub dts_sent: bool,
     /// `tv.model.edidType`: what the HDMI sink takes (`TrueHD`, `TrueHD+dts`).
     pub edid: Option<String>,
     /// `tv.hw.ddrSize` (`1.5G`, `3G`).
@@ -201,6 +204,7 @@ impl WebosFacts {
             sound_output,
             digital_output: digital,
             truehd_receiver: truehd_receiver(&s.arc),
+            dts_sent: dts_sent(&s.arc),
             edid: text(config("tv.model.edidType")),
             memory: text(config("tv.hw.ddrSize")),
             codecs: s.codecs.clone(),
@@ -268,6 +272,14 @@ fn truehd_receiver(arc: &Value) -> Option<bool> {
     }
     let takes = arc.get("advancedEarcCapability")?.as_array().filter(|takes| !takes.is_empty())?;
     Some(takes.iter().any(|kind| kind.get("audioCodingType").and_then(Value::as_str) == Some("TrueHD")))
+}
+
+/// Whether `getARCState` lists DTS among what goes over eARC. `advancedEarcCapability` has all that
+/// the receiver takes, `earcCapability` what is left of it that the TV sends.
+fn dts_sent(arc: &Value) -> bool {
+    let earc = arc.get("arcActivation").and_then(Value::as_str).is_some_and(|on| on.eq_ignore_ascii_case("eARC"));
+    let sent = arc.get("earcCapability").and_then(Value::as_array);
+    earc && sent.is_some_and(|kinds| kinds.iter().any(|kind| kind.as_str() == Some("DTS")))
 }
 
 fn read_bounded(path: &Path) -> Option<String> {
@@ -462,6 +474,21 @@ mod tests {
         assert_eq!(takes(&[]), None);
         assert_eq!(truehd_receiver(&json!({ "arcActivation": "ARC" })), Some(false));
         assert_eq!(truehd_receiver(&Value::Null), None);
+    }
+
+    #[test]
+    fn dts_goes_out_when_the_tv_sends_it_and_not_when_the_receiver_alone_takes_it() {
+        let state = |on: &str, sent: &[&str]| {
+            json!({
+                "arcActivation": on,
+                "advancedEarcCapability": [{ "audioCodingType": "DTS" }, { "audioCodingType": "TrueHD" }],
+                "earcCapability": sent,
+            })
+        };
+        assert!(dts_sent(&state("eARC", &["PCM", "DD", "DTS"])));
+        assert!(!dts_sent(&state("eARC", &["PCM", "DD", "TrueHD"])));
+        assert!(!dts_sent(&state("ARC", &["DTS"])));
+        assert!(!dts_sent(&Value::Null));
     }
 
     #[test]

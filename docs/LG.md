@@ -355,11 +355,11 @@ A show's page and its episodes':
   are saved without the audio.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
-- **Settings → Audio:** the TV passes Dolby Digital, Dolby Digital Plus
-  and Atmos to a receiver as its own sound settings say; Pass through
-  Dolby TrueHD and Pass through DTS are for a receiver that takes them,
-  and otherwise the server converts those. How TrueHD gets there is under
-  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd).
+- **Sound for a receiver** needs no setting in Pley: the TV passes Dolby
+  Digital, Dolby Digital Plus and Atmos on as its own sound settings say,
+  and DTS where it says that it sends it. The server converts what the TV
+  doesn't send. TrueHD goes out as it is with
+  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd) on.
 - **Pley draws every subtitle itself**, over the picture: text tracks come
   from the server as WebVTT, and picture subtitles (PGS, VobSub, DVB) are
   decoded from the server's `.mks` copy of the track, so the file still
@@ -862,8 +862,8 @@ them), the next episode, and Find subtitles.
 - **Tracks, chapters and HDR** come from the file itself, as on Samsung:
   an MKV's head, an MP4's movie box, and the first HEVC frames. The audio
   it starts with is the default track the TV decodes, else the first it
-  decodes; TrueHD only when Settings sends it to a receiver, DTS where the
-  table below says. A switch of audio track never reloads the file.
+  decodes; never TrueHD, DTS where the table below says. A switch of audio
+  track never reloads the file.
 - **What the screen shows** follows LG's rules, and Playback details says
   it as the server does for a file played as it is. Dolby Vision shows as
   Dolby Vision where the TV takes it from the file's container (MP4 and TS
@@ -1069,10 +1069,11 @@ releases 4 to 11 (7 is webOS 22, 11 is webOS 26).
   and E-AC-3 (Atmos included) pass through over ARC, eARC or optical when
   the digital output isn't PCM; apps can read these settings but not
   change them. TrueHD isn't known to reach a receiver through the TV's
-  player, so it is sent there only when Settings → Audio asks; the
-  [app's own](#dolby-vision-fel-and-truehd) sends it. **DTS:** decoded on 2018–2019
-  sets, passed through on some 2023–2024 sets whose receiver takes it
-  (and wherever Settings → Audio asks), otherwise none.
+  player, so it never goes there; the
+  [app's own](#dolby-vision-fel-and-truehd) sends it. **DTS:** decoded on
+  2018–2019 sets, passed through on some 2023–2024 sets whose receiver
+  takes it, and wherever the TV lists it in what it sends over eARC
+  (`getARCState`'s `earcCapability`), otherwise none.
 - **Surround in LG's HLS player:** on webOS 23, 24 and 26 it reaches a
   receiver as stereo. Files played as they are aren't affected.
 - **Streams:** HLS from a master playlist, in one size per stream: the

@@ -28,6 +28,7 @@ fn tv(over: impl FnOnce(&mut WebosFacts)) -> WebosFacts {
         digital_output: Some("auto".into()),
         atmos: false,
         truehd_receiver: None,
+        dts_sent: false,
         edid: None,
         memory: Some("3G".into()),
         codecs: None,

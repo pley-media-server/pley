@@ -356,6 +356,10 @@ pub trait Device: Send + Sync {
     fn own_player_choice(&self) -> bool {
         false
     }
+    /// Whether Settings asks which sound goes to a receiver as it is, as the device can't tell.
+    fn passthrough_choice(&self) -> bool {
+        false
+    }
     /// Sends the device's news (screen reader, network, drives) to `tx`.
     fn subscribe(&self, tx: Sender<DeviceEvent>);
     /// The USB drive plugged in (the first mounted); none while none is. Quick: the device follows
@@ -804,6 +808,10 @@ impl Device for FakeDevice {
 
     fn own_player_choice(&self) -> bool {
         !self.console.load(Ordering::SeqCst)
+    }
+
+    fn passthrough_choice(&self) -> bool {
+        self.console.load(Ordering::SeqCst)
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
