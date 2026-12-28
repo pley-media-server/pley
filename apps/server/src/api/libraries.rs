@@ -17,7 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::scanner::Adding;
-use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, list_libraries, set_order};
+use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, set_order};
 use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
@@ -188,64 +188,6 @@ async fn refuse_recordings_folder(state: &AppState, paths: &[String]) -> ApiResu
     Ok(())
 }
 
-/// The libraries that take the same files as one of `kind` with `paths`: they
-/// have one of its folders, one inside it or one that holds it, each with
-/// both folders. A music library may share a movie library's folder: they take
-/// other files. Folders are compared as they are written, as scans tell files
-/// apart: one reached by two names (a link, a mapped drive) is two.
-fn sharing<'a>(
-    libraries: &'a [LibraryRow],
-    id: Option<i64>,
-    kind: LibraryKind,
-    paths: &'a [PathBuf],
-) -> impl Iterator<Item = (&'a LibraryRow, &'a PathBuf, PathBuf)> {
-    libraries.iter().filter(move |l| Some(l.id) != id && l.kind().is_audio() == kind.is_audio()).filter_map(|lib| {
-        lib.paths().into_iter().find_map(|theirs| {
-            let ours = paths.iter().find(|p| p.starts_with(&theirs) || theirs.starts_with(p))?;
-            Some((lib, ours, theirs))
-        })
-    })
-}
-
-/// Refuses a folder that another library takes the same files from. A file is
-/// in one library, the one scanned last, so the other's titles would be left
-/// with nothing to play.
-async fn refuse_shared_folders(
-    state: &AppState,
-    id: Option<i64>,
-    kind: LibraryKind,
-    paths: &[String],
-) -> ApiResult<()> {
-    if paths.is_empty() {
-        return Ok(());
-    }
-    let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
-    let libraries = list_libraries(&state.db).await?;
-    let Some((library, ours, theirs)) = sharing(&libraries, id, kind, &paths).next() else { return Ok(()) };
-    let (name, here, there) = (&library.name, ours.display(), theirs.display());
-    let why = if *ours == theirs {
-        format!("the library {name} has {here} already")
-    } else if ours.starts_with(&theirs) {
-        format!("{here} is inside {there}, a folder of the library {name}")
-    } else {
-        format!("{here} holds {there}, a folder of the library {name}")
-    };
-    Err(AppError::ConflictAs(
-        "library_folder",
-        format!(
-            "{why}, and a file can be in one library only: choose another folder, or take that one out of {name} first"
-        ),
-    ))
-}
-
-/// Scans the libraries that shared the folders `gone` with library `id`, from
-/// before that was refused: they get back the files it took.
-fn give_back(state: &AppState, libraries: &[LibraryRow], id: i64, kind: LibraryKind, gone: &[PathBuf]) {
-    for (library, ..) in sharing(libraries, Some(id), kind, gone) {
-        state.scanner.enqueue(library.id, false);
-    }
-}
-
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
     let mut out = Vec::new();
     for raw in paths {
@@ -368,10 +310,6 @@ async fn insert(
     let (paths, json) = folder_config(kind, paths, folder_kinds)?;
     let _changing = state.live.changing_folders().await;
     refuse_recordings_folder(state, &paths).await?;
-    // Plex lets its libraries share folders, and an import brings them all.
-    if !labels_pending {
-        refuse_shared_folders(state, None, kind, &paths).await?;
-    }
     let mut tx = state.db.write.begin().await?;
     // Listed last, with an id no library has had (migrations/0021).
     let id: i64 = sqlx::query_scalar(
@@ -454,11 +392,6 @@ pub async fn update(
         let before = lib.paths();
         let added: Vec<String> = paths.iter().filter(|p| !before.contains(&PathBuf::from(p))).cloned().collect();
         refuse_recordings_folder(&state, &added).await?;
-        // One inside a folder it has takes nothing more from another library:
-        // two that shared a folder can each move to their own part of it.
-        let wider: Vec<String> =
-            added.into_iter().filter(|p| !before.iter().any(|had| std::path::Path::new(p).starts_with(had))).collect();
-        refuse_shared_folders(&state, Some(id), lib.kind(), &wider).await?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")
                 .bind(json)
@@ -468,12 +401,8 @@ pub async fn update(
             if lib.kind() == LibraryKind::Movies && body.folder_kinds.is_some() && !lib.is_mixed() {
                 crate::collections::became_mixed(&state.db, id).await?;
             }
-            state.watcher.reload().await;
-            let gone: Vec<PathBuf> =
-                before.into_iter().filter(|p| !paths.iter().any(|kept| p == std::path::Path::new(kept))).collect();
-            // The others first: this one, scanned last, keeps what they still share.
-            give_back(&state, &list_libraries(&state.db).await?, id, lib.kind(), &gone);
             state.scanner.enqueue(id, false);
+            state.watcher.reload().await;
         }
     }
     if let Some(name) = name {
@@ -574,7 +503,6 @@ pub async fn forget_my_order(State(state): State<AppState>, user: AuthUser) -> A
 }
 
 pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let libraries = list_libraries(&state.db).await?;
     // Live TV's recordings are deleted one by one, not with the library
     // nothing lists that holds their items.
     let result = sqlx::query("DELETE FROM libraries WHERE id = ? AND kind <> 'recordings'")
@@ -585,9 +513,6 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): 
         return Err(AppError::not_found(format!("library {id} not found")));
     }
     state.watcher.reload().await;
-    if let Some(gone) = libraries.iter().find(|l| l.id == id) {
-        give_back(&state, &libraries, id, gone.kind(), &gone.paths());
-    }
     state.events.send(ServerEvent::LibrariesChanged);
     Ok(StatusCode::NO_CONTENT)
 }

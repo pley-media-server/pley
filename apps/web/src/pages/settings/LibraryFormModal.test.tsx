@@ -78,13 +78,13 @@ describe("LibraryFormModal", () => {
     const seen = vi.spyOn(Element.prototype, "scrollIntoView");
     mockApi({
       "POST /api/fs": () => ({ path: null, parent: null, entries: [] }),
-      "POST /api/libraries": () => apiError(409, "library_folder", "the library Films has /media/films already"),
+      "POST /api/libraries": () => apiError(409, "recordings_folder", "/media/films holds Live TV's recordings, or is in their folder"),
     });
     renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
     await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/films");
     await user.click(screen.getByRole("button", { name: "Add library" }));
     const why = await screen.findByRole("alert");
-    expect(why).toHaveTextContent("The library Films has /media/films already");
+    expect(why).toHaveTextContent("/media/films holds Live TV's recordings");
     expect(seen.mock.contexts).toContain(why);
     seen.mockRestore();
   });
@@ -93,7 +93,7 @@ describe("LibraryFormModal", () => {
     const user = userEvent.setup();
     mockApi({
       "GET /api/libraries": () => [films],
-      "PATCH /api/libraries/1": () => apiError(409, "library_folder", "the library Kids has /media/films already"),
+      "PATCH /api/libraries/1": () => apiError(409, "recordings_folder", "/media/films holds Live TV's recordings, or is in their folder"),
     });
     opened(films);
     await user.click(await screen.findByRole("switch", { name: "Make collections from TMDB" }));
