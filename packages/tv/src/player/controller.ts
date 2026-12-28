@@ -973,7 +973,7 @@ export class PlaybackController {
   private recover(error: EngineError, info: PlaybackInfo): void {
     if (this.info !== info || this.closed || this.stopped) return;
     const why = this.suspectAc3(error, info);
-    this.act(this.recovery.decide(why, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(why, info), !this.mediaShown), false, error);
+    this.act(this.recovery.decide(why, info.method, videoStreamOf(this.file)?.codec ?? null, this.failedAudioCodec(why, info)), false, error);
   }
 
   /**

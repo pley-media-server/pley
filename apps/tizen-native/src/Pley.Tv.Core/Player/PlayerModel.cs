@@ -754,7 +754,7 @@ public sealed class PlayerModel : IDisposable
     void Recover(EngineError error, PlaybackInfo s)
     {
         if (info != s || closed || stopped) return;
-        Act(recovery.Decide(error, s.Method, PlaybackPlan.VideoStream(file)?.Codec, FailedAudioCodec(error, s), opening: !mediaShown), starving: false);
+        Act(recovery.Decide(error, s.Method, PlaybackPlan.VideoStream(file)?.Codec, FailedAudioCodec(error, s)), starving: false);
     }
 
     /// <summary>

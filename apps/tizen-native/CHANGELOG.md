@@ -14,8 +14,6 @@ describes how they are made.
   finished, keeps its place instead of being marked watched.
 - A file of a kind the TV doesn't know, such as an old AVI, plays converted by
   the server.
-- An empty or damaged file says that it can't be played, not that your server
-  can't be reached.
 - Back from playing a title, its page's Details keep their distance from the
   buttons.
 

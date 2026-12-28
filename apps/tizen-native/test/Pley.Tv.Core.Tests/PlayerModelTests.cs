@@ -754,20 +754,6 @@ public class PlayerModelTests
         Assert.Equal(PlayerPhase.Error(SessionText.ErrorStopped, canRetry: true, PlayerText.ErrorTitle), h.State.Phase);
     }
 
-    /// <summary>An empty file: the TV's player takes the end of what it reads for a connection that broke.</summary>
-    [Fact]
-    public void A_file_the_TV_cant_open_and_the_server_cant_read_says_what_the_server_says()
-    {
-        h.Add(PlayerHarness.Movie());
-        h.Start(new PlayRequest(1, 0, true), show: false);
-        h.Engine.Fail(new EngineError.Network("the connection failed"));
-        h.Source.StartFailure = new ApiException(400, "bad_request", "this file can't be read: it may be damaged or incomplete");
-        h.Engine.Fail(new EngineError.Network("the connection failed"));
-        Assert.Equal(new[] { "auto", "auto", "transcode" }, h.Source.Bodies.Select(b => (string)b["mode"]!));
-        Assert.Equal(("This file can't be read: it may be damaged or incomplete.", true), (h.State.Phase.Message, h.State.Phase.CanRetry));
-        Assert.NotEqual(PlayerText.OfflineTitle, h.State.Phase.Title);
-    }
-
     [Fact]
     public void A_server_out_of_reach_at_the_start_says_so()
     {

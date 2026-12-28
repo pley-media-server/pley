@@ -20,8 +20,6 @@ describes how they are made.
 - The page keeps its size while the TV's keyboard is open.
 - A video whose file ends well before its length, such as a copy that never
   finished, keeps its place instead of being marked watched.
-- An empty or damaged file says that it can't be played, not that the TV's
-  player gave up.
 
 ## [0.1.28] - 2026-12-23
 

@@ -181,9 +181,6 @@ describe("AVPlay", () => {
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 410)).toMatchObject({ kind: "stopped" });
     expect(avplayError("PLAYER_ERROR_CONNECTION_FAILED", null, 404)).toMatchObject({ kind: "http", status: 404 });
     expect(avplayError("PLAYER_ERROR_GENEREIC", null, null)).toMatchObject({ kind: "other" });
-    // As it opens an empty or damaged file: one it can't open. While it plays, the name says nothing of the file.
-    expect(avplayError("InvalidAccessError", null, null, true)).toMatchObject({ kind: "unsupported", audio: false, container: true, vague: true });
-    expect(avplayError("InvalidAccessError", null, null)).toMatchObject({ kind: "other" });
   });
 
   it("finds the HTTP status in its error messages", () => {

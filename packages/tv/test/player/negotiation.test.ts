@@ -648,30 +648,6 @@ describe("a playback session", () => {
     c.close();
   });
 
-  it("says what the server says of a file the TV can't open and the server can't read", async () => {
-    const w = world(item(file()), (req) => {
-      if (req.mode === "transcode") throw new ApiError(400, "bad_request", "this file can't be read: it may be damaged or incomplete");
-      return info();
-    });
-    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
-    c.start();
-    await settle();
-    // An empty file: AVPlay takes the end of what it reads for a connection that broke.
-    const failed: EngineError = { kind: "network", detail: "PLAYER_ERROR_CONNECTION_FAILED" };
-    w.engine.listener?.error(failed);
-    await settle();
-    w.engine.listener?.error(failed);
-    await settle();
-    expect(w.requests.map((r) => r.mode)).toEqual(["auto", "auto", "transcode"]);
-    expect(c.state.value.phase).toEqual({
-      kind: "error",
-      message: "This file can't be read: it may be damaged or incomplete",
-      canRetry: true,
-      title: undefined,
-    });
-    c.close();
-  });
-
   it("plays audio it names in a vague failure as it is again before refusing it", async () => {
     const w = world(item(file()), (req) =>
       req.caps.audio_codecs.indexOf("eac3") >= 0

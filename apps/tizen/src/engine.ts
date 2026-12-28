@@ -2,15 +2,14 @@ import { seekError, type EngineListener, type EngineSource, type EngineStats, ty
 import type { EngineError } from "pley-tv/player/recovery";
 import type { AvplayBuffer } from "./buffer";
 
-/** AVPlay's error names as the session's recovery reads them; `opening`: it hadn't opened the source yet. */
-export function avplayError(error: string, source: EngineSource | null, httpStatus: number | null, opening = false): EngineError {
+/** AVPlay's error names as the session's recovery reads them. */
+export function avplayError(error: string, source: EngineSource | null, httpStatus: number | null): EngineError {
   const e = String(error);
   if (httpStatus === 410) return { kind: "stopped", message: null };
   if (httpStatus && httpStatus >= 400) return { kind: "http", status: httpStatus, detail: e };
   // AVPlay says only that it couldn't, whatever failed (vague): a 2019 set fails a file now and then that plays the next time.
   // Its documented names never mention audio; `audio` is for any that would.
-  // To a file that holds no video it can find (an empty or damaged one), it answers with a name of the browser's own.
-  if (/NOT_SUPPORTED_FILE/.test(e) || (opening && e === "InvalidAccessError")) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
+  if (/NOT_SUPPORTED_FILE/.test(e)) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
   if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e, vague: true };
   if (/CONNECTION_FAILED|NETWORK|TIMEOUT/.test(e)) return { kind: "network", detail: e };
   if (/INVALID_URI|NO_SUCH_FILE/.test(e)) return { kind: "http", status: 404, detail: e };
@@ -482,7 +481,7 @@ export class AvplayEngine implements PlayerEngine {
             // Already stopped.
           }
         },
-        onerror: (e) => mine === this.generation && this.listener?.error(avplayError(e, this.source, this.httpStatus, !this.opened)),
+        onerror: (e) => mine === this.generation && this.listener?.error(avplayError(e, this.source, this.httpStatus)),
         onerrormsg: (_id, message) => {
           if (mine !== this.generation) return;
           const status = statusOf(message);
@@ -503,7 +502,7 @@ export class AvplayEngine implements PlayerEngine {
       }
       this.setBuffer(source);
     } catch (e) {
-      this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null, true));
+      this.listener?.error(avplayError(String((e as Error)?.name ?? e), source, null));
       return;
     }
     // AVPlay can't seek to 0; the start of a file needs no seek. A stream isn't told a place: it seeks to it, below.
@@ -577,7 +576,7 @@ export class AvplayEngine implements PlayerEngine {
           }, () => made(!source.hls, true));
         } else start();
       },
-      (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus, true)),
+      (e) => mine === this.generation && this.listener?.error(avplayError(String((e as { name?: string })?.name ?? e), source, this.httpStatus)),
     );
   }
 
