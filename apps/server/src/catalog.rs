@@ -1550,7 +1550,7 @@ pub async fn set_last_played(
     let leaves = leaves_clause(kind);
     let changed = sqlx::query(sqlx::AssertSqlSafe(format!(
         "UPDATE user_item_state SET last_played_at = ?2, marked = 0
-         WHERE user_id = ?1 AND item_id IN ({leaves}) AND (last_played_at IS NOT ?2 OR marked = 1)"
+         WHERE user_id = ?1 AND item_id IN ({leaves}) AND last_played_at IS NOT ?2"
     )))
     .bind(user_id)
     .bind(at)
@@ -1609,7 +1609,8 @@ fn leaves_clause(kind: &str) -> &'static str {
     }
 }
 
-/// Marks an item and what it covers (a show's episodes, …) watched or not.
+/// Marks an item and what it covers (a show's episodes, …) watched or not:
+/// watched now, or `at` a time a sync tool gives.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1621,12 +1622,14 @@ pub async fn set_watched(
     item_id: i64,
     kind: &str,
     watched: bool,
+    at: Option<i64>,
 ) -> sqlx::Result<bool> {
     let leaves = leaves_clause(kind);
     let now = now();
-    // Leaves not in that state yet (a resume point counts as not either).
+    // Leaves not in that state yet (a resume point counts as not either, nor
+    // does another date than the one given).
     let pending = if watched {
-        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0"
+        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0 OR (?2 IS NOT NULL AND s.last_played_at IS NOT ?2)"
     } else {
         "s.watched = 1 OR s.position_ms > 0"
     };
@@ -1635,7 +1638,7 @@ pub async fn set_watched(
                         WHERE i.id IN ({leaves}) AND ({pending}))"
     )))
     .bind(user_id)
-    .bind(0)
+    .bind(at)
     .bind(item_id)
     .fetch_one(&db.read)
     .await?;
@@ -1653,14 +1656,15 @@ pub async fn set_watched(
         .await?
         .rows_affected()
             > 0;
-        // `marked`: the date is no play's, unless the title was part way
-        // through (apps mark what they played at its end) or watched before.
+        // `marked`: the date is no play's, unless it was given, or the title
+        // was part way through (apps mark what they played at its end) or
+        // watched before.
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
                                           marked)
-             SELECT ?1, id, 0, 1, 1, ?2, ?2, 1 FROM items WHERE id IN ({leaves})
+             SELECT ?1, id, 0, 1, 1, ?4, ?2, ?5 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
-                marked = CASE WHEN user_item_state.position_ms > 0 THEN 0
+                marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
                               WHEN user_item_state.watched = 1 THEN user_item_state.marked ELSE 1 END,
                 play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
                 watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at"
@@ -1668,6 +1672,8 @@ pub async fn set_watched(
         .bind(user_id)
         .bind(now)
         .bind(item_id)
+        .bind(at.unwrap_or(now))
+        .bind(at.is_none())
         .execute(&db.write)
         .await?;
     } else {
@@ -2540,7 +2546,7 @@ mod tests {
 
     /// User 1 marks movie `id` watched or not.
     async fn mark(db: &Db, id: i64, watched: bool) {
-        set_watched(db, &EventBus::new(), 1, id, "movie", watched).await.unwrap();
+        set_watched(db, &EventBus::new(), 1, id, "movie", watched, None).await.unwrap();
     }
 
     /// (position_ms, watched, play_count) of movie `id`, and its history entries.
@@ -2653,12 +2659,36 @@ mod tests {
         mark(&db, 1, true).await;
         assert!(!marked().await, "marked at its end");
 
-        // With a date of its own, today's too.
+        // A date given for it, with the mark (today's too) or after it.
         for at in [1_700_000_000, now()] {
             mark(&db, 1, false).await;
             mark(&db, 1, true).await;
-            set_last_played(&db, &EventBus::new(), 1, 1, "movie", at, false).await.unwrap();
+            assert!(marked().await);
+            set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(at)).await.unwrap();
             assert!(!marked().await, "{at}");
+        }
+        mark(&db, 1, false).await;
+        mark(&db, 1, true).await;
+        set_last_played(&db, &EventBus::new(), 1, 1, "movie", 1_700_000_000, false).await.unwrap();
+        assert!(!marked().await);
+    }
+
+    /// Written with the mark, so that no one sees the present time, and a
+    /// request cut off can't leave it.
+    #[tokio::test]
+    async fn a_title_marked_with_a_date_is_told_once() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let bus = EventBus::new();
+        let mut events = bus.subscribe();
+        for (at, told) in [(500, 1), (500, 0), (400, 1)] {
+            set_watched(&db, &bus, 1, 1, "movie", true, Some(at)).await.unwrap();
+            let kept: (i64, i64) = sqlx::query_as("SELECT last_played_at, play_count FROM user_item_state")
+                .fetch_one(&db.read)
+                .await
+                .unwrap();
+            assert_eq!(kept, (at, 1));
+            assert_eq!(std::iter::from_fn(|| events.try_recv().ok()).count(), told, "{at}");
         }
     }
 
