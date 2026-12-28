@@ -302,7 +302,7 @@ class RecoveryFlowTest {
     fun `a file cut short plays as the server's stream`() {
         val c = h.play(PlayRequest(FixtureIds.SAMPLE_1080P))
         assertFalse(h.engine.source!!.hls)
-        h.engine.fail(EngineError.PastEnd("ERROR_CODE_IO_BAD_HTTP_STATUS"))
+        h.engine.fail(EngineError.Http(416, "ERROR_CODE_IO_BAD_HTTP_STATUS"))
         h.settle()
         assertEquals(listOf(PlaybackMode.Auto, PlaybackMode.Remux), h.playbackRequests().map { it.mode })
         assertTrue(h.engine.source!!.hls)

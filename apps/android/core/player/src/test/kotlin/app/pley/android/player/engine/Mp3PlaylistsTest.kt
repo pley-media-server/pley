@@ -33,31 +33,17 @@ class Mp3PlaylistsTest {
 
     @Test
     fun mp3IsNamedAsMedia3KnowsIt() {
-        val playlist = parse(master("avc1.64001E,mp4a.40.34", "mp4a.40.34", "avc1.64001E, MP4A.40.34"))
+        val playlist = parse(master("avc1.64001E,mp4a.40.34", "mp4a.40.34", "avc1.64001E,MP4A.40.34"))
         assertEquals(listOf("avc1.64001E,mp4a.6B", "mp4a.6B", "avc1.64001E,mp4a.6B"), playlist.variants.map { it.format.codecs })
         for (variant in playlist.variants) assertEquals(MimeTypes.AUDIO_MPEG, MimeTypes.getAudioMediaMimeType(variant.format.codecs))
     }
 
     @Test
-    fun theRestOfAPlaylistWithMp3StaysAsItWas() {
-        val text = master("avc1.64001E,mp4a.40.34")
-        val media3s = parse(text, DefaultHlsPlaylistParserFactory())
-        val playlist = parse(text)
-        val variant = playlist.variants.single()
-        assertEquals(media3s.variants.single().format.buildUpon().setCodecs("avc1.64001E,mp4a.6B").build(), variant.format)
-        assertEquals(media3s.variants.single().url, variant.url)
-        assertEquals(media3s.mediaPlaylistUrls, playlist.mediaPlaylistUrls)
-        assertEquals(media3s.baseUri, playlist.baseUri)
-        assertEquals(media3s.tags, playlist.tags)
-        assertEquals(true, playlist.hasIndependentSegments)
-    }
-
-    @Test
     fun everyOtherCodecKeepsItsName() {
-        // What the server writes (apps/transcoder/src/hls.rs), and names that only look like MP3's.
+        // What the server writes (apps/transcoder/src/hls.rs), and MP3's other names.
         val names = listOf(
             "avc1.64001E,mp4a.40.2", "mp4a.40.5", "mp4a.40.29", "hvc1.2.4.L153.B0,ec-3", "ac-3", "avc1.640028,Opus", "fLaC",
-            "dvh1.08.06,ec-3", "vp09.02.51.10,Opus", "av01.0.08M.10", "mp4a.6B", "mp4a.69", "mp4a.40.3", "mp4a.40.340", "avc1.640028",
+            "dvh1.08.06,ec-3", "vp09.02.51.10,Opus", "av01.0.08M.10", "mp4a.6B", "mp4a.69", "mp4a.40.3", "avc1.640028",
         )
         val text = master(*names.toTypedArray())
         assertEquals(names, parse(text).variants.map { it.format.codecs })

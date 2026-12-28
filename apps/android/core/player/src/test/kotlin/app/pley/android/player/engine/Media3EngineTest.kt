@@ -474,7 +474,7 @@ class Media3EngineTest {
     fun aFileCutShortIsReadPastItsEnd() {
         // Its index, which comes first, still lists the media that is gone: the server answers 416 there.
         val error = errorOf(clip.copyOf(clip.size / 2), startMs = 18_000)
-        assertEquals(error.detail, EngineError.PastEnd::class, error::class)
+        assertEquals(EngineError.Http(416, error.detail), error)
     }
 
     @Test
@@ -485,7 +485,7 @@ class Media3EngineTest {
         val engine = engine()
         engine.prepare(EngineSource(short.toURI().toString(), hls = false), startMs = 18_000, playWhenReady = false)
         val error = Media3EngineLink.errorOf(TestPlayerRunHelper.run(engine.player).untilPlayerError())
-        assertEquals(error.detail, EngineError.PastEnd::class, error::class)
+        assertEquals(EngineError.Http(416, error.detail), error)
     }
 
     @Test
