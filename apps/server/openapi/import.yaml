@@ -290,6 +290,7 @@ paths:
       description: |
         The work goes on after the answer: follow it with `GET /api/import/plex`. The import can be
         run again later, and adds what is new. It never removes a label or a watched mark in Pley.
+        A title only marked as watched in Pley, without a date, gets the date Plex has.
 
         Everything listed in `libraries` is checked once the import runs. When a library, its name
         or a folder is wrong, it ends as `failed` before anything is made. `400` for a request with
@@ -903,8 +904,8 @@ components:
           description: |
             How sure it is:
 
-            - `matched`: the files looked for are in one Pley library
-            - `unsure`: only some are, or they are in several libraries
+            - `matched`: the files looked for are all in one Pley library
+            - `unsure`: only some surely are
             - `not_in_pley`: none is
           enum: [matched, unsure, not_in_pley]
         library_id:

@@ -8,6 +8,20 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Mixed libraries list their movies and TV shows together under Titles.
+
+### Fixed
+
+- In Chinese, a collection's or playlist's size counts videos (部影片), not
+  headings.
+
+### Changed
+
+- In the player's Quality menu, Original shows the video's resolution and
+  bitrate.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

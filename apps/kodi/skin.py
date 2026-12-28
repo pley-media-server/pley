@@ -164,7 +164,7 @@ def button(id_, left, top, width, height, focus, nofocus, text="", font=L.FONT_L
         height,
         visible,
         animations,
-        texturefocus=tex(focus, border=border, colordiffuse=L.ACCENT if focus == "round12.png" else None) if focus else {"text": ""},
+        texturefocus=tex(focus, border=border, colordiffuse=L.ACCENT if focus in ACCENTED else None) if focus else {"text": ""},
         texturenofocus=tex(nofocus, border=border, colordiffuse=nofocus_color) if nofocus else {"text": ""},
         font=font,
         textcolor=color,
@@ -363,6 +363,10 @@ def round_button(id_, icon: str, text: str, navigation=None) -> ET.Element:
         ],
     )
 
+
+# The pictures a focused button takes in the accent, with its words in
+# on-accent over them: a whole pill's, and an iconed one's label's.
+ACCENTED = ("round12.png", "body.png")
 
 # A pill or chip with an icon (iconed): the cap with the icon, 96 wide, and
 # the label's button, whose picture is clear where it sits on the cap.
@@ -945,7 +949,9 @@ def library() -> ET.Element:
     Collections tabs, and on Library its sort, filters and grid."""
     down = nav(ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
     tabs = []
-    for id_, text in ((L.LIBRARY_RECOMMENDED, 30106), (L.LIBRARY_ALL, 30107), (L.LIBRARY_COLLECTIONS, 30005)):
+    # A mixed library calls its Library tab Titles: the window says which.
+    named = "$INFO[Window.Property(pley.library.all)]"
+    for id_, text in ((L.LIBRARY_RECOMMENDED, L.word(30106)), (L.LIBRARY_ALL, named), (L.LIBRARY_COLLECTIONS, L.word(30005))):
         # Each tab twice: as it is drawn at rest, and chosen (on surface3); the
         # window shows one.
         for chosen in (False, True):
@@ -958,7 +964,7 @@ def library() -> ET.Element:
                     80,
                     "round12.png",
                     "round12.png" if chosen else None,
-                    L.word(text),
+                    text,
                     font=L.FONT_BODY_LARGE,
                     color=L.FG if chosen else L.MUTED,
                     offset=32,

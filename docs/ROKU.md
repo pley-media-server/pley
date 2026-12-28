@@ -250,6 +250,10 @@ nor their books on Home, in search or in history.
   the hours' minutes short where the language writes them so ("Reste 1 h
   30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
   poster.
+- **A mixed library**, of movies and TV shows
+  ([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)), has the same
+  tabs, with Library named Titles, and counts titles: "264 titles". Its
+  icon in the rail is books on a shelf.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
   mark in its frame, as the other apps do on their placeholder; the line
   under it names it. The glyph on the mark's front poster is the title's
@@ -442,9 +446,10 @@ say what they do.
   the server is still making them, the time shows alone.
 - **The panels** each button opens slide in at the right, as on Android
   TV: Subtitles (every track, then Subtitle sync and Find subtitles…),
-  Audio, Quality (each with what it means under it), Chapters and Info
-  (the playback's details). The choice made is checked; choosing closes
-  the panel, and Back does too, the controls coming back on the button.
+  Audio, Quality (each with what it means under it, Original with the
+  file's resolution and bitrate), Chapters and Info (the playback's
+  details). The choice made is checked; choosing closes the panel, and
+  Back does too, the controls coming back on the button.
 - **Waiting** shows a turning ring half a second in, "Reconnecting…" under
   it while the server is out of reach.
 

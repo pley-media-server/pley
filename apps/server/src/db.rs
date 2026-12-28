@@ -307,6 +307,97 @@ mod tests {
         db.close().await;
     }
 
+    /// Files are rebuilt to be each library's own (0098): every one stays as
+    /// it was, with its id and what belongs to it.
+    #[tokio::test]
+    async fn files_stay_as_they_were_as_each_library_gets_its_own() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let older = dir.path().join("older");
+        std::fs::create_dir(&older).unwrap();
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/migrations")).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().as_ref() < "0098" {
+                std::fs::copy(entry.path(), older.join(entry.file_name())).unwrap();
+            }
+        }
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true).foreign_keys(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::new(older.as_path()).await.unwrap().run(&pool).await.unwrap();
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, created_at) VALUES (1, 'Films', 'movies', 0), (2, 'Kids', 'movies', 0)",
+            "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (10, 1, 'movie', 'a', 'A', 'a', 0, 0), (20, 2, 'movie', 'a', 'A', 'a', 0, 0)",
+            // Every column with a value of its own, then none that can be left out. File 9 was deleted: the
+            // next one made is 10 still.
+            "INSERT INTO media_files VALUES (3, 10, 1, '/m/a.mkv', 5, 6, 'mkv', 7, 8, 9, 10, 'hevc', 'aac', '{\"x\":1}',
+                                             '[{\"path\":\"/m/a.srt\"}]', 1, 11, 12, 'print', 'hdr10', 13, 'key', 14)",
+            "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, added_at, updated_at)
+             VALUES (4, 10, 1, '/m/b.mkv', 1, 2, 3, 4), (9, 10, 1, '/m/c.mkv', 1, 2, 3, 4)",
+            "DELETE FROM media_files WHERE id = 9",
+            "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at) VALUES (3, 'intro', 1, 2, 'chapter', 0)",
+            "INSERT INTO marker_analysis (file_id, version, size, mtime, analyzed_at) VALUES (3, 1, 5, 6, 0)",
+            "INSERT INTO added_subtitles (file_id, idx, codec, source, added_at) VALUES (3, 9000, 'subrip', 'upload', 0)",
+            "INSERT INTO introdb_lookups (file_id, episode, fetched_at, status) VALUES (3, 'e', 0, 'none')",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        // Every column of every row, as SQL writes it; the columns; the indexes and triggers.
+        async fn all(
+            pool: &SqlitePool,
+        ) -> (Vec<String>, Vec<(String, String, bool, Option<String>)>, Vec<(String, String)>) {
+            let columns: Vec<(String, String, bool, Option<String>)> =
+                sqlx::query_as("SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('media_files')")
+                    .fetch_all(pool)
+                    .await
+                    .unwrap();
+            let quoted: Vec<String> = columns.iter().map(|(name, ..)| format!("quote({name})")).collect();
+            let sql = format!("SELECT {} FROM media_files ORDER BY id", quoted.join(" || ',' || "));
+            let rows = sqlx::query_scalar(sqlx::AssertSqlSafe(sql)).fetch_all(pool).await.unwrap();
+            let made = sqlx::query_as(
+                "SELECT name, sql FROM sqlite_master WHERE tbl_name = 'media_files' AND type <> 'table' AND sql IS NOT NULL
+                 ORDER BY name",
+            );
+            (rows, columns, made.fetch_all(pool).await.unwrap())
+        }
+        let before = all(&pool).await;
+        assert_eq!((before.0.len(), before.2.len()), (2, 5), "{before:?}");
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        assert_eq!(all(&db.write).await, before);
+        let belongs = async || -> (i64, i64, i64, i64) {
+            sqlx::query_as(
+                "SELECT (SELECT COUNT(*) FROM markers), (SELECT COUNT(*) FROM marker_analysis),
+                        (SELECT COUNT(*) FROM added_subtitles), (SELECT COUNT(*) FROM introdb_lookups)",
+            )
+            .fetch_one(&db.read)
+            .await
+            .unwrap()
+        };
+        assert_eq!(belongs().await, (1, 1, 1, 1));
+        let broken = sqlx::query("PRAGMA foreign_key_check").fetch_all(&db.write).await.unwrap();
+        assert!(broken.is_empty());
+
+        // The other library may have the same file, once, under the next id never given.
+        let add = async |item: i64, library: i64| {
+            sqlx::query_scalar::<_, i64>(
+                "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, added_at, updated_at)
+                 VALUES ((SELECT last + 1 FROM file_ids), ?, ?, '/m/a.mkv', 5, 6, 0, 0) RETURNING id",
+            )
+            .bind(item)
+            .bind(library)
+            .fetch_one(&db.write)
+            .await
+        };
+        assert_eq!(add(20, 2).await.unwrap(), 10);
+        assert!(add(20, 2).await.is_err() && add(10, 1).await.is_err(), "once in each library");
+        // A library's files still go with it, and what belongs to them.
+        sqlx::query("DELETE FROM libraries WHERE id = 1").execute(&db.write).await.unwrap();
+        let left: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files").fetch_all(&db.read).await.unwrap();
+        assert_eq!((left, belongs().await), (vec![10], (0, 0, 0, 0)));
+        db.close().await;
+    }
+
     #[tokio::test]
     async fn databases_are_backed_up_before_an_upgrade_and_only_then() {
         let dir = crate::testing::tempdir();
@@ -436,6 +527,94 @@ mod tests {
         let marked: Vec<(i64, i64, i64)> =
             (1i64..).zip(shows).filter(|(_, (.., marked))| *marked).map(|(n, _)| (1, n * 10, 500)).collect();
         assert_eq!(kept, marked);
+        db.close().await;
+    }
+
+    /// Titles marked watched before Pley kept which are (0097) are told
+    /// from those played, by each person.
+    #[tokio::test]
+    async fn titles_marked_watched_are_told_from_plays_by_the_upgrade() {
+        const MADE: i64 = 1_600_000_000;
+        const MARK: i64 = 1_700_000_000;
+        const HOUR: i64 = 3600;
+        const LATER: i64 = MARK + 24 * HOUR;
+        const RATED: i64 = MARK + 48 * HOUR;
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(97, &path).await;
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, is_admin, created_at)
+             VALUES (1, 'kid', '!', 0, 1600000000), (2, 'other', '!', 0, 0)",
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        // (what it is, watched, position, plays, last play, row written, play in the history, marked)
+        let mut cases = vec![
+            ("marked", true, 0, 1, MARK, MARK, None, true),
+            ("unmarked since", false, 0, 1, MARK, MARK + HOUR, None, true),
+            ("played long before the mark", true, 0, 2, MARK, MARK, Some(MADE), true),
+            ("played", true, 0, 1, MARK, MARK, Some(MARK), false),
+            ("played, credits and all", true, 0, 1, MARK, MARK, Some(MARK - HOUR), false),
+            ("played, then unmarked", false, 0, 1, MARK, MARK + HOUR, Some(MARK), false),
+            ("a date a sync tool gave", true, 0, 1, MARK - HOUR, MARK, None, false),
+            ("imported", true, 0, 1, MADE - HOUR, MADE - HOUR, None, false),
+            ("part way through again", true, 60_000, 1, MARK, MARK, None, false),
+            ("opened and left", false, 0, 0, MARK, MARK, None, false),
+            ("marked, then rated", true, 0, 1, MARK + 60, RATED, None, true),
+            ("played, then rated", true, 0, 1, MARK, RATED, Some(MARK), false),
+        ];
+        // Too few at once for a sync: plays apps reported late, say.
+        cases.extend([("nine at once", true, 0, 2, LATER, LATER, None, false); 9]);
+        for (id, (why, watched, position, plays, played, written, history, _)) in (1i64..).zip(cases.clone()) {
+            sqlx::query(
+                "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+                 VALUES (?1, 1, 'movie', ?2 || ?1, ?2, ?2, 0, 0)",
+            )
+            .bind(id)
+            .bind(why)
+            .execute(&pool)
+            .await
+            .unwrap();
+            // What the other person has from then says nothing of this one's.
+            sqlx::query(
+                "INSERT INTO user_item_state (user_id, item_id, watched, position_ms, play_count, last_played_at, updated_at,
+                                              rated_at)
+                 VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, IIF(?6 = ?7, ?6, NULL)), (2, ?1, 1, 0, 1, ?8, 0, NULL)",
+            )
+            .bind(id)
+            .bind(watched)
+            .bind(position)
+            .bind(plays)
+            .bind(played)
+            .bind(written)
+            .bind(RATED)
+            .bind(LATER)
+            .execute(&pool)
+            .await
+            .unwrap();
+            // Nor do their plays.
+            for (user, at) in history.map(|at| (1, at)).into_iter().chain([(2, MARK)]) {
+                sqlx::query("INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?, ?, ?)")
+                    .bind(user)
+                    .bind(id)
+                    .bind(at)
+                    .execute(&pool)
+                    .await
+                    .unwrap();
+            }
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        for (id, (why, .., marked)) in (1i64..).zip(cases) {
+            let kept: bool = sqlx::query_scalar("SELECT marked FROM user_item_state WHERE item_id = ? AND user_id = 1")
+                .bind(id)
+                .fetch_one(&db.read)
+                .await
+                .unwrap();
+            assert_eq!(kept, marked, "{why}");
+        }
         db.close().await;
     }
 

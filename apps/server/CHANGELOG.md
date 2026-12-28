@@ -11,10 +11,10 @@ describes how they are made.
 
 ### Added
 
-- In Settings → Libraries, choose Mixed library to detect movies and TV
-  shows in the same folder or set each folder's type. Browse them together,
-  by folder, in collections or in your playlists. A mixed library has an icon
-  of its own, and its collections count titles, not only movies or shows.
+- In Settings → Libraries, choose Mixed to detect movies and TV shows in the
+  same folder or set each folder's type. Browse them together and in
+  collections. A mixed library has an icon of its own, and its
+  collections count titles, not only movies or shows.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
@@ -38,6 +38,8 @@ describes how they are made.
 
 ### Fixed
 
+- A show's Play no longer goes back to an episode left part way once later ones
+  were watched.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.
@@ -63,10 +65,21 @@ describes how they are made.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.
+- Importing from Plex gives titles that were only marked watched in Pley, by
+  hand or by a sync tool, the dates they were watched on Plex. Import again
+  to correct titles that a sync marked ten or more at once.
 - Movies, shows and seasons get their details from TMDB even when an entry
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
   moment once its scan is done.
+- Libraries can share a folder, or have one inside another's, such as Kids
+  inside Movies. Titles this left with nothing to play have their files
+  again after their library's next scan.
+- Playing a damaged file says that it can't be played, instead of showing a
+  server error.
+- In a short window, the form for a library shows why it wasn't saved.
+- On the web, playing on after a pause shows at once in the dashboard and on
+  your other devices.
 
 ## [0.1.34] - 2026-12-23
 

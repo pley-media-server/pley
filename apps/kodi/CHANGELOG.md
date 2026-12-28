@@ -8,6 +8,24 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A mixed library has an icon of its own, counts titles, and calls its
+  Library tab Titles.
+
+### Fixed
+
+- A library no longer jumps back to its first title as more of them load.
+- When a library's tab doesn't load, you can try it again, and the titles
+  still shown open.
+- On a title's page, focus goes to the button that takes the place of Mark
+  watched or Add to My List once you press it.
+- A focused button with an icon, such as Play or Filter, is the accent color
+  all the way across.
+- A damaged file that Kodi finds nothing to play in says so.
+- Playlists and Collections stay lit in the sidebar when they have nothing
+  to show yet.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added
