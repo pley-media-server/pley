@@ -2723,6 +2723,8 @@ class Library(Screen):
         self.rows = Rows(win, L.LIBRARY_ROWS, L.LIBRARY_SLOTS, ("poster", "landscape", "square"))
         self.filters = None
         self.loading = False
+        # The language the page was drawn in.
+        self.language = None
 
     def tabs(self) -> dict:
         """The tabs' buttons, by tab in their order; music and audiobooks have
@@ -2937,6 +2939,7 @@ class Library(Screen):
 
     def draw(self) -> None:
         win = self.win
+        self.language = kodi.language()
         together = bool(self.library.get("mixed"))
         win.put(L.LIBRARY_TITLE, self.library.get("name"))
         win.c(L.LIBRARY_TITLE).setWidth(L.LIBRARY_TITLE_ALONE if together else L.LIBRARY_TITLE_WIDTH)
@@ -3396,7 +3399,7 @@ class Library(Screen):
         focus = win.getFocusId()
         at = win.c(focus).getSelectedPosition() if focus == self.grid() else -1
         if self.tab == "folders":
-            return self.refresh_folder(at, self.library != before)
+            return self.refresh_folder(at, self.library != before or self.language != kodi.language())
         found = self.rows.selected(focus) if self.tab != "all" else None
         in_row = win.c(focus).getSelectedPosition() if found is not None else -1
         self.load()

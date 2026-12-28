@@ -428,6 +428,14 @@ class PageTest(unittest.TestCase):
         page.refresh()
         self.assertEqual(win.made[L.LIBRARY_COUNT].label, "13 titles")
 
+    def test_a_refresh_in_another_language_draws_the_folder_in_it(self):
+        win, page = self.page(tab="folders")
+        self.addCleanup(kodi.forget_language)
+        kodi.xbmcaddon.settings["language"] = "fr"
+        kodi.forget_language()
+        page.refresh()
+        self.assertEqual(win.made[L.LIBRARY_COUNT].label, "12 titres")
+
     def test_a_menu_is_a_titles_not_a_folders(self):
         win, page = self.page(tab="folders")
         menus = []
