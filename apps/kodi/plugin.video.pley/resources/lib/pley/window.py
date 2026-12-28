@@ -24,10 +24,10 @@ from urllib.parse import quote_plus, urlencode
 import xbmc
 import xbmcgui
 
-from . import api, books, categories, kodi, language, livetv, mixed, playback, profiles, recordings, requests, themes, tiles, tracks, words
+from . import api, books, categories, kodi, language, livetv, playback, profiles, recordings, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
-from .listing import image, list_item
+from .listing import image, library_kind, list_item
 from .playback import music_tracks, newest_first
 
 T = kodi.text
@@ -82,7 +82,7 @@ QUALITY_FILTERS = {
     "resolution": ("resolutions", lambda: words.RESOLUTIONS),
     "dynamic_range": ("dynamic_ranges", words.dynamic_ranges),
 }
-# By mixed.kind, as LIBRARY_NOUNS.
+# By library_kind, as LIBRARY_NOUNS.
 LIBRARY_ICONS = {
     "movies": "icon-clapperboard.png",
     "shows": "icon-tv.png",
@@ -90,8 +90,6 @@ LIBRARY_ICONS = {
     "music": "icon-music.png",
     "audiobooks": "icon-book-headphones.png",
 }
-# A library's tabs and their buttons, in order (a mixed one's: L.LIBRARY_MIXED).
-TAB_BUTTONS = {"recommended": L.LIBRARY_RECOMMENDED, "all": L.LIBRARY_ALL, "collections": L.LIBRARY_COLLECTIONS}
 PAGE = 120
 # What a playlist takes (shows, seasons, artists and albums add their
 # episodes or tracks), and of which kind.
@@ -195,15 +193,15 @@ def lines(text: str, size: int, width: int, most: int, bold: bool = False) -> in
     return min(len(wrap(text or "", size, width, bold)), most)
 
 
-def clamp(text: str, size: int, width: int, most: int, bold: bool = False) -> str:
+def clamp(text: str, size: int, width: int, most: int) -> str:
     """`text` cut at a word with "…" where it runs past `most` lines (Kodi's
     text boxes stop at a line without saying more was there)."""
     text = " ".join((text or "").split())
-    rows = wrap(text, size, width, bold)
+    rows = wrap(text, size, width)
     if len(rows) <= most:
         return text
     last = " ".join(rows[most - 1])
-    while last and text_width(last + "…", size, bold) > width:
+    while last and text_width(last + "…", size) > width:
         last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
     kept = [" ".join(row) for row in rows[: most - 1]] + [last]
     return " ".join(kept).rstrip(" ,.;:") + "…"
@@ -321,9 +319,6 @@ class Window(xbmcgui.WindowXML):
         self.posted = []
         self.posted_lock = threading.Lock()
         self.owner = {}
-        # How often something changed on the server, as far as the window
-        # heard: what a page read before the last of them may be old.
-        self.changes = 0
         self.monitor = None
         self.closing = False
         self.focus = None
@@ -401,7 +396,6 @@ class Window(xbmcgui.WindowXML):
             if self.ready:
                 # Back from playing, or a dialog: what changed shows.
                 if self.screen is not None:
-                    self.changes += 1
                     try:
                         self.screen.resume()
                     except api.ApiError as e:
@@ -513,7 +507,6 @@ class Window(xbmcgui.WindowXML):
         with self.lock:
             if self.closing or self.screen is None:
                 return
-            self.changes += 1
             self.session.forget()
             rail = self.getFocusId() if self.focus_in_rail() else None
             try:
@@ -670,7 +663,7 @@ class Window(xbmcgui.WindowXML):
         for i, entry in enumerate(L.RAIL_LIBRARIES):
             if i < shown:
                 library = self.libraries[i]
-                icon = LIBRARY_ICONS.get(mixed.kind(library), "icon-folder.png")
+                icon = LIBRARY_ICONS.get(library_kind(library), "icon-folder.png")
                 for control in L.rail_icons(entry):
                     self.c(control).setImage(icon, False)
                 for control in L.rail_labels(entry):
@@ -1176,10 +1169,6 @@ class Window(xbmcgui.WindowXML):
             except api.ApiError as e:
                 self.toast(T("server_error") % e.message, 6)
 
-    def playlist_actions(self, playlist: dict) -> list:
-        """A playlist's tile's menu."""
-        return [(T("rename_playlist"), lambda: self.rename_playlist(playlist)), (T("delete_playlist"), lambda: self.delete_playlist(playlist))]
-
     def rename_playlist(self, playlist: dict):
         """Rename playlist: the new title, once saved (None: unchanged)."""
         old = playlist.get("title") or ""
@@ -1265,7 +1254,7 @@ def run_plugin(**params) -> None:
 
 def rail_view(library: dict) -> tuple:
     """What the rail shows of a library."""
-    return library.get("id"), library.get("name"), mixed.kind(library)
+    return library.get("id"), library.get("name"), library_kind(library)
 
 
 def rail_shown(libraries: int, live: bool = False) -> int:
@@ -1314,7 +1303,7 @@ LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "mixed": "titles", "music
 
 
 def library_noun(library: dict) -> str:
-    return LIBRARY_NOUNS.get(mixed.kind(library), "items")
+    return LIBRARY_NOUNS.get(library_kind(library), "items")
 
 
 def library_count(library: dict) -> str:
@@ -2698,9 +2687,8 @@ def credits_line(detail: dict) -> str:
 
 class Library(Screen):
     """A library (TvLibraryScreen): Recommended (its rows), Library (every
-    title, sorted and filtered, in a grid) and Collections. A mixed one has
-    Folders before them and Playlists after, and calls Library "Movies and
-    shows"."""
+    title, sorted and filtered, in a grid; Titles in a mixed one) and
+    Collections."""
 
     name = "library"
     backdrop = False
@@ -2734,26 +2722,16 @@ class Library(Screen):
         # several, else the one's collections in the grid.
         self.groups = []
         self.hubs = None
-        # Folders: the folder open, last, after those it was opened through,
-        # the library's top first. `root` is the name of the library's own
-        # folder that was opened, of several.
-        self.levels = [mixed.Level()]
-        self.root = ""
-        self.playlists = []
         self.rows = Rows(win, L.LIBRARY_ROWS, L.LIBRARY_SLOTS, ("poster", "landscape", "square"))
         self.filters = None
         self.loading = False
-        # The language the page was drawn in.
-        self.language = None
 
-    def tabs(self) -> dict:
-        """The tabs' buttons, by tab in their order; music and audiobooks have
+    def tabs(self) -> tuple:
+        """Recommended, Library and Collections; music and audiobooks have
         no Collections."""
-        if self.library.get("mixed"):
-            return L.LIBRARY_MIXED
         if self.library.get("kind") in SQUARE_KINDS:
-            return {tab: id_ for tab, id_ in TAB_BUTTONS.items() if tab != "collections"}
-        return TAB_BUTTONS
+            return ("recommended", "all")
+        return ("recommended", "all", "collections")
 
     def remembered_as(self):
         """Where this library's tab is remembered: the server, the profile
@@ -2854,82 +2832,12 @@ class Library(Screen):
                 for h in hubs
                 if h.get("items")
             ]
-        elif self.tab == "folders":
-            self.levels = [self.read_folder("")]
-        elif self.tab == "playlists":
-            self.playlists = self.session.get("/api/playlists", library_id=lib).get("playlists", [])
         else:
             found, self.categories = api.together(
                 lambda: self.session.get("/api/libraries/%d/collections" % lib),
                 lambda: categories.listed(self.session),
             )
             self.collections = found.get("collections", [])
-
-    @property
-    def level(self) -> mixed.Level:
-        return self.levels[-1]
-
-    def read_folder(self, key: str, wanted: int = 1) -> mixed.Level:
-        """The folder `key`, a page at a time until `wanted` of its entries are
-        here. The library's top, when its folders changed and it has no such
-        folder."""
-        level = mixed.Level(key, [], True, self.win.changes)
-        try:
-            while level.more and len(level.entries) < wanted:
-                level = level.then(mixed.page(self.session, self.library["id"], key, len(level.entries)))
-        except api.ApiError as e:
-            if e.status != 400 or not key:
-                raise
-            return self.read_folder("")
-        return level
-
-    def open_folder(self, key: str) -> None:
-        """Opens a folder of the one shown, which is kept for Back."""
-        try:
-            level = self.read_folder(key)
-        except api.ApiError as e:
-            return self.win.toast(T("server_error") % e.message, 6)
-        self.levels = self.levels + [level] if level.key else [level]
-        self.show_level(0)
-
-    def show_level(self, at: int) -> None:
-        """The folder open, focus on its entry `at`."""
-        self.draw()
-        self.win.setFocusId(self.first())
-        if self.level.entries:
-            self.win.c(self.grid()).selectItem(at)
-
-    def back(self) -> bool:
-        """Up a folder, as it was left, onto the one left; then read again,
-        when something changed since."""
-        if self.tab != "folders" or len(self.levels) == 1 or self.win.focus_in_rail():
-            return False
-        left = self.levels.pop()
-        at = mixed.find(self.level.entries, left.key) or 0
-        self.show_level(at)
-        if self.level.changes != self.win.changes:
-            try:
-                self.refresh_folder(at, False)
-            except api.ApiError as e:
-                # It stays as it was, and is read as it next shows.
-                kodi.log("refreshing a folder: %s" % e.message, xbmc.LOGWARNING)
-        return True
-
-    def where(self) -> str:
-        """The folder open, after those it is in ("Nature / Oceans"): the
-        first of them are left out where the line has no room."""
-        names = mixed.path(self.level.key, self.root)
-        text = " / ".join(names)
-        while len(names) > 1 and text_width(text, 27) > L.LIBRARY_PATH_WIDTH:
-            names = names[1:]
-            text = " / ".join(["…"] + names)
-        return clamp(text, 27, L.LIBRARY_PATH_WIDTH, 1)
-
-    def folder_tile(self, entry: dict) -> xbmcgui.ListItem:
-        if entry["kind"] != "folder":
-            return tiles.tile(self.session.base, entry, "grid")
-        # Bold while focused, the widest the two lines of its name get.
-        return tiles.folder(clamp(entry["name"], 25, L.stride(L.GRID["grid"]) - 10, 2, bold=True))
 
     def collection_groups(self) -> list:
         """The Collections tab's groups, filtered by Category."""
@@ -2950,6 +2858,12 @@ class Library(Screen):
 
     def show(self, filled: bool) -> None:
         win = self.win
+        win.put(L.LIBRARY_TITLE, self.library.get("name"))
+        win.prop("pley.library.tab", self.tab)
+        for tab, id_ in (("recommended", L.LIBRARY_RECOMMENDED), ("all", L.LIBRARY_ALL), ("collections", L.LIBRARY_COLLECTIONS)):
+            offered = tab in self.tabs()
+            win.visible(id_, offered and tab != self.tab)
+            win.visible(id_ + 100, offered and tab == self.tab)
         if not filled:
             self.draw()
         if filled and self.last_focus:
@@ -2959,31 +2873,18 @@ class Library(Screen):
 
     def draw(self) -> None:
         win = self.win
-        self.language = kodi.language()
-        together = bool(self.library.get("mixed"))
-        win.put(L.LIBRARY_TITLE, self.library.get("name"))
-        win.c(L.LIBRARY_TITLE).setWidth(L.LIBRARY_TITLE_ALONE if together else L.LIBRARY_TITLE_WIDTH)
-        win.prop("pley.library.mixed", "1" if together else "")
-        win.prop("pley.library.tab", self.tab)
-        for tab, id_ in [*TAB_BUTTONS.items(), *L.LIBRARY_MIXED.items()]:
-            offered = self.tabs().get(tab) == id_
-            win.visible(id_, offered and tab != self.tab)
-            win.visible(id_ + 100, offered and tab == self.tab)
+        win.prop("pley.library.all", T("titles") if self.library.get("mixed") else T("library"))
         for shape in L.GRID_SHAPES:
             win.visible(L.grid_list(L.LIBRARY_GRID, shape), False)
         win.put(L.LIBRARY_EMPTY, "")
-        # The chips row: the Library tab's, the Collections tab's, or a
-        # folder's Back. (Sort's twin is its descending chip.)
-        win.visible(L.LIBRARY_UP, self.tab == "folders" and bool(self.level.key))
+        # The chips row: the Library tab's, or the Collections tab's.
+        # (Sort's twin is its descending chip.)
         hidden = (L.LIBRARY_CATEGORY,)
-        listing = (L.LIBRARY_SORT, L.LIBRARY_FILTER, L.LIBRARY_UNWATCHED, L.LIBRARY_GENRE, L.LIBRARY_YEAR)
-        if self.tab in ("folders", "playlists"):
-            hidden += listing
-        elif self.tab == "collections":
+        if self.tab == "collections":
             # A category chosen that has gone since (deleted, emptied) is
             # let go before its chip is labeled.
             self.category = categories.chosen(self.category, categories.groups(self.collections or [], self.categories))
-            hidden = listing
+            hidden = (L.LIBRARY_SORT, L.LIBRARY_FILTER, L.LIBRARY_UNWATCHED, L.LIBRARY_GENRE, L.LIBRARY_YEAR)
             for chip, offered, on, text in self.collection_chips():
                 win.visible(chip, offered and not on)
                 win.visible(chip + 100, offered and on)
@@ -3012,7 +2913,10 @@ class Library(Screen):
                 win.put(L.LIBRARY_COUNT, kodi.counted("count_of_" + noun, every) % (kodi.number(self.total), kodi.number(every)))
             else:
                 win.put(L.LIBRARY_COUNT, kodi.count(noun, self.total))
-            self.fill_grid([self.tile(item) for item in self.items])
+            grid = win.c(L.grid_list(L.LIBRARY_GRID, self.shape))
+            grid.reset()
+            grid.addItems([self.tile(item) for item in self.items])
+            win.visible(L.grid_list(L.LIBRARY_GRID, self.shape), bool(self.items))
             if not self.items:
                 win.put(L.LIBRARY_EMPTY, T("no_matches") if self.filtered else T("library_empty"))
         elif self.tab == "recommended":
@@ -3020,48 +2924,8 @@ class Library(Screen):
             self.rows.place(None, self.rows_top())
             if not self.hubs:
                 win.put(L.LIBRARY_EMPTY, T("nothing_yet"))
-        elif self.tab == "folders":
-            win.put(L.LIBRARY_COUNT, self.where() if self.level.key else library_count(self.library))
-            self.fill_grid([self.folder_tile(entry) for entry in self.level.entries])
-            if not self.level.entries:
-                win.put(L.LIBRARY_EMPTY, T("nothing_yet") if self.level.key else T("library_empty"))
-        elif self.tab == "playlists":
-            win.put(L.LIBRARY_COUNT, "")
-            self.fill_grid([playlist_tile(self.session.base, playlist) for playlist in self.playlists])
-            if not self.playlists:
-                win.put(L.LIBRARY_EMPTY, T("no_playlists_here"))
         else:
             self.draw_collections()
-
-    def grid(self) -> int:
-        """The tab's grid."""
-        shape = self.shape if self.tab == "all" else "wide" if self.tab == "playlists" else "grid"
-        return L.grid_list(L.LIBRARY_GRID, shape)
-
-    def shown(self) -> list:
-        """What the tab's grid shows, in order."""
-        if self.tab == "collections":
-            return self.groups[0][1] if len(self.groups) == 1 else []
-        return {"all": self.items, "folders": self.level.entries, "playlists": self.playlists}.get(self.tab, [])
-
-    def fill_grid(self, entries: list) -> None:
-        grid = self.win.c(self.grid())
-        grid.reset()
-        grid.addItems(entries)
-        grid.setVisible(bool(entries))
-
-    def owns_grids(self) -> bool:
-        """Whether the grids are still this page's: every library's are the
-        same ones, and another may have opened since the page asked."""
-        return self.win.owner.get(self.name) is self
-
-    def add_to_grid(self, entries: list) -> None:
-        """More at the grid's end. Kodi selects the first tile again as it
-        takes them: focus goes back to the one it was on."""
-        grid = self.win.c(self.grid())
-        at = grid.getSelectedPosition()
-        grid.addItems(entries)
-        grid.selectItem(at)
 
     def draw_collections(self) -> None:
         """The Collections tab: by category, a row each (as the web's
@@ -3073,8 +2937,12 @@ class Library(Screen):
             self.groups = [(None, sorted((c for _, found in self.groups for c in found), key=lambda c: (c.get("title") or "").lower()))]
         count = sum(len(found) for _, found in self.groups)
         win.put(L.LIBRARY_COUNT, kodi.count("collections", count) if self.collections else "")
+        single = self.groups[0][1] if len(self.groups) == 1 else []
+        grid = win.c(L.grid_list(L.LIBRARY_GRID, "grid"))
+        grid.reset()
+        grid.addItems([collection_tile(self.session.base, c) for c in single])
+        win.visible(L.grid_list(L.LIBRARY_GRID, "grid"), bool(single))
         base = self.session.base
-        self.fill_grid([collection_tile(base, c) for c in self.shown()])
         self.rows.fill(
             [
                 {
@@ -3097,14 +2965,13 @@ class Library(Screen):
     def first(self) -> int:
         if self.tab == "recommended" and self.hubs:
             return L.slot_list(L.LIBRARY_ROWS, 0, self.hubs[0]["shape"])
-        if self.shown():
-            return self.grid()
+        grid = L.grid_list(L.LIBRARY_GRID, self.shape if self.tab == "all" else "grid")
+        if self.tab == "all" and self.items:
+            return grid
         if self.tab == "collections" and self.groups:
+            if len(self.groups) == 1:
+                return grid
             return L.slot_list(L.LIBRARY_ROWS, 0, "poster")
-        if self.tab == "folders" and self.level.key:
-            return L.LIBRARY_UP
-        if self.library.get("mixed"):
-            return L.LIBRARY_MIXED[self.tab] + 100
         return L.LIBRARY_ALL + (100 if self.tab == "all" else 0)
 
     def focused(self, control_id: int) -> None:
@@ -3122,8 +2989,7 @@ class Library(Screen):
         return 200 if self.tab == "recommended" else 272
 
     def switch(self, tab: str) -> None:
-        """Opens a tab; Folders again, from inside a folder, at the top."""
-        if tab == self.tab and not (tab == "folders" and self.level.key):
+        if tab == self.tab:
             return
         before, self.tab = self.tab, tab
         try:
@@ -3135,8 +3001,6 @@ class Library(Screen):
         key = self.remembered_as()
         if key:
             kodi.remember(key, tab)
-        # Where focus was is on the tab before.
-        self.last_focus = None
         self.show(False)
 
     def reload(self) -> None:
@@ -3148,12 +3012,9 @@ class Library(Screen):
 
     def click(self, control_id: int) -> None:
         win = self.win
-        tab = next((tab for tab, id_ in self.tabs().items() if control_id in (id_, id_ + 100)), None)
-        if tab is not None:
-            return self.switch(tab)
-        if control_id == L.LIBRARY_UP:
-            self.back()
-            return
+        tabs = {L.LIBRARY_RECOMMENDED: "recommended", L.LIBRARY_ALL: "all", L.LIBRARY_COLLECTIONS: "collections"}
+        if control_id in tabs or control_id - 100 in tabs:
+            return self.switch(tabs.get(control_id) or tabs[control_id - 100])
         if control_id in (L.LIBRARY_SORT, L.LIBRARY_SORT_DOWN):
             sorts = self.sorts()
             names = [T(SORT_NAMES[s]) for s in sorts]
@@ -3192,27 +3053,14 @@ class Library(Screen):
             if found is not None:
                 win.open_item(found[2])
             return
-        entry = self.selected(control_id)
-        if entry is None:
+        grid = win.c(control_id) if control_id in [L.grid_list(L.LIBRARY_GRID, s) for s in L.GRID_SHAPES] else None
+        if grid is None:
             return
-        if self.tab == "collections":
-            win.open(Grid.collection(win, entry))
-        elif self.tab == "playlists":
-            win.open(Playlist(win, entry))
-        elif entry.get("kind") == "folder":
-            if not self.level.key:
-                self.root = entry["name"]
-            self.open_folder(entry["key"])
-        else:
-            win.open_item(entry)
-
-    def selected(self, control_id: int):
-        """What is under focus in the tab's grid (None for another control)."""
-        if control_id != self.grid():
-            return None
-        at = self.win.c(control_id).getSelectedPosition()
-        shown = self.shown()
-        return shown[at] if 0 <= at < len(shown) else None
+        at = grid.getSelectedPosition()
+        if self.tab == "all" and 0 <= at < len(self.items):
+            win.open_item(self.items[at])
+        elif self.tab == "collections" and len(self.groups) == 1 and 0 <= at < len(self.groups[0][1]):
+            win.open(Grid.collection(win, self.groups[0][1][at]))
 
     def pick_category(self) -> None:
         """Category: all, then each one the library's collections are in,
@@ -3344,14 +3192,10 @@ class Library(Screen):
         self.win.open(Playlist(self.win, made))
 
     def moved(self, control_id: int, action: int) -> None:
-        if self.tab not in ("all", "folders") or control_id != self.grid() or self.loading:
+        if self.tab != "all" or control_id != L.grid_list(L.LIBRARY_GRID, self.shape) or self.loading:
             return
-        if self.win.c(control_id).getSelectedPosition() < len(self.shown()) - 3 * 7:
-            return
-        if self.tab == "folders":
-            if self.level.more:
-                self.more_of_folder()
-        elif len(self.items) < self.total:
+        at = self.win.c(control_id).getSelectedPosition()
+        if at >= len(self.items) - 3 * 7 and len(self.items) < self.total:
             self.more()
 
     def more(self) -> None:
@@ -3363,10 +3207,15 @@ class Library(Screen):
         def done(page):
             self.loading = False
             found = page.get("items", [])
-            if not self.owns_grids() or self.tab != "all" or not found or len(self.items) != offset:
+            if not found or len(self.items) != offset:
                 return
             self.items += found
-            self.add_to_grid([self.tile(item) for item in found])
+            # Kodi selects the first tile again as it takes more of them:
+            # focus goes back to the one it was on.
+            grid = self.win.c(L.grid_list(L.LIBRARY_GRID, self.shape))
+            at = grid.getSelectedPosition()
+            grid.addItems([self.tile(item) for item in found])
+            grid.selectItem(at)
 
         def failed():
             # Asked again as focus moves on.
@@ -3374,35 +3223,11 @@ class Library(Screen):
 
         self.win.later(lambda: self.session.get("/api/libraries/%d/items" % lib, **self.query(offset)), done, failed)
 
-    def more_of_folder(self) -> None:
-        """The folder's next entries, as more()."""
-        self.loading = True
-        level = self.level
-
-        def done(page):
-            self.loading = False
-            if not self.owns_grids() or self.tab != "folders" or self.level is not level:
-                return
-            self.levels[-1] = level.then(page)
-            self.add_to_grid([self.folder_tile(entry) for entry in self.level.entries[len(level.entries) :]])
-
-        def failed():
-            self.loading = False
-
-        self.win.later(lambda: mixed.page(self.session, self.library["id"], level.key, len(level.entries)), done, failed)
-
     def menu(self, control_id: int) -> None:
-        entry = self.selected(control_id)
-        if self.tab == "playlists":
-            if entry is not None:
-                self.win.choose(self.win.playlist_actions(entry))
-                try:
-                    self.refresh()
-                except api.ApiError as e:
-                    self.win.toast(T("server_error") % e.message, 6)
-        elif self.tab in ("all", "folders"):
-            if entry is not None and entry.get("kind") != "folder":
-                self.win.tile_menu(entry)
+        if self.tab == "all" and control_id == L.grid_list(L.LIBRARY_GRID, self.shape):
+            at = self.win.c(control_id).getSelectedPosition()
+            if 0 <= at < len(self.items):
+                self.win.tile_menu(self.items[at])
         elif self.tab == "recommended":
             found = self.rows.selected(control_id)
             if found is not None and found[2].get("kind") != "seeall":
@@ -3410,16 +3235,8 @@ class Library(Screen):
 
     def refresh(self) -> None:
         win = self.win
-        # Its name, how much it holds and whether it is mixed, as they are now.
-        before = self.library
-        self.library = next((library for library in win.libraries if library["id"] == before["id"]), before)
-        if self.tab not in self.tabs():
-            # Mixed until now, and on a tab only a mixed library has.
-            return self.switch("all")
         focus = win.getFocusId()
-        at = win.c(focus).getSelectedPosition() if focus == self.grid() else -1
-        if self.tab == "folders":
-            return self.refresh_folder(at, self.library != before or self.language != kodi.language())
+        at = win.c(focus).getSelectedPosition() if focus in [L.grid_list(L.LIBRARY_GRID, s) for s in L.GRID_SHAPES] else -1
         found = self.rows.selected(focus) if self.tab != "all" else None
         in_row = win.c(focus).getSelectedPosition() if found is not None else -1
         self.load()
@@ -3427,38 +3244,12 @@ class Library(Screen):
         if found is not None:
             return self.keep_row(found, in_row)
         if at >= 0:
-            shown = self.shown()
-            if self.tab != "all" and not shown:
-                # The collections are rows now, or gone, as the playlists
-                # may be: not the hidden grid.
+            shown = self.items if self.tab == "all" else self.groups[0][1] if len(self.groups) == 1 else []
+            if self.tab == "collections" and not shown:
+                # The collections are rows now, or gone: not the hidden grid.
                 return win.setFocusId(self.first())
             win.setFocusId(focus)
             win.c(focus).selectItem(min(at, max(len(shown) - 1, 0)))
-
-    def refresh_folder(self, at: int, redraw: bool) -> None:
-        """The folder as it is now, as far as it was read, focus on the entry
-        it was on (`at`, -1 when it was elsewhere), or its neighbor when that
-        went. The folder it is in, once nothing is left of it. Drawn again
-        only when something of it changed, or to `redraw`: a long folder has
-        many tiles, and most changes on the server are elsewhere."""
-        levels, shown = list(self.levels), self.level
-        before = shown.entries[at] if 0 <= at < len(shown.entries) else None
-        levels[-1] = self.read_folder(shown.key, len(shown.entries) or 1)
-        while levels[-1].key and not levels[-1].entries:
-            levels.pop()
-            levels[-1] = self.read_folder(levels[-1].key, len(levels[-1].entries))
-        self.levels = levels if levels[-1].key else levels[-1:]
-        if self.level[:2] == shown[:2] and not redraw:
-            return
-        self.draw()
-        if before is not None:
-            entries = self.level.entries
-            found = mixed.find(entries, mixed.which(before))
-            self.win.setFocusId(self.first())
-            if entries:
-                self.win.c(self.grid()).selectItem(min(at, len(entries) - 1) if found is None else found)
-        elif self.win.getFocusId() == L.LIBRARY_UP and not self.level.key:
-            self.win.setFocusId(self.first())
 
     def keep_row(self, found: tuple, at: int) -> None:
         """Focus back on the row it was on (by its key), placed as it was,
@@ -3496,16 +3287,6 @@ def collection_line(collection: dict) -> str:
     """What a collection's page says under its name: its category (none for
     Other), then its summary."""
     return " · ".join(part for part in (categories.said(collection), collection.get("summary")) if part)
-
-
-def playlist_tile(base: str, playlist: dict) -> xbmcgui.ListItem:
-    li = xbmcgui.ListItem(playlist.get("title") or "", kodi.count("items", playlist.get("item_count", 0)), offscreen=True)
-    artwork = playlist.get("artwork") or []
-    if artwork:
-        li.setArt({"tile": image(base, artwork[0], tiles.WIDTHS["wide"])})
-    # A playlist of music takes music's glyph, one of video the logo's play.
-    tiles.placeholder(li, playlist.get("title") or "", "track" if playlist.get("kind") == "audio" else None)
-    return li
 
 
 def collection_tile(base: str, collection: dict) -> xbmcgui.ListItem:
@@ -3824,16 +3605,19 @@ class Grid(Screen):
         def load():
             return win.session.get("/api/playlists").get("playlists", [])
 
-        return cls(
-            win,
-            T("playlists"),
-            (load, lambda p: playlist_tile(win.session.base, p)),
-            "wide",
-            "playlists",
-            lambda p: win.open(Playlist(win, p)),
-            T("no_playlists"),
-            menu_for=win.playlist_actions,
-        )
+        def tile(playlist):
+            li = xbmcgui.ListItem(playlist.get("title") or "", kodi.count("items", playlist.get("item_count", 0)), offscreen=True)
+            artwork = playlist.get("artwork") or []
+            if artwork:
+                li.setArt({"tile": image(win.session.base, artwork[0], tiles.WIDTHS["wide"])})
+            # A playlist of music takes music's glyph, one of video the logo's play.
+            tiles.placeholder(li, playlist.get("title") or "", "track" if playlist.get("kind") == "audio" else None)
+            return li
+
+        def menu_for(playlist):
+            return [(T("rename_playlist"), lambda: win.rename_playlist(playlist)), (T("delete_playlist"), lambda: win.delete_playlist(playlist))]
+
+        return cls(win, T("playlists"), (load, tile), "wide", "playlists", lambda p: win.open(Playlist(win, p)), T("no_playlists"), menu_for=menu_for)
 
     @classmethod
     def collections(cls, win: Window):
@@ -4037,7 +3821,7 @@ class Playlist(Grid):
     def delete(self) -> None:
         if self.win.delete_playlist(self.playlist):
             self.win.back()
-            if isinstance(self.win.screen, (Grid, Library)):
+            if isinstance(self.win.screen, Grid):
                 # The playlists, without this one.
                 self.win.screen.refresh()
 
@@ -4989,7 +4773,7 @@ def library_card(library: dict) -> "xbmcgui.ListItem":
     if library.get("scanning"):
         line = "%s · %s" % (line, T("scanning_now")) if line else T("scanning_now")
     li = xbmcgui.ListItem(library.get("name") or "", line, offscreen=True)
-    li.setProperty("icon", LIBRARY_ICONS.get(mixed.kind(library), "icon-folder.png"))
+    li.setProperty("icon", LIBRARY_ICONS.get(library_kind(library), "icon-folder.png"))
     return li
 
 

@@ -254,8 +254,6 @@ MASKS = {
 # the others' layouts go without.
 COUNTED = ("poster", "grid", "square", "landscape")
 SEE_ALL = ("poster", "square")
-# The library grid's posters, among which a mixed library's folders are.
-FOLDERS = ("grid",)
 # The library grid's posters, which carry quality badges when its sort or
 # filters make them say something (window.Library.badged).
 BADGED = ("grid",)
@@ -480,8 +478,7 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
     Focused, it grows and takes the ring, and its title is bold."""
     w, h, m = shape.width, shape.height, L.LIST_MARGIN
     mask = MASKS[shape.name]
-    folder = "!String.IsEmpty(ListItem.Property(folder))"
-    plain = "String.IsEmpty(ListItem.Property(%s))" % ("folder" if shape.name in FOLDERS else "seeall")
+    plain = "String.IsEmpty(ListItem.Property(seeall))"
     has_focus = "Control.HasFocus(%d)" % list_id
     if shape.name == "channel":
         # A logo, whole, on the dark well; the channel's name without one.
@@ -538,11 +535,6 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
             image((w - 48) // 2, h // 2 - 64, 48, 48, "icon-arrow-right.png", color=L.FG, visible=see_all),
             label(0, h // 2, w, 48, L.FONT_TITLE, L.FG, "$INFO[ListItem.Label]", align="center", visible=see_all),
         ]
-    if shape.name in FOLDERS:
-        well += [
-            image(0, 0, w, h, "round8.png", color=L.SURFACE2, border=10, visible=folder),
-            image((w - 80) // 2, (h - 80) // 2, 80, 80, "icon-folder-80.png", color=L.ACCENT, visible=folder),
-        ]
     if focused:
         ring = image(-12, -12, w + 24, h + 24, "ring-circle.png" if shape.round else "ring.png", color=L.ACCENT_BRIGHT, border=None if shape.round else 24, visible=has_focus)
         tile = group(None, 0, m, w, h, well + [ring], animations=[anim("Focus", ZOOM_TILE)])
@@ -562,13 +554,6 @@ def tile_parts(shape: L.Shape, list_id: int, focused: bool) -> list:
     else:
         caption.append(label(0, top, cw, 34, L.FONT_CAPTION, L.FG, "$INFO[ListItem.Label]", align=align, visible=plain))
     caption.append(label(0, top + 34, cw, 34, L.FONT_CAPTION, L.MUTED, "$INFO[ListItem.Label2]", align=align, visible=plain))
-    if shape.name in FOLDERS:
-        # A folder's name, on both lines: it has nothing else to say.
-        lit = [(L.FONT_CAPTION_BOLD, " + " + has_focus), (L.FONT_CAPTION, " + !" + has_focus)] if focused else [(L.FONT_CAPTION, "")]
-        caption += [
-            control("textbox", left=0, top=top, width=cw, height=68, visible=folder + shown, font=font, textcolor=L.FG, autoscroll="false", label="$INFO[ListItem.Label]")
-            for font, shown in lit
-        ]
     return [tile] + caption
 
 
@@ -628,11 +613,9 @@ def rows(base: int, slots: int, shapes: tuple, first_up: str, left: str = str(L.
 
 
 def grid(base: int, top: int, navigation: dict) -> list:
-    """Grids (TvPosterGrid): one for each shape, the window showing one.
-    Down to one that isn't shown goes on to the next."""
+    """Grids (TvPosterGrid): one for each shape, the window showing one."""
     out = []
-    after = [str(L.grid_list(base, name)) for name in L.GRID_SHAPES[1:]] + [navigation["ondown"]]
-    for name, down in zip(L.GRID_SHAPES, after):
+    for name in L.GRID_SHAPES:
         shape = L.GRID[name]
         stride = L.stride(shape)
         height = L.item_height(shape) + 26
@@ -649,7 +632,7 @@ def grid(base: int, top: int, navigation: dict) -> list:
                 scrolltime={"text": "200", "attrs": {"tween": "cubic", "easing": "out"}},
                 itemlayout=el("itemlayout", None, shift(tile_parts(shape, list_id, False), 12), width=stride, height=height),
                 focusedlayout=el("focusedlayout", None, shift(tile_parts(shape, list_id, True), 12), width=stride, height=height),
-                **dict(navigation, ondown=down),
+                **navigation,
             )
         )
     return out
@@ -962,42 +945,35 @@ def item() -> ET.Element:
 
 
 def library() -> ET.Element:
-    """A library (TvLibraryScreen): its name, its tabs (Recommended, Library
-    and Collections; a mixed library's five on a line of their own), and on
-    Library its sort, filters and grid."""
-    # From a library's tabs up to a mixed one's, and down past them: one row
-    # is shown, and focus goes on from the other.
-    down = nav(onup=str(L.LIBRARY_MIXED_TABS), ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
-    mixed_down = nav(ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
-
-    def tabs(words, navigation) -> list:
-        """Each tab (its button, its word) twice: as it is drawn at rest, and
-        chosen (on surface3); the window shows one."""
-        return [
-            button(
-                id_ + (100 if chosen else 0),
-                None,
-                0,
-                None,
-                80,
-                "round12.png",
-                "round12.png" if chosen else None,
-                L.word(text),
-                font=L.FONT_BODY_LARGE,
-                color=L.FG if chosen else L.MUTED,
-                offset=32,
-                auto=(80, 600),
-                animations=[anim("Focus", ZOOM_PILL)],
-                navigation=navigation,
-                nofocus_color=L.SURFACE3 if chosen else None,
+    """A library (TvLibraryScreen): its name, the Recommended, Library and
+    Collections tabs, and on Library its sort, filters and grid."""
+    down = nav(ondown=str(L.LIBRARY_CONTROLS), onleft=str(L.RAIL))
+    tabs = []
+    # A mixed library calls its Library tab Titles: the window says which.
+    named = "$INFO[Window.Property(pley.library.all)]"
+    for id_, text in ((L.LIBRARY_RECOMMENDED, L.word(30106)), (L.LIBRARY_ALL, named), (L.LIBRARY_COLLECTIONS, L.word(30005))):
+        # Each tab twice: as it is drawn at rest, and chosen (on surface3); the
+        # window shows one.
+        for chosen in (False, True):
+            tabs.append(
+                button(
+                    id_ + (100 if chosen else 0),
+                    None,
+                    0,
+                    None,
+                    80,
+                    "round12.png",
+                    "round12.png" if chosen else None,
+                    text,
+                    font=L.FONT_BODY_LARGE,
+                    color=L.FG if chosen else L.MUTED,
+                    offset=32,
+                    auto=(80, 600),
+                    animations=[anim("Focus", ZOOM_PILL)],
+                    navigation=down,
+                    nofocus_color=L.SURFACE3 if chosen else None,
+                )
             )
-            for id_, text in words
-            for chosen in (False, True)
-        ]
-
-    mixed = L.LIBRARY_MIXED
-    three = tabs([(L.LIBRARY_RECOMMENDED, 30106), (L.LIBRARY_ALL, 30107), (L.LIBRARY_COLLECTIONS, 30005)], down)
-    five = tabs([(mixed["folders"], 30897), (mixed["recommended"], 30106), (mixed["all"], 30537), (mixed["collections"], 30005), (mixed["playlists"], 30004)], mixed_down)
 
     def chip(id_, icon, text):
         """A chip (TvChip): surface3, focused the accent; one that is on
@@ -1025,21 +1001,15 @@ def library() -> ET.Element:
             chip(L.LIBRARY_YEAR_ON, "check", ""),
             chip(L.LIBRARY_CATEGORY, None, L.word(30577)),
             chip(L.LIBRARY_CATEGORY_ON, "check", ""),
-            chip(L.LIBRARY_UP, "arrow-up", L.word(30898)),
             control("label", L.LIBRARY_COUNT, width="auto", height=80, font=L.FONT_LABEL, textcolor=L.MUTED, aligny="center", label=""),
         ],
         gap=20,
         navigation=nav(onup=str(L.LIBRARY_TABS), ondown=str(L.grid_list(L.LIBRARY_GRID, "grid")), onleft=str(L.RAIL)),
     )
-    # Under a mixed library's tabs, all is a line lower. Playlists have no
-    # controls over them: their grid takes the controls' line.
-    lower = "%s + !%s" % (is_("pley.library.mixed", "1"), is_("pley.library.tab", "playlists"))
-    lowered = lambda: [anim("Conditional", "effect=slide end=0,%d time=0" % L.LIBRARY_TABS_LINE, lower)]  # noqa: E731
     content = [
-        label(L.GUTTER, 64, L.LIBRARY_TITLE_WIDTH, 68, L.FONT_PAGE, L.FG, id_=L.LIBRARY_TITLE),
-        grouplist(L.LIBRARY_TABS, 1000, 58, L.WIDTH - L.SAFE_X - 1000, 80, three, gap=16, align="right", navigation=down),
-        grouplist(L.LIBRARY_MIXED_TABS, L.GUTTER, 160, L.WIDTH - L.GUTTER - L.SAFE_X, 80, five, gap=16, navigation=mixed_down),
-        group(None, 0, 0, L.WIDTH, L.HEIGHT, [controls], visible="!" + is_("pley.library.tab", "recommended"), animations=lowered()),
+        label(L.GUTTER, 64, 900, 68, L.FONT_PAGE, L.FG, id_=L.LIBRARY_TITLE),
+        grouplist(L.LIBRARY_TABS, 1000, 58, L.WIDTH - L.SAFE_X - 1000, 80, tabs, gap=16, align="right", navigation=down),
+        group(None, 0, 0, L.WIDTH, L.HEIGHT, [controls], visible="!" + is_("pley.library.tab", "recommended")),
         group(
             None,
             0,
@@ -1050,9 +1020,8 @@ def library() -> ET.Element:
             # Collections tab's categories.
             grid(L.LIBRARY_GRID, 272, nav(onup=str(L.LIBRARY_CONTROLS), ondown=str(L.slot(L.LIBRARY_ROWS, 0)), onleft=str(L.RAIL))),
             visible="!" + is_("pley.library.tab", "recommended"),
-            animations=lowered(),
         ),
-        label(L.GUTTER, 320, 1400, 120, L.FONT_BODY_LARGE, L.MUTED, id_=L.LIBRARY_EMPTY, wrap=True, aligny="top", animations=lowered()),
+        label(L.GUTTER, 320, 1400, 120, L.FONT_BODY_LARGE, L.MUTED, id_=L.LIBRARY_EMPTY, wrap=True, aligny="top"),
         group(
             None,
             0,
@@ -1062,8 +1031,7 @@ def library() -> ET.Element:
             # Up from the first row: the Collections tab's chips, or, where
             # they aren't shown (Recommended), past them to the tabs.
             rows(L.LIBRARY_ROWS, L.LIBRARY_SLOTS, ("poster", "landscape", "square"), str(L.LIBRARY_CONTROLS)),
-            visible="%s | %s" % (is_("pley.library.tab", "recommended"), is_("pley.library.tab", "collections")),
-            animations=lowered(),
+            visible="!" + is_("pley.library.tab", "all"),
         ),
     ]
     return group(L.SCREENS["library"], 0, 0, L.WIDTH, L.HEIGHT, content, visible=is_("pley.screen", "library"))

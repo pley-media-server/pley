@@ -423,7 +423,7 @@ class LibraryTest(Clean):
         win = Window({"/api/libraries/9/items": {"items": [summary, dict(summary, id=71)], "total": 2}})
         win.me = {}
         library = window.Library(win, books_, "lib0")
-        self.assertEqual(list(library.tabs()), ["recommended", "all"])
+        self.assertEqual(library.tabs(), ("recommended", "all"))
         self.assertEqual((library.shape, library.sorts()), ("square", ("title", "year", "added")))
         self.assertEqual(window.library_count(books_), "2 books")
         self.assertEqual(window.LIBRARY_ICONS["audiobooks"], "icon-book-headphones.png")

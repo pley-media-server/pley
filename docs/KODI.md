@@ -124,15 +124,8 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   page says its category under its name, unless it is Other. In Kodi's
   lists each category is a folder. A server from before categories (its
   `GET /api/collection-categories` answers 404) shows them in one grid.
-- **A [mixed library](CONFIGURATION.md#mixed-libraries)** calls its Library
-  tab "Movies and shows", and has Folders before the others and Playlists
-  after them, all on a line of their own under its name. Folders lists the
-  library's folders, then the titles beside them. Inside one, a line says
-  where it is ("Nature / Oceans"); Back there, or the Back key, goes up to
-  the folder it is in, as it was left, onto the one just left, and the tab
-  again goes to the top. Playlists are the ones with something from the
-  library. In Kodi's lists, Folders and Playlists are folders above its
-  titles, as Collections is, and a long folder ends in Next page.
+- **A [mixed library](CONFIGURATION.md#mixed-libraries)** has an icon of
+  its own, counts titles, and calls its Library tab Titles.
 - **Rows of collections:** a row's See all opens its collection. On Home,
   a row of collections of one title from several libraries opens them
   together, all their titles, with the libraries they come from under the
@@ -786,9 +779,7 @@ PLEY_BIN=target/debug/pley PLEY_FFMPEG_DIR=/usr/bin python -m unittest test_e2e
 
 `test_books.py` covers audiobooks: the header, a book's page and its
 words, where Play starts, the service's seek and when a part is heard,
-Kodi's lists and casts. `test_mixed.py` covers mixed libraries: their tabs,
-folders and playlists, in Pley's window and in Kodi's lists.
-`test_asking.py` covers Discover, search's
+Kodi's lists and casts. `test_asking.py` covers Discover, search's
 Discover entry, the picker and the requests' lists and actions,
 `test_news.py` the service's summary, refreshes and notices, and
 `test_requests.py` the rules and words; none reaches TMDB. `test_language.py` holds every language to

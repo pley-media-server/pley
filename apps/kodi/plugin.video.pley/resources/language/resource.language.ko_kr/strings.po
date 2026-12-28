@@ -2752,17 +2752,7 @@ msgctxt "#30896"
 msgid "Recording"
 msgstr "녹화 중"
 
-#. A mixed library's tab: its titles by their folders
+#. The Library tab of a mixed library, of movies and shows together
 msgctxt "#30897"
-msgid "Folders"
-msgstr "폴더"
-
-#. In a folder of a mixed library: to the folder it is in
-msgctxt "#30898"
-msgid "Back"
-msgstr "뒤로"
-
-#. The Playlists tab of a mixed library without any
-msgctxt "#30899"
-msgid "No playlists yet. Add a movie or episode from this library to a playlist to see it here."
-msgstr "아직 재생목록이 없습니다. 이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다."
+msgid "Titles"
+msgstr "작품"

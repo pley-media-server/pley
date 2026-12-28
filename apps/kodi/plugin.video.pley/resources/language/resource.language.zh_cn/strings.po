@@ -2752,17 +2752,7 @@ msgctxt "#30896"
 msgid "Recording"
 msgstr "录制中"
 
-#. A mixed library's tab: its titles by their folders
+#. The Library tab of a mixed library, of movies and shows together
 msgctxt "#30897"
-msgid "Folders"
-msgstr "文件夹"
-
-#. In a folder of a mixed library: to the folder it is in
-msgctxt "#30898"
-msgid "Back"
-msgstr "返回"
-
-#. The Playlists tab of a mixed library without any
-msgctxt "#30899"
-msgid "No playlists yet. Add a movie or episode from this library to a playlist to see it here."
-msgstr "还没有播放列表。将此媒体库中的电影或单集添加到播放列表，它就会显示在这里。"
+msgid "Titles"
+msgstr "影片"

@@ -504,9 +504,8 @@ TEXT = {
     "recordings_didnt_load": 30895,
     # What holds a connection of Live TV's (livetv.who).
     "connection_recording": 30896,
-    # Mixed libraries (mixed.py).
-    "folders": 30897,
-    "no_playlists_here": 30899,
+    # A mixed library's Library tab.
+    "titles": 30897,
 }
 
 # Words that count, by name: their first id, the form "one", then "few",
