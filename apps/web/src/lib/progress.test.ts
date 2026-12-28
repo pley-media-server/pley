@@ -7,18 +7,6 @@ async function freshModule() {
   return import("./progress");
 }
 
-describe("where a video that ended is left", () => {
-  it("is its end, or where a file cut short stopped", async () => {
-    const { endedAt } = await freshModule();
-    expect(endedAt(2_699_000, 2_700_000)).toBe(2_700_000);
-    expect(endedAt(2_430_000, 2_700_000)).toBe(2_700_000);
-    expect(endedAt(2_429_999, 2_700_000)).toBe(2_429_999);
-    // A clip of 6 s whose picture ends at 5 s.
-    expect(endedAt(5_000, 6_000)).toBe(6_000);
-    expect(endedAt(0, 2_700_000)).toBe(2_700_000);
-  });
-});
-
 describe("progress reports", () => {
   it("survive page unloads and never fail", async () => {
     const { reportProgress } = await freshModule();

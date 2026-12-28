@@ -22,21 +22,6 @@ export function reportProgress(
     });
 }
 
-/** The share of its length past which the server counts a title as watched. */
-const WATCHED = 0.9;
-/** An end this near the length is the end, also in a clip of a few seconds. */
-const NEAR_END_MS = 5_000;
-
-/**
- * The place kept for a video that ended at `reachedMs`: its whole length, or
- * where it stopped when that is well before it. A file cut short, or a share
- * that went away, ends so: it can be resumed there, and isn't watched.
- */
-export function endedAt(reachedMs: number, durationMs: number): number {
-  const early = reachedMs > 0 && reachedMs < durationMs * WATCHED && durationMs - reachedMs > NEAR_END_MS;
-  return early ? Math.round(reachedMs) : durationMs;
-}
-
 /** Why playback was ended on the server (`DELETE /api/sessions/{id}`). */
 export interface StoppedBy {
   message: string | null;
