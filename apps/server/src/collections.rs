@@ -88,10 +88,12 @@ impl Builtin {
     }
 
     /// Its filter: what the built-in row showed, its 100 first. Shows came
-    /// to Recently Added by their newest episode.
-    pub fn filter(self, kind: LibraryKind) -> &'static str {
+    /// to Recently Added by their newest episode, also in a `mixed` library.
+    pub fn filter(self, kind: LibraryKind, mixed: bool) -> &'static str {
         match self {
-            Builtin::RecentlyAdded if kind == LibraryKind::Shows => "sort=episode.addedAt:desc,id:desc&limit=100",
+            Builtin::RecentlyAdded if kind == LibraryKind::Shows || mixed => {
+                "sort=episode.addedAt:desc,id:desc&limit=100"
+            }
             Builtin::RecentlyAdded => "sort=addedAt:desc,id:desc&limit=100",
             Builtin::RecentlyReleased => "originallyAvailableAt!=-1&sort=originallyAvailableAt:desc&limit=100",
             Builtin::TopRated => "rating!=-1&sort=rating:desc,titleSort&limit=100",
@@ -944,7 +946,7 @@ pub async fn restore_defaults(db: &Db, library_id: i64) -> sqlx::Result<u64> {
         .bind(library_id)
         .bind(&title)
         .bind(sort_title(&title))
-        .bind(builtin.filter(kind))
+        .bind(builtin.filter(kind, lib.is_mixed()))
         .bind(builtin.key())
         .bind(builtin.icon().0)
         .bind(builtin.icon().1)
@@ -962,6 +964,24 @@ pub async fn restore_defaults(db: &Db, library_id: i64) -> sqlx::Result<u64> {
     }
     tx.commit().await?;
     Ok(made)
+}
+
+/// A movie library became a mixed one: its Recently Added, left as Pley made
+/// it, takes shows by their newest episode from now on.
+pub async fn became_mixed(db: &Db, library_id: i64) -> sqlx::Result<()> {
+    let added = Builtin::RecentlyAdded;
+    sqlx::query(
+        "UPDATE collections SET smart_filter = ?, updated_at = ?
+         WHERE library_id = ? AND builtin = ? AND smart_filter = ?",
+    )
+    .bind(added.filter(LibraryKind::Movies, true))
+    .bind(now())
+    .bind(library_id)
+    .bind(added.key())
+    .bind(added.filter(LibraryKind::Movies, false))
+    .execute(&db.write)
+    .await?;
+    Ok(())
 }
 
 /// After every row on Home: collections' and music and audiobook

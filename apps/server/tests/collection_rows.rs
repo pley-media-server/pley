@@ -227,6 +227,38 @@ async fn a_mixed_librarys_recently_added_names_both_types() {
     }
 }
 
+/// A movie library made a mixed one: a show comes to its Recently Added by
+/// its newest episode, as in a TV library, not by when it was first seen.
+#[tokio::test]
+async fn a_movie_library_made_mixed_brings_shows_up_by_their_newest_episode() {
+    let w = world().await;
+    w.app.media_file("series/Shore/Season 01/Shore - S01E01 - Pilot.mkv", 1024);
+    let changed = w
+        .app
+        .patch(
+            &format!("/api/libraries/{}", w.kids),
+            &w.admin,
+            json!({
+                "paths": [w.app.media_path("kids"), w.app.media_path("series")],
+                "folder_kinds": ["movies", "shows"],
+            }),
+        )
+        .await;
+    assert_eq!(changed.body["mixed"], true, "{:?}", changed.body);
+    w.app.wait_for_scans().await;
+    for (set, at) in [
+        ("UPDATE items SET added_at = ? WHERE title = 'Up'", 200),
+        ("UPDATE items SET added_at = ? WHERE title = 'Coco'", 300),
+        ("UPDATE items SET added_at = ? WHERE title = 'Shore'", 100),
+        ("UPDATE items SET added_at = ? WHERE kind = 'episode'", 400),
+    ] {
+        sqlx::query(set).bind(at).execute(&w.app.state.db.write).await.unwrap();
+    }
+    let hubs = w.app.get(&format!("/api/libraries/{}/hubs", w.kids), &w.admin).await;
+    let row = hub(&hubs.body, &format!("recently_added:{}", w.kids)).unwrap();
+    assert_eq!(titles(&row["items"]), ["Shore", "Coco", "Up"]);
+}
+
 /// A film library's Recently Added and a TV library's, named alike, are one
 /// row of the newest first: a show by its newest episode, as on its own.
 #[tokio::test]
