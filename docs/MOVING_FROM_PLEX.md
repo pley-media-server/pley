@@ -162,8 +162,11 @@ Running the import again brings what's new and nothing twice. It never
 takes anything away: labels are only added, a date added only moves
 earlier, a title watched in Pley stays watched, and a resume point from
 after Plex's stays. A title only marked watched in Pley, by hand or by a
-sync tool that gave no date, takes the date it was watched on Plex; one
-played in Pley keeps its own. Edits made in Pley stay, and so does a title
+sync tool that gave no date, takes the date it was watched on Plex, even if
+you marked it later; one played in Pley keeps its own. (Of titles marked
+before Pley told the two apart, in server 0.1.34 and older, only those marked
+ten or more at once do.) A title you marked unwatched in Pley that Plex has as
+watched is watched again. Edits made in Pley stay, and so does a title
 matched with Fix Match in Pley, locked, or matched by its NFO file. A collection or playlist found again by its title
 gets the titles it lacks, and nothing is reordered or removed. Profiles
 made by an earlier import are found again;

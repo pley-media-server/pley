@@ -157,9 +157,11 @@ async fn a_scene_seen_again_doesnt_hold_the_show_back() {
 #[tokio::test]
 async fn nothing_comes_after_a_show_marked_watched() {
     let s = Show::new().await;
+    // Seen twice, as shows from Plex often were.
     let watched = async || {
         for (i, title) in EPISODES.into_iter().enumerate() {
             s.watch(title, 1_000 + i as i64 * 3_000).await;
+            s.rewatch(title, 50_000 + i as i64 * 3_000).await;
         }
     };
     let done = async |why: &str| assert_eq!(s.next_up().await.0, Vec::<String>::new(), "{why}");

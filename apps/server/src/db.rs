@@ -374,6 +374,8 @@ mod tests {
         const MADE: i64 = 1_600_000_000;
         const MARK: i64 = 1_700_000_000;
         const HOUR: i64 = 3600;
+        const LATER: i64 = MARK + 24 * HOUR;
+        const RATED: i64 = MARK + 48 * HOUR;
         let dir = crate::testing::tempdir();
         let path = dir.path().join("pley.db");
         let pool = database_before(96, &path).await;
@@ -385,7 +387,7 @@ mod tests {
             sqlx::query(sql).execute(&pool).await.unwrap();
         }
         // (what it is, watched, position, plays, last play, row written, play in the history, marked)
-        let cases = [
+        let mut cases = vec![
             ("marked", true, 0, 1, MARK, MARK, None, true),
             ("unmarked since", false, 0, 1, MARK, MARK + HOUR, None, true),
             ("played long before the mark", true, 0, 2, MARK, MARK, Some(MADE), true),
@@ -396,20 +398,26 @@ mod tests {
             ("imported", true, 0, 1, MADE - HOUR, MADE - HOUR, None, false),
             ("part way through again", true, 60_000, 1, MARK, MARK, None, false),
             ("opened and left", false, 0, 0, MARK, MARK, None, false),
+            ("marked, then rated", true, 0, 1, MARK + 60, RATED, None, true),
+            ("played, then rated", true, 0, 1, MARK, RATED, Some(MARK), false),
         ];
-        for (id, (why, watched, position, plays, played, written, history, _)) in (1i64..).zip(cases) {
+        // Too few at once for a sync: plays apps reported late, say.
+        cases.extend([("nine at once", true, 0, 2, LATER, LATER, None, false); 9]);
+        for (id, (why, watched, position, plays, played, written, history, _)) in (1i64..).zip(cases.clone()) {
             sqlx::query(
                 "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
-                 VALUES (?1, 1, 'movie', ?2, ?2, ?2, 0, 0)",
+                 VALUES (?1, 1, 'movie', ?2 || ?1, ?2, ?2, 0, 0)",
             )
             .bind(id)
             .bind(why)
             .execute(&pool)
             .await
             .unwrap();
+            // What the other person has from then says nothing of this one's.
             sqlx::query(
-                "INSERT INTO user_item_state (user_id, item_id, watched, position_ms, play_count, last_played_at, updated_at)
-                 VALUES (1, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO user_item_state (user_id, item_id, watched, position_ms, play_count, last_played_at, updated_at,
+                                              rated_at)
+                 VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, IIF(?6 = ?7, ?6, NULL)), (2, ?1, 1, 0, 1, ?8, 0, NULL)",
             )
             .bind(id)
             .bind(watched)
@@ -417,10 +425,12 @@ mod tests {
             .bind(plays)
             .bind(played)
             .bind(written)
+            .bind(RATED)
+            .bind(LATER)
             .execute(&pool)
             .await
             .unwrap();
-            // The other person's plays say nothing of this one's.
+            // Nor do their plays.
             for (user, at) in history.map(|at| (1, at)).into_iter().chain([(2, MARK)]) {
                 sqlx::query("INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?, ?, ?)")
                     .bind(user)
@@ -435,7 +445,7 @@ mod tests {
 
         let db = Db::open(&path).await.unwrap();
         for (id, (why, .., marked)) in (1i64..).zip(cases) {
-            let kept: bool = sqlx::query_scalar("SELECT marked FROM user_item_state WHERE item_id = ?")
+            let kept: bool = sqlx::query_scalar("SELECT marked FROM user_item_state WHERE item_id = ? AND user_id = 1")
                 .bind(id)
                 .fetch_one(&db.read)
                 .await
