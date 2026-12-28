@@ -139,11 +139,9 @@ impl From<TranscoderError> for AppError {
             TranscoderError::Api { status: 400, message, .. } => AppError::BadRequest(message),
             TranscoderError::Api { status: 503, message, .. } => AppError::Unavailable(message),
             TranscoderError::Api { status: 504, message, .. } => AppError::Unavailable(message),
-            // FFmpeg makes nothing of the file: the file's trouble, not a bug.
-            // What it said names the file, which is for the log.
-            TranscoderError::Api { code, message, .. }
-                if code == "ffmpeg_failed" && message.starts_with("probe failed: ffprobe failed") =>
-            {
+            // The file's trouble, not a bug. What ffprobe said names the file,
+            // which is for the log.
+            TranscoderError::Api { code, message, .. } if code == "unreadable_file" => {
                 tracing::warn!("a file can't be played: {message}");
                 AppError::BadRequest("this file can't be read: it may be damaged or incomplete".into())
             }
@@ -1102,18 +1100,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_file_ffmpeg_makes_nothing_of_is_the_files_trouble() {
-        let failed = |message: &str| {
-            let (code, message) = ("ffmpeg_failed".to_owned(), message.to_owned());
-            AppError::from(TranscoderError::Api { status: 500, code, message })
+    fn a_damaged_file_is_the_files_trouble() {
+        let failed = |code: &str| {
+            let message = "probe failed: ffprobe failed: /films/Noise.mkv: Invalid data found".to_owned();
+            AppError::from(TranscoderError::Api { status: 500, code: code.to_owned(), message })
         };
-        match failed("probe failed: ffprobe failed: /films/Noise.mkv: Invalid data found") {
+        match failed("unreadable_file") {
             AppError::BadRequest(m) => assert!(m.contains("damaged") && !m.contains("/films"), "{m}"),
             other => panic!("{other:?}"),
         }
-        // An ffprobe that can't run, or no FFmpeg, is the server's.
-        for message in ["probe failed: ffprobe: Access is denied", "ffmpeg is not available on the transcoder host"] {
-            assert!(matches!(failed(message), AppError::Internal(_)), "{message}");
+        // One that can't be read just now, or an FFmpeg that failed, is the server's.
+        for code in ["internal", "ffmpeg_failed"] {
+            assert!(matches!(failed(code), AppError::Internal(_)), "{code}");
         }
     }
 

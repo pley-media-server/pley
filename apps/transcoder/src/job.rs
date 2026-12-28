@@ -923,7 +923,7 @@ impl JobManager {
                 // Whether it's the file's trouble, or that it can't be read just now.
                 Err(e) => {
                     return Err(match self.prober.failure(&input, e).await {
-                        ApiError::Failed(why) => ApiError::Failed(format!("probe failed: {why}")),
+                        ApiError::Failed(why) => ApiError::Unreadable(format!("probe failed: {why}")),
                         ApiError::Internal(why) => ApiError::Internal(why.context("probe failed")),
                         other => other,
                     });
