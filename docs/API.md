@@ -1807,7 +1807,6 @@ Invitations have fixed limits only.
 | POST | `/api/libraries/{id}/artwork/cover/upload` | `admin` | a picture (the raw body, up to 25 MB) as the library's cover → `LibraryCover`; `400` when it isn't a picture Pley can read |
 | DELETE | `/api/libraries/{id}/artwork/cover` | `admin` | back to the drawn cover → `LibraryCover` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
-| GET | `/api/libraries/{id}/folders` | `library` | Mixed libraries only. `{ folders: { name, key }[], items: ItemSummary[], parent: string or null, more: boolean }` |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
 
@@ -1822,17 +1821,6 @@ alone, a mixed library's folders keep their types and new ones are `auto`.
 Other edits keep the assignments. The library keeps its original `kind` for older clients.
 With `mixed: true`, the title count, filters and default listing cover both
 movies and shows.
-
-**Browsing folders.** Start with `GET /api/libraries/{id}/folders`. A single
-root opens directly. With several roots, each is a folder. Pass a returned
-`key` as the URL-encoded `folder` query parameter to open that folder, or
-`parent` to go back (empty at the first level, null at the top). Only folders
-containing visible movies or episodes appear. Pley reads its index and
-returns no absolute paths. Each page holds up to 200 folders and items
-together, folders first. While `more` is true, send the number already
-received in `offset`. A folder that isn't there, or has nothing the viewer
-may see, is an empty page: the two look alike. A malformed key, one of a root
-the library doesn't have, or a single-type library returns `400`.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
@@ -2268,7 +2256,9 @@ Continue Watching holds the movies and episodes the user is part way
 through, a rewatch too, plus the *next up* episode of each show they've
 watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
-is in progress.
+is in progress. Nor does one left part way hold the show back once a later
+one was finished since: Play goes on after that one, while there is more to
+see there. A special finished doesn't count for an episode left.
 
 Next up is the episode right after the one watched most recently, when
 that one is unwatched. When it was seen before:
@@ -2552,7 +2542,7 @@ interface PlaylistEntry {
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/playlists` | `library` | `{ playlists: Playlist[] }` by title. Optional `library_id` selects smart playlists of that library and playlists with visible entries from it. Counts and durations still cover the whole visible playlist |
+| GET | `/api/playlists` | `library` | `{ playlists: Playlist[] }` by title |
 | POST | `/api/playlists` | `playlists` | `{ title, kind?, item_ids?: Id[] }` or `{ title, library_id, smart_filter }` → `201` `Playlist & { entries: PlaylistEntry[] }`. Without `kind`, the first visible item decides |
 | GET | `/api/playlists/{id}` | `library` | `Playlist & { entries }` |
 | PATCH | `/api/playlists/{id}` | `playlists` | `{ title?, smart_filter? }` → `Playlist & { entries }` |
