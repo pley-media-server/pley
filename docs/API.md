@@ -2308,8 +2308,8 @@ Groups of movies or shows of one library, shared by every user.
 
 - Pley makes four in each movie and TV library, which administrators
   change like any other: Recently Added (Recently Added Shows in a TV
-  library), Recently Released, Top Rated and Top Unwatched, smart
-  collections in the Highlights category (`builtin` says which). They are
+  library that isn't mixed), Recently Released, Top Rated and Top Unwatched,
+  smart collections in the Highlights category (`builtin` says which). They are
   named in each user's language until an administrator renames them. All
   but Top Unwatched start as rows on the library's Recommended tab: until
   the best rated are watched, Top Unwatched is Top Rated again.
