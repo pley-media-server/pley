@@ -8,6 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A file of a kind the TV doesn't know, such as an old AVI, plays converted by
+  the server.
+- Back from playing a title, its page's Details keep their distance from the
+  buttons.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

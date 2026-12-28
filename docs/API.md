@@ -6192,10 +6192,12 @@ interface ImportProgress {
   ratings and plays, merged as below.
 - **What's merged.** Labels are added to titles, never removed. A date
   added only moves earlier. Watched is never taken away, and the play
-  count and last played are the larger; a resume point comes when
-  Plex's is newer than Pley's (on a watched title too, as a rewatch), and
-  one Pley has from after Plex's watch stays; a rating when Pley has
-  none, rounded as Pley keeps them; a play once (by person, title and
-  time), with its device's name.
+  count and last played are the larger, but a title only marked watched in
+  Pley (by hand, or by a sync tool that gave no date) takes the last played
+  Plex has, or its latest play in Pley when that is later; a resume point
+  comes when Plex's is newer than Pley's (on a watched title too, as a
+  rewatch), and one Pley has from after Plex's watch stays; a rating when
+  Pley has none, rounded as Pley keeps them; a play once (by person, title
+  and time), with its device's name.
 - `import_changed` goes to administrators' event streams as it moves on;
   they fetch `GET /api/import/plex` again.
