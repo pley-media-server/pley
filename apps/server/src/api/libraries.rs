@@ -456,10 +456,8 @@ pub async fn update(
         refuse_recordings_folder(&state, &added).await?;
         // One inside a folder it has takes nothing more from another library:
         // two that shared a folder can each move to their own part of it.
-        let wider: Vec<String> = added
-            .into_iter()
-            .filter(|p| !before.iter().any(|had| std::path::Path::new(p).starts_with(had)))
-            .collect();
+        let wider: Vec<String> =
+            added.into_iter().filter(|p| !before.iter().any(|had| std::path::Path::new(p).starts_with(had))).collect();
         refuse_shared_folders(&state, Some(id), lib.kind(), &wider).await?;
         if json != lib.paths {
             sqlx::query("UPDATE libraries SET paths = ? WHERE id = ?")

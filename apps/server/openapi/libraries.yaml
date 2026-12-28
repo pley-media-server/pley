@@ -149,7 +149,7 @@ paths:
           description: >-
             `recordings_folder`: an added folder holds Live TV's recordings, or is in their folder.
             `library_folder`: an added folder is, holds or is inside a folder of another library that
-            takes the same files, as for a new library.
+            takes the same files, as for a new library. Never for one inside a folder it had already.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
