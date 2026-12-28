@@ -608,6 +608,11 @@ public class PlayerModelTests
         h.Source.Answer = _ => FakePlayerSource.Stream(10);
         h.Engine.Fail(new EngineError.Unsupported("audio", Audio: true, Container: false));
         Assert.Equal(PlayerPhase.Error(SessionText.ErrorUnplayable, canRetry: false), h.State.Phase);
+        // Nothing plays there, whatever is pressed.
+        h.Source.Reports.Clear();
+        h.Model.Pause();
+        h.Model.Play();
+        Assert.DoesNotContain(h.Source.Reports, r => r.State == "playing");
     }
 
     [Fact]

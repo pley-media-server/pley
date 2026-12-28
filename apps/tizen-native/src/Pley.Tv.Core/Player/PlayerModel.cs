@@ -1196,7 +1196,8 @@ public sealed class PlayerModel : IDisposable
         else
         {
             // At once, as a pause: the dashboard and the remotes would show it paused until the next report, 10 s on.
-            if (!ended) Report("playing");
+            // Not after an error, where nothing plays until it is tried again.
+            if (!ended && State.Value.Phase.Kind != PhaseKind.Error) Report("playing");
             if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Playing);
         }
         ArmProgress();

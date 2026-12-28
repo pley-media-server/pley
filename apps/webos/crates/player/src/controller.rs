@@ -2536,7 +2536,8 @@ impl PlaybackController {
             }
         } else {
             // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
-            if !self.ended {
+            // Not after an error, where nothing plays until it is tried again.
+            if !self.ended && !matches!(self.state.phase, Phase::Error { .. }) {
                 self.report(ProgressState::Playing);
             }
             if self.view.status == EngineStatus::Ready {
