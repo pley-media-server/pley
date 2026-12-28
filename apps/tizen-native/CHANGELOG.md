@@ -16,6 +16,8 @@ describes how they are made.
   the server.
 - An empty or damaged file says that it can't be played, not that your server
   can't be reached.
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 
 ## [0.1.26] - 2026-12-23
 

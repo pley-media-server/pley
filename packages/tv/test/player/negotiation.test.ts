@@ -2325,6 +2325,17 @@ describe("the user's remote, on another device", () => {
     c.close();
   });
 
+  it("reports a pause and the play after it at once when made on the TV too", async () => {
+    const { w, c } = await playing();
+    c.pause();
+    c.play();
+    // Playing already: nothing to say.
+    c.play();
+    await settle();
+    expect(w.calls).toEqual(["progress paused 600000", "progress playing 600000"]);
+    c.close();
+  });
+
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {
     const { w, c } = await playing();
     w.send(command({ session_id: "s1", command: "play" }));
