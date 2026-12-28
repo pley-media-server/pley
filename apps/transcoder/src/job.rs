@@ -924,6 +924,7 @@ impl JobManager {
                 Err(e) => {
                     return Err(match self.prober.failure(&input, e).await {
                         ApiError::Failed(why) => ApiError::Failed(format!("probe failed: {why}")),
+                        ApiError::Internal(why) => ApiError::Internal(why.context("probe failed")),
                         other => other,
                     });
                 }
@@ -4301,9 +4302,9 @@ mod tests {
         let created = jobs.create(request(60_000)).await.unwrap();
         assert_eq!(created.segment_count, 15);
         // 1e12 s would be 250 billion segments: never trusted, the file is
-        // probed again (and ffprobe is missing too).
+        // probed again (and ffprobe is missing too, which isn't the file's fault).
         let err = jobs.create(request(1_000_000_000_000_000)).await.unwrap_err();
-        assert!(matches!(&err, ApiError::Failed(m) if m.contains("probe failed")), "{err:?}");
+        assert!(matches!(&err, ApiError::Internal(e) if format!("{e:#}").contains("probe failed")), "{err:?}");
         assert_eq!(jobs.list().len(), 1);
     }
 
