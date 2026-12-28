@@ -13,6 +13,11 @@ describes how they are made.
 - Mixed libraries list their movies and TV shows together, by folder too,
   with the playlists that have titles from them.
 
+### Fixed
+
+- In Chinese, a collection's or playlist's size counts videos (部影片), not
+  headings.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

@@ -79,6 +79,7 @@ describes how they are made.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
+- In Chinese, a collection's size counts videos (部影片), not headings.
 
 ## [0.1.28] - 2026-12-23
 
