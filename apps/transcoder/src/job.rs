@@ -923,6 +923,10 @@ impl JobManager {
                 // Whether it's the file's trouble, or that it can't be read just now.
                 Err(e) => {
                     return Err(match self.prober.failure(&input, e).await {
+                        // An address may answer nothing for reasons of its own.
+                        ApiError::Failed(why) if crate::source::is_remote(&input) => {
+                            ApiError::Failed(format!("probe failed: {why}"))
+                        }
                         ApiError::Failed(why) => ApiError::Unreadable(format!("probe failed: {why}")),
                         ApiError::Internal(why) => ApiError::Internal(why.context("probe failed")),
                         other => other,
