@@ -243,6 +243,24 @@ describe("AVPlay's audio tracks", () => {
     }
   });
 
+  it("leaves the one a file starts with as it is, when AVPlay says so", () => {
+    fake.avplay.getCurrentStreamInfo = () => [track(1, "eng")];
+    opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(fake.calls).toEqual(["open", "play"]);
+    engine.prepare(source(0), false);
+    fake.player.prepared!();
+    engine.play();
+    expect(fake.calls).not.toContain("setSelectTrack AUDIO 1");
+    // Another one, it switches to; and one picked later always, whatever AVPlay still says it plays.
+    opened = () => expect(engine.selectAudio(1, "jpn")).toBe(true);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    engine.selectAudio(0, "eng");
+    expect(fake.calls.filter((c) => c.startsWith("setSelectTrack"))).toEqual(["setSelectTrack AUDIO 2", "setSelectTrack AUDIO 1"]);
+  });
+
   it("leaves a file's only one as it is", () => {
     fake.player.tracks = [track(1, "eng")];
     opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);

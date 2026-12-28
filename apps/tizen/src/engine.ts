@@ -173,6 +173,8 @@ export class AvplayEngine implements PlayerEngine {
   private capTimer: ReturnType<typeof setTimeout> | null = null;
   /** The audio track to switch to once it plays: AVPlay switches only while it plays or is paused, not before it first did. */
   private audioIndex: number | null = null;
+  /** The session is hearing that the file's tracks are known, and says which audio it starts with. */
+  private starting = false;
   private readonly buffer: AvplayBuffer | null;
   /** AVPlay took a buffer other than its own for the source playing: its stalls say whether that was enough. */
   private buffersLess = false;
@@ -547,7 +549,9 @@ export class AvplayEngine implements PlayerEngine {
             this.shown = true;
             this.listener?.firstFrame();
           }
+          this.starting = true;
           this.listener?.tracks();
+          this.starting = false;
         };
         // Whether AVPlay was told this place before it prepared (not another, asked for while it opened), and took it.
         const told = early !== null && !early.refused && early.target === Math.round(this.startMs);
@@ -615,7 +619,18 @@ export class AvplayEngine implements PlayerEngine {
     this.player.play();
     const index = this.audioIndex;
     this.audioIndex = null;
-    if (index !== null) this.player.setSelectTrack("AUDIO", index);
+    if (index !== null) this.startWithAudio(index);
+  }
+
+  /** Switches to the audio track a file starts with, unless AVPlay says it plays that one: a switch may cost a moment of sound. */
+  private startWithAudio(index: number): void {
+    let playing: AvplayTrack[] = [];
+    try {
+      playing = this.player.getCurrentStreamInfo();
+    } catch {
+      // It doesn't say.
+    }
+    if (!playing.some((t) => t.type === "AUDIO" && t.index === index)) this.player.setSelectTrack("AUDIO", index);
   }
 
   play(): void {
@@ -833,8 +848,10 @@ export class AvplayEngine implements PlayerEngine {
     // Its only one plays already.
     if (tracks.length === 1) return true;
     const index = pick.index;
+    const starting = this.starting;
     this.run(() => {
       if (this.player.getState() === "READY") this.audioIndex = index;
+      else if (starting) this.startWithAudio(index);
       else this.player.setSelectTrack("AUDIO", index);
     });
     return true;
