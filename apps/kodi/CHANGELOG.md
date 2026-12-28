@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- On a title's page, focus goes to the button that takes the place of Mark
+  watched or Add to My List once you press it.
+
 ## [0.1.23] - 2026-12-23
 
 ### Added
