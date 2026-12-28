@@ -152,7 +152,8 @@ public sealed class PlayerModel : IDisposable
     IDisposable? detailsTimer;
     IDisposable? trickplayTimer;
     IDisposable? unsubscribe;
-    bool detailsOpen;
+    /// <summary>The opening the details are asked for: an answer to an earlier one asks no further, or two would go on side by side.</summary>
+    int detailsRound;
 
     ItemSummary? next;
     ItemDetail? nextDetail;
@@ -1469,23 +1470,23 @@ public sealed class PlayerModel : IDisposable
     {
         detailsTimer?.Dispose();
         detailsTimer = null;
-        detailsOpen = open;
+        var round = ++detailsRound;
         if (!open)
         {
             Update(s => s with { Details = null });
             return;
         }
-        LoadDetails();
+        LoadDetails(round);
     }
 
-    void LoadDetails()
+    void LoadDetails(int round)
     {
-        if (!detailsOpen || closed) return;
+        if (round != detailsRound || closed) return;
         void Done()
         {
-            if (!detailsOpen || closed) return;
+            if (round != detailsRound || closed) return;
             RefreshDetails(force: true);
-            detailsTimer = scheduler.After(DetailsMs, LoadDetails);
+            detailsTimer = scheduler.After(DetailsMs, () => LoadDetails(round));
         }
         var s = info;
         if (s == null || !s.Hls || sessionEnded)

@@ -454,8 +454,9 @@ sealed class CompactReadout : View
         }
         var now = Environment.TickCount64;
         if (!turned && now < readAt) return;
-        readAt = now + Readout.ReadMs;
         Draw(read());
+        // Nothing yet: the server's answer shows as it comes.
+        readAt = rows.Count > 0 ? now + Readout.ReadMs : now;
         this.SetVisible(rows.Count > 0);
     }
 

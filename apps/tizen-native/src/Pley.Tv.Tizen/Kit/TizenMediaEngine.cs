@@ -907,7 +907,7 @@ sealed class TizenMediaEngine : IVideoEngine
         Profile.Leave();
         Slow("its stats", asked);
         // Of a stream the server makes, the player knows the sound's alone: that isn't the stream's.
-        var total = width != null && bitrate == null ? 0 : (bitrate ?? 0) + (audioBitrate ?? 0);
+        var total = hasVideo != false && bitrate == null ? 0 : (bitrate ?? 0) + (audioBitrate ?? 0);
         var read = new EngineStats
         {
             Width = width,
