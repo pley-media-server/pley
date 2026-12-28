@@ -78,15 +78,29 @@ describe("LibraryFormModal", () => {
     const seen = vi.spyOn(Element.prototype, "scrollIntoView");
     mockApi({
       "POST /api/fs": () => ({ path: null, parent: null, entries: [] }),
-      "POST /api/libraries": () => apiError(409, "library_folder", "/media/films shares its files with the library Films"),
+      "POST /api/libraries": () => apiError(409, "library_folder", "the library Films has /media/films already"),
     });
     renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
     await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/films");
     await user.click(screen.getByRole("button", { name: "Add library" }));
     const why = await screen.findByRole("alert");
-    expect(why).toHaveTextContent("/media/films shares its files with the library Films");
+    expect(why).toHaveTextContent("The library Films has /media/films already");
     expect(seen.mock.contexts).toContain(why);
     seen.mockRestore();
+  });
+
+  it("shows why it wasn't saved also after the question about collections", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/libraries": () => [films],
+      "PATCH /api/libraries/1": () => apiError(409, "library_folder", "the library Kids has /media/films already"),
+    });
+    opened(films);
+    await user.click(await screen.findByRole("switch", { name: "Make collections from TMDB" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    // The form opens again, on the reason rather than on its first field.
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
   });
 
   it("turns off a film library's collections from TMDB once that is confirmed", async () => {

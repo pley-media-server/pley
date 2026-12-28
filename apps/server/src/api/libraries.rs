@@ -17,7 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::scanner::Adding;
-use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, set_order};
+use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, list_libraries, set_order};
 use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
@@ -207,10 +207,6 @@ fn sharing<'a>(
     })
 }
 
-async fn all_libraries(state: &AppState) -> sqlx::Result<Vec<LibraryRow>> {
-    sqlx::query_as("SELECT * FROM libraries ORDER BY id").fetch_all(&state.db.read).await
-}
-
 /// Refuses a folder that another library takes the same files from. A file is
 /// in one library, the one scanned last, so the other's titles would be left
 /// with nothing to play.
@@ -224,7 +220,7 @@ async fn refuse_shared_folders(
         return Ok(());
     }
     let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
-    let libraries = all_libraries(state).await?;
+    let libraries = list_libraries(&state.db).await?;
     let Some((library, ours, theirs)) = sharing(&libraries, id, kind, &paths).next() else { return Ok(()) };
     let (name, here, there) = (&library.name, ours.display(), theirs.display());
     let why = if *ours == theirs {
@@ -240,6 +236,14 @@ async fn refuse_shared_folders(
             "{why}, and a file can be in one library only: choose another folder, or take that one out of {name} first"
         ),
     ))
+}
+
+/// Scans the libraries that shared the folders `gone` with library `id`, from
+/// before that was refused: they get back the files it took.
+fn give_back(state: &AppState, libraries: &[LibraryRow], id: i64, kind: LibraryKind, gone: &[PathBuf]) {
+    for (library, ..) in sharing(libraries, Some(id), kind, gone) {
+        state.scanner.enqueue(library.id, false);
+    }
 }
 
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
@@ -459,6 +463,9 @@ pub async fn update(
                 .await?;
             state.scanner.enqueue(id, false);
             state.watcher.reload().await;
+            let gone: Vec<PathBuf> =
+                before.into_iter().filter(|p| !paths.iter().any(|kept| p == std::path::Path::new(kept))).collect();
+            give_back(&state, &list_libraries(&state.db).await?, id, lib.kind(), &gone);
         }
     }
     if let Some(name) = name {
@@ -559,7 +566,7 @@ pub async fn forget_my_order(State(state): State<AppState>, user: AuthUser) -> A
 }
 
 pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
-    let libraries = all_libraries(&state).await?;
+    let libraries = list_libraries(&state.db).await?;
     // Live TV's recordings are deleted one by one, not with the library
     // nothing lists that holds their items.
     let result = sqlx::query("DELETE FROM libraries WHERE id = ? AND kind <> 'recordings'")
@@ -570,11 +577,8 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): 
         return Err(AppError::not_found(format!("library {id} not found")));
     }
     state.watcher.reload().await;
-    // One that shared its folders, from before that was refused, gets their files back.
     if let Some(gone) = libraries.iter().find(|l| l.id == id) {
-        for (library, ..) in sharing(&libraries, Some(id), gone.kind(), &gone.paths()) {
-            state.scanner.enqueue(library.id, false);
-        }
+        give_back(&state, &libraries, id, gone.kind(), &gone.paths());
     }
     state.events.send(ServerEvent::LibrariesChanged);
     Ok(StatusCode::NO_CONTENT)

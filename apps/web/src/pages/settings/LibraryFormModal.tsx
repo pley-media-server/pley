@@ -134,7 +134,8 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
             </div>
           ) : null}
           {error ? (
-            <p ref={errorRef} role="alert" className="scroll-mb-5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+            // Focused where the form opens again after the question about collections.
+            <p ref={errorRef} role="alert" tabIndex={-1} data-autofocus className="scroll-mb-5 outline-none rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
               {error}
             </p>
           ) : null}

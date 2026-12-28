@@ -2867,29 +2867,39 @@ async fn two_libraries_never_take_the_same_files() {
     assert_eq!(files, 1, "it still plays");
 }
 
-/// Two libraries on one folder, from before that was refused: with the one
-/// that took the files gone, the other has them again without waiting for the
-/// next scan of everything.
+/// Two libraries on one folder, from before that was refused: once the one
+/// that took the files goes, or gives up the folder, the other has them again
+/// without waiting for the next scan of everything.
 #[tokio::test]
-async fn a_library_gets_its_files_back_when_the_one_that_took_them_goes() {
+async fn a_library_gets_its_files_back_from_the_one_that_took_them() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     app.media_file("films/Alpha (2003).mkv", 2000);
     let films = app.library(&admin, "Films", "movies", "films").await;
     let twin = app.library(&admin, "Twin", "movies", "other").await;
-    sqlx::query("UPDATE libraries SET paths = (SELECT paths FROM libraries WHERE id = ?) WHERE id = ?")
-        .bind(films)
-        .bind(twin)
-        .execute(&app.state.db.write)
-        .await
-        .unwrap();
-    rescan(&app, &admin, twin).await;
     let alpha = app.ids(films, &admin).await["Alpha"];
     let files =
         async || app.get(&format!("/api/items/{alpha}"), &admin).await.body["files"].as_array().map_or(0, Vec::len);
-    assert_eq!(files().await, 0, "the twin took it");
-    let gone = app.delete(&format!("/api/libraries/{twin}"), &admin).await;
-    assert_eq!(gone.status, StatusCode::NO_CONTENT);
+    let took = async || {
+        sqlx::query("UPDATE libraries SET paths = (SELECT paths FROM libraries WHERE id = ?) WHERE id = ?")
+            .bind(films)
+            .bind(twin)
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+        rescan(&app, &admin, twin).await;
+        assert_eq!(files().await, 0, "the twin took it");
+    };
+    let url = format!("/api/libraries/{twin}");
+
+    took().await;
+    let moved = app.patch(&url, &admin, json!({"paths": [app.media_path("other")]})).await;
+    assert_eq!(moved.status, StatusCode::OK, "{:?}", moved.body);
+    app.wait_for_scans().await;
+    assert_eq!(files().await, 1);
+
+    took().await;
+    assert_eq!(app.delete(&url, &admin).await.status, StatusCode::NO_CONTENT);
     app.wait_for_scans().await;
     assert_eq!(files().await, 1);
 }
