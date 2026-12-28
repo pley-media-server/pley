@@ -23,6 +23,7 @@ members = [
     "crates/demux",
     "crates/fetch",
     "crates/stream",
+    "crates/fel",
     "crates/player",
     "crates/webos",
     "crates/shell",

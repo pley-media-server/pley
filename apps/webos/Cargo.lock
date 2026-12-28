@@ -1294,6 +1294,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "pley-fel"
+version = "0.0.0"
+
+[[package]]
 name = "pley-fetch"
 version = "0.0.0"
 dependencies = [
