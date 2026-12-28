@@ -48,6 +48,7 @@ import { playingHere } from "@/lib/playingHere";
 import { warmStream } from "./prepare";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
 import {
+  endedAt,
   endSession,
   reportProgress,
   saveStreamChoice,
@@ -95,8 +96,6 @@ const PROGRESS_INTERVAL = 10_000;
 /** While paused: the server forgets players it hasn't heard from for 90 s. */
 const PAUSED_HEARTBEAT = 30_000;
 const HIDE_CONTROLS_AFTER = 3_000;
-/** The share of its length past which the server counts a title as watched. */
-const WATCHED = 0.9;
 /**
  * The remote's commands a video obeys: `next` only where something can come
  * next, `audio` where its own menu offers Audio (more than one track), and
@@ -1035,10 +1034,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     setPlaying(false);
     const s = sessionRef.current;
     const durMs = s?.duration_ms || Math.round(duration * 1000);
-    // A file cut short, or a share that went away, ends before its time: it
-    // stays where it stopped, to resume from, rather than watched.
-    const at = (videoRef.current?.currentTime ?? 0) * 1000;
-    const positionMs = at > 0 && at < durMs * WATCHED ? Math.round(at) : durMs;
+    const positionMs = endedAt((videoRef.current?.currentTime ?? 0) * 1000, durMs);
     positionRef.current = positionMs / 1000;
     const done = s
       ? reportProgress(item.id, {
