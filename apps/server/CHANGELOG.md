@@ -71,9 +71,8 @@ describes how they are made.
 - A Plex import's progress no longer shows a library as waiting again for a
   moment once its scan is done.
 - Libraries can share a folder, or have one inside another's, such as Kids
-  inside Movies. The one scanned last no longer leaves the others' titles
-  with nothing to play; libraries that lost files have them again after
-  their next scan.
+  inside Movies. Titles this left with nothing to play have their files
+  again after their library's next scan.
 - Playing a damaged file says that it can't be read.
 - In a short window, the form for a library shows why it wasn't saved.
 
