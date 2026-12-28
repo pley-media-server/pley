@@ -1886,24 +1886,15 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
-/// else the first. With `episodic`, a show's: one part way through no longer
-/// counts once a later one was finished after it (one that stops part way each
-/// time, its file cut short, would hold the show back), and a seen one counts
-/// while it is the last played, a scene seen again.
-fn next_of(episodes: &[EpisodeState], episodic: bool) -> Option<i64> {
+/// else the first. With `rewatches`, a seen one part way through counts while
+/// it is the last played: a scene seen again doesn't hold back what came after.
+fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
     let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
-    let went_on = |i: usize, e: &EpisodeState| {
-        episodic && episodes[i + 1..].iter().any(|later| later.watched && later.last_played_at > e.last_played_at)
-    };
     let in_progress = episodes
         .iter()
-        .enumerate()
-        .filter(|(i, e)| {
-            let counts = if e.watched { episodic && e.last_played_at == latest } else { !went_on(*i, e) };
-            e.position_ms > 0 && counts
-        })
-        .max_by_key(|(_, e)| e.last_played_at)
-        .map(|(_, e)| e.id);
+        .filter(|e| e.position_ms > 0 && (!e.watched || (rewatches && e.last_played_at == latest)))
+        .max_by_key(|e| e.last_played_at)
+        .map(|e| e.id);
     in_progress
         .or_else(|| next_after_last_watched(episodes))
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
@@ -2410,26 +2401,6 @@ mod tests {
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
         assert_eq!(next_after_last_watched(&eps), Some(2));
-    }
-
-    #[test]
-    fn a_show_goes_on_past_an_episode_left_part_way_once_later_ones_were_finished() {
-        let left = |id, at| ep(id, false, 600_000, Some(at));
-        // The third left part way last: Play takes it up there.
-        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), ep(4, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(3));
-        // The fourth finished after it: on to the fifth, as in Continue Watching.
-        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), seen(4, 1, 40), ep(5, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(5));
-        // Seen before it was left, the later one doesn't count.
-        let eps = vec![seen(1, 1, 10), left(2, 50), seen(3, 1, 30), ep(4, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(2));
-        // Nothing else is left to see: back to it.
-        let eps = vec![seen(1, 1, 10), left(2, 20), seen(3, 1, 30)];
-        assert_eq!(next_of(&eps, true), Some(2));
-        // A book is heard in order, whatever was played of it since.
-        let eps = vec![left(1, 20), seen(2, 1, 30), ep(3, false, 0, None)];
-        assert_eq!(next_of(&eps, false), Some(1));
     }
 
     #[test]
