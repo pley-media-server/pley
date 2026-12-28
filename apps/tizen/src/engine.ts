@@ -44,6 +44,8 @@ export const LAND_CAP_MS = 15_000;
  */
 export const LAND_JUDGED_MS = 30_000;
 export const STAYED_MS = 1_000;
+/** A wait this soon after AVPlay said a seek was over is the seek's, not a stall (as the session has it). */
+export const SEEK_SETTLE_MS = 2_000;
 /** AVPlay's time this near a seek's target is taken as its own, not a stale one. */
 const HOLD_NEAR_MS = 2_000;
 
@@ -106,6 +108,8 @@ export class AvplayEngine implements PlayerEngine {
   private readonly uhd: boolean;
   /** Bumped by each seek and each close: a callback of an older seek is ignored. */
   private seekToken = 0;
+  /** When AVPlay's last seek was over, made or not. */
+  private seekEndedAt = 0;
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   /**
    * Where a seek went (from `origin`), until AVPlay's own time comes near
@@ -226,6 +230,7 @@ export class AvplayEngine implements PlayerEngine {
         this.clearTimer("watchdog");
         // The seek is over: AVPlay answers again, before the calls that waited for it run.
         this.seeking = false;
+        this.seekEndedAt = Date.now();
         try {
           fn(...a);
         } finally {
@@ -408,9 +413,11 @@ export class AvplayEngine implements PlayerEngine {
     }
   }
 
-  /** AVPlay started to buffer: a stall when it was playing, and no seek of its own asked for the wait. */
+  /** AVPlay started to buffer: a stall when it was playing, and no seek asked for the wait, under way or just over. */
   private onBuffering(): void {
-    if (this.buffersLess && this.source && this.shown && this.wantPlay && !this.seeking && this.state === "ready") this.buffer?.stalled(this.source);
+    const playing = this.shown && this.wantPlay && this.state === "ready";
+    const seeks = this.seeking || Date.now() - this.seekEndedAt <= SEEK_SETTLE_MS;
+    if (this.buffersLess && this.source && playing && !seeks) this.buffer?.stalled(this.source);
     this.set("buffering");
   }
 

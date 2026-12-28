@@ -126,6 +126,9 @@ export function tizenPlatform(): Platform {
   let facts: TizenFacts | null = null;
   const getFacts = () => (facts ??= readFacts());
   let keys: Record<number, Key> = DEFAULT_CODES;
+  // One for all the players made: two stalls count together though the video was closed and opened again between them.
+  let bufferOn = () => false;
+  const buffer = automaticBuffer(localStore, () => bufferOn(), connectionType);
   // The TV's menu language and region, as Tizen's system information says them; it answers in a moment, the web
   // engine's languages meanwhile.
   let locale: string | null = null;
@@ -171,7 +174,7 @@ export function tizenPlatform(): Platform {
     // AVPlay for the rest, or for everything as Settings › Playback says.
     createEngine: (host, options) => {
       const tizen5 = getFacts().year < 2020;
-      const buffer = automaticBuffer(localStore, () => options?.automaticBuffer?.() ?? false, connectionType);
+      bufferOn = () => options?.automaticBuffer?.() ?? false;
       return new SelectingEngine(
         { video: () => new VideoEngine(host), avplay: () => new AvplayEngine(host, getFacts().uhd, tizen5, buffer) },
         () => options?.player?.() ?? "auto",

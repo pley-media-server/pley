@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EngineListener, EngineSource } from "pley-tv/player/engine";
 import type { AvplayBuffer } from "../src/buffer";
-import { AvplayEngine } from "../src/engine";
+import { AvplayEngine, SEEK_SETTLE_MS } from "../src/engine";
+import { tizenPlatform } from "../src/platform";
 
 /**
  * A pretend AVPlay: it records the calls that reach it, and the test says
@@ -1049,8 +1050,62 @@ describe("AVPlay's buffer", () => {
     fake.player.listener!.onbufferingcomplete!();
     expect(stalled).toEqual([]);
     engine.play();
+    vi.advanceTimersByTime(SEEK_SETTLE_MS + 1);
     fake.player.listener!.onbufferingstart!();
     fake.player.listener!.onbufferingstart!();
     expect(stalled).toEqual(["http://nas/f.mkv"]);
+  });
+
+  it("takes a wait right after a seek as the seek's, made or refused, and one later as a stall", () => {
+    shown();
+    for (const how of ["ok", "error"] as const) {
+      fake.player.seek = how;
+      engine.seekTo(1_200_000);
+      fake.endSeek();
+      fake.player.time = 1_200_000;
+      vi.advanceTimersByTime(300);
+      fake.player.listener!.onbufferingstart!();
+      fake.player.listener!.onbufferingcomplete!();
+      expect(stalled).toEqual([]);
+    }
+    vi.advanceTimersByTime(SEEK_SETTLE_MS);
+    fake.player.listener!.onbufferingstart!();
+    expect(stalled).toEqual(["http://nas/f.mkv"]);
+  });
+});
+
+describe("the setting for AVPlay's buffer", () => {
+  let on: boolean;
+  /** The player opened as the app opens it, a file playing until it stalls once, then closed. */
+  const stallOnce = () => {
+    const made = tizenPlatform().createEngine;
+    return () => {
+      const player = made(document.createElement("div"), { player: () => "avplay", automaticBuffer: () => on });
+      player.setListener({ status: () => undefined, firstFrame: () => undefined, error: () => undefined, tracks: () => undefined });
+      fake.player.buffers = [];
+      player.prepare(source(0), true);
+      fake.player.prepared!();
+      fake.player.time = 500;
+      fake.player.listener!.oncurrentplaytime!(500);
+      fake.player.listener!.onbufferingstart!();
+      player.release();
+      return fake.player.buffers.length;
+    };
+  };
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("leaves AVPlay as it was while it is off", () => {
+    on = false;
+    const play = stallOnce();
+    expect([play(), play(), play()]).toEqual([0, 0, 0]);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("counts two stalls together though the player was closed between them", () => {
+    on = true;
+    const play = stallOnce();
+    expect([play(), play(), play()]).toEqual([2, 2, 0]);
   });
 });
