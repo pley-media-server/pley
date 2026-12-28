@@ -57,6 +57,8 @@ describes how they are made.
   Jellyfin-compatible API keeps the dates titles were watched, instead of
   the time of the sync. What they read or change for another account is
   refused, instead of answered or done for the token's own.
+- Marking a show or a season watched keeps the dates of the episodes that
+  were watched already.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.
