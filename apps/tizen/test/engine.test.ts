@@ -223,6 +223,26 @@ describe("AVPlay's audio tracks", () => {
     fake.player.prepared!();
   });
 
+  it("knows a 2019 set's names, the first letters of the file's code: \"jp\" where the file says \"jpn\"", () => {
+    fake.player.tracks = ["en", "jp", "po", "cz", "gr", "sw", "du", "tu"].map((language, i) => track(i + 1, language));
+    ["jpn", "por", "cze", "gre", "swe", "dut", "tur"].forEach((language, i) => {
+      opened = () => expect(engine.selectAudio(i + 1, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+      expect(fake.calls.filter((c) => c.startsWith("setSelectTrack")).pop()).toBe(`setSelectTrack AUDIO ${i + 2}`);
+    });
+  });
+
+  it("finds a language by its own name before a shortened one: Russian is \"ru\", and so is a 2019 set's Romanian", () => {
+    fake.player.tracks = [track(1, "en"), track(2, "ru"), track(3, "ro")];
+    for (const [language, index] of [["rum", 3], ["rus", 2]] as const) {
+      opened = () => expect(engine.selectAudio(0, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+      expect(fake.calls.filter((c) => c.startsWith("setSelectTrack")).pop()).toBe(`setSelectTrack AUDIO ${index}`);
+    }
+  });
+
   it("leaves a file's only one as it is", () => {
     fake.player.tracks = [track(1, "eng")];
     opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);

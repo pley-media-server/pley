@@ -28,6 +28,11 @@ function sameLanguage(named: string, wanted: string): boolean {
   return a.slice(0, 2) === b.slice(0, 2);
 }
 
+/** Whether `named` is how a 2019 set's AVPlay writes `wanted`: the first two letters of the file's code ("jp" of "jpn", "po" of "por"). */
+function shortened(named: string, wanted: string): boolean {
+  return named.length === 2 && wanted.toLowerCase().indexOf(named.toLowerCase()) === 0;
+}
+
 /** The HTTP status in AVPlay's error message (Tizen 6.0 and later), when it gives one. */
 export function statusOf(message: string): number | null {
   const m = /HTTP\/[\d.]+\s+(\d{3})/.exec(message) ?? /"(?:http_)?status(?:_code)?"\s*:\s*"?(\d{3})/.exec(message);
@@ -820,8 +825,9 @@ export class AvplayEngine implements PlayerEngine {
     let pick = tracks[ordinal];
     if (language) {
       const named = pick && info(pick).language;
-      if (named && !sameLanguage(named, language)) pick = undefined;
-      if (!pick) pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+      if (named && !sameLanguage(named, language) && !shortened(named, language)) pick = undefined;
+      // Its own name before a shortened one, which may be another's too ("ru" of "rum").
+      if (!pick) pick = [sameLanguage, shortened].map((same) => tracks.filter((t) => same(info(t).language ?? "", language))[0]).filter(Boolean)[0];
     }
     if (!pick) return false;
     // Its only one plays already.
