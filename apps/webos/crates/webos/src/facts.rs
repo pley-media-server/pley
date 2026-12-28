@@ -45,6 +45,16 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(3);
 /// the codec table a few kilobytes.
 const MAX_FILE_BYTES: u64 = 256 * 1024;
 
+/// Where the TV's settings are read.
+pub(crate) const SETTINGS: &str = "luna://com.webos.settingsservice/getSystemSettings";
+/// What the receiver on ARC takes.
+pub(crate) const ARC_STATE: &str = "luna://com.webos.service.arccontroller/getARCState";
+
+/// What is asked of [`SETTINGS`] for [`Sources::sound`].
+pub(crate) fn sound_settings() -> Value {
+    json!({ "category": "sound", "keys": ["soundOutput", "soundOutputDigital"] })
+}
+
 /// The facts.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WebosFacts {
@@ -115,6 +125,28 @@ pub struct Sources {
     /// `SDL_webOSGetPanelResolution`.
     pub panel: Option<(u32, u32)>,
     pub codecs: Option<CodecTable>,
+}
+
+impl Sources {
+    /// Takes in what [`SETTINGS`] says of the sound: later answers may have only what changed.
+    pub(crate) fn hear_sound(&mut self, answer: &Value) {
+        take_in(&mut self.sound, answer.get("settings").unwrap_or(&Value::Null));
+    }
+
+    /// The same for [`ARC_STATE`].
+    pub(crate) fn hear_arc(&mut self, answer: &Value) {
+        take_in(&mut self.arc, answer);
+    }
+}
+
+/// The fields of `news` in place of those in `held`.
+fn take_in(held: &mut Value, news: &Value) {
+    let Value::Object(news) = news else { return };
+    if !held.is_object() {
+        *held = json!({});
+    }
+    let held = held.as_object_mut().expect("made one");
+    held.extend(news.iter().map(|(name, value)| (name.clone(), value.clone())));
 }
 
 impl WebosFacts {
@@ -215,17 +247,9 @@ pub fn read_sources(root: &Path, luna: Option<&Luna>, panel: Option<(u32, u32)>)
     if let Some(luna) = luna {
         let configs =
             luna.call("luna://com.webos.service.config/getConfigs", &json!({ "configNames": CONFIGS }), CALL_TIMEOUT);
-        let sound = luna.call(
-            "luna://com.webos.settingsservice/getSystemSettings",
-            &json!({ "category": "sound", "keys": ["soundOutput", "soundOutputDigital"] }),
-            CALL_TIMEOUT,
-        );
-        let arc = luna.call("luna://com.webos.service.arccontroller/getARCState", &json!({}), CALL_TIMEOUT);
-        let locale = luna.call(
-            "luna://com.webos.settingsservice/getSystemSettings",
-            &json!({ "keys": ["localeInfo"] }),
-            CALL_TIMEOUT,
-        );
+        let sound = luna.call(SETTINGS, &sound_settings(), CALL_TIMEOUT);
+        let arc = luna.call(ARC_STATE, &json!({}), CALL_TIMEOUT);
+        let locale = luna.call(SETTINGS, &json!({ "keys": ["localeInfo"] }), CALL_TIMEOUT);
         let field = |answer: Result<Value, _>, key: &str| answer.ok().and_then(|mut v| v.get_mut(key).map(Value::take));
         s.configs = field(configs.wait(), "configs").unwrap_or_default();
         s.sound = field(sound.wait(), "settings").unwrap_or_default();

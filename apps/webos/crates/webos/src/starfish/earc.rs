@@ -41,6 +41,8 @@ const DRIVER: &str = "/dev/lg/audio_uimc";
 
 /// Where the TV's sound goes when a receiver gets it.
 pub const RECEIVER: &str = "external_arc";
+/// The same for an LG soundbar that shares the TV's sound modes. The TV's settings call it [`RECEIVER`].
+const RECEIVER_IN_SYNC: &str = "external_arc_sound_mode_sync";
 
 /// The driver's number for MAT sent over eARC as it is given.
 const MAT: i32 = 6;
@@ -438,9 +440,9 @@ fn uri(method: &str) -> String {
     format!("luna://com.webos.service.audio/{method}")
 }
 
-/// Whether `getSoundOutput` says that the TV's sound goes to a receiver.
+/// Whether `getSoundOutput` says that the TV's sound goes to a receiver alone.
 fn to_receiver(answer: &Value) -> bool {
-    answer.get("soundOutput").and_then(Value::as_str) == Some(RECEIVER)
+    matches!(answer.get("soundOutput").and_then(Value::as_str), Some(RECEIVER | RECEIVER_IN_SYNC))
 }
 
 /// What the audio service is told before the first buffer, in this order.
@@ -673,8 +675,10 @@ mod tests {
 
     #[test]
     fn sound_goes_out_to_a_receiver_alone() {
-        assert!(to_receiver(&json!({ "returnValue": true, "soundOutput": "external_arc" })));
-        for output in ["tv_speaker", "external_arc_sound_alive", ""] {
+        for output in ["external_arc", "external_arc_sound_mode_sync"] {
+            assert!(to_receiver(&json!({ "returnValue": true, "soundOutput": output })), "{output}");
+        }
+        for output in ["tv_speaker", "tv_speaker_external_arc", "external_arc_sound_alive", ""] {
             assert!(!to_receiver(&json!({ "soundOutput": output })), "{output}");
         }
         assert!(!to_receiver(&json!({ "returnValue": true })));

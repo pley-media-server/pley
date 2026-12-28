@@ -400,8 +400,10 @@ from the original MKV, for two things that the TV's player can't do:
   Blu-rays have it. The TV's player shows such a film as profile 8.1,
   without that layer.
 - **TrueHD, Atmos included, sent to a receiver as it is.** It needs a
-  receiver on eARC that takes TrueHD, and the TV's Digital Sound Output on
-  Pass Through.
+  receiver on eARC that takes TrueHD, the TV's Digital Sound Output on
+  Pass Through, and the TV's sound going to the receiver alone. With WOW
+  Orchestra, which plays a soundbar and the TV's own speakers together, the
+  TV passes nothing on as it is.
 
 The setting shows only on a TV whose firmware has the parts: webOS 23 or
 later on sets with LG's own processor for TrueHD; for FEL also a panel that
@@ -412,7 +414,10 @@ changed for it. Settings → Diagnostics says which of the two it can do.
 A film goes to that player only when it has one of the two and plays at
 Original quality and normal speed. Another audio track or speed, or a
 quality picked, takes it back to the TV's player. So does anything that goes
-wrong, at the same place in the film. TrueHD starts with a moment of
+wrong, at the same place in the film. When only TrueHD can't go out, as when
+the TV's sound is set to go elsewhere meanwhile, a film with FEL keeps it and
+goes on with another of its surround tracks, such as AC-3. A change to where
+the sound goes counts from the next film. TrueHD starts with a moment of
 silence, as it does after a pause or a jump, until the TV confirms that it
 passes the sound on. As that player runs inside the app, a fault in it can
 close the app: after two in a row, Pley stops using it until the setting is

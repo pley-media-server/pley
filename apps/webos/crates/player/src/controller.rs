@@ -59,10 +59,11 @@ use crate::nextup::{
     thumbnail_at,
 };
 use crate::plan::{
-    self, Choices, PlayRequest, audio_plays_here, audio_streams, caps_for, choose_file, dv_container_mode,
-    dv_retry_mode, for_own_player, initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes,
-    only_passed_through, own_player_caps, picture_path, playback_request, playing_audio, starting_audio,
-    subtitle_streams, text_path, video_stream_of, will_stream, with_width, without_audio, without_passthrough,
+    self, Choices, PlayRequest, audio_plays_here, audio_streams, beside_truehd, caps_for, choose_file,
+    dv_container_mode, dv_retry_mode, for_own_player, initial_audio, initial_subtitle, is_keyed, is_picture,
+    mime_type_of, needs_indexes, only_passed_through, own_player_caps, picture_path, playback_request, playing_audio,
+    starting_audio, subtitle_streams, text_path, video_stream_of, will_stream, with_width, without_audio,
+    without_passthrough,
 };
 use crate::prepare::{PREPARE_LEAD_MS, PREPARE_MAX_MS, warm_stream};
 use crate::quality::{
@@ -1293,6 +1294,27 @@ impl PlaybackController {
         true
     }
 
+    /// The app's own player couldn't send a film's TrueHD on, as when the TV's sound was set to go
+    /// elsewhere. A film it plays for the picture too stays there, from where it was, with a track that
+    /// doesn't need that. False when it plays none for both.
+    fn own_sound_gives_way(&mut self) -> bool {
+        if self.own_refused || self.owned != Some(OwnPlayer { fel: true, truehd: true }) {
+            return false;
+        }
+        self.own_player.truehd = false;
+        if self.audio_picked {
+            // For the TrueHD picked, the server would make a stream, which has one layer.
+            let caps = self.item_caps();
+            if let Some(other) = beside_truehd(self.file.as_ref(), self.audio.as_ref(), caps.as_ref()) {
+                self.audio = Some(other);
+                self.publish_choices();
+            }
+        }
+        let at = self.live_position();
+        self.restart(at, false);
+        true
+    }
+
     /// Whether the speed picked needs the server to convert sound that would go to a receiver as it
     /// is (`SessionPlaybackController.kt`'s `serverDecodes`). A file on a drive has no server to.
     fn converts_sound(&self) -> bool {
@@ -2104,6 +2126,9 @@ impl PlaybackController {
 
     fn recover(&mut self, error: &EngineError) {
         if self.closed || self.stopped {
+            return;
+        }
+        if matches!(error, EngineError::Unsupported { audio: true, .. }) && self.own_sound_gives_way() {
             return;
         }
         if matches!(error, EngineError::Unsupported { .. } | EngineError::Other { .. }) && self.own_gives_way() {

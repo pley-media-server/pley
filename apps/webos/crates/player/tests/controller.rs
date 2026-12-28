@@ -2059,6 +2059,10 @@ fn owned(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
 }
 
 fn to_own(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
+    to_own_with(film, own, lg())
+}
+
+fn to_own_with(film: pley_core::model::MediaFile, own: OwnPlayer, caps: ClientCaps) -> World {
     let truehd_first = film.streams[1].codec == "truehd";
     let fake = Fake::new(item(film), move |req| {
         info(|i| {
@@ -2075,7 +2079,8 @@ fn to_own(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
         })
     });
     World::new(fake, |env| {
-        env.caps = Arc::new(move || Some(CapsReport { caps: lg(), own_player: own, ..CapsReport::default() }));
+        let report = CapsReport { caps, own_player: own, ..CapsReport::default() };
+        env.caps = Arc::new(move || Some(report.clone()));
     })
 }
 
@@ -2156,7 +2161,7 @@ fn a_stream_sent_where_the_apps_own_player_was_to_play_is_asked_for_again_for_th
 
 #[test]
 fn what_fails_in_the_apps_own_player_goes_on_in_the_tvs_from_where_it_was() {
-    for (code, message) in [(3, "video decoder"), (3, "audio output"), (4, "format"), (0, "pipeline")] {
+    for (code, message) in [(3, "video decoder"), (4, "format"), (0, "pipeline")] {
         let mut w = owned(fel_film(), BOTH);
         w.open();
         w.advance(20_000);
@@ -2171,6 +2176,60 @@ fn what_fails_in_the_apps_own_player_goes_on_in_the_tvs_from_where_it_was() {
         assert_eq!((load.kind, load.own_player), (MediaKind::Hls, None));
         assert!(w.notices.is_empty(), "{:?}", w.notices);
     }
+}
+
+#[test]
+fn truehd_that_cant_be_sent_on_leaves_the_film_its_full_picture() {
+    let picture = OwnPlayer { fel: true, truehd: false };
+    // Settings may have the TV's player pass TrueHD on as well.
+    let mut passes = lg();
+    passes.audio_codecs.push("truehd".into());
+    passes.audio_passthrough.push("truehd".into());
+    for (picked, caps) in [(false, lg()), (true, lg()), (false, passes.clone()), (true, passes)] {
+        let mut w = to_own_with(fel_film(), BOTH, caps);
+        w.start();
+        w.open();
+        if picked {
+            w.c.select_audio(2);
+            w.settle();
+            w.open();
+            w.c.select_audio(1);
+            w.settle();
+            w.open();
+        }
+        assert_eq!(w.sim.loads().last().unwrap().own_player, Some(BOTH));
+        w.advance(20_000);
+        let at = w.c.live_position_ms();
+        w.sim.fail(3, "audio output: the sound goes elsewhere than to the receiver");
+        w.advance(100);
+        w.open();
+        let last = w.fake.requests().last().unwrap().clone();
+        assert_eq!((last.start_ms, last.audio_index), (Some(at), picked.then_some(2)), "{picked}");
+        assert!(!last.caps.plays_audio("truehd"));
+        let load = w.sim.loads().last().unwrap().clone();
+        assert_eq!((load.kind, load.own_player), (MediaKind::File, Some(picture)));
+        assert_eq!(load.audio.map(|a| a.codec), Some("ac3".into()));
+        assert!(w.notices.is_empty(), "{:?}", w.notices);
+        // What else fails there takes it to the TV's player, its other sound included.
+        w.sim.fail(3, "audio output: nothing more is taken");
+        w.advance(100);
+        w.open();
+        assert_eq!(asked_for_own(&w).last(), Some(&false));
+        assert_eq!(w.sim.loads().last().unwrap().own_player, None);
+    }
+}
+
+#[test]
+fn a_film_that_comes_for_its_truehd_alone_goes_to_the_tvs_player_without_it() {
+    let mut film = fel_film();
+    film.streams[0].dv_el = Some("mel".into());
+    let mut w = owned(film, BOTH);
+    w.open();
+    assert_eq!(w.sim.loads()[0].own_player, Some(SOUND));
+    w.sim.fail(3, "audio output: the TV doesn't pass the sound on as it is");
+    w.advance(100);
+    w.open();
+    assert_eq!((asked_for_own(&w), w.sim.loads()[1].own_player), (vec![true, false], None));
 }
 
 #[test]

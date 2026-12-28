@@ -140,6 +140,8 @@ pub enum DeviceEvent {
     Drive(Option<Drive>),
     /// The TV shows other sizes, rates or ranges than it did: another one, or other settings.
     Display,
+    /// The sound goes elsewhere, or to a receiver that takes other formats.
+    Sound,
 }
 
 /// What plays, for the system's own media controls: the guide's on Xbox, a media remote's buttons.

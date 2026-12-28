@@ -165,12 +165,11 @@ pub fn webos_caps(f: &WebosFacts, o: &CapsOverrides) -> CapsReport {
     let own_player = if o.own_player {
         OwnPlayer {
             fel: parts.two_layers && dolby_vision,
-            // Digital Sound Output is only refused as PCM: the TV may say Auto after a sleep with Pass
-            // Through set, and the player finds out.
+            // On Auto the TV mixes, as on PCM, and the film would start with seconds of silence.
             truehd: parts.truehd
                 && output == RECEIVER
                 && f.truehd_receiver != Some(false)
-                && f.digital_output.as_deref() != Some("pcm"),
+                && f.digital_output.as_deref().is_none_or(|digital| digital == "passThrough"),
         }
     } else {
         OwnPlayer::default()
@@ -499,11 +498,13 @@ mod tests {
         // Sound in the TV's speakers, or decoded by the TV: the picture alone.
         let fel = OwnPlayer { fel: true, truehd: false };
         assert_eq!(webos_caps(&tv(|f| f.parts = parts), &on).own_player, fel);
-        let pcm = tv(|f| {
-            earc(f);
-            f.digital_output = Some("pcm".into());
-        });
-        assert_eq!(webos_caps(&pcm, &on).own_player, fel);
+        for digital in ["pcm", "auto"] {
+            let mixed = tv(|f| {
+                earc(f);
+                f.digital_output = Some(digital.into());
+            });
+            assert_eq!(webos_caps(&mixed, &on).own_player, fel, "{digital}");
+        }
         let alive = tv(|f| {
             earc(f);
             f.sound_output = Some("external_arc_sound_alive".into());

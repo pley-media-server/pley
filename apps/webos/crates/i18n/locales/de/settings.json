@@ -76,7 +76,7 @@
     "details": "Wiedergabedetails",
     "detailsHint": "Zeigt über dem Video, wie es abgespielt wird (direkt, Remux oder Transkodierung)",
     "ownPlayer": "Dolby Vision FEL und TrueHD",
-    "ownPlayerHint": "Experimentell. TrueHD braucht eARC und die digitale Tonausgabe auf Pass Through"
+    "ownPlayerHint": "Experimentell. TrueHD braucht eARC, die digitale Tonausgabe auf Pass Through und WOW Orchestra aus"
   },
   "audio": {
     "intro": "Dolby Digital, Dolby Digital Plus und Atmos werden immer durchgereicht. Schalte diese hier ein, wenn dein Receiver sie unterstützt; sonst wandelt Pley sie um.",

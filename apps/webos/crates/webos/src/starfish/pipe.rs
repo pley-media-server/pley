@@ -58,7 +58,7 @@ impl Pipeline for LgPipeline {
             self.layers = Some(TwoLayers::new(gst, &made, size)?);
         }
         if own.truehd {
-            self.receiver = Some(Receiver::new(gst, &made)?);
+            self.receiver = Some(Receiver::new(gst, &made).map_err(|e| format!("audio output: {e}"))?);
         }
         self.made = Some(made);
         Ok(())

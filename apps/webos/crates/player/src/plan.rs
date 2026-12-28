@@ -375,24 +375,42 @@ pub fn own_player_caps(
     }
     // It leaves HDR10+ out of Dolby Vision itself.
     caps.dolby_vision_hdr10plus = true;
-    if sound {
-        for list in [&mut caps.audio_codecs, &mut caps.audio_passthrough] {
-            if !list.iter().any(|c| c.eq_ignore_ascii_case(TRUEHD)) {
-                list.push(TRUEHD.into());
-            }
+    // Settings may have the TV's player pass TrueHD on: that says nothing of this one.
+    for list in [&mut caps.audio_codecs, &mut caps.audio_passthrough] {
+        list.retain(|c| !c.eq_ignore_ascii_case(TRUEHD));
+        if sound {
+            list.push(TRUEHD.into());
         }
     }
     Some(caps)
 }
 
 /// What the app's own player is to play of `file`, sent as it is for it with `audio`: none when
-/// that is nothing the TV's doesn't (the server may have chosen another track), which plays it then.
+/// that is nothing the TV's doesn't (the server may have chosen another track), or when it can't
+/// send that track on. The TV's plays it then.
 pub fn for_own_player(file: Option<&MediaFile>, audio: Option<&MediaStream>, own: OwnPlayer) -> Option<OwnPlayer> {
     let video = file.and_then(video_of)?;
     let truehd = audio.is_some_and(|a| a.codec.eq_ignore_ascii_case(TRUEHD));
+    if truehd && !own.truehd {
+        return None;
+    }
     let two_layers = video.dv_profile == Some(7);
     let fel = own.fel && two_layers && video.dv_el.as_deref() == Some("fel");
     (two_layers || truehd).then_some(OwnPlayer { fel, truehd })
+}
+
+/// The track to play for `audio`, a TrueHD one that can't be sent on: a Blu-ray has the same sound in
+/// surround AC-3 or DTS too. None when `caps` plays no such track in its language.
+pub fn beside_truehd(
+    file: Option<&MediaFile>,
+    audio: Option<&MediaStream>,
+    caps: Option<&ClientCaps>,
+) -> Option<MediaStream> {
+    let audio = audio.filter(|a| a.codec.eq_ignore_ascii_case(TRUEHD))?;
+    // A commentary has two channels.
+    let same = |s: &MediaStream| s.language == audio.language && s.channels.is_some_and(|c| c > 2);
+    let plays = |s: &MediaStream| !s.codec.eq_ignore_ascii_case(TRUEHD) && audio_plays_here(Some(s), caps);
+    audio_streams(file).into_iter().find(|s| same(s) && plays(s)).cloned()
 }
 
 /// Keyed playback addresses live under `/api/media/` (docs/API.md, "Keyed URLs").

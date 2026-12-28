@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use crate::caps::{tier_of, webos_caps};
 use crate::data::{self, DataDir};
-use crate::facts::{WebosFacts, read_sources};
+use crate::facts::{ARC_STATE, SETTINGS, Sources, WebosFacts, read_sources, sound_settings};
 use crate::luna::{Answer, Luna, Subscription};
 use crate::starfish::{self, Open, Own, OwnConfig, OwnEngine, Parts, Players, Starts};
 use crate::ums::{self, UmsConfig, UmsEngine};
@@ -214,12 +214,14 @@ impl WebosDevice {
     fn read_facts(&self, root: PathBuf) {
         let inner = self.inner.clone();
         let spawned = std::thread::Builder::new().name("pley-facts".into()).spawn(move || {
-            let facts = WebosFacts::from_sources(&read_sources(&root, inner.luna.as_ref(), sdl::panel_resolution()));
+            let sources = read_sources(&root, inner.luna.as_ref(), sdl::panel_resolution());
+            let facts = WebosFacts::from_sources(&sources);
             crate::log::line(&format!("device: {}", facts.identity()));
             let (webos, model) = (facts.webos, facts.model.clone());
             *inner.facts.lock().unwrap_or_else(|e| e.into_inner()) = Some(facts);
             inner.facts_ready.notify_all();
             inner.waker.wake();
+            watch_sound(&inner, sources);
             // These are looked for in large files: nothing else waits for them.
             let parts = Parts::of(&root, webos, &model);
             if let Some(facts) = &mut *inner.facts.lock().unwrap_or_else(|e| e.into_inner()) {
@@ -332,7 +334,44 @@ fn watch_network(inner: &Arc<Inner>) {
     *inner.network_watch.lock().unwrap_or_else(|e| e.into_inner()) = Some(watch);
 }
 
+/// Follows where the sound goes and what the receiver takes, from what `sources` had: people change
+/// it while the app runs, and the facts with it.
+fn watch_sound(inner: &Arc<Inner>, sources: Sources) {
+    let Some(luna) = &inner.luna else { return };
+    let sources = Arc::new(Mutex::new(sources));
+    let watch = |uri: &str, what: &Value, hear: fn(&mut Sources, &Value)| {
+        let (weak, sources) = (Arc::downgrade(inner), sources.clone());
+        luna.subscribe(uri, what, SUBSCRIBE_TIMEOUT, move |answer| {
+            let (Ok(answer), Some(inner)) = (answer, weak.upgrade()) else { return };
+            let mut sources = sources.lock().unwrap_or_else(|e| e.into_inner());
+            hear(&mut sources, &answer);
+            inner.sound_news(&sources);
+        })
+    };
+    let watches =
+        [watch(SETTINGS, &sound_settings(), Sources::hear_sound), watch(ARC_STATE, &json!({}), Sources::hear_arc)];
+    inner.subscriptions.lock().unwrap_or_else(|e| e.into_inner()).extend(watches);
+}
+
 impl Inner {
+    /// Makes the facts anew from `sources`, and says so when they differ.
+    fn sound_news(&self, sources: &Sources) {
+        let mut facts = self.facts.lock().unwrap_or_else(|e| e.into_inner());
+        let parts = facts.as_ref().and_then(|f| f.parts);
+        let now = WebosFacts { parts, ..WebosFacts::from_sources(sources) };
+        if facts.as_ref() == Some(&now) {
+            return;
+        }
+        crate::log::line(&format!(
+            "device: the sound goes to {}, digital {}",
+            now.sound_output.as_deref().unwrap_or("?"),
+            now.digital_output.as_deref().unwrap_or("?")
+        ));
+        *facts = Some(now);
+        drop(facts);
+        self.send(DeviceEvent::Sound);
+    }
+
     fn send(&self, event: DeviceEvent) {
         self.subscribers.lock().unwrap_or_else(|e| e.into_inner()).retain(|tx| tx.send(event.clone()).is_ok());
         self.waker.wake();
@@ -723,6 +762,42 @@ mod tests {
         assert_eq!(inner.network_answer(Ok(wifi), soon), None);
         let later = soon + Duration::from_secs(61);
         assert_eq!(inner.network_answer(Err(LunaError::Timeout), later), Some(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn the_sound_set_to_go_elsewhere_changes_the_facts_at_once() {
+        let (device, _) = tv();
+        let parts = device.facts_with_parts().parts;
+        let (tx, rx) = std::sync::mpsc::channel();
+        device.subscribe(tx);
+        let mut sources = Sources {
+            os_info: json!({ "webos_release": "11.2.0" }),
+            sound: json!({ "soundOutput": "tv_speaker_external_arc", "soundOutputDigital": "passThrough" }),
+            ..Sources::default()
+        };
+        device.inner.sound_news(&sources);
+        rx.try_iter().for_each(drop);
+        // The first answers say what was read already.
+        sources.hear_sound(&json!({ "settings": { "soundOutput": "tv_speaker_external_arc" }, "returnValue": true }));
+        device.inner.sound_news(&sources);
+        assert!(rx.try_recv().is_err());
+        // Only what changed comes later.
+        sources.hear_sound(&json!({ "settings": { "soundOutput": "external_arc" } }));
+        device.inner.sound_news(&sources);
+        assert_eq!(rx.try_recv(), Ok(DeviceEvent::Sound));
+        let facts = device.facts();
+        assert_eq!(facts.sound_output.as_deref(), Some("external_arc"));
+        assert_eq!(facts.digital_output.as_deref(), Some("passThrough"));
+        assert_eq!((facts.webos, facts.parts), (26, parts));
+        let takes = json!([{ "audioCodingType": "TrueHD" }]);
+        sources.hear_arc(&json!({ "arcActivation": "eARC", "advancedEarcCapability": takes }));
+        device.inner.sound_news(&sources);
+        assert_eq!((rx.try_recv(), device.facts().truehd_receiver), (Ok(DeviceEvent::Sound), Some(true)));
+        // An answer without what was asked for changes nothing.
+        sources.hear_sound(&json!({ "returnValue": true }));
+        sources.hear_arc(&Value::Null);
+        device.inner.sound_news(&sources);
+        assert!(rx.try_recv().is_err());
     }
 
     #[test]
