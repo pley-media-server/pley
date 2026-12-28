@@ -3,6 +3,8 @@ drawn as, and its folders, for Pley's window and Kodi's lists."""
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 
 def kind(library: dict):
     """What a library's words and icon go by: "mixed", else its kind. A mixed
@@ -14,18 +16,35 @@ def kind(library: dict):
 def page(server, library_id, key: str = "", offset: int = 0) -> dict:
     """What the folder `key` of a library holds ("": the library's top), from
     its `offset`th entry: {"entries": its folders ({"kind": "folder", "name",
-    "key"}), then its titles, "parent": the key of the folder it is in (None
-    at the top), "more": whether there is more after them}."""
+    "key"}), then its titles, "more": whether there is more after them}."""
     query = {"folder": key} if key else {}
     found = server.get("/api/libraries/%s/folders" % library_id, offset=offset, **query)
     entries = [{"kind": "folder", "name": f["name"], "key": f["key"]} for f in found.get("folders") or []] + (found.get("items") or [])
-    return {"entries": entries, "parent": found.get("parent"), "more": bool(found.get("more")) and bool(entries)}
+    return {"entries": entries, "more": bool(found.get("more")) and bool(entries)}
 
 
-def find(entries: list, which):
-    """Where the folder of key `which`, or the title of that id, is among
-    `entries` (None: it isn't)."""
-    return next((i for i, entry in enumerate(entries) if which == (entry["key"] if entry["kind"] == "folder" else entry["id"])), None)
+class Level(NamedTuple):
+    """A folder as the window has read it: its key, its entries so far,
+    whether it has more, and Window.changes as the first of them came."""
+
+    key: str = ""
+    entries: list = []
+    more: bool = False
+    changes: int = 0
+
+    def then(self, page: dict) -> Level:
+        """With its next page."""
+        return self._replace(entries=self.entries + page["entries"], more=page["more"])
+
+
+def which(entry: dict):
+    """What tells an entry from the others: a folder's key, a title's id."""
+    return entry["key"] if entry["kind"] == "folder" else entry["id"]
+
+
+def find(entries: list, wanted):
+    """Where the entry that `which` calls `wanted` is (None: it isn't)."""
+    return next((i for i, entry in enumerate(entries) if which(entry) == wanted), None)
 
 
 def path(key: str, name: str = "") -> list:

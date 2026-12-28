@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -91,11 +92,11 @@ class RulesTest(unittest.TestCase):
         server = Server()
         found = mixed.page(server, 4)
         self.assertEqual([entry["kind"] for entry in found["entries"]], ["folder", "folder", "movie", "episode"])
-        self.assertEqual((found["entries"][0], found["parent"], found["more"]), ({"kind": "folder", "name": "Nature", "key": "0/Nature"}, None, False))
+        self.assertEqual((found["entries"][0], found["more"]), ({"kind": "folder", "name": "Nature", "key": "0/Nature"}, False))
         # The library's top is asked for without a folder.
         self.assertEqual(server.asked[-1][1], {"offset": 0})
         found = mixed.page(server, 4, "0/Reels", 60)
-        self.assertEqual((len(found["entries"]), found["parent"], found["more"]), (10, "", False))
+        self.assertEqual((len(found["entries"]), found["more"]), (10, False))
         self.assertEqual(server.asked[-1][1], {"offset": 60, "folder": "0/Reels"})
         # An empty page is the last, whatever it says.
         self.assertFalse(mixed.page(mock.Mock(get=lambda path, **query: {"more": True}), 4)["more"])
@@ -125,7 +126,8 @@ class PageTest(unittest.TestCase):
     def page(self, library=MIXED, tab="all"):
         win = FakeWindow()
         win.libraries, win.me = [library], {"id": 7}
-        win.session.get = self.server.get
+        win.session.get, win.session.client = self.server.get, None
+        win.session.details, win.session.lock = {}, threading.Lock()
         win.later = at_once
         page = window.Library(win, library, "lib0")
         page.tab = tab
@@ -138,6 +140,12 @@ class PageTest(unittest.TestCase):
 
     def labels(self, win, grid=GRID):
         return [li.label for li in win.made[grid].items]
+
+    def changed(self, win):
+        """The server says that something changed."""
+        self.server.answers["/api/libraries"] = win.libraries
+        with mock.patch.object(window.livetv, "summary", return_value={}), mock.patch.object(win, "take_libraries"):
+            win.changed()
 
     def pick(self, win, page, at):
         win.made[page.grid()].selected = at
@@ -205,22 +213,22 @@ class PageTest(unittest.TestCase):
         self.assertEqual((type(win.opened[-1]).__name__, win.opened[-1].item_id), ("Item", 23))
         # Up, by the key and by the chip, onto the folder left.
         self.assertTrue(page.back())
-        self.assertEqual((page.folder, win.focused, win.made[GRID].selected), ("0/Nature", GRID, 1))
+        self.assertEqual((page.level.key, win.focused, win.made[GRID].selected), ("0/Nature", GRID, 1))
         page.click(L.LIBRARY_UP)
-        self.assertEqual((page.folder, win.focused, win.made[GRID].selected), ("", GRID, 0))
+        self.assertEqual((page.level.key, win.focused, win.made[GRID].selected), ("", GRID, 0))
         # At the top, Back is the window's.
         self.assertFalse(page.back())
         # The tab again, from inside a folder: its top.
         self.pick(win, page, 1)
         page.click(FOLDERS + 100)
-        self.assertEqual((page.folder, self.labels(win)[0]), ("", "Nature"))
+        self.assertEqual((page.level.key, self.labels(win)[0]), ("", "Nature"))
 
     def test_back_in_the_rail_leaves_the_folder_open(self):
         win, page = self.page(tab="folders")
         self.pick(win, page, 0)
         win.focused = L.RAIL_HOME
         self.assertFalse(page.back())
-        self.assertEqual(page.folder, "0/Nature")
+        self.assertEqual(page.level.key, "0/Nature")
 
     def test_a_library_of_several_folders_names_the_one_open(self):
         self.server.folders[""] = [("0", "Family Films"), ("1", "Family Shows")]
@@ -234,7 +242,7 @@ class PageTest(unittest.TestCase):
 
     def test_a_long_path_keeps_its_end(self):
         win, page = self.page(tab="folders")
-        page.folder = "0/" + "/".join("A folder with quite a long name %d" % n for n in range(6))
+        page.levels.append(mixed.Level("0/" + "/".join("A folder with quite a long name %d" % n for n in range(6))))
         said = page.where()
         self.assertTrue(said.startswith("… / ") and said.endswith("long name 5"), said)
         self.assertLessEqual(window.text_width(said, 27), L.LIBRARY_PATH_WIDTH)
@@ -242,7 +250,7 @@ class PageTest(unittest.TestCase):
     def test_a_folders_next_entries_come_as_focus_nears_the_end(self):
         win, page = self.page(tab="folders")
         self.pick(win, page, 1)
-        self.assertEqual((len(page.level), page.level_more), (60, True))
+        self.assertEqual((len(page.level.entries), page.level.more), (60, True))
         grid = win.made[GRID]
         grid.selected = 10
         page.moved(GRID, 0)
@@ -257,7 +265,7 @@ class PageTest(unittest.TestCase):
         grid.addItems = taken
         grid.selected = 41
         page.moved(GRID, 0)
-        self.assertEqual((len(grid.items), grid.selected, page.level_more), (70, 41, False))
+        self.assertEqual((len(grid.items), grid.selected, page.level.more), (70, 41, False))
         asked = len(self.server.asked)
         page.moved(GRID, 0)
         self.assertEqual(len(self.server.asked), asked)
@@ -275,7 +283,7 @@ class PageTest(unittest.TestCase):
         page.back()
         work, then = waiting[0]
         then(work())
-        self.assertEqual((len(page.level), page.loading), (4, False))
+        self.assertEqual((len(page.level.entries), page.loading), (4, False))
 
     def test_the_next_entries_of_a_library_left_since(self):
         films = [movie(1000 + n, "Film %03d" % n) for n in range(250)]
@@ -299,38 +307,83 @@ class PageTest(unittest.TestCase):
             # Asked for again, should the first come back.
             self.assertFalse(page.loading)
 
-    def test_up_lands_on_a_folder_past_the_first_page(self):
+    def test_up_shows_the_folder_as_it_was_left(self):
         self.server.folders[""] = [("0/%03d" % n, "%03d" % n) for n in range(150)]
-        self.server.folders["0/130"] = [LOOSE]
+        self.server.folders["0/130"] = [("0/130/Kites", "Kites"), LOOSE]
+        self.server.folders["0/130/Kites"] = [EPISODE]
         win, page = self.page(tab="folders")
-        page.go_to_folder("0/130")
+        page.more_of_folder()
+        page.more_of_folder()
+        self.pick(win, page, 130)
+        self.pick(win, page, 0)
+        asked = len(self.server.asked)
+        self.assertTrue(page.back())
+        self.assertEqual((self.labels(win), win.made[GRID].selected), (["Kites", "Loose Kite"], 0))
+        self.assertTrue(page.back())
+        # As far as it was read, on the folder left, and nothing is asked again.
+        self.assertEqual((len(page.level.entries), win.made[GRID].selected, win.focused), (150, 130, GRID))
+        self.assertEqual(len(self.server.asked), asked)
+
+    def test_up_shows_the_folder_then_reads_it_when_something_changed(self):
+        win, page = self.page(tab="folders")
+        self.pick(win, page, 0)
+        self.pick(win, page, 1)
+        # A folder added beside this one, and one at the top.
+        self.server.folders["0/Nature"].insert(0, ("0/Nature/Coasts", "Coasts"))
+        self.server.folders[""].insert(0, ("0/Atlas", "Atlas"))
+        self.changed(win)
+        shown = []
+        read = win.session.get
+        win.session.get = lambda path, **query: (shown.append((self.labels(win), win.made[GRID].selected)), read(path, **query))[1]
         page.back()
-        self.assertEqual((len(page.level), win.made[GRID].selected), (150, 130))
+        # What was kept shows before the server is asked; then as it is now, on the folder left.
+        self.assertEqual(shown, [(["Mountains", "Oceans"], 1)])
+        self.assertEqual((self.labels(win), win.made[GRID].selected), (["Coasts", "Mountains", "Oceans"], 2))
+        page.back()
+        self.assertEqual((self.labels(win)[:3], win.made[GRID].selected), (["Atlas", "Nature", "Reels"], 1))
+        # Read since: opened and left again, it isn't asked for.
+        self.pick(win, page, 1)
+        asked = len(self.server.asked)
+        page.back()
+        self.assertEqual(len(self.server.asked), asked)
+
+    def test_coming_back_from_playing_is_a_change_too(self):
+        win, page = self.page(tab="folders")
+        self.pick(win, page, 0)
+        win.ready, win.wait_for_kodi = True, lambda: None
+        with mock.patch.object(window.xbmcgui, "getCurrentWindowId", return_value=1, create=True):
+            win.onInit()
+        self.server.folders[""].insert(0, ("0/Atlas", "Atlas"))
+        page.back()
+        self.assertEqual((self.labels(win)[0], win.made[GRID].selected), ("Atlas", 1))
 
     def test_a_folder_that_cant_be_read_stays_unopened(self):
         win, page = self.page(tab="folders")
         with mock.patch.object(win.session, "get", side_effect=api.ApiError(503, "unavailable", "busy")):
             self.pick(win, page, 0)
-        self.assertEqual((page.folder, self.labels(win)[0], len(win.toasts)), ("", "Nature", 1))
+        self.assertEqual((page.level.key, self.labels(win)[0], len(win.toasts)), ("", "Nature", 1))
 
-    def test_back_leaves_a_folder_whose_parent_cant_be_read(self):
+    def test_up_with_the_server_away(self):
         win, page = self.page(tab="folders")
         self.pick(win, page, 0)
-        page.last_focus = GRID
+        self.pick(win, page, 0)
+        self.changed(win)
+        self.server.folders["0/Nature"].insert(0, ("0/Nature/Coasts", "Coasts"))
         with mock.patch.object(win.session, "get", side_effect=api.ApiError(503, "unavailable", "busy")):
-            # The chip only says why.
+            # By the chip and by the key, as they were left.
             page.click(L.LIBRARY_UP)
-            self.assertEqual((page.folder, win.focused, len(win.toasts)), ("0/Nature", GRID, 1))
-            # Back says so too, and is the window's: to the rail, or the page before.
+            self.assertEqual((page.level.key, self.labels(win)), ("0/Nature", ["Mountains", "Oceans"]))
             window.Window.back(win)
-        self.assertEqual((page.folder, len(win.toasts), win.focus_in_rail()), ("0/Nature", 2, True))
+            self.assertEqual((page.level.key, self.labels(win)[0], win.focused, win.toasts), ("", "Nature", GRID, []))
+            window.Window.back(win)
+            self.assertTrue(win.focus_in_rail())
 
     def test_a_folder_gone_since(self):
         win, page = self.page(tab="folders")
         del self.server.folders["0/Nature"]
         self.pick(win, page, 0)
-        # The library's top, as it is now.
-        self.assertEqual((page.folder, win.toasts), ("", []))
+        # The library's top, as it is now, with nothing above it.
+        self.assertEqual((page.level.key, len(page.levels), win.toasts), ("", 1, []))
 
     def test_a_refresh_keeps_the_entry(self):
         win, page = self.page(tab="folders")
@@ -342,11 +395,11 @@ class PageTest(unittest.TestCase):
         reels.insert(0, movie(299, "Reel 000"))
         page.refresh()
         # As far as it was read, on the same reel.
-        self.assertEqual((grid.items[grid.selected].label, len(page.level)), ("Reel 066", 71))
+        self.assertEqual((grid.items[grid.selected].label, len(page.level.entries)), ("Reel 066", 71))
         # That reel gone: its neighbor.
         del reels[66]
         page.refresh()
-        self.assertEqual((page.folder, grid.items[grid.selected].label), ("0/Reels", "Reel 067"))
+        self.assertEqual((page.level.key, grid.items[grid.selected].label), ("0/Reels", "Reel 067"))
         # From elsewhere on the page, focus stays there.
         win.focused = L.LIBRARY_UP
         page.refresh()
@@ -354,7 +407,7 @@ class PageTest(unittest.TestCase):
         # Nothing left of the folder: the one it was in, off the chip that went.
         self.server.folders["0/Reels"] = []
         page.refresh()
-        self.assertEqual((page.folder, win.focused, win.made[L.LIBRARY_UP].visible), ("", GRID, False))
+        self.assertEqual((page.level.key, win.focused, win.made[L.LIBRARY_UP].visible), ("", GRID, False))
 
     def test_a_refresh_of_an_unchanged_folder_draws_nothing(self):
         win, page = self.page(tab="folders")
@@ -370,7 +423,7 @@ class PageTest(unittest.TestCase):
         page.refresh()
         self.assertIsNot(grid.items[65], drawn[65])
         # The library counts one more, with its first level as it was.
-        page.go_to_folder("")
+        page.back()
         win.libraries = [dict(MIXED, item_count=13)]
         page.refresh()
         self.assertEqual(win.made[L.LIBRARY_COUNT].label, "13 titles")

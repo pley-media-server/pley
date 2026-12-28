@@ -129,10 +129,10 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   after them, all on a line of their own under its name. Folders lists the
   library's folders, then the titles beside them. Inside one, a line says
   where it is ("Nature / Oceans"); Back there, or the Back key, goes up to
-  the folder it is in, onto the one just left, and the tab again goes to
-  the top. Playlists are the ones with something from the library. In
-  Kodi's lists, Folders and Playlists are folders above its titles, as
-  Collections is, and a long folder ends in Next page.
+  the folder it is in, as it was left, onto the one just left, and the tab
+  again goes to the top. Playlists are the ones with something from the
+  library. In Kodi's lists, Folders and Playlists are folders above its
+  titles, as Collections is, and a long folder ends in Next page.
 - **Rows of collections:** a row's See all opens its collection. On Home,
   a row of collections of one title from several libraries opens them
   together, all their titles, with the libraries they come from under the
