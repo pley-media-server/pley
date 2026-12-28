@@ -65,10 +65,7 @@ to use that type for every title. Existing folders keep their type when
 you turn on **Mixed library**. Folders cannot contain one another. Saving
 changes to folders or their types scans the library.
 
-**Movies and shows** lists films alongside series with their seasons and
-episodes. **Folders** follows the folders of the videos you can see.
-**Playlists** shows your playlists with videos from the library and its
-smart playlists. Opening one shows the whole playlist.
+**Titles** lists films alongside series with their seasons and episodes.
 
 ## Options
 
