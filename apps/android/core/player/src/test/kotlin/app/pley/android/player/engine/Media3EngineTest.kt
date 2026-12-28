@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
+import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeClock
 import androidx.media3.test.utils.robolectric.RobolectricUtil
@@ -395,6 +397,34 @@ class Media3EngineTest {
             val error = TestPlayerRunHelper.run(engine.player).untilPlayerError()
             assertTrue(MediaRetries.isFinal(error))
             assertEquals(1, server.requestCount)
+        } finally {
+            server.close()
+        }
+    }
+
+    /** The server copies an old file's MP3 into its stream, and its master playlist names it as AVPlayer asks. */
+    @Test
+    fun aStreamsMp3PlaysAsMp3() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AAC, ShadowMediaCodecConfig.CODEC_INFO_MPEG)
+        val master = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS=\"mp4a.40.34\"\nindex.m3u8\n"
+        val media = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:2.0,\n0.ts\n#EXT-X-ENDLIST\n"
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.url.pathSegments.last()) {
+                "master.m3u8" -> MockResponse.Builder().body(master).build()
+                "index.m3u8" -> MockResponse.Builder().body(media).build()
+                else -> MockResponse.Builder().body(Buffer().write(Mp3Segment.of(seconds = 2))).build()
+            }
+        }
+        server.start()
+        try {
+            val engine = engine()
+            engine.prepare(EngineSource(server.url("/api/playback/s1/master.m3u8").toString(), hls = true), startMs = 0, playWhenReady = false)
+            TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+            assertNull(engine.state.value.needsServerHelp)
+            val track = engine.player.currentTracks.groups.single { it.type == C.TRACK_TYPE_AUDIO }
+            assertEquals(MimeTypes.AUDIO_MPEG, track.getTrackFormat(0).sampleMimeType)
+            assertTrue("its decoder takes it", track.isTrackSupported(0) && track.isTrackSelected(0))
         } finally {
             server.close()
         }

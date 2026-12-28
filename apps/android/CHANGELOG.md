@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Old videos with MP3 sound, such as AVI files, play when the server
+  converts them.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added
