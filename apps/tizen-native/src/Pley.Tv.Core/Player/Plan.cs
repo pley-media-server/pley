@@ -72,6 +72,12 @@ public static class PlaybackPlan
         return at >= 0 ? at : null;
     }
 
+    /// <summary>
+    /// Whether what the TV's player leaves out explains how many audio tracks it lists: a track's place
+    /// is then the file's, whatever name the player has for its language.
+    /// </summary>
+    public static bool AudioPlacesSure(IReadOnlyList<MediaStream> streams, int listed) => listed > 0 && OfferedAudio(streams, listed).Count == listed;
+
     /// <summary>The file's audio stream at the TV's track <paramref name="ordinal"/> of <paramref name="listed"/>.</summary>
     public static MediaStream? EngineAudioStream(IReadOnlyList<MediaStream> streams, int? ordinal, int listed)
     {

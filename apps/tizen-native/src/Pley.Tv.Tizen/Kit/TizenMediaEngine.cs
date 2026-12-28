@@ -778,7 +778,7 @@ sealed class TizenMediaEngine : IVideoEngine
         }
     }
 
-    public bool SelectAudio(int ordinal, string? language)
+    public bool SelectAudio(int ordinal, string? language, bool sure = false)
     {
         var p = player;
         if (p == null || !prepared)
@@ -800,8 +800,15 @@ sealed class TizenMediaEngine : IVideoEngine
                 var code = info.GetLanguageCode(ordinal);
                 if (!string.IsNullOrEmpty(code) && !Same(code, language))
                 {
-                    Profile.Mark($"engine: audio track {ordinal} not chosen: the player says {code}, not {language}");
-                    return false;
+                    // Another has the language's name: that one. None has: the TV has a name of its own for it (a 2024
+                    // Frame calls German "der"), and the one there is it, where the place is sure.
+                    var named = Enumerable.Range(0, info.GetCount()).Where(i => TwoLetters(info.GetLanguageCode(i) ?? "") is { } two && two == TwoLetters(language)).DefaultIfEmpty(-1).First();
+                    if (named < 0 && !sure)
+                    {
+                        Profile.Mark($"engine: audio track {ordinal} not chosen: the player says {code}, not {language}");
+                        return false;
+                    }
+                    if (named >= 0) ordinal = named;
                 }
             }
             Profile.Mark($"engine: audio track {ordinal} of {info.GetCount()} chosen (was {info.Selected})");

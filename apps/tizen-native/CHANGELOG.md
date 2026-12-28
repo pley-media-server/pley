@@ -24,6 +24,7 @@ describes how they are made.
   buttons.
 - In a film with DTS, the audio track that plays is the one shown as chosen,
   not the one beside it.
+- Audio in German, Chinese or Finnish can be picked on 2024 TVs.
 
 ## [0.1.26] - 2026-12-23
 

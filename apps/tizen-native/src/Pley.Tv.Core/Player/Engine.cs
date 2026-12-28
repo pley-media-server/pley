@@ -195,8 +195,12 @@ public interface IVideoEngine : IMediaEngine
 
     IReadOnlyList<EngineTrack> AudioTracks();
 
-    /// <summary>Switches to the audio track at <paramref name="ordinal"/> among the file's audio streams, checked against <paramref name="language"/>; false when it can't.</summary>
-    bool SelectAudio(int ordinal, string? language);
+    /// <summary>
+    /// Switches to the audio track at <paramref name="ordinal"/> among those the player lists, checked
+    /// against <paramref name="language"/>: when they disagree, another track in that language is taken,
+    /// else, <paramref name="sure"/> of the place, the one there. False when it can't.
+    /// </summary>
+    bool SelectAudio(int ordinal, string? language, bool sure = false);
 
     /// <summary>The place among <see cref="AudioTracks"/> of the track playing; null when it doesn't say.</summary>
     int? PlayingAudio();

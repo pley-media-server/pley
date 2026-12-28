@@ -85,11 +85,13 @@ until it has, asks "Who's watching?". What differs:
   saved without the audio. In a file played as it is, the app switches to
   that track once AVPlay has opened the file (before that it lists none),
   unless AVPlay says it plays that one already.
-- AVPlay lists a file's audio in the file's order, without the tracks it
-  leaves out (DTS and TrueHD, [below](#what-a-samsung-tv-plays)): a track is found by
-  its place among the rest, and by its language. A 2019 set shortens some
-  languages' names its own way ("jp", and "fr" for Finnish), so the place
-  counts where no track has the language's own name.
+- The TV's player lists a file's audio in the file's order, without the
+  tracks it leaves out (DTS and TrueHD,
+  [below](#what-a-samsung-tv-plays)): a track is found by its place among
+  the rest, and by its language. TVs have names of their own for some
+  languages (a 2019 set says "jp", and "fr" for Finnish; a 2024 Frame's
+  native player says "der" for German), so the place counts where no track
+  has the language's name.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -759,8 +761,8 @@ and field reports:
   read that setting (`tizen.tvaudiocontrol.getOutputMode()`) but not change
   it. Neither TrueHD nor DTS leaves an app: the TV's player lists a file's
   audio tracks without them (TrueHD on a 2025 S95F, both on a 2024 Frame),
-  and the first other track in its language plays instead. Both apps switch to a
-  track by its place in the player's list, once the player is ready
+  and the first other track in the language plays instead. Both apps switch
+  to a track by its place in the player's list, once the player is ready
   (`packages/tv/test/fixtures/audio-tracks.json` pins it), and Info in the
   native app shows the one playing.
 - **`<video>` and MSE** stop H.264 at 1080p; 4K and 8K need AVPlay.

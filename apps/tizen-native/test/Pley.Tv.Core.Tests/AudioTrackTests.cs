@@ -92,6 +92,22 @@ public class AudioTrackTests
     }
 
     [Fact]
+    public void A_place_is_sure_where_what_the_player_leaves_out_explains_how_many_it_lists()
+    {
+        var streams = new[] { TrueHd, Eac3, Italian };
+        Assert.True(PlaybackPlan.AudioPlacesSure(streams, 3));
+        Assert.True(PlaybackPlan.AudioPlacesSure(streams, 2));
+        Assert.False(PlaybackPlan.AudioPlacesSure(streams, 1));
+        Assert.False(PlaybackPlan.AudioPlacesSure(streams, 0));
+        // The engine hears it with the switch: a Frame's own name for German, "der", is then no reason to refuse.
+        h.Add(Film(PlayerHarness.Video, TrueHd, Eac3, Italian));
+        h.Engine.Tracks.AddRange(new[] { new EngineTrack("eng", null, null), new EngineTrack("ita", null, null) });
+        h.Start(new PlayRequest(1, 0, true, AudioIndex: Italian.Index));
+        Assert.Equal((1, "ita"), h.Engine.AudioSwitches.Last());
+        Assert.True(h.Engine.SureOfPlace);
+    }
+
+    [Fact]
     public void Info_says_what_plays_when_the_player_leaves_the_chosen_track_out()
     {
         h.Add(Film(PlayerHarness.Video, TrueHd, Eac3));
