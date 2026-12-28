@@ -301,8 +301,10 @@ class FakeEngine implements PlayerEngine {
   playing() {
     return this.state === "ready";
   }
+  /** How many audio tracks the TV's player lists; none, it doesn't say. */
+  lists = 0;
   audioTracks() {
-    return [];
+    return Array.from({ length: this.lists }, () => ({ language: "eng", codec: null, channels: null }));
   }
   /** The audio tracks switched to, by their place among the file's. */
   switched: number[] = [];
@@ -483,6 +485,19 @@ describe("a playback session", () => {
     await settle();
     expect(said).toEqual([true]);
     expect(w.engine.switched).toEqual([1]);
+    c.close();
+  });
+
+  it("starts with the audio chosen, not the commentary after it, when the TV's player leaves out the DTS before them", async () => {
+    const audio = ["dts", "ac3", "aac"].map((codec, i) => stream({ index: i + 1, kind: "audio", codec, language: "eng", default: i === 0 }));
+    const w = world(item(file({ streams: [file().streams[0]!, ...audio] })), () => info({ audio_index: 2 }));
+    w.engine.lists = 2;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(w.engine.switched).toEqual([0]);
+    c.selectAudio(3);
+    expect(w.engine.switched).toEqual([0, 1]);
     c.close();
   });
 

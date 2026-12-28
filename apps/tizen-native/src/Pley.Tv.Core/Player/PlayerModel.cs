@@ -574,7 +574,7 @@ public sealed class PlayerModel : IDisposable
         var s = info;
         if (s == null || engine == null || s.Hls || audio == null || !engineReady) return;
         var streams = PlaybackPlan.AudioStreams(file);
-        // A track the TV's player leaves out (TrueHD) can't be switched to: it plays its own.
+        // A track the TV's player leaves out (TrueHD, DTS), with no other in its language: it plays its own.
         if (PlaybackPlan.EngineAudioOrdinal(streams, audio, engine.AudioTracks().Count) is not int ordinal) return;
         // Another track than the one the file starts with: the switch may drop frames.
         if (engine.SelectAudio(ordinal, CheckedLanguage(audio)) && !audio.Default) QuietFrames();

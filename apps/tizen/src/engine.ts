@@ -834,15 +834,23 @@ export class AvplayEngine implements PlayerEngine {
     });
   }
 
-  selectAudio(ordinal: number, language: string | null): boolean {
+  selectAudio(ordinal: number, language: string | null, sure = false): boolean {
     const tracks = this.tracksOf("AUDIO");
     if (!tracks.length) return false;
-    let pick = tracks[ordinal];
+    const there = tracks[ordinal];
+    let pick = there;
     if (language) {
-      const named = pick && info(pick).language;
-      if (named && !sameLanguage(named, language) && !shortened(named, language)) pick = undefined;
-      // Its own name before a shortened one, which may be another's too ("ru" of "rum").
-      if (!pick) pick = [sameLanguage, shortened].map((same) => tracks.filter((t) => same(info(t).language ?? "", language))[0]).filter(Boolean)[0];
+      const named = there && info(there).language;
+      if (!there || (named && !sameLanguage(named, language))) {
+        pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+        // None in that language: AVPlay has a name of its own for it (a 2019 set's Finnish is "fr").
+        if (!pick && there && (sure || shortened(named!, language))) pick = there;
+        if (!pick) {
+          // A shortened name can be another language's too: "po" is Polish and Portuguese.
+          const short = tracks.filter((t) => shortened(info(t).language ?? "", language));
+          if (short.length === 1) pick = short[0];
+        }
+      }
     }
     if (!pick) return false;
     // Its only one plays already.

@@ -21,6 +21,8 @@ describes how they are made.
   devices.
 - A title starts with the audio track you chose, not with the first one in
   its file.
+- In a film with DTS or TrueHD, picking an audio track plays that one, not
+  the one beside it.
 - The page keeps its size while the TV's keyboard is open.
 - An empty or damaged file says that it can't be played, not that the TV's
   player gave up.

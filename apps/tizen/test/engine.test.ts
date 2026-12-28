@@ -243,6 +243,24 @@ describe("AVPlay's audio tracks", () => {
     }
   });
 
+  it("takes the place it is sure of when AVPlay has a name of its own for the language: Finnish is a 2019 set's \"fr\"", () => {
+    fake.player.tracks = ["en", "fr", "fr", "po", "po"].map((language, i) => track(i + 1, language));
+    const picked = (ordinal: number, language: string, sure: boolean) => {
+      fake.calls.length = 0;
+      return engine.selectAudio(ordinal, language, sure) ? fake.calls[0] : false;
+    };
+    opened = null;
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+    expect(picked(2, "fin", true)).toBe("setSelectTrack AUDIO 3");
+    expect(picked(2, "fin", false)).toBe(false);
+    expect(picked(4, "por", true)).toBe("setSelectTrack AUDIO 5");
+    // Not sure, and another's place: Polish and Portuguese are both "po".
+    expect(picked(0, "por", false)).toBe(false);
+    // Sure, but another track is in the language by its own name: that one.
+    expect(picked(0, "fre", true)).toBe("setSelectTrack AUDIO 2");
+  });
+
   it("leaves the one a file starts with as it is, when AVPlay says so", () => {
     fake.avplay.getCurrentStreamInfo = () => [track(1, "eng")];
     opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);

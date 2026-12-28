@@ -29,6 +29,31 @@ export function audioStreams(file: MediaFile | null): MediaStream[] {
   return (file?.streams ?? []).filter((s) => s.kind === "audio");
 }
 
+/**
+ * Audio a file can hold that a Samsung TV's player leaves out of its tracks: a 2024 set lists a film's
+ * AC-3 and not its DTS or TrueHD, so the player's first track is the file's second.
+ */
+export const PLAYER_LEAVES_OUT = ["truehd", "dts"];
+
+/**
+ * Where the TV's player lists the audio `chosen`, among the `listed` tracks it has: the file's order,
+ * without those it leaves out. When that is the one chosen, the first other in its language plays in
+ * its place; `null` without one. `sure`: that explains how many it lists. If not (it lists none, or
+ * fewer for a reason of its own), it is the file's order, to be checked by the track's language.
+ */
+export function listedAudio(streams: MediaStream[], chosen: MediaStream, listed: number): { ordinal: number; sure: boolean } | null {
+  if (listed > 0) {
+    for (const out of [[], PLAYER_LEAVES_OUT, ...PLAYER_LEAVES_OUT.map((codec) => [codec])]) {
+      const kept = streams.filter((s) => out.indexOf(s.codec.toLowerCase()) < 0);
+      if (kept.length !== listed) continue;
+      const place = kept.indexOf(chosen);
+      const ordinal = place < 0 ? kept.map((s) => s.language).indexOf(chosen.language) : place;
+      return ordinal < 0 ? null : { ordinal, sure: true };
+    }
+  }
+  return { ordinal: streams.indexOf(chosen), sure: false };
+}
+
 export function subtitleStreams(file: MediaFile | null): MediaStream[] {
   return (file?.streams ?? []).filter((s) => s.kind === "subtitle");
 }

@@ -83,7 +83,13 @@ until it has, asks "Who's watching?". What differs:
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
   saved without the audio. In a file played as it is, the app switches to
-  that track once AVPlay has opened the file: before that it lists none.
+  that track once AVPlay has opened the file (before that it lists none),
+  unless AVPlay says it plays that one already.
+- AVPlay lists a file's audio in the file's order, without the tracks it
+  leaves out (DTS and TrueHD, [below](#what-a-samsung-tv-plays)): a track is found by
+  its place among the rest, and by its language. A 2019 set shortens some
+  languages' names its own way ("jp", and "fr" for Finnish), so the place
+  counts where no track has the language's own name.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -751,10 +757,12 @@ and field reports:
   Vorbis, PCM. **No DTS**, decoded or passed through. E-AC-3 with Atmos
   reaches a receiver when the TV's digital output passes Dolby; apps can
   read that setting (`tizen.tvaudiocontrol.getOutputMode()`) but not change
-  it. TrueHD doesn't leave an app: on a 2025 S95F the native player lists
-  a file's audio tracks without its TrueHD, and the E-AC-3 (Atmos) beside it
-  plays instead. The native app switches to a track by its place in the
-  player's list, once the player is ready, and Info shows the one playing.
+  it. Neither TrueHD nor DTS leaves an app: the TV's player lists a file's
+  audio tracks without them (TrueHD on a 2025 S95F, both on a 2024 Frame),
+  and the first other track in its language plays instead. Both apps switch to a
+  track by its place in the player's list, once the player is ready
+  (`packages/tv/test/fixtures/audio-tracks.json` pins it), and Info in the
+  native app shows the one playing.
 - **`<video>` and MSE** stop H.264 at 1080p; 4K and 8K need AVPlay.
 - **AVPlay sends no request headers** but a cookie and a User-Agent, so
   the app plays from [keyed addresses](API.md#keyed-urls).

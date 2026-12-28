@@ -58,13 +58,17 @@ public static class PlaybackPlan
 
     /// <summary>
     /// <paramref name="chosen"/>'s place among the <paramref name="listed"/> audio tracks the TV's
-    /// player lists; null when it leaves the track out. The player lists a file's tracks in the
-    /// file's order, without those it can't play (<see cref="TizenCaps.PlayerLeavesOut"/>); a
-    /// player that lists none (not ready, or an engine that doesn't say) goes by the file's order.
+    /// player lists; when it leaves the track out, the place of the first other in its language, null
+    /// without one. The player lists a file's tracks in the file's order, without those it can't play
+    /// (<see cref="TizenCaps.PlayerLeavesOut"/>); a player that lists none (not ready, or an engine
+    /// that doesn't say) goes by the file's order. The web app finds it the same way
+    /// (fixtures/audio-tracks.json).
     /// </summary>
     public static int? EngineAudioOrdinal(IReadOnlyList<MediaStream> streams, MediaStream chosen, int listed)
     {
-        var at = OfferedAudio(streams, listed).IndexOf(chosen);
+        var offered = OfferedAudio(streams, listed);
+        var at = offered.IndexOf(chosen);
+        if (at < 0) at = offered.FindIndex(s => s.Language == chosen.Language);
         return at >= 0 ? at : null;
     }
 
@@ -78,8 +82,13 @@ public static class PlaybackPlan
     static List<MediaStream> OfferedAudio(IReadOnlyList<MediaStream> streams, int listed)
     {
         if (listed <= 0 || listed == streams.Count) return streams.ToList();
-        var kept = streams.Where(s => !TizenCaps.PlayerLeavesOut.Contains(s.Codec.ToLowerInvariant())).ToList();
-        return kept.Count == listed ? kept : streams.ToList();
+        // A TV that plays one of them leaves out the other alone.
+        foreach (var left in TizenCaps.PlayerLeavesOut.Select(c => new[] { c }).Prepend(TizenCaps.PlayerLeavesOut.ToArray()))
+        {
+            var kept = streams.Where(s => !left.Contains(s.Codec.ToLowerInvariant())).ToList();
+            if (kept.Count == listed) return kept;
+        }
+        return streams.ToList();
     }
 
     public static IReadOnlyList<MediaStream> SubtitleStreams(MediaFile? file) => (file?.Streams ?? new MediaStream[0]).Where(s => s.Kind == "subtitle").ToList();
