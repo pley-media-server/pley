@@ -343,7 +343,7 @@ them.
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
   marks watched); `/:/scrobble` and `/:/unscrobble` mark watched and
-  unwatched.
+  unwatched. One marked watched again keeps its `lastViewedAt`.
 - **Sessions.** A client that reports `/:/timeline` while playing becomes a
   Pley playback session. It is listed in `/status/sessions` (with `User`,
   `Player` and `Session`, plus `TranscodeSession` for HLS) and in Pley's

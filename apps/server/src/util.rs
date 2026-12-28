@@ -130,7 +130,12 @@ pub fn utc_secs(time: &str) -> Option<i64> {
 pub fn iso_secs(time: &str) -> Option<i64> {
     let zone_at = time.get(10..)?.rfind(['+', '-']).map_or(time.len(), |at| at + 10);
     let (local, zone) = time.split_at(zone_at);
-    let clock = local.get(10..)?.strip_prefix(['T', 't', ' '])?.trim_end_matches(['Z', 'z']);
+    let clock = local.get(10..)?.strip_prefix(['T', 't', ' '])?;
+    let clock = clock.strip_suffix(['Z', 'z']).unwrap_or(clock);
+    // Nothing after the fraction either: a zone whose `+` came as a space.
+    if !clock.bytes().all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.')) {
+        return None;
+    }
     let seconds = if clock.matches(':').count() == 1 { ":00" } else { "" };
     let secs = utc_secs(&format!("{}T{clock}{seconds}", &local[..10]))?;
     if zone.is_empty() {
@@ -600,6 +605,8 @@ mod tests {
             "2024-05-01T12:00:00+2",
             "2024-05-01T12:00:00+25:00",
             "2024-05-01T12:00:00 02:00",
+            "2024-05-01T12:00:00.123456 02:00",
+            "2024-05-01T-12:00:00Z",
             "2024-05-0é 12:00",
             "",
         ] {

@@ -1609,7 +1609,8 @@ fn leaves_clause(kind: &str) -> &'static str {
 
 /// Marks an item and what it covers (a show's episodes, …) watched or not:
 /// watched now, or `at` a time a sync tool gives. One watched already keeps
-/// its date when none is given.
+/// its date when none is given. A mark is no play: it counts as one at most,
+/// so that marking again isn't taken for a rewatch.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1659,7 +1660,7 @@ pub async fn set_watched(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
              SELECT ?1, id, 0, 1, 1, ?4, ?2 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
-                play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
+                play_count = MAX(user_item_state.play_count, 1),
                 last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
                                       THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
                                       ELSE excluded.last_played_at END,
