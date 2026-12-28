@@ -12,6 +12,8 @@ describes how they are made.
 
 - A video whose file ends well before its length, such as a copy that never
   finished, keeps its place instead of being marked watched.
+- A file of a kind the TV doesn't know, such as an old AVI, plays converted by
+  the server.
 
 ## [0.1.26] - 2026-12-23
 

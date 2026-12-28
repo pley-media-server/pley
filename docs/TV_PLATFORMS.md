@@ -1073,6 +1073,10 @@ landed (a little off where it was sent), and when it stands still 1.5 s
 while it should play; it puts the position on the film's timeline too.
 The engine says it is prepared apart (`Opened`), for the audio chosen to
 be switched to before it plays.
+To a file of a kind it doesn't know (an old AVI with MPEG-4 video, a file
+that is no video), Tizen's player answers a number outside its documented
+errors: said as the file opens, the server converts the file, once, as for
+one the player says it doesn't support (`EngineError.OfTizen`).
 
 A channel starts as on Android: its `stream.ts` (the provider's MPEG-TS,
 from its last keyframe) is read while the server says what the channel is
