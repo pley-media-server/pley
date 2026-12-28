@@ -192,7 +192,9 @@ class Media3EngineTest {
         assertNotNull(before.videoDecoder)
         assertNotNull(before.audioDecoder)
 
-        engine.prepare(source, startMs = 0, playWhenReady = true)
+        engine.prepare(source, startMs = 0, playWhenReady = false)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        engine.player.play()
         TestPlayerRunHelper.run(engine.player).untilPositionAtLeast(1_000)
         val after = engine.state.value.stats
         assertEquals(before.videoDecoder, after.videoDecoder)
