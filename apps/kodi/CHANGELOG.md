@@ -14,6 +14,7 @@ describes how they are made.
   watched or Add to My List once you press it.
 - A focused button with an icon, such as Play or Filter, is the accent color
   all the way across.
+- A damaged file that Kodi finds nothing to play in says so.
 - Playlists and Collections stay lit in the sidebar when they have nothing
   to show yet.
 
