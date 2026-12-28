@@ -76,7 +76,7 @@ fn new_play_session_id() -> String {
 /// The item's files in the order its `MediaSources` are listed to
 /// `user_id` ([`dto::Batch`]): the version they picked last first, else the
 /// movie's default.
-async fn files_for(state: &AppState, user_id: i64, row: &ItemRow) -> sqlx::Result<Vec<FileRow>> {
+pub(super) async fn files_for(state: &AppState, user_id: i64, row: &ItemRow) -> sqlx::Result<Vec<FileRow>> {
     let mut files = catalog::files_for_item(&state.db, row.id).await?;
     crate::versions::put_pick_first(&state.db, user_id, row.id, &mut files, row.kind == "movie").await?;
     Ok(files)
