@@ -78,6 +78,8 @@ describes how they are made.
 - Playing a damaged file says that it can't be played, instead of showing a
   server error.
 - In a short window, the form for a library shows why it wasn't saved.
+- On the web, playing on after a pause shows at once in the dashboard and on
+  your other devices.
 
 ## [0.1.34] - 2026-12-23
 

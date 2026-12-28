@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 - A title starts with the audio track you chose, not with the first one in
   its file.
 - The page keeps its size while the TV's keyboard is open.
