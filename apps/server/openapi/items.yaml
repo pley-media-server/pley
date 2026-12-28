@@ -528,6 +528,44 @@ paths:
       responses:
         '204': {$ref: '#/components/responses/NoContent'}
         default: {$ref: '#/components/responses/Error'}
+  /api/items/{id}/files/{file_id}/edition:
+    put:
+      operationId: setFileEdition
+      tags: [Items]
+      summary: Name a version's edition
+      description: |
+        For a version of a movie or an episode; other kinds answer `400`. The edition takes the place
+        of the one the file's name gives and is kept when the library is scanned again. The default
+        version and the versions people picked stay the same files.
+
+        An edition written as another version's, but for case and spaces, takes its spelling, so that
+        the two are copies of one cut. A file that isn't this title's answers `404`.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: file_id
+          in: path
+          required: true
+          description: The version, by the `id` of its file.
+          schema: {type: integer, format: int64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                edition:
+                  type: [string, "null"]
+                  description: >-
+                    Such as `Director's Cut`: at most 100 characters, none of them control characters or
+                    ones that hide or turn text. Empty for no edition. `null` or left out for the one the
+                    file's name gives.
+              examples:
+                - edition: Director's Cut
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
   /api/items/{id}/rating:
     put:
       operationId: rateItem
@@ -1052,6 +1090,8 @@ components:
                   text_based: true
                   external: true
               edition: null
+              parsed_edition: null
+              edition_edited: false
               selected_audio: null
               audio_picked: false
               selected_subtitle: 1000
@@ -1259,6 +1299,8 @@ components:
         - audio_codec
         - streams
         - edition
+        - parsed_edition
+        - edition_edited
         - selected_audio
         - audio_picked
         - selected_subtitle
@@ -1296,7 +1338,15 @@ components:
           items: {$ref: '#/components/schemas/MediaStream'}
         edition:
           type: [string, "null"]
-          description: The edition the file's or folder's name gives, such as `Director's Cut`.
+          description: >-
+            Such as `Final Cut`: the one an administrator set, else the one the file's or its folder's
+            name gives.
+        parsed_edition:
+          type: [string, "null"]
+          description: The edition the name gives, whether or not one was set.
+        edition_edited:
+          type: boolean
+          description: Whether an administrator set `edition`, to none when it is `null`.
         selected_audio:
           type: [integer, "null"]
           description: >-
