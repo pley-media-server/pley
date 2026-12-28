@@ -12,6 +12,18 @@ describes how they are made.
 
 - The version of a movie or an episode you pick is remembered, and a
   movie's default version is marked in the Version list.
+- Browse a mixed library's movies and TV shows together, under Titles and in
+  collections.
+
+### Fixed
+
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
+- Settings → Playback details shows them over the video.
+- A file of a kind the TV doesn't know, such as an old AVI, plays converted by
+  the server.
+- Back from playing a title, its page's Details keep their distance from the
+  buttons.
 
 ## [0.1.26] - 2026-12-23
 

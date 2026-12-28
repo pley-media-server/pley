@@ -27,7 +27,7 @@ import xbmcgui
 from . import api, books, categories, kodi, language, livetv, playback, profiles, recordings, requests, themes, tiles, tracks, words
 from . import layout as L
 from .asking import AWAY, FOUND_SHOWN
-from .listing import image, list_item
+from .listing import image, library_kind, list_item
 from .playback import music_tracks, newest_first
 
 T = kodi.text
@@ -82,7 +82,14 @@ QUALITY_FILTERS = {
     "resolution": ("resolutions", lambda: words.RESOLUTIONS),
     "dynamic_range": ("dynamic_ranges", words.dynamic_ranges),
 }
-LIBRARY_ICONS = {"movies": "icon-clapperboard.png", "shows": "icon-tv.png", "music": "icon-music.png", "audiobooks": "icon-book-headphones.png"}
+# By library_kind, as LIBRARY_NOUNS.
+LIBRARY_ICONS = {
+    "movies": "icon-clapperboard.png",
+    "shows": "icon-tv.png",
+    "mixed": "icon-library-big.png",
+    "music": "icon-music.png",
+    "audiobooks": "icon-book-headphones.png",
+}
 PAGE = 120
 # What a playlist takes (shows, seasons, artists and albums add their
 # episodes or tracks), and of which kind.
@@ -114,6 +121,13 @@ HERO_BUTTONS = (
     L.ITEM_ADD_TO_PLAYLIST,
     L.ITEM_MORE,
 )
+# The buttons that take each other's place on the page as what they do is done.
+TWIN_BUTTONS = {
+    L.ITEM_WATCHED: L.ITEM_UNWATCHED,
+    L.ITEM_UNWATCHED: L.ITEM_WATCHED,
+    L.ITEM_ADD_TO_LIST: L.ITEM_IN_LIST,
+    L.ITEM_IN_LIST: L.ITEM_ADD_TO_LIST,
+}
 # Home's hero's buttons.
 HOME_HERO_BUTTONS = (L.HOME_PLAY, L.HOME_FROM_START, L.HOME_INFO, L.HOME_WATCHED, L.HOME_UNWATCHED, L.HOME_ADD_TO_LIST, L.HOME_IN_LIST)
 
@@ -649,7 +663,7 @@ class Window(xbmcgui.WindowXML):
         for i, entry in enumerate(L.RAIL_LIBRARIES):
             if i < shown:
                 library = self.libraries[i]
-                icon = LIBRARY_ICONS.get(library.get("kind"), "icon-folder.png")
+                icon = LIBRARY_ICONS.get(library_kind(library), "icon-folder.png")
                 for control in L.rail_icons(entry):
                     self.c(control).setImage(icon, False)
                 for control in L.rail_labels(entry):
@@ -1240,7 +1254,7 @@ def run_plugin(**params) -> None:
 
 def rail_view(library: dict) -> tuple:
     """What the rail shows of a library."""
-    return library.get("id"), library.get("name"), library.get("kind")
+    return library.get("id"), library.get("name"), library_kind(library)
 
 
 def rail_shown(libraries: int, live: bool = False) -> int:
@@ -1285,11 +1299,11 @@ def named_tokens(tokens, names: dict) -> list:
 
 
 # What a library of each kind holds, as kodi.COUNTS names it.
-LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "music": "artists", "audiobooks": "books"}
+LIBRARY_NOUNS = {"movies": "movies", "shows": "shows", "mixed": "titles", "music": "artists", "audiobooks": "books"}
 
 
 def library_noun(library: dict) -> str:
-    return LIBRARY_NOUNS.get(library.get("kind"), "items")
+    return LIBRARY_NOUNS.get(library_kind(library), "items")
 
 
 def library_count(library: dict) -> str:
@@ -2100,6 +2114,8 @@ class Item(Screen):
         self.playable = True
         self.model = []
         self.first_y = 800
+        # The hero's buttons, and whether each shows (draw).
+        self.buttons = {}
         self.first_button = L.ITEM_PLAY
         # A show's TMDB title, as GET /api/items/{id}/request says it
         # (asked once the page has drawn): More's Request more seasons.
@@ -2316,6 +2332,7 @@ class Item(Screen):
         for button, on in shown.items():
             if button != L.ITEM_PLAY:
                 win.visible(L.button_box(button), on)
+        self.buttons = shown
         # Where focus goes on the hero: Play, else the first button there is.
         self.first_button = next((b for b in HERO_BUTTONS if shown.get(b)), L.ITEM_PLAY)
         # Season tabs, for a show of more than one season.
@@ -2625,11 +2642,21 @@ class Item(Screen):
         if area == "hero":
             self.hero_mode()
             if focus and focus != L.ITEM_PLAY:
-                self.win.setFocusId(focus)
+                self.win.setFocusId(self.button_now(focus))
         else:
             self.last_focus = focus
             self.restore()
         self.ask_about()
+
+    def button_now(self, control_id: int) -> int:
+        """Where focus goes back to on the hero: `control_id`, or, for a
+        button that went, the one in its place (Mark unwatched for Mark
+        watched), else the first. Kodi keeps focus on a hidden control,
+        where nothing shows it."""
+        if self.buttons.get(control_id, True):
+            return control_id
+        twin = TWIN_BUTTONS.get(control_id)
+        return twin if self.buttons.get(twin) else self.first_button
 
 
 def cast_and_crew(detail: dict) -> list:
@@ -2660,7 +2687,8 @@ def credits_line(detail: dict) -> str:
 
 class Library(Screen):
     """A library (TvLibraryScreen): Recommended (its rows), Library (every
-    title, sorted and filtered, in a grid) and Collections."""
+    title, sorted and filtered, in a grid; Titles in a mixed one) and
+    Collections."""
 
     name = "library"
     backdrop = False
@@ -2845,6 +2873,7 @@ class Library(Screen):
 
     def draw(self) -> None:
         win = self.win
+        win.prop("pley.library.all", T("titles") if self.library.get("mixed") else T("library"))
         for shape in L.GRID_SHAPES:
             win.visible(L.grid_list(L.LIBRARY_GRID, shape), False)
         win.put(L.LIBRARY_EMPTY, "")
@@ -2962,14 +2991,16 @@ class Library(Screen):
     def switch(self, tab: str) -> None:
         if tab == self.tab:
             return
-        self.tab = tab
-        key = self.remembered_as()
-        if key:
-            kodi.remember(key, tab)
+        before, self.tab = self.tab, tab
         try:
             self.load()
         except api.ApiError as e:
+            # The page stays on the tab it shows, and this one can be tried again.
+            self.tab = before
             return self.win.toast(T("server_error") % e.message, 6)
+        key = self.remembered_as()
+        if key:
+            kodi.remember(key, tab)
         self.show(False)
 
     def reload(self) -> None:
@@ -3179,7 +3210,12 @@ class Library(Screen):
             if not found or len(self.items) != offset:
                 return
             self.items += found
-            self.win.c(L.grid_list(L.LIBRARY_GRID, self.shape)).addItems([self.tile(item) for item in found])
+            # Kodi selects the first tile again as it takes more of them:
+            # focus goes back to the one it was on.
+            grid = self.win.c(L.grid_list(L.LIBRARY_GRID, self.shape))
+            at = grid.getSelectedPosition()
+            grid.addItems([self.tile(item) for item in found])
+            grid.selectItem(at)
 
         def failed():
             # Asked again as focus moves on.
@@ -3647,7 +3683,13 @@ class Grid(Screen):
         win.put(L.GRID_SUBTITLE, clamp(self.subtitle, 27, 1500, 1))
         if not filled:
             self.draw()
-        win.setFocusId(self.last_focus if filled and self.last_focus else (L.grid_list(L.GRID_LISTS, self.shape) if self.entries else L.RAIL_HOME))
+        if filled and self.last_focus:
+            win.setFocusId(self.last_focus)
+        elif self.entries:
+            win.setFocusId(L.grid_list(L.GRID_LISTS, self.shape))
+        else:
+            # Nothing on the page takes focus: the rail, on the page's entry.
+            win.focus_rail()
 
     def draw(self) -> None:
         win = self.win
@@ -4731,7 +4773,7 @@ def library_card(library: dict) -> "xbmcgui.ListItem":
     if library.get("scanning"):
         line = "%s · %s" % (line, T("scanning_now")) if line else T("scanning_now")
     li = xbmcgui.ListItem(library.get("name") or "", line, offscreen=True)
-    li.setProperty("icon", LIBRARY_ICONS.get(library.get("kind"), "icon-folder.png"))
+    li.setProperty("icon", LIBRARY_ICONS.get(library_kind(library), "icon-folder.png"))
     return li
 
 

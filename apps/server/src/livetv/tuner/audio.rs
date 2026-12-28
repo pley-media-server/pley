@@ -9,13 +9,14 @@
 //! sending MPEG-TS gives it.
 //!
 //! - Packed audio (ADTS AAC, its first timestamp in an ID3 tag before it) is
-//!   made into PES packets; audio in MPEG-TS has its stream moved to a PID
-//!   of its own.
+//!   made into PES packets; audio in MPEG-TS, or made so from fragmented MP4
+//!   as it is read, has its stream moved to a PID of its own.
 //! - The picture's PMT names the new stream. A picture that has audio of its
 //!   own already keeps it, and the rendition is no longer read.
-//! - Each round's audio is spread among the picture's packets, so neither
-//!   runs ahead of the other by more than a segment. The timestamps keep them
-//!   together; the spreading only keeps a demuxer from waiting for one.
+//! - Each segment of the picture gets the audio of its own moments, spread
+//!   among its packets. The timestamps keep them together; this only keeps a
+//!   demuxer from waiting for one, or, started at the last keyframe, from
+//!   finding no sound.
 //! - The picture leads. Audio is read alongside it, given about a segment's
 //!   time, and let be for a while after failing a few times in a row: a
 //!   provider whose audio doesn't answer leaves gaps in the sound, not in the
@@ -25,17 +26,17 @@ use std::time::{Duration, Instant};
 
 use pley_transcoder_api::ts::{PACKET as TS_PACKET, SYNC as TS_SYNC, payload as ts_payload, pmt_pid, sync as ts_sync};
 
-use super::{MediaPlaylist, NO_SEGMENTS, Segment, Tuner};
-use super::{get_segment, get_text, media_playlist, read_segment};
-
-type Packet = [u8; TS_PACKET];
+use super::mpegts::{self, ADTS_AAC, AUDIO_STREAM_ID, Packet, SECOND, TIME_MASK, crc32};
+use super::{MediaPlaylist, NO_SEGMENTS, Segment, Segments, Tuner, Unread};
+use super::{get_text, media_playlist};
 
 /// The most of an audio segment read: a few seconds of AAC are tens of
 /// kilobytes.
 const SEGMENT_BYTES: usize = 2 << 20;
 /// The most audio segments, and bytes of them, read for one segment of the
-/// picture: enough to catch up after a gap.
-const ROUND_SEGMENTS: usize = 4;
+/// picture: enough for those of 10 s beside ones of 2 s, and to catch up
+/// after a gap.
+const ROUND_SEGMENTS: usize = 8;
 const ROUND_BYTES: usize = 8 << 20;
 /// The most audio packets put into one segment of the picture (packing
 /// makes tiny frames a packet each).
@@ -54,16 +55,14 @@ pub(super) const FIRST_SOUND_WAIT: Duration = Duration::from_secs(5);
 /// which the rendition is given up on.
 const UNTIMED: u32 = 3;
 
-/// The PES stream id of the first MPEG audio stream.
-const AUDIO_STREAM_ID: u8 = 0xc0;
-/// The stream type of ADTS AAC.
-const ADTS_AAC: u8 = 0x0f;
+/// How much longer or shorter than the picture's segments, on average, those
+/// of the audio may be to be taken for segments of the same moments.
+const SAME_LENGTH: f64 = 0.25;
+
 /// Samples in an AAC frame's raw data block.
 const AAC_SAMPLES: u64 = 1024;
 /// The owner of the ID3 frame that gives packed audio's first timestamp.
 const TIMESTAMP_OWNER: &[u8] = b"com.apple.streaming.transportStreamTimestamp\0";
-/// MPEG timestamps wrap at 33 bits.
-const PTS_MASK: u64 = (1 << 33) - 1;
 
 /// The URI of an audio group's rendition: the default one, else one chosen
 /// automatically, else the first. `None` when the group has none with a URI
@@ -110,9 +109,63 @@ pub(super) fn attribute<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
     None
 }
 
+/// Where the picture is: a segment of it in its playlist.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Picture<'a> {
+    sequence: u64,
+    listed: &'a [Segment],
+}
+
+impl<'a> Picture<'a> {
+    pub(super) fn of(segment: &Segment, playlist: &'a MediaPlaylist) -> Self {
+        Self { sequence: segment.sequence, listed: &playlist.segments }
+    }
+
+    /// The segment's seconds.
+    fn long(self) -> f64 {
+        self.listed.iter().find(|s| s.sequence == self.sequence).map_or(0.0, |s| s.duration)
+    }
+
+    /// The segment of `audio` that is of the same moment. The one of the same
+    /// number, when the two number their segments alike, as packagers do (it
+    /// may be listed a little later), and make them as long: a number counts
+    /// other seconds in segments of another length. Else the one as many
+    /// seconds from the live edge.
+    fn beside(self, audio: &MediaPlaylist) -> u64 {
+        if audio.goes_on_from(self.sequence) && as_long(self.listed, &audio.segments) {
+            return self.sequence;
+        }
+        let left: f64 = self.listed.iter().filter(|s| s.sequence >= self.sequence).map(|s| s.duration).sum();
+        let mut seconds = 0.0;
+        let nearest = audio.segments.iter().rev().find(|s| {
+            seconds += s.duration;
+            seconds + s.duration / 2.0 > left
+        });
+        nearest.or(audio.segments.first()).map_or(0, |s| s.sequence)
+    }
+}
+
+/// Whether the segments of the two playlists are as long. Those of the same
+/// numbers are compared, where both list some: a channel's segments may be
+/// of uneven lengths (cut at its keyframes, or at an ad), and one list is
+/// often a segment ahead of the other. Else all of them are.
+fn as_long(picture: &[Segment], audio: &[Segment]) -> bool {
+    let lists = |segments: &[Segment], sequence| segments.iter().any(|s| s.sequence == sequence);
+    let average = |of: &[Segment], beside: Option<&[Segment]>| {
+        let long = of.iter().filter(|s| beside.is_none_or(|b| lists(b, s.sequence))).map(|s| s.duration);
+        let (count, seconds) = long.fold((0.0, 0.0), |(count, seconds), long| (count + 1.0, seconds + long));
+        (count > 0.0).then_some(seconds / count)
+    };
+    let (long, audio_long) = match (average(picture, Some(audio)), average(audio, Some(picture))) {
+        (Some(long), Some(audio_long)) => (long, audio_long),
+        _ => (average(picture, None).unwrap_or_default(), average(audio, None).unwrap_or_default()),
+    };
+    (audio_long - long).abs() <= long * SAME_LENGTH
+}
+
 /// An audio rendition's playlist, followed beside the picture's.
 pub(super) struct Rendition {
-    url: url::Url,
+    segments: Segments,
     playlist: Option<MediaPlaylist>,
     /// The next segment to read; set by the picture's first segment.
     next: Option<u64>,
@@ -127,14 +180,16 @@ pub(super) struct Rendition {
     failures: u32,
     /// Let be until then after failing.
     paused_until: Option<Instant>,
-    /// A pause was said in the log (once is enough).
+    /// A pause, and sound that can't be read, were said in the log (once is
+    /// enough).
     said_paused: bool,
+    said_unread: bool,
 }
 
 impl Rendition {
     pub(super) fn new(url: url::Url) -> Self {
         Self {
-            url,
+            segments: Segments::new(url),
             playlist: None,
             next: None,
             last: None,
@@ -144,6 +199,7 @@ impl Rendition {
             failures: 0,
             paused_until: None,
             said_paused: false,
+            said_unread: false,
         }
     }
 
@@ -157,6 +213,16 @@ impl Rendition {
         self.wanted() && self.paused_until.is_none_or(|until| Instant::now() >= until)
     }
 
+    /// Whether the sound of the picture's segment `at` is still to come.
+    pub(super) fn late(&self, at: Picture<'_>) -> bool {
+        self.active() && self.ahead < -at.long() / 2.0
+    }
+
+    /// Whether it is because the playlist doesn't have it yet.
+    pub(super) fn unlisted(&self, at: Picture<'_>) -> bool {
+        self.late(at) && self.failures == 0
+    }
+
     /// Reads the picture's segment's tables before its sound is waited for:
     /// a picture with sound of its own doesn't wait.
     pub(super) fn look(&mut self, video: &[u8]) {
@@ -167,14 +233,13 @@ impl Rendition {
     }
 
     /// Reads its playlist again, by `by`. Only one it can never read
-    /// (fragmented MP4, encrypted) gives it up; one empty for a moment keeps
-    /// the last.
+    /// (encrypted) gives it up; one empty for a moment keeps the last.
     pub(super) async fn refresh(&mut self, tuner: &Tuner, http: &reqwest::Client, by: Instant) {
         if !self.active() {
             return;
         }
         let Some(wait) = within(PLAYLIST_WAIT, by, Instant::now()) else { return };
-        let text = match get_text(tuner, http, &self.url, wait).await {
+        let text = match get_text(tuner, http, &self.segments.playlist, wait).await {
             Ok(text) => text,
             Err(why) => return self.failed(tuner.channel_id, &why),
         };
@@ -188,14 +253,14 @@ impl Rendition {
     }
 
     /// The audio segments that cover `seconds` more of the picture, whose
-    /// segment `at` (its number, and how many the picture's playlist has
-    /// after it) is read alongside, as many as come by `by`. Each may take
-    /// about its own length; one that fails is read again next time.
+    /// segment `at` is read alongside, as many as come by `by`. Each may take
+    /// about its own length; one that doesn't come is asked for again next
+    /// time, and one that can't be read is passed over.
     pub(super) async fn take(
         &mut self,
         tuner: &Tuner,
         http: &reqwest::Client,
-        at: (u64, u64),
+        at: Picture<'_>,
         seconds: f64,
         by: Instant,
     ) -> Vec<Sound> {
@@ -206,21 +271,17 @@ impl Rendition {
         let mut out = Vec::new();
         let mut bytes = 0;
         for segment in self.due(at) {
-            let Ok(url) = self.url.join(&segment.uri) else {
+            if self.segments.at(&segment.uri).is_err() {
                 self.read(&segment);
                 continue;
-            };
+            }
             let Some(wait) = within(Duration::from_secs_f64(segment.duration.clamp(2.0, 10.0)), by, Instant::now())
             else {
                 break;
             };
-            let read = match get_segment(tuner, http, url, wait).await {
-                Ok(resp) => read_segment(resp, SEGMENT_BYTES).await,
-                Err(why) => Err(why),
-            };
-            match read {
+            match self.segments.read(tuner, http, &segment, SEGMENT_BYTES, wait).await {
                 Ok(data) => {
-                    let follows = self.last.is_some_and(|last| last + 1 == segment.sequence);
+                    let follows = self.last.is_some_and(|last| last.saturating_add(1) == segment.sequence);
                     self.last = Some(segment.sequence);
                     self.read(&segment);
                     self.failures = 0;
@@ -230,9 +291,16 @@ impl Rendition {
                         break;
                     }
                 }
-                Err(why) => {
+                Err(Unread::Failed(why)) => {
                     self.failed(tuner.channel_id, &why);
                     break;
+                }
+                Err(Unread::Broken(why) | Unread::Never(why)) => {
+                    if !std::mem::replace(&mut self.said_unread, true) {
+                        tracing::warn!(channel = tuner.channel_id, "a live channel's separate audio has a gap: {why}");
+                    }
+                    self.read(&segment);
+                    self.failures = 0;
                 }
             }
         }
@@ -240,22 +308,21 @@ impl Rendition {
     }
 
     /// The segments to read for the audio to catch up with the picture:
-    /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts at
-    /// the picture's segment when the two number their segments alike, as
-    /// packagers do (its own may be listed a little later); else as far
-    /// behind its live edge as the picture.
-    fn due(&mut self, (sequence, behind): (u64, u64)) -> Vec<Segment> {
+    /// from the next one, [`ROUND_SEGMENTS`] at most. At first it starts
+    /// where the picture is ([`Picture::beside`]). Less than half a segment
+    /// behind is caught up: segments cut at the same moments differ by a few
+    /// frames, and one more read for those would put the sound a segment
+    /// before its picture, and none beside the last.
+    fn due(&mut self, at: Picture<'_>) -> Vec<Segment> {
         let Some(playlist) = &self.playlist else { return Vec::new() };
-        let next = *self.next.get_or_insert_with(|| {
-            if playlist.goes_on_from(sequence) { sequence } else { playlist.last_sequence().saturating_sub(behind) }
-        });
+        let next = *self.next.get_or_insert_with(|| at.beside(playlist));
         let mut ahead = self.ahead;
         playlist
             .segments
             .iter()
             .filter(|s| s.sequence >= next)
             .take_while(|s| {
-                let behind = ahead < 0.0;
+                let behind = ahead < -at.long().min(s.duration) / 2.0;
                 ahead += s.duration;
                 behind
             })
@@ -265,7 +332,7 @@ impl Rendition {
     }
 
     fn read(&mut self, segment: &Segment) {
-        self.next = Some(segment.sequence + 1);
+        self.next = Some(segment.sequence.saturating_add(1));
         self.ahead += segment.duration;
     }
 
@@ -283,6 +350,7 @@ impl Rendition {
             self.failures = 0;
             self.paused_until = Some(Instant::now() + PAUSE);
             (self.playlist, self.next, self.last, self.ahead) = (None, None, None, 0.0);
+            self.segments = Segments::new(self.segments.playlist.clone());
         }
     }
 
@@ -492,6 +560,13 @@ impl Join {
         self.stream = Some((source.kind, source.descriptors));
         for packet in packets.iter().filter(|p| p[0] == TS_SYNC && packet_pid(*p) == source.pid) {
             let mut p = *packet;
+            // The clock is the picture's: another beside it would be taken
+            // for it by a reader that doesn't look whose it is.
+            if p[3] & 0x20 != 0 && p[4] > 0 && p[5] & 0x18 != 0 {
+                p[5] &= 0xe0;
+                let end = (5 + usize::from(p[4])).min(TS_PACKET);
+                p[6..end].fill(0xff);
+            }
             p[1] = (p[1] & 0xe0) | (pid >> 8) as u8;
             p[2] = pid as u8;
             if p[3] & 0x10 != 0 {
@@ -525,55 +600,28 @@ impl Join {
         self.stream = Some((ADTS_AAC, Vec::new()));
         // Samples since `pts`, at `rate`: exact however many frames.
         let (mut samples, mut rate) = (0u64, 0u64);
+        let mut pes = Vec::new();
         while is_adts(data) {
             let length = usize::from(data[3] & 0x03) << 11 | usize::from(data[4]) << 3 | usize::from(data[5] >> 5);
-            let Some(frame_rate) = sample_rate(data[2]) else { break };
+            let Some(frame_rate) = mpegts::sample_rate(data[2] >> 2 & 0x0f).map(u64::from) else { break };
             if length < 7 || length > data.len() {
                 break;
             }
             if frame_rate != rate {
                 // A new rate counts from where the old one got to.
-                pts += (samples * 90_000).checked_div(rate).unwrap_or(0);
+                pts += (samples * SECOND).checked_div(rate).unwrap_or(0);
                 (samples, rate) = (0, frame_rate);
             }
-            let at = (pts + samples * 90_000 / rate) & PTS_MASK;
-            self.packetize(&pes(&data[..length], at), pid, out)?;
+            let at = (pts + samples * SECOND / rate) & TIME_MASK;
+            pes.clear();
+            mpegts::pes_header(&mut pes, AUDIO_STREAM_ID, at, None, Some(length));
+            pes.extend_from_slice(&data[..length]);
+            mpegts::cut(&pes, pid, &mut self.continuity, None, |packet| push(out, packet))?;
             samples += AAC_SAMPLES * (u64::from(data[6] & 0x03) + 1);
             data = &data[length..];
         }
-        if let Some(elapsed) = (samples * 90_000).checked_div(rate) {
-            self.next_pts = Some((pts + elapsed) & PTS_MASK);
-        }
-        Ok(())
-    }
-
-    /// A PES packet cut into TS packets on `pid`, the last one filled out by
-    /// its adaptation field.
-    fn packetize(&mut self, pes: &[u8], pid: u16, out: &mut Vec<Packet>) -> Result<(), Unsupported> {
-        let mut rest = pes;
-        let mut first = true;
-        while !rest.is_empty() {
-            let mut p = [0xff; TS_PACKET];
-            p[0] = TS_SYNC;
-            p[1] = if first { 0x40 } else { 0 } | (pid >> 8) as u8;
-            p[2] = pid as u8;
-            let room = TS_PACKET - 4;
-            let take = rest.len().min(room);
-            if take == room {
-                p[3] = 0x10 | self.continuity;
-            } else {
-                let stuffing = room - take;
-                p[3] = 0x30 | self.continuity;
-                p[4] = (stuffing - 1) as u8;
-                if stuffing > 1 {
-                    p[5] = 0;
-                }
-            }
-            p[TS_PACKET - take..].copy_from_slice(&rest[..take]);
-            push(out, p)?;
-            self.continuity = (self.continuity + 1) & 0x0f;
-            rest = &rest[take..];
-            first = false;
+        if let Some(elapsed) = (samples * SECOND).checked_div(rate) {
+            self.next_pts = Some((pts + elapsed) & TIME_MASK);
         }
         Ok(())
     }
@@ -674,13 +722,6 @@ fn is_adts(data: &[u8]) -> bool {
     data.len() >= 7 && data[0] == 0xff && data[1] & 0xf6 == 0xf0
 }
 
-/// The sample rate an ADTS header's third byte gives.
-fn sample_rate(byte: u8) -> Option<u64> {
-    const RATES: [u64; 13] =
-        [96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000, 7_350];
-    RATES.get(usize::from((byte >> 2) & 0x0f)).copied()
-}
-
 /// The ID3 tags before packed audio: the timestamp of its first frame, if
 /// one gives it, and what follows them.
 fn id3_timestamp(mut data: &[u8]) -> (Option<u64>, &[u8]) {
@@ -693,41 +734,11 @@ fn id3_timestamp(mut data: &[u8]) -> (Option<u64>, &[u8]) {
         if let Some(at) = tag.windows(TIMESTAMP_OWNER.len()).position(|w| w == TIMESTAMP_OWNER)
             && let Some(bytes) = tag.get(at + TIMESTAMP_OWNER.len()..at + TIMESTAMP_OWNER.len() + 8)
         {
-            timestamp = Some(u64::from_be_bytes(bytes.try_into().unwrap_or_default()) & PTS_MASK);
+            timestamp = Some(u64::from_be_bytes(bytes.try_into().unwrap_or_default()) & TIME_MASK);
         }
         data = &data[end..];
     }
     (timestamp, data)
-}
-
-/// An audio frame as a PES packet with its presentation timestamp.
-fn pes(frame: &[u8], pts: u64) -> Vec<u8> {
-    let mut out = Vec::with_capacity(14 + frame.len());
-    out.extend_from_slice(&[0, 0, 1, AUDIO_STREAM_ID]);
-    out.extend_from_slice(&((frame.len() + 8) as u16).to_be_bytes());
-    // Data aligned; a PTS, five bytes of it.
-    out.extend_from_slice(&[0x84, 0x80, 5]);
-    out.extend_from_slice(&[
-        0x21 | ((pts >> 29) & 0x0e) as u8,
-        (pts >> 22) as u8,
-        0x01 | ((pts >> 14) & 0xfe) as u8,
-        (pts >> 7) as u8,
-        0x01 | ((pts << 1) & 0xfe) as u8,
-    ]);
-    out.extend_from_slice(frame);
-    out
-}
-
-/// The CRC that ends an MPEG-TS table section.
-fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xffff_ffffu32;
-    for &byte in data {
-        crc ^= u32::from(byte) << 24;
-        for _ in 0..8 {
-            crc = if crc & 0x8000_0000 != 0 { crc << 1 ^ 0x04c1_1db7 } else { crc << 1 };
-        }
-    }
-    crc
 }
 
 #[cfg(test)]
@@ -768,23 +779,35 @@ mod tests {
         media_playlist(text).unwrap()
     }
 
+    /// The picture's segment `sequence`, of 2 s, with `behind` after it.
+    fn at(sequence: u64, behind: u64) -> Picture<'static> {
+        let listed = "#EXTINF:2,\na.ts\n".repeat(behind as usize + 1);
+        let playlist = segments(&format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{sequence}\n{listed}"));
+        Picture { sequence, listed: playlist.segments.leak() }
+    }
+
     #[test]
     fn audio_is_read_as_far_as_the_picture_goes() {
         let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
-        assert!(r.due((10, 2)).is_empty());
+        assert!(r.due(at(10, 2)).is_empty());
         let text =
             "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:8\n".to_owned() + &"#EXTINF:2,\na.aac\n".repeat(8);
         r.playlist = Some(segments(&text));
         // It starts where the picture does, when the numbers match.
         r.ahead = -2.0;
-        let due = r.due((10, 2));
+        let due = r.due(at(10, 2));
         assert_eq!(due.iter().map(|s| s.sequence).collect::<Vec<_>>(), [10]);
         r.read(&due[0]);
-        // Caught up: nothing until the picture goes on. Behind: no more than
-        // a round's worth.
-        assert!(r.due((11, 2)).is_empty());
-        r.ahead = -60.0;
-        assert_eq!(r.due((11, 2)).iter().map(|s| s.sequence).collect::<Vec<_>>(), [11, 12, 13, 14]);
+        // Caught up: nothing until the picture goes on. A picture of 10 s has
+        // all its sound; further behind, no more than a round's worth.
+        assert!(r.due(at(11, 2)).is_empty());
+        let mut due = |playlist: &str, ahead: f64| {
+            (r.playlist, r.ahead) = (Some(segments(playlist)), ahead);
+            r.due(at(11, 2)).iter().map(|s| s.sequence).collect::<Vec<_>>()
+        };
+        assert_eq!(due(&text, -10.0), [11, 12, 13, 14, 15]);
+        let longer = text.clone() + &"#EXTINF:2,\na.aac\n".repeat(20);
+        assert_eq!(due(&longer, -60.0).len(), ROUND_SEGMENTS);
         // Numbered otherwise: as far behind the live edge as the picture.
         let start = |at| {
             let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
@@ -792,10 +815,72 @@ mod tests {
             r.ahead = -2.0;
             r.due(at).first().map(|s| s.sequence)
         };
-        assert_eq!(start((500, 2)), Some(13));
-        assert_eq!(start((500, 0)), Some(15), "a connection made again goes on at the edge");
+        assert_eq!(start(at(500, 2)), Some(13));
+        assert_eq!(start(at(500, 0)), Some(15), "a connection made again goes on at the edge");
         // Numbered alike, and not listed yet: it waits for it.
-        assert_eq!(start((16, 0)), None);
+        assert_eq!(start(at(16, 0)), None);
+    }
+
+    #[test]
+    fn each_segment_of_the_picture_has_its_own_sound() {
+        // The sound's segments are a few frames shorter or longer than the
+        // picture's, of 2 s.
+        let durations = [1.984, 2.005, 1.984, 1.984, 2.027, 1.984, 2.005, 2.005];
+        let text: String = durations.iter().map(|d| format!("#EXTINF:{d},\na.aac\n")).collect();
+        let mut r = Rendition::new("http://provider.invalid/a.m3u8".parse().unwrap());
+        r.playlist = Some(segments(&("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:10\n".to_owned() + &text)));
+        let mut read = |sequence| {
+            r.ahead -= 2.0;
+            assert!(r.late(at(sequence, 2)));
+            let due = r.due(at(sequence, 2));
+            due.iter().for_each(|s| r.read(s));
+            assert!(!r.late(at(sequence, 2)));
+            due.iter().map(|s| s.sequence).collect::<Vec<_>>()
+        };
+        for sequence in 10..18 {
+            assert_eq!(read(sequence), [sequence]);
+        }
+    }
+
+    #[test]
+    fn audio_in_segments_of_another_length_starts_where_the_picture_is() {
+        // Pictures of 6 s, numbered from 100: the third from the end starts
+        // 18 s before it.
+        let list = |first: u64, count: usize, seconds: f64| {
+            let listed = format!("#EXTINF:{seconds},\na.ts\n").repeat(count);
+            segments(&format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{first}\n{listed}"))
+        };
+        let picture = list(100, 6, 6.0);
+        let beside = |audio: MediaPlaylist| Picture::of(&picture.segments[3], &picture).beside(&audio);
+        assert_eq!(beside(list(100, 6, 6.0)), 103);
+        assert_eq!(beside(list(101, 6, 5.8)), 103, "as long, but for the cut");
+        // Numbers that happen to be listed say other moments: 9 segments of
+        // 2 s are 18 s, and so are 2 of 10 s, to the nearest.
+        assert_eq!(beside(list(95, 18, 2.0)), 104);
+        assert_eq!(beside(list(101, 4, 10.0)), 103);
+        // Fewer listed than the picture is behind: from the first.
+        assert_eq!(beside(list(100, 5, 2.0)), 100);
+    }
+
+    #[test]
+    fn audio_in_segments_of_uneven_lengths_starts_at_the_pictures_number() {
+        // Cut at keyframes, segments are of any length, the sound's the same
+        // as the picture's. One list may be a segment ahead of the other.
+        let list = |first: u64, seconds: &[f64]| {
+            let listed: String = seconds.iter().map(|s| format!("#EXTINF:{s},\na.ts\n")).collect();
+            segments(&format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{first}\n{listed}"))
+        };
+        let long = [9.0, 8.0, 9.0, 2.0, 2.5, 2.0, 9.0];
+        let picture = list(100, &long[..6]);
+        for at in 3..6 {
+            let at = Picture::of(&picture.segments[at], &picture);
+            assert_eq!(at.beside(&list(100, &long[..6])), at.sequence);
+            assert_eq!(at.beside(&list(101, &long[1..])), at.sequence, "a segment ahead");
+        }
+        // None listed by both: as long on average.
+        let at = Picture::of(&picture.segments[5], &picture);
+        assert_eq!(at.beside(&list(97, &[6.0, 5.0, 6.0])), 105 - 6);
+        assert_eq!(at.beside(&list(103, &[6.0, 5.0, 6.0])), 105);
     }
 
     #[test]
@@ -811,7 +896,7 @@ mod tests {
         // Picked up at its live edge, not where it stopped: from a playlist
         // read after the pause, and not timed from before it.
         assert_eq!((r.next, r.last, r.ahead), (None, None, 0.0));
-        assert!(r.playlist.is_none() && r.due((5, 2)).is_empty());
+        assert!(r.playlist.is_none() && r.due(at(5, 2)).is_empty());
         r.paused_until = Some(Instant::now() - Duration::from_secs(1));
         assert!(r.active());
     }
@@ -951,10 +1036,10 @@ mod tests {
     #[test]
     fn timestamps_wrap_at_33_bits() {
         let video = [pat(0x1000), pmt(0x1000, &[(0x1b, 0x100)])].concat();
-        let audio = [id3(PTS_MASK - 959), adts(3, &[0; 4]), adts(3, &[0; 4])].concat();
+        let audio = [id3(TIME_MASK - 959), adts(3, &[0; 4]), adts(3, &[0; 4])].concat();
         let mut join = Join::default();
         let out = packets(&join.join(&video, &[heard(audio)]).unwrap());
-        assert_eq!(timestamps(&out, 0x101), [PTS_MASK - 959, 960]);
+        assert_eq!(timestamps(&out, 0x101), [TIME_MASK - 959, 960]);
         assert_eq!(join.next_pts, Some(960 + 1920));
     }
 

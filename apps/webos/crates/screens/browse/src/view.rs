@@ -2,7 +2,9 @@
 //! sort names, counts, smart filters in Plex's syntax and in words. Ported from the TV app's
 //! `library-data.ts` and the Android app's `LibraryParams.kt` and `SmartFilter.kt`.
 
-use pley_core::model::{LibraryKind, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder};
+use pley_core::model::{
+    LibraryCategory, LibraryKind, LibraryQuery, LibrarySort, RangeFilter, ResolutionFilter, SortOrder,
+};
 use pley_i18n::t;
 use pley_shell::LibraryTab;
 
@@ -32,11 +34,13 @@ const SHOW_SORTS: [LibrarySort; 8] = [
 ];
 const MUSIC_SORTS: [LibrarySort; 4] =
     [LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed];
+const BOOK_SORTS: [LibrarySort; 3] = [LibrarySort::Title, LibrarySort::Year, LibrarySort::Added];
 
-/// The sorts a library of `kind` offers: shows have no Duration, music only four.
+/// The sorts a library of `kind` offers: shows have no Duration, music only four, audiobooks three.
 pub fn sorts_for(kind: LibraryKind) -> &'static [LibrarySort] {
     match kind {
         LibraryKind::Music => &MUSIC_SORTS,
+        LibraryKind::Audiobooks => &BOOK_SORTS,
         LibraryKind::Shows => &SHOW_SORTS,
         _ => &ALL_SORTS,
     }
@@ -69,11 +73,11 @@ pub fn order_of(query: &LibraryQuery) -> SortOrder {
 
 /// A view fit for a library of `kind`: a sort it doesn't offer becomes Title, the order is always
 /// said (so the query string is the same every time, for the server's ETag), a resolution or
-/// dynamic range this app doesn't know is dropped, and music has no filters.
+/// dynamic range this app doesn't know is dropped, and music and audiobooks have no filters.
 pub fn fit(query: LibraryQuery, kind: LibraryKind) -> LibraryQuery {
     let sort = if sorts_for(kind).contains(&query.sort) { query.sort } else { LibrarySort::Title };
     let order = Some(query.order.filter(|_| sort == query.sort).unwrap_or(default_order(sort)));
-    if kind == LibraryKind::Music {
+    if kind.audio() {
         return LibraryQuery { sort, order, ..LibraryQuery::default() };
     }
     LibraryQuery {
@@ -144,25 +148,33 @@ pub fn quality_of(query: &LibraryQuery) -> Quality {
     Quality { badges: bitrate || query.resolution.is_some() || query.dynamic_range.is_some(), bitrate }
 }
 
-/// The tabs a library of `kind` has: music has no Collections.
+/// The tabs a library of `kind` has: music and audiobooks have no Collections.
 pub fn tabs_for(kind: LibraryKind) -> &'static [LibraryTab] {
     const ALL: [LibraryTab; 3] = [LibraryTab::Recommended, LibraryTab::Library, LibraryTab::Collections];
-    if kind == LibraryKind::Music { &ALL[..2] } else { &ALL }
+    if kind.audio() { &ALL[..2] } else { &ALL }
 }
 
-/// A tab's name.
-pub fn tab_label(tab: LibraryTab) -> &'static str {
+/// A tab's name: a mixed library's Library tab is Titles.
+pub fn tab_label(tab: LibraryTab, category: LibraryCategory) -> &'static str {
     match tab {
         LibraryTab::Recommended => t!("library.tabs.recommended"),
+        LibraryTab::Library if category == LibraryCategory::Mixed => t!("library.tabs.mixed"),
         LibraryTab::Library => t!("library.tabs.library"),
         LibraryTab::Collections => t!("library.tabs.collections"),
     }
 }
 
 /// The tab a library opens on: the one asked for (See all asks for Library), else the one it was
-/// left on, else Library; one the library hasn't is Library.
-pub fn opening_tab(tabs: &[LibraryTab], asked: Option<LibraryTab>, kept: Option<LibraryTab>) -> LibraryTab {
-    let wanted = asked.or(kept).unwrap_or(LibraryTab::Library);
+/// left on, else Library when it was left sorted or filtered (`viewed`), else Recommended, its rows
+/// rather than the whole grid; one the library hasn't is Library.
+pub fn opening_tab(
+    tabs: &[LibraryTab],
+    asked: Option<LibraryTab>,
+    kept: Option<LibraryTab>,
+    viewed: bool,
+) -> LibraryTab {
+    let left = if viewed { LibraryTab::Library } else { LibraryTab::Recommended };
+    let wanted = asked.or(kept).unwrap_or(left);
     if tabs.contains(&wanted) { wanted } else { LibraryTab::Library }
 }
 
@@ -180,15 +192,20 @@ pub fn see_all_sort(hub_key: &str) -> Option<LibrarySort> {
     }
 }
 
-/// The count beside the chips: "1,500 movies", "1 show", "12 artists"; filtered, "23 of 1,500
-/// movies" (the plurals of `strings_tv_library.xml`, which follow the larger number).
-pub fn count_label(n: i64, kind: LibraryKind, of: Option<i64>) -> String {
-    match (kind, of) {
-        (LibraryKind::Movies, Some(of)) => t!("library.countOf.movies", shown = n, count = of),
-        (LibraryKind::Shows, Some(of)) => t!("library.countOf.shows", shown = n, count = of),
+/// The count beside the chips: "1,500 movies", "1 show", "12 artists", "40 books", "450 titles" of a
+/// mixed library; filtered, "23 of 1,500 movies" (the plurals of `strings_tv_library.xml`, which
+/// follow the larger number).
+pub fn count_label(n: i64, category: LibraryCategory, of: Option<i64>) -> String {
+    match (category, of) {
+        (LibraryCategory::Movies, Some(of)) => t!("library.countOf.movies", shown = n, count = of),
+        (LibraryCategory::Shows, Some(of)) => t!("library.countOf.shows", shown = n, count = of),
+        (LibraryCategory::Audiobooks, Some(of)) => t!("library.countOf.books", shown = n, count = of),
+        (LibraryCategory::Mixed, Some(of)) => t!("library.countOf.titles", shown = n, count = of),
         (_, Some(of)) => t!("library.countOf.artists", shown = n, count = of),
-        (LibraryKind::Movies, None) => t!("library.count.movies", count = n),
-        (LibraryKind::Shows, None) => t!("library.count.shows", count = n),
+        (LibraryCategory::Movies, None) => t!("library.count.movies", count = n),
+        (LibraryCategory::Shows, None) => t!("library.count.shows", count = n),
+        (LibraryCategory::Audiobooks, None) => t!("library.count.books", count = n),
+        (LibraryCategory::Mixed, None) => t!("library.count.titles", count = n),
         (_, None) => t!("library.count.artists", count = n),
     }
 }
@@ -198,10 +215,11 @@ pub fn collections_label(n: usize) -> String {
     t!("library.count.collections", count = n)
 }
 
-/// A collection's size: "12 movies", or "3 shows" in a library of shows.
-pub fn collection_count(count: i64, kind: Option<LibraryKind>) -> String {
-    match kind {
-        Some(LibraryKind::Shows) => t!("library.count.shows", count = count),
+/// A collection's size: "12 movies", "3 shows" in a library of shows, "5 titles" in a mixed one.
+pub fn collection_count(count: i64, category: Option<LibraryCategory>) -> String {
+    match category {
+        Some(LibraryCategory::Shows) => t!("library.count.shows", count = count),
+        Some(LibraryCategory::Mixed) => t!("library.count.titles", count = count),
         _ => t!("library.count.movies", count = count),
     }
 }
@@ -385,6 +403,8 @@ mod tests {
             sorts_for(LibraryKind::Music),
             &[LibrarySort::Title, LibrarySort::Added, LibrarySort::UserRating, LibrarySort::LastPlayed]
         );
+        let books = [LibrarySort::Title, LibrarySort::Year, LibrarySort::Added];
+        assert_eq!(sorts_for(LibraryKind::Audiobooks), &books);
         assert_eq!(sort_label(LibrarySort::UserRating), "Your rating");
     }
 
@@ -408,45 +428,65 @@ mod tests {
     }
 
     #[test]
-    fn libraries_open_on_the_tab_asked_then_kept_then_library() {
+    fn libraries_open_on_the_tab_asked_then_kept_then_the_one_they_were_left_in_a_view_of() {
         let movies = tabs_for(LibraryKind::Movies);
         let music = tabs_for(LibraryKind::Music);
-        assert_eq!(opening_tab(movies, None, None), LibraryTab::Library);
-        assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections)), LibraryTab::Collections);
-        assert_eq!(opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended)), LibraryTab::Library);
-        assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections)), LibraryTab::Library);
+        assert_eq!(opening_tab(movies, None, None, false), LibraryTab::Recommended);
+        assert_eq!(opening_tab(movies, None, None, true), LibraryTab::Library, "left sorted or filtered");
+        assert_eq!(opening_tab(movies, None, Some(LibraryTab::Collections), true), LibraryTab::Collections);
+        let see_all = opening_tab(movies, Some(LibraryTab::Library), Some(LibraryTab::Recommended), false);
+        assert_eq!(see_all, LibraryTab::Library);
+        assert_eq!(opening_tab(music, None, Some(LibraryTab::Collections), false), LibraryTab::Library);
+        assert_eq!(tabs_for(LibraryKind::Audiobooks), music);
         assert_eq!(see_all_sort("recently_added:1"), Some(LibrarySort::Added));
         assert_eq!(see_all_sort("top_rated:1"), Some(LibrarySort::Rating));
         assert_eq!(see_all_sort("continue_watching:1"), None);
     }
 
     #[test]
+    fn a_mixed_librarys_library_tab_is_titles() {
+        assert_eq!(tab_label(LibraryTab::Library, LibraryCategory::Mixed), "Titles");
+        assert_eq!(tab_label(LibraryTab::Library, LibraryCategory::Shows), "Library");
+        assert_eq!(tab_label(LibraryTab::Collections, LibraryCategory::Mixed), "Collections");
+    }
+
+    #[test]
     fn counts_read_as_on_android() {
-        assert_eq!(count_label(1500, LibraryKind::Movies, None), "1,500 movies");
-        assert_eq!(count_label(1, LibraryKind::Shows, None), "1 show");
-        assert_eq!(count_label(23, LibraryKind::Movies, Some(1500)), "23 of 1,500 movies");
-        assert_eq!(count_label(12, LibraryKind::Music, None), "12 artists");
+        assert_eq!(count_label(1500, LibraryCategory::Movies, None), "1,500 movies");
+        assert_eq!(count_label(1, LibraryCategory::Shows, None), "1 show");
+        assert_eq!(count_label(23, LibraryCategory::Movies, Some(1500)), "23 of 1,500 movies");
+        assert_eq!(count_label(12, LibraryCategory::Music, None), "12 artists");
+        assert_eq!(count_label(1, LibraryCategory::Audiobooks, None), "1 book");
+        assert_eq!(count_label(2, LibraryCategory::Audiobooks, Some(40)), "2 of 40 books");
+        assert_eq!(count_label(12, LibraryCategory::Mixed, None), "12 titles");
+        assert_eq!(count_label(3, LibraryCategory::Mixed, Some(12)), "3 of 12 titles");
         assert_eq!(collections_label(1), "1 collection");
         assert_eq!(collections_label(12), "12 collections");
-        assert_eq!(collection_count(3, Some(LibraryKind::Shows)), "3 shows");
-        assert_eq!(collection_count(1, Some(LibraryKind::Movies)), "1 movie");
+        assert_eq!(collection_count(3, Some(LibraryCategory::Shows)), "3 shows");
+        assert_eq!(collection_count(1, Some(LibraryCategory::Movies)), "1 movie");
+        assert_eq!(collection_count(2, Some(LibraryCategory::Mixed)), "2 titles");
     }
 
     #[test]
     fn counts_read_in_the_language_shown() {
         use pley_i18n::{Language, with_language};
         with_language(Language::Fr, || {
-            assert_eq!(count_label(1500, LibraryKind::Movies, None), "1\u{a0}500 films");
-            assert_eq!(count_label(1, LibraryKind::Movies, Some(1500)), "1 sur 1\u{a0}500 films");
-            assert_eq!(count_label(0, LibraryKind::Shows, None), "0 série");
+            assert_eq!(count_label(1500, LibraryCategory::Movies, None), "1\u{a0}500 films");
+            assert_eq!(count_label(1, LibraryCategory::Movies, Some(1500)), "1 sur 1\u{a0}500 films");
+            assert_eq!(count_label(0, LibraryCategory::Shows, None), "0 série");
+            assert_eq!(count_label(1, LibraryCategory::Mixed, Some(1500)), "1 sur 1\u{a0}500 titres");
             assert_eq!(collections_label(2), "2 collections");
-            assert_eq!(collection_count(1, Some(LibraryKind::Shows)), "1 série");
+            assert_eq!(collection_count(1, Some(LibraryCategory::Shows)), "1 série");
         });
         with_language(Language::Es, || {
-            assert_eq!(count_label(12, LibraryKind::Music, None), "12 artistas");
-            assert_eq!(count_label(23, LibraryKind::Movies, Some(15_000)), "23 de 15.000 películas");
+            assert_eq!(count_label(12, LibraryCategory::Music, None), "12 artistas");
+            assert_eq!(count_label(23, LibraryCategory::Movies, Some(15_000)), "23 de 15.000 películas");
             assert_eq!(collections_label(1), "1 colección");
             assert_eq!(sort_label(LibrarySort::Added), "Fecha de adición");
+        });
+        with_language(Language::Pl, || {
+            assert_eq!(count_label(2, LibraryCategory::Mixed, None), "2 tytuły");
+            assert_eq!(count_label(2, LibraryCategory::Mixed, Some(5)), "2 z 5 tytułów");
         });
     }
 
@@ -533,7 +573,8 @@ mod tests {
             ..default_view()
         };
         assert_eq!(fit(odd, LibraryKind::Movies), default_view());
-        assert_eq!(fit(both, LibraryKind::Music), default_view());
+        assert_eq!(fit(both.clone(), LibraryKind::Music), default_view());
+        assert_eq!(fit(both, LibraryKind::Audiobooks), default_view());
         // Chosen values are named by their labels, never their tokens.
         let labels: Vec<&str> = ResolutionFilter::ALL.iter().map(|r| resolution_label(*r)).collect();
         assert_eq!(labels, ["4K", "1080p", "720p", "SD", ""]);

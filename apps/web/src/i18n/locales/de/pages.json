@@ -476,6 +476,7 @@
   },
   "library": {
     "tabs": {
+      "mixed": "Titel",
       "recommended": "Empfohlen",
       "library": "Mediathek",
       "collections": "Sammlungen"
@@ -497,7 +498,9 @@
       "bitrate": "Bitrate"
     },
     "count": {
+      "mixed_one": "{{count, number}} Titel",
       "movies_one": "{{count, number}} Film",
+      "mixed_other": "{{count, number}} Titel",
       "movies_other": "{{count, number}} Filme",
       "shows_one": "{{count, number}} Serie",
       "shows_other": "{{count, number}} Serien",
@@ -509,7 +512,9 @@
       "albums_other": "{{count, number}} Alben"
     },
     "countOf": {
+      "mixed_one": "{{shown, number}} von {{count, number}} Titel",
       "movies_one": "{{shown, number}} von {{count, number}} Film",
+      "mixed_other": "{{shown, number}} von {{count, number}} Titeln",
       "movies_other": "{{shown, number}} von {{count, number}} Filmen",
       "shows_one": "{{shown, number}} von {{count, number}} Serie",
       "shows_other": "{{shown, number}} von {{count, number}} Serien",
@@ -519,6 +524,7 @@
       "audiobooks_other": "{{shown, number}} von {{count, number}} Büchern"
     },
     "all": {
+      "mixed": "Alle Titel",
       "movies": "Alle Filme",
       "shows": "Alle Serien",
       "audiobooks": "Alle Bücher"

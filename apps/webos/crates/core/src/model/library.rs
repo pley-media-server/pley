@@ -12,9 +12,32 @@ wire_enum! {
         Movies = "movies",
         Shows = "shows",
         Music = "music",
+        /// Books, which a server gives an app that says it shows them (`X-Pley-Features`).
+        Audiobooks = "audiobooks",
         #[default]
         Unknown = "unknown",
     }
+}
+
+impl LibraryKind {
+    /// Music and audiobooks: square covers, no collections and no filters.
+    pub fn audio(self) -> bool {
+        matches!(self, LibraryKind::Music | LibraryKind::Audiobooks)
+    }
+}
+
+/// What a library is to the person looking at it: its words and its icon follow this. A mixed
+/// library's `kind` is only the one it was made as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LibraryCategory {
+    Movies,
+    Shows,
+    Music,
+    Audiobooks,
+    /// Movies and shows together.
+    Mixed,
+    /// A kind this app doesn't know.
+    Unknown,
 }
 
 /// A library: `GET /api/libraries` (in the profile's order) and `…/{id}`.
@@ -25,10 +48,13 @@ pub struct Library {
     pub name: String,
     #[serde(default, deserialize_with = "nd")]
     pub kind: LibraryKind,
+    /// It holds both movies and shows (never so from an older server).
+    #[serde(default, deserialize_with = "nd")]
+    pub mixed: bool,
     /// Always empty for an app's token.
     #[serde(default, deserialize_with = "nd")]
     pub paths: Vec<String>,
-    /// Top-level items this profile sees: movies, shows or artists.
+    /// Top-level items this profile sees: movies, shows, artists or audiobooks.
     #[serde(default, deserialize_with = "nd")]
     pub item_count: i64,
     #[serde(default, deserialize_with = "nd")]
@@ -37,6 +63,20 @@ pub struct Library {
     /// A scan is queued or running.
     #[serde(default, deserialize_with = "nd")]
     pub scanning: bool,
+}
+
+impl Library {
+    /// What it is to the person looking at it.
+    pub fn category(&self) -> LibraryCategory {
+        match self.kind {
+            _ if self.mixed => LibraryCategory::Mixed,
+            LibraryKind::Movies => LibraryCategory::Movies,
+            LibraryKind::Shows => LibraryCategory::Shows,
+            LibraryKind::Music => LibraryCategory::Music,
+            LibraryKind::Audiobooks => LibraryCategory::Audiobooks,
+            LibraryKind::Unknown => LibraryCategory::Unknown,
+        }
+    }
 }
 
 /// `{ ids }`: the body of `PUT /api/me/libraries/order`, every library the profile may open once.
@@ -206,14 +246,14 @@ impl LibraryQuery {
 /// A row of Home or of a library's front page (apps/server/src/api/libraries.rs, `Hub`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hub {
-    /// `continue_watching`, `my_list`, `recently_added:<library>` on Home; on a
-    /// library's page `continue_watching:<id>`, `recently_added:<id>`,
+    /// `continue_watching`, `my_list`, `continue_listening`, `recently_added:<library>` on Home; on
+    /// a library's page `continue_watching:<id>`, `continue_listening:<id>`, `recently_added:<id>`,
     /// `recently_released:<id>`, `top_rated:<id>`.
     #[serde(default, deserialize_with = "nd")]
     pub key: String,
     #[serde(default, deserialize_with = "nd")]
     pub title: String,
-    /// None for Home's Continue Watching and My List.
+    /// None for Home's Continue Watching, Continue Listening and My List.
     pub library_id: Option<i64>,
     /// The collections the row shows: opening the row opens them (one collection's page, or the
     /// merged page of several same-titled ones). Empty for Continue Watching, My List and rows
@@ -228,12 +268,24 @@ pub struct Hub {
 pub mod hub_keys {
     /// Home's Continue Watching; a library's is `continue_watching:<id>`.
     pub const CONTINUE_WATCHING: &str = "continue_watching";
+    /// Home's Continue Listening, the books part way through; a library's is `continue_listening:<id>`.
+    pub const CONTINUE_LISTENING: &str = "continue_listening";
     /// Home's My List.
     pub const MY_LIST: &str = "my_list";
 
     /// Whether `key` is Home's or a library's Continue Watching.
     pub fn is_continue_watching(key: &str) -> bool {
-        key == CONTINUE_WATCHING || key.strip_prefix(CONTINUE_WATCHING).is_some_and(|rest| rest.starts_with(':'))
+        is_row(key, CONTINUE_WATCHING)
+    }
+
+    /// Whether `key` is Home's or an audiobook library's Continue Listening.
+    pub fn is_continue_listening(key: &str) -> bool {
+        is_row(key, CONTINUE_LISTENING)
+    }
+
+    /// Whether `key` is Home's row `name`, or a library's (`name:<id>`).
+    fn is_row(key: &str, name: &str) -> bool {
+        key == name || key.strip_prefix(name).is_some_and(|rest| rest.starts_with(':'))
     }
 }
 
@@ -241,6 +293,11 @@ impl Hub {
     /// Home's or a library's Continue Watching.
     pub fn continue_watching(&self) -> bool {
         hub_keys::is_continue_watching(&self.key)
+    }
+
+    /// Home's or an audiobook library's Continue Listening.
+    pub fn continue_listening(&self) -> bool {
+        hub_keys::is_continue_listening(&self.key)
     }
 }
 
@@ -602,6 +659,15 @@ pub struct SearchResults {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_rows_to_go_on_with_are_homes_or_a_librarys() {
+        let hub = |key: &str| Hub { key: key.into(), ..Hub::default() };
+        assert!(hub("continue_watching").continue_watching() && hub("continue_watching:2").continue_watching());
+        assert!(hub("continue_listening").continue_listening() && hub("continue_listening:4").continue_listening());
+        assert!(!hub("continue_listening").continue_watching() && !hub("continue_watching").continue_listening());
+        assert!(!hub("continue_listening_more").continue_listening() && !hub("recently_added:4").continue_listening());
+    }
 
     fn category(id: i64, title: &str) -> CollectionCategory {
         CollectionCategory { id, key: None, title: title.into() }

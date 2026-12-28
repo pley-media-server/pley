@@ -98,7 +98,8 @@ until it has, asks "Who's watching?". What differs:
 - The server picks the audio track that this TV plays best in the
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
-  saved without the audio.
+  saved without the audio. In a file played as it is, the app switches to
+  that track once AVPlay has opened the file: before that it lists none.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -389,6 +390,20 @@ app runs too. A server from before categories answers
 `GET /api/collection-categories` with `404`: its collections show as they
 did, in one grid, and its rows' See all opens the library in the row's
 order.
+
+### Mixed libraries
+
+A library of movies and shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own in the rail and on the Libraries page. Its tabs are those of any other,
+the Library tab named Titles, and it counts titles, as its collections do.
+A collection of both kinds plays its movies one after another; one of shows
+alone, a show's next episode.
+
+Making such a library is in the web, desktop and phone apps. A server from
+before mixed libraries never says that a library is one, and nothing
+changes. The icon and the words are pinned by
+`packages/tv/test/fixtures/library.json`.
 
 ### Requests
 
@@ -715,7 +730,9 @@ its packages into the SDK by hand and it runs on WHPX.
 **Built for a 2018 TV:** one script and one stylesheet packaged with the
 fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
-TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
+TV's graphics plane. The TV's keyboard halves the window's height: the page
+keeps its size, and moves up when the field typed in would be under the
+keyboard (`ui/shell/fit.ts`). Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
 prefetches what playing it needs. What scrolls out of view is cut off by a
 box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a
@@ -908,6 +925,22 @@ only plays everything on AVPlay. An audio track picked while `<video>`
 plays starts a new session on AVPlay: `<video>` can't be told which track
 to play.
 
+AVPlay waits for up to 10 s of video or 32 MB before it plays, and after every
+seek and stall. Settings → Playback → Automatic buffer, off by default, has
+it wait for 4 s, the least Samsung documents for `setBufferingParam`
+(`apps/tizen/src/buffer.ts`); on 1 s, a 90 Mbps file stopped at once on
+the Tizen 5.0 TV emulator. There, AVPlay loads as far ahead with either
+once it plays, so the short buffer is a risk only soon after a start, a
+seek or a stall. AVPlay takes the amount only between `open` and
+`prepareAsync`, so what a stall teaches is for the next video: after two
+within 5 minutes, videos wait for AVPlay's own amount again for 24 hours.
+That is kept for each server address and connection (Wi-Fi or Ethernet,
+from Samsung's Network API), files and streams apart, as a stream can wait
+for the server to convert it. Turning the setting off forgets it. Live
+channels always use 4 s, as they come as they air. `<video>` has no such
+setting. The native app sets its own buffer
+([below](#the-native-samsung-app)) and has no need of this one.
+
 Music plays a file as it is through `<audio>`, which on Tizen 5 doesn't
 move in a FLAC file whose size it didn't read (above): told a new
 `currentTime`, it pauses and plays on where it was, or from 0. A seek in
@@ -1080,6 +1113,10 @@ landed (a little off where it was sent), and when it stands still 1.5 s
 while it should play; it puts the position on the film's timeline too.
 The engine says it is prepared apart (`Opened`), for the audio chosen to
 be switched to before it plays.
+To a file of a kind it doesn't know (an old AVI with MPEG-4 video, a file
+that is no video), Tizen's player answers a number outside its documented
+errors: said as the file opens, the server converts the file, once, as for
+one the player says it doesn't support (`EngineError.OfTizen`).
 
 A channel starts as on Android: its `stream.ts` (the provider's MPEG-TS,
 from its last keyframe) is read while the server says what the channel is
@@ -1127,15 +1164,24 @@ sections of those names do ("HEVC 10-bit · 3840×2160 · 50 fps → H.264
 1080p", "EAC3 5.1 → AAC 2.0"). The video's bit depth is written only above
 8, in its line and in the reason, and a transcode's size by a film's name
 for it ("4K", "1080p").
-This TV has a film's lines: what the TV's player says it decodes, its
-buffer, the channel's stalls and the time to its first picture. A line
-whose value isn't known is left out. While the panel shows, the plan is
+This TV has a film's lines: what the TV's player says it decodes, the
+channel's stalls and the time to its first picture. A line
+whose value isn't known is left out, and Tizen's player doesn't say how
+far it has loaded. While the panel shows, the plan is
 asked again 2.5 s after each answer, for the provider's bitrate as it is
 now; asking starts no transcode. A channel that stops closes the panel for
 its card. The bar over the picture says the way too, in the film player's
 badge beside Live, as on Android TV: from the plan the player asked for as
 it tuned, with nothing more asked of the server, so a channel on HLS whose
 plan isn't known has no badge until Playback details have asked for it.
+
+**Settings → Playback details** keeps Android TV's compact readout over a
+film or a channel, at the top left, while nothing else is over the picture:
+the controls, a panel or the channel list, Up Next, and a film's title as it
+begins. It says the way, then a film's video, what it is converted to, its
+sound, subtitles and bitrate, or a channel's Video, Audio, Bitrate and
+Encoder lines, then the TV's network speed. It is read once a second, and
+the server is asked for the details only while it or the Info panel shows.
 
 Someone taking over a channel's connection (the server's
 `live_taken_over`) stops it at once, as on Android TV: the card says "Live

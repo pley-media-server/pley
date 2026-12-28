@@ -12,6 +12,18 @@ describes how they are made.
 
 - The version of a movie or an episode you pick is remembered, and a
   movie's default version is marked in the Version list.
+- Browse movies and TV shows together in a mixed library. On a phone,
+  administrators can make one and choose each folder's type.
+
+### Fixed
+
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
+- Old videos with MP3 sound, such as AVI files, play when the server
+  converts them.
+- A video file that was cut short plays as far as it goes.
+- Playback details still name the decoder after a change of quality and in
+  the next episode.
 
 ## [0.1.33] - 2026-12-23
 

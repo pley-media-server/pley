@@ -693,7 +693,7 @@ fn bit_depth(pix_fmt: &str) -> i64 {
 fn rate(text: &str) -> Option<f64> {
     let (n, d) = text.split_once('/')?;
     let (n, d): (f64, f64) = (n.parse().ok()?, d.parse().ok()?);
-    (n > 0.0 && d > 0.0).then(|| n / d).filter(|r| (1.0..=240.0).contains(r))
+    (n > 0.0 && d > 0.0).then_some(n / d).filter(|r| (1.0..=240.0).contains(r))
 }
 
 struct Plan<'a> {
@@ -919,7 +919,8 @@ fn error_text(e: &ApiError) -> String {
         | ApiError::JobNotFound(m)
         | ApiError::Busy(m)
         | ApiError::Timeout(m)
-        | ApiError::Failed(m) => m.clone(),
+        | ApiError::Failed(m)
+        | ApiError::Unreadable(m) => m.clone(),
         ApiError::Unauthorized => "unauthorized".into(),
         ApiError::Internal(e) => format!("{e:#}"),
     }
