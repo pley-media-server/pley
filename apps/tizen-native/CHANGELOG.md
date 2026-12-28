@@ -15,6 +15,7 @@ describes how they are made.
 
 ### Fixed
 
+- Settings → Playback details shows them over the video.
 - A file of a kind the TV doesn't know, such as an old AVI, plays converted by
   the server.
 - Back from playing a title, its page's Details keep their distance from the

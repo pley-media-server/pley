@@ -17,6 +17,11 @@ describes how they are made.
 - In Chinese, a collection's or playlist's size counts videos (部影片), not
   headings.
 
+### Changed
+
+- In the player's Quality menu, Original shows the video's resolution and
+  bitrate.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

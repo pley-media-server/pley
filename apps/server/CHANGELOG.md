@@ -11,10 +11,10 @@ describes how they are made.
 
 ### Added
 
-- In Settings → Libraries, choose Mixed library to detect movies and TV
-  shows in the same folder or set each folder's type. Browse them together,
-  by folder, in collections or in your playlists. A mixed library has an icon
-  of its own, and its collections count titles, not only movies or shows.
+- In Settings → Libraries, choose Mixed to detect movies and TV shows in the
+  same folder or set each folder's type. Browse them together and in
+  collections. A mixed library has an icon of its own, and its
+  collections count titles, not only movies or shows.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
@@ -38,6 +38,8 @@ describes how they are made.
 
 ### Fixed
 
+- A show's Play no longer goes back to an episode left part way once later ones
+  were watched.
 - A picture several people or pages ask for at the same moment is no longer
   sent to some of them at its full size.
 - Channel logos shown small have no dark edge.
