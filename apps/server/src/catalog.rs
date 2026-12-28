@@ -1610,7 +1610,8 @@ fn leaves_clause(kind: &str) -> &'static str {
 }
 
 /// Marks an item and what it covers (a show's episodes, …) watched or not:
-/// watched now, or `at` a time a sync tool gives.
+/// watched now, or `at` a time a sync tool gives. One watched already keeps
+/// its date when none is given.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1667,7 +1668,10 @@ pub async fn set_watched(
                 marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
                               WHEN user_item_state.watched = 1 THEN user_item_state.marked ELSE 1 END,
                 play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
-                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at"
+                last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
+                                      THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
+                                      ELSE excluded.last_played_at END,
+                watched = 1, position_ms = 0, updated_at = excluded.updated_at"
         )))
         .bind(user_id)
         .bind(now)
@@ -2674,22 +2678,30 @@ mod tests {
     }
 
     /// Written with the mark, so that no one sees the present time, and a
-    /// request cut off can't leave it.
+    /// request cut off can't leave it. Marked again without a date, a title
+    /// keeps it.
     #[tokio::test]
     async fn a_title_marked_with_a_date_is_told_once() {
         let dir = crate::testing::tempdir();
         let db = db_with_movies(dir.path(), 1).await;
         let bus = EventBus::new();
         let mut events = bus.subscribe();
-        for (at, told) in [(500, 1), (500, 0), (400, 1)] {
-            set_watched(&db, &bus, 1, 1, "movie", true, Some(at)).await.unwrap();
+        for (given, at, told) in [(Some(500), 500, 1), (Some(500), 500, 0), (Some(400), 400, 1), (None, 400, 0)] {
+            set_watched(&db, &bus, 1, 1, "movie", true, given).await.unwrap();
             let kept: (i64, i64) = sqlx::query_as("SELECT last_played_at, play_count FROM user_item_state")
                 .fetch_one(&db.read)
                 .await
                 .unwrap();
             assert_eq!(kept, (at, 1));
-            assert_eq!(std::iter::from_fn(|| events.try_recv().ok()).count(), told, "{at}");
+            assert_eq!(std::iter::from_fn(|| events.try_recv().ok()).count(), told, "{given:?}");
         }
+        // Watched again since, for the most part.
+        report(&db, 1, 85_000, 100_000, None).await;
+        sqlx::query("UPDATE user_item_state SET last_played_at = 400").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        let played: i64 =
+            sqlx::query_scalar("SELECT last_played_at FROM user_item_state").fetch_one(&db.read).await.unwrap();
+        assert!(played > 400);
     }
 
     #[tokio::test]

@@ -868,7 +868,8 @@ Pley found as `Intro` and `Outro`, for Skip buttons.
 `POST /UserPlayedItems/{id}` marks an item played: now, or at the
 `datePlayed` in its query (an ISO 8601 date or time, or `yyyyMMddHHmmss` in
 UTC), today at the latest. A show's or season's episodes get the date too,
-and so does an item already played. What isn't a date is refused (`400`).
+and so does an item already played; without a date, that one keeps its
+own. What isn't a date is refused (`400`).
 Sync tools such as CrossWatch copy watch history this way.
 
 A `userId` in the query of a change to the watch state, My List or a rating
