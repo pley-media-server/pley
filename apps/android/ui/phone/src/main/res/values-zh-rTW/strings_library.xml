@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- A library's page: its tabs (apps/web/src/pages/LibraryPage.tsx). -->
-    <string name="library_tab_folders">資料夾</string>
     <string name="library_tab_recommended">推薦</string>
     <string name="library_tab_library">媒體庫</string>
-    <string name="library_tab_mixed">電影和影集</string>
+    <string name="library_tab_titles">影片</string>
     <string name="library_tab_collections">合集</string>
     <string name="library_search">搜尋</string>
 
@@ -78,8 +77,6 @@
     <string name="library_missing_body">它可能已被移除，或此設定檔無權檢視。</string>
     <string name="library_empty_title">此媒體庫為空</string>
     <string name="library_empty_body">這裡還沒有內容。伺服器新增內容後會顯示出來。</string>
-    <string name="library_folder_empty_title">此處沒有可播放內容</string>
-    <string name="library_folder_empty_body">此資料夾中沒有影片或子資料夾。</string>
     <string name="library_no_matches_title">沒有相符的項目</string>
     <string name="library_no_matches_body">此媒體庫中沒有符合目前篩選條件的內容。</string>
     <string name="library_recommended_failed">無法載入推薦內容</string>
@@ -89,7 +86,6 @@
     <string name="library_collections_empty_title">暫無合集</string>
     <string name="library_collections_empty_movies">當同一 TMDB 合集的兩部電影都在媒體庫中時，會在此分組顯示。</string>
     <string name="library_collections_empty_shows">此媒體庫中暫無合集。</string>
-    <string name="library_playlists_empty_body">將此媒體庫中的電影或單集新增到播放清單後，該清單就會顯示在這裡。</string>
     <!-- The Collections tab's filters and headings (apps/web's CollectionsTab). -->
     <string name="library_collections_category">類別</string>
     <string name="library_collections_all_categories">所有類別</string>

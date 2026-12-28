@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -100,7 +99,7 @@ internal fun PlaylistsContent(state: Loadable<List<PlaylistCard>>, onRetry: () -
                 list == null && state is Loadable.Failed -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     ErrorState(stringResource(R.string.playlists_failed), state.error, onRetry = onRetry)
                 }
-                list == null -> PlaylistsSkeleton()
+                list == null -> Skeletons()
                 list.isEmpty() -> Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,15 +111,14 @@ internal fun PlaylistsContent(state: Loadable<List<PlaylistCard>>, onRetry: () -
                         action = { PrimaryButton(stringResource(R.string.playlists_new), onClick = newPlaylist, icon = PleyIcons.Plus) },
                     )
                 }
-                else -> PlaylistsGrid(list, grid) { navigator.open(PleyKey.Playlist(it.id)) }
+                else -> Grid(list, grid) { navigator.open(PleyKey.Playlist(it.id)) }
             }
         }
     }
 }
 
-/** Playlists' cards, on their page and on a mixed library's Playlists tab. */
 @Composable
-internal fun PlaylistsGrid(list: List<PlaylistCard>, state: LazyGridState, onOpen: (PlaylistCard) -> Unit) {
+private fun Grid(list: List<PlaylistCard>, state: androidx.compose.foundation.lazy.grid.LazyGridState, onOpen: (PlaylistCard) -> Unit) {
     val metrics = LocalPhoneMetrics.current
     val columns = playlistColumns(metrics.contentWidth - metrics.margin * 2)
     LazyVerticalGrid(
@@ -169,7 +167,7 @@ private fun PlaylistCardView(card: PlaylistCard, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun PlaylistsSkeleton() {
+private fun Skeletons() {
     val skeleton = rememberSkeleton(animated = true)
     val metrics = LocalPhoneMetrics.current
     val columns = playlistColumns(metrics.contentWidth - metrics.margin * 2)

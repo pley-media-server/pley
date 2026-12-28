@@ -126,27 +126,6 @@ class ChangesTest {
     }
 
     @Test
-    fun `a library's own list of playlists follows the changes made here`() = runTest {
-        val data = signedIn(folder.newFolder())
-        val list = collect(data.graph.playlists.playlistsWith(4))
-        testScheduler.runCurrent()
-        assertEquals(listOf(listOf<Any?>(4L)), data.api.calls("playlists").map { it.args })
-
-        data.graph.playlists.rename(detail.id, "Weekend")
-        assertEquals("Weekend", list.last().valueOrNull!!.first { it.id == detail.id }.title)
-        data.graph.playlists.delete(detail.id)
-        assertTrue(list.last().valueOrNull!!.none { it.id == detail.id })
-
-        // What an entry added or a playlist made puts in it, the server says.
-        data.graph.playlists.add(902, listOf(101))
-        testScheduler.runCurrent()
-        assertEquals(2, data.api.calls("playlists").size)
-        data.graph.playlists.createSmart("Sci-fi", 4, "genre=Science%20Fiction")
-        testScheduler.runCurrent()
-        assertEquals(3, data.api.calls("playlists").size)
-    }
-
-    @Test
     fun `new playlists, of items or smart`() = runTest {
         val data = signedIn(folder.newFolder())
         val list = collect(data.graph.playlists.playlists())

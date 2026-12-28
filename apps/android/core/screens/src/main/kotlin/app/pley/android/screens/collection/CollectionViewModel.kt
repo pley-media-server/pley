@@ -15,7 +15,6 @@ import app.pley.android.data.valueOrNull
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSort
 import app.pley.android.model.ItemKind
-import app.pley.android.model.ItemSummary
 import app.pley.android.model.LibraryCategory
 import app.pley.android.player.PlayQueue
 import app.pley.android.player.PlayRequest
@@ -86,7 +85,7 @@ data class CollectionPage<T : Any>(
     val libraryId: Long,
     /** `null` while the libraries aren't known. */
     val libraryName: String?,
-    /** What its library holds, for how it counts its titles; `null` while the libraries aren't known. */
+    /** What its library holds; `null` while the libraries aren't known. */
     val libraryCategory: LibraryCategory?,
     /** What it holds and in which order, in words: its filter's ("Genre: Comedy", "Newest first"), else its order ("By release date"). */
     val noteTexts: List<UiText>,
@@ -98,8 +97,6 @@ data class CollectionPage<T : Any>(
     val itemIds: List<Long>,
     /** Its items are movies, played in its order; else shows, which play their next episode. */
     val movies: Boolean,
-    /** What its items are, for the heading over them: a mixed library's are movies, shows, or both. */
-    val holds: LibraryCategory,
 ) {
     val canPlay: Boolean get() = itemIds.isNotEmpty()
     val canShuffle: Boolean get() = itemIds.size >= 2
@@ -206,18 +203,7 @@ class CollectionViewModel<T : Any>(
             tiles = detail.items.map { tiles.item(it, TileLook.Poster, origin) },
             itemIds = detail.items.map { it.id },
             movies = movies,
-            holds = holds(detail.items, libraryCategory),
         )
-    }
-
-    private fun holds(items: List<ItemSummary>, library: LibraryCategory?): LibraryCategory {
-        val shows = items.count { it.kind == ItemKind.Show }
-        return when {
-            library != LibraryCategory.Mixed -> library ?: LibraryCategory.Movies
-            items.isEmpty() || shows in 1..<items.size -> LibraryCategory.Mixed
-            shows == 0 -> LibraryCategory.Movies
-            else -> LibraryCategory.Shows
-        }
     }
 
     companion object {

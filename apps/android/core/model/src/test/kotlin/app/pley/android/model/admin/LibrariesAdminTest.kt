@@ -44,9 +44,6 @@ class LibrariesAdminTest {
         assertEquals(LibraryCategory.Shows, older.category)
         assertEquals(LibraryCategory.Movies, library("""{"id":4,"name":"Films","kind":"movies","mixed":false}""").category)
         assertEquals(LibraryCategory.Unknown, library("""{"id":4,"name":"Games","kind":"games"}""").category)
-        for (category in LibraryCategory.entries) {
-            assertEquals(category == LibraryCategory.Music || category == LibraryCategory.Audiobooks, category.audio)
-        }
     }
 
     @Test

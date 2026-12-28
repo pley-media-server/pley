@@ -78,7 +78,7 @@ class CollectionsPaneTest {
             Page {
                 CollectionsPane(
                     collections = Loadable.Ready(CollectionsView.of(shown, categories, chosen), fresh = true),
-                    category = LibraryCategory.Movies,
+                    library = LibraryCategory.Movies,
                     onRetry = {},
                     skeleton = rememberSkeleton(animated = false),
                     filters = CollectionFilters(category = { chosen = it }, clear = { chosen = CategoryChoice.All }),

@@ -37,7 +37,7 @@ enum class FolderKind(override val wire: String) : WireEnum {
 /**
  * What a library is to the person looking at it ([Library.category]): its
  * kind, but for a mixed one, which holds movies and shows whatever its kind
- * says. Icons, counts, tabs and words go by this, never by the kind.
+ * says. Icons, counts and words go by this, never by the kind.
  */
 enum class LibraryCategory {
     Movies,
@@ -46,10 +46,6 @@ enum class LibraryCategory {
     Music,
     Audiobooks,
     Unknown,
-    ;
-
-    /** Music and audiobooks, as [LibraryKind.audio]. */
-    val audio: Boolean get() = this == Music || this == Audiobooks
 }
 
 /** What a library of this kind is while it isn't a mixed one. */
@@ -113,29 +109,6 @@ data class LibraryIds(
 data class ItemsPage(
     val total: Int = 0,
     val items: List<ItemSummary> = emptyList(),
-)
-
-/**
- * A page of GET /api/libraries/{id}/folders, a mixed library's titles as
- * they lie in its folders: the folders in the one asked for, then the
- * movies and episodes in it. [more] says another page follows, at the
- * count of both received so far.
- */
-@Serializable
-data class FolderPage(
-    val folders: List<LibraryFolder> = emptyList(),
-    val items: List<ItemSummary> = emptyList(),
-    val more: Boolean = false,
-) {
-    /** Folders and titles together. */
-    val size: Int get() = folders.size + items.size
-}
-
-/** A folder of a mixed library: its name, and the [key] the server opens it by, which only the server makes. */
-@Serializable
-data class LibraryFolder(
-    val name: String,
-    val key: String,
 )
 
 /**

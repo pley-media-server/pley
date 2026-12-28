@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_tab_folders">Dossiers</string>
     <string name="library_tab_recommended">Recommandations</string>
     <string name="library_tab_library">Bibliothèque</string>
-    <string name="library_tab_mixed">Films et séries</string>
+    <string name="library_tab_titles">Titres</string>
     <string name="library_tab_collections">Collections</string>
     <string name="library_search">Rechercher</string>
 
@@ -91,8 +90,6 @@
     <string name="library_missing_body">Elle a peut-être été supprimée, ou ce profil n’y a pas accès.</string>
     <string name="library_empty_title">Cette bibliothèque est vide</string>
     <string name="library_empty_body">Rien pour l’instant. Les titres apparaissent au fur et à mesure que le serveur les ajoute.</string>
-    <string name="library_folder_empty_title">Rien à lire ici</string>
-    <string name="library_folder_empty_body">Ce dossier ne contient ni vidéo ni dossier.</string>
     <string name="library_no_matches_title">Aucun résultat</string>
     <string name="library_no_matches_body">Rien dans cette bibliothèque ne correspond aux filtres actuels.</string>
     <string name="library_recommended_failed">Impossible de charger les recommandations</string>
@@ -102,7 +99,6 @@
     <string name="library_collections_empty_title">Aucune collection pour l’instant</string>
     <string name="library_collections_empty_movies">Les films d’une même collection TMDB sont regroupés ici dès que deux d’entre eux sont dans cette bibliothèque.</string>
     <string name="library_collections_empty_shows">Cette bibliothèque n’a pas encore de collection.</string>
-    <string name="library_playlists_empty_body">Ajoutez un film ou un épisode de cette bibliothèque à une playlist pour la voir ici.</string>
     <string name="library_collections_category">Catégorie</string>
     <string name="library_collections_all_categories">Toutes les catégories</string>
 

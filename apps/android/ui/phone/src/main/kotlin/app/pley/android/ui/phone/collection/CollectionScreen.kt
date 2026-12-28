@@ -288,9 +288,9 @@ private fun Header(page: CollectionPage<ArtworkTileModel>?, vm: CollectionViewMo
             Spacer(Modifier.height(28.dp))
             Text(
                 stringResource(
-                    when (page.holds) {
+                    when (page.libraryCategory) {
                         LibraryCategory.Shows -> R.string.collection_shows
-                        LibraryCategory.Mixed -> R.string.library_tab_mixed
+                        LibraryCategory.Mixed -> R.string.library_tab_titles
                         else -> R.string.collection_movies
                     },
                 ),

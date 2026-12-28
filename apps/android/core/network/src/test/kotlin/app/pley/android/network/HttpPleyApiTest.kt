@@ -147,12 +147,6 @@ class HttpPleyApiTest {
             ) {
                 libraryItems(1, LibrarySort.Bitrate, resolution = ResolutionFilter.Uhd, dynamicRange = DynamicRangeFilter.DolbyVision)
             },
-            Golden("libraryFolder (the top)", json("libraries/folders_top.json"), "GET /api/libraries/4/folders") { libraryFolder(4) },
-            Golden(
-                "libraryFolder (a folder's second page)",
-                json("libraries/folders_inside.json"),
-                "GET /api/libraries/4/folders?folder=0%2FCoast%20%26%20more&offset=200",
-            ) { libraryFolder(4, folder = "0/Coast & more", offset = 200) },
             Golden("libraryFilters", json("libraries/filters.json"), "GET /api/libraries/1/filters") { libraryFilters(1) },
             Golden("libraryHubs", json("libraries/hubs.json"), "GET /api/libraries/1/hubs") { libraryHubs(1) },
             Golden("libraryCollections", json("libraries/collections.json"), "GET /api/libraries/1/collections") { libraryCollections(1) },
@@ -160,7 +154,6 @@ class HttpPleyApiTest {
             Golden("collectionCategories", json("collections/categories.json"), "GET /api/collection-categories") { collectionCategories() },
             Golden("mergedCollection", json("collections/merged.json"), "GET /api/collections/merged?ids=801%2C901") { mergedCollection(listOf(801, 901)) },
             Golden("playlists", json("playlists/list.json"), "GET /api/playlists") { playlists() },
-            Golden("playlists (a library's)", json("playlists/list.json"), "GET /api/playlists?library_id=4") { playlists(4) },
             Golden("playlist", json("playlists/detail.json"), "GET /api/playlists/901") { playlist(901) },
             Golden("item", json("items/movie_detail.json"), "GET /api/items/101") { item(101) },
             Golden("children", json("items/children_seasons.json"), "GET /api/items/201/children") { children(201) },

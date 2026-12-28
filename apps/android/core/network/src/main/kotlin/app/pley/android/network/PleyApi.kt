@@ -21,7 +21,6 @@ import app.pley.android.model.RequestSummary
 import app.pley.android.model.TitleKind
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -181,13 +180,6 @@ interface PleyApi {
         limit: Int? = null,
     ): ItemsPage
 
-    /**
-     * GET /api/libraries/{id}/folders: a mixed library's folder ([folder],
-     * a [LibraryFolder.key]; `null` is its top), from [offset], which
-     * counts folders and titles together. Any other library refuses (`400`).
-     */
-    suspend fun libraryFolder(libraryId: Long, folder: String? = null, offset: Int = 0): FolderPage
-
     /** GET /api/libraries/{id}/filters: the genres, years, resolutions and dynamic ranges to filter [libraryItems] by. */
     suspend fun libraryFilters(libraryId: Long): LibraryFilters
 
@@ -215,11 +207,8 @@ interface PleyApi {
 
     // ---------------------------------------------------------------- playlists (scope library)
 
-    /**
-     * GET /api/playlists: the profile's playlists, by title. With
-     * [libraryId], those with a video from that library, and its smart ones.
-     */
-    suspend fun playlists(libraryId: Long? = null): PlaylistList
+    /** GET /api/playlists: the profile's playlists, by title. */
+    suspend fun playlists(): PlaylistList
 
     /** GET /api/playlists/{id}: a playlist and the entries the profile can see. */
     suspend fun playlist(id: Long): PlaylistDetail

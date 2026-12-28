@@ -13,20 +13,17 @@ import app.pley.android.data.LibraryItems
 import app.pley.android.data.LibraryItemsRepository
 import app.pley.android.data.LibraryViews
 import app.pley.android.data.Loadable
-import app.pley.android.data.PlaylistsRepository
 import app.pley.android.data.map
 import app.pley.android.data.valueOrNull
 import app.pley.android.model.CategoryRef
 import app.pley.android.model.CollectionCategory
 import app.pley.android.model.DynamicRangeFilter
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Hub
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryFilters
-import app.pley.android.model.LibraryFolder
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
 import app.pley.android.model.ResolutionFilter
@@ -40,13 +37,9 @@ import app.pley.android.screens.collection.tile
 import app.pley.android.screens.home.collectionOf
 import app.pley.android.screens.home.pageOf
 import app.pley.android.screens.home.seeAllView
-import app.pley.android.screens.playlists.PlaylistCard
-import app.pley.android.screens.playlists.cards
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,7 +57,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
@@ -78,7 +70,6 @@ class LibraryDeps(
     val items: LibraryItemsRepository,
     val hubs: HubsRepository,
     val collections: CollectionsRepository,
-    val playlists: PlaylistsRepository,
     val settings: AppSettings,
     /** The server in use (its origin), for the pictures. */
     val origin: Flow<String?>,
@@ -93,7 +84,6 @@ class LibraryDeps(
             items = graph.data.libraryItems,
             hubs = graph.data.hubs,
             collections = graph.data.collections,
-            playlists = graph.data.playlists,
             settings = graph.data.settings,
             origin = graph.data.servers.active,
             views = graph.data.libraryViews,
@@ -157,7 +147,7 @@ data class LibraryUiState<T : Any>(
      * on is read, when the page shows no tab yet.
      */
     val openedOn: LibraryTab? = null,
-    val tabs: List<LibraryTab> = LibraryParams.tabsAround(params.tab),
+    val tabs: List<LibraryTab> = LibraryTab.entries,
     val sorts: List<LibrarySort> = LibraryParams.sortsFor(LibraryKind.Movies),
     /** Genres, years, resolutions and dynamic ranges the listing can be filtered by (none for music). */
     val filters: LibraryFilters = LibraryFilters(),
@@ -167,15 +157,11 @@ data class LibraryUiState<T : Any>(
     val recommended: Loadable<List<TileRow<T>>> = Loadable.Loading,
     /** The Collections tab: the collections by category, as filtered. */
     val collections: Loadable<CollectionsView<T>> = Loadable.Loading,
-    /** The Folders tab: a mixed library as it lies in its folders. */
-    val folders: FoldersView<T> = FoldersView(),
-    /** The Playlists tab: the playlists with something from a mixed library. */
-    val playlists: Loadable<List<PlaylistCard>> = Loadable.Loading,
 ) {
-    val category: LibraryCategory? get() = library?.category
+    val kind: LibraryKind? get() = library?.kind
 
-    /** Back goes up a folder ([LibraryViewModel.folderUp]): the Folders tab shows, with a folder open. */
-    val backGoesUp: Boolean get() = params.tab == LibraryTab.Folders && !folders.trail.top
+    /** What the page's words and counts go by: a mixed library's [kind] doesn't say what is in it. */
+    val category: LibraryCategory? get() = library?.category
 
     /** The listing is narrowed by a filter. */
     val filtered: Boolean get() = params.filtered
@@ -192,9 +178,9 @@ data class LibraryUiState<T : Any>(
     private fun <C> offered(choices: List<C>, chosen: C?): List<C> = if (chosen == null || chosen in choices) choices else choices + chosen
 
     /** Where a tile of the grid goes: an artist's page in music, a book's in audiobooks, else the item's. */
-    fun opens(itemId: Long): PleyKey = when (category) {
-        LibraryCategory.Music -> PleyKey.Artist(itemId)
-        LibraryCategory.Audiobooks -> PleyKey.Book(itemId)
+    fun opens(itemId: Long): PleyKey = when (kind) {
+        LibraryKind.Music -> PleyKey.Artist(itemId)
+        LibraryKind.Audiobooks -> PleyKey.Book(itemId)
         else -> PleyKey.Item(itemId)
     }
 }
@@ -210,10 +196,6 @@ data class LibraryUiState<T : Any>(
  *   by resolution or dynamic range, they carry their quality badges.
  * - **Collections:** the library's collections (not for music), by
  *   category, filtered by type and category ([CollectionsView]).
- * - **Folders** and **Playlists,** a mixed library's alone: its titles as
- *   they lie in its folders, read a page at a time ([FolderTrail] is where
- *   the tab is, for as long as the page is open), and the playlists with
- *   something from it.
  *
  * [params] are the tab, sort and filters, which the screen keeps across
  * process death ([LibraryParams.toQueryString] of [LibraryUiState.params]),
@@ -254,14 +236,14 @@ class LibraryViewModel<T : Any>(
 
     private val library: Flow<Library?> = libraryLoad.map { it.valueOrNull }.distinctUntilChanged()
 
-    private val category: Flow<LibraryCategory> = library.filterNotNull().map { it.category }.distinctUntilChanged()
+    private val kind: Flow<LibraryKind> = library.filterNotNull().map { it.kind }.distinctUntilChanged()
 
     private val origin: Flow<String> = deps.origin.map { it.orEmpty() }.distinctUntilChanged()
 
-    /** The params such a library can show, once it is known and the view it was left in read. */
+    /** The params a library of the kind can show, once the kind is known and the view it was left in read. */
     private val shown: Flow<LibraryParams> = flow {
         viewRead.first { it }
-        emitAll(combine(params, library) { p, lib -> lib?.let { p.validFor(it, first) } ?: p })
+        emitAll(combine(params, library) { p, lib -> lib?.let { p.validFor(it.kind) } ?: p })
     }.distinctUntilChanged()
 
     /** Tabs shown so far: each reads from the first time it shows, and keeps reading after. */
@@ -271,7 +253,7 @@ class LibraryViewModel<T : Any>(
 
     private val grid: Flow<LibraryGrid<T>> = opened(LibraryTab.Library).flatMapLatest { open ->
         if (!open) return@flatMapLatest flowOf(LibraryGrid<T>(Loadable.Loading, TileLook.Poster, null))
-        combine(category, shown, origin, retry) { category, p, origin, _ -> GridKey(category, p, origin) }
+        combine(kind, shown, origin, retry) { kind, p, origin, _ -> GridKey(kind, p, origin) }
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 deps.items.items(libraryId, key.params.query())
@@ -283,8 +265,8 @@ class LibraryViewModel<T : Any>(
 
     private val filters: Flow<LibraryFilters> = opened(LibraryTab.Library).flatMapLatest { open ->
         if (!open) return@flatMapLatest flowOf(LibraryFilters())
-        category.flatMapLatest { category ->
-            if (category.audio) flowOf(LibraryFilters()) else deps.items.filters(libraryId).map { it.valueOrNull ?: LibraryFilters() }
+        kind.flatMapLatest { kind ->
+            if (kind.audio) flowOf(LibraryFilters()) else deps.items.filters(libraryId).map { it.valueOrNull ?: LibraryFilters() }
         }.onStart { emit(LibraryFilters()) }
     }.distinctUntilChanged()
 
@@ -292,7 +274,7 @@ class LibraryViewModel<T : Any>(
 
     private val collectionTiles: Flow<Loadable<List<CollectionTile<T>>>> = combine(library, origin) { lib, o -> lib to o }
         .flatMapLatest { (lib, origin) ->
-            if (lib == null || lib.category.audio) return@flatMapLatest flowOf(Loadable.Ready(emptyList(), fresh = true))
+            if (lib == null || lib.kind.audio) return@flatMapLatest flowOf(Loadable.Ready(emptyList(), fresh = true))
             deps.collections.collections(libraryId).map { loadable ->
                 loadable.map { list -> list.map { it.tile(tiles.collection(it, lib.category, origin)) } }
             }
@@ -316,38 +298,12 @@ class LibraryViewModel<T : Any>(
 
     private val recommended: Flow<Loadable<List<TileRow<T>>>> = opened(LibraryTab.Recommended).flatMapLatest { open ->
         if (!open) return@flatMapLatest flowOf(Loadable.Loading)
-        combine(category, origin) { c, o -> c to o }.flatMapLatest { (category, origin) ->
+        combine(kind, origin) { k, o -> k to o }.flatMapLatest { (kind, origin) ->
             deps.hubs.library(libraryId).map { hubs ->
-                hubs.map { value -> value.hubs.filter { it.items.isNotEmpty() }.map { row(it, category, origin) } }
+                hubs.map { value -> value.hubs.filter { it.items.isNotEmpty() }.map { row(it, kind, origin) } }
             }
         }.onStart { emit(Loadable.Loading) }
     }.flowOn(deps.compute)
-
-    private val trail = MutableStateFlow(FolderTrail())
-    private val moreFailed = MutableStateFlow(false)
-    private var readingMore: Job? = null
-    private val folderBuilder = GridBuilder(tiles)
-
-    /** The Folders tab as it last was: a page come back to after a while starts from it, not from the library's top. */
-    @Volatile private var lastFolders = FoldersView<T>()
-
-    // Asked for only once the library says it is mixed: any other has neither, and refuses its folders.
-    private val mixed: Flow<Boolean> = category.map { it == LibraryCategory.Mixed }.distinctUntilChanged()
-
-    private val folders: Flow<FoldersView<T>> = combine(opened(LibraryTab.Folders), mixed) { open, mixed -> open && mixed }.flatMapLatest { shown ->
-        if (!shown) return@flatMapLatest flowOf(lastFolders)
-        combine(trail, origin, retry) { trail, origin, retry -> Triple(trail, origin, retry) }.flatMapLatest { (trail, origin) ->
-            val cells = deps.items.folder(libraryId, trail.key).mapLatest { page -> page.map { cells(it, origin) } }
-            combine(cells, moreFailed) { shown, failed -> FoldersView(trail, shown, failed) }
-        }
-    }.onStart { emit(lastFolders) }.onEach { lastFolders = it }.flowOn(deps.compute)
-
-    private val playlists: Flow<Loadable<List<PlaylistCard>>> = combine(opened(LibraryTab.Playlists), mixed) { open, mixed -> open && mixed }
-        .flatMapLatest { shown ->
-            if (shown) retry.flatMapLatest { deps.playlists.playlistsWith(libraryId).cards(deps.origin) } else flowOf(Loadable.Loading)
-        }
-        .onStart { emit(Loadable.Loading) }
-        .flowOn(deps.compute)
 
     private val density: Flow<GridDensity> = deps.settings.settings.map { it.gridDensity }.distinctUntilChanged()
 
@@ -356,27 +312,23 @@ class LibraryViewModel<T : Any>(
         grid,
         filters,
         density,
-        combine(recommended, collections, folders, playlists, ::OtherTabs),
-    ) { (load, p), grid, filters, density, others ->
+        combine(recommended, collections) { r, c -> r to c },
+    ) { (load, p), grid, filters, density, (recommended, collections) ->
         val lib = load.valueOrNull
-        val tabs = lib?.let { LibraryParams.tabsFor(it.category) } ?: LibraryParams.tabsAround(p.tab)
         LibraryUiState(
             libraryId = libraryId,
             library = lib,
             missing = load is Loadable.Ready && lib == null,
             libraryError = (load as? Loadable.Failed)?.takeIf { lib == null }?.error,
             params = p,
-            // A tab the library doesn't have (any more) isn't the one the page opened on.
-            openedOn = openedOn.value?.takeIf { it in tabs } ?: p.tab,
-            tabs = tabs,
+            openedOn = openedOn.value ?: p.tab,
+            tabs = LibraryParams.tabsFor(lib?.kind),
             sorts = LibraryParams.sortsFor(lib?.kind ?: LibraryKind.Movies),
             filters = filters,
             grid = grid,
             density = density,
-            recommended = others.recommended,
-            collections = others.collections,
-            folders = others.folders,
-            playlists = others.playlists,
+            recommended = recommended,
+            collections = collections,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), LibraryUiState(libraryId, params = params.value, openedOn = openedOn.value))
 
@@ -415,51 +367,6 @@ class LibraryViewModel<T : Any>(
     /** A Recommended row's See all ([TileRow.seeAll]): the Library tab in that sort, without filters, as the web's link to it. */
     fun seeAll(view: String) {
         params.value = LibraryParams.parse(view, LibraryTab.Library)
-    }
-
-    /**
-     * Opens [folder], one of those the Folders tab shows: not a second time
-     * when it is pressed again before what is in it shows.
-     */
-    fun openFolder(folder: LibraryFolder) {
-        val shown = state.value.folders
-        if (shown.trail == trail.value && shown.cells.valueOrNull?.folders?.contains(folder) == true) go(shown.trail.into(folder))
-    }
-
-    /** Up a folder; `false` at the library's top, where Back does what it does on the other tabs. */
-    fun folderUp(): Boolean {
-        go(trail.value.up() ?: return false)
-        return true
-    }
-
-    private fun go(to: FolderTrail) {
-        readingMore?.cancel()
-        moreFailed.value = false
-        trail.value = to
-    }
-
-    /** The Folders tab shows cells as far as [position]: the next page is read as its end comes near. Cheap; call it as the tab scrolls. */
-    fun showingFolder(position: Int) {
-        val shown = state.value.folders
-        // The state follows a moment later: a page that has just failed, or a folder just opened, isn't in it yet.
-        if (moreFailed.value || shown.trail != trail.value) return
-        if (shown.cells.valueOrNull?.wantsMore(position) == true) moreOfFolder()
-    }
-
-    /** Reads the next page of the folder shown: again, after one that didn't come. */
-    fun moreOfFolder() {
-        if (readingMore?.isActive == true) return
-        moreFailed.value = false
-        val at = trail.value.key
-        readingMore = viewModelScope.launch {
-            try {
-                deps.items.moreOfFolder(libraryId, at)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                moreFailed.value = true
-            }
-        }
     }
 
     /** Shows the Collections tab's collections of one category, or of every one. */
@@ -523,16 +430,10 @@ class LibraryViewModel<T : Any>(
         return LibraryGrid(cells, key.look, index)
     }
 
-    private fun cells(page: FolderPage, origin: String): FolderCells<T> = FolderCells(
-        folders = page.folders,
-        titles = folderBuilder.build(LibraryItems(page.items.size, page.items), TileLook.Poster, origin),
-        more = page.more,
-    )
-
-    private fun row(hub: Hub, category: LibraryCategory, origin: String): TileRow<T> {
+    private fun row(hub: Hub, kind: LibraryKind, origin: String): TileRow<T> {
         val look = when {
             hub.key.startsWith("continue_watching") -> TileLook.Landscape
-            category.audio -> TileLook.Square
+            kind.audio -> TileLook.Square
             else -> TileLook.Poster
         }
         return TileRow(
@@ -546,18 +447,10 @@ class LibraryViewModel<T : Any>(
         )
     }
 
-    /** What the tabs but Library show. */
-    private data class OtherTabs<T : Any>(
-        val recommended: Loadable<List<TileRow<T>>>,
-        val collections: Loadable<CollectionsView<T>>,
-        val folders: FoldersView<T>,
-        val playlists: Loadable<List<PlaylistCard>>,
-    )
-
-    private data class GridKey(val category: LibraryCategory, val params: LibraryParams, val origin: String) {
+    private data class GridKey(val kind: LibraryKind, val params: LibraryParams, val origin: String) {
         val look: TileLook
             get() = when {
-                category.audio -> TileLook.Square
+                kind.audio -> TileLook.Square
                 params.sort == LibrarySort.Bitrate -> TileLook.Bitrate
                 params.badges -> TileLook.Badged
                 else -> TileLook.Poster

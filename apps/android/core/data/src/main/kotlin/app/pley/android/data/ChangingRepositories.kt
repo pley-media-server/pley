@@ -34,16 +34,10 @@ import kotlinx.coroutines.flow.map
 internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepository {
     private val list = Resource(SnapshotKeys.PLAYLISTS, PlaylistList.serializer()) { api, _ -> api.playlists() }
 
-    private fun listWith(libraryId: Long) =
-        Resource(SnapshotKeys.libraryPlaylists(libraryId), PlaylistList.serializer()) { api, _ -> api.playlists(libraryId) }
-
     private fun detailOf(playlistId: Long) =
         Resource(SnapshotKeys.playlist(playlistId), PlaylistDetail.serializer(), detail = true) { api, _ -> api.playlist(playlistId) }
 
     override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = cache.observe(list).map { it.map(PlaylistList::playlists) }
-
-    override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> =
-        cache.observe(listWith(libraryId)).map { it.map(PlaylistList::playlists) }
 
     override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = cache.observe(detailOf(playlistId))
 
@@ -59,8 +53,7 @@ internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepo
             val playlists = (value as PlaylistList).playlists.filterNot { it.id == detail.id } + detail.toSummary()
             PlaylistList(playlists.sortedBy { it.title.lowercase() })
         }
-        // Which libraries' lists it belongs in, the server says.
-        cache.revalidate { key, _ -> SnapshotKeys.isPlaylists(key) }
+        cache.revalidate { key, _ -> key == SnapshotKeys.PLAYLISTS }
         return detail.id
     }
 
@@ -75,8 +68,9 @@ internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepo
     }
 
     override suspend fun delete(playlistId: Long) {
-        val patched = patchLists { playlists ->
-            if (playlists.none { it.id == playlistId }) null else playlists.filterNot { it.id == playlistId }
+        val patched = cache.patchKey(SnapshotKeys.PLAYLISTS) { value ->
+            val playlists = (value as PlaylistList).playlists
+            if (playlists.none { it.id == playlistId }) null else PlaylistList(playlists.filterNot { it.id == playlistId })
         }
         undoing(patched) { cache.api(cache.profile()).deletePlaylist(playlistId) }
         cache.revalidate { key, _ -> key == SnapshotKeys.playlist(playlistId) }
@@ -84,7 +78,7 @@ internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepo
 
     override suspend fun add(playlistId: Long, itemIds: List<Long>) {
         cache.api(cache.profile()).addToPlaylist(playlistId, ItemIds(itemIds))
-        cache.revalidate { key, _ -> key == SnapshotKeys.playlist(playlistId) || SnapshotKeys.isPlaylists(key) }
+        cache.revalidate { key, _ -> key == SnapshotKeys.playlist(playlistId) || key == SnapshotKeys.PLAYLISTS }
     }
 
     override suspend fun remove(playlistId: Long, entryIds: List<Long>) {
@@ -107,7 +101,7 @@ internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepo
             }
         } finally {
             // Durations and artwork come from the server; after a failure, what was removed before it.
-            cache.revalidate { key, _ -> key == SnapshotKeys.playlist(playlistId) || SnapshotKeys.isPlaylists(key) }
+            cache.revalidate { key, _ -> key == SnapshotKeys.playlist(playlistId) || key == SnapshotKeys.PLAYLISTS }
         }
     }
 
@@ -120,21 +114,18 @@ internal class CachedPlaylists(private val cache: ResourceCache) : PlaylistsRepo
         cache.put(detailOf(playlistId), answer)
     }
 
-    /** Every list of playlists held changed with [change] (`null`: unchanged): all of them, and the libraries' own. */
-    private fun patchLists(change: (List<PlaylistSummary>) -> List<PlaylistSummary>?): ResourceCache.Patched =
-        cache.patchAll { value -> (value as? PlaylistList)?.let { change(it.playlists) }?.let(::PlaylistList) }
-
-    /** The detail's and the lists' playlist changed together. */
+    /** The detail's and the list's playlist changed together. */
     private fun patchBoth(
         playlistId: Long,
         summary: (PlaylistSummary) -> PlaylistSummary,
         detail: (PlaylistDetail) -> PlaylistDetail,
     ): ResourceCache.Patched {
         val inDetail = cache.patchKey(SnapshotKeys.playlist(playlistId)) { detail(it as PlaylistDetail) }
-        val inLists = patchLists { playlists ->
-            if (playlists.none { it.id == playlistId }) null else playlists.map { if (it.id == playlistId) summary(it) else it }
+        val inList = cache.patchKey(SnapshotKeys.PLAYLISTS) { value ->
+            val playlists = (value as PlaylistList).playlists
+            if (playlists.none { it.id == playlistId }) null else PlaylistList(playlists.map { if (it.id == playlistId) summary(it) else it })
         }
-        return ResourceCache.Patched(inDetail.keys + inLists.keys, listOf(inDetail::rollback, inLists::rollback))
+        return ResourceCache.Patched(inDetail.keys + inList.keys, listOf(inDetail::rollback, inList::rollback))
     }
 
     companion object {

@@ -787,26 +787,10 @@ A Pley from before categories has none to give
 collection in one grid, as it did, and Recommended the server's own
 rows, with no row of collections after them.
 
-A [mixed library](CONFIGURATION.md#mixed-libraries) has an icon of its own
-and counts titles ("12 titles") where the others count movies or shows,
-its collections too. Its tabs are Folders, Recommended, Movies and shows
-(the Library tab), Collections and Playlists. A title's tile, menu, page
-and Play are those of what it is, a movie, a show or an episode, in every
-list.
-
-- **Folders** shows the library's folders, then the titles beside them,
-  200 at a time as the end comes near ([API.md](API.md#libraries)). A
-  folder opens in the tab, with its path and a way up over it. Back goes
-  up one folder, to the one it came from, and at the library's top does
-  what it does on the other tabs. On a TV that is so from the tabs too;
-  in the rail, Back is the rail's. A library opened again shows Folders
-  from its top. When the library changes, the folder shown is read again.
-- **Playlists** shows this profile's playlists with something from the
-  library, and the smart playlists saved from it.
-
-A library that doesn't have the tab it was left on opens on the one a
-library never opened starts on. A Pley from before mixed libraries has
-none, and the phone doesn't offer to make one there.
+A [mixed library](CONFIGURATION.md#mixed-libraries) has an icon of its own,
+its Library tab is called Titles, and it counts titles ("12 titles") where
+the others count movies or shows, its collections too. A title's tile,
+menu, page and Play are those of what it is, a movie or a show.
 
 Audiobook libraries are listed with the others, with a book icon; the
 app asks the server for them (`X-Pley-Features: audiobooks`, with every
@@ -1267,10 +1251,12 @@ they sign in with a code, and the server never gives the scope to a code.
   scanned one or all with their progress; a library's page with its kind,
   name and folders, picked on the server or typed, and for a film or mixed
   library Make collections from TMDB, which asks before turning them off;
-  then scanning, a full rescan and deleting it. Mixed library is one of a
-  new library's types, and a switch that makes a movie or TV library a
-  mixed one, for good once saved, as the page says under it. Each folder
-  of a mixed library has its type under it: Automatic, Movies or TV Shows.
+  then scanning, a full rescan and deleting it. Mixed is one of a new
+  library's types, and a switch that makes a movie or TV library a mixed
+  one, for good once saved; choosing it warns that detection and metadata
+  matching may suffer. Each folder of a mixed library has its type under
+  it: Automatic, Movies or TV Shows. A Pley from before mixed libraries
+  isn't asked for one.
 - **Users** and **Invitations**: the accounts and profiles; an account's
   page with what an administrator changes on the web (name, password,
   disabled, household, requests, libraries, age limit, label exceptions,

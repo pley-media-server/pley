@@ -1,6 +1,5 @@
 package app.pley.android.ui.tv.library
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -39,7 +38,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -70,7 +68,6 @@ import app.pley.android.screens.library.LibraryDeps
 import app.pley.android.screens.library.LibraryUiState
 import app.pley.android.screens.library.LibraryViewModel
 import app.pley.android.screens.library.TileLook
-import app.pley.android.screens.playlists.PlaylistCard
 import app.pley.android.screens.screensGraph
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.item.tileActions
@@ -81,8 +78,6 @@ import app.pley.android.ui.tv.kit.TvScrolling
 import app.pley.android.ui.tv.kit.railFade
 import app.pley.android.ui.tv.kit.rememberFocusMemory
 import app.pley.android.ui.tv.kit.rememberedFocus
-import app.pley.android.ui.tv.playlists.TvPlaylistsGrid
-import app.pley.android.ui.tv.playlists.TvPlaylistsSkeleton
 import app.pley.android.ui.tv.shell.LocalTvNavigator
 import app.pley.android.ui.tv.shell.ReportOffline
 import app.pley.android.ui.tv.shell.failedBody
@@ -97,12 +92,10 @@ import kotlinx.coroutines.launch
  * tab: the Library tab's chips (Sort, Filter, Unwatched, Genre, Year, the
  * resolution and dynamic range while one is chosen, and the count) over a
  * grid of six posters a row with the A to Z jump beside it; the
- * Recommended tab's rows; the Collections tab's grid. A mixed library has
- * its folders before them, and the playlists with something from it
- * after. Sort and filters open in a side panel. The first tile has focus,
- * or the one focused last when coming back. A library opens on the tab it
- * was left on, on Recommended the first time. In a folder, Back goes up
- * from anywhere on the page; the rail keeps its own.
+ * Recommended tab's rows; the Collections tab's grid. Sort and filters
+ * open in a side panel. The first tile has focus, or the one focused last
+ * when coming back. A library opens on the tab it was left on, on
+ * Recommended the first time.
  */
 @Composable
 internal fun TvLibraryScreen(key: PleyKey.Library) {
@@ -135,8 +128,6 @@ private fun TvLibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryVi
     // The grids' focus, kept here while the page is covered: Back to the page lands on the tile it had.
     val libraryGrid = remember { TvGridFocus() }
     val collectionsGrid = remember { TvGridFocus() }
-    val foldersGrid = remember(state.folders.trail.key) { TvGridFocus() }
-    val playlistsGrid = remember { TvGridFocus() }
     val params by rememberUpdatedState(state.params)
     LaunchedEffect(panel) {
         val chip = returnTo
@@ -156,10 +147,7 @@ private fun TvLibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryVi
     var switched by rememberSaveable { mutableStateOf(false) }
     val openedOn = state.openedOn
     val tab = state.params.tab
-    var focused by remember { mutableStateOf(false) }
-    BackHandler(enabled = state.backGoesUp && focused) { vm.folderUp() }
-    val grids = mapOf("grid/" to libraryGrid, "collections/" to collectionsGrid, "folders/" to foldersGrid, "playlist/" to playlistsGrid)
-    Box(Modifier.fillMaxSize().onFocusChanged { focused = it.hasFocus }.backToGrid(memory, grids)) {
+    Box(Modifier.fillMaxSize().backToGrid(memory, mapOf("grid/" to libraryGrid, "collections/" to collectionsGrid))) {
         when {
             state.missing -> TvMessage(
                 title = stringResource(R.string.tv_library_missing_title),
@@ -176,14 +164,10 @@ private fun TvLibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryVi
             else -> tabs.SaveableStateProvider(tab) {
                 val initial = !switched && tab == openedOn
                 when (tab) {
-                    LibraryTab.Folders -> TvFoldersTab(state, vm, memory, skeleton, initial, foldersGrid, tabFocus, contentFocus)
                     LibraryTab.Library -> TvLibraryTab(state, vm, memory, skeleton, initial, libraryGrid, chips, tabFocus, contentFocus, onPanel = openPanel)
                     LibraryTab.Recommended -> TvRecommendedTab(state, vm, memory, initial, tabFocus, Modifier.focusRequester(contentFocus).upTo(tabFocus))
                     LibraryTab.Collections -> TvCollectionsTab(
                         state, vm, memory, skeleton, initial, collectionsGrid, chips, tabFocus, contentFocus, onPanel = openPanel,
-                    )
-                    LibraryTab.Playlists -> TvPlaylistsTab(
-                        state.playlists, memory, initial, playlistsGrid, tabFocus, Modifier.focusRequester(contentFocus).upTo(tabFocus), onRetry = vm::retry,
                     )
                 }
             }
@@ -192,6 +176,7 @@ private fun TvLibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryVi
             name = state.library?.name.orEmpty(),
             tabs = if (state.missing || state.libraryError != null) emptyList() else state.tabs,
             selected = tab,
+            category = state.category,
             memory = memory,
             focus = tabFocus,
             down = contentFocus,
@@ -210,6 +195,7 @@ private fun Header(
     name: String,
     tabs: List<LibraryTab>,
     selected: LibraryTab,
+    category: LibraryCategory?,
     memory: FocusMemory,
     focus: FocusRequester,
     down: FocusRequester,
@@ -227,14 +213,12 @@ private fun Header(
             style = PleyType.Tv.PageTitle.copy(color = PleyColors.Fg),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            // A long name stops short of the first tab's pill.
-            modifier = Modifier.weight(1f).padding(end = PleyTv.TileGap).semantics { heading() },
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEach { tab ->
                 TvTab(
-                    // The tabs of its own say it is mixed before the library is known.
-                    label = stringResource(tvTabLabel(tab, mixed = LibraryTab.Folders in tabs)),
+                    label = stringResource(tvTabLabel(tab, category)),
                     selected = tab == selected,
                     onClick = { onSelect(tab) },
                     modifier = (if (tab == selected) Modifier.focusRequester(focus) else Modifier)
@@ -267,7 +251,7 @@ private fun TvLibraryTab(
     val actions = tileActions()
     val resources = LocalResources.current
     val params = state.params
-    val music = state.category?.audio == true
+    val music = state.kind?.audio == true
     val cells = state.grid.cells.valueOrNull
     val grid = rememberTvGridState()
     val jump = remember { FocusRequester() }
@@ -591,41 +575,6 @@ private fun TvCollectionsTab(
                     )
                 }
             }
-        }
-    }
-}
-
-/** A mixed library's Playlists tab (the web's PlaylistsGrid): the playlists with something from it, and its smart ones. */
-@Composable
-private fun TvPlaylistsTab(
-    playlists: Loadable<List<PlaylistCard>>,
-    memory: FocusMemory,
-    initial: Boolean,
-    focus: TvGridFocus,
-    tabFocus: FocusRequester,
-    modifier: Modifier,
-    onRetry: () -> Unit,
-) {
-    val list = playlists.valueOrNull
-    Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.height(ChipsTop))
-        when {
-            list == null && playlists is Loadable.Failed -> TvMessage(
-                title = failedTitle(playlists.error, stringResource(R.string.tv_playlists_failed)),
-                body = failedBody(playlists.error),
-                action = stringResource(R.string.tv_library_retry),
-                onAction = onRetry,
-                top = TileRoom,
-            )
-            list == null -> TvPlaylistsSkeleton(TileRoom)
-            list.isEmpty() -> TvMessage(
-                title = stringResource(R.string.tv_playlists_none_title),
-                body = stringResource(R.string.tv_library_playlists_empty_body),
-                top = TileRoom,
-                takeFocus = initial,
-                focusInstead = tabFocus,
-            )
-            else -> TvPlaylistsGrid(list, memory, top = TileRoom, initialFocus = initial, focus = focus, modifier = modifier)
         }
     }
 }

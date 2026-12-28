@@ -45,11 +45,13 @@
     <string name="admin_libraries_kind_movies">Películas</string>
     <string name="admin_libraries_kind_shows">Series</string>
     <string name="admin_libraries_kind_music">Música</string>
-    <string name="admin_libraries_kind_mixed">Biblioteca mixta</string>
+    <string name="admin_libraries_kind_mixed">Mixta</string>
     <string name="admin_libraries_layout_movies">Nombre de la película (Año)/Nombre de la película (Año).mkv</string>
     <string name="admin_libraries_layout_shows">Nombre de la serie/Temporada 01/Nombre de la serie - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Artista/Álbum/01 - Pista.flac</string>
     <string name="admin_libraries_layout_mixed">Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta.</string>
+    <string name="admin_libraries_mixed_hint">Reúne películas y series en una sola biblioteca.</string>
+    <string name="admin_libraries_mixed_warning">Las bibliotecas mixtas pueden causar problemas con la detección y la coincidencia de metadatos.</string>
     <string name="admin_libraries_mixed_for_good">Una vez guardado, no se puede deshacer.</string>
     <string name="admin_libraries_default_movies">Películas</string>
     <string name="admin_libraries_default_shows">Series</string>

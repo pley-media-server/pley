@@ -44,12 +44,6 @@ class FakePlaylists : PlaylistsRepository {
 
     override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = list
 
-    /** The playlists with something from a library, by its id. */
-    val lists = HashMap<Long, MutableStateFlow<Loadable<List<PlaylistSummary>>>>()
-
-    override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> =
-        lists.getOrPut(libraryId) { MutableStateFlow(Loadable.Loading) }
-
     override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = detail(playlistId)
 
     override suspend fun create(title: String, kind: PlaylistKind?, itemIds: List<Long>): Long {

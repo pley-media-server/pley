@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_tab_folders">フォルダー</string>
     <string name="library_tab_recommended">おすすめ</string>
     <string name="library_tab_library">ライブラリ</string>
-    <string name="library_tab_mixed">映画とテレビ番組</string>
+    <string name="library_tab_titles">作品</string>
     <string name="library_tab_collections">コレクション</string>
     <string name="library_search">検索</string>
 
@@ -73,8 +72,6 @@
     <string name="library_missing_body">削除されたか、このプロフィールでは表示できない可能性があります。</string>
     <string name="library_empty_title">このライブラリは空です</string>
     <string name="library_empty_body">まだ何もありません。サーバーが追加すると作品が表示されます。</string>
-    <string name="library_folder_empty_title">再生できるものがありません</string>
-    <string name="library_folder_empty_body">このフォルダーには動画もフォルダーもありません。</string>
     <string name="library_no_matches_title">一致するものがありません</string>
     <string name="library_no_matches_body">このライブラリには現在のフィルターに一致するものがありません。</string>
     <string name="library_recommended_failed">おすすめを読み込めませんでした</string>
@@ -84,7 +81,6 @@
     <string name="library_collections_empty_title">まだコレクションがありません</string>
     <string name="library_collections_empty_movies">同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。</string>
     <string name="library_collections_empty_shows">このライブラリにはまだコレクションがありません。</string>
-    <string name="library_playlists_empty_body">このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。</string>
     <string name="library_collections_category">カテゴリー</string>
     <string name="library_collections_all_categories">すべてのカテゴリー</string>
 

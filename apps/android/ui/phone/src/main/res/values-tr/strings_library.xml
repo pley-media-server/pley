@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_tab_folders">Klasörler</string>
     <string name="library_tab_recommended">Önerilenler</string>
     <string name="library_tab_library">Kütüphane</string>
-    <string name="library_tab_mixed">Filmler ve diziler</string>
+    <string name="library_tab_titles">İçerikler</string>
     <string name="library_tab_collections">Koleksiyonlar</string>
     <string name="library_search">Ara</string>
     <string name="library_sort_title">Ad</string>
@@ -78,8 +77,6 @@
     <string name="library_missing_body">Kaldırılmış olabilir ya da bu profil onu göremiyor olabilir.</string>
     <string name="library_empty_title">Bu kütüphane boş</string>
     <string name="library_empty_body">Burada henüz bir şey yok. İçerikler sunucu ekledikçe görünür.</string>
-    <string name="library_folder_empty_title">Burada oynatılacak bir şey yok</string>
-    <string name="library_folder_empty_body">Bu klasörde video veya klasör yok.</string>
     <string name="library_no_matches_title">Eşleşme yok</string>
     <string name="library_no_matches_body">Bu kütüphanede geçerli filtrelere uyan bir şey yok.</string>
     <string name="library_recommended_failed">Öneriler yüklenemedi</string>
@@ -89,7 +86,6 @@
     <string name="library_collections_empty_title">Henüz koleksiyon yok</string>
     <string name="library_collections_empty_movies">Aynı TMDB koleksiyonundaki filmler, ikisi bu kütüphaneye girdiğinde burada gruplanır.</string>
     <string name="library_collections_empty_shows">Bu kütüphanede henüz koleksiyon yok.</string>
-    <string name="library_playlists_empty_body">Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin.</string>
     <string name="library_collections_category">Kategori</string>
     <string name="library_collections_all_categories">Tüm kategoriler</string>
     <string name="collection_label">Koleksiyon</string>

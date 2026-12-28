@@ -59,7 +59,7 @@ class CollectionsViewModel<T : Any>(
             return@flatMapLatest flowOf(loadable as Loadable<List<CollectionShelf<T>>>)
         }
         // Music and books have no collections: their libraries aren't asked.
-        val shown = libraries.filter { !it.category.audio && (only == null || it.id == only) }
+        val shown = libraries.filter { !it.kind.audio && (only == null || it.id == only) }
         if (shown.isEmpty()) return@flatMapLatest flowOf(Loadable.Ready(emptyList(), fresh = true))
         origin.flatMapLatest { origin ->
             combine(shown.map { library -> shelf(library, origin) }) { shelves -> Loadable.Ready(shelves.toList(), fresh = true) }

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tv_library_tab_folders">フォルダー</string>
     <string name="tv_library_tab_recommended">おすすめ</string>
     <string name="tv_library_tab_library">ライブラリ</string>
-    <string name="tv_library_tab_mixed">映画とテレビ番組</string>
+    <string name="tv_library_tab_titles">作品</string>
     <string name="tv_library_tab_collections">コレクション</string>
-    <string name="tv_library_tab_playlists">プレイリスト</string>
 
     <string name="tv_library_sort_title">タイトル</string>
     <string name="tv_library_sort_year">年</string>
@@ -81,7 +79,6 @@
     <string name="tv_library_collections_empty_title">まだコレクションがありません</string>
     <string name="tv_library_collections_empty_movies">同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。</string>
     <string name="tv_library_collections_empty_shows">このライブラリにはまだコレクションがありません。</string>
-    <string name="tv_library_playlists_empty_body">このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。</string>
     <string name="tv_library_collections_category">カテゴリー</string>
     <string name="tv_library_collections_all_categories">すべてのカテゴリー</string>
     <string name="tv_library_retry">再試行</string>

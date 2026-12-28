@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tv_library_tab_folders">Ordner</string>
     <string name="tv_library_tab_recommended">Empfohlen</string>
     <string name="tv_library_tab_library">Mediathek</string>
-    <string name="tv_library_tab_mixed">Filme und Serien</string>
+    <string name="tv_library_tab_titles">Titel</string>
     <string name="tv_library_tab_collections">Sammlungen</string>
-    <string name="tv_library_tab_playlists">Playlists</string>
 
     <string name="tv_library_sort_title">Titel</string>
     <string name="tv_library_sort_year">Jahr</string>
@@ -90,7 +88,6 @@
     <string name="tv_library_collections_empty_title">Noch keine Sammlungen</string>
     <string name="tv_library_collections_empty_movies">Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.</string>
     <string name="tv_library_collections_empty_shows">In dieser Mediathek gibt es noch keine Sammlungen.</string>
-    <string name="tv_library_playlists_empty_body">Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint.</string>
     <string name="tv_library_collections_category">Kategorie</string>
     <string name="tv_library_collections_all_categories">Alle Kategorien</string>
     <string name="tv_library_retry">Erneut versuchen</string>

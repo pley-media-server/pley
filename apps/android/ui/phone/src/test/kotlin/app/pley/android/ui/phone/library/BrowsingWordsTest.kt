@@ -7,7 +7,7 @@ import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.LibraryCategory
-import app.pley.android.screens.library.LibraryParams
+import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.playlists.AddEvent
 import app.pley.android.ui.phone.R
 import app.pley.android.ui.phone.playlists.addedMessage
@@ -62,14 +62,14 @@ class BrowsingWordsTest {
     }
 
     @Test
-    fun aMixedLibraryCountsTitlesAndNamesItsTabs() {
+    fun aMixedLibraryCountsAndListsTitles() {
         assertEquals("264 titles", count(english, itemsPlural(LibraryCategory.Mixed), 264))
         assertEquals("3 of 12 titles", countOf(english, itemsOfPlural(LibraryCategory.Mixed), 3, 12))
         val collection = CollectionSummary(id = 7, libraryId = 1, title = "Coast", itemCount = 1)
         assertEquals("1 title", PhoneTiles { english }.collection(collection, LibraryCategory.Mixed, "http://pley").subtitle)
-        fun tabs(category: LibraryCategory) =
-            LibraryParams.tabsFor(category).map { english.getString(tabLabel(it, mixed = category == LibraryCategory.Mixed)) }
-        assertEquals(listOf("Folders", "Recommended", "Movies and shows", "Collections", "Playlists"), tabs(LibraryCategory.Mixed))
+        fun tabs(category: LibraryCategory?) = LibraryTab.entries.map { english.getString(tabLabel(it, category)) }
+        assertEquals(listOf("Recommended", "Titles", "Collections"), tabs(LibraryCategory.Mixed))
         assertEquals(listOf("Recommended", "Library", "Collections"), tabs(LibraryCategory.Shows))
+        assertEquals(listOf("Recommended", "Library", "Collections"), tabs(null))
     }
 }

@@ -18,12 +18,6 @@ object SnapshotKeys {
     /** GET /api/playlists. */
     const val PLAYLISTS = "playlists"
 
-    /** GET /api/playlists?library_id=: the playlists with something from a library. */
-    fun libraryPlaylists(libraryId: Long) = "libplaylists:$libraryId"
-
-    /** Whether [key] holds playlists: all of them, or a library's. */
-    fun isPlaylists(key: String): Boolean = key == PLAYLISTS || key.startsWith("libplaylists:")
-
     /** GET /api/watchlist. */
     const val WATCHLIST = "watchlist"
 
@@ -84,9 +78,6 @@ object SnapshotKeys {
 
     fun filters(libraryId: Long) = "filters:$libraryId"
 
-    /** A mixed library's folder, by the server's key of it; its top for `null`. */
-    fun folder(libraryId: Long, folder: String?) = "folder:$libraryId:${folder.orEmpty()}"
-
     fun collections(libraryId: Long) = "collections:$libraryId"
 
     fun collection(collectionId: Long) = "collection:$collectionId"
@@ -131,5 +122,5 @@ object SnapshotKeys {
         query.dynamicRange?.let { append(".d=").append(it.wire) }
     }
 
-    private val LIBRARY_KEYS = setOf("libhubs", "library", "filters", "folder", "collections", "libplaylists")
+    private val LIBRARY_KEYS = setOf("libhubs", "library", "filters", "collections")
 }

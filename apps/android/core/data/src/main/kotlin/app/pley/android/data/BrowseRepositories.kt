@@ -4,7 +4,6 @@ import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.DynamicRangeFilter
-import app.pley.android.model.FolderPage
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
 import app.pley.android.model.ItemDetail
@@ -94,16 +93,6 @@ interface LibraryItemsRepository {
      * scrolls.
      */
     fun showing(libraryId: Long, query: LibraryQuery, position: Int) {}
-
-    /**
-     * A folder of a mixed library ([folder], the server's key of it;
-     * `null` is the library's top), as far as it is read: its folders, then
-     * its titles. Read again, it comes with as many as were shown.
-     */
-    fun folder(libraryId: Long, folder: String?): Flow<Loadable<FolderPage>>
-
-    /** Reads the page after what [folder] shows, if there is one. Throws when the server can't answer. */
-    suspend fun moreOfFolder(libraryId: Long, folder: String?)
 }
 
 /** An item's page: its details, children, next episode, related items and collections. */

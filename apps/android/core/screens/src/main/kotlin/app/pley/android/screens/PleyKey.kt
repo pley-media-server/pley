@@ -198,7 +198,7 @@ sealed interface PleyKey : NavKey {
 
 /** The tabs of a library page, as on the web. */
 @Serializable
-enum class LibraryTab { Folders, Recommended, Library, Collections, Playlists }
+enum class LibraryTab { Recommended, Library, Collections }
 
 /** Whether [key] shows over the screen it was opened from rather than in its place. */
 val PleyKey.isSheet: Boolean

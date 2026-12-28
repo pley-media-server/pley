@@ -17,9 +17,6 @@ import kotlinx.coroutines.flow.Flow
 interface PlaylistsRepository {
     fun playlists(): Flow<Loadable<List<PlaylistSummary>>>
 
-    /** The playlists with a video from [libraryId], and its smart ones. */
-    fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>>
-
     fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>>
 
     /** A new playlist with [itemIds]; its id. */

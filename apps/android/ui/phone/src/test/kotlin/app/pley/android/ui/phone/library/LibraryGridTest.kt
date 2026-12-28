@@ -26,7 +26,6 @@ import app.pley.android.designsystem.tile.rememberSkeleton
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.DynamicRange
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Hubs
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
@@ -44,7 +43,6 @@ import app.pley.android.ui.phone.kit.KitProbe
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.LocalPhoneShell
 import app.pley.android.ui.phone.shell.PhoneShellState
-import app.pley.android.ui.phone.shell.TestGraph
 import app.pley.android.ui.phone.shell.rememberPhoneNavigation
 import app.pley.android.ui.phone.theme.PhoneTheme
 import kotlinx.coroutines.Dispatchers
@@ -82,8 +80,6 @@ class LibraryGridTest {
         items = object : LibraryItemsRepository {
             override fun items(libraryId: Long, query: LibraryQuery): Flow<Loadable<LibraryItems>> = listing
             override fun filters(libraryId: Long): Flow<Loadable<LibraryFilters>> = filters
-            override fun folder(libraryId: Long, folder: String?): Flow<Loadable<FolderPage>> = flowOf(Loadable.Loading)
-            override suspend fun moreOfFolder(libraryId: Long, folder: String?) = Unit
         },
         hubs = object : HubsRepository {
             override fun home(): Flow<Loadable<Hubs>> = flowOf(Loadable.Loading)
@@ -94,7 +90,6 @@ class LibraryGridTest {
             override fun collections(libraryId: Long): Flow<Loadable<List<CollectionSummary>>> = flowOf(Loadable.Ready(emptyList(), fresh = true))
             override fun collection(collectionId: Long): Flow<Loadable<CollectionDetail>> = flowOf(Loadable.Loading)
         },
-        playlists = TestGraph().data.playlists,
         settings = object : AppSettings {
             override val settings: Flow<Settings> = MutableStateFlow(Settings())
             override suspend fun update(change: (Settings) -> Settings) = Unit

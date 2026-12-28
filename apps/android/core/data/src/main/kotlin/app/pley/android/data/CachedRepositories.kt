@@ -7,7 +7,6 @@ import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionList
 import app.pley.android.model.CollectionSummary
-import app.pley.android.model.FolderPage
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
 import app.pley.android.model.ItemCollections
@@ -124,56 +123,6 @@ internal class CachedLibraryItems(
     override fun showing(libraryId: Long, query: LibraryQuery, position: Int) {
         val key = SnapshotKeys.libraryHead(libraryId, query)
         (cache.nodes().firstOrNull { it.key == key } as? LibraryListing)?.showing(position)
-    }
-
-    /** A mixed library's folder; its first page is the snapshot. */
-    private fun folderOf(libraryId: Long, folder: String?): Resource<FolderPage> = Resource(
-        key = SnapshotKeys.folder(libraryId, folder),
-        serializer = FolderPage.serializer(),
-        detail = true,
-        trim = ::firstPage,
-    ) { api, _ ->
-        // As much of it as shows, more pages that came meanwhile too.
-        var read = api.libraryFolder(libraryId, folder)
-        while (read.more && read.size < (cache.peek(folderOf(libraryId, folder))?.size ?: 0)) {
-            read = read.with(api.libraryFolder(libraryId, folder, offset = read.size))
-        }
-        read
-    }
-
-    override fun folder(libraryId: Long, folder: String?): Flow<Loadable<FolderPage>> = cache.observe(folderOf(libraryId, folder))
-
-    override suspend fun moreOfFolder(libraryId: Long, folder: String?) {
-        val resource = folderOf(libraryId, folder)
-        val shown = cache.peek(resource)?.takeIf { it.more } ?: return
-        val page = cache.api(cache.profile()).libraryFolder(libraryId, folder, offset = shown.size)
-        // Read again meanwhile (the library changed), it may be of another length: this page isn't what follows it then.
-        val now = cache.peek(resource)?.takeIf { it.more && it.size == shown.size } ?: return
-        cache.put(resource, now.with(page))
-    }
-
-    companion object {
-        /** Folders and titles in a page: the server's own number. */
-        const val FOLDER_PAGE = 200
-
-        /**
-         * This page and the [next] one together. The server's list may have
-         * shifted between the two: what is here already isn't added again,
-         * and a page with nothing new is the last.
-         */
-        internal fun FolderPage.with(next: FolderPage): FolderPage {
-            val keys = folders.mapTo(HashSet()) { it.key }
-            val ids = items.mapTo(HashSet()) { it.id }
-            val more = copy(folders = folders + next.folders.filter { keys.add(it.key) }, items = items + next.items.filter { ids.add(it.id) })
-            return more.copy(more = next.more && more.size > size)
-        }
-
-        private fun firstPage(page: FolderPage): FolderPage = if (page.size <= FOLDER_PAGE) {
-            page
-        } else {
-            val folders = page.folders.take(FOLDER_PAGE)
-            FolderPage(folders, page.items.take(FOLDER_PAGE - folders.size), more = true)
-        }
     }
 }
 

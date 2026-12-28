@@ -47,8 +47,6 @@ class FakePleyApiTest {
         api.libraryFilters(1)
         api.libraryHubs(1)
         api.libraryCollections(1)
-        assertEquals(listOf("Coast", "Short films"), api.libraryFolder(4).folders.map { it.name })
-        assertEquals(listOf("2019"), api.libraryFolder(4, "0/Coast").folders.map { it.name })
         assertEquals(801L, api.collection(801).id)
         assertEquals(803L, api.collection(803).id)
         assertEquals(listOf("highlights", "other", "box_sets", null), api.collectionCategories().categories.map { it.key })

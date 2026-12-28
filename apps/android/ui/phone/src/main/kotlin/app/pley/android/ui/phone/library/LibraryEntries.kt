@@ -58,7 +58,7 @@ private fun CollectionsScreen(key: PleyKey.Collections) {
                 collections = remember(state) {
                     (shelf?.collections ?: state.map { emptyList() }).map { CollectionsView.ungrouped(it) }
                 },
-                category = shelf?.category,
+                library = shelf?.category,
                 onRetry = vm::retry,
                 skeleton = rememberSkeleton(animated = true),
             )

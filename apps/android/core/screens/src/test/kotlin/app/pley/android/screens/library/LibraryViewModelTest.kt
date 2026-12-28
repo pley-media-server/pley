@@ -9,34 +9,25 @@ import app.pley.android.model.CategoryRef
 import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.DynamicRangeFilter
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Hub
 import app.pley.android.model.Hubs
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryCategory
 import app.pley.android.model.LibraryFilters
-import app.pley.android.model.LibraryFolder
 import app.pley.android.model.LibraryKind
 import app.pley.android.model.LibrarySort
-import app.pley.android.model.PlaylistKind
-import app.pley.android.model.PlaylistSummary
 import app.pley.android.model.ResolutionFilter
 import app.pley.android.model.SortOrder
 import app.pley.android.network.ApiException
 import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.collection.CategoryChoice
-import app.pley.android.screens.playlists.FakePlaylists
-import java.io.IOException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -61,7 +52,6 @@ class LibraryViewModelTest {
     private val items = FakeLibraryItems()
     private val hubs = FakeHubs()
     private val collections = FakeCollections()
-    private val playlists = FakePlaylists()
     private val settings = FakeSettings()
     private val views = FakeLibraryViews()
 
@@ -81,7 +71,7 @@ class LibraryViewModelTest {
         libraryId = libraryId,
         tab = tab,
         saved = saved,
-        deps = LibraryDeps(libraries, items, hubs, collections, playlists, settings, MutableStateFlow("http://pley"), dispatcher, views),
+        deps = LibraryDeps(libraries, items, hubs, collections, settings, MutableStateFlow("http://pley"), dispatcher, views),
         tiles = FakeTiles,
         view = view,
         first = first,
@@ -519,164 +509,17 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun aMixedLibraryHasATabOfItsFoldersGoneIntoAndUpFrom() = runTest(dispatcher) {
-        val nature = LibraryFolder("Nature", "0/Nature")
-        val oceans = LibraryFolder("Oceans", "0/Nature/Oceans")
-        items.set(null, FolderPage(listOf(nature), listOf(movie(1))))
-        items.set(nature.key, FolderPage(listOf(oceans)))
-        items.set(oceans.key, FolderPage(items = listOf(movie(2), movie(3))))
-        val vm = viewModel(libraryId = 4, tab = LibraryTab.Folders)
-        assertEquals("its tabs are there before the library is known", LibraryTab.entries, vm.state.value.tabs)
+    fun aMixedLibraryHasTheTabsOfOtherVideoLibrariesAndItsOwnWords() = runTest(dispatcher) {
+        collections.lists.value = mapOf(4L to listOf(CollectionSummary(9, 4, "Coast", itemCount = 4)))
+        val vm = viewModel(libraryId = 4, tab = LibraryTab.Collections)
         val job = launch { vm.state.collect {} }
         advanceUntilIdle()
-        assertEquals(LibraryCategory.Mixed, vm.state.value.category)
-        assertEquals(LibraryTab.entries, vm.state.value.tabs)
-        assertEquals(LibraryTab.Folders, vm.state.value.params.tab)
-        assertFalse("Back leaves the page from the top", vm.state.value.backGoesUp)
-        assertFalse(vm.folderUp())
-
-        vm.openFolder(nature)
-        advanceUntilIdle()
-        // Pressed again before it opened, or from another level: once is enough.
-        vm.openFolder(nature)
-        advanceUntilIdle()
-        vm.openFolder(oceans)
-        vm.openFolder(oceans)
-        advanceUntilIdle()
-        val deep = vm.state.value
-        assertEquals("Nature / Oceans", deep.folders.trail.path)
-        assertEquals(listOf(2L, 3L), (0..1).map { deep.folders.cells.valueOrNull!!.idAt(it) })
-        assertTrue(deep.backGoesUp)
-
-        // On another tab Back is that tab's; the folder stays open.
-        vm.select(LibraryTab.Recommended)
-        advanceUntilIdle()
-        assertFalse(vm.state.value.backGoesUp)
-        vm.select(LibraryTab.Folders)
-        advanceUntilIdle()
-        assertTrue(vm.state.value.backGoesUp)
-
-        assertTrue(vm.folderUp())
-        advanceUntilIdle()
-        val up = vm.state.value.folders
-        assertEquals("Nature", up.trail.path)
-        assertEquals(oceans, up.cells.valueOrNull!!.folderAt(up.cells.valueOrNull!!.landing(up.trail)))
-        assertTrue(vm.folderUp())
-        advanceUntilIdle()
-        assertFalse(vm.state.value.backGoesUp)
+        val state = vm.state.value
+        assertEquals(LibraryCategory.Mixed, state.category)
+        assertEquals(LibraryTab.entries, state.tabs)
+        assertEquals("4 mixed", state.collections.valueOrNull!!.groups.single().collections.single().tile.subtitle)
+        assertEquals(PleyKey.Item(5), state.opens(5))
         job.cancel()
-    }
-
-    @Test
-    fun aPageComeBackToAfterAWhileIsStillInItsFolder() = runTest(dispatcher) {
-        val nature = LibraryFolder("Nature", "0/Nature")
-        items.set(null, FolderPage(listOf(nature)))
-        items.set(nature.key, FolderPage(items = listOf(movie(1))))
-        val vm = viewModel(libraryId = 4, tab = LibraryTab.Folders)
-        val job = launch { vm.state.collect {} }
-        advanceUntilIdle()
-        vm.openFolder(nature)
-        advanceUntilIdle()
-        job.cancel()
-        advanceTimeBy(LibraryViewModel.STOP_AFTER_MS + 1_000)
-
-        val seen = mutableListOf<FoldersView<FakeTile>>()
-        val back = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { seen += it.folders } }
-        advanceUntilIdle()
-        assertEquals("read again", listOf(null, nature.key, nature.key), items.foldersAsked)
-        assertEquals("never the library's top", listOf("0/Nature"), seen.map { it.trail.key }.distinct())
-        assertTrue("nor a folder of nothing", seen.all { it.cells.valueOrNull?.size == 1 })
-        back.cancel()
-    }
-
-    @Test
-    fun aFoldersNextPageIsReadOnceAndAgainAfterOneThatFailed() = runTest(dispatcher) {
-        items.set(null, FolderPage(items = (1L..200L).map { movie(it) }, more = true))
-        val gate = CompletableDeferred<Unit>()
-        items.nextPage = { gate.await() }
-        val vm = viewModel(libraryId = 4, tab = LibraryTab.Folders)
-        val job = launch { vm.state.collect {} }
-        advanceUntilIdle()
-        vm.showingFolder(30)
-        advanceUntilIdle()
-        assertEquals("far from the end", emptyList<String?>(), items.pagesAsked)
-        vm.showingFolder(170)
-        advanceUntilIdle()
-        vm.showingFolder(190)
-        advanceUntilIdle()
-        assertEquals(1, items.pagesAsked.size)
-
-        gate.completeExceptionally(IOException("no server"))
-        advanceUntilIdle()
-        assertTrue(vm.state.value.folders.moreFailed)
-        assertEquals("what was read stays", 200, vm.state.value.folders.cells.valueOrNull!!.size)
-        vm.showingFolder(199)
-        advanceUntilIdle()
-        assertEquals("only Retry asks again", 1, items.pagesAsked.size)
-        items.nextPage = { items.set(null, FolderPage(items = (1L..230L).map { movie(it) })) }
-        vm.moreOfFolder()
-        advanceUntilIdle()
-        assertFalse(vm.state.value.folders.moreFailed)
-        assertEquals(230, vm.state.value.folders.cells.valueOrNull!!.size)
-        vm.showingFolder(229)
-        advanceUntilIdle()
-        assertEquals("read to its end", 2, items.pagesAsked.size)
-        job.cancel()
-    }
-
-    @Test
-    fun aMixedLibrarysPlaylistsAreItsOwn() = runTest(dispatcher) {
-        val vm = viewModel(libraryId = 4)
-        val job = launch { vm.state.collect {} }
-        advanceUntilIdle()
-        assertTrue("not read before the tab shows", playlists.lists.isEmpty())
-        vm.select(LibraryTab.Playlists)
-        advanceUntilIdle()
-        assertEquals(Loadable.Loading, vm.state.value.playlists)
-        playlists.lists.getValue(4).value = Loadable.Ready(listOf(PlaylistSummary(6, "Rainy Sunday", PlaylistKind.Video, itemCount = 3)), fresh = true)
-        advanceUntilIdle()
-        assertEquals(listOf("Rainy Sunday"), vm.state.value.playlists.valueOrNull!!.map { it.title })
-        job.cancel()
-    }
-
-    @Test
-    fun theNewTabsAreRememberedAndTheFolderIsNot() = runTest(dispatcher) {
-        items.set(null, FolderPage(listOf(LibraryFolder("Nature", "0/Nature"))))
-        val vm = viewModel(libraryId = 4, first = LibraryTab.Recommended)
-        val job = launch { vm.state.collect {} }
-        advanceUntilIdle()
-        assertEquals(LibraryTab.Recommended, vm.state.value.openedOn)
-        vm.select(LibraryTab.Folders)
-        advanceUntilIdle()
-        vm.openFolder(LibraryFolder("Nature", "0/Nature"))
-        advanceUntilIdle()
-        assertEquals("tab=folders", views.kept[4])
-        vm.select(LibraryTab.Playlists)
-        advanceUntilIdle()
-        assertEquals("tab=playlists", views.kept[4])
-        job.cancel()
-
-        val again = viewModel(libraryId = 4, first = LibraryTab.Recommended)
-        val job2 = launch { again.state.collect {} }
-        advanceUntilIdle()
-        assertEquals(LibraryTab.Playlists, again.state.value.openedOn)
-        job2.cancel()
-    }
-
-    @Test
-    fun anOrdinaryLibraryIsNeverAskedForFoldersOrPlaylists() = runTest(dispatcher) {
-        for ((id, tab) in listOf(1L to "folders", 1L to "playlists", 2L to "folders")) {
-            views.kept[id] = "tab=$tab"
-            val vm = viewModel(libraryId = id, first = LibraryTab.Recommended)
-            val job = launch { vm.state.collect {} }
-            advanceUntilIdle()
-            assertEquals(LibraryTab.Recommended, vm.state.value.params.tab)
-            assertEquals(LibraryTab.Recommended, vm.state.value.openedOn)
-            assertFalse(LibraryTab.Folders in vm.state.value.tabs)
-            job.cancel()
-        }
-        assertEquals(emptyList<String?>(), items.foldersAsked)
-        assertTrue(playlists.lists.isEmpty())
     }
 
     @Test

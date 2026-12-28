@@ -10,9 +10,8 @@ describes how they are made.
 
 ### Added
 
-- Browse a mixed library's movies and TV shows together, by folder or in
-  your playlists. On a phone, administrators can make one and choose each
-  folder's type.
+- Browse movies and TV shows together in a mixed library. On a phone,
+  administrators can make one and choose each folder's type.
 
 ### Fixed
 

@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.tile.ArtworkTileModel
 import app.pley.android.designsystem.tile.rememberSkeleton
+import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.LibraryTab
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.library.LibraryDeps
@@ -38,11 +39,10 @@ import kotlinx.coroutines.flow.map
 /**
  * A library's page on the phone (design spec §4.2, mockup phone-library):
  * the library's name and Search in the top bar, the Recommended, Library
- * and Collections tabs, between Folders and Playlists in a mixed library,
- * then the tab's content. The tab, sort and filters are kept with the
- * page, so they come back after process death, and on the device for each
- * library and profile, so the library opens again on the tab it was left
- * on.
+ * and Collections tabs, then the tab's content. The tab, sort and
+ * filters are kept with the page, so they come back after process death,
+ * and on the device for each library and profile, so the library opens
+ * again on the tab it was left on.
  */
 @Composable
 internal fun LibraryScreen(key: PleyKey.Library) {
@@ -83,17 +83,14 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
                 // Saved tiles shown while the server is out of reach raise the offline banner.
                 ReportLoad(
                     when (state.params.tab) {
-                        LibraryTab.Folders -> state.folders.cells
                         LibraryTab.Recommended -> state.recommended
                         LibraryTab.Library -> state.grid.cells
                         LibraryTab.Collections -> state.collections
-                        LibraryTab.Playlists -> state.playlists
                     },
                 )
-                LibraryTabs(state, onSelect = vm::select)
+                LibraryTabs(state.tabs, state.params.tab, state.category, onSelect = vm::select)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (state.params.tab) {
-                        LibraryTab.Folders -> FoldersPane(state, vm, skeleton)
                         LibraryTab.Recommended -> RecommendedPane(state, vm, skeleton)
                         LibraryTab.Library -> LibraryPane(state, vm, skeleton)
                         LibraryTab.Collections -> CollectionsPane(
@@ -103,7 +100,6 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
                             skeleton = skeleton,
                             filters = remember(vm) { CollectionFilters(vm::collectionCategory, vm::clearCollectionFilters) },
                         )
-                        LibraryTab.Playlists -> PlaylistsPane(state.playlists, onRetry = vm::retry)
                     }
                 }
             }
@@ -113,20 +109,17 @@ private fun LibraryPage(state: LibraryUiState<ArtworkTileModel>, vm: LibraryView
 
 /** The library's tabs ([PageTabs]). */
 @Composable
-private fun LibraryTabs(state: LibraryUiState<*>, onSelect: (LibraryTab) -> Unit) {
+private fun LibraryTabs(tabs: List<LibraryTab>, selected: LibraryTab, category: LibraryCategory?, onSelect: (LibraryTab) -> Unit) {
     PageTabs(
-        // The tabs of its own say it is mixed before the library is known.
-        labels = state.tabs.map { stringResource(tabLabel(it, mixed = LibraryTab.Folders in state.tabs)) },
-        selected = state.tabs.indexOf(state.params.tab).coerceAtLeast(0),
-        onSelect = { onSelect(state.tabs[it]) },
+        labels = tabs.map { stringResource(tabLabel(it, category)) },
+        selected = tabs.indexOf(selected).coerceAtLeast(0),
+        onSelect = { onSelect(tabs[it]) },
     )
 }
 
-/** A tab's name; a [mixed] library's Library tab says what it lists, the library being its folders too. */
-internal fun tabLabel(tab: LibraryTab, mixed: Boolean): Int = when (tab) {
-    LibraryTab.Folders -> R.string.library_tab_folders
+/** A tab's name in a library of [category]: a mixed one's Library tab is called Titles. */
+internal fun tabLabel(tab: LibraryTab, category: LibraryCategory?): Int = when (tab) {
     LibraryTab.Recommended -> R.string.library_tab_recommended
-    LibraryTab.Library -> if (mixed) R.string.library_tab_mixed else R.string.library_tab_library
+    LibraryTab.Library -> if (category == LibraryCategory.Mixed) R.string.library_tab_titles else R.string.library_tab_library
     LibraryTab.Collections -> R.string.library_tab_collections
-    LibraryTab.Playlists -> R.string.playlists_title
 }

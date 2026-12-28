@@ -37,7 +37,7 @@ import app.pley.android.ui.phone.R
  */
 
 /** The kinds a new library can be, in the web's order. */
-internal val LIBRARY_KINDS = listOf(LibraryCategory.Movies, LibraryCategory.Shows, LibraryCategory.Music, LibraryCategory.Mixed)
+internal val LIBRARY_KINDS = listOf(LibraryCategory.Movies, LibraryCategory.Shows, LibraryCategory.Mixed, LibraryCategory.Music)
 
 /** How a mixed library's folder can be read, and the words for it. */
 internal val FOLDER_KINDS = listOf(FolderKind.Auto, FolderKind.Movies, FolderKind.Shows)

@@ -121,9 +121,9 @@ class LibraryAdminViewModelTest {
         page.removePath("/m/films")
         page.addPath("/m/films")
         page.setTmdbCollections(false)
-        page.save("Mixed library")
+        page.save("Mixed")
         assertEquals(
-            """{"name":"Mixed library","kind":"shows","paths":["/m/all","/m/shows","/m/films"],"tmdb_collections":false,"folder_kinds":["auto","shows","auto"]}""",
+            """{"name":"Mixed","kind":"shows","paths":["/m/all","/m/shows","/m/films"],"tmdb_collections":false,"folder_kinds":["auto","shows","auto"]}""",
             server.callsTo("POST /api/libraries").single().body.toString(),
         )
         // Another type picked after all: no folder has one.
@@ -173,7 +173,7 @@ class LibraryAdminViewModelTest {
         assertFalse(page.changed(page.form.value!!, library))
 
         page.setName("Everyone")
-        page.save("Mixed library")
+        page.save("Mixed")
         assertEquals(
             """{"name":"Everyone","paths":["/m/a","/m/b"],"folder_kinds":["movies","shows"]}""",
             server.callsTo("PATCH /api/libraries/3").single().body.toString(),

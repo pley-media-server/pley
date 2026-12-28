@@ -48,6 +48,7 @@ import app.pley.android.designsystem.tile.SkeletonState
 import app.pley.android.designsystem.tile.SkeletonTile
 import app.pley.android.designsystem.tile.TileKind
 import app.pley.android.designsystem.tile.TileStyle
+import app.pley.android.model.LibraryKind
 import app.pley.android.model.format.dynamicRangeFilterLabel
 import app.pley.android.screens.PleyKey
 import app.pley.android.screens.library.GridCells as Cells
@@ -127,7 +128,7 @@ internal fun Scrolling(content: @Composable () -> Unit) {
 private fun Toolbar(state: LibraryUiState<ArtworkTileModel>, vm: LibraryViewModel<ArtworkTileModel>, total: Int?, onSheet: (LibrarySheet) -> Unit) {
     val metrics = LocalPhoneMetrics.current
     val params = state.params
-    val music = state.category?.audio == true
+    val music = state.kind?.audio == true
     val resources = LocalResources.current
     val counted = total?.let { n ->
         val of = state.library?.itemCount?.takeIf { params.filtered && it >= n }

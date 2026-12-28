@@ -116,13 +116,11 @@ internal fun tvSortLabel(sort: LibrarySort): Int = when (sort) {
     LibrarySort.Bitrate -> R.string.tv_library_sort_bitrate
 }
 
-/** A tab's name; a [mixed] library's Library tab says what it lists, the library being its folders too. */
-internal fun tvTabLabel(tab: LibraryTab, mixed: Boolean): Int = when (tab) {
-    LibraryTab.Folders -> R.string.tv_library_tab_folders
+/** A tab's name in a library of [category]: a mixed one's Library tab is called Titles. */
+internal fun tvTabLabel(tab: LibraryTab, category: LibraryCategory?): Int = when (tab) {
     LibraryTab.Recommended -> R.string.tv_library_tab_recommended
-    LibraryTab.Library -> if (mixed) R.string.tv_library_tab_mixed else R.string.tv_library_tab_library
+    LibraryTab.Library -> if (category == LibraryCategory.Mixed) R.string.tv_library_tab_titles else R.string.tv_library_tab_library
     LibraryTab.Collections -> R.string.tv_library_tab_collections
-    LibraryTab.Playlists -> R.string.tv_library_tab_playlists
 }
 
 /**

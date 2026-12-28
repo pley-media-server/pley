@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_tab_folders">폴더</string>
     <string name="library_tab_recommended">추천</string>
     <string name="library_tab_library">라이브러리</string>
-    <string name="library_tab_mixed">영화 및 TV 프로그램</string>
+    <string name="library_tab_titles">작품</string>
     <string name="library_tab_collections">컬렉션</string>
     <string name="library_search">검색</string>
     <string name="library_sort_title">제목</string>
@@ -69,8 +68,6 @@
     <string name="library_missing_body">삭제되었거나 이 프로필에서 볼 수 없는 라이브러리일 수 있습니다.</string>
     <string name="library_empty_title">이 라이브러리는 비어 있습니다</string>
     <string name="library_empty_body">아직 아무것도 없습니다. 서버가 작품을 추가하면 표시됩니다.</string>
-    <string name="library_folder_empty_title">재생할 항목이 없습니다</string>
-    <string name="library_folder_empty_body">이 폴더에는 비디오나 폴더가 없습니다.</string>
     <string name="library_no_matches_title">일치하는 항목 없음</string>
     <string name="library_no_matches_body">이 라이브러리에 현재 필터와 일치하는 항목이 없습니다.</string>
     <string name="library_recommended_failed">추천을 불러오지 못했습니다</string>
@@ -80,7 +77,6 @@
     <string name="library_collections_empty_title">아직 컬렉션이 없습니다</string>
     <string name="library_collections_empty_movies">같은 TMDB 컬렉션의 영화가 이 라이브러리에 두 편 이상 있으면 여기에 묶여 표시됩니다.</string>
     <string name="library_collections_empty_shows">이 라이브러리에는 아직 컬렉션이 없습니다.</string>
-    <string name="library_playlists_empty_body">이 라이브러리의 영화나 에피소드를 재생목록에 추가하면 여기에 표시됩니다.</string>
     <string name="library_collections_category">카테고리</string>
     <string name="library_collections_all_categories">모든 카테고리</string>
     <string name="collection_label">컬렉션</string>

@@ -113,8 +113,6 @@ private class SignedInData(private val api: PleyApi, issuer: String) : DataGraph
     override val playlists: PlaylistsRepository = object : PlaylistsRepository {
         override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = fresh { api.playlists().playlists }
 
-        override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> = unused()
-
         override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = fresh { api.playlist(playlistId) }
 
         override suspend fun create(title: String, kind: PlaylistKind?, itemIds: List<Long>): Long = unused()

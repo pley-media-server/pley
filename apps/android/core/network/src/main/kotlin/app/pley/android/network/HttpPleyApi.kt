@@ -25,7 +25,6 @@ import app.pley.android.model.RequestSummary
 import app.pley.android.model.TitleKind
 import app.pley.android.model.CollectionList
 import app.pley.android.model.EntryIds
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Health
 import app.pley.android.model.HistoryPage
 import app.pley.android.model.Hubs
@@ -201,12 +200,6 @@ class HttpPleyApi(
         ),
     )
 
-    override suspend fun libraryFolder(libraryId: Long, folder: String?, offset: Int): FolderPage = get(
-        FolderPage.serializer(),
-        "api", "libraries", libraryId, "folders",
-        query = listOf("folder" to folder, "offset" to offset.takeIf { it > 0 }?.toString()),
-    )
-
     override suspend fun libraryFilters(libraryId: Long): LibraryFilters =
         get(LibraryFilters.serializer(), "api", "libraries", libraryId, "filters")
 
@@ -230,8 +223,7 @@ class HttpPleyApi(
 
     // ---------------------------------------------------------------- playlists (reading)
 
-    override suspend fun playlists(libraryId: Long?): PlaylistList =
-        get(PlaylistList.serializer(), "api", "playlists", query = listOf("library_id" to libraryId?.toString()))
+    override suspend fun playlists(): PlaylistList = get(PlaylistList.serializer(), "api", "playlists")
 
     override suspend fun playlist(id: Long): PlaylistDetail = get(PlaylistDetail.serializer(), "api", "playlists", id)
 

@@ -46,6 +46,7 @@ import app.pley.android.ui.phone.account.SwitchRow
 import app.pley.android.ui.phone.admin.AdminEvents
 import app.pley.android.ui.phone.admin.WhileShown
 import app.pley.android.ui.phone.admin.AdminPage
+import app.pley.android.ui.phone.admin.Caution
 import app.pley.android.ui.phone.admin.TextEntryDialog
 import app.pley.android.ui.phone.admin.adminWidth
 import app.pley.android.ui.phone.admin.folders.FolderPickerSheet
@@ -94,10 +95,11 @@ internal fun LibraryAdminScreen(id: String) {
     AdminPage(title = title, load = load, onRetry = vm.page::reload, tag = LIBRARY_PAGE, lost = lost) { page ->
         if (current == null) return@AdminPage
         val defaultName = resources.getString(kindDefaultName(current.category))
+        // Said of a mixed library until it is saved as one: the server doesn't turn it back.
+        val mixing = current.mixed && library?.mixed != true
         item(key = "details") {
-            // The server doesn't turn a mixed library back: said while the switch is on, before it is saved.
-            val forGood = vm.canMix(library) && current.mixed
-            SettingsGroup(null, Modifier.adminWidth, footer = if (forGood) stringResource(R.string.admin_libraries_mixed_for_good) else null) {
+            val forGood = if (mixing && !vm.isNew) stringResource(R.string.admin_libraries_mixed_for_good) else null
+            SettingsGroup(null, Modifier.adminWidth, footer = forGood) {
                 if (vm.isNew) {
                     SettingsRow(
                         stringResource(R.string.admin_libraries_type),
@@ -121,22 +123,19 @@ internal fun LibraryAdminScreen(id: String) {
                         stringResource(R.string.admin_libraries_kind_mixed),
                         checked = current.mixed,
                         onChange = vm::setMixed,
-                        subtitle = stringResource(R.string.admin_libraries_layout_mixed),
+                        subtitle = stringResource(R.string.admin_libraries_mixed_hint),
                         icon = PleyIcons.LibraryBig,
                         modifier = Modifier.testTag(LIBRARY_MIXED),
                     )
                 }
             }
         }
+        if (mixing) {
+            item(key = "mixed") { Caution(stringResource(R.string.admin_libraries_mixed_warning), Modifier.adminWidth) }
+        }
         item(key = "folders") {
             FolderGroup(
                 form = current,
-                footer = when {
-                    !current.mixed -> stringResource(R.string.admin_libraries_layout, stringResource(kindLayout(current.category)))
-                    // The switch above says it.
-                    vm.canMix(library) -> null
-                    else -> stringResource(kindLayout(current.category))
-                },
                 onBrowse = { vm.folders.open(current.paths.lastOrNull()) },
                 onType = { dialog = LibraryDialog.Path },
                 onRemove = vm::removePath,
@@ -257,12 +256,12 @@ internal fun LibraryAdminScreen(id: String) {
 /**
  * The library's folders, each with a button to take it out, and in a mixed
  * library its type, which a tap changes; Browse… picks one on the server
- * and the next row types one. Saving without one says so here.
+ * and the next row types one; the kind's recommended layout under them.
+ * Saving without one says so here.
  */
 @Composable
 private fun FolderGroup(
     form: LibraryForm,
-    footer: String?,
     onBrowse: () -> Unit,
     onType: () -> Unit,
     onRemove: (String) -> Unit,
@@ -271,7 +270,7 @@ private fun FolderGroup(
     Column(Modifier.adminWidth) {
         SettingsGroup(
             stringResource(R.string.admin_libraries_folders),
-            footer = footer,
+            footer = stringResource(kindLayout(form.category)).let { if (form.mixed) it else stringResource(R.string.admin_libraries_layout, it) },
         ) {
             for (path in form.paths) {
                 Row(

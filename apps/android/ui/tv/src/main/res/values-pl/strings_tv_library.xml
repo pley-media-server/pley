@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tv_library_tab_folders">Foldery</string>
     <string name="tv_library_tab_recommended">Polecane</string>
     <string name="tv_library_tab_library">Biblioteka</string>
-    <string name="tv_library_tab_mixed">Filmy i seriale</string>
+    <string name="tv_library_tab_titles">Tytuły</string>
     <string name="tv_library_tab_collections">Kolekcje</string>
-    <string name="tv_library_tab_playlists">Playlisty</string>
 
     <string name="tv_library_sort_title">Tytuł</string>
     <string name="tv_library_sort_year">Rok</string>
@@ -108,7 +106,6 @@
     <string name="tv_library_collections_empty_title">Nie ma jeszcze kolekcji</string>
     <string name="tv_library_collections_empty_movies">Filmy z tej samej kolekcji TMDB zostaną tu zgrupowane, gdy co najmniej dwa z nich znajdą się w tej bibliotece.</string>
     <string name="tv_library_collections_empty_shows">W tej bibliotece nie ma jeszcze kolekcji.</string>
-    <string name="tv_library_playlists_empty_body">Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć.</string>
     <string name="tv_library_collections_category">Kategoria</string>
     <string name="tv_library_collections_all_categories">Wszystkie kategorie</string>
     <string name="tv_library_retry">Spróbuj ponownie</string>

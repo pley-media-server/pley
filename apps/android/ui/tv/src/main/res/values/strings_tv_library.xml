@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- A library's page on TV (apps/web/src/pages/LibraryPage.tsx, design spec §4.2). -->
-    <string name="tv_library_tab_folders">Folders</string>
     <string name="tv_library_tab_recommended">Recommended</string>
     <string name="tv_library_tab_library">Library</string>
-    <string name="tv_library_tab_mixed">Movies and shows</string>
+    <string name="tv_library_tab_titles">Titles</string>
     <string name="tv_library_tab_collections">Collections</string>
-    <string name="tv_library_tab_playlists">Playlists</string>
 
     <string name="tv_library_sort_title">Title</string>
     <string name="tv_library_sort_year">Year</string>
@@ -94,7 +92,6 @@
     <string name="tv_library_collections_empty_title">No collections yet</string>
     <string name="tv_library_collections_empty_movies">Movies of the same TMDB collection are grouped here once two of them are in this library.</string>
     <string name="tv_library_collections_empty_shows">There are no collections in this library yet.</string>
-    <string name="tv_library_playlists_empty_body">Add a movie or episode from this library to a playlist to see it here.</string>
     <string name="tv_library_collections_category">Category</string>
     <string name="tv_library_collections_all_categories">All categories</string>
     <string name="tv_library_retry">Retry</string>

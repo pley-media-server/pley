@@ -49,11 +49,13 @@
     <string name="admin_libraries_kind_movies">Filmy</string>
     <string name="admin_libraries_kind_shows">Seriale</string>
     <string name="admin_libraries_kind_music">Muzyka</string>
-    <string name="admin_libraries_kind_mixed">Biblioteka mieszana</string>
+    <string name="admin_libraries_kind_mixed">Mieszana</string>
     <string name="admin_libraries_layout_movies">Tytuł filmu (Rok)/Tytuł filmu (Rok).mkv</string>
     <string name="admin_libraries_layout_shows">Tytuł serialu/Season 01/Tytuł serialu - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Wykonawca/Album/01 - Utwór.flac</string>
     <string name="admin_libraries_layout_mixed">Wykrywaj filmy i seriale w jednym folderze lub wybierz typ dla każdego folderu.</string>
+    <string name="admin_libraries_mixed_hint">Łączy filmy i seriale w jednej bibliotece.</string>
+    <string name="admin_libraries_mixed_warning">Biblioteki mieszane mogą powodować problemy z wykrywaniem i dopasowywaniem metadanych.</string>
     <string name="admin_libraries_mixed_for_good">Po zapisaniu nie można tego cofnąć.</string>
     <string name="admin_libraries_default_movies">Filmy</string>
     <string name="admin_libraries_default_shows">Seriale</string>

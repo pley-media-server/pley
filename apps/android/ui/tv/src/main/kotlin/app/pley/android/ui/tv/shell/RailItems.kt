@@ -6,8 +6,8 @@ import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.model.Library
 import app.pley.android.model.LibraryCategory
 import app.pley.android.screens.PleyKey
-import app.pley.android.ui.tv.home.libraryIcon
 import app.pley.android.screens.requests.RequestsEntry
+import app.pley.android.ui.tv.home.libraryIcon
 
 /** The kinds of place the rail goes to. */
 enum class RailSlot { Search, Home, Discover, Requests, LiveTv, Library, Libraries, Playlists, Collections, NowPlaying, Drive, Settings }

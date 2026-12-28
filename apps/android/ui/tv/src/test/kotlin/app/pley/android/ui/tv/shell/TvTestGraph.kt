@@ -32,7 +32,6 @@ import app.pley.android.data.TrackDefaultsRepository
 import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSummary
-import app.pley.android.model.FolderPage
 import app.pley.android.model.Hubs
 import app.pley.android.model.LibraryFilters
 import kotlinx.coroutines.flow.flowOf
@@ -52,7 +51,6 @@ import app.pley.android.testing.data.FakeLiveTv
 import app.pley.android.ui.tv.home.TestHomeSources
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 
 /**
  * The app's graph for the TV frame's tests: Home's data from the JSON
@@ -83,13 +81,6 @@ class TvTestGraph : ScreensGraph {
     /** Every library's collections, and the categories they're grouped by: none unless a test sets them. */
     val collectionList = MutableStateFlow<Loadable<List<CollectionSummary>>>(Loadable.Ready(emptyList(), fresh = true))
     val categoryList = MutableStateFlow<Loadable<List<CollectionCategory>>>(Loadable.Ready(emptyList(), fresh = true))
-
-    /** A mixed library's folders by key, its top's under `null`, and what reading a folder's next page does. */
-    val folders = MutableStateFlow<Map<String?, Loadable<FolderPage>>>(emptyMap())
-    var nextPage: suspend (String?) -> Unit = {}
-
-    /** The playlists with something from a library: none unless a test sets them. */
-    val libraryPlaylists = MutableStateFlow<Loadable<List<PlaylistSummary>>>(Loadable.Ready(emptyList(), fresh = true))
 
     /** Who is signed in, as [SessionRepository.state] says it: not read yet, unless a test says. */
     val sessionState = MutableStateFlow<SessionState>(SessionState.Starting)
@@ -145,10 +136,6 @@ class TvTestGraph : ScreensGraph {
         override val libraryItems = object : LibraryItemsRepository {
             override fun items(libraryId: Long, query: LibraryQuery): Flow<Loadable<LibraryItems>> = listing
             override fun filters(libraryId: Long): Flow<Loadable<LibraryFilters>> = filters
-            override fun folder(libraryId: Long, folder: String?): Flow<Loadable<FolderPage>> =
-                folders.map { it[folder] ?: Loadable.Loading }
-
-            override suspend fun moreOfFolder(libraryId: Long, folder: String?) = nextPage(folder)
         }
         // The Search tab: nothing searched yet, no recent searches.
         override val search = object : SearchRepository {
@@ -165,7 +152,6 @@ class TvTestGraph : ScreensGraph {
         // The Playlists tab: none yet.
         override val playlists = object : PlaylistsRepository {
             override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = flowOf(Loadable.Ready(emptyList(), fresh = true))
-            override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> = libraryPlaylists
             override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = flowOf(Loadable.Loading)
             override suspend fun create(title: String, kind: PlaylistKind?, itemIds: List<Long>): Long = unused("create")
             override suspend fun createSmart(title: String, libraryId: Long, query: String): Long = unused("createSmart")

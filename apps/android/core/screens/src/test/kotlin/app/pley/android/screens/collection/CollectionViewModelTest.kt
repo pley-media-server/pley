@@ -27,7 +27,6 @@ import app.pley.android.screens.library.FakeSettings
 import app.pley.android.screens.library.FakeTiles
 import app.pley.android.screens.library.LibraryDeps
 import app.pley.android.screens.library.movie
-import app.pley.android.screens.playlists.FakePlaylists
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -137,21 +136,16 @@ class CollectionViewModelTest {
     }
 
     @Test
-    fun aMixedLibrarysCollectionIsWhatItsTitlesAre() = runTest(dispatcher) {
+    fun aMixedLibrarysCollectionPlaysByWhatItsTitlesAre() = runTest(dispatcher) {
         libraries.state.value = Loadable.Ready(listOf(Library(4, "Documentaries", LibraryKind.Shows, mixed = true)), fresh = true)
         val show = movie(10, kind = ItemKind.Show, libraryId = 4)
         val film = movie(1, libraryId = 4)
-        val held = mapOf(1L to listOf(film), 2L to listOf(show), 3L to listOf(show, film), 4L to emptyList())
+        val held = mapOf(2L to listOf(show), 3L to listOf(show, film))
         collections.details.value = held.mapValues { (id, items) -> CollectionDetail(id, 4, "Coast", items = items) }
         val pages = held.keys.associateWith { viewModel(it) }
         val jobs = pages.values.map { launch { it.state.collect {} } }
         advanceUntilIdle()
-        val shown = pages.mapValues { it.value.state.value.valueOrNull!! }
-        assertTrue(shown.values.all { it.libraryCategory == LibraryCategory.Mixed })
-        assertEquals(
-            listOf(LibraryCategory.Movies, LibraryCategory.Shows, LibraryCategory.Mixed, LibraryCategory.Mixed),
-            shown.values.map { it.holds },
-        )
+        assertTrue(pages.values.all { it.state.value.valueOrNull!!.libraryCategory == LibraryCategory.Mixed })
         // Movies play in order, past a show among them; shows alone, their next episode.
         pages.getValue(3).play(shuffle = false)
         assertEquals(PlayRequest(itemId = 1, queue = PlayQueue.Collection(3)), played.last())
@@ -205,7 +199,7 @@ class CollectionViewModelTest {
             1L to listOf(CollectionSummary(5, 1, "Alien Collection", itemCount = 4)),
             2L to listOf(CollectionSummary(7, 2, "Sitcoms", itemCount = 3)),
         )
-        val deps = LibraryDeps(libraries, FakeLibraryItems(), FakeHubs(), collections, FakePlaylists(), FakeSettings(), MutableStateFlow("http://pley"), dispatcher)
+        val deps = LibraryDeps(libraries, FakeLibraryItems(), FakeHubs(), collections, FakeSettings(), MutableStateFlow("http://pley"), dispatcher)
         val all = CollectionsViewModel(only = null, deps = deps, tiles = FakeTiles)
         val one = CollectionsViewModel(only = 2, deps = deps, tiles = FakeTiles)
         val job = launch { all.state.collect {} }

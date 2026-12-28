@@ -14,12 +14,11 @@ import app.pley.android.model.CollectionCategory
 import app.pley.android.model.CollectionDetail
 import app.pley.android.model.CollectionSummary
 import app.pley.android.model.Hubs
-import app.pley.android.model.FolderPage
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
 import app.pley.android.model.Library
-import app.pley.android.model.LibraryFilters
 import app.pley.android.model.LibraryCategory
+import app.pley.android.model.LibraryFilters
 import app.pley.android.model.MergedCollection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,24 +72,6 @@ class FakeLibraryItems : LibraryItemsRepository {
 
     override fun showing(libraryId: Long, query: LibraryQuery, position: Int) {
         showings += query to position
-    }
-
-    /** Folders by key (`null`: the library's top), and which were asked for. */
-    val folders = MutableStateFlow<Map<String?, Loadable<FolderPage>>>(emptyMap())
-    val foldersAsked = mutableListOf<String?>()
-
-    /** What reading the next page of a folder does; [pagesAsked] says for which it was asked. */
-    var nextPage: suspend (String?) -> Unit = {}
-    val pagesAsked = mutableListOf<String?>()
-
-    fun set(folder: String?, page: FolderPage) = folders.update { it + (folder to Loadable.Ready(page, fresh = true)) }
-
-    override fun folder(libraryId: Long, folder: String?): Flow<Loadable<FolderPage>> =
-        folders.map { it[folder] ?: Loadable.Loading }.onStart { foldersAsked += folder }
-
-    override suspend fun moreOfFolder(libraryId: Long, folder: String?) {
-        pagesAsked += folder
-        nextPage(folder)
     }
 }
 

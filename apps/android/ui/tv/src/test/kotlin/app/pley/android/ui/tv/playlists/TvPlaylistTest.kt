@@ -61,7 +61,6 @@ class TvPlaylistTest {
         val sent = mutableListOf<String>()
 
         override fun playlists(): Flow<Loadable<List<PlaylistSummary>>> = MutableStateFlow(Loadable.Loading)
-        override fun playlistsWith(libraryId: Long): Flow<Loadable<List<PlaylistSummary>>> = MutableStateFlow(Loadable.Loading)
         override fun playlist(playlistId: Long): Flow<Loadable<PlaylistDetail>> = detail
         override suspend fun create(title: String, kind: PlaylistKind?, itemIds: List<Long>): Long = error("unused")
         override suspend fun createSmart(title: String, libraryId: Long, query: String): Long = error("unused")

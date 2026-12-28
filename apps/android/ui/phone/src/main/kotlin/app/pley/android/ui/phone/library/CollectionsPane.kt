@@ -86,7 +86,7 @@ internal class CollectionFilters(
 @Composable
 internal fun CollectionsPane(
     collections: Loadable<CollectionsView<ArtworkTileModel>>,
-    category: LibraryCategory?,
+    library: LibraryCategory?,
     onRetry: () -> Unit,
     skeleton: SkeletonState,
     filters: CollectionFilters? = null,
@@ -101,7 +101,7 @@ internal fun CollectionsPane(
         view != null && view.total == 0 -> Scrolling {
             EmptyState(
                 title = stringResource(R.string.library_collections_empty_title),
-                body = stringResource(if (category == LibraryCategory.Shows) R.string.library_collections_empty_shows else R.string.library_collections_empty_movies),
+                body = stringResource(if (library == LibraryCategory.Shows) R.string.library_collections_empty_shows else R.string.library_collections_empty_movies),
                 icon = PleyIcons.Layers,
             )
         }
@@ -113,11 +113,11 @@ internal fun CollectionsPane(
             // About a screen composed ahead, and the posters of the next 1.5 screens asked for (headings have none).
             val grid = rememberItemGridState()
             // Another category starts at the top, as a new sort or filter does on the Library tab.
-            val choice = view?.category?.toString()
-            var shownChoice by rememberSaveable { mutableStateOf(choice) }
-            LaunchedEffect(choice) {
-                if (choice != null && shownChoice != choice) {
-                    shownChoice = choice
+            val category = view?.category?.toString()
+            var shownCategory by rememberSaveable { mutableStateOf(category) }
+            LaunchedEffect(category) {
+                if (category != null && shownCategory != category) {
+                    shownCategory = category
                     grid.scrollToItem(0)
                 }
             }
