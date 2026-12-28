@@ -428,13 +428,13 @@ mod tests {
         pool.close().await;
 
         let db = Db::open(&path).await.unwrap();
-        let kept: Vec<(i64, i64)> =
-            sqlx::query_as("SELECT user_id, item_id FROM shows_marked_watched ORDER BY user_id, item_id")
+        let kept: Vec<(i64, i64, i64)> =
+            sqlx::query_as("SELECT user_id, item_id, marked_at FROM shows_marked_watched ORDER BY user_id, item_id")
                 .fetch_all(&db.read)
                 .await
                 .unwrap();
-        let marked: Vec<(i64, i64)> =
-            (1i64..).zip(shows).filter(|(_, (.., marked))| *marked).map(|(n, _)| (1, n * 10)).collect();
+        let marked: Vec<(i64, i64, i64)> =
+            (1i64..).zip(shows).filter(|(_, (.., marked))| *marked).map(|(n, _)| (1, n * 10, 500)).collect();
         assert_eq!(kept, marked);
         db.close().await;
     }
