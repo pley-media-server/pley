@@ -74,6 +74,16 @@ impl Show {
         (cw.map(|h| titles(&h["items"])).unwrap_or_default(), deck.body["item"]["title"].clone())
     }
 
+    /// An hour goes by: what was done so far is that much older.
+    async fn an_hour_passes(&self) {
+        for sql in [
+            "UPDATE user_item_state SET last_played_at = last_played_at - 3600",
+            "UPDATE shows_marked_watched SET marked_at = marked_at - 3600",
+        ] {
+            sqlx::query(sql).execute(&self.app.state.db.write).await.unwrap();
+        }
+    }
+
     /// Marks an episode, or the show, watched or not.
     async fn mark(&self, item: i64, watched: bool) {
         let what = if watched { "watched" } else { "unwatched" };
@@ -183,7 +193,8 @@ async fn nothing_comes_after_a_show_marked_watched() {
             s.mark(item, true).await;
             done(&format!("one left part way, then the {what}")).await;
             // Begun again, and given up.
-            s.rewatch("Emissary", pley::util::now() + 10).await;
+            s.an_hour_passes().await;
+            s.rewatch("Emissary", pley::util::now() - 1800).await;
             assert_eq!(s.next_up().await.0, ["Past Prologue"], "a rewatch goes on");
             s.mark(item, true).await;
             done(&format!("a rewatch, then the {what}")).await;
@@ -206,7 +217,8 @@ async fn nothing_comes_after_a_show_marked_watched() {
         assert_eq!(s.next_up().await, (vec!["A Man Alone".to_owned()], json!("A Man Alone")));
         s.mark(s.episodes["A Man Alone"], true).await;
         // And so does the next one when they watch it again after all.
-        s.rewatch("Emissary", pley::util::now() + 10).await;
+        s.an_hour_passes().await;
+        s.rewatch("Emissary", pley::util::now() - 1800).await;
         assert_eq!(s.next_up().await, (vec!["Past Prologue".to_owned()], json!("Past Prologue")));
     }
 }
