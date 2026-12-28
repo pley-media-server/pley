@@ -156,10 +156,19 @@ class PlayerTest(unittest.TestCase):
 
     def test_only_a_file_with_nothing_in_it_is_said_to_be_damaged(self):
         del xbmcgui.notified[:]
+        asked = kodi.get_property(kodi.PLAYING)
         # Played to its end.
         self.player.onPlayBackStarted()
         self.player.onAVStarted()
         self.player.file = ""
+        self.player.onPlayBackEnded()
+        # Played to its end, and asked for again before the service heard of it.
+        kodi.set_property(kodi.PLAYING, asked)
+        self.player.file = "http://proxy/7"
+        self.player.onPlayBackStarted()
+        self.player.onAVStarted()
+        self.player.file = ""
+        kodi.set_property(kodi.PLAYING, asked)
         self.player.onPlayBackEnded()
         # Stopped as it opened.
         playing = {"item_id": 8, "session_id": "t", "duration_ms": 100_000, "path": "http://proxy/8"}

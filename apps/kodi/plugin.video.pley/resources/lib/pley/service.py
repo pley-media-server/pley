@@ -794,6 +794,9 @@ class Player(xbmc.Player):
     def onAVStarted(self) -> None:
         file = self.playing_file()
         with self.lock:
+            if file:
+                # There is something in it, whatever is asked for before it ends.
+                self.opening = ""
             if self.reports is not None and file != self.reports.playing["path"]:
                 # Something else plays now: the one before is over.
                 self._finish_locked(ended=False)
