@@ -2284,6 +2284,10 @@ reaching 90 % clears it. Apps resume a video there whether or not it is
 watched. A seen episode part way through stands for its show (its Play,
 in place of next up) while it is the show's last play.
 
+Marking a show or a season watched ends a rewatch of the show: no episode
+seen before comes next until the user plays one again. Unwatched ones still
+do.
+
 **Continue Listening** (`continue_listening` on Home and in an audiobook
 library's hubs) holds the audiobooks the user is part way through, the
 one heard last first: a part started, or one finished and another still
