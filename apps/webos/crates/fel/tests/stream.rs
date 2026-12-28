@@ -555,18 +555,19 @@ fn without_start_codes(film: &mut [Frame]) {
 }
 
 /// Whatever comes in, nothing panics, and what goes out is still a stream the TV's decoder takes. For
-/// two seconds, or as many as `PLEY_FEL_FUZZ` says, from the seed `PLEY_FEL_SEED`.
+/// 60 films, the same each time, or for the seconds `PLEY_FEL_FUZZ` says, from the seed
+/// `PLEY_FEL_SEED`.
 #[test]
 fn damaged_films_make_sound_streams() {
-    let seconds = std::env::var("PLEY_FEL_FUZZ").ok().and_then(|text| text.parse().ok()).unwrap_or(2);
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    let seconds = std::env::var("PLEY_FEL_FUZZ").ok().and_then(|text| text.parse().ok());
     let seed = std::env::var("PLEY_FEL_SEED").ok().and_then(|text| u64::from_str_radix(&text, 16).ok());
     let mut dice = Dice(seed.unwrap_or(0x1234_5678_9ABC_DEF1));
     let styles = styles();
     let films: Vec<Vec<Frame>> = styles.iter().map(|style| film::film(style, 40)).collect();
     let mut rounds = 0;
     let mut sums = Counts::default();
-    while std::time::Instant::now() < until {
+    let start = std::time::Instant::now();
+    while seconds.map_or(rounds < 60, |seconds| start.elapsed() < std::time::Duration::from_secs(seconds)) {
         let seed = dice.0;
         let mut film = films[dice.below(films.len())].clone();
         damage(&mut film, &mut dice);
