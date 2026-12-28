@@ -928,6 +928,36 @@ describe("VideoPlayer at the credits", () => {
   });
 });
 
+describe("VideoPlayer at the end", () => {
+  /** The place kept once the video of a 1,400 s episode ends at `at` seconds. */
+  async function keptWhenEndedAt(at: number) {
+    const episode = detail({ id: 8, kind: "episode", title: "Pilot", duration_ms: 1_400_000 });
+    episode.files[0]!.duration_ms = 1_400_000;
+    const requests = serve([session("s1", { duration_ms: 1_400_000 })], {
+      "POST /api/items/8/progress": () => undefined,
+      "GET /api/items/8/next": () => ({ item: null }),
+    });
+    const { container } = renderWithProviders(<VideoPlayer item={episode} startMs={0} fileId={null} audio={null} sub={null} />);
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => at, set: () => undefined });
+    act(() => {
+      video.dispatchEvent(new Event("ended"));
+    });
+    const stopped = () => requests.find((r) => r.path === "/api/items/8/progress" && (r.body as { state: string }).state === "stopped");
+    await waitFor(() => expect(stopped()).toBeDefined());
+    return (stopped()!.body as { position_ms: number }).position_ms;
+  }
+
+  it("marks an episode watched, also one whose media is a little shorter than it says", async () => {
+    expect(await keptWhenEndedAt(1_395)).toBe(1_400_000);
+  });
+
+  it("keeps the place of a file cut short", async () => {
+    expect(await keptWhenEndedAt(420)).toBe(420_000);
+  });
+});
+
 describe("VideoPlayer finding subtitles", () => {
   beforeEach(() => vi.stubGlobal("VTTCue", FakeCue));
   afterEach(() => vi.unstubAllGlobals());
