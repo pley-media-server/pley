@@ -30,8 +30,9 @@
 //!
 //! # Limits
 //!
-//! - Only LG's newer decoder ([`Decoder::New`]). It holds eight pictures of the 4K layer, so a film
-//!   whose base layer needs more than seven at once is refused.
+//! - Only LG's newer decoder ([`Decoder::New`]). It holds eight pictures of the 4K layer. The made
+//!   picture takes one, and another has to stay free, or the decoder drops pictures instead of showing
+//!   them. A film whose base layer needs more than six at once is refused, which no UHD Blu-ray's does.
 //! - The enhancement layer is half the base layer's size, and both have 10 bits.
 //! - A minimal enhancement layer adds nothing and is refused ([`Refusal::NotFel`]). [`Plain`] makes
 //!   profile 8.1 of such a film, and of any other that is refused.

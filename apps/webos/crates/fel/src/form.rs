@@ -15,8 +15,8 @@ pub(crate) struct Form {
     /// The base layer's parameters, which is the upper layer here, and the enhancement layer's.
     pub base: Sequence,
     pub enhancement: Sequence,
-    /// The pictures the decoder holds at most, the current one included: the lower layer's, then the
-    /// upper's.
+    /// The pictures the decoder is given to hold at most, the current one included: the lower layer's,
+    /// then the upper's.
     pub buffers: [u32; 2],
     /// VPS, SPSs and the PPSs of added pictures, in the order of the stream.
     pub sets: Vec<Vec<u8>>,
@@ -43,7 +43,10 @@ impl Form {
         // One more than the film needs, for the made picture. Both layers' pictures leave together, and
         // the lower layer keeps one to copy where the film's is missing, whatever the film needs.
         let buffers = [base.buffers.max(enhancement.buffers).max(2) + 1, base.buffers + 1];
-        if buffers[1] > MOST_BUFFERS || buffers[0] > 16 {
+        // LG's decoder drops a picture to show, without a word, when it needs the last buffer there is.
+        // So the stream asks for one that nothing ever takes.
+        let asked = [buffers[0], buffers[1] + 1];
+        if asked[1] > MOST_BUFFERS || asked[0] > 16 {
             return Err("more reference pictures than the TV's decoder holds");
         }
         let windows =
@@ -51,9 +54,9 @@ impl Form {
         let alignment = Alignment { windows, down };
         let sizes = [(enhancement.width, enhancement.height), (base.width, base.height)];
         let sets = vec![
-            params::write_video(&base, buffers, sizes, rate),
-            enhancement.write(0, &base, buffers[0], rate),
-            base.write(1, &base, buffers[1], rate),
+            params::write_video(&base, asked, sizes, rate),
+            enhancement.write(0, &base, asked[0], rate),
+            base.write(1, &base, asked[1], rate),
             params::write_added(0, ADDED[0], alignment),
             params::write_added(1, ADDED[1], alignment),
         ];

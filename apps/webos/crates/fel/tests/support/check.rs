@@ -1,7 +1,7 @@
 //! A strict model of the TV's decoder: it reads each unit of the two-layer stream, keeps the pictures
 //! the standard says it keeps (H.265, clauses F.8.3 and F.13.5.2), and panics on anything the stream
 //! must not ask of it: a reference that isn't there, one picture more than there is room for, a shown
-//! picture out of order.
+//! picture out of order or, as LG's decoder drops it, in the last buffer there is.
 
 use super::parse::{self, Pps, Slice, Sps, Vps, Weighting};
 
@@ -181,7 +181,9 @@ impl Checker {
             assert!(!self.stored[layer].contains(&seen.order), "two pictures {}", seen.order);
             self.stored[layer].push(seen.order);
             self.most[layer] = self.most[layer].max(self.stored[layer].len());
-            assert!(self.stored[layer].len() as u64 <= vps.buffers[layer]);
+            // LG's decoder shows a picture only while a buffer of its layer is free beside it.
+            let free = u64::from(layer == 1);
+            assert!(self.stored[layer].len() as u64 + free <= vps.buffers[layer]);
         }
         Self::combine(seen);
         if shown {

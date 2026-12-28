@@ -452,8 +452,8 @@ fn what_has_no_full_enhancement_layer_is_refused() {
     assert!(matches!(refused(&without(33), settings()), Refusal::Unsupported(_)));
     let old = Settings::new(Decoder::Old, (24, 1));
     assert!(matches!(refused(&full, old), Refusal::Unsupported(_)));
-    // Seven pictures to hold are one too many, with the made one and the current.
-    let deep = film::film(&Style { distance: 128, groups: vec![256], ..Style::default() }, 256);
+    // Six pictures to hold are one too many, with the current one, the made one and one that stays free.
+    let deep = film::film(&Style { distance: 64, groups: vec![128], ..Style::default() }, 128);
     assert!(matches!(refused(&deep, settings()), Refusal::Unsupported(_)));
     assert!(matches!(refused(&full, Settings::new(Decoder::New, (0, 1))), Refusal::Unsupported(_)));
 }
