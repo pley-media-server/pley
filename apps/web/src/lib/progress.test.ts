@@ -19,6 +19,19 @@ describe("where a video that ended is left", () => {
   });
 });
 
+describe("a video resumed where nothing is left", () => {
+  it("is one that ends at once, far from its end", async () => {
+    const { nothingLeft } = await freshModule();
+    expect(nothingLeft(1_200_000, 1_200_400, 2_700_000)).toBe(true);
+    // The file is shorter than the place.
+    expect(nothingLeft(1_200_000, 900_000, 2_700_000)).toBe(true);
+    // Played on for a while, or to its end; or from the start.
+    expect(nothingLeft(1_200_000, 1_300_000, 2_700_000)).toBe(false);
+    expect(nothingLeft(2_690_000, 2_700_000, 2_700_000)).toBe(false);
+    expect(nothingLeft(0, 2_000, 2_700_000)).toBe(false);
+  });
+});
+
 describe("progress reports", () => {
   it("survive page unloads and never fail", async () => {
     const { reportProgress } = await freshModule();

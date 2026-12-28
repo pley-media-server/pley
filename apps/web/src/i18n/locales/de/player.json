@@ -44,7 +44,8 @@
       "failed": "Wiedergabe fehlgeschlagen ({{details}}).",
       "cantPlay": "Dieses Video kann in deinem Browser nicht abgespielt werden.",
       "sameSpot": "Dieses Video läuft in diesem Browser nicht: Es bleibt jedes Mal an derselben Stelle stehen.",
-      "stalled": "Die Wiedergabe ist stehen geblieben und kam nicht wieder in Gang."
+      "stalled": "Die Wiedergabe ist stehen geblieben und kam nicht wieder in Gang.",
+      "endsEarly": "Dieses Video endet vor der Stelle, ab der es laufen sollte."
     }
   },
   "page": {

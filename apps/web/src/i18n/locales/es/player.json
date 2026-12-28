@@ -44,7 +44,8 @@
       "failed": "La reproducción falló ({{details}}).",
       "cantPlay": "Este video no se puede reproducir en tu navegador.",
       "sameSpot": "Este video no se reproduce en este navegador: se detiene en el mismo punto cada vez.",
-      "stalled": "La reproducción se detuvo y no pudo continuar."
+      "stalled": "La reproducción se detuvo y no pudo continuar.",
+      "endsEarly": "Este video termina antes del punto desde el que debía reproducirse."
     }
   },
   "page": {

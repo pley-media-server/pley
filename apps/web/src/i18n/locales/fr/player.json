@@ -44,7 +44,8 @@
       "failed": "La lecture a échoué ({{details}}).",
       "cantPlay": "Cette vidéo ne peut pas être lue dans votre navigateur.",
       "sameSpot": "Cette vidéo ne se lit pas dans ce navigateur : elle s’arrête chaque fois au même endroit.",
-      "stalled": "La lecture s’est arrêtée et n’a pas pu reprendre."
+      "stalled": "La lecture s’est arrêtée et n’a pas pu reprendre.",
+      "endsEarly": "Cette vidéo se termine avant l’endroit d’où elle devait être lue."
     }
   },
   "page": {

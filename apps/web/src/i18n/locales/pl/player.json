@@ -44,7 +44,8 @@
       "failed": "Odtwarzanie nie powiodło się ({{details}}).",
       "cantPlay": "Tego wideo nie można odtworzyć w twojej przeglądarce.",
       "sameSpot": "To wideo nie odtwarza się w tej przeglądarce: za każdym razem zatrzymuje się w tym samym miejscu.",
-      "stalled": "Odtwarzanie zatrzymało się i nie udało się go wznowić."
+      "stalled": "Odtwarzanie zatrzymało się i nie udało się go wznowić.",
+      "endsEarly": "To wideo kończy się przed miejscem, od którego miało się zacząć."
     }
   },
   "page": {
