@@ -14,6 +14,14 @@ describes how they are made.
   your playlists. On a phone, administrators can make one and choose each
   folder's type.
 
+### Fixed
+
+- Old videos with MP3 sound, such as AVI files, play when the server
+  converts them.
+- A video file that was cut short plays as far as it goes.
+- Playback details still name the decoder after a change of quality and in
+  the next episode.
+
 ## [0.1.33] - 2026-12-23
 
 ### Added

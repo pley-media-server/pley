@@ -16,6 +16,13 @@ describes how they are made.
 ### Fixed
 
 - A library no longer jumps back to its first title as more of them load.
+- On a title's page, focus goes to the button that takes the place of Mark
+  watched or Add to My List once you press it.
+- A focused button with an icon, such as Play or Filter, is the accent color
+  all the way across.
+- A damaged file that Kodi finds nothing to play in says so.
+- Playlists and Collections stay lit in the sidebar when they have nothing
+  to show yet.
 
 ## [0.1.23] - 2026-12-23
 
