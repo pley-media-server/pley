@@ -750,6 +750,16 @@ public class PlayerModelTests
     }
 
     [Fact]
+    public void A_failure_the_TV_gives_only_a_number_for_shows_no_number()
+    {
+        h.Add(PlayerHarness.Movie());
+        h.Start(new PlayRequest(1, 0, true));
+        h.Play(3_000);
+        h.Engine.Fail(EngineError.OfTizen("-26476495", opening: false));
+        Assert.Equal(PlayerPhase.Error(SessionText.ErrorStopped, canRetry: true, PlayerText.ErrorTitle), h.State.Phase);
+    }
+
+    [Fact]
     public void A_server_out_of_reach_at_the_start_says_so()
     {
         h.Add(PlayerHarness.Movie());

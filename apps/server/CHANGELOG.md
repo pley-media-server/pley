@@ -63,6 +63,9 @@ describes how they are made.
 - Signing in again in a browser ends its earlier session, which stayed in
   the list of devices.
 - A damaged WebP picture can no longer make the server run out of memory.
+- Importing from Plex gives titles that were only marked watched in Pley, by
+  hand or by a sync tool, the dates they were watched on Plex. Import again
+  to correct titles that a sync marked ten or more at once.
 - Movies, shows and seasons get their details from TMDB even when an entry
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
