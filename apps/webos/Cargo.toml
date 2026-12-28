@@ -20,6 +20,8 @@ members = [
     "crates/kit",
     "crates/subs",
     "crates/local",
+    "crates/demux",
+    "crates/fetch",
     "crates/player",
     "crates/webos",
     "crates/shell",
