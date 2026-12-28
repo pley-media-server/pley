@@ -163,25 +163,12 @@ describe("AudioPlayer obeying the remote", () => {
     await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "t1" }]));
   });
 
-  it("says at once that it plays on after a pause here, and only then", async () => {
+  it("says at once that it is paused and plays on here", async () => {
     const { requests, audio } = await playing();
     const before = reports(requests).length;
-    // A track that starts says so by its session.
-    fireEvent.play(audio);
-    expect(reports(requests)).toHaveLength(before);
     fireEvent.pause(audio);
     fireEvent.play(audio);
     await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "t1" }]));
-  });
-
-  it("says that it plays where a remote was told it was paused, though it never fired a pause", async () => {
-    const { requests, audio, setPaused } = await playing();
-    setPaused(true);
-    send(command("pause"));
-    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "paused" }));
-    const before = reports(requests).length;
-    fireEvent.play(audio);
-    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "t1" }]));
   });
 
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {

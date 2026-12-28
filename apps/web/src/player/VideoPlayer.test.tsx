@@ -1142,27 +1142,12 @@ describe("VideoPlayer obeying the remote", () => {
     expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "s1" }]);
   });
 
-  it("says at once that it plays on after a pause here, and only then", async () => {
+  it("says at once that it is paused and plays on here", async () => {
     const { requests, video } = await playing(60_000);
     const before = reports(requests).length;
-    fireEvent.play(video);
-    expect(reports(requests)).toHaveLength(before);
     fireEvent.pause(video);
     fireEvent.play(video);
     await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "s1" }]));
-  });
-
-  it("says that it plays where a seek had said it was paused, as in a browser that waits for a click", async () => {
-    const { requests, video, setPaused } = await playing(60_000);
-    // Never playing, it fires no pause; the seek to its place says it is paused.
-    setPaused(true);
-    Object.defineProperty(video, "readyState", { configurable: true, get: () => 4 });
-    fireEvent.timeUpdate(video);
-    fireEvent.seeked(video);
-    await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "paused" }));
-    const before = reports(requests).length;
-    fireEvent.play(video);
-    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "playing", session_id: "s1" }]));
   });
 
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {

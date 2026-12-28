@@ -553,13 +553,10 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     }),
     [],
   );
-  /** The server is to hear when it plays: it was last told that it is paused. */
-  const saidPaused = useRef(false);
   const report = useCallback(
     (state: PlaybackState, keepalive = false) => {
       const s = sessionRef.current;
       if (!s) return;
-      saidPaused.current = state === "paused";
       void reportProgress(
         item.id,
         {
@@ -1242,9 +1239,9 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       setRemotePaused(false);
       setNeedsGesture(false);
       setEnded(false);
-      // At once, as the pause was: the dashboard would show it paused until
-      // the next report, 10 s on.
-      if (saidPaused.current) report("playing");
+      // At once, as a pause: the dashboard would show it paused until the
+      // next report, 10 s on.
+      report("playing");
     };
     const onPause = () => {
       setPlaying(false);
@@ -1717,8 +1714,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     switch (ev.command) {
       case "play":
         if (v.paused || v.ended) {
-          // Its play event reports, also where no pause was said before.
-          saidPaused.current = true;
+          // Its play event reports.
           void v.play().then(
             () => toast.info(t("video.remotePlaying")),
             // A browser that wants a click first: its Play shows, as it must.

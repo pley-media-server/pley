@@ -145,9 +145,6 @@ class MusicPlayback(
     private var seeks = 0
     private var ended = false
 
-    /** The server was told of a pause that still lasts. */
-    private var saidPaused = false
-
     /** A video or a channel took over ([pauseForVideo]): the session went, the place stays. */
     private var yielded = false
 
@@ -739,8 +736,6 @@ class MusicPlayback(
             session = started
             val server = api ?: return@launch
             o.setSpeed(speedOf(track))
-            // Its session says it plays; one that opens paused says so as it plays on.
-            saidPaused = !startPlays
             o.load(sourceOf(started, server), atMs, startPlays, trackInfo(track, server))
             held = true
             askedAtMs = null
@@ -943,9 +938,7 @@ class MusicPlayback(
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean) {
             // Either way at once, as a video's: the dashboard would show it paused until the next report, 10 s on.
-            if (!playWhenReady && !ended) session?.progress(lastPosition(), ProgressState.Paused)
-            if (playWhenReady && saidPaused && !ended) session?.progress(lastPosition(), ProgressState.Playing)
-            saidPaused = !playWhenReady && !ended
+            if (!ended) session?.progress(lastPosition(), if (playWhenReady) ProgressState.Playing else ProgressState.Paused)
             publish()
         }
 

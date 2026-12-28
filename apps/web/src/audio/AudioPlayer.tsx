@@ -357,10 +357,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, playToken, restartAt]);
 
-  /** The session the server is to hear plays again: it was last told that it is paused. */
-  const saidPaused = useRef<Session | null>(null);
   const report = useCallback((s: Session, state: PlaybackState, onGone?: () => void) => {
-    saidPaused.current = state === "paused" ? s : null;
     void reportProgress(
       s.itemId,
       {
@@ -383,9 +380,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     const onPlay = () => {
       setPlaying(true);
       setEnded(false);
-      // At once, as the pause was; another track says so as it starts.
-      const s = saidPaused.current;
-      if (s && s === sessionRef.current) report(s, "playing");
+      // At once, as a pause.
+      if (sessionRef.current) report(sessionRef.current, "playing");
     };
     const onPause = () => {
       setPlaying(false);
@@ -620,8 +616,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       switch (ev.command) {
         case "play":
           if (audio.paused) {
-            // Its play event reports, also where no pause was said before.
-            saidPaused.current = s;
+            // Its play event reports.
             void audio.play().catch(() => undefined);
           } else {
             // Playing already: said again, so a remote a little behind settles.
