@@ -102,6 +102,19 @@ pub enum Fed {
     Refused,
 }
 
+impl Fed {
+    /// What the pipeline answered: a word by itself or, on webOS 26, in JSON
+    /// (`{"returnValue":"Ok"}`).
+    fn of(answer: &[u8]) -> Fed {
+        let says = |word: &[u8]| memchr::memmem::find(answer, word).is_some();
+        match (says(b"BufferFull"), says(b"Ok")) {
+            (true, _) => Fed::Full,
+            (false, true) => Fed::Taken,
+            (false, false) => Fed::Refused,
+        }
+    }
+}
+
 /// One pipeline, for one file. Every call is made on the thread that made it.
 pub struct Starfish {
     api: Api,
@@ -172,14 +185,10 @@ impl Starfish {
         }
         // SAFETY: the string just returned: `len` bytes at `data`.
         let text = unsafe { std::slice::from_raw_parts(reply.data.cast::<u8>(), reply.len.min(256)) };
-        let fed = if text.starts_with(b"Ok") {
-            Fed::Taken
-        } else if text.windows(10).any(|w| w == b"BufferFull") {
-            Fed::Full
-        } else {
+        let fed = Fed::of(text);
+        if fed == Fed::Refused {
             crate::log::line(&format!("starfish: not taken: {}", String::from_utf8_lossy(text)));
-            Fed::Refused
-        };
+        }
         if !ptr::eq(reply.data.cast(), reply.short.as_ptr()) {
             // SAFETY: a text too long for the string itself was allocated with `operator new`.
             unsafe { (self.api.free)(reply.data.cast_mut().cast()) };
@@ -262,5 +271,24 @@ unsafe extern "C" fn heard(kind: i32, number: i64, text: *const c_char, listener
     }
     if !listener.closing.load(Ordering::SeqCst) {
         (listener.said)(said);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Fed;
+
+    #[test]
+    fn an_answer_is_read_as_a_word_or_as_json() {
+        for (answer, fed) in [
+            ("Ok", Fed::Taken),
+            ("BufferFull", Fed::Full),
+            (r#"{"returnValue":"Ok"}"#, Fed::Taken),
+            (r#"{"returnValue":"BufferFull"}"#, Fed::Full),
+            (r#"{"returnValue":"Failed"}"#, Fed::Refused),
+            ("", Fed::Refused),
+        ] {
+            assert_eq!(Fed::of(answer.as_bytes()), fed, "{answer}");
+        }
     }
 }
