@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- A film goes on by itself when the TV interrupts it as it opens, as 2024 TVs
+  can, instead of ending in "Can't play this item".
 - Playing on after a pause shows at once in the dashboard and on your other
   devices.
 - Settings → Playback details shows them over the video.

@@ -250,7 +250,11 @@ sealed class TizenMediaEngine : IVideoEngine
         Say(mine, w.Status);
         SayPlaying(mine, false);
         // A new film, not this one opened again where it can go on (Reopen): an end said too soon is its own.
-        if (!reopening) earlyEndAt = -1;
+        if (!reopening)
+        {
+            earlyEndAt = -1;
+            takenOnce = false;
+        }
         reopening = false;
         _ = Open(source, mine);
     }
@@ -343,7 +347,7 @@ sealed class TizenMediaEngine : IVideoEngine
             // picture was, with its sound. Off and on at once did nothing: the window has to be
             // drawn without it. The screen is black here, as it starts. A player let go just before
             // went opaque already (Close), for longer than this.
-            if (!opaque)
+            if (!opaque && !keepAlpha)
             {
                 Profile.Enter("window: its alpha off (open)");
                 Window.Instance.SetTransparency(false);
@@ -359,7 +363,8 @@ sealed class TizenMediaEngine : IVideoEngine
             Profile.Enter("window: its alpha on");
             Window.Instance.SetTransparency(true);
             Profile.Leave();
-            opaque = false;
+            opaque = keepAlpha = false;
+            clearAt = Environment.TickCount64;
         }
         Media.Player p;
         StartWindow? trimmed;
@@ -398,7 +403,7 @@ sealed class TizenMediaEngine : IVideoEngine
             p.PlaybackInterrupted += (_, e) => Post(mine, () =>
             {
                 Profile.Mark($"engine: the TV took its player: {e.Reason}");
-                Fail(new EngineError.Other(Strings.T("player.engine.interrupted")));
+                Taken();
             });
             p.VideoStreamChanged += (_, e) => Post(mine, () =>
             {
@@ -1084,6 +1089,33 @@ sealed class TizenMediaEngine : IVideoEngine
     /// <summary>The next source is this one opened again (<see cref="Reopen"/>), not another film.</summary>
     bool reopening;
 
+    /// <summary>
+    /// The TV took the player for something else. A 2024 Frame does so 1.5 to 4 s after the window has
+    /// its alpha back, for every film, and takes one started again too; a new player it leaves alone,
+    /// as long as the window stays as it is. So a film goes on where it was in a session of its own,
+    /// once, and a channel is tuned again as after any failure (<see cref="Live.LivePlayback"/>). Taken
+    /// later, or a second time, something else on the TV plays.
+    /// </summary>
+    void Taken()
+    {
+        keepAlpha = video && !takenOnce && Environment.TickCount64 - clearAt < TakenMs;
+        takenOnce = true;
+        if (keepAlpha && RestartAt != null) Reopen(PositionMs);
+        else Fail(new EngineError.Other(Strings.T("player.engine.interrupted")));
+    }
+
+    /// <summary>How long after the window has its alpha back a player taken is one the TV gives again.</summary>
+    const int TakenMs = 10_000;
+
+    /// <summary>When the window got its alpha back, for the player playing.</summary>
+    long clearAt;
+
+    /// <summary>The TV took this film's player once already.</summary>
+    bool takenOnce;
+
+    /// <summary>The window keeps its alpha as the next player takes the display: without it for a moment, the TV would take that one too.</summary>
+    bool keepAlpha;
+
     void Fail(EngineError error)
     {
         // Once a source: the TV's player says a failure as its error and in the call it failed in.
@@ -1177,7 +1209,7 @@ sealed class TizenMediaEngine : IVideoEngine
         prepared = false;
         if (p == null) return;
         var cover = false;
-        if (video && !opaque)
+        if (video && !opaque && !keepAlpha)
         {
             // The picture goes once the window is drawn without its alpha: stopped at once, the
             // video plane emptied before the screen's black was drawn, and the TV's menu showed

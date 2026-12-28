@@ -811,6 +811,11 @@ file's own; `NO_VIDEO_SIZE`, `_HDR`, `_CODEC`, `_FORMAT`, `_AUDIO`,
 `NO_VIDEO` in `apps/tizen/src/engine-select.ts`). When the TV hides the app, the
 session closes and reopens at the same place.
 
+A TV can take the native app's player back as a film opens: a 2024 Frame
+does so a few seconds after the app's window lets the video show through.
+The film then goes on where it was, with a new player and the window left
+as it is, once; taken again, or later on, it is an error like any other.
+
 AVPlay can say it is ready before it plays, and a seek in a stream can
 leave it paused (Tizen 5): the engine asks it to play before it says ready,
 and again once a seek is made, and the session asks it to play when it
