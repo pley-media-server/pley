@@ -38,6 +38,16 @@ describes how they are made.
 
 ### Fixed
 
+- With TheIntroDB on, Skip Credits and Up Next wait for the story's end when
+  its times are too early or a scene comes during the credits. After the
+  update, episodes with its times have no Skip Credits until Pley has checked
+  them again, by itself.
+- Skip Credits and Up Next come in more episodes, and as soon as the credits
+  begin.
+- Skip Intro skips the whole opening where a file's chapters or TheIntroDB end
+  it early, and no longer a scene they take for it.
+- An episode or movie replaced by a longer or shorter version no longer keeps
+  the old one's Skip Intro and Skip Credits until Pley has checked the new one.
 - A show's Play no longer goes back to an episode left part way once later ones
   were watched.
 - A picture several people or pages ask for at the same moment is no longer
