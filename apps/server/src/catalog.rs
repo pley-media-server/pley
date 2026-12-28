@@ -1455,7 +1455,8 @@ pub async fn record_progress(
              ON CONFLICT(user_id, item_id) DO UPDATE SET
                 play_count = CASE WHEN user_item_state.position_ms > 0 OR user_item_state.watched = 0
                                   THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
-                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at",
+                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at,
+                marked = 0",
         )
         .bind(user_id)
         .bind(item_id)
@@ -1498,7 +1499,8 @@ pub async fn record_progress(
         "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
          VALUES (?, ?, ?, 0, 0, ?, ?)
          ON CONFLICT(user_id, item_id) DO UPDATE SET
-            position_ms = excluded.position_ms, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at",
+            position_ms = excluded.position_ms, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at,
+            marked = 0",
     )
     .bind(user_id)
     .bind(item_id)
@@ -1547,7 +1549,7 @@ pub async fn set_last_played(
 ) -> sqlx::Result<()> {
     let leaves = leaves_clause(kind);
     let changed = sqlx::query(sqlx::AssertSqlSafe(format!(
-        "UPDATE user_item_state SET last_played_at = ?2
+        "UPDATE user_item_state SET last_played_at = ?2, marked = 0
          WHERE user_id = ?1 AND item_id IN ({leaves}) AND last_played_at IS NOT ?2"
     )))
     .bind(user_id)
@@ -1656,10 +1658,17 @@ pub async fn set_watched(
         .await?
         .rows_affected()
             > 0;
+        // `marked`: the date is no play's, unless it was given, or the title
+        // was part way through (apps mark what they played at its end) or
+        // keeps the date it had.
         sqlx::query(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-             SELECT ?1, id, 0, 1, 1, ?4, ?2 FROM items WHERE id IN ({leaves})
+            "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
+                                          marked)
+             SELECT ?1, id, 0, 1, 1, ?4, ?2, ?5 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
+                marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
+                              WHEN user_item_state.watched = 1 AND user_item_state.last_played_at IS NOT NULL
+                              THEN user_item_state.marked ELSE 1 END,
                 play_count = MAX(user_item_state.play_count, 1),
                 last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
                                       THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
@@ -2745,6 +2754,61 @@ mod tests {
         assert_eq!(state_of(&db, 2).await, ((0, false, 0), 0));
         mark(&db, 1, false).await;
         assert_eq!(state_of(&db, 1).await, ((0, false, 2), 1));
+    }
+
+    /// Whether the last play of a title is a mark's, which an import from
+    /// Plex corrects, or a play's, which it must not.
+    #[tokio::test]
+    async fn a_mark_is_told_from_a_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let marked = async || -> bool {
+            sqlx::query_scalar("SELECT marked FROM user_item_state").fetch_one(&db.read).await.unwrap()
+        };
+        for why in ["never played", "marked twice"] {
+            mark(&db, 1, true).await;
+            assert!(marked().await, "{why}");
+        }
+        mark(&db, 1, false).await;
+        assert!(marked().await, "unmarking is no play");
+        mark(&db, 1, true).await;
+
+        // One report from the end, as apps send for what was watched offline.
+        report(&db, 1, 97_000, 100_000, None).await;
+        assert!(!marked().await, "played to the end");
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "watched already");
+
+        // Played for the most part, then marked by the app that played it.
+        mark(&db, 1, false).await;
+        mark(&db, 1, true).await;
+        assert!(marked().await);
+        report(&db, 1, 85_000, 100_000, None).await;
+        assert!(!marked().await, "part way through");
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "marked at its end");
+        mark(&db, 1, false).await;
+        report(&db, 1, 85_000, 100_000, None).await;
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "marked at its end, not watched before");
+
+        // Imported as watched, with no date, then marked.
+        sqlx::query("UPDATE user_item_state SET last_played_at = NULL").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        assert!(marked().await, "the only date is the mark's");
+
+        // A date given for it, with the mark (today's too) or after it.
+        for at in [1_700_000_000, now()] {
+            mark(&db, 1, false).await;
+            mark(&db, 1, true).await;
+            assert!(marked().await);
+            set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(at)).await.unwrap();
+            assert!(!marked().await, "{at}");
+        }
+        mark(&db, 1, false).await;
+        mark(&db, 1, true).await;
+        set_last_played(&db, &EventBus::new(), 1, 1, "movie", 1_700_000_000, false).await.unwrap();
+        assert!(!marked().await);
     }
 
     /// Written with the mark, so that no one sees the present time, and a

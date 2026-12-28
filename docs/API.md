@@ -3274,9 +3274,10 @@ index.m3u8
 ```
 
 - `CODECS` per RFC 6381: `avc1.PPCCLL`, `hvc1.P.C.LLLL.B0`, `mp4a.40.2`
-  (AAC), `mp4a.40.34` (MP3), `ac-3`, `ec-3`, and copied Opus and FLAC by
-  their sample entries, `Opus` and `fLaC` (AVPlayer refuses a master
-  playlist that writes them in lowercase).
+  (AAC), `mp4a.40.34` (MP3, which Media3 takes for AAC unless it is told
+  `mp4a.6B`, as the Android app does), `ac-3`, `ec-3`, and copied Opus and
+  FLAC by their sample entries, `Opus` and `fLaC` (AVPlayer refuses a
+  master playlist that writes them in lowercase).
 - Dolby Vision kept in the remux is named: profile 5 as `dvh1.05.LL` alone
   (no base layer anything else decodes); profile 8 as the HEVC codec with
   `SUPPLEMENTAL-CODECS="dvh1.08.LL/db1p"` (8.1, `VIDEO-RANGE=PQ`), `/db4h`
@@ -6193,10 +6194,12 @@ interface ImportProgress {
   ratings and plays, merged as below.
 - **What's merged.** Labels are added to titles, never removed. A date
   added only moves earlier. Watched is never taken away, and the play
-  count and last played are the larger; a resume point comes when
-  Plex's is newer than Pley's (on a watched title too, as a rewatch), and
-  one Pley has from after Plex's watch stays; a rating when Pley has
-  none, rounded as Pley keeps them; a play once (by person, title and
-  time), with its device's name.
+  count and last played are the larger, but a title only marked watched in
+  Pley (by hand, or by a sync tool that gave no date) takes the last played
+  Plex has, or its latest play in Pley when that is later; a resume point
+  comes when Plex's is newer than Pley's (on a watched title too, as a
+  rewatch), and one Pley has from after Plex's watch stays; a rating when
+  Pley has none, rounded as Pley keeps them; a play once (by person, title
+  and time), with its device's name.
 - `import_changed` goes to administrators' event streams as it moves on;
   they fetch `GET /api/import/plex` again.
