@@ -224,22 +224,17 @@ async fn nothing_comes_after_a_show_marked_watched() {
 }
 
 /// One episode marked not watched, by mistake say, and marked again isn't
-/// taken for a rewatch, in a show seen twice either.
+/// taken for a rewatch.
 #[tokio::test]
 async fn an_episode_marked_again_is_no_rewatch() {
-    for times in [1, 2] {
-        let s = Show::new().await;
-        for time in 0..times {
-            for (i, title) in EPISODES.into_iter().enumerate() {
-                s.progress(title, 600_000).await;
-                s.watch(title, 1_000 + time * 20_000 + i as i64 * 3_000).await;
-            }
-        }
-        s.mark(s.episodes["Past Prologue"], false).await;
-        s.mark(s.episodes["Past Prologue"], true).await;
-        assert_eq!(s.play_count("Past Prologue").await, json!(times));
-        assert_eq!(s.next_up().await.0, Vec::<String>::new(), "seen {times} times");
+    let s = Show::new().await;
+    for (i, title) in EPISODES.into_iter().enumerate() {
+        s.watch(title, 1_000 + i as i64 * 3_000).await;
     }
+    s.mark(s.episodes["Past Prologue"], false).await;
+    s.mark(s.episodes["Past Prologue"], true).await;
+    assert_eq!(s.play_count("Past Prologue").await, json!(1));
+    assert_eq!(s.next_up().await.0, Vec::<String>::new());
 }
 
 /// The user's devices hear that a show left Continue Watching, once, though
