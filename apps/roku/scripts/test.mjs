@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkLocales } from "./locales.mjs";
 import { checkBroadcastSafe } from "./broadcast-check.mjs";
-import { checkFonts } from "./font-check.mjs";
+import { checkFonts, checkNotes } from "./font-check.mjs";
 
 const require = createRequire(import.meta.url);
 const brs = require("brs-node");
@@ -37,6 +37,11 @@ console.log(`broadcast-safe: ${safeProblems.length === 0 ? "the splash and the a
 const fontProblems = checkFonts(root);
 for (const problem of fontProblems) console.log(`fonts: ${problem}`);
 console.log(`fonts: ${fontProblems.length === 0 ? "each Chinese, Japanese and Korean font has every character its language shows" : `${fontProblems.length} problems`}`);
+
+// The notes under the player's qualities, in the one line their rows give them.
+const noteProblems = checkNotes(root);
+for (const problem of noteProblems) console.log(`notes: ${problem}`);
+console.log(`notes: ${noteProblems.length === 0 ? "every quality's note fits its row" : `${noteProblems.length} problems`}`);
 
 const brsFiles = (dir) =>
   readdirSync(join(root, dir))
@@ -143,4 +148,4 @@ if (summary === null) {
   process.exit(1);
 }
 console.log(summary);
-process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 || fontProblems.length > 0 ? 1 : 0);
+process.exit(failed || wordProblems.length > 0 || safeProblems.length > 0 || fontProblems.length > 0 || noteProblems.length > 0 ? 1 : 0);

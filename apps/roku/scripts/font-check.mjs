@@ -82,14 +82,19 @@ export function worldText() {
   return chars;
 }
 
-/** The characters a TrueType font draws, by its Unicode cmap (formats 4 and 12). */
+/** Where one of a TrueType font's tables starts, or -1. */
+function table(bytes, name) {
+  for (let i = 0; i < bytes.readUInt16BE(4); i++) {
+    if (bytes.toString("latin1", 12 + i * 16, 16 + i * 16) === name) return bytes.readUInt32BE(20 + i * 16);
+  }
+  return -1;
+}
+
+/** The characters a TrueType font draws and the glyph of each, by its Unicode cmap (formats 4 and 12). */
 export function fontCharacters(file) {
   const bytes = readFileSync(file);
-  const chars = new Set();
-  let cmap = -1;
-  for (let i = 0; i < bytes.readUInt16BE(4); i++) {
-    if (bytes.toString("latin1", 12 + i * 16, 16 + i * 16) === "cmap") cmap = bytes.readUInt32BE(20 + i * 16);
-  }
+  const chars = new Map();
+  const cmap = table(bytes, "cmap");
   if (cmap < 0) return chars;
   for (let i = 0; i < bytes.readUInt16BE(cmap + 2); i++) {
     const platform = bytes.readUInt16BE(cmap + 4 + i * 8);
@@ -100,7 +105,8 @@ export function fontCharacters(file) {
     if (format === 12) {
       for (let g = 0; g < bytes.readUInt32BE(at + 12); g++) {
         const group = at + 16 + g * 12;
-        for (let c = bytes.readUInt32BE(group); c <= bytes.readUInt32BE(group + 4); c++) chars.add(c);
+        const start = bytes.readUInt32BE(group);
+        for (let c = start; c <= bytes.readUInt32BE(group + 4); c++) chars.set(c, bytes.readUInt32BE(group + 8) + c - start);
       }
     } else if (format === 4) {
       const segments = bytes.readUInt16BE(at + 6) / 2;
@@ -117,12 +123,39 @@ export function fontCharacters(file) {
           let glyph = c;
           if (offset !== 0) glyph = bytes.readUInt16BE(offsets + 2 * s + offset + 2 * (c - start));
           if (offset !== 0 && glyph === 0) continue;
-          if ((glyph + delta) % 0x10000 !== 0) chars.add(c);
+          glyph = (glyph + delta) % 0x10000;
+          if (glyph !== 0) chars.set(c, glyph);
         }
       }
     }
   }
   return chars;
+}
+
+/** How wide a line of text is in a TrueType font, `size` px high. */
+export function textWidth(file, text, size) {
+  const bytes = readFileSync(file);
+  const glyphs = fontCharacters(file);
+  const perEm = bytes.readUInt16BE(table(bytes, "head") + 18);
+  const wide = bytes.readUInt16BE(table(bytes, "hhea") + 34);
+  const widths = table(bytes, "hmtx");
+  let width = 0;
+  for (const c of text) width += bytes.readUInt16BE(widths + 4 * Math.min(glyphs.get(c.codePointAt(0)) ?? 0, wide - 1));
+  return (width * size) / perEm;
+}
+
+/** The notes under the player's qualities (PanelRow: one line of 488 px in 26 px Medium) that don't fit, as problems. */
+export function checkNotes(root) {
+  const problems = [];
+  for (const language of readdirSync(join(root, "locales"))) {
+    const { quality } = JSON.parse(readFileSync(join(root, "locales", language, "player.json"), "utf8"));
+    const file = join(root, "fonts", `${FONTS[language] ?? "roboto"}-500.ttf`);
+    for (const [key, text] of Object.entries(quality)) {
+      const width = key.endsWith("Hint") ? Math.ceil(textWidth(file, text, 26)) : 0;
+      if (width > 488) problems.push(`locales/${language}/player.json: quality.${key} is ${width} px wide, over the 488 of its row`);
+    }
+  }
+  return problems;
 }
 
 function files(dir, test) {

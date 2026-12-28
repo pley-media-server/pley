@@ -57,7 +57,7 @@
     "automatic": "Automatic",
     "automaticAt": "Automatic · {{quality}}",
     "preset": "{{mbps}} Mbps {{lines}}",
-    "originalHint": "Full quality. May buffer on a slow connection.",
+    "originalHint": "Full quality. Needs a fast connection.",
     "automaticHint": "Dynamically adjust to conditions."
   },
   "find": {

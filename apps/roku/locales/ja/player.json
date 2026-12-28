@@ -57,7 +57,7 @@
     "automatic": "自動",
     "automaticAt": "自動 · {{quality}}",
     "preset": "{{mbps}} Mbps {{lines}}",
-    "originalHint": "最高画質。接続が遅いとバッファリングすることがあります。",
+    "originalHint": "最高画質。高速な接続が必要です。",
     "automaticHint": "状況に合わせて自動で調整します。"
   },
   "find": {

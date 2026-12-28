@@ -57,7 +57,7 @@
     "automatic": "Automatycznie",
     "automaticAt": "Automatycznie · {{quality}}",
     "preset": "{{mbps}} Mb/s {{lines}}",
-    "originalHint": "Pełna jakość. Przy wolnym połączeniu możliwe buforowanie.",
+    "originalHint": "Pełna jakość. Wymaga szybkiego łącza.",
     "automaticHint": "Dostosowuje się do warunków."
   },
   "find": {
