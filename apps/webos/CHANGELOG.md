@@ -80,6 +80,8 @@ describes how they are made.
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
 - In Chinese, a collection's size counts videos (部影片), not headings.
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 
 ## [0.1.28] - 2026-12-23
 

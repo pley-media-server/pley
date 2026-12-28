@@ -15,6 +15,8 @@ describes how they are made.
 
 ### Fixed
 
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 - Old videos with MP3 sound, such as AVI files, play when the server
   converts them.
 - A video file that was cut short plays as far as it goes.
