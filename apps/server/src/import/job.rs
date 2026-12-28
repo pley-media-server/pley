@@ -3356,6 +3356,7 @@ mod tests {
             Case { why: "played", marked: false, date: MARK, ..marked },
             Case { why: "played, then unmarked", marked: false, watched: false, date: MARK, ..marked },
             Case { why: "Plex has no date", plex: None, date: MARK, ..marked },
+            Case { why: "unmarked, Plex has no date", watched: false, plex: None, date: MARK, ..marked },
             Case { why: "Plex says 0", plex: Some(0), date: MARK, ..marked },
             Case { why: "Plex's is later", plex: Some(MARK + HOUR), date: MARK + HOUR, ..marked },
             Case { why: "Plex's is the same", plex: Some(MARK), date: MARK, ..marked },
