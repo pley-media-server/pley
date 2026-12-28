@@ -63,6 +63,14 @@ struct LibrariesDecodingTests {
         // Nothing more came: the end, whatever it says.
         page.add(LibraryFolderPage(more: true))
         #expect(page.count == 2 && !page.more)
+        // Something was added at the top meanwhile: the next page starts with what is here already.
+        func film(_ id: Int) -> ItemSummary { ItemSummary(id: id, libraryId: 9, kind: .movie, title: "Film \(id)") }
+        let nature = LibraryFolder(name: "Nature", key: "0/Nature")
+        var shifted = LibraryFolderPage(folders: [nature], items: [film(1)], more: true)
+        shifted.add(LibraryFolderPage(folders: [nature], items: [film(1), film(2)], more: true))
+        #expect(shifted.folders == [nature] && shifted.items.map(\.id) == [1, 2] && shifted.more)
+        shifted.add(LibraryFolderPage(items: [film(2)], more: true))
+        #expect(shifted.items.map(\.id) == [1, 2] && !shifted.more)
         // Where a folder is, without which of the library's folders it is in.
         #expect(LibraryFolder(name: "Water", key: "0/Nature/Water").path == "Nature / Water")
         #expect(LibraryFolder(name: "Family Films", key: "0").path == "Family Films")

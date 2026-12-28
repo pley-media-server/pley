@@ -154,11 +154,70 @@ private func signedIn(_ server: FixtureServer) async throws -> AppModel {
         server.answer(path: path, status: 500, json: #"{"code":"oops","message":"disk full"}"#)
         model.showing(199)
         #expect(await eventually { model.notice != nil })
-        #expect(model.state == .loaded && model.tiles.count == 200)
+        #expect(model.state == .loaded && model.tiles.count == 200 && model.moreFailed)
         server.clearAnswer(path: path)
         model.showing(200)
         #expect(await eventually { model.tiles.count == 250 })
-        #expect(model.notice == nil && !model.more)
+        #expect(model.notice == nil && !model.moreFailed && !model.more)
+    }
+
+    @Test func aPageThatFailedHasAWayToAskAgain() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addMixedLibrary(id: 9, name: "Documentaries", count: 250, folders: ["": .init(titles: Array(0..<250))])
+        let app = try await signedIn(server)
+        let model = LibraryFolderModel(app: app, libraryId: 9)
+        await model.load()
+        let path = "/api/libraries/9/folders"
+        server.answer(path: path, status: 500, json: #"{"code":"oops","message":"disk full"}"#)
+        model.showing(150)
+        #expect(await eventually { model.moreFailed })
+        #expect(model.notice != nil && model.more && model.tiles.count == 200)
+        // Pressed without scrolling on.
+        server.clearAnswer(path: path)
+        model.readMore()
+        #expect(await eventually { model.tiles.count == 250 })
+        #expect(model.notice == nil && !model.moreFailed && !model.more)
+
+        // The whole list read again and failing isn't the next page.
+        server.answer(path: path, status: 500, json: #"{"code":"oops","message":"disk full"}"#)
+        await model.reload()
+        #expect(model.notice != nil && !model.moreFailed && model.tiles.count == 250)
+    }
+
+    @Test func anEpisodeFollowsItsShowMarkedAsAWhole() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addMixedLibrary(id: 9, name: "Documentaries", count: 4)
+        let app = try await signedIn(server)
+        let path = "/api/libraries/9/folders"
+        func answer(watched: Bool) {
+            server.answer(path: path, status: 200, json: #"""
+                {"folders": [], "parent": null, "more": false, "items": [
+                    {"id": 73, "library_id": 9, "kind": "episode", "title": "Pilot", "index": 1, "parent_index": 1,
+                     "parent_id": 72, "grandparent_id": 71, "grandparent_title": "Rivers",
+                     "user_state": {"position_ms": 0, "watched": \#(watched), "play_count": 0}}]}
+                """#)
+        }
+        answer(watched: false)
+        let model = LibraryFolderModel(app: app, libraryId: 9)
+        await model.load()
+        #expect(model.tiles.map(\.watched) == [false])
+        #expect(await eventually { server.openEventStreams == 1 })
+        // The show is named, and that its episodes changed too, not each of them.
+        answer(watched: true)
+        server.pushEvent(#"{"type":"user_state_changed","item_ids":[71],"children":true}"#)
+        #expect(await eventually { model.tiles.map(\.watched) == [true] })
+        // Its season.
+        answer(watched: false)
+        server.pushEvent(#"{"type":"user_state_changed","item_ids":[72,71],"children":true}"#)
+        #expect(await eventually { model.tiles.map(\.watched) == [false] })
+        // Another show, and one of this show's other episodes: nothing here changed.
+        let asked = server.requests(path).count
+        server.pushEvent(#"{"type":"user_state_changed","item_ids":[81],"children":true}"#)
+        server.pushEvent(#"{"type":"user_state_changed","item_ids":[74,72,71],"children":false}"#)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(server.requests(path).count == asked)
     }
 
     @Test func aFolderFollowsTheServer() async throws {

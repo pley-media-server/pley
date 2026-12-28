@@ -321,12 +321,13 @@ behind it.
   Apple TV. It opens on Movies and shows, then on the tab it was left on.
   Folders lists the library's folders as they are on the server: the
   folders first, then the titles in them, the next ones read as the list
-  scrolls, and read again when the library changes. A folder opens as a
-  page of its own, without the tabs, titled with its name and, further
-  down, with where it is ("Nature / Water"); Back, or Menu on Apple TV,
-  goes up one folder, to where it was. Playlists has the profile's
-  playlists with a video from the library, and its smart playlists. Each
-  title acts as its kind does everywhere else: Play, its menu, its page.
+  scrolls (Try again after the last title when they can't be), and read
+  again when the library changes. A folder opens as a page of its own,
+  without the tabs, titled with its name and, further down, with where it
+  is ("Nature / Water"); Back, or Menu on Apple TV, goes up one folder, to
+  where it was. Playlists has the profile's playlists with a video from
+  the library, and its smart playlists. Each title acts as its kind does
+  everywhere else: Play, its menu, its page.
 - **Me** (Settings on Apple TV): the profile's picture and name ("Managed
   profile" for one without a password of its own), Switch profile (when
   the household has another profile), Discover and Your requests

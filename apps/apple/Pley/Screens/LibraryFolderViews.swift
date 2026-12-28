@@ -23,7 +23,7 @@ struct LibraryFolderGrid: View {
         case .loaded:
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    if let notice = model.notice {
+                    if let notice = model.notice, !model.moreFailed {
                         Text(asSentence(notice)).font(.footnote).dangerText()
                             .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                     }
@@ -34,10 +34,19 @@ struct LibraryFolderGrid: View {
                     }
                     if !model.folders.isEmpty { folders }
                     // While there is more, a placeholder after the last title.
-                    TileGrid(app: app, shape: .poster, count: model.tiles.count + (model.more ? 1 : 0),
+                    TileGrid(app: app, shape: .poster,
+                             count: model.tiles.count + (model.more && !model.moreFailed ? 1 : 0),
                              tile: { model.tiles.indices.contains($0) ? model.tiles[$0] : nil },
                              showing: { model.showing(model.folders.count + $0) }) { tile in
                         app.shell.open(item: tile.item)
+                    }
+                    if model.moreFailed, let notice = model.notice {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(asSentence(notice)).font(.footnote).dangerText()
+                            Button("Try again") { model.readMore() }
+                                .accessibilityIdentifier("folder.more")
+                        }
+                        .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                     }
                 }
                 .padding(.vertical)

@@ -25,6 +25,8 @@ public final class LibraryFolderModel: ObservableObject {
     @Published public private(set) var more = false
     /// Why the last read failed while something still shows.
     @Published public private(set) var notice: String?
+    /// It was the next page that failed: said after the last title, with a way to ask again.
+    @Published public private(set) var moreFailed = false
 
     public let app: AppModel
     public let libraryId: Int
@@ -88,6 +90,12 @@ public final class LibraryFolderModel: ObservableObject {
         readOn()
     }
 
+    /// Asks again for the page that failed.
+    public func readMore() {
+        shown = max(shown, page.count)
+        readOn()
+    }
+
     // MARK: Inside
 
     /// Reads the next page once what shows is near the end of what was read.
@@ -104,6 +112,7 @@ public final class LibraryFolderModel: ObservableObject {
                 show(longer)
             } catch {
                 failed(error, turn)
+                if turn == self.turn { moreFailed = notice != nil }
             }
             guard turn == self.turn else { return }
             reading = false
@@ -122,6 +131,7 @@ public final class LibraryFolderModel: ObservableObject {
         tiles = page.items.map { Tile($0, shape: .poster) }
         more = page.more
         notice = nil
+        moreFailed = false
     }
 
     private func failed(_ error: any Error, _ turn: Int) {
@@ -129,10 +139,13 @@ public final class LibraryFolderModel: ObservableObject {
         if state == .loaded { notice = describe(error) } else { state = .failed(describe(error)) }
     }
 
-    /// Whether `change` touches what shows, once something does: the library, or a title.
+    /// Whether `change` touches what shows, once something does: the library,
+    /// or a title, which for an episode may be its season or show marked as a whole.
     private func follows(_ change: ServerChange) -> Bool {
         guard state != .loading else { return false }
-        return change.touches(library: libraryId) || change.libraries
-            || tiles.contains { change.itemIds.contains($0.id) }
+        return change.touches(library: libraryId) || change.libraries || tiles.contains { tile in
+            change.names(tile.id, parent: tile.item.parentId)
+                || change.names(tile.id, parent: tile.item.grandparentId)
+        }
     }
 }

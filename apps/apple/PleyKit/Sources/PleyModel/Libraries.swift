@@ -143,11 +143,16 @@ public struct LibraryFolderPage: Codable, Hashable, Sendable {
     /// Its folders and titles together: where the next page starts.
     public var count: Int { folders.count + items.count }
 
-    /// `next`, the page after it, added. An empty one is the last, whatever it says.
+    /// `next`, the page after it, added. The server's list may have shifted
+    /// between the two: what is here already isn't added again, and a page
+    /// with nothing new is the last, whatever it says.
     public mutating func add(_ next: LibraryFolderPage) {
-        folders += next.folders
-        items += next.items
-        more = next.more && next.count > 0
+        let before = count
+        let keys = Set(folders.map(\.key))
+        let ids = Set(items.map(\.id))
+        folders += next.folders.filter { !keys.contains($0.key) }
+        items += next.items.filter { !ids.contains($0.id) }
+        more = next.more && count > before
     }
 }
 
