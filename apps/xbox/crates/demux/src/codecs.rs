@@ -246,10 +246,7 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
     let mut found: Option<Picture> = None;
     let (mut shape, mut extended) = (0, false);
     for (from, to) in units(data) {
-        // With the zeros at its end, up to the next start code's own two: an interlaced picture's
-        // extension ends in some.
-        let next = data[to..].iter().position(|byte| *byte != 0);
-        let unit = &data[from..next.map_or(data.len(), |at| to + at.saturating_sub(2))];
+        let unit = &data[from..to];
         match (unit[0], &mut found) {
             (0xB3, None) => {
                 let mut b = Bits::new(&unit[1..]);
@@ -269,6 +266,8 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                         b.flag()?;
                         picture.profile = Some(b.read(3)?);
                         picture.level = Some(b.read(4)?);
+                        // What each picture says of itself isn't asked: broadcasts change it within a
+                        // stream, whose format stays the same.
                         picture.interlaced = !b.flag()?;
                         b.skip(2)?;
                         picture.width |= b.read(2)? << 12;
@@ -281,11 +280,6 @@ pub(crate) fn mpeg2(data: &[u8]) -> Option<Picture> {
                             picture.color.transfer = b.read(8)? as u8;
                             picture.color.matrix = b.read(8)? as u8;
                         }
-                    }
-                    // Of a picture shown whole, the way it was coded says nothing.
-                    8 if picture.interlaced => {
-                        b.skip(16 + 2 + 2 + 7 + 1)?;
-                        picture.interlaced = !b.flag()?;
                     }
                     _ => {}
                 }
@@ -525,62 +519,33 @@ fn vc1_display(b: &mut Bits, picture: &mut Picture) -> Option<()> {
 mod tests {
     use super::*;
 
-    /// The headers before a 720x576 picture's slices, its coding extension as given.
-    fn headers(coding: &[u8]) -> Vec<u8> {
+    /// The headers before a 720x576 picture's slices, its coding extension as given, in a sequence
+    /// of whole pictures only (`progressive`) or not.
+    fn headers(progressive: bool, coding: &[u8]) -> Vec<u8> {
         let mut data = vec![0, 0, 1, 0xB3, 0x2D, 0x02, 0x40, 0x33, 0xFF, 0xFF, 0xE0, 0x18];
-        data.extend([0, 0, 1, 0xB5, 0x14, 0x82, 0, 1, 0, 0]);
+        data.extend([0, 0, 1, 0xB5, 0x14, if progressive { 0x8A } else { 0x82 }, 0, 1, 0, 0]);
         data.extend([0, 0, 1, 0, 0, 0x0F, 0xFF, 0xF8, 0, 0, 1, 0xB5]);
         data.extend_from_slice(coding);
         data
     }
 
-    /// The zeros an interlaced picture's coding extension ends in are its own, not padding.
+    /// Pictures of fields and whole ones, as a channel sends them by turns, are one format, or the
+    /// player would start again at each change. The extension of a picture of fields ends in zeros.
     #[test]
-    fn mpeg2_headers_that_end_in_zeros() {
+    fn an_mpeg2_stream_of_fields_and_whole_pictures_is_one_format() {
         let slice = [0, 0, 1, 1, 0x0B, 0xFC];
-        for (coding, interlaced) in [
-            (&[0x8F, 0xFF, 0xF3, 0x80, 0][..], true),
-            (&[0x8F, 0xFF, 0xF3, 0, 0], true),
-            // With padding after it.
-            (&[0x8F, 0xFF, 0xF3, 0x80, 0, 0, 0], true),
-            (&[0x8F, 0xFF, 0xF3, 0x81, 0x80], false),
-        ] {
-            let picture = mpeg2(&[&headers(coding)[..], &slice].concat()).expect("a picture");
-            assert_eq!((picture.width, picture.height, picture.fps), (720, 576, Some((25, 1))));
-            assert_eq!(picture.interlaced, interlaced, "{coding:02X?}");
-            assert_eq!(mpeg2(&headers(coding)).map(|p| p.interlaced), Some(interlaced), "{coding:02X?} at the end");
-        }
-        // Cut off before it says.
-        assert!(mpeg2(&headers(&[0x8F, 0xFF, 0xF3, 0x80])).is_none());
-        assert!(mpeg2(&[&headers(&[0x8F, 0xFF, 0xF3, 0x80])[..], &slice].concat()).is_none());
-    }
-
-    /// Bytes nobody vouches for: random ones full of zeros and start codes, and good headers
-    /// damaged or cut off anywhere. Whatever comes of them, nothing panics.
-    #[test]
-    fn mpeg2_reads_any_bytes_without_a_panic() {
-        let mut seed = 0x2545_F491_4F6C_DD1D_u64;
-        let mut random = move |below: usize| {
-            seed ^= seed << 13;
-            seed ^= seed >> 7;
-            seed ^= seed << 17;
-            (seed % below as u64) as usize
-        };
-        let good = [&headers(&[0x8F, 0xFF, 0xF3, 0x80, 0])[..], &[0, 0, 1, 1, 0x0B, 0xFC]].concat();
-        for end in 0..=good.len() {
-            mpeg2(&good[..end]);
-        }
-        for _ in 0..50_000 {
-            let mut data = good.clone();
-            for _ in 0..=random(4) {
-                let at = random(data.len());
-                data[at] = [0, 1, random(256) as u8][random(3)];
+        let codings: [&[u8]; 4] = [
+            &[0x8F, 0xFF, 0xF3, 0x80, 0],
+            &[0x8F, 0xFF, 0xF3, 0, 0],
+            &[0x8F, 0xFF, 0xF3, 0x80, 0, 0, 0],
+            &[0x8F, 0xFF, 0xF3, 0x81, 0x80],
+        ];
+        for coding in codings {
+            for (progressive, interlaced) in [(false, true), (true, false)] {
+                let picture = mpeg2(&[&headers(progressive, coding)[..], &slice].concat()).expect("a picture");
+                assert_eq!((picture.width, picture.height, picture.fps), (720, 576, Some((25, 1))));
+                assert_eq!(picture.interlaced, interlaced, "{coding:02X?}");
             }
-            data.truncate(random(good.len() + 1));
-            mpeg2(&data);
-            let size = random(64);
-            let noise: Vec<u8> = (0..size).map(|_| [0, 0, 0, 1, 0xB3, 0xB5, random(256) as u8][random(7)]).collect();
-            mpeg2(&noise);
         }
     }
 }

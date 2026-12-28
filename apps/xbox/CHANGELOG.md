@@ -22,10 +22,6 @@ describes how they are made.
   household's profiles.
 - The nine themes and six accents, in ten languages.
 
-### Fixed
-
-- Interlaced MPEG-2 video, as broadcast TV has it, shows its picture.
-
 ## [0.0.1] - 2026-12-23
 
 ### Added
