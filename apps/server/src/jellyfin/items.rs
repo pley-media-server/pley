@@ -1677,9 +1677,49 @@ async fn user_data_of(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id
     Ok(dto::user_data(jellyfin, &row, favorite, row.duration_ms))
 }
 
-async fn mark(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str, watched: bool) -> JfResult<Response> {
+/// When something was played, as a sync tool says it, in unix seconds.
+/// Clocks run ahead, and a time to come would keep the item first in
+/// Continue Watching: it is today at the latest.
+fn played_at(at: i64) -> Option<i64> {
+    (at > 0).then(|| at.min(crate::util::now()))
+}
+
+/// `datePlayed` in the query: an ISO 8601 date or time, or the
+/// `yyyyMMddHHmmss` in UTC that Jellyfin takes too. One that can't be read is
+/// refused, as Jellyfin does.
+fn date_played(q: &Q) -> JfResult<Option<i64>> {
+    let Some(text) = q.get("datePlayed").map(str::trim) else { return Ok(None) };
+    let secs = if text.len() == 14 && text.bytes().all(|b| b.is_ascii_digit()) {
+        let (day, clock) = text.split_at(8);
+        crate::util::utc_secs(&format!(
+            "{}-{}-{}T{}:{}:{}",
+            &day[..4],
+            &day[4..6],
+            &day[6..],
+            &clock[..2],
+            &clock[2..4],
+            &clock[4..]
+        ))
+    } else if text.len() == 10 {
+        crate::util::date_secs(text)
+    } else {
+        crate::util::iso_secs(text)
+    };
+    let secs = secs.ok_or_else(|| JfError::BadRequest("datePlayed is not a date".into()))?;
+    Ok(played_at(secs))
+}
+
+/// Marks an item played or not: played now, or `at` a time given.
+async fn mark(
+    state: &AppState,
+    jellyfin: &Jellyfin,
+    user: &AuthUser,
+    id: &str,
+    watched: bool,
+    at: Option<i64>,
+) -> JfResult<Response> {
     let row = visible_item(state, jellyfin, user, id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched).await? && watched {
+    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched, at).await? && watched {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
@@ -1691,8 +1731,9 @@ async fn played(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
+    q: Q,
 ) -> JfResult<Response> {
-    mark(&s, &j, &user, &id, true).await
+    mark(&s, &j, &user, &id, true, date_played(&q)?).await
 }
 
 async fn unplayed(
@@ -1701,7 +1742,7 @@ async fn unplayed(
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
 ) -> JfResult<Response> {
-    mark(&s, &j, &user, &id, false).await
+    mark(&s, &j, &user, &id, false, None).await
 }
 
 async fn user_played(
@@ -1709,9 +1750,10 @@ async fn user_played(
     Extension(j): Extension<Arc<Jellyfin>>,
     JfUser { user, .. }: JfUser,
     Path((u, id)): Path<(String, String)>,
+    q: Q,
 ) -> JfResult<Response> {
     own(&j, &user, &u)?;
-    mark(&s, &j, &user, &id, true).await
+    mark(&s, &j, &user, &id, true, date_played(&q)?).await
 }
 
 async fn user_unplayed(
@@ -1721,7 +1763,7 @@ async fn user_unplayed(
     Path((u, id)): Path<(String, String)>,
 ) -> JfResult<Response> {
     own(&j, &user, &u)?;
-    mark(&s, &j, &user, &id, false).await
+    mark(&s, &j, &user, &id, false, None).await
 }
 
 /// Favorites are My List, which holds movies and shows.
@@ -1843,7 +1885,7 @@ async fn update_user_data(
         _ => None,
     };
     if let Some(played) = marked {
-        mark(state, jellyfin, user, id, played).await?;
+        mark(state, jellyfin, user, id, played, last_played.and_then(played_at)).await?;
     }
     if let Some((favorite, listed)) = favorite
         && favorite != listed
@@ -1866,12 +1908,9 @@ async fn update_user_data(
         }
         counted = recorded.counted;
     }
-    // Clocks run ahead, and a time to come would keep the item first in
-    // Continue Watching: it is today at the latest.
     if (marked.is_some() || moved.is_some())
-        && let Some(at) = last_played.filter(|at| *at > 0)
+        && let Some(at) = last_played.and_then(played_at)
     {
-        let at = at.min(crate::util::now());
         catalog::set_last_played(&state.db, &state.events, user.id, row.id, &row.kind, at, counted).await?;
     }
     Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())

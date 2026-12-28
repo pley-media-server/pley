@@ -343,7 +343,7 @@ them.
   an item is marked unplayed. `viewOffset` is the resume position.
   `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
   marks watched); `/:/scrobble` and `/:/unscrobble` mark watched and
-  unwatched.
+  unwatched. One marked watched again keeps its `lastViewedAt`.
 - **Sessions.** A client that reports `/:/timeline` while playing becomes a
   Pley playback session. It is listed in `/status/sessions` (with `User`,
   `Player` and `Session`, plus `TranscodeSession` for HLS) and in Pley's
@@ -865,6 +865,18 @@ tells the device's socket (`Playstate` `Stop`), and its reports don't start
 it again until it stops. `/MediaSegments/{id}` gives the intro and credits
 Pley found as `Intro` and `Outro`, for Skip buttons.
 
+`POST /UserPlayedItems/{id}` marks an item played: now, or at the
+`datePlayed` in its query (an ISO 8601 date or time, or `yyyyMMddHHmmss` in
+UTC), today at the latest. A show's or season's episodes get the date too,
+and so does an item already played; without a date, that one keeps its
+own. What isn't a date is refused (`400`).
+Sync tools such as CrossWatch copy watch history this way.
+
+A `userId` in a query must be the token's own: another account's is refused
+(`403`), for an administrator's token too, where Jellyfin would answer for
+that account. For someone else's titles, give the tool a token made on their
+account. Media and pictures, which hold no one's watch state, don't check it.
+
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,
 which moves the resume point of a movie, episode, track or extra (to 90 %
@@ -1099,6 +1111,9 @@ monitor Pley's address and the token as its API key.
   anything without `manage`, nor administer anything at all.
 - `/Users` lists every account but disabled ones, as tools that import
   users need: the token's own in full, others by name and picture alone.
+- They read titles and watch state as the token's own account alone: a tool
+  that asks account by account, as Streamystats does, gets `403` for the
+  others. `/Users` lists the token's own account first.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
