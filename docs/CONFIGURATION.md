@@ -43,7 +43,7 @@ the next sign-in.
 ## Mixed libraries
 
 To browse movies and TV shows together, go to **Settings → Libraries**
-and choose **Mixed library** when adding a library or editing a video
+and choose **Mixed** when adding a library or editing a video
 library. **Automatic** lets a folder hold both. For example, one
 Documentaries folder can hold all three of these files:
 
@@ -62,7 +62,7 @@ apply.
 
 For a folder that holds only one kind, choose **Movies** or **TV Shows**
 to use that type for every title. Existing folders keep their type when
-you turn on **Mixed library**. Folders cannot contain one another. Saving
+you turn on **Mixed**. Folders cannot contain one another. Saving
 changes to folders or their types scans the library.
 
 **Titles** lists films alongside series with their seasons and episodes.
