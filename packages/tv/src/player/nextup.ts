@@ -27,6 +27,22 @@ export function nextIn(items: ItemSummary[], itemId: number): ItemSummary | null
   return at < 0 ? null : videos[at + 1] ?? null;
 }
 
+/** A player that stops this close to the length has played to the end. */
+const ENDS_WITHIN_MS = 5_000;
+
+/**
+ * Where a title the player says ended at `reachedMs` is said to have stopped: at its end, or where
+ * it got to when that is before 90 % of its length, the part the server counts as watched, and more
+ * than 5 s short of it (a short clip's player can say its place that late). A file cut short (a copy
+ * or a download that never finished) ends so: it isn't watched, and its place is kept. `lengthMs` is
+ * 0 when nobody knows it.
+ */
+export function endedAt(reachedMs: number, lengthMs: number): number {
+  if (lengthMs <= 0) return reachedMs;
+  const early = reachedMs * 10 < lengthMs * 9 && lengthMs - reachedMs > ENDS_WITHIN_MS;
+  return early ? reachedMs : lengthMs;
+}
+
 /** Where `next` starts: its resume point, a rewatch's too. */
 export function startOf(next: ItemSummary): number {
   return next.user_state.position_ms;

@@ -171,6 +171,12 @@ Up Next comes at the end of the file, as it does for a file without
 credits. `packages/tv/test/fixtures/markers.json` pins which credits bring
 it, for the native app too.
 
+A title that ends before 90 % of its length, the part the server counts as
+watched, and more than 5 s short of it, keeps the place it stopped at: its
+file was cut short (a copy that never finished), so it isn't marked watched.
+In both apps, as
+`packages/tv/test/fixtures/early-end.json` pins it.
+
 ### Live TV
 
 Live TV works as in the [Android app](ANDROID.md#live-tv). The rail

@@ -843,12 +843,13 @@ public sealed class PlayerModel : IDisposable
     void OnEnded()
     {
         if (ended) return;
+        // The last place seen too: a player that ended may say 0.
+        var reached = Math.Max(LivePositionMs(), lastPositionMs);
         ended = true;
-        var engineDuration = engine?.DurationMs ?? 0;
-        var duration = info?.DurationMs > 0 ? info.DurationMs : engineDuration > 0 ? engineDuration : lastPositionMs;
-        lastPositionMs = duration;
-        EndSession(duration);
-        SetClock(positionMs: duration);
+        var at = NextUp.EndedAt(reached, info?.DurationMs > 0 ? info.DurationMs : engine?.DurationMs ?? 0);
+        lastPositionMs = at;
+        EndSession(at);
+        SetClock(positionMs: at);
         Update(s => s with { SkipLabel = null });
         var detail = item;
         if (detail == null || !NextUp.HasNext(detail.Kind, current.Queue))

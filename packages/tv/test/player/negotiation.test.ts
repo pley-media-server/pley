@@ -1329,6 +1329,28 @@ describe("Up Next at the credits", () => {
     c.close();
   });
 
+  it("comes after a file cut short too, whose place is kept: it wasn't watched", async () => {
+    const { w, c } = await playing(credits(2_520_000, 2_640_000));
+    w.engine.pos = 1_200_000;
+    await vi.advanceTimersByTimeAsync(600);
+    w.engine.listener?.status("ended");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(w.calls.filter((call) => call.startsWith("progress stopped"))).toEqual(["progress stopped 1200000"]);
+    expect(c.clock.value.positionMs).toBe(1_200_000);
+    expect(c.state.value.upNext).toMatchObject({ itemId: 71 });
+    c.close();
+  });
+
+  it("comes at the end of an episode played whole, which is reported at its end", async () => {
+    const { w, c } = await playing(credits(2_520_000, 2_640_000));
+    w.engine.pos = 2_698_500;
+    await vi.advanceTimersByTimeAsync(600);
+    w.engine.listener?.status("ended");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(w.calls.filter((call) => call.startsWith("progress stopped"))).toEqual(["progress stopped 2700000"]);
+    c.close();
+  });
+
   it("waits for the end after credits that something follows, Skip Credits showing meanwhile", async () => {
     const { w, c } = await playing(credits(2_520_000, 2_640_000));
     w.engine.pos = 2_520_500;

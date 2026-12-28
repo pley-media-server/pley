@@ -28,7 +28,7 @@ import { clampOffset, type OffsetStore } from "../subs/sync";
 import { automaticAt, automaticNow, buildDetails, fallbackText, loweredText, methodText, stoppedText, upNextHeading, type PlaybackDetails } from "./details";
 import { bothFailed, type EngineSource, type EngineStatus, type PlayerEngine, type SeekFailure } from "./engine";
 import { activeMarker, CreditsGate, markersOf, skipLabel, skipTarget, SkipWindow } from "./markers";
-import { hasNext, labelOf, nextAfter, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
+import { endedAt, hasNext, labelOf, nextAfter, startOf, TRICKPLAY_GIVE_UP_MS, TRICKPLAY_RETRY_MS } from "./nextup";
 import {
   audioListed,
   audioPlaysHere,
@@ -1218,12 +1218,14 @@ export class PlaybackController {
 
   private onEnded(): void {
     if (this.ended) return;
+    // The last place seen too: a player that ended may say 0.
+    const reached = Math.max(this.livePosition(), this.lastPositionMs);
     this.ended = true;
     const engineDuration = this.engineRef?.durationMs() ?? 0;
-    const duration = (this.info?.duration_ms || 0) > 0 ? this.info!.duration_ms : engineDuration > 0 ? engineDuration : this.lastPositionMs;
-    this.lastPositionMs = duration;
-    this.endSession(duration);
-    this.setClock({ positionMs: duration });
+    const at = endedAt(reached, (this.info?.duration_ms || 0) > 0 ? this.info!.duration_ms : engineDuration);
+    this.lastPositionMs = at;
+    this.endSession(at);
+    this.setClock({ positionMs: at });
     this.update({ skipLabel: null });
     const detail = this.item;
     if (!detail || !hasNext(detail.kind, this.current.queue)) {

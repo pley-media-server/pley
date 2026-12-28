@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Api } from "../../src/api/client";
 import type { ItemSummary } from "../../src/api/types";
-import { CountdownFill, hasNext, nextAfter, startOf } from "../../src/player/nextup";
+import { CountdownFill, endedAt, hasNext, nextAfter, startOf } from "../../src/player/nextup";
 // Shared with the native Samsung app's tests, which must answer the same.
 import countdown from "../fixtures/countdown-fill.json";
+import earlyEnd from "../fixtures/early-end.json";
 
 const item = (id: number, kind: ItemSummary["kind"] = "movie") => ({ id, kind }) as ItemSummary;
 
@@ -27,6 +28,12 @@ describe("what plays next through a merged collection", () => {
       [12, 31],
       [12, 31],
     ]);
+  });
+});
+
+describe("where a title that ended is said to have stopped, as the shared fixture has it", () => {
+  it.each(earlyEnd.cases)("$name", (c) => {
+    expect(endedAt(c.reached_ms, c.length_ms)).toBe(c.ends_at_ms);
   });
 });
 

@@ -329,6 +329,17 @@ public class MarkersTests
         Assert.True(window.At(Intro, 10_000));
     }
 
+    /// <summary>Where a title that ended is said to have stopped is the Samsung web app's too (packages/tv/test/fixtures/early-end.json).</summary>
+    [Fact]
+    public void A_title_that_ends_before_90_percent_of_it_keeps_its_place()
+    {
+        foreach (var c in Fixtures.Load("early-end").GetProperty("cases").EnumerateArray())
+        {
+            var name = c.GetProperty("name").GetString();
+            Assert.Equal((name, c.GetProperty("ends_at_ms").GetInt64()), (name, NextUp.EndedAt(c.GetProperty("reached_ms").GetInt64(), c.GetProperty("length_ms").GetInt64())));
+        }
+    }
+
     [Fact]
     public void What_comes_next_in_a_queue_and_where_it_starts()
     {

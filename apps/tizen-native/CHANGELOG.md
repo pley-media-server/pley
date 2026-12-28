@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A video whose file ends well before its length, such as a copy that never
+  finished, keeps its place instead of being marked watched.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added
