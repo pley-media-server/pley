@@ -75,10 +75,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "フォルダー",
       "recommended": "おすすめ",
       "library": "ライブラリ",
-      "mixed": "映画とテレビ番組",
+      "mixed": "作品",
       "collections": "コレクション"
     },
     "sorts": {
@@ -160,7 +159,6 @@
     "saveFiltersHint": "{{filters}}。ライブラリに合わせて自動で更新されます。",
     "noRecommendations": "ここにはまだおすすめがありません。",
     "noCollections": "このライブラリにはコレクションがありません。",
-    "noPlaylists": "プレイリストはまだありません。このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。",
     "empty": "このライブラリは空です。",
     "noMatches": "この条件に一致する作品はありません。"
   },

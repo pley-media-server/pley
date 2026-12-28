@@ -569,10 +569,8 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       { id: 2, name: "TV Shows", kind: "shows", paths: [], item_count: 1, created_at: 0, scanned_at: 0, scanning: false },
       { id: 3, name: "Music", kind: "music", paths: [], item_count: 12, created_at: 0, scanned_at: 0, scanning: false },
     ];
-    const mixed = { id: 4, name: "Documentaries", kind: "shows", mixed: true, paths: [], item_count: 32, created_at: 0, scanned_at: 0, scanning: false };
-    // The profile's own order (docs/API.md): every library, once. The mixed
-    // one comes last, once the walk has it.
-    const ordered = () => [...fixture.libraryOrder.map((id) => libraries.find((l) => l.id === id)), ...(fixture.mixed ? [mixed] : [])];
+    // The profile's own order (docs/API.md): every library, once.
+    const ordered = () => fixture.libraryOrder.map((id) => libraries.find((l) => l.id === id));
     if (path === "/api/libraries") return json(200, ordered());
     if (path === "/api/me/libraries/order" && req.method === "PUT") {
       const ids = JSON.parse(body).ids;
@@ -615,7 +613,6 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
       smart_filter: made.smart_filter, library_id: made.library_id, created_at: 0, updated_at: 0,
       entries: movies.slice(0, 3).map((item) => ({ entry_id: item.id, item })),
     });
-    if (path === "/api/playlists" && req.method === "GET" && url.searchParams.has("library_id")) return json(200, { playlists: [playlist()] });
     if (path === "/api/playlists" && req.method === "GET") {
       const listed = [playlist(), ...fixture.playlistsMade, ...fixture.smartPlaylists.filter((made) => made.id).map((made) => ({ ...smart(made), entries: undefined }))];
       return json(200, { playlists: listed.sort((a, b) => a.title.localeCompare(b.title)) });
@@ -667,27 +664,8 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     }
     // A library's tabs: its rows, its collections, and what it filters by.
     if ((match = path.match(/^\/api\/libraries\/(\d+)\/hubs$/))) {
-      const listed = match[1] === "1" || match[1] === "4" ? movies.slice(0, 20) : match[1] === "2" ? [show] : [];
+      const listed = match[1] === "1" ? movies.slice(0, 20) : match[1] === "2" ? [show] : [];
       return json(200, { hubs: listed.length ? [{ key: "recently_added", title: "Recently Added", library_id: Number(match[1]), items: listed }, { key: "top_rated", title: "Top Rated", library_id: Number(match[1]), items: listed }] : [] });
-    }
-    // The mixed library's folders, twenty entries a page: two folders, an
-    // episode and a movie, then thirty movies in the second folder.
-    if ((match = path.match(/^\/api\/libraries\/(\d+)\/folders$/))) {
-      if (match[1] !== "4") {
-        problems.push("a library that isn't mixed asked for its folders");
-        return json(400, { code: "bad_request", message: "not a mixed library" });
-      }
-      const folder = url.searchParams.get("folder") ?? "";
-      const offset = Number(url.searchParams.get("offset") ?? 0);
-      const folders = folder === "" ? [{ name: "History", key: "0/History" }, { name: "Nature", key: "0/Nature" }] : [];
-      const inside = folder === "" ? [items.get(101), movies[0]] : folder === "0/Nature" ? movies.slice(1, 31) : [];
-      const listed = [...folders, ...inside].slice(offset, offset + 20);
-      return json(200, {
-        folders: listed.filter((entry) => folders.includes(entry)),
-        items: listed.filter((entry) => !folders.includes(entry)),
-        parent: folder === "" ? null : "",
-        more: offset + 20 < folders.length + inside.length,
-      });
     }
     if ((match = path.match(/^\/api\/libraries\/(\d+)\/collections$/))) {
       return json(200, { collections: collections.filter((c) => c.library_id === Number(match[1])).map(collectionOf).map(categoryOf) });
@@ -1046,7 +1024,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
     return json(404, { code: "not_found", message: `nothing at ${path}` });
   });
 
-  const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], mixed: false, orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
+  const fixture = { issuer: "", down: false, qr: true, proofs: 0, requestScopes: true, requestsOn: true, twoStep: false, scopesAsked: [], playbackDelayMs: 0, refreshes: 0, playbacks: [], libraryOrder: [1, 2, 3], orders: [], trackDefaults: { audio_language: null, subtitle_language: null, subtitle_mode: "forced" }, trackDefaultsSaved: [], serverLanguage: "en", language: null, languagesSaved: [], languageRoute: true, languagesRefused: [], categories: true, streams: [], picks: new Map(), ratings: [], myList: [1003], marks: [], playlistEntries: [[1, 1000], [2, 101], [3, 102]], playlistRemoved: [], playlistOrders: [], playlistsAsked: [], playlistsMade: [], smartPlaylists: [], nextPlaylist: 2,
     household: [{ id: 1, name: "Anna", avatar_url: null, avatar_color: "#38bdf8", current: true, needs: "none" }, { id: 2, name: "Ben", avatar_url: null, avatar_color: "#f472b6", current: false, needs: "none" }],
     switched: [], subtitlesAdded: [], picturesMissing: false, picturesAsked: [], picturesFetched: [], probed: false, networkTold: [], speedTests: [], requestsAsked: [], requestsActed: [], discoverPictures: [], problems, requests, progress, videoReports: 0, closed, close: () => server.close(),
     liveChannels: true, liveAlone: false, liveRecorded: true, liveDeleted: null, recordingLists: 0, liveRecent: [2], liveBrowses: [], liveFavorites: [], liveFavoriteChanges: [], liveGuides: [], liveWatches: [], liveSessions: new Map(), livePlaylists: [], livePlans: [], liveLeft: [] };

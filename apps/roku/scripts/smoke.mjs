@@ -1,34 +1,35 @@
-// Runs the whole app, SceneGraph and Tasks included, in brs-node against a
-// fake pley server on 127.0.0.1 (scripts/fixture-server.mjs), and walks it
-// with the remote: sign in with the TV code and its QR code on a server
+// Runs the whole app, SceneGraph and Tasks included, in brs-node against
+// a fake pley server on 127.0.0.1 (scripts/fixture-server.mjs), and walks
+// it with the remote: sign in with the TV code and its QR code on a server
 // that requires two-step sign-in, Home, a title's details, the player and
-// subtitles picked in its controls' panels, the Options key, a library's
-// grid, its A to Z and the pages a jump passes over, a sort by bitrate and
-// a filter by resolution with their quality badges, filters saved as a
-// smart playlist, a library's collections by category and filtered by one,
+// subtitles picked in its controls' panels, the Options key, a library's grid, its A
+// to Z and the pages a jump passes over, a sort by bitrate and a filter
+// by resolution with their quality badges, filters saved as a smart
+// playlist, a library's collections by category and filtered by one,
 // collections played (movies and a smart one of shows), a Home row of two
 // libraries' collections opened together and one library's from it, a
-// show's page, its episodes and a person's page, music (an artist, an
-// album, Now Playing), playlists, Live TV (its guide, a channel watched,
-// its banner's badge and playback details, the next one, the channel list,
-// a favorite and another category listed there, every connection in use,
-// the Channels tab, the Recordings tab and a show's recordings played, the
-// tab gone with the last recording and back with the next, the channels
-// gone and back), Search (and its Discover row's See all), Discover (a
-// movie asked for, a show's seasons picked), the managers' Requests
-// (Approve, then Yours), a ready-to-watch notice on Home whose movie's
-// audio and subtitles are picked on its page, Settings (a theme and an
-// accent picked in Appearance, the walk going on in them; its Language
-// chosen for the account, Home asked for again in it), a mixed library's
-// folders and playlists, the server gone and Try again, then signing out
-// and in again on a server too old for QR codes, requests, two-step
-// sign-in and collections' categories (a library's collections a grid
-// there), whose Live TV has recordings and no channels. Then it starts the
-// app again, signed in, and times how soon Home is asked for. Fails on a
-// BrightScript error or on anything the fake server found wrong; saves
-// what the screen showed at each step in out/smoke/. brs-node is a
-// simulator: layouts and the player differ from a Roku, and so does its
-// speed.
+// show's page, its episodes and a person's
+// page, music (an artist, an album, Now Playing), playlists, Live TV (its
+// guide, a channel watched, its banner's badge and playback details, the next one, the
+// channel list, a favorite
+// and another category listed there, every connection in use, the
+// Channels tab, the Recordings tab and a show's recordings played, the tab
+// gone with the last recording and back with the next, the channels gone
+// and back), Search (and its Discover row's
+// See all), Discover (a movie asked for, a show's seasons picked), the
+// managers' Requests (Approve, then Yours), a ready-to-watch notice on
+// Home whose movie's audio and subtitles are picked on its page, Settings
+// (a theme and an accent picked in Appearance, the walk going on in them;
+// its Language chosen for the account, Home asked for again in it), the
+// server gone and Try again, then signing out and in again on a server
+// too old for QR codes, requests, two-step sign-in and collections'
+// categories (a library's collections a grid there), whose Live TV has
+// recordings and no channels. Then it starts
+// the app again, signed in,
+// and times how soon Home is asked for. Fails on a BrightScript error or
+// on anything the fake server found wrong; saves what the screen showed
+// at each step in out/smoke/. brs-node is a simulator: layouts and the
+// player differ from a Roku, and so does its speed.
 //
 //   node scripts/smoke.mjs
 
@@ -1581,45 +1582,9 @@ async function walk() {
   await waitFor(/^GET \/api\/oauth\/profiles$/, since, "the household's profiles");
   shoot("profiles");
   since = mark();
-  fixture.mixed = true;
   await press("right"); // Ben
   await press("select");
   await waitFor(/^GET \/api\/hubs\/home$/, since, "Home as another profile");
-  // Documentaries, a mixed library after the others: its second folder
-  // opened, whose next page comes as the focus nears its end, Back onto
-  // that folder, and the library's playlists.
-  await settle();
-  await openFromMenu(7, /^GET \/api\/libraries\/4\/hubs$/, "a mixed library");
-  await settle();
-  since = mark();
-  await press("up"); // the tabs, on Recommended
-  await press("left"); // Folders
-  await press("select");
-  await waitFor(/^GET \/api\/libraries\/4\/folders\?offset=0$/, since, "a mixed library's folders");
-  await press("down");
-  await press("right"); // Nature
-  await settle();
-  shoot("library-folders");
-  since = mark();
-  await press("select");
-  await waitFor(/^GET \/api\/libraries\/4\/folders\?folder=0%2FNature&offset=0$/, since, "a folder");
-  await settle();
-  await press("down");
-  await waitFor(/^GET \/api\/libraries\/4\/folders\?folder=0%2FNature&offset=20$/, since, "a folder's next page");
-  shoot("library-folder");
-  await press("back"); // the library's first level, on Nature
-  since = mark();
-  await press("select");
-  await waitFor(/^GET \/api\/libraries\/4\/folders\?folder=0%2FNature&offset=0$/, since, "the folder Back went to");
-  await press("back");
-  since = mark();
-  await press("up"); // the tabs, on Folders
-  await press("right", 4); // past the others to Playlists
-  await press("select");
-  await waitFor(/^GET \/api\/playlists\?library_id=4$/, since, "a mixed library's playlists");
-  await settle();
-  shoot("library-playlists");
-  await press("back"); // Home
   // The server goes away: a library can't load, and says so.
   await sleep(1500);
   fixture.down = true;
@@ -1645,7 +1610,6 @@ async function walk() {
   fixture.requestScopes = false;
   fixture.twoStep = false;
   fixture.liveChannels = false;
-  fixture.mixed = false;
   since = mark();
   older.since = since;
   await signOut();
@@ -1832,7 +1796,6 @@ const checks = [
     seeAll.after >= 0 && /sort=title/.test(fixture.requests.slice(seeAll.after).find((r) => /^\/api\/libraries\/3\/items\?/.test(r.path))?.path ?? ""),
   ],
   ["showed a library's Library tab from its Recommended row's See all", asked(/^GET \/api\/libraries\/2\/items\?.*order=desc.*sort=added/)],
-  ["showed a mixed library's folders, a page at a time, and its playlists", asked(/^GET \/api\/libraries\/4\/folders\?folder=0%2FNature&offset=20$/) && asked(/^GET \/api\/playlists\?library_id=4$/)],
   ["sorted a library by year, newest first", asked(/^GET \/api\/libraries\/2\/items\?.*order=desc.*sort=year/)],
   ["kept the library's tab and sort on the Roku", registry !== null && /libraryViews.*\\"sort\\":\\"year\\"/.test(JSON.stringify([...registry]))],
   ["sorted a library by bitrate", asked(/^GET \/api\/libraries\/1\/items\?.*order=desc.*sort=bitrate/)],

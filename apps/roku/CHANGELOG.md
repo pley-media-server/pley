@@ -10,8 +10,7 @@ describes how they are made.
 
 ### Added
 
-- Mixed libraries list their movies and TV shows together, by folder too,
-  with the playlists that have titles from them.
+- Mixed libraries list their movies and TV shows together under Titles.
 
 ### Fixed
 

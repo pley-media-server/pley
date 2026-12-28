@@ -102,10 +102,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "Foldery",
       "recommended": "Polecane",
       "library": "Biblioteka",
-      "mixed": "Filmy i seriale",
+      "mixed": "Tytuły",
       "collections": "Kolekcje"
     },
     "sorts": {
@@ -187,7 +186,6 @@
     "saveFiltersHint": "{{filters}}. Aktualizuje się sama razem z biblioteką.",
     "noRecommendations": "Nie ma tu jeszcze nic do polecenia.",
     "noCollections": "Ta biblioteka nie ma kolekcji.",
-    "noPlaylists": "Nie ma jeszcze playlist. Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć.",
     "empty": "Ta biblioteka jest pusta.",
     "noMatches": "Żaden tytuł nie pasuje do tych filtrów."
   },

@@ -75,10 +75,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "資料夾",
       "recommended": "推薦",
       "library": "媒體庫",
-      "mixed": "電影和影集",
+      "mixed": "影片",
       "collections": "合集"
     },
     "sorts": {
@@ -160,7 +159,6 @@
     "saveFiltersHint": "{{filters}}。它會自動跟隨媒體庫更新。",
     "noRecommendations": "暫無推薦。",
     "noCollections": "此媒體庫中沒有合集。",
-    "noPlaylists": "還沒有播放清單。將此媒體庫中的電影或單集新增到播放清單，該清單就會顯示在這裡。",
     "empty": "此媒體庫是空的。",
     "noMatches": "沒有符合這些篩選條件的內容。"
   },

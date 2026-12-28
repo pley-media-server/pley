@@ -1,107 +1,13 @@
-' A library's tabs, sort and filters, and how they are kept; a mixed
-' library's folders.
+' A library's tabs, sort and filters, and how they are kept.
 
 sub test_library_tabs_by_kind()
     tkEqual(libTabs("movies"), ["recommended", "library", "collections"])
     tkEqual(libTabs("music"), ["recommended", "library"], "music has no collections")
     tkEqual(libTabLabel("recommended", "movies"), "Recommended")
     tkEqual(libTabLabel("library", "movies"), "Library")
+    tkEqual(libTabLabel("recommended", "mixed"), "Recommended")
+    tkEqual(libTabLabel("library", "mixed"), "Titles")
 end sub
-
-sub test_library_tabs_of_a_mixed_library()
-    labels = []
-    for each shownTab in libTabs("mixed")
-        labels.Push(libTabLabel(shownTab, "mixed"))
-    end for
-    tkEqual(labels, ["Folders", "Recommended", "Movies and shows", "Collections", "Playlists"])
-end sub
-
-sub test_library_folder_pages()
-    page = libFolderPage(libraryTestFolder(), "http://nas:7539")
-    tkEqual(page.folders.Count(), 2)
-    tkEqual([page.folders[0].kind, page.folders[0].title, page.folders[0].folderKey, page.folders[0].itemId], ["folder", "Nature", "0/Nature", 0])
-    tkEqual(page.titles.Count(), 2, "an episode stands beside a movie")
-    tkEqual([page.titles[0].title, page.titles[0].kind], ["Loose Kite", "movie"])
-    tkEqual([page.titles[1].title, page.titles[1].subtitle], ["Workshop Notes", "S1 E2 · Glue"])
-    tkEqual(page.listed, 5, "the next page starts after a title this version doesn't show too")
-    tkTrue(page.more)
-    tkEqual(libFolderPage(libraryTestFolder(), "http://nas:7539").sig, page.sig)
-    changed = libraryTestFolder()
-    changed.items[0].watched = true
-    tkTrue(libFolderPage(changed, "http://nas:7539").sig <> page.sig, "a title watched is a change")
-    for each nothing in [invalid, {}, { folders: [], items: [], more: true }]
-        page = libFolderPage(nothing, "http://nas:7539")
-        tkEqual([page.folders, page.titles, page.listed], [[], [], 0])
-        tkFalse(page.more, "nothing listed ends the folder")
-    end for
-end sub
-
-sub test_library_folder_addresses()
-    tkEqual(libFolderQuery(4, "", 0), "/api/libraries/4/folders?offset=0")
-    tkEqual(libFolderQuery(4, "0/Nature & Sea/50% Off", 200), "/api/libraries/4/folders?folder=0%2FNature%20%26%20Sea%2F50%25%20Off&offset=200", "the key as the server gave it")
-end sub
-
-sub test_library_folder_paths()
-    tkEqual(libFolderPath("0/Nature", "Nature"), ["Nature"])
-    tkEqual(libFolderPath("0/Nature/Mountains", "Mountains"), ["Nature", "Mountains"])
-    tkEqual(libFolderPath("1", "Family Shows"), ["Family Shows"], "one of several the library is made of")
-end sub
-
-sub test_library_folder_focus_follows_its_tile()
-    page = libFolderPage(libraryTestFolder(), "http://nas:7539")
-    tiles = []
-    tiles.Append(page.folders)
-    tiles.Append(page.titles)
-    tkEqual(libFolderFocus(tiles, "0/History", 0, 0), 1, "the folder come back from, wherever it moved")
-    tkEqual(libFolderFocus(tiles, "", 46, 0), 2, "a title by its id")
-    tkEqual(libFolderFocus(tiles, "0/Gone", 0, 1), 1, "gone: as far down as it was")
-    tkEqual(libFolderFocus(tiles, "", 999, 40), 3, "the last at most")
-    tkEqual(libFolderFocus([], "0/Gone", 0, 3), 0)
-end sub
-
-sub test_library_folder_pages_that_overlap()
-    folder = function(key as string) as object
-        return libFolderTile({ name: key, key: key })
-    end function
-    title = function(id as integer) as object
-        return { kind: "movie", itemId: id, folderKey: "" }
-    end function
-    ids = function(tiles as object) as object
-        out = []
-        for each tile in tiles
-            out.Push([tile.folderKey, tile.itemId])
-        end for
-        return out
-    end function
-    held = libFolderHeld()
-    tkEqual(libFolderNew([folder("0/Nature"), title(7)], held).Count(), 2)
-    tkEqual(ids(libFolderNew([title(7), title(8)], held)), [["", 8]], "the title before shows once")
-    tkEqual(ids(libFolderNew([folder("0/Nature"), folder("0/nature")], held)), [["0/nature", 0]], "another folder where case counts")
-    tkEqual(libFolderNew([title(8)], held), [])
-    tkEqual(libFolderNew([title(8)], libFolderHeld()).Count(), 1, "read afresh")
-end sub
-
-sub test_library_folder_reading_let_go_of()
-    level = { stale: false }
-    libLetGoOfReading({ level: level, afresh: false })
-    tkFalse(level.stale, "only its next page was asked for")
-    libLetGoOfReading({ level: level, afresh: true })
-    tkTrue(level.stale, "what changed is still to be read")
-    libLetGoOfReading(invalid)
-end sub
-
-function libraryTestFolder() as object
-    return {
-        parent: "",
-        folders: [{ name: "Nature", key: "0/Nature" }, { name: "History", key: "0/History" }],
-        items: [
-            { id: 46, kind: "movie", title: "Loose Kite", year: 2023, library_id: 4 },
-            { id: 63, kind: "episode", title: "Glue", grandparent_title: "Workshop Notes", grandparent_id: 60, index: 2, parent_index: 1, library_id: 4 },
-            { id: 64, kind: "person", title: "Someone" }
-        ],
-        more: true
-    }
-end function
 
 sub test_library_sorts_by_kind()
     ids = function(sorts as object) as object
@@ -309,7 +215,7 @@ sub test_library_in_french()
     i18nUse("fr")
     nbsp = Chr(160)
     tkEqual(libTabLabel("recommended", "movies"), "Recommandés")
-    tkEqual(libTabLabel("library", "mixed"), "Films et séries")
+    tkEqual(libTabLabel("library", "mixed"), "Titres")
     tkEqual(libSortChip("title", "asc").label, "Titre")
     tkEqual(libSortChip("nonsense", "desc").label, "Titre", "a sort this version doesn't know")
     tkEqual(libSorts("music")[2], { id: "user_rating", label: "Votre note" })

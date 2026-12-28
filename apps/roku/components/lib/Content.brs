@@ -161,9 +161,10 @@ function contentLibraries(libraries as dynamic) as object
     return out
 end function
 
-' What a library holds, for its icon, its tabs and its counts' words: its
-' kind, or "mixed" for one of both movies and shows, whose kind says only
-' which sorts it offers. An older server has no mixed libraries.
+' What a library holds, for its icon, its Library tab's name and its
+' counts' words: its kind, or "mixed" for one of both movies and shows,
+' whose kind says only which sorts it offers. An older server has no mixed
+' libraries.
 function contentCategory(library as object) as string
     if httpTrue(library.mixed) then return "mixed"
     return httpString(library.kind)

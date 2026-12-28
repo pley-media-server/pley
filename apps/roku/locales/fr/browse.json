@@ -93,10 +93,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "Dossiers",
       "recommended": "Recommandés",
       "library": "Bibliothèque",
-      "mixed": "Films et séries",
+      "mixed": "Titres",
       "collections": "Collections"
     },
     "sorts": {
@@ -178,7 +177,6 @@
     "saveFiltersHint": "{{filters}}. La playlist se met à jour toute seule avec la bibliothèque.",
     "noRecommendations": "Rien à recommander ici pour l’instant.",
     "noCollections": "Cette bibliothèque n’a aucune collection.",
-    "noPlaylists": "Aucune playlist pour l’instant. Ajoutez un film ou un épisode de cette bibliothèque à une playlist pour la voir ici.",
     "empty": "Cette bibliothèque est vide.",
     "noMatches": "Aucun titre ne correspond à ces filtres."
   },

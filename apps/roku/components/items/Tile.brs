@@ -23,7 +23,7 @@ sub init()
     m.wordsShown = ""
     m.well = m.top.findNode("well")
     m.fallback = m.top.findNode("fallback")
-    m.icon = m.top.findNode("icon")
+    m.arrow = m.top.findNode("arrow")
     m.poster = m.top.findNode("poster")
     m.hairline = m.top.findNode("hairline")
     m.hairline.uri = m.shapes.hairline
@@ -61,7 +61,6 @@ sub init()
     m.wide = false
     m.square = false
     m.person = false
-    m.folder = false
     m.progress = 0.0
     m.content = invalid
     ' The focus as the tile shows it (onFocus sets only what changes), once
@@ -90,10 +89,9 @@ sub onContent()
     ' A rewatch stopped part way shows its bar, not the tick.
     m.watched.visible = item.hasField("watched") and item.watched = true and m.progress <= 0
     m.title.text = item.title
-    m.folder = item.hasField("kind") and item.kind = "folder"
     ' See all, a row's Try again or note, a grid's Look further and Request
-    ' more seasons, a folder: their words in the well only.
-    words = m.folder or (item.hasField("kind") and (item.kind = "more" or item.kind = "retry" or item.kind = "note" or item.kind = "further" or item.kind = "askMore"))
+    ' more seasons: their words in the well only.
+    words = item.hasField("kind") and (item.kind = "more" or item.kind = "retry" or item.kind = "note" or item.kind = "further" or item.kind = "askMore")
     if words then m.title.text = ""
     m.subtitle.text = item.subtitle
     m.subtitle.color = m.c.muted
@@ -108,20 +106,13 @@ sub onContent()
     m.fallback.text = ""
     if named then m.fallback.text = item.title
     ' See all has an arrow over its words, as Android TV's.
-    m.icon.visible = kind = "more" or m.folder
-    if kind = "more" then m.icon.uri = "pkg:/images/ui/icon-arrow-right-40.png"
-    if m.folder then m.icon.uri = "pkg:/images/ui/icon-folder-40.png"
+    m.arrow.visible = kind = "more"
     if m.person
         m.fallback.text = tileInitials(item.title)
         m.fallback.font = uiType("section")
-    else if m.folder
-        m.fallback.font = m.captionFont
     else
         m.fallback.font = uiType("label")
     end if
-    ' A folder's name may take four lines: closer together, they fit.
-    m.fallback.lineSpacing = 8
-    if m.folder then m.fallback.lineSpacing = 0
     badge = ""
     if item.hasField("badge") then badge = item.badge
     m.badge.text = badge
@@ -197,19 +188,16 @@ sub onLayout()
 end sub
 
 ' The words in the well: in its middle, See all's under its arrow, the two
-' together in the middle (its words may take two lines), and a folder's
-' name under its icon, both higher up for its lines. Placed again only
-' when the shape or the icon changed, as a list binds tile after tile.
+' together in the middle (its words may take two lines). Placed again only
+' when the shape or the arrow changed, as a list binds tile after tile.
 sub layoutWords(w as float, imageHeight as integer)
     words = m.shapeShown
-    if m.icon.visible then words = words + " icon"
-    if m.folder then words = words + " folder"
+    if m.arrow.visible then words = words + " arrow"
     if words = m.wordsShown then return
     m.wordsShown = words
-    if m.icon.visible
+    if m.arrow.visible
         top = Int((imageHeight - 114) / 2)
-        if m.folder then top = Int(imageHeight * 0.2)
-        m.icon.translation = [Int((w - 64) / 2), top]
+        m.arrow.translation = [Int((w - 64) / 2), top]
         m.fallback.translation = [16, top + 80]
         m.fallback.height = imageHeight - top - 96
         m.fallback.vertAlign = "top"
@@ -364,18 +352,12 @@ sub onFocus()
         m.ring.opacity = 1
         m.title.font = m.boldFont
         m.fallback.color = m.c.fg
-        m.icon.blendColor = m.c.fg
+        m.arrow.blendColor = m.c.fg
     else
         m.ring.opacity = 0
         m.title.font = m.captionFont
         m.fallback.color = m.c.muted
-        m.icon.blendColor = m.c.muted
-    end if
-    ' A folder is one of the titles, not an action beside them: its name is
-    ' as theirs, its icon in the accent as on the web.
-    if m.folder
-        m.fallback.color = m.c.fg
-        m.icon.blendColor = m.c.accent
+        m.arrow.blendColor = m.c.muted
     end if
 end sub
 

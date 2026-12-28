@@ -75,10 +75,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "文件夹",
       "recommended": "推荐",
       "library": "媒体库",
-      "mixed": "电影和剧集",
+      "mixed": "影片",
       "collections": "合集"
     },
     "sorts": {
@@ -160,7 +159,6 @@
     "saveFiltersHint": "{{filters}}。它会自动跟随媒体库更新。",
     "noRecommendations": "暂无推荐。",
     "noCollections": "此媒体库中没有合集。",
-    "noPlaylists": "还没有播放列表。将此媒体库中的电影或单集添加到播放列表，该列表就会显示在这里。",
     "empty": "此媒体库是空的。",
     "noMatches": "没有符合这些筛选条件的内容。"
   },
