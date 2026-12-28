@@ -1611,7 +1611,8 @@ fn leaves_clause(kind: &str) -> &'static str {
 
 /// Marks an item and what it covers (a show's episodes, …) watched or not:
 /// watched now, or `at` a time a sync tool gives. One watched already keeps
-/// its date when none is given.
+/// its date when none is given. A mark is no play: it counts as one at most,
+/// so that marking again isn't taken for a rewatch.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1668,7 +1669,7 @@ pub async fn set_watched(
                 marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
                               WHEN user_item_state.watched = 1 AND user_item_state.last_played_at IS NOT NULL
                               THEN user_item_state.marked ELSE 1 END,
-                play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
+                play_count = MAX(user_item_state.play_count, 1),
                 last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
                                       THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
                                       ELSE excluded.last_played_at END,
@@ -1726,13 +1727,15 @@ struct EpisodeState {
     /// Times watched to the end: more than one is a rewatch.
     play_count: i64,
     last_played_at: Option<i64>,
+    /// That is when it was marked watched, not a play.
+    marked: bool,
 }
 
 /// Episodes of a show in viewing order (specials last) with the user's state.
 async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(
         "SELECT e.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
-                COALESCE(s.play_count, 0) AS play_count, s.last_played_at
+                COALESCE(s.play_count, 0) AS play_count, s.last_played_at, COALESCE(s.marked, 0) AS marked
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id = ? AND e.kind = 'episode'
@@ -1776,7 +1779,7 @@ fn next_after_last_watched(episodes: &[EpisodeState]) -> Option<i64> {
 /// Whether episode `last` (the most recently watched) is part of a rewatch
 /// of the show, which goes on in order (see [`next_after_last_watched`]).
 fn rewatching(episodes: &[EpisodeState], last: usize, all_seen_after: bool) -> bool {
-    if episodes[last].play_count < 2 {
+    if episodes[last].marked || episodes[last].play_count < 2 {
         return false;
     }
     if all_seen_after {
@@ -1798,19 +1801,21 @@ async fn shows_episodes(db: &Db, user_id: i64, show_ids: &[i64]) -> sqlx::Result
     let placeholders = vec!["?"; show_ids.len()].join(",");
     let sql = format!(
         "SELECT e.grandparent_id, e.id, COALESCE(s.watched, 0), COALESCE(s.position_ms, 0), COALESCE(s.play_count, 0),
-                s.last_played_at
+                s.last_played_at, COALESCE(s.marked, 0)
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id IN ({placeholders}) AND e.kind = 'episode'
          ORDER BY e.grandparent_id, se.idx = 0, se.idx, e.idx IS NULL, e.idx, e.sort_title"
     );
     let mut query =
-        sqlx::query_as::<_, (i64, i64, bool, i64, i64, Option<i64>)>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id);
+        sqlx::query_as::<_, (i64, i64, bool, i64, i64, Option<i64>, bool)>(sqlx::AssertSqlSafe(sql.as_str()))
+            .bind(user_id);
     for id in show_ids {
         query = query.bind(id);
     }
-    for (show, id, watched, position_ms, play_count, last_played_at) in query.fetch_all(&db.read).await? {
-        out.entry(show).or_default().push(EpisodeState { id, watched, position_ms, play_count, last_played_at });
+    for (show, id, watched, position_ms, play_count, last_played_at, marked) in query.fetch_all(&db.read).await? {
+        let episode = EpisodeState { id, watched, position_ms, play_count, last_played_at, marked };
+        out.entry(show).or_default().push(episode);
     }
     Ok(out)
 }
@@ -1923,7 +1928,7 @@ fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
 async fn book_parts(db: &Db, user_id: i64, book_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(concat!(
         "SELECT p.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
-                COALESCE(s.play_count, 0) AS play_count, s.last_played_at
+                COALESCE(s.play_count, 0) AS play_count, s.last_played_at, COALESCE(s.marked, 0) AS marked
          FROM items p LEFT JOIN user_item_state s ON s.item_id = p.id AND s.user_id = ?
          WHERE p.parent_id = ? AND p.kind = 'part'
          ORDER BY ",
@@ -2362,12 +2367,12 @@ mod tests {
     }
 
     fn ep(id: i64, watched: bool, position_ms: i64, last: Option<i64>) -> EpisodeState {
-        EpisodeState { id, watched, position_ms, play_count: i64::from(watched), last_played_at: last }
+        EpisodeState { id, watched, position_ms, play_count: i64::from(watched), last_played_at: last, marked: false }
     }
 
     /// An episode watched `count` times, last at `at`.
     fn seen(id: i64, count: i64, at: i64) -> EpisodeState {
-        EpisodeState { id, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at) }
+        EpisodeState { id, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at), marked: false }
     }
 
     #[test]

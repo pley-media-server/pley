@@ -74,6 +74,13 @@ impl Show {
         (cw.map(|h| titles(&h["items"])).unwrap_or_default(), deck.body["item"]["title"].clone())
     }
 
+    /// Marks an episode, or the show, watched or not.
+    async fn mark(&self, item: i64, watched: bool) {
+        let what = if watched { "watched" } else { "unwatched" };
+        let r = self.app.post(&format!("/api/items/{item}/{what}"), &self.token, json!({})).await;
+        assert_eq!(r.status, StatusCode::NO_CONTENT);
+    }
+
     async fn play_count(&self, title: &str) -> Value {
         let detail = self.app.get(&format!("/api/items/{}", self.episodes[title]), &self.token).await;
         detail.body["user_state"]["play_count"].clone()
@@ -143,4 +150,34 @@ async fn a_scene_seen_again_doesnt_hold_the_show_back() {
         .unwrap();
     s.watch("A Man Alone", 9_000).await;
     assert_eq!(s.next_up().await, (vec!["Babel".to_owned(), "Emissary".to_owned()], json!("Babel")));
+}
+
+/// A show marked watched is done with: no episode of it comes next, though
+/// those seen before keep their dates and the others get the present one.
+#[tokio::test]
+async fn nothing_comes_after_a_show_marked_watched() {
+    let s = Show::new().await;
+    let watched = async || {
+        for (i, title) in EPISODES.into_iter().enumerate() {
+            s.watch(title, 1_000 + i as i64 * 3_000).await;
+        }
+    };
+    let done = async |why: &str| assert_eq!(s.next_up().await.0, Vec::<String>::new(), "{why}");
+    watched().await;
+    done("seen through").await;
+
+    // One marked not watched, by mistake say, then the show, or itself.
+    for item in [s.show, s.episodes["Past Prologue"]] {
+        s.mark(s.episodes["Past Prologue"], false).await;
+        s.mark(item, true).await;
+        done("one marked again").await;
+    }
+
+    // A season marked not watched to see it again, then given up.
+    for title in ["Emissary", "Past Prologue", "A Man Alone"] {
+        s.mark(s.episodes[title], false).await;
+    }
+    s.progress("Emissary", 2_900_000).await;
+    s.mark(s.show, true).await;
+    done("a rewatch given up").await;
 }
