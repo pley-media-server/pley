@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Library } from "@/api/types";
 import { leftTab, leftView, tabStorageKey, viewStorageKey } from "@/lib/libraryView";
@@ -22,6 +22,11 @@ const MOVIES: Library = {
 
 const KEY = viewStorageKey(testUser.id, MOVIES.id);
 const TAB_KEY = tabStorageKey(testUser.id, MOVIES.id);
+
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => void navigate(-1)}>Browser back</button>;
+}
 
 function open(query = "", library = MOVIES) {
   const requests = mockApi({
@@ -51,6 +56,7 @@ function open(query = "", library = MOVIES) {
         <Route path="/library/:id" element={<LibraryPage />} />
       </Routes>
       <LocationDisplay />
+      <BrowserBack />
     </>,
     { route: libraryUrl(MOVIES.id, query) },
   );
@@ -73,6 +79,18 @@ describe("LibraryPage", () => {
     expect(await screen.findByText("No playlists yet")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Movies and shows" }));
     expect(await screen.findByText("342 titles")).toBeInTheDocument();
+  });
+
+  it("goes up a folder with the browser's Back", async () => {
+    const user = userEvent.setup();
+    open("", { ...MOVIES, mixed: true });
+    await user.click(await screen.findByRole("tab", { name: "Folders" }));
+    await user.click(await screen.findByRole("button", { name: "Nature" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("folder=0%2FNature");
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(await screen.findByRole("button", { name: "Nature" })).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("tab=folders");
+    expect(screen.getByTestId("location")).not.toHaveTextContent("folder=");
   });
 
   it("opens a library as it was left, listing it once", async () => {

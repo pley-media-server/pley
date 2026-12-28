@@ -67,7 +67,8 @@ export function LibraryPage() {
     if (!restore && lib.data) keepTab(tabKey, tab);
   }, [restore, tab, tabKey, lib.data]);
 
-  const setParam = (updates: Record<string, string | null>) => {
+  /** `step` when the browser's Back returns to where it was before, as from a folder. */
+  const setParam = (updates: Record<string, string | null>, step = false) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(updates)) {
       if (v == null || v === "") next.delete(k);
@@ -75,7 +76,7 @@ export function LibraryPage() {
     }
     keepView(viewKey, viewOf(next));
     keepTab(tabKey, tabOf(next));
-    setParams(next, { replace: true });
+    setParams(next, { replace: !step });
   };
 
   if (!Number.isFinite(libId)) return <NotFoundPage />;
@@ -120,7 +121,7 @@ export function LibraryPage() {
 
       {kind === "movies" ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
       {tab === "folders" ? (
-        <FoldersTab libraryId={libId} folder={params.get("folder") ?? ""} open={(folder) => setParam({ folder })} />
+        <FoldersTab libraryId={libId} folder={params.get("folder") ?? ""} open={(folder) => setParam({ folder }, true)} />
       ) : tab === "playlists" ? (
         <PlaylistGrid libraryId={libId} />
       ) : tab === "recommended" ? (
