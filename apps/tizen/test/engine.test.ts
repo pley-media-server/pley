@@ -208,6 +208,21 @@ describe("AVPlay's audio tracks", () => {
     expect(fake.calls.slice(3)).toEqual(["pause", "play"]);
   });
 
+  it("knows a language by either of its codes: AVPlay says \"de\" where the file says \"ger\"", () => {
+    fake.player.tracks = [track(1, "en"), track(2, "de"), track(3, "zh"), track(4, "xx")];
+    const chosen: [number, string][] = [[1, "ger"], [2, "chi"], [3, "xxx"], [0, "deu"]];
+    for (const [ordinal, language] of chosen) {
+      opened = () => expect(engine.selectAudio(ordinal, language)).toBe(true);
+      engine.prepare(source(0), true);
+      fake.player.prepared!();
+    }
+    // The last is found by its language, where the ordinal is another's.
+    expect(fake.calls.filter((c) => c.startsWith("setSelectTrack"))).toEqual([2, 3, 4, 2].map((i) => `setSelectTrack AUDIO ${i}`));
+    opened = () => expect(engine.selectAudio(0, "fre")).toBe(false);
+    engine.prepare(source(0), true);
+    fake.player.prepared!();
+  });
+
   it("leaves a file's only one as it is", () => {
     fake.player.tracks = [track(1, "eng")];
     opened = () => expect(engine.selectAudio(0, "eng")).toBe(true);

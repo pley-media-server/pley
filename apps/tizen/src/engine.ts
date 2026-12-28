@@ -1,5 +1,6 @@
 import { seekError, type EngineListener, type EngineSource, type EngineStats, type EngineStatus, type EngineTrack, type PlayerEngine, type SeekFailure } from "pley-tv/player/engine";
 import type { EngineError } from "pley-tv/player/recovery";
+import { twoLetterCode } from "pley-tv/format/format";
 import type { AvplayBuffer } from "./buffer";
 
 /** AVPlay's error names as the session's recovery reads them; `opening`: it hadn't opened the source yet. */
@@ -9,13 +10,22 @@ export function avplayError(error: string, source: EngineSource | null, httpStat
   if (httpStatus && httpStatus >= 400) return { kind: "http", status: httpStatus, detail: e };
   // AVPlay says only that it couldn't, whatever failed (vague): a 2019 set fails a file now and then that plays the next time.
   // Its documented names never mention audio; `audio` is for any that would.
-  // To a file that holds no video it can find (an empty or damaged one), it answers with a name of the browser's own.
-  if (/NOT_SUPPORTED_FILE/.test(e) || (opening && e === "InvalidAccessError")) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
+  // To a file that holds no video it can find (an empty or damaged one), it answers with a name of the browser's own; of a
+  // stream the server makes, the name says nothing.
+  if (/NOT_SUPPORTED_FILE/.test(e) || (opening && !source?.hls && e === "InvalidAccessError")) return { kind: "unsupported", audio: false, container: true, detail: e, vague: true };
   if (/NOT_SUPPORTED_FORMAT|NOT_SUPPORTED/.test(e)) return { kind: "unsupported", audio: /audio/i.test(e), container: false, detail: e, vague: true };
   if (/CONNECTION_FAILED|NETWORK|TIMEOUT/.test(e)) return { kind: "network", detail: e };
   if (/INVALID_URI|NO_SUCH_FILE/.test(e)) return { kind: "http", status: 404, detail: e };
   if (source?.hls && /INVALID|PLAYLIST|MANIFEST/.test(e)) return { kind: "playlist", detail: e };
   return { kind: "other", detail: e };
+}
+
+/** Whether AVPlay's name for a track's language ("de") and the server's ("ger") are the same language. */
+function sameLanguage(named: string, wanted: string): boolean {
+  const [a, b] = [twoLetterCode(named), twoLetterCode(wanted)];
+  if (a.length === 2 && b.length === 2) return a === b;
+  // One of them isn't a language Pley names.
+  return a.slice(0, 2) === b.slice(0, 2);
 }
 
 /** The HTTP status in AVPlay's error message (Tizen 6.0 and later), when it gives one. */
@@ -807,10 +817,12 @@ export class AvplayEngine implements PlayerEngine {
   selectAudio(ordinal: number, language: string | null): boolean {
     const tracks = this.tracksOf("AUDIO");
     if (!tracks.length) return false;
-    const lang = (language ?? "").toLowerCase();
     let pick = tracks[ordinal];
-    if (pick && lang && info(pick).language && info(pick).language!.toLowerCase().indexOf(lang.slice(0, 2)) !== 0) pick = undefined;
-    if (!pick && lang) pick = tracks.filter((t) => (info(t).language ?? "").toLowerCase().indexOf(lang.slice(0, 2)) === 0)[0];
+    if (language) {
+      const named = pick && info(pick).language;
+      if (named && !sameLanguage(named, language)) pick = undefined;
+      if (!pick) pick = tracks.filter((t) => sameLanguage(info(t).language ?? "", language))[0];
+    }
     if (!pick) return false;
     // Its only one plays already.
     if (tracks.length === 1) return true;

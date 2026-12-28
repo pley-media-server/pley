@@ -386,8 +386,9 @@ sealed class TizenMediaEngine : IVideoEngine
             p.ErrorOccurred += (_, e) => Post(mine, () =>
             {
                 Profile.Mark($"engine: the TV's player failed: {e.Error}");
-                // An error outside the enum is written as its number.
-                Fail(EngineError.OfTizen(e.Error.ToString(), opening: !prepared));
+                // An error outside the enum is written as its number: it says that a file is of a kind the
+                // TV doesn't know, never a stream the server makes.
+                Fail(EngineError.OfTizen(e.Error.ToString(), opening: !prepared && source?.Hls != true));
             });
             p.PlaybackCompleted += (_, _) => Post(mine, () =>
             {
