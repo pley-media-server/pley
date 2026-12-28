@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Playback → Automatic buffer, off by default, starts and skips
+  videos sooner, and buffers more where they stall.
+
 ### Fixed
 
 - A title starts with the audio track you chose, not with the first one in
