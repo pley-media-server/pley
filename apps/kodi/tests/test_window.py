@@ -307,6 +307,18 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.xbmc.PlayList.shuffled[window.xbmc.PLAYLIST_MUSIC])
         self.assertEqual(window.xbmc.played[-1][2], 0)
 
+    def test_an_empty_page_leaves_focus_on_its_own_entry_in_the_rail(self):
+        for page, entry in (("playlists", L.RAIL_PLAYLISTS), ("collections", L.RAIL_COLLECTIONS)):
+            win = FakeWindow()
+            win.libraries = [{"id": 1, "kind": "movies", "name": "Movies"}]
+            win.live = None
+            win.getProperty = lambda name: page if name == "pley.rail" else ""
+            win.session.get = lambda path, **query: {}
+            grid = getattr(window.Grid, page)(win)
+            grid.load()
+            grid.show(False)
+            self.assertEqual(win.focused, entry)
+
     def test_a_button_whose_work_is_done_hands_focus_to_the_one_in_its_place(self):
         # Kodi keeps focus on a control that hid: nothing showed it, and OK
         # did the same again.

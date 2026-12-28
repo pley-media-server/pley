@@ -3667,7 +3667,13 @@ class Grid(Screen):
         win.put(L.GRID_SUBTITLE, clamp(self.subtitle, 27, 1500, 1))
         if not filled:
             self.draw()
-        win.setFocusId(self.last_focus if filled and self.last_focus else (L.grid_list(L.GRID_LISTS, self.shape) if self.entries else L.RAIL_HOME))
+        if filled and self.last_focus:
+            win.setFocusId(self.last_focus)
+        elif self.entries:
+            win.setFocusId(L.grid_list(L.GRID_LISTS, self.shape))
+        else:
+            # Nothing on the page takes focus: the rail, on the page's entry.
+            win.focus_rail()
 
     def draw(self) -> None:
         win = self.win
