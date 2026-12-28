@@ -163,7 +163,8 @@ takes anything away: labels are only added, a date added only moves
 earlier, a title watched in Pley stays watched, and a resume point from
 after Plex's stays. A title only marked watched in Pley, by hand or by a
 sync tool that gave no date, takes the date it was watched on Plex, even if
-you marked it later; one played in Pley keeps its own. (Of titles marked
+you marked it later; one played in Pley, or part way through when you marked
+it, keeps its own. (Of titles marked
 before Pley told the two apart, in server 0.1.34 and older, only those marked
 ten or more at once do. For another one, mark it unwatched, then watched, and
 import again.) A title you marked unwatched in Pley that Plex has as
