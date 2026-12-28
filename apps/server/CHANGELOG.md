@@ -62,6 +62,7 @@ describes how they are made.
   moment once its scan is done.
 - Adding a library on a folder another library already uses is refused, and
   no longer leaves that library's titles with nothing to play.
+- Playing a damaged file says that it can't be read.
 
 ## [0.1.34] - 2026-12-23
 
