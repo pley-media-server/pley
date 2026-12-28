@@ -700,7 +700,9 @@ its packages into the SDK by hand and it runs on WHPX.
 **Built for a 2018 TV:** one script and one stylesheet packaged with the
 fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
-TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
+TV's graphics plane. The TV's keyboard halves the window's height: the page
+keeps its size, and moves up when the field typed in would be under the
+keyboard (`ui/shell/fit.ts`). Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
 prefetches what playing it needs. What scrolls out of view is cut off by a
 box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a

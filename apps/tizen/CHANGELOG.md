@@ -12,6 +12,7 @@ describes how they are made.
 
 - A title starts with the audio track you chose, not with the first one in
   its file.
+- The page keeps its size while the TV's keyboard is open.
 
 ## [0.1.28] - 2026-12-23
 
