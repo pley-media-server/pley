@@ -1830,7 +1830,9 @@ root opens directly. With several roots, each is a folder. Pass a returned
 containing visible movies or episodes appear. Pley reads its index and
 returns no absolute paths. Each page holds up to 200 folders and items
 together, folders first. While `more` is true, send the number already
-received in `offset`. An invalid key or a single-type library returns `400`.
+received in `offset`. A folder that isn't there, or has nothing the viewer
+may see, is an empty page: the two look alike. A malformed key, one of a root
+the library doesn't have, or a single-type library returns `400`.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
@@ -2352,8 +2354,8 @@ Groups of movies or shows of one library, shared by every user.
 
 - Pley makes four in each movie and TV library, which administrators
   change like any other: Recently Added (Recently Added Shows in a TV
-  library), Recently Released, Top Rated and Top Unwatched, smart
-  collections in the Highlights category (`builtin` says which). They are
+  library that isn't mixed), Recently Released, Top Rated and Top Unwatched,
+  smart collections in the Highlights category (`builtin` says which). They are
   named in each user's language until an administrator renames them. All
   but Top Unwatched start as rows on the library's Recommended tab: until
   the best rated are watched, Top Unwatched is Top Rated again.
