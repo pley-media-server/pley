@@ -1472,6 +1472,7 @@ export class PlaybackController {
     switch (action.act) {
       case "play":
         this.play();
+        this.report("playing");
         this.sayRemote(t("player.toasts.playing"));
         break;
       case "pause":
@@ -1611,10 +1612,8 @@ export class PlaybackController {
       this.auto?.interrupted();
       if (!this.ended) this.report("paused");
       if (this.engineRef?.status() === "ready") this.phase({ kind: "paused" });
-    } else {
-      // At once, as a pause: the dashboard and the remotes would show it paused until the next report, 10 s on.
-      if (!this.ended) this.report("playing");
-      if (this.engineRef?.status() === "ready") this.phase({ kind: "playing" });
+    } else if (this.engineRef?.status() === "ready") {
+      this.phase({ kind: "playing" });
     }
     this.armProgress();
   }

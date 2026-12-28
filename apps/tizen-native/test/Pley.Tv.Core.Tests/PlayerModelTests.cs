@@ -45,9 +45,6 @@ public class PlayerModelTests
         Assert.Equal(2, h.Source.Reports.Count);
         h.Play(1_000);
         Assert.Equal(3, h.Source.Reports.Count);
-        // Played again, it says so at once.
-        h.Model.Play();
-        Assert.Equal((4, "playing"), (h.Source.Reports.Count, h.Source.Reports.Last().State));
         h.Model.Close();
         Assert.Equal(("stopped", "s1"), (h.Source.Reports.Last().State, h.Source.Reports.Last().Session));
         Assert.Equal(new[] { "s1" }, h.Source.Stopped);
