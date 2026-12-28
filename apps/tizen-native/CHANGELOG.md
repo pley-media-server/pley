@@ -8,6 +8,9 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings → Playback details shows them over the video.
 ## [0.1.26] - 2026-12-23
 
 ### Added
