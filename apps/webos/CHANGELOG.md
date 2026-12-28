@@ -18,6 +18,9 @@ describes how they are made.
 - A mixed library shows its movies and TV shows together under Titles, and has
   an icon of its own.
 - Show frame rate, in Settings → Diagnostics.
+- Dolby Vision FEL and TrueHD, an experiment in Settings → Playback on newer
+  LG OLEDs: UHD Blu-ray copies play with their full Dolby Vision layer, and
+  TrueHD Atmos reaches an eARC receiver as it is.
 - Home banner, in Settings → Subtitles and display: what to watch next, as
   now, featured titles that take turns, or no banner.
 - Repeat in Now Playing: the queue, the track, or off.
@@ -29,6 +32,7 @@ describes how they are made.
 
 ### Changed
 
+- Settings → Audio is gone: Pley goes by what the TV says its receiver takes.
 - A title's page starts higher and gives its title and description more room.
   What follows its buttons (a show's seasons or episodes, a movie's cast) is
   no longer cut off at the screen's bottom edge.
