@@ -3398,7 +3398,7 @@ mod tests {
     async fn a_title_plex_has_twice_keeps_its_latest_view() {
         let dir = crate::testing::tempdir();
         let db = db_with_movies(dir.path(), 2).await;
-        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true).await.unwrap();
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true, None).await.unwrap();
         for id in [1, 2] {
             for (at, latest) in [(500, 500), (900, 900), (500, 900), (900, 900)] {
                 merge(&db, 1, "watched", &seen(id, Some(at))).await.unwrap();
