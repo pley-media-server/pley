@@ -35,6 +35,8 @@ import app.pley.android.player.music.EngineMusicOutput
 import app.pley.android.player.music.MusicOutput
 import app.pley.android.player.music.OutputError
 import app.pley.android.player.music.TrackInfo
+import app.pley.android.player.session.EngineError
+import app.pley.android.player.session.Media3EngineLink
 import app.pley.android.testing.network.asked
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -430,6 +432,39 @@ class Media3EngineTest {
         }
     }
 
+    /** What [Media3EngineLink] makes of the error of a direct play of [body], resumed at [startMs]. */
+    private fun errorOf(body: ByteArray, startMs: Long): EngineError {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val server = MockWebServer()
+        server.dispatcher = RangeDispatcher(body, token = null)
+        server.start()
+        try {
+            val engine = engine()
+            engine.prepare(EngineSource(server.url("/api/files/1/stream").toString(), hls = false), startMs, playWhenReady = false)
+            return Media3EngineLink.errorOf(TestPlayerRunHelper.run(engine.player).untilPlayerError())
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun aFileCutShortIsReadPastItsEnd() {
+        // Its index, which comes first, still lists the media that is gone: the server answers 416 there.
+        val error = errorOf(clip.copyOf(clip.size / 2), startMs = 18_000)
+        assertEquals(error.detail, EngineError.PastEnd::class, error::class)
+    }
+
+    @Test
+    fun aDownloadCutShortIsReadPastItsEnd() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val short = File.createTempFile("short", ".mp4").apply { deleteOnExit() }
+        short.writeBytes(clip.copyOf(clip.size / 2))
+        val engine = engine()
+        engine.prepare(EngineSource(short.toURI().toString(), hls = false), startMs = 18_000, playWhenReady = false)
+        val error = Media3EngineLink.errorOf(TestPlayerRunHelper.run(engine.player).untilPlayerError())
+        assertEquals(error.detail, EngineError.PastEnd::class, error::class)
+    }
+
     @Test
     fun aTvWaitsForItsDisplayModeBeforePlaying() {
         codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
@@ -597,21 +632,22 @@ class Media3EngineTest {
     }
 
     /**
-     * Serves [body] with ranges, as the server's /stream does, to requests carrying [token] only.
+     * Serves [body] with ranges, as the server's /stream does, to requests carrying [token] only (to all without one).
      *
      * With [mediaTrickles], the answer to a request for the whole file sends the file's index at once and its media a
      * byte at a time until a range is asked for, as a film's media is still on its way when its player goes to where
      * it resumes. The clip is small enough to come whole before a busy machine's player gets there, which then finds
      * its place in what it has and asks for nothing more.
      */
-    private class RangeDispatcher(private val body: ByteArray, private val token: String, private val mediaTrickles: Boolean = false) : Dispatcher() {
+    private class RangeDispatcher(private val body: ByteArray, private val token: String?, private val mediaTrickles: Boolean = false) : Dispatcher() {
         private val rangeAsked = CountDownLatch(1)
 
         override fun dispatch(request: RecordedRequest): MockResponse {
-            if (request.headers["Authorization"] != token) return MockResponse.Builder().code(401).build()
+            if (token != null && request.headers["Authorization"] != token) return MockResponse.Builder().code(401).build()
             val range = request.headers["Range"]?.removePrefix("bytes=")?.split('-')
             if (range != null) rangeAsked.countDown()
             val start = range?.getOrNull(0)?.toLongOrNull() ?: 0L
+            if (start >= body.size) return MockResponse.Builder().code(416).setHeader("Content-Range", "bytes */${body.size}").build()
             val end = range?.getOrNull(1)?.toLongOrNull() ?: (body.size - 1L)
             val slice = body.copyOfRange(start.toInt(), end.toInt() + 1)
             val headers = Headers.Builder()

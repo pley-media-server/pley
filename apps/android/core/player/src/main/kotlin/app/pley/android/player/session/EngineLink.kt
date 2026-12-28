@@ -56,6 +56,12 @@ sealed interface EngineError {
     /** The HLS playlist couldn't be loaded or read: only a new session helps. */
     data class Playlist(override val detail: String) : EngineError
 
+    /**
+     * The media was read past its end: the file is cut short, and what the
+     * engine went to (its index, a part sought to) isn't in it.
+     */
+    data class PastEnd(override val detail: String) : EngineError
+
     /** The server couldn't be reached, after the engine's own retries. */
     data class Network(override val detail: String) : EngineError
 

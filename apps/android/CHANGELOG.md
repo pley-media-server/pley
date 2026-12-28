@@ -12,6 +12,7 @@ describes how they are made.
 
 - Old videos with MP3 sound, such as AVI files, play when the server
   converts them.
+- A video file that was cut short plays as far as it goes.
 
 ## [0.1.33] - 2026-12-23
 

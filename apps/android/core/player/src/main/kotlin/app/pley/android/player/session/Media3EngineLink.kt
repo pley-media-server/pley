@@ -10,6 +10,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
+import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -22,6 +23,7 @@ import app.pley.android.model.DynamicRange
 import app.pley.android.model.PleyJson
 import app.pley.android.player.EngineSource
 import app.pley.android.player.PlayerEngine
+import java.io.IOException
 
 /**
  * [EngineLink] over a [PlayerEngine]: Media3's player events sorted for the
@@ -306,6 +308,8 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
             val detail = "${error.errorCodeName}: ${error.message}".trimEnd(' ', ':')
             val code = error.errorCode
             return when {
+                // Before the statuses: a server says it with a 416, a file on the device with a code of its own.
+                (error.cause as? IOException)?.let(DataSourceException::isCausedByPositionOutOfRange) == true -> EngineError.PastEnd(detail)
                 code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> {
                     val http = error.cause as? HttpDataSource.InvalidResponseCodeException
                     val status = http?.responseCode ?: if (code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) 404 else 0
@@ -362,7 +366,6 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
             PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
-            PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
             PlaybackException.ERROR_CODE_TIMEOUT,
         )
     }
