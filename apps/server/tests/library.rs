@@ -1820,10 +1820,11 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
     let db = &app.state.db.write;
     for sql in [
         "UPDATE items SET tmdb_id = 949 WHERE kind = 'movie'",
-        // Played once to the end as the first, twice and halfway as the
+        // Marked watched as the first, played twice and halfway as the
         // second, later.
-        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-         VALUES (?1, ?2, 0, 1, 1, 100, 100), (?1, ?3, 60000, 0, 2, 200, 200)",
+        "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
+                                      marked)
+         VALUES (?1, ?2, 0, 1, 1, 100, 100, 1), (?1, ?3, 60000, 0, 2, 200, 200, 0)",
         "INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?1, ?2, 100), (?1, ?3, 200)",
         "INSERT INTO playlists (id, user_id, title, kind, created_at, updated_at) VALUES (1, ?1, 'Both', 'video', 0, 0),
                                                                                        (2, ?1, 'One', 'video', 0, 0)",
@@ -1832,6 +1833,12 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
         "INSERT INTO item_labels (item_id, label) VALUES (?2, 'Crime'), (?3, '4K'), (?3, 'crime')",
         "INSERT INTO item_overrides (item_id, field, value) VALUES (?2, 'title', 'Heat'), (?3, 'title', 'Heat 4K'),
                                                                    (?3, 'tagline', 'A Los Angeles crime saga')",
+        // Two more people: one marked the second last, one played the first
+        // last.
+        "INSERT INTO users (id, username, password_hash, created_at) VALUES (?1 + 1, 'b', '!', 0), (?1 + 2, 'c', '!', 0)",
+        "INSERT INTO user_item_state (user_id, item_id, watched, play_count, last_played_at, updated_at, marked)
+         VALUES (?1 + 1, ?2, 1, 1, 100, 100, 0), (?1 + 1, ?3, 1, 1, 200, 200, 1),
+                (?1 + 2, ?2, 1, 1, 200, 200, 0), (?1 + 2, ?3, 1, 1, 100, 100, 1)",
     ] {
         sqlx::query(sql).bind(user).bind(first).bind(second).execute(db).await.unwrap();
     }
@@ -1842,14 +1849,16 @@ async fn movies_with_the_same_tmdb_id_merge_with_what_was_done_with_them() {
         sqlx::query_scalar("SELECT id FROM items WHERE kind = 'movie'").fetch_all(&app.state.db.read).await.unwrap();
     assert_eq!(left, [first]);
     let read = &app.state.db.read;
-    let state: (i64, i64, i64, i64) = sqlx::query_as(
-        "SELECT position_ms, watched, play_count, last_played_at FROM user_item_state WHERE item_id = ?",
+    let states: Vec<(i64, i64, i64, i64, bool)> = sqlx::query_as(
+        "SELECT position_ms, watched, play_count, last_played_at, marked FROM user_item_state WHERE item_id = ?
+         ORDER BY user_id",
     )
     .bind(first)
-    .fetch_one(read)
+    .fetch_all(read)
     .await
     .unwrap();
-    assert_eq!(state, (60_000, 1, 3, 200), "the latest position, watched, plays added up");
+    assert_eq!(states[0], (60_000, 1, 3, 200, false), "the latest position and play, watched, plays added up");
+    assert_eq!(states[1..], [(0, 1, 2, 200, true), (0, 1, 2, 200, false)], "a mark only when it is the latest");
     let history: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM play_history WHERE item_id = ?")
         .bind(first)
         .fetch_one(read)
