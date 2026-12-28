@@ -7,7 +7,7 @@
 
 mod common;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use common::*;
 use pley_core::media::MediaKind;
@@ -2063,8 +2063,15 @@ fn to_own(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
 }
 
 fn to_own_with(film: pley_core::model::MediaFile, own: OwnPlayer, caps: ClientCaps) -> World {
+    to_own_reported(film, caps, Arc::new(Mutex::new(own)))
+}
+
+/// The TV reports what `own` has as it is asked.
+fn to_own_reported(film: pley_core::model::MediaFile, caps: ClientCaps, own: Arc<Mutex<OwnPlayer>>) -> World {
     let truehd_first = film.streams[1].codec == "truehd";
-    let fake = Fake::new(item(film), move |req| {
+    let mut detail = item(film);
+    detail.summary.kind = ItemKind::Episode;
+    let fake = Fake::new(detail, move |req| {
         info(|i| {
             let seven = req.caps.dolby_vision_profiles.iter().any(|p| p.profile == 7);
             i.audio_index =
@@ -2079,8 +2086,9 @@ fn to_own_with(film: pley_core::model::MediaFile, own: OwnPlayer, caps: ClientCa
         })
     });
     World::new(fake, |env| {
-        let report = CapsReport { caps, own_player: own, ..CapsReport::default() };
-        env.caps = Arc::new(move || Some(report.clone()));
+        env.caps = Arc::new(move || {
+            Some(CapsReport { caps: caps.clone(), own_player: *own.lock().unwrap(), ..CapsReport::default() })
+        });
     })
 }
 
@@ -2230,6 +2238,72 @@ fn a_film_that_comes_for_its_truehd_alone_goes_to_the_tvs_player_without_it() {
     w.advance(100);
     w.open();
     assert_eq!((asked_for_own(&w), w.sim.loads()[1].own_player), (vec![true, false], None));
+}
+
+/// `film` playing as in [`owned`], and what the TV reports of the app's own player from then on.
+fn owned_while(film: pley_core::model::MediaFile, own: OwnPlayer) -> (World, Arc<Mutex<OwnPlayer>>) {
+    let reported = Arc::new(Mutex::new(own));
+    let mut w = to_own_reported(film, lg(), reported.clone());
+    w.start();
+    w.open();
+    (w, reported)
+}
+
+/// The next episode, and what the app's own player is to play of it.
+fn next_episode(w: &mut World) -> Option<OwnPlayer> {
+    let loads = w.sim.loads().len();
+    w.fake.set_next(Some(ItemSummary { id: 71, kind: ItemKind::Episode, ..ItemSummary::default() }));
+    w.c.play_next();
+    w.settle();
+    w.open();
+    let next = w.sim.loads().split_off(loads);
+    assert_eq!(next.len(), 1);
+    next[0].own_player
+}
+
+const PICTURE: OwnPlayer = OwnPlayer { fel: true, truehd: false };
+
+#[test]
+fn the_next_episode_goes_by_where_the_sound_goes_by_then() {
+    let (mut w, reported) = owned_while(fel_film(), PICTURE);
+    assert_eq!(w.sim.loads()[0].own_player, Some(PICTURE));
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    *reported.lock().unwrap() = PICTURE;
+    assert_eq!(next_episode(&mut w), Some(PICTURE));
+}
+
+#[test]
+fn truehd_that_failed_is_tried_again_once_the_tv_reports_something_else() {
+    let failed = "audio output: the TV doesn't pass the sound on as it is";
+    // The TV says that it goes out, and it doesn't: no episode begins with that again.
+    let (mut w, reported) = owned_while(fel_film(), BOTH);
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    for _ in 0..2 {
+        assert_eq!(next_episode(&mut w), Some(PICTURE));
+    }
+    *reported.lock().unwrap() = PICTURE;
+    assert_eq!(next_episode(&mut w), Some(PICTURE));
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    // It fails as the sound is set to go elsewhere: set back, it goes out again.
+    *reported.lock().unwrap() = PICTURE;
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    // A film that came for its sound alone: the next goes to the TV's player at once.
+    let mut film = fel_film();
+    film.streams[0].dv_el = Some("mel".into());
+    let (mut w, _) = owned_while(film, BOTH);
+    assert_eq!(w.sim.loads()[0].own_player, Some(SOUND));
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    assert_eq!(next_episode(&mut w), None);
 }
 
 #[test]

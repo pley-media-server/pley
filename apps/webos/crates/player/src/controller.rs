@@ -499,6 +499,9 @@ enum Done {
         g: u64,
         report: Option<CapsReport>,
     },
+    TrueHdFailed {
+        report: Option<CapsReport>,
+    },
     Known {
         g: u64,
         known: Option<Option<Remembered>>,
@@ -633,6 +636,9 @@ pub struct PlaybackController {
     own_refused: bool,
     /// What plays is a file the app's own player was asked for.
     owned: Option<OwnPlayer>,
+    /// What the TV reported when TrueHD last couldn't be sent on: the next titles go without it for
+    /// as long as it reports the same.
+    truehd_failed: Option<CapsReport>,
 
     info: Option<PlaybackInfo>,
     session_ended: bool,
@@ -763,6 +769,7 @@ impl PlaybackController {
             own_player: OwnPlayer::default(),
             own_refused: false,
             owned: None,
+            truehd_failed: None,
             info: None,
             session_ended: true,
             report_begun: false,
@@ -1055,9 +1062,14 @@ impl PlaybackController {
         self.gather = Some(Gather { g, then: Then::Start, item: None, caps: None, known: None });
         let server = self.env.server.clone();
         self.spawn(move || Done::Item { g, result: server.item(id) });
+        self.caps_start(g);
+        self.network_start(g);
+    }
+
+    /// Asks what the TV plays, for each title: its sound may go elsewhere by the next one.
+    fn caps_start(&mut self, g: u64) {
         let caps = self.env.caps.clone();
         self.spawn(move || Done::Caps { g, report: caps() });
-        self.network_start(g);
     }
 
     /// Asks the server's memory of networks for Automatic's start; none for a quality picked.
@@ -1089,8 +1101,12 @@ impl PlaybackController {
             Err(e) => return self.fail_with(&e),
         };
         if let Some(Some(report)) = gather.caps {
-            self.caps = Some(report.caps);
+            if self.truehd_failed.as_ref() != Some(&report) {
+                self.truehd_failed = None;
+            }
             self.own_player = report.own_player;
+            self.own_player.truehd &= self.truehd_failed.is_none();
+            self.caps = Some(report.caps);
             // An empty list says nothing (a report without the pipeline's facts): no container guard then.
             self.dv_containers = Some(report.dv_containers).filter(|c| !c.is_empty());
         }
@@ -2128,8 +2144,15 @@ impl PlaybackController {
         if self.closed || self.stopped {
             return;
         }
-        if matches!(error, EngineError::Unsupported { audio: true, .. }) && self.own_sound_gives_way() {
-            return;
+        if matches!(error, EngineError::Unsupported { audio: true, .. }) {
+            if self.owned.is_some_and(|own| own.truehd) {
+                // Asked now: the sound going elsewhere may be why it failed.
+                let caps = self.env.caps.clone();
+                self.spawn(move || Done::TrueHdFailed { report: caps() });
+            }
+            if self.own_sound_gives_way() {
+                return;
+            }
         }
         if matches!(error, EngineError::Unsupported { .. } | EngineError::Other { .. }) && self.own_gives_way() {
             return;
@@ -3356,13 +3379,8 @@ impl PlaybackController {
         self.changed();
         let g = self.next_generation();
         let prefetched = self.next_detail.take().filter(|d| d.id == target.id);
-        self.gather = Some(Gather {
-            g,
-            then: Then::Switch { req, flush: ended_before },
-            item: None,
-            caps: Some(None),
-            known: None,
-        });
+        self.gather =
+            Some(Gather { g, then: Then::Switch { req, flush: ended_before }, item: None, caps: None, known: None });
         match prefetched {
             Some(d) => {
                 if let Some(gather) = &mut self.gather {
@@ -3375,8 +3393,8 @@ impl PlaybackController {
                 self.spawn(move || Done::Item { g, result: server.item(id) });
             }
         }
+        self.caps_start(g);
         self.network_start(g);
-        self.gathered();
     }
 
     // ---------------------------------------------------------------- seek previews
@@ -3667,6 +3685,7 @@ impl PlaybackController {
                     self.gathered();
                 }
             }
+            Done::TrueHdFailed { report } => self.truehd_failed = report,
             Done::Known { g, known } => {
                 if let Some(gather) = self.gather.as_mut().filter(|x| x.g == g) {
                     gather.known = Some(known);

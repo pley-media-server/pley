@@ -416,8 +416,10 @@ Original quality and normal speed. Another audio track or speed, or a
 quality picked, takes it back to the TV's player. So does anything that goes
 wrong, at the same place in the film. When only TrueHD can't go out, as when
 the TV's sound is set to go elsewhere meanwhile, a film with FEL keeps it and
-goes on with another of its surround tracks, such as AC-3. A change to where
-the sound goes counts from the next film. TrueHD starts with a moment of
+goes on with another of its surround tracks, such as AC-3. The next episode
+goes by where the sound goes by then; when TrueHD didn't go out although the
+TV says that it does, the episodes after it go without it until the TV says
+something else or the player is left. TrueHD starts with a moment of
 silence, as it does after a pause or a jump, until the TV confirms that it
 passes the sound on. As that player runs inside the app, a fault in it can
 close the app: after two in a row, Pley stops using it until the setting is
