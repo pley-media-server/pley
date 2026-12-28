@@ -76,7 +76,11 @@ const AAC = "aac";
  *   transcode; each once.
  * - 404 or 410 ("playback session expired") or an unreadable playlist: a
  *   new session at the position, at most 3 times.
- * - Network errors: a new session, at most 3.
+ * - Network errors: a new session, at most 3. Only asked once the server
+ *   answers: a file played as it is that fails so twice before it shows
+ *   anything is one the TV can't read (an empty file reads as a broken
+ *   connection), so it becomes a transcode, whose refusal says what is
+ *   wrong with it.
  * - A 12 s stall: a direct play that has data but doesn't move becomes a
  *   transcode; a stream asks the server first; a stream that keeps
  *   stopping gets one new session, a starving one up to 3.
@@ -124,9 +128,9 @@ export class Recovery {
   /**
    * What to do about `error` in a session played as `method`, whose video is `videoCodec` and whose
    * audio, as it reached the TV's player, is `audioCodec` (the server's name, one the capabilities
-   * sent list; `null` when not known).
+   * sent list; `null` when not known). `opening`: the session has shown nothing yet.
    */
-  decide(error: EngineError, method: PlaybackMethod, videoCodec: string | null, audioCodec: string | null = null): RecoveryAction {
+  decide(error: EngineError, method: PlaybackMethod, videoCodec: string | null, audioCodec: string | null = null, opening = false): RecoveryAction {
     switch (error.kind) {
       case "unsupported":
         return (
@@ -135,11 +139,11 @@ export class Recovery {
           this.fallback(method, videoCodec, error.audio || error.container, error.detail)
         );
       case "http":
-        return error.status === 404 || error.status === 410 ? this.expired(error.detail) : this.networkError(error.detail);
+        return error.status === 404 || error.status === 410 ? this.expired(error.detail) : this.networkError(error.detail, method, opening);
       case "playlist":
         return this.expired(error.detail);
       case "network":
-        return this.networkError(error.detail);
+        return this.networkError(error.detail, method, opening);
       case "stopped":
         return { kind: "fail", failure: "stopped", detail: error.message };
       case "other":
@@ -194,12 +198,17 @@ export class Recovery {
     return { kind: "fail", failure: "stopped", detail };
   }
 
-  private networkError(detail: string): RecoveryAction {
+  private networkError(detail: string, method: PlaybackMethod, opening: boolean): RecoveryAction {
+    if (opening && method === "direct" && this.network > 0 && !this.transcodeTried) {
+      this.transcodeTried = true;
+      return this.switchTo("transcode", "unplayable");
+    }
     if (this.network < MAX_NETWORK) {
       this.network++;
       return { kind: "new_session", mode: null, reason: null };
     }
-    return { kind: "fail", failure: "network", detail };
+    // Nothing ever came of it, from a server that answers: it isn't out of reach.
+    return { kind: "fail", failure: opening ? "stopped" : "network", detail };
   }
 
   /** Playback stood still for 12 s while meant to play; `starving` when nothing is buffered ahead. */

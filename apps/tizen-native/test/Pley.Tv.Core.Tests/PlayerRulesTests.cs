@@ -125,6 +125,23 @@ public class RecoveryTests
         Assert.IsType<RecoveryAction.Fail>(r.Decide(new EngineError.Other("o"), "remux", "h264"));
     }
 
+    /// <summary>
+    /// Asked once the server answers: a file that opens nothing twice is one the TV can't read, as in the web
+    /// app (packages/tv's recovery.test.ts). Android's player says so itself, and keeps to new sessions.
+    /// </summary>
+    [Fact]
+    public void Network_errors_of_a_file_that_opens_nothing_convert_it_once_and_never_blame_the_servers_reach()
+    {
+        var r = new Recovery();
+        var network = new EngineError.Network("n");
+        RecoveryAction Opening(string method) => r.Decide(network, method, null, null, opening: true);
+        Assert.Equal(new RecoveryAction.NewSession(null, null), Opening("direct"));
+        Assert.Equal(new RecoveryAction.NewSession("transcode", FallbackReason.Unplayable), Opening("direct"));
+        Assert.Equal(new RecoveryAction.NewSession(null, null), Opening("transcode"));
+        Assert.Equal(new RecoveryAction.NewSession(null, null), Opening("transcode"));
+        Assert.Equal(new RecoveryAction.Fail(Failure.Stopped, "n"), Opening("transcode"));
+    }
+
     [Fact]
     public void Media_that_ends_short_is_a_transcode_for_direct_play_one_new_session_for_a_stream_then_a_failure()
     {

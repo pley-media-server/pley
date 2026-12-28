@@ -42,6 +42,26 @@ describe("an error that says nothing of what failed (AVPlay's)", () => {
   });
 });
 
+describe("network errors from a server that answers", () => {
+  const network: EngineError = { kind: "network", detail: "PLAYER_ERROR_CONNECTION_FAILED" };
+  const again = { kind: "new_session", mode: null, reason: null };
+
+  it("get three new sessions, then the server is out of reach", () => {
+    const r = new Recovery();
+    for (let n = 0; n < 3; n++) expect(r.decide(network, "direct", "h264")).toEqual(again);
+    expect(r.decide(network, "direct", "h264")).toEqual({ kind: "fail", failure: "network", detail: network.detail });
+  });
+
+  it("are a file the TV can't read when it opens nothing twice: converted, once, and never the server's reach", () => {
+    const r = new Recovery();
+    expect(r.decide(network, "direct", null, null, true)).toEqual(again);
+    expect(r.decide(network, "direct", null, null, true)).toEqual({ kind: "new_session", mode: "transcode", reason: "unplayable" });
+    expect(r.decide(network, "transcode", null, null, true)).toEqual(again);
+    expect(r.decide(network, "transcode", null, null, true)).toEqual(again);
+    expect(r.decide(network, "transcode", null, null, true)).toEqual({ kind: "fail", failure: "stopped", detail: network.detail });
+  });
+});
+
 describe("a seek the TV's player failed, as the server's log says it", () => {
   it("carries the player's error name, and only a name", () => {
     expect(seekError("PLAYER_ERROR_SEEK_FAILED")).toBe("SEEK_ERROR_PLAYER_ERROR_SEEK_FAILED");

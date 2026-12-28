@@ -785,7 +785,12 @@ and a 2019 set gives one now and then for a file that plays the next time:
 the web app's first in an item gets the session again as it was, before
 any audio is refused or the file converted. A stream that carries AC-3 and
 fails again is then asked for without it (`suspectAc3`), in stereo AAC; a
-file with AC-3 still plays as it is. A session the recovery or a
+file with AC-3 still plays as it is. An empty or damaged file fails under
+other names: AVPlay's `InvalidAccessError` as it opens, or a failed
+connection while the server answers, which both apps take for a file the TV
+can't open once it comes twice with nothing shown. The server is then asked
+to convert it, and what it says of the file is what the player shows. A
+session the recovery or a
 refused seek asks for tells the server why (`fallback_reason`,
 `player_error`), which its log shows. For a seek, `player_error` says how
 it failed (`SeekFailure` in `packages/tv/src/player/engine.ts`): AVPlay's

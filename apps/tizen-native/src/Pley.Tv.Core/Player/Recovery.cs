@@ -58,7 +58,10 @@ public abstract record RecoveryAction
 /// HEVC and only the container or the audio failed, else a transcode; each once.</item>
 /// <item>404 or 410 ("playback session expired") or an unreadable playlist: a new session at the
 /// position, at most 3 times.</item>
-/// <item>Network errors: a new session, at most 3.</item>
+/// <item>Network errors: a new session, at most 3. Only asked once the server answers: a file played
+/// as it is that fails so twice before it shows anything is one the TV can't read (an empty file reads
+/// as a broken connection), so it becomes a transcode, whose refusal says what is wrong with it.
+/// Android's player tells the two apart.</item>
 /// <item>A 12 s stall: a direct play that has data but doesn't move becomes a transcode; a stream
 /// asks the server first (<see cref="RecoveryAction.CheckServer"/>); a stream that keeps
 /// stopping gets one new session, a starving one up to 3.</item>
@@ -133,14 +136,15 @@ public sealed class Recovery
     /// <summary>
     /// What to do about <paramref name="error"/> in a session played as <paramref name="method"/>, whose video is
     /// <paramref name="videoCodec"/> and whose audio, as it reached the player, is <paramref name="audioCodec"/> (the
-    /// server's name, one the capabilities sent list; null when not known).
+    /// server's name, one the capabilities sent list; null when not known). <paramref name="opening"/>: the session has
+    /// shown nothing yet.
     /// </summary>
-    public RecoveryAction Decide(EngineError error, string method, string? videoCodec, string? audioCodec = null) => error switch
+    public RecoveryAction Decide(EngineError error, string method, string? videoCodec, string? audioCodec = null, bool opening = false) => error switch
     {
         EngineError.Unsupported u => RefuseAudio(u, audioCodec?.ToLowerInvariant()) ?? Fallback(method, videoCodec, u.Audio || u.Container, u.Detail),
-        EngineError.Http h => h.Status is 404 or 410 ? Expired(h.Detail) : NetworkError(h.Detail),
+        EngineError.Http h => h.Status is 404 or 410 ? Expired(h.Detail) : NetworkError(h.Detail, method, opening),
         EngineError.Playlist p => Expired(p.Detail),
-        EngineError.Network n => NetworkError(n.Detail),
+        EngineError.Network n => NetworkError(n.Detail, method, opening),
         // The session handles a stop before asking: this is only a fallback.
         EngineError.Stopped s => new RecoveryAction.Fail(Failure.Stopped, s.Detail),
         _ => new RecoveryAction.Fail(Failure.Engine, error.Detail),
@@ -188,9 +192,15 @@ public sealed class Recovery
         return new RecoveryAction.NewSession(null, null);
     }
 
-    RecoveryAction NetworkError(string detail)
+    RecoveryAction NetworkError(string detail, string method, bool opening)
     {
-        if (Network >= MaxNetwork) return new RecoveryAction.Fail(Failure.Network, detail);
+        if (opening && method == "direct" && Network > 0 && !transcodeTried)
+        {
+            transcodeTried = true;
+            return SwitchTo("transcode", Player.FallbackReason.Unplayable);
+        }
+        // Nothing ever came of it, from a server that answers: it isn't out of reach.
+        if (Network >= MaxNetwork) return new RecoveryAction.Fail(opening ? Failure.Stopped : Failure.Network, detail);
         Network++;
         return new RecoveryAction.NewSession(null, null);
     }
