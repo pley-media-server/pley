@@ -42,9 +42,6 @@ public sealed class LibraryWordsTests : IDisposable
         Assert.Equal("Ordenar bibliotecas", LibraryText.SortLibraries);
         Assert.Equal("1 serie", LibraryText.Count("shows", 1));
         Assert.Equal("3 de 120 artistas", LibraryText.CountOf("music", 3, 120));
-        // The tab is short, for the library's name to fit beside five; the page has the whole words.
-        Assert.Equal("Listas", LibraryText.TabLabel(LibraryTab.Playlists));
-        Assert.Equal("Listas de reproducción", PlaylistText.PlaylistsTitle);
         Assert.Equal("0 reproducciones", HistoryText.Count(0));
         Assert.Equal("¿Eliminar la lista de reproducción?", PlaylistText.DeleteTitle);
         Assert.Equal("Se quitó “Half Loop”", PlaylistText.Removed("Half Loop"));

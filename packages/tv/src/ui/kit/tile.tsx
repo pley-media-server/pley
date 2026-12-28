@@ -224,7 +224,7 @@ function SeeAllView(p: {
 /** A tile's place while its item loads: the well and two caption bars. */
 export const SkeletonTile = memo(SkeletonView);
 
-function SkeletonView(p: { kind: TileKind; fid?: string; style?: string; focusable?: boolean; initial?: boolean; onFocus?: (el: HTMLElement) => void }) {
+function SkeletonView(p: { kind: TileKind; fid?: string; style?: string; focusable?: boolean; onFocus?: (el: HTMLElement) => void }) {
   const spec = TILES[p.kind];
   const body = (
     <>
@@ -238,7 +238,7 @@ function SkeletonView(p: { kind: TileKind; fid?: string; style?: string; focusab
     </>
   );
   return p.focusable ? (
-    <F class="tile" style={`width:${spec.w}px;${p.style ?? ""}`} fid={p.fid} initial={p.initial} onFocus={p.onFocus}>
+    <F class="tile" style={`width:${spec.w}px;${p.style ?? ""}`} fid={p.fid} onFocus={p.onFocus}>
       {body}
     </F>
   ) : (

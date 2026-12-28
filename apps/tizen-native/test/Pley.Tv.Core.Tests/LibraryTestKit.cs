@@ -168,75 +168,6 @@ sealed class FakeLibraries : ILibrarySource, ILibrariesSource
         return collections.TryGetValue(libraryId, out var list) ? Task.FromResult(list) : new TaskCompletionSource<IReadOnlyList<Collection>>().Task;
     }
 
-    /// <summary>The folders of a mixed library: the pages each has, by its key ("" the library's top).</summary>
-    public Dictionary<string, List<FolderPage>> Tree { get; } = new Dictionary<string, List<FolderPage>>();
-    /// <summary>The folders asked for, with their offsets.</summary>
-    public List<(string Key, int Offset)> FoldersAsked { get; } = new List<(string, int)>();
-    public Exception? FolderFailure { get; set; }
-    /// <summary>Folders asked for wait until <see cref="ReleaseFolders"/>.</summary>
-    public bool HoldingFolders { get; set; }
-    readonly List<(string Key, int Offset, TaskCompletionSource<FolderPage> Answer)> foldersWaiting = new List<(string, int, TaskCompletionSource<FolderPage>)>();
-
-    public Task<FolderPage> Folder(long libraryId, string? key, int offset)
-    {
-        var at = key ?? "";
-        FoldersAsked.Add((at, offset));
-        if (FolderFailure is { } e) return Task.FromException<FolderPage>(e);
-        if (!HoldingFolders) return Task.FromResult(FolderAt(at, offset));
-        var answer = new TaskCompletionSource<FolderPage>();
-        foldersWaiting.Add((at, offset, answer));
-        return answer.Task;
-    }
-
-    /// <summary>What the folders held list now, or <paramref name="error"/>, comes in the order it was asked for.</summary>
-    public void ReleaseFolders(Exception? error = null)
-    {
-        HoldingFolders = false;
-        var held = foldersWaiting.ToList();
-        foldersWaiting.Clear();
-        foreach (var w in held)
-        {
-            if (error != null) w.Answer.SetException(error);
-            else w.Answer.SetResult(FolderAt(w.Key, w.Offset));
-        }
-    }
-
-    /// <summary>The page that starts after <paramref name="offset"/> folders and titles, as the server cuts them.</summary>
-    FolderPage FolderAt(string key, int offset)
-    {
-        // What two pages both hold (the list moved between them) counts once.
-        var before = new HashSet<(string?, long)>();
-        foreach (var page in Tree.TryGetValue(key, out var pages) ? pages : new List<FolderPage>())
-        {
-            if (before.Count == offset) return page;
-            before.UnionWith(page.Folders.Select(f => ((string?)f.Key, 0L)));
-            before.UnionWith(page.Items.Select(i => ((string?)null, i.Id)));
-        }
-        return new FolderPage();
-    }
-
-    public IReadOnlyList<Playlist>? PlaylistsAnswer { get; set; }
-    public List<long> PlaylistAsks { get; } = new List<long>();
-    readonly List<Action> playlistListeners = new List<Action>();
-
-    public Task<IReadOnlyList<Playlist>> Playlists(long libraryId)
-    {
-        PlaylistAsks.Add(libraryId);
-        return PlaylistsAnswer is { } list ? Task.FromResult(list) : Task.FromException<IReadOnlyList<Playlist>>(new InvalidOperationException("no playlists"));
-    }
-
-    /// <summary>This app changed a playlist.</summary>
-    public void PlaylistChanged()
-    {
-        foreach (var l in playlistListeners.ToList()) l();
-    }
-
-    public IDisposable OnPlaylistChange(Action changed)
-    {
-        playlistListeners.Add(changed);
-        return new Unlisten(() => playlistListeners.Remove(changed));
-    }
-
     public string? View(long libraryId) => Kept.TryGetValue(libraryId, out var v) ? v : null;
 
     public void KeepView(long libraryId, string view)
@@ -276,7 +207,6 @@ static class LibraryKit
     public static readonly Library Movies = new Library { Id = 1, Name = "Movies", Kind = "movies", ItemCount = 342 };
     public static readonly Library Music = new Library { Id = 2, Name = "Music", Kind = "music", ItemCount = 120 };
     public static readonly Library Shows = new Library { Id = 4, Name = "Shows", Kind = "shows", ItemCount = 38 };
-
     /// <summary>Movies and shows together, made as a TV library.</summary>
     public static readonly Library Mixed = new Library { Id = 5, Name = "Documentaries", Kind = "shows", Mixed = true, ItemCount = 264 };
 

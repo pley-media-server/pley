@@ -39,10 +39,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "Foldery",
       "recommended": "Polecane",
       "library": "Biblioteka",
-      "mixed": "Filmy i seriale",
+      "mixed": "Tytuły",
       "collections": "Kolekcje"
     },
     "missing": "Tej biblioteki tu nie ma",
@@ -107,8 +106,7 @@
     "nothingToRecommend": "Nie ma jeszcze czego polecić",
     "nothingToRecommendHint": "Polecane pojawią się, gdy w bibliotece będzie kilka pozycji.",
     "noCollectionsHint": "Filmy z tej samej kolekcji TMDB są tu grupowane, gdy co najmniej dwa z nich są w tej bibliotece.",
-    "noCollectionsHere": "W tej bibliotece nie ma jeszcze kolekcji.",
-    "noPlaylistsHint": "Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć."
+    "noCollectionsHere": "W tej bibliotece nie ma jeszcze kolekcji."
   },
   "libraries": {
     "title": "Biblioteki",

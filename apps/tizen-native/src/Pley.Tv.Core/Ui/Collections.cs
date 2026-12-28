@@ -37,7 +37,7 @@ public sealed record CollectionPage
     public long LibraryId { get; init; }
     /// <summary>Null while the libraries aren't known.</summary>
     public string? LibraryName { get; init; }
-    /// <summary>What its library holds: "movies", "shows" or "mixed" (<see cref="Library.Category"/>); null while the libraries aren't known.</summary>
+    /// <summary>"movies", "shows" or "mixed" (<see cref="Library.Category"/>); null while the libraries aren't known.</summary>
     public string? LibraryCategory { get; init; }
     /// <summary>What it holds and in which order, in words: its filter's ("Genre: Comedy", "Newest first"), else its order ("By release date").</summary>
     public IReadOnlyList<string> Notes { get; init; } = Array.Empty<string>();

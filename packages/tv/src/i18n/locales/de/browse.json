@@ -39,10 +39,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "Ordner",
       "recommended": "Empfohlen",
       "library": "Mediathek",
-      "mixed": "Filme und Serien",
+      "mixed": "Titel",
       "collections": "Sammlungen"
     },
     "missing": "Diese Mediathek gibt es hier nicht",
@@ -99,8 +98,7 @@
     "nothingToRecommend": "Noch keine Empfehlungen",
     "nothingToRecommendHint": "Empfehlungen erscheinen, sobald die Mediathek ein paar Titel hat.",
     "noCollectionsHint": "Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.",
-    "noCollectionsHere": "In dieser Mediathek gibt es noch keine Sammlungen.",
-    "noPlaylistsHint": "Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint."
+    "noCollectionsHere": "In dieser Mediathek gibt es noch keine Sammlungen."
   },
   "libraries": {
     "title": "Mediatheken",

@@ -45,21 +45,6 @@ export interface Library {
   scanning: boolean;
 }
 
-/** A folder of a mixed library; `key` opens it, and is the server's to make. */
-export interface LibraryFolder {
-  name: string;
-  key: string;
-}
-
-/** A page of what a folder holds, folders first. */
-export interface FolderContents {
-  folders: LibraryFolder[];
-  items: ItemSummary[];
-  /** The folder above: `""` for the library's top, `null` at the top. */
-  parent: string | null;
-  more: boolean;
-}
-
 export type ItemKind = "movie" | "show" | "season" | "episode" | "artist" | "album" | "track" | "extra";
 
 export interface UserState {

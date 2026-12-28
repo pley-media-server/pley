@@ -125,15 +125,6 @@ public static class Errors
 public sealed record HubsAnswer(IReadOnlyList<Hub> Hubs);
 public sealed record ItemsPage(long Total, IReadOnlyList<ItemSummary> Items);
 public sealed record ItemsAnswer(IReadOnlyList<ItemSummary> Items);
-/// <summary>A folder of a mixed library. <see cref="Key"/> is the server's own: given back as it came, never made here.</summary>
-public sealed record LibraryFolder(string Name, string Key);
-/// <summary>A page of what a folder of a mixed library holds: its folders first, then its movies and episodes; <see cref="More"/> when another page follows.</summary>
-public sealed record FolderPage
-{
-    public IReadOnlyList<LibraryFolder> Folders { get; init; } = new LibraryFolder[0];
-    public IReadOnlyList<ItemSummary> Items { get; init; } = new ItemSummary[0];
-    public bool More { get; init; }
-}
 public sealed record ItemAnswer(ItemSummary? Item);
 /// <summary>
 /// What a library's listing can be filtered by. <see cref="Resolutions"/> and <see cref="DynamicRanges"/>
@@ -423,13 +414,6 @@ public sealed class Api
             Q("offset", query.Offset), Q("limit", query.Limit),
         }, cancel);
 
-    /// <summary>
-    /// What the folder <paramref name="key"/> of a mixed library holds (null: the library's top), from
-    /// <paramref name="offset"/>, how many folders and titles came before. Any other library refuses.
-    /// </summary>
-    public Task<FolderPage> LibraryFolder(long id, string? key, int offset, CancellationToken cancel = default) =>
-        Get<FolderPage>($"/api/libraries/{id}/folders", new[] { Q("folder", key), Q("offset", offset > 0 ? offset : null) }, cancel);
-
     public Task<HubsAnswer> LibraryHubs(long id, CancellationToken cancel = default) => Get<HubsAnswer>($"/api/libraries/{id}/hubs", cancel: cancel);
 
     public Task<FiltersAnswer> LibraryFilters(long id, CancellationToken cancel = default) => Get<FiltersAnswer>($"/api/libraries/{id}/filters", cancel: cancel);
@@ -459,9 +443,7 @@ public sealed class Api
     /// <summary>Up to 200 items and 200 people, the server's most, which search's rows show all of; as many Live TV channels come with Live TV.</summary>
     public Task<SearchAnswer> Search(string q, CancellationToken cancel = default) => Get<SearchAnswer>("/api/search", new[] { Q("q", q), Q("limit", 200) }, cancel);
 
-    /// <param name="libraryId">Only those with something from this library, and its smart ones; null for all.</param>
-    public Task<PlaylistsAnswer> Playlists(long? libraryId = null, CancellationToken cancel = default) =>
-        Get<PlaylistsAnswer>("/api/playlists", new[] { Q("library_id", libraryId) }, cancel);
+    public Task<PlaylistsAnswer> Playlists(CancellationToken cancel = default) => Get<PlaylistsAnswer>("/api/playlists", cancel: cancel);
 
     public Task<PlaylistDetail> Playlist(long id, CancellationToken cancel = default) => Get<PlaylistDetail>($"/api/playlists/{id}", cancel: cancel);
 

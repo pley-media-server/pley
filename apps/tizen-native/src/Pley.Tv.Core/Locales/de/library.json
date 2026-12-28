@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "Ordner",
     "recommended": "Empfohlen",
     "library": "Mediathek",
-    "mixed": "Filme und Serien",
-    "collections": "Sammlungen",
-    "playlists": "Playlists"
+    "mixed": "Titel",
+    "collections": "Sammlungen"
   },
   "sorts": {
     "title": "Titel",
@@ -88,8 +86,7 @@
     "collectionsFailed": "Sammlungen konnten nicht geladen werden",
     "collectionsEmptyTitle": "Noch keine Sammlungen",
     "collectionsEmptyMovies": "Filme derselben TMDB-Sammlung werden hier gruppiert, sobald zwei davon in dieser Mediathek sind.",
-    "collectionsEmptyShows": "In dieser Mediathek gibt es noch keine Sammlungen.",
-    "playlistsEmptyBody": "Füge einen Film oder eine Folge aus dieser Mediathek zu einer Playlist hinzu, damit sie hier erscheint."
+    "collectionsEmptyShows": "In dieser Mediathek gibt es noch keine Sammlungen."
   },
   "retry": "Erneut versuchen",
   "seeAll": "Alle anzeigen",

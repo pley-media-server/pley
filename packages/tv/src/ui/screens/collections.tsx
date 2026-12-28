@@ -3,7 +3,6 @@ import { errorMessage } from "../../api/client";
 import type { Collection, ItemSummary, Library } from "../../api/types";
 import { pluralize } from "../../format/format";
 import { t } from "../../i18n";
-import type { PlayRequest } from "../../player/plan";
 import { useUi } from "../context";
 import { Backdrop } from "../kit/backdrop";
 import { Chip, Pill, Round } from "../kit/buttons";
@@ -106,39 +105,6 @@ function CategoryBadge(p: { title: string }) {
   );
 }
 
-/**
- * A collection's Play and Shuffle, by what its titles are, as on the web:
- * the movies one after another, in order (Shuffle from a random one); the
- * next episode of a show when it has no movies. `problem` says why nothing
- * plays, for four seconds.
- */
-function usePlayTitles(items: ItemSummary[], queue: PlayRequest["queue"]): { play: (shuffle: boolean) => Promise<void>; problem: string | null } {
-  const ui = useUi();
-  const [text, setText] = useState<string | null>(null);
-  const say = (problem: string) => {
-    setText(problem);
-    setTimeout(() => setText(null), 4000);
-  };
-  const play = async (shuffle: boolean) => {
-    const movies = items.filter((i) => i.kind !== "show");
-    const from = movies.length ? movies : items;
-    const pick = from[shuffle ? Math.floor(Math.random() * from.length) : 0];
-    if (!pick) return;
-    if (movies.length) {
-      openPlayer(ui, { itemId: pick.id, queue });
-      return;
-    }
-    try {
-      const { item } = await ui.api.onDeck(pick.id);
-      if (!item) say(t("browse.collections.noEpisodes"));
-      else openPlayer(ui, { itemId: item.id });
-    } catch (e) {
-      say(sentence(errorMessage(e)));
-    }
-  };
-  return { play, problem: text };
-}
-
 const HERO_H = 436;
 
 /**
@@ -150,7 +116,7 @@ export function CollectionScreen(p: { entry: Entry; id: number }) {
   const app = useApp();
   const ui = useUi();
   const loaded = useLoad((c) => ui.api.collection(p.id, c) as Promise<CollectionDetail>, [p.id]);
-  const { play, problem: problemText } = usePlayTitles(loaded.data?.items ?? [], { kind: "collection", id: p.id });
+  const [problemText, setProblemText] = useState<string | null>(null);
   const col = loaded.data;
   if (!col) {
     if (loaded.error) return <ColumnMessage top={58} title={failedTitle(loaded.error, t("browse.collections.cantLoadOne"))} body={problem(loaded.error)} action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: loaded.reload }} />;
@@ -170,6 +136,28 @@ export function CollectionScreen(p: { entry: Entry; id: number }) {
   }
   const library = (app.libraries.value ?? []).filter((l) => l.id === col.library_id)[0] ?? null;
   const items = col.items;
+  const movies = items.filter((i) => i.kind !== "show");
+  const say = (text: string) => {
+    setProblemText(text);
+    setTimeout(() => setProblemText(null), 4000);
+  };
+  // As the web: the movies one after another (Shuffle from a random one); without movies, a show's next episode.
+  const play = async (shuffle: boolean) => {
+    const from = movies.length ? movies : items;
+    if (!from.length) return;
+    const pick = shuffle ? from[Math.floor(Math.random() * from.length)]! : from[0]!;
+    if (movies.length) {
+      openPlayer(ui, { itemId: pick.id, queue: { kind: "collection", id: col.id } });
+      return;
+    }
+    try {
+      const { item } = await ui.api.onDeck(pick.id);
+      if (!item) say(t("browse.collections.noEpisodes"));
+      else openPlayer(ui, { itemId: item.id });
+    } catch (e) {
+      say(sentence(errorMessage(e)));
+    }
+  };
   const notes = col.smart_filter
     ? describeFilter(col.smart_filter)
     : col.sort === "release"
@@ -251,7 +239,7 @@ export function MergedCollectionScreen(p: { entry: Entry; ids: number[] }) {
   const app = useApp();
   const ui = useUi();
   const loaded = useLoad((c) => ui.api.mergedCollection(p.ids, c), [p.ids.join(",")]);
-  const { play, problem: problemText } = usePlayTitles(loaded.data?.items ?? [], { kind: "merged", ids: p.ids });
+  const [problemText, setProblemText] = useState<string | null>(null);
   const merged = loaded.data;
   if (!merged) {
     if (loaded.error) return <ColumnMessage top={58} title={failedTitle(loaded.error, t("browse.collections.cantLoadOne"))} body={problem(loaded.error)} action={{ label: t("common.actions.retry"), icon: "refresh-cw", onSelect: loaded.reload }} />;
@@ -269,14 +257,35 @@ export function MergedCollectionScreen(p: { entry: Entry; ids: number[] }) {
     );
   }
   const items = merged.items;
-  const movies = items.filter((i) => i.kind === "movie").length;
-  const shows = items.filter((i) => i.kind === "show").length;
+  const movies = items.filter((i) => i.kind === "movie");
+  const shows = items.filter((i) => i.kind === "show");
   const libraries = app.libraries.value ?? [];
   // In the row's order; those of libraries not known yet left out.
   const sources = merged.collections
     .map((c) => ({ id: c.id, library: libraries.filter((l) => l.id === c.library_id)[0] ?? null }))
     .filter((s): s is { id: number; library: Library } => s.library !== null);
-  const counts = [movies ? pluralize(movies, "movie") : "", shows ? pluralize(shows, "show") : ""].filter(Boolean).join("  ·  ");
+  const say = (text: string) => {
+    setProblemText(text);
+    setTimeout(() => setProblemText(null), 4000);
+  };
+  // As the web: the movies one after another in the row's order (Shuffle from a random one); without movies, a show's next episode.
+  const play = async (shuffle: boolean) => {
+    if (!items.length) return;
+    if (movies.length) {
+      const start = shuffle ? movies[Math.floor(Math.random() * movies.length)]! : movies[0]!;
+      openPlayer(ui, { itemId: start.id, queue: { kind: "merged", ids: p.ids } });
+      return;
+    }
+    const pick = shuffle ? items[Math.floor(Math.random() * items.length)]! : items[0]!;
+    try {
+      const { item } = await ui.api.onDeck(pick.id);
+      if (!item) say(t("browse.collections.noEpisodes"));
+      else openPlayer(ui, { itemId: item.id });
+    } catch (e) {
+      say(sentence(errorMessage(e)));
+    }
+  };
+  const counts = [movies.length ? pluralize(movies.length, "movie") : "", shows.length ? pluralize(shows.length, "show") : ""].filter(Boolean).join("  ·  ");
   const hero = (
     <div class="collection-hero" style={`height:${MERGED_HERO_H}px`}>
       <div class="collection-eyebrow">

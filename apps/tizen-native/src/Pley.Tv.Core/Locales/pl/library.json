@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "Foldery",
     "recommended": "Polecane",
     "library": "Biblioteka",
-    "mixed": "Filmy i seriale",
-    "collections": "Kolekcje",
-    "playlists": "Playlisty"
+    "mixed": "Tytuły",
+    "collections": "Kolekcje"
   },
   "sorts": {
     "title": "Tytuł",
@@ -108,8 +106,7 @@
     "collectionsFailed": "Nie udało się wczytać kolekcji",
     "collectionsEmptyTitle": "Nie ma jeszcze kolekcji",
     "collectionsEmptyMovies": "Filmy z tej samej kolekcji TMDB trafiają tu razem, gdy w tej bibliotece są co najmniej dwa z nich.",
-    "collectionsEmptyShows": "W tej bibliotece nie ma jeszcze kolekcji.",
-    "playlistsEmptyBody": "Dodaj film lub odcinek z tej biblioteki do playlisty, aby ją tu zobaczyć."
+    "collectionsEmptyShows": "W tej bibliotece nie ma jeszcze kolekcji."
   },
   "retry": "Spróbuj ponownie",
   "seeAll": "Pokaż wszystko",

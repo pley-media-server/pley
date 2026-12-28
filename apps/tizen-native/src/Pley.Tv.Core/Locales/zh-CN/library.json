@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "文件夹",
     "recommended": "推荐",
     "library": "媒体库",
-    "mixed": "电影和剧集",
-    "collections": "合集",
-    "playlists": "播放列表"
+    "mixed": "影片",
+    "collections": "合集"
   },
   "sorts": {
     "title": "标题",
@@ -78,8 +76,7 @@
     "collectionsFailed": "无法加载合集",
     "collectionsEmptyTitle": "还没有合集",
     "collectionsEmptyMovies": "当同一 TMDB 合集里有两部电影进入此媒体库后，它们会在此归为一组。",
-    "collectionsEmptyShows": "此媒体库中还没有合集。",
-    "playlistsEmptyBody": "将此媒体库中的电影或单集添加到播放列表后，该列表就会显示在这里。"
+    "collectionsEmptyShows": "此媒体库中还没有合集。"
   },
   "retry": "重试",
   "seeAll": "查看全部",

@@ -42,12 +42,6 @@ public interface ILibrarySource
     /// <summary>The categories the Collections tab groups collections by, in the server's order.</summary>
     Task<IReadOnlyList<CollectionCategory>> CollectionCategories();
 
-    /// <summary>A page of what the folder <paramref name="key"/> of a mixed library holds (null: the library's top), after the <paramref name="offset"/> folders and titles read before.</summary>
-    Task<FolderPage> Folder(long libraryId, string? key, int offset);
-
-    /// <summary>The profile's playlists with something from the library, and its smart ones.</summary>
-    Task<IReadOnlyList<Playlist>> Playlists(long libraryId);
-
     /// <summary>The view <paramref name="libraryId"/> was left in on this TV (<see cref="LibraryParams.View"/>); null when it never left the default.</summary>
     string? View(long libraryId);
 
@@ -56,9 +50,6 @@ public interface ILibrarySource
 
     /// <summary>Calls <paramref name="changed"/> when what pages show may have changed (the server's events, a playback that ended).</summary>
     IDisposable OnChange(Action changed);
-
-    /// <summary>Calls <paramref name="changed"/> when this app changed a playlist, which the server sends no event for.</summary>
-    IDisposable OnPlaylistChange(Action changed);
 }
 
 /// <summary>What the Libraries page reads and changes: the app's state, or a fake in tests.</summary>
@@ -129,10 +120,6 @@ public sealed class AppLibrarySource : ILibrarySource, ILibrariesSource
 
     public async Task<IReadOnlyList<CollectionCategory>> CollectionCategories() => (await Answered(() => Api.CollectionCategories())).Categories;
 
-    public Task<FolderPage> Folder(long libraryId, string? key, int offset) => Answered(() => Api.LibraryFolder(libraryId, key, offset));
-
-    public async Task<IReadOnlyList<Playlist>> Playlists(long libraryId) => (await Answered(() => Api.Playlists(libraryId))).Playlists;
-
     public Task OrderLibraries(IReadOnlyList<long>? ids) => app.OrderLibraries(ids);
 
     public string? View(long libraryId) => ViewKeyOf(libraryId) is { } key ? app.Platform.Storage.Get(key) : null;
@@ -153,9 +140,16 @@ public sealed class AppLibrarySource : ILibrarySource, ILibrariesSource
         return string.Join(".", ViewKey, server, me.Value.ToString(CultureInfo.InvariantCulture), libraryId.ToString(CultureInfo.InvariantCulture));
     }
 
-    public IDisposable OnChange(Action changed) => AppChanges.Follow(app.Changes, changed);
-
-    public IDisposable OnPlaylistChange(Action changed) => AppChanges.Follow(app.PlaylistChanges, changed);
+    public IDisposable OnChange(Action changed)
+    {
+        // Watch calls at once with the count as it is: only the changes after count.
+        var first = true;
+        return app.Changes.Watch(_ =>
+        {
+            if (first) first = false;
+            else changed();
+        });
+    }
 
     /// <summary>
     /// <paramref name="call"/>'s answer; the server out of reach shows as such, and an answer
@@ -434,9 +428,6 @@ internal sealed class LibraryListing : IDisposable
 ///   that follows the grid (<see cref="Showing"/>).
 /// - **Collections:** the library's collections (not for music), by category, narrowed to one
 ///   category (<see cref="CollectionsView"/>).
-/// - **Folders** and **Playlists,** a mixed library's alone: its titles as they lie in its folders
-///   (<see cref="FolderTrail"/> is where the tab is, for as long as the page is open), and the
-///   playlists with something from it.
 ///
 /// A page opened anew starts with the sort and filters the library was left in on this TV, on
 /// its tab, or without one on the tab it was left on (Library the first time); opened with a
@@ -456,13 +447,7 @@ public sealed class LibraryModel : IDisposable
     readonly Fetch<IReadOnlyList<Hub>> hubs;
     readonly Fetch<IReadOnlyList<Collection>> collections;
     readonly Fetch<IReadOnlyList<CollectionCategory>> categories;
-    readonly Fetch<IReadOnlyList<Playlist>> playlists;
     readonly LibraryTab openedOn;
-    FolderTrail trail = FolderTrail.Start;
-    /// <summary>What is read of the folders on the way to the one shown, the library's top first; none before the tab shows.</summary>
-    readonly List<FolderListing> levels = new List<FolderListing>();
-    /// <summary>Where focus is in the folder shown.</summary>
-    int folderPosition;
     CategoryChoice chosenCategory = new CategoryChoice.All();
     LibraryParams chosen;
     /// <summary>The view kept for the library last: only a change is kept.</summary>
@@ -471,10 +456,8 @@ public sealed class LibraryModel : IDisposable
     (Loadable<LibraryItems> From, TileLook Look, string Origin, LibraryGrid Grid)? grid;
     (Loadable<IReadOnlyList<Collection>> From, Loadable<IReadOnlyList<CollectionCategory>> Categories, CategoryChoice Chosen, string? Category, string Origin,
         Loadable<CollectionsView> View)? shelf;
-    (Loadable<IReadOnlyList<Hub>> From, string? Category, string Origin, Loadable<IReadOnlyList<LibraryRow>> Rows)? rows;
+    (Loadable<IReadOnlyList<Hub>> From, string? Kind, string Origin, Loadable<IReadOnlyList<LibraryRow>> Rows)? rows;
     (FiltersAnswer From, FiltersAnswer Offered)? offered;
-    (Loadable<FolderPage> From, FolderTrail Trail, bool MoreFailed, string Origin, FoldersView View)? folder;
-    (Loadable<IReadOnlyList<Playlist>> From, string Origin, Loadable<IReadOnlyList<PlaylistCard>> Cards)? cards;
     bool computing, again, reloadPosted, gone;
 
     /// <param name="tab">The tab a route opens on; null opens on the one the library was left on.</param>
@@ -492,7 +475,6 @@ public sealed class LibraryModel : IDisposable
         hubs = new Fetch<IReadOnlyList<Hub>>(scheduler, Compute);
         collections = new Fetch<IReadOnlyList<Collection>>(scheduler, Compute);
         categories = new Fetch<IReadOnlyList<CollectionCategory>>(scheduler, Compute);
-        playlists = new Fetch<IReadOnlyList<Playlist>>(scheduler, Compute);
         var opening = tab ?? LibraryTab.Library;
         var given = saved ?? view;
         chosen = given != null ? LibraryParams.Parse(given, opening) : new LibraryParams(opening);
@@ -517,10 +499,6 @@ public sealed class LibraryModel : IDisposable
                 reloadPosted = false;
                 Reload();
             });
-        }));
-        watches.Add(source.OnPlaylistChange(() =>
-        {
-            if (playlists.Asked) playlists.Ask(() => source.Playlists(LibraryId));
         }));
     }
 
@@ -582,48 +560,6 @@ public sealed class LibraryModel : IDisposable
 
     /// <summary>Shows every collection again.</summary>
     public void ClearCollectionFilters() => SetCollectionCategory(new CategoryChoice.All());
-
-    /// <summary>
-    /// Opens <paramref name="folder"/>, one of those the Folders tab shows: not a second time when it
-    /// is pressed again before what is in it shows.
-    /// </summary>
-    public void OpenFolder(LibraryFolder folder)
-    {
-        if (State.Value.Folders.Cells.Value?.Folders.Contains(folder) != true) return;
-        trail = trail.Into(folder);
-        folderPosition = 0;
-        OpenLevel(folder.Key);
-        Compute();
-    }
-
-    /// <summary>Up a folder, on the one it came from; false where Back does what it does on the other tabs: on them, and at the library's top.</summary>
-    public bool FolderUp()
-    {
-        if (!State.Value.BackGoesUp || trail.Up() is not { } up) return false;
-        trail = up;
-        folderPosition = 0;
-        levels[levels.Count - 1].Drop();
-        levels.RemoveAt(levels.Count - 1);
-        var level = levels[levels.Count - 1];
-        if (level.Stale) level.Load();
-        Compute();
-        folderPosition = State.Value.Folders.Cells.Value?.Landing(up) ?? 0;
-        FollowFolder();
-        return true;
-    }
-
-    /// <summary>Focus is at <paramref name="position"/> of the folder shown: its next page is read as the end comes near. Cheap; call it as focus moves.</summary>
-    public void ShowingFolder(int position)
-    {
-        folderPosition = position;
-        FollowFolder();
-    }
-
-    /// <summary>Retry, in place of a folder's next page: asks for it again.</summary>
-    public void MoreOfFolder()
-    {
-        if (levels.Count > 0) levels[levels.Count - 1].More();
-    }
 
     /// <summary>Cards smaller or larger, for every grid on this TV.</summary>
     public void SetDensity(GridDensity density) => source.UpdateSettings(s => s with { GridDensity = density });
@@ -706,8 +642,6 @@ public sealed class LibraryModel : IDisposable
         hubs.Drop();
         collections.Drop();
         categories.Drop();
-        playlists.Drop();
-        foreach (var level in levels) level.Drop();
     }
 
     /// <summary>What is chosen is shown, and is how the library opens next time.</summary>
@@ -734,31 +668,7 @@ public sealed class LibraryModel : IDisposable
         if (hubs.Asked) hubs.Ask(() => source.Hubs(LibraryId));
         if (collections.Asked) collections.Ask(() => source.Collections(LibraryId));
         if (categories.Asked) categories.Ask(source.CollectionCategories);
-        if (playlists.Asked) playlists.Ask(() => source.Playlists(LibraryId));
-        foreach (var level in levels) level.Stale = true;
-        if (levels.Count > 0) levels[levels.Count - 1].Load();
         Compute();
-    }
-
-    void OpenLevel(string? key)
-    {
-        var level = new FolderListing(source, LibraryId, key, scheduler, FolderRead);
-        // On the way before it reads: an answer that comes at once is the folder shown.
-        levels.Add(level);
-        level.Load();
-    }
-
-    void FolderRead()
-    {
-        Compute();
-        // A page too short to take the end away from where focus is.
-        FollowFolder();
-    }
-
-    void FollowFolder()
-    {
-        var view = State.Value.Folders;
-        if (!gone && !view.MoreFailed && view.Cells.Value?.WantsMore(folderPosition) == true) MoreOfFolder();
     }
 
     /// <summary>Works the state out again; asked while it already is (an answer that came at once), it goes round once more.</summary>
@@ -793,12 +703,11 @@ public sealed class LibraryModel : IDisposable
         Library? lib = null;
         foreach (var l in libraries ?? Array.Empty<Library>())
             if (l.Id == LibraryId) lib = l;
-        var category = lib?.Category;
-        var shown = lib != null ? chosen.ValidFor(lib) : chosen;
+        var kind = lib?.Kind;
+        var shown = lib != null ? chosen.ValidFor(kind) : chosen;
         visited.Add(shown.Tab);
         var origin = source.Origin;
-        var music = category == "music";
-        var tabs = lib != null ? LibraryParams.TabsFor(category) : LibraryParams.TabsAround(shown.Tab);
+        var music = kind == "music";
 
         var grid = new LibraryGrid(new Loadable<GridCells>.Loading(), TileLook.Poster, null);
         if (lib != null && visited.Contains(LibraryTab.Library))
@@ -811,7 +720,7 @@ public sealed class LibraryModel : IDisposable
                 this.grid = null;
                 listing.Load();
             }
-            grid = GridOf(listing.State, LibraryRules.GridLook(category, shown), origin, shown.Sort);
+            grid = GridOf(listing.State, LibraryRules.GridLook(kind, shown), origin, shown.Sort);
             if (!music && !filters.Asked) filters.Ask(() => source.Filters(LibraryId));
         }
 
@@ -821,36 +730,14 @@ public sealed class LibraryModel : IDisposable
         {
             if (!collections.Asked) collections.Ask(() => source.Collections(LibraryId));
             if (!categories.Asked) categories.Ask(source.CollectionCategories);
-            shelfNow = ShelfOf(collections.State, categories.State, category, origin);
+            shelfNow = ShelfOf(collections.State, categories.State, lib.Category, origin);
         }
 
         Loadable<IReadOnlyList<LibraryRow>> recommended = new Loadable<IReadOnlyList<LibraryRow>>.Loading();
         if (lib != null && visited.Contains(LibraryTab.Recommended))
         {
             if (!hubs.Asked) hubs.Ask(() => source.Hubs(LibraryId));
-            recommended = RowsOf(hubs.State, category, origin);
-        }
-
-        // Asked for only once the library says it is mixed: any other has neither, and refuses its folders.
-        var mixed = category == "mixed";
-        var foldersNow = new FoldersView();
-        if (mixed && visited.Contains(LibraryTab.Folders))
-        {
-            if (levels.Count == 0) OpenLevel(null);
-            foldersNow = FolderOf(levels[levels.Count - 1], origin);
-        }
-        else if (lib != null && !mixed && levels.Count > 0)
-        {
-            foreach (var level in levels) level.Drop();
-            levels.Clear();
-            trail = FolderTrail.Start;
-        }
-
-        Loadable<IReadOnlyList<PlaylistCard>> playlistsNow = new Loadable<IReadOnlyList<PlaylistCard>>.Loading();
-        if (mixed && visited.Contains(LibraryTab.Playlists))
-        {
-            if (!playlists.Asked) playlists.Ask(() => source.Playlists(LibraryId));
-            playlistsNow = CardsOf(playlists.State, origin);
+            recommended = RowsOf(hubs.State, kind, origin);
         }
 
         return new LibraryState
@@ -860,17 +747,14 @@ public sealed class LibraryModel : IDisposable
             Missing = libraries != null && lib == null && error == null,
             LibraryError = lib == null ? error : null,
             Params = shown,
-            // A tab the library doesn't have (any more) isn't the one the page opened on.
-            OpenedOn = tabs.Contains(openedOn) ? openedOn : shown.Tab,
-            Tabs = tabs,
-            Sorts = LibraryParams.SortsFor(lib?.Kind),
+            OpenedOn = openedOn,
+            Tabs = LibraryParams.TabsFor(kind),
+            Sorts = LibraryParams.SortsFor(kind),
             Filters = !music && filters.State.Value is { } f ? Offered(f) : new LibraryState().Filters,
             Grid = grid,
             Density = source.Settings.Value.GridDensity,
             Recommended = recommended,
             Collections = shelfNow,
-            Folders = foldersNow,
-            Playlists = playlistsNow,
         };
     }
 
@@ -941,46 +825,19 @@ public sealed class LibraryModel : IDisposable
         return view;
     }
 
-    Loadable<IReadOnlyList<LibraryRow>> RowsOf(Loadable<IReadOnlyList<Hub>> from, string? category, string origin)
+    Loadable<IReadOnlyList<LibraryRow>> RowsOf(Loadable<IReadOnlyList<Hub>> from, string? kind, string origin)
     {
-        if (rows is { } r && ReferenceEquals(r.From, from) && r.Category == category && r.Origin == origin) return r.Rows;
+        if (rows is { } r && ReferenceEquals(r.From, from) && r.Kind == kind && r.Origin == origin) return r.Rows;
         IReadOnlyList<LibraryRow>? Rows(IReadOnlyList<Hub>? list) =>
-            list?.Where(h => h.Items.Count > 0).Select(h => LibraryRules.Row(h, category, origin)).ToList();
+            list?.Where(h => h.Items.Count > 0).Select(h => LibraryRules.Row(h, kind, origin)).ToList();
         Loadable<IReadOnlyList<LibraryRow>> built = from switch
         {
             Loadable<IReadOnlyList<Hub>>.Ready ready => new Loadable<IReadOnlyList<LibraryRow>>.Ready(Rows(ready.Data)!),
             Loadable<IReadOnlyList<Hub>>.Failed f => new Loadable<IReadOnlyList<LibraryRow>>.Failed(f.Error, Rows(f.Stale)),
             _ => new Loadable<IReadOnlyList<LibraryRow>>.Loading(),
         };
-        rows = (from, category, origin, built);
+        rows = (from, kind, origin, built);
         return built;
-    }
-
-    /// <summary>What <paramref name="level"/> shows, the folder the trail is in, made again only when it changed.</summary>
-    FoldersView FolderOf(FolderListing level, string origin)
-    {
-        if (folder is { } f && ReferenceEquals(f.From, level.State) && f.Trail == trail && f.MoreFailed == level.MoreFailed && f.Origin == origin) return f.View;
-        var before = folder?.View.Cells.Value?.Titles;
-        FolderCells? Cells(FolderPage? page) => page == null
-            ? null
-            : new FolderCells(page.Folders, GridCells.Of(new LibraryItems(page.Items.Count, page.Items), TileLook.Poster, origin, before), page.More);
-        Loadable<FolderCells> cells = level.State switch
-        {
-            Loadable<FolderPage>.Ready r => new Loadable<FolderCells>.Ready(Cells(r.Data)!),
-            Loadable<FolderPage>.Failed failed => new Loadable<FolderCells>.Failed(failed.Error, Cells(failed.Stale)),
-            _ => new Loadable<FolderCells>.Loading(),
-        };
-        var made = new FoldersView(trail, cells, level.MoreFailed);
-        folder = (level.State, trail, level.MoreFailed, origin, made);
-        return made;
-    }
-
-    Loadable<IReadOnlyList<PlaylistCard>> CardsOf(Loadable<IReadOnlyList<Playlist>> from, string origin)
-    {
-        if (cards is { } c && ReferenceEquals(c.From, from) && c.Origin == origin) return c.Cards;
-        var made = PlaylistRules.Cards(from, origin);
-        cards = (from, origin, made);
-        return made;
     }
 }
 

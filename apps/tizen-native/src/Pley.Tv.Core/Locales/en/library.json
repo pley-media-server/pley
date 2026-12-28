@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "Folders",
     "recommended": "Recommended",
     "library": "Library",
-    "mixed": "Movies and shows",
-    "collections": "Collections",
-    "playlists": "Playlists"
+    "mixed": "Titles",
+    "collections": "Collections"
   },
   "sorts": {
     "title": "Title",
@@ -88,8 +86,7 @@
     "collectionsFailed": "Couldn't load collections",
     "collectionsEmptyTitle": "No collections yet",
     "collectionsEmptyMovies": "Movies of the same TMDB collection are grouped here once two of them are in this library.",
-    "collectionsEmptyShows": "There are no collections in this library yet.",
-    "playlistsEmptyBody": "Add a movie or episode from this library to a playlist to see it here."
+    "collectionsEmptyShows": "There are no collections in this library yet."
   },
   "retry": "Retry",
   "seeAll": "See all",

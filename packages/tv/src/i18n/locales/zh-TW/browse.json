@@ -39,10 +39,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "資料夾",
       "recommended": "推薦",
       "library": "媒體庫",
-      "mixed": "電影和影集",
+      "mixed": "影片",
       "collections": "合集"
     },
     "missing": "此媒體庫不存在",
@@ -95,8 +94,7 @@
     "nothingToRecommend": "暫無推薦",
     "nothingToRecommendHint": "媒體庫中有內容後就會出現推薦。",
     "noCollectionsHint": "當同一 TMDB 合集有兩部作品在此媒體庫中時，就會歸到這裡。",
-    "noCollectionsHere": "此媒體庫中還沒有合集。",
-    "noPlaylistsHint": "將此媒體庫中的電影或單集新增到播放清單後，該清單就會顯示在這裡。"
+    "noCollectionsHere": "此媒體庫中還沒有合集。"
   },
   "libraries": {
     "title": "媒體庫",

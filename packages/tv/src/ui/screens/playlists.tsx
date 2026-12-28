@@ -17,7 +17,7 @@ import { PanelHeading, PanelTitle, SidePanel } from "../kit/panel";
 import { useSlides } from "../kit/slides";
 import { describeSmartFilter } from "./library-data";
 import { memo } from "../kit/memo";
-import { ArtTile, SkeletonTile } from "../kit/tile";
+import { ArtTile } from "../kit/tile";
 import type { Entry } from "../shell/navigator";
 import { ColumnMessage, Dialog, failedTitle, PageBadge, problem, sentence, useApp, useLoad } from "./common";
 import { openPlayer, pageOf } from "./item-actions";
@@ -26,46 +26,6 @@ import { musicPlayer } from "../../player/music";
 /** "12 items · 3h 10m". */
 export function playlistMeta(p: Playlist): string {
   return [pluralize(p.item_count, p.kind === "audio" ? "track" : "item"), p.duration_ms ? formatDuration(p.duration_ms) : ""].filter(Boolean).join(" · ");
-}
-
-/** Skeleton cells while the playlists come: two rows. */
-const UNKNOWN_CELLS = 10;
-
-/** Playlists as tiles; gray wells until they come (`null`). `at` keeps the tile focused last, so Back lands on it. */
-export function PlaylistGrid(p: { list: Playlist[] | null; at: { index?: number }; initial: boolean }) {
-  const ui = useUi();
-  // The wells reach the tile focused last: the grid opens scrolled to it, before the playlists are here.
-  const count = p.list ? p.list.length : Math.max(UNKNOWN_CELLS, (p.at.index ?? 0) + 1);
-  // A playlist deleted on its page leaves focus on the one now in its place.
-  const start = Math.min(p.at.index ?? 0, Math.max(0, count - 1));
-  return (
-    <PosterGrid
-      kind="square"
-      count={count}
-      top={96}
-      clipTop={82}
-      startIndex={start}
-      onFocusIndex={(i) => (p.at.index = i)}
-      cell={(i, place) => {
-        const pl = p.list?.[i];
-        if (!pl) return <SkeletonTile kind="square" fid={`playlist/cell${i}`} focusable onFocus={place.onFocus} />;
-        return (
-          <ArtTile
-            kind="square"
-            title={pl.title}
-            subtitle={playlistMeta(pl)}
-            candidates={pl.artwork}
-            mark={pl.kind === "audio" ? "music" : "play"}
-            fid={`playlist/${pl.id}`}
-            initial={p.initial && i === start}
-            priority={place.priority}
-            onFocus={place.onFocus}
-            onSelect={() => ui.nav.open({ name: "playlist", id: pl.id })}
-          />
-        );
-      }}
-    />
-  );
 }
 
 /**
@@ -87,6 +47,8 @@ export function PlaylistsScreen(p: { entry: Entry }) {
     );
   }
   if (!list) return null;
+  // Back to the grid where it was; a playlist deleted there leaves focus on the one now in its place.
+  const start = Math.min((p.entry.state.index as number | undefined) ?? 0, Math.max(0, list.length - 1));
   return (
     <div class="playlists-page">
       <div class="t-page c-fg" style="position:absolute;left:96px;top:27px">
@@ -98,7 +60,31 @@ export function PlaylistsScreen(p: { entry: Entry }) {
       {!list.length ? (
         <ColumnMessage top={80} title={t("browse.playlists.none")} body={t("browse.playlists.noneHint")} />
       ) : (
-        <PlaylistGrid list={list} at={p.entry.state} initial />
+        <PosterGrid
+          kind="square"
+          count={list.length}
+          top={96}
+          clipTop={82}
+          startIndex={start}
+          onFocusIndex={(i) => (p.entry.state.index = i)}
+          cell={(i, place) => {
+            const pl = list[i]!;
+            return (
+              <ArtTile
+                kind="square"
+                title={pl.title}
+                subtitle={playlistMeta(pl)}
+                candidates={pl.artwork}
+                mark={pl.kind === "audio" ? "music" : "play"}
+                fid={`playlist/${pl.id}`}
+                initial={i === start}
+                priority={place.priority}
+                onFocus={place.onFocus}
+                onSelect={() => ui.nav.open({ name: "playlist", id: pl.id })}
+              />
+            );
+          }}
+        />
       )}
       <div class="rail-fade" />
     </div>

@@ -10,8 +10,8 @@ describes how they are made.
 
 ### Added
 
-- Libraries with movies and TV shows together: both in one grid, Folders to
-  browse them folder by folder, and the playlists with videos from them.
+- Browse a mixed library's movies and TV shows together, under Titles and in
+  collections.
 
 ### Fixed
 

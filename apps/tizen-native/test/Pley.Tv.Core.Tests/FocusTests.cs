@@ -153,22 +153,6 @@ public class FocusTests
     }
 
     [Fact]
-    public void A_group_cut_short_keeps_its_first_children_and_focus_on_them()
-    {
-        var grid = new FocusGroup(Axis.Grid, "grid") { Columns = 3 };
-        var tree = new FocusTree(grid);
-        for (var i = 0; i < 9; i++) grid.Add(new FocusItem($"{i}"));
-        tree.Focus((FocusItem)grid.Children[4]);
-        grid.Keep(5);
-        Assert.Equal((5, 4, false), (grid.Children.Count, grid.Last, tree.Lost));
-        // The one with focus goes: none is remembered, and the next key finds the first.
-        grid.Keep(4);
-        Assert.Equal((4, -1, true), (grid.Children.Count, grid.Last, tree.Lost));
-        tree.Move(Direction.Down);
-        Assert.Equal("0", tree.Current?.Name);
-    }
-
-    [Fact]
     public void A_removed_remembered_child_is_forgotten()
     {
         var s = new Shell(1, 4);

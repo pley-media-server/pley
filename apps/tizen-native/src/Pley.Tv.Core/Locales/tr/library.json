@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "Klasörler",
     "recommended": "Önerilenler",
     "library": "Kütüphane",
-    "mixed": "Filmler ve diziler",
-    "collections": "Koleksiyonlar",
-    "playlists": "Çalma listeleri"
+    "mixed": "İçerikler",
+    "collections": "Koleksiyonlar"
   },
   "sorts": {
     "title": "Ad",
@@ -88,8 +86,7 @@
     "collectionsFailed": "Koleksiyonlar yüklenemedi",
     "collectionsEmptyTitle": "Henüz koleksiyon yok",
     "collectionsEmptyMovies": "Aynı TMDB koleksiyonundaki filmlerden ikisi bu kütüphaneye girdiğinde burada gruplanır.",
-    "collectionsEmptyShows": "Bu kütüphanede henüz koleksiyon yok.",
-    "playlistsEmptyBody": "Bir çalma listesini burada görmek için listeye bu kütüphaneden bir film veya bölüm ekleyin."
+    "collectionsEmptyShows": "Bu kütüphanede henüz koleksiyon yok."
   },
   "retry": "Tekrar dene",
   "seeAll": "Tümünü gör",

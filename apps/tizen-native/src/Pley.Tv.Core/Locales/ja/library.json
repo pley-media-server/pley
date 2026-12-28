@@ -1,11 +1,9 @@
 {
   "tabs": {
-    "folders": "フォルダー",
     "recommended": "おすすめ",
     "library": "ライブラリ",
-    "mixed": "映画と番組",
-    "collections": "コレクション",
-    "playlists": "プレイリスト"
+    "mixed": "作品",
+    "collections": "コレクション"
   },
   "sorts": {
     "title": "タイトル",
@@ -78,8 +76,7 @@
     "collectionsFailed": "コレクションを読み込めませんでした",
     "collectionsEmptyTitle": "まだコレクションがありません",
     "collectionsEmptyMovies": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。",
-    "playlistsEmptyBody": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
+    "collectionsEmptyShows": "このライブラリにはまだコレクションがありません。"
   },
   "retry": "再試行",
   "seeAll": "すべて表示",

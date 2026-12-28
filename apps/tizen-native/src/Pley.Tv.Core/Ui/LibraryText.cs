@@ -152,13 +152,10 @@ public sealed record LibrariesButton(LibrariesAction Action, string Label, strin
 /// </summary>
 public static class LibraryText
 {
-    public static string TabFolders => Strings.T("library.tabs.folders");
     public static string TabRecommended => Strings.T("library.tabs.recommended");
     public static string TabLibrary => Strings.T("library.tabs.library");
     public static string TabMixed => Strings.T("library.tabs.mixed");
     public static string TabCollections => Strings.T("library.tabs.collections");
-    /// <summary>Shorter than the page's own title where that would leave the library's name no room.</summary>
-    public static string TabPlaylists => Strings.T("library.tabs.playlists");
 
     public static string SortTitle => Strings.T("library.sorts.title");
     public static string SortYear => Strings.T("library.sorts.year");
@@ -215,11 +212,6 @@ public static class LibraryText
     public static string CollectionsEmptyTitle => Strings.T("library.messages.collectionsEmptyTitle");
     public static string CollectionsEmptyMovies => Strings.T("library.messages.collectionsEmptyMovies");
     public static string CollectionsEmptyShows => Strings.T("library.messages.collectionsEmptyShows");
-    public static string PlaylistsEmptyBody => Strings.T("library.messages.playlistsEmptyBody");
-    /// <summary>The button over an open folder's cells: the drive's own words for it.</summary>
-    public static string FolderUp => Strings.T("storage.up");
-    public static string FolderEmptyTitle => Strings.T("storage.empty.title");
-    public static string FolderEmptyBody => Strings.T("storage.empty.body");
     public static string Retry => Strings.T("library.retry");
     public static string SeeAll => Strings.T("library.seeAll");
 
@@ -240,13 +232,11 @@ public static class LibraryText
     /// <summary>The jump control's description: "Jump to a letter: M".</summary>
     public static string Jump(string letter) => Strings.T("library.jump", ("letter", letter));
 
-    /// <summary>A tab's name; a mixed library's Library tab says what it lists.</summary>
-    public static string TabLabel(LibraryTab tab, string? category = null) => tab switch
+    /// <summary>A tab's name; a mixed library's Library tab is Titles.</summary>
+    public static string TabLabel(LibraryTab tab, string? category) => tab switch
     {
-        LibraryTab.Folders => TabFolders,
         LibraryTab.Recommended => TabRecommended,
         LibraryTab.Collections => TabCollections,
-        LibraryTab.Playlists => TabPlaylists,
         _ => category == "mixed" ? TabMixed : TabLibrary,
     };
 
@@ -288,7 +278,7 @@ public static class LibraryText
         _ => null,
     };
 
-    /// <summary>"1,500 movies", "38 shows", "120 artists": a mixed library's "264 titles": a listing's count by its library's category (else movies).</summary>
+    /// <summary>"1,500 movies", "38 shows", "264 titles", "120 artists": a listing's count by its library's category (shows, titles, artists, else movies).</summary>
     public static string Count(string? category, long n) => category switch
     {
         "mixed" => Strings.Count("library.count.titles", n),
@@ -312,7 +302,7 @@ public static class LibraryText
     /// <summary>A collection's count on its tile: "12 shows" in a library of shows, "12 titles" in a mixed one, else "12 movies".</summary>
     public static string CollectionCount(string? category, long n) => Count(category is "shows" or "mixed" ? category : "movies", n);
 
-    /// <summary>"412 movies", "38 shows", "120 artists", "264 titles": what a library holds, by its category (the Android app's libraryCount).</summary>
+    /// <summary>"412 movies", "38 shows", "264 titles", "120 artists": what a library holds, by its category (the Android app's libraryCount).</summary>
     public static string LibraryCount(Library library) => library.Category switch
     {
         "mixed" => Strings.Count("library.count.titles", library.ItemCount),
@@ -394,7 +384,7 @@ public static class LibraryText
         {
             new LibraryChip(LibraryChipKind.Sort, SortLabel(p.Sort), Icon: p.EffectiveOrder == SortOrder.Ascending ? "arrow-up-narrow-wide" : "arrow-down-wide-narrow"),
         };
-        if (state.Category == "music") return chips;
+        if (state.Kind == "music") return chips;
         chips.Add(new LibraryChip(LibraryChipKind.Filter, Filter, Icon: "sliders-horizontal"));
         chips.Add(new LibraryChip(LibraryChipKind.Unwatched, Unwatched, Selected: p.Watched == false));
         if (state.Filters.Genres.Count > 0 || p.Genre != null) chips.Add(new LibraryChip(LibraryChipKind.Genre, p.Genre ?? Genre, Selected: p.Genre != null));
@@ -473,7 +463,7 @@ public static class LibraryText
                 Add(new LibraryPanelRow(LibraryRowKind.Heading, Show));
                 foreach (var (watched, label) in new (bool?, string)[] { (null, ShowAll), (false, Unwatched), (true, Watched) })
                     Add(new LibraryPanelRow(LibraryRowKind.Show, label, p.Watched == watched, watched?.ToString().ToLowerInvariant()), p.Watched == watched);
-                if (state.Category != "music")
+                if (state.Kind != "music")
                 {
                     Add(new LibraryPanelRow(LibraryRowKind.Genres, Genre, Detail: p.Genre ?? NoGenreChosen, Opens: true));
                     Add(new LibraryPanelRow(LibraryRowKind.Years, Year, Detail: p.Year?.ToString(CultureInfo.InvariantCulture) ?? NoYearChosen, Opens: true));
@@ -582,21 +572,6 @@ public static class LibraryText
         if (view is { Total: 0 }) return new LibraryMessage(CollectionsEmptyTitle, state.Category == "shows" ? CollectionsEmptyShows : CollectionsEmptyMovies);
         return null;
     }
-
-    /// <summary>The Folders tab's message in place of its cells: the folder failed with nothing to show, or nothing is in it; null while cells show or load.</summary>
-    public static LibraryMessage? FoldersMessage(LibraryState state)
-    {
-        var view = state.Folders;
-        if (view.Cells.Value == null && view.Cells is Loadable<FolderCells>.Failed f)
-            return new LibraryMessage(FailedTitle(f.Error, Failed), FailedBody(f.Error), MessageAction.Retry);
-        if (view.Cells.Value is { Size: 0 })
-            return view.Trail.Top ? new LibraryMessage(EmptyTitle, EmptyBody) : new LibraryMessage(FolderEmptyTitle, FolderEmptyBody);
-        return null;
-    }
-
-    /// <summary>The Playlists tab's message: they failed with nothing to show, or none has anything from the library; null while they show or load.</summary>
-    public static LibraryMessage? PlaylistsMessage(LibraryState state) =>
-        PlaylistText.PlaylistsMessage(state.Playlists, PlaylistsEmptyBody);
 
     /// <summary>The Collections tab's count of those shown: "3 collections"; null while they aren't known.</summary>
     public static string? CollectionsCountLine(LibraryState state) => state.Collections.Value is { } view ? CollectionsCount(view.Count) : null;

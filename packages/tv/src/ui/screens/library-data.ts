@@ -6,7 +6,7 @@ import { Cancel } from "../../net/transport";
 import type { IconName } from "../kit/icons";
 import type { LibraryTab } from "../shell/navigator";
 
-/** What a library holds, for its words, its icon and its tabs: its kind, or movies and shows together. */
+/** What a library's words and icon go by: its kind, or movies and shows together. */
 export type LibraryCategory = LibraryKind | "mixed";
 
 export function categoryOf(l: Pick<Library, "kind" | "mixed">): LibraryCategory {
@@ -17,12 +17,6 @@ const CATEGORY_ICONS: Record<LibraryCategory, IconName> = { movies: "clapperboar
 
 export function libraryIcon(l: Pick<Library, "kind" | "mixed">): IconName {
   return CATEGORY_ICONS[categoryOf(l)] ?? "film";
-}
-
-/** A library's tabs, in order. */
-export function tabsFor(category: LibraryCategory): LibraryTab[] {
-  if (category === "mixed") return ["folders", "recommended", "library", "collections", "playlists"];
-  return category === "music" ? ["recommended", "library"] : ["recommended", "library", "collections"];
 }
 
 /** The resolutions a library can be filtered by, as the server names them, best first. */
@@ -312,9 +306,9 @@ export class ParamsStore {
 }
 
 /**
- * The tab each library was last on, so it opens on it again, after a
- * restart too: one per server, profile and library, kept on the TV. Without
- * a profile nothing is read or kept.
+ * The tab each library was last on (Recommended, Library or Collections),
+ * so it opens on it again, after a restart too: one per server, profile and
+ * library, kept on the TV. Without a profile nothing is read or kept.
  */
 export class TabStore {
   private readonly store: KeyValue;
@@ -337,7 +331,7 @@ export class TabStore {
     } catch {
       value = null;
     }
-    return tabsFor("mixed").indexOf(value as LibraryTab) >= 0 ? (value as LibraryTab) : null;
+    return value === "recommended" || value === "library" || value === "collections" ? value : null;
   }
   set(id: number, tab: LibraryTab): void {
     const key = this.key(id);

@@ -44,7 +44,7 @@ public sealed record Library
     public long ItemCount { get; init; }
     public bool Scanning { get; init; }
 
-    /// <summary>What its words, its icon and its tabs go by: "mixed", else its <see cref="Kind"/>.</summary>
+    /// <summary>What its words and its icon go by: "mixed", else its <see cref="Kind"/>.</summary>
     [JsonIgnore]
     public string Category => Mixed ? "mixed" : Kind;
 }

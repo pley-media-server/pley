@@ -39,10 +39,9 @@
   },
   "library": {
     "tabs": {
-      "folders": "フォルダー",
       "recommended": "おすすめ",
       "library": "ライブラリ",
-      "mixed": "映画と番組",
+      "mixed": "作品",
       "collections": "コレクション"
     },
     "missing": "このライブラリはありません",
@@ -95,8 +94,7 @@
     "nothingToRecommend": "まだおすすめはありません",
     "nothingToRecommendHint": "ライブラリに作品が入ると、おすすめが表示されます。",
     "noCollectionsHint": "同じTMDBコレクションの映画がこのライブラリに2本以上あると、ここにまとめて表示されます。",
-    "noCollectionsHere": "このライブラリにはまだコレクションがありません。",
-    "noPlaylistsHint": "このライブラリの映画やエピソードをプレイリストに追加すると、ここに表示されます。"
+    "noCollectionsHere": "このライブラリにはまだコレクションがありません。"
   },
   "libraries": {
     "title": "ライブラリ",

@@ -118,12 +118,11 @@ public static class PlaylistText
     // ---- the playlists page
 
     /// <summary>The playlists page's message in place of covers: they failed with nothing to show (Retry), or there are none; null otherwise.</summary>
-    /// <param name="noneBody">What to do with none yet: on the Playlists page, making one.</param>
-    public static LibraryMessage? PlaylistsMessage(Loadable<IReadOnlyList<PlaylistCard>> state, string? noneBody = null)
+    public static LibraryMessage? PlaylistsMessage(Loadable<IReadOnlyList<PlaylistCard>> state)
     {
         if (state.Value == null && state is Loadable<IReadOnlyList<PlaylistCard>>.Failed f)
             return new LibraryMessage(LibraryText.FailedTitle(f.Error, PlaylistsFailed), LibraryText.FailedBody(f.Error), MessageAction.Retry);
-        if (state.Value is { Count: 0 }) return new LibraryMessage(NoneTitle, noneBody ?? NoneBody);
+        if (state.Value is { Count: 0 }) return new LibraryMessage(NoneTitle, NoneBody);
         return null;
     }
 

@@ -323,13 +323,6 @@ static class Text
         Fit(text, Ui.Dp(style.Size), style.Family, style.Weight, Ui.Dp(widthDp) - (beside.Length > 0 ? Measure(beside, Ui.Dp(style.Size), style.Family, style.Weight) : 0));
 
     /// <summary>
-    /// <paramref name="text"/> as it fits on one line <paramref name="widthDp"/> wide, its end kept
-    /// ("…tures / Oceans"): a path, whose end says where it is.
-    /// </summary>
-    public static string FitEnd(string text, TextStyle style, float widthDp) =>
-        Fit(text, Ui.Dp(style.Size), style.Family, style.Weight, Ui.Dp(widthDp), keepEnd: true);
-
-    /// <summary>
     /// Puts <paramref name="text"/> in <paramref name="label"/>, cut to fit its width as
     /// <see cref="Fit(string, TextStyle, float)"/> does: for a one-line label of a set width whose
     /// text changes. A label sized to its text after takes the text as it is.
@@ -345,10 +338,10 @@ static class Text
 
     const int FittedMost = 4000;
 
-    static string Fit(string text, float pixelSize, string family, string weight, float widthPx, bool keepEnd = false)
+    static string Fit(string text, float pixelSize, string family, string weight, float widthPx)
     {
         if (text.Length == 0) return text;
-        var key = $"{pixelSize}|{family}|{weight}|{widthPx}|{keepEnd}|{text}";
+        var key = $"{pixelSize}|{family}|{weight}|{widthPx}|{text}";
         if (Fitted.TryGetValue(key, out var known)) return known;
         // A pixel or two of room: NaturalSize rounds to the pixel.
         var room = widthPx - 2;
@@ -357,11 +350,9 @@ static class Text
         if (whole <= room) fitted = text;
         else
         {
-            // The longest start that fits with "…" after it (or end, before it): from where the width
-            // says, a letter or two either way, as each measuring lays the text out (a guide's row has
-            // dozens of titles).
-            string Cut(int n) => keepEnd ? "…" + text.Substring(text.Length - n).TrimStart() : text.Substring(0, n).TrimEnd() + "…";
-            bool Fits(int n) => Measure(Cut(n), pixelSize, family, weight) <= room;
+            // The longest start that fits with "…" after it: from where the width says, a letter or
+            // two either way, as each measuring lays the text out (a guide's row has dozens of titles).
+            bool Fits(int n) => Measure(text.Substring(0, n).TrimEnd() + "…", pixelSize, family, weight) <= room;
             var n = System.Math.Max(1, System.Math.Min(text.Length - 1, (int)(text.Length * room / whole)));
             if (Fits(n))
             {
@@ -372,7 +363,7 @@ static class Text
                 do n--;
                 while (n > 0 && !Fits(n));
             }
-            fitted = n == 0 ? "…" : Cut(n);
+            fitted = n == 0 ? "…" : text.Substring(0, n).TrimEnd() + "…";
         }
         if (Fitted.Count >= FittedMost) Fitted.Clear();
         Fitted[key] = fitted;

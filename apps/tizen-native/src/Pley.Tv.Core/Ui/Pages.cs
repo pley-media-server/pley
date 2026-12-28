@@ -73,7 +73,7 @@ public enum RailSlot
     Settings,
 }
 
-/// <summary>One rail entry: where it goes, and for a library its name and kind.</summary>
+/// <summary>One rail entry: where it goes, and for a library its name and category.</summary>
 /// <param name="Id">Stable across library changes: "home", "library:3", "settings".</param>
 /// <param name="Name">A library's name, as the server has it; the other slots have their own words.</param>
 /// <param name="Requests">The way into requests: whose requests it leads to (the managers' Requests), and the number that waits there.</param>
