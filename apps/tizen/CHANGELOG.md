@@ -24,7 +24,7 @@ describes how they are made.
 - A title starts with the audio track you chose, not with the first one in
   its file.
 - The page keeps its size while the TV's keyboard is open.
-- An empty or damaged file says that it can't be played, not that the TV's
+- Most TVs say that an empty or damaged file can't be played, not that their
   player gave up.
 
 ## [0.1.28] - 2026-12-23

@@ -12,17 +12,17 @@ describes how they are made.
 
 - Mixed libraries list their movies and TV shows together under Titles.
 
-### Fixed
-
-- In Chinese, a collection's or playlist's size counts videos (部影片), not
-  headings.
-
 ### Changed
 
 - The version of a movie or an episode you pick is remembered, and a
   movie's default version is marked in the Version list.
 - In the player's Quality menu, Original shows the video's resolution and
   bitrate.
+
+### Fixed
+
+- In Chinese, a collection's or playlist's size counts videos (部影片), not
+  headings.
 
 ## [0.1.26] - 2026-12-23
 
