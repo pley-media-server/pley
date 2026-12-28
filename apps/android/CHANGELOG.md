@@ -12,6 +12,11 @@ describes how they are made.
 
 - Playing on after a pause shows at once in the dashboard and on your other
   devices.
+- Old videos with MP3 sound, such as AVI files, play when the server
+  converts them.
+- A video file that was cut short plays as far as it goes.
+- Playback details still name the decoder after a change of quality and in
+  the next episode.
 
 ## [0.1.33] - 2026-12-23
 
