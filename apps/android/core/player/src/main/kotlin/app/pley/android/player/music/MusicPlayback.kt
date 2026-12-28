@@ -145,6 +145,9 @@ class MusicPlayback(
     private var seeks = 0
     private var ended = false
 
+    /** The server was told of a pause that still lasts. */
+    private var saidPaused = false
+
     /** A video or a channel took over ([pauseForVideo]): the session went, the place stays. */
     private var yielded = false
 
@@ -206,19 +209,15 @@ class MusicPlayback(
      * A command of the profile's remote for the track playing, as the
      * web's music obeys it: a seek stays within the track, a skip goes from
      * where it is now, next and previous as the buttons here. What changed
-     * is reported at once, so the remote sees it (a pause reports by
-     * itself, and another track with its new session).
+     * is reported at once, so the remote sees it (playing and pausing report
+     * by themselves, and another track with its new session).
      */
     private fun obey(command: ServerEvent.PlayerCommand) {
         val s = session ?: return
         val o = out ?: return
         when (command.command) {
-            Control.Play -> {
-                // Playing already: said again, so a remote a little behind settles.
-                if (!o.playWhenReady) play()
-                s.progress(lastPosition(), ProgressState.Playing)
-            }
-            // A pause reports by itself; paused already, it is said again.
+            // Playing and pausing report by themselves; said again when it does so already, so a remote a little behind settles.
+            Control.Play -> if (!o.playWhenReady) play() else s.progress(lastPosition(), ProgressState.Playing)
             Control.Pause -> if (o.playWhenReady) pause() else s.progress(lastPosition(), ProgressState.Paused)
             Control.Seek -> command.positionMs?.let { seekNow(s, o, it) }
             Control.Skip -> command.offsetMs?.let { seekNow(s, o, lastPosition() + it) }
@@ -740,6 +739,8 @@ class MusicPlayback(
             session = started
             val server = api ?: return@launch
             o.setSpeed(speedOf(track))
+            // Its session says it plays; one that opens paused says so as it plays on.
+            saidPaused = !startPlays
             o.load(sourceOf(started, server), atMs, startPlays, trackInfo(track, server))
             held = true
             askedAtMs = null
@@ -941,7 +942,10 @@ class MusicPlayback(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean) {
+            // Either way at once, as a video's: the dashboard would show it paused until the next report, 10 s on.
             if (!playWhenReady && !ended) session?.progress(lastPosition(), ProgressState.Paused)
+            if (playWhenReady && saidPaused && !ended) session?.progress(lastPosition(), ProgressState.Playing)
+            saidPaused = !playWhenReady && !ended
             publish()
         }
 

@@ -60,6 +60,8 @@ describes how they are made.
   in their cast or crew there is incomplete.
 - A Plex import's progress no longer shows a library as waiting again for a
   moment once its scan is done.
+- On the web, playing on after a pause shows at once in the dashboard and on
+  your other devices.
 
 ## [0.1.34] - 2026-12-23
 

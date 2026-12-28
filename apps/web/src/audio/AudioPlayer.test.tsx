@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useServerEvents } from "@/api/events";
@@ -156,6 +156,17 @@ describe("AudioPlayer obeying the remote", () => {
     send(command("play"));
     expect(media.play).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(reports(requests).at(-1)).toMatchObject({ state: "playing", session_id: "t1" }));
+  });
+
+  it("says at once that it plays on after a pause here, and only then", async () => {
+    const { requests, audio } = await playing();
+    const before = reports(requests).length;
+    // A track that starts says so by its session.
+    fireEvent.play(audio);
+    expect(reports(requests)).toHaveLength(before);
+    fireEvent.pause(audio);
+    fireEvent.play(audio);
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "t1" }]));
   });
 
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {

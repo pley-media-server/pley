@@ -77,6 +77,8 @@ describes how they are made.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
 
 ## [0.1.28] - 2026-12-23
 

@@ -553,6 +553,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     }),
     [],
   );
+  /** The server was told of a pause that still lasts. */
+  const saidPaused = useRef(false);
   const report = useCallback(
     (state: PlaybackState, keepalive = false) => {
       const s = sessionRef.current;
@@ -1239,10 +1241,16 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       setRemotePaused(false);
       setNeedsGesture(false);
       setEnded(false);
+      // At once, as the pause was: the dashboard would show it paused until
+      // the next report, 10 s on.
+      if (saidPaused.current) report("playing");
+      saidPaused.current = false;
     };
     const onPause = () => {
       setPlaying(false);
-      if (!v.ended) report("paused");
+      if (v.ended) return;
+      saidPaused.current = true;
+      report("paused");
     };
     // While a session (re)starts the element is reset to 0 before it seeks to
     // the start position: only trust its time once it shows the session's media.

@@ -357,27 +357,36 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, playToken, restartAt]);
 
+  /** The session the server was told is paused, until it plays again. */
+  const saidPaused = useRef<Session | null>(null);
+
   // Media element events.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     // The element reads 0 while a session (re)starts: only trust it once it has media.
     const hasMedia = () => !!sessionRef.current && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    const reportNow = (s: Session, state: PlaybackState) =>
+      void reportProgress(s.itemId, {
+        position_ms: s.positionMs,
+        duration_ms: s.durationMs || undefined,
+        state,
+        session_id: s.sessionId,
+      });
     const onPlay = () => {
       setPlaying(true);
       setEnded(false);
+      // At once, as the pause was; another track says so as it starts.
+      const s = saidPaused.current;
+      if (s && s === sessionRef.current) reportNow(s, "playing");
+      saidPaused.current = null;
     };
     const onPause = () => {
       setPlaying(false);
       const s = sessionRef.current;
-      if (s && !audio.ended) {
-        void reportProgress(s.itemId, {
-          position_ms: s.positionMs,
-          duration_ms: s.durationMs || undefined,
-          state: "paused",
-          session_id: s.sessionId,
-        });
-      }
+      if (!s || audio.ended) return;
+      saidPaused.current = s;
+      reportNow(s, "paused");
     };
     const onTime = () => {
       if (!hasMedia()) return;

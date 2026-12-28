@@ -13,6 +13,29 @@ fn reports(w: &World) -> Vec<String> {
 }
 
 #[test]
+fn playing_on_after_a_pause_is_said_at_once_and_once() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.c.pause();
+    w.settle();
+    w.advance(3_000);
+    let paused = reports(&w);
+    assert!(paused.last().unwrap().starts_with("progress paused"), "{paused:?}");
+    w.c.play();
+    w.settle();
+    let said = reports(&w)[paused.len()..].to_vec();
+    assert_eq!(said, [paused.last().unwrap().replace("paused", "playing")]);
+    // Played already: nothing more to say, until the next report 10 s on.
+    w.c.play();
+    w.settle();
+    w.advance(9_000);
+    assert_eq!(reports(&w).len(), paused.len() + 1);
+    w.advance(1_000);
+    assert_eq!(reports(&w).len(), paused.len() + 2);
+}
+
+#[test]
 fn reports_every_10_s_while_playing_at_once_on_pause_every_30_s_paused_and_1_s_after_the_last_seek() {
     let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
     w.start();

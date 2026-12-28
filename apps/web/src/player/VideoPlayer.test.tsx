@@ -1138,6 +1138,16 @@ describe("VideoPlayer obeying the remote", () => {
     expect(await screen.findByText("Playing")).toBeInTheDocument();
   });
 
+  it("says at once that it plays on after a pause here, and only then", async () => {
+    const { requests, video } = await playing(60_000);
+    const before = reports(requests).length;
+    fireEvent.play(video);
+    expect(reports(requests)).toHaveLength(before);
+    fireEvent.pause(video);
+    fireEvent.play(video);
+    await waitFor(() => expect(reports(requests).slice(before)).toMatchObject([{ state: "paused" }, { state: "playing", session_id: "s1" }]));
+  });
+
   it("says again that it plays, or is paused, when told so already, so a remote a little behind settles", async () => {
     const { requests, setPaused } = await playing();
     media.play.mockClear();
