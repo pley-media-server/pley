@@ -130,6 +130,8 @@ class PageTest(unittest.TestCase):
         page = window.Library(win, library, "lib0")
         page.tab = tab
         page.load()
+        # As Window.show: the grids are this page's until another library's opens.
+        win.owner[page.name] = page
         page.show(False)
         win.screen = page
         return win, page
@@ -275,6 +277,28 @@ class PageTest(unittest.TestCase):
         then(work())
         self.assertEqual((len(page.level), page.loading), (4, False))
 
+    def test_the_next_entries_of_a_library_left_since(self):
+        films = [movie(1000 + n, "Film %03d" % n) for n in range(250)]
+        other = {"id": 5, "kind": "movies", "name": "Films", "item_count": 250}
+        self.server.answers["/api/libraries/5/items"] = {"items": films[:120], "total": 250}
+        self.server.answers["/api/libraries/4/items"] = {"items": films[120:], "total": 250}
+        for tab, asks in (("folders", lambda page: page.more_of_folder()), ("all", lambda page: page.more())):
+            win, page = self.page(tab=tab)
+            if tab == "folders":
+                self.pick(win, page, 1)
+            waiting = []
+            win.later = lambda work, then, failed=None: waiting.append((work, then))
+            asks(page)
+            opened = window.Library(win, other, None)
+            win.open = lambda screen: window.Window.open(win, screen)
+            win.go(opened)
+            work, then = waiting[0]
+            then(work())
+            # The library open now shows its own titles alone, and OK opens the one under focus.
+            self.assertEqual(self.labels(win), [film["title"] for film in opened.items], tab)
+            # Asked for again, should the first come back.
+            self.assertFalse(page.loading)
+
     def test_up_lands_on_a_folder_past_the_first_page(self):
         self.server.folders[""] = [("0/%03d" % n, "%03d" % n) for n in range(150)]
         self.server.folders["0/130"] = [LOOSE]
@@ -288,6 +312,18 @@ class PageTest(unittest.TestCase):
         with mock.patch.object(win.session, "get", side_effect=api.ApiError(503, "unavailable", "busy")):
             self.pick(win, page, 0)
         self.assertEqual((page.folder, self.labels(win)[0], len(win.toasts)), ("", "Nature", 1))
+
+    def test_back_leaves_a_folder_whose_parent_cant_be_read(self):
+        win, page = self.page(tab="folders")
+        self.pick(win, page, 0)
+        page.last_focus = GRID
+        with mock.patch.object(win.session, "get", side_effect=api.ApiError(503, "unavailable", "busy")):
+            # The chip only says why.
+            page.click(L.LIBRARY_UP)
+            self.assertEqual((page.folder, win.focused, len(win.toasts)), ("0/Nature", GRID, 1))
+            # Back says so too, and is the window's: to the rail, or the page before.
+            window.Window.back(win)
+        self.assertEqual((page.folder, len(win.toasts), win.focus_in_rail()), ("0/Nature", 2, True))
 
     def test_a_folder_gone_since(self):
         win, page = self.page(tab="folders")
@@ -319,6 +355,25 @@ class PageTest(unittest.TestCase):
         self.server.folders["0/Reels"] = []
         page.refresh()
         self.assertEqual((page.folder, win.focused, win.made[L.LIBRARY_UP].visible), ("", GRID, False))
+
+    def test_a_refresh_of_an_unchanged_folder_draws_nothing(self):
+        win, page = self.page(tab="folders")
+        self.pick(win, page, 1)
+        page.more_of_folder()
+        grid = win.made[GRID]
+        grid.selected, drawn = 65, list(grid.items)
+        page.refresh()
+        self.assertTrue(len(grid.items) == len(drawn) == 70 and all(now is was for now, was in zip(grid.items, drawn)))
+        self.assertEqual(grid.selected, 65)
+        # One title watched, on this device or another: its mark is drawn.
+        self.server.folders["0/Reels"][65] = dict(REELS[65], user_state={"watched": True})
+        page.refresh()
+        self.assertIsNot(grid.items[65], drawn[65])
+        # The library counts one more, with its first level as it was.
+        page.go_to_folder("")
+        win.libraries = [dict(MIXED, item_count=13)]
+        page.refresh()
+        self.assertEqual(win.made[L.LIBRARY_COUNT].label, "13 titles")
 
     def test_a_menu_is_a_titles_not_a_folders(self):
         win, page = self.page(tab="folders")

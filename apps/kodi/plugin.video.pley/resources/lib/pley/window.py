@@ -2857,9 +2857,9 @@ class Library(Screen):
             return self.read_folder("")
         self.folder, self.parent, self.level, self.level_more = key, parent, entries, more
 
-    def go_to_folder(self, key: str, came: str = "") -> None:
+    def go_to_folder(self, key: str, came: str = "") -> bool:
         """Shows the folder `key`, focus on the folder `came` in it, else on
-        its first entry."""
+        its first entry; False, and why in a toast, when it can't be read."""
 
         def met(entries):
             return mixed.find(entries, came) is not None or entries[-1]["kind"] != "folder"
@@ -2867,17 +2867,20 @@ class Library(Screen):
         try:
             self.read_folder(key, met if came else None)
         except api.ApiError as e:
-            return self.win.toast(T("server_error") % e.message, 6)
+            self.win.toast(T("server_error") % e.message, 6)
+            return False
         self.draw()
         self.win.setFocusId(self.first())
         if self.level:
             self.win.c(self.grid()).selectItem(mixed.find(self.level, came) or 0)
+        return True
 
     def back(self) -> bool:
+        """Up a folder. The window's Back where there is none, or it can't be
+        read: the server away doesn't keep anyone in a folder."""
         if self.tab != "folders" or not self.folder or self.win.focus_in_rail():
             return False
-        self.go_to_folder(self.parent or "", came=self.folder)
-        return True
+        return self.go_to_folder(self.parent or "", came=self.folder)
 
     def where(self) -> str:
         """The folder open, after those it is in ("Nature / Oceans"): the
@@ -3012,6 +3015,11 @@ class Library(Screen):
         grid.reset()
         grid.addItems(entries)
         grid.setVisible(bool(entries))
+
+    def owns_grids(self) -> bool:
+        """Whether the grids are still this page's: every library's are the
+        same ones, and another may have opened since the page asked."""
+        return self.win.owner.get(self.name) is self
 
     def add_to_grid(self, entries: list) -> None:
         """More at the grid's end. Kodi selects the first tile again as it
@@ -3321,7 +3329,7 @@ class Library(Screen):
         def done(page):
             self.loading = False
             found = page.get("items", [])
-            if self.tab != "all" or not found or len(self.items) != offset:
+            if not self.owns_grids() or self.tab != "all" or not found or len(self.items) != offset:
                 return
             self.items += found
             self.add_to_grid([self.tile(item) for item in found])
@@ -3339,7 +3347,7 @@ class Library(Screen):
 
         def done(page):
             self.loading = False
-            if self.tab != "folders" or self.folder != folder or len(self.level) != offset:
+            if not self.owns_grids() or self.tab != "folders" or self.folder != folder or len(self.level) != offset:
                 return
             self.level += page["entries"]
             self.level_more = page["more"]
@@ -3370,14 +3378,15 @@ class Library(Screen):
     def refresh(self) -> None:
         win = self.win
         # Its name, how much it holds and whether it is mixed, as they are now.
-        self.library = next((library for library in win.libraries if library["id"] == self.library["id"]), self.library)
+        before = self.library
+        self.library = next((library for library in win.libraries if library["id"] == before["id"]), before)
         if self.tab not in self.tabs():
             # Mixed until now, and on a tab only a mixed library has.
             return self.switch("all")
         focus = win.getFocusId()
         at = win.c(focus).getSelectedPosition() if focus == self.grid() else -1
         if self.tab == "folders":
-            return self.refresh_folder(at)
+            return self.refresh_folder(at, self.library != before)
         found = self.rows.selected(focus) if self.tab != "all" else None
         in_row = win.c(focus).getSelectedPosition() if found is not None else -1
         self.load()
@@ -3393,15 +3402,19 @@ class Library(Screen):
             win.setFocusId(focus)
             win.c(focus).selectItem(min(at, max(len(shown) - 1, 0)))
 
-    def refresh_folder(self, at: int) -> None:
+    def refresh_folder(self, at: int, library_changed: bool) -> None:
         """The folder as it is now, as far as it was read, focus on the entry
         it was on (`at`, -1 when it was elsewhere), or its neighbor when that
-        went. The folder it is in, once nothing is left of it."""
+        went. The folder it is in, once nothing is left of it. Drawn again
+        only when something of it changed: a long folder has many tiles, and
+        most changes on the server are elsewhere."""
         before = self.level[at] if 0 <= at < len(self.level) else None
-        read = len(self.level)
+        shown, read = (self.folder, self.level), len(self.level)
         self.read_folder(self.folder, lambda entries: len(entries) >= read)
         while not self.level and self.folder:
             self.read_folder(self.parent or "")
+        if (self.folder, self.level) == shown and not library_changed:
+            return
         self.draw()
         if before is not None:
             found = mixed.find(self.level, before.get("key") or before.get("id"))

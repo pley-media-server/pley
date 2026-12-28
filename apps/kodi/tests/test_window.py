@@ -694,6 +694,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(movies.smart_filter(), "sort=mediaBitrate%3Adesc")
         # The next page's posters too.
         win.later = at_once
+        win.owner[movies.name] = movies
         movies.more()
         self.assertEqual(asked[-1]["offset"], 2)
         self.assertEqual([li.label2 for li in grid.items[2:]], ["42 Mbps · 23.4 GB", "Bitrate unknown"])
