@@ -1668,10 +1668,15 @@ version = "0.0.0"
 dependencies = [
  "libc",
  "libloading",
+ "memchr",
  "pley-base",
  "pley-core",
+ "pley-demux",
+ "pley-fel",
+ "pley-fetch",
  "pley-i18n",
  "pley-platform",
+ "pley-stream",
  "serde_json",
 ]
 

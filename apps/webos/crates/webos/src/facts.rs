@@ -15,6 +15,7 @@ use pley_i18n::t;
 use serde_json::{Value, json};
 
 use crate::luna::Luna;
+use crate::starfish::Parts;
 
 /// nyx's identity of the firmware (`webos_release`, `core_os_release`…).
 pub const OS_INFO: &str = "/var/run/nyx/os_info.json";
@@ -72,12 +73,16 @@ pub struct WebosFacts {
     pub digital_output: Option<String>,
     /// The receiver reports Atmos (eARC/ARC), or the TV decodes it to its own speakers.
     pub atmos: bool,
+    /// Whether the receiver takes TrueHD over eARC, when the TV says what it takes.
+    pub truehd_receiver: Option<bool>,
     /// `tv.model.edidType`: what the HDMI sink takes (`TrueHD`, `TrueHD+dts`).
     pub edid: Option<String>,
     /// `tv.hw.ddrSize` (`1.5G`, `3G`).
     pub memory: Option<String>,
     /// The URI player's codec table, when the file could be read.
     pub codecs: Option<CodecTable>,
+    /// What the firmware has for the app's own player: none until it is read, after the rest.
+    pub parts: Option<Parts>,
     /// Times of day as `21:05` (the TV's clock setting, else its locale's custom).
     pub clock_24h: bool,
     /// The language of the TV's menus (`localeInfo.locales.UI`, `fr-CA`), when it said.
@@ -163,9 +168,11 @@ impl WebosFacts {
             },
             sound_output,
             digital_output: digital,
+            truehd_receiver: truehd_receiver(&s.arc),
             edid: text(config("tv.model.edidType")),
             memory: text(config("tv.hw.ddrSize")),
             codecs: s.codecs.clone(),
+            parts: None,
             clock_24h: clock_24h(&s.locale),
             languages: ui_language(&s.locale).into_iter().collect(),
         }
@@ -226,6 +233,17 @@ pub fn read_sources(root: &Path, luna: Option<&Luna>, panel: Option<(u32, u32)>)
         s.locale = field(locale.wait(), "settings").unwrap_or_default();
     }
     s
+}
+
+/// What `getARCState` says of TrueHD: it goes over eARC alone, to a receiver that lists it. None
+/// when the TV says neither.
+fn truehd_receiver(arc: &Value) -> Option<bool> {
+    let active = arc.get("arcActivation").and_then(Value::as_str)?;
+    if !active.eq_ignore_ascii_case("eARC") {
+        return Some(false);
+    }
+    let takes = arc.get("advancedEarcCapability")?.as_array().filter(|takes| !takes.is_empty())?;
+    Some(takes.iter().any(|kind| kind.get("audioCodingType").and_then(Value::as_str) == Some("TrueHD")))
 }
 
 fn read_bounded(path: &Path) -> Option<String> {
@@ -408,6 +426,19 @@ fn codec_name(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_receiver_takes_truehd_when_it_lists_it_on_earc() {
+        let takes = |kinds: &[&str]| {
+            let list: Vec<Value> = kinds.iter().map(|kind| json!({ "audioCodingType": kind })).collect();
+            truehd_receiver(&json!({ "arcActivation": "eARC", "advancedEarcCapability": list }))
+        };
+        assert_eq!(takes(&["AC-3", "TrueHD"]), Some(true));
+        assert_eq!(takes(&["AC-3", "MAT2PCM"]), Some(false));
+        assert_eq!(takes(&[]), None);
+        assert_eq!(truehd_receiver(&json!({ "arcActivation": "ARC" })), Some(false));
+        assert_eq!(truehd_receiver(&Value::Null), None);
+    }
 
     #[test]
     fn tells_the_webos_version_by_the_platform_version() {

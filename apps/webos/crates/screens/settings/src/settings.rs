@@ -310,6 +310,7 @@ impl SettingsScreen {
             server_formats: state.server_formats(),
             matches_frame_rate: state.device().matches_frame_rate(),
             dolby_vision_choice: state.device().dolby_vision_choice(),
+            own_player_choice: state.device().own_player_choice(),
         });
         self.revision += 1;
     }

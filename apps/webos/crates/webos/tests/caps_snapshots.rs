@@ -27,9 +27,11 @@ fn tv(over: impl FnOnce(&mut WebosFacts)) -> WebosFacts {
         sound_output: Some("tv_speaker".into()),
         digital_output: Some("auto".into()),
         atmos: false,
+        truehd_receiver: None,
         edid: None,
         memory: Some("3G".into()),
         codecs: None,
+        parts: None,
         clock_24h: true,
         languages: Vec::new(),
     };

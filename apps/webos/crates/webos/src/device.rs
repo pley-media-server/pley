@@ -16,6 +16,7 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 use pley_base::{Tier, Waker};
+use pley_core::Http;
 use pley_core::device::{CapsOverrides, CapsReport, Device, DeviceEvent, DeviceInfo, Drive, DriveSpace, user_agent};
 use pley_core::media::PlayerEngine;
 use serde_json::{Value, json};
@@ -24,12 +25,15 @@ use crate::caps::{tier_of, webos_caps};
 use crate::data::{self, DataDir};
 use crate::facts::{WebosFacts, read_sources};
 use crate::luna::{Answer, Luna, Subscription};
+use crate::starfish::{self, Open, Own, OwnConfig, OwnEngine, Parts, Players, Starts};
 use crate::ums::{self, UmsConfig, UmsEngine};
 use crate::{APP_ID, sdl};
 
 /// The most a caller waits for the facts the first time (they take tens of
 /// milliseconds; a TV whose services don't answer gets the safe defaults).
 const FACTS_WAIT: Duration = Duration::from_secs(2);
+/// And for what the firmware has for the app's own player, once Settings has it on.
+const PARTS_WAIT: Duration = Duration::from_secs(10);
 /// How long a subscription's first answer may take.
 const SUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(5);
 /// The first wait before the network's news is subscribed to again after it
@@ -83,6 +87,8 @@ struct Inner {
     subscriptions: Mutex<Vec<Subscription>>,
     screen_saver: Mutex<Option<Subscription>>,
     last_exit: Mutex<Option<Instant>>,
+    /// The starts of the app's own player that are still going.
+    own_open: Open,
 }
 
 impl WebosDevice {
@@ -133,12 +139,20 @@ impl WebosDevice {
                 subscriptions: Mutex::new(Vec::new()),
                 screen_saver: Mutex::new(None),
                 last_exit: Mutex::new(None),
+                own_open: Open::default(),
             }),
         };
         device.read_facts(root.to_path_buf());
         device.subscribe_news();
         device.watch_drives(root);
         device
+    }
+
+    /// The starts of the app's own player that went wrong on this firmware.
+    fn starts(&self) -> Starts {
+        let f = self.facts();
+        let firmware = f.build.or(f.firmware).unwrap_or_default();
+        Starts::new(&self.inner.data.path, &firmware, &self.inner.app_version, self.inner.own_open.clone())
     }
 
     /// Shared, as the app holds its device.
@@ -160,6 +174,15 @@ impl WebosDevice {
                 .0;
         }
         facts.clone().unwrap_or_default()
+    }
+
+    /// The facts with what the firmware has for the app's own player, waited for. Never on the
+    /// interface's thread.
+    fn facts_with_parts(&self) -> WebosFacts {
+        let facts = self.inner.facts.lock().unwrap_or_else(|e| e.into_inner());
+        let without = |f: &mut Option<WebosFacts>| f.as_ref().is_none_or(|f| f.parts.is_none());
+        let wait = self.inner.facts_ready.wait_timeout_while(facts, PARTS_WAIT, without);
+        wait.unwrap_or_else(|e| e.into_inner()).0.clone().unwrap_or_default()
     }
 
     /// The app's install folder (its assets are there).
@@ -193,12 +216,20 @@ impl WebosDevice {
         let spawned = std::thread::Builder::new().name("pley-facts".into()).spawn(move || {
             let facts = WebosFacts::from_sources(&read_sources(&root, inner.luna.as_ref(), sdl::panel_resolution()));
             crate::log::line(&format!("device: {}", facts.identity()));
+            let (webos, model) = (facts.webos, facts.model.clone());
             *inner.facts.lock().unwrap_or_else(|e| e.into_inner()) = Some(facts);
             inner.facts_ready.notify_all();
             inner.waker.wake();
+            // These are looked for in large files: nothing else waits for them.
+            let parts = Parts::of(&root, webos, &model);
+            if let Some(facts) = &mut *inner.facts.lock().unwrap_or_else(|e| e.into_inner()) {
+                facts.parts = Some(parts);
+            }
+            inner.facts_ready.notify_all();
         });
         if spawned.is_err() {
-            *self.inner.facts.lock().unwrap_or_else(|e| e.into_inner()) = Some(WebosFacts::default());
+            let facts = WebosFacts { parts: Some(Parts::default()), ..WebosFacts::default() };
+            *self.inner.facts.lock().unwrap_or_else(|e| e.into_inner()) = Some(facts);
         }
     }
 
@@ -433,7 +464,14 @@ impl Device for WebosDevice {
     }
 
     fn caps(&self, overrides: &CapsOverrides) -> CapsReport {
-        webos_caps(&self.facts(), overrides)
+        let starts = self.starts();
+        if !overrides.own_player {
+            // Turned off: the next time it's turned on, it is tried again.
+            starts.clear();
+        }
+        let own_player = overrides.own_player && starts.allowed();
+        let facts = if own_player { self.facts_with_parts() } else { self.facts() };
+        webos_caps(&facts, &CapsOverrides { own_player, ..overrides.clone() })
     }
 
     fn local_ipv4(&self) -> Option<Ipv4Addr> {
@@ -521,7 +559,8 @@ impl Device for WebosDevice {
             self.inner.luna.as_ref()?;
             Luna::start_as(&ums::client_name(std::process::id())).or_else(|| self.inner.luna.clone())
         });
-        Box::new(UmsEngine::new(
+        let scale = pley_platform::canvas_scale(sdl::PLANE.0, sdl::PLANE.1);
+        let tv = UmsEngine::new(
             luna.clone(),
             self.inner.waker.clone(),
             UmsConfig {
@@ -529,9 +568,26 @@ impl Device for WebosDevice {
                 firmware,
                 table: f.codecs,
                 data_dir: self.inner.data.path.clone(),
-                scale: pley_platform::canvas_scale(sdl::PLANE.0, sdl::PLANE.1),
+                scale,
             },
-        ))
+        );
+        let device = WebosDevice { inner: self.inner.clone() };
+        let own = move || -> Box<dyn Own> {
+            let cfg = OwnConfig {
+                app_id: device.inner.app_id.clone(),
+                http: Http::network(&device.info().user_agent),
+                scale,
+                starts: device.starts(),
+            };
+            Box::new(OwnEngine::new(device.inner.waker.clone(), cfg))
+        };
+        Box::new(Players::new(Box::new(tv), own, starfish::sweep))
+    }
+
+    fn own_player_choice(&self) -> bool {
+        let f = self.facts();
+        let parts = f.parts.unwrap_or_default();
+        parts.truehd || (parts.two_layers && f.dolby_vision)
     }
 
     fn subscribe(&self, tx: Sender<DeviceEvent>) {

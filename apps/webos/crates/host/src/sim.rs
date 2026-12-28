@@ -145,6 +145,10 @@ impl Device for SimDevice {
         self.inner.dolby_vision_choice()
     }
 
+    fn own_player_choice(&self) -> bool {
+        self.inner.own_player_choice()
+    }
+
     fn subscribe(&self, tx: Sender<DeviceEvent>) {
         self.inner.subscribe(tx)
     }

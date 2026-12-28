@@ -229,6 +229,8 @@ pub struct Facts {
     pub matches_frame_rate: bool,
     /// Dolby Vision can be played as HDR10.
     pub dolby_vision_choice: bool,
+    /// The app can play Dolby Vision FEL and TrueHD itself.
+    pub own_player_choice: bool,
 }
 
 /// Who the Profile category's header shows.
@@ -309,6 +311,8 @@ pub enum Toggle {
     PlaybackDetails,
     Passthrough(PassthroughFormat),
     DolbyVision,
+    /// The app's own player, for Dolby Vision FEL and TrueHD.
+    OwnPlayer,
     /// The Home banner where it is on or off, as on Android TV.
     HomeBanner,
     ReduceMotion,
@@ -323,6 +327,7 @@ impl Toggle {
             Toggle::PlaybackDetails => s.playback_details,
             Toggle::Passthrough(f) => s.passthrough.get(f) == PassthroughChoice::On,
             Toggle::DolbyVision => !s.without_dolby_vision,
+            Toggle::OwnPlayer => s.own_player,
             Toggle::HomeBanner => s.home_banner != HomeBanner::Off,
             Toggle::ReduceMotion => s.reduce_motion,
             Toggle::ShowFrameRate => s.show_frame_rate,
@@ -340,6 +345,7 @@ impl Toggle {
                 s.passthrough.set(f, if on { PassthroughChoice::Auto } else { PassthroughChoice::On });
             }
             Toggle::DolbyVision => s.without_dolby_vision = !s.without_dolby_vision,
+            Toggle::OwnPlayer => s.own_player = !s.own_player,
             Toggle::HomeBanner => {
                 let on = s.home_banner != HomeBanner::Off;
                 s.home_banner = if on { HomeBanner::Off } else { HomeBanner::Featured };
@@ -442,6 +448,10 @@ pub fn items(c: SettingsSection, f: &Facts) -> Vec<Item> {
                 Toggle::PlaybackDetails,
                 f,
             ));
+            if f.own_player_choice {
+                let (label, hint) = (t!("settings.playback.ownPlayer"), t!("settings.playback.ownPlayerHint"));
+                row(switch(Icon::Film, label, hint, Toggle::OwnPlayer, f));
+            }
         }
         SettingsSection::Audio => {
             out.push(Item::Intro(t!("settings.audio.intro").into()));
@@ -893,6 +903,7 @@ mod tests {
         Facts {
             matches_frame_rate: true,
             dolby_vision_choice: true,
+            own_player_choice: false,
             settings: with_product(Product::Xbox, Settings::default),
             ..alex()
         }
@@ -1205,6 +1216,21 @@ mod tests {
         let playback = items(SettingsSection::Playback, &f);
         assert_eq!(rows(&playback)[1].value, "Always · For every video");
         assert_eq!(rows(&playback)[2].end, End::Switch(false));
+    }
+
+    #[test]
+    fn playback_offers_the_apps_own_player_last_where_the_tv_has_its_parts() {
+        let mut f = alex();
+        f.own_player_choice = false;
+        let label = |f: &Facts| labels(&items(SettingsSection::Playback, f)).last().map(|l| l.to_string());
+        assert_eq!(label(&f).as_deref(), Some("Playback details"));
+        f.own_player_choice = true;
+        assert_eq!(label(&f).as_deref(), Some("Dolby Vision FEL and TrueHD"));
+        let row = |f: &Facts| rows(&items(SettingsSection::Playback, f)).last().map(|r| (r.end, r.action.clone()));
+        assert_eq!(row(&f), Some((End::Switch(false), RowAction::Toggle(Toggle::OwnPlayer))));
+        Toggle::OwnPlayer.flip(&mut f.settings);
+        assert!(f.settings.own_player);
+        assert_eq!(row(&f).map(|(end, _)| end), Some(End::Switch(true)));
     }
 
     #[test]

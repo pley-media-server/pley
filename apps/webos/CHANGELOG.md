@@ -14,6 +14,9 @@ describes how they are made.
   and history, and a page for each book with how far you are, Play where
   you left off on any device, and its parts or chapters.
 - Show frame rate, in Settings → Diagnostics.
+- Dolby Vision FEL and TrueHD, an experiment in Settings → Playback on newer
+  LG OLEDs: UHD Blu-ray copies play with their full Dolby Vision layer, and
+  TrueHD Atmos reaches an eARC receiver as it is.
 - Home banner, in Settings → Subtitles and display: what to watch next, as
   now, featured titles that take turns, or no banner.
 - Repeat in Now Playing: the queue, the track, or off.
