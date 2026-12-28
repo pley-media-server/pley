@@ -7,12 +7,12 @@ import SwiftUI
 /// - Loading: still skeleton rows (they don't pulse), and a spinner once a
 ///   second has gone by.
 /// - Failed: what went wrong in a sentence, and Try again.
-/// - Empty: a symbol, a sentence, a hint and an action when there is one.
+/// - Empty: a symbol, a sentence and an action when there is one.
 struct StateView: View {
     enum Kind {
         case loading
         case failed(title: String, why: String, retry: () -> Void)
-        case empty(symbol: String, text: String, hint: String? = nil, action: (label: String, run: () -> Void)?)
+        case empty(symbol: String, text: String, action: (label: String, run: () -> Void)?)
     }
 
     let kind: Kind
@@ -50,7 +50,7 @@ struct StateView: View {
             .padding()
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .empty(let symbol, let text, let hint, let action):
+        case .empty(let symbol, let text, let action):
             VStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.largeTitle)
@@ -58,11 +58,6 @@ struct StateView: View {
                     .accessibilityHidden(true)
                 Text(text)
                     .mutedText()
-                if let hint {
-                    Text(hint)
-                        .font(.footnote)
-                        .mutedText()
-                }
                 if let action {
                     Button(action.label, action: action.run)
                 }

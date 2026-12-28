@@ -63,8 +63,6 @@ public enum Screen: Hashable, Codable, Sendable {
     /// A library's page, opened with a view (`sort=added&order=desc`) or as it was left.
     case library(Int, view: String? = nil)
     case libraries
-    /// A folder of a mixed library.
-    case folder(libraryId: Int, LibraryFolder)
     case collections(libraryId: Int)
     case collection(Int)
     /// A Home row of several libraries' collections of one title, opened together.

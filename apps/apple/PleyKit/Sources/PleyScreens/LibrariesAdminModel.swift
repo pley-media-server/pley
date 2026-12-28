@@ -69,7 +69,11 @@ public enum LibraryAdmin {
     }
     public static var tmdbCollectionsOffConfirm: String { localized("Remove") }
 
-    public static var mixedLibrary: String { localized("Mixed library") }
+    public static var mixed: String { localized("Mixed") }
+    public static var mixedHint: String { localized("Keeps movies and TV shows together in one library.") }
+    public static var mixedWarning: String {
+        localized("Mixed libraries may cause issues with detection and metadata matching.")
+    }
     /// Under the switch while it is on and not saved: the server doesn't turn a mixed library back.
     public static var mixedForGood: String { localized("Once saved, this can't be undone.") }
     public static func folderType(_ path: String) -> String { localized("Type for \(path)") }
@@ -89,7 +93,7 @@ public enum LibraryAdmin {
     public static func kindName(_ category: LibraryKind) -> String {
         switch category {
         case .shows: localized("TV Shows")
-        case .mixed: mixedLibrary
+        case .mixed: mixed
         case .music: localized("Music")
         case .audiobooks: localized("Audiobooks")
         default: localized("Movies")
@@ -132,7 +136,7 @@ public enum LibraryAdmin {
     }
 
     /// What a new library can be, in the web's order.
-    public static let kinds: [LibraryKind] = [.movies, .shows, .music, .audiobooks, .mixed]
+    public static let kinds: [LibraryKind] = [.movies, .shows, .mixed, .music, .audiobooks]
 }
 
 /// Settings → Libraries: the libraries in the order everyone sees them in,
@@ -326,8 +330,8 @@ public final class LibraryAdminModel: AdminModel {
         return older ? LibraryAdmin.kinds.filter { $0 != .mixed } : LibraryAdmin.kinds
     }
 
-    /// Mixed library is offered for the library shown: a movie or TV one,
-    /// on a server that has them.
+    /// Mixed is offered for the library shown: a movie or TV one, on a
+    /// server that has mixed libraries.
     public var offersMixed: Bool {
         guard let library = library.value ?? nil, library.mixed != nil else { return false }
         return library.kind == .movies || library.kind == .shows
@@ -336,8 +340,11 @@ public final class LibraryAdminModel: AdminModel {
     /// It was saved as a mixed library, and stays one.
     public var savedMixed: Bool { (library.value ?? nil)?.category == .mixed }
 
+    /// Mixed is chosen and not saved yet: the form warns of what it can cost.
+    public var warnsOfMixed: Bool { !savedMixed && form?.mixed == true }
+
     /// The switch is on and not saved yet: the form says that saving is for good.
-    public var mixedForGood: Bool { offersMixed && !savedMixed && form?.mixed == true }
+    public var mixedForGood: Bool { offersMixed && warnsOfMixed }
 
     /// A scan of it is queued or running.
     public var scanning: Bool {

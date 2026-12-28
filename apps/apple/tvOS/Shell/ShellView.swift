@@ -243,8 +243,6 @@ struct ScreenView: View {
             LibraryView(app: app, libraryId: id, view: view)
         case .libraries:
             LibrariesView(app: app)
-        case .folder(let library, let folder):
-            LibraryFolderView(app: app, libraryId: library, folder: folder)
         case .collection(let id):
             CollectionView(app: app, collectionId: id)
         case .mergedCollection(let ids):

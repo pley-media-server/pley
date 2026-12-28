@@ -297,7 +297,7 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let server = try await fixture()
         defer { server.stop() }
         let app = try await signedIn(server)
-        #expect(LibraryAdmin.kinds == [.movies, .shows, .music, .audiobooks, .mixed])
+        #expect(LibraryAdmin.kinds == [.movies, .shows, .mixed, .music, .audiobooks])
         #expect(LibraryAdmin.layoutExample(.audiobooks) == "Author/Book Title/01 - Chapter.mp3")
         let model = LibraryAdminModel(app: app, libraryId: nil)
         model.form?.kind = .audiobooks
@@ -321,7 +321,10 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         await LibrariesModel(app: app).reload()
         let model = LibraryAdminModel(app: app, libraryId: nil)
         #expect(model.kinds == LibraryAdmin.kinds)
+        #expect(!model.warnsOfMixed)
         model.form?.category = .mixed
+        // Said as it is chosen; the switch's own words are for a library that is there already.
+        #expect(model.warnsOfMixed && !model.offersMixed && !model.mixedForGood)
         #expect(model.form?.holdsFilms == true)
         model.addPath("/mnt/media/Films")
         model.addPath("/mnt/media/Everything")
@@ -329,7 +332,7 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         await model.save()
         #expect(model.finished)
         let sent = try #require(server.libraryChanges.last)
-        #expect(sent["name"] as? String == "Mixed library")
+        #expect(sent["name"] as? String == "Mixed")
         #expect(sent["kind"] as? String == "shows")
         #expect(sent["paths"] as? [String] == ["/mnt/media/Films", "/mnt/media/Everything"])
         #expect(sent["folder_kinds"] as? [String] == ["movies", "auto"])
@@ -339,6 +342,7 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let films = LibraryAdminModel(app: app, libraryId: nil)
         films.form?.category = .mixed
         films.form?.category = .movies
+        #expect(!films.warnsOfMixed)
         films.addPath("/mnt/media/More")
         await films.save()
         #expect(server.libraryChanges.last?["kind"] as? String == "movies")
@@ -351,15 +355,16 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let app = try await signedIn(server)
         let model = LibraryAdminModel(app: app, libraryId: 2)
         await model.open()
-        #expect(model.offersMixed && !model.savedMixed && !model.changed && !model.mixedForGood)
+        #expect(model.offersMixed && !model.savedMixed && !model.changed)
+        #expect(!model.mixedForGood && !model.warnsOfMixed)
         model.form?.setMixed(true)
         // Said while it is on and not saved yet.
-        #expect(model.changed && model.mixedForGood)
+        #expect(model.changed && model.mixedForGood && model.warnsOfMixed)
         #expect(LibraryAdmin.mixedForGood == "Once saved, this can't be undone.")
         // Its folders keep their type until changed; put back, nothing changed.
         #expect(model.form?.folderKind(of: "/mnt/media/Shows") == .shows)
         model.form?.setMixed(false)
-        #expect(!model.changed && !model.mixedForGood)
+        #expect(!model.changed && !model.mixedForGood && !model.warnsOfMixed)
         model.form?.setMixed(true)
         model.addPath("/mnt/media/More")
         await model.save()
@@ -371,7 +376,8 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
 
         let again = LibraryAdminModel(app: app, libraryId: 2)
         await again.open()
-        #expect(again.savedMixed && again.form?.category == .mixed && !again.changed && !again.mixedForGood)
+        #expect(again.savedMixed && again.form?.category == .mixed && !again.changed)
+        #expect(!again.mixedForGood && !again.warnsOfMixed)
         again.form?.setFolderKind(.automatic, of: "/mnt/media/Shows")
         #expect(again.changed)
         // Removed and added again, a folder is automatic.

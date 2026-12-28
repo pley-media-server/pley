@@ -5,12 +5,12 @@ import SwiftUI
 ///
 /// - Loading: a spinner once a second has gone by.
 /// - Failed: what went wrong in a sentence, and Try again, which takes focus.
-/// - Empty: a symbol, a sentence, a hint and an action when there is one.
+/// - Empty: a symbol, a sentence and an action when there is one.
 struct StateView: View {
     enum Kind {
         case loading
         case failed(title: String, why: String, retry: () -> Void)
-        case empty(symbol: String, text: String, hint: String? = nil, action: (label: String, run: () -> Void)?)
+        case empty(symbol: String, text: String, action: (label: String, run: () -> Void)?)
     }
 
     let kind: Kind
@@ -39,16 +39,13 @@ struct StateView: View {
                         .accessibilityIdentifier("state.retry")
                 }
                 .focusSection()
-            case .empty(let symbol, let text, let hint, let action):
+            case .empty(let symbol, let text, let action):
                 VStack(spacing: 24) {
                     Image(systemName: symbol)
                         .font(.system(size: 60))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     Text(text).foregroundStyle(.secondary)
-                    if let hint {
-                        Text(hint).font(.callout).foregroundStyle(.secondary)
-                    }
                     if let action {
                         Button(action.label, action: action.run)
                     }

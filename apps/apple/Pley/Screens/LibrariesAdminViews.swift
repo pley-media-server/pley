@@ -148,11 +148,11 @@ private struct ScanProgress: View {
 }
 
 /// A library's page, or a new one's: its type (a new one's), name and
-/// folders, picked on the server or typed, saved together; Mixed library,
-/// which makes a movie or TV library a mixed one, for good once saved, and
-/// a type for each of its folders; for a film or mixed library, Make
-/// collections from TMDB, which asks before turning them off; then
-/// scanning, a full rescan and deleting it.
+/// folders, picked on the server or typed, saved together; Mixed, which
+/// makes a movie or TV library a mixed one, for good once saved, a warning
+/// while it is chosen and not saved, and a type for each of its folders;
+/// for a film or mixed library, Make collections from TMDB, which asks
+/// before turning them off; then scanning, a full rescan and deleting it.
 struct LibraryAdminView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: LibraryAdminModel
@@ -226,14 +226,25 @@ struct LibraryAdminView: View {
                     TextField(LibraryAdmin.name, text: form.name, prompt: Text(LibraryAdmin.kindName(shown.category)))
                         .accessibilityIdentifier("library.name")
                     if model.offersMixed {
-                        Toggle(LibraryAdmin.mixedLibrary, isOn: mixed)
+                        Toggle(LibraryAdmin.mixed, isOn: mixed)
                             .disabled(model.savedMixed)
                             .accessibilityIdentifier("library.mixed")
                     }
                 } footer: {
-                    if model.mixedForGood {
-                        Text(LibraryAdmin.mixedForGood)
-                            .accessibilityIdentifier("library.mixedForGood")
+                    if model.offersMixed {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(LibraryAdmin.mixedHint)
+                            if model.mixedForGood {
+                                Text(LibraryAdmin.mixedForGood)
+                                    .accessibilityIdentifier("library.mixedForGood")
+                            }
+                        }
+                    }
+                }
+                if model.warnsOfMixed {
+                    Section {
+                        Label(LibraryAdmin.mixedWarning, systemImage: "exclamationmark.triangle")
+                            .accessibilityIdentifier("library.mixedWarning")
                     }
                 }
                 Section {

@@ -93,9 +93,7 @@ public struct PlaylistCard: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The profile's playlists by title, with New playlist; or, with a
-/// `libraryId`, those with a video from that library and its smart ones,
-/// read once its tab shows.
+/// The profile's playlists by title, with New playlist.
 @MainActor
 public final class PlaylistsModel: ObservableObject {
     public enum State: Equatable {
@@ -105,42 +103,26 @@ public final class PlaylistsModel: ObservableObject {
 
     public static var failedTitle: String { localized("Couldn't load your playlists") }
     public static var emptyTitle: String { localized("No playlists yet") }
-    /// Under `emptyTitle`, for a library's.
-    public static var libraryHint: String {
-        localized("Add a movie or episode from this library to a playlist to see it here.")
-    }
 
     @Published public private(set) var state: State = .loading
     @Published public private(set) var cards: [PlaylistCard] = []
     @Published public private(set) var notice: String?
 
     public let app: AppModel
-    public let libraryId: Int?
     private var listener: AnyCancellable?
 
-    public init(app: AppModel, libraryId: Int? = nil) {
+    public init(app: AppModel) {
         self.app = app
-        self.libraryId = libraryId
         listener = app.$change.dropFirst().compactMap { $0 }.sink { [weak self] change in
-            guard let self, self.follows(change) else { return }
+            guard let self, change.playlists || change.everything else { return }
             Task { await self.load() }
         }
-    }
-
-    private func follows(_ change: ServerChange) -> Bool {
-        guard let libraryId else { return change.playlists || change.everything }
-        return state != .loading && (change.playlists || change.touches(library: libraryId))
     }
 
     public func load() async {
         guard await app.session.api != nil else { return }
         do {
-            let libraryId = libraryId
-            let key = libraryId.map(SnapshotKeys.libraryPlaylists) ?? SnapshotKeys.playlists
-            cards = try await app.cached(key) { api -> [Playlist] in
-                guard let libraryId else { return try await api.playlists() }
-                return try await api.playlists(library: libraryId)
-            }.map(PlaylistCard.init)
+            cards = try await app.cached(SnapshotKeys.playlists) { try await $0.playlists() }.map(PlaylistCard.init)
             state = .loaded
             notice = nil
         } catch is CancellationError {

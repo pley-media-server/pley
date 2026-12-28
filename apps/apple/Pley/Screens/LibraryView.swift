@@ -5,9 +5,9 @@ import SwiftUI
 
 /// A library's page: Recommended (its rows, the collections administrators put
 /// there), Library (every title, sorted and filtered, in a grid read 100 at a
-/// time) and Collections (not for music); a mixed library has Folders and
-/// Playlists too. Its title is a menu of the profile's other libraries,
-/// which shows one instead (`ShellModel.switchLibrary`).
+/// time; Titles in a mixed library) and Collections (not for music). Its
+/// title is a menu of the profile's other libraries, which shows one instead
+/// (`ShellModel.switchLibrary`).
 /// Sort is a menu with the order beside it; the filters (watched, genre,
 /// year, resolution and dynamic range) are a sheet on iPhone and a menu on
 /// iPad and Mac, and Filter has a dot while one is on; More has Save as
@@ -68,12 +68,10 @@ struct LibraryView: View {
             StateView(kind: .empty(symbol: "questionmark.folder", text: LibraryModel.notFoundTitle, action: nil))
         case .loaded:
             VStack(spacing: 0) {
-                if model.mixed {
-                    TabChips(model: model)
-                } else if model.tabs.count > 1 {
+                if model.tabs.count > 1 {
                     Picker("View", selection: Binding(get: { model.params.tab }, set: { model.select($0) })) {
                         ForEach(model.tabs, id: \.self) { tab in
-                            Text(tab.title).tag(tab)
+                            Text(model.title(of: tab)).tag(tab)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -90,14 +88,10 @@ struct LibraryView: View {
                         .padding(.horizontal)
                 }
                 switch model.params.tab {
-                case .folders:
-                    LibraryFolderGrid(app: app, model: model.folders)
                 case .recommended:
                     recommended
                 case .collections:
                     CollectionsGrid(app: app, model: model.collections)
-                case .playlists:
-                    PlaylistsGrid(app: app, model: model.playlists)
                 case .library:
                     if model.offersShows {
                         Picker("Show", selection: Binding(get: { model.params.shows }, set: { model.show($0) })) {
@@ -267,35 +261,6 @@ struct LibraryView: View {
                     }
                 }
         }
-    }
-}
-
-/// A mixed library's five tabs, more than a segmented control on an iPhone
-/// has room for: chips in a row that scrolls, the one showing in sight.
-private struct TabChips: View {
-    @ObservedObject var model: LibraryModel
-    private let layout = WideLayout()
-
-    var body: some View {
-        ScrollViewReader { reader in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(model.tabs, id: \.self) { tab in
-                        ChipButton(title: model.title(of: tab), selected: model.params.tab == tab,
-                                   identifier: "library.tab.\(tab.rawValue)") {
-                            model.select(tab)
-                        }
-                        .id(tab)
-                    }
-                }
-                .padding(.horizontal, Metrics.gutter(regular: layout.wide))
-            }
-            .onAppear { reader.scrollTo(model.params.tab) }
-            .onValueChange(of: model.params.tab) { tab in Motion.animate { reader.scrollTo(tab) } }
-        }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("library.tabs")
     }
 }
 

@@ -68,16 +68,6 @@ extension PleyAPI {
         try await client.get("/api/libraries/\(id)/hubs", as: HomeHubs.self).hubs
     }
 
-    /// `GET /api/libraries/{id}/folders`: what the folder of a mixed
-    /// library that `key` opens holds (`nil`: its top), after the `offset`
-    /// folders and titles already read. Other libraries answer `400`.
-    public func libraryFolder(_ id: Int, key: String?, offset: Int = 0) async throws -> LibraryFolderPage {
-        var query: [URLQueryItem] = []
-        if let key { query.append(URLQueryItem(name: "folder", value: key)) }
-        if offset > 0 { query.append(URLQueryItem(name: "offset", value: String(offset))) }
-        return try await client.get("/api/libraries/\(id)/folders", query: query, as: LibraryFolderPage.self)
-    }
-
     /// `GET /api/libraries/{id}/items`: a page of the listing. With `tag`
     /// (the `ETag` of the page shown), `nil` means it is unchanged.
     public func libraryItems(_ id: Int, _ query: LibraryQuery, offset: Int, limit: Int,

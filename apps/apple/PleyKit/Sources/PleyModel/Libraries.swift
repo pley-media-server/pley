@@ -99,63 +99,6 @@ public struct Library: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// A folder of a mixed library, as `GET /api/libraries/{id}/folders` lists it.
-public struct LibraryFolder: Codable, Hashable, Sendable, Identifiable {
-    public var id: String { key }
-    public var name: String
-    /// What opens it: the server's own, sent back as it is.
-    public var key: String
-
-    public init(name: String, key: String) {
-        self.name = name
-        self.key = key
-    }
-
-    /// Where it is in its library: "Nature / Water". The key starts with
-    /// which of the library's own folders it is in; one of those is its name.
-    public var path: String {
-        let below = key.split(separator: "/").dropFirst().joined(separator: " / ")
-        return below.isEmpty ? name : below
-    }
-}
-
-/// `{ folders, items, more }`: a page of what a mixed library's folder
-/// holds, its folders before its titles.
-public struct LibraryFolderPage: Codable, Hashable, Sendable {
-    public var folders: [LibraryFolder]
-    public var items: [ItemSummary]
-    /// The server has more after these.
-    public var more: Bool
-
-    public init(folders: [LibraryFolder] = [], items: [ItemSummary] = [], more: Bool = false) {
-        self.folders = folders
-        self.items = items
-        self.more = more
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        folders = try c.value(.folders, or: [])
-        items = try c.value(.items, or: [])
-        more = try c.value(.more, or: false)
-    }
-
-    /// Its folders and titles together: where the next page starts.
-    public var count: Int { folders.count + items.count }
-
-    /// `next`, the page after it, added. The server's list may have shifted
-    /// between the two: what is here already isn't added again, and a page
-    /// with nothing new is the last, whatever it says.
-    public mutating func add(_ next: LibraryFolderPage) {
-        let before = count
-        let keys = Set(folders.map(\.key))
-        let ids = Set(items.map(\.id))
-        folders += next.folders.filter { !keys.contains($0.key) }
-        items += next.items.filter { !ids.contains($0.id) }
-        more = next.more && count > before
-    }
-}
-
 /// `{ total, items }`: a page of `GET /api/libraries/{id}/items`.
 public struct LibraryItems: Codable, Hashable, Sendable {
     /// Every item the listing has, not just this page's.

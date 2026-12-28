@@ -37,13 +37,6 @@ extension PleyAPI {
         try await client.get("/api/playlists", as: PlaylistList.self).playlists
     }
 
-    /// `GET /api/playlists?library_id=`: the profile's playlists with a
-    /// video from library `id`, and its smart playlists.
-    public func playlists(library id: Int) async throws -> [Playlist] {
-        try await client.get("/api/playlists", query: [URLQueryItem(name: "library_id", value: String(id))],
-                             as: PlaylistList.self).playlists
-    }
-
     /// `GET /api/playlists/{id}`: a playlist and its entries, in order.
     public func playlist(_ id: Int) async throws -> PlaylistDetail {
         try await client.get("/api/playlists/\(id)", as: PlaylistDetail.self)

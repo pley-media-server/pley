@@ -203,13 +203,7 @@ extension FixtureServer {
         switch (method, parts.count) {
         case ("GET", 2):
             return withToken(&s, request, scope: "library") { s, _ in
-                let library = Int(request.query["library_id"] ?? "")
-                let listed = (s.lists.playlists ?? []).filter { playlist in
-                    guard let library else { return true }
-                    if playlist.smartFilter != nil { return playlist.libraryId == library }
-                    return playlist.entries.contains { itemJSON(s, $0.item)?["library_id"] as? Int == library }
-                }
-                let sorted = listed.sorted {
+                let sorted = (s.lists.playlists ?? []).sorted {
                     $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
                 }
                 return json(200, ["playlists": sorted.map { playlistJSON(s, $0) }])

@@ -314,20 +314,10 @@ behind it.
   its buttons scroll away with the titles, so the grid has the screen once
   the focus is in it, and its columns fill the width between the margins.
 - **A mixed library** (movies and shows together, `mixed` in docs/API.md)
-  has five tabs: **Folders**, **Recommended**, **Movies and shows** (its
-  Library tab: both in one grid, with the sorts of the kind it was made
-  as), **Collections** and **Playlists**. They are a row of chips that
-  scrolls on iPhone, iPad and Mac, and a row under the library's name on
-  Apple TV. It opens on Movies and shows, then on the tab it was left on.
-  Folders lists the library's folders as they are on the server: the
-  folders first, then the titles in them, the next ones read as the list
-  scrolls (Try again after the last title when they can't be), and read
-  again when the library changes. A folder opens as a page of its own,
-  without the tabs, titled with its name and, further down, with where it
-  is ("Nature / Water"); Back, or Menu on Apple TV, goes up one folder, to
-  where it was. Playlists has the profile's playlists with a video from
-  the library, and its smart playlists. Each title acts as its kind does
-  everywhere else: Play, its menu, its page.
+  has the tabs of a movie library, with its Library tab named **Titles**:
+  movies and shows in one grid, with the sorts of the kind it was made as.
+  Each title acts as its kind does everywhere else: Play, its menu, its
+  page.
 - **Me** (Settings on Apple TV): the profile's picture and name ("Managed
   profile" for one without a password of its own), Switch profile (when
   the household has another profile), Discover and Your requests
@@ -1955,9 +1945,8 @@ Up Next is the next episode downloaded.
 **Offline**: each screen's last answer is saved, per server and profile
 (`Application Support/Pley/Snapshots`, 25 MB at most, the answers read
 longest ago going first, the last 3 profiles of each server): Home, the
-libraries, a library's first page and Recommended rows, the first page of
-a mixed library's folders and its playlists, a title with its seasons and
-episodes, playlists and a playlist, My List, the first page
+libraries, a library's first page and Recommended rows, a title with its
+seasons and episodes, playlists and a playlist, My List, the first page
 of History, the profile, a person, a search and Live TV's lists. When the
 server used last doesn't answer at start (3 seconds at most for a home
 address) and the app is signed in to it, the app opens as the profile
@@ -2175,10 +2164,11 @@ server.
   library's page with its type, name and folders, picked on the server or
   typed, and for a film or mixed library Make collections from TMDB, which
   asks before turning them off; then scanning, a full rescan and deleting
-  it. A new library can be a Mixed library, and a movie or TV library can
-  be made one, for good once it is saved, which the form says under the
-  switch; each of its folders is then Automatic, Movies or TV Shows. A
-  server older than mixed libraries isn't offered them.
+  it. A new library can be Mixed, and a movie or TV library can be made
+  so, for good once it is saved, which the form says under the switch;
+  choosing it warns that detection and metadata matching may suffer. Each
+  of its folders is then Automatic, Movies or TV Shows. A server older
+  than mixed libraries isn't offered them.
 - **Users**: the accounts and profiles, with what each sees; an account's
   page with what an administrator changes on the web (name, password,
   home, disabled, requests, libraries, age limit by rating, age or
@@ -2772,7 +2762,7 @@ PleyKit's modules, each depending only on those before it:
 | `PleyPlayer` | Playing: the play request's rules, sessions on the server and their reports (in order, on the app's queue), the reports kept for later, the recovery rules, the Quality menu and Automatic (`Qualities`, `AutoQuality`, `StruggleMeter`, `NetworkStart`, the remembered choices and ceilings, `StreamWarmer`), skips, Up Next and the queues of collections and playlists, and the audio tracks (`Markers`, `CreditsGate`, `NextUp`, `PlayQueue`, `TrackChoices`), the subtitles' choice and schedule, the playback controller, the AVPlayer engine behind a protocol the tests replace, the Mac player's keys, Live TV (`LivePlayback`, with the `AVLiveEngine` behind a protocol), music (`MusicPlayback`, `MusicQueue`, the `AVMusicOutput` behind a protocol), the system's Now Playing and remote commands (`NowPlayingCenter`, `SystemNowPlaying`) and the audio session (`AudioSessionController`) |
 | `PleyDownloads` | Downloads (iPhone, iPad and Mac): `Downloads` (the screens' `DownloadsService` and the player's `LocalMedia`), `DownloadStore` (the folders and `index.json`), `DownloadPlanner` (the rules), `DownloadRunner` (one download at a time, conversions, pieces), `PieceTransfer` (the background `URLSession`) and `NetworkGate` (Wi-Fi or mobile data, from `NWPathMonitor`) |
 | `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Episodes, Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
-| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`, and `LibraryFolderModel`, a level of a mixed library's folders), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules; its Recordings in `RecordingsModel`, and `RecordingRules`, every app's, held to `packages/tv/test/fixtures/recordings.json`), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
+| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules; its Recordings in `RecordingsModel`, and `RecordingRules`, every app's, held to `packages/tv/test/fixtures/recordings.json`), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
 | `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries, mixed ones too, with watch marks, My List and orders that change, collections and playlists, Live TV's lineup, guide and recordings, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
 | `pley-apple-check` | A command-line tool, on the Mac only, that signs in to a real server ([A server to test against](#a-server-to-test-against)), or prints this Mac's caps report (`--print-caps`) |
 | `pley-apple-play` | A command-line tool, on the Mac only, that plays a real server's test media through the player ([A server to test against](#a-server-to-test-against)) |
