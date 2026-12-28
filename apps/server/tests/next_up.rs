@@ -152,34 +152,98 @@ async fn a_scene_seen_again_doesnt_hold_the_show_back() {
     assert_eq!(s.next_up().await, (vec!["Babel".to_owned(), "Emissary".to_owned()], json!("Babel")));
 }
 
-/// A show marked watched is done with: no episode of it comes next, though
-/// those seen before keep their dates and the others get the present one.
+/// A show marked watched is done with: no episode seen before comes next,
+/// whatever was played of it before, until one is played again.
 #[tokio::test]
 async fn nothing_comes_after_a_show_marked_watched() {
-    let s = Show::new().await;
-    // Seen twice, as shows from Plex often were.
-    let watched = async || {
-        for (i, title) in EPISODES.into_iter().enumerate() {
-            s.watch(title, 1_000 + i as i64 * 3_000).await;
-            s.rewatch(title, 50_000 + i as i64 * 3_000).await;
+    // Seen once, and twice, as shows from Plex often were.
+    for times in [1, 2] {
+        let s = Show::new().await;
+        for time in 0..times {
+            for (i, title) in EPISODES.into_iter().enumerate() {
+                s.progress(title, 600_000).await;
+                s.watch(title, 1_000 + time * 20_000 + i as i64 * 3_000).await;
+            }
         }
-    };
-    let done = async |why: &str| assert_eq!(s.next_up().await.0, Vec::<String>::new(), "{why}");
-    watched().await;
-    done("seen through").await;
+        let season = s.app.children(s.show, &s.token).await["Season 1"];
+        let done = async |why: &str| {
+            let first = json!("Emissary");
+            assert_eq!(s.next_up().await, (Vec::<String>::new(), first), "{why}, seen {times} times");
+        };
+        done("seen through").await;
 
-    // One marked not watched, by mistake say, then the show, or itself.
-    for item in [s.show, s.episodes["Past Prologue"]] {
+        for (item, what) in [(s.show, "show"), (season, "season")] {
+            // One marked not watched, by mistake say.
+            s.mark(s.episodes["Past Prologue"], false).await;
+            s.mark(item, true).await;
+            done(&format!("one marked not watched, then the {what}")).await;
+            // One started again, and left part way.
+            s.mark(s.episodes["Past Prologue"], false).await;
+            s.progress("Past Prologue", 1_500_000).await;
+            s.mark(item, true).await;
+            done(&format!("one left part way, then the {what}")).await;
+            // Begun again, and given up.
+            s.rewatch("Emissary", pley::util::now() + 10).await;
+            assert_eq!(s.next_up().await.0, ["Past Prologue"], "a rewatch goes on");
+            s.mark(item, true).await;
+            done(&format!("a rewatch, then the {what}")).await;
+            s.mark(item, false).await;
+            s.progress("Emissary", 2_900_000).await;
+            s.mark(item, true).await;
+            done(&format!("played again after unmarking it, then the {what}")).await;
+        }
+
+        // An import may give the others their own dates again.
+        sqlx::query("UPDATE user_item_state SET last_played_at = 500, play_count = 2 WHERE item_id != ?")
+            .bind(s.episodes["Emissary"])
+            .execute(&s.app.state.db.write)
+            .await
+            .unwrap();
+        done("dates from Plex").await;
+
+        // What isn't watched, a new episode say, still comes.
+        s.mark(s.episodes["A Man Alone"], false).await;
+        assert_eq!(s.next_up().await, (vec!["A Man Alone".to_owned()], json!("A Man Alone")));
+        s.mark(s.episodes["A Man Alone"], true).await;
+        // And so does the next one when they watch it again after all.
+        s.rewatch("Emissary", pley::util::now() + 10).await;
+        assert_eq!(s.next_up().await, (vec!["Past Prologue".to_owned()], json!("Past Prologue")));
+    }
+}
+
+/// One episode marked not watched, by mistake say, and marked again isn't
+/// taken for a rewatch, in a show seen twice either.
+#[tokio::test]
+async fn an_episode_marked_again_is_no_rewatch() {
+    for times in [1, 2] {
+        let s = Show::new().await;
+        for time in 0..times {
+            for (i, title) in EPISODES.into_iter().enumerate() {
+                s.progress(title, 600_000).await;
+                s.watch(title, 1_000 + time * 20_000 + i as i64 * 3_000).await;
+            }
+        }
         s.mark(s.episodes["Past Prologue"], false).await;
-        s.mark(item, true).await;
-        done("one marked again").await;
+        s.mark(s.episodes["Past Prologue"], true).await;
+        assert_eq!(s.play_count("Past Prologue").await, json!(times));
+        assert_eq!(s.next_up().await.0, Vec::<String>::new(), "seen {times} times");
     }
+}
 
-    // A season marked not watched to see it again, then given up.
-    for title in ["Emissary", "Past Prologue", "A Man Alone"] {
-        s.mark(s.episodes[title], false).await;
+/// The user's devices hear that a show left Continue Watching, once, though
+/// no episode's state changes.
+#[tokio::test]
+async fn devices_hear_that_a_rewatch_is_over() {
+    let s = Show::new().await;
+    for (i, title) in EPISODES.into_iter().enumerate() {
+        s.watch(title, 1_000 + i as i64 * 3_000).await;
     }
-    s.progress("Emissary", 2_900_000).await;
+    s.rewatch("Emissary", 100_000).await;
+    let mut events = s.app.state.events.subscribe();
     s.mark(s.show, true).await;
-    done("a rewatch given up").await;
+    s.mark(s.show, true).await;
+    let told = std::iter::from_fn(|| events.try_recv().ok())
+        .filter(|e| matches!(e, pley::events::ServerEvent::UserStateChanged { .. }))
+        .count();
+    assert_eq!(told, 1);
 }

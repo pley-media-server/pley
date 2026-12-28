@@ -202,6 +202,8 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
          ON CONFLICT(user_id, item_id) DO UPDATE SET added_at = MIN(watchlist.added_at, excluded.added_at)",
         "INSERT OR IGNORE INTO continue_watching_hidden (user_id, item_id, hidden_at)
          SELECT user_id, ?1, hidden_at FROM continue_watching_hidden WHERE item_id = ?2",
+        "INSERT OR IGNORE INTO shows_marked_watched (user_id, item_id)
+         SELECT user_id, ?1 FROM shows_marked_watched WHERE item_id = ?2",
         // In a playlist that has `into` already, `from` goes (with `from`).
         "UPDATE playlist_items SET item_id = ?1
          WHERE item_id = ?2 AND playlist_id NOT IN (SELECT playlist_id FROM playlist_items WHERE item_id = ?1)",
