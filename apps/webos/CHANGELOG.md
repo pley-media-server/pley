@@ -77,6 +77,8 @@ describes how they are made.
 - Discover's badges are no longer cut short in German, Turkish, Japanese and
   Korean.
 - The tabs in Requests stay clear of the screen's edge in Polish.
+- A video whose file was cut off part way keeps the place it ended at, and
+  isn't marked as watched.
 
 ## [0.1.28] - 2026-12-23
 

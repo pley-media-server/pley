@@ -88,6 +88,10 @@ pub const STALL_MS: i64 = 12_000;
 pub const SHORT_END_MS: i64 = 60_000;
 /// See [`SHORT_END_MS`].
 pub const SHORT_PLAY_MS: i64 = 5_000;
+/// Media that ended before this share of the title, what the server counts as watched, was cut off.
+pub const WATCHED: f64 = 0.9;
+/// Less than this short of the end is the end, for clips of a few seconds: the place is heard a while apart.
+pub const END_SLACK_MS: i64 = 5_000;
 /// Less than this buffered ahead during a stall is starving.
 pub const STARVING_MS: i64 = 1_000;
 /// Dropped frames are sampled this often while it plays.
@@ -2096,8 +2100,17 @@ impl PlaybackController {
         if expected <= 0 {
             return false;
         }
-        let reached = self.engine.position_ms() as i64;
+        let reached = self.reached_ms();
         reached + SHORT_END_MS < expected && reached < self.started_at_ms + SHORT_PLAY_MS
+    }
+
+    /// Where the media ended: an engine that says nothing at its end was last heard from at the
+    /// check before.
+    fn reached_ms(&self) -> i64 {
+        match self.engine.position_ms() as i64 {
+            0 => self.last_position_ms,
+            at => at,
+        }
     }
 
     fn on_ended_short(&mut self) {
@@ -2122,14 +2135,11 @@ impl PlaybackController {
             self.discard(&s.info);
         }
         let engine_duration = self.view.duration_ms.map_or(0, |d| d as i64);
-        let duration = match self.info.as_ref().map(|i| i.duration_ms).filter(|d| *d > 0) {
-            Some(d) => d,
-            None if engine_duration > 0 => engine_duration,
-            None => self.last_position_ms,
-        };
-        self.last_position_ms = duration;
-        self.end_session(duration);
-        self.clock.position_ms = duration;
+        let duration = self.info.as_ref().map(|i| i.duration_ms).filter(|d| *d > 0).unwrap_or(engine_duration);
+        let left_at = ended_at(self.reached_ms(), duration);
+        self.last_position_ms = left_at;
+        self.end_session(left_at);
+        self.clock.position_ms = left_at;
         self.state.skip_label = None;
         self.changed();
         let has = self.item.as_ref().is_some_and(|d| has_next(d.kind, self.current.queue.as_ref()));
@@ -3878,6 +3888,14 @@ impl Drop for PlaybackController {
     fn drop(&mut self) {
         self.close();
     }
+}
+
+/// The place a title is left at when its media ended at `reached`: its end, or where the media
+/// ended when that is short of what the server counts as watched, as a file cut off part way does,
+/// or when nobody knows its length (0).
+pub fn ended_at(reached: i64, duration: i64) -> i64 {
+    let cut_off = (reached as f64) < duration as f64 * WATCHED && duration - reached > END_SLACK_MS;
+    if cut_off || duration <= 0 { reached } else { duration }
 }
 
 /// A progress report of `info` at `position_ms`, with the tracks it plays and the quality picked.

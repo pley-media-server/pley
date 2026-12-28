@@ -287,6 +287,15 @@ sub test_player_tells_media_that_ends_short_from_the_end()
     tkFalse(playerEndedShort(1000, 0, 0), "no duration known")
 end sub
 
+sub test_player_leaves_media_that_ends_early_where_it_ended()
+    ' The rule every TV app shares (packages/tv/test/fixtures, which the test
+    ' script gives as pkg:/fixtures/early-end.json).
+    data = ParseJson(ReadAsciiFile("pkg:/fixtures/early-end.json"))
+    for each c in data.cases
+        tkEqual(playerEndedAt(c.reached_ms, c.length_ms), c.ends_at_ms, c.name)
+    end for
+end sub
+
 sub test_player_notices_a_seek()
     tkFalse(playerSought(60000, 61000, 1000), "played on")
     tkFalse(playerSought(60000, 60200, 1000), "a slow second")

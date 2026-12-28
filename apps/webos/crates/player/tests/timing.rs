@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use pley_core::model::{ItemKind, ItemSummary, Marker, MarkerKind, UserState};
-use pley_player::controller::Phase;
+use pley_player::controller::{Phase, ended_at};
 
 /// The progress reports and session ends said so far.
 fn reports(w: &World) -> Vec<String> {
@@ -242,6 +242,66 @@ fn credits_of_a_file_whose_length_isnt_known_bring_skip_credits_only() {
     w.advance(2_500);
     assert_eq!(w.c.state().skip_label.as_deref(), Some("Skip Credits"));
     assert!(w.c.state().up_next.is_none());
+}
+
+#[test]
+fn a_file_cut_off_part_way_keeps_the_place_it_ended_at() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.sim.set_position(2_400_000);
+    w.advance(200);
+    w.sim.end_here();
+    w.advance(100);
+    assert_eq!(reports(&w), ["progress stopped 2400200", "delete s1"], "a third of 2 h: not watched");
+    assert_eq!(w.c.state().phase, Phase::Ended);
+}
+
+#[test]
+fn a_player_that_says_nothing_at_its_end_ended_where_it_was_last_heard_from() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.sim.set_position(2_400_000);
+    w.advance(500);
+    w.sim.set_position(0);
+    w.sim.end_here();
+    w.advance(100);
+    let said = reports(&w);
+    assert_eq!(said.len(), 2, "{said:?}");
+    let at: i64 = said[0].strip_prefix("progress stopped ").and_then(|at| at.parse().ok()).unwrap();
+    assert!((2_400_000..=2_400_500).contains(&at), "{at}");
+}
+
+#[test]
+fn the_end_of_a_title_is_reported_as_the_whole_of_it() {
+    let mut w = World::new(Fake::new(item(file()), |_| info(|_| ())), |_| ());
+    w.start();
+    w.open();
+    w.sim.set_position(7_190_000);
+    w.sim.end_here();
+    w.advance(100);
+    assert_eq!(reports(&w), ["progress stopped 7200000", "delete s1"]);
+}
+
+/// The rule the TV apps share, each tested against this fixture.
+#[test]
+fn media_that_ends_leaves_its_title_where_the_shared_fixture_has_it() {
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        cases: Vec<Case>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Case {
+        name: String,
+        reached_ms: i64,
+        length_ms: i64,
+        ends_at_ms: i64,
+    }
+    let shared = include_str!("../../../../../packages/tv/test/fixtures/early-end.json");
+    for case in serde_json::from_str::<Fixture>(shared).unwrap().cases {
+        assert_eq!(ended_at(case.reached_ms, case.length_ms), case.ends_at_ms, "{}", case.name);
+    }
 }
 
 #[test]

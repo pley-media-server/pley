@@ -22,6 +22,11 @@ describes how they are made.
   household's profiles.
 - The nine themes and six accents, in ten languages.
 
+### Fixed
+
+- A video whose file was cut off part way keeps the place it ended at, and
+  isn't marked as watched.
+
 ## [0.0.1] - 2026-12-23
 
 ### Added

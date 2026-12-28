@@ -145,6 +145,7 @@ fn a_film_loads_plays_and_ends() {
     assert_eq!(stats.bitrate_kbps, Some(40_000));
     assert_eq!(stats.extra[0], ("Picture".into(), "exported window".into()));
 
+    msg(&mut m, serial, json!({ "currentTime": { "currentTime": 7_194_000, "mediaId": "_m1" } }), t0);
     msg(&mut m, serial, json!({ "endOfStream": { "mediaId": "_m1" } }), t0);
     assert_eq!(m.take_events(), [EngineEvent::Ended]);
     assert_eq!(m.position_ms(t0 + Duration::from_secs(5)), 7_195_000);
@@ -267,6 +268,25 @@ fn buffering_is_reported_only_while_playing_and_not_seeking() {
     msg(&mut m, serial, json!({ "paused": {} }), t0);
     msg(&mut m, serial, json!({ "bufferingStart": {} }), t0);
     assert_eq!(m.take_events(), [EngineEvent::Paused]);
+}
+
+#[test]
+fn a_file_cut_off_part_way_ends_where_it_was_not_at_its_length() {
+    let t0 = Instant::now();
+    let ended_after = |said: Option<u64>| {
+        let mut m = machine(PlaneKind::Exported, false);
+        let serial = loaded(&mut m, movie(), t0);
+        msg(&mut m, serial, json!({ "playing": {} }), t0);
+        if let Some(ms) = said {
+            msg(&mut m, serial, json!({ "currentTime": ms }), t0);
+        }
+        msg(&mut m, serial, json!({ "endOfStream": {} }), t0 + Duration::from_millis(400));
+        assert_eq!(m.take_events().last(), Some(&EngineEvent::Ended));
+        m.position_ms(t0 + Duration::from_secs(5))
+    };
+    assert_eq!(ended_after(Some(2_400_000)), 2_400_400);
+    assert_eq!(ended_after(Some(7_196_000)), 7_200_000, "a few seconds short: at its length");
+    assert_eq!(ended_after(None), 7_200_000, "a TV that never said where it was");
 }
 
 #[test]

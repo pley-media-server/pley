@@ -343,6 +343,17 @@ function playerEndedShort(reachedMs as dynamic, startMs as dynamic, durationMs a
     return reached + 60000 < duration and reached < httpNumber(startMs, 0) + 5000
 end function
 
+' The place a title is left at when its media ended at reachedMs: its end,
+' or where the media ended when that is short of the 90 % that count as
+' watched, as a file cut off part way does. The player hears the place a
+' second apart, so 5 s short is the end too, for clips of a few seconds.
+function playerEndedAt(reachedMs as dynamic, durationMs as dynamic) as integer
+    duration = Int(httpNumber(durationMs, 0))
+    reached = Int(httpNumber(reachedMs, 0))
+    if duration > 0 and (playerWatched(reached, duration) or duration - reached <= 5000) then return duration
+    return reached
+end function
+
 ' Whether the playhead jumped (a seek, Roku's own trick play included)
 ' between two readings: it moved more than 3 s from where playing on would
 ' have taken it. The server hears of a seek at once, as the other apps tell

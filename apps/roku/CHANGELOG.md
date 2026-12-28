@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A video whose file was cut off part way keeps the place it ended at, and
+  isn't marked as watched.
+
 ## [0.1.26] - 2026-12-23
 
 ### Added

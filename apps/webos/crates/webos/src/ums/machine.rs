@@ -40,6 +40,8 @@ pub const MAX_EXTRAPOLATION_MS: u64 = 1000;
 pub const LANDING_BUDGET: Duration = Duration::from_secs(8);
 /// How far around where the pipeline was a report counts as from there.
 const LANDING_MARGIN_MS: u64 = 1000;
+/// An end this near a file's length is at it: the pipeline says its place now and then.
+const END_SLACK_MS: u64 = 5_000;
 /// How far short of its target a seek can land, on the keyframe before it: x264's default
 /// keyframe interval, 250 frames, is 10 s at 25 fps.
 const KEYFRAME_GAP_MS: u64 = 10_000;
@@ -781,9 +783,14 @@ impl Machine {
                 }
             }
             "endOfStream" => {
+                let rate = self.rate;
                 if let Some(s) = &mut self.session {
                     s.playing = false;
-                    s.clock = Clock { ms: s.duration.unwrap_or(s.clock.ms), at: now, running: false };
+                    // At its length, or where it last said it was: a file cut off part way ends
+                    // before that.
+                    let at = s.clock.now(now, rate);
+                    let end = s.duration.filter(|d| s.last_report.is_none() || at + END_SLACK_MS >= *d);
+                    s.clock = Clock { ms: end.unwrap_or(at), at: now, running: false };
                 }
                 self.events.push(EngineEvent::Ended);
             }

@@ -715,6 +715,14 @@ impl SimHandle {
         s.finish(now);
     }
 
+    /// Ends where it is, as a file cut off there does (tests).
+    pub fn end_here(&self) {
+        let now = self.clock.now();
+        let mut s = self.sim();
+        s.rebase(now);
+        s.finish(now);
+    }
+
     /// Jumps to `ms` as if it had played there (tests).
     pub fn set_position(&self, ms: u64) {
         let now = self.clock.now();

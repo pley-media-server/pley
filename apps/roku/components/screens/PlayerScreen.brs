@@ -1131,6 +1131,8 @@ end sub
 sub onPosition(event as object)
     seconds = event.getData()
     if seconds = invalid then return
+    ' A node that has finished may stand at 0 again: not where the media ended.
+    if seconds <= 0 and m.video.state = "finished" then return
     m.positionMs = Int(seconds * 1000)
     now = m.clock.TotalMilliseconds()
     if m.watch <> invalid then aqPosition(m.watch, now, m.positionMs)
@@ -1276,7 +1278,7 @@ end sub
 sub ended()
     m.stallTimer.control = "stop"
     hideBanner()
-    if m.durationMs > 0 then m.positionMs = m.durationMs
+    m.positionMs = playerEndedAt(m.positionMs, m.durationMs)
     report("stopped")
     endSession()
     if m.next = invalid

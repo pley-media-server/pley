@@ -396,6 +396,9 @@ the episode's "S1 E2 · Pilot", as on Android TV.
   before the title's end, as a file resumed past what it holds) isn't the
   end: a file played as it is is converted, and a stream opened again;
   falling short again within the minute, the player says so.
+- **Media that ends before 90 % of the title** after playing on, as a file
+  cut off part way, closes the player as any end does, but the title keeps
+  the place it ended at and isn't marked as watched.
 - **Progress** goes to the server every 10 s while playing, every 30 s
   paused, and at once after a seek.
 - **Playback details** (Info) are asked for again every 2 s while they show;
