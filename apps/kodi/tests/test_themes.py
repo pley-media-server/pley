@@ -2,8 +2,10 @@ import json
 import os
 import re
 import shutil
+import struct
 import tempfile
 import unittest
+import zlib
 
 import support  # noqa: F401
 from pley import layout as L
@@ -304,6 +306,41 @@ class SkinTest(unittest.TestCase):
         found = re.search(r'<control type="button" id="%d">\s*<left>(-?\d+)</left>' % L.HOME_PLAY, main)
         self.assertEqual(int(found.group(1)), -60)
         self.assertIn("<visible>Control.IsVisible(%d)</visible>" % L.HOME_PLAY, main)
+
+    def test_a_focused_button_is_the_accent_all_through(self):
+        # Its picture is white: untinted, an iconed pill was the accent
+        # under its icon and white under its word.
+        focused = re.findall(r"<texturefocus([^>]*)>([^<]+)</texturefocus>", read(os.path.join(SKIN, L.WINDOW)))
+        self.assertEqual({name for _, name in focused}, {"round12.png", "body.png"})
+        for attributes, name in focused:
+            self.assertIn('colordiffuse="%s"' % L.ACCENT, attributes, name)
+
+    def test_an_iconed_pills_label_joins_its_cap_without_a_line(self):
+        # Kodi smooths the picture as the pill grows: clear black beside its
+        # first column would draw a dark line there.
+        with open(os.path.join(MEDIA, "body.png"), "rb") as f:
+            data = f.read()
+        width, height, depth, kind = struct.unpack(">IIBB", data[16:26])
+        self.assertEqual((width, height, depth, kind), (80, 80, 8, 6))
+        packed, at = b"", 8
+        while at < len(data):
+            size = struct.unpack(">I", data[at : at + 4])[0]
+            if data[at + 4 : at + 8] == b"IDAT":
+                packed += data[at + 8 : at + 8 + size]
+            at += size + 12
+        rows, before = zlib.decompress(packed), bytearray(4 * width)
+        for y in range(height):
+            start = y * (4 * width + 1)
+            how, row = rows[start], bytearray(rows[start + 1 : start + 1 + 4 * width])
+            for x in range(4 * width):
+                left, up, corner = (row[x - 4] if x > 3 else 0), before[x], (before[x - 4] if x > 3 else 0)
+                near = min((left, up, corner), key=lambda v: abs(left + up - corner - v))
+                row[x] = (row[x] + (0, left, up, (left + up) // 2, near)[how]) % 256
+            before = row
+            if 12 <= y < height - 12:
+                self.assertEqual(bytes(row[39 * 4 : 39 * 4 + 3]), b"\xff\xff\xff", y)
+                self.assertLess(row[39 * 4 + 3], 3)
+                self.assertEqual(bytes(row[40 * 4 : 40 * 4 + 4]), b"\xff\xff\xff\xff", y)
 
     def test_the_pictures_have_no_color_of_their_own(self):
         # Tinted by Kodi: what had its colors drawn in is gone.

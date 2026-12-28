@@ -12,6 +12,8 @@ describes how they are made.
 
 - On a title's page, focus goes to the button that takes the place of Mark
   watched or Add to My List once you press it.
+- A focused button with an icon, such as Play or Filter, is the accent color
+  all the way across.
 - Playlists and Collections stay lit in the sidebar when they have nothing
   to show yet.
 
