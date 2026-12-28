@@ -13,7 +13,8 @@ describes how they are made.
 
 - In Settings → Libraries, choose Mixed library to detect movies and TV
   shows in the same folder or set each folder's type. Browse them together,
-  by folder or in your playlists.
+  by folder, in collections or in your playlists. A mixed library has an icon
+  of its own, and its collections count titles, not only movies or shows.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They

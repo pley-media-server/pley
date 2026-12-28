@@ -126,7 +126,7 @@ export function LibraryPage() {
       ) : tab === "recommended" ? (
         <RecommendedTab libraryId={libId} kind={kind} />
       ) : tab === "collections" && kind !== "music" && kind !== "audiobooks" ? (
-        <CollectionsTab libraryId={libId} kind={kind} />
+        <CollectionsTab libraryId={libId} kind={kind} mixed={lib.data?.mixed} />
       ) : (
         <LibraryTab
           libraryId={libId}
