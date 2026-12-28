@@ -1798,7 +1798,7 @@ Invitations have fixed limits only.
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
 | PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` and `409 library_folder` as for a new library, for folders it didn't have |
-| DELETE | `/api/libraries/{id}` | `admin` | `204` |
+| DELETE | `/api/libraries/{id}` | `admin` | `204`; a library that shared its folders, from before that was refused, is scanned to get its files back |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
 | POST | `/api/libraries/{id}/drives/forget` | `admin` | `{ path }` → `202`: forgets the [drive that is away](#drives-in-a-library-folder) at `path` and queues a scan, which removes its titles; `404` when no such drive is known in the library, `409` when it is there, or when its folder can't be read or doesn't answer |
@@ -2266,7 +2266,8 @@ Continue Watching holds the movies and episodes the user is part way
 through, a rewatch too, plus the *next up* episode of each show they've
 watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
-is in progress.
+is in progress, or a later one was finished after it: a show isn't held
+back by an episode left part way.
 
 Next up is the episode right after the one watched most recently, when
 that one is unwatched. When it was seen before:

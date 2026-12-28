@@ -188,10 +188,32 @@ async fn refuse_recordings_folder(state: &AppState, paths: &[String]) -> ApiResu
     Ok(())
 }
 
-/// Refuses a folder that another library takes the same files from: the same
-/// one, one inside it or one that holds it. A file is in one library, the one
-/// scanned last, so the other's titles would be left with nothing to play. A
-/// music library may share a movie library's folder: they take other files.
+/// The libraries that take the same files as one of `kind` with `paths`: they
+/// have one of its folders, one inside it or one that holds it, each with
+/// both folders. A music library may share a movie library's folder: they take
+/// other files. Folders are compared as they are written, as scans tell files
+/// apart: one reached by two names (a link, a mapped drive) is two.
+fn sharing<'a>(
+    libraries: &'a [LibraryRow],
+    id: Option<i64>,
+    kind: LibraryKind,
+    paths: &'a [PathBuf],
+) -> impl Iterator<Item = (&'a LibraryRow, &'a PathBuf, PathBuf)> {
+    libraries.iter().filter(move |l| Some(l.id) != id && l.kind().is_audio() == kind.is_audio()).filter_map(|lib| {
+        lib.paths().into_iter().find_map(|theirs| {
+            let ours = paths.iter().find(|p| p.starts_with(&theirs) || theirs.starts_with(p))?;
+            Some((lib, ours, theirs))
+        })
+    })
+}
+
+async fn all_libraries(state: &AppState) -> sqlx::Result<Vec<LibraryRow>> {
+    sqlx::query_as("SELECT * FROM libraries ORDER BY id").fetch_all(&state.db.read).await
+}
+
+/// Refuses a folder that another library takes the same files from. A file is
+/// in one library, the one scanned last, so the other's titles would be left
+/// with nothing to play.
 async fn refuse_shared_folders(
     state: &AppState,
     id: Option<i64>,
@@ -201,38 +223,23 @@ async fn refuse_shared_folders(
     if paths.is_empty() {
         return Ok(());
     }
-    let others: Vec<LibraryRow> =
-        sqlx::query_as("SELECT * FROM libraries ORDER BY id").fetch_all(&state.db.read).await?;
-    let theirs: Vec<(String, PathBuf)> = others
-        .iter()
-        .filter(|l| Some(l.id) != id && l.kind().is_audio() == kind.is_audio())
-        .flat_map(|l| l.paths().into_iter().map(|p| (l.name.clone(), p)))
-        .collect();
-    let paths = paths.to_vec();
-    // Off the async threads: a sleeping share takes its time to answer.
-    let shared = tokio::task::spawn_blocking(move || shared_folder(&paths, &theirs))
-        .await
-        .map_err(|e| AppError::Internal(e.into()))?;
-    match shared {
-        Some((path, library)) => Err(AppError::ConflictAs(
-            "library_folder",
-            format!("{path} shares its files with the library {library}: a file can be in one library only"),
-        )),
-        None => Ok(()),
-    }
-}
-
-/// The first of `paths` that is, holds or is inside one of `theirs`, other
-/// libraries' folders by library, with that library.
-fn shared_folder(paths: &[String], theirs: &[(String, PathBuf)]) -> Option<(String, String)> {
-    // As the disk names it, where it can be read: links and letter case too.
-    let real = |path: &std::path::Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let theirs: Vec<(&String, PathBuf)> = theirs.iter().map(|(library, path)| (library, real(path))).collect();
-    paths.iter().find_map(|path| {
-        let root = real(std::path::Path::new(path));
-        let (library, _) = theirs.iter().find(|(_, p)| p.starts_with(&root) || root.starts_with(p))?;
-        Some((path.clone(), (*library).clone()))
-    })
+    let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+    let libraries = all_libraries(state).await?;
+    let Some((library, ours, theirs)) = sharing(&libraries, id, kind, &paths).next() else { return Ok(()) };
+    let (name, here, there) = (&library.name, ours.display(), theirs.display());
+    let why = if *ours == theirs {
+        format!("the library {name} has {here} already")
+    } else if ours.starts_with(&theirs) {
+        format!("{here} is inside {there}, a folder of the library {name}")
+    } else {
+        format!("{here} holds {there}, a folder of the library {name}")
+    };
+    Err(AppError::ConflictAs(
+        "library_folder",
+        format!(
+            "{why}, and a file can be in one library only: choose another folder, or take that one out of {name} first"
+        ),
+    ))
 }
 
 pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
@@ -432,12 +439,11 @@ pub async fn update(
         }
         (Some(paths), kinds) => Some(folder_config(lib.kind(), paths, kinds.as_deref())?),
     };
-    if let Some(name) = body.name.as_deref().map(str::trim) {
-        if name.is_empty() || name.chars().count() > 100 {
-            return Err(AppError::bad_request("library name must be 1-100 characters"));
-        }
-        sqlx::query("UPDATE libraries SET name = ? WHERE id = ?").bind(name).bind(id).execute(&state.db.write).await?;
+    let name = body.name.as_deref().map(str::trim);
+    if name.is_some_and(|name| name.is_empty() || name.chars().count() > 100) {
+        return Err(AppError::bad_request("library name must be 1-100 characters"));
     }
+    // Folders first: refused, they leave the library as it was.
     if let Some((paths, json)) = folders {
         let _changing = state.live.changing_folders().await;
         // Those it has already were taken when they were added.
@@ -454,6 +460,9 @@ pub async fn update(
             state.scanner.enqueue(id, false);
             state.watcher.reload().await;
         }
+    }
+    if let Some(name) = name {
+        sqlx::query("UPDATE libraries SET name = ? WHERE id = ?").bind(name).bind(id).execute(&state.db.write).await?;
     }
     // Shown sooner than a Plex import would: the administrator's choice.
     if let Some(pending) = body.labels_pending {
@@ -550,6 +559,7 @@ pub async fn forget_my_order(State(state): State<AppState>, user: AuthUser) -> A
 }
 
 pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
+    let libraries = all_libraries(&state).await?;
     // Live TV's recordings are deleted one by one, not with the library
     // nothing lists that holds their items.
     let result = sqlx::query("DELETE FROM libraries WHERE id = ? AND kind <> 'recordings'")
@@ -560,6 +570,12 @@ pub async fn remove(State(state): State<AppState>, _admin: AdminUser, Path(id): 
         return Err(AppError::not_found(format!("library {id} not found")));
     }
     state.watcher.reload().await;
+    // One that shared its folders, from before that was refused, gets their files back.
+    if let Some(gone) = libraries.iter().find(|l| l.id == id) {
+        for (library, ..) in sharing(&libraries, Some(id), gone.kind(), &gone.paths()) {
+            state.scanner.enqueue(library.id, false);
+        }
+    }
     state.events.send(ServerEvent::LibrariesChanged);
     Ok(StatusCode::NO_CONTENT)
 }

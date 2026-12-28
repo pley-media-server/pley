@@ -63,6 +63,10 @@ describes how they are made.
 - Adding a library on a folder another library already uses is refused, and
   no longer leaves that library's titles with nothing to play.
 - Playing a damaged file says that it can't be read.
+- On the web, a video whose file was cut short keeps its place instead of being
+  marked watched, and says so when nothing is left to resume.
+- A show's Play no longer goes back to an episode left part way once later ones
+  were watched.
 - In a short window, the form for a library shows why it wasn't saved.
 
 ## [0.1.34] - 2026-12-23

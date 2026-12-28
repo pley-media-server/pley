@@ -2853,8 +2853,10 @@ async fn two_libraries_never_take_the_same_files() {
     refused(&app.post("/api/libraries", &admin, mixed).await);
     // Nor by a folder added to one there is.
     let url = format!("/api/libraries/{other}");
-    let paths = json!({"paths": [app.media_path("other"), app.media_path("films/New")]});
+    let paths = json!({"name": "Renamed", "paths": [app.media_path("other"), app.media_path("films/New")]});
     refused(&app.patch(&url, &admin, paths).await);
+    let kept = app.get(&url, &admin).await;
+    assert_eq!(kept.body["name"], "Other", "refused, nothing of it is saved");
     // A library may hold its own folders anew, and music takes other files.
     let inside = app.media.path().join("films").join("New");
     let wider = json!({"paths": [app.media_path("films"), inside]});
@@ -2863,4 +2865,31 @@ async fn two_libraries_never_take_the_same_files() {
     let alpha = app.ids(films, &admin).await["Alpha"];
     let files = app.get(&format!("/api/items/{alpha}"), &admin).await.body["files"].as_array().unwrap().len();
     assert_eq!(files, 1, "it still plays");
+}
+
+/// Two libraries on one folder, from before that was refused: with the one
+/// that took the files gone, the other has them again without waiting for the
+/// next scan of everything.
+#[tokio::test]
+async fn a_library_gets_its_files_back_when_the_one_that_took_them_goes() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/Alpha (2003).mkv", 2000);
+    let films = app.library(&admin, "Films", "movies", "films").await;
+    let twin = app.library(&admin, "Twin", "movies", "other").await;
+    sqlx::query("UPDATE libraries SET paths = (SELECT paths FROM libraries WHERE id = ?) WHERE id = ?")
+        .bind(films)
+        .bind(twin)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    rescan(&app, &admin, twin).await;
+    let alpha = app.ids(films, &admin).await["Alpha"];
+    let files =
+        async || app.get(&format!("/api/items/{alpha}"), &admin).await.body["files"].as_array().map_or(0, Vec::len);
+    assert_eq!(files().await, 0, "the twin took it");
+    let gone = app.delete(&format!("/api/libraries/{twin}"), &admin).await;
+    assert_eq!(gone.status, StatusCode::NO_CONTENT);
+    app.wait_for_scans().await;
+    assert_eq!(files().await, 1);
 }
