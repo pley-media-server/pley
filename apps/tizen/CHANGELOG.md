@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Playback → Automatic buffer, off by default, starts and skips
+  videos sooner, and buffers more where they stall.
+
 ### Fixed
 
 - Playing on after a pause shows at once in the dashboard and on your other
