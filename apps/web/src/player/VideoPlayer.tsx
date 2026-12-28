@@ -553,12 +553,13 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     }),
     [],
   );
-  /** The server is to hear when it plays: it was told of a pause that still lasts. */
+  /** The server is to hear when it plays: it was last told that it is paused. */
   const saidPaused = useRef(false);
   const report = useCallback(
     (state: PlaybackState, keepalive = false) => {
       const s = sessionRef.current;
       if (!s) return;
+      saidPaused.current = state === "paused";
       void reportProgress(
         item.id,
         {
@@ -1244,12 +1245,10 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       // At once, as the pause was: the dashboard would show it paused until
       // the next report, 10 s on.
       if (saidPaused.current) report("playing");
-      saidPaused.current = false;
     };
     const onPause = () => {
       setPlaying(false);
       if (v.ended) return;
-      saidPaused.current = true;
       report("paused");
     };
     // While a session (re)starts the element is reset to 0 before it seeks to
