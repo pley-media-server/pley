@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Pley.Tv.Core.Player;
 using Pley.Tv.Core.Ui;
 using Pley.Tv.Tizen.Kit;
@@ -407,6 +408,77 @@ sealed class ToastView : View
         text.Size = new Size(Ui.Dp(w), h);
         WidthDp = w + 2 * PadX;
         Size = new Size(Ui.Dp(WidthDp), h + Ui.Dp(2 * PadY));
+    }
+}
+
+/// <summary>
+/// Playback details over the video (Settings → Playback details; the Android app's
+/// CompactReadout), a film's and a live channel's: a line each at the top left, inside the safe
+/// area, on Bg at 72 %. They are read as they show and once a second from then; there is no card
+/// until the server has said how it plays.
+/// </summary>
+sealed class CompactReadout : View
+{
+    const float MaxWidth = 480, LabelWidth = 96, Gap = 8, PadX = 12, PadY = 8, RowGap = 4;
+    const int ValueLines = 3;
+
+    readonly Func<IReadOnlyList<MediaFact>> read;
+    readonly ReadoutOverVideo over;
+    IReadOnlyList<MediaFact> lines = Array.Empty<MediaFact>();
+    long readAt;
+
+    /// <param name="read">The lines as they stand now.</param>
+    /// <param name="details">Told as the details are wanted, and as they no longer are.</param>
+    public CompactReadout(Func<IReadOnlyList<MediaFact>> read, Action<bool> details)
+    {
+        this.read = read;
+        over = new ReadoutOverVideo(details);
+        BackgroundColor = PleyColors.Alpha(PleyColors.Bg, 0.72f);
+        CornerRadius = Ui.Dp(PleyShape.CardRadius);
+        Position = new Position(Ui.Dp(PleyTv.SafeHorizontal), Ui.Dp(PleyTv.SafeVertical));
+        Hide();
+    }
+
+    /// <summary>Shows, reads again or hides the details, as <see cref="ReadoutOverVideo.Update"/> says; the player asks on each of its ticks.</summary>
+    public void Update(bool setting, bool clear, bool infoOpen)
+    {
+        var turned = over.Update(setting, clear, infoOpen);
+        if (!over.Shown)
+        {
+            if (turned) Hide();
+            return;
+        }
+        var now = Environment.TickCount64;
+        if (!turned && now < readAt) return;
+        Draw(read());
+        // Nothing yet: looked at again on the next tick, not a second later.
+        readAt = lines.Count > 0 ? now + Readout.ReadMs : now;
+        this.SetVisible(lines.Count > 0);
+    }
+
+    void Draw(IReadOnlyList<MediaFact> facts)
+    {
+        if (facts.SequenceEqual(lines)) return;
+        lines = facts.ToList();
+        foreach (var child in Children.ToList())
+        {
+            Remove(child);
+            child.Dispose();
+        }
+        var room = MaxWidth - 2 * PadX - LabelWidth - Gap;
+        float y = Ui.Dp(PadY), widest = 0;
+        foreach (var line in lines)
+        {
+            var label = PanelColumn.Lines(line.Label, PleyType.Caption, PleyColors.Muted, LabelWidth, 2);
+            var value = PanelColumn.Lines(line.Value, PleyType.Caption, PleyColors.Fg, room, ValueLines);
+            widest = Math.Max(widest, Math.Min(room, Text.Width(value)));
+            label.Position = new Position(Ui.Dp(PadX), y);
+            value.Position = new Position(Ui.Dp(PadX + LabelWidth + Gap), y);
+            Add(label);
+            Add(value);
+            y += Math.Max(label.SizeHeight, value.SizeHeight) + Ui.Dp(RowGap);
+        }
+        Size = new Size(Ui.Dp(2 * PadX + LabelWidth + Gap + widest), y - Ui.Dp(RowGap) + Ui.Dp(PadY));
     }
 }
 

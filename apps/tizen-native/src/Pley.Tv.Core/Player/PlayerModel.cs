@@ -1517,11 +1517,11 @@ public sealed class PlayerModel : IDisposable
         Update(st => st with { Details = details });
     }
 
-    /// <summary>What the Info panel reads, once a second while it shows.</summary>
+    /// <summary>What the Info panel and Playback details over the video read, once a second while they show.</summary>
     public ReadoutInput Readout()
     {
         var clock = Clock.Value;
-        var ahead = engine?.KnowsBuffer == true ? Math.Max(0, clock.BufferedMs - clock.PositionMs) : 0;
+        long? ahead = engine?.KnowsBuffer == true ? Math.Max(0, clock.BufferedMs - clock.PositionMs) : null;
         EngineStats? stats = null;
         try
         {
