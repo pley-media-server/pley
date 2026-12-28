@@ -59,7 +59,7 @@
     <string name="admin_libraries_name">名稱</string>
     <string name="admin_libraries_folders">資料夾</string>
     <string name="admin_libraries_browse">瀏覽…</string>
-    <string name="admin_libraries_folder_auto">自動</string>
+    <string name="admin_libraries_folder_auto">自動辨識</string>
     <string name="admin_libraries_remove_path">移除 %1$s</string>
     <string name="admin_libraries_type_path">…或輸入資料夾路徑</string>
     <string name="admin_libraries_folder_path">資料夾路徑</string>

@@ -45,7 +45,7 @@
     <string name="admin_libraries_layout_movies">Film Adı (Yıl)/Film Adı (Yıl).mkv</string>
     <string name="admin_libraries_layout_shows">Dizi Adı/Season 01/Dizi Adı - S01E01.mkv</string>
     <string name="admin_libraries_layout_music">Sanatçı/Albüm/01 - Parça.flac</string>
-    <string name="admin_libraries_layout_mixed">Aynı klasördeki filmleri ve dizileri algılayın veya her klasör için bir tür seçin.</string>
+    <string name="admin_libraries_layout_mixed">Aynı klasördeki filmleri ve dizileri otomatik olarak algılayın veya her klasör için bir tür seçin.</string>
     <string name="admin_libraries_mixed_hint">Filmleri ve dizileri tek bir kütüphanede toplar.</string>
     <string name="admin_libraries_mixed_warning">Karma kütüphaneler, algılama ve meta veri eşleştirmede sorunlara yol açabilir.</string>
     <string name="admin_libraries_mixed_for_good">Kaydedildikten sonra geri alınamaz.</string>

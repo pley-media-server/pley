@@ -58,7 +58,7 @@
     <string name="admin_libraries_name">이름</string>
     <string name="admin_libraries_folders">폴더</string>
     <string name="admin_libraries_browse">찾아보기…</string>
-    <string name="admin_libraries_folder_auto">자동</string>
+    <string name="admin_libraries_folder_auto">자동 감지</string>
     <string name="admin_libraries_remove_path">%1$s 제거</string>
     <string name="admin_libraries_type_path">…또는 폴더 경로 입력</string>
     <string name="admin_libraries_folder_path">폴더 경로</string>

@@ -59,7 +59,7 @@
     <string name="admin_libraries_name">名称</string>
     <string name="admin_libraries_folders">文件夹</string>
     <string name="admin_libraries_browse">浏览…</string>
-    <string name="admin_libraries_folder_auto">自动</string>
+    <string name="admin_libraries_folder_auto">自动识别</string>
     <string name="admin_libraries_remove_path">移除 %1$s</string>
     <string name="admin_libraries_type_path">…或输入文件夹路径</string>
     <string name="admin_libraries_folder_path">文件夹路径</string>

@@ -6014,7 +6014,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld 个内容"
+                  "value" : "%lld 部影片"
                 }
               }
             }
@@ -6026,7 +6026,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld 個內容"
+                  "value" : "%lld 部影片"
                 }
               }
             }

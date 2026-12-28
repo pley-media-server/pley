@@ -58,7 +58,7 @@
     <string name="admin_libraries_name">名前</string>
     <string name="admin_libraries_folders">フォルダー</string>
     <string name="admin_libraries_browse">参照…</string>
-    <string name="admin_libraries_folder_auto">自動</string>
+    <string name="admin_libraries_folder_auto">自動判別</string>
     <string name="admin_libraries_remove_path">%1$sを削除</string>
     <string name="admin_libraries_type_path">…またはフォルダーのパスを入力</string>
     <string name="admin_libraries_folder_path">フォルダーのパス</string>
