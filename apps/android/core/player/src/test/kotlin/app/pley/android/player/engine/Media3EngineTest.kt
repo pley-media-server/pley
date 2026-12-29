@@ -188,10 +188,12 @@ class Media3EngineTest {
         TestPlayerRunHelper.run(engine.player).untilPendingCommandsAreFullyHandled()
         assertEquals(0L, link.positionMs)
 
-        link.prepare(EngineSource(file(), hls = false, mimeType = "video/mp4"), 5_000, playWhenReady = true)
+        link.prepare(EngineSource(file(), hls = false, mimeType = "video/mp4"), 5_000, playWhenReady = false)
         assertNull("another media's", link.seekable)
+        // Paused until it's read: the player's clock moves by itself, and playing would look stuck meanwhile.
         TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
         assertEquals(true, link.seekable)
+        link.play()
         link.halt()
         assertEquals(Player.STATE_IDLE, engine.player.playbackState)
         assertTrue("still meant to play", link.playWhenReady)
