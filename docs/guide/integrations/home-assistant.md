@@ -1,29 +1,9 @@
 # Control Pley from Home Assistant
 
-Pley for Home Assistant adds a media player for each TV and app that plays from
-your server. Dashboards and automations can follow it, control it and start titles
-on it. It needs Home Assistant 2026.9 or newer and any Pley account.
-
-## What works
-
-- Playing, paused, idle or off for each device, with artwork and progress
-- Play, pause, seek, next, previous and stop on your own devices
-- Libraries, playlists, Live TV channels and search in the media browser
-- Starting a title, playlist or channel on a TV whose Pley app is open
-
-**What doesn't:**
-
-- Turning a TV on, or opening its Pley app
-- Changing quality, audio or subtitles while something plays
-- Sending something to a browser
-- Seeking in Live TV
-
-On an administrator's account, Home Assistant also sees what everyone else
-plays, and can stop it. It doesn't show other people's Live TV.
+See what plays on each TV and app, control it, and dim the lights when a movie
+starts. You need Home Assistant 2026.9 or newer and any Pley account.
 
 ## Install it
-
-The integration comes from its own repository, through HACS or by hand.
 
 <!-- tabs -->
 
@@ -49,29 +29,23 @@ The integration comes from its own repository, through HACS or by hand.
 
 1. In Home Assistant, open **Settings → Devices & services → Add integration**
    and choose **Pley**.
-2. Type the address you open Pley at, such as `192.168.1.10` or
-   `https://media.example.com`. Without a port, a plain address uses 7539.
-   Outside your network, the address has to start with `https://`.
-3. Home Assistant shows a code and an address. Open that address on a phone or
-   computer and sign in to Pley as the person whose devices you want to control.
+2. Type the address you open Pley at, like `192.168.1.10` or
+   `https://media.example.com`. Outside your network, it has to start with
+   `https://`.
+3. Home Assistant shows a code and an address. Open the address on your phone or
+   computer, and sign in to Pley as the person whose devices you want to
+   control.
 4. Enter the code and allow **Pley for Home Assistant**.
 
-Your server and its devices appear in Home Assistant. To disconnect it later,
-delete the entry in Home Assistant, which also signs it out of Pley.
+With an administrator's account, Home Assistant also sees what everyone else
+plays, and can stop it.
 
-Home Assistant can also find the server by itself. In Pley, turn on **Settings →
-Network → Found by Apple's devices (Bonjour)**. In Docker, that needs the [host
-network](../install/docker.md#network).
+To disconnect it, delete the entry in Home Assistant.
 
 ## Choose the devices
 
-Only TVs start enabled. Phones, tablets, computers and browsers are added too,
-but disabled: enable the ones you want on their device pages. To have other
-kinds start enabled, open **Configure** on the integration and pick them under
-**Devices shown by default**. Devices already there stay as they are.
-
-A device that Pley hasn't seen for 30 days is removed, and comes back when it
-plays again.
+TVs are ready to use. Phones, tablets, computers and browsers are there too, but
+turned off: enable the ones you want on their device pages.
 
 ## Dim the lights when a movie starts
 
@@ -99,8 +73,8 @@ actions:
 
 ## Start something on a TV
 
-The TV's Pley app has to be open. Pick a title in Home Assistant's media
-browser, or use the `media_player.play_media` action:
+Open Pley on the TV, then pick a title in Home Assistant's media browser. In an
+automation, use `media_player.play_media`:
 
 ```yaml
 action: media_player.play_media
@@ -111,13 +85,18 @@ data:
   media_content_id: pley://item/42
 ```
 
-| Id | Plays | Its page in Pley's web app |
-|---|---|---|
-| `pley://item/42` | A movie, episode, track, album or artist, or the next episode of a show or season | `/item/42` |
-| `pley://playlist/5` | A playlist, in order | `/playlists/5` |
-| `pley://channel/7` | A Live TV channel | `/live/…/7`, the last number |
+The number is in the address of the title's page in Pley, like `/item/42`.
 
-Under `data`, you can add `extra` with any of these:
+| Id | Plays |
+|---|---|
+| `pley://item/42` | A movie, episode, track, album or artist, or a show's next episode |
+| `pley://playlist/5` | A playlist |
+| `pley://channel/7` | A Live TV channel. Its number is the last one in the address |
+
+<details>
+<summary>More options for the action</summary>
+
+Add `extra` under `data`, with any of these:
 
 | Key | Value |
 |---|---|
@@ -126,16 +105,23 @@ Under `data`, you can add `extra` with any of these:
 | `audio_index` | The audio track, by its stream index in the file |
 | `subtitle_index` | The subtitles, by stream index, or `-1` for none |
 
+</details>
+
+## Limits
+
+Home Assistant can't turn a TV on, open its Pley app, play in a browser, change
+quality, audio or subtitles, or seek in Live TV.
+
 ## If it doesn't work
 
-- **A device doesn't show up.** It may be disabled: look for it in **Settings →
-  Devices & services → Pley**. A TV appears once its Pley app has been opened.
-- **Home Assistant asks you to sign in again.** Someone signed it out in Pley, or
-  the password changed. Sign in with a new code, as the same person.
-- **"The server answers as a different address."** A reverse proxy changes the
-  address Pley sees. Have it pass on the original `Host` header, as in
-  [Reverse proxies and HTTPS](../server/reverse-proxy.md#what-pley-needs-from-a-proxy).
-- **The server has a new address.** Choose **Reconfigure** from the
-  integration's menu.
+- **A device doesn't show up.** Look for it in **Settings → Devices & services →
+  Pley**: it may be disabled. A TV appears once its Pley app has been opened.
+- **Home Assistant asks you to sign in again.** The password changed, or someone
+  signed it out in Pley. Sign in as the same person.
+- **"The server answers as a different address."** Your reverse proxy [has to
+  pass on the `Host`
+  header](../server/reverse-proxy.md#what-pley-needs-from-a-proxy).
+- **The server has a new address.** Choose **Reconfigure** in the integration's
+  menu.
 - **Home Assistant says the server is too old.** [Update
   Pley](../install/updating.md).

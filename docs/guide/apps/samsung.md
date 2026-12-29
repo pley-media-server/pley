@@ -1,82 +1,70 @@
 # Pley on a Samsung TV
 
-Install Pley on a Samsung TV from 2018 or newer and sign in with a code.
-Samsung's app store doesn't have Pley, so you send it to the TV from a computer.
+Install Pley from your computer on a Samsung TV from 2018 or newer, then sign in
+with your phone.
 
-## What you need
+You need:
 
 - A Windows, Mac or Linux computer on the same network as the TV.
-- A free Samsung account, for the certificate your TV asks for.
-- One of Pley's two Samsung apps, from the
-  [download page](https://pley.media/download). If you aren't sure which, take
-  **Pley**.
+- A free Samsung account.
+- The Samsung file from the [download page](https://pley.media/download). If you
+  aren't sure, take **Pley (WGT)**, the one for most TVs.
 
-| | Pley | Pley (native) |
-|---|---|---|
-| TVs | All from 2018 (Tizen 4.0 or newer) | From 2025, and older ones updated to Tizen 9 |
-| File | `pley-samsung-web-….wgt` | `pley-samsung-native-….tpk` |
-| Plays videos from a USB drive | No | Yes |
-| **Find subtitles…** in the player | Yes | No |
-| Works with Voice Guide | Yes | No |
+> [!IMPORTANT]
+> If Smart App Control is on in **Windows Security → App & browser control**, use
+> another computer, an Android phone or
+> [Samsung's own tools](#use-samsungs-own-tools). It blocks the installer below, and
+> turning it off can be permanent.
+
+## Turn on developer mode
+
+1. On your computer, get
+   [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest), a
+   free installer made by neither Pley nor Samsung. On Windows, take the `.msi`
+   file.
+2. Open it and choose **Fix Developer Mode** on your TV's card. It shows an address
+   to type on the TV.
+3. On the TV, open **Apps**, then **App Settings** at the bottom if it's there.
+4. Press `12345` on the remote. If it has no number buttons, press **123** first.
+5. Set **Developer mode** to **On**, type the address and choose **OK**.
+6. Hold the remote's power button until the TV restarts and shows its logo.
 
 ## Install
 
-### Turn on developer mode
+1. In Apps2Samsung, pick your TV.
+2. On the **Install** tab, choose **Install a file…** and pick Pley's file.
+3. Sign in to your Samsung account if it asks.
 
-1. Find your computer's address on your network, such as `192.168.1.10`. On
-   Windows, run `ipconfig` in Command Prompt and read **IPv4 Address**. On a Mac,
-   open **System Settings → Wi-Fi → Details**.
-2. On the TV, open **Apps**. If there is an **App Settings** button at the
-   bottom, open it.
-3. Press `12345` on the remote. If it has no number buttons, its **123** button
-   shows them on the screen. A developer mode window opens.
-4. Set **Developer mode** to **On**, type your computer's address and choose
-   **OK**.
-5. Hold the remote's power button until the TV restarts and shows its logo.
-   Standby isn't enough. **Develop Mode** then shows at the top of **Apps**.
+### Update Pley
 
-### Put Pley on the TV
+Install the newer file the same way, from the same computer. You stay signed in.
 
-Apps2Samsung is a free program, made by neither Pley nor Samsung. Samsung's own
-tools take longer and need a terminal.
+### Use Samsung's own tools
 
-<!-- tabs -->
+<details>
+<summary>Install Pley from a terminal</summary>
 
-#### Apps2Samsung
-
-1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases)
-   on the computer whose address you typed on the TV, and open it.
-2. Pick your TV. If the TV isn't ready, the program says what is missing.
-3. On the **Install** tab, choose **Install a file…** and pick Pley's package.
-4. The first time, sign in to your Samsung account in the browser window that
-   opens. Apps2Samsung keeps the certificate for later.
-5. Open **Pley** from the TV's apps.
-
-Windows 11 doesn't start Apps2Samsung while Smart App Control is on. Use
-Samsung's tools there.
-
-#### Samsung's tools
-
-1. Install the [Tizen SDK](https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/)
-   from the file that starts with `web-ide` and names your system. In its
-   **Package Manager**, on the **Extension SDK** tab, add **Samsung Certificate
-   Extension**.
-2. Put Pley's package in your Downloads folder and rename it `pley.wgt`. If your
+1. Turn on developer mode with
+   [your computer's address](../quick-start.md#find-the-servers-address).
+2. Install the [Tizen SDK](https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/):
+   take the `web-ide` file for your system.
+3. In its **Package Manager**, on the **Extension SDK** tab, add **Samsung
+   Certificate Extension**.
+4. Put Pley's file in your Downloads folder and rename it `pley.wgt`. If your
    computer hides the `.wgt` ending, type only `pley`.
-3. Open a terminal and let it find the SDK's commands. If the SDK is in another
-   folder than `tizen-studio`, change that part. In Command Prompt on Windows:
+5. Tell Command Prompt on Windows where the SDK is:
 
    ```bat
    set "PATH=C:\tizen-studio\tools;C:\tizen-studio\tools\ide\bin;%PATH%"
    ```
 
-   On macOS or Linux:
+   Or the terminal on macOS or Linux:
 
    ```sh
    export PATH="$HOME/tizen-studio/tools:$HOME/tizen-studio/tools/ide/bin:$PATH"
    ```
 
-4. Connect to the TV, with its address in place of `192.168.1.30`:
+6. Connect to the TV, with its address instead of `192.168.1.30`:
 
    ```sh
    cd Downloads
@@ -84,14 +72,12 @@ Samsung's tools there.
    sdb devices
    ```
 
-   The TV's line ends with its name, such as `QN55S90C`.
-5. In the SDK's **Certificate Manager**, make a **Samsung** profile for **TV**
-   named `pley`, as in
-   [Samsung's instructions](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/creating-certificates.html).
-   Give the distributor certificate the privilege **Public** and add your TV to
-   it. Keep the author certificate's file and password: updates need the same one.
-6. Back in the terminal, install Pley, with your TV's name in place of
-   `QN55S90C`:
+   The TV's line ends with its name, like `QN55S90C`.
+7. In the SDK's **Certificate Manager**, make a **Samsung** profile for **TV** named
+   `pley`, [as Samsung shows](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/creating-certificates.html).
+   Choose the privilege **Public** and add your TV. Keep the author certificate and
+   its password: updates need them.
+8. Install Pley, with your TV's name instead of `QN55S90C`:
 
    ```sh
    tizen install-permit -t QN55S90C
@@ -99,70 +85,60 @@ Samsung's tools there.
    tizen install -n pley.wgt -t QN55S90C -- .
    ```
 
-7. Open **Pley** from the TV's apps.
+To update Pley, do steps 4 to 6 again, then the last two commands. For **Pley
+(native)**, write `tpk` instead of `wgt` everywhere.
 
-For **Pley (native)**, name the package `pley.tpk` and write `tpk` for `wgt` in
-each command.
-
-<!-- /tabs -->
-
-### Update Pley
-
-The TV doesn't update Pley by itself. Install the newer package over the old one,
-with the same certificate. With Samsung's tools, that is steps 2 to 4 and the
-last two commands of step 6.
+</details>
 
 ## Sign in
 
-1. Open Pley and pick your server. If it isn't listed, choose **Enter an
-   address**, type it, such as `192.168.1.10` or `https://media.example.com`, and
-   choose **Connect**. Add the port only if it isn't 7539, as in
-   `192.168.1.10:8000`.
-2. Scan the QR code with your phone, or open the address the TV shows in a browser
-   and type the code.
-3. Sign in there if it asks. Check that the code is the one on your TV, then
-   choose **Continue** and **Allow**. The TV then shows Home.
+1. Open Pley and pick your server. If it isn't listed, choose **Enter an address**
+   and type [the server's address](../quick-start.md#find-the-servers-address),
+   like `192.168.1.10` or `https://media.example.com`.
+2. Scan the code on the TV with your phone, and sign in there.
+3. Check that the code matches your TV, then choose **Continue** and **Allow**.
 
-![Pley's Home on a Samsung TV: the menu on the left, a new movie with a Play button, and Continue Watching](../../images/guide/samsung-home.webp)
+![Home on a Samsung TV](../../images/guide/samsung-home.webp)
 
-To use another server later, choose **Settings → Server → Switch server**. To sign
-out, choose **Settings → Sign out**.
+You can [switch servers or sign out](../watch/your-account.md#switch-servers-or-sign-out)
+in **Settings**.
 
 ## Use the remote
 
-While a video plays:
+Press Left at the edge of a page for the menu. Hold OK on a title to mark it as
+watched, add it to a list and more.
 
-| Button | Pley | Pley (native) |
-|---|---|---|
-| OK | Pauses or plays | Shows the controls |
-| Left, Right | 10 seconds back or forward, faster when held | The same, once you press OK or wait 5 seconds |
-| ◀◀, ▶▶ | 30 seconds back or forward | 30 seconds back or forward |
+| Button | In a video |
+|---|---|
+| OK | Pauses or plays |
+| Up, Down | Shows the controls |
+| Left, Right | 10 seconds back or forward. Hold to go faster |
+| ◀◀, ▶▶ | 30 seconds back or forward |
 
-In Live TV, Up, Down and the channel buttons change channel, and the number
-buttons go to one. On other pages, hold OK on a title to mark it as watched, add
-it to a list and more.
+In **Pley (native)**, OK shows the controls. After Left or Right, press OK to jump
+there, or wait 5 seconds.
 
-More: [Playback and quality](../watch/playback.md) and
-[Subtitles and audio](../watch/subtitles-and-audio.md).
+In Live TV, Up and Down change channel.
 
-## Formats and limits
+## Choose between the two apps
 
-- These TVs have no Dolby Vision and no DTS sound. Pley plays the movie's HDR10
-  picture where it has one, and converts the rest.
-- Neither app has playback speed, audiobooks or downloads. See
-  [Compare the apps](../apps.md).
+- **Pley (WGT)** finds subtitles online and works with Voice Guide.
+- **Pley (native)**, the TPK file, plays videos from a USB drive. It needs Tizen 9,
+  on TVs from 2025 and older ones updated to it.
+
+A TV can have both.
+
+## Limits
+
+Samsung TVs don't show Dolby Vision: movies play in HDR10 or are converted. Neither
+app has audiobooks, downloads or playback speed.
 
 ## If it doesn't work
 
-- **The computer can't connect to the TV.** If your computer's address changed,
-  type the new one in the TV's developer mode window and restart the TV.
-- **The TV refuses the package.** With Samsung's tools, make a distributor
-  certificate that lists this TV, then run step 6 again.
-- **The TV refuses an update.** The Pley on it has another certificate. Delete it
-  from the TV, then install the new package.
+- **Apps2Samsung doesn't find the TV.** Turn off any VPN on your computer. If the
+  computer's address changed, turn on developer mode again.
+- **The TV refuses an update.** Delete Pley from the TV, then install it again.
+- **Videos are slow to start.** In **Pley (WGT)**, turn on **Settings → Playback →
+  Automatic buffer**.
 - **Converted videos have no sound on a 2019 TV.** Turn off **Settings → Audio →
   Surround sound in converted videos**.
-- **A skip or resume jumps back on a TV from before 2020.** See
-  [Playback problems](../troubleshooting/playback.md#samsung-tvs-from-before-2020-jump-back-after-a-skip).
-- **The TV doesn't find your server, or the sign-in fails.** See
-  [Connecting and signing in](../troubleshooting/connection.md).

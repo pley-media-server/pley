@@ -14,7 +14,7 @@ with every field.
 This page is for people who run a transcoder on its own, write a client for
 it, or work on it. The user guide has the
 [settings and graphics cards](guide/server/transcoding.md), and the steps to
-[convert on another computer](guide/server/transcoding.md#convert-on-another-computer).
+[convert on another computer](guide/reference/configuration.md#convert-on-another-computer).
 
 **Contents**
 

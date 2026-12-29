@@ -1,92 +1,77 @@
 # Request movies and shows
 
-Ask for a movie or a show your server doesn't have, and follow it until it's
-ready to watch. An administrator turns requests on and approves them. With
-Radarr and Sonarr connected, approving one also starts the download.
+Ask for a movie or show your server doesn't have, and Pley tells you when it's
+ready to watch.
 
 ## Ask for a title
 
-1. Open **Discover** in the menu (in **Me** on an Android phone), or search for
-   the title.
-2. Open it and choose **Request**.
-3. For a show, tick the seasons you want, then confirm.
+1. Open **Discover** in the menu, or search for the title. On an Android phone,
+   **Discover** is in **Me**.
+2. Open the title and choose **Request**.
+3. For a show, pick the seasons you want.
 
-If **Discover** isn't in the menu, requests are off or your account may not ask.
+![Discover, with posters to choose from](../../images/guide/discover.webp)
 
-A label on each poster says **In library**, **Partly in library**,
-**Requested** or **Declined**. For a show you have some seasons of, choose
-**Request more seasons**. If someone asked for the title before you, choose
-**Tell me too** to hear when it's ready. **Stop following** ends those notices.
+If you don't see **Discover**, ask the person who runs your server to let you
+make requests.
 
-![Discover, with rows of posters labeled In library and Requested](../../images/guide/discover.webp)
+If someone already asked for it, choose **Tell me too** to hear when it's ready.
 
 ## Follow your requests
 
-**Your requests**, beside **Discover**, shows how each one is going: waiting for
-approval, downloading, or ready to watch. The web, desktop and Android phone apps
-tell you when a request is approved, declined or ready, and TV apps when it's
-ready. Pley doesn't send email or notify a phone while the app is closed.
+**Your requests**, beside **Discover**, shows how each one is going. Pley tells
+you in the app when it's approved, declined or ready. TVs only tell you when it's
+ready. There are no emails, and no notifications while Pley is closed.
 
-**Withdraw** takes back a request that waits for approval or couldn't be sent. If
-one was declined, you can ask again after 30 days.
+**Withdraw** takes back a request that's still waiting. If one was declined, you
+can ask again after 30 days.
 
 ## Turn on requests
 
-For administrators, in the web or desktop app.
+You need to be an administrator.
 
-1. Add a free [TMDB API key](../libraries/metadata.md#add-a-tmdb-api-key) if the
-   server has none. Discover needs it.
-2. Open **Settings → Requests** and turn on **Take requests**.
-3. To limit how much each person asks for, set **Movies per 7 days** and
-   **Seasons per 7 days**. `0` means no limit. Administrators have none.
-4. To have approved titles downloaded, connect
+1. Add a free [TMDB API key](../libraries/metadata.md#add-a-tmdb-api-key) if you
+   haven't yet.
+2. Open **Settings → Requests**, turn on **Take requests** and save.
+3. To download what you approve, connect
    [Radarr and Sonarr](../integrations/radarr-sonarr.md#send-approved-requests).
 
-**Discover** and **Your requests** show in the menu of everyone who may ask.
-For administrators, **Requests** replaces **Your requests** and lists everyone's.
+**Movies per 7 days** and **Seasons per 7 days** limit how much each person can
+ask for.
 
-## Choose who may ask
+### Choose who may ask
 
-In **Settings → Users**, open an account, then its **Access** tab. Under
+Open the person in **Settings → Users**, then the **Access** tab. Under
 **Requests**, choose one:
 
 | Choice | What happens |
 |---|---|
-| **May ask, for an administrator to approve** | Each request waits for you. This is the default |
+| **May ask, for an administrator to approve** | Each request waits for you |
 | **May ask, approved as asked** | Requests go straight through |
-| **May not ask** | No Discover, no requests |
+| **May not ask** | They don't see Discover |
 
-Profiles without a password, accounts with an age limit and people brought over
-from Plex start at **May not ask**. If you allow an account with an age limit, it
-sees only titles within that limit.
+Most people start with the first. Managed profiles, people with an age limit and
+people you brought over from Plex start with **May not ask**.
 
-## Approve or decline
+### Approve or decline
 
-1. Open **Requests** in the menu. **Needs attention** lists what waits for you.
-2. Choose **Approve** to send it as it is. To change the quality profile, the
-   folder or the seasons first, open the **…** menu beside it and choose
-   **Approve…** (web, desktop and Android phone apps).
+1. Open **Requests** in the menu. **Needs attention** has the ones that wait for
+   you.
+2. Choose **Approve** or **Decline**. If you give a reason, the person sees it.
 
-   ![The window that approves a request, with a quality profile and a folder to choose](../../images/guide/approve.webp)
+To change the quality or the folder first, open the **…** menu beside the request
+and choose **Approve…**. TVs don't have this.
 
-3. To refuse, choose **Decline**. If you add a reason, the person sees it.
+![Approving a request, with a quality and a folder](../../images/guide/approve.webp)
 
-To decide on several at once, tick them.
-
-Movies go to Radarr and shows to Sonarr. Without them, an approved request waits
-until you add the title yourself. Either way it becomes ready to watch once the
-title is in a library that person can open.
-
-Deleting a request in Pley removes nothing from Radarr or Sonarr.
+Without Radarr and Sonarr, add the title to a library yourself. Pley notices, and
+tells the person it's ready.
 
 ## If it doesn't work
 
-- **"Couldn't send".** Radarr or Sonarr refused the title or didn't answer. The
-  request says why. Fix it, then choose **Try again**. A missing quality profile
-  or root folder in **Settings → Requests** is a common cause.
-- **"TMDB refused this server's key".** Check the key in **Settings →
-  Metadata**.
-- **"You've asked for all the movies you can for now".** You reached the 7-day
-  limit. Ask again later, or ask an administrator to raise it.
-- **It downloaded, but the request isn't ready.** The title isn't in a library
-  yet. See [Missing or wrong titles](../troubleshooting/library.md).
+| What you see | What to do |
+|---|---|
+| **You've asked for all the movies you can for now** | Wait a few days, or ask the person who runs your server to raise the limit |
+| **Couldn't send** | Fix the reason shown, often a missing quality profile or root folder in **Settings → Requests**. Then choose **Try again** |
+| **TMDB refused this server's key** | Check the key in **Settings → Metadata** |
+| It downloaded, but isn't ready | [It isn't in a library yet](../troubleshooting/library.md) |

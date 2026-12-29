@@ -78,11 +78,12 @@ for (const file of files) {
 const manifest = `${GUIDE}/pages.json`;
 const pages = JSON.parse(readFileSync(manifest, "utf8")).groups.flatMap((group) => group.pages);
 const listed = new Set();
-for (const { path, label, description = "" } of pages) {
+for (const { path, label, description = "", next } of pages) {
   if (listed.has(path)) problems.push(`${manifest}: ${path} is there twice`);
   listed.add(path);
   if (!label) problems.push(`${manifest}: ${path} has no label`);
   if (!existsSync(`${GUIDE}/${path}.md`)) problems.push(`${manifest}: ${path} has no file`);
+  if (next && !pages.some((page) => page.path === next)) problems.push(`${manifest}: ${path} goes on to ${next}, which isn't a page`);
   if (!description || description.length > LONGEST_DESCRIPTION)
     problems.push(`${manifest}: ${path}'s description is ${description.length} characters: 1 to ${LONGEST_DESCRIPTION} fit`);
 }

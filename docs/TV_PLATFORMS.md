@@ -1042,7 +1042,7 @@ Exit key always exits
 - No subtitle upload or delete.
 - No audiobooks, in this app or the native one: the server gives them no
   audiobook library, nor their books on Home, in search or in history
-  ([the apps that have them](guide/apps.md#what-each-app-can-do)).
+  ([the apps that have them](guide/watch/music-and-audiobooks.md)).
 - No videos from a USB drive in the web app; the native app has them
   ([Videos on a USB drive](#videos-on-a-usb-drive)).
 - The native app has no Find subtitles and doesn't work with the TV's Voice

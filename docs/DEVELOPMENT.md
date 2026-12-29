@@ -1,8 +1,7 @@
 # Development
 
 How Pley is built, tested and released, and how the server does its work.
-[Build and contribute](guide/develop/contributing.md) in the user guide is
-the short way in: from a clone to a pull request.
+[CONTRIBUTING.md](../CONTRIBUTING.md) says how to send a change.
 
 ## Architecture
 
@@ -107,7 +106,7 @@ each needs. They are asked by `apps/server/src/metadata.rs` (TMDB) and
   Audible itself nothing. A book whose files change is looked up again.
 
 The sources ask to be named where their data is used.
-[Credits](guide/libraries/metadata.md#credits) in the guide does so in full, and
+[Credits](guide/reference/privacy.md#credits) in the guide does so in full, and
 the web app in **Settings → Metadata**. A new source is named in both.
 
 ### NFO files
@@ -149,7 +148,7 @@ reads and what it takes from them. The rest is in
 
 ### .strm files
 
-[The guide](guide/libraries.md#play-videos-from-web-addresses-strm) has how to
+[The guide](guide/reference/formats.md#play-videos-from-web-addresses-strm) has how to
 use them, [API.md](API.md#strm-files) what apps get, and
 [SECURITY.md](../SECURITY.md#strm-files) how they are kept from reaching what
 they shouldn't. How one is read (`apps/server/src/strm.rs`):
@@ -267,7 +266,7 @@ cargo build                                      # build pley and pley-transcode
 .\target\debug\pley.exe --data-dir .\data        # http://localhost:7539
 ```
 
-Then [create the account](guide/quick-start.md#2-create-your-account) at the
+Then [make the account](guide/quick-start.md#2-make-your-account) at the
 address the server prints. The setup code in it is new at each start until the
 account exists. `--log` takes a filter as well as a level: `--log
 info,pley=debug` has the server's own debug lines without its libraries'.

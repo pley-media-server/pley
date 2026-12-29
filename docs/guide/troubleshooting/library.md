@@ -1,131 +1,116 @@
 # Missing or wrong titles
 
-Fix a library that stays empty, files that don't show up, movies matched to the
-wrong title and deleted files that are still listed. The fixes are for
-administrators, in the web app or the desktop app.
+Find what you see and try the fixes in order. You need to be an administrator,
+in the web or desktop app.
 
 ## The library is empty
 
-Open **Settings → Troubleshooting** and choose **Check again**. Pley then looks
-into each library folder and says under **Health** what is wrong:
+Open **Settings → Troubleshooting** and choose **Check again**. **Health** then
+says what's wrong with each folder:
 
 | Health says | What to do |
 |---|---|
-| The folder **doesn't exist** | In Docker, use the folder's path in the container, such as `/media/movies`. Elsewhere, check the spelling |
-| The folder **can't be read**, or the last scan **couldn't read some folders** in it | Let Pley's user read it, as shown below |
-| The folder **is empty. Is its drive connected?** | Connect the drive, or fix the path mounted into the container |
-| The folder **doesn't answer. Is its drive or NAS on?**, or the last scan **couldn't reach** it | Turn on the NAS, and check the network share |
+| It **doesn't exist** | Check its path. In Docker, use the one in the container, like `/media/movies` |
+| It **can't be read**, or Pley **couldn't read some folders** | [Let Pley read it](#let-pley-read-a-folder) |
+| It **is empty. Is its drive connected?** | Connect the drive. In Docker, check the path on your computer |
+| It **doesn't answer**, or Pley **couldn't reach** it | Turn on the drive or NAS, and check the network share |
 
-**Folder … does not exist or is not accessible**, when you add a library, has the
-same causes as the first two.
+Then choose **Scan** beside the library in **Settings → Libraries**.
 
-In Docker, Health says nothing about a folder that was empty from the start. Look
-into it from the container:
+If Health finds nothing wrong in Docker, look inside the container:
 
 ```sh
 docker exec pley ls /media/movies
 ```
 
-If this lists nothing, the path on the left of `:/media` is wrong. Docker makes an
-empty folder when that path doesn't exist. See
-[Media folders](../install/docker.md#media-folders).
+If this lists nothing, correct the path before `:/media` in [your media
+folders](../install/docker.md#media-folders).
 
-To let Pley read a folder:
+### Let Pley read a folder
 
 | Pley runs on | What to do |
 |---|---|
-| Docker | Set `PUID` and `PGID` to a user and group who can read the files. `ls -ln /srv/media` shows the numbers |
-| Unraid | Pley runs as user 99 and group 100. **Tools → New Permissions** sets a share's files to match |
+| Windows | [Give Pley access](../install/windows.md#let-pley-read-your-media). For a NAS, type `\\nas\movies` instead of a letter like `Z:` |
 | Synology | **Control Panel → Shared Folder → Edit → Permissions → System internal user**: give `pley` **Read only** |
-| Windows | A service doesn't see mapped drives such as `Z:`. Use `\\nas\movies`, and give Pley [a user the NAS knows](../install/windows.md#let-pley-read-your-media) |
-| Linux service | Let the `pley` user read the files and open each folder above them, as in [Linux](../install/linux.md#let-pley-read-your-media) |
-
-Then choose **Scan** beside the library in **Settings → Libraries**.
+| Unraid | Run **Tools → New Permissions** on the share |
+| Docker | Set `PUID` and `PGID` to the numbers `ls -ln /srv/media` shows |
+| Linux | [Let the `pley` user read it](../install/linux.md#let-pley-read-your-media), and open every folder above it |
 
 ## New files don't show up
 
 1. In **Settings → Libraries**, choose **Scan** beside the library. If the files
-   then appear, Pley isn't told of changes in that folder, which is common on
-   network shares. It still scans every 6 hours. To scan more often, see
-   [Keep libraries up to date](../libraries.md#keep-libraries-up-to-date).
-2. Check the file's name and place against
-   [Naming movies and shows](../libraries/naming.md). A show's folder has to sit
-   directly in the library's folder.
-3. Check that it isn't a file Pley leaves out:
-
-| Left out | Examples |
-|---|---|
-| Disc images and DVD folders | `.iso`, `.vob` |
-| Samples | A `sample` folder, or a sample file under 500 MB |
-| Hidden files | Names that start with a dot |
-| `.strm` files | Until you turn on **Settings → Server → .strm files** |
-
-A file with several episodes in it is listed as the first one.
+   appear, Pley isn't told of changes there. You can [scan more
+   often](../libraries.md#keep-libraries-up-to-date).
+2. Compare the names and folders with [the patterns](../libraries/naming.md). A
+   show's folder goes directly in the library's folder.
+3. Check the kind of file. Pley skips `.iso` and `.vob` files, `sample` folders
+   and files, names that start with a dot, and `.strm` files until you [turn
+   them on](../reference/formats.md#play-videos-from-web-addresses-strm).
 
 ## Movies have no posters or summaries
 
-Movies need a TMDB key, which is free. Shows don't. See
-[Add a TMDB API key](../libraries/metadata.md#add-a-tmdb-api-key). If **Health**
-says **TMDB refused the key**, copy the key again.
+Movies need [a free TMDB key](../libraries/metadata.md#add-a-tmdb-api-key). If
+you have one and **Settings → Troubleshooting** says **TMDB refused the key**,
+copy it again.
 
 ## A movie or show is matched to the wrong title
 
-Open the title and choose **More actions → Fix match…**. The steps are in
-[Fix a wrong match](../libraries/metadata.md#fix-a-wrong-match). If nothing fits,
-search again without the year.
-
-To keep the match right if you ever add the library again,
-[put the id in the folder's name](../libraries/naming.md#add-an-id-to-get-the-right-match),
-as in `Orbit (2025) {tmdb-12345}`.
+Open the title, choose **More actions → Fix match…** and [pick the right
+one](../libraries/metadata.md#fix-a-wrong-match). If nothing fits, search again
+without the year.
 
 ## One movie shows twice, or two movies became one
 
-Files with the same TMDB match in the same library become one movie with several
-versions. Copies in two libraries always show twice.
-
 - **It shows twice in one library:** use **Fix match…** on the copy with the
   wrong match.
-- **Two movies became one:** use **Fix match…** on the wrong one.
-- **A movie cut into `cd1` and `cd2`** can't be joined. The parts show as
-  versions of the movie.
-
-## Changes to an NFO file don't show
-
-What you edited in Pley wins over the NFO file.
-
-1. Choose **More actions → Edit details…** on the title. Open the lock beside each
-   field the file should fill, then save.
-2. In **Settings → Libraries**, choose **Scan** beside the library. **Refresh
-   metadata** doesn't read the file again.
-3. If nothing changes, check that **Settings → Metadata → NFO files** is on,
-   that the file is under 1 MB, and that it has
-   [the right name](../libraries/metadata.md#use-nfo-files).
-4. If you chose the match by hand and the file names another title, choose **Fix
-   match… → Undo Fix Match**.
+- **Two movies became one:** use **Fix match…** to choose the right movie.
+- **It shows in two libraries:** each library has its own, even when both use
+  the same folder.
 
 ## Deleted files still show
 
-Pley removes a title at the next scan after its file is gone. It keeps the
-titles when it can't reach the drive or share, so that nobody loses their place
-in them.
+In **Settings → Libraries**, choose **Scan** beside the library. If the titles
+stay, Pley takes [their drive for offline](#a-drive-went-offline).
 
-If the drive is only off, connect it, and the titles play again. If it won't come
-back, or you emptied a library folder on Windows, see
-[When a drive goes offline](../libraries.md#when-a-drive-goes-offline).
+## A drive went offline
+
+Its titles stay in Pley, and play again once it's back. If it won't come back,
+take them out:
+
+| What is gone | What to do |
+|---|---|
+| A folder of the library | In **Settings → Libraries**, choose **More actions → Edit**, remove the folder and save. If it was the only one, delete the library |
+| A drive inside one of its folders | In **Settings → Troubleshooting**, choose **Check again**, then **Remove titles** beside the drive |
+| Nothing: you emptied a library folder on Windows | Put a video in it and scan, or remove the folder |
+
+> [!WARNING]
+> Before you take a disk out of a pool like mergerfs, turn off **Watch folders
+> for changes** and set **Periodic scan interval** to 0, both in **Settings →
+> Server**. Otherwise the next scan removes that disk's titles.
+
+## Changes to an NFO file don't show
+
+1. On the title's page, choose **More actions → Edit details…**. Your own edits
+   win over the file, so open the lock beside each field it should fill, then
+   save.
+2. In **Settings → Libraries**, choose **Scan** beside the library. **Refresh
+   metadata** doesn't read the file again.
+3. Check that **Settings → Metadata → NFO files** is on, and that the file has
+   [the right name](../libraries/metadata.md#use-nfo-files) and is under 1 MB.
+4. If you chose the match by hand, and the file names another title, choose
+   **Fix match… → Undo Fix Match**.
 
 ## A title is missing for one person
 
-If others see the title and you don't, ask an administrator to open your name in
-**Settings → Users** and look at **Access**:
+In **Settings → Users**, open the person and look at **Access**:
 
 | Setting | What it hides |
 |---|---|
 | **Libraries** on **Only some** | Everything in the other libraries |
 | **Age limit** | Titles above it, movies and shows without a rating, and all audiobooks |
-| **Exceptions** with **Never show** | Titles with those labels |
+| **Exceptions**, **Never show** | Titles with those labels |
 
-While an import from Plex isn't finished, a library can be hidden from people with
-**Never show** labels. **Settings → Libraries** says so, with **Show it now**.
+If **Settings → Libraries** says a library is waiting for Plex's labels, finish
+the import or choose **Show it now**.
 
-If your app has no audiobooks for anyone, the app doesn't play them. See
-[Compare the apps](../apps.md).
+The Samsung and Roku apps, and apps made for Jellyfin, don't play audiobooks.

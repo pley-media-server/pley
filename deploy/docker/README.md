@@ -381,9 +381,9 @@ nothing here needs changing for Pley to work.
 - **Provenance.** Each release's image has build provenance:
   `gh attestation verify oci://ghcr.io/pley-media-server/pley:<version> --repo pley-media-server/pley`.
 
-[Security](../../docs/guide/server/security.md) in the guide covers Pley's own
-side, such as two-step sign-in for administrators, and
-[SECURITY.md](../../SECURITY.md) how Pley protects itself.
+The guide covers Pley's own side
+[before you open it to the internet](../../docs/guide/server/remote-access.md#before-you-open-pley-to-the-internet),
+and [SECURITY.md](../../SECURITY.md) how Pley protects itself.
 
 ## Troubleshooting
 

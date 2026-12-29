@@ -3425,7 +3425,7 @@ The player's details (`GET /api/playback/{session}`) say what became of it:
 
 A `.strm` file in a movie or TV library names the address its media is at
 ([Play videos from web
-addresses](guide/libraries.md#play-videos-from-web-addresses-strm)). To an app
+addresses](guide/reference/formats.md#play-videos-from-web-addresses-strm)). To an app
 it is a `MediaFile` like any other, and nothing in the API gives the address.
 
 - `MediaFile.path` is the `.strm` file's. Until the media is known,

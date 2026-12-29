@@ -1,133 +1,112 @@
 # Playback and quality
 
-Choose a quality, skip intros, change the speed, and see how a video plays.
-Tracks and languages are in [Subtitles and audio](subtitles-and-audio.md).
+Skip the intro, change the speed, and get the best picture your connection allows.
+
+## Skip the intro and the credits
+
+Choose **Skip Intro** or **Skip Credits** when it appears. Pley never skips by
+itself.
+
+![The Skip Intro button on an LG TV](../../images/guide/tv-skip-intro.webp)
+
+A new episode may not have the buttons until the server has checked it. Few movies
+have them.
+
+## Play the next episode
+
+**Up next** starts the next episode after 10 seconds. Choose **Play now** to
+skip the wait, or **Cancel** to stay.
+
+To stop this for good on Android, Samsung, LG or Roku, turn off **Settings →
+Playback → Play the next episode by itself**. In other apps, cancel each time.
+
+## Change the speed
+
+| App | How |
+|---|---|
+| Web, desktop, Android phone | **Playback settings** (the sliders) **→ Speed** |
+| Android TV, LG | **Speed** in the player |
+| Kodi | Turn on Kodi's **Settings → Player → Videos → Sync playback to display**, then use Kodi's player |
+| Samsung, Roku | Not available |
+
+The next title starts at normal speed again.
+
+## Pick up where you stopped
+
+Choose **Resume** on any device with your profile, or **From start** to begin
+again.
+
+To find a scene, move along the seek bar and look at the pictures. Some videos also
+have **Chapters**.
 
 ## Choose the quality
 
 | Quality | When to use it |
 |---|---|
-| **Automatic** | The default. Plays the original, and lowers it when playback can't keep up |
-| **Original** | Never lowered for the connection. May buffer on a slow one |
-| 30 or 15 Mbps 4K | 4K away from home, on a fast connection |
-| 20, 12 or 8 Mbps 1080p | Full HD |
-| 4 Mbps 720p | A slow connection |
-| 2 Mbps 480p | Mobile data, or a very slow connection |
+| **Automatic** | Leave it here. You get the original, or less when your connection can't keep up |
+| **Original** | The picture is blurry and your connection is fast |
+| A lower one, like **4 Mbps 720p** | The video keeps stopping, or you want to save mobile data |
 
-The menu lists only the qualities below the file's own. If an administrator stopped
-the server from converting video, **Original** is the only choice.
+![The Quality menu on Android TV](../../images/guide/tv-quality.webp)
 
-![The Quality menu over a 1080p episode on Android TV: Original, Automatic, 4 Mbps 720p and 2 Mbps 480p](../../images/guide/tv-quality.webp)
+While you watch, open **Quality** in the player. In a browser or the desktop app,
+it's in **Playback settings**. Your choice also applies to the next titles.
 
-| App | While you watch | The default |
-|---|---|---|
-| Web, desktop | **Playback settings** (the sliders) **→ Quality** | Your last choice |
-| Android phone | **Playback settings → Quality** | **Me → Settings → Playback**, one for Wi-Fi and one for mobile data |
-| Android TV, Samsung, LG, Roku | **Quality** in the player | **Settings → Playback → Quality** |
-| Kodi | Not in Kodi itself. Use the [remote](casting-and-remote.md#use-your-phone-as-a-remote) in another Pley app | **Settings → Playback → Quality** in the add-on |
+An Android phone keeps one quality for Wi-Fi and one for mobile data, in **Me →
+Settings**. In Kodi, set it in the add-on's **Settings → Playback → Quality**.
 
-Your choice in the player also applies to the next titles.
-
-### What Automatic does
-
-Automatic lowers the quality when the video stops to buffer or the device can't
-play it smoothly, and says so: **Quality lowered to 8 Mbps 1080p**. After some
-minutes without trouble, it goes back up a step at a time. The next title on the
-same connection starts where this one ended up. To go back at once, choose
-**Original**.
-
-## See how a video plays
-
-**Playback details** shows the method, the reason for it, and the video, audio
-and bitrate before and after converting.
-
-| App | Where to find it |
-|---|---|
-| Web, desktop, Android phone | **Playback settings → Playback details** |
-| Android TV, Samsung, LG, Roku | **Info** in the player |
-| Kodi | Kodi's own codec information |
-
-While the server converts, **Speed** compares it with real time. Below `1.0×`
-the server can't keep up, and the video buffers. Choose a lower quality, or ask
-the administrator about [hardware transcoding](../server/transcoding.md).
-
-![Playback details in the web player: Transcoding, the reason for it, the video and bitrate before and after, and the speed](../../images/guide/playback-details.webp)
-
-### Direct play, direct stream and transcoding
-
-Pley sends the original file when the device can play it. Otherwise the server
-converts as little as it can.
-
-| Method | What happens | Picture |
-|---|---|---|
-| **Direct play** | The file is sent as it is | The original |
-| **Direct stream** (**Remux** on the server's Dashboard) | The same video is sent in another kind of file. The sound is converted if the device can't play it | The original |
-| **Transcoding** | The server converts the video while you watch | Converted, often smaller |
-
-Three things lead to transcoding: a format the device can't play, a lower
-quality, and subtitles that have to be drawn into the picture. In the web and
-desktop apps, a converted video is SDR. Phones and TVs can keep HDR when the
-screen and the server's graphics card allow it. See
-[Supported formats](../reference/formats.md) for what each app plays.
-
-## Skip the intro and the credits
-
-Choose **Skip Intro** or **Skip Credits** when it appears. It shows for eight
-seconds, then comes back with the controls (not in Kodi). In a browser,
-<kbd>S</kbd> does the same. Pley never skips by itself.
-
-![An episode on an LG TV with the Skip Intro button in the corner](../../images/guide/tv-skip-intro.webp)
-
-The server looks for intros and credits in the background, so a new episode may
-not have the buttons right away. A movie has them only when its file has
-chapters named for them.
-
-## Play the next episode
-
-**Up next** appears when the credits begin, or when the episode ends, and
-starts the next episode after 10 seconds. Choose **Play now**, or **Cancel**
-(**Cancel autoplay** in a browser) to stay.
-
-To stop this for good on Android, Samsung, LG and Roku, turn off **Settings →
-Playback → Play the next episode by itself**. In the web and desktop apps and
-Kodi, cancel each time.
-
-## Change the speed
-
-| App | Speeds | Where to find it |
-|---|---|---|
-| Web, desktop, Android phone | 0.5× to 2× | **Playback settings → Speed**. In a browser, also the keys <kbd>&lt;</kbd> and <kbd>&gt;</kbd> |
-| Android TV, LG | 0.5× to 2× | **Speed** in the player |
-| Kodi | 0.8× to 1.5× | Kodi's own player, once Kodi's **Settings → Player → Videos → Sync playback to display** is on |
-| Samsung, Roku | Not available | |
-
-The next title starts at normal speed again.
-
-## Move around with chapters and pictures
-
-**Chapters** lists a file's chapters with a picture of each, when it has at
-least two. Moving along the seek bar shows pictures of the scenes, once the
-server has made them. Kodi has its own chapter list, and no seek pictures.
-
-## Pick up where you stopped
-
-Pley saves your place from 15 seconds in and offers **Resume** on any device
-with the same profile.
+When **Automatic** lowers the picture, Pley tells you. It goes back up after a few
+minutes without trouble.
 
 ## Choose a version
 
-A title with several files, such as 4K and 1080p, starts with the highest
-resolution. To play another, choose it under **Version** on the title's page.
-Pley doesn't remember this choice, and has no setting for a default.
+When a movie or an episode has several files, like a 4K and a 1080p copy, choose one
+under **Version** on its page. On most TVs, that's in **Audio and subtitles**. Pley
+remembers your choice on all your devices.
+
+If a device can't play your version, or its screen is smaller, you get another copy
+of the same edition.
+
+Kodi has no **Version** menu and follows what you chose in another app. If you run
+the server, you can
+[choose what everyone else gets](../libraries/metadata.md#set-the-default-version).
+
+## See how a video plays
+
+**Playback details** tells you whether you're watching the original, and why if
+you aren't.
+
+- **Web, desktop and Android phone:** open **Playback settings → Playback details**.
+- **Android TV, Samsung, LG and Roku:** choose **Info** in the player.
+- **Kodi:** use Kodi's own codec information.
+
+![Playback details in the web player](../../images/guide/playback-details.webp)
+
+### Direct play, direct stream and transcoding
+
+| What it says | What you get |
+|---|---|
+| **Direct play** | The original file |
+| **Direct stream** | The original picture. Only the kind of file or the sound changes. The Dashboard calls it **Remux** |
+| **Transcoding** | A picture the server converts while you watch, often smaller |
+
+The server converts a video when:
+
+- your device can't play its [format](../reference/formats.md)
+- you chose a lower quality
+- the subtitles have to be drawn into the picture
+
+In a browser or the desktop app, converted videos lose HDR and surround sound.
+
+While the server converts, the details show its **Speed**. Below `1.0×` it can't
+keep up, and the video stops to load. Choose a lower quality or, if it's your
+server, [use its graphics card](../server/transcoding.md).
 
 ## If it doesn't work
 
-- **The video keeps buffering.** Choose **Automatic** or a lower quality.
-- **The picture looks soft.** Open **Quality** and choose **Original**.
-- **It says Transcoding and you expected Direct play.** Playback details gives
-  the reason. See
-  [Playback problems](../troubleshooting/playback.md#it-says-transcoding-instead-of-direct-play).
-- **The original didn't play smoothly, and the app converts it.** On Android,
-  Samsung and LG, **Play original** in **Quality** tries the file again.
-- **Skip Intro is missing.** The server may still be looking, or its
-  administrator turned off **Detect intros and credits**.
+- **It says Transcoding, and you expected Direct play.**
+  [Find out why](../troubleshooting/playback.md#it-says-transcoding-instead-of-direct-play).
+- **The app gave up on the original.** On Android, Samsung and LG, **Play original**
+  in **Quality** tries it again.
+- **Original is the only quality.** The person who runs your server has turned off
+  converting.

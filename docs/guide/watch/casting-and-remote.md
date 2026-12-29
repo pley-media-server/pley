@@ -1,115 +1,76 @@
-# Cast to a TV and control it from your phone
+# Play on a TV from your phone
 
-Send a movie, an episode, music or a channel to a TV from the web, desktop or
-Android app. Your phone or computer is then its remote.
+Pick something on your phone or computer, play it on the TV, and use your phone as
+the remote.
 
-There are two kinds of device to play on:
+This works with every TV that has [the Pley app](../apps.md). For a Chromecast or
+an Apple TV, the person who runs your server
+[turns it on](#turn-on-google-cast-and-airplay) first.
 
-- **A TV or computer with the Pley app open.** This needs no setup, and it plays
-  as if you had started it there. Use it wherever [Pley has an app](../apps.md)
-  for your TV.
-- **A Google Cast or AirPlay device without the app.** An administrator
-  [turns it on](#turn-on-google-cast-and-airplay) first.
+## Send something to the TV
 
-## Play on another device
+1. On the TV, open Pley and choose your profile.
+2. On your phone or computer, open what you want to watch.
+3. Choose **Play on…**, then the TV. For a channel, it's **Watch on…**.
 
-1. On the TV, open Pley and choose your profile. Leave it open.
-2. On your phone or computer, open what you want to play.
-3. Choose **Play on…**, then the TV. For music there is also **Shuffle on…**,
-   and for a channel, **Watch on…**.
+   ![The Play on… menu on a movie's page](../../images/guide/play-on.webp)
 
-   ![The Play on… menu on a movie's page, listing the devices that can play it](../../images/guide/play-on.webp)
+You can send movies, shows, music, playlists and channels, but no audiobooks or
+collections. You send from a browser, the desktop app or an Android phone.
 
-The TV starts playing. On the web and desktop the remote opens. On an Android
-phone, tap the **Playing on** bar to open it. Music that was playing on your phone
-or computer pauses there.
-
-**Play on…** shows only while a device is ready. In the middle of a video, go
-back to the title's page to find it.
-
-| App | Can send | Can play |
-|---|---|---|
-| Web | Yes | No |
-| Desktop | Yes | Yes |
-| Android phone | Yes | Yes |
-| Android TV, Samsung, LG, Roku, Kodi | No | Yes |
-
-Audiobooks and collections can't be sent.
-
-You see the devices signed in to your account. If you're a
-[member of the home](../server/people.md#profile-or-account), you also see those
-on the other home profiles. The TV then switches to your profile first. If your
-profile has a PIN, type it on the phone or computer you send from.
+If someone else in your home is using Pley on that TV, it switches to your profile
+first. If you have a PIN, you type it on your phone.
 
 ## Use your phone as a remote
 
-The remote button shows while Pley is open on another of your devices: at the top
-of **Home** on an Android phone, in the top bar of the web and desktop apps. The
-remote works for whatever plays there, even if you started it on the TV.
+The remote button is at the top of **Home** on an Android phone, and at the top
+of every page on a computer. It shows while Pley is open on another of your
+devices, even if you started the video there.
 
-![Two screens of the Android phone app: Home with the remote button at the top, and the remote with a movie that plays on the TV](../../images/guide/phones-remote.webp)
+![The remote button on Home, and the remote](../../images/guide/phones-remote.webp)
 
-From the remote, pause, seek, skip an intro or credits, go to the next episode
-or channel, stop, and change **Audio**, **Subtitles** and **Quality**.
+Use it to pause, skip, stop, go to the next episode or channel, and change
+**Audio**, **Subtitles** and **Quality**.
 
-![The remote, with the movie that plays on the TV, the buttons to pause and skip, and Audio, Subtitles and Quality](../../images/guide/remote.webp)
+## Play on a Chromecast or Apple TV
 
-[Home Assistant](../integrations/home-assistant.md) can control these devices
-too.
+Once they're turned on, these show under **Play on…** too. They play movies,
+channels and one episode at a time. Music doesn't work.
+
+- Choose the audio and subtitles before you send a movie. You can't change them
+  while it plays.
+- You can close Pley on your phone, and the TV keeps playing.
+- If the TV shows a code, type it in Pley. You only do this once.
+
+The picture is up to 4K HDR on Chromecast Ultra, Chromecast with Google TV (4K),
+Google TV Streamer and Apple TV 4K. TVs with Google TV or Android TV get 4K without
+HDR, and the rest get 1080p. The sound is stereo, or 5.1 on an Apple TV.
 
 ## Turn on Google Cast and AirPlay
 
-The Pley server finds these devices and plays to them itself, so the video
-continues when you close the app on your phone.
+You need to be an administrator, and the server has to be on the same network as
+the TV.
 
-1. Check that the server is on the same local network as the TV.
-2. If Pley runs in Docker, put the container on the
-   [host network](../install/docker.md#network), and remove `PLEY_NO_DISCOVERY`
-   from `compose.yaml` if it's there. On [Unraid](../install/unraid.md), set
-   **Network Type** to **Host** or **br0**.
-3. In Pley, open **Settings → Network** and check that **Found by the Pley
-   apps** is on.
-4. Turn on **Cast to Google Cast and AirPlay devices**.
-5. If the server has a firewall, let in TCP port 7539 and every UDP port, from
-   your home network only. Pley picks a UDP port for each AirPlay cast.
+1. If Pley runs in Docker, use the [host network](../install/docker.md#network)
+   and remove `PLEY_NO_DISCOVERY` from `compose.yaml`. On Unraid, set **Network
+   Type** to **Host** or **br0**.
+2. In **Settings → Network**, check that **Found by the Pley apps** is on, and
+   that **Listen on** isn't **Only this computer**.
+3. Turn on **Cast to Google Cast and AirPlay devices**.
+4. If the server has a firewall, allow TCP port 7539 and every UDP port, from your
+   home network only.
 
-The devices show in **Play on…** for members of the home. Friends you invited
-don't see them.
-
-The first time you play on an AirPlay device, it may show a code. Type it in
-Pley. Once is enough for the whole home.
-
-### What plays on them
-
-Movies, episodes and Live TV channels. Shows, seasons, music and playlists
-can't be sent, and speakers aren't listed.
-
-| Device | Picture, up to | Sound |
-|---|---|---|
-| Chromecast Ultra, Chromecast with Google TV (4K), Google TV Streamer | 4K HDR10 | Stereo |
-| TVs with Google TV or Android TV | 4K without HDR | Stereo |
-| Other Google Cast devices | 1080p | Stereo |
-| Apple TV 4K | 4K HDR10 | 5.1 |
-| Apple TV HD | 1080p | 5.1 |
-| Other TVs with AirPlay, and Macs | 1080p | Stereo |
-
-Pley converts what a device can't play. Choose the audio and subtitles on the
-title's page before you cast, because the remote can't change them on these
-devices. The remote sets the volume on Google Cast devices only.
+Everyone in your [home](../server/people.md#profile-or-account) can use them.
+Friends you invited can't.
 
 ## If it doesn't work
 
-- **Play on… isn't there.** Open Pley on the TV and choose a profile. A TV that
-  shows "Who's watching?" can't take anything yet.
-- **A Roku isn't listed.** It can't take part at an `https://` address. In
-  **Settings → Server → Switch server** on the Roku, enter the server's home
-  address, such as `192.168.1.10`.
-- **No Google Cast or AirPlay device is listed, or one "can't reach this
-  server".** Go through the [steps above](#turn-on-google-cast-and-airplay). In
-  **Settings → Network**, **Listen on** must not be **Only this computer**.
-- **"… didn't play it".** A firewall on the server may block the device: see
-  step 5. If you cast through a
-  [reverse proxy](../server/reverse-proxy.md#what-pley-needs-from-a-proxy), raise
-  its read timeout to 240 seconds.
-- **"… didn't answer".** The TV is off, asleep or left Pley. Open Pley on it
-  again.
+- **Play on… isn't there.** Open Pley on the TV and choose a profile. If a video
+  is playing on your phone, go back to the title's page.
+- **Your Roku isn't listed.** On the Roku, open **Settings → Server → Switch
+  server** and type the server's home address, like `192.168.1.10`. Casting to a
+  Roku doesn't work through an `https://` address.
+- **Your Chromecast or Apple TV isn't listed.** Ask the person who runs your
+  server to go through [the steps](#turn-on-google-cast-and-airplay).
+- **"… didn't play it".** The server's firewall may block the TV. Check step 4.
+- **"… didn't answer".** Open Pley on the TV again.

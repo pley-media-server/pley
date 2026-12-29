@@ -1,31 +1,35 @@
 # Reverse proxies and HTTPS
 
-Give Pley an address such as `https://media.example.com`. Pley serves plain HTTP
-on port 7539, and a reverse proxy in front of it adds the encryption. A VPN takes
-less work: see [Watch away from home](remote-access.md) to choose.
+Give Pley an address like `https://media.example.com`, so that friends and TVs
+can reach it from anywhere. If only you need it, a [VPN is less
+work](remote-access.md#tailscale-or-another-vpn).
 
 ## Before you start
 
-- Pley needs a name of its own, such as `media.example.com`. It doesn't work in a
-  folder of another site, as in `example.com/pley`.
-- That name must point at your home's public address, and your router must forward
-  ports 443 and 80 to the proxy. A tunnel needs neither.
-- A proxy on a rented server must reach Pley over a VPN. Pley trusts a proxy only on
-  the same computer or a private network, and apps can't sign in through any other.
-- Don't put another sign-in page in front of Pley, such as a password in the proxy.
-  Pley's apps can't get past it.
+1. Do the [security
+   checklist](remote-access.md#before-you-open-pley-to-the-internet).
+2. Point a name you own, like `media.example.com`, at your home's public
+   address. If that address changes, use your router's dynamic DNS.
+3. On your router, forward TCP ports 443 and 80 to the computer that runs the
+   proxy.
+
+A Cloudflare Tunnel needs a domain on Cloudflare instead of steps 2 and 3.
+
+Some setups don't work:
+
+- a folder of another site, like `example.com/pley`
+- another sign-in page in front of Pley, which its apps can't get past
+- a proxy on a rented server, unless a VPN connects it to Pley
 
 ## Set up your proxy
 
-In these examples, `media.example.com` is your name and `127.0.0.1:7539` is Pley on
-the same computer as the proxy. If Pley is on another computer, or the proxy runs in
-a container, use the address of Pley's computer, such as `192.168.1.10:7539`.
+Replace `media.example.com` with your name. `127.0.0.1:7539` is Pley on the same
+computer as the proxy. If Pley is on another computer, or the proxy runs in a
+container, use the address of Pley's computer, like `192.168.1.10:7539`.
 
 <!-- tabs -->
 
 #### Caddy
-
-Caddy gets the certificate by itself.
 
 ```caddyfile title="Caddyfile"
 media.example.com {
@@ -33,7 +37,8 @@ media.example.com {
 }
 ```
 
-Run `sudo systemctl reload caddy`, or restart Caddy's container.
+Run `sudo systemctl reload caddy`, or restart Caddy's container. Caddy gets the
+certificate by itself.
 
 #### nginx
 
@@ -77,8 +82,8 @@ server {
 }
 ```
 
-Before nginx 1.25.1, remove `http2 on;` and write `listen 443 ssl http2;`. If another
-file already has the `map` block, remove it here.
+Before nginx 1.25.1, remove `http2 on;` and write `listen 443 ssl http2;`. If
+another file already has the `map` block, remove it here.
 
 Check the file and load it with `sudo nginx -t && sudo systemctl reload nginx`.
 
@@ -91,7 +96,7 @@ Check the file and load it with `sudo nginx -t && sudo systemctl reload nginx`.
    |---|---|
    | **Domain Names** | `media.example.com` |
    | **Scheme** | `http` |
-   | **Forward Hostname / IP** | `192.168.1.10`, the address of the computer Pley runs on. Not `127.0.0.1`, which is the proxy's own container |
+   | **Forward Hostname / IP** | The address of Pley's computer, like `192.168.1.10`. `127.0.0.1` doesn't work |
    | **Forward Port** | `7539` |
    | **Websockets Support** | On |
    | **Cache Assets** | Off |
@@ -107,27 +112,12 @@ Check the file and load it with `sudo nginx -t && sudo systemctl reload nginx`.
 
 5. Save.
 
-Before version 2.17, an address with a port needs
-[one more step](#when-your-address-has-a-port).
-
 #### Traefik
 
-This is Pley's whole Compose file for a Traefik that reads Docker labels:
+For a Traefik that reads Docker labels, add this at the end of Pley's
+`compose.yaml`, then run `docker compose up -d`:
 
 ```yaml title="compose.yaml"
-services:
-  pley:
-    image: ghcr.io/pley-media-server/pley:latest
-    container_name: pley
-    restart: unless-stopped
-    stop_grace_period: 30s
-    shm_size: 2gb
-    environment:
-      PUID: 1000
-      PGID: 1000
-    volumes:
-      - /srv/pley:/config
-      - /srv/media:/media:ro
     networks:
       - proxy
     labels:
@@ -143,74 +133,70 @@ networks:
 ```
 
 Replace `proxy` with the network your Traefik is on, and `websecure` and
-`letsencrypt` with the names of its HTTPS entry point and certificate resolver. This
-file publishes no port, so only Traefik reaches Pley: see
-[what that changes](#close-pleys-own-port).
+`letsencrypt` with the names of its HTTPS entry point and certificate resolver.
 
 #### Cloudflare Tunnel
 
-Your domain must already be on Cloudflare, whose terms
-[restrict video](remote-access.md#cloudflare-tunnel).
-
 1. In Cloudflare's dashboard, open **Networking → Tunnels** and click **Create a
    tunnel**. Give it a name and click **Create Tunnel**.
-2. Choose your system and run the command it shows on the computer that runs Pley.
-   This installs `cloudflared`, which connects to Cloudflare. Click **Continue**.
+2. Choose your system, and run the command it shows on the computer that runs
+   Pley. Click **Continue**.
 3. Open the tunnel's **Routes** tab and choose **Add route → Published
    application**.
 4. Enter the subdomain `media` and your domain. As **Service URL**, enter
    `http://localhost:7539`.
 5. Click **Add route**.
 
-<!-- /tabs -->
+#### Synology
 
-On a Synology NAS, use DSM's own proxy, in **Control Panel → Login Portal →
-Advanced → Reverse Proxy**. Make a rule from HTTPS, `media.example.com` and port 443
-to HTTP, `localhost` and port 7539. On the rule's **Custom Header** tab, choose
-**Create → WebSocket**. In its advanced settings, raise the read timeout to 240
-seconds.
+1. In DSM, open **Control Panel → Login Portal → Advanced → Reverse Proxy** and
+   make a rule.
+2. As the source, enter HTTPS, `media.example.com` and port 443. As the
+   destination, enter HTTP, `localhost` and port 7539.
+3. On the **Custom Header** tab, choose **Create → WebSocket**.
+4. In the rule's advanced settings, raise the read timeout to 240 seconds.
+
+<!-- /tabs -->
 
 ## Check that it works
 
 1. On your phone, turn Wi-Fi off and open `https://media.example.com`.
 2. In a Pley app, type the same address and sign in.
-3. [Invite your friends](people.md#invite-a-friend) while you're at this address, so
-   that their links work outside your home.
+3. [Invite your friends](people.md#invite-a-friend) while you're at this
+   address, so that their links work outside your home.
 
 ## What Pley needs from a proxy
 
-For a proxy that isn't listed above:
+If you use another proxy, set it up to:
 
-| What it must do | Why |
-|---|---|
-| Pass `Host` on as it came, with the port | Apps sign in only if Pley knows the address you typed |
-| Set `X-Forwarded-Proto` to `https` | For the same reason |
-| Add the visitor to `X-Forwarded-For` | Otherwise all visitors count as one for sign-in limits |
-| Send answers on at once, without buffering | Video and live updates are streams |
-| Wait 4 minutes for an answer | Starting a cast can take 3 |
-| Accept uploads of 25 MB | Posters |
-| Pass WebSockets on | Jellyfin apps and Plex tools use them |
-| Keep the capitals in header names | Some older Samsung TVs need them. HAProxy and Envoy change them unless told otherwise |
+- pass `Host` on as it came, with the port
+- set `X-Forwarded-Proto` to `https`
+- add the visitor's address to `X-Forwarded-For`
+- send answers on at once, without buffering
+- wait 4 minutes for an answer
+- accept uploads of 25 MB
+- pass WebSockets on
+- keep the capitals in header names, for older Samsung TVs. HAProxy and Envoy
+  change them unless told otherwise
 
 ## When your address has a port
 
-With an address such as `https://media.example.com:9999`, some proxies pass the
-name on without `:9999`. Pley works in the browser, but apps refuse to sign in.
-Nginx Proxy Manager before version 2.17 does this, and nginx with `$host` in place of
-`$http_host`.
+With an address like `https://media.example.com:9999`, some proxies leave out
+the port, and Pley's apps refuse to sign in. Nginx Proxy Manager before version
+2.17 does this, and nginx with `$host` instead of `$http_host`.
 
 1. Open Pley in a browser at the address with its port, and sign in as an
    administrator.
 2. Go to **Settings → Network → Reached through a reverse proxy**.
-3. Choose **Add https://media.example.com:9999**. If the button isn't there, type
-   the address and choose **Add**. It applies at once.
+3. Choose **Add https://media.example.com:9999**. If the button isn't there,
+   type the address and choose **Add**.
 
-   ![Reached through a reverse proxy in Pley's network settings, warning that apps can't sign in at this address, with a button that adds it](../../images/guide/proxy-warning.webp)
+   ![Reached through a reverse proxy, with an address to add](../../images/guide/proxy-warning.webp)
 
 ## Close Pley's own port
 
-This is optional. With Pley's port closed, the proxy is the only way in. Apps at
-home then don't find Pley by themselves, and Pley can't
+This is optional. It makes the proxy the only way in, but apps at home then
+don't find Pley by themselves, and Pley can't
 [cast](../watch/casting-and-remote.md) to Google Cast and AirPlay devices.
 
 If the proxy runs on the same computer, outside Docker:
@@ -218,22 +204,17 @@ If the proxy runs on the same computer, outside Docker:
 - With Pley in Docker, publish the port as `"127.0.0.1:7539:7539"`.
 - Otherwise, set **Settings → Network → Listen on** to **Only this computer**.
 
-### Pley and the proxy in Docker
+If the proxy and Pley both run in Docker:
 
-Put Pley on the proxy's network instead of publishing its port:
+1. Find the proxy's network with `docker network ls`. Its name is often the
+   proxy's folder, like `npm_default`.
+2. In Pley's `compose.yaml`, delete `ports:` and the line below it.
+3. Add this at the end of the file, with your network's name:
 
-1. Find the network with `docker network ls`. Compose names it after the proxy's
-   folder, such as `npm_default`.
-2. In Pley's `compose.yaml`, replace `ports:` and the line below it with:
-
-   ```yaml
+   ```yaml title="compose.yaml"
        networks:
          - proxy
-   ```
 
-3. At the end of the file, add this with your network's name:
-
-   ```yaml
    networks:
      proxy:
        name: npm_default
@@ -246,11 +227,11 @@ Put Pley on the proxy's network instead of publishing its port:
 
 | What you see | What to do |
 |---|---|
-| The app says the server calls itself an address without the port | Follow [When your address has a port](#when-your-address-has-a-port) |
-| The app says the server calls itself `http://…` | The proxy doesn't set `X-Forwarded-Proto` to `https` |
-| The app says the server calls itself `127.0.0.1` or `pley` | The proxy doesn't pass `Host` on |
+| It works at home but not on mobile data | Check that the name points at your public address and that your router forwards port 443 |
+| The router's internet address isn't the one websites see | Your provider shares one address between customers. Use a [VPN or a tunnel](remote-access.md) |
+| It works on mobile data but not at home | At home, use the server's own address, like `http://192.168.1.10:7539` |
+| The app says the server calls itself an address without the port | [Add the address with its port](#when-your-address-has-a-port) |
+| The app says the server calls itself `http://…` | Have the proxy set `X-Forwarded-Proto` to `https` |
+| The app says the server calls itself `127.0.0.1` or `pley` | Have the proxy pass `Host` on |
 | 502 Bad Gateway | The proxy can't reach Pley. Check the address and port it forwards to |
 | 504, or a cast that fails to start | Raise the proxy's read timeout to 240 seconds |
-
-If the address doesn't open at all, start with
-[Watch away from home](remote-access.md#if-it-doesnt-work).

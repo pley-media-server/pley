@@ -13,7 +13,7 @@ package and image is made from, and how it is built and tested.
 | [macos](macos/README.md) | PleyServer, the Mac app | [macOS](../docs/guide/install/macos.md) |
 | [linux](linux/README.md) | Notes on the Linux archive | [Linux](../docs/guide/install/linux.md) |
 | `systemd`, `launchd` | The service files in the Linux and macOS archives | |
-| [ffmpeg](ffmpeg/README.md) | pley-ffmpeg, the FFmpeg that Pley ships | [FFmpeg](../docs/guide/requirements.md#ffmpeg) |
+| [ffmpeg](ffmpeg/README.md) | pley-ffmpeg, the FFmpeg that Pley ships | [FFmpeg](../docs/guide/requirements.md#supported-systems) |
 | [stores](stores/README.md) | The apps' store listings | [Apps](../docs/guide/apps.md) |
 
 Every option of the server is in

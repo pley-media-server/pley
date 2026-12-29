@@ -1,9 +1,9 @@
-# Build on Pley's API
+# Use Pley's API
 
 Your own script or app can use the HTTP API that Pley's apps use. The
 [API reference](https://pley.media/docs/api/reference/) has every request and
-answer, and an OpenAPI file to make a client from. For a tool made for Plex or
-Jellyfin, see [Plex and Jellyfin APIs](compatibility.md).
+answer, and an OpenAPI file to make a client from. Tools made for Plex or Jellyfin
+use [other APIs](compatibility.md).
 
 ## Choose how to sign in
 
@@ -12,8 +12,8 @@ Jellyfin, see [Plex and Jellyfin APIs](compatibility.md).
 | A script for your own server | Username and password | Everything the account may |
 | [An app for other people](#make-an-app-for-other-people) | Pley's sign-in page (OAuth 2.1) | What the person allows |
 
-Every path below starts with your server's address. The commands are for a
-Unix shell with curl and OpenSSL, and read the address from `PLEY`:
+The commands are for a Unix shell with curl and OpenSSL. They read your server's
+address from `PLEY`:
 
 ```sh
 PLEY=http://192.168.1.10:7539
@@ -27,13 +27,13 @@ curl "$PLEY/api/auth/login" \
   -d '{"username": "sam", "password": "PASSWORD"}'
 ```
 
-Use the name and password of an account on the server. For an account with two-step
-sign-in, also send the six digits as `code`. The answer has the account in `user`
-and a `token`. Put the token in `ACCESS_TOKEN`, which the commands below read.
+For an account with two-step sign-in, also send the six digits as `code`. The
+answer has the account in `user` and a `token`. Put the token in `ACCESS_TOKEN`,
+which the next commands read.
 
 The token works until it goes 90 days without being used.
 `POST /api/auth/logout` ends it sooner. The **Tokens for other apps** in **Account**
-don't work here: they are for the [Plex and Jellyfin APIs](compatibility.md).
+don't work here.
 
 > [!TIP]
 > Give a script an account of its own that isn't an administrator's. The token
@@ -52,6 +52,7 @@ curl "$PLEY/api/libraries" -H "Authorization: Bearer $ACCESS_TOKEN"
     "name": "Movies",
     "kind": "movies",
     "paths": [],
+    "mixed": false,
     "item_count": 3,
     "created_at": 1798258108,
     "scanned_at": 1798258108,
@@ -69,13 +70,16 @@ call the API from its visitor's browser: call it from your server.
 | Get the rows of Home | `GET /api/hubs/home` |
 | Get a library's titles | `GET /api/libraries/{id}/items` |
 | Get one title with its files | `GET /api/items/{id}` |
+| Pick the version a profile plays | `PUT /api/items/{id}/version` with `{"file_id": 78}` |
+| As an administrator, set a movie's default version | `PUT /api/items/{id}/default-version`, with the same |
+| As an administrator, name a version's edition | `PUT /api/items/{id}/files/{file_id}/edition` |
 | Get a show's seasons, or a season's episodes | `GET /api/items/{id}/children` |
 | Find titles by a word | `GET /api/search?q=orbit` |
 | Play a title | `POST /api/playback`. [API.md](../../API.md#playback) explains what a player has to do |
 | Save the profile's rating, 0 to 10 | `PUT /api/items/{id}/rating` with `{"rating": 8}` |
 
-A picture's address, such as `poster_url`, needs the token too. Audiobooks are left
-out unless your app sends the header `X-Pley-Features: audiobooks`.
+A picture's address, like `poster_url`, needs the token too. Audiobooks are left out
+unless your app sends the header `X-Pley-Features: audiobooks`.
 
 ## Page through long lists
 
@@ -112,13 +116,12 @@ An error has an HTTP status and usually a JSON body. Go by the status and `code`
 | 503 | `unavailable` | The server is busy: try again later |
 
 A request that isn't written as the reference describes can answer 400, 413, 415
-or 422 in plain text. The token endpoint returns OAuth's own errors, such as
+or 422 in plain text. The token endpoint returns OAuth's own errors, like
 `{"error": "invalid_grant"}`.
 
 ## Follow live events
 
-Pley has no webhooks. `GET /api/events` stays open and sends what changes, as
-server-sent events:
+`GET /api/events` stays open and sends what changes, as server-sent events:
 
 ```sh
 curl -N "$PLEY/api/events" -H "Authorization: Bearer $ACCESS_TOKEN"
@@ -133,9 +136,9 @@ data: {"type":"user_state_changed","item_ids":[2],"children":false}
 ```
 
 An app gets the events of its own profile and the libraries that profile can
-open. What you miss while disconnected isn't sent later, so read what you show
-again after you reconnect. The stream ends when the access token does. One token
-can keep 16 streams open.
+open. What you miss while disconnected isn't sent later, so read your data again
+after you reconnect. The stream ends when the access token does. One token can keep
+16 streams open.
 
 ## Allow for changes
 
@@ -146,16 +149,15 @@ can keep 16 streams open.
 
 ## Make an app for other people
 
-An app never sees the password: the person signs in on their server's own page and
-allows what the app asks for.
+The person signs in on their server's own page and allows what your app asks for.
+Your app never sees the password.
 
 ### Allow apps by other publishers
 
-A server accepts only Pley's own apps until an administrator turns on
-**Settings → Server → Apps → Apps by other publishers**. After that, anyone with
-an account can allow an app for their own profile, and sign it out in
-**Account → Profile and Security → Apps**. Turning the setting off signs out
-every app by another publisher.
+An administrator first has to turn on **Settings → Server → Apps → Apps by other
+publishers**. Then anyone with an account can allow an app for their own profile, and
+sign it out in **Account → Profile and Security → Apps**. Turning the setting off
+signs out every app by another publisher.
 
 ### Describe your app
 
@@ -179,7 +181,7 @@ file on a website you control. Its address is your app's client ID.
 
 | Part | Rule |
 |---|---|
-| The address | `https`, a domain name other than the Pley server's own, and a path. No port, query or fragment |
+| The address | `https`, a domain that isn't the Pley server's, and a path. No port, query or fragment |
 | The answer | Status 200 without a redirect, as `application/json`, 5,120 bytes at most |
 | `client_id` | The file's own address, letter for letter |
 | `client_name` | Cut after 64 characters. The sign-in page shows the file's host first, then this name |
@@ -191,13 +193,13 @@ A return address is one of these:
 
 - **An app on a computer**: `http://127.0.0.1/…` or `http://[::1]/…`. Add any
   port when you sign someone in. `localhost` is refused.
-- **An app on a phone**: a scheme that is your host backwards, such as
+- **An app on a phone**: a scheme that is your host backwards, like
   `com.example.apps:/callback` for `apps.example.com`.
 - **A website**: an `https` address on the same host as the file.
 
-The file has to be on the public internet: a Pley server never reads it from a home
-or private network. The server keeps it for as long as its `Cache-Control` says,
-between 5 minutes and 24 hours.
+The file has to be on the public internet: a server doesn't read it from a home or
+private network. It keeps the file for as long as its `Cache-Control` says, between 5
+minutes and 24 hours.
 
 ### Sign someone in
 
@@ -223,8 +225,7 @@ between 5 minutes and 24 hours.
    ![Pley's page asking whether to allow the app Shelf from apps.example.com to see libraries and play titles](../../images/guide/consent.webp)
 
 3. Read the answer from the address the browser returns to. If you try this by
-   hand, nothing listens there and the browser shows an error. Copy `code` from its
-   address bar.
+   hand, the browser shows an error there. Copy `code` from its address bar.
 
    ```text
    http://127.0.0.1:8123/callback?code=5AWgmFj4…&state=1ba13b70…&iss=http%3A%2F%2F192.168.1.10%3A7539
@@ -233,7 +234,7 @@ between 5 minutes and 24 hours.
    Stop if `state` isn't the one you made, or `iss` isn't the server you asked.
    If the person refuses, `error=access_denied` comes instead of `code`.
 
-4. Exchange the code within 60 seconds, in place of `CODE`. It works once.
+4. Within 60 seconds, exchange the code, instead of `CODE`. It works once.
 
    ```sh
    curl "$PLEY/api/oauth/token" \
@@ -258,15 +259,14 @@ The answer has the tokens:
 }
 ```
 
-The commands below read the two tokens from `ACCESS_TOKEN` and `REFRESH_TOKEN`.
-`server_id` stays the same when the server's address changes. `proof_id` and
-`proof_key` let an app check that an address still leads to the same server, and
-are optional. An OAuth library finds the sign-in page and the token endpoint at
+Put the two tokens in `ACCESS_TOKEN` and `REFRESH_TOKEN`. `server_id` stays the same
+when the server's address changes. `proof_id` and `proof_key` are optional: they let
+an app check that an address still leads to the same server. An OAuth library finds
+the sign-in page and the token endpoint at
 `GET /.well-known/oauth-authorization-server`.
 
-> [!NOTE]
-> The code that Pley's TV apps show for `/link` is only for Pley's own apps. An
-> app by another publisher always signs in through a browser.
+Only Pley's own TV apps can sign in with a code at `/link`. Yours always needs a
+browser.
 
 ### Keep someone signed in
 
@@ -279,11 +279,12 @@ curl "$PLEY/api/oauth/token" \
   -d refresh_token="$REFRESH_TOKEN"
 ```
 
-Save the new refresh token before you use the new access token. Each refresh
-token works once, and using an old one again signs the app out, so never refresh
-twice at the same time. The person has to sign in again after 90 days without a
-refresh, a year after they allowed the app, and when they change their password or
-sign out everywhere.
+Save the new refresh token before you use the new access token. Each refresh token
+works once. Using an old one again signs the app out, so never refresh twice at the
+same time.
+
+The person has to sign in again after 90 days without a refresh, a year after they
+allowed the app, and when they change their password or sign out everywhere.
 
 To sign out, send either token to `/api/oauth/revoke`:
 
@@ -295,8 +296,8 @@ curl "$PLEY/api/oauth/revoke" \
 
 ### Ask for scopes
 
-Ask for the ones your app needs, separated by spaces. The person allows all of
-them or none. Without `scope`, an app gets `library`.
+Ask only for what your app needs, separated by spaces. The person allows all of it
+or nothing. Without `scope`, an app gets `library`.
 
 | Scope | What it allows |
 |---|---|
@@ -306,11 +307,11 @@ them or none. Without `scope`, an app gets `library`.
 | `requests` | Ask for movies and shows, and follow those requests |
 | `activity` | See the profile's own streams, and stop them |
 
-The scopes `profiles`, `approvals` and `server` are refused to apps by other
-publishers. An app never gets administrator rights, whoever signs in.
+The scopes `profiles`, `approvals` and `server` are only for Pley's own apps. Yours
+never gets administrator rights, whoever signs in.
 
 ### Act for a profile
 
 An app sees and changes what belongs to the profile that allowed it: its
-libraries, age limit, history and playlists. `GET /api/auth/me` says which profile
-that is. To use another profile, sign in again and keep its tokens apart.
+libraries, history and playlists, within its age limit. `GET /api/auth/me` says which
+profile that is. For another profile, sign in again and keep its tokens apart.

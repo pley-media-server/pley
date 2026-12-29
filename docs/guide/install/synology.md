@@ -1,18 +1,14 @@
 # Install Pley on Synology
 
-Install Pley from Package Center on a NAS with an Intel or AMD processor, or run
-it in Container Manager on an ARM model.
-
-## What you need
+Run Pley on your NAS, next to your movies. **Control Panel → Info Center** shows
+which of these you have:
 
 | Your NAS | Use |
 |---|---|
-| Intel or AMD processor (64-bit), DSM 7.0 or newer | The package. On models with Intel graphics, such as the DS920+ and DS224+, the graphics convert video |
-| 64-bit ARM processor, DSM 7.2 or newer, with **Container Manager** in Package Center | Container Manager. The processor converts video |
+| Intel or AMD processor, DSM 7.0 or newer | The package |
+| 64-bit ARM processor, DSM 7.2 or newer | Container Manager |
 
-**Control Panel → Info Center** shows the processor and the DSM version. You also
-need a DSM administrator account and a shared folder with your media.
-[Requirements](../requirements.md) covers the memory and disk space.
+You need a DSM administrator account.
 
 ## Install
 
@@ -20,30 +16,35 @@ need a DSM administrator account and a shared folder with your media.
 
 #### Package
 
-1. In Package Center, open **Settings → Package Sources → Add**. Enter
-   `SynoCommunity` as the name and `https://packages.synocommunity.com` as the
-   location.
-2. Under **Community**, install **FFmpeg 8**, which Pley uses to read and convert
-   video. On a model with Intel graphics, install **SynoCli Video Drivers** too.
-   Accept DSM's warning about packages that don't come from Synology.
-3. Download the Synology package, `pley-server-<version>-synology-x86_64.spk`, from
-   the [download page](https://pley.media/download).
-4. In Package Center, choose **Manual Install** and pick the file. Accept the same
-   warning, and keep **Run after installation** ticked. When Pley starts, Package
-   Center shows a setup link: keep it for [Open Pley](#open-pley).
-5. In **Control Panel → Shared Folder**, edit the folder that holds your media.
-   Under **Permissions**, choose **System internal user**, give `pley` **Read
-   only** and save. Do this for each media folder.
+1. In Package Center, open **Settings → Package Sources → Add**. The name is
+   `SynoCommunity` and the location `https://packages.synocommunity.com`.
+2. Under **Community**, install **FFmpeg 8** and accept DSM's warning. If your NAS
+   has Intel graphics, like the DS920+ and DS224+, install **SynoCli Video
+   Drivers** too, so that they convert video.
+3. Download the Synology package from the
+   [download page](https://pley.media/download).
+4. In Package Center, choose **Manual Install** and pick the file. Accept the
+   warning, and keep **Run after installation** ticked.
+5. Copy the setup link that Package Center shows. If you lose it, stop Pley in
+   Package Center and run it again.
+6. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
+   **Permissions**, choose **System internal user**, give `pley` **Read only** and
+   save. Do this for each media folder.
+7. Open the link, then
+   [make your account and add your movies](../quick-start.md#2-make-your-account).
+   Your folders are under `/volume1`, like `/volume1/video/movies`.
+
+To open Pley later, use its icon in DSM.
 
 #### Container Manager
 
 1. Install **Container Manager** from Package Center.
 2. In File Station, open the `docker` shared folder. Make a folder `pley`, and in
    it a folder `config`.
-3. [Connect over SSH](#use-ssh) and run `id`. The numbers after `uid=` and `gid=`
-   are your user and group, which Pley will run as.
-4. In Container Manager, choose **Project → Create**. Name the project `pley`, set
-   its path to `/docker/pley`, choose **Create docker-compose.yml** and paste:
+3. [Connect over SSH](#use-ssh) and run `id`. Note the numbers after `uid=` and
+   `gid=`. They're your user and group, which must be able to read your media.
+4. In Container Manager, choose **Project → Create**. Name it `pley`, set its path
+   to `/docker/pley`, choose **Create docker-compose.yml** and paste:
 
    ```yaml title="docker-compose.yml"
    services:
@@ -63,95 +64,70 @@ need a DSM administrator account and a shared folder with your media.
          - /volume1/video:/media:ro
    ```
 
-5. Replace `1026` and `100` with your numbers, and `/volume1/video` with your media
-   folder. Pley mounts it read-only, as `/media`. Then finish the steps to start the
-   project.
+5. Put your two numbers in `PUID` and `PGID`, and your media folder instead of
+   `/volume1/video`. Then finish the steps to start the project.
+6. In the container's log, find the setup link. Replace `localhost` in it with
+   your NAS's address and open it.
+7. [Make your account and add your movies](../quick-start.md#2-make-your-account).
+   Your folders are under `/media`, like `/media/movies`.
+
+The Pley apps can't find a container by themselves, so type the NAS's address in
+them.
 
 <!-- /tabs -->
-
-## Open Pley
-
-1. Open the setup link, such as `http://192.168.1.10:7539/setup?code=ABCD-EFGH`.
-   If you no longer have the package's link, stop Pley in Package Center and run
-   it again to see a new one. In Container Manager, the link is in the
-   container's log: replace `localhost` in it with your NAS's address.
-2. Create the administrator account, then add your libraries as in the
-   [quick start](../quick-start.md#2-create-your-account). With the package, your
-   media is under `/volume1`, such as `/volume1/video/movies`. In Container Manager
-   it is under `/media`, such as `/media/movies`.
-
-The package also puts a **Pley** icon in DSM, which opens Pley.
-
-In [Pley's apps](../apps.md), type the server's address, such as `192.168.1.10`. Add the port
-only if you changed it, as in `192.168.1.10:8000`. At home, the apps find the
-package by themselves, but not a container.
-
-## Use SSH
-
-A few tasks need a command on the NAS, such as setting a lost password.
-
-1. Turn on SSH in **Control Panel → Terminal & SNMP**.
-2. In a terminal on your computer, run `ssh your-name@192.168.1.10`, with the name
-   of a DSM administrator and your NAS's address. Type that account's password. A
-   command that starts with `sudo` asks for it again.
 
 ## Firewall
 
 If DSM's firewall is on, add a rule in **Control Panel → Security → Firewall → Edit
-Rules**. For the package, choose **Select from a list of built-in applications** and
-tick **Pley**. For Container Manager, allow TCP port 7539. If you give an API
-[a port of its own](../integrations.md#give-an-api-its-own-port), add a rule for it:
-choose **Custom** and type that TCP port.
+Rules**:
 
-The package can cast to Google Cast and AirPlay devices, once you
-[turn on casting](../watch/casting-and-remote.md#turn-on-google-cast-and-airplay) in
-**Settings → Network**. That needs every UDP port, from your home network only.
+- **Package**: choose **Select from a list of built-in applications** and tick
+  **Pley**.
+- **Container Manager**: allow TCP port 7539.
 
-DSM can also be the [reverse proxy](../server/reverse-proxy.md) that gives Pley an
-HTTPS address.
+[Google Cast and AirPlay](../watch/casting-and-remote.md#turn-on-google-cast-and-airplay)
+need more open ports.
+
+## Use SSH
+
+A few tasks need a command on the NAS.
+
+1. Turn on SSH in **Control Panel → Terminal & SNMP**.
+2. In a terminal on your computer, run `ssh your-name@192.168.1.10`, with the name
+   of a DSM administrator and your NAS's address.
+3. Type that account's password. Commands that start with `sudo` ask for it again.
 
 ## Update
 
-- **Package:** download the new package and install it with **Manual Install**.
-- **Container Manager:** [over SSH](#use-ssh), run:
+- **Package**: download the new package and install it with **Manual Install**.
+- **Container Manager**: [connect over SSH](#use-ssh) and run:
 
   ```sh
   cd /volume1/docker/pley && sudo docker compose pull && sudo docker compose up -d
   ```
 
-Your data stays. [Updating](updating.md) covers the apps, and going back to an older
-version.
-
-## Where the data is
-
-In `/var/packages/pley/var` with the package, or `/volume1/docker/pley/config` with
-Container Manager. To save a copy, see
-[Back up and restore Pley](../server/backups.md).
+Your data stays.
 
 ## Uninstall
 
-- **Package:** choose **Uninstall** in Package Center. DSM asks whether to keep
-  Pley's data for a later install (the default) or delete it.
-- **Container Manager:** stop and delete the project. To delete your accounts,
+- **Package**: choose **Uninstall** in Package Center. DSM asks whether to keep
+  Pley's data for a later install or delete it.
+- **Container Manager**: stop and delete the project. To delete your accounts,
   libraries and watch history too, delete the folder `docker/pley`.
 
-Your media files stay.
+Your movies stay.
 
 ## If it doesn't work
 
-- **"Pley needs FFmpeg" when you install the package.** Install **FFmpeg 8** or
-  **FFmpeg 7** from SynoCommunity, then Pley again.
-- **A library stays empty, or Pley can't open a folder.** Give the `pley` user
-  **Read only** on the shared folder, as in [Install](#install). In Container
-  Manager, check that the user in `PUID` can read it.
-- **Settings → Transcoder lists only `libx264` and `libx265`.** Check that the model
-  has Intel graphics (Ryzen and Xeon models don't) and that **SynoCli Video Drivers**
-  is installed and running. Then uninstall Pley, keeping its data, and install it
-  again.
-- **4K HDR stutters when Pley converts it.** The graphics of most NAS models are too
-  slow to turn 4K HDR into SDR. Play the movie on a TV that shows HDR, choose a lower
-  quality, or keep a 1080p version too.
-
-For a lost password, see
-[You forgot your password](../troubleshooting/connection.md#you-forgot-your-password).
-For anything else, see [Find your problem](../troubleshooting.md).
+- **"Pley needs FFmpeg" when you install the package.** Install **FFmpeg 8** from
+  SynoCommunity, then Pley again.
+- **A library stays empty.** With the package, give `pley` **Read only** on the
+  shared folder, as in step 6. With Container Manager, check that the user in
+  `PUID` can read it.
+- **Settings → Transcoder lists only `libx264` and `libx265`.** Pley isn't using
+  the graphics. Check that the NAS has Intel graphics (Ryzen and Xeon models
+  don't) and that **SynoCli Video Drivers** is running. Then uninstall Pley, keep
+  its data, and install it again.
+- **4K HDR stutters when Pley converts it.** Most NAS graphics are too slow for it.
+  Watch on a TV that shows HDR, choose a lower quality, or keep a 1080p version
+  too.

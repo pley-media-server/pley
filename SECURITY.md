@@ -1,8 +1,8 @@
 # Security
 
 How to report a vulnerability, how to run Pley safely, and what Pley does to
-protect your server. The [user guide](docs/guide/server/security.md) has the
-steps for the settings named here.
+protect your server. The user guide has the steps
+[before you open Pley to the internet](docs/guide/server/remote-access.md#before-you-open-pley-to-the-internet).
 
 ## Reporting a vulnerability
 
@@ -620,7 +620,7 @@ other apps (`pley_ct_…`), never with a session's
 ### .strm files
 
 A `.strm` file names an address, and whoever can write in a library folder
-can write one ([the guide](docs/guide/libraries.md#play-videos-from-web-addresses-strm)
+can write one ([the guide](docs/guide/reference/formats.md#play-videos-from-web-addresses-strm)
 has how to use them, [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#strm-files) how
 one is read).
 

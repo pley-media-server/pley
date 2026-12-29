@@ -1,132 +1,120 @@
 # People and profiles
 
-Give each person their own watch history, lists and settings, and choose which
-libraries they see. Only administrators can do this. If you were invited to
-someone else's Pley, see [Join someone's server](../join-a-server.md).
+Give everyone their own watch history, and choose what each person can watch.
+You need to be an administrator.
 
 ## Profile or account
 
-| Kind | Signs in with | Use it for |
-|---|---|---|
-| Managed profile | Nothing: you switch to it from "Who's watching?" | A child or a guest |
-| Regular account, member of this home | Username and password | Someone who lives with you and has their own phone |
-| Regular account, not a member | Username and password | A friend who watches from their own home |
-| Administrator | Username and password | Someone who runs the server with you. Sees every library |
+| Who it's for | What to make |
+|---|---|
+| A child or a guest who uses your devices | A **managed profile**. It has no password, and can't sign in by itself |
+| Someone at home with their own phone or tablet | A **regular account**, with **Member of this home** on |
+| A friend who watches from their own home | [An invitation](#invite-a-friend) |
+| Someone who runs the server with you | A **regular account**, with **Administrator** on. They see every library |
 
-"Who's watching?" is the screen where you pick a profile. It lists the members of
-your home, and never friends.
+Members of your home are listed under "Who's watching?", where you pick a
+profile. Friends aren't.
 
-![The Who's watching? page with four profiles, one of them with a lock for its PIN](../../images/guide/whos-watching.webp)
+![The "Who's watching?" screen](../../images/guide/whos-watching.webp)
 
 ## Add someone in your home
 
 1. Open **Settings → Users** and choose **Add user**.
 2. Choose **Regular account** or **Managed profile**.
-3. On the **Profile** tab, type a **Username**: letters, digits and `_ - . @`,
-   64 characters at most. It can't be changed later.
-4. Type a **Display name** if people should see a different name.
-5. For a regular account, type a **Password** of 8 characters or more. Common
-   passwords are refused.
-6. Leave **Member of this home** on.
-7. On the **Access** tab, choose the libraries. For a child, set an
-   [age limit](age-limits.md) here too.
+3. Type a **Username**. You can't change it later.
+4. For a regular account, type a **Password** of at least 8 characters.
+5. Open the **Access** tab and choose the libraries. For a child, set an
+   [age limit](age-limits.md) too.
 
-   ![The Access tab of the Add user window, with two libraries ticked and an age limit for a child](../../images/guide/add-user.webp)
+   ![Choosing libraries and an age limit](../../images/guide/add-user.webp)
 
-8. Choose **Add user**.
+6. Choose **Add user**.
 
-The person appears in the list, and in "Who's watching?" on every device in
-your home.
+To change someone later, click them in the list. If you type a **Password** for a
+managed profile, it becomes a regular account.
 
-To change someone later, click them in the list, make the change and choose
-**Save**. On the **Profile** tab, typing a **Password** turns a managed profile
-into a regular account, and **Administrator** makes a regular account an
-administrator.
-[Every setting](../reference/settings.md#users) lists the rest.
-
-In the Android phone app, all of this is under **Me → Manage server**, except
-making someone an administrator.
+On an Android phone, this is under **Me → Manage server**.
 
 ## Invite a friend
 
-An invitation is a link. Your friend opens it and chooses their own username
-and password.
+Your friend can only watch if your server
+[can be reached from outside](remote-access.md). Set that up first.
 
-1. Open Pley at the address your friend will use, such as
-   `https://media.example.com`. The link starts with the address in your
-   browser, so one made at `http://192.168.1.10:7539` works only in your home.
+1. Open Pley at the address your friend will use, like
+   `https://media.example.com`. A link you make at `http://192.168.1.10:7539`
+   works only in your home.
 2. Open **Settings → Invitations** and choose **New invitation**.
-3. Set **Link expires** (7 days unless you change it) and **Number of
-   sign-ups** (1 unless you change it).
-4. Choose the libraries, and an age limit if you want one.
-5. Choose **Create link**, then copy the link and send it yourself. Pley sends
-   no email.
+3. Choose the libraries, and an age limit for a child.
+4. Choose **Create link**, then copy it and send it to your friend.
 
-Your friend appears under **Settings → Users** once they join. **Delete
-invitation** stops the link. Accounts already made with it stay.
+The link works once, for 7 days. You can change both with **Number of sign-ups**
+and **Link expires**. Your friend then
+[makes their own account](../join-a-server.md).
 
-Your friend can watch only if your server can be reached from outside. See
-[Watch away from home](remote-access.md).
+**Delete invitation** stops a link. Accounts made with it stay.
 
 ## Choose the libraries someone sees
 
 1. Open **Settings → Users** and click the person.
-2. On the **Access** tab, under **Libraries**, choose **All libraries** or
-   **Only some**, then tick the ones to share.
+2. On the **Access** tab, choose **All libraries** or **Only some**.
 3. Choose **Save**.
 
-**All libraries** includes the ones you add later. The same tab decides whether
-the person may ask for titles: see [Requests](../watch/requests.md).
+**All libraries** includes the ones you add later.
 
-Pley has no setting that stops one person from downloading, or that limits the
-quality or bandwidth they use.
-
-## Switch profiles
-
-Open the menu under your picture, choose **Switch profile** (it's there once your
-home has two members) and pick someone. What Pley asks for depends on the
-profile you pick:
-
-| The profile you pick | Pley asks for |
-|---|---|
-| Has a PIN | The PIN |
-| Has no PIN, and sees no more than yours | Nothing |
-| Has no PIN, sees more than yours, has a password | Its password, and its code with two-step sign-in |
-| Has no PIN, sees more than yours, has no password | It stays locked until an administrator gives it a PIN |
+You can't stop one person from downloading, or limit their quality.
 
 ## Set or remove a PIN
 
-A PIN has 4 to 8 digits. For your own, open **Account → Profile and Security →
-Profile PIN**. For someone else:
+Without a PIN, anyone in your home can open a profile that sees no more than
+their own. A profile that sees more asks for its password.
 
 1. Open **Settings → Users** and click the person.
-2. On the **Profile** tab, type the PIN in **Profile PIN**, or choose **Remove
-   PIN**.
+2. On the **Profile** tab, type 4 to 8 digits in **Profile PIN**, or choose
+   **Remove PIN**.
 3. Choose **Save**.
 
-After 5 wrong PINs, wait 15 minutes. After 100 wrong ones in a row, the PIN
-stops working until you set it again.
+Your own PIN is in [your account](../watch/your-account.md#lock-your-profile-with-a-pin).
+
+## Require two-step sign-in
+
+Everyone with a password then also needs a code from an authenticator app.
+
+1. [Turn it on for your own account](../watch/your-account.md#turn-on-two-step-sign-in).
+2. Open **Settings → Server** and turn on **Require two-step sign-in**.
+3. Choose **Save**.
+
+People who haven't set it up are signed out, and set it up when they sign in
+again. In **Settings → Users**, they have the mark **2FA not set up**.
+
+Jellyfin apps can't ask for the code. People who use one need
+[a token](../apps/jellyfin-apps.md#with-two-step-sign-in).
+
+## Sign someone out
+
+1. Open **Settings → Users** and click the person.
+2. On the **Devices** tab, choose **Sign out everywhere**.
+
+If someone else may know the password, type a **New password** on the **Profile**
+tab instead. That signs out every device too.
 
 ## Disable or delete someone
 
-Click the person under **Settings → Users**, then:
-
-- **Disabled**, on the **Profile** tab, stops them signing in and playing. Turn
-  it off again and everything is as they left it.
-- **Delete** removes the account with its watch history and settings.
+Click the person in **Settings → Users**. **Disabled**, on the **Profile** tab,
+stops them signing in and playing until you turn it off again. **Delete** removes
+the account.
 
 > [!WARNING]
-> A deleted account can't be brought back, except by
-> [restoring a backup](backups.md#restore-a-backup) of the whole server.
-
-You can't delete your own account, or the last administrator.
+> Deleting someone also deletes their watch history and lists. You only get them
+> back by [restoring a backup](backups.md#restore-a-backup) of the whole server.
 
 ## If it doesn't work
 
 | What you see | What to do |
 |---|---|
-| Someone forgot their password | Open their account under **Settings → Users**, type a **New password** and choose **Save**. This signs them out everywhere |
-| The only administrator forgot theirs | See [You forgot your password](../troubleshooting/connection.md#you-forgot-your-password) |
-| Someone is missing from "Who's watching?" | Open their account under **Settings → Users** and turn on **Member of this home**. Check that **Disabled** is off |
-| The invitation link doesn't open | Look at it under **Settings → Invitations**. If it's **Used** or **Expired**, make a new one. If it's **Active**, open Pley at the address your friend uses and choose **Copy link** there |
-| A movie is missing for one person | Check their libraries and their [age limit](age-limits.md) |
+| Someone forgot their password | Click them in **Settings → Users**, type a **New password** and save |
+| You forgot yours, and you're the only administrator | [Reset it on the server](../troubleshooting/connection.md#reset-the-administrators-password) |
+| Someone lost their authenticator app and recovery codes | Click them in **Settings → Users** and choose **Turn off** under **Two-step sign-in** |
+| Someone isn't under "Who's watching?" | Turn on **Member of this home** for them |
+| You can't switch to a profile | It sees more than yours, and has no PIN or password. [Give it a PIN](#set-or-remove-a-pin) |
+| An invitation doesn't open | If it's **Used** or **Expired**, make a new one. If not, open Pley at the address your friend uses and choose **Copy link** again |
+| A movie is missing for one person | Check their libraries and [age limit](age-limits.md) |

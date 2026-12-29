@@ -22,7 +22,7 @@ This page is for working on the app. To install and use it, see
 Roku first. Then use the zip attached to a Roku release
 (`pley-roku-<version>.zip`), or `bun run package`, which writes
 `out/pley-roku.zip`. Install it from a browser, as in
-[Put Pley on the Roku](guide/apps/roku.md#put-pley-on-the-roku).
+[the guide](guide/apps/roku.md#install).
 
 `bunx bsc --deploy --host <address> --password <password>` packages and
 installs in one go. The debug console (`nc <address> 8085`) shows what
@@ -276,7 +276,7 @@ order's arrow ("Title" and the rising bars), and its panel marks the
 current sort with that arrow; OK on it turns the order around. The app has
 no audiobooks: the server gives it no audiobook libraries, nor their books
 on Home, in search or in history
-([the apps that have them](guide/apps.md#what-each-app-can-do)).
+([the apps that have them](guide/watch/music-and-audiobooks.md)).
 
 - **Library** is a grid of posters, 70 at a time as the focus comes near
   the next ones; places a jump passes over show empty frames until their

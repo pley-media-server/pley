@@ -1,65 +1,64 @@
 # Install Pley with Docker
 
-Run Pley on a Linux computer or NAS from its published image. It keeps running in
-the background and starts again with the computer.
+Run Pley on a Linux computer, or on a NAS that runs Docker, like QNAP or TrueNAS.
 
-[Unraid](unraid.md) and [Synology](synology.md) have pages of their own. On another
-NAS that runs Docker, such as QNAP or TrueNAS, or in Portainer, use the Compose file
-below. On
-[Windows](windows.md), and on a [Mac with Apple silicon](macos.md), use Pley's own
-installer: in Docker Desktop, Pley can't make full use of the graphics card.
+[Unraid](unraid.md) and [Synology](synology.md) have their own pages. On
+[Windows](windows.md) and on a [Mac with Apple silicon](macos.md), use Pley's
+installer, because Docker Desktop can't make full use of the graphics card.
 
-## What you need
+You need:
 
-- Linux on an x86-64 or 64-bit ARM processor, or an Intel Mac with Docker Desktop.
-- On Linux, [Docker Engine](https://docs.docker.com/engine/install/) with the
-  Compose plugin: `docker compose version` prints a version. If Docker answers
-  `permission denied`, put `sudo` before each `docker` command.
-- A folder with your movies, shows, music or audiobooks.
-
-[Requirements](../requirements.md) covers the processor, memory and disk space.
+- Linux on x86-64 or 64-bit ARM, or an Intel Mac with Docker Desktop
+- [Docker](https://docs.docker.com/engine/install/) with its Compose plugin:
+  `docker compose version` prints a version
 
 ## Install
 
-1. Run `id` in a terminal, without `sudo`. The numbers after `uid=` and `gid=` are
-   your user and group, which Pley will run as.
-2. In the file or the command below, put them in `PUID` and `PGID`, and replace
-   `/srv/media` with the folder that holds your media. Check its spelling: Docker
-   makes an empty folder for a path that doesn't exist. Pley keeps its own data in
-   `/srv/pley`, which Docker creates. On a Mac, use folders under `/Users` for both.
-3. Start Pley:
+1. Run `id` in a terminal, without `sudo`. Note the numbers after `uid=` and
+   `gid=`. They're your user and group, which must be able to read your media.
+2. Make a folder for Pley and save this file in it:
 
-<!-- tabs -->
+   ```yaml title="compose.yaml"
+   services:
+     pley:
+       image: ghcr.io/pley-media-server/pley:latest
+       container_name: pley
+       restart: unless-stopped
+       stop_grace_period: 30s
+       shm_size: 2gb
+       environment:
+         PUID: 1000
+         PGID: 1000
+       ports:
+         - "7539:7539"
+       volumes:
+         - /srv/pley:/config
+         - /srv/media:/media:ro
+   ```
 
-#### Docker Compose
+3. Put your two numbers in `PUID` and `PGID`.
+4. Replace `/srv/media` with your media folder. Check the spelling, because Docker
+   makes an empty folder for a path that doesn't exist.
+5. In the same folder, start Pley:
 
-Save this in a folder of its own:
+   ```sh
+   docker compose up -d
+   ```
 
-```yaml title="compose.yaml"
-services:
-  pley:
-    image: ghcr.io/pley-media-server/pley:latest
-    container_name: pley
-    restart: unless-stopped
-    stop_grace_period: 30s
-    shm_size: 2gb
-    environment:
-      PUID: 1000
-      PGID: 1000
-    ports:
-      - "7539:7539"
-    volumes:
-      - /srv/pley:/config
-      - /srv/media:/media:ro
-```
+6. Run `docker logs pley`. Near the end is a setup link, like
+   `http://localhost:7539/setup?code=ABCD-EFGH`.
+7. Open the link. On another computer, replace `localhost` with
+   [the server's address](../quick-start.md#find-the-servers-address).
+8. [Make your account and add your movies](../quick-start.md#2-make-your-account).
+   Your folder is `/media` in Pley, so choose folders like `/media/movies`.
 
-Then run this in the same folder:
+Pley keeps its own data in `/srv/pley`, which Docker makes. On a Mac, use folders
+under `/Users` for both.
 
-```sh
-docker compose up -d
-```
+<details>
+<summary>With docker run instead of Compose</summary>
 
-#### docker run
+Use this instead of steps 2 to 5, with your numbers and your folder:
 
 ```sh
 docker run -d --name pley --restart unless-stopped --stop-timeout 30 \
@@ -70,69 +69,48 @@ docker run -d --name pley --restart unless-stopped --stop-timeout 30 \
   ghcr.io/pley-media-server/pley:latest
 ```
 
-<!-- /tabs -->
+To change an option later, run `docker stop pley && docker rm pley`, then your
+command again. Your data stays.
 
-The user in `PUID` or the group in `PGID` must be able to read your media.
-`ls -ln /srv/media` shows the numbers of each folder's owner and group. Don't use 0
-(root), except in rootless Docker, where 0 is you.
-
-## Open Pley
-
-1. Run `docker logs pley`. Near the end is a link with a setup code, such as
-   `http://localhost:7539/setup?code=ABCD-EFGH`. If it isn't there yet, run the
-   command again after a few seconds.
-2. Open the link. On another computer or a phone, replace `localhost` with the
-   server's address, as in `http://192.168.1.10:7539/setup?code=ABCD-EFGH`. On
-   Linux, `hostname -I` shows it. Until an account exists, each start makes a new
-   code: use the newest link.
-3. Create the administrator account, then add your libraries as in the
-   [quick start](../quick-start.md#2-create-your-account). Your media is under
-   `/media`, such as `/media/movies`.
-
-In [Pley's apps](../apps.md), type the server's address, such as `192.168.1.10`. Add the port
-only if you changed it, as in `192.168.1.10:8000`.
+</details>
 
 ## Media folders
 
-Pley sees only the folders you mount, under their names in the container:
-`/srv/media/movies` on the computer is `/media/movies` in Pley. For another disk,
-add a line under `volumes` (or another `-v` option) and start Pley again. Then
-[add the folder to a library](../libraries.md#add-a-library).
+Pley sees only the folders you list under `volumes`. For another disk, add a line,
+then run `docker compose up -d` again:
 
 ```yaml
       - /mnt/disk2/shows:/shows:ro
 ```
 
-`:ro` mounts the folder read-only, which is all Pley needs. When you move media to
-another disk, change only the left side, and your libraries stay as they are.
+Here, `/mnt/disk2/shows` on the computer is `/shows` in Pley. Then
+[add the folder to a library](../libraries.md#add-a-library).
 
-Live TV recordings need a folder that Pley can write in: see
-[Record to another disk](../live-tv/recordings.md#record-to-another-disk).
+If you move your media later, change only the left side. Your libraries stay as
+they are.
 
 ## Graphics card
 
 A graphics card, or the graphics built into the processor, converts video much
-faster. To let Pley use yours:
+faster. To let Pley use yours, add these lines under `pley:` in `compose.yaml`:
 
 <!-- tabs -->
 
 #### Intel or AMD
-
-`ls /dev/dri` on the computer should list `renderD128`. Intel graphics work from
-the 5th generation (Broadwell) on. In `compose.yaml`, add under `pley:`
 
 ```yaml
     devices:
       - /dev/dri:/dev/dri
 ```
 
-With `docker run`, add `--device /dev/dri`.
+With `docker run`, add `--device /dev/dri`. Intel graphics work from the 5th
+generation on.
 
 #### NVIDIA
 
-Install NVIDIA's driver and the
+First install NVIDIA's driver and the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-on the computer first. In `compose.yaml`, add under `pley:`
+on the computer.
 
 ```yaml
     deploy:
@@ -148,41 +126,37 @@ With `docker run`, add `--gpus all`.
 
 #### Rockchip
 
-Add the devices and security options listed under
-[Rockchip](../server/transcoding.md#rockchip). With `docker run`, pass each one
-with `--device` or `--security-opt`.
+Add the devices and security options for
+[Rockchip boards](../server/transcoding.md#rockchip).
 
 <!-- /tabs -->
 
-Run `docker compose up -d` again, or replace the container as in [Update](#update).
-**Settings → Transcoder** then lists the **Detected encoders**: names with `vaapi`,
-`qsv`, `nvenc` or `rkmpp` use the graphics card.
+Run `docker compose up -d` again, then
+[check that Pley uses the card](../server/transcoding.md#check-that-its-used).
 
 ## Network
 
-On Linux, the container can use the computer's own network instead of a published
-port. Do this if you want the apps to find the server by themselves, or to
-[cast to Google Cast and AirPlay devices](../watch/casting-and-remote.md#turn-on-google-cast-and-airplay).
+In the Pley apps, choose **Enter an address** and type your server's address. On
+Linux, the apps can find Pley by themselves, and you can
+[turn on Google Cast and AirPlay](../watch/casting-and-remote.md#turn-on-google-cast-and-airplay),
+once the container uses the computer's own network:
 
 1. In `compose.yaml`, replace `ports:` and the line below it with
    `network_mode: host`. With `docker run`, replace `-p 7539:7539` with
    `--network host`.
-2. If the computer has a firewall, let in TCP and UDP port 7539. Casting needs every
-   UDP port, from your home network only.
+2. Run `docker compose up -d` again.
+3. If the computer has a firewall, allow TCP and UDP port 7539.
 
-To use another port, change the first number under `ports:`, as in `"8000:7539"`.
-On the host network, set the variable `PLEY_BIND` to `0.0.0.0:8000` instead.
+To use another port, change the first number under `ports:`, like `"8000:7539"`.
+With `network_mode: host`, add `PLEY_BIND: 0.0.0.0:8000` under `environment:`
+instead.
 
 > [!WARNING]
-> Docker opens published ports past ufw and firewalld, so a firewall rule doesn't
-> close port 7539. To let only a reverse proxy reach Pley, see
-> [Close Pley's own port](../server/reverse-proxy.md#close-pleys-own-port).
+> Don't count on ufw or firewalld to keep others out, because Docker opens port 7539
+> past them. [Close Pley's own port](../server/reverse-proxy.md#close-pleys-own-port)
+> instead.
 
 ## Update
-
-<!-- tabs -->
-
-#### Docker Compose
 
 In the folder with `compose.yaml`:
 
@@ -190,46 +164,30 @@ In the folder with `compose.yaml`:
 docker compose pull && docker compose up -d
 ```
 
-#### docker run
+With `docker run`, run this, then your own `docker run` command again:
 
 ```sh
 docker pull ghcr.io/pley-media-server/pley:latest
 docker stop pley && docker rm pley
 ```
 
-Then run the command from [Install](#install) again, with the same options.
-
-<!-- /tabs -->
-
-Your data stays. [Updating](updating.md) covers the apps, and going back to an older
-version.
-
-## Where the data is
-
-In `/srv/pley`, the folder mounted as `/config`. To save a copy, see
-[Back up and restore Pley](../server/backups.md).
+Your data stays.
 
 ## Uninstall
 
-Run `docker compose down` in the folder with `compose.yaml`, or
-`docker stop pley && docker rm pley`. To delete your accounts, libraries and watch
-history too, delete `/srv/pley`. Your media files stay.
+In the folder with `compose.yaml`, run `docker compose down`. To delete your
+accounts, libraries and watch history too, delete `/srv/pley`. Your movies stay.
 
 ## If it doesn't work
 
-- **A library stays empty, or Pley can't open a folder.** Choose the container's
-  folder (`/media/movies`), and check the path on the left of `:/media`. The user in
-  `PUID` or the group in `PGID` must be able to read it.
+- **`permission denied` from Docker.** Put `sudo` before each `docker` command.
+- **A library stays empty.** Choose the folder's name in the container, like
+  `/media/movies`, and check the path on the left of `:/media`. The user in `PUID`
+  or the group in `PGID` must be able to read it. `ls -ln /srv/media` shows whose
+  it is. Don't use 0 (root), except in rootless Docker, where 0 is you.
 - **On Fedora or RHEL, Pley can't open any folder.** SELinux may be blocking it. Add
-  `security_opt: ["label=disable"]` to the service in `compose.yaml`.
-- **`port is already allocated`.** Something else uses port 7539:
-  [use another](#network).
-- **The log says `can't use the GPU`.** Run the `chmod` command it gives, on the
-  computer.
-- **No graphics encoder is detected.** `docker exec pley ls /dev/dri` should list
-  `renderD128`, and for NVIDIA `docker exec pley nvidia-smi` the card. If they
-  don't, the container was started without the card.
-
-For a lost password, see
-[You forgot your password](../troubleshooting/connection.md#you-forgot-your-password).
-For anything else, see [Find your problem](../troubleshooting.md).
+  `security_opt: ["label=disable"]` under `pley:`.
+- **`port is already allocated`.** Another program uses port 7539.
+  [Use another port](#network).
+- **The log says `can't use the GPU`.** Run the `chmod` command it gives on the
+  computer, then restart Pley.

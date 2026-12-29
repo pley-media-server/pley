@@ -303,7 +303,7 @@ them.
   shows), `tvdb://` (shows) and `mbid://` (artists and albums). The `guid`
   filter finds items by any of them.
 - **.strm files.** A `Part` of a [`.strm`
-  file](guide/libraries.md#play-videos-from-web-addresses-strm) has the
+  file](guide/reference/formats.md#play-videos-from-web-addresses-strm) has the
   file's path as its `file` and gives the media through Pley at its `key`;
   the address the file names is never given. `container` and `size` are the
   media's once it has been opened or played (`strm` and 0 before).
@@ -779,7 +779,7 @@ address is read the same way: without codecs, H.264 and AAC; without
 dynamic ranges, HDR10, HDR10+ and HLG as they are, and no Dolby Vision
 without a base layer.
 
-- A [`.strm` file](guide/libraries.md#play-videos-from-web-addresses-strm) is a
+- A [`.strm` file](guide/reference/formats.md#play-videos-from-web-addresses-strm) is a
   media source like a file's: `Protocol` is `File`, `IsRemote` is false and
   `Path` is the `.strm` file's name, never the address it names, which
   Jellyfin's own server gives its apps. `PlaybackInfo` finds what the
@@ -872,8 +872,7 @@ counts is dated so in the history. Its keys go in any case, and numbers as
 text, as Jellyfin reads them: sync tools such as WatchState copy a place
 in a video from another server this way, sending the ticks as text. Ticks
 that aren't a whole number, or a date that isn't one, are refused (`400`).
-A `Rating` there is ignored, and so is the `DatePlayed` of
-`POST /UserPlayedItems/{id}`, which marks the item as played now.
+A `Rating` there is ignored.
 
 Seek-bar previews are the sprite sheets Pley makes for its own players
 ([API.md](API.md#playback)), at the one width it makes them. An item's

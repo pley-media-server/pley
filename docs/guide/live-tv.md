@@ -1,117 +1,134 @@
 # Set up Live TV
 
-Add TV channels to Pley from your IPTV provider or from an antenna with an
-HDHomeRun tuner. Only administrators can do this, in the web or desktop app. To
-watch, see [Channels and the guide](live-tv/channels-and-guide.md). Pley doesn't
-come with any channels.
+Watch your IPTV channels, or antenna channels from an HDHomeRun tuner, in every
+Pley app. You need to be an administrator, in the web or desktop app.
+
+Pley doesn't come with channels.
 
 ## Add your channels
 
 1. Open **Settings → Live TV → Sources** and choose **Add a source**.
-2. Choose the kind of source and fill in its fields:
+2. Choose what you have and fill it in:
 
 <!-- tabs -->
 
 #### M3U playlist
 
-- **Playlist address**: the link your provider gave you. It starts with
-  `http://` or `https://` and often ends with `.m3u` or `.m3u8`, or has
-  `get.php` in it.
-- **Guide (XMLTV)**: the address of a TV guide, if your provider gave you one.
-  Leave it empty to use the one the playlist names.
-- **Connections**: how many channels your plan lets you watch at once. It's 1
-  until you change it, and 0 means no limit.
+- **Playlist address**: the link from your provider. It often ends in `.m3u` or
+  `.m3u8`, or has `get.php` in it.
+- **Guide (XMLTV)**: the TV guide's address, if your provider gave you one.
+  Otherwise leave it empty.
+- **Connections**: how many channels your plan plays at once. It starts at 1.
 
-Pley leaves out the playlist's movies and series, and channels whose address
-doesn't start with `http`.
+Pley skips the movies and series in the playlist.
 
 #### Xtream Codes
 
-- **Server**: your provider's address with its port, such as
+- **Server**: your provider's address with its port, like
   `http://provider.example:8080`.
-- **User name** and **Password**: those of your provider's account.
-- **Guide (XMLTV)**: leave it empty for the provider's own guide.
-- **Connections**: **Test** fills it in from your account.
+- **User name** and **Password**: the ones from your provider.
+- **Guide (XMLTV)**: leave it empty for your provider's guide.
+- **Connections**: **Test** fills it in.
 
 #### HDHomeRun
 
-- First scan for channels in HDHomeRun's own app. Pley reads the list the tuner
-  has.
-- **Address**: the tuner's IP address, such as `192.168.1.20`, or
-  `hdhomerun.local`.
-- **Guide (XMLTV)**: leave it empty for the guide that comes with the tuner. It
-  is about two days long, or 14 with HDHomeRun's DVR subscription. For more,
-  enter the address of another guide.
+- **Address**: the tuner's IP address, like `192.168.1.20`. HDHomeRun's own app
+  shows it. Scan for channels there first.
+- **Guide (XMLTV)**: leave it empty for a two-day guide, or 14 days with
+  HDHomeRun's DVR subscription.
 
-Channels with copy protection (DRM) are left out.
+Copy-protected (DRM) channels don't play.
 
 <!-- /tabs -->
 
-3. Choose **Test**. It says how many channels it found. It doesn't open the guide:
-   once the source is added, its card says if the guide could be read.
+3. Choose **Test** to see how many channels Pley finds.
 
-   ![Adding an M3U playlist, with the number of channels that Test found](../images/guide/add-source.webp)
+   ![Adding an M3U playlist](../images/guide/add-source.webp)
 
 4. Choose **Add source**.
 
-**Live TV** appears in the menu once the channels have been read. Pley reads the
-source again every day, or when you choose **Read again now**, the circling arrows on
-its card.
+**Live TV** appears in the menu once Pley has read the channels. Pley reads them
+again every day. To do it yourself, choose **Read again now**, the circling
+arrows on the source.
 
-## How many people can watch at once
-
-Your provider or tuner limits how many channels play at the same time.
-**Connections** tells Pley that limit. An HDHomeRun has as many as it has tuners.
-
-- Everyone watching the same channel shares one connection.
-- A different channel takes another one.
-- A channel nobody watches gives its connection back after about 20 seconds, or a
-  minute if the app was closed while it played.
-- A recording takes one too, unless someone watches the same channel.
-
-When all are in use, the next person sees which channels take them, and can watch
-one of those. **Watch here instead** takes the connection of your own other
-device. An administrator can take someone else's too, unless that person is an
-administrator. Under **Sources**, **Watching now** shows administrators who
-watches what, with a **Stop** button for each.
-
-Don't set more connections than your plan has. Pley would open channels your
-provider then refuses.
-
-If you have two providers with the same channels, edit both and turn on **When
-it's full, play its channels on another source**. It works for channels with the
-same guide channel on both, and only when connections run out: it doesn't replace
-a channel that breaks.
+If **Test** finds nothing, open the playlist's address in a browser. If no file
+downloads, ask your provider for a new link.
 
 ## Choose who can watch
 
-Open **Settings → Live TV → Options**. Under **Who watches**:
-
-1. Set **Open to**: **Everyone** (the default), **Home users** (people with
-   [**Member of this home**](server/people.md#profile-or-account) on), or
+1. Open **Settings → Live TV → Options**.
+2. Set **Open to** to **Everyone**, **Home users** (the
+   [members of your home](server/people.md#profile-or-account)) or
    **Administrators only**.
-2. To let children's profiles watch, turn on **Profiles with an age limit**. It's
-   off because channels have no ratings, so Pley can't hide programs that are above
-   the limit.
-3. Under **People**, set someone to **Always** or **Never** to make an exception.
+3. To let children's profiles watch, turn on **Profiles with an age limit**. They
+   get every channel. Pley can't filter channels by age.
+4. Under **People**, choose **Always** or **Never** for anyone who's an
+   exception.
+5. Choose **Save**.
+
+## Hide channels and groups
+
+What you hide disappears for everyone, you included.
+
+- **A whole group:** turn it off in **Settings → Live TV → Groups**. **Hide all**
+  does it for a whole country.
+- **Single channels:** tick them in **Settings → Live TV → Channels** and choose
+  **Hide**. After a search, the box at the top ticks every channel found.
+
+Pley also hides channels that don't play, and tries them again every few hours. To
+see them anyway, turn off **Options → Leave out channels that don't play**.
+
+## Rename or renumber a channel
+
+In **Settings → Live TV → Channels**, choose the pencil on the channel and change
+its **Name** or **Number**. Leave a field empty to go back to the provider's.
+
+The guide lists channels by number. You can't change their logos.
+
+## Fix a channel without a guide
+
+1. In **Settings → Live TV → Channels**, change **Shown and hidden** to **Without
+   a guide**.
+2. Choose the pencil on a channel.
+3. In **Guide channel**, type the channel's id in your guide, like `news.example`.
+   In the guide's file, it's the `channel id`.
+
+   ![Editing a channel](../images/guide/channel-editor.webp)
+
 4. Choose **Save**.
+5. In **Sources**, choose **Read again now**.
 
-Administrators can always watch.
+To use another guide for one channel, type that guide's address, `#`, then the
+id:
 
-## Tidy up a long channel list
+```text
+https://example.com/guide.xml.gz#news.example
+```
 
-Many providers send thousands of channels.
-[Channels and the guide](live-tv/channels-and-guide.md#hide-channels-and-groups)
-says how to hide the ones you don't want, and how to give a guide to those
-without one.
+## Use your own XMLTV guide
 
-To record programs, see [Record programs](live-tv/recordings.md).
+If your provider has no guide, search the web for an XMLTV guide for your
+country. Edit the source and put the address in **Guide (XMLTV)**.
 
-## If it doesn't work
+A file on the server works too:
 
-- **Test finds no channels.** Open the playlist's address in a browser. If it
-  doesn't download a file, ask your provider for a new link.
-- **`hdhomerun.local` isn't found.** Use the tuner's IP address. It's in
-  HDHomeRun's own app or your router's list of devices.
-- **A channel doesn't play, or "All connections are in use".** See
-  [Live TV problems](troubleshooting/live-tv.md).
+- **Linux or a NAS:** its path, like `/srv/guides/guide.xml`.
+- **Windows:** its path after `file://`, like `file://C:\guides\guide.xml`.
+- **Docker:** its path inside the container. Mount its folder first.
+
+Files on a network share don't work.
+
+## How many people can watch at once
+
+Your provider or tuner limits how many channels play at the same time. People
+watching the same channel share one connection. A recording can need one too.
+
+In the source, set **Connections** to what your plan allows. If you set it higher,
+your provider refuses the extra channels. Pley sets it for an HDHomeRun.
+
+When all are in use, the next person can join a channel that's already playing. To
+free a connection, choose **Stop** under **Sources → Watching now**.
+
+If two of your sources have the same channels, one can help when the other is
+full. Edit both and turn on **When it's full, play its channels on another
+source**. The channel needs the same **Guide channel** on both.
