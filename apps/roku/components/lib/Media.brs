@@ -254,6 +254,24 @@ function mediaStartingAudio(file as object) as dynamic
     return invalid
 end function
 
+' "1080p · 8.2 Mbps": what a file is, under Original in the player's
+' Quality menu, as the other apps' say.
+function mediaFileNote(file as dynamic) as string
+    if file = invalid then return ""
+    video = mediaVideo(file)
+    width = file.width
+    height = file.height
+    if video <> invalid
+        if httpNumber(width, 0) <= 0 then width = video.width
+        if httpNumber(height, 0) <= 0 then height = video.height
+    end if
+    parts = []
+    for each part in [detResolution(width, height), fmtBitrate(file.bitrate)]
+        if part <> "" then parts.Push(part)
+    end for
+    return parts.Join(" · ")
+end function
+
 ' A version as a title's page lists it, as the other TVs do: "Final Cut ·
 ' 4K · HEVC · DV P8.1 · TrueHD Atmos 7.1 · 62.0 GB" ("Version 2" when
 ' nothing is known). Dolby Vision is shortened as badges shorten it, so
@@ -285,16 +303,24 @@ function mediaVersionLine(file as object, number as integer) as string
 end function
 
 ' A title's versions, one per file: { labels, values (file ids), current
-' (the one fileId names, else the first) }.
+' (fileId's, which the page gives as the one it shows and Play plays;
+' else the one picked last, else the first), tags (a word after each
+' label: "Default" on the movie's default version, else "") }.
 function mediaVersions(item as object, fileId as dynamic) as object
-    out = { labels: [], values: [], current: 0 }
-    wanted = httpNumber(fileId, -1)
+    out = { labels: [], values: [], current: 0, tags: [] }
+    playing = contentFile(item, fileId)
+    wanted = -1
+    if playing <> invalid then wanted = httpNumber(playing.id, -1)
+    defaultId = httpNumber(item.default_file_id, -1)
     for each file in httpArray(item.files)
         if httpObject(file) <> invalid
             id = httpNumber(file.id, 0)
             if id = wanted then out.current = out.values.Count()
             out.labels.Push(mediaVersionLine(file, out.values.Count() + 1))
             out.values.Push(id)
+            tag = ""
+            if id = defaultId then tag = t("titles.page.defaultVersion")
+            out.tags.Push(tag)
         end if
     end for
     return out

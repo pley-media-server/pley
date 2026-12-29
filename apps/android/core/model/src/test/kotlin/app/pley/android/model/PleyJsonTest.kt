@@ -101,6 +101,7 @@ class PleyJsonTest {
         check(ExtraType.Serializer, ExtraType.entries)
         check(DynamicRange.Serializer, DynamicRange.entries)
         check(LibraryKind.Serializer, LibraryKind.entries)
+        check(FolderKind.Serializer, FolderKind.entries)
         check(StreamKind.Serializer, StreamKind.entries)
         check(MarkerKind.Serializer, MarkerKind.entries)
         check(MarkerSource.Serializer, MarkerSource.entries)
@@ -245,5 +246,22 @@ class PleyJsonTest {
         assertEquals(ItemSummary(id = 1, libraryId = 2, kind = ItemKind.Movie, title = "Arrival", year = 2016), detail.toSummary())
         val asJson = PleyJson.encodeToJsonElement(ItemSummary.serializer(), detail.toSummary()) as JsonObject
         assertFalse("genres" in asJson)
+    }
+
+    @Test
+    fun aMovieSaysItsDefaultAndPickedVersions() {
+        val files = """"files":[{"id":601,"path":"a.mkv","edition":"Final Cut"},{"id":602,"path":"b.mkv"},{"id":603,"path":"c.mkv","edition":"Final Cut"}]"""
+        val text = """{"id":1,"library_id":2,"kind":"movie","title":"Blade Runner",$files,"default_file_id":601,"picked_file_id":602}"""
+        val detail = PleyJson.decodeFromString(ItemDetail.serializer(), text)
+        assertEquals(601L, detail.defaultFileId)
+        assertEquals(602L, detail.pickedFileId)
+        assertEquals("the pick comes first", 602L, detail.preferredFile?.id)
+        assertEquals(601L, detail.copy(pickedFileId = null).preferredFile?.id)
+        assertNull("an id that isn't a file is no preference", detail.copy(pickedFileId = 9).copy(defaultFileId = null).preferredFile)
+
+        val older = PleyJson.decodeFromString(ItemDetail.serializer(), """{"id":1,"library_id":2,"kind":"movie","title":"Blade Runner",$files}""")
+        assertNull(older.defaultFileId)
+        assertNull(older.pickedFileId)
+        assertNull(older.preferredFile)
     }
 }

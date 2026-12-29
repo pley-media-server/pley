@@ -212,7 +212,7 @@ struct View {
     /// The results' turn the rows were laid out for.
     turn: Option<u64>,
     column: ColumnState,
-    rows: [RowState; 9],
+    rows: [RowState; ResultGroup::ALL.len()],
     /// How far the chips are moved left.
     chips: f32,
     /// The Discover row, and the turn of its words it was laid out for.
@@ -466,7 +466,13 @@ impl SearchScreen {
             } else {
                 ui.typed().to_owned()
             };
-            if !typed.is_empty() && self.edit.insert(&typed) {
+            let deletes = ui.keys().iter().filter(|k| k.pressed && k.key == Key::Delete).count();
+            ui.takes_typing();
+            let mut changed = !typed.is_empty() && self.edit.insert(&typed);
+            for _ in 0..deletes {
+                changed |= self.edit.backspace();
+            }
+            if changed {
                 self.query.typed(&self.edit.text, now);
                 ui.request_repaint();
             }

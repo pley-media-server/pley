@@ -44,8 +44,8 @@ impl FileFilter {
     }
 }
 
-/// An item's state for a profile; shows, seasons, artists and albums from
-/// their episodes or tracks.
+/// An item's state for a profile; shows, seasons, artists, albums and
+/// audiobooks from their episodes, tracks or parts.
 pub(crate) fn state(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> UserState {
     if item.kind().playable() {
         return profile.state(item.id());
@@ -61,7 +61,7 @@ pub(crate) fn state(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> 
 }
 
 fn viewed(catalog: &Catalog, item: &ItemDetail, profile: &Profile) -> Option<i64> {
-    matches!(item.kind(), Kind::Show | Kind::Season)
+    matches!(item.kind(), Kind::Show | Kind::Season | Kind::Audiobook)
         .then(|| catalog.leaves(item.id()).iter().filter(|id| profile.state(**id).watched).count() as i64)
 }
 
@@ -162,6 +162,12 @@ pub(crate) fn detail(
             with_choices(item, &file, profile)
         })
         .collect();
+    // A movie's default, picked again, is followed again; a title of one file has no pick to show.
+    d.picked_file_id = profile
+        .version_picks
+        .get(&item.id())
+        .copied()
+        .filter(|id| item.files.len() > 1 && item.default_file_id != Some(*id));
     for extra in &mut d.extras {
         extra.user_state = profile.state(extra.id);
     }

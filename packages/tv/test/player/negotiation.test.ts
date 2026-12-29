@@ -15,6 +15,7 @@ import {
   playingAudio,
   withoutAudio,
   withTracks,
+  withVersion,
   type Choices,
   type PlayRequest,
 } from "../../src/player/plan";
@@ -164,6 +165,16 @@ describe("the audio to start with", () => {
   });
 });
 
+describe("a version picked on the title's page", () => {
+  it("is the one played without a pick, until a movie's default is picked again", () => {
+    const two = { ...item(file()), files: [file(), file({ id: 8 })] };
+    expect(withVersion(two, 8).picked_file_id).toBe(8);
+    // Without a default, the first is a pick like another.
+    expect(withVersion({ ...two, picked_file_id: 8 }, 7).picked_file_id).toBe(7);
+    expect(withVersion({ ...two, default_file_id: 7, picked_file_id: 8 }, 7).picked_file_id).toBeUndefined();
+  });
+});
+
 describe("tracks picked on the title's page", () => {
   it("are the ones a playback started from its details begins with, the other versions left alone", () => {
     const picked = withTracks(item(file()), 7, 2, 4);
@@ -248,9 +259,16 @@ class FakeEngine implements PlayerEngine {
   setListener(l: EngineListener) {
     this.listener = l;
   }
+  /** Whether it opened the source, which it says (`tracks`) a moment after it was asked: it lists no track before. */
+  opened = false;
   prepare(source: EngineSource) {
     this.prepared.push(source);
     this.state = "buffering";
+    this.opened = false;
+    void Promise.resolve().then(() => {
+      this.opened = true;
+      this.listener?.tracks();
+    });
   }
   /** Times it was asked to keep its picture through the next prepare. */
   held = 0;
@@ -294,12 +312,15 @@ class FakeEngine implements PlayerEngine {
   playing() {
     return this.state === "ready";
   }
+  /** How many audio tracks the TV's player lists; none, it doesn't say. */
+  lists = 0;
   audioTracks() {
-    return [];
+    return Array.from({ length: this.lists }, () => ({ language: "eng", codec: null, channels: null }));
   }
   /** The audio tracks switched to, by their place among the file's. */
   switched: number[] = [];
   selectAudio(position: number) {
+    if (!this.opened) return false;
     this.switched.push(position);
     return true;
   }
@@ -458,6 +479,36 @@ describe("a playback session", () => {
     expect(w.requests[0]!.audio_index).toBeUndefined();
     expect(w.engine.switched).toEqual([1]);
     expect(c.state.value.audio.filter((a) => a.selected).map((a) => a.index)).toEqual([2]);
+    c.close();
+  });
+
+  it("switches to the audio chosen once the TV's player opened the file, not before, when it lists no tracks", async () => {
+    const w = world(item(file({ selected_audio: 2, audio_picked: true })), () => info({ audio_index: 2 }));
+    const said: boolean[] = [];
+    const select = w.engine.selectAudio.bind(w.engine);
+    w.engine.selectAudio = (position) => {
+      const done = select(position);
+      said.push(done);
+      return done;
+    };
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(said).toEqual([true]);
+    expect(w.engine.switched).toEqual([1]);
+    c.close();
+  });
+
+  it("starts with the audio chosen, not the commentary after it, when the TV's player leaves out the DTS before them", async () => {
+    const audio = ["dts", "ac3", "aac"].map((codec, i) => stream({ index: i + 1, kind: "audio", codec, language: "eng", default: i === 0 }));
+    const w = world(item(file({ streams: [file().streams[0]!, ...audio] })), () => info({ audio_index: 2 }));
+    w.engine.lists = 2;
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(w.engine.switched).toEqual([0]);
+    c.selectAudio(3);
+    expect(w.engine.switched).toEqual([0, 1]);
     c.close();
   });
 
@@ -2250,6 +2301,32 @@ describe("the user's remote, on another device", () => {
     w.send(command({ session_id: "s1", command: "play" }));
     await settle();
     expect(c.wantsToPlay).toBe(true);
+    expect(w.calls).toEqual(["progress paused 600000", "progress playing 600000"]);
+    c.close();
+  });
+
+  it("says nothing of a Play on the error screen, where nothing plays", async () => {
+    const { w, c } = await playing();
+    c.pause();
+    for (let i = 0; i < 5 && c.state.value.phase.kind !== "error"; i++) {
+      w.engine.listener?.error({ kind: "unsupported", audio: false, container: false, detail: "decoder" });
+      await settle();
+    }
+    expect(c.state.value.phase.kind).toBe("error");
+    w.calls.length = 0;
+    c.play();
+    await settle();
+    expect(w.calls).toEqual([]);
+    c.close();
+  });
+
+  it("reports a pause and the play after it at once when made on the TV too", async () => {
+    const { w, c } = await playing();
+    c.pause();
+    c.play();
+    // Playing already: nothing to say.
+    c.play();
+    await settle();
     expect(w.calls).toEqual(["progress paused 600000", "progress playing 600000"]);
     c.close();
   });

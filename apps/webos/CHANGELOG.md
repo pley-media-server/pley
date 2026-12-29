@@ -13,6 +13,89 @@ describes how they are made.
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- The version of a movie or an episode you pick is remembered, and a movie's
+  default version is marked in the Version list.
+- Audiobooks: book libraries, Continue Listening on Home, books in search
+  and history, and a page for each book with how far you are, Play where
+  you left off on any device, and its parts or chapters.
+- A mixed library shows its movies and TV shows together under Titles, and has
+  an icon of its own.
+- Show frame rate, in Settings → Diagnostics.
+- Dolby Vision FEL and TrueHD, an experiment in Settings → Playback on newer
+  LG OLEDs: UHD Blu-ray copies play with their full Dolby Vision layer, and
+  TrueHD Atmos reaches an eARC receiver as it is.
+- Home banner, in Settings → Subtitles and display: what to watch next, as
+  now, featured titles that take turns, or no banner.
+- Repeat in Now Playing: the queue, the track, or off.
+- An episode's page marks its own episode among its season's. OK on it plays
+  it, and Back from another episode opened there goes to the show.
+- A show whose seasons have posters of their own shows them as a row of
+  posters. OK on one goes down into its episodes, and holding OK opens the
+  season's actions.
+
+### Changed
+
+- Settings → Audio is gone: Pley goes by what the TV says its receiver takes.
+- A title's page starts higher and gives its title and description more room.
+  What follows its buttons (a show's seasons or episodes, a movie's cast) is
+  no longer cut off at the screen's bottom edge.
+- Moving along a show's seasons shows each one's episodes sooner, and moving
+  along its episodes shows each one's details at once.
+- A show with more than 12 seasons lists them newest first, Specials last.
+- A show you haven't started, or have watched to its end, opens on the first
+  season listed.
+- The video or channel you were watching opens again where it was if the TV
+  closed the app while it was hidden, within 4 hours.
+- The Subtitles panel offers size, background, font and position only for
+  text subtitles.
+- Skip Intro no longer covers the chapters' cards.
+- Playback details over the picture show the TV's network speed too.
+- Shuffle's button shows when it is on.
+- Home's backdrop and title follow the tile you move to at once.
+- A library opens on Recommended the first time.
+- In Now Playing, the cover and the title change smoothly from one track to
+  the next.
+- A track that can't be played says so for 5 seconds, then the next one
+  plays.
+- Music that was playing when the TV closed the app waits in Now Playing,
+  paused where it was.
+
+### Fixed
+
+- When a track can't be played, the one before it no longer plays on.
+- A track the server converts resumes where you left it, and seeks without
+  loading again.
+- A track that loses the server for a moment comes back where it was, paused
+  if it was, however often that happens.
+- Live TV's search field is no longer cut off at its top.
+- Try again, once a USB drive is plugged back in, plays the video with its
+  subtitles and chapters.
+- A page left before it loaded no longer makes the next one load slower or
+  fail.
+- Home shows at once the first time the app starts after signing in.
+- Signing in as someone else no longer shows the last profile's Home for a
+  moment.
+- Home's rows no longer miss a change made while they load, such as a title
+  taken off My List right after it was added.
+- Now Playing's buttons are level with Play.
+- Someone in a cast without a photo shows their initials.
+- A title without details no longer shows an empty Details heading.
+- Pointing at a row under a title's description no longer draws over the
+  description.
+- Settings → Appearance: the ring around a theme is clear of the heading over
+  it.
+- A list that almost fits the screen no longer cuts off its last line.
+- Discover's badges are no longer cut short in German, Turkish, Japanese and
+  Korean.
+- The tabs in Requests stay clear of the screen's edge in Polish.
+- In Chinese, a collection's size counts videos (部影片), not headings.
+- Playing on after a pause shows at once in the dashboard and on your other
+  devices.
+
 ## [0.1.28] - 2026-12-23
 
 ### Added
@@ -710,7 +793,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[0.2.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-19

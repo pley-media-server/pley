@@ -45,10 +45,11 @@ use pley_core::model::{
     ServerEvent, SessionStatus, StreamChoice, StreamKind, SubtitleResult, SubtitleTrack, TranscodeInfo, TrickplayInfo,
 };
 use pley_core::task::{Cancel, Promise};
-use pley_core::{ApiError, CapsReport};
+use pley_core::{ApiError, CapsReport, OwnPlayer};
 use pley_i18n::t;
 use pley_subs::{Fetch, PictureAnswer, PictureTrack, Presenter, Shown, TrackKind, Trouble, clamp_offset};
 
+use crate::audio_delay::{AUDIO_DELAY_QUIET_MS, clamp_audio_delay};
 use crate::autoquality::{AutoOptions, AutoQuality, AutoStep, FIRST_MINUTE_MS, LiveStream, Remembered};
 use crate::details::{self, DetailsInput, PlaybackDetails};
 use crate::env::{PlayerEnv, ThroughShared};
@@ -58,10 +59,11 @@ use crate::nextup::{
     thumbnail_at,
 };
 use crate::plan::{
-    self, Choices, PlayRequest, audio_plays_here, audio_streams, caps_for, choose_file, dv_container_mode,
-    dv_retry_mode, initial_audio, initial_subtitle, is_keyed, is_picture, mime_type_of, needs_indexes, picture_path,
-    playback_request, playing_audio, starting_audio, subtitle_streams, text_path, video_stream_of, will_stream,
-    with_width, without_audio,
+    self, Choices, PlayRequest, audio_plays_here, audio_streams, beside_truehd, caps_for, choose_file,
+    dv_container_mode, dv_retry_mode, for_own_player, initial_audio, initial_subtitle, is_keyed, is_picture,
+    mime_type_of, needs_indexes, only_passed_through, own_player_caps, picture_path, playback_request, playing_audio,
+    starting_audio, subtitle_streams, text_path, video_stream_of, will_stream, with_width, without_audio,
+    without_passthrough,
 };
 use crate::prepare::{PREPARE_LEAD_MS, PREPARE_MAX_MS, warm_stream};
 use crate::quality::{
@@ -94,6 +96,11 @@ pub const STRUGGLE_SAMPLE_MS: i64 = 2_000;
 /// Frames dropped while the TV's player switches a file's audio track aren't
 /// the video struggling: for this long after a switch they aren't counted.
 pub const TRACK_SWITCH_QUIET_MS: i64 = 5_000;
+/// An engine that goes on to the next stream as it plays ([`PlayerEngine::swap`]) does so this
+/// much further on, the time it has to open it.
+pub const SWAP_LEAD_MS: i64 = 4_000;
+/// It has this long to; after that the stream is loaded in place of the one playing.
+pub const SWAP_MAX_MS: i64 = 12_000;
 /// Playback details refresh this often while open.
 pub const DETAILS_MS: i64 = 2_000;
 /// Up Next's countdown.
@@ -258,6 +265,11 @@ pub struct PlayerState {
     pub subtitle_offset_ms: i32,
     /// The Sync row shows.
     pub subtitle_sync: bool,
+    /// The subtitles shown are text, which the look's choices change: none do for pictures.
+    pub subtitle_styled: bool,
+    /// How much later than the picture the sound plays (earlier below 0), for this title; none
+    /// where the TV's player can't move it, and before it was asked.
+    pub audio_delay_ms: Option<i32>,
     /// How fast it plays (1: normal), for this title.
     pub speed: f32,
     /// The speeds offered; empty when only normal.
@@ -271,6 +283,8 @@ pub struct PlayerState {
     pub stalls: u32,
     /// It moves to a session made ready beside the last one: the ring waits longer (2.5 s).
     pub switching: bool,
+    /// Meanwhile the last one's picture stays on screen, on an engine that keeps it.
+    pub picture_kept: bool,
     pub search: SubtitleSearch,
     /// Find subtitles is offered: a server searches for them and adds them
     /// (none does for a video on a drive).
@@ -307,6 +321,8 @@ impl Default for PlayerState {
             paused_by_remote: false,
             subtitle_offset_ms: 0,
             subtitle_sync: false,
+            subtitle_styled: false,
+            audio_delay_ms: None,
             speed: 1.0,
             speeds: Vec::new(),
             stopped_by_server: false,
@@ -314,6 +330,7 @@ impl Default for PlayerState {
             first_frame_ms: None,
             stalls: 0,
             switching: false,
+            picture_kept: false,
             search: SubtitleSearch::Idle,
             can_find_subtitles: true,
         }
@@ -416,6 +433,18 @@ struct Asked {
     audio: Option<MediaStream>,
     /// A restart (mid-playback): a server out of reach is waited for.
     restart: bool,
+    /// For the app's own player.
+    own: Option<Own>,
+}
+
+/// What a session for the app's own player is asked with.
+#[derive(Clone)]
+struct Own {
+    /// The TV's capabilities with what that player adds.
+    caps: ClientCaps,
+    /// The mode for the TV's player, should it play after all, and whether that streams.
+    mode: PlaybackMode,
+    streaming: bool,
 }
 
 /// The wait for the server that a new session ended, which goes on if that session fails the
@@ -432,6 +461,8 @@ struct Opened {
     info: PlaybackInfo,
     /// The Dolby Vision guard it took, kept for the item.
     guard: Option<PlaybackMode>,
+    /// It was asked for the app's own player, and is a stream.
+    own_refused: bool,
 }
 
 enum Opening {
@@ -466,6 +497,9 @@ enum Done {
     },
     Caps {
         g: u64,
+        report: Option<CapsReport>,
+    },
+    TrueHdFailed {
         report: Option<CapsReport>,
     },
     Known {
@@ -537,6 +571,15 @@ struct Warming {
     promise: Promise<()>,
 }
 
+/// A session the engine goes on to by itself once the one playing gets to `asked.at_ms`
+/// ([`PlayerEngine::swap`]).
+struct Swapping {
+    g: u64,
+    info: PlaybackInfo,
+    asked: Asked,
+    deadline: i64,
+}
+
 /// The tracks the session plays, as its reports tell the user's remotes (docs/API.md, "Remote
 /// control"). A pick that needs a new session changes them once that session plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -586,6 +629,16 @@ pub struct PlaybackController {
     markers: Vec<Marker>,
     /// The mode a Dolby Vision guard asked for, for this item's later sessions too.
     guard_mode: Option<PlaybackMode>,
+    /// What the app's own player adds for whole files.
+    own_player: OwnPlayer,
+    /// The app's own player failed this item, or the server sent a stream where it was to play the
+    /// file: the TV's player plays the rest of it.
+    own_refused: bool,
+    /// What plays is a file the app's own player was asked for.
+    owned: Option<OwnPlayer>,
+    /// What the TV reported when TrueHD last couldn't be sent on: the next titles go without it for
+    /// as long as it reports the same.
+    truehd_failed: Option<CapsReport>,
 
     info: Option<PlaybackInfo>,
     session_ended: bool,
@@ -597,6 +650,16 @@ pub struct PlaybackController {
     /// The generation of a session being made ready beside the one playing.
     preparing: Option<u64>,
     warming: Option<Warming>,
+    swapping: Option<Swapping>,
+    /// The original dropped frames in Automatic: the quality it plays at instead is said once that begins.
+    lowered_unsaid: bool,
+    /// The start on its way asks for sound the TV decodes itself, for the speed picked
+    /// ([`PlaybackController::converts_sound`]).
+    converting: bool,
+    /// The session playing was asked for so.
+    converted: bool,
+    /// The start that changes nothing but that, by its generation: what plays can do without it.
+    sound_start: Option<u64>,
 
     last_position_ms: i64,
     started_at_ms: i64,
@@ -611,6 +674,8 @@ pub struct PlaybackController {
     /// The server has no `.mks` of picture subtitles: they are burned in.
     pictures_unavailable: bool,
     offset: i32,
+    /// How much later than the picture the sound plays, for this title.
+    audio_delay: i32,
     /// Something has played: a lost server is waited for from now on, rather than failing at once.
     shown_once: bool,
     outage: Option<Outage>,
@@ -701,12 +766,21 @@ impl PlaybackController {
             auto_id: 0,
             markers: Vec::new(),
             guard_mode: None,
+            own_player: OwnPlayer::default(),
+            own_refused: false,
+            owned: None,
+            truehd_failed: None,
             info: None,
             session_ended: true,
             report_begun: false,
             generation: Arc::new(AtomicU64::new(0)),
             preparing: None,
             warming: None,
+            swapping: None,
+            lowered_unsaid: false,
+            converting: false,
+            converted: false,
+            sound_start: None,
             last_position_ms: 0,
             started_at_ms: 0,
             media_shown: false,
@@ -717,6 +791,7 @@ impl PlaybackController {
             stopped: false,
             pictures_unavailable: false,
             offset: 0,
+            audio_delay: 0,
             shown_once: false,
             outage: None,
             outages: 0,
@@ -781,15 +856,16 @@ impl PlaybackController {
         if self.subtitles_held { &self.no_subtitles } else { self.presenter.shown() }
     }
 
-    /// What the engine says of itself, and the TV's network speed, for Info.
+    /// What the engine says of itself, and the TV's network speed, for Playback details.
     pub fn engine_stats(&self) -> EngineStats {
         EngineStats { network_bps: self.engine.network_bps(), ..self.engine.stats() }
     }
 
-    /// What the engine says of itself, for Playback details' readout: it shows no network speed,
-    /// which on LG means reading a file.
-    pub fn readout_stats(&self) -> EngineStats {
-        self.engine.stats()
+    /// Whether Next leads anywhere: to what plays next in the show or the queue, else among a
+    /// movie's chapters.
+    pub fn leads_on(&self) -> bool {
+        let next = self.item.as_ref().is_some_and(|d| has_next(d.kind, self.current.queue.as_ref()));
+        next || self.state.chapters.len() > 1
     }
 
     /// Whether the player means to play (play/pause shows the other).
@@ -853,6 +929,7 @@ impl PlaybackController {
         due.push(self.trickplay_at.map(|t| t.0));
         due.push(self.outage.as_ref().and_then(|o| o.due));
         due.push(self.warming.as_ref().map(|w| w.deadline));
+        due.push(self.swapping.as_ref().map(|s| s.deadline));
         due.push(self.subtitle_fetch.as_ref().map(|f| f.1));
         if self.presenter.showing().is_some() {
             let speed = if self.want_play { self.state.speed } else { 1.0 };
@@ -933,6 +1010,12 @@ impl PlaybackController {
             let w = self.warming.take().expect("checked");
             self.warmed(w);
         }
+        if self.swapping.as_ref().is_some_and(|s| now >= s.deadline)
+            && let Some(s) = self.swap_back()
+        {
+            // It never went on to it (a pause, a stream it couldn't open): loaded as on any engine.
+            self.hand_over(s.g, s.info, s.asked);
+        }
     }
 
     fn collect(&mut self) {
@@ -979,9 +1062,14 @@ impl PlaybackController {
         self.gather = Some(Gather { g, then: Then::Start, item: None, caps: None, known: None });
         let server = self.env.server.clone();
         self.spawn(move || Done::Item { g, result: server.item(id) });
+        self.caps_start(g);
+        self.network_start(g);
+    }
+
+    /// Asks what the TV plays, for each title: its sound may go elsewhere by the next one.
+    fn caps_start(&mut self, g: u64) {
         let caps = self.env.caps.clone();
         self.spawn(move || Done::Caps { g, report: caps() });
-        self.network_start(g);
     }
 
     /// Asks the server's memory of networks for Automatic's start; none for a quality picked.
@@ -1013,6 +1101,11 @@ impl PlaybackController {
             Err(e) => return self.fail_with(&e),
         };
         if let Some(Some(report)) = gather.caps {
+            if self.truehd_failed.as_ref() != Some(&report) {
+                self.truehd_failed = None;
+            }
+            self.own_player = report.own_player;
+            self.own_player.truehd &= self.truehd_failed.is_none();
             self.caps = Some(report.caps);
             // An empty list says nothing (a report without the pipeline's facts): no container guard then.
             self.dv_containers = Some(report.dv_containers).filter(|c| !c.is_empty());
@@ -1111,9 +1204,13 @@ impl PlaybackController {
     /// and a session it was making ready is let go.
     fn next_generation(&mut self) -> u64 {
         self.preparing = None;
+        self.converting = false;
         if let Some(w) = self.warming.take() {
             w.promise.cancel();
             self.discard(&w.info);
+        }
+        if let Some(s) = self.swap_back() {
+            self.discard(&s.info);
         }
         self.generation.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -1172,9 +1269,72 @@ impl PlaybackController {
         !self.pictures_unavailable && self.caps.as_ref().is_some_and(|c| c.picture_subtitles_sideload)
     }
 
-    /// The capabilities the server is told of: the TV's, without the audio it failed to play in this item.
+    /// The capabilities the server is told of: the TV's, without the audio it failed to play in this
+    /// item, and at a speed a receiver can't decode at, without what only a receiver decodes.
     fn sent_caps(&self) -> Option<ClientCaps> {
-        caps_for(without_audio(self.caps.as_ref(), &self.recovery.refused_audio), self.file.as_ref())
+        let caps = self.item_caps();
+        let caps = if self.converts_sound() { caps.map(without_passthrough) } else { caps };
+        caps_for(caps, self.file.as_ref())
+    }
+
+    /// The TV's capabilities, without the audio it failed to play in this item.
+    fn item_caps(&self) -> Option<ClientCaps> {
+        without_audio(self.caps.as_ref(), &self.recovery.refused_audio)
+    }
+
+    /// The capabilities for a session of `file` that the app's own player is to play as it is:
+    /// none where that adds nothing to this file, and once the item needed another way.
+    fn own_caps(&self, file: &MediaFile, audio: Option<&MediaStream>) -> Option<ClientCaps> {
+        if self.local() || self.own_refused || self.recovery.fallback_mode.is_some() {
+            return None;
+        }
+        own_player_caps(self.item_caps().as_ref()?, file, audio, self.own_player)
+    }
+
+    /// Whether what plays does so at Normal alone as the file has it: its sound is one a receiver
+    /// decodes, or the app's own player plays it.
+    fn at_normal_alone(&self) -> bool {
+        only_passed_through(self.audio.as_ref(), self.item_caps().as_ref())
+            || self.file.as_ref().is_some_and(|f| self.own_caps(f, self.audio.as_ref()).is_some())
+    }
+
+    /// The app's own player failed what it was asked for: the item goes on in the TV's, from where
+    /// it was, before anything is converted. False when it isn't what plays.
+    fn own_gives_way(&mut self) -> bool {
+        if self.owned.is_none() || self.own_refused {
+            return false;
+        }
+        self.own_refused = true;
+        let at = self.live_position();
+        self.restart(at, false);
+        true
+    }
+
+    /// The app's own player couldn't send a film's TrueHD on, as when the TV's sound was set to go
+    /// elsewhere. A film it plays for the picture too stays there, from where it was, with a track that
+    /// doesn't need that. False when it plays none for both.
+    fn own_sound_gives_way(&mut self) -> bool {
+        if self.own_refused || self.owned != Some(OwnPlayer { fel: true, truehd: true }) {
+            return false;
+        }
+        self.own_player.truehd = false;
+        if self.audio_picked {
+            // For the TrueHD picked, the server would make a stream, which has one layer.
+            let caps = self.item_caps();
+            if let Some(other) = beside_truehd(self.file.as_ref(), self.audio.as_ref(), caps.as_ref()) {
+                self.audio = Some(other);
+                self.publish_choices();
+            }
+        }
+        let at = self.live_position();
+        self.restart(at, false);
+        true
+    }
+
+    /// Whether the speed picked needs the server to convert sound that would go to a receiver as it
+    /// is (`SessionPlaybackController.kt`'s `serverDecodes`). A file on a drive has no server to.
+    fn converts_sound(&self) -> bool {
+        self.state.speed != 1.0 && !self.engine.speeds_passed_sound() && !self.local()
     }
 
     /// Asks for a session at `at_ms` and has the engine play it. `alongside`:
@@ -1202,17 +1362,27 @@ impl PlaybackController {
         if original && self.guard_mode.is_none() && !self.local() {
             self.guard_mode = dv_container_mode(Some(&chosen), caps.as_ref(), self.dv_containers.as_deref());
         }
-        let mode = if original {
+        let usual = if original {
             self.recovery.fallback_mode.or(self.guard_mode).unwrap_or(playing.mode())
         } else {
             playing.mode()
         };
-        let decision = caps.as_ref().map(|c| decide(&chosen, c));
+        self.converting = self.converts_sound();
         // Automatic audio is chosen again for each session: a stream (a lower
         // quality, say) has the track it copies rather than converting the one
-        // the file played as it is.
-        let audio = if self.audio_picked { self.audio.clone() } else { None };
-        let streaming = will_stream(mode, decision.as_ref(), Some(&chosen), audio.as_ref(), caps.as_ref());
+        // the file played as it is. Not for a new speed, which keeps the track.
+        let kept = self.converting && self.at_normal_alone();
+        let audio = if self.audio_picked || kept { self.audio.clone() } else { None };
+        let streams = |mode: PlaybackMode, caps: Option<&ClientCaps>| {
+            will_stream(mode, caps.map(|c| decide(&chosen, c)).as_ref(), Some(&chosen), audio.as_ref(), caps)
+        };
+        let otherwise = streams(usual, caps.as_ref());
+        // The app's own player takes the file as it is, whatever guards the TV's from it, at the one
+        // speed it has.
+        let whole = original && self.state.speed == 1.0;
+        let own = if whole { self.own_caps(&chosen, audio.as_ref()) } else { None };
+        let mode = if own.is_some() { PlaybackMode::Auto } else { usual };
+        let streaming = if own.is_some() { streams(mode, own.as_ref()) } else { otherwise };
         let choices = Choices {
             file: chosen,
             start_ms: at_ms,
@@ -1223,7 +1393,8 @@ impl PlaybackController {
             streaming,
             sideload: self.sideload(),
         };
-        let asked = Asked { at_ms, alongside, choices, original, audio, restart };
+        let own = own.map(|caps| Own { caps, mode: usual, streaming: otherwise });
+        let asked = Asked { at_ms, alongside, choices, original, audio, restart, own };
         self.open(detail_id, g, asked, flush);
     }
 
@@ -1237,6 +1408,7 @@ impl PlaybackController {
         let generation = self.generation.clone();
         let (client_id, keyed) = (self.env.client_id.clone(), self.env.keyed_urls);
         let caps = self.sent_caps();
+        let own_player = self.own_player;
         let local = self.local();
         let has_next = self.item.as_ref().is_some_and(|d| has_next(d.kind, self.current.queue.as_ref()));
         let file = Some(&asked.choices.file);
@@ -1248,8 +1420,8 @@ impl PlaybackController {
                 if flush {
                     reporter.flush(Duration::from_millis(END_WAIT_MS));
                 }
-                let ask = |c: &Choices| {
-                    let mut req = playback_request(item_id, c, &client_id, caps.as_ref(), keyed);
+                let ask = |c: &Choices, caps: Option<&ClientCaps>| {
+                    let mut req = playback_request(item_id, c, &client_id, caps, keyed);
                     req.keep_previous = asked.alongside;
                     req.controls = controls.clone();
                     req
@@ -1261,8 +1433,10 @@ impl PlaybackController {
                         let _ = server.stop_session(&session);
                     });
                 };
+                let mut own_refused = false;
                 let result = (|| {
-                    let mut sent = ask(&asked.choices);
+                    let own = asked.own.as_ref().map(|own| &own.caps);
+                    let mut sent = ask(&asked.choices, own.or(caps.as_ref()));
                     let mut info = match server.play(&sent) {
                         Ok(info) => info,
                         Err(e) if asked.alongside && e.is(503) => return Err(Opening::Busy),
@@ -1272,28 +1446,50 @@ impl PlaybackController {
                         discard(&info);
                         return Err(Opening::Stale);
                     }
+                    // The server sends a stream (a limit on the bitrate, say), or chose a track with
+                    // which the app's player adds nothing: the TV's plays that, so it is asked for
+                    // again as that one takes it.
+                    let whole = info.method == PlaybackMethod::Direct;
+                    let audio = asked.audio.clone().or_else(|| playing_audio(Some(&asked.choices.file), &info));
+                    let file = whole.then_some(&asked.choices.file);
+                    if for_own_player(file, audio.as_ref(), own_player).is_none()
+                        && let Some(own) = asked.own.take()
+                    {
+                        discard(&info);
+                        own_refused = !whole;
+                        (asked.choices.mode, asked.choices.streaming) = (own.mode, own.streaming);
+                        sent = ask(&asked.choices, caps.as_ref());
+                        info = match server.play(&sent) {
+                            Ok(info) => info,
+                            Err(e) if asked.alongside && e.is(503) => return Err(Opening::Busy),
+                            Err(e) => return Err(Opening::Failed(e)),
+                        };
+                    }
                     // Played as it is, a drive's profile 7 shows its HDR10 base layer, where
                     // asking again would only be refused (Samsung's bc8dbab1).
-                    let guard =
-                        if local { None } else { dv_retry_mode(&info, Some(&asked.choices.file), caps.as_ref()) };
+                    let guard = if local || asked.own.is_some() {
+                        None
+                    } else {
+                        dv_retry_mode(&info, Some(&asked.choices.file), caps.as_ref())
+                    };
                     if let Some(mode) = guard {
                         discard(&info);
                         asked.choices.mode = mode;
                         asked.choices.streaming = true;
-                        sent = ask(&asked.choices);
+                        sent = ask(&asked.choices, caps.as_ref());
                         info = server.play(&sent).map_err(Opening::Failed)?;
                     }
                     if needs_indexes(&info, &sent, &asked.choices) {
                         discard(&info);
                         asked.choices.streaming = true;
-                        sent = ask(&asked.choices);
+                        sent = ask(&asked.choices, caps.as_ref());
                         info = server.play(&sent).map_err(Opening::Failed)?;
                     }
                     if stale() {
                         discard(&info);
                         return Err(Opening::Stale);
                     }
-                    Ok(Opened { info, guard })
+                    Ok(Opened { info, guard, own_refused })
                 })();
                 Done::Session { g, asked: Box::new(asked), result }
             })
@@ -1302,9 +1498,15 @@ impl PlaybackController {
 
     fn on_session(&mut self, g: u64, asked: Asked, result: Result<Opened, Opening>) {
         let current = g == self.current_generation() && !self.closed;
+        // For its sound alone, beside one that plays on without it. Ending that frees no transcode
+        // when it is the file as it is.
+        let sound = self.preparing == Some(g) && self.sound_start == Some(g);
+        let direct = self.info.as_ref().is_some_and(|i| i.method == PlaybackMethod::Direct);
         let opened = match result {
             Ok(o) => o,
             Err(Opening::Stale) => return,
+            Err(Opening::Failed(_)) if current && sound => return self.sound_unconverted(),
+            Err(Opening::Busy) if current && sound && direct => return self.sound_unconverted(),
             Err(Opening::Busy) if current => {
                 // No transcode free for two at once: the one playing ends first, as before.
                 let at = self.live_position();
@@ -1349,6 +1551,7 @@ impl PlaybackController {
         if let Some(mode) = opened.guard {
             self.guard_mode = Some(mode);
         }
+        self.own_refused |= opened.own_refused;
         let info = opened.info;
         // A file on a drive plays at its own address.
         if self.env.keyed_urls && !self.local() && !is_keyed(&info.url) {
@@ -1380,32 +1583,111 @@ impl PlaybackController {
     /// The stream made ready beside the one playing is there (or 20 s went by).
     fn warmed(&mut self, w: Warming) {
         w.promise.cancel();
-        // Replaced or closed meanwhile, or the last one ended or failed by itself: this one never plays.
-        if w.g != self.current_generation() || self.closed || self.ended || self.in_error() {
-            self.discard(&w.info);
-            if self.preparing == Some(w.g) {
+        // The server answered, whatever the last one found.
+        if self.stands(w.g) {
+            self.end_outage();
+        }
+        if let Some((info, asked)) = self.swap(w.g, w.info, w.asked) {
+            self.hand_over(w.g, info, asked);
+        }
+    }
+
+    /// Whether a session made ready beside the one playing is still to play: not replaced nor
+    /// closed meanwhile, and the last one didn't end or fail by itself.
+    fn stands(&self, g: u64) -> bool {
+        g == self.current_generation() && !self.closed && !self.ended && !self.in_error()
+    }
+
+    /// The session made ready takes over from where the last one got to while it got ready.
+    fn hand_over(&mut self, g: u64, info: PlaybackInfo, asked: Asked) {
+        let at = self.live_position();
+        self.hand_over_at(g, info, asked, at);
+    }
+
+    fn hand_over_at(&mut self, g: u64, info: PlaybackInfo, mut asked: Asked, at: i64) {
+        if !self.stands(g) {
+            self.discard(&info);
+            if self.preparing == Some(g) {
                 self.preparing = None;
             }
             return;
         }
-        // From where the last one got to while this one got ready. The server answered, whatever the last one found.
-        let at = self.live_position();
-        self.end_outage();
         self.end_session(at);
         self.reset(at, true);
-        let mut asked = w.asked;
         asked.at_ms = at;
-        self.take_session(w.g, w.info, asked);
+        self.take_session(g, info, asked);
+    }
+
+    /// Has the engine go on to the session made ready as the one playing gets a little further
+    /// ([`PlayerEngine::swap`]): both play until then. Hands it back where the engine can't, the
+    /// video stands still, or its end is too near.
+    fn swap(&mut self, g: u64, info: PlaybackInfo, mut asked: Asked) -> Option<(PlaybackInfo, Asked)> {
+        let lead = (SWAP_LEAD_MS as f32 * self.state.speed) as i64;
+        let start = self.live_position() + lead;
+        let duration = self.clock.duration_ms;
+        let moving = self.stands(g) && self.want_play && self.state.phase == Phase::Playing;
+        if !moving || (duration > 0 && start + lead > duration) {
+            return Some((info, asked));
+        }
+        let audio = self.audio_of(&info, &asked);
+        let next = self.load_request(&info, audio.as_ref(), start, self.owns(&info, &asked, audio.as_ref()));
+        if !self.engine.swap(Some(next)) {
+            return Some((info, asked));
+        }
+        asked.at_ms = start;
+        self.swapping = Some(Swapping { g, info, asked, deadline: self.now + SWAP_MAX_MS });
+        None
+    }
+
+    /// Takes back a swap the engine hasn't made.
+    fn swap_back(&mut self) -> Option<Swapping> {
+        let s = self.swapping.take()?;
+        self.engine.swap(None);
+        Some(s)
+    }
+
+    /// The engine went on to the session made ready: the last one's ends, where this one began.
+    fn swapped(&mut self) {
+        let Some(s) = self.swapping.take() else { return };
+        let at = s.asked.at_ms;
+        self.end_session(at);
+        self.watch_from(at);
+        self.view = EngineView { status: self.view.status, playing: self.view.playing, ..EngineView::default() };
+        self.begin_session(s.g, &s.info, &s.asked);
+        self.apply_tracks();
+    }
+
+    /// The audio the session `info` plays: the track picked, else the one the server chose for this TV.
+    fn audio_of(&self, info: &PlaybackInfo, asked: &Asked) -> Option<MediaStream> {
+        asked.audio.clone().or_else(|| playing_audio(self.file.as_ref(), info))
     }
 
     /// Plays the session `info`: the engine opens it at `asked.at_ms`.
     fn take_session(&mut self, g: u64, info: PlaybackInfo, asked: Asked) {
+        self.begin_session(g, &info, &asked);
+        let req = self.load_request(&info, self.audio.as_ref(), asked.at_ms, self.owned);
+        self.view = EngineView { status: EngineStatus::Buffering, ..EngineView::default() };
+        self.engine.load(req);
+        self.keep_speed();
+        let offered = self.engine.set_audio_delay(self.audio_delay).then_some(self.audio_delay);
+        if self.state.audio_delay_ms != offered {
+            self.state.audio_delay_ms = offered;
+            self.changed();
+        }
+        self.quiet_for_delay();
+        self.apply_tracks();
+    }
+
+    /// The session `info` is the one playing, from `asked.at_ms`: what the screen says of it, its
+    /// reports and Automatic's watch begin.
+    fn begin_session(&mut self, g: u64, info: &PlaybackInfo, asked: &Asked) {
         if self.preparing == Some(g) {
             self.preparing = None;
         }
-        let Some(chosen) = self.file.clone() else { return };
+        self.converted = std::mem::take(&mut self.converting);
         // No track picked: the one the server chose for this TV plays, and the menu says so.
-        self.audio = asked.audio.clone().or_else(|| playing_audio(Some(&chosen), &info));
+        self.audio = self.audio_of(info, asked);
+        self.owned = self.owns(info, asked, self.audio.as_ref());
         self.tracks_now.audio = self.audio.as_ref().map(|a| a.index);
         self.session_ended = false;
         self.live = None;
@@ -1418,7 +1700,7 @@ impl PlaybackController {
             self.auto = None;
         }
         if self.auto.is_some() {
-            let live = self.auto_began(&info, asked.original);
+            let live = self.auto_began(info, asked.original);
             // A new stream of the same quality (a recovery, a track) goes on at the bitrate the last one had come to.
             if live.is_some()
                 && let Some(kbps) = self.auto.as_ref().filter(|a| a.live_lowered()).and_then(|a| a.live_kbps)
@@ -1426,9 +1708,14 @@ impl PlaybackController {
                 self.send_bitrate(kbps);
             }
         }
-        self.state.method = Some(details::method_text(&info).into());
+        if std::mem::take(&mut self.lowered_unsaid)
+            && let Some(to) = self.stream_preset(info)
+        {
+            self.notice(&details::smoother(&to.label));
+        }
+        self.state.method = Some(details::method_text(info).into());
         self.state.note = self.note_text();
-        self.state.can_play_original = self.recovery.struggle_switched && self.recovery.fallback_mode.is_some();
+        self.state.can_play_original = self.can_play_original();
         if info.duration_ms > 0 {
             self.clock.duration_ms = info.duration_ms;
         }
@@ -1440,17 +1727,33 @@ impl PlaybackController {
             self.report_at(state, asked.at_ms);
         }
         self.refresh_details(false);
-        let video = video_stream_of(Some(&chosen));
+    }
+
+    /// What the engine opens for the session `info` with `audio`, at `at_ms`.
+    fn load_request(
+        &self,
+        info: &PlaybackInfo,
+        audio: Option<&MediaStream>,
+        at_ms: i64,
+        own_player: Option<OwnPlayer>,
+    ) -> LoadRequest {
+        let file = self.file.as_ref();
+        let video = video_stream_of(file);
         let transcode = info.method == PlaybackMethod::Transcode;
         let detail_duration = self.item.as_ref().and_then(|d| d.duration_ms);
-        let req = LoadRequest {
+        let duration_hint_ms = if info.duration_ms > 0 {
+            Some(info.duration_ms as u64)
+        } else {
+            file.and_then(|f| f.duration_ms).or(detail_duration).map(|d| d.max(0) as u64)
+        };
+        LoadRequest {
             url: self.env.server.url(&info.url),
             kind: if info.hls { MediaKind::Hls } else { MediaKind::File },
-            start_ms: asked.at_ms.max(0) as u64,
+            start_ms: at_ms.max(0) as u64,
             container: if info.hls {
                 None
             } else {
-                Some(mime_type_of(chosen.container.as_deref()).unwrap_or("video/mp4").to_string())
+                Some(mime_type_of(file.and_then(|f| f.container.as_deref())).unwrap_or("video/mp4").to_string())
             },
             video: video.map(|v| VideoFacts {
                 codec: if transcode { "unknown".into() } else { v.codec.clone() },
@@ -1462,27 +1765,22 @@ impl PlaybackController {
                 dv_profile: if transcode { None } else { v.dv_profile },
                 bit_depth: Some(v.bit_depth.unwrap_or(8).max(0) as u32),
             }),
-            audio: if info.audio_converted {
-                None
-            } else {
-                self.audio
-                    .as_ref()
-                    .map(|a| AudioFacts { codec: a.codec.clone(), channels: a.channels.map(|c| c.max(0) as u32) })
-            },
-            duration_hint_ms: if info.duration_ms > 0 {
-                Some(info.duration_ms as u64)
-            } else {
-                chosen.duration_ms.or(detail_duration).map(|d| d.max(0) as u64)
-            },
+            audio: audio
+                .filter(|_| !info.audio_converted)
+                .map(|a| AudioFacts { codec: a.codec.clone(), channels: a.channels.map(|c| c.max(0) as u32) }),
+            audio_ordinal: audio.and_then(|a| self.audio_ordinal(a)).filter(|_| !info.hls),
+            duration_hint_ms,
             autoplay: self.want_play,
-        };
-        self.view = EngineView { status: EngineStatus::Buffering, ..EngineView::default() };
-        self.engine.load(req);
-        let speed = self.state.speed;
-        if speed != 1.0 {
-            self.engine.set_rate(speed);
+            match_frame_rate: self.env.frame_rate.follows(duration_hint_ms),
+            own_player,
         }
-        self.apply_tracks();
+    }
+
+    /// What the app's own player is to play of the session `info`, asked with `asked`: the file as
+    /// it is, with something in what plays that the TV's player doesn't.
+    fn owns(&self, info: &PlaybackInfo, asked: &Asked, audio: Option<&MediaStream>) -> Option<OwnPlayer> {
+        let whole = asked.own.is_some() && info.method == PlaybackMethod::Direct;
+        for_own_player(self.file.as_ref().filter(|_| whole), audio, self.own_player)
     }
 
     /// Reports `stopped` at `position_ms` and deletes the session playing; false when none plays.
@@ -1502,22 +1800,28 @@ impl PlaybackController {
 
     /// What is watched of a session starts over, for one at `at_ms`; `switching` to one made ready beside the last.
     fn reset(&mut self, at_ms: i64, switching: bool) {
+        self.watch_from(at_ms);
+        self.media_shown = false;
+        self.ended = false;
+        self.phase_force(Phase::Preparing);
+        self.state.skip_label = None;
+        self.state.first_frame_ms = None;
+        self.state.switching = switching;
+        self.state.picture_kept = switching && self.engine.keeps_picture();
+        self.clock.position_ms = at_ms;
+        self.changed();
+    }
+
+    /// What is measured of a stream starts over, for one that plays from `at_ms`.
+    fn watch_from(&mut self, at_ms: i64) {
         self.last_position_ms = at_ms;
         self.started_at_ms = at_ms;
-        self.media_shown = false;
         self.seek_hold = None;
-        self.ended = false;
         self.struggle.reset();
         self.recovery.on_jump();
         self.last_advance_at = self.now;
         self.last_advance_pos = -1;
         self.session_started_at = self.now;
-        self.phase_force(Phase::Preparing);
-        self.state.skip_label = None;
-        self.state.first_frame_ms = None;
-        self.state.switching = switching;
-        self.clock.position_ms = at_ms;
-        self.changed();
     }
 
     /// Deletes a session that never played: no `stopped`, which would move the resume point.
@@ -1535,14 +1839,12 @@ impl PlaybackController {
         self.audio_pending = None;
         if !info.hls
             && let Some(audio) = self.audio.clone()
+            && let Some(ordinal) = self.audio_ordinal(&audio)
         {
-            let ordinal = audio_streams(self.file.as_ref()).iter().position(|s| s.index == audio.index);
-            if let Some(ordinal) = ordinal {
-                // LG's pipeline lists its tracks once the file is open: the
-                // track is switched to then.
-                self.audio_pending = Some((ordinal, audio.language.clone()));
-                self.apply_pending_audio();
-            }
+            // LG's pipeline lists its tracks once the file is open: the
+            // track is switched to then.
+            self.audio_pending = Some((ordinal, audio.language.clone()));
+            self.apply_pending_audio();
         }
         let drawn = match self.subtitle.clone() {
             None => {
@@ -1572,6 +1874,11 @@ impl PlaybackController {
         let burned = info.subtitle_index.filter(|_| info.burn_subtitles);
         self.tracks_now.subtitle = drawn.or(burned).unwrap_or(-1);
         self.changed();
+    }
+
+    /// The place of `audio` among the file's audio tracks.
+    fn audio_ordinal(&self, audio: &MediaStream) -> Option<usize> {
+        audio_streams(self.file.as_ref()).iter().position(|s| s.index == audio.index)
     }
 
     /// Switches to the pending audio track once the engine has listed its tracks.
@@ -1613,6 +1920,15 @@ impl PlaybackController {
     fn quiet_frames(&mut self) {
         self.frames_quiet_until = self.now + TRACK_SWITCH_QUIET_MS;
         self.struggle.reset();
+    }
+
+    /// The picture jumped (a start, a seek, a new delay) and waits for a sound that plays later
+    /// than it: the frames that drops aren't counted.
+    fn quiet_for_delay(&mut self) {
+        if self.audio_delay > 0 {
+            let until = self.now + i64::from(self.audio_delay) + AUDIO_DELAY_QUIET_MS;
+            self.frames_quiet_until = self.frames_quiet_until.max(until);
+        }
     }
 
     /// The server can't make the `.mks` (an older server or transcoder): picture subtitles are burned in from now on.
@@ -1665,6 +1981,8 @@ impl PlaybackController {
             EngineEvent::Buffered { ahead_ms } => {
                 self.view.buffered_end = Some(self.engine.position_ms() as i64 + ahead_ms as i64);
             }
+            EngineEvent::Next => self.swapped(),
+            EngineEvent::KeepsSpeed => self.sound_keeps_speed(),
             EngineEvent::Ended => {
                 self.view.playing = false;
                 self.set_status(EngineStatus::Ended);
@@ -1732,6 +2050,7 @@ impl PlaybackController {
         self.media_shown = true;
         self.shown_once = true;
         self.state.switching = false;
+        self.state.picture_kept = false;
         if self.state.first_frame_ms.is_none() {
             // From the press for the first session; from the session's start after that.
             let from = self.pressed_at.take().unwrap_or(self.session_started_at);
@@ -1795,6 +2114,10 @@ impl PlaybackController {
                     Err(e) if e.out_of_reach() => self.reach_lost(false),
                     Err(ApiError::SessionStopped { message }) => self.stop_by_server(message.as_deref(), true),
                     _ => {
+                        // Little is there of a film it never opened, too.
+                        if (!starving || !self.media_shown) && self.own_gives_way() {
+                            return;
+                        }
                         let action = self.recovery.on_stall(method, starving);
                         self.act(action, starving);
                     }
@@ -1818,10 +2141,23 @@ impl PlaybackController {
     }
 
     fn recover(&mut self, error: &EngineError) {
-        let Some(info) = &self.info else { return };
         if self.closed || self.stopped {
             return;
         }
+        if matches!(error, EngineError::Unsupported { audio: true, .. }) {
+            if self.owned.is_some_and(|own| own.truehd) {
+                // Asked now: the sound going elsewhere may be why it failed.
+                let caps = self.env.caps.clone();
+                self.spawn(move || Done::TrueHdFailed { report: caps() });
+            }
+            if self.own_sound_gives_way() {
+                return;
+            }
+        }
+        if matches!(error, EngineError::Unsupported { .. } | EngineError::Other { .. }) && self.own_gives_way() {
+            return;
+        }
+        let Some(info) = &self.info else { return };
         let codec = video_stream_of(self.file.as_ref()).map(|v| v.codec.clone());
         let audio = self.failed_audio_codec(error, info);
         let action = self.recovery.decide(error, info.method, codec.as_deref(), audio.as_deref());
@@ -1851,10 +2187,20 @@ impl PlaybackController {
     }
 
     fn act(&mut self, action: RecoveryAction, starving: bool) {
+        self.act_beside(action, starving, false);
+    }
+
+    /// Does what the ladder says; `beside`: a new session is made ready beside the one playing,
+    /// which plays on.
+    fn act_beside(&mut self, action: RecoveryAction, starving: bool, beside: bool) {
         // A file on a drive that still can't be read (the drive pulled out) says so, not that a
         // server is away (`SessionPlaybackController.kt`'s `act`).
         if self.local() && matches!(action, RecoveryAction::Fail { failure: Failure::Network | Failure::Stopped, .. }) {
             self.fail(details::drive_unreadable(), true, None);
+            return;
+        }
+        // Before it is given up, the TV's player has its try at it.
+        if matches!(action, RecoveryAction::Fail { .. }) && self.own_gives_way() {
             return;
         }
         match action {
@@ -1865,12 +2211,12 @@ impl PlaybackController {
                 {
                     a.fell_back(self.now);
                 }
-                if reason == Some(FallbackReason::NotSmooth) && self.recovery.struggle_switched {
+                if reason == Some(FallbackReason::NotSmooth) && self.can_play_original() {
                     self.state.can_play_original = true;
                     self.changed();
                 }
                 let at = self.live_position();
-                self.restart(at, false);
+                self.restart(at, beside);
             }
             RecoveryAction::CheckServer if self.local() => {
                 let action = self.recovery.after_server_check(None, starving);
@@ -1884,6 +2230,11 @@ impl PlaybackController {
             // Not where there is none to choose.
             RecoveryAction::SuggestLowerQuality if self.original_only => {}
             RecoveryAction::SuggestLowerQuality => {
+                // Automatic goes lower by itself where the next stream takes over smoothly.
+                let step = self.auto.as_mut().and_then(|a| a.server_too_slow(self.now));
+                if self.apply_auto(step) {
+                    return;
+                }
                 self.state.suggest_lower_quality = true;
                 self.state.note = Some(details::slow_server().into());
                 self.changed();
@@ -1918,6 +2269,9 @@ impl PlaybackController {
         self.clock.position_ms = self.started_at_ms;
         self.state.skip_label = None;
         self.changed();
+        if self.own_gives_way() {
+            return;
+        }
         let action = self.recovery.on_ended_short(method);
         self.act(action, false);
     }
@@ -1927,6 +2281,11 @@ impl PlaybackController {
             return;
         }
         self.ended = true;
+        // Nothing takes over from a video at its end.
+        if let Some(s) = self.swap_back() {
+            self.preparing = None;
+            self.discard(&s.info);
+        }
         let engine_duration = self.view.duration_ms.map_or(0, |d| d as i64);
         let duration = match self.info.as_ref().map(|i| i.duration_ms).filter(|d| *d > 0) {
             Some(d) => d,
@@ -2053,7 +2412,7 @@ impl PlaybackController {
             self.last_struggle_sample = now;
             let stats = self.engine.stats();
             if let (Some(dropped), Some(total)) = (stats.dropped_frames, stats.total_frames)
-                && self.struggle.sample(now, dropped, total)
+                && self.struggle.sample(now, dropped, total, stats.longest_drop)
             {
                 self.struggled();
             }
@@ -2063,6 +2422,13 @@ impl PlaybackController {
     /// The decoder drops frames: Automatic's to lower, or the original's one fallback.
     fn struggled(&mut self) {
         self.struggle.reset();
+        // A file on a drive has nothing smoother to go to: it plays on as it is.
+        if self.local() {
+            return;
+        }
+        if self.own_gives_way() {
+            return;
+        }
         let method = self.info.as_ref().map_or(PlaybackMethod::Direct, |i| i.method);
         let patient = self.auto.as_ref().is_some_and(|a| a.patient());
         if patient && self.title_played_ms >= FIRST_MINUTE_MS {
@@ -2076,7 +2442,13 @@ impl PlaybackController {
         }
         // The original falls back to a conversion once, as ever; a conversion that drops frames is Automatic's to lower.
         if let Some(action) = self.recovery.on_struggling(method) {
-            self.act(action, false);
+            if let Some(a) = &mut self.auto
+                && a.fell_behind_at_original(self.now)
+            {
+                self.lowered_unsaid = true;
+            }
+            // It plays meanwhile, if not well: the conversion is made ready beside it.
+            self.act_beside(action, false, true);
         } else if let Some(a) = &mut self.auto {
             a.decoding();
             let step = a.check(self.now);
@@ -2179,7 +2551,6 @@ impl PlaybackController {
         match remote_action(&player, command) {
             RemoteAction::Play => {
                 self.play();
-                self.report(ProgressState::Playing);
                 self.remote_notice(remote::playing().into());
             }
             RemoteAction::Pause => {
@@ -2331,8 +2702,15 @@ impl PlaybackController {
             if self.view.status == EngineStatus::Ready {
                 self.phase(Phase::Paused);
             }
-        } else if self.view.status == EngineStatus::Ready {
-            self.phase(Phase::Playing);
+        } else {
+            // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
+            // Not after an error, where nothing plays until it is tried again.
+            if !self.ended && !matches!(self.state.phase, Phase::Error { .. }) {
+                self.report(ProgressState::Playing);
+            }
+            if self.view.status == EngineStatus::Ready {
+                self.phase(Phase::Playing);
+            }
         }
         self.arm_progress();
     }
@@ -2365,8 +2743,14 @@ impl PlaybackController {
             self.restart(target, false);
             return;
         }
-        self.engine.seek(target as u64);
         self.seeked_at = self.now;
+        // The engine was about to go on to another stream: that one plays from the target.
+        if let Some(s) = self.swap_back() {
+            self.hand_over_at(s.g, s.info, s.asked, target);
+            self.seek_report_at = Some(self.now + SEEK_REPORT_MS);
+            return;
+        }
+        self.engine.seek(target as u64);
         // The engine stands at the target as soon as it is asked, but LG's pipeline still shows where
         // it was, or black, until it lands there and plays on: the target's cues wait for that.
         self.seek_hold = self.want_play.then_some(target);
@@ -2374,6 +2758,7 @@ impl PlaybackController {
         self.started_at_ms = target;
         self.recovery.on_jump();
         self.struggle.reset();
+        self.quiet_for_delay();
         if let Some(a) = &mut self.auto {
             a.interrupted();
         }
@@ -2401,11 +2786,13 @@ impl PlaybackController {
         self.publish_choices();
         let Some(info) = &self.info else { return };
         let ordinal = audio_streams(self.file.as_ref()).iter().position(|s| s.index == index).unwrap_or(0);
-        // A track whose codec failed here goes to the server, which converts it.
-        if !info.hls && audio_plays_here(Some(&chosen), self.sent_caps().as_ref()) {
+        // A track whose codec failed here goes to the server, which converts it. The app's own
+        // player gives way to the TV's, or takes over from it: that is another session.
+        if !info.hls && self.owned.is_none() && audio_plays_here(Some(&chosen), self.sent_caps().as_ref()) {
             if self.switch_audio(ordinal, chosen.language.as_deref()) {
                 self.quiet_frames();
                 self.tracks_now.audio = Some(index);
+                self.keep_speed();
                 return;
             }
             // A new session would load the same file on a drive again and switch nothing.
@@ -2527,15 +2914,101 @@ impl PlaybackController {
         }
     }
 
-    /// Plays at `rate` times normal speed, until the next title; only at the speeds offered.
+    /// Plays at `rate` times normal speed, until the next title; only at the speeds offered. Sound
+    /// that a receiver decodes goes to it at Normal alone: for another speed the server converts it
+    /// ([`PlaybackController::sound_keeps_speed`]), and back at Normal it goes there as it is again.
     pub fn set_speed(&mut self, rate: f32) {
-        if self.closed || !self.state.speeds.contains(&rate) {
+        if self.closed || !self.state.speeds.contains(&rate) || rate == self.state.speed {
             return;
         }
-        if self.engine.set_rate(rate) {
-            self.state.speed = rate;
-            self.changed();
+        let plays = self.engine.set_rate(rate);
+        self.state.speed = rate;
+        self.changed();
+        if !plays {
+            self.sound_keeps_speed();
+        } else if rate == 1.0 {
+            self.pass_sound_again();
         }
+    }
+
+    /// Plays what was just opened or switched to at the speed picked, where its sound can.
+    fn keep_speed(&mut self) {
+        if self.state.speed != 1.0 && !self.engine.set_rate(self.state.speed) {
+            self.sound_keeps_speed();
+        }
+    }
+
+    /// The sound that plays, which a receiver decodes, plays at normal speed alone, and another was
+    /// picked: the server is asked for the same with its sound converted, made ready beside what
+    /// plays (`SessionPlaybackController.kt`'s `soundUndecodable`). Where that can't be, or didn't
+    /// help, the title goes on at Normal and says so.
+    fn sound_keeps_speed(&mut self) {
+        // Until the one on its way plays, what plays goes on at Normal.
+        if self.state.speed == 1.0 || self.converting {
+            return;
+        }
+        if self.converted || !self.converts_sound() {
+            return self.normal_speed_only();
+        }
+        let alone = self.preparing.is_none();
+        let at = self.live_position();
+        self.restart(at, true);
+        self.sound_start = self.preparing.filter(|_| alone);
+    }
+
+    /// Whether the app's own player would play at Normal what the TV's plays now.
+    fn own_again(&self) -> bool {
+        self.owned.is_none()
+            && self.playing_preset().id == ORIGINAL_ID
+            && self.file.as_ref().is_some_and(|f| self.own_caps(f, self.audio.as_ref()).is_some())
+    }
+
+    /// Back at Normal: the receiver gets the sound as the file has it.
+    fn pass_sound_again(&mut self) {
+        if self.converting && self.preparing.is_some() && self.preparing == self.sound_start {
+            // The converted one isn't there yet, and what plays has the sound as it is.
+            self.next_generation();
+        } else if self.converting || (self.converted && self.at_normal_alone()) || self.own_again() {
+            let at = self.live_position();
+            self.restart(at, true);
+        }
+    }
+
+    /// The server can't convert the sound now: what plays goes on as it was.
+    fn sound_unconverted(&mut self) {
+        self.preparing = None;
+        self.converting = false;
+        self.normal_speed_only();
+    }
+
+    /// The title goes on at normal speed, its sound's only one, and says so.
+    fn normal_speed_only(&mut self) {
+        if self.state.speed != 1.0 {
+            self.engine.set_rate(1.0);
+            self.state.speed = 1.0;
+            self.notice(t!("player.speed.notOffered"));
+        }
+    }
+
+    /// Plays the sound `ms` later than the picture (earlier below 0), in steps of 50 ms and at
+    /// most 5 s, until the next title; only where the TV's player can.
+    pub fn set_audio_delay(&mut self, ms: i64) {
+        let moved = clamp_audio_delay(ms);
+        if self.closed || self.stopped || self.state.audio_delay_ms.is_none_or(|now| now == moved) {
+            return;
+        }
+        if !self.engine.set_audio_delay(moved) {
+            return;
+        }
+        self.audio_delay = moved;
+        self.state.audio_delay_ms = Some(moved);
+        // The picture jumps to the sound's new place: a wait or frames dropped for it aren't the video's.
+        self.struggle.reset();
+        self.quiet_for_delay();
+        if let Some(a) = &mut self.auto {
+            a.interrupted();
+        }
+        self.changed();
     }
 
     /// A quality picked in the menu, kept for the next titles. Automatic picked
@@ -2567,6 +3040,7 @@ impl PlaybackController {
         self.state.suggest_lower_quality = false;
         self.state.note = self.note_text();
         self.state.can_play_original = false;
+        self.lowered_unsaid = false;
         self.changed();
         self.env.quality.remember(chosen.id);
         if self.item.is_some() && (self.playing_preset().id != before || fell_back) {
@@ -2866,6 +3340,8 @@ impl PlaybackController {
         self.credits.reset();
         self.skip.reset();
         self.guard_mode = None;
+        self.own_refused = false;
+        self.lowered_unsaid = false;
         self.presenter.hide();
         self.ended = false;
         self.media_shown = false;
@@ -2882,11 +3358,16 @@ impl PlaybackController {
         if self.state.speed != 1.0 {
             self.engine.set_rate(1.0);
         }
+        // And in sync.
+        if std::mem::take(&mut self.audio_delay) != 0 {
+            self.engine.set_audio_delay(0);
+        }
         let s = &self.state;
         self.state = PlayerState {
             item_id: target.id,
             title: s.title.clone(),
             speeds: s.speeds.clone(),
+            audio_delay_ms: s.audio_delay_ms.map(|_| 0),
             notice_id: s.notice_id,
             remote_notice_id: s.remote_notice_id,
             // A pause goes on into the next title: the remote's is still the remote's.
@@ -2898,13 +3379,8 @@ impl PlaybackController {
         self.changed();
         let g = self.next_generation();
         let prefetched = self.next_detail.take().filter(|d| d.id == target.id);
-        self.gather = Some(Gather {
-            g,
-            then: Then::Switch { req, flush: ended_before },
-            item: None,
-            caps: Some(None),
-            known: None,
-        });
+        self.gather =
+            Some(Gather { g, then: Then::Switch { req, flush: ended_before }, item: None, caps: None, known: None });
         match prefetched {
             Some(d) => {
                 if let Some(gather) = &mut self.gather {
@@ -2917,8 +3393,8 @@ impl PlaybackController {
                 self.spawn(move || Done::Item { g, result: server.item(id) });
             }
         }
+        self.caps_start(g);
         self.network_start(g);
-        self.gathered();
     }
 
     // ---------------------------------------------------------------- seek previews
@@ -2956,7 +3432,7 @@ impl PlaybackController {
             }) as Box<dyn FnMut(Option<f64>) + Send>
         });
         // LG's pipeline goes black between streams (docs/QUALITY.md).
-        options.blanks = true;
+        options.blanks = !self.engine.keeps_picture();
         let mut auto = AutoQuality::new(options);
         auto.start(self.now, known);
         self.auto = Some(auto);
@@ -2979,6 +3455,7 @@ impl PlaybackController {
         let converted = if original { info.auto_quality.as_deref().and_then(preset) } else { None };
         let auto = self.auto.as_mut()?;
         auto.began(live);
+        auto.set_sizes(info.adaptive);
         if let Some(c) = converted {
             auto.set_original_kbps(c.max_bitrate_kbps.map(f64::from));
         }
@@ -3019,13 +3496,19 @@ impl PlaybackController {
         if now - self.seeked_at <= SEEK_SETTLE_MS {
             return false;
         }
-        // A stream in several sizes: the TV's player moves between them itself.
-        if self.info.as_ref().is_some_and(|i| i.adaptive) {
+        // A stream in several sizes: the TV's player moves between them itself, and only an
+        // engine that keeps the picture has more to go to, back up.
+        let keeps_picture = self.auto.as_ref().is_some_and(|a| !a.blanks());
+        if !keeps_picture && self.info.as_ref().is_some_and(|i| i.adaptive) {
             return false;
         }
+        let downloads = if keeps_picture && moving { self.engine.download_kbps() } else { None };
         let position = self.engine.position_ms() as f64 / 1000.0;
         let buffered = self.view.buffered_end.map(|e| e as f64 / 1000.0);
         let auto = self.auto.as_mut().expect("checked");
+        if let Some(kbps) = downloads {
+            auto.bandwidth(now, kbps);
+        }
         if moving {
             auto.sample(now, position, buffered);
         }
@@ -3065,14 +3548,24 @@ impl PlaybackController {
         true
     }
 
+    /// "Play original" after the switch for dropped frames. In Automatic, on an engine that keeps
+    /// the picture, the Quality menu's Original is the way back, as on Android.
+    fn can_play_original(&self) -> bool {
+        let automatic = self.auto.as_ref().is_some_and(|a| !a.blanks());
+        self.recovery.struggle_switched && self.recovery.fallback_mode.is_some() && !automatic
+    }
+
     /// Why it doesn't play the original: the player's fallback, or Automatic's step down.
     fn note_text(&self) -> Option<String> {
-        if let Some(reason) = self.recovery.fallback_reason {
-            return Some(details::fallback_text(reason).into());
-        }
-        let a = self.auto.as_ref()?;
-        let why = a.lowered?;
-        (a.playing != ORIGINAL_ID || a.live_lowered()).then(|| details::lowered_text(why).into())
+        let fell_back = self.recovery.fallback_reason.map(details::fallback_text);
+        let auto = self.auto.as_ref();
+        let lowered = auto
+            .filter(|a| a.playing != ORIGINAL_ID || a.live_lowered() || a.original_blocked())
+            .and_then(|a| a.lowered)
+            .map(details::lowered_text);
+        // Automatic's own word comes first where the original's fallback is a step of its own.
+        let own = auto.is_some_and(|a| a.original_blocked());
+        if own { lowered.or(fell_back) } else { fell_back.or(lowered) }.map(str::to_string)
     }
 
     // ---------------------------------------------------------------- subtitles
@@ -3192,6 +3685,7 @@ impl PlaybackController {
                     self.gathered();
                 }
             }
+            Done::TrueHdFailed { report } => self.truehd_failed = report,
             Done::Known { g, known } => {
                 if let Some(gather) = self.gather.as_mut().filter(|x| x.g == g) {
                     gather.known = Some(known);
@@ -3322,6 +3816,7 @@ impl PlaybackController {
             .subtitle
             .as_ref()
             .is_some_and(|s| !is_picture(Some(s)) || (sideload && info.is_none_or(|i| !i.burn_subtitles)));
+        let styled = self.subtitle.as_ref().is_some_and(|s| !is_picture(Some(s)));
         let playing = self.playing_preset();
         // The original, converted here: at the closest quality, which Automatic says it plays.
         let converted = info
@@ -3379,6 +3874,7 @@ impl PlaybackController {
         s.qualities = qualities;
         s.quality = if auto.is_some() { details::automatic(&auto_now) } else { self.quality.label.clone() };
         s.subtitle_sync = syncable;
+        s.subtitle_styled = styled;
         s.subtitle_offset_ms = self.offset;
         self.changed();
     }

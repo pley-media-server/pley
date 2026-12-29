@@ -71,6 +71,7 @@
   },
   "panels": {
     "version": "Sürüm",
+    "default": "Varsayılan",
     "audio": "Ses",
     "subtitles": "Altyazılar",
     "subtitlesOff": "Kapalı",
@@ -86,6 +87,7 @@
     "open": "Aç",
     "playFromStart": "Baştan oynat",
     "removeFromContinueWatching": "İzlemeye devam et listesinden kaldır",
+    "removeFromContinueListening": "Dinlemeye devam et listesinden kaldır",
     "removeFromMyList": "Listemden kaldır",
     "goToShow": "Diziye git",
     "goToSeason": "Sezona git"

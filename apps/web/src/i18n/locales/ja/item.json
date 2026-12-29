@@ -21,6 +21,7 @@
     "episodes_other": "{{count, number}}話",
     "movies_other": "{{count, number}}本の映画",
     "shows_other": "{{count, number}}本の番組",
+    "titles_other": "{{count, number}}作品",
     "collections_other": "{{count, number}}件のコレクション",
     "items_other": "{{count, number}}件",
     "parts_other": "{{count, number}}パート"
@@ -51,6 +52,7 @@
     "unavailable": "利用不可",
     "fromStart": "最初から再生",
     "version": "バージョン",
+    "versionDefault": "{{label}}（デフォルト）",
     "audio": "音声",
     "subtitles": "字幕",
     "subtitlesOff": "オフ",
@@ -100,7 +102,9 @@
       "poster": "ポスターを選択…",
       "cover": "カバーを選択…",
       "backdrop": "背景を選択…",
-      "logo": "タイトルロゴを選択…"
+      "logo": "タイトルロゴを選択…",
+      "version": "デフォルトのバージョン…",
+      "editions": "エディション…"
     },
     "details": {
       "title": "詳細を編集",
@@ -148,6 +152,21 @@
       "noBookMatches": "一致するものがありません。別のタイトルを試すか、著者を外すか、本のASINを入力してください。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "デフォルトのバージョン",
+      "hint": "自分でバージョンを選んでいない人には、このバージョンが再生されます。",
+      "automatic": "自動",
+      "automaticHint": "各デバイスが最もよく再生できるバージョンを選びます"
+    },
+    "editions": {
+      "title": "エディション",
+      "hint": "各バージョンのエディションを、ディレクターズ・カット版やエクステンデッド版のように名付けます。ここで付けた名前はスキャン後も保たれ、ファイル名にある名前の代わりになります。",
+      "field": "{{version}}のエディション",
+      "fromName": "ファイル名から",
+      "setHere": "ここで設定",
+      "none": "エディションなし",
+      "useName": "ファイル名を使う"
     },
     "artwork": {
       "titles": {
@@ -238,12 +257,15 @@
     "delete": "コレクションを削除",
     "movies": "映画",
     "shows": "テレビ番組",
+    "titles": "作品",
     "emptyMovies": "このコレクションにはまだ何もありません。映画のページから、またはポスターを右クリックして追加してください。",
     "emptyShows": "このコレクションにはまだ何もありません。番組のページから、またはポスターを右クリックして追加してください。",
+    "emptyTitles": "このコレクションにはまだ何もありません。映画や番組のページから、またはポスターを右クリックして追加してください。",
     "deleteTitle": "コレクションを削除しますか？",
     "deleteAutomatic": "「{{title}}」はTMDBをもとに作成されています。これらの映画のメタデータを次に更新すると、再び作成されます。",
     "deleteMovies": "「{{title}}」を削除します。中の映画はライブラリに残ります。",
     "deleteShows": "「{{title}}」を削除します。中の番組はライブラリに残ります。",
+    "deleteTitles": "「{{title}}」を削除します。中の作品はライブラリに残ります。",
     "deleted": "コレクションを削除しました",
     "customOrderNote": "項目を移動すると、このコレクションはカスタム順になります。",
     "remove": "コレクションから削除",

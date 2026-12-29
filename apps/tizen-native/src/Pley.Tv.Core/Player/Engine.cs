@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Pley.Tv.Core.Player;
 
@@ -50,6 +51,35 @@ public abstract record EngineError(string Detail)
     public sealed record Network(string Detail) : EngineError(Detail);
 
     public sealed record Other(string Detail) : EngineError(Detail);
+
+    /// <summary>
+    /// What Tizen's player said, by its error's <paramref name="name"/> (Tizen.Multimedia's PlayerError),
+    /// in the language shown (Live TV shows it); an error there are no words for by its name.
+    /// <paramref name="opening"/>: the source hadn't opened yet.
+    /// </summary>
+    public static EngineError OfTizen(string name, bool opening)
+    {
+        switch (name)
+        {
+            case "AudioCodecNotSupported":
+                return new Unsupported(Strings.T("player.engine.cantDecodeSound"), Audio: true);
+            case "VideoCodecNotSupported":
+                return new Unsupported(Strings.T("player.engine.cantDecodePicture"));
+            case "NotSupportedFile":
+                return new Unsupported(Strings.T("player.engine.cantOpenFile"), Container: true);
+            case "DrmNotPermitted":
+                return new Unsupported(Strings.T("player.engine.protected"));
+            case "ConnectionFailed":
+                return new Network(Strings.T("player.engine.connectionFailed"));
+            // Tizen's player gives no status: a missing file is the nearest it says to one.
+            case "NoSuchFile":
+                return new Http(404, Strings.T("player.engine.nothingAtAddress"));
+        }
+        // Not one of Tizen's documented errors: its number, which says nothing to anyone. A TV answers
+        // so to a file whose kind it doesn't recognize (an AVI of the DivX days, one that is no video).
+        if (!long.TryParse(name, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) return new Other(name);
+        return opening ? new Unsupported(Strings.T("player.engine.cantOpenFile"), Container: true) : new Other("");
+    }
 }
 
 /// <summary>
@@ -165,8 +195,12 @@ public interface IVideoEngine : IMediaEngine
 
     IReadOnlyList<EngineTrack> AudioTracks();
 
-    /// <summary>Switches to the audio track at <paramref name="ordinal"/> among the file's audio streams, checked against <paramref name="language"/>; false when it can't.</summary>
-    bool SelectAudio(int ordinal, string? language);
+    /// <summary>
+    /// Switches to the audio track at <paramref name="ordinal"/> among those the player lists, checked
+    /// against <paramref name="language"/>: when they disagree, another track in that language is taken,
+    /// else, <paramref name="sure"/> of the place, the one there. False when it can't.
+    /// </summary>
+    bool SelectAudio(int ordinal, string? language, bool sure = false);
 
     /// <summary>The place among <see cref="AudioTracks"/> of the track playing; null when it doesn't say.</summary>
     int? PlayingAudio();
@@ -187,8 +221,9 @@ public interface IVideoEngine : IMediaEngine
 
     /// <summary>
     /// The stream it plays can't go on from <c>ms</c>: a stream that begins later than a seek asks for
-    /// (a resumed film's, trimmed to where it resumed), or one the TV's player says ended far from the
-    /// film's end. The player starts a session there, as for any new stream, with its cover and spinner.
+    /// (a resumed film's, trimmed to where it resumed), one the TV's player says ended far from the
+    /// film's end, or one the TV took its player from as it opened. The player starts a session there,
+    /// as for any new stream, with its cover and spinner.
     /// </summary>
     event Action<long>? RestartAt;
 

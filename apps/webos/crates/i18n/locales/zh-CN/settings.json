@@ -61,10 +61,22 @@
   },
   "playback": {
     "quality": "画质",
+    "refresh": {
+      "label": "匹配刷新率",
+      "auto": "自动",
+      "autoHint": "用于 10 分钟及以上的视频",
+      "always": "始终",
+      "alwaysHint": "用于所有视频",
+      "off": "关",
+      "offHint": "电视保持自己的刷新率"
+    },
+    "dolbyVisionHint": "关闭后以 HDR10 播放",
     "autoplay": "自动播放下一集",
     "autoplayHint": "10 秒倒计时后",
     "details": "播放详情",
-    "detailsHint": "在画面上显示视频的播放方式（直接播放、直接串流或转码）"
+    "detailsHint": "在画面上显示视频的播放方式（直接播放、直接串流或转码）",
+    "ownPlayer": "Dolby Vision FEL 和 TrueHD",
+    "ownPlayerHint": "实验性功能。TrueHD 需要 eARC，将电视的数字音频输出设为 Pass Through，并关闭 WOW Orchestra"
   },
   "audio": {
     "intro": "Dolby Digital、Dolby Digital Plus 和 Atmos 始终直接透传。如果你的功放支持，请开启以下选项；否则 Pley 会进行转换。",
@@ -78,6 +90,16 @@
     "subtitleBackground": "字幕背景",
     "subtitleFont": "字幕字体",
     "subtitlePosition": "字幕位置",
+    "banner": {
+      "label": "首页横幅",
+      "hint": "在首页顶部显示精选内容",
+      "resume": "接下来看什么",
+      "resumeHint": "可以接着看的内容",
+      "featured": "精选内容",
+      "featuredHint": "轮流显示新内容、你的片单和评分最高的内容",
+      "off": "关",
+      "offHint": "首页直接显示各行内容"
+    },
     "reduceMotion": "减少动态效果",
     "reduceMotionHint": "无缩放、滑动或淡入淡出：内容原地变化",
     "sizes": {
@@ -150,6 +172,8 @@
   "diagnostics": {
     "open": "打开诊断",
     "openValue": "此电视能解码和显示什么，以及原因",
+    "frameRate": "显示帧率",
+    "frameRateHint": "画面变化时显示在顶部：每秒帧数、最长帧和延迟帧",
     "thisTv": "此电视",
     "app": "应用",
     "plays": "支持播放的内容",

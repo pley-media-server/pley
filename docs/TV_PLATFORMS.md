@@ -77,12 +77,37 @@ until it has, asks "Who's watching?". What differs:
 - Samsung's `ChannelUp`, `ChannelDown`, `ChannelList` and `Guide` keys are
   registered.
 
+### Versions
+
+- A title with several versions plays, unless one is picked on its page,
+  the version the profile last picked in a Version list (in any of Pley's
+  apps), else the movie's default version: as it is when this TV plays it
+  without conversion and it is no taller than the screen, else the copy of
+  the same cut (its edition) that plays best here. So a 4K default on a
+  1080p TV plays the 1080p copy of that cut, never another cut.
+- Without either, the version that plays best here: one played as it is,
+  then one no taller than the screen, then the tallest, the richest
+  dynamic range, the highest bitrate.
+- The Version lists mark the default "Default". A version picked there is
+  kept for the profile; one a track was picked for is kept on that page
+  only. Both Samsung apps share the rule
+  (`packages/tv/test/fixtures/tracks.json`).
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the
   profile's language, unless you pick one on the title's page or in the
   player. Picks are saved for the show or movie; subtitles picked alone are
-  saved without the audio.
+  saved without the audio. In a file played as it is, the app switches to
+  that track once AVPlay has opened the file (before that it lists none),
+  unless AVPlay says it plays that one already.
+- The TV's player lists a file's audio in the file's order, without the
+  tracks it leaves out (DTS and TrueHD,
+  [below](#what-a-samsung-tv-plays)): a track is found by its place among
+  the rest, and by its language. TVs have names of their own for some
+  languages (a 2019 set says "jp", and "fr" for Finnish; a 2024 Frame's
+  native player says "der" for German), so the place counts where no track
+  has the language's name.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
 - **Subtitle sync:** 0.1 s steps, up to 10 s either way, kept per file on
@@ -373,6 +398,20 @@ app runs too. A server from before categories answers
 `GET /api/collection-categories` with `404`: its collections show as they
 did, in one grid, and its rows' See all opens the library in the row's
 order.
+
+### Mixed libraries
+
+A library of movies and shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own in the rail and on the Libraries page. Its tabs are those of any other,
+the Library tab named Titles, and it counts titles, as its collections do.
+A collection of both kinds plays its movies one after another; one of shows
+alone, a show's next episode.
+
+Making such a library is in the web, desktop and phone apps. A server from
+before mixed libraries never says that a library is one, and nothing
+changes. The icon and the words are pinned by
+`packages/tv/test/fixtures/library.json`.
 
 ### Requests
 
@@ -707,7 +746,9 @@ its packages into the SDK by hand and it runs on WHPX.
 **Built for a 2018 TV:** one script and one stylesheet packaged with the
 fonts; the first screen drawn from saved data before any network; compiled
 for Chrome 56 with small polyfills; laid out at 960×540 and zoomed to the
-TV's graphics plane. Only `transform` and `opacity` animate, rows and grids
+TV's graphics plane. The TV's keyboard halves the window's height: the page
+keeps its size, and moves up when the field typed in would be under the
+keyboard (`ui/shell/fit.ts`). Only `transform` and `opacity` animate, rows and grids
 draw only what is near the screen, and focus resting 400 ms on a title
 prefetches what playing it needs. What scrolls out of view is cut off by a
 box with `overflow: hidden`, never `clip-path`: on a 2019 set, rows under a
@@ -742,10 +783,12 @@ and field reports:
   Vorbis, PCM. **No DTS**, decoded or passed through. E-AC-3 with Atmos
   reaches a receiver when the TV's digital output passes Dolby; apps can
   read that setting (`tizen.tvaudiocontrol.getOutputMode()`) but not change
-  it. TrueHD doesn't leave an app: on a 2025 S95F the native player lists
-  a file's audio tracks without its TrueHD, and the E-AC-3 (Atmos) beside it
-  plays instead. The native app switches to a track by its place in the
-  player's list, once the player is ready, and Info shows the one playing.
+  it. Neither TrueHD nor DTS leaves an app: the TV's player lists a file's
+  audio tracks without them (TrueHD on a 2025 S95F, both on a 2024 Frame),
+  and the first other track in the language plays instead. Both apps switch
+  to a track by its place in the player's list, once the player is ready
+  (`packages/tv/test/fixtures/audio-tracks.json` pins it), and Info in the
+  native app shows the one playing.
 - **`<video>` and MSE** stop H.264 at 1080p; 4K and 8K need AVPlay.
 - **AVPlay sends no request headers** but a cookie and a User-Agent, so
   the app plays from [keyed addresses](API.md#keyed-urls).
@@ -801,6 +844,11 @@ file's own; `NO_VIDEO_SIZE`, `_HDR`, `_CODEC`, `_FORMAT`, `_AUDIO`,
 `_SETTING`, and `_FAILED` when it couldn't open such a file earlier,
 `NO_VIDEO` in `apps/tizen/src/engine-select.ts`). When the TV hides the app, the
 session closes and reopens at the same place.
+
+A TV can take the native app's player back as a film opens: a 2024 Frame
+does so a few seconds after the app's window lets the video show through.
+The film then goes on where it was, with a new player and the window left
+as it is, once; taken again, or later on, it is an error like any other.
 
 AVPlay can say it is ready before it plays, and a seek in a stream can
 leave it paused (Tizen 5): the engine asks it to play before it says ready,
@@ -899,6 +947,22 @@ convert a file played as it is. Settings → Playback → Player set to AVPlay
 only plays everything on AVPlay. An audio track picked while `<video>`
 plays starts a new session on AVPlay: `<video>` can't be told which track
 to play.
+
+AVPlay waits for up to 10 s of video or 32 MB before it plays, and after every
+seek and stall. Settings → Playback → Automatic buffer, off by default, has
+it wait for 4 s, the least Samsung documents for `setBufferingParam`
+(`apps/tizen/src/buffer.ts`); on 1 s, a 90 Mbps file stopped at once on
+the Tizen 5.0 TV emulator. There, AVPlay loads as far ahead with either
+once it plays, so the short buffer is a risk only soon after a start, a
+seek or a stall. AVPlay takes the amount only between `open` and
+`prepareAsync`, so what a stall teaches is for the next video: after two
+within 5 minutes, videos wait for AVPlay's own amount again for 24 hours.
+That is kept for each server address and connection (Wi-Fi or Ethernet,
+from Samsung's Network API), files and streams apart, as a stream can wait
+for the server to convert it. Turning the setting off forgets it. Live
+channels always use 4 s, as they come as they air. `<video>` has no such
+setting. The native app sets its own buffer
+([below](#the-native-samsung-app)) and has no need of this one.
 
 Music plays a file as it is through `<audio>`, which on Tizen 5 doesn't
 move in a FLAC file whose size it didn't read (above): told a new
@@ -1072,6 +1136,10 @@ landed (a little off where it was sent), and when it stands still 1.5 s
 while it should play; it puts the position on the film's timeline too.
 The engine says it is prepared apart (`Opened`), for the audio chosen to
 be switched to before it plays.
+To a file of a kind it doesn't know (an old AVI with MPEG-4 video, a file
+that is no video), Tizen's player answers a number outside its documented
+errors: said as the file opens, the server converts the file, once, as for
+one the player says it doesn't support (`EngineError.OfTizen`).
 
 A channel starts as on Android: its `stream.ts` (the provider's MPEG-TS,
 from its last keyframe) is read while the server says what the channel is
@@ -1119,15 +1187,24 @@ sections of those names do ("HEVC 10-bit · 3840×2160 · 50 fps → H.264
 1080p", "EAC3 5.1 → AAC 2.0"). The video's bit depth is written only above
 8, in its line and in the reason, and a transcode's size by a film's name
 for it ("4K", "1080p").
-This TV has a film's lines: what the TV's player says it decodes, its
-buffer, the channel's stalls and the time to its first picture. A line
-whose value isn't known is left out. While the panel shows, the plan is
+This TV has a film's lines: what the TV's player says it decodes, the
+channel's stalls and the time to its first picture. A line
+whose value isn't known is left out, and Tizen's player doesn't say how
+far it has loaded. While the panel shows, the plan is
 asked again 2.5 s after each answer, for the provider's bitrate as it is
 now; asking starts no transcode. A channel that stops closes the panel for
 its card. The bar over the picture says the way too, in the film player's
 badge beside Live, as on Android TV: from the plan the player asked for as
 it tuned, with nothing more asked of the server, so a channel on HLS whose
 plan isn't known has no badge until Playback details have asked for it.
+
+**Settings → Playback details** keeps Android TV's compact readout over a
+film or a channel, at the top left, while nothing else is over the picture:
+the controls, a panel or the channel list, Up Next, and a film's title as it
+begins. It says the way, then a film's video, what it is converted to, its
+sound, subtitles and bitrate, or a channel's Video, Audio, Bitrate and
+Encoder lines, then the TV's network speed. It is read once a second, and
+the server is asked for the details only while it or the Info panel shows.
 
 Someone taking over a channel's connection (the server's
 `live_taken_over`) stops it at once, as on Android TV: the card says "Live

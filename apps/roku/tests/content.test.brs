@@ -122,7 +122,13 @@ sub test_content_home_rows_of_every_kind()
     tkEqual(contentRowSize(false, true), { size: [288, 390], height: 454 })
     tkEqual(contentRowSize(true, false), { size: [420, 349], height: 413 }, "four wide tiles whole")
     tkEqual(contentPersonRowSize(), { size: [216, 320], height: 384 }, "people, circles")
-    tkEqual(contentLibraries(libraries), [{ id: 1, name: "Movies", kind: "movies", itemCount: 245 }, { id: 2, name: "TV Shows", kind: "shows", itemCount: 31 }, { id: 3, name: "Music", kind: "music", itemCount: 120 }])
+    tkEqual(contentLibraries(libraries), [{ id: 1, name: "Movies", kind: "movies", category: "movies", itemCount: 245 }, { id: 2, name: "TV Shows", kind: "shows", category: "shows", itemCount: 31 }, { id: 3, name: "Music", kind: "music", category: "music", itemCount: 120 }])
+end sub
+
+sub test_content_a_mixed_library()
+    tkEqual(contentLibraries([{ id: 4, name: "Documentaries", kind: "shows", mixed: true, item_count: 264 }]), [{ id: 4, name: "Documentaries", kind: "shows", category: "mixed", itemCount: 264 }])
+    tkEqual(contentCategory({ kind: "shows", mixed: false }), "shows")
+    tkEqual(contentCategory({ kind: "movies" }), "movies", "a server without mixed libraries")
 end sub
 
 sub test_content_see_all_by_row()
@@ -309,6 +315,18 @@ sub test_content_stream_formats()
     detail.files[0].container = "mov"
     tkEqual(contentStreamFormat({ hls: false, file_id: 7 }, detail), "mp4")
     tkEqual(contentStreamFormat({ hls: false, file_id: 99 }, detail), "mp4", "the first file when the id is unknown")
+end sub
+
+sub test_content_file_follows_the_version_picked_last()
+    detail = { files: [{ id: 7 }, { id: 8 }, { id: 9 }] }
+    tkEqual(contentFile(detail, invalid).id, 7, "the first, the default, without a pick")
+    detail.picked_file_id = 9
+    tkEqual(contentFile(detail, invalid).id, 9, "the version picked last, in this app or another")
+    tkEqual(contentFile(detail, 8).id, 8, "the version chosen on the page comes first")
+    tkEqual(contentFile(detail, 99).id, 9, "an unknown id: the version picked last")
+    detail.picked_file_id = 42
+    tkEqual(contentFile(detail, invalid).id, 7, "a pick that isn't among the files: the first")
+    tkEqual(contentFile({ files: [] }, invalid), invalid)
 end sub
 
 sub test_content_stream_carries_text_subtitles()

@@ -20,6 +20,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::catalog::FileRow;
 use crate::util::normalize_key;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +76,11 @@ static SXXEYY: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NXNN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(\d{1,2})x(\d{2,3})(?:[^0-9]|$)").unwrap());
+/// A film's year right after its title: ` (2018)`, `.2018.`. After a dash
+/// it is an episode's title (`1x05 - 1969`).
+static FILM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[ ._]*\(?(?:19|20)\d{2}\b").unwrap());
+/// `S21` and more words after it.
+static SHORT_SEASON_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^s[ ._-]*\d{1,4}\b.*\p{L}").unwrap());
 static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b((?:19|20)\d{2})[-._ ](\d{2})[-._ ](\d{2})\b").unwrap());
 static EP_ONLY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(?:e|ep|episode)[ ._-]*(\d{1,4})(?:[^0-9]|$)").unwrap());
@@ -293,7 +299,10 @@ pub fn show_ids(folder: &str) -> (Option<i64>, Option<i64>, Option<String>) {
 /// name or its folder's, else, of a `movie`'s, the one its name or its
 /// folder's gives in words (`Film (2010) - Director's Cut`, see
 /// [`edition_words`]). Editions of a film are versions of one movie.
-pub fn edition(path: &Path, movie: bool) -> Option<String> {
+///
+/// Private: an administrator may set a version's edition, so everything
+/// else asks [`FileRow::edition`], the one place names are read for it.
+fn edition(path: &Path, movie: bool) -> Option<String> {
     let tagged = |name: &str| EDITION.captures(name).map(|c| c[1].trim().to_owned()).filter(|e| !e.is_empty());
     let stem = file_stem(path);
     let folder = path.parent().and_then(Path::file_name).map(|f| f.to_string_lossy().into_owned());
@@ -307,6 +316,27 @@ pub fn edition(path: &Path, movie: bool) -> Option<String> {
     edition_words(&stem)
         .or_else(|| folder.as_deref().and_then(|folder| edition_after_folder(&stem, folder)))
         .or_else(|| folder.as_deref().and_then(edition_words))
+}
+
+impl FileRow {
+    /// The version's edition: the one an administrator set
+    /// ([`crate::versions::set_edition`]; set to none, `None`), else the one
+    /// its name gives ([`Self::parsed_edition`]). Names are read on each
+    /// request, so a library scanned before editions could be set shows
+    /// them without being scanned again.
+    pub fn edition(&self, movie: bool) -> Option<String> {
+        match self.edited_edition.as_deref() {
+            Some("") => None,
+            Some(edited) => Some(edited.to_owned()),
+            None => self.parsed_edition(movie),
+        }
+    }
+
+    /// The edition the file's or its folder's name gives, of a `movie` or
+    /// another item.
+    pub fn parsed_edition(&self, movie: bool) -> Option<String> {
+        edition(Path::new(&self.path), movie)
+    }
 }
 
 fn rel_components(path: &Path, root: &Path) -> Vec<String> {
@@ -385,6 +415,35 @@ pub fn show_dir(path: &Path, root: &Path) -> Option<PathBuf> {
     let comps = rel_components(path, root);
     let first = comps.first().filter(|_| comps.len() >= 2)?;
     season_from_dir(first).is_none().then(|| root.join(first))
+}
+
+/// Only an explicit season and episode identifies a loose episode in a
+/// mixed folder. Dates, years and bare numbers also occur in movie names.
+pub(super) fn episode_prefix(stem: &str) -> Option<String> {
+    let stem = strip_brackets(stem);
+    if let Some(m) = [&*SEASON_EPISODE, &*SXXEYY].into_iter().find_map(|re| re.find(&stem)) {
+        return Some(title_and_year(&stem[..m.start()]).0);
+    }
+    let found = NXNN.captures(&stem)?;
+    let prefix = title_and_year(&stem[..found.get(0)?.start()]).0;
+    // `10x10 (2018)` is a film: the numbers are its whole title.
+    let film = prefix.is_empty() && FILM_YEAR.is_match(&stem[found.get(2)?.end()..]);
+    (!film).then_some(prefix)
+}
+
+/// Whether a folder in a show's or a group's, named as a season's is, is a
+/// film's (`S21 The Khmer Rouge (2003)`): its name says more than the
+/// season, releases' tags aside, with a year or as its file `stem` does, and
+/// the file has no episode's number.
+pub(super) fn film_like_season(folder: &str, stem: &str) -> bool {
+    let (name, year) = title_and_year(folder);
+    let numbered = || {
+        let clean = strip_brackets(stem);
+        EP_ONLY.is_match(&clean) || ANIME.is_match(&stem.replace('_', " ")) || LEADING_NUMBER.is_match(clean.trim())
+    };
+    SHORT_SEASON_WORDS.is_match(&name)
+        && (year.is_some() || normalize_key(&title_and_year(stem).0) == normalize_key(&name))
+        && !numbered()
 }
 
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {

@@ -37,7 +37,10 @@ export type LibraryKind = "movies" | "shows" | "music";
 export interface Library {
   id: Id;
   name: string;
+  /** What it was made as; a mixed library's says nothing of what it holds. */
   kind: LibraryKind;
+  /** Movies and shows together. Absent from servers before mixed libraries. */
+  mixed?: boolean;
   item_count: number;
   scanning: boolean;
 }
@@ -109,6 +112,10 @@ export interface ItemDetail extends ItemSummary {
   cast?: Credit[];
   crew?: Credit[];
   in_watchlist?: boolean;
+  /** A movie's version an administrator made its default, always `files[0]`. Absent without one. */
+  default_file_id?: Id;
+  /** The version this profile picked last in a Version list. Absent without a pick, or when it is the movie's default. */
+  picked_file_id?: Id;
 }
 
 export type CreditRole = "actor" | "creator" | "director" | "writer" | "producer";

@@ -21,6 +21,7 @@ pub const ALL: &[Icon] = &[
     Icon::Ban,
     Icon::Bell,
     Icon::BellOff,
+    Icon::BookHeadphones,
     Icon::BookmarkCheck,
     Icon::BookmarkMinus,
     Icon::BookmarkPlus,
@@ -55,10 +56,12 @@ pub const ALL: &[Icon] = &[
     Icon::GripVertical,
     Icon::History,
     Icon::House,
+    Icon::Images,
     Icon::Inbox,
     Icon::Info,
     Icon::Languages,
     Icon::Layers,
+    Icon::LibraryBig,
     Icon::List,
     Icon::ListMusic,
     Icon::ListOrdered,
@@ -84,6 +87,7 @@ pub const ALL: &[Icon] = &[
     Icon::Repeat1,
     Icon::Rewind,
     Icon::RotateCcw,
+    Icon::RotateCw,
     Icon::Save,
     Icon::Search,
     Icon::Server,
@@ -418,7 +422,7 @@ mod tests {
         for icon in ALL {
             assert!(seen.insert(*icon), "{icon:?} twice");
         }
-        assert_eq!(ALL.len(), 99);
+        assert_eq!(ALL.len(), 103);
     }
 
     #[test]

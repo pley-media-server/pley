@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Pley.Tv.Core.Api;
 using Pley.Tv.Core.Net;
 using Pley.Tv.Core.Player;
@@ -45,6 +46,9 @@ public class PlayerModelTests
         Assert.Equal(2, h.Source.Reports.Count);
         h.Play(1_000);
         Assert.Equal(3, h.Source.Reports.Count);
+        // Played again, it says so at once.
+        h.Model.Play();
+        Assert.Equal((4, "playing"), (h.Source.Reports.Count, h.Source.Reports.Last().State));
         h.Model.Close();
         Assert.Equal(("stopped", "s1"), (h.Source.Reports.Last().State, h.Source.Reports.Last().Session));
         Assert.Equal(new[] { "s1" }, h.Source.Stopped);
@@ -605,6 +609,11 @@ public class PlayerModelTests
         h.Source.Answer = _ => FakePlayerSource.Stream(10);
         h.Engine.Fail(new EngineError.Unsupported("audio", Audio: true, Container: false));
         Assert.Equal(PlayerPhase.Error(SessionText.ErrorUnplayable, canRetry: false), h.State.Phase);
+        // Nothing plays there, whatever is pressed.
+        h.Source.Reports.Clear();
+        h.Model.Pause();
+        h.Model.Play();
+        Assert.DoesNotContain(h.Source.Reports, r => r.State == "playing");
     }
 
     [Fact]
@@ -739,6 +748,16 @@ public class PlayerModelTests
         h.Model.Retry();
         Assert.Equal(2, h.Source.Bodies.Count);
         Assert.Equal(3_000L, h.LastBody["start_ms"]);
+    }
+
+    [Fact]
+    public void A_failure_the_TV_gives_only_a_number_for_shows_no_number()
+    {
+        h.Add(PlayerHarness.Movie());
+        h.Start(new PlayRequest(1, 0, true));
+        h.Play(3_000);
+        h.Engine.Fail(EngineError.OfTizen("-26476495", opening: false));
+        Assert.Equal(PlayerPhase.Error(SessionText.ErrorStopped, canRetry: true, PlayerText.ErrorTitle), h.State.Phase);
     }
 
     [Fact]
@@ -1009,6 +1028,30 @@ public class PlayerModelTests
         Assert.Null(h.State.Details);
         h.Clock.Advance(10_000);
         Assert.Equal(2, asked);
+    }
+
+    [Fact]
+    public void Details_opened_again_before_the_answer_are_asked_for_as_often_as_before()
+    {
+        h.Add(PlayerHarness.Movie());
+        h.Source.Answer = _ => FakePlayerSource.Stream(10, "remux");
+        var held = h.Source.StatusHeld = new List<TaskCompletionSource<SessionStatus>>();
+        h.Start(new PlayRequest(1, 0, true));
+        // The controls came and went while the first answer was on its way.
+        h.Model.SetDetailsOpen(true);
+        h.Model.SetDetailsOpen(false);
+        h.Model.SetDetailsOpen(true);
+        Assert.Equal(2, held.Count);
+        h.Source.StatusHeld = null;
+        var asked = 0;
+        h.Source.Status = id =>
+        {
+            asked++;
+            return new SessionStatus { SessionId = id };
+        };
+        foreach (var answer in held) answer.SetResult(new SessionStatus());
+        h.Clock.Advance(10_000);
+        Assert.Equal(5, asked);
     }
 
     [Fact]

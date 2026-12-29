@@ -27,6 +27,8 @@
     "movies_other": "{{count, number}} Filme",
     "shows_one": "{{count, number}} Serie",
     "shows_other": "{{count, number}} Serien",
+    "titles_one": "{{count, number}} Titel",
+    "titles_other": "{{count, number}} Titel",
     "collections_one": "{{count, number}} Sammlung",
     "collections_other": "{{count, number}} Sammlungen",
     "items_one": "{{count, number}} Element",
@@ -60,6 +62,7 @@
     "unavailable": "Nicht verfügbar",
     "fromStart": "Von vorn",
     "version": "Version",
+    "versionDefault": "{{label}} (Standard)",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "subtitlesOff": "Aus",
@@ -113,7 +116,9 @@
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
       "backdrop": "Hintergrund auswählen…",
-      "logo": "Titellogo auswählen…"
+      "logo": "Titellogo auswählen…",
+      "version": "Standardversion…",
+      "editions": "Fassungen…"
     },
     "details": {
       "title": "Details bearbeiten",
@@ -161,6 +166,21 @@
       "noBookMatches": "Keine Treffer. Versuch es mit einem anderen Titel, ohne Autor oder mit der ASIN des Buchs.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Standardversion",
+      "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
+      "automatic": "Automatisch",
+      "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
+    },
+    "editions": {
+      "title": "Fassungen",
+      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended Edition. Ein hier gesetzter Name ersetzt den aus dem Dateinamen und bleibt bei jedem Scan erhalten.",
+      "field": "Fassung von {{version}}",
+      "fromName": "Aus dem Dateinamen",
+      "setHere": "Hier gesetzt",
+      "none": "Keine Fassung",
+      "useName": "Dateinamen verwenden"
     },
     "artwork": {
       "titles": {
@@ -252,12 +272,15 @@
     "delete": "Sammlung löschen",
     "movies": "Filme",
     "shows": "Serien",
+    "titles": "Titel",
     "emptyMovies": "Diese Sammlung ist noch leer. Füge Filme auf ihrer Seite hinzu oder per Rechtsklick auf ein Poster.",
     "emptyShows": "Diese Sammlung ist noch leer. Füge Serien auf ihrer Seite hinzu oder per Rechtsklick auf ein Poster.",
+    "emptyTitles": "Diese Sammlung ist noch leer. Füge Filme und Serien auf ihrer Seite hinzu oder per Rechtsklick auf ein Poster.",
     "deleteTitle": "Sammlung löschen?",
     "deleteAutomatic": "„{{title}}“ stammt von TMDB: Die Sammlung kommt wieder, wenn die Metadaten dieser Filme das nächste Mal aktualisiert werden.",
     "deleteMovies": "„{{title}}“ wird gelöscht. Die Filme darin bleiben in der Mediathek.",
     "deleteShows": "„{{title}}“ wird gelöscht. Die Serien darin bleiben in der Mediathek.",
+    "deleteTitles": "„{{title}}“ wird gelöscht. Die Titel darin bleiben in der Mediathek.",
     "deleted": "Sammlung gelöscht",
     "customOrderNote": "Wenn du einen Eintrag verschiebst, bekommt diese Sammlung eine eigene Reihenfolge.",
     "remove": "Aus der Sammlung entfernen",

@@ -25,6 +25,10 @@ use common::TestApp;
 /// Chromaprint's step: 1365 samples at 11025 Hz.
 const ITEM_SECONDS: f64 = 1365.0 / 11025.0;
 const DURATION_MS: i64 = 8 * 60_000;
+/// A longer cut of an episode, told by its size in bytes: its credits begin a
+/// minute and a half later.
+const LONGER_CUT: usize = 4096;
+const LONGER_MS: i64 = DURATION_MS + 90_000;
 /// About 30 s of theme tune.
 const THEME_ITEMS: usize = 242;
 /// About the last minute: end credits.
@@ -42,6 +46,12 @@ fn noise(seed: u64) -> u32 {
     (z ^ (z >> 31)) as u32
 }
 
+/// The length of a file.
+fn duration_ms(path: &str) -> i64 {
+    let longer = std::fs::metadata(path).is_ok_and(|file| file.len() == LONGER_CUT as u64);
+    if longer { LONGER_MS } else { DURATION_MS }
+}
+
 /// Where each episode's theme starts, in fingerprint items.
 fn theme_at(path: &str) -> usize {
     [("S01E01", 242), ("S01E02", 300), ("S01E03", 0), ("S02E01", 400)]
@@ -53,7 +63,7 @@ fn theme_at(path: &str) -> usize {
 fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
     let first = (req.start_ms as f64 / item_ms()).round() as usize;
     let count = (req.duration_ms as f64 / item_ms()) as usize;
-    let total = (DURATION_MS as f64 / item_ms()) as usize;
+    let total = (duration_ms(&req.path) as f64 / item_ms()) as usize;
     let theme = theme_at(&req.path);
     // From the file's name, not its path, which has the test's temporary
     // folder in it: the same noise every run.
@@ -88,7 +98,7 @@ fn probe(path: &str) -> MediaInfo {
     };
     MediaInfo {
         container: Some("mkv".into()),
-        duration_ms: Some(DURATION_MS),
+        duration_ms: Some(duration_ms(path)),
         streams: vec![
             MediaStream { index: 0, kind: StreamKind::Video, codec: "h264".into(), ..Default::default() },
             MediaStream { index: 1, kind: StreamKind::Audio, codec: "aac".into(), default: true, ..Default::default() },
@@ -261,6 +271,27 @@ async fn movies_use_their_chapters() {
     assert_eq!(fingerprints.load(Ordering::SeqCst), 0, "movies are never fingerprinted");
 }
 
+#[tokio::test]
+async fn a_mixed_library_gets_markers_for_both_types() {
+    let (app, _, admin) = world().await;
+    // Its season waits while the computer is busy, as CI's always is.
+    let settings = json!({"library_work": "idle", "library_work_max_cpu": 100});
+    assert!(app.put("/api/settings", &admin, settings).await.status.is_success());
+    app.media_file("docs/Chaptered (2020).mkv", 1024);
+    app.media_file("docs/Show/Season 01/Show S01E02.mkv", 1024);
+    let body = json!({"name":"Docs","kind":"shows","paths":[app.media_path("docs")],"folder_kinds":["auto"]});
+    let made = app.post("/api/libraries", &admin, body).await;
+    app.wait_for_scans().await;
+    // What the worker does after a scan, but not in its first 30 seconds.
+    app.state.markers.enqueue_all().await;
+    let ids = app.ids(made.body["id"].as_i64().unwrap(), &admin).await;
+    let film = markers(&app, &admin, ids["Chaptered"], 2).await;
+    assert_eq!(summary(&film[0]).3, "chapter");
+    let season = *app.children(ids["Show"], &admin).await.values().next().unwrap();
+    let episode = *app.children(season, &admin).await.values().next().unwrap();
+    assert_eq!(summary(&markers(&app, &admin, episode, 1).await[0]).0, "intro");
+}
+
 /// The markers of an item, as soon as it has `count` of them.
 async fn markers_soon(app: &TestApp, admin: &str, id: i64, count: usize) -> Vec<Value> {
     for _ in 0..500 {
@@ -338,4 +369,92 @@ async fn nothing_is_fingerprinted_while_something_is_transcoded() {
     transcoding.store(0, Ordering::SeqCst);
     let e1 = markers_soon(&app, &admin, first["Episode 1"], 2).await;
     assert_eq!(summary(&e1[0]).0, "intro");
+}
+
+#[tokio::test]
+async fn a_replaced_file_is_analyzed_again() {
+    let (app, _, transcoding, admin) = world_transcoding().await;
+    let file = |e: i64| format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv");
+    for e in 1..=3 {
+        app.media_file(&file(e), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Show"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let episodes = app.children(season, &admin).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    let credits = |markers: &[Value]| {
+        let (kind, start, end, _) = summary(&markers[1]);
+        assert_eq!(kind, "credits");
+        (start, end)
+    };
+    let (start, end) = credits(&markers(&app, &admin, episodes["Episode 1"], 2).await);
+    let third = markers(&app, &admin, episodes["Episode 3"], 2).await;
+    let analyzed_as = async |e: i64| -> (i64, i64) {
+        let sql =
+            "SELECT a.size, f.size FROM marker_analysis a JOIN media_files f ON f.id = a.file_id WHERE f.item_id = ?";
+        sqlx::query_as(sql).bind(e).fetch_one(&app.state.db.read).await.unwrap()
+    };
+
+    // A longer cut takes the first one's place, and the third one gets new
+    // subtitles. While the season can't be analyzed (something is transcoded),
+    // the longer cut has no times: the old ones would skip its end. The third
+    // one is as long as before, so its own still hold.
+    transcoding.store(1, Ordering::SeqCst);
+    app.media_file(&file(1), LONGER_CUT);
+    app.media_file(&file(3), 2048);
+    app.post(&format!("/api/libraries/{tv}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    let shown = async |e: &str| app.get(&format!("/api/items/{}", episodes[e]), &admin).await.body["markers"].clone();
+    assert_eq!(shown("Episode 1").await, json!([]));
+    assert_eq!(shown("Episode 3").await, json!(third));
+    assert_eq!(analyzed_as(episodes["Episode 3"]).await, (1024, 2048), "it waits to be analyzed too");
+
+    // Then both are analyzed again. The server looks after every scan, but not in
+    // its first 30 s: it is told to here.
+    transcoding.store(0, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
+    let again = credits(&markers(&app, &admin, episodes["Episode 1"], 2).await);
+    let later = (LONGER_MS - DURATION_MS) / 1000;
+    assert!((again.0 - start - later).abs() <= 1 && again.1 == end + later, "{again:?}, {start} to {end} before");
+    markers(&app, &admin, episodes["Episode 3"], 2).await;
+    assert_eq!(analyzed_as(episodes["Episode 3"]).await, (2048, 2048));
+}
+
+#[tokio::test]
+async fn a_replaced_file_is_analyzed_again_in_each_library_that_has_it() {
+    let (app, _, transcoding, admin) = world_transcoding().await;
+    let file = |e: i64| format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv");
+    for e in 1..=3 {
+        app.media_file(&file(e), 1024);
+    }
+    let libraries = [app.library(&admin, "TV", "shows", "tv").await, app.library(&admin, "Twin", "shows", "tv").await];
+    let mut firsts = Vec::new();
+    for library in libraries {
+        let show = app.ids(library, &admin).await["Show"];
+        let season = app.children(show, &admin).await["Season 1"];
+        app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+        firsts.push(app.children(season, &admin).await["Episode 1"]);
+    }
+    assert_ne!(firsts[0], firsts[1]);
+    let mut before = Vec::new();
+    for &first in &firsts {
+        before.push(summary(&markers(&app, &admin, first, 2).await[1]).1);
+    }
+
+    // The old times go from each library as it is scanned…
+    transcoding.store(1, Ordering::SeqCst);
+    app.media_file(&file(1), LONGER_CUT);
+    for (library, first) in libraries.into_iter().zip(&firsts) {
+        app.post(&format!("/api/libraries/{library}/scan"), &admin, json!({})).await;
+        app.wait_for_scans().await;
+        assert_eq!(app.get(&format!("/api/items/{first}"), &admin).await.body["markers"], json!([]));
+    }
+    // …and each gets the new ones.
+    transcoding.store(0, Ordering::SeqCst);
+    app.state.markers.enqueue_all().await;
+    for (&first, before) in firsts.iter().zip(before) {
+        let later = summary(&markers(&app, &admin, first, 2).await[1]).1 - before;
+        assert!((later - (LONGER_MS - DURATION_MS) / 1000).abs() <= 1, "{later} s later");
+    }
 }

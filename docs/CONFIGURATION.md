@@ -40,6 +40,33 @@ the new one (or reads it from standard input) and turns that account's
 two-step sign-in off; on a server that requires it, it is set up again at
 the next sign-in.
 
+## Mixed libraries
+
+To browse movies and TV shows together, go to **Settings → Libraries**
+and choose **Mixed** when adding a library or editing a video
+library. **Automatic** lets a folder hold both. For example, one
+Documentaries folder can hold all three of these files:
+
+```text
+Documentaries/
+  Ocean (2020).mkv
+  Shore S01E01.strm
+  Water/Season 02/01.mkv
+```
+
+Pley recognizes episodes by season folders inside a show's folder, season
+and episode numbers such as `S01E01` or `1x02`, and a show's `tvshow.nfo`
+when reading NFO files is on. It treats other videos as movies. A year or a
+number alone doesn't identify an episode. The usual [settings for .strm files](#strm-files)
+apply.
+
+For a folder that holds only one kind, choose **Movies** or **TV Shows**
+to use that type for every title. Existing folders keep their type when
+you turn on **Mixed**. Folders cannot contain one another. Saving
+changes to folders or their types scans the library.
+
+**Titles** lists films alongside series with their seasons and episodes.
+
 ## Options
 
 Options come from command-line flags, `PLEY_*` environment variables, or
@@ -256,7 +283,8 @@ Shows/The Expanse/Season 01/The Expanse - S01E01.strm
   doesn't start with `#`. It must be an `http://` or `https://` address of
   a media file (MKV, MP4, WebM, MPEG-TS…), with ranges for seeking, or an
   absolute path to a video or audio file on the server (`/mnt/…`, or on
-  Windows a drive's, `C:\…`). A name and password in an address
+  Windows a drive's, `C:\…`). Movie and TV libraries recognize RMVB and
+  F4V videos both directly and through these paths. A name and password in an address
   (`https://name:password@host/…`) are sent as the address asks.
 - **Kodi's headers** after an `http://` or `https://` address are sent with
   every request:

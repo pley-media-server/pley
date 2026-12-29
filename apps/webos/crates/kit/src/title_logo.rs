@@ -12,14 +12,14 @@
 use std::sync::Arc;
 
 use pley_base::{ImageRequest, ImageState, Priority, Rect, Size};
-use pley_ui::{ImageOpts, Ui, theme};
+use pley_ui::{ImageOpts, Shown, Ui, theme};
 
 /// The aspect a logo's slot assumes until the server has measured it.
 pub const DEFAULT_ASPECT: f64 = 3.0;
 /// How long a logo's slot stays empty before the text title shows instead.
 pub const LOGO_WAIT: f64 = 0.4;
-/// The heroes' logo box: the text column's width and the title's 72 dp box, so nothing under it
-/// moves.
+/// The heroes' logo box: the text column's width, and the height of the 72 dp box that Continue
+/// Watching's hero has for its title.
 pub const HERO_LOGO_BOX: Size = Size { w: 464.0, h: 72.0 };
 
 /// A logo's size in a `max` box: `a` its aspect within 0.8 to 8, its width the least of the box's
@@ -73,6 +73,20 @@ impl TitleLogo {
         logo_size(self.aspect, self.max).h
     }
 
+    /// How tall the title is as [`TitleLogo::show`] draws it next, `text` being its height as text,
+    /// for a page that sets something over it (Android's `TitleLogoState.height`): the logo's, or
+    /// its slot's while it waits; the text's where that is taller while it shows for a slow logo;
+    /// the text's once the logo failed.
+    pub fn height(&self, ui: &mut Ui, state: &mut LogoState, text: f32) -> f32 {
+        let (shown, shows) = self.look(ui, state);
+        let logo = match shown.state {
+            ImageState::Failed => return text,
+            ImageState::Ready { width, height, .. } => self.size_of(width, height).h,
+            ImageState::Loading => self.slot_height(),
+        };
+        if shows > 0.0 { logo.max(text) } else { logo }
+    }
+
     /// Asks for it ahead (a hero not shown yet), so it shows at once when it is.
     pub fn prefetch(&self, ui: &mut Ui) {
         ui.image_state(&self.req, Priority::Prefetch);
@@ -82,19 +96,31 @@ impl TitleLogo {
     /// much of the text title to draw in its place: 0 while the logo shows or its slot waits, 1
     /// once the wait ran out or it failed, between while the two cross-fade.
     pub fn show(&self, ui: &mut Ui, state: &mut LogoState, x: f32, bottom: f32) -> f32 {
+        let (shown, text) = self.look(ui, state);
+        if let ImageState::Ready { width, height, .. } = shown.state {
+            let size = self.size_of(width, height);
+            let rect = Rect::new(x, bottom - size.h, size.w, size.h);
+            ui.draw_image(rect, &shown, &ImageOpts::contain().biased(-1.0, 1.0));
+        }
+        text
+    }
+
+    /// The picture's size, by its own aspect.
+    fn size_of(&self, width: u32, height: u32) -> Size {
+        let aspect = (height > 0).then(|| f64::from(width) / f64::from(height));
+        logo_size(aspect.or(self.aspect), self.max)
+    }
+
+    /// The picture as it is now, and how much of the text title shows in its place.
+    fn look(&self, ui: &mut Ui, state: &mut LogoState) -> (Shown, f32) {
         let now = ui.time();
         if state.url.as_deref() != Some(&*self.req.url) {
             *state = LogoState { url: Some(self.req.url.clone()), asked_at: now, texted: false, failed: false };
         }
         let shown = ui.image_state(&self.req, Priority::Visible);
-        match shown.state {
-            ImageState::Ready { width, height, .. } => {
-                let aspect = (height > 0).then(|| f64::from(width) / f64::from(height));
-                let size = logo_size(aspect.or(self.aspect), self.max);
-                let rect = Rect::new(x, bottom - size.h, size.w, size.h);
-                ui.draw_image(rect, &shown, &ImageOpts::contain().biased(-1.0, 1.0));
-                if state.texted { 1.0 - shown.opacity } else { 0.0 }
-            }
+        let text = match shown.state {
+            ImageState::Ready { .. } if state.texted => 1.0 - shown.opacity,
+            ImageState::Ready { .. } => 0.0,
             ImageState::Failed => {
                 if !state.failed {
                     // The page measures its title again, as text.
@@ -113,7 +139,8 @@ impl TitleLogo {
                     1.0
                 }
             }
-        }
+        };
+        (shown, text)
     }
 }
 
@@ -220,6 +247,39 @@ mod tests {
         assert!(
             rect.x == 96.0 && (rect.y + rect.h - 200.0).abs() < 1e-3 && near(Size::new(rect.w, rect.h), size.w, size.h)
         );
+    }
+
+    #[test]
+    fn what_sits_over_the_title_sits_over_what_shows() {
+        let (state, tall) = (RefCell::new(LogoState::default()), Cell::new(0.0));
+        let l = logo(Some(3.0));
+        // Two lines of text, taller than any logo.
+        let mut screen = |ui: &mut Ui| {
+            tall.set(l.height(ui, &mut state.borrow_mut(), 88.0));
+            l.show(ui, &mut state.borrow_mut(), 96.0, 200.0);
+        };
+        let mut h = Harness::new();
+        h.idle(&mut screen);
+        assert_eq!(tall.get(), l.slot_height(), "its slot, while it waits");
+        h.wait(0.5, &mut screen);
+        assert_eq!(tall.get(), 88.0, "the text, which shows for a slow one");
+        h.images.ready("logo", 600, 100, h.time());
+        h.idle(&mut screen);
+        h.wait(1.0, &mut screen);
+        assert_eq!(tall.get(), logo_size(Some(6.0), HERO_LOGO_BOX).h, "the logo's own, once it shows");
+
+        // A one-line title keeps the slot's room when the logo is slow, and has its own once it failed.
+        let (state, tall) = (RefCell::new(LogoState::default()), Cell::new(0.0));
+        let mut screen = |ui: &mut Ui| {
+            tall.set(l.height(ui, &mut state.borrow_mut(), 44.0));
+        };
+        let mut h = Harness::new();
+        h.idle(&mut screen);
+        h.wait(0.5, &mut screen);
+        assert_eq!(tall.get(), l.slot_height());
+        h.images.fail("logo");
+        h.idle(&mut screen);
+        assert_eq!(tall.get(), 44.0);
     }
 
     #[test]

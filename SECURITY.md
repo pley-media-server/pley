@@ -335,7 +335,8 @@ other apps (`pley_ct_…`), never with a session's
   they are sent, and the compatibility APIs refuse sessions' and apps'
   tokens.
 - A token does what its scopes allow: `play` (browsing, playing, its own
-  account's watch state, sessions and playlists) always; `activity`
+  account's watch state, sessions and playlists, and adding subtitles to a
+  title) always; `activity`
   (seeing every account's sessions, history and accounts, and where files
   are) and `manage` (refreshes, edits, collections, stopping anyone's
   playback) only for an administrator, checked at every request, so a role
@@ -346,7 +347,8 @@ other apps (`pley_ct_…`), never with a session's
   editing metadata, and one with `activity` for everyone's sessions and
   accounts: it lists other accounts, but not disabled ones, by username,
   id and picture alone, and only to such a token. Any other user id in a
-  path must be the caller's own, and a playlist is its owner's alone. A picture it is sent to fetch
+  path or a query must be the caller's own (media and pictures don't look
+  at one in a query), and a playlist is its owner's alone. A picture it is sent to fetch
   must be on one of the hosts Pley takes pictures from, as on the
   Plex-compatible API.
 - A token may be limited to addresses and networks (or the home network).
@@ -690,7 +692,8 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
   headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
   TVmaze, MusicBrainz, fanart.tv and the audiobooks' sources, 4 MiB from
   OpenSubtitles' API. So is the HLS playlist a Live TV channel's stream
-  comes as, at 2 MiB.
+  comes as, at 2 MiB. Its segments in fragmented MP4 are read up to 64 MiB,
+  and the sizes, counts and places they name are held to the bytes that came.
 - Pley's TheTVDB project key is in its code on purpose, as other
   open-source servers' keys are in theirs: it reads TheTVDB's public
   metadata and opens nothing of Pley's or its users'. It goes only to
@@ -976,6 +979,12 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
   connections, each sending its request's head (8 KiB at most) within
   5 s. The relay serves that one stream and closes it, its connections
   with it, when the channel changes or the player goes.
+- The Xbox app signs in and talks to the server with the LG app's code: its
+  token goes only to the server's own origin and never follows a redirect
+  elsewhere, refreshes run one at a time with the new pair saved before it
+  is used, and signing out revokes the tokens on the server. Windows
+  encrypts them for the user the app runs as, in the app's own folder, which
+  other apps can't read; where that fails they are kept in memory only.
 - Kodi's player and artwork cache reach the server through the add-on's
   proxy on 127.0.0.1, behind a random path checked in constant time, for
   requests addressed to it alone.

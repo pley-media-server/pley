@@ -4,8 +4,9 @@ One app, `com.formandelement.pley`, for phones, tablets, Android TV, Google
 TV and Fire TV (Fire OS 7 and later), on Android 8 or later. It is native
 Kotlin and Jetpack Compose, playing with Media3: `MainActivity` on phones
 and tablets, `TvActivity` on TVs. Pley's other TV apps ([Kodi](KODI.md),
-[Roku](ROKU.md), [Samsung](TV_PLATFORMS.md), [LG](LG.md)) follow its TV
-screens. No store carries it yet, so you sideload it.
+[Roku](ROKU.md), [Samsung](TV_PLATFORMS.md), [LG](LG.md),
+[Xbox](XBOX.md)) follow its TV screens. No store carries it yet, so you
+sideload it.
 
 - [Install](#install)
 - [Using it](#using-it)
@@ -795,6 +796,11 @@ A Pley from before categories has none to give
 collection in one grid, as it did, and Recommended the server's own
 rows, with no row of collections after them.
 
+A [mixed library](CONFIGURATION.md#mixed-libraries) has an icon of its own,
+its Library tab is called Titles, and it counts titles ("12 titles") where
+the others count movies or shows, its collections too. A title's tile,
+menu, page and Play are those of what it is, a movie or a show.
+
 Audiobook libraries are listed with the others, with a book icon; the
 app asks the server for them (`X-Pley-Features: audiobooks`, with every
 request), and an older server gives it none
@@ -880,6 +886,21 @@ little of the credits; its countdown is in Play now, "Play now (7)" with a
 sweep filling the button smoothly, in steps of a second with reduced
 motion, the same on phones and TVs.
 
+### Versions
+
+Of a movie's or an episode's several versions, the one picked in the
+item page's Version list (the Tracks panel or Details on TVs) plays, and
+is remembered for the profile (`PUT /api/items/{id}/version`): the page,
+and Play from Home or anywhere else, start with it next time. A movie's
+default version, which an administrator chooses, is marked in the list.
+
+Without a pick on the page, a downloaded version plays first. Otherwise
+the version picked before, else the default, plays when it plays as it is
+on the device and is no taller than its screen; when it doesn't, the
+version of the same edition ("Final Cut") that plays best here does, so a
+4K default on a 1080p TV plays the 1080p copy of the same cut, never
+another cut. Without either, the version that plays best here plays.
+
 ### Audio and subtitles
 
 Unless you pick a track, the server picks the audio in the profile's
@@ -925,6 +946,8 @@ The menu, Original and Automatic work as in
 - Automatic asks the server's network memory while preparing; without an
   answer it uses its own, which a restart clears.
 - Dropped frames at the original switch to the server's quality.
+- A file cut short, whose index or the place it goes to is past its end,
+  plays as the server's stream of what it holds.
 - With [several sizes](QUALITY.md#several-sizes-adaptive-bitrate), Media3
   moves between them, never above the screen's size.
 - A new stream is prepared beside the playing one (`keep_previous`), so
@@ -1165,7 +1188,7 @@ seasons. On phones and tablets:
   while the app is open, never over the player; what came while it was
   closed is told at the next start.
 
-On Android TV and Fire TV, as on the Samsung and LG apps:
+On Android TV and Fire TV, as on the Samsung, LG and Xbox apps:
 
 - **Way in**: the rail's entry after Home, Discover where the profile may
   ask, else Your requests (Requests for administrators), with the number
@@ -1250,9 +1273,14 @@ they sign in with a code, and the server never gives the scope to a code.
   and cleaning up.
 - **Libraries**: the libraries in everyone's order, dragged to reorder,
   scanned one or all with their progress; a library's page with its kind,
-  name and folders, picked on the server or typed, and for a film library
-  Make collections from TMDB, which asks before turning them off; then
-  scanning, a full rescan and deleting it.
+  name and folders, picked on the server or typed, and for a film or mixed
+  library Make collections from TMDB, which asks before turning them off;
+  then scanning, a full rescan and deleting it. Mixed is one of a new
+  library's types, and a switch that makes a movie or TV library a mixed
+  one, for good once saved; choosing it warns that detection and metadata
+  matching may suffer. Each folder of a mixed library has its type under
+  it: Automatic, Movies or TV Shows. A Pley from before mixed libraries
+  isn't asked for one.
 - **Users** and **Invitations**: the accounts and profiles; an account's
   page with what an administrator changes on the web (name, password,
   disabled, household, requests, libraries, age limit, label exceptions,

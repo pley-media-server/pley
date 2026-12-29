@@ -22,9 +22,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use pley_base::Waker;
+use pley_base::{RgbaImage, Waker};
 use pley_platform::glow::{self, HasContext};
-use pley_platform::{Platform, PlatformEvent, VideoWindow};
+use pley_platform::{Platform, PlatformEvent, VideoWindow, read_pixels};
 
 use crate::dl::{Lib, fn_table};
 use events::{EVENT_BYTES, Effect, SdlEvent, Translator};
@@ -377,19 +377,25 @@ impl WebosPlatform {
 const MAX_EVENTS_PER_WAIT: usize = 256;
 /// The longest SDL is waited on before GLib's default context is pumped again.
 const WAIT_SLICE: Duration = Duration::from_millis(20);
+/// How long the app's own player may take to go when the app ends.
+const PLAYER_GOES: Duration = Duration::from_secs(3);
 /// Most sources of GLib's default context dispatched per slice.
 const GLIB_DISPATCHES: usize = 8;
+
+impl WebosPlatform {
+    /// The GL context, current on this thread, with GLES 2.0 semantics.
+    pub fn gl(&self) -> Arc<glow::Context> {
+        self.gl.clone()
+    }
+}
 
 impl Platform for WebosPlatform {
     fn surface_size(&self) -> (u32, u32) {
         self.size
     }
 
-    fn gl(&self) -> Arc<glow::Context> {
-        self.gl.clone()
-    }
-
     fn wait_events(&mut self, timeout: Option<Duration>, out: &mut Vec<PlatformEvent>) {
+        crate::starfish::sweep();
         if self.quit {
             if !out.contains(&PlatformEvent::Quit) {
                 out.push(PlatformEvent::Quit);
@@ -453,10 +459,15 @@ impl Platform for WebosPlatform {
     fn quit(&mut self) {
         self.quit = true;
     }
+
+    fn read_frame(&mut self) -> RgbaImage {
+        read_pixels(&self.gl, self.size.0, self.size.1)
+    }
 }
 
 impl Drop for WebosPlatform {
     fn drop(&mut self) {
+        crate::starfish::finish(PLAYER_GOES);
         self.video.destroy();
         // SAFETY: the context and window this platform made, released once.
         unsafe {
