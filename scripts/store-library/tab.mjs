@@ -90,6 +90,8 @@ function tidy(text, { media, data }) {
 // next picture finds the library as this one did.
 const LET_THROUGH = /^\/api\/(auth|playback|sessions|live\/sessions|live\/channels\/\d+\/watch)\b/;
 
+/** The guide's own example folders, which a picture may show. */
+const EXAMPLES = /D:\\(Movies|TV Shows)$/gm;
 /** What a picture must not show: this computer's name, its account, addresses and folders. */
 const PRIVATE = [
   hostname(),
@@ -303,7 +305,8 @@ ${before}`,
       /** The picture as a PNG: the window, or [clip] of it. Refuses to show anything of this computer. */
       async picture(clip = { x: 0, y: 0, width, height }) {
         await settled();
-        const seen = await js("document.body.innerText + '\\n' + [...document.querySelectorAll('input,textarea')].map((e) => e.value).join('\\n')");
+        const all = await js("document.body.innerText + '\\n' + [...document.querySelectorAll('input,textarea')].map((e) => e.value).join('\\n')");
+        const seen = all.replace(EXAMPLES, "");
         const leak = PRIVATE.find((s) => seen.includes(s)) ?? seen.match(/[A-Z]:[\\/][^\s]*|\b127\.0\.0\.1\b[:\d]*/)?.[0];
         if (leak) throw new Error(`The page shows ${leak}`);
         return page.shown(clip);

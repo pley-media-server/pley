@@ -8,13 +8,7 @@ You need:
 - A Windows, Mac or Linux computer on the same network as the TV.
 - A free Samsung account.
 - The Samsung file from the [download page](https://pley.media/download). If you
-  aren't sure, take **Pley (WGT)**, the one for most TVs.
-
-> [!IMPORTANT]
-> If Smart App Control is on in **Windows Security → App & browser control**, use
-> another computer, an Android phone or
-> [Samsung's own tools](#use-samsungs-own-tools). It blocks the installer below, and
-> turning it off can be permanent.
+  aren't sure, take **Most TVs**.
 
 ## Turn on developer mode
 
@@ -122,9 +116,9 @@ In Live TV, Up and Down change channel.
 
 ## Choose between the two apps
 
-- **Pley (WGT)** finds subtitles online and works with Voice Guide.
-- **Pley (native)**, the TPK file, plays videos from a USB drive. It needs Tizen 9,
-  on TVs from 2025 and older ones updated to it.
+- **Pley**, from **Most TVs**, finds subtitles online and works with Voice Guide.
+- **Pley (native)**, from **Tizen 9**, plays videos from a USB drive. It needs a TV
+  from 2025, or an older one updated to Tizen 9.
 
 A TV can have both.
 
@@ -135,10 +129,13 @@ app has audiobooks, downloads or playback speed.
 
 ## If it doesn't work
 
+- **Windows blocks Apps2Samsung.** Smart App Control is on, and turning it off can
+  be permanent. Use another computer, an Android phone or
+  [Samsung's own tools](#use-samsungs-own-tools).
 - **Apps2Samsung doesn't find the TV.** Turn off any VPN on your computer. If the
   computer's address changed, turn on developer mode again.
 - **The TV refuses an update.** Delete Pley from the TV, then install it again.
-- **Videos are slow to start.** In **Pley (WGT)**, turn on **Settings → Playback →
+- **Videos are slow to start.** In **Pley**, turn on **Settings → Playback →
   Automatic buffer**.
 - **Converted videos have no sound on a 2019 TV.** Turn off **Settings → Audio →
   Surround sound in converted videos**.

@@ -49,7 +49,7 @@ On the command line, a key is written with dashes: `transcode_dir` is
 
 | Key | Variable | What it sets |
 |---|---|---|
-| `bind` | `PLEY_BIND` | Where Pley listens. `0.0.0.0:7539` by default, which is every network |
+| `bind` | `PLEY_BIND` | Where Pley listens. `0.0.0.0:7539` by default, which is every network. In Docker, set the variable, because the file's `bind` is ignored |
 | `plex_bind` | `PLEY_PLEX_BIND` | The Plex-compatible API: `web` (Pley's port, the default), `off`, or an address like `0.0.0.0:32400` |
 | `jellyfin_bind` | `PLEY_JELLYFIN_BIND` | The Jellyfin-compatible API: `web` (the default), `off`, or an address like `0.0.0.0:8096` |
 | `discovery` | `PLEY_NO_DISCOVERY` | Whether Pley's apps find the server by themselves. `true` by default. The variable, set to `true`, or `--no-discovery` turns it off, and Bonjour too |
@@ -157,8 +157,9 @@ server, like `/srv/media/movies`.
 
 1. On that computer, install the graphics driver. On Linux, install FFmpeg 7.1 or
    newer too.
-2. From the [download page](https://pley.media/download), get the server's
-   `.tar.gz` for Linux or `.zip` for Windows, in your server's version. Extract it.
+2. From [Pley's releases](https://github.com/pley-media-server/pley/releases), get
+   the server's `.tar.gz` for Linux or `.zip` for Windows, in your server's version.
+   Extract it.
 3. Make up a token of at least 16 random characters, for example with
    `openssl rand -hex 32`.
 4. In the extracted folder, start the transcoder with your token. On Linux:

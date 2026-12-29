@@ -52,7 +52,7 @@ The buttons beside Play go back 15 seconds or forward 30. **Speed** goes from
 0.75× to 3× on a computer, and from 0.8× to 2× on Android and LG. Pley keeps it for
 all your books on that device. Kodi has none of these.
 
-## Go on with a book on another device
+## Continue a book on another device
 
 **Continue Listening** on Home has the books you've started. Open one and choose
 **Resume**.

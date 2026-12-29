@@ -7,8 +7,9 @@ to another disk yourself, in case that one fails.
 
 Pley keeps the three newest copies of its database in the `backups` folder of
 its [data folder](../reference/data-folder.md#where-everything-is). They have
-your accounts, watch history, lists, libraries and settings, but no pictures,
-added subtitles or recordings. Copy one elsewhere to keep it longer.
+your accounts, watch history, lists, libraries and settings, but not `secret.key`,
+`pley.toml`, pictures, added subtitles or recordings. Copy one elsewhere to keep it
+longer.
 
 To make a copy right away, open **Settings → Dashboard → Storage** and choose
 **Back up now** beside **Database backups**.
@@ -29,9 +30,10 @@ Do this regularly, and before you move Pley.
 > Check that your copy has `secret.key`, and keep it private. Without that file,
 > everyone with two-step sign-in needs a recovery code.
 
-You can leave out `cache`, `transcode`, `logs` and `media`, which Pley makes
-again. On Linux and with Docker, this command does that and puts the rest in one
-file. Replace `/srv/pley` with your data folder:
+You can leave out `cache`, `transcode` and `logs`, which Pley makes again, and
+`media`, whose seek previews can take days to make again. On Linux and with Docker,
+this command does that and puts the rest in one file. Replace `/srv/pley` with your
+data folder:
 
 ```sh
 sudo tar -czf pley-backup.tar.gz --exclude=./cache --exclude=./transcode \

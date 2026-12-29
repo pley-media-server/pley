@@ -3,15 +3,16 @@
 Pick something on your phone or computer, play it on the TV, and use your phone as
 the remote.
 
-This works with every TV that has [the Pley app](../apps.md). For a Chromecast or
-an Apple TV, the person who runs your server
-[turns it on](#turn-on-google-cast-and-airplay) first.
+This works with every TV that has [the Pley app](../apps.md). A Chromecast or an
+Apple TV works only in the server's own home, once the person who runs it
+[turns it on](#turn-on-google-cast-and-airplay).
 
 ## Send something to the TV
 
 1. On the TV, open Pley and choose your profile.
 2. On your phone or computer, open what you want to watch.
-3. Choose **Play on…**, then the TV. For a channel, it's **Watch on…**.
+3. Choose **Play on…**, then the TV. On an Android phone, it's the cast icon beside
+   **Play**. For a channel, it's **Watch on…**.
 
    ![The Play on… menu on a movie's page](../../images/guide/play-on.webp)
 
@@ -24,7 +25,7 @@ first. If you have a PIN, you type it on your phone.
 ## Use your phone as a remote
 
 The remote button is at the top of **Home** on an Android phone, and at the top
-of every page on a computer. It shows while Pley is open on another of your
+of every page in a browser. It shows while Pley is open on another of your
 devices, even if you started the video there.
 
 ![The remote button on Home, and the remote](../../images/guide/phones-remote.webp)

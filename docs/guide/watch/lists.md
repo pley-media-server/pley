@@ -9,7 +9,7 @@ Choose **Add to My List** on the page of a movie or show, or in
 [its menu](home-and-search.md#open-a-titles-menu). Home shows the 20 titles you
 added last.
 
-A movie leaves the list once you've watched it. A show stays until you choose
+Pley takes a movie off the list once you've watched it. A show stays until you choose
 **Remove from My List**. For episodes and music, make a playlist instead.
 
 ## Make a playlist

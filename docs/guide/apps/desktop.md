@@ -21,7 +21,7 @@ Linux with an ARM processor, use [the browser](web.md) instead.
 2. If Windows warns you, choose **More info → Run anyway**.
 3. Open **Pley** from the Start menu.
 
-#### macOS
+#### Mac
 
 1. Open the `.dmg` file and drag Pley to Applications.
 2. Open Pley. macOS refuses the first time. Click **Done**.

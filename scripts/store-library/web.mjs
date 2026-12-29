@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { DISCOVER, HEALTH, INVITED, LIVE, MATCHES, ON_THE_TV, PLEX, QUARTER_PAST, RADARR, SERVER, SHELF, TVS, WATCHED } from "./answers.mjs";
+import { DISCOVER, HEALTH, INVITED, LIVE, MATCHES, PLEX, QUARTER_PAST, RADARR, SERVER, SHELF, TVS, WATCHED } from "./answers.mjs";
 import { ffmpeg } from "./ffmpeg.mjs";
 import { drawPosters } from "./posters.mjs";
 import { browser } from "./tab.mjs";
@@ -49,8 +49,6 @@ const part = (first, { last = first, room = 24, width = PART } = {}) => async (p
   const y = Math.max(0, a.y - room);
   return { x, y, width, height: Math.min(h, b.y + b.height + room) - y };
 };
-/** The Dashboard's System: its name is in the charts above, too. */
-const SYSTEM = "css:h2:has(.lucide-activity)";
 const DIALOG = "css:[role=dialog]";
 /** The card of a page that is one: setup, signing in. */
 const CARD = "css:.animate-pop-in";
@@ -107,7 +105,6 @@ const HOUSEHOLD = {
 const get = async (path) => await (await fetch(base + path, { headers: { authorization: `Bearer ${accounts.token}` } })).json();
 /** A title as lists have it. */
 const summaryOf = (item) => get(`/api/items/${item}`);
-const onTheTv = await summaryOf(id("Neon Rain"));
 const watched = WATCHED(await summaryOf(id("Orbit")), await summaryOf(id("The Night Train")));
 
 // ---------------------------------------------------------------- the pictures
@@ -116,14 +113,9 @@ const watched = WATCHED(await summaryOf(id("Orbit")), await summaryOf(id("The Ni
 // the guide's page it is on. The rest is as tab.mjs's open has it.
 const shots = [
   // ---------------- Starting
-  { name: "setup-server", on: "quick-start", open: "/setup/server", size: TALL, answers: { ...SERVER, "GET /api/settings": (s) => s }, async steps(p) {
-    await p.click("Change: Movie details");
-    await p.fill("Movie details", "0123456789abcdef0123456789abcdef");
-    await p.blur();
-  }, cut: part(CARD) },
   { name: "setup-libraries", on: "quick-start", open: "/setup/library", size: TALL, answers: { "GET /api/libraries": [] }, async steps(p) {
-    await p.fill("Folder for Movies", "/media/movies");
-    await p.fill("Folder for TV Shows", "/media/tv");
+    await p.fill("Folder for Movies", "D:\\Movies");
+    await p.fill("Folder for TV Shows", "D:\\TV Shows");
     await p.blur();
   }, cut: part(CARD) },
   { name: "invitation", on: "join-a-server", open: "/invite/made-up", signedIn: false, size: TALL, answers: INVITED, async steps(p) {
@@ -132,7 +124,7 @@ const shots = [
     await p.fill("Password", "correct horse battery");
     await p.blur();
   }, cut: part(CARD) },
-  { name: "link", on: "join-a-server", open: "/link?code=BCDFGHJK", cut: part(CARD) },
+  { name: "link", on: "apps", open: "/link?code=BCDFGHJK", cut: part(CARD) },
   { name: "plex-libraries", on: "moving-from-plex", open: "/setup/plex", size: TALL, answers: PLEX, cut: part(CARD) },
   { name: "plex-people", on: "moving-from-plex", open: "/setup/plex", size: TALL, answers: PLEX, async steps(p) {
     await p.click("Continue");
@@ -185,9 +177,6 @@ const shots = [
   { name: "play-on", on: "watch/casting-and-remote", open: page("Neon Rain"), size: [1140, 640], storage: { "pley.sidebar.collapsed": "true" }, answers: TVS, async steps(p) {
     await p.click("Play on…");
   } },
-  { name: "remote", on: "watch/casting-and-remote", open: "/library/1?tab=library", size: [830, 540], storage: { "pley.sidebar.collapsed": "true" }, answers: ON_THE_TV(onTheTv, 0.31), async steps(p) {
-    await p.click("Remote");
-  } },
   { name: "discover", on: "watch/requests", open: "/discover", size: [1100, 872], answers: DISCOVER, steps: (p) => p.scrollTo("See all", 90) },
   { name: "approve", on: "watch/requests", open: "/requests", answers: DISCOVER, async steps(p) {
     await p.click("More for Station North");
@@ -201,7 +190,7 @@ const shots = [
     await p.click("Add library");
     await p.click("Movies");
     await p.fill("Name", "Movies");
-    await p.fill("Folder path", "/media/movies");
+    await p.fill("Folder path", "D:\\Movies");
     await p.click("Add", DIALOG);
     await p.blur();
   }, cut: part(DIALOG) },
@@ -223,7 +212,7 @@ const shots = [
   }, cut: part(DIALOG) },
 
   // ---------------- Live TV
-  { name: "guide", on: "live-tv/channels-and-guide", open: "/live", size: [1190, 722], storage: { "pley.sidebar.collapsed": "true" }, before: QUARTER_PAST, answers: LIVE, async steps(p) {
+  { name: "guide", on: "live-tv/watch", open: "/live", size: [1190, 722], storage: { "pley.sidebar.collapsed": "true" }, before: QUARTER_PAST, answers: LIVE, async steps(p) {
     await p.click("Hide categories");
     await p.js(FROM_EIGHT);
   } },
@@ -239,7 +228,7 @@ const shots = [
     await p.until('document.body.innerText.includes("248 channels")', "the test");
     await p.blur();
   }, cut: part(DIALOG) },
-  { name: "channel-editor", on: "live-tv/channels-and-guide", open: "/settings/livetv?tab=channels", async steps(p) {
+  { name: "channel-editor", on: "live-tv", open: "/settings/livetv?tab=channels", async steps(p) {
     await p.click("Edit Tideline");
     await p.fill("Guide channel", "tideline.example");
     await p.blur();
@@ -267,7 +256,6 @@ const shots = [
   }, cut: part(DIALOG) },
   { name: "now-playing", on: "server/monitoring", open: "/settings/dashboard", size: WIDE, answers: watched, cut: part("Now playing", { last: "card:CPU", width: 940, room: 14 }) },
   { name: "health", on: "server/monitoring", open: "/settings/troubleshooting", size: SETTINGS, answers: HEALTH, cut: part("Create report", { last: "card:Harbor Town" }) },
-  { name: "version", on: "install/updating", open: "/settings/dashboard", size: SETTINGS, answers: watched, steps: (p) => p.scrollTo(SYSTEM, 90), cut: part(SYSTEM, { last: "card:Encoders" }) },
   { name: "backups", on: "server/backups", open: "/settings/dashboard", size: SETTINGS, answers: watched, steps: (p) => p.scrollTo("Storage", 100), cut: part("Storage", { last: "card:Database backups" }) },
   { name: "listen-on", on: "server/remote-access", open: "/settings/network", size: SETTINGS, answers: SERVER, steps: (p) => p.click("Every network"), cut: part("card:Listen on", { room: 12 }) },
   { name: "transcoder", on: "server/transcoding", open: "/settings/transcoder", size: SETTINGS, answers: SERVER, cut: part("card:Connection", { last: "card:Hardware decoding", room: 12 }) },

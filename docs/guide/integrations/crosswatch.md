@@ -19,7 +19,7 @@ You add Pley as a Jellyfin server, with a Pley username and password.
    password**.
 5. Click **Save changes**.
 
-Then connect Trakt, SIMKL or the other service.
+Then connect Plex, Trakt, SIMKL or the other service.
 
 A connection syncs one person. For someone else, click **New instance** and sign
 in with their Pley account. To leave some libraries out, open **Whitelisting**,
@@ -81,5 +81,4 @@ sign-in replaces it.
   **Settings** tab.
 - **It worked and then stopped.** Sign in again. The sign-in ends when the
   account's password changes, or after 90 days without use.
-- **The Plex connection doesn't work.** It signs in at plex.tv. Use the Jellyfin
-  one.
+- **Pley doesn't connect as a Plex server.** Add it as Jellyfin.

@@ -5,7 +5,7 @@ somewhere else and you only want to watch, get the
 [desktop app](../apps/desktop.md).
 
 You need a Mac with Apple silicon (M1 or newer) and macOS 12 or newer. On an Intel
-Mac, use [Docker](docker.md). Nobody can watch while the Mac sleeps.
+Mac, use [Docker](docker.md).
 
 ## Install
 
@@ -64,6 +64,13 @@ If macOS asks to let Pley open a folder or a drive, click **Allow**.
 For movies on a NAS, connect to it in Finder with **Go → Connect to Server…**. In
 Pley, its folders are under `/Volumes`, like `/Volumes/media/Movies`. Connect again
 after each restart.
+
+## Keep the Mac awake
+
+Nobody can watch while the Mac sleeps. In **System Settings → Energy**, turn on
+**Prevent automatic sleeping when the display is off**. On a MacBook, a setting
+like it is under **Battery → Options**. It works while the MacBook is plugged in,
+with the lid open.
 
 ## Update
 

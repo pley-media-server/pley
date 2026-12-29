@@ -15,15 +15,21 @@ watched. Nothing changes on Plex, and both can use the same files.
 
 These stay behind:
 
+- friends outside your Plex Home, and what they watched:
+  [invite them](server/people.md#invite-a-friend)
 - posters and backgrounds, which Pley fetches itself
 - photo libraries, smart playlists and music collections
 - smart collections with a rule Pley doesn't have
 - your Plex Watchlist: add its titles to [My List](watch/lists.md)
 - Live TV and DVR: [set up your channels](live-tv.md) in Pley
-- friends outside your Plex Home: [invite them](server/people.md#invite-a-friend)
 
-Pley has no sleep timer, theme songs, clips before a movie or emails, and people in
-different homes can't watch together. To watch away from home, you
+## What Pley doesn't have
+
+Pley has no photo libraries, sleep timer, theme songs, clips before a movie or
+emails. You can't pause live TV, and people in different homes can't watch
+together.
+
+To watch away from home, you
 [set up a VPN or your own address](server/remote-access.md).
 
 ## Before you start
@@ -34,8 +40,8 @@ different homes can't watch together. To watch away from home, you
 - [Get a free TMDB key](libraries/metadata.md#add-a-tmdb-api-key), which Pley needs
   to keep Plex's matches. Add it on **Your server** during setup, or in
   **Settings → Metadata → TMDB API key**.
-- Have the Plex account that owns the server at hand, and the PINs of the people
-  in your Plex Home.
+- You'll need to sign in with the Plex account that owns the server, and to know the
+  PINs of the people in your Plex Home.
 
 ## Import from Plex
 
@@ -67,7 +73,8 @@ Libraries → See what came over** shows what Pley brought and what it didn't fi
 - **Give people a password** in **Settings → Users** if they have a device of their
   own. Without one, they can only use Pley on a device you signed in.
 - **Check the [age limits](server/age-limits.md).** Plex's Little kid, Older kid and
-  Teen become 5, 11 and 14 years. Where Pley can't keep a rule, it hides more.
+  Teen become 5, 11 and 14 years. If Pley can't copy a limit exactly, it picks a
+  stricter one.
 - **[Get Pley's apps](apps.md)** for your TVs and phones. Plex's own apps can't
   connect to Pley.
 - **Connect your tools.** [Kometa](integrations/kometa.md) and
@@ -79,7 +86,8 @@ Libraries → See what came over** shows what Pley brought and what it didn't fi
 
 What you watch in one doesn't show in the other. To catch up, import again. It
 brings what's new and removes nothing, and what's watched on Plex becomes watched in
-Pley. To keep both in step all the time, use [CrossWatch](integrations/crosswatch.md).
+Pley. To keep one person's history in step all the time, use
+[CrossWatch](integrations/crosswatch.md).
 
 ## If it doesn't work
 

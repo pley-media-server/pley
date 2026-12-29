@@ -144,17 +144,23 @@ Replace `proxy` with the network your Traefik is on, and `websecure` and
 3. Open the tunnel's **Routes** tab and choose **Add route → Published
    application**.
 4. Enter the subdomain `media` and your domain. As **Service URL**, enter
-   `http://localhost:7539`.
+   `http://localhost:7539`. If the tunnel runs in Docker, use the server's address
+   instead, like `http://192.168.1.10:7539`.
 5. Click **Add route**.
 
 #### Synology
 
-1. In DSM, open **Control Panel → Login Portal → Advanced → Reverse Proxy** and
-   make a rule.
-2. As the source, enter HTTPS, `media.example.com` and port 443. As the
-   destination, enter HTTP, `localhost` and port 7539.
-3. On the **Custom Header** tab, choose **Create → WebSocket**.
-4. In the rule's advanced settings, raise the read timeout to 240 seconds.
+1. No name yet? Get a free one, like `yourname.synology.me`, in DSM's **Control
+   Panel → External Access → DDNS**.
+2. In **Control Panel → Security → Certificate**, add a certificate from Let's
+   Encrypt for your name.
+3. Open **Control Panel → Login Portal → Advanced → Reverse Proxy** and make a
+   rule. As the source, enter HTTPS, your name and port 443. As the destination,
+   enter HTTP, `localhost` and port 7539.
+4. On the **Custom Header** tab, choose **Create → WebSocket**.
+5. In the rule's advanced settings, raise the read timeout to 240 seconds.
+6. Back in **Security → Certificate → Settings**, choose that certificate for the
+   rule.
 
 <!-- /tabs -->
 
@@ -188,8 +194,8 @@ the port, and Pley's apps refuse to sign in. Nginx Proxy Manager before version
 1. Open Pley in a browser at the address with its port, and sign in as an
    administrator.
 2. Go to **Settings → Network → Reached through a reverse proxy**.
-3. Choose **Add https://media.example.com:9999**. If the button isn't there,
-   type the address and choose **Add**.
+3. Choose the **Add** button with your address. If it isn't there, type the address
+   and choose **Add**.
 
    ![Reached through a reverse proxy, with an address to add](../../images/guide/proxy-warning.webp)
 

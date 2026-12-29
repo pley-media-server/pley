@@ -62,9 +62,11 @@ hidden. Audiobooks can't have labels.
 
 ## Keep children in their own profile
 
-Give the adults' profiles a [PIN](people.md#set-or-remove-a-pin). A TV opens on the
-profile used last, and asks "Who's watching?" first if that one has a PIN. Leave
-your child's profile without one, so they can open it themselves.
+Give [your own profile](../watch/your-account.md#lock-your-profile-with-a-pin) and
+[the other adults'](people.md#set-or-remove-a-pin) a PIN. A TV opens on the profile
+used last, and asks "Who's watching?" first if that one has a PIN. Leave your
+child's profile without one, so they can open it themselves with
+[Switch profile](../watch/your-account.md#switch-to-another-profile).
 
 Pley has no bedtimes or time limits. To see what your child watched, look under
 **Recently played** in **Settings → Dashboard**.
@@ -77,8 +79,9 @@ limit. In **Settings → Live TV → Options**, you can allow it:
 - For all of them, turn on **Profiles with an age limit**.
 - For one, choose **Always** beside their name under **People**.
 
-They can't [request titles](../watch/requests.md) either, until you change
-**Requests** on their **Access** tab. They then only find titles within the limit.
+[Requests](../watch/requests.md) on their **Access** tab goes to **May not ask**,
+unless you had chosen **May ask, approved as asked**. You can change it, and they
+only find titles within the limit.
 
 ## If it doesn't work
 

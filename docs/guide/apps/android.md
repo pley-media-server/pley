@@ -22,13 +22,13 @@ your downloads.
 ## Sign in
 
 1. Open Pley. If Android asks, let it find devices on your network.
-2. Tap your server. If it isn't listed, tap **Enter an address**, type the one
-   you were given, like `192.168.1.10`, and tap **Connect**.
+2. Tap your server. If it isn't listed, tap **Enter an address**, type
+   [the server's address](../quick-start.md#find-the-servers-address), like
+   `192.168.1.10`, and tap **Connect**.
 3. Tap **Continue in browser** and sign in with your username and password.
-4. Tap **Allow**.
-
-If you run the server, tick **Manage the server** before you tap **Allow**. You
-can then look after it from **Me → Manage server**.
+4. If you run the server, tick **Manage the server**. You can then look after it
+   from **Me → Manage server**.
+5. Tap **Allow**.
 
 ## Use the player
 

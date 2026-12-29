@@ -12,8 +12,9 @@ You need to be an administrator.
 | A friend who watches from their own home | [An invitation](#invite-a-friend) |
 | Someone who runs the server with you | A **regular account**, with **Administrator** on. They see every library |
 
-Members of your home are listed under "Who's watching?", where you pick a
-profile. Friends aren't.
+To open someone's profile, choose
+[Switch profile](../watch/your-account.md#switch-to-another-profile). It lists
+everyone in your home, but not friends.
 
 ![The "Who's watching?" screen](../../images/guide/whos-watching.webp)
 
@@ -23,22 +24,25 @@ profile. Friends aren't.
 2. Choose **Regular account** or **Managed profile**.
 3. Type a **Username**. You can't change it later.
 4. For a regular account, type a **Password** of at least 8 characters.
-5. Open the **Access** tab and choose the libraries. For a child, set an
-   [age limit](age-limits.md) too.
+5. Open the **Access** tab and choose the libraries. For a child, choose an **Age
+   limit** too, like **By rating**.
 
    ![Choosing libraries and an age limit](../../images/guide/add-user.webp)
 
 6. Choose **Add user**.
 
+[Kids and age limits](age-limits.md) says what each limit hides.
+
 To change someone later, click them in the list. If you type a **Password** for a
 managed profile, it becomes a regular account.
 
-On an Android phone, this is under **Me → Manage server**.
+On an Android phone, this is under **Me → Manage server**, except making someone an
+administrator.
 
 ## Invite a friend
 
-Your friend can only watch if your server
-[can be reached from outside](remote-access.md). Set that up first.
+Your friend needs an `https://` address for your server.
+[Set one up](remote-access.md) first.
 
 1. Open Pley at the address your friend will use, like
    `https://media.example.com`. A link you make at `http://192.168.1.10:7539`
@@ -65,15 +69,16 @@ You can't stop one person from downloading, or limit their quality.
 
 ## Set or remove a PIN
 
-Without a PIN, anyone in your home can open a profile that sees no more than
-their own. A profile that sees more asks for its password.
+A PIN keeps others in your home out of a profile. Without one, anyone who can
+already watch as much can open it, and everyone else needs its password.
+
+[Your own PIN](../watch/your-account.md#lock-your-profile-with-a-pin) is in your
+account. For someone else's:
 
 1. Open **Settings → Users** and click the person.
 2. On the **Profile** tab, type 4 to 8 digits in **Profile PIN**, or choose
    **Remove PIN**.
 3. Choose **Save**.
-
-Your own PIN is in [your account](../watch/your-account.md#lock-your-profile-with-a-pin).
 
 ## Require two-step sign-in
 

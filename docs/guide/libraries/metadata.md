@@ -27,7 +27,8 @@ don't.
 
 1. Open the title's page and choose **More actions** (the **…** button) **→ Fix
    match…**.
-2. Correct the **Title** or the **Year**, and choose **Search**.
+2. Correct the **Title** or the **Year** (the **Author** for an audiobook), and choose
+   **Search**.
 3. Click the right one.
 
 ![The Fix match window](../../images/guide/fix-match.webp)
@@ -57,8 +58,8 @@ people](../server/age-limits.md#always-show-or-hide-a-title).
    **Choose cover…**.
 2. Click a picture, or choose **Upload a picture…**.
 
-**Use automatic artwork** goes back to Pley's choice. For artists and albums, you
-can only upload. You can also keep pictures [beside your
+**Use automatic artwork** goes back to Pley's choice. For artists and albums, or
+without [a TMDB key](#add-a-tmdb-api-key), you can only upload. You can also keep pictures [beside your
 files](naming.md#posters-and-other-artwork).
 
 ## Set the default version

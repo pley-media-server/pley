@@ -2,8 +2,8 @@
 
 Change your name, password, PIN, theme and language, or sign out.
 
-On a computer, choose your picture at the top right, then **Account**. On an
-Android phone, **Me → Manage your account on the web** opens the same page.
+In a browser or the desktop app, choose your picture at the top right, then
+**Account**. On an Android phone, **Me → Manage your account on the web** opens the same page.
 
 ## Change your name or picture
 
@@ -71,7 +71,7 @@ and TVs are under **Apps**.
 
 ## Choose a theme
 
-Open **Account → Appearance** on a computer, or **Settings → Appearance** in the
+Open **Account → Appearance** in a browser, or **Settings → Appearance** in the
 phone and TV apps. In Kodi, it's in **Settings → Screens → Appearance**.
 
 ![Pley's themes and accent colors](../../images/guide/themes.webp)
@@ -81,7 +81,7 @@ on each device.
 
 ## Change the language
 
-On a computer, open **Account → Language**. In the apps, **Language** is in **Me →
+In a browser, open **Account → Language**. In the apps, **Language** is in **Me →
 Settings** on an Android phone, and in **Settings → Profile** on a TV. Your choice
 follows you to every device.
 
@@ -95,6 +95,7 @@ follows you to every device.
 - **You lost the phone with your authenticator app.** Sign in with a recovery
   code. Without one,
   [ask for a reset](../troubleshooting/connection.md#you-lost-the-phone-with-your-authenticator-app).
-- **Pley says "too many attempts", or your PIN is locked.**
+- **Pley says "too many attempts".**
   [Wait 15 minutes](../troubleshooting/connection.md#pley-says-too-many-attempts-or-a-pin-is-locked),
-  then try again.
+  then try again. If your PIN stays locked,
+  [set a new one](#lock-your-profile-with-a-pin).

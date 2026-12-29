@@ -4,6 +4,9 @@ See what's playing on Pley, with a history and statistics, in Tautulli. Its
 setup asks for a plex.tv account, so you edit its `config.ini` instead. You need
 to be an administrator.
 
+If Tautulli already watches Plex, install a second one for Pley. Each follows one
+server.
+
 History starts the day you connect it. Tautulli shows everyone as one user,
 **Local**, and can't stop a stream or show Live TV. To see who watches what, use
 Pley's [dashboard](../server/monitoring.md).

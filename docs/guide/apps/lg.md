@@ -27,10 +27,13 @@ You need:
 
 1. On your computer, install
    [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest),
-   a free installer made by neither Pley nor LG.
-2. Open it and add your TV. Keep **Use Developer Mode**, type the TV's address and
-   passphrase, and choose **Finish**.
-3. Under **Apps**, choose **Install** and pick Pley's file.
+   a free installer made by neither Pley nor LG. On Windows, take the file that ends
+   in `x64_en-US.msi`. On a Mac, take the `.dmg`.
+2. Open it and add your TV. Keep **Use Developer Mode**, then choose **Next** and
+   **Skip**.
+3. Type the TV's address in **Address** and the passphrase beside **Dev Mode**, and
+   choose **Finish**.
+4. Under **Apps**, choose **Install** and pick Pley's file.
 
 ### Keep Pley from expiring
 

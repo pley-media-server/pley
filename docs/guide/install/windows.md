@@ -5,7 +5,7 @@ somewhere else and you only want to watch, get the
 [desktop app](../apps/desktop.md).
 
 You need Windows 11, or 64-bit Windows 10 version 1809 or newer, and an
-administrator account. Nobody can watch while the PC sleeps.
+administrator account.
 
 ## Install
 
@@ -30,7 +30,9 @@ administrator account. Nobody can watch while the PC sleeps.
 6. On **Windows Firewall**, keep what's ticked. If you use Tailscale or another
    VPN, choose **Any address, through a VPN such as Tailscale too**.
 7. Click **Install**, then **Finish**. Pley opens in your browser.
-8. [Make your account and add your movies](../quick-start.md#2-make-your-account).
+8. In Windows **Settings → System → Power**, set sleep to **Never**. Nobody can
+   watch while the PC sleeps.
+9. [Make your account and add your movies](../quick-start.md#2-make-your-account).
 
 To open Pley later, choose **Pley Media Server** in the Start menu. As a service,
 it has no icon in the notification area.
@@ -40,19 +42,19 @@ it has no icon in the notification area.
 **On a NAS**, type folders in Pley as `\\nas\media\Movies`. As a service, Pley
 can't open mapped drives like `Z:`.
 
-**In your own folders**, a service needs your permission. Right-click the Start
-button, choose **Terminal (Admin)** or **Windows PowerShell (Admin)**, and paste
-this. It's for Videos, so change the name for another folder:
+**In your own folders**, like Videos, run the installer again and choose **In the
+notification area, as you**. When it offers to copy Pley's data, choose **Yes**, or
+you start over with an empty Pley.
+
+To keep the service instead, give it your permission. Right-click the Start button,
+choose **Terminal (Admin)** or **Windows PowerShell (Admin)**, and paste this. It's
+for Videos, so change the name for another folder:
 
 ```powershell
 icacls "$env:USERPROFILE\Videos" /grant "NT SERVICE\pley:(OI)(CI)RX"
 ```
 
 If the folder is already in a library, scan it again.
-
-You can also run the installer again and choose another way on **How Pley runs**.
-When it offers to copy Pley's data, choose **Yes**, or you start over with an
-empty Pley.
 
 ## Graphics card
 

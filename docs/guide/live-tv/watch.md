@@ -27,7 +27,7 @@ In Kodi, open a channel's menu for the star and its **Schedule**.
 | Roku | Up, Down | Left |
 | Kodi | Next, Previous | On the Live TV page |
 | Android phone | Swipe up or down | **Channels** |
-| Web, desktop | <kbd>↑</kbd> <kbd>↓</kbd> | <kbd>G</kbd> |
+| Browser, desktop app | <kbd>↑</kbd> <kbd>↓</kbd> | <kbd>G</kbd> |
 
 On a computer, Android TV, Samsung and LG, you can also type the channel's number.
 

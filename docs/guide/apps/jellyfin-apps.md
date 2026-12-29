@@ -1,7 +1,8 @@
 # Use Jellyfin apps with Pley
 
 Jellyfin is another media server, and many of its apps can open a Pley server
-too. Use one where Pley has no app, like an iPhone, iPad or Apple TV.
+too. Use one on an iPhone, iPad or Apple TV, while we work on Pley's own apps for
+them.
 
 You need:
 

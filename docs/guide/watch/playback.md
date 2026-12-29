@@ -24,7 +24,7 @@ Playback → Play the next episode by itself**. In other apps, cancel each time.
 
 | App | How |
 |---|---|
-| Web, desktop, Android phone | **Playback settings** (the sliders) **→ Speed** |
+| Browser, desktop app, Android phone | **Playback settings** (the sliders) **→ Speed** |
 | Android TV, LG | **Speed** in the player |
 | Kodi | Turn on Kodi's **Settings → Player → Videos → Sync playback to display**, then use Kodi's player |
 | Samsung, Roku | Not available |
@@ -76,7 +76,7 @@ the server, you can
 **Playback details** tells you whether you're watching the original, and why if
 you aren't.
 
-- **Web, desktop and Android phone:** open **Playback settings → Playback details**.
+- **Browser, desktop app and Android phone:** open **Playback settings → Playback details**.
 - **Android TV, Samsung, LG and Roku:** choose **Info** in the player.
 - **Kodi:** use Kodi's own codec information.
 

@@ -8,14 +8,14 @@ On an Android phone or tablet, **Me → Manage server** has the Dashboard,
 Libraries, Users and Invitations. What you choose for yourself, like your theme
 and language, is in [your account](../watch/your-account.md).
 
-Changes wait until you choose **Save**, then apply at once. Only the **Transcode
+On a page with **Save**, changes wait until you choose it. Only the **Transcode
 folder** needs a restart.
 
 ## Libraries
 
 **Add library**, or **More actions → Edit** for one you have:
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Type** | Movies, TV Shows, Mixed, Music or Audiobooks. Later, you can only turn a movie or TV library into a mixed one | Movies |
 | **Name** | What everyone sees | The type's name |
@@ -34,7 +34,7 @@ folder** needs a restart.
 
 ### Sources
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Kind of source** | M3U playlist, Xtream Codes or HDHomeRun | M3U playlist |
 | **Name** | What lists call it | The provider's address |
@@ -50,7 +50,7 @@ folder** needs a restart.
 
 ### Groups and channels
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | The switch beside a group | Shows or hides the group for everyone | Shown |
 | **Hide**, **Show** | The same for the channels you select | Shown |
@@ -60,7 +60,7 @@ folder** needs a restart.
 
 ### Options
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Open to** | Everyone, Home users or Administrators only | Everyone |
 | **Profiles with an age limit** | Lets them watch Live TV. Pley can't filter channels by age | Off |
@@ -73,7 +73,7 @@ folder** needs a restart.
 
 ### Recording
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Record Live TV** | Turns recording on. It's in beta | Off |
 | **Who may record** | Administrators only, Home users or Everyone who watches | Administrators only |
@@ -87,7 +87,7 @@ folder** needs a restart.
 
 ## Users
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Regular account** or **Managed profile** | With a password, or without one | Regular account |
 | **Username** | The name to sign in with | None |
@@ -108,7 +108,7 @@ folder** needs a restart.
 
 ## Invitations
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Link expires** | After 1, 7 or 30 days, or never | 7 days |
 | **Number of sign-ups** | How many people can use the link, up to 1,000 | 1 |
@@ -119,7 +119,7 @@ folder** needs a restart.
 
 ## Requests
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Take requests** | Lets people ask for movies and shows you don't have. Needs a TMDB key | Off |
 | **Movies per 7 days** | How many each account may ask for. Administrators have no limit | No limit |
@@ -128,7 +128,7 @@ folder** needs a restart.
 Radarr and Sonarr each have these. From **Quality profile** on, they show once
 you choose **Connect**.
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Address** | Where Pley reaches it, like `http://localhost:7878` | None |
 | **API key** | From its Settings, General, Security | None |
@@ -143,7 +143,7 @@ you choose **Connect**.
 
 ### General
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Server name** | Shown on the sign-in screen and in apps | Chosen in setup |
 | **Pley's language** | For the server's own words, and for devices in a language Pley doesn't have | Chosen in setup |
@@ -152,7 +152,7 @@ you choose **Connect**.
 
 ### Library scanning
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Watch folders for changes** | Picks up new, changed and deleted files by itself | On |
 | **Detect intros and credits** | Compares episodes' sound to offer **Skip Intro** and **Skip Credits** | On |
@@ -166,13 +166,13 @@ you choose **Connect**.
 
 ### Sign-in
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Require two-step sign-in** | [Everyone with a password](../server/people.md#require-two-step-sign-in) needs an authenticator app. Saving signs out people who haven't set it up | Off |
 
 ### Apps
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Apps by other publishers** | Lets people allow apps that aren't Pley's own. Turning it off signs those apps out | Off |
 
@@ -180,7 +180,7 @@ you choose **Connect**.
 
 [Posters and details](../libraries/metadata.md) has where to get each key.
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **TMDB API key** | Posters, summaries and matches for movies. Also for requests, collections and **Fix match…** | None |
 | **TV shows** | TMDB, TheTVDB or TVmaze. Automatic takes TMDB if it has a key, or TheTVDB. A change fetches every show again | Automatic |
@@ -198,7 +198,7 @@ you choose **Connect**.
 
 ## Transcoder
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Transcode folder** | Where converted video is kept while it plays | `transcode` in the data folder |
 | **Hardware acceleration** | What converts video: Automatic, NVIDIA NVENC, Intel Quick Sync, AMD AMF, VAAPI (Linux), VideoToolbox (macOS), Rockchip MPP (Linux) or Software only | Automatic |
@@ -215,7 +215,7 @@ you choose **Connect**.
 
 In Docker, the container sets **Listen on** and **Port**.
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Listen on** | Only this computer, This computer and the networks chosen, or Every network | Every network. On Windows, Only this computer, unless you chose more in Pley's Setup |
 | **Port** | The web app's and the apps' port | 7539 |
@@ -231,6 +231,6 @@ In Docker, the container sets **Listen on** and **Port**.
 
 ## Troubleshooting
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | **Debug log** | Writes more to the log for 30 minutes | Off |

@@ -1,6 +1,6 @@
-# Find your problem
+# Troubleshooting
 
-Find what you see and try the fix beside it.
+Look for what you see, and try the fix beside it.
 
 ## If you only watch
 
@@ -15,7 +15,7 @@ Find what you see and try the fix beside it.
 | The TV's code is refused | Ask the TV for a new one. Codes last 10 minutes |
 | A movie, a show or Live TV is missing | Ask the person who runs your server to share it |
 | A channel doesn't play | [Live TV problems](troubleshooting/live-tv.md) |
-| Your TV isn't in **Play on…** | [Connect your phone and TV](watch/casting-and-remote.md) |
+| Your TV isn't in **Play on…** | [Connect your phone and TV](watch/casting-and-remote.md#if-it-doesnt-work) |
 
 ## If you run the server
 

@@ -77,17 +77,17 @@ it. Leave **HDR tone mapping** on **Automatic**.
   give its path in the [configuration
   file](../reference/configuration.md#ffmpeg-and-the-transcoder).
 
-A converted video is always SDR in a browser. In the apps it stays HDR if your
-graphics card can make 10-bit HEVC.
+A converted video is always SDR in a browser. In the apps it stays HDR on an HDR
+screen, unless your graphics card can't make 10-bit HEVC.
 
 ## Limit how much Pley converts
 
 In **Settings → Transcoder**, under **Load**:
 
 - **Max simultaneous video transcodes** and **Max simultaneous total
-  transcodes** are 4 at first. Past the limit, a video doesn't start. For more
-  than 8, also raise `transcoder_max_jobs` in the [configuration
-  file](../reference/configuration.md#ffmpeg-and-the-transcoder).
+  transcodes** are 4 by default. Past the limit, a video doesn't start. For more
+  than 8, also raise `transcoder_max_jobs` and `PLEY_TRANSCODER_MAX_HW_JOBS`
+  ([Configuration](../reference/configuration.md#ffmpeg-and-the-transcoder)).
 - **Allow video transcoding:** turn it off on a weak computer. Videos that a
   device can't play then don't start.
 

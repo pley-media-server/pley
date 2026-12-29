@@ -299,22 +299,8 @@ export const PLEX = {
 // ---------------------------------------------------------------- devices, tools and apps
 
 const device = (n, name, kind, more = {}) => ({ receiver_id: `made-up-${n}`, device_id: `made-up-${n}`, name, kind, casts: ["item", "live"], ...more });
-const DEVICES = [device(1, "Living room TV", "tv"), device(2, "Bedroom TV", "tv"), device(3, "Tablet", "tablet", { profile: { id: 3, name: "Mia" } })];
 /** The devices this account can play on. */
-export const TVS = { "GET /api/remote/devices": DEVICES };
-/** [item] plays on the living room's TV, [at] of the way in. */
-export const ON_THE_TV = (item, at) => ({
-  "GET /api/remote/devices": DEVICES,
-  "GET /api/sessions": [{
-    session_id: "made-up-1", kind: "item", device: "Living room TV", device_id: "made-up-1", device_kind: "tv", item, channel: null, state: "playing", position_ms: Math.round(item.duration_ms * at), duration_ms: item.duration_ms, updated_at: ago(0), age_ms: 0,
-    controls: ["play", "pause", "seek", "skip", "next", "previous", "audio", "subtitles", "quality"], audio_index: 1, subtitle_index: 3,
-    tracks: {
-      audio: [{ index: 1, language: "eng", title: "5.1", codec: "eac3", channels: 6, default: true, forced: false }, { index: 2, language: "fra", title: null, codec: "aac", channels: 2, default: false, forced: false }],
-      subtitles: [{ index: 3, language: "eng", title: null, codec: "subrip", channels: null, default: false, forced: false }],
-    },
-    quality: "original", qualities: [{ id: "original", label: "Original" }, { id: "20m", label: "1080p, 20 Mbps" }], markers: [],
-  }],
-});
+export const TVS = { "GET /api/remote/devices": [device(1, "Living room TV", "tv"), device(2, "Bedroom TV", "tv"), device(3, "Tablet", "tablet", { profile: { id: 3, name: "Mia" } })] };
 
 /** An app by another publisher that asks to use an account. */
 export const SHELF = {

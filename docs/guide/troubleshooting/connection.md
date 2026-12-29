@@ -37,7 +37,8 @@ sign-in too.
 
 ## An invitation link doesn't work
 
-If Pley says **This invitation can't be used**, ask for a new one.
+If Pley says **This invitation can't be used** and you've made your account, choose
+**Go to sign in**. If not, ask for a new one.
 
 A link that starts with a home address, like `http://192.168.1.10:7539`, works
 only in that home. The person who sent it has to open Pley at its public address
@@ -59,12 +60,13 @@ your phone:
 
 | What happens | What to do |
 |---|---|
-| Pley opens | Look for a typo in the app |
+| Pley opens | Look for a typo in the app, and leave out `http://` |
 | It opens only on the server's computer | [Open Pley to your network](#only-the-servers-own-computer-can-open-pley) |
 | It doesn't open anywhere | [Start Pley](../reference/data-folder.md#stop-start-or-restart-pley) |
 
 - **On guest Wi-Fi:** switch to your home Wi-Fi.
-- **Away from home:** [set up a way in](../server/remote-access.md) first.
+- **The server is in another home:** type its `https://` address. If it has none, the
+  person who runs it [sets one up](../server/remote-access.md) first.
 - **Pley isn't allowed on your home network:** allow it in Android's settings, in
   Pley's permissions.
 

@@ -53,7 +53,7 @@ Everywhere else, the server converts HDR to standard colors, or to a kind of HDR
 that the device shows.
 
 **Dolby Vision profile 7**, from Blu-ray discs, plays in full on NVIDIA SHIELD and
-in Kodi on CoreELEC, and on some LG TVs with [an experiment](../apps/lg.md). Other
+in Kodi on CoreELEC, and on some LG TVs with [an experiment](../apps/lg.md#try-dolby-vision-fel-and-truehd). Other
 Dolby Vision devices get profile 8.1, without the extra layer.
 
 ## Sound each app plays
@@ -66,7 +66,7 @@ sound, find your app:
 | Web and desktop | If the browser does | No | No |
 | Android | If the device or receiver does | If the device or receiver does | If the device or receiver does |
 | Samsung TV | Yes | No | No |
-| LG TV | Yes | On some TVs, with [an experiment](../apps/lg.md) | On webOS 4. On some newer TVs, if the receiver does |
+| LG TV | Yes | On some TVs, with [an experiment](../apps/lg.md#try-dolby-vision-fel-and-truehd) | On webOS 4. On some newer TVs, if the receiver does |
 | Roku | If the Roku or receiver does | No | If the receiver does |
 | Kodi | Yes | Yes | Yes |
 

@@ -16,7 +16,8 @@ Pley then has its own icon and opens like an app. If you'd rather install one, t
 
 ## On a computer
 
-1. Open your server's address. At home it looks like `http://192.168.1.10:7539`.
+1. Open your server's address, like `https://media.example.com` or
+   `http://192.168.1.10:7539`.
 2. Sign in with your username and password.
 
 To give Pley its own icon:
@@ -27,8 +28,9 @@ To give Pley its own icon:
 
 ## Use the player
 
-Click the picture to pause, and double-click it for full screen. The button with
-two sliders, **Playback settings**, has the quality, subtitles and speed.
+On a computer, click the picture to pause, and double-click it for full screen. On
+a phone, tap it to see the buttons. **Playback settings**, the button with two
+sliders, has the quality, subtitles and speed.
 
 ![Playback settings in the web player](../../images/guide/player-menu.webp)
 
@@ -36,13 +38,14 @@ two sliders, **Playback settings**, has the quality, subtitles and speed.
 
 - When the server has to convert a video for your browser, you get it without HDR
   and in stereo. Chrome and Edge play the most files as they are.
-- You can [play videos on your TV](../watch/casting-and-remote.md) from a browser,
-  but you can't send them to one. The [desktop app](desktop.md) does both.
+- A browser can [send videos to your TV](../watch/casting-and-remote.md), but can't
+  receive them from your phone. The [desktop app](desktop.md) does both.
 
 ## If it doesn't work
 
-- **The page doesn't open.** At home, type `http://` in front of the address and
-  `:7539` after it. Then check that the server is on.
+- **The page doesn't open.** If the address is numbers, like `192.168.1.10`, type
+  `http://` in front and `:7539` after it. If it still doesn't open, ask the person
+  who runs the server.
 - **Full screen is missing on an iPhone.** Choose another subtitle track. Subtitles
   made of pictures, as on Blu-ray discs, don't work there in full screen.
 - **The video keeps stopping.** Choose a lower quality in **Playback settings**.

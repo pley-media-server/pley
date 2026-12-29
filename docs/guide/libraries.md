@@ -20,6 +20,7 @@ TMDB key](libraries/metadata.md#add-a-tmdb-api-key) for posters. If titles come
 out wrong, check the names of your [movies and shows](libraries/naming.md) or your
 [music and audiobooks](libraries/music-and-audiobooks.md).
 
+- On Synology, open `/`, then `volume1`, then your shared folder.
 - In Docker and on Unraid, the folder has its name in the container, like
   `/media/movies`. If you can't find it, [give the container your
   media](install/docker.md#media-folders).
@@ -73,8 +74,8 @@ actions → Force full rescan**. It takes much longer.
 
 In **Settings → Libraries**:
 
-- **More actions → Edit** changes its name and folders. Titles in a folder you
-  remove leave Pley.
+- **More actions → Edit** changes its name and folders. If you remove a folder, its
+  titles disappear from Pley.
 - Drag the libraries, or use their arrows, to change the order everyone sees.
 - **More actions → Delete** takes the library out of Pley. Your files stay.
 
@@ -92,12 +93,12 @@ If a whole folder moves, like to a new drive:
 
 1. Choose **More actions → Edit**.
 2. Add the new folder and remove the old one.
-3. Save once, after both, or those titles drop off everyone's lists.
+3. Save once, after both, or people lose those titles from their lists.
 
 ## Remove a movie or episode
 
-Delete the file yourself, or move it out of the library's folder. The title leaves
-Pley at the next scan. If you add it again within 180 days, people get their
+Delete the file yourself, or move it out of the library's folder. Pley removes the
+title at its next scan. If you add it again within 180 days, people get their
 progress back, unless Pley had no match for it.
 
 To hide a title from someone, use [a

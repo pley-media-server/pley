@@ -5,7 +5,7 @@ which of these you have:
 
 | Your NAS | Use |
 |---|---|
-| Intel or AMD processor, DSM 7.0 or newer | The package |
+| Intel or AMD processor, DSM 7.1 or newer | The package |
 | 64-bit ARM processor, DSM 7.2 or newer | Container Manager |
 
 You need a DSM administrator account.
@@ -119,6 +119,7 @@ Your movies stay.
 
 ## If it doesn't work
 
+- **The setup link doesn't open.** Let Pley through [DSM's firewall](#firewall).
 - **"Pley needs FFmpeg" when you install the package.** Install **FFmpeg 8** from
   SynoCommunity, then Pley again.
 - **A library stays empty.** With the package, give `pley` **Read only** on the

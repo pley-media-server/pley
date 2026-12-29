@@ -40,8 +40,10 @@ Keep the server's address for the apps. It's the start of the link, up to
 | Roku | [Pley for Roku](apps/roku.md) |
 | Computer | [Your browser](apps/web.md) or [the desktop app](apps/desktop.md) |
 
-Samsung, LG and Roku need a computer to install from. For an Apple TV, Kodi or
-another TV, [find the app to use](apps.md).
+Installing on a Samsung, LG or Roku takes a computer and a hidden setting on the
+TV, so ask the person who invited you to help. A Google TV stick is easier: you
+install Pley with its remote. For an Apple TV, Kodi or another TV,
+[find the app to use](apps.md).
 
 In the app, choose **Enter an address**, type the server's address and sign in. On
 a TV, you [sign in with your phone](apps.md#sign-in-on-a-tv).
@@ -56,7 +58,7 @@ with it.
 
 | What you see | What to do |
 |---|---|
-| **This invitation can't be used** | Ask for a new link. Yours is incomplete, has expired or was already used |
+| **This invitation can't be used** | Made your account already? Choose **Go to sign in**. If not, ask for a new link |
 | The link doesn't open | If it starts with `http://192.168`, it only works in that person's home. Ask for one that works from yours |
 | An app says the connection isn't encrypted | Ask for the server's `https://` address |
 | You forgot your password | Ask the person who runs the server for a new one |

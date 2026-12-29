@@ -33,7 +33,7 @@ folders](../install/docker.md#media-folders).
 | Windows | [Give Pley access](../install/windows.md#let-pley-read-your-media). For a NAS, type `\\nas\movies` instead of a letter like `Z:` |
 | Synology | **Control Panel → Shared Folder → Edit → Permissions → System internal user**: give `pley` **Read only** |
 | Unraid | Run **Tools → New Permissions** on the share |
-| Docker | Set `PUID` and `PGID` to the numbers `ls -ln /srv/media` shows |
+| Docker | Set `PUID` and `PGID` to a user and group that can read it, never 0. `ls -ln /srv/media` shows whose it is |
 | Linux | [Let the `pley` user read it](../install/linux.md#let-pley-read-your-media), and open every folder above it |
 
 ## New files don't show up

@@ -14,13 +14,17 @@ to download are at [pley.media/download](https://pley.media/download).
 
 1. In Windows **Settings → Network & internet**, open your connection's properties
    and choose **Private network**, or your TV can't connect.
-2. Download the installer and open it. At **Windows protected your PC**, choose
-   **More info → Run anyway**.
+2. Download the installer and open it. If Edge holds it back, open the **…** beside
+   it and choose **Keep → Show more → Keep anyway**. At **Windows protected your
+   PC**, choose **More info → Run anyway**, then **Yes**.
 3. On **How Pley runs**, choose **In the notification area, as you** if your
-   movies are on a NAS or in your own folders, like Videos. Pley then runs while
-   you're signed in to Windows.
+   movies are on a NAS or in your own folders, like Videos. Pley then runs only
+   while you're signed in to Windows.
 4. On **Network**, choose **Every network, those that come later too**.
-5. Keep the rest as it is and finish. Pley opens in your browser.
+5. Keep the rest as it is and finish. Pley opens in your browser. Later, open
+   **Pley Media Server** from the Start menu.
+6. In Windows **Settings → System → Power**, set sleep to **Never**. Nobody can
+   watch while the PC sleeps.
 
 If there's no **Run anyway**,
 [Windows is blocking the installer](install/windows.md#if-it-doesnt-work).
@@ -33,6 +37,8 @@ If there's no **Run anyway**,
 4. If macOS asks about devices on your local network, click **Allow**. Pley opens
    in your browser.
 5. Click Pley's icon in the menu bar and turn on **Start Pley at Login**.
+6. [Keep the Mac awake](install/macos.md#keep-the-mac-awake). Nobody can watch
+   while it sleeps.
 
 On an Intel Mac, use [Docker](install/docker.md). On macOS 14 or older,
 [steps 2 and 3 are different](install/macos.md).
@@ -46,7 +52,8 @@ model, [use Container Manager](install/synology.md#install).
    `SynoCommunity` and the location `https://packages.synocommunity.com`.
 2. Under **Community**, install **FFmpeg 8**, and on an Intel model **SynoCli
    Video Drivers** too.
-3. Download Pley's `.spk` file, choose **Manual Install** and pick it.
+3. Download Pley's `.spk` file, choose **Manual Install** and pick it. Accept DSM's
+   warnings.
 4. Copy the setup link that Package Center shows.
 5. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
    **Permissions → System internal user**, give `pley` **Read only** and save.
@@ -122,8 +129,9 @@ because their FFmpeg is too old.
 
 ## 2. Make your account
 
-1. Open the setup link, if your browser hasn't already. From another computer,
-   replace `localhost` in it with [the server's address](#find-the-servers-address).
+1. Use the page that opened in your browser, or open the setup link. If the link
+   says `localhost` and you're on another computer, replace that with
+   [the server's address](#find-the-servers-address).
 2. Choose a username and a password of at least 8 characters. On Unraid, fill in
    **Setup code** with the code you wrote down.
 3. Choose **Create account**.
@@ -132,28 +140,32 @@ because their FFmpeg is too old.
 ## 3. Show Pley your movies
 
 1. Choose **Start fresh**, or [bring over your Plex server](moving-from-plex.md).
-2. Under **Movies**, choose **Browse…**, open the folder with your movies, like
-   `D:\Movies`, and choose **Select this folder**. In Docker and on Unraid, look in
-   `/media`. On Synology, look in `/volume1`.
-3. Leave empty what you don't have, and choose **Start watching**.
-4. Open a movie and choose **Play**.
+2. Under **Movies**, choose **Browse…** and find the folder with your movies:
+   - **Windows or a Mac:** open its drive, like `D:`, or **Home** for your own
+     folders, like Videos.
+   - **Docker or Unraid:** open `/media`.
+   - **Synology:** open `/`, then `volume1`, then your shared folder.
+3. Choose **Select this folder**.
+4. Do the same for **TV Shows** and **Music** if you have them. Leave the rest
+   empty, and choose **Start watching**.
+5. Open a movie and choose **Play**.
 
 ![Choosing the folders of your libraries](../images/guide/setup-libraries.webp)
 
-Pley never changes your files. If no movies appear,
-[Pley probably can't open the folder](troubleshooting/library.md#the-library-is-empty).
+Pley never changes your files. If Browse can't open your folder, or no movies
+appear, [let Pley read it](troubleshooting/library.md#let-pley-read-a-folder).
 
 ## 4. Watch on your TV
 
 First, install Pley on it:
 
-| Your TV | What it takes |
+| Your TV | What you need |
 |---|---|
-| [Android TV or Google TV](apps/android-tv.md) | Nothing else |
-| [Fire TV](apps/android-tv.md) | Nothing else |
-| [Samsung](apps/samsung.md) | A computer on the same Wi-Fi, a free Samsung account |
-| [LG](apps/lg.md) | A computer on the same Wi-Fi, a free LG developer account |
-| [Roku](apps/roku.md) | A computer on the same Wi-Fi |
+| [Android TV or Google TV](apps/android-tv.md) | Just the TV |
+| [Fire TV](apps/android-tv.md) | Just the TV |
+| [Samsung](apps/samsung.md) | A computer on the same network, a free Samsung account |
+| [LG](apps/lg.md) | A computer on the same network, a free LG developer account |
+| [Roku](apps/roku.md) | A computer on the same network |
 | [Kodi](apps/kodi.md) | Pley's zip file, where Kodi can open it |
 
 For another TV, get [a streaming stick or box](apps.md) from this list.
@@ -181,11 +193,15 @@ If a movie gets the wrong poster, [name its file](libraries/naming.md) like
 
 ## Find the server's address
 
-It looks like `192.168.1.10`. In a browser, type `http://192.168.1.10:7539`.
+If you were invited, it's the start of your invitation link, up to `/invite`.
+
+On your own server, it looks like `192.168.1.10`. In a browser, type
+`http://192.168.1.10:7539`.
 
 | Pley is on | Where to look |
 |---|---|
 | Windows | **IPv4 address**, in your connection's properties in **Settings → Network & internet** |
 | Mac | **System Settings → Network**, in your connection's details |
-| Synology, Unraid | The address of its own web page, without a `:5000` at the end |
+| Synology | **Control Panel → Info Center → Network** |
+| Unraid | The address of its own web page |
 | Linux | The first address that `hostname -I` shows |

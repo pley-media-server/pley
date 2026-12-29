@@ -41,7 +41,8 @@ you can add.
 
 ### If you use Kometa with Plex already
 
-1. In `config.yml`, change `url`, `token` and any library name that differs.
+1. Copy the folder with your `config.yml`. In the copy, change `url`, `token` and any
+   library name that differs.
 2. Set `clean_bundles` and `optimize` to `false`, or Kometa reports errors.
 
 Overlays don't come with the [import from Plex](../moving-from-plex.md). Kometa

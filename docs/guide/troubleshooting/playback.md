@@ -57,7 +57,7 @@ refresh rate** to **Always**.
 | **The server is already running its maximum of 4 transcodes** | Wait for someone to finish, or [raise the limit](../server/transcoding.md#limit-how-much-pley-converts) |
 | **Video transcoding is off on this server…** | Try another app, or turn on **Settings → Transcoder → Allow video transcoding** |
 | **The transcoder isn't running: try again in a moment** | Wait a minute. If it stays, check **Settings → Troubleshooting → Health** |
-| **This file can't be read: it may be damaged or incomplete** | Play the file on a computer. If it fails there too, get another copy |
+| **This file can't be read: it may be damaged or incomplete** or **This title's file can't be played** | Play the file on a computer. If it fails there too, get another copy |
 | **This video can't be played in your browser.** or **…on this device.** | Choose a lower **Quality**, or [another app](../apps.md) |
 | **This browser can't play Pley's streams.** or **Media Source Extensions are turned off.** | In Firefox, open `about:config` and turn on `media.mediasource.enabled` and `media.mediasource.mp4.enabled` |
 | **Message status unknown.** (LG) | [Update Pley on the TV](../apps/lg.md#update-pley) |

@@ -9,7 +9,7 @@ Radarr and Sonarr give work too, except for [daily shows](#daily-shows).
 movies/
 ├── Orbit (2024)/
 │   └── Orbit (2024).mkv
-└── The Night Train (2019).mkv
+└── The Night Train (2024).mkv
 ```
 
 A folder for each movie is best, as extras and artwork go in it. You can also sort

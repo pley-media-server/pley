@@ -12,8 +12,8 @@ Fire OS 7 or newer.
 
 ## Install
 
-Pley isn't in the TV's app store yet, so you get it with **Downloader**, a free
-app.
+We're working on getting Pley into the TV's app store. For now, you get it with
+**Downloader**, a free app.
 
 <!-- tabs -->
 

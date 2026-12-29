@@ -6,15 +6,15 @@ Add Pley from the **Apps** tab and point it at your media share. You need Unraid
 ## Install
 
 1. Open the **Apps** tab, search for **Pley** and install it.
-2. Set **Media** to the share with your movies, like `/mnt/user/media`. The other
+2. Set **Media** to the share with your movies, like `/mnt/user/media`. If your
+   shows are in another share, [add it too](#add-another-media-share). The other
    settings work as they are.
 3. Click **Apply** and wait until Unraid has started Pley.
 4. In the **Docker** tab, click Pley's icon and choose **Logs**. Near the end,
    after `setup?code=`, is your setup code, like `ABCD-EFGH`. Write it down.
 5. Click the icon again and choose **WebUI**.
 6. [Make your account](../quick-start.md#2-make-your-account) with that code, and
-   add your movies. Your share is `/media` in Pley, so choose folders like
-   `/media/movies`.
+   add your movies. In Pley, your share is `/media`.
 
 <details>
 <summary>If you don't have the Apps tab</summary>

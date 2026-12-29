@@ -50,8 +50,8 @@ the **Connect** page first.
    **Address**, like `http://192.168.1.10:7878`, and its **API key**. Radarr
    shows the key in **Settings → General**, under **Security**.
 2. Choose **Connect**.
-3. Choose a **Quality profile** and a **Root folder**. The folder must be in one
-   of Pley's libraries.
+3. Choose a **Quality profile** and a **Root folder**. The menu shows folders as
+   Radarr sees them. Pick one whose files are in a Pley library.
 
    ![Pley's request settings with Radarr connected](../../images/guide/radarr.webp)
 

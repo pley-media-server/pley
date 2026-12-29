@@ -38,7 +38,7 @@ banner** on Android TV and LG, or in Pley's **Settings → Screens** in Kodi.
 
 [Open its menu](#open-a-titles-menu) and choose **Remove from Continue Watching**.
 For an episode, that takes the whole show off. It comes back when you play it
-again.
+again. An iPhone can't do this, so use another device.
 
 ## Open a title's menu
 
@@ -46,7 +46,7 @@ A poster's menu has My List, playlists and watched marks.
 
 | App | On the poster |
 |---|---|
-| Web, desktop | Right-click |
+| Browser, desktop app | Right-click. On an iPhone, open the title's page instead |
 | Android phone | Touch and hold |
 | Android TV, Samsung, LG | Hold OK |
 | Roku | Press <kbd>*</kbd> |
@@ -72,7 +72,7 @@ share a library.
 
 | App | Where to find it |
 |---|---|
-| Web, desktop | The arrows beside **Libraries** in the sidebar |
+| Browser, desktop app | The arrows beside **Libraries** in the sidebar |
 | Android phone | The arrows at the top of **Libraries** |
 | Android TV, Samsung, LG, Roku | **Settings → Profile** |
 | Kodi | Your picture at the top of Pley's menu |

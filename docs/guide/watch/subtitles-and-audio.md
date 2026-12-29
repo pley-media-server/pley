@@ -6,7 +6,7 @@ Choose your languages once, and Pley picks the right tracks for you.
 
 | App | Where to find it |
 |---|---|
-| Web, desktop | **Account → Language → Audio and subtitles** |
+| Browser, desktop app | **Account → Language → Audio and subtitles** |
 | Android phone | **Me → Audio and subtitles** |
 | Android TV, Samsung, LG, Roku | **Settings → Profile** |
 | Kodi | Your picture at the top of Pley's menu **→ Audio and subtitles** |
@@ -25,9 +25,9 @@ device.
 
 ## Change tracks while you watch
 
-Open **Subtitles** or **Audio** in the player. In a browser or the desktop app,
-they're in **Playback settings**, the button with two sliders. On a Roku,
-<kbd>*</kbd> opens **Subtitles**.
+Open **Subtitles** or **Audio** in the player. On a phone or computer, they're also
+in **Playback settings**, the button with two sliders. On a Roku, <kbd>*</kbd> opens
+**Subtitles**.
 
 Pley remembers your pick for that movie, or for the whole show.
 
@@ -37,7 +37,8 @@ Choose the size, font, background and position:
 
 | App | Where to find it |
 |---|---|
-| Web, desktop | **Playback settings → Subtitle style**, while subtitles are on |
+| Browser, desktop app | **Playback settings → Subtitle style**, while subtitles are on |
+| iPhone, in full screen | The iPhone's own **Settings → Accessibility → Subtitles & Captioning → Style** |
 | Android phone | **Me → Settings → Subtitle style** |
 | Android TV, Samsung, LG | **Settings → Subtitles and display** |
 | Roku | The Roku's own **Settings → Accessibility → Captions style** |
@@ -49,7 +50,7 @@ Subtitles made of pictures, as on Blu-ray discs and DVDs, keep their own look.
 
 | App | Where to find it |
 |---|---|
-| Web, desktop | **Playback settings → Subtitles → Timing** |
+| Browser, desktop app | **Playback settings → Subtitles → Timing** |
 | Android, Samsung, LG | **Subtitles → Sync** |
 | Roku | **Subtitles → Subtitle sync** |
 | Kodi | Kodi's own subtitle offset |
@@ -58,8 +59,9 @@ The device remembers it for that video.
 
 ## Find missing subtitles
 
-1. Open **Subtitles** in the player and choose **Find subtitles…**. In Kodi, choose
-   **Subtitles → Download**, then **pley**.
+1. Open **Subtitles** in the player (**Playback settings → Subtitles** on a phone or
+   computer) and choose **Find subtitles…**. In Kodi, choose **Subtitles →
+   Download**, then **pley**.
 2. Change the language if you need to. Android and LG look only in your subtitle
    language.
 3. Choose a result. One marked **Made for this file** fits the timing.
@@ -69,7 +71,7 @@ The device remembers it for that video.
 Everyone who can open the title can use them too.
 
 If **Find subtitles…** is missing or isn't set up, ask the person who runs your
-server to [add an OpenSubtitles key](../libraries/metadata.md). **Pley (native)** on
+server to [add an OpenSubtitles key](../libraries/metadata.md#subtitles-and-intro-times-from-the-web). **Pley (native)** on
 Samsung can't search, but shows what you found in another app.
 
 ## Add a subtitle file

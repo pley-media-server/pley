@@ -9,7 +9,7 @@ devices that can't play it takes a faster one.
 |---|---|
 | [Windows](install/windows.md) | Windows 11, or 64-bit Windows 10 version 1809 or newer |
 | [Mac](install/macos.md) | Apple silicon and macOS 12 or newer |
-| [Synology](install/synology.md) | DSM 7.0 or newer, an Intel or AMD processor, and FFmpeg from SynoCommunity |
+| [Synology](install/synology.md) | DSM 7.1 or newer, an Intel or AMD processor, and FFmpeg from SynoCommunity |
 | [Unraid](install/unraid.md) | Unraid 6.12 or newer |
 | [Docker](install/docker.md) | Linux on a 64-bit Intel, AMD or ARM processor |
 | [Linux](install/linux.md) | The same processors, a system as recent as Ubuntu 22.04, and FFmpeg 7.1 or newer |

@@ -5,7 +5,7 @@ Report a bug, correct a translation or change the code. Everything happens on
 
 ## Report a bug
 
-1. Look for it in [Find your problem](../troubleshooting.md) and in the
+1. Look for it in [Troubleshooting](../troubleshooting.md) and in the
    [open issues](https://github.com/pley-media-server/pley/issues).
 2. If you run the server, [make a report](../troubleshooting.md#ask-for-help).
 3. Open an issue. Say what you did, what happened and what you expected, on which

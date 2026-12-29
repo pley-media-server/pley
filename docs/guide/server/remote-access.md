@@ -1,20 +1,20 @@
 # Watch Pley away from home
 
 Reach your movies from a hotel, a friend's house or your phone's mobile data.
-You set up one of these ways in:
+Pick one of these:
 
-| Way in | Best for | You need |
+| Option | Best for | You need |
 |---|---|---|
 | [Tailscale or another VPN](#tailscale-or-another-vpn) | You and your household, on phones and computers | An app on each device |
 | [Reverse proxy](#reverse-proxy) | Friends, and TVs away from home | A domain name, and a port open on your router |
 | [Cloudflare Tunnel](#cloudflare-tunnel) | Homes where you can't open a port | A domain on Cloudflare |
 
-If you aren't sure, choose Tailscale. It takes the least work and keeps your
-server off the internet.
+If it's only for your household, choose Tailscale. It takes the least work and keeps
+your server off the internet.
 
 > [!WARNING]
-> Never forward Pley's own port, 7539, on your router. Others on the way could
-> read your password.
+> Never forward Pley's own port, 7539, on your router. Strangers could read your
+> password as it travels over the internet.
 
 ## Tailscale or another VPN
 
@@ -42,7 +42,7 @@ Tailscale.
 
 The VPN encrypts the connection, even if your browser says it isn't secure.
 
-A TV that can't run the VPN's app needs one of the other ways.
+If your TV can't run the VPN's app, use one of the other options.
 
 ## Reverse proxy
 
