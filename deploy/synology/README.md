@@ -102,12 +102,15 @@ thumbnails, chapter images and credits detection all run FFmpeg on the CPU.
 
 Pley has no hardware transcoding on Synology's ARM models, and their
 processors are usually too slow to transcode video. They suit apps that play
-your files as they are, which takes little of the processor. Two things help:
+your files as they are, which takes little of the processor. So Pley starts
+with three settings off on these models, which you can turn on:
 
-- Turn off **Allow video transcoding** in **Settings → Transcoder**. Pley
-  still converts sound that a device can't play.
-- Turn off **Detect intros and credits** and **Seek previews** in
-  **Settings → Server**: both run FFmpeg on your videos in the background.
+- **Allow video transcoding**, in **Settings → Transcoder**. Pley still
+  converts sound that a device can't play.
+- **Seek previews**, in **Settings → Server**: the pictures above the seek
+  bar, and the chapter pictures cut from them.
+- **Detect intros and credits**, in **Settings → Server**: without it, there is
+  no Skip Intro or Skip Credits.
 
 ## Memory
 

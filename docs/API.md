@@ -5860,7 +5860,8 @@ interface Settings {
   tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
                                     // "zscale" is the CPU's (tonemap_lut, tonemapx or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
-                                    // that ask for a lower quality (default true). Off: video is only
+                                    // that ask for a lower quality (default true, but false on a new
+                                    // server from the Synology package for ARM). Off: video is only
                                     // copied (see "A server that converts no video")
   max_video_transcodes: number;     // streams that transcode video, at once (1 to 64, default 4): counted
                                     // within max_transcodes and never more than it (one saved above it
@@ -5876,11 +5877,13 @@ interface Settings {
                                     // saved on before, it stays
   scan_interval_minutes: number;    // default 360; 0 disables periodic scans. At most a week: more is kept as 10080
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
-  detect_markers: boolean;          // find intros and credits in the background (default true)
+  detect_markers: boolean;          // find intros and credits in the background (default true, but false on
+                                    // a new server from the Synology package for ARM)
   introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
   introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
                                     // 5,000 a day to 120 and 100,000
-  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
+  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true,
+                                    // but false on a new server from the Synology package for ARM)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
   library_work_from: number;        // hours of the day 0-23, server time, for "hours" (default 1 to 7);

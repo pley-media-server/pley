@@ -16,8 +16,9 @@ describes how they are made.
 - Reset to defaults, in Edit details…, undoes every edit of a title's details.
   Unlocking one field brings its default back at once.
 - Pley installs as a package on Synology NAS models with a 64-bit ARM
-  processor, such as the DS118 and DS223, for playing files as they are.
-  A static Linux arm64 archive comes with it.
+  processor, such as the DS118 and DS223, for playing files as they are:
+  Allow video transcoding, Seek previews and Detect intros and credits start
+  off there. A static Linux arm64 archive comes with it.
 
 ### Changed
 
