@@ -56,6 +56,7 @@ pub const FILES: &[(&str, &str)] = files![
     "sessions.yaml",
     "live.yaml",
     "system.yaml",
+    "webhooks.yaml",
     "import.yaml",
 ];
 

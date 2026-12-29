@@ -126,6 +126,8 @@ tags:
     description: Accounts and profiles, what each may see, and invitations.
   - name: System
     description: The dashboard, settings, network, storage, backups and troubleshooting.
+  - name: Webhooks
+    description: Tell other services what happens on the server.
   - name: Moving from Plex
     description: Bring watch states, accounts and collections over from a Plex server.
 components:

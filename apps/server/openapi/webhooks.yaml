@@ -1,0 +1,655 @@
+# Webhooks: the addresses Pley tells what happens on the server. What it sends them is in
+# docs/WEBHOOKS.md.
+paths:
+  /api/webhooks:
+    get:
+      operationId: listWebhooks
+      tags: [Webhooks]
+      summary: List the webhooks
+      description: >-
+        Every webhook, with how its last delivery went. Neither an address nor the value of a header
+        is ever sent back.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The webhooks, and whether more can be added.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookList'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createWebhook
+      tags: [Webhooks]
+      summary: Add a webhook
+      description: |
+        The answer has the signing `secret`, this once: keep it where the receiver checks the
+        signature. The body may be 64 KiB.
+
+        `400` says what is wrong with a field, and that the server has its 50 webhooks already.
+        `503` when the server can't use its `secret.key`, which seals the address.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWebhook'}
+      responses:
+        '201':
+          description: The webhook and its secret.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookWithSecret'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/test:
+    post:
+      operationId: testNewWebhook
+      tags: [Webhooks]
+      summary: Try an address before saving it
+      description: |
+        Sends a `webhook.test` event now, unsigned, and answers how it went. Nothing is kept of it.
+        The body may be 64 KiB.
+
+        A test that fails answers `200` too, with `ok` false. `400` is for an address or a header
+        that a webhook can't have.
+      security: [{session: [admin]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewWebhookTest'}
+      responses:
+        '200':
+          description: How the test went.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookTestResult'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/{id}:
+    patch:
+      operationId: updateWebhook
+      tags: [Webhooks]
+      summary: Change a webhook
+      description: |
+        A field left out stays as it is. The body may be 64 KiB.
+
+        A new `url` takes `headers` again, each with its `value`: saved values go to the saved
+        address only. Deliveries that wait are sent at once, but those the webhook no longer takes,
+        or that wait for one turned off, aren't sent.
+
+        The answer has a `secret` when the change made a new one, this once: when the webhook is
+        given Pley's own `format`, or a new `url` where `readable` was false.
+
+        `409` when it was changed meanwhile, and `503` when the server can't use its `secret.key`
+        and the change needs it.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WebhookChanges'}
+      responses:
+        '200':
+          description: The webhook as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChangedWebhook'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteWebhook
+      tags: [Webhooks]
+      summary: Delete a webhook
+      description: Its deliveries go with it, those that wait too.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/{id}/test:
+    post:
+      operationId: testWebhook
+      tags: [Webhooks]
+      summary: Try a webhook
+      description: |
+        Sends a `webhook.test` event to the saved address now, signed, and answers how it went. The
+        test is listed with the webhook's deliveries. Once one arrives, those that wait are sent at
+        once. The body may be 64 KiB, and `{}` tests the webhook as it is saved.
+
+        A test that fails answers `200` too, with `ok` false.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WebhookTest'}
+      responses:
+        '200':
+          description: How the test went.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookTestResult'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/{id}/secret:
+    post:
+      operationId: rotateWebhookSecret
+      tags: [Webhooks]
+      summary: Make a new signing secret
+      description: >-
+        The answer has it, this once. For 24 hours deliveries are signed with the secret before it
+        too, so the receiver can be moved over. `409` when another was made meanwhile.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The webhook and its new secret.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookWithSecret'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/{id}/deliveries:
+    get:
+      operationId: listWebhookDeliveries
+      tags: [Webhooks]
+      summary: List what was sent
+      description: >-
+        Newest first: the last 50 that are done, and of those that wait, the one being tried and the
+        newest 50.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The deliveries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/WebhookDelivery'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/webhooks/{id}/deliveries/{delivery}/retry:
+    post:
+      operationId: retryWebhookDelivery
+      tags: [Webhooks]
+      summary: Send a failed delivery again
+      description: >-
+        It goes with the `webhook-id` it had, so a receiver that got it after all can skip it. `404`
+        for one that isn't there or didn't fail, and `409` while the webhook is off or when the
+        delivery was made for the `format` the webhook had before.
+      security: [{session: [admin]}]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: delivery
+          in: path
+          required: true
+          description: The delivery's id.
+          schema: {type: integer, format: int64}
+      responses:
+        '202': {$ref: '#/components/responses/Accepted'}
+        default: {$ref: '#/components/responses/Error'}
+
+components:
+  schemas:
+    WebhookFormat:
+      type: string
+      description: |
+        What the body is made for:
+
+        - `pley`: Pley's own JSON, signed as Standard Webhooks are, for Home Assistant, n8n,
+          Node-RED or your own service
+        - `discord`, `slack` (also Mattermost and Rocket.Chat), `telegram`, `ntfy`, `gotify`: a
+          message in the server's language
+
+        A `telegram` address names its `chat_id`, and an `ntfy` one its topic.
+      enum: [pley, discord, slack, telegram, ntfy, gotify]
+    WebhookEvent:
+      type: string
+      description: |
+        What happened:
+
+        - `playback.started`, `playback.paused`, `playback.resumed`, `playback.stopped`
+        - `playback.watched`: a title was played to its end
+        - `library.added`: a scan added titles to a library
+        - `request.created`, `request.approved`, `request.declined`
+        - `request.available`: what was asked for, or more of its seasons, can be watched
+        - `request.failed`: a request couldn't be sent to Radarr or Sonarr
+      enum:
+        - playback.started
+        - playback.paused
+        - playback.resumed
+        - playback.stopped
+        - playback.watched
+        - library.added
+        - request.created
+        - request.approved
+        - request.declined
+        - request.available
+        - request.failed
+    WebhookList:
+      type: object
+      description: The webhooks, and whether more can be added.
+      required: [webhooks, available, max]
+      properties:
+        webhooks:
+          type: array
+          items: {$ref: '#/components/schemas/Webhook'}
+        available:
+          type: boolean
+          description: >-
+            Whether webhooks can be added and sent. False while the server can't use its
+            `secret.key`.
+        max: {type: integer, description: The most webhooks the server keeps.}
+      examples:
+        - webhooks:
+            - id: 3
+              name: Living room lights
+              format: pley
+              origin: http://homeassistant.local:8123
+              events: [playback.started, playback.stopped]
+              library_ids: null
+              user_ids: [2]
+              headers: []
+              enabled: true
+              readable: true
+              previous_secret_until: null
+              created_at: 1765400000
+              updated_at: 1765400000
+              last: {delivered: true, at: 1765400645, status: 200, error: null}
+              failing: 0
+              pending: 0
+              retrying: null
+          available: true
+          max: 50
+    Webhook:
+      type: object
+      description: An address Pley tells what happens.
+      required:
+        - id
+        - name
+        - format
+        - origin
+        - events
+        - library_ids
+        - user_ids
+        - headers
+        - enabled
+        - readable
+        - previous_secret_until
+        - created_at
+        - updated_at
+        - last
+        - failing
+        - pending
+        - retrying
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        format: {$ref: '#/components/schemas/WebhookFormat'}
+        origin:
+          type: [string, "null"]
+          description: >-
+            The address's scheme, host and port. The rest of it may hold a key, so it isn't sent.
+            `null` when `readable` is false.
+        events:
+          type: array
+          description: What it is told of.
+          items: {$ref: '#/components/schemas/WebhookEvent'}
+        library_ids:
+          type: [array, "null"]
+          description: The libraries it is limited to. `null` for all of them.
+          items: {type: integer, format: int64}
+        user_ids:
+          type: [array, "null"]
+          description: The accounts it is limited to. `null` for all of them.
+          items: {type: integer, format: int64}
+        headers:
+          type: array
+          description: The names of the headers it sends, without their values.
+          items: {type: string}
+        enabled: {type: boolean}
+        readable:
+          type: boolean
+          description: >-
+            Whether this server's `secret.key` opens what was saved. False after a database was
+            brought over without its key: set `url` again, which makes a new secret.
+        previous_secret_until:
+          type: [integer, "null"]
+          format: int64
+          description: Until when the secret before the last one signs too.
+        created_at: {type: integer, format: int64}
+        updated_at: {type: integer, format: int64}
+        last:
+          description: The last delivery tried. `null` before the first.
+          oneOf:
+            - $ref: '#/components/schemas/WebhookLastDelivery'
+            - type: "null"
+        failing:
+          type: integer
+          format: int64
+          description: >-
+            How many deliveries failed one after another since the last that arrived. Those that
+            Pley didn't try to send don't count.
+        pending: {type: integer, format: int64, description: How many deliveries wait to be sent.}
+        retrying:
+          description: >-
+            Why the last try of a delivery that still waits failed. `null` when none was tried.
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFailure'
+            - type: "null"
+    WebhookLastDelivery:
+      type: object
+      description: How the last delivery tried went.
+      required: [delivered, at, status, error]
+      properties:
+        delivered: {type: boolean}
+        at: {type: integer, format: int64, description: When it was done.}
+        status:
+          type: [integer, "null"]
+          description: The HTTP status the service answered, if it did.
+        error:
+          description: Why it failed. `null` for one that arrived.
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFailure'
+            - type: "null"
+    WebhookWithSecret:
+      description: A webhook with its new signing secret, which no other answer has.
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          required: [secret]
+          properties:
+            secret:
+              type: string
+              description: >-
+                What signs its deliveries: `whsec_` and 32 random bytes in base64, as Standard
+                Webhooks write it.
+      examples:
+        - id: 3
+          name: Living room lights
+          format: pley
+          origin: http://homeassistant.local:8123
+          events: [playback.started, playback.stopped]
+          library_ids: null
+          user_ids: [2]
+          headers: []
+          enabled: true
+          readable: true
+          previous_secret_until: null
+          created_at: 1765400000
+          updated_at: 1765400000
+          last: null
+          failing: 0
+          pending: 0
+          retrying: null
+          secret: whsec_ZXhhbXBsZS1zZWNyZXQtb2YtMzItYnl0ZXMtbG9uZyE=
+    ChangedWebhook:
+      description: A webhook as it is after a change.
+      allOf:
+        - $ref: '#/components/schemas/Webhook'
+        - type: object
+          properties:
+            secret:
+              type: string
+              description: The new signing secret, only when the change made one.
+      examples:
+        - id: 3
+          name: Living room lights
+          format: pley
+          origin: http://homeassistant.local:8123
+          events: [playback.started, playback.stopped]
+          library_ids: null
+          user_ids: [2]
+          headers: []
+          enabled: false
+          readable: true
+          previous_secret_until: null
+          created_at: 1765400000
+          updated_at: 1765400000
+          last: null
+          failing: 0
+          pending: 0
+          retrying: null
+    WebhookHeader:
+      type: object
+      description: A header Pley sends with each delivery.
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: >-
+            Up to 64 characters. Not one Pley sets itself: `Content-Type`, `Host`, the connection's
+            and `webhook-*`.
+        value:
+          type: [string, "null"]
+          description: >-
+            Up to 2048 characters of printable ASCII. Left out, the saved value stays, for as long as
+            the address does.
+    NewWebhook:
+      type: object
+      description: A webhook to add.
+      required: [name, format, url, events]
+      properties:
+        name: {type: string, description: "1 to 80 characters, on one line."}
+        format: {$ref: '#/components/schemas/WebhookFormat'}
+        url:
+          type: string
+          description: >-
+            Where to send it: `http` or `https`, up to 2048 characters. Not a link-local address, a
+            cloud's metadata address or one that isn't a host's.
+        events:
+          type: array
+          description: What to tell it, at least one.
+          items: {$ref: '#/components/schemas/WebhookEvent'}
+        library_ids:
+          type: [array, "null"]
+          description: Only what happens in these libraries, 1 to 200 of them. `null` for all.
+          default: null
+          items: {type: integer, format: int64}
+        user_ids:
+          type: [array, "null"]
+          description: Only what these accounts do, 1 to 500 of them. `null` for all.
+          default: null
+          items: {type: integer, format: int64}
+        headers:
+          type: array
+          description: Up to 8 headers, each with its `value`.
+          default: []
+          items: {$ref: '#/components/schemas/WebhookHeader'}
+        enabled: {type: boolean, default: true}
+      examples:
+        - name: Living room lights
+          format: pley
+          url: http://homeassistant.local:8123/api/webhook/pley
+          events: [playback.started, playback.stopped]
+          user_ids: [2]
+    WebhookChanges:
+      type: object
+      description: What to change of a webhook, each field as for a new one.
+      properties:
+        name: {type: [string, "null"]}
+        format:
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFormat'
+            - type: "null"
+        url: {type: [string, "null"]}
+        events:
+          type: [array, "null"]
+          items: {$ref: '#/components/schemas/WebhookEvent'}
+        library_ids:
+          type: [array, "null"]
+          description: "`null` for all libraries."
+          items: {type: integer, format: int64}
+        user_ids:
+          type: [array, "null"]
+          description: "`null` for all accounts."
+          items: {type: integer, format: int64}
+        headers:
+          type: [array, "null"]
+          description: >-
+            All its headers from now on. One without a `value` keeps the value it has, while the
+            address stays the same.
+          items: {$ref: '#/components/schemas/WebhookHeader'}
+        enabled: {type: [boolean, "null"]}
+      examples:
+        - enabled: false
+    WebhookTest:
+      type: object
+      description: What to test in place of what is saved, for a form that isn't saved yet.
+      properties:
+        name: {type: [string, "null"]}
+        format:
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFormat'
+            - type: "null"
+        headers:
+          type: [array, "null"]
+          description: >-
+            Without it, the saved headers. One without a `value` keeps the value it has.
+          items: {$ref: '#/components/schemas/WebhookHeader'}
+      examples:
+        - {}
+    NewWebhookTest:
+      type: object
+      description: An address to try before it is saved.
+      required: [format, url]
+      properties:
+        name: {type: [string, "null"]}
+        format: {$ref: '#/components/schemas/WebhookFormat'}
+        url: {type: string, description: "Where to send it, as for a new webhook."}
+        headers:
+          type: [array, "null"]
+          description: Up to 8 headers, each with its `value`.
+          items: {$ref: '#/components/schemas/WebhookHeader'}
+      examples:
+        - format: ntfy
+          url: https://ntfy.sh/our-movie-nights
+    WebhookTestResult:
+      type: object
+      description: How a test went.
+      required: [ok, status, ms, error]
+      properties:
+        ok: {type: boolean}
+        status:
+          type: [integer, "null"]
+          description: The HTTP status the service answered, if it did.
+        ms: {type: integer, format: int64, description: "How long it took, in milliseconds."}
+        error:
+          description: Why it failed. `null` when `ok`.
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFailure'
+            - type: "null"
+      examples:
+        - ok: false
+          status: 401
+          ms: 84
+          error: {code: refused, status: 401, message: Unauthorized}
+    WebhookFailure:
+      type: object
+      description: Why a delivery failed.
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: |
+            What went wrong:
+
+            - `unreachable`: it couldn't be connected to, or the connection broke
+            - `timeout`: no answer in 10 seconds
+            - `forbidden`: its name leads only to addresses that webhooks don't go to
+            - `refused`: it answered with an error
+            - `redirected`: it answered with a redirect, which Pley doesn't follow
+            - `sealed`: this server's `secret.key` doesn't open the address
+            - `expired`: it was too late for what it tells
+            - `dropped`: more deliveries waited than Pley keeps
+            - `disabled`: the webhook was turned off
+            - `changed`: the webhook was changed and no longer takes it
+          enum:
+            - unreachable
+            - timeout
+            - forbidden
+            - refused
+            - redirected
+            - sealed
+            - expired
+            - dropped
+            - disabled
+            - changed
+        why: {type: string, description: "With `unreachable`: what the network said, in English."}
+        status: {type: integer, description: "With `refused` and `redirected`: the HTTP status."}
+        message:
+          type: [string, "null"]
+          description: "With `refused`: the service's own words, if it gave any."
+    WebhookDelivery:
+      type: object
+      description: Something sent to a webhook, or that waits to be.
+      required:
+        - id
+        - event
+        - format
+        - summary
+        - body
+        - test
+        - created_at
+        - state
+        - attempts
+        - next_at
+        - status
+        - error
+        - duration_ms
+        - done_at
+      properties:
+        id: {type: integer, format: int64}
+        event: {type: string, description: "A webhook event, or `webhook.test`."}
+        format: {$ref: '#/components/schemas/WebhookFormat'}
+        summary: {type: string, description: "What happened, in the server's language."}
+        body: {type: string, description: "What was sent. For `ntfy`, without the topic."}
+        test: {type: boolean, description: Someone sent it as a test.}
+        created_at: {type: integer, format: int64}
+        state:
+          type: string
+          description: How far it is.
+          enum: [pending, delivered, failed]
+        attempts: {type: integer, format: int64, description: How often it was tried.}
+        next_at:
+          type: [integer, "null"]
+          format: int64
+          description: When one that is `pending` is tried next.
+        status:
+          type: [integer, "null"]
+          format: int64
+          description: The HTTP status of the last try, if the service answered.
+        error:
+          description: Why the last try failed.
+          oneOf:
+            - $ref: '#/components/schemas/WebhookFailure'
+            - type: "null"
+        duration_ms: {type: [integer, "null"], format: int64, description: How long the last try took.}
+        done_at:
+          type: [integer, "null"]
+          format: int64
+          description: When it arrived, or was given up.
+      examples:
+        - id: 41
+          event: playback.started
+          format: discord
+          summary: Ana started Harbor Lights
+          body: '{"content":"Ana started Harbor Lights"}'
+          test: false
+          created_at: 1765400645
+          state: delivered
+          attempts: 1
+          next_at: null
+          status: 204
+          error: null
+          duration_ms: 120
+          done_at: 1765400645
