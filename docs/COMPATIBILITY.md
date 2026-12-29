@@ -424,14 +424,20 @@ does:
 
 - `PUT /library/sections/{id}/all?type=1&id=1,2&title.value=…&title.locked=1`,
   or `PUT /library/metadata/{id}?…`, for `title`, `titleSort`,
-  `originalTitle`, `year`, `summary`, `tagline`, `studio`, `contentRating`
-  and `originallyAvailableAt`. Edited fields are kept through refreshes
-  (Pley's locked fields, listed in details as `Field` elements with
-  `locked="1"`); `field.locked=1` alone keeps the current value,
-  `field.locked=0` gives the field back to the metadata agent, and a value
-  sent with `field.locked=0` is written but not kept. One request edits up
+  `originalTitle`, `year`, `summary`, `tagline`, `studio`, `contentRating`,
+  `rating`, `audienceRating` and `originallyAvailableAt`. Edited fields are
+  kept through refreshes (Pley's locked fields, listed in details as `Field`
+  elements with `locked="1"`); an empty value empties the field, but the
+  title can't be empty, and an empty `titleSort` sorts by the title again.
+  `field.locked=1` alone keeps the current value.
+  `field.locked=0`, alone or with an empty value, resets the field to what
+  the metadata agent gave ([API.md](API.md#items)), and any other value sent
+  with it is written but not kept. One request edits up
   to 5,000 items; a longer list, or an id that isn't a number, is refused
   and nothing of it is applied.
+- `rating` and `audienceRating` (0-10; movies, shows and episodes only) are
+  Pley's one rating, which details list as both: either edits, locks and
+  resets it, and a request that asks different things of the two is refused.
 - Tags: `genre[0].tag.tag=Horror` adds a genre, `genre[].tag.tag-=Horror,Drama`
   removes (each name percent-encoded once more, as `python-plexapi` sends
   them). The same for `label`, which details list as `Label` and the
@@ -455,8 +461,7 @@ does:
   doesn't keep (more than 100 characters, control characters or ones that
   hide or turn text), is refused whole.
 - Anything else answers `400` naming it, and nothing of that request is
-  applied: the critic and audience ratings (Pley shows TMDB's), cast and
-  crew, countries and other tags, and added dates.
+  applied: cast and crew, countries and other tags, and added dates.
 - Posters and backgrounds: `POST /library/metadata/{id}/posters` (or
   `/arts`) with the picture as the body, or `?url=` and
   `PUT /library/metadata/{id}/poster?url=` (or `/art`) with an HTTPS address
@@ -1040,16 +1045,19 @@ is an administrator, but edits nothing without `manage` too.
   were given with their changes. The fields Pley keeps that differ from
   what it has are edited: `Name`, `ForcedSortName`, `OriginalTitle`,
   `ProductionYear`, `PremiereDate`, `Overview`, `Taglines` (the first),
-  `Studios` (the first), `OfficialRating`, `Genres`, and `Tags` (Pley's
-  labels, which details list to tokens with `manage` only). Each edit is locked, as in Pley, so refreshes keep it.
+  `Studios` (the first), `OfficialRating`, `CommunityRating` (0-10; movies,
+  shows and episodes only; `""` empties it), `Genres`, and `Tags` (Pley's
+  labels, which details list to tokens with `manage` only). Each edit is
+  locked, as in Pley, so refreshes keep it. Jellyfin has no lock of its own
+  for the rating: once edited it is reset in Pley.
   Collections take `Name`, `Overview`, `ForcedSortName` and `Tags`.
 - `LockedFields` lists `Name`, `Overview`, `Genres`, `Studios` and
   `OfficialRating` while Pley keeps them; sent without one of them, that
   field goes back to the metadata source. `LockData` is `true` while every
   field that holds something is kept, and sent `true` keeps them all.
   Pley's labels are never refreshed, so `Tags` needs no lock.
-- A change to what Pley doesn't keep (`People`, `CommunityRating`,
-  `CriticRating`, `ProductionLocations`, or a lock of `Cast`, `Runtime` or
+- A change to what Pley doesn't keep (`People`, `CriticRating`,
+  `ProductionLocations`, or a lock of `Cast`, `Runtime` or
   `ProductionLocations`) answers `400` naming it, and nothing of that
   request is applied. Ids change by Fix Match. Other fields, read-only in
   Jellyfin too, are left as they are.

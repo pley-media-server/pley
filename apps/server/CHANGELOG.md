@@ -9,8 +9,17 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- An administrator can change the rating of a movie, show or episode in Edit
+  details…, or through the API, and Plex and Jellyfin tools can set it too.
+- Reset to defaults, in Edit details…, undoes every edit of a title's details.
+  Unlocking one field brings its default back at once.
+
 ### Changed
 
+- In Edit details…, every field has a lock, to keep it as it is without
+  changing it. A field you empty stays empty.
 - Continue Watching shows one unfinished episode of each show, the one its
   Play button starts, not all of them.
 

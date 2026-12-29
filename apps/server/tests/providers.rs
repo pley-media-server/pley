@@ -469,6 +469,23 @@ async fn shows_from_tvmaze_then_thetvdb_by_automatic() {
     assert_eq!(mock.requested("GET /tvdb/search"), 0);
     assert_eq!(mock.requested("GET /tvdb/series/290001/extended"), 2);
     assert_eq!(mock.tvdb_logins.load(Ordering::SeqCst), 2);
+
+    // TheTVDB has no ratings, and leaves what it has no value for as it is:
+    // an edit reset is what the show had, not the edit for good.
+    let path = format!("/api/items/{}", show["id"]);
+    let (status, edited) = app.call(Method::PATCH, &path, Some(&token), Some(json!({"rating": 2}))).await;
+    assert_eq!((status, &edited["rating"]), (StatusCode::OK, &json!(2.0)), "{edited}");
+    let (status, _) = app.call(Method::POST, &format!("{path}/refresh"), Some(&token), None).await;
+    assert!(status.is_success());
+    for _ in 0..200 {
+        if mock.requested("GET /tvdb/series/290001/extended") > 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let (status, reset) = app.call(Method::DELETE, &format!("{path}/edits"), Some(&token), None).await;
+    assert_eq!((status, &reset["rating"], &reset["locked_fields"]), (StatusCode::OK, &json!(7.9), &json!([])));
+    assert_ne!(reset["summary"], "Mine.", "TheTVDB's, which it was fetched under");
 }
 
 /// A server whose Automatic took shows from TVmaze, with no key set,
