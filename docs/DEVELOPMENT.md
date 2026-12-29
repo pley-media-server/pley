@@ -97,7 +97,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `python -m unittest discover -s tests` in `apps/kodi` | Tests the Kodi add-on ([KODI.md](KODI.md)) |
 | `swift test --package-path apps/apple/PleyKit` | Tests the Apple apps' packages on a Mac; [APPLE.md](APPLE.md#building-and-testing) has the simulator tests and the apps' `xcodebuild` builds |
 | `scripts/build.ps1` (or `build.sh`) | Builds the server's release archive locally; on a Mac, `build.sh --archive` makes PleyServer.app's disk image too |
-| `scripts/build-spk.sh` | Builds the Synology package from the static Linux archive ([deploy/synology](../deploy/synology/README.md)) |
+| `scripts/build-spk.sh` | Builds a Synology package from a static Linux archive ([deploy/synology](../deploy/synology/README.md)) |
 | `scripts/build-app.sh` | Builds PleyServer.app and its disk image from a macOS release folder, on a Mac ([deploy/macos](../deploy/macos/README.md)) |
 
 Rust tests that open a database, start a server or run FFmpeg make their

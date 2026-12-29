@@ -8,8 +8,8 @@ drivers included, use the [Docker image](../docker/README.md).
 
 1. Download `pley-server-<version>-linux-x86_64.tar.gz` (or `linux-arm64`)
    from the [releases page](https://github.com/pley-media-server/pley/releases)
-   and extract it. The `linux-x86_64-static` archive is for a Linux whose
-   glibc is too old for the other one.
+   and extract it. The archives that end in `-static` are for a Linux whose
+   glibc is too old for the others.
 2. Install [FFmpeg](#ffmpeg).
 3. In the extracted folder, install Pley and its unit
    ([pley.service](../systemd/pley.service)):

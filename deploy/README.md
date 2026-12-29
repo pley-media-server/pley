@@ -43,8 +43,8 @@ silicon) hold `pley` and `pley-transcoder`, which must stay in the same
 folder. Windows on Arm runs the x86_64 ones; an Intel Mac runs Pley in
 Docker or built from source ([DEVELOPMENT.md](../docs/DEVELOPMENT.md)).
 `pley --help` and [`pley.example.toml`](../pley.example.toml) list every
-option. The `linux-x86_64-static` archive is built against musl: it runs on
-a Linux whose glibc is too old for the other one, such as DSM.
+option. The Linux archives that end in `-static` are built against musl: they
+run on a Linux whose glibc is too old for the others, such as DSM.
 
 ## Docker
 
@@ -92,11 +92,11 @@ docker logs pley    # the setup link
 
 ## Synology
 
-`pley-server-<version>-synology-x86_64.spk` installs Pley on a Synology NAS
-with an Intel processor (DSM 7.0 or newer) from Package Center's
-**Manual Install**, running as a user of its own, with FFmpeg from
-SynoCommunity's package and Quick Sync on models that have it:
-[synology/README.md](synology/README.md).
+`pley-server-<version>-synology-<arch>.spk` installs Pley on a Synology NAS
+with an Intel or AMD processor (`x86_64`) or a 64-bit ARM one (`arm64`), on
+DSM 7.1 or newer, from Package Center's **Manual Install**. It runs as a user
+of its own, with FFmpeg from SynoCommunity's package and Quick Sync on models
+that have it: [synology/README.md](synology/README.md).
 
 ## Windows
 

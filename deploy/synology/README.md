@@ -2,10 +2,17 @@
 
 Pley installs on a Synology NAS as a package: Package Center starts and
 stops it, the DSM desktop gets a Pley icon, and updates keep your data. It
-needs DSM 7.0 or newer on a NAS with an Intel processor (the package is
-`x86_64`; ARM models can run the [Docker image](../README.md#docker)
-instead, on the CPU). On models with an Intel GPU, such as the DS920+ or the
-DS224+, Pley transcodes with Quick Sync.
+needs DSM 7.1 or newer, as SynoCommunity's FFmpeg does. **Control Panel →
+Info Center** names your NAS's processor, which decides the package:
+
+| Processor | Package |
+|---|---|
+| Intel or AMD | `synology-x86_64` |
+| Realtek RTD1296 or RTD1619B, or Marvell Armada 37xx (64-bit ARM), such as the DS118, DS223 and DS120j | `synology-arm64` |
+
+Other ARM models are 32-bit, which Pley doesn't run on. On models with an
+Intel GPU, such as the DS920+ or the DS224+, Pley transcodes with Quick Sync;
+[ARM models](#arm-models) are for playing files as they are.
 
 The package carries no FFmpeg. It runs the one in SynoCommunity's `ffmpeg7`
 or `ffmpeg8` package, which is built for DSM and, with SynoCommunity's
@@ -22,8 +29,9 @@ doesn't run on DSM, whose C library is older than theirs.
 2. **Install FFmpeg** from the Community tab: **ffmpeg8** (or **ffmpeg7**).
    For hardware transcoding on an Intel NAS, install **SynoCli Video
    Driver** too.
-3. **Install Pley.** Download `pley-server-<version>-synology-x86_64.spk`
-   from the [releases page](https://github.com/pley-media-server/pley/releases),
+3. **Install Pley.** Download `pley-server-<version>-synology-x86_64.spk`,
+   or `…-synology-arm64.spk` for an ARM model, from the
+   [releases page](https://github.com/pley-media-server/pley/releases),
    then in Package Center choose **Manual Install** and pick the file. Keep
    **Run after installation** ticked.
 4. **Create your account.** When Pley starts for the first time, Package
@@ -90,13 +98,24 @@ within its reach. Detection takes half a minute on that processor, once,
 when Pley first starts. The first scan of a large library is slow too:
 thumbnails, chapter images and credits detection all run FFmpeg on the CPU.
 
+## ARM models
+
+Pley has no hardware transcoding on Synology's ARM models, and their
+processors are usually too slow to transcode video. They suit apps that play
+your files as they are, which takes little of the processor. Two things help:
+
+- Turn off **Allow video transcoding** in **Settings → Transcoder**. Pley
+  still converts sound that a device can't play.
+- Turn off **Detect intros and credits** and **Seek previews** in
+  **Settings → Server**: both run FFmpeg on your videos in the background.
+
 ## Memory
 
 Pley keeps the segments it transcodes in memory when there is room, and on
 disk otherwise ([docs/TRANSCODER.md](../../docs/TRANSCODER.md#segments-in-memory)).
 A NAS with 4 GB leaves little room beside DSM's own services, so most
-streams go to disk, which works, just with more disk activity. More memory
-helps a NAS that serves several streams at once.
+streams go to disk, which works, just with more disk activity; with 1 GB,
+all of them do. More memory helps a NAS that serves several streams at once.
 
 ## Firewall and remote access
 
@@ -139,11 +158,17 @@ Pley is stopped.
   and SynoCommunity's FFmpeg in `PLEY_FFMPEG` and `PLEY_FFPROBE`, waits for
   it to listen, and reports the setup link to Package Center the first time.
   `scripts/preinst` refuses to install without an FFmpeg package.
-- The programs are a static Linux build (`x86_64-unknown-linux-musl`), so
-  DSM's C library doesn't matter: the same archive is published as
-  `pley-server-<version>-linux-x86_64-static.tar.gz`.
+- The programs are static Linux builds (`x86_64-unknown-linux-musl` and
+  `aarch64-unknown-linux-musl`), so DSM's C library doesn't matter: the same
+  archives are published as `pley-server-<version>-linux-x86_64-static.tar.gz`
+  and `…-linux-arm64-static.tar.gz`.
+- DSM installs a package only on the chips its `INFO` names: every `x86_64`
+  one, and the ARM ones SynoCommunity builds FFmpeg for
+  (`scripts/build-spk.sh`).
 
 To build the package yourself: `scripts/build.sh --target
 x86_64-unknown-linux-musl --archive` (on a Mac, `PLEY_ZIGBUILD=1` with
 [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)), then
-`scripts/build-spk.sh dist/pley-server-<version>-linux-x86_64-static`.
+`scripts/build-spk.sh dist/pley-server-<version>-linux-x86_64-static`. For
+ARM, the target is `aarch64-unknown-linux-musl` and the folder ends in
+`-linux-arm64-static`.

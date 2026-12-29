@@ -9,6 +9,12 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley installs as a package on Synology NAS models with a 64-bit ARM
+  processor, such as the DS118 and DS223, for playing files as they are.
+  A static Linux arm64 archive comes with it.
+
 ### Changed
 
 - Continue Watching shows one unfinished episode of each show, the one its
