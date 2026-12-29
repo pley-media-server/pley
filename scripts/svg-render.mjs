@@ -27,13 +27,24 @@ export function chrome() {
 
 /** A headless browser page that turns an SVG into a PNG of exactly width × height, transparent around it. */
 export async function renderer() {
+  const program = chrome();
   const profile = mkdtempSync(join(tmpdir(), "pley-icons-"));
   const browser = spawn(
-    chrome(),
+    program,
     ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "--disable-lcd-text", "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   const stopped = new Promise((resolve) => browser.once("exit", resolve));
+  /** Deletes the profile, some 50 MB. One something still holds stays in the temporary folder rather than failing the run. */
+  async function discard() {
+    for (let tries = 0; tries < 25; tries++) {
+      try {
+        return await rm(profile, { recursive: true, force: true });
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    }
+  }
   const url = await new Promise((resolve, reject) => {
     let said = "";
     browser.stderr.on("data", (d) => {
@@ -42,6 +53,10 @@ export async function renderer() {
       if (m) resolve(m[1]);
     });
     browser.on("exit", (code) => reject(new Error(`the browser stopped (${code}): ${said}`)));
+    browser.on("error", reject);
+  }).catch(async (e) => {
+    await discard();
+    throw e;
   });
   const socket = new WebSocket(url);
   await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }));
@@ -55,8 +70,15 @@ export async function renderer() {
     if (msg.error) call.reject(new Error(msg.error.message));
     else call.resolve(msg.result);
   });
+  // A browser that crashes answers nothing more: what waits for it fails, so that the script ends and closes.
+  const gone = () => new Error("the browser stopped");
+  socket.addEventListener("close", () => {
+    for (const call of waiting.values()) call.reject(gone());
+    waiting.clear();
+  });
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
+      if (socket.readyState !== WebSocket.OPEN) throw gone();
       const id = ++next;
       waiting.set(id, { resolve, reject });
       socket.send(JSON.stringify({ id, method, params, sessionId }));
@@ -80,22 +102,15 @@ export async function renderer() {
   return {
     png: (svg, width, height = width) => capture(svg, width, height),
     jpeg: (svg, width, height, quality) => capture(svg, width, height, quality),
-    /** Stops the browser and deletes its profile, some 50 MB. Await it: a script that ends first leaves the profile behind. */
+    /** Stops the browser and deletes its profile. Await it: a script that ends first leaves the profile behind. */
     async close() {
       // Asked to close, the browser stops its other processes too. Killed, it leaves them holding the profile for a while.
       send("Browser.close").catch(() => {});
-      const late = setTimeout(() => browser.kill(), 5000);
+      const late = setTimeout(() => browser.kill("SIGKILL"), 5000);
       await stopped;
       clearTimeout(late);
       socket.close();
-      // A profile something still holds stays in the temporary folder rather than failing the run.
-      for (let tries = 0; tries < 25; tries++) {
-        try {
-          return await rm(profile, { recursive: true, force: true });
-        } catch {
-          await new Promise((resolve) => setTimeout(resolve, 200));
-        }
-      }
+      await discard();
     },
   };
 }
