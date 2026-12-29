@@ -111,9 +111,10 @@ Your data stays.
 ## Uninstall
 
 - **Package**: choose **Uninstall** in Package Center. DSM asks whether to keep
-  Pley's data for a later install or delete it.
+  Pley's data, Live TV recordings included, or delete it.
 - **Container Manager**: stop and delete the project. To delete your accounts,
-  libraries and watch history too, delete the folder `docker/pley`.
+  libraries, watch history and Live TV recordings too, delete the folder
+  `docker/pley`.
 
 Your movies stay.
 

@@ -114,7 +114,8 @@ brew uninstall pley
 
 <!-- /tabs -->
 
-Your movies stay. To delete your accounts and watch history too, move the
+Your movies stay. To delete your accounts, libraries, watch history and Live TV
+recordings too, move the
 [data folder](../reference/data-folder.md#where-everything-is) to the Trash.
 
 ## If it doesn't work

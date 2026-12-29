@@ -10,7 +10,7 @@ you an invitation, [accept it first](../join-a-server.md).
 
 Pley isn't on Google Play yet, so you download it yourself.
 
-1. On the phone, open [pley.media/download](https://pley.media/download) and
+1. On the phone, open [pley.media/download](https://pley.media/download#android) and
    choose **Download** beside **Android phones and tablets**.
 2. Open the file once it has downloaded.
 3. If Android asks, allow your browser to install apps, then go back.

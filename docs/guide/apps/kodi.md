@@ -6,7 +6,7 @@ You need Kodi 20 or newer, on any device that runs it.
 
 ## Install
 
-1. Get the Kodi file from the [download page](https://pley.media/download). Don't
+1. Get the Kodi file from the [download page](https://pley.media/download#kodi). Don't
    unzip it.
 2. If Kodi is on another device, copy the file to a USB drive, or to a shared folder
    that Kodi can open.

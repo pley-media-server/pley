@@ -12,7 +12,7 @@ settings. You copy one folder, then tell Pley where your movies are.
    folder](backups.md#copy-the-data-folder). Leave this Pley stopped: apps can't
    tell the two apart.
 4. [Install Pley](../quick-start.md) on the new computer with your copy:
-   - **Windows:** on Setup's **Data folder** page, tick **Copy the data of the
+   - **Windows:** on the installer's **Data folder** page, tick **Copy the data of the
      Pley I used until now, from this folder:** and choose your copy.
    - **Other systems:** [stop
      Pley](../reference/data-folder.md#stop-start-or-restart-pley) before you

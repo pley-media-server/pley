@@ -21,10 +21,11 @@ your server off the internet.
 A VPN connects your devices as if they were all at home. These steps are for
 Tailscale.
 
-1. Install Tailscale on the computer that runs Pley, and on each phone or
-   computer you watch on. Sign in to the same account everywhere.
+1. Install [Tailscale](https://tailscale.com/download) on the computer that runs
+   Pley, and on each phone or computer you watch on. Sign in to the same account
+   everywhere.
 2. Let those devices reach Pley:
-   - **Windows:** run Pley's Setup again. On the **Network** page, choose
+   - **Windows:** run Pley's installer again. On the **Network** page, choose
      **Every network, those that come later too**. On the **Windows Firewall**
      page, choose **Any address, through a VPN such as Tailscale too**.
    - **Docker, Unraid or Synology's Container Manager:** do nothing, if you
@@ -38,8 +39,13 @@ Tailscale.
    [Linux](../install/linux.md#firewall) or
    [Synology](../install/synology.md#firewall).
 4. Find the server's address in the Tailscale app. It starts with `100.`.
-5. On your phone, turn Tailscale on and type that address in the Pley app, like
-   `100.64.0.10`. In a browser, open `http://100.64.0.10:7539`.
+5. On your phone, turn Tailscale on. In the Pley app, open **Me → Switch server →
+   Enter an address**, type that address, like `100.64.0.10`, and tap
+   **Connect**. Then sign in once more. In a browser, open
+   `http://100.64.0.10:7539`.
+
+The address works at home too, while Tailscale is on. To go back to your home
+address, choose **Switch server** again.
 
 The VPN encrypts the connection, even if your browser says it isn't secure.
 
@@ -51,7 +57,8 @@ A reverse proxy is a program that gives Pley an address like
 `https://media.example.com`, open from anywhere.
 
 1. Go through [the checklist](#before-you-open-pley-to-the-internet).
-2. [Set up the domain, your router and the proxy](reverse-proxy.md).
+2. [Set up the domain, your router and the proxy](reverse-proxy.md). If Pley runs
+   on Windows, a [Cloudflare Tunnel](#cloudflare-tunnel) is easier.
 
 ## Cloudflare Tunnel
 

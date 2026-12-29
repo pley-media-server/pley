@@ -1,4 +1,4 @@
-# Pley for Windows, Mac and Linux
+# Pley desktop app for Windows, Mac and Linux
 
 Get Pley in its own window on your computer, with downloads you can watch
 offline.

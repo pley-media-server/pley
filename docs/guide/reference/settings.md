@@ -216,7 +216,7 @@ In Docker, the container sets **Listen on** and **Port**.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Listen on** | Only this computer, This computer and the networks chosen, or Every network | Every network. On Windows, Only this computer, unless you chose more in Pley's Setup |
+| **Listen on** | Only this computer, This computer and the networks chosen, or Every network | Every network. On Windows, Only this computer, unless you chose more in Pley's installer |
 | **Port** | The web app's and the apps' port | 7539 |
 | **Jellyfin-compatible API** | For Jellyfin apps, on Pley's port or [one of its own](../integrations.md#give-an-api-its-own-port) | On, on Pley's port |
 | **Plex-compatible API** | For tools like Kometa and Tautulli, on Pley's port or one of its own | On, on Pley's port |

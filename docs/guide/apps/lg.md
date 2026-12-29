@@ -12,7 +12,7 @@ You need:
 - A Windows, Mac or Linux computer on the same network as the TV.
 - A free LG developer account, from
   [webostv.developer.lge.com](https://webostv.developer.lge.com).
-- The LG file from the [download page](https://pley.media/download).
+- The LG file from the [download page](https://pley.media/download#lg).
 
 ## Turn on developer mode
 

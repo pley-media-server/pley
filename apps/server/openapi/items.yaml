@@ -382,7 +382,7 @@ paths:
 
         For movies, episodes, tracks, audiobook parts and extras. Other kinds answer `400`.
 
-        **What is kept.** The place, from 15 seconds in. From 90 % of the length on, the title is
+        **What is kept.** The place, from 15 seconds in. From 90% of the length on, the title is
         marked as watched instead, its place is cleared, the play goes in the history, and a movie
         leaves My List. An audiobook's part counts as finished only in its last 30 seconds, or its
         last tenth when that is shorter. A title taken out of Continue Watching comes back to it.
@@ -1225,9 +1225,9 @@ components:
     ItemKind:
       type: string
       description: |
-        What a title is. A `show` holds `season`s, which hold `episode`s. An `artist` holds `album`s,
-        which hold `track`s. An `audiobook` holds `part`s, one for each of its files. An `extra` is a
-        trailer or other bonus material of a movie or show.
+        What a title is. A `show` holds seasons, which hold episodes. An `artist` holds albums, which
+        hold tracks. An `audiobook` holds parts, one for each of its files. An `extra` is a trailer or
+        other bonus material of a movie or show.
       enum: [movie, show, season, episode, artist, album, track, audiobook, part, extra]
     UserState:
       type: object
@@ -1506,8 +1506,8 @@ components:
         source:
           type: string
           description: >-
-            How it was found: by a `chapter`'s name, by the sound that episodes share (`fingerprint`),
-            by the picture (`frames`), or on TheIntroDB (`introdb`).
+            How it was found: by a chapter's name (`chapter`), by the sound that episodes share
+            (`fingerprint`), by the picture (`frames`), or on TheIntroDB (`introdb`).
           enum: [chapter, fingerprint, frames, introdb]
     Credit:
       type: object

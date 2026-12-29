@@ -99,7 +99,7 @@ Pley](../reference/configuration.md#convert-on-another-computer).
 | What you see | What to do |
 |---|---|
 | Only `libx264` and `libx265`, in Docker | `docker exec pley ls /dev/dri` should list `renderD128`. For NVIDIA, `docker exec pley nvidia-smi` should show the card |
-| Only `libx264` and `libx265`, on Windows | Update the driver. Then run Pley's Setup again and turn off **Let the service write only in its data folder (recommended)** |
+| Only `libx264` and `libx265`, on Windows | Update the driver. Then run Pley's installer again and turn off **Let the service write only in its data folder (recommended)** |
 | Only `libx264` and `libx265`, on Linux with Intel or AMD | Add `SupplementaryGroups=render video`, as in [Linux](../install/linux.md#graphics-card) |
 | The same, with NVIDIA | Run `sudo sh -c 'echo nvidia-uvm > /etc/modules-load.d/nvidia-uvm.conf'` and restart the computer |
 | The log says `can't use the GPU` | Run the `chmod` command it gives, on the computer itself |

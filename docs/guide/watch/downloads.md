@@ -10,6 +10,10 @@ internet. Music, audiobooks and recordings can't be downloaded.
    button at the top of the list gets the whole season.
 3. Watch it from **Me → Downloads**.
 
+If you use another address for your server away from home, [switch to
+it](your-account.md#switch-servers-or-sign-out) before you download. Each address
+has its own downloads.
+
 ![Downloads on an Android phone](../../images/guide/phones-downloads.webp)
 
 Once you're back online, your other devices know where you stopped.

@@ -63,8 +63,8 @@ tool that uses that API then needs the new port.
 2. Under **Plex-compatible API** or **Jellyfin-compatible API**, choose **On a
    port of its own**.
 3. Check the number in **Plex port** or **Jellyfin port**, then choose **Save**.
-4. If the server has a firewall, allow the port. On Windows, Pley's Setup has
-   already done that.
+4. If the server has a firewall, allow the port. On Windows, Pley's installer
+   has already done that.
 
 #### In Docker
 

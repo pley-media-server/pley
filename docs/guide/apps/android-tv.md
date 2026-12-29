@@ -24,15 +24,15 @@ We're working on getting Pley into the TV's app store. For now, you get it with
    times. On some, **My Fire TV** is called **Device**.
 3. Go back, open **Developer options → Install unknown apps** and turn on
    **Downloader**.
-4. In Downloader, open `pley.media/download` and choose the download beside
-   **Android TV and Fire TV**.
+4. In Downloader, open `pley.media/download`, scroll down to **Android TV and Fire
+   TV** and choose **Download**.
 5. Choose **Install** when it asks.
 
 #### Android TV and Google TV
 
 1. Install **Downloader** from Google Play.
-2. In Downloader, open `pley.media/download` and choose the download beside
-   **Android TV and Fire TV**.
+2. In Downloader, open `pley.media/download`, scroll down to **Android TV and Fire
+   TV** and choose **Download**.
 3. When the TV asks, let Downloader install unknown apps, then go back.
 4. Choose **Install**.
 

@@ -176,7 +176,8 @@ Your data stays.
 ## Uninstall
 
 In the folder with `compose.yaml`, run `docker compose down`. To delete your
-accounts, libraries and watch history too, delete `/srv/pley`. Your movies stay.
+accounts, libraries, watch history and Live TV recordings too, delete `/srv/pley`.
+Your movies stay.
 
 ## If it doesn't work
 

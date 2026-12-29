@@ -103,8 +103,8 @@ Pley. Your data stays.
 ## Uninstall
 
 In the **Docker** tab, click Pley's icon and choose **Remove**. To delete your
-accounts, libraries and watch history too, delete `/mnt/user/appdata/pley`. Your
-movies stay.
+accounts, libraries, watch history and Live TV recordings too, delete
+`/mnt/user/appdata/pley`. Your movies stay.
 
 ## If it doesn't work
 

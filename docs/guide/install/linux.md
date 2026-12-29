@@ -172,7 +172,8 @@ sudo rm /usr/local/bin/pley /usr/local/bin/pley-transcoder
 sudo systemctl daemon-reload
 ```
 
-Your movies stay. To delete your accounts, libraries and watch history too:
+Your movies stay. To delete your accounts, libraries, watch history and Live TV
+recordings too:
 
 ```sh
 sudo rm -r /var/lib/pley

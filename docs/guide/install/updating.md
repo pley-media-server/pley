@@ -33,8 +33,8 @@ over the old one. If you remove the old one, you have to sign in again.
 
 - **Web browser**: reload the page.
 - **Android phone or tablet**: open the new file on the device.
-- **Samsung TV**: sign the new file with
-  [the same certificate](../apps/samsung.md), then install it.
+- **Samsung TV**: install the new file
+  [the same way, from the same computer](../apps/samsung.md#update-pley).
 - **Any other app**: install the new file [the way you did the first one](../apps.md).
 
 ## Go back to an older version

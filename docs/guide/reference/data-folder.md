@@ -81,9 +81,9 @@ In Docker or as a service, Pley first needs
 
 Choose a disk inside the computer. The database can break on a network share.
 
-On Windows, run Pley's Setup again and choose the new place on its **Data folder**
-page. Setup offers to copy the data. On other systems, stop Pley, copy the whole
-folder, then:
+On Windows, run Pley's installer again and choose the new place on its **Data
+folder** page. It offers to copy the data. On other systems, stop Pley, copy the
+whole folder, then:
 
 | Pley runs on | What to change before you start it |
 |---|---|

@@ -17,7 +17,7 @@ on the same network as the Roku.
 ## Install
 
 1. On your computer, get the Roku file from the
-   [download page](https://pley.media/download). Don't unzip it.
+   [download page](https://pley.media/download#roku). Don't unzip it.
 2. Open the Roku's address in a browser, like `http://192.168.1.30`.
 3. Sign in as `rokudev` with the password you chose.
 4. Choose **Upload** and pick the file. If you're asked, choose zip.

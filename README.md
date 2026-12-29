@@ -72,7 +72,7 @@ others, add `-e PUID=1001 -e PGID=1001` with the numbers that `id` shows.
 | TVs and players | [Android TV, Google TV, Fire TV](docs/guide/apps/android-tv.md), [Samsung](docs/guide/apps/samsung.md), [LG](docs/guide/apps/lg.md), [Roku](docs/guide/apps/roku.md), [Kodi](docs/guide/apps/kodi.md) |
 | Everything else | [Apps made for Jellyfin](docs/guide/apps/jellyfin-apps.md) |
 
-[Compare the apps](docs/guide/apps.md) says what each can do. Apps for
+[Get an app](docs/guide/apps.md) helps you pick one and sign in on a TV. Apps for
 [iPhone, iPad, Mac and Apple TV](docs/APPLE.md) and for [Xbox](docs/XBOX.md) are
 in development.
 

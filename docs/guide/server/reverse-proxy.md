@@ -8,8 +8,10 @@ work](remote-access.md#tailscale-or-another-vpn).
 
 1. Do the [security
    checklist](remote-access.md#before-you-open-pley-to-the-internet).
-2. Point a name you own, like `media.example.com`, at your home's public
-   address. If that address changes, use your router's dynamic DNS.
+2. Get a name for your home. A Synology NAS and many routers give you a free one,
+   under **DDNS** or **Dynamic DNS**, and keep it pointed at your home. If you own
+   a domain, point a name like `media.example.com` at your home's public address,
+   in the domain's DNS settings.
 3. On your router, forward TCP ports 443 and 80 to the computer that runs the
    proxy.
 
@@ -26,6 +28,8 @@ Some setups don't work:
 Replace `media.example.com` with your name. `127.0.0.1:7539` is Pley on the same
 computer as the proxy. If Pley is on another computer, or the proxy runs in a
 container, use the address of Pley's computer, like `192.168.1.10:7539`.
+
+The commands for Caddy and nginx are for Linux.
 
 <!-- tabs -->
 
@@ -167,7 +171,8 @@ Replace `proxy` with the network your Traefik is on, and `websecure` and
 ## Check that it works
 
 1. On your phone, turn Wi-Fi off and open `https://media.example.com`.
-2. In a Pley app, type the same address and sign in.
+2. In a Pley app, type the same address and sign in. If you're already signed in
+   on an Android phone, open **Me → Switch server → Enter an address** first.
 3. [Invite your friends](people.md#invite-a-friend) while you're at this
    address, so that their links work outside your home.
 

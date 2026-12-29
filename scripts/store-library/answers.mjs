@@ -169,7 +169,7 @@ export const WATCHED = (direct, converted) => {
       ],
     },
     "GET /api/transcoder": {
-      available: true, version: "0.1.34", uptime_secs: 12.2 * 24 * HOUR, max_jobs: 8, running_processes: 1, hw_processes: 1, max_hw_jobs: 8, work_dir_bytes: 1.9 * GB,
+      available: true, version: "0.2.0", uptime_secs: 12.2 * 24 * HOUR, max_jobs: 8, running_processes: 1, hw_processes: 1, max_hw_jobs: 8, work_dir_bytes: 1.9 * GB,
       counters: { jobs_created: 61, jobs_failed: 0, processes_started: 74, process_failures: 0, segments_produced: 41218, segments_served: 40406, bytes_served: 212 * GB, probes: 388, probe_failures: 0, probe_ms_total: 41000, thumbnails: 94, subtitle_extractions: 37, keyframe_scans: 58 },
       jobs: [{ id: "f4c1", label: `${converted.title} (${converted.year})`, owner: "sam", state: "running", created_at_ms: Date.now() - 2.4e6, last_access_ms: Date.now(), restarts: 0, served_bytes: 3.1 * GB, warnings: [], info: CONVERTED }],
     },
@@ -194,10 +194,10 @@ export const HEALTH = {
     checked_at: ago(0), folders_checked: true,
     checks: [
       check("libraries", "warning", { library: "TV Shows", library_id: 2, folder: "/media/tv" }, "stuck"),
-      check("database", "ok"), check("transcoder", "ok", { version: "0.1.34" }), check("hardware", "ok", { name: "Intel Quick Sync" }), check("disk", "ok", { free: 212 * GB, total: 500 * GB, path: "/config", place: "data" }),
+      check("database", "ok"), check("transcoder", "ok", { version: "0.2.0" }), check("hardware", "ok", { name: "Intel Quick Sync" }), check("disk", "ok", { free: 212 * GB, total: 500 * GB, path: "/config", place: "data" }),
       check("watching", "ok"), check("live_tv", "ok", { count: 1 }), check("backups", "ok", { at: ago(5) }), check("network", "ok"), check("memory", "ok", { percent: 38 }), check("secret_key", "ok"),
     ],
-    server: { version: "0.1.34", commit: "729ae25e9", os: "linux", arch: "x86_64", container: true, uptime_secs: 12.2 * 24 * HOUR, transcoder_managed: true, transcoder_version: "0.1.34", ffmpeg_version: "9.0.2" },
+    server: { version: "0.2.0", commit: "cc328ecb1", os: "linux", arch: "x86_64", container: true, uptime_secs: 12.2 * 24 * HOUR, transcoder_managed: true, transcoder_version: "0.2.0", ffmpeg_version: "9.0.2" },
   },
   "GET /api/system/logs": { entries: [], before: null, restarted: false, files: [], debug: { available: true, until: null } },
   "GET /api/system/plays": [

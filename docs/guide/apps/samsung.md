@@ -7,7 +7,7 @@ You need:
 
 - A Windows, Mac or Linux computer on the same network as the TV.
 - A free Samsung account.
-- The Samsung file from the [download page](https://pley.media/download). If you
+- The Samsung file from the [download page](https://pley.media/download#samsung). If you
   aren't sure, take **Most TVs**.
 
 ## Turn on developer mode
@@ -131,8 +131,9 @@ app has audiobooks, downloads or playback speed.
 ## If it doesn't work
 
 - **Windows blocks Apps2Samsung.** Smart App Control is on, and turning it off can
-  be permanent. Use another computer, an Android phone or
-  [Samsung's own tools](#use-samsungs-own-tools).
+  be permanent. Use another computer or
+  [Samsung's own tools](#use-samsungs-own-tools). Apps2Samsung also runs on an
+  Android phone, from its file that ends in `android.apk`.
 - **Apps2Samsung doesn't find the TV.** Turn off any VPN on your computer. If the
   computer's address changed, turn on developer mode again.
 - **The TV refuses an update.** Delete Pley from the TV, then install it again.
