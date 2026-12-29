@@ -13,8 +13,8 @@ use std::time::Duration;
 use parking_lot::Mutex;
 use pley_transcoder_api::{
     AudioCodec, AudioMode, AudioRequest, DolbyVisionLayer, DolbyVisionMode, DynamicRange, FileContainer, JobRequest,
-    JobStatus, MediaInfo, MediaStream, OutputRange, SegmentFormat, StreamKind, SubtitleBurnRequest, VariantRequest,
-    VideoCodec, VideoMode, VideoPlan, VideoRequest, default_video_kbps, video_range_label,
+    JobStatus, MediaInfo, MediaStream, OutputRange, SOUND_COPIED_MS, SegmentFormat, StreamKind, SubtitleBurnRequest,
+    VariantRequest, VideoCodec, VideoMode, VideoPlan, VideoRequest, default_video_kbps, video_range_label,
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
@@ -1532,6 +1532,13 @@ fn hls_copyable(codec: &str, format: SegmentFormat, h264_only: bool) -> bool {
     }
 }
 
+/// Whether silence follows `sound` for so long, while the picture of `video`
+/// goes on, that a stream can't copy it ([`SOUND_COPIED_MS`]).
+fn silence_follows(video: Option<&MediaStream>, sound: &MediaStream) -> bool {
+    let ends = video.and_then(|v| v.ends_ms).zip(sound.ends_ms);
+    ends.is_some_and(|(picture, sound)| picture - sound > SOUND_COPIED_MS)
+}
+
 /// Containers the browser can play natively (used when a file was never probed).
 fn web_container(container: &str) -> bool {
     matches!(container, "mp4" | "m4v" | "webm" | "mp3" | "m4a" | "m4b" | "flac" | "ogg" | "wav" | "aac")
@@ -1820,8 +1827,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
         }
     });
     let audio_req = audio.map(|a| {
-        // As the choice of the track counted on (streams::fit).
-        let copy = !req.convert_audio && crate::streams::AudioOut::stream_copies(caps, a);
+        // As the choice of the track counted on (streams::fit). Not for a
+        // download, which keeps each track as long as it is.
+        let silence_follows = !req.download && silence_follows(video, a);
+        let copy = !req.convert_audio && !silence_follows && crate::streams::AudioOut::stream_copies(caps, a);
         let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
@@ -3512,6 +3521,27 @@ mod tests {
         let d = decide(&file("mp4", 5_000_000), Some(&i), &i.streams, &req);
         assert_eq!(d.method, Method::Remux);
         assert_eq!(d.audio.unwrap().stream_index, Some(2));
+    }
+
+    #[test]
+    fn sound_that_ends_well_before_the_picture_is_converted_to_go_on_as_silence() {
+        let mut i = info("h264", &["aac"], DynamicRange::Sdr);
+        let mut sound = |ends: Option<i64>, download: bool| {
+            (i.streams[0].ends_ms, i.streams[1].ends_ms) = (Some(60_000), ends);
+            let req = PlaybackRequest { download, ..request() };
+            let d = decide(&file("mkv", 5_000_000), Some(&i), &i.streams, &req);
+            assert_eq!((d.method, d.video.unwrap().mode), (Method::Remux, VideoMode::Copy), "{ends:?}");
+            let made = d.audio.unwrap();
+            (made.mode, made.codec, d.reasons)
+        };
+        let copied = sound(None, false);
+        assert_eq!(copied.0, AudioMode::Copy, "a file whose tracks' ends aren't known");
+        assert_eq!(sound(Some(50_000), false), copied);
+        let made = sound(Some(49_000), false);
+        assert_eq!((made.0, made.1), (AudioMode::Transcode, AudioCodec::Aac));
+        assert_eq!(made.2, copied.2, "the player takes the codec");
+        // A file has each track as long as it is.
+        assert_eq!(sound(Some(49_000), true).0, AudioMode::Copy);
     }
 
     #[test]

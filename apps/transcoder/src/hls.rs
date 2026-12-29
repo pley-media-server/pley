@@ -461,6 +461,7 @@ mod tests {
             resample: false,
             partial_decode: None,
             downmix: None,
+            silence: None,
         }
     }
 
@@ -480,6 +481,11 @@ mod tests {
             warnings: vec![],
             segment_format: Default::default(),
             sound_read_apart: true,
+            held_from: None,
+            sound_ends: None,
+            still: None,
+            decode_delay_ms: 0,
+            seeks_by_picture: false,
         }
     }
 

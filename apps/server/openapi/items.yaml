@@ -1412,6 +1412,11 @@ components:
           type: boolean
           description: Subtitles for only what is said in another language than the audio's.
         bitrate: {type: integer, format: int64, description: Bits per second.}
+        ends_ms:
+          type: integer
+          format: int64
+          description: >-
+            When a video's picture or sound ends, which may be before the file's `duration_ms`.
         profile:
           type: string
           description: The codec's profile, such as `Main 10` or `DTS-HD MA`.

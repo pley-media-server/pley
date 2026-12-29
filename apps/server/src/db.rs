@@ -936,6 +936,36 @@ mod tests {
         db.close().await;
     }
 
+    /// Probes read where a video's picture and sound end: an upgrade has
+    /// videos probed again, and only those.
+    #[tokio::test]
+    async fn videos_are_probed_again_for_where_they_end() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(105, &path).await;
+        sqlx::raw_sql(
+            "INSERT INTO libraries (id, name, kind, created_at) VALUES (1, 'Movies', 'movies', 0);
+             INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (1, 1, 'movie', 'a', 'A', 'a', 0, 0);
+             INSERT INTO media_files (item_id, library_id, path, size, mtime, container, video_codec, link_key,
+                                      media_info, probed, added_at, updated_at)
+             VALUES (1, 1, '/m/video.mkv', 1, 0, 'mkv', 'h264', NULL, '{\"streams\":[]}', 1, 0, 0),
+                    (1, 1, '/m/song.flac', 1, 0, 'flac', NULL, NULL, '{\"streams\":[]}', 1, 0, 0),
+                    (1, 1, '/m/link.strm', 1, 0, 'mkv', 'h264', 'k', '{\"streams\":[]}', 1, 0, 0),
+                    (1, 1, '/m/broken.mkv', 1, 0, 'mkv', NULL, NULL, NULL, 1, 0, 0);",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let again: Vec<String> =
+            sqlx::query_scalar("SELECT path FROM media_files WHERE probed = 0").fetch_all(&db.read).await.unwrap();
+        assert_eq!(again, ["/m/video.mkv"]);
+        db.close().await;
+    }
+
     /// Probes now find Dolby Vision in the frames of 10-bit HEVC whose file
     /// doesn't name it: an upgrade has those files probed again, and only
     /// those.

@@ -54,6 +54,10 @@ pub struct MediaInfo {
     /// An embedded cover picture exists (MP3/M4A/FLAC artwork, MP4 cover).
     #[serde(default)]
     pub has_cover_art: bool,
+    /// Where its tracks end was looked for ([`MediaStream::ends_ms`]),
+    /// found or not: older probes didn't.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ends_read: bool,
 }
 
 impl MediaInfo {
@@ -71,6 +75,10 @@ impl MediaInfo {
         self.streams.iter().find(|s| s.index == index)
     }
 }
+
+/// Sound that ends more than this before the picture does (ms) isn't copied:
+/// silence follows it, which only converted sound can go on with.
+pub const SOUND_COPIED_MS: i64 = 10_000;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Chapter {
@@ -163,6 +171,12 @@ pub struct MediaStream {
     pub bitrate: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// When its last packet ends, from the container's start (ms), as read
+    /// from the file: its picture or sound may end before the container
+    /// says it does. Only in files with a picture, and absent where it
+    /// couldn't be read ([`MediaInfo::ends_read`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends_ms: Option<i64>,
 
     // ---- video ----
     #[serde(default, skip_serializing_if = "Option::is_none")]

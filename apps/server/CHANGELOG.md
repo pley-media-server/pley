@@ -33,6 +33,9 @@ describes how they are made.
   than one version. Pley checks those episodes again after the update.
 - Titles whose file or folder name leaves out accents get their details and
   artwork: "Bjornstad" is found as "Björnstad".
+- A converted video whose picture, sound or subtitles end at different times
+  plays to its end, instead of stopping with an error. The next scan reads
+  every video again to find where it ends.
 
 ## [0.2.0] - 2026-12-29
 

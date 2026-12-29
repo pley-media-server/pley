@@ -46,6 +46,10 @@ const TFHD_DURATION: u32 = 0x08;
 const TFHD_SIZE: u32 = 0x10;
 const TFHD_FLAGS: u32 = 0x20;
 const TFHD_DEFAULT_BASE_IS_MOOF: u32 = 0x02_0000;
+/// A segment of a stream that ended before it: a box that players skip. An
+/// empty `moof` won't do: AVPlayer stops at one, seconds before the picture's
+/// end.
+pub const EMPTY_SEGMENT: &[u8] = b"\0\0\0\x08free";
 /// `trun` flags.
 const TRUN_DATA_OFFSET: u32 = 0x01;
 const TRUN_FIRST_FLAGS: u32 = 0x04;
@@ -82,7 +86,8 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
     }
 
     /// The next `ftyp`, `moov`, `moof` or `mdat`, skipping any other box;
-    /// `None` at the end of the stream between boxes.
+    /// `None` at the end of the stream between boxes. A `moov` that FFmpeg
+    /// gave up on, its size never filled in, is its header alone.
     pub async fn next(&mut self) -> io::Result<Option<TopBox>> {
         loop {
             let mut head = [0u8; 16];
@@ -96,6 +101,7 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
             }
             let kind: [u8; 4] = [head[4], head[5], head[6], head[7]];
             let (size, header) = match u32::from_be_bytes([head[0], head[1], head[2], head[3]]) {
+                0 if &kind == b"moov" => return Ok(Some(TopBox { kind, bytes: head[..8].to_vec() })),
                 0 => return Err(invalid("a box that runs to the end of the stream")),
                 1 => {
                     self.inner.read_exact(&mut head[8..16]).await.map_err(|_| truncated())?;
@@ -136,6 +142,11 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
             }
             return Ok(Some(TopBox { kind, bytes }));
         }
+    }
+
+    /// Reads what is left without keeping it, so that FFmpeg ends by itself.
+    pub async fn skip_rest(&mut self) -> io::Result<()> {
+        tokio::io::copy(&mut self.inner, &mut tokio::io::sink()).await.map(drop)
     }
 }
 
@@ -193,6 +204,9 @@ pub struct TrackInfo {
     /// How far the edit list moves presentation back (media ticks): FFmpeg
     /// writes the B-frame delay here.
     pub shift: i64,
+    /// Whether it has an edit list: FFmpeg writes none for a track it has
+    /// had no packet of.
+    pub edits: bool,
     /// The sample entry's type (`avc1`, `hvc1`, `mp4a`, `ac-3`, …).
     pub format: [u8; 4],
     /// Bytes of each NAL unit's length in a sample (`avcC`, `hvcC`).
@@ -313,12 +327,14 @@ fn track(trak: &[u8], movie_scale: u32) -> Result<TrackInfo> {
     }
 
     let mut shift = 0;
-    if let Some(edts) = child(&kids, b"edts")
+    let edts = child(&kids, b"edts");
+    if let Some(edts) = edts
         && let Some(elst) = child(&children(edts.payload)?, b"elst")
     {
         shift = edit_shift(elst.payload, movie_scale, timescale)?;
     }
-    Ok(TrackInfo { id, handler, timescale, shift, format: entry.kind, nal_length_size, dovi, defaults: None })
+    let (edits, format) = (edts.is_some(), entry.kind);
+    Ok(TrackInfo { id, handler, timescale, shift, edits, format, nal_length_size, dovi, defaults: None })
 }
 
 /// The media time of the first edit that shows media, less the empty edits
@@ -833,6 +849,43 @@ fn rebuild(
     Ok(out)
 }
 
+/// Whether two inits say the same of how the segments are decoded: byte for
+/// byte, but for the bitrates (`btrt` and in `esds`). No player decodes by
+/// those, and FFmpeg writes the ones it guessed of copied streams from what
+/// it read first.
+pub fn same_but_bitrates(a: &[u8], b: &[u8]) -> bool {
+    a == b || (a.len() == b.len() && without_bitrates(a) == without_bitrates(b))
+}
+
+/// `init` with the bitrates it gives as zero.
+fn without_bitrates(init: &[u8]) -> Vec<u8> {
+    let mut out = init.to_vec();
+    let places = |kind: &'static [u8]| init.windows(kind.len()).enumerate().filter(move |(_, w)| *w == kind);
+    // A buffer size, the most and the average.
+    for (at, _) in places(b"\0\0\0\x14btrt") {
+        out[at + 8..].iter_mut().take(12).for_each(|b| *b = 0);
+    }
+    // An object type and a stream type before the same.
+    for (at, _) in places(b"esds") {
+        if let Some(config) = decoder_config(&init[at + 4..]) {
+            out[at + 4 + config + 2..].iter_mut().take(11).for_each(|b| *b = 0);
+        }
+    }
+    out
+}
+
+/// Where in an `esds` payload the decoder's configuration begins (ISO/IEC
+/// 14496-1, 7.2.6.6), as FFmpeg writes it: right after the elementary
+/// stream's identifier and flags.
+fn decoder_config(esds: &[u8]) -> Option<usize> {
+    let after_header = |at: usize, tag: u8| {
+        let lengths = esds.get(at + 1..)?.iter().take_while(|b| **b & 0x80 != 0).count();
+        (esds.get(at) == Some(&tag)).then_some(at + 2 + lengths)
+    };
+    let config = after_header(after_header(4, 3)? + 3, 4)?;
+    (config + 13 <= esds.len()).then_some(config)
+}
+
 fn is_video_track(trak: &Child) -> bool {
     let Ok(kids) = children(trak.payload) else { return false };
     let Some(Ok(mdia)) = child(&kids, b"mdia").map(|m| children(m.payload)) else { return false };
@@ -1321,6 +1374,23 @@ mod tests {
             let first = String::from_utf8_lossy(&packets.stdout).lines().next().unwrap().trim().to_owned();
             assert_eq!(first, after.to_string(), "{audio}");
         }
+    }
+
+    /// Inits that differ in the bitrates FFmpeg guessed alone are the same.
+    #[test]
+    fn inits_are_compared_without_their_bitrates() {
+        let init = |rates: u8, config: u8| {
+            let esds = [&[0, 0, 0, 0, 3, 0x80, 0x80, 0x80, 34, 0, 2, 0, 4, 0x80, 0x80, 0x80, 20, 0x40, 0x15][..]];
+            let rated = [&[0, 0, 0][..], &[0, 1, rates, 0, 0, 1, rates, 9]].concat();
+            let after = [&[5, 0x80, 0x80, 0x80, 5, config, 0x90][..], &[0, 0, 0, 20], b"btrt", &[0; 3], &[rates; 9]];
+            [b"\0\0\0\x36esds", &esds.concat()[..], &rated, &after.concat()].concat()
+        };
+        assert!(same_but_bitrates(&init(1, 0x11), &init(1, 0x11)));
+        assert!(same_but_bitrates(&init(1, 0x11), &init(2, 0x11)));
+        assert!(!same_but_bitrates(&init(1, 0x11), &init(1, 0x12)), "another decoder configuration");
+        assert!(!same_but_bitrates(&init(1, 0x11), &init(1, 0x11)[1..]));
+        // Cut short anywhere, nothing past the end is touched.
+        (0..init(1, 0x11).len()).for_each(|end| drop(without_bitrates(&init(1, 0x11)[..end])));
     }
 
     /// Streams of an init and fragments, changed: read box by box, taken

@@ -302,6 +302,10 @@ impl Conversions {
             self.ff.caps.encoders.iter().any(|e| e.hardware && e.accel == pley_transcoder_api::HwAccel::Rkmpp);
         let media =
             if rockchip { Arc::new(self.prober.with_rockchip_details(&input, &media, false).await) } else { media };
+        // A file has its tracks as they are, each as long as it is.
+        let mut media = (*media).clone();
+        media.streams.iter_mut().for_each(|s| s.ends_ms = None);
+        let media = Arc::new(media);
         // Made at full speed, from the start.
         req.options.throttle = false;
         req.start_ms = None;

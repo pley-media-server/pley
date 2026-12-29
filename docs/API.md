@@ -471,6 +471,8 @@ interface MediaStream {
   default: boolean;
   forced: boolean;
   bitrate?: number;
+  ends_ms?: number;                 // video and audio, in a video: when it ends, which may be before the file's
+                                    // duration_ms; absent when not known, and in older probes
   // video
   width?: number;
   height?: number;
