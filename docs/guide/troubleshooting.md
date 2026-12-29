@@ -9,7 +9,7 @@ Look for what you see, and try the fix beside it.
 | A video stutters or keeps stopping | [A lower quality](troubleshooting/playback.md#video-stutters-or-keeps-buffering) |
 | No sound | [Another audio track](troubleshooting/playback.md#no-sound) |
 | Subtitles are missing, too small or late | [Change the subtitles](watch/subtitles-and-audio.md) |
-| A message instead of the video | [Look up the message](troubleshooting/playback.md#a-video-doesnt-start) |
+| A message instead of the video | [Look up the message](troubleshooting/playback.md#a-movie-or-episode-wont-play) |
 | The app doesn't find the server | [Type its address](troubleshooting/connection.md#the-app-doesnt-find-the-server) |
 | You forgot your password | Ask the person who runs your server for a new one |
 | The TV's code is refused | Ask the TV for a new one. Codes last 10 minutes |

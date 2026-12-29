@@ -50,7 +50,7 @@ plays. A **Speed** below 1.0× means that the server converts it too slowly.
 If only motion is jerky on Android TV, set **Settings → Playback → Match the
 refresh rate** to **Always**.
 
-## A video doesn't start
+## A movie or episode won't play
 
 | Message | What to do |
 |---|---|

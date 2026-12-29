@@ -23,6 +23,8 @@ plays, with the person, the device and how the video gets there:
 
 If you see **CPU** and have a graphics card, [set it up](transcoding.md).
 
+**Recently played**, further down, lists who watched what.
+
 ## Stop a stream
 
 1. On the card, choose **Stop**.
