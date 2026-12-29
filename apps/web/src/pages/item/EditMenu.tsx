@@ -366,15 +366,16 @@ function EditDetailsDialog({ item, onClose }: { item: ItemDetail; onClose: () =>
   const toast = useToast();
   const qc = useQueryClient();
   const refresh = useItemRefresh(item.id);
-  const initial = useMemo(
+  // What the fields held when the dialog opened: a refresh meanwhile doesn't make edits of those left alone.
+  const [initial] = useState(
     () => Object.fromEntries(FIELDS.map((key) => [key, initialValue(item, key)])) as Record<FieldKey, string>,
-    [item],
   );
+  const [initialLabels] = useState(item.labels ?? []);
   const [values, setValues] = useState(initial);
   // The locks clicked: closed on a field as it is, or opened on one to reset. Typing in a field locks it by itself.
   const [locks, setLocks] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [confirmReset, setConfirmReset] = useState(false);
-  const [labels, setLabels] = useState(item.labels ?? []);
+  const [labels, setLabels] = useState(initialLabels);
   const { data: systems } = useRatingSystems();
   const labelled = LABELLED.has(item.kind) && item.labels !== undefined;
   const locked = new Set(item.locked_fields ?? []);
@@ -406,12 +407,12 @@ function EditDetailsDialog({ item, onClose }: { item: ItemDetail; onClose: () =>
         else if (isLocked(key) && !locked.has(key)) asTheyAre.push(key);
       }
       if (asTheyAre.length) body.lock = asTheyAre;
-      if (labelled && !sameLabels(labels, item.labels ?? [])) body.labels = labels;
+      if (labelled && !sameLabels(labels, initialLabels)) body.labels = labels;
       return api.patch<ItemDetail>(`/api/items/${item.id}`, body);
     },
     onSuccess: (detail) => {
       refresh(detail);
-      if (labelled && !sameLabels(labels, item.labels ?? [])) void qc.invalidateQueries({ queryKey: keys.labels });
+      if (labelled && !sameLabels(labels, initialLabels)) void qc.invalidateQueries({ queryKey: keys.labels });
       toast.success(t("common:states.saved"));
       onClose();
     },

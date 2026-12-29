@@ -399,6 +399,44 @@ pub(crate) async fn keep_content_rating(
     Ok(())
 }
 
+/// A book's source gives `values` (a column and its value), which fill in
+/// only what the book lacks: likewise the defaults under its edits, as
+/// reading its files again leaves them. A place in a series goes with the
+/// series it is of.
+pub(crate) async fn fill_defaults(
+    conn: &mut SqliteConnection,
+    item_id: i64,
+    values: &[(&'static str, Option<String>)],
+) -> sqlx::Result<()> {
+    let given = |column: &str| values.iter().find(|(c, _)| *c == column).and_then(|(_, value)| value.as_deref());
+    let series: Option<String> = sqlx::query_scalar(
+        "SELECT CASE WHEN d.item_id IS NULL THEN i.series ELSE d.value END
+         FROM items i LEFT JOIN item_defaults d ON d.item_id = i.id AND d.field = 'series' WHERE i.id = ?",
+    )
+    .bind(item_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    let same_series =
+        series.is_none_or(|own| given("series").is_some_and(|given| own.to_lowercase() == given.to_lowercase()));
+    for (column, value) in values {
+        let Some(value) = value else { continue };
+        if *column == "series_index" && !same_series {
+            continue;
+        }
+        sqlx::query(
+            "UPDATE item_defaults SET value = ? WHERE item_id = ? AND field = ?
+                AND (value IS NULL OR (field IN ('authors', 'narrators') AND value IN ('[]', '[\"Unknown Author\"]')))",
+        )
+        .bind(value)
+        .bind(item_id)
+        .bind(*column)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(())
+}
+
 /// An item's NFO file no longer sets `column` to `set`: where that is the
 /// default under an edit, `back` is.
 pub(crate) async fn default_gone(
@@ -575,7 +613,8 @@ async fn write(conn: &mut SqliteConnection, item_ids: &[i64], known: &[&str], re
     // Every default first: a title's sort title is written before it.
     for (item, column, value) in &changes {
         if edits.contains(&(*item, *column)) && !known.contains(column) {
-            for covered in covers(column) {
+            // Not a sort title edited by itself: what it holds is that edit.
+            for covered in covers(column).iter().filter(|c| *c == column || !edits.contains(&(*item, **c))) {
                 keep_default(conn, *item, covered, column, value.as_deref()).await?;
             }
         }

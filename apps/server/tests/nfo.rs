@@ -484,6 +484,26 @@ async fn a_title_locked_as_it_is_keeps_the_nfo_files_sort_title() {
     assert_eq!(item(&app, &admin, id).await["sort_title"], sort);
 }
 
+/// The title a file no longer gives goes back to its names' under a lock:
+/// the sort title, edited by itself, isn't taken for its own default.
+#[tokio::test]
+async fn a_sort_title_is_reset_after_the_nfo_file_of_a_locked_title_went() {
+    let (app, _, admin) = world().await;
+    app.media_file("movies/Heist (2001)/Heist (2001).mkv", 1024);
+    let nfo = "movies/Heist (2001)/Heist (2001).nfo";
+    write(&app, nfo, "<movie><title>The Big Job</title></movie>");
+    let lib = app.library(&admin, "Movies", "movies", "movies").await;
+    let id = only(&app, &admin, lib).await;
+    let path = format!("/api/items/{id}");
+    app.patch(&path, &admin, json!({"lock": ["title"], "sort_title": "zz job"})).await;
+    std::fs::remove_file(app.media_path(nfo)).unwrap();
+    rescan(&app, &admin, lib).await;
+    let movie = item(&app, &admin, id).await;
+    assert_eq!((&movie["title"], &movie["sort_title"]), (&json!("The Big Job"), &json!("zz job")));
+    let reset = app.delete(&format!("{path}/edits"), &admin).await.body;
+    assert_eq!((&reset["title"], &reset["sort_title"]), (&json!("Heist"), &json!("heist")));
+}
+
 /// An NFO file corrected to another title's id: what the edits covered was
 /// the earlier title's.
 #[tokio::test]

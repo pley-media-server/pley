@@ -64,6 +64,20 @@ describe("EditDialogs", () => {
     expect(await saved(user, item, () => user.clear(screen.getByLabelText("Rating")))).toEqual({ rating: "" });
   });
 
+  it("leaves alone what a refresh changed while it was open", async () => {
+    const user = userEvent.setup();
+    const before = movie({ rating: 7.1, summary: "Old.", labels: [] });
+    const after = { ...before, rating: 7.3, summary: "New.", labels: ["Coast"] };
+    const requests = mockApi({ "PATCH /api/items/5": () => after });
+    const { rerender } = renderWithProviders(<EditDialogs item={before} dialog="details" onClose={() => {}} />);
+    rerender(<EditDialogs item={after} dialog="details" onClose={() => {}} />);
+    expect(lockOf("Rating")).toHaveAttribute("aria-pressed", "false");
+    await user.type(screen.getByLabelText("Tagline"), "Quiet.");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
+    expect(requests.find((r) => r.method === "PATCH")?.body).toEqual({ tagline: "Quiet." });
+  });
+
   it("offers a rating for movies, shows and episodes only", () => {
     for (const [kind, rated] of [["show", true], ["episode", true], ["season", false], ["album", false]] as const) {
       const { unmount } = renderWithProviders(<EditDialogs item={movie({ kind })} dialog="details" onClose={() => {}} />);
