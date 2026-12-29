@@ -41,11 +41,12 @@ Tailscale.
 4. Find the server's address in the Tailscale app. It starts with `100.`.
 5. On your phone, turn Tailscale on. In the Pley app, open **Me → Switch server →
    Enter an address**, type that address, like `100.64.0.10`, and tap
-   **Connect**. Then sign in once more. In a browser, open
+   **Connect**. Then tap **Continue in browser** and sign in. In a browser, open
    `http://100.64.0.10:7539`.
 
 The address works at home too, while Tailscale is on. To go back to your home
-address, choose **Switch server** again.
+address, choose **Switch server** again, pick your server and tap **Continue in
+browser**.
 
 The VPN encrypts the connection, even if your browser says it isn't secure.
 
