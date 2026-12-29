@@ -43,7 +43,7 @@ With an HDHomeRun, **no tuner is free** means that another app uses them.
   [choose each one's guide channel](../live-tv.md#fix-a-channel-without-a-guide).
 
 Then choose **Read again now** on the source. If the guide can't be read, the
-source says why after **Guide:**.
+source says why beside **Guide**.
 
 ## Programs show at the wrong time
 

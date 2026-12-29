@@ -114,6 +114,6 @@ Separate several authors or narrators with `;`, `&` or `/`.
   Add it, with the album artist.
 - **Several books became one.** Give each book its own folder.
 - **A book has the wrong cover or summary.** Open it, choose **More actions → Fix
-  match…**, and search by title or Audible ASIN.
+  match**, and search by title or Audible ASIN.
 - **You changed tags, and nothing happens.** Scan the library. Fields [edited in
   Pley](metadata.md#edit-details) stay as they are.

@@ -5,7 +5,7 @@ need to be an administrator, in the web or desktop app.
 
 ## Add a TMDB API key
 
-Movies need this free key for their posters and summaries. **Fix match…**, movie
+Movies need this free key for their posters and summaries. **Fix match**, movie
 series and [requests](../watch/requests.md) use it too. Shows, music and
 audiobooks work without it.
 
@@ -26,7 +26,7 @@ Movies and shows need [a TMDB key](#add-a-tmdb-api-key) for this. Audiobooks
 don't.
 
 1. Open the title's page and choose **More actions** (the **…** button) **→ Fix
-   match…**.
+   match**.
 2. Correct the **Title** or the **Year** (the **Author** for an audiobook), and choose
    **Search**.
 3. Click the right one.
@@ -39,7 +39,7 @@ files](music-and-audiobooks.md#tags-that-matter).
 
 ## Edit details
 
-1. On the title's page, choose **More actions → Edit details…**.
+1. On the title's page, choose **More actions → Edit details**.
 2. Change what you like. Separate genres with commas.
 3. Choose **Save**.
 
@@ -54,9 +54,9 @@ people](../server/age-limits.md#always-show-or-hide-a-title).
 ## Change a poster or background
 
 1. On the title's page, open **More actions** and choose **Choose poster…** or
-   **Choose background…**. Episodes have **Choose thumbnail…**, and audiobooks
-   **Choose cover…**.
-2. Click a picture, or choose **Upload a picture…**.
+   **Choose background**. Episodes have **Choose thumbnail**, and audiobooks
+   **Choose cover**.
+2. Click a picture, or choose **Upload a picture**.
 
 **Use automatic artwork** goes back to Pley's choice. For artists and albums, or for
 movies and shows without [a TMDB key](#add-a-tmdb-api-key), you can only upload.
@@ -68,7 +68,7 @@ You can also keep pictures
 When a movie has several files, like 4K and 1080p, choose the one that plays for
 people who haven't [picked a version](../watch/playback.md#choose-a-version).
 
-1. On the movie's page, choose **More actions → Default version…**.
+1. On the movie's page, choose **More actions → Default version**.
 2. Pick a version, or **Automatic** to let each device choose.
 3. Choose **Save**.
 
@@ -80,7 +80,7 @@ if there is one. Episodes have no default.
 Do this if a file's name doesn't give the edition, or gives the wrong one. Your
 files keep their names.
 
-1. On the movie's or episode's page, choose **More actions → Editions…**.
+1. On the movie's or episode's page, choose **More actions → Editions**.
 2. Type a name, like `Director's Cut`, for each version.
 3. Choose **Save**.
 

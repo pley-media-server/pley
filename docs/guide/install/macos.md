@@ -61,7 +61,7 @@ Later, choose **Open Pley** in the menu bar icon's menu, or go to
 
 If macOS asks to let Pley open a folder or a drive, click **Allow**.
 
-For movies on a NAS, connect to it in Finder with **Go → Connect to Server…**. In
+For movies on a NAS, connect to it in Finder with **Go → Connect to Server**. In
 Pley, its folders are under `/Volumes`, like `/Volumes/media/Movies`. Connect again
 after each restart.
 

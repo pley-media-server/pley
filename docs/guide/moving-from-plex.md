@@ -46,7 +46,7 @@ You need to be an administrator, in Pley's web app.
 1. During setup, choose **Bring over my Plex server**. Later, open **Settings →
    Libraries** and choose **Import from Plex**.
 2. Choose **Sign in with Plex** and allow Pley in the window that opens.
-3. If you have several servers, choose one under **Which server?**. If Pley can't
+3. If you have several servers, choose one at **Which server?** first. If Pley can't
    reach it, type its address, like `http://192.168.1.10:32400`.
 4. Turn off the libraries you don't want. The others should say **Plex's files are
    here**. Where they don't, choose the folder that has the same files.

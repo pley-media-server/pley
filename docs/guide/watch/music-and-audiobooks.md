@@ -9,7 +9,8 @@ on Android phones and TVs, on LG TVs and in Kodi.
 ## Play an album or an artist
 
 Open it and choose **Play**, or **Shuffle** for a random order. To start at one
-track, choose that track, and the rest of the album follows.
+track, choose it (double-click it in a browser or the desktop app), and the rest of
+the album follows.
 
 ![An album, with the player at the bottom](../../images/guide/album.webp)
 
@@ -24,7 +25,7 @@ choose **Play** or **Shuffle**. In Kodi, choose a track, and the rest follows.
 
 The Android and LG apps and **Pley (native)** on Samsung can't play a music
 playlist from its page. Open it in a browser and
-[send it to that device](casting-and-remote.md) with **Play on…**.
+[send it to that device](casting-and-remote.md) with **Play on**.
 
 ## Repeat a song or an album
 
@@ -58,7 +59,8 @@ all your books on that device. Kodi has none of these.
 **Resume**.
 
 To start over, choose **From start** (**From the start** on Android and LG). To
-mark a book as done, choose **Listened** (**Mark as finished** on Android and LG).
+mark a book as done, choose **Listened** (**Mark as finished** on Android, LG and
+Kodi).
 
 ## In the car
 

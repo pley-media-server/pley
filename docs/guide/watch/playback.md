@@ -15,7 +15,7 @@ have them.
 ## Play the next episode
 
 **Up next** starts the next episode after 10 seconds. Choose **Play now** to
-skip the wait, or **Cancel** to stay.
+skip the wait, or **Cancel** (the X in a browser or the desktop app) to stay.
 
 To stop this for good on Android, Samsung, LG or Roku, turn off **Settings →
 Playback → Play the next episode by itself**. In other apps, cancel each time.

@@ -1,7 +1,7 @@
 # Contribute to Pley
 
-Report a bug, correct a translation or change the code. Everything happens on
-[GitHub](https://github.com/pley-media-server/pley), where you need an account.
+Pley is free and open source. Report a bug, correct a translation or change the code,
+all on [GitHub](https://github.com/pley-media-server/pley). You need an account there.
 
 ## Report a bug
 

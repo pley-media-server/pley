@@ -6,7 +6,7 @@ ready to watch.
 ## Ask for a title
 
 1. Open **Discover** in the menu, or search for the title. On an Android phone,
-   **Discover** is in **Me**.
+   **Discover** is in **Me**. In Kodi, it's under your picture.
 2. Open the title and choose **Request**.
 3. For a show, pick the seasons you want.
 
@@ -60,7 +60,7 @@ people you brought over from Plex start with **May not ask**.
 2. Choose **Approve** or **Decline**. If you give a reason, the person sees it.
 
 To change the quality or the folder first, open the **…** menu beside the request
-and choose **Approve…**. TVs don't have this.
+and choose **Approve**. TVs don't have this.
 
 ![Approving a request, with a quality and a folder](../../images/guide/approve.webp)
 

@@ -101,8 +101,8 @@ in **Settings**.
 
 ## Use the remote
 
-The Magic Remote's pointer and wheel work everywhere. Hold OK on a title to mark it
-as watched, add it to a list and more.
+The Magic Remote's pointer and wheel work everywhere. Press Left at the edge of a page
+for the menu. Hold OK on a title to mark it as watched, add it to a list and more.
 
 | Button | In a video |
 |---|---|

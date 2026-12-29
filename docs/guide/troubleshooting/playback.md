@@ -20,7 +20,7 @@ If only converted videos are silent in **Pley** on an older Samsung TV, turn off
 
 ## Subtitles are missing
 
-If the player only offers **Find subtitles…**, look for some online or
+If the player only offers **Find subtitles**, look for some online or
 [add a file of your own](../watch/subtitles-and-audio.md).
 
 If you know the video has subtitles, an administrator can have Pley read it again:
@@ -95,7 +95,7 @@ On Android, Samsung and LG, **Quality → Play original** tries the original fil
 again.
 
 **Direct stream** is fine, because you get the original picture. If it says **DTS
-audio not supported.**, you can
+audio not supported**, you can
 [send surround sound to a receiver](../watch/subtitles-and-audio.md#surround-sound).
 
 ## Transcoding uses the processor, or is too slow
@@ -107,7 +107,7 @@ don't see it, open **Fine**.
 |---|---|
 | **No graphics card found: the processor converts video.** | [Set up your graphics card](../server/transcoding.md#set-up-your-graphics-card) |
 | **On the processor, as chosen.** | In **Settings → Transcoder**, set **Hardware acceleration** to **Automatic** |
-| **On the graphics card…**, but the processor is busy | [Check that it's used](../server/transcoding.md#check-that-its-used) |
+| **On the graphics card**, but the processor is busy | [Check that it's used](../server/transcoding.md#check-that-its-used) |
 
 If the server has no graphics card that can help,
 [limit how much it converts](../server/transcoding.md#limit-how-much-pley-converts).

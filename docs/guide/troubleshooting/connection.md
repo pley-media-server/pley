@@ -81,8 +81,9 @@ your phone:
    [Mac](../install/macos.md#if-it-doesnt-work) or
    [Synology](../install/synology.md#firewall).
 
-In Docker, skip step 1 and run `docker ps`. If it shows `127.0.0.1:7539`, delete
-`127.0.0.1:` before the port in `compose.yaml`, then run `docker compose up -d`.
+On Unraid, and in Synology's Container Manager, skip step 1. In Docker, skip it too
+and run `docker ps`. If it shows `127.0.0.1:7539`, delete `127.0.0.1:` before the
+port in `compose.yaml`, then run `docker compose up -d`.
 
 ## Sign-in fails through your domain
 
@@ -112,7 +113,7 @@ Right-click the Start button, choose **Terminal (Admin)** or **Windows PowerShel
 ```
 
 If Pley has an icon in the notification area, use a normal PowerShell window and
-leave out `--data-dir C:\ProgramData\pley`.
+leave out `--data-dir` and the folder after it.
 
 #### Mac
 

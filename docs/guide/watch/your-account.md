@@ -84,7 +84,8 @@ on each device.
 
 In a browser or the desktop app, open **Account → Language**. In the other apps,
 **Language** is in **Me → Settings** on an Android phone, and in **Settings →
-Profile** on a TV. Your choice follows you to every device.
+Profile** on a TV. In Kodi, choose your picture in Pley's menu, then **Profile
+language**. Your choice follows you to every device.
 
 **Account → Language** also sets the
 [audio and subtitles](subtitles-and-audio.md) your videos start with.

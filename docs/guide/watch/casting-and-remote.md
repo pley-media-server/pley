@@ -11,8 +11,8 @@ Apple TV works only in the server's own home, once the person who runs it
 
 1. On the TV, open Pley and choose your profile.
 2. On your phone or computer, open what you want to watch.
-3. Choose **Play on…**, then the TV. On an Android phone, it's the cast icon beside
-   **Play**. For a channel, it's **Watch on…**.
+3. Choose **Play on**, then the TV. On an Android phone, it's the cast icon beside
+   **Play**. For a channel, it's **Watch on**.
 
    ![The Play on… menu on a movie's page](../../images/guide/play-on.webp)
 
@@ -69,8 +69,8 @@ Friends you invited can't.
 - **Play on… isn't there.** Open Pley on the TV and choose a profile. If a video
   is playing on your phone, go back to the title's page.
 - **Your Roku isn't listed.** On the Roku, open **Settings → Server → Switch
-  server** and type the server's home address, like `192.168.1.10`. Casting to a
-  Roku doesn't work through an `https://` address.
+  server**, choose **Enter an address** and type the server's home address, like
+  `192.168.1.10`. Casting to a Roku doesn't work through an `https://` address.
 - **Your Chromecast or Apple TV isn't listed.** If you were invited from another
   home, you can't use them. Otherwise, ask the person who runs your server to go
   through [the steps](#turn-on-google-cast-and-airplay).

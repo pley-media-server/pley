@@ -42,13 +42,13 @@ If you see **Unrated movies are hidden** under the age limit,
 the ratings for you.
 
 To rate one title yourself, open its page and choose **More actions → Edit
-details…**. Fill in **Content rating** and save.
+details**. Fill in **Content rating** and save.
 
 ## Always show or hide a title
 
 Put a label on the title, then tell Pley what to do with that label.
 
-1. On the title's page, choose **More actions → Edit details…**.
+1. On the title's page, choose **More actions → Edit details**.
 2. Under **Labels**, add one, like `Family night`, and save.
 3. Open **Settings → Users**, click your child and open the **Access** tab.
 4. Under **Exceptions**, choose **Add** and type the label:

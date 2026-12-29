@@ -207,7 +207,8 @@ don't find Pley by themselves, and Pley can't
 
 If the proxy runs on the same computer, outside Docker:
 
-- With Pley in Docker, publish the port as `"127.0.0.1:7539:7539"`.
+- With Pley in Docker, publish the port as `"127.0.0.1:7539:7539"`. With
+  `network_mode: host`, add `PLEY_BIND: 127.0.0.1:7539` under `environment:` instead.
 - Otherwise, set **Settings → Network → Listen on** to **Only this computer**.
 
 If the proxy and Pley both run in Docker:

@@ -9,7 +9,7 @@ If you're coming from Plex, [import your libraries](moving-from-plex.md) instead
 
 1. Open **Settings → Libraries** and choose **Add library**.
 2. Choose the **Type** and type a **Name**.
-3. Choose **Browse…**, open your folder, like `D:\Movies`, and choose **Select
+3. Choose **Browse**, open your folder, like `D:\Movies`, and choose **Select
    this folder**. Add more folders the same way.
 4. Choose **Add library**.
 

@@ -15,7 +15,8 @@ You need:
 1. On your computer, get
    [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest), a
    free installer made by neither Pley nor Samsung. On Windows, take the `.msi`
-   file.
+   file. On a Mac, take the one ending in `macos-arm64.dmg`, or `macos-x64.dmg` if it
+   has an Intel processor.
 2. Open it and choose **Fix Developer Mode** on your TV's card. It shows an address
    to type on the TV.
 3. On the TV, open **Apps**, then **App Settings** at the bottom if it's there.

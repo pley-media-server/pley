@@ -71,4 +71,5 @@ Roku's own caption style, in its **Settings → Accessibility**.
   capitals included. It isn't your Roku account's.
 - **The install shows an error.** Delete Pley on that page and try again.
 - **Your phone can't control the Roku.** In **Settings → Server → Switch server** on
-  the Roku, type the server's home address, like `192.168.1.10`.
+  the Roku, choose **Enter an address** and type the server's home address, like
+  `192.168.1.10`.

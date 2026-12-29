@@ -13,10 +13,11 @@ Ubuntu 22.04, on x86-64 or 64-bit ARM. A Raspberry Pi needs a 64-bit system.
 Pley converts video with FFmpeg 7.1 or newer. Install your distribution's `ffmpeg`
 package, then check it with `ffmpeg -version`.
 
-Debian 12 and Ubuntu 24.04 have an older one. There, get the `.deb` for your system
-from [jellyfin-ffmpeg](https://github.com/jellyfin/jellyfin-ffmpeg/releases):
-`bookworm` is Debian 12, `noble` is Ubuntu 24.04, and `amd64` is x86-64. In the
-folder it's in, run:
+Debian 12, Ubuntu 22.04 and Ubuntu 24.04 have an older one. There, get the `.deb`
+for your system from
+[jellyfin-ffmpeg](https://github.com/jellyfin/jellyfin-ffmpeg/releases): `bookworm`
+is Debian 12, `jammy` is Ubuntu 22.04, `noble` is Ubuntu 24.04, and `amd64` is
+x86-64. In the folder it's in, run:
 
 ```sh
 sudo apt install ./jellyfin-ffmpeg*.deb

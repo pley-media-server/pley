@@ -91,7 +91,7 @@ take them out:
 
 ## Changes to an NFO file don't show
 
-1. On the title's page, choose **More actions → Edit details…**. Your own edits
+1. On the title's page, choose **More actions → Edit details**. Your own edits
    win over the file, so open the lock beside each field it should fill, then
    save.
 2. In **Settings → Libraries**, choose **Scan** beside the library. **Refresh

@@ -72,8 +72,8 @@ choice from last time, even if you changed it in Pley since.
 
 1. In Windows, open **Settings → Apps → Installed apps** (**Apps & features** on
    Windows 10) and uninstall **Pley Media Server**.
-2. At **Delete Pley's data too?**, choose **No** to keep your accounts, libraries
-   and watch history.
+2. When it asks **Delete Pley's data too?**, choose **No** to keep your accounts,
+   libraries and watch history.
 
 Your movies stay. So does Pley's
 [data folder](../reference/data-folder.md#where-everything-is) if it has

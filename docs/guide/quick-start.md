@@ -107,8 +107,8 @@ For Linux, or a NAS that runs Docker Compose.
 
 #### Linux
 
-On Debian 12 or Ubuntu 24.04, [follow the full guide](install/linux.md) instead,
-because their FFmpeg is too old.
+On Debian 12, Ubuntu 22.04 or Ubuntu 24.04, [follow the full guide](install/linux.md)
+instead, because their FFmpeg is too old.
 
 1. Install your distribution's `ffmpeg` package, version 7.1 or newer.
 2. Download the `linux-x86_64` archive (`linux-arm64` on ARM) and extract it.
@@ -151,9 +151,10 @@ because their FFmpeg is too old.
 3. Choose **Select this folder**.
 4. Do the same for **TV Shows** and **Music** if you have them. Leave the rest
    empty, and choose **Start watching**.
-5. Open a movie and choose **Play**.
 
-![Choosing the folders of your libraries](../images/guide/setup-libraries.webp)
+   ![Choosing the folders of your libraries](../images/guide/setup-libraries.webp)
+
+5. Open a movie and choose **Play**.
 
 Pley never changes your files. If Browse can't open your folder, or no movies
 appear, [let Pley read it](troubleshooting/library.md#let-pley-read-a-folder).

@@ -60,10 +60,10 @@ The device remembers it for that video.
 ## Find missing subtitles
 
 1. Open **Subtitles** in the player (**Playback settings → Subtitles** in a browser
-   or the desktop app) and choose **Find subtitles…**. In Kodi, choose **Subtitles
+   or the desktop app) and choose **Find subtitles**. In Kodi, choose **Subtitles
    → Download**, then **pley**.
-2. Change the language if you need to. Android and LG look only in your subtitle
-   language.
+2. Change the language if you need to. Android, LG and Kodi look only in your
+   subtitle language.
 3. Choose a result. One marked **Made for this file** fits the timing.
 
 ![The Subtitles menu in the web player](../../images/guide/subtitles-menu.webp)
@@ -77,7 +77,7 @@ Samsung can't search, but shows what you found in another app.
 ## Add a subtitle file
 
 1. Play the video in the web or desktop app.
-2. Open **Playback settings → Subtitles → Add subtitle file…**.
+2. Open **Playback settings → Subtitles → Add subtitle file**.
 3. Choose an `.srt`, `.vtt`, `.ass` or `.ssa` file.
 4. Choose its language, then **Add**.
 

@@ -27,7 +27,8 @@ Tailscale.
    - **Windows:** run Pley's Setup again. On the **Network** page, choose
      **Every network, those that come later too**. On the **Windows Firewall**
      page, choose **Any address, through a VPN such as Tailscale too**.
-   - **Docker:** do nothing, if you published the port as `7539:7539`.
+   - **Docker, Unraid or Synology's Container Manager:** do nothing, if you
+     published the port as `7539:7539`.
    - **Other systems:** in Pley, open **Settings → Network** and set **Listen
      on** to **Every network**.
 

@@ -17,7 +17,7 @@ Pley takes a movie off the list once you've watched it. A show stays until you c
 1. Open **Playlists** and choose **New playlist**.
 2. Type a **Title** and choose **Movies & TV** or **Music**.
 3. Choose **Create**.
-4. In the menu of anything you want in it, choose **Add to playlist…**.
+4. In the menu of anything you want in it, choose **Add to playlist**.
 
 Adding a show adds all its episodes, and adding an album adds its tracks. In
 Kodi, start with step 4, which can make a new playlist too.

@@ -78,16 +78,16 @@ in development.
 
 ## Speed and size
 
-| Pley 0.1.34 | |
+| Pley 0.2.0 | |
 |---|---|
 | Download for Linux, with the web app and without FFmpeg | 24 MB |
-| Memory a new server uses, with its transcoder | 52 MB |
-| With 10,000 movies, just after starting | 187 MB |
-| The first page of 10,000 movies | 14 ms |
-| A search through 10,000 movies, with a typo | 22 ms |
+| Memory a new server uses, with its transcoder | 48 MB |
+| With 10,000 movies, just after starting | 86 to 148 MB |
+| The first page of 10,000 movies | 15 ms |
+| A search through 10,000 movies, with a typo | 12 ms |
 
-Measured on a Windows PC, on the computer itself. Times are the median of 40
-requests.
+Measured on a Windows PC, on the computer itself. Times are the median of three
+runs.
 
 ## Docs
 

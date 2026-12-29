@@ -14,7 +14,7 @@ For a list of your own, make [a playlist](../watch/lists.md) instead.
 4. Choose **Create**.
 
 To add a title, open its page and choose **More actions** (the **…** button) **→
-Add to collection…**, or right-click its poster.
+Add to collection**, or right-click its poster.
 
 A collection has titles from one library: movies or shows, or both in a [mixed
 library](../libraries.md#mix-movies-and-tv-shows). Music and audiobook libraries
