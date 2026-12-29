@@ -124,7 +124,8 @@ const shots = [
     await p.fill("Password", "correct horse battery");
     await p.blur();
   }, cut: part(CARD) },
-  { name: "link", on: "apps", open: "/link?code=BCDFGHJK", cut: part(CARD) },
+  // The code of the TV in tv-sign-in.webp, which the guide shows above it.
+  { name: "link", on: "apps", open: "/link?code=CJXLDTCF", cut: part(CARD) },
   { name: "plex-libraries", on: "moving-from-plex", open: "/setup/plex", size: TALL, answers: PLEX, cut: part(CARD) },
   { name: "plex-people", on: "moving-from-plex", open: "/setup/plex", size: TALL, answers: PLEX, async steps(p) {
     await p.click("Continue");

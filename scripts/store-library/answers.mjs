@@ -18,7 +18,7 @@ export const QUARTER_PAST = "{const Real=Date;const ahead=(15-new Real().getMinu
 // ---------------------------------------------------------------- Live TV
 
 // When a channel's first program starts tonight: the others follow it, and come before it, over and over.
-const FIRST = { Matinee: 20, "Midnight Reel": 19.5, "Daybreak News": 18, Sideline: 19.5, Summit: 19, "Paper Boat": 20.5, Tumble: 20, "Needle Drop": 20, "Night Frequency": 19, Tideline: 21, Wildwood: 19.5, "Star Field": 20.5 };
+const FIRST = { Matinee: 20, "Midnight Reel": 19.5, Sideline: 19.5, Summit: 19, "Paper Boat": 20.5, Tumble: 20, "Needle Drop": 20, "Night Frequency": 19, Tideline: 21, Wildwood: 19.5, "Star Field": 20.5 };
 
 const programs = (c, id, from, to) => {
   const cycle = c.programs.reduce((sum, [, minutes]) => sum + minutes * 60, 0);

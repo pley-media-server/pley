@@ -5,7 +5,7 @@ export const channels = [
   { id: "daybreak", number: 101, name: "Daybreak News", group: "News", colors: ["#e11d48", "#fb7185"], glyph: "sunrise", art: ["harbor-town-fanart", "the-last-lighthouse-fanart", "golden-hour-fanart"],
     says: ["Ferry service returns to the outer islands", "Repairs finish two weeks early after a calm autumn"],
     programs: [
-      ["Daybreak Live", 180, "News, weather and travel as they happen, with the headlines every quarter of an hour.", { live: true }],
+      ["Daybreak Live", 120, "News, weather and travel as they happen, with the headlines every quarter of an hour.", { live: true }],
       ["The Briefing", 60, "The day's biggest story, explained from the beginning.", { live: true }],
       ["The Report", 90, "Headlines from around the country and a longer look at the forecast.", { live: true }],
       ["On the Record", 60, "One guest, one hour and no prepared questions.", { sub: "The Harbormaster", art: "harbor-town-s1e1", new: true }],
