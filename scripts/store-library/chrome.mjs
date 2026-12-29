@@ -1,6 +1,7 @@
 // A headless Chrome, for the screenshot library: it turns HTML into the artwork, and shows web.mjs the web app.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -48,6 +49,7 @@ const FLAGS = [
 export async function launch() {
   const profile = mkdtempSync(join(tmpdir(), "pley-shots-"));
   const browser = spawn(chrome(), [...FLAGS, `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const stopped = new Promise((resolve) => browser.once("exit", resolve));
   const url = await new Promise((resolve) => {
     let said = "";
     browser.stderr.on("data", (d) => {
@@ -69,17 +71,30 @@ export async function launch() {
     waiting.delete(m.id);
     m.error ? c.reject(new Error(m.error.message)) : c.resolve(m.result);
   });
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++next;
+      waiting.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
   return {
-    send: (method, params = {}, sessionId) =>
-      new Promise((resolve, reject) => {
-        const id = ++next;
-        waiting.set(id, { resolve, reject });
-        socket.send(JSON.stringify({ id, method, params, sessionId }));
-      }),
+    send,
     on: (listener) => listeners.add(listener),
-    close() {
+    /** Stops Chrome and deletes its profile, about 50 MB. Wait for it: an exit before it's done leaves the profile. */
+    async close() {
+      send("Browser.close").catch(() => {});
+      const kill = setTimeout(() => browser.kill(), 5000);
+      await stopped;
+      clearTimeout(kill);
       socket.close();
-      browser.kill();
+      // Windows can hold a file for a moment after Chrome has gone.
+      for (let tries = 0; tries < 25; tries++) {
+        try {
+          return await rm(profile, { recursive: true, force: true });
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      }
     },
   };
 }

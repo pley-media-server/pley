@@ -154,7 +154,7 @@ if (import.meta.main) {
     console.error(String(e.message ?? e).slice(0, 4000));
     failed = true;
   } finally {
-    r.close();
+    await r.close();
   }
   process.exit(failed ? 1 : 0);
 }

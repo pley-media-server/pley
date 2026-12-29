@@ -383,7 +383,7 @@ try {
     for (let shot = queue.shift(); shot; shot = queue.shift()) await take(shot).catch((e) => failed.push(e.message));
   }));
 } finally {
-  chrome.close();
+  await chrome.close();
 }
 console.log(`${wanted.length - failed.length} pictures, ${(bytes / 1e6).toFixed(1)} MB, in ${Math.round((performance.now() - start) / 1000)} seconds`);
 if (failed.length) {

@@ -84,7 +84,7 @@ if (draw.length) {
   try {
     for (const one of draw) await one(r);
   } finally {
-    r.close();
+    await r.close();
   }
 }
 

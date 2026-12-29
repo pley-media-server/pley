@@ -45,6 +45,6 @@ export async function drawPosters(art, to) {
       await r.jpeg(page(`<div class="poster"><b>${t.title}</b></div>`, style, [font]), 600, 900, join(to, `${t.poster}.jpg`));
     }
   } finally {
-    r.close();
+    await r.close();
   }
 }

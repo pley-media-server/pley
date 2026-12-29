@@ -64,6 +64,6 @@ try {
   console.error(e);
   failed = true;
 } finally {
-  r.close();
+  await r.close();
 }
 process.exit(failed ? 1 : 0);
