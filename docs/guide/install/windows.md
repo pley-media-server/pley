@@ -23,7 +23,7 @@ administrator account.
    |---|---|
    | On a drive of this PC, like `D:\Movies` | **As a service with an account of its own (recommended)** |
    | In your own folders, like Videos or Downloads | **In the notification area, as you**. Pley runs only while you're signed in to Windows |
-   | On a NAS | The same. Or, to keep Pley running when you're signed out, **As a service, as a user of its own**. On the next page, type the NAS, like `\\nas`, and a user name and password for it |
+   | On a NAS | **In the notification area, as you**. Or, to keep Pley running when you're signed out, **As a service, as a user of its own**. On the next page, type the NAS, like `\\nas`, and a user name and password for it |
 
 5. Click **Next** until **Network**, and choose **Every network, those that come
    later too**. With **Only this computer**, no TV or phone can connect.

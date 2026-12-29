@@ -25,9 +25,9 @@ device.
 
 ## Change tracks while you watch
 
-Open **Subtitles** or **Audio** in the player. On a phone or computer, they're also
-in **Playback settings**, the button with two sliders. On a Roku, <kbd>*</kbd> opens
-**Subtitles**.
+Open **Subtitles** or **Audio** in the player. In a browser or the desktop app,
+they're in **Playback settings**, the button with two sliders. On a Roku,
+<kbd>*</kbd> opens **Subtitles**.
 
 Pley remembers your pick for that movie, or for the whole show.
 
@@ -59,9 +59,9 @@ The device remembers it for that video.
 
 ## Find missing subtitles
 
-1. Open **Subtitles** in the player (**Playback settings → Subtitles** on a phone or
-   computer) and choose **Find subtitles…**. In Kodi, choose **Subtitles →
-   Download**, then **pley**.
+1. Open **Subtitles** in the player (**Playback settings → Subtitles** in a browser
+   or the desktop app) and choose **Find subtitles…**. In Kodi, choose **Subtitles
+   → Download**, then **pley**.
 2. Change the language if you need to. Android and LG look only in your subtitle
    language.
 3. Choose a result. One marked **Made for this file** fits the timing.

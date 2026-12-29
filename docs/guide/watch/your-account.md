@@ -71,8 +71,9 @@ and TVs are under **Apps**.
 
 ## Choose a theme
 
-Open **Account → Appearance** in a browser, or **Settings → Appearance** in the
-phone and TV apps. In Kodi, it's in **Settings → Screens → Appearance**.
+Open **Account → Appearance** in a browser or the desktop app, or **Settings →
+Appearance** in the phone and TV apps. In Kodi, it's in **Settings → Screens →
+Appearance**.
 
 ![Pley's themes and accent colors](../../images/guide/themes.webp)
 
@@ -81,9 +82,9 @@ on each device.
 
 ## Change the language
 
-In a browser, open **Account → Language**. In the apps, **Language** is in **Me →
-Settings** on an Android phone, and in **Settings → Profile** on a TV. Your choice
-follows you to every device.
+In a browser or the desktop app, open **Account → Language**. In the other apps,
+**Language** is in **Me → Settings** on an Android phone, and in **Settings →
+Profile** on a TV. Your choice follows you to every device.
 
 **Account → Language** also sets the
 [audio and subtitles](subtitles-and-audio.md) your videos start with.

@@ -1,8 +1,7 @@
 # Every setting in Pley
 
-Look up what a setting does and how it's set at first. The tables follow the
-sidebar of **Settings** in the web and desktop apps, which only administrators
-see.
+Look up what a setting does, and its default. The tables follow the sidebar of
+**Settings** in the web and desktop apps, which only administrators see.
 
 On an Android phone or tablet, **Me → Manage server** has the Dashboard,
 Libraries, Users and Invitations. What you choose for yourself, like your theme

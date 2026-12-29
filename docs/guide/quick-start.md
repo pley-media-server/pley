@@ -141,8 +141,11 @@ because their FFmpeg is too old.
 
 1. Choose **Start fresh**, or [bring over your Plex server](moving-from-plex.md).
 2. Under **Movies**, choose **Browse…** and find the folder with your movies:
-   - **Windows or a Mac:** open its drive, like `D:`, or **Home** for your own
-     folders, like Videos.
+   - **Windows:** open its drive, like `D:`, or **Home** for your own folders, like
+     Videos. For a NAS, type its path, like `\\nas\media\Movies`, and choose **Go**.
+   - **Mac:** open **Home** for your own folders, or `/Volumes` for another drive or
+     a NAS.
+   - **Linux:** open `/`, then the folders down to your movies.
    - **Docker or Unraid:** open `/media`.
    - **Synology:** open `/`, then `volume1`, then your shared folder.
 3. Choose **Select this folder**.

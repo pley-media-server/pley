@@ -58,9 +58,10 @@ people](../server/age-limits.md#always-show-or-hide-a-title).
    **Choose cover…**.
 2. Click a picture, or choose **Upload a picture…**.
 
-**Use automatic artwork** goes back to Pley's choice. For artists and albums, or
-without [a TMDB key](#add-a-tmdb-api-key), you can only upload. You can also keep pictures [beside your
-files](naming.md#posters-and-other-artwork).
+**Use automatic artwork** goes back to Pley's choice. For artists and albums, or for
+movies and shows without [a TMDB key](#add-a-tmdb-api-key), you can only upload.
+You can also keep pictures
+[beside your files](naming.md#posters-and-other-artwork).
 
 ## Set the default version
 

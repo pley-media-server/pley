@@ -59,7 +59,7 @@ If the app takes only a password, use Pley's web app.
 - The [version](../watch/playback.md#choose-a-version) you picked in Pley
 - Favorites, which are My List in Pley
 - Finding subtitles online, if the person who runs your server
-  [set it up](../libraries/metadata.md)
+  [set it up](../libraries/metadata.md#subtitles-and-intro-times-from-the-web)
 
 Live TV, audiobooks, lyrics and SyncPlay don't work, and neither does Quick
 Connect, Jellyfin's sign-in with a code.

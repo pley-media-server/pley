@@ -31,6 +31,7 @@ folders](../install/docker.md#media-folders).
 | Pley runs on | What to do |
 |---|---|
 | Windows | [Give Pley access](../install/windows.md#let-pley-read-your-media). For a NAS, type `\\nas\movies` instead of a letter like `Z:` |
+| Mac | [Let Pley open it](../install/macos.md#let-pley-read-your-media). For a NAS, connect to it in Finder first |
 | Synology | **Control Panel → Shared Folder → Edit → Permissions → System internal user**: give `pley` **Read only** |
 | Unraid | Run **Tools → New Permissions** on the share |
 | Docker | Set `PUID` and `PGID` to a user and group that can read it, never 0. `ls -ln /srv/media` shows whose it is |

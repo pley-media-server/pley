@@ -25,12 +25,8 @@ These stay behind:
 
 ## What Pley doesn't have
 
-Pley has no photo libraries, sleep timer, theme songs, clips before a movie or
-emails. You can't pause live TV, and people in different homes can't watch
-together.
-
-To watch away from home, you
-[set up a VPN or your own address](server/remote-access.md).
+Pley has no sleep timer, theme songs, clips before a movie or emails. You can't
+pause live TV, and people in different homes can't watch together.
 
 ## Before you start
 
@@ -77,6 +73,8 @@ Libraries → See what came over** shows what Pley brought and what it didn't fi
   stricter one.
 - **[Get Pley's apps](apps.md)** for your TVs and phones. Plex's own apps can't
   connect to Pley.
+- **To watch away from home,** [set up a VPN or your own web
+  address](server/remote-access.md).
 - **Connect your tools.** [Kometa](integrations/kometa.md) and
   [Tautulli](integrations/tautulli.md) work with Pley. Overseerr, Jellyseerr and
   Seerr don't, but Pley [takes requests](watch/requests.md#choose-who-may-ask) once
@@ -97,7 +95,7 @@ Pley. To keep one person's history in step all the time, use
 | Plex's sign-in doesn't work | Choose **Use a Plex token instead**, with one from the account that owns the server |
 | The import stopped | Choose **Import again**. What came over stays |
 | **None of Plex's files are here** | Choose the folder above or below, with the same files that Plex sees |
-| **Pley can't open this folder** | [Let Pley read it](troubleshooting/library.md#the-library-is-empty) |
+| **Pley can't open this folder** | [Let Pley read it](troubleshooting/library.md#let-pley-read-a-folder) |
 | **Not brought: Plex asked for their PIN** | Import again and type that person's PIN |
 | A library **stays closed to this profile** | It has more than Plex shared with them. Open it for them in **Settings → Users** |
 | Someone with hidden labels doesn't see a library | It's waiting for Plex's labels. Import it again, or choose **Show it now** in **Settings → Libraries** |

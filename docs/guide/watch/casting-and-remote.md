@@ -24,9 +24,9 @@ first. If you have a PIN, you type it on your phone.
 
 ## Use your phone as a remote
 
-The remote button is at the top of **Home** on an Android phone, and at the top
-of every page in a browser. It shows while Pley is open on another of your
-devices, even if you started the video there.
+The remote button is at the top of **Home** on an Android phone, and at the top of
+every page in a browser or the desktop app. It shows while Pley is open on another
+of your devices, even if you started the video there.
 
 ![The remote button on Home, and the remote](../../images/guide/phones-remote.webp)
 
@@ -71,7 +71,8 @@ Friends you invited can't.
 - **Your Roku isn't listed.** On the Roku, open **Settings → Server → Switch
   server** and type the server's home address, like `192.168.1.10`. Casting to a
   Roku doesn't work through an `https://` address.
-- **Your Chromecast or Apple TV isn't listed.** Ask the person who runs your
-  server to go through [the steps](#turn-on-google-cast-and-airplay).
+- **Your Chromecast or Apple TV isn't listed.** If you were invited from another
+  home, you can't use them. Otherwise, ask the person who runs your server to go
+  through [the steps](#turn-on-google-cast-and-airplay).
 - **"… didn't play it".** The server's firewall may block the TV. Check step 4.
 - **"… didn't answer".** Open Pley on the TV again.
