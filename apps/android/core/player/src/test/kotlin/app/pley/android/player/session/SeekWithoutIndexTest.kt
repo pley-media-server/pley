@@ -241,6 +241,65 @@ class SeekWithoutIndexTest {
     }
 
     @Test
+    fun `a stream that can't be made again later keeps the place, and the film doesn't start over`() {
+        val c = playing()
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        shows()
+        h.advance(10_000)
+        h.api.refusedWith = 500
+        h.engine.fail(EngineError.Http(410, "playback session expired"))
+        h.settle()
+        assertTrue((c.state.value.phase as PlayerPhase.Error).canRetry)
+        h.api.refusedWith = null
+        c.retry()
+        h.settle()
+        assertTrue(h.engine.source!!.hls)
+        assertTrue("from ${h.engine.prepared.last().startMs}", h.engine.prepared.last().startMs >= TARGET + 10_000)
+    }
+
+    @Test
+    fun `a change refused in place of a waiting seek leaves the next seek free to ask`() {
+        val c = playing()
+        h.advance(10_000)
+        h.warmupMs = 3_000
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        // Another speed than 1x, on sound that only the server can decode: asked for in the seek's place, and refused.
+        h.api.streamsRefusedWith = 503
+        h.engine.soundUndecodable = true
+        c.setSpeed(1.25f)
+        h.advance(1_000)
+        assertEquals(1f, c.state.value.speed)
+        assertEquals(PlayerPhase.Playing, c.state.value.phase)
+        assertTrue("where the file is: ${c.state.value.positionMs}", c.state.value.positionMs < 20_000)
+
+        h.api.streamsRefusedWith = null
+        h.engine.soundUndecodable = false
+        c.seekTo(TARGET)
+        h.advance(4_000)
+        assertTrue(h.engine.source!!.hls)
+        assertEquals(TARGET, h.engine.prepared.last().startMs)
+    }
+
+    @Test
+    fun `credits the file reaches while a seek back waits don't bring up Up Next`() {
+        h.engine.indexed = false
+        // 20 s long, its credits at 16 s.
+        val c = h.play(PlayRequest(FixtureIds.SHOW_S1E1, startMs = 0))
+        shows()
+        h.advance(15_000)
+        assertFalse("the file as it is", h.engine.source!!.hls)
+        h.warmupMs = 3_000
+        c.seekTo(5_000)
+        h.advance(2_000)
+        assertNull(c.state.value.upNextCard)
+        h.advance(2_000)
+        assertEquals(5_000L, h.engine.prepared.last().startMs)
+        assertNull(c.state.value.upNextCard)
+    }
+
+    @Test
     fun `a resume with the server out of reach keeps its place for Try again`() {
         h.engine.indexed = false
         val c = h.play(PlayRequest(MOVIE, startMs = TARGET))

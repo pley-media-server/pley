@@ -257,6 +257,9 @@ class SessionPlaybackController(
     /** Where a seek goes that waits for a stream made for it ([seekByStream]): the playhead shown until it plays. */
     private var seekingTo: Long? = null
 
+    /** A stream of this item, asked for because its file can't be sought in, has played: what fails later is the stream's. */
+    private var streamedToSeek = false
+
     /** The engine shows this session's media: only then is its position the playhead. */
     private var mediaShown = false
 
@@ -553,7 +556,7 @@ class SessionPlaybackController(
             } catch (e: Exception) {
                 val noneFree = e is ApiException && e.status == NO_TRANSCODE_FREE
                 if (refused != null && !(noneFree && playing.info.method != PlaybackMethod.Direct)) {
-                    seekingTo = null
+                    seekDropped()
                     refused()
                     return
                 }
@@ -699,6 +702,7 @@ class SessionPlaybackController(
         playingLocal = false
         playingConvertedSound = serverDecodes
         val info = started.info
+        if (info.hls && recovery.fallbackReason == FallbackReason.NotSeekable) streamedToSeek = true
         originalOnly = info.originalOnly
         if (originalOnly) {
             // Whatever was asked for, the original plays: the menu says so, and the quality kept stays for servers that convert.
@@ -1061,14 +1065,24 @@ class SessionPlaybackController(
         recovery.onNotSeekable()
         seekingTo = target
         ui.update { it.copy(positionMs = target, phase = PlayerPhase.Buffering) }
-        restart(target, alongside = true, refused = {
-            recovery.notSeekableRefused()
-            link?.let { l ->
-                ui.update { it.copy(positionMs = l.positionMs) }
-                onStatus(l.status)
-            }
-            notice(texts.notSeekable)
-        })
+        // Refused, the seek is dropped (seekDropped), and nothing else changes.
+        restart(target, alongside = true, refused = {})
+    }
+
+    /**
+     * The server made nothing of what a waiting seek asked for, or of a
+     * change that took its place: the file plays on where it is, and the
+     * next seek asks again.
+     */
+    private fun seekDropped() {
+        if (seekingTo == null) return
+        seekingTo = null
+        recovery.notSeekableRefused()
+        link?.let { l ->
+            ui.update { it.copy(positionMs = l.positionMs) }
+            onStatus(l.status)
+        }
+        notice(texts.notSeekable)
     }
 
     /**
@@ -1096,10 +1110,11 @@ class SessionPlaybackController(
      * No stream could be made of a file that can't be sought in ([error]):
      * it plays as it is, from its start. Not when the server is out of
      * reach, or gives this person nothing of it: the file doesn't come
-     * either, and its place is kept for Try again.
+     * either, and its place is kept for Try again. Nor once the stream has
+     * played: the film doesn't start over for what fails in the middle.
      */
     private fun playsFromStart(error: Exception): Boolean {
-        if (recovery.fallbackReason != FallbackReason.NotSeekable) return false
+        if (recovery.fallbackReason != FallbackReason.NotSeekable || streamedToSeek) return false
         val downloaded = file?.let { localFile(it.id) } != null
         val refused = error is ApiException && !error.signedOut && error.status != 403 && error.status != 404
         if (!downloaded && !refused) return false
@@ -1305,7 +1320,8 @@ class SessionPlaybackController(
                 )
             }
             // Only credits that run to the end bring up Up Next: its countdown would skip what follows the others.
-            credits.entered(marker, marker?.let(::fileDurationMs))?.let { onCredits() }
+            // Nor while a seek waits: what plays isn't where the person is going.
+            if (seekingTo == null) credits.entered(marker, marker?.let(::fileDurationMs))?.let { onCredits() }
         }
         // The next session is on its way, ready within PREPARE_MAX_MS: this one's stalls and drops no longer count.
         if (preparing != null) {
@@ -2203,6 +2219,7 @@ class SessionPlaybackController(
         val endedBefore = endSession(position)
         next = null
         seekingTo = null
+        streamedToSeek = false
         recovery.newItem()
         autoNoticePending = false
         // Speed and audio delay are this title's: the next one plays as it is.
