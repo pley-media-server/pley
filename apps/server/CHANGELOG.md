@@ -41,6 +41,8 @@ describes how they are made.
 - Scans of movie libraries with many trailers and extras are faster.
 - The first start after this update takes longer on a very large server: over
   a minute with 200,000 files.
+- The Docker tag `:0.1` stays at 0.1.34. If your container uses it, change it
+  to `:0.2` or `:latest` to keep getting updates.
 
 ### Fixed
 
