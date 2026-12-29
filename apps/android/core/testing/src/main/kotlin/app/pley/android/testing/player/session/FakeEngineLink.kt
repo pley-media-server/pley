@@ -64,6 +64,15 @@ class FakeEngineLink(private val clock: () -> Long = { 0L }) : EngineLink {
     private var since = 0L
     private var frozen = false
 
+    /** What [seekable] answers once the tracks are known: `false` for a file without an index, which goes to its start instead. */
+    var indexed = true
+    override var seekable: Boolean? = null
+        private set
+
+    /** How often it was told to [halt]. */
+    var halts = 0
+        private set
+
     override var durationMs: Long = 0
     override var status: EngineStatus = EngineStatus.Idle
         private set
@@ -98,6 +107,7 @@ class FakeEngineLink(private val clock: () -> Long = { 0L }) : EngineLink {
     override fun prepare(source: EngineSource, startMs: Long, playWhenReady: Boolean) {
         prepared += Prepared(source, startMs, playWhenReady)
         soundUndecodable = false
+        seekable = null
         settle(startMs)
         frozen = false
         starving = false
@@ -159,6 +169,9 @@ class FakeEngineLink(private val clock: () -> Long = { 0L }) : EngineLink {
 
     /** The media's tracks are known. */
     fun tracks(tracks: EngineTracks) {
+        // A stream always has one: the server writes its playlist.
+        seekable = indexed || source?.hls == true
+        if (seekable == false) settle(0)
         listener?.onTracks(tracks)
     }
 
@@ -178,9 +191,20 @@ class FakeEngineLink(private val clock: () -> Long = { 0L }) : EngineLink {
         listener?.onPlayWhenReady(false)
     }
 
+    /** The engine loads its media again where it is, by itself. */
+    fun reload() = settle(if (seekable == false) 0 else positionMs)
+
+    override fun halt() {
+        halts++
+        settle(positionMs)
+        status = EngineStatus.Idle
+        listener?.onStatus(EngineStatus.Idle)
+    }
+
     override fun seekTo(positionMs: Long) {
         seeks += positionMs
-        settle(positionMs)
+        settle(if (seekable == false) 0 else positionMs)
+        listener?.onSought(positionMs)
         frozen = false
     }
 

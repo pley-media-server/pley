@@ -36,7 +36,10 @@ import app.pley.android.player.music.MusicOutput
 import app.pley.android.player.music.OutputError
 import app.pley.android.player.music.TrackInfo
 import app.pley.android.player.session.EngineError
+import app.pley.android.player.session.EngineLink
+import app.pley.android.player.session.EngineTracks
 import app.pley.android.player.session.Media3EngineLink
+import app.pley.android.player.session.ResourcePlayerTexts
 import app.pley.android.testing.network.asked
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -155,6 +158,43 @@ class Media3EngineTest {
         val f = File.createTempFile("clip", ".mp4").apply { deleteOnExit() }
         f.writeBytes(clip)
         return f.toURI().toString()
+    }
+
+    /** A real Matroska file without Cues, 30 s long: what the session's [EngineLink.seekable] is for. */
+    @Test
+    fun aFileWithoutAnIndexSaysItCannotBeSoughtInWithItsTracksAndGoesToItsStart() {
+        codecs.addDecoders(ShadowMediaCodecConfig.CODEC_INFO_AVC, ShadowMediaCodecConfig.CODEC_INFO_AAC)
+        val bytes = javaClass.getResourceAsStream("no-index.mkv")!!.use { it.readBytes() }
+        val clip = File.createTempFile("no-index", ".mkv").apply { deleteOnExit() }.also { it.writeBytes(bytes) }
+        val engine = engine(tv)
+        val link = Media3EngineLink(engine, ResourcePlayerTexts(context))
+        val said = mutableListOf<Boolean?>()
+        val sought = mutableListOf<Long>()
+        link.setListener(object : EngineLink.Listener {
+            override fun onTracks(tracks: EngineTracks) {
+                said += link.seekable
+            }
+
+            override fun onSought(positionMs: Long) {
+                sought += positionMs
+            }
+        })
+        link.prepare(EngineSource(clip.toURI().toString(), hls = false, mimeType = "video/x-matroska"), 0, playWhenReady = false)
+        assertNull("not known yet", link.seekable)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        assertEquals(listOf<Boolean?>(false), said.distinct())
+        link.seekTo(20_000)
+        assertEquals(listOf(20_000L), sought)
+        TestPlayerRunHelper.run(engine.player).untilPendingCommandsAreFullyHandled()
+        assertEquals(0L, link.positionMs)
+
+        link.prepare(EngineSource(file(), hls = false, mimeType = "video/mp4"), 5_000, playWhenReady = true)
+        assertNull("another media's", link.seekable)
+        TestPlayerRunHelper.run(engine.player).untilState(Player.STATE_READY)
+        assertEquals(true, link.seekable)
+        link.halt()
+        assertEquals(Player.STATE_IDLE, engine.player.playbackState)
+        assertTrue("still meant to play", link.playWhenReady)
     }
 
     @Test

@@ -33,6 +33,8 @@
     <string name="session_fallback_unplayable">このデバイスではオリジナルのファイルを再生できませんでした。</string>
     <string name="session_fallback_audio_unplayable">このデバイスではオリジナルの音声を再生できませんでした。</string>
     <string name="session_fallback_not_smooth">このデバイスではオリジナルがスムーズに再生されませんでした。</string>
+    <string name="session_fallback_not_seekable">オリジナルのファイルでは再生位置を移動できません。</string>
+    <string name="session_not_seekable">このファイルでは再生位置を移動できません</string>
     <string name="session_slow_server">サーバーの処理がこの動画に追いつきません。画質を下げてみてください。</string>
 
     <string name="session_row_video">映像</string>
