@@ -320,8 +320,8 @@ paths:
         Without `limit` all of them come, which is several megabytes for a large library. There is
         no maximum.
 
-        The titles leave out `backdrop_url` and `thumb_url`. Movies and shows have `media`, which
-        says what their files are like.
+        The titles leave out `backdrop_url`, `thumb_url`, `logo_url` and `logo_aspect`. Movies and
+        shows have `media`, which says what their files are like.
 
         Keep the answer with its `ETag`, and send that as `If-None-Match` the next time: `304` says
         that the library and what the account watched and may see are unchanged.

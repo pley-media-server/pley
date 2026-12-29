@@ -1770,8 +1770,8 @@ components:
         fanart_api_key:
           type: string
           description: >-
-            The key for fanart.tv, for artists' pictures. `""` (default) for none. 128 characters at
-            most, without spaces.
+            The key for fanart.tv, for artists' pictures and title logos. `""` (default) for none. 128
+            characters at most, without spaces.
         book_metadata:
           type: boolean
           description: >-
