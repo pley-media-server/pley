@@ -362,7 +362,7 @@ async fn a_failed_delivery_is_kept_and_can_be_sent_again() {
     .await;
     let id = created.body["id"].as_i64().unwrap();
     let webhooks = app.state.webhooks.clone();
-    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into() };
+    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into(), mixed: false };
     let event = webhooks.event(EventType::LibraryAdded, Data::Added(Added { library, count: 0, items: Vec::new() }));
     webhooks.emit(event).await;
     webhooks.deliver_due().await;
@@ -388,7 +388,7 @@ async fn a_failed_delivery_is_kept_and_can_be_sent_again() {
     assert_eq!(receiver.received().len(), 2);
     // Off, nothing more is queued for it.
     app.patch(&format!("/api/webhooks/{id}"), &admin, json!({"enabled": false})).await;
-    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into() };
+    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into(), mixed: false };
     webhooks
         .emit(webhooks.event(EventType::LibraryAdded, Data::Added(Added { library, count: 0, items: Vec::new() })))
         .await;
@@ -416,7 +416,10 @@ async fn playback_and_titles_added_reach_the_webhook() {
     app.media_file("movies/Sequel (2003)/Sequel (2003).mkv", 2048);
     let movies = app.library(&admin, "Movies", "movies", "movies").await;
     let added = receiver.wait_for("library.added").await;
-    assert_eq!(added.body["data"]["library"], json!({"id": movies, "name": "Movies", "kind": "movies"}));
+    assert_eq!(
+        added.body["data"]["library"],
+        json!({"id": movies, "name": "Movies", "kind": "movies", "mixed": false})
+    );
     assert_eq!(added.body["data"]["count"], 2);
     let mut titles: Vec<String> = added.body["data"]["items"]
         .as_array()
@@ -496,9 +499,37 @@ async fn playback_and_titles_added_reach_the_webhook() {
     stopping.cancel();
 }
 
+/// A mixed library says that it is one: its `kind` is only the one it was
+/// made with, whatever the title is.
+#[tokio::test]
+async fn titles_of_a_mixed_library_say_that_it_is_one() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let receiver = Receiver::new().await;
+    let hook = json!({"name": "Scripts", "format": "pley", "url": receiver.url(), "events": ["library.added"]});
+    assert_eq!(create(&app, &admin, hook).await.status, StatusCode::CREATED);
+    let stopping = tokio_util::sync::CancellationToken::new();
+    app.state.webhooks.start(&app.state, stopping.clone()).await;
+
+    app.media_file("docs/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("docs/Show/Season 01/Show - S01E01 - Pilot.mkv", 2048);
+    let docs = json!({"name": "Docs", "kind": "movies", "paths": [app.media_path("docs")], "folder_kinds": ["auto"]});
+    let docs = app.post("/api/libraries", &admin, docs).await;
+    assert_eq!(docs.status, StatusCode::CREATED, "{:?}", docs.body);
+    let added = receiver.wait_for("library.added").await;
+    let library = json!({"id": docs.body["id"], "name": "Docs", "kind": "movies", "mixed": true});
+    assert_eq!(added.body["data"]["library"], library);
+    let items = added.body["data"]["items"].as_array().unwrap();
+    let mut kinds: Vec<&str> = items.iter().map(|i| i["kind"].as_str().unwrap()).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, ["episode", "movie"]);
+    assert!(items.iter().all(|i| i["library"] == library), "{items:?}");
+    stopping.cancel();
+}
+
 /// A library.added event, its count telling it apart.
 fn titles_added(webhooks: &pley::webhooks::Webhooks, count: usize) -> pley::webhooks::event::Event {
-    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into() };
+    let library = Library { id: 1, name: "Movies".into(), kind: "movies".into(), mixed: false };
     webhooks.event(EventType::LibraryAdded, Data::Added(Added { library, count, items: Vec::new() }))
 }
 

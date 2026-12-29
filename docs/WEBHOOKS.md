@@ -142,7 +142,7 @@ Each delivery is a `POST` of JSON:
       "kind": "episode",
       "title": "Pilot",
       "year": 2021,
-      "library": { "id": 2, "name": "TV Shows", "kind": "shows" },
+      "library": { "id": 2, "name": "TV Shows", "kind": "shows", "mixed": false },
       "show": { "id": 790, "title": "Harbor Lights" },
       "season": 1,
       "episode": 1,
@@ -177,7 +177,8 @@ Each delivery is a `POST` of JSON:
   `request.available` adds `seasons_ready` and `complete`.
 - **Test** (`webhook.test`): `webhook`, its `id` and `name`.
 
-An `item` names its `library`, and by kind: an episode its `show`,
+An `item` names its `library` (`mixed` for one that holds movies and shows,
+whichever `kind` it was made with), and by kind: an episode its `show`,
 `season` and `episode`; a season its `show`; a track its `album`, `artist`
 and `track`; an album its `artist`; an audiobook's file (`part`) its
 `book`. `ids` has the `tmdb`, `imdb` and `tvdb` ids Pley knows (an

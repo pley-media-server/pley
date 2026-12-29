@@ -497,7 +497,7 @@ mod tests {
             kind: kind.into(),
             title: title.into(),
             year: None,
-            library: Library { id: 1, name: "Movies".into(), kind: "movies".into() },
+            library: Library { id: 1, name: "Movies".into(), kind: "movies".into(), mixed: false },
             show: None,
             season: None,
             episode: None,
@@ -675,7 +675,7 @@ mod tests {
         let added = event(
             EventType::LibraryAdded,
             Data::Added(Added {
-                library: Library { id: 1, name: "Everything".into(), kind: "movies".into() },
+                library: Library { id: 1, name: "Everything".into(), kind: "movies".into(), mixed: false },
                 count: 30,
                 items,
             }),
@@ -686,7 +686,7 @@ mod tests {
         let one = event(
             EventType::LibraryAdded,
             Data::Added(Added {
-                library: Library { id: 1, name: "Movies".into(), kind: "movies".into() },
+                library: Library { id: 1, name: "Movies".into(), kind: "movies".into(), mixed: false },
                 count: 1,
                 items: vec![item(20, "movie", "Heat")],
             }),
@@ -745,7 +745,7 @@ mod tests {
             for kind in EventType::ALL {
                 let data = match kind {
                     EventType::LibraryAdded => Data::Added(Added {
-                        library: Library { id: 1, name: "L".into(), kind: "movies".into() },
+                        library: Library { id: 1, name: "L".into(), kind: "movies".into(), mixed: false },
                         count: 3,
                         items: vec![item(1, "movie", "A"), item(2, "movie", "B")],
                     }),

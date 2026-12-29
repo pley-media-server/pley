@@ -143,6 +143,8 @@ pub struct Library {
     pub name: String,
     /// movies, shows, music or audiobooks.
     pub kind: String,
+    /// It holds movies and shows, whichever `kind` says.
+    pub mixed: bool,
 }
 
 /// A title above another one: an episode's show, a track's album.
@@ -338,6 +340,7 @@ struct ItemRow {
     library_id: i64,
     library_name: String,
     library_kind: String,
+    library_mixed: bool,
     parent_id: Option<i64>,
     parent_title: Option<String>,
     parent_idx: Option<i64>,
@@ -358,7 +361,12 @@ impl ItemRow {
             kind: self.kind.clone(),
             title: self.title,
             year: self.year,
-            library: Library { id: self.library_id, name: self.library_name, kind: self.library_kind },
+            library: Library {
+                id: self.library_id,
+                name: self.library_name,
+                kind: self.library_kind,
+                mixed: self.library_mixed,
+            },
             show: None,
             season: None,
             episode: None,
@@ -387,8 +395,9 @@ impl ItemRow {
     }
 }
 
+/// A library is a mixed one as `LibraryRow::mixed_folders` tells it.
 const ITEMS: &str = "SELECT i.id, i.kind, i.title, i.year, i.idx, i.duration_ms, i.tmdb_id, i.imdb_id, i.tvdb_id,
-        i.library_id, l.name AS library_name, l.kind AS library_kind,
+        i.library_id, l.name AS library_name, l.kind AS library_kind, l.paths LIKE '[[%' AS library_mixed,
         p.id AS parent_id, p.title AS parent_title, p.idx AS parent_idx,
         g.id AS grandparent_id, g.title AS grandparent_title, g.tmdb_id AS grandparent_tmdb,
         g.imdb_id AS grandparent_imdb, g.tvdb_id AS grandparent_tvdb
@@ -435,9 +444,8 @@ pub async fn added_since(db: &Db, library_id: i64, after: i64, through: i64) -> 
 
 /// The library `id`.
 pub async fn library(db: &Db, id: i64) -> sqlx::Result<Option<Library>> {
-    let row: Option<(i64, String, String)> =
-        sqlx::query_as("SELECT id, name, kind FROM libraries WHERE id = ?").bind(id).fetch_optional(&db.read).await?;
-    Ok(row.map(|(id, name, kind)| Library { id, name, kind }))
+    let row = crate::library::get_library(db, id).await?;
+    Ok(row.map(|row| Library { id: row.id, mixed: row.is_mixed(), name: row.name, kind: row.kind }))
 }
 
 /// Account `id`, as webhooks name it; one deleted since is named by its id.
@@ -498,6 +506,7 @@ mod tests {
             library_id: 2,
             library_name: "TV Shows".into(),
             library_kind: "shows".into(),
+            library_mixed: false,
             parent_id: Some(11),
             parent_title: Some("Season 1".into()),
             parent_idx: Some(1),
@@ -515,7 +524,7 @@ mod tests {
         // Its own, from an NFO, would link to another show.
         assert_eq!(own.into_item().ids, item.ids);
         let json = serde_json::to_value(&item).unwrap();
-        assert_eq!(json["library"], serde_json::json!({"id": 2, "name": "TV Shows", "kind": "shows"}));
+        assert_eq!(json["library"], serde_json::json!({"id": 2, "name": "TV Shows", "kind": "shows", "mixed": false}));
         assert!(json.get("album").is_none() && json.get("track").is_none(), "{json}");
     }
 }
