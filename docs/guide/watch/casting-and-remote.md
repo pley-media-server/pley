@@ -11,7 +11,7 @@ Apple TV works only in the server's own home, once the person who runs it
 
 1. On the TV, open Pley and choose your profile.
 2. On your phone or computer, open what you want to watch.
-3. Choose **Play on**, then the TV. On an Android phone, it's the cast icon beside
+3. Choose **Play on…**, then the TV. On an Android phone, it's the cast icon beside
    **Play**. For a channel, it's **Watch on**.
 
    ![The Play on… menu on a movie's page](../../images/guide/play-on.webp)

@@ -9,7 +9,7 @@ channels.
 
 - The start of each word is enough, in any order.
 - Small typing mistakes are fine if the first letter is right.
-- To tell two titles apart, add the year, like `orbit 2024`.
+- To tell two titles apart, add the year, like `orbit 2025`.
 - Words from a movie's or a show's summary work too.
 
 ![Search results for a misspelled word](../../images/guide/search.webp)

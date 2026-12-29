@@ -39,8 +39,10 @@ it has no icon in the notification area.
 
 ## Let Pley read your media
 
-**On a NAS**, type folders in Pley as `\\nas\media\Movies`. As a service, Pley
-can't open mapped drives like `Z:`.
+**On a NAS**, open it in File Explorer first, like `\\nas`, sign in, and tick
+**Remember my credentials**. Then type folders in Pley as `\\nas\media\Movies`. As
+a service, Pley uses the name and password you gave the installer, and can't open
+mapped drives like `Z:`.
 
 **In your own folders**, like Videos, run the installer again and choose **In the
 notification area, as you**. When it offers to copy Pley's data, choose **Yes**, or

@@ -88,7 +88,7 @@ the others again every 30 seconds.
 | `PLEY_WEB_DIR` (`--web-dir`, or `web_dir` in the file) | A folder with another web app |
 | `PLEY_VAAPI_DEVICE` | On Linux, which Intel or AMD graphics card to use, like `/dev/dri/renderD129`. The first by default |
 | `PLEY_TRANSCODER_MAX_HW_JOBS` | How many conversions use the graphics card at once. 8 by default. The rest use the processor |
-| `PLEY_TRANSCODER_MAX_PREVIEWS` | Files whose seek previews are made at once, 1 to 16. 5 by default, 1 on a Mac |
+| `PLEY_TRANSCODER_MAX_PREVIEWS` | Files whose seek previews are made at once, 1 to 16. The default is 5, or 1 on a Mac |
 | `PLEY_TRANSCODER_CPU_DECODE` | `never` keeps the processor from helping the graphics card with HDR video. `auto` by default |
 
 ## Set a variable

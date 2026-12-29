@@ -30,7 +30,7 @@ folders](../install/docker.md#media-folders).
 
 | Pley runs on | What to do |
 |---|---|
-| Windows | [Give Pley access](../install/windows.md#let-pley-read-your-media). For a NAS, type `\\nas\movies` instead of a letter like `Z:` |
+| Windows | [Give Pley access](../install/windows.md#let-pley-read-your-media). For a NAS, sign in to it in File Explorer first, then type `\\nas\movies` instead of a letter like `Z:` |
 | Mac | [Let Pley open it](../install/macos.md#let-pley-read-your-media). For a NAS, connect to it in Finder first |
 | Synology | **Control Panel → Shared Folder → Edit → Permissions → System internal user**: give `pley` **Read only** |
 | Unraid | Run **Tools → New Permissions** on the share |
@@ -91,7 +91,7 @@ take them out:
 
 ## Changes to an NFO file don't show
 
-1. On the title's page, choose **More actions → Edit details**. Your own edits
+1. On the title's page, choose **More actions → Edit details…**. Your own edits
    win over the file, so open the lock beside each field it should fill, then
    save.
 2. In **Settings → Libraries**, choose **Scan** beside the library. **Refresh

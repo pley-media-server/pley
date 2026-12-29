@@ -48,7 +48,7 @@ details**. Fill in **Content rating** and save.
 
 Put a label on the title, then tell Pley what to do with that label.
 
-1. On the title's page, choose **More actions → Edit details**.
+1. On the title's page, choose **More actions → Edit details…**.
 2. Under **Labels**, add one, like `Family night`, and save.
 3. Open **Settings → Users**, click your child and open the **Access** tab.
 4. Under **Exceptions**, choose **Add** and type the label:

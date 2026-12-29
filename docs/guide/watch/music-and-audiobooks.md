@@ -25,7 +25,7 @@ choose **Play** or **Shuffle**. In Kodi, choose a track, and the rest follows.
 
 The Android and LG apps and **Pley (native)** on Samsung can't play a music
 playlist from its page. Open it in a browser and
-[send it to that device](casting-and-remote.md) with **Play on**.
+[send it to that device](casting-and-remote.md) with **Play on…**.
 
 ## Repeat a song or an album
 

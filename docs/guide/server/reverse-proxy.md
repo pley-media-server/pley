@@ -35,7 +35,10 @@ The commands for Caddy and nginx are for Linux.
 
 #### Caddy
 
-```caddyfile title="Caddyfile"
+[Install Caddy](https://caddyserver.com/docs/install) if you don't have it, and add
+this to its file:
+
+```caddyfile title="/etc/caddy/Caddyfile"
 media.example.com {
 	reverse_proxy 127.0.0.1:7539
 }
@@ -89,9 +92,15 @@ server {
 Before nginx 1.25.1, remove `http2 on;` and write `listen 443 ssl http2;`. If
 another file already has the `map` block, remove it here.
 
-Check the file and load it with `sudo nginx -t && sudo systemctl reload nginx`.
+Check the file and load it:
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+```
 
 #### Nginx Proxy Manager
+
+If you don't have it yet, [install it](https://nginxproxymanager.com/setup/) first.
 
 1. Open **Hosts → Proxy Hosts** and click **Add Proxy Host**.
 2. Fill in the details:

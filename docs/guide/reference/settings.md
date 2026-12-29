@@ -41,7 +41,7 @@ folder** needs a restart.
 | **Server**, **User name**, **Password** | For Xtream Codes: your account | None |
 | **Address** | For HDHomeRun: its name or IP address | None |
 | **Guide (XMLTV)** | A guide's address, or its path on the server | The one that comes with the source |
-| **Connections** | How many channels can play at once, up to 100. 0 is no limit. An HDHomeRun uses its number of tuners | 1 |
+| **Connections** | How many channels can play at once, up to 100. For no limit, type 0. An HDHomeRun uses its number of tuners | 1 |
 | **Sort groups A to Z** | Replaces the provider's order | Off |
 | **When it's full, play its channels on another source** | Uses a source that has this on too, for channels with the same guide channel | Off |
 | **Advanced → User agent** | The app name sent to the provider | Pley's own |
