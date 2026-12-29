@@ -44,7 +44,7 @@ try {
     writeFileSync(join(out, `${name}.png`), await draw.png(svg, SIZE));
   }
 } finally {
-  draw.close();
+  await draw.close();
 }
 const license = readFileSync(join(lucide, "LICENSE"), "utf8");
 writeFileSync(join(out, "LICENSE.txt"), `These pictures are drawn from Lucide's icons (https://lucide.dev).\n\n${license}`);

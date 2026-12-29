@@ -55,7 +55,7 @@ const r = await renderer();
 try {
   writeFileSync(output, await r.png(svg, outWidth, outHeight));
 } finally {
-  r.close();
+  await r.close();
 }
 console.log(`${output}: ${outWidth}×${outHeight}`);
 

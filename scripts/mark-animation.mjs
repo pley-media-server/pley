@@ -90,7 +90,7 @@ ${marks}</svg>`;
     pictures.push({ rgba: drawn.get(s.frame), ms: s.ms });
   }
 } finally {
-  r.close();
+  await r.close();
 }
 const png = animatedPng(pictures, outWidth, outHeight);
 writeFileSync(output, png);
