@@ -1696,6 +1696,40 @@ async fn on_pleys_port_its_requests_go_to_it_and_the_rest_to_pley() {
     assert_eq!(product(&app.call(Method::GET, "/System/Info/Public", None, None, &[]).await), json!("Jellyfin Server"));
 }
 
+/// Tools link to a title in Plex's and Jellyfin's web apps, under `/web/`,
+/// the title after the `#`, which browsers keep to themselves: Pley's web
+/// app answers there, and reads it (apps/web/src/lib/webLinks.ts).
+#[tokio::test]
+async fn links_into_the_other_web_apps_open_pleys() {
+    let web = common::tempdir();
+    std::fs::write(web.path().join("index.html"), "<!doctype html><title>pley</title>").unwrap();
+    let dir = web.path().to_path_buf();
+    for (plex, jellyfin) in [(true, true), (true, false), (false, true), (false, false)] {
+        let dir = dir.clone();
+        let app = TestApp::with_config(move |config| {
+            config.web_dir = Some(dir);
+            config.plex_on_web = plex;
+            config.jellyfin_on_web = jellyfin;
+        })
+        .await;
+        let apis = format!("Plex {plex}, Jellyfin {jellyfin}");
+        for path in ["/web", "/web/", "/web/index.html"] {
+            let page = app.call(Method::GET, path, None, None, &[]).await;
+            assert_eq!(page.status, StatusCode::OK, "{path}, {apis}: {}", page.text());
+            assert!(page.text().contains("<title>pley</title>"), "{path}, {apis}: {}", page.text());
+            assert!(page.headers[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/html"), "{path}, {apis}");
+            // The web app's own policy, under which its scripts run.
+            let policy = page.headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+            assert!(policy.contains("script-src 'self'") && !policy.contains("sandbox"), "{path}, {apis}: {policy}");
+        }
+        // Files of those web apps Pley doesn't have.
+        for path in ["/web/config.json", "/web/main.js"] {
+            let reply = app.call(Method::GET, path, None, None, &[]).await;
+            assert_eq!(reply.status, StatusCode::NOT_FOUND, "{path}, {apis}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn every_part_of_the_api_is_reached_on_pleys_port() {
     let app = TestApp::new().await;

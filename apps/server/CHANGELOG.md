@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Links to a title that tools write for Plex's or Jellyfin's web app, such
+  as those in a newsletter, open the title in Pley.
+
 ### Changed
 
 - Continue Watching shows one unfinished episode of each show, the one its

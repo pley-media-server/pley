@@ -7,7 +7,7 @@
 use ring::hmac;
 
 /// What an id names: it is part of the id, so one kind's id never passes
-/// for another's.
+/// for another's. The web app reads it in links (apps/web/src/lib/webLinks.ts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Kind {
@@ -160,6 +160,7 @@ mod tests {
         let id = ids.of(Kind::Item, 42);
         assert_eq!(id.len(), 32);
         assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+        assert_eq!(id[..16], *"010000000000002a", "the web app reads the kind and number (webLinks.ts)");
         assert_eq!(ids.read(&id), Some((Kind::Item, 42)));
         assert_eq!(ids.number(Kind::Item, &id.to_ascii_uppercase()), Some(42), "either case");
         let dashed = format!("{}-{}-{}-{}-{}", &id[..8], &id[8..12], &id[12..16], &id[16..20], &id[20..]);

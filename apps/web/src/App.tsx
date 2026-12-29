@@ -27,6 +27,7 @@ import { SearchPage } from "@/pages/SearchPage";
 import { SetupLayout } from "@/pages/SetupLayout";
 import { SetupPage } from "@/pages/SetupPage";
 import { SetupStartPage } from "@/pages/SetupStartPage";
+import { WebLinkPage } from "@/pages/WebLinkPage";
 import { loadPlayerPage, playerData } from "@/player/preload";
 
 export const queryClient = new QueryClient({
@@ -127,6 +128,8 @@ const router = createBrowserRouter([
   },
   { path: "/login", element: <LoginPage />, errorElement: <RouteErrorPage /> },
   { path: "/invite/:code", element: <InvitePage />, errorElement: <RouteErrorPage /> },
+  // Links to a title in Plex's or Jellyfin's web app, from tools that use the compatibility APIs.
+  ...["/web", "/web/index.html"].map((path) => ({ path, element: <WebLinkPage />, errorElement: <RouteErrorPage /> })),
   // Where the way back to an app leads once its request is over.
   {
     path: "/oauth/over",

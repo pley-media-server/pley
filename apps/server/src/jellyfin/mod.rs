@@ -603,7 +603,8 @@ impl OnWebPort {
 /// them come to it on Pley's port whatever they carry (a player fetching a
 /// stream or a picture sends no header), and get its answers, never a page
 /// of the web app's. The web app's pages are words of their own (`/item/1`,
-/// `/live`, `/settings`) that Jellyfin has none of.
+/// `/live`, `/settings`) that Jellyfin has none of, but for `/web/`
+/// ([`crate::web::is_linked_page`]).
 const ONLY_JELLYFIN: &[&str] = &[
     "albums",
     "artists",
@@ -668,8 +669,12 @@ fn first_segment(path: &str) -> String {
 
 /// Whether a request on Pley's port is this API's: a path only it has, or a
 /// shared one with a Jellyfin client's header or token (which browsers
-/// asking for the web app never send). `/api/…` and the rest stay Pley's.
+/// asking for the web app never send). `/api/…` and the rest stay Pley's,
+/// and so does the page links into Jellyfin's web app lead to.
 fn is_jellyfin_request(request: &Request) -> bool {
+    if crate::web::is_linked_page(request.uri().path()) {
+        return false;
+    }
     let segment = first_segment(request.uri().path());
     if ONLY_JELLYFIN.contains(&segment.as_str()) {
         return true;
@@ -761,6 +766,10 @@ mod tests {
         {
             assert!(!is_jellyfin_request(&request(uri, &[])), "{uri}: the web app's");
         }
+        for uri in ["/web", "/web/", "/web/index.html"] {
+            assert!(!is_jellyfin_request(&request(uri, &[])), "{uri}: where links lead, the web app's");
+        }
+        assert!(is_jellyfin_request(&request("/web/config.json", &[])), "a file of Jellyfin's web app");
         let auth = [("Authorization", r#"MediaBrowser Client="Findroid", Token="t""#)];
         assert!(is_jellyfin_request(&request("/Search/Hints?searchTerm=x", &auth)));
         assert!(is_jellyfin_request(&request("/Playlists/abc/Items?api_key=t", &[])));

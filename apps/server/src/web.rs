@@ -42,6 +42,13 @@ fn from_dir(dir: &Path, path: &str) -> Option<Asset> {
     Some(Asset { etag: format!("\"{}-{modified}\"", bytes.len()), bytes })
 }
 
+/// Whether `path` is the page of Plex's and Jellyfin's web apps, where tools'
+/// links to a title lead. The title is after the `#`, which browsers don't
+/// send: the web app opens it (apps/web/src/lib/webLinks.ts).
+pub(crate) fn is_linked_page(path: &str) -> bool {
+    matches!(path, "/web" | "/web/" | "/web/index.html")
+}
+
 pub async fn static_handler(State(state): State<AppState>, request: Request) -> Response {
     let path = request.uri().path().trim_start_matches('/').to_owned();
     if path.starts_with("api/") || path == "api" {
@@ -54,7 +61,8 @@ pub async fn static_handler(State(state): State<AppState>, request: Request) -> 
     let accept =
         request.headers().get(header::ACCEPT_ENCODING).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
 
-    let wanted = if path.is_empty() { "index.html".to_owned() } else { path };
+    let page = path.is_empty() || is_linked_page(request.uri().path());
+    let wanted = if page { "index.html".to_owned() } else { path };
     let (name, asset) = match load(&wanted) {
         Some(asset) => (wanted, asset),
         None => {

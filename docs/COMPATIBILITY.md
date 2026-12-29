@@ -27,6 +27,7 @@ an app that requests only that type sees only those titles.
 - [Turning them on](#turning-them-on)
   - [Ports and firewalls](#ports-and-firewalls)
 - [Tokens for other apps](#tokens-for-other-apps)
+- [Links to a title](#links-to-a-title)
 - [The Plex-compatible API](#the-plex-compatible-api)
 - [The Jellyfin-compatible API](#the-jellyfin-compatible-api)
 
@@ -216,6 +217,28 @@ tool over:
 
 The session the old token belonged to stays signed in until it is signed
 out in Account → Devices, or goes 90 days unused.
+
+## Links to a title
+
+Newsletters and activity monitors link each title to its page in Plex's or
+Jellyfin's web app. On Pley's port those links open the title in Pley's web
+app, after a sign-in if one is needed:
+
+- Plex's: `/web/index.html#!/server/{machineIdentifier}/details?key=%2Flibrary%2Fmetadata%2F{ratingKey}`
+- Jellyfin's: `/web/#/details?id={id}&serverId={serverId}`
+
+Tools write them in several ways (`/web`, `/web/` or `/web/index.html`, `#/`
+or `#!/`, the key encoded or not, other parameters), and all of these work.
+Collections and playlists open too, and through Jellyfin's links libraries
+and people. Any other link under `/web/` opens Home. What a link names is
+after the `#`, which browsers don't send: the web app finds the page, and
+the server checks access to it as always.
+
+The address before `/web` has to be Pley's own. An API on a port of its own
+has no pages and answers `404` there, so a tool that uses that port needs
+Pley's address as the server's public or web address, where it has such a
+setting. Tautulli links to plex.tv until its Plex Web URL setting is Pley's:
+`http://pley.local:7539/web/index.html`.
 
 ## The Plex-compatible API
 
@@ -674,7 +697,8 @@ Requests are told apart like this:
   which browsers asking for the web app never send. Those answers vary with
   `Authorization`, `X-Emby-Authorization`, `X-Emby-Token` and
   `X-MediaBrowser-Token` for caches.
-- Everything else, `/api/…` included, is Pley's own.
+- Everything else is Pley's own: `/api/…`, and the page that links into
+  Jellyfin's web app lead to ([Links to a title](#links-to-a-title)).
 
 Paths and query parameters are read in any case (`/Items` and `/items`,
 `ParentId` and `parentId`), and lists repeated or joined by commas. Answers
