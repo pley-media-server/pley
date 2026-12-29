@@ -15,11 +15,11 @@ brings no FFmpeg.
 | Archive | Runs on |
 |---|---|
 | `linux-x86_64`, `linux-arm64` | A system with the glibc of Ubuntu 22.04 or newer: they are built there |
-| `linux-x86_64-static` | Any x86-64 Linux, such as DSM: it is built against musl |
+| `linux-x86_64-static`, `linux-arm64-static` | Any x86-64 or 64-bit ARM Linux, such as DSM: they are built against musl |
 
 `scripts/build.sh --archive` builds the archive for the computer it runs on, and
-`--target x86_64-unknown-linux-musl` the static one. On a Mac, `PLEY_ZIGBUILD=1`
-builds that one with cargo-zigbuild.
+`--target x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl` a static one.
+On a Mac, `PLEY_ZIGBUILD=1` builds those with cargo-zigbuild.
 
 ## What the unit sets up
 

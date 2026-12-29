@@ -800,7 +800,7 @@ at the TV picks.
 ### Mixed libraries
 
 A library of movies and TV shows together
-([CONFIGURATION.md](guide/libraries.md#mix-movies-and-tv-shows)) has an icon of its
+([the guide](guide/libraries.md#mix-movies-and-tv-shows)) has an icon of its
 own wherever libraries show, and counts titles. Its Library tab is called
 Titles, with the sorts of the library's own `kind`. A title's tile, page,
 menu and Play go by what the title is, never by its library. Play and

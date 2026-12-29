@@ -370,7 +370,7 @@ interface ItemDetail extends ItemSummary {
   imdb_id: string | null;
   locked_fields: string[];          // fields an administrator edited (PATCH /api/items/{id}), and "match"
                                     // after Fix Match
-  nfo_fields: string[];             // fields the item's NFO file sets, named as locked_fields are, and "rating"
+  nfo_fields: string[];             // fields the item's NFO file sets, named as locked_fields are
   labels?: string[];                // administrators only (not apps): the item's labels
   files: MediaFile[];               // empty for containers (show, season, artist, album); a movie's
                                     // default version first, then the tallest first (Versions)
@@ -1985,7 +1985,8 @@ there too.
 | PUT | `/api/items/{id}/version` | `play` | `{ file_id: number \| null }` → `204`: remembers the version of a movie, an episode or an extra the user picked; `null`, or the default, forgets it (Versions) |
 | PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: none, Automatic (Versions) |
 | PUT | `/api/items/{id}/files/{file_id}/edition` | `admin` | Movies and episodes: `{ edition: string \| null }` → `204`: the version's edition, kept through scans; `""`: none; `null`: the one its name gives (Versions). `400` for more than 100 characters, control characters or ones that hide or turn text, or another kind of item; `404` for a file that isn't the item's |
-| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
+| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, lock?, labels? }` → `ItemDetail` |
+| DELETE | `/api/items/{id}/edits` | `admin` | → `ItemDetail`: every edited detail is reset to its default |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
 | GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]`; an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0 |
@@ -2048,17 +2049,30 @@ there too.
     title without a choice. Players send it only when the person picked an
     audio track.
 - **`PATCH`**: a value edits and locks the field (refreshes and scans keep
-  it); `null` unlocks it. `ItemDetail.locked_fields` lists locked fields. An
-  edit wins over the item's [NFO
-  file](guide/libraries/metadata.md#use-nfo-files), whose fields
-  `ItemDetail.nfo_fields` lists. `match` takes only `null`, which undoes Fix
-  Match: the NFO file's ids decide the match again (any other value: `400`).
-  `labels` replaces the labels of a movie, show, season, episode, artist or
-  album (at most 100, of at most 120 characters); labels aren't metadata, so
-  they aren't locked and no refresh changes them. `year` is 1800 to 2200.
+  it), and `""` empties it and keeps it so (a title and a sort title can't
+  be empty). `lock` (`["year"]`) locks fields as they are.
+  `ItemDetail.locked_fields` lists locked fields. An edit wins over the
+  item's [NFO file](guide/libraries/metadata.md#use-nfo-files), whose fields
+  `ItemDetail.nfo_fields` lists. `year` is 1800 to 2200. `rating` (0-10; movies, shows and
+  episodes only) is the one everyone sees, which its source gives; users'
+  own are `PUT /api/items/{id}/rating`'s. `match` takes only `null`, which
+  undoes Fix Match: the NFO file's ids decide the match again (any other
+  value: `400`). `labels` replaces the labels of a movie, show, season,
+  episode, artist or album (at most 100, of at most 120 characters); labels
+  aren't metadata, so they aren't locked and no refresh changes them.
   `authors` and `narrators` (lists of at most 50 names of at most 500
   characters), `series` (at most 500 characters) and `series_index` (0 to
   100,000, with decimals) are an audiobook's only (another kind: `400`).
+- **Resetting**: `null` unlocks a field and puts its default back at once:
+  what the NFO file says, else what the item's source gave last, which the
+  server keeps under each edit and brings up to date with each refresh. So
+  a reset works with the source off or out of reach; when it's on, it is
+  asked again after the answer. An audiobook's field is first what its
+  files say, since its sources only fill in the rest. **`DELETE …/edits`**
+  resets every detail, as `null` does one; pictures, labels and the match
+  stay, each being changed back in its own place. After Fix Match the
+  earlier title's defaults are gone: a field reset before the refresh is
+  empty.
 - **`match`**: a show whose TV source is TVmaze or TheTVDB is found there by
   the chosen entry's IMDb and TheTVDB ids. The choice wins over the NFO
   file's ids, and `locked_fields` then lists `"match"`. When none of the
@@ -5851,7 +5865,8 @@ interface Settings {
   tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
                                     // "zscale" is the CPU's (tonemap_lut, tonemapx or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
-                                    // that ask for a lower quality (default true). Off: video is only
+                                    // that ask for a lower quality (default true, but false on a new
+                                    // server from the Synology package for ARM). Off: video is only
                                     // copied (see "A server that converts no video")
   max_video_transcodes: number;     // streams that transcode video, at once (1 to 64, default 4): counted
                                     // within max_transcodes and never more than it (one saved above it
@@ -5867,11 +5882,13 @@ interface Settings {
                                     // saved on before, it stays
   scan_interval_minutes: number;    // default 360; 0 disables periodic scans. At most a week: more is kept as 10080
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
-  detect_markers: boolean;          // find intros and credits in the background (default true)
+  detect_markers: boolean;          // find intros and credits in the background (default true, but false on
+                                    // a new server from the Synology package for ARM)
   introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
   introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
                                     // 5,000 a day to 120 and 100,000
-  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
+  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true,
+                                    // but false on a new server from the Synology package for ARM)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
   library_work_from: number;        // hours of the day 0-23, server time, for "hours" (default 1 to 7);

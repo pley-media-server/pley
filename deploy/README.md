@@ -25,12 +25,12 @@ Every option of the server is in
 | File | What it is |
 |---|---|
 | `pley-server-<version>-linux-x86_64.tar.gz`, `linux-arm64` | The programs and a systemd unit, built on Ubuntu 22.04 |
-| `pley-server-<version>-linux-x86_64-static.tar.gz` | The same, built against musl, for a system whose glibc is too old for the other one, such as DSM |
+| `pley-server-<version>-linux-x86_64-static.tar.gz`, `linux-arm64-static` | The same, built against musl, for a system whose glibc is too old for the others, such as DSM |
 | `pley-server-<version>-windows-x86_64-setup.exe` | The Windows installer, with FFmpeg |
 | `pley-server-<version>-windows-x86_64.zip` | The programs and FFmpeg, to run without installing |
 | `pley-server-<version>-macos-arm64.dmg` | PleyServer, with FFmpeg |
 | `pley-server-<version>-macos-arm64.tar.gz` | The programs, FFmpeg and a launchd file. Homebrew installs this one |
-| `pley-server-<version>-synology-x86_64.spk` | The Synology package |
+| `pley-server-<version>-synology-x86_64.spk`, `synology-arm64` | The Synology packages, for Intel and AMD, and for 64-bit ARM |
 
 - The Docker image is `ghcr.io/pley-media-server/pley`, for amd64 and arm64. Its
   tags are the version (`<major>.<minor>.<patch>`), its minor version

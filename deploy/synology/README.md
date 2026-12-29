@@ -2,12 +2,18 @@
 
 To install, update and use Pley on a Synology NAS, follow
 [Install Pley on Synology](../../docs/guide/install/synology.md), also at
-[pley.media/docs/install/synology](https://pley.media/docs/install/synology). It
-also covers ARM models, which run the [Docker image](../docker/README.md).
+[pley.media/docs/install/synology](https://pley.media/docs/install/synology).
 
-`pley-server-<version>-synology-x86_64.spk` is for DSM 7.0 or newer on a 64-bit
-Intel or AMD processor. It isn't signed by Synology, and installs through Package
-Center's **Manual Install**.
+There are two packages, for DSM 7.1 or newer, as SynoCommunity's FFmpeg needs.
+They aren't signed by Synology, and install through Package Center's **Manual
+Install**:
+
+| Processor | Package |
+|---|---|
+| Intel or AMD | `pley-server-<version>-synology-x86_64.spk` |
+| Realtek RTD1296 or RTD1619B, or Marvell Armada 37xx (64-bit ARM), such as the DS118, DS223 and DS120j | `pley-server-<version>-synology-arm64.spk` |
+
+Other ARM models are 32-bit, which Pley doesn't run on.
 
 ## How the package works
 
@@ -23,9 +29,12 @@ Center's **Manual Install**.
   setup link in Package Center until the administrator account exists. When it
   stops Pley, it gives it 30 seconds.
 - `scripts/preinst` refuses to install without an FFmpeg package.
-- The programs are the static Linux build (`x86_64-unknown-linux-musl`), so DSM's
-  C library doesn't matter. The same build is published as
-  `pley-server-<version>-linux-x86_64-static.tar.gz`.
+- The programs are static Linux builds (`x86_64-unknown-linux-musl` and
+  `aarch64-unknown-linux-musl`), so DSM's C library doesn't matter. The same
+  builds are published as `pley-server-<version>-linux-x86_64-static.tar.gz` and
+  `…-linux-arm64-static.tar.gz`.
+- DSM installs a package only on the chips its `INFO` names: every `x86_64` one,
+  and the ARM ones SynoCommunity builds FFmpeg for (`scripts/build-spk.sh`).
 
 **Why it brings no FFmpeg.** DSM's C library is older than the one an FFmpeg for
 other Linux systems needs, so those don't run on it. SynoCommunity builds one for
@@ -81,8 +90,22 @@ thumbnails, chapter images and credits detection all run FFmpeg on the CPU.
 Pley keeps the segments it transcodes in memory when there is room, and on disk
 otherwise ([Segments in memory](../../docs/TRANSCODER.md#segments-in-memory)). A
 NAS with 4 GB leaves little room beside DSM's own services, so most streams go to
-disk, which works, with more disk activity. More memory helps a NAS that serves
-several streams at once.
+disk, which works, with more disk activity. With 1 GB, all of them do. More memory
+helps a NAS that serves several streams at once.
+
+## ARM models
+
+Pley has no hardware transcoding on Synology's ARM models, and their processors
+are usually too slow to transcode video. They suit apps that play files as they
+are. So a new server from this package starts with three settings off, which an
+administrator can turn on:
+
+- **Allow video transcoding**, in **Settings → Transcoder**. Pley still converts
+  sound that a device can't play.
+- **Seek previews**, in **Settings → Server**: the pictures above the seek bar,
+  and the chapter pictures cut from them.
+- **Detect intros and credits**, in **Settings → Server**: without it, there is no
+  Skip Intro or Skip Credits.
 
 ## Building and testing
 
@@ -90,6 +113,9 @@ several streams at once.
 scripts/build.sh --target x86_64-unknown-linux-musl --archive
 scripts/build-spk.sh dist/pley-server-<version>-linux-x86_64-static
 ```
+
+For ARM, the target is `aarch64-unknown-linux-musl`, and the folder ends in
+`-linux-arm64-static`.
 
 On a Mac, set `PLEY_ZIGBUILD=1` for the first one, which then builds with
 [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). DSM takes only

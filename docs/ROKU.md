@@ -285,7 +285,7 @@ on Home, in search or in history
   30", "Quedan 1 h 30", "剩余 1小时30分"): the whole words are wider than a
   poster.
 - **A mixed library**, of movies and TV shows
-  ([CONFIGURATION.md](guide/libraries.md#mix-movies-and-tv-shows)), has the same
+  ([the guide](guide/libraries.md#mix-movies-and-tv-shows)), has the same
   tabs, with Library named Titles, and counts titles: "264 titles". Its
   icon in the rail is books on a shelf.
 - **Pictures:** a title without one, or whose picture fails, shows Pley's
