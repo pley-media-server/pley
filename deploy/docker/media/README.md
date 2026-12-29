@@ -58,6 +58,9 @@ TV Shows/
   is one show, its folders named alike. Two shows of the same name are
   told apart by their years, or by the ids in their folders' names or
   `tvshow.nfo` files.
+- A show whose files are named otherwise can have a `.plexmatch` file that
+  says what they are
+  ([.plexmatch files](../../../docs/CONFIGURATION.md#plexmatch-files)).
 - Date-based shows (`Show - 2024-03-01.mkv`) and anime numbering
   (`Show - 01.mkv`) work too.
 

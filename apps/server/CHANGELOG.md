@@ -19,6 +19,8 @@ describes how they are made.
   processor, such as the DS118 and DS223, for playing files as they are:
   Allow video transcoding, Seek previews and Detect intros and credits start
   off there. A static Linux arm64 archive comes with it.
+- `.plexmatch` files, as in Plex, say which show a folder is and which seasons
+  and episodes its files are, when their names don't.
 
 ### Changed
 
@@ -31,6 +33,8 @@ describes how they are made.
 
 - Skip Credits and Up Next no longer come minutes early in episodes with more
   than one version. Pley checks those episodes again after the update.
+- An episode whose file is renamed to another number gets that episode's title
+  and details at once, not a day later.
 
 ## [0.2.0] - 2026-12-29
 

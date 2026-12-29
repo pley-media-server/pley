@@ -55,8 +55,9 @@ Documentaries/
 ```
 
 Pley recognizes episodes by season folders inside a show's folder, season
-and episode numbers such as `S01E01` or `1x02`, and a show's `tvshow.nfo`
-when reading NFO files is on. It treats other videos as movies. A year or a
+and episode numbers such as `S01E01` or `1x02`, a show's
+[`.plexmatch` file](#plexmatch-files), and its `tvshow.nfo` when reading NFO
+files is on. It treats other videos as movies. A year or a
 number alone doesn't identify an episode. The usual [settings for .strm files](#strm-files)
 apply.
 
@@ -223,7 +224,8 @@ for by name.
 What wins, field by field, highest first:
 
 1. An edit made in Pley, and for the match, Fix Match.
-2. The NFO file.
+2. The NFO file, but for a show's ids where a
+   [`.plexmatch` file](#plexmatch-files) gives others.
 3. The metadata source (TMDB, TheTVDB or TVmaze).
 4. The file and folder names.
 
@@ -250,6 +252,64 @@ goes back as when they are removed.
 In an item's Edit details, fields the NFO file sets say so. Fix match says
 when a title was matched by hand, and Undo Fix Match lets its NFO file
 decide the match again.
+
+## .plexmatch files
+
+A `.plexmatch` file is a text file that says which show a folder is, and
+which episodes its files are, when their names don't. Plex and Sonarr use
+the same files. Pley reads them in TV and mixed libraries, at each scan,
+whether NFO files are read or not:
+
+```
+TV Shows/
+└── Harbor Lights Complete/
+    ├── .plexmatch                 tmdbid: 4242
+    ├── The Long Tide/
+    │   ├── .plexmatch             season: 1
+    │   └── 01.mkv                 season 1, episode 1
+    └── The Return/
+        ├── .plexmatch             season: 2
+        └── 01.mkv                 season 2, episode 1
+```
+
+Each line is a hint, `name: value`. Names are read in any case, a line that
+starts with `#` is a comment, and of a hint given twice the first counts.
+
+| Hint | |
+|---|---|
+| `tmdbid: 4242` | The show's id at TMDB. `tvdbid` and `imdbid` give those at TheTVDB and IMDb, and `guid: tmdb://4242` (or `tvdb://…`, `imdb://…`) is another way to write one |
+| `title: Harbor Lights` | The show's title, to search for it by without an id. `show` is the same |
+| `year: 2015` | The year it began |
+| `season: 1` | The season of the files in the folder and those below it whose names give none |
+| `ep: S01E02: Extras/Storm.mkv` | The number of one file, by its path from the `.plexmatch` file's folder. `episode` is the same. Also `ep: 2` for the folder's season, `ep: SP01` for a special and `ep: S01E02-E03` for a file of several episodes |
+| `pattern: Part {season} - {ep} *` | The numbers of every file whose path from there it matches. `pt` is the same |
+
+In a pattern, `*` stands for any part of a name, and the extension may be
+left out. Its numbers are `{season}` (or `{s}`, `{se}`), `{ep}` (`{e}`,
+`{episode}`), `{special}` (`{sp}`), and `{see}` for a season and episode
+written together (`214` is season 2, episode 14). A number may be limited
+to a range, have some added or taken away, or have at most so many digits:
+`{ep,1-12,+24,l2}`.
+
+- **Where it goes**: the show's id, title and year in the show's folder, for
+  all of it. A season folder may have a file of its own, with its season and
+  its files' numbers; the nearest file counts. It may name the show too, when
+  the show's folder doesn't; one that names another show than the rest of the
+  folder is left out. A file directly in a library's folder isn't read.
+- **Folders of one show**: folders whose files give the same id are one show,
+  whatever their names. With `tmdbid` and `season` in each, the seasons of a
+  show can be in folders beside each other.
+- **What wins**: a `.plexmatch` file wins over an NFO file's ids and over
+  names, except that `season` leaves alone a file whose name gives its season
+  (`S01E02`). An edit made in Pley and Fix Match win over it.
+- **Changes** to a `.plexmatch` file apply at the next scan, to the episodes
+  already there too, and removing it goes back to what the names say. What
+  was watched stays with the files.
+- In a **mixed library**, a folder with a `.plexmatch` file is a show's.
+
+Plex's own ids (`plex://…`) say nothing to Pley's metadata sources and are
+skipped, as is a file bigger than 1 MiB. Pley never writes `.plexmatch`
+files.
 
 ## .strm files
 

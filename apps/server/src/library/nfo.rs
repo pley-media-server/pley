@@ -165,7 +165,7 @@ pub fn read(path: &Path) -> Option<Vec<Nfo>> {
 /// Latin-1, which older Windows tools wrote (Windows-1252's quotes, in
 /// 0x80–0x9F, come out as control characters and are dropped later).
 /// `None` for a binary file.
-fn decode(bytes: &[u8]) -> Option<String> {
+pub(super) fn decode(bytes: &[u8]) -> Option<String> {
     let utf16 = |rest: &[u8], unit: fn([u8; 2]) -> u16| {
         let units = rest.as_chunks::<2>().0.iter().map(|&pair| unit(pair));
         char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect::<String>()
@@ -683,7 +683,7 @@ fn clean(text: &str, max: usize, lines: bool) -> Option<String> {
     (!out.is_empty()).then(|| out.to_owned())
 }
 
-fn short(text: &str) -> Option<String> {
+pub(super) fn short(text: &str) -> Option<String> {
     clean(text, MAX_SHORT, false)
 }
 
@@ -795,7 +795,7 @@ fn date_of(text: &str) -> Option<String> {
     (year_in_range(year) && (1..=days).contains(&day)).then(|| date.to_owned())
 }
 
-fn year_of(text: &str) -> Option<i64> {
+pub(super) fn year_of(text: &str) -> Option<i64> {
     let text = text.trim();
     match text.parse::<i64>() {
         Ok(year) => Some(year).filter(|&y| year_in_range(y)),
@@ -830,7 +830,7 @@ fn out_of_ten(value: f64, max: Option<f64>) -> Option<f64> {
 }
 
 /// A positive integer id: TMDB's, TheTVDB's, TVmaze's.
-fn positive(text: &str) -> Option<i64> {
+pub(super) fn positive(text: &str) -> Option<i64> {
     let text = text.trim();
     (!text.is_empty() && text.len() <= 12 && text.bytes().all(|b| b.is_ascii_digit()))
         .then(|| text.parse::<i64>().ok())
@@ -839,7 +839,7 @@ fn positive(text: &str) -> Option<i64> {
 }
 
 /// An IMDb id: `tt` and seven or more digits.
-fn imdb(text: &str) -> Option<String> {
+pub(super) fn imdb(text: &str) -> Option<String> {
     let text = text.trim().to_ascii_lowercase();
     let digits = text.strip_prefix("tt")?;
     ((7..=10).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())).then_some(text)

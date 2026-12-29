@@ -59,6 +59,7 @@ mod plex_notifications;
 mod plex_on_web;
 mod plex_paging;
 mod plex_queues;
+mod plexmatch;
 mod providers;
 mod remote_control;
 mod requests;

@@ -7,6 +7,7 @@ pub mod merge;
 mod mixed;
 pub mod nfo;
 pub mod parse;
+mod plexmatch;
 pub mod scanner;
 pub mod scope;
 mod shows;

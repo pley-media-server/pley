@@ -32,6 +32,9 @@ Everything Pley does. The [README](../README.md) has the short version.
 - A show spread over a library's folders, a season on each drive, is one
   show. Different shows whose folders have the same name are told apart by
   the ids in their folders' names (`{tvdb-123}`) or `tvshow.nfo` files.
+- `.plexmatch` files, as in Plex, say which show a folder is and which
+  episodes its files are
+  ([.plexmatch files](CONFIGURATION.md#plexmatch-files)).
 - Copies of a movie matched to the same TMDB title become one movie with
   several versions, even when their file names differ. Fix Match splits
   them again.

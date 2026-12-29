@@ -1,5 +1,6 @@
 //! Directory walking: finds media files plus the sidecar files (artwork,
-//! subtitles, NFO files) next to them, skipping system folders and samples.
+//! subtitles, NFO and `.plexmatch` files) next to them, skipping system
+//! folders and samples.
 //! Bonus material (trailers, featurettes, …) is found with Plex's
 //! conventions: folders such as `Trailers` or `Behind The Scenes` next to the
 //! movie or in the show folder, or a suffix such as
@@ -23,6 +24,7 @@ use parking_lot::{Condvar, Mutex};
 use same_file::Handle;
 
 use super::LibraryKind;
+use super::plexmatch::FileHint;
 use crate::util::system_time_secs;
 
 const VIDEO_EXTENSIONS: &[&str] = &[
@@ -39,6 +41,9 @@ pub const SUBTITLE_EXTENSIONS: &[&str] = &["srt", "ass", "ssa", "vtt", "sub", "s
 /// Metadata files that Kodi, Jellyfin, Radarr, Sonarr and others write next
 /// to a title.
 pub const NFO_EXTENSIONS: &[&str] = &["nfo"];
+/// Hints on which show a folder is ([`super::plexmatch`]): the one hidden
+/// file that is read.
+const PLEXMATCH: &str = ".plexmatch";
 
 const SKIP_DIRS: &[&str] = &[
     "@eadir",
@@ -150,6 +155,11 @@ pub struct FoundFile {
     pub mtime: i64,
     /// Set for bonus material (trailers, featurettes, …).
     pub extra: Option<Extra>,
+    /// What `.plexmatch` files say of an episode's file.
+    pub(super) hint: Option<Arc<FileHint>>,
+    /// The season and episode they give it (`S01E02`), when its names alone
+    /// would make it another.
+    pub(super) hinted: Option<String>,
     /// The device it is on (what a link leads to), where that can be read:
     /// see [`folder_id`].
     pub device: Option<i64>,
@@ -231,6 +241,9 @@ pub struct Walked {
     /// The size and modification time of NFO files, by path: a scan reads
     /// one again when they change, without asking the drive once more.
     pub nfo_files: HashMap<PathBuf, (i64, i64)>,
+    /// The same of `.plexmatch` files, which count in the folders of shows:
+    /// not directly in a library folder, nor in music and books.
+    pub plexmatch_files: HashMap<PathBuf, (i64, i64)>,
     /// Library roots that could not be read (unmounted drive?): files below
     /// them must not be treated as deleted.
     pub offline_roots: Vec<PathBuf>,
@@ -424,6 +437,17 @@ fn file_kind(ext: &str) -> Option<u8> {
         .map(|kind| kind as u8)
 }
 
+/// The kind of file `path` is named as ([`file_kind`]). A `.plexmatch` file
+/// is a kind of its own.
+fn kind_named(path: &Path) -> Option<u8> {
+    if is_plexmatch(path) { Some(u8::MAX) } else { file_kind(&extension(path)) }
+}
+
+/// Whether `path` is named as a `.plexmatch` file.
+pub fn is_plexmatch(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name.eq_ignore_ascii_case(PLEXMATCH))
+}
+
 /// Whether `path` is a file of the kind its name says, also when it is a
 /// symbolic link: a link is followed only to a file of the same kind (a
 /// video to a video…). Someone who can put a link named like a film in a
@@ -436,8 +460,8 @@ pub fn leads_to_its_kind(path: &Path) -> bool {
     if !meta.file_type().is_symlink() {
         return true;
     }
-    let kind = file_kind(&extension(path));
-    kind.is_some() && std::fs::canonicalize(path).is_ok_and(|target| file_kind(&extension(&target)) == kind)
+    let kind = kind_named(path);
+    kind.is_some() && std::fs::canonicalize(path).is_ok_and(|target| kind_named(&target) == kind)
 }
 
 /// `path` opened, and its metadata, when it is a file of the kind its name
@@ -468,10 +492,10 @@ pub fn open_of_its_kind(path: &Path) -> Option<(std::fs::File, std::fs::Metadata
 fn checked(file: std::fs::File, path: &Path) -> Option<(std::fs::File, std::fs::Metadata)> {
     let opened = file.metadata().ok().filter(std::fs::Metadata::is_file)?;
     let meta = std::fs::symlink_metadata(path).ok()?;
-    let kind = file_kind(&extension(path));
+    let kind = kind_named(path);
     let named = if meta.file_type().is_symlink() {
         let target = std::fs::canonicalize(path).ok()?;
-        if kind.is_none() || file_kind(&extension(&target)) != kind {
+        if kind.is_none() || kind_named(&target) != kind {
             return None;
         }
         target
@@ -500,7 +524,7 @@ fn is_the_file_at(file: &std::fs::File, _opened: &std::fs::Metadata, named: &Pat
     let Some(opened) = final_path(file) else { return false };
     let (Some(opened_name), Some(name)) = (opened.file_name(), named.file_name()) else { return false };
     opened_name.to_string_lossy().eq_ignore_ascii_case(&name.to_string_lossy())
-        || (kind.is_some() && file_kind(&extension(&opened)) == kind)
+        || (kind.is_some() && kind_named(&opened) == kind)
 }
 
 /// The path Windows gives `file`, an open file, as it is now.
@@ -670,6 +694,7 @@ struct Found {
     sidecars: Vec<(PathBuf, Vec<String>)>,
     /// NFO files, with their size and modification time.
     nfo_files: Vec<(PathBuf, i64, i64)>,
+    plexmatch_files: Vec<(PathBuf, i64, i64)>,
     offline: Vec<usize>,
     unreadable: Vec<PathBuf>,
     drives: HashMap<PathBuf, Drive>,
@@ -814,7 +839,8 @@ impl<'a> Walker<'a> {
     ) {
         let name = entry.file_name();
         let lower = name.to_string_lossy().to_ascii_lowercase();
-        if lower.starts_with('.') {
+        let plexmatch = lower == PLEXMATCH && !self.kind.is_audio() && folder.trail.up.is_some();
+        if lower.starts_with('.') && !plexmatch {
             return;
         }
         // Of a library folder walked in part, what isn't walked is left
@@ -862,7 +888,7 @@ impl<'a> Walker<'a> {
         }
         let ext = extension(&path);
         let sidecar = is_sidecar(&ext);
-        if !sidecar && !is_media_file(&path, self.kind) {
+        if !sidecar && !plexmatch && !is_media_file(&path, self.kind) {
             return;
         }
         if target.is_some() && !leads_to_its_kind(&path) {
@@ -873,6 +899,16 @@ impl<'a> Walker<'a> {
             found.not_utf8_files.push(path);
             return;
         };
+        if plexmatch {
+            match target.map_or_else(|| entry.metadata(), Ok) {
+                Ok(meta) => {
+                    let mtime = meta.modified().map(system_time_secs).unwrap_or(0);
+                    found.plexmatch_files.push((path, meta.len() as i64, mtime));
+                }
+                Err(err) => tracing::warn!("cannot read {}: {err}", path.display()),
+            }
+            return;
+        }
         if sidecar {
             // An NFO file's size and time, which say whether it changed, come
             // with the listing on Windows; a link's are those of what it
@@ -903,6 +939,8 @@ impl<'a> Walker<'a> {
             size: meta.len() as i64,
             mtime: meta.modified().map(system_time_secs).unwrap_or(0),
             extra: if self.kind.is_audio() { None } else { extra_of(&path, root) },
+            hint: None,
+            hinted: None,
             device: device_of(&meta),
             path,
         };
@@ -921,7 +959,9 @@ impl<'a> Walker<'a> {
             for (dir, names) in part.sidecars {
                 out.sidecars.entry(dir).or_default().extend(names);
             }
-            out.nfo_files.extend(part.nfo_files.into_iter().map(|(path, size, mtime)| (path, (size, mtime))));
+            let listed = |files: Vec<(PathBuf, i64, i64)>| files.into_iter().map(|(path, size, at)| (path, (size, at)));
+            out.nfo_files.extend(listed(part.nfo_files));
+            out.plexmatch_files.extend(listed(part.plexmatch_files));
             offline.extend(part.offline);
             for (root, names) in part.listed {
                 out.listed.insert(self.roots[root].clone(), names);
@@ -976,7 +1016,7 @@ mod tests {
             }
             is_strm(path);
             is_sample(path, 1);
-            file_kind(&extension(path));
+            kind_named(path);
             if let Some(extra) = extra_of(path, root) {
                 assert!(path.starts_with(&extra.owner_dir), "{extra:?}");
             }
@@ -1086,6 +1126,8 @@ mod tests {
                     size: meta.len() as i64,
                     mtime: meta.modified().map(system_time_secs).unwrap_or(0),
                     extra: if kind.is_audio() { None } else { extra_of(path, root) },
+                    hint: None,
+                    hinted: None,
                     device: device_of(&meta),
                 });
             }
@@ -1391,6 +1433,22 @@ mod tests {
             assert_eq!(walked.nfo_files.len(), 5, "{kind:?}");
             assert_eq!(walked.nfo_files[&root.join("Show (2010)/tvshow.nfo")].0, 1, "{kind:?}");
         }
+    }
+
+    #[test]
+    fn plexmatch_files_are_listed_in_the_folders_of_shows() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for hints in [".plexmatch", "Show/.plexmatch", "Show/Season 1/.PlexMatch", "Show/.hidden", ".trash/.plexmatch"]
+        {
+            file(root, hints, 1);
+        }
+        let roots = [root.to_path_buf()];
+        let walked = walk(&roots, LibraryKind::Shows);
+        let expected = [root.join("Show/.plexmatch"), root.join("Show/Season 1/.PlexMatch")];
+        assert_eq!(walked.plexmatch_files.keys().cloned().collect::<HashSet<_>>(), HashSet::from(expected));
+        assert!(walked.media.is_empty() && walked.sidecars.is_empty());
+        assert!(walk(&roots, LibraryKind::Music).plexmatch_files.is_empty());
     }
 
     #[test]
