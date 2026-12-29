@@ -8,6 +8,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Browse a mixed library's movies and TV shows together, under Titles and in collections. On
+  iPhone and iPad, administrators can add one and set each folder's type.
 - Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
   plays, with Stop, the server's load and network, the transcoder, everyone's plays and
   storage), the libraries, accounts and profiles, and invitations.
@@ -191,6 +193,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Home shows the backdrop of the title you rest on behind the page.
 - Live TV has Recordings, beside Guide and Channels: recorded shows and films play from there, resuming
   where you stopped.
+- The version of a movie or an episode you pick is remembered, and a
+  movie's default version is marked in the Version list.
 
 ### Changed
 

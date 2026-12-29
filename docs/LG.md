@@ -85,6 +85,7 @@ profile in use and goes back to the page. What differs on LG:
 | OK held, or the menu key | A title's actions, in a side panel over the page as in the Android TV app (the app's side panels are square, where Android rounds their left corners): a choice closes it, focus goes back to the tile, then it runs. In the guide, a program's details |
 | CH+, CH− | The next or previous channel in the Live TV player, as Next and Previous do there; a page of channels in the guide |
 | Digits | A channel's number in Live TV; the address and PIN pads |
+| Search, where a remote or keyboard has it | Opens Search, from a page with the rail |
 | Red, green, yellow, blue | Nothing, as on the Android TV app |
 
 - **The Magic Remote** works as a pointer: what it points at takes focus
@@ -107,7 +108,12 @@ profile in use and goes back to the page. What differs on LG:
   Collections, playlists, a collection's page) one ring stays still on
   the focused line while the rows slide under it. The pictures of what
   goes by load once the key is let go. With Reduce motion everything
-  steps. Backdrops and details follow focus once it has rested 400 ms.
+  steps. On Home and a show's page the words at the top follow a press at
+  once and a held arrow where it lands, and so does Home's backdrop. A
+  season shows its episodes after 150 ms; details that take a request come
+  once focus has rested 400 ms.
+- **A library opens** on Recommended the first time, then on the tab it
+  was left on.
 - **A held arrow stops at the end of a list**, where a press goes on, as
   in the Samsung app: a held Left stops at the start of a row, list or
   grid and only a press opens the rail; in a library's grid a held Up or
@@ -117,24 +123,26 @@ profile in use and goes back to the page. What differs on LG:
   grid's last row always stay.
 - **In the player** the keys follow the Samsung app's, but for when Left
   and Right seek: on LG they seek once let go rather than on OK, as the
-  TV's remote repeats a held key late and unevenly. With the controls
-  hidden, OK and Up show them on the scrubber and Down on Play/Pause. Left
-  and Right show them and step 10 s, and a held key scrubs faster the
-  longer it is held (from 20×, doubling every 1.5 s, up to a whole video
-  in 10 s), the scrubber gliding with every frame rather than jumping with
-  each of the remote's repeats. Presses add up and seek once, 400 ms after
-  the last is let go (OK seeks at once, and Back lets it go); a held key
-  seeks where it got to as soon as it is let go. The Play/Pause key only
-  plays or pauses. ◀◀ and ▶▶ (30 s) seek 400 ms after the last press. The
-  control row has no Back 10 or Forward 10, as in the Android TV app: Left
-  and Right seek. Up on the scrubber while a seek waits, or the Chapters
-  button, opens the chapters as a row of cards over it: Left and Right go
-  through them, OK goes to one, Down or Back closes them. As each item
-  begins playing, its title shows at the top for 4 s, unless Playback
-  details show there (Settings → Playback). Each stream's first picture
-  fades in from black over 200 ms, at once with Reduce motion. The media
-  keys act while a video starts, before its first picture, as in the
-  Android TV app; while an error shows, Stop is the only one that acts.
+  TV's remote repeats a held key late and unevenly
+  ([on Xbox](XBOX.md#controller) they wait for A, as on Android TV). With
+  the controls hidden, OK and Up show them on the scrubber and Down on
+  Play/Pause. Left and Right show them and step 10 s, and a held key
+  scrubs faster the longer it is held (from 20×, doubling every 1.5 s, up
+  to a whole video in 10 s), the scrubber gliding with every frame rather
+  than jumping with each of the remote's repeats. Presses add up and seek
+  once, 400 ms after the last is let go (OK seeks at once, and Back lets it
+  go); a held key seeks where it got to as soon as it is let go. The
+  Play/Pause key only plays or pauses. ◀◀ and ▶▶ (30 s) seek 400 ms
+  after the last press. The control row has no Back 10 or Forward 10, as
+  in the Android TV app: Left and Right seek. Up on the scrubber while a
+  seek waits, or the Chapters button, opens the chapters as a row of
+  cards over it: Left and Right go through them, OK goes to one, Down or
+  Back closes them. As each item begins playing, its title shows at the
+  top for 4 s, unless Playback details show there (Settings → Playback).
+  Each stream's first picture fades in from black over 200 ms, at once
+  with Reduce motion. The media keys act while a video starts, before
+  its first picture, as in the Android TV app; while an error shows,
+  Stop is the only one that acts.
 - **Up Next's countdown** is in Play now, as in the Android TV app: the
   button reads "Play now (7)" and a sweep crosses it from the left over
   the 10 s, under the label and inside the button's shape, full as the
@@ -273,6 +281,83 @@ vertex gradients under the page, drawn on Mid- and High-tier TVs; a
 Low-tier TV draws the theme's plain page color. A title's picture fades
 into the page color, so a backdrop shows around pictures, not through them.
 
+### Home
+
+Settings → Subtitles and display → **Home banner** says what is at the top
+of Home:
+
+- **What to watch next**, as it is until something else is picked: the
+  first title of Continue Watching, with Resume, From start, Info and Mark
+  as watched.
+- **Featured titles**, the Android TV app's banner
+  ([ANDROID.md](ANDROID.md)): six titles that take turns, each under a line
+  that says why it is there. They are the newest movies and shows not
+  watched yet, from each library in turn, then My List when those are too
+  few, with a top rated title in every third place, the same ones all day.
+  My List takes the place of Mark as watched. With nothing to feature, it
+  shows what to watch next.
+- **Off**: Home opens on its rows, focus on the first tile, and Back opens
+  the rail.
+
+A featured title stays 9 s from the last key. The next one's details and
+backdrop are loaded before its turn; its picture cross-fades in while the
+buttons stay where they are, with focus on Play. The dashes at the top
+right show which is on and fill with its time: Up from the buttons goes to
+them, Left and Right there turn the titles, OK goes to the next, and Down
+goes back to Play. The titles stand still while focus is in the rows, under
+a dialog or a tile's actions, on a dimmed screen and under another page.
+With Reduce motion only the dashes turn them. The top rated titles are asked
+of the libraries only while the banner features titles
+(`crates/screens/home/src/banner.rs`).
+
+### A title's page
+
+What follows the buttons shows whole above the screen's bottom edge with
+the page at rest: a show's season posters with their names and episode
+counts, the episodes with their titles, or a movie's extras or cast with
+their names. For that the room under the buttons closes up, by 28 dp at the most;
+then the description gives up its third line; then the line of who made it
+goes, before the description's second. Where Cast & Crew follows the
+buttons, that line is left to it.
+
+A show's page and its episodes':
+
+- **Seasons with posters of their own** are a row of posters, each with its
+  name and episode count; a season without one has the show's. When none
+  has one they are tabs. Down from the buttons and Up from the episodes go
+  to the season shown, which a thin ring and a bold name mark. Another shows
+  once focus rests on it 150 ms, its episodes under the row. OK on a poster
+  goes down into them, on the episode to watch, and OK held opens the
+  season's actions; OK on a tab shows its season. A season's own page has no
+  row of posters, so Down from its buttons goes to its episodes.
+- **An episode's page** marks its own episode in its season's row, with the
+  same ring and bold name, and OK on it plays it, as Play does. Another
+  episode's page takes this one's place, so Back goes to the show, where
+  the first was opened from.
+- Over the episodes, the title and metadata at the top follow the episode in
+  focus at once, and where a held key lands. On the seasons they are the
+  show's, with no summary.
+- The two seasons on each side of the one shown have their episodes loaded
+  ahead, one at a time, the next season's first, so they show with the
+  season. Nothing is loaded ahead while a key is held.
+- **Seasons** are listed first season first; a show with more than 12 lists
+  the newest first, Specials last. The page opens on the season of the next
+  episode while the show is being watched (an episode started, or some
+  watched and some not). A show not started, or watched to its end, opens
+  on the first season listed, the newest of a long show, since the server's
+  next episode is then only its first.
+
+### Versions
+
+A movie or an episode with several files plays, unless a version is picked
+on its page, the profile's preferred cut: the version it picked last in a
+Version list on any device, else the movie's default version (marked
+Default in the list). That version plays when it plays as it is on this TV
+and is no taller than the screen; otherwise the copy of the same edition
+that plays best here does, so a 4K default on a 1080p TV plays its 1080p
+copy, never another cut. Without a preference, the version that plays best
+here plays. A version picked on the page is remembered for the profile.
+
 ### Audio and subtitles
 
 - The server picks the audio track that this TV plays best in the
@@ -281,10 +366,11 @@ into the page color, so a backdrop shows around pictures, not through them.
   are saved without the audio.
 - **Settings → Profile** sets the defaults (Audio language, Subtitles,
   Subtitle language).
-- **Settings → Audio:** the TV passes Dolby Digital, Dolby Digital Plus
-  and Atmos to a receiver as its own sound settings say; Pass through
-  Dolby TrueHD and Pass through DTS are for a receiver that takes them,
-  and otherwise the server converts those.
+- **Sound for a receiver** needs no setting in Pley: the TV passes Dolby
+  Digital, Dolby Digital Plus and Atmos on as its own sound settings say,
+  and DTS where it says that it sends it. The server converts what the TV
+  doesn't send. TrueHD goes out as it is with
+  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd) on.
 - **Pley draws every subtitle itself**, over the picture: text tracks come
   from the server as WebVTT, and picture subtitles (PGS, VobSub, DVB) are
   decoded from the server's `.mks` copy of the track, so the file still
@@ -309,10 +395,46 @@ into the page color, so a backdrop shows around pictures, not through them.
 - **Info** says, under How it plays, the server's Speed and beside it
   the TV's network speed: the fastest second of the last 10 s of what the
   TV's network interfaces received (`/proc/net/dev`, read at most once a
-  second while Info shows), as in the Samsung app, since LG's pipeline
-  doesn't say how fast its own downloads go. A stalling video whose server
-  keeps up has a network that can't carry it. Where the jail hides the
-  file, the row isn't shown.
+  second while Info or the readout shows), as in the Samsung app, since
+  LG's pipeline doesn't say how fast its own downloads go. The readout over
+  the picture (Settings → Playback details) says it beside the buffer. A
+  stalling video whose server keeps up has a network that can't carry it.
+  Where the jail hides the file, neither says it.
+
+### Dolby Vision FEL and TrueHD
+
+**Settings → Playback → Dolby Vision FEL and TrueHD** is an experiment, off
+by default. It lets the app play some films with a player of its own, fed
+from the original MKV, for two things that the TV's player can't do:
+
+- **Dolby Vision profile 7 with its full enhancement layer (FEL)**, as UHD
+  Blu-rays have it. The TV's player shows such a film as profile 8.1,
+  without that layer.
+- **TrueHD, Atmos included, sent to a receiver as it is.** It needs a
+  receiver on eARC that takes TrueHD, the TV's Digital Sound Output on
+  Pass Through, and the TV's sound going to the receiver alone. With WOW
+  Orchestra, which plays a soundbar and the TV's own speakers together, the
+  TV passes nothing on as it is.
+
+The setting shows only on a TV whose firmware has the parts: webOS 23 or
+later on sets with LG's own processor for TrueHD; for FEL also a panel that
+shows Dolby Vision and the newer of LG's two video decoders, which every such
+set has on webOS 26, and the G4 and G5 on webOS 25. The TV isn't rooted or
+changed for it. Settings → Diagnostics says which of the two it can do.
+
+A film goes to that player only when it has one of the two and plays at
+Original quality and normal speed. Another audio track or speed, or a
+quality picked, takes it back to the TV's player. So does anything that goes
+wrong, at the same place in the film. When only TrueHD can't go out, as when
+the TV's sound is set to go elsewhere meanwhile, a film with FEL keeps it and
+goes on with another of its surround tracks, such as AC-3. The next episode
+goes by where the sound goes by then; when TrueHD didn't go out although the
+TV says that it does, the episodes after it go without it until the TV says
+something else or the player is left. TrueHD starts with a moment of
+silence, as it does after a pause or a jump, until the TV confirms that it
+passes the sound on. As that player runs inside the app, a fault in it can
+close the app: after two in a row, Pley stops using it until the setting is
+turned off and on again, or the app or the TV's firmware is updated.
 
 ### Quality
 
@@ -411,7 +533,7 @@ and it comes and goes with `live_channels_changed` and
 - **The player:** Up and Down, CH+ and CH−, Next and Previous change
   channel within the category; digits tune a number. OK, the menu or the
   guide key opens the channel list beside the picture, which moves aside
-  to make room; holding OK shows the controls, as in the Samsung app:
+  to make room; holding OK shows the controls, as in the Android TV app:
   the channel list and the favorite at the left, and Info at the right
   end of their row, where the video player has it.
 - **Playback details:** Info in the controls opens the video player's
@@ -500,6 +622,56 @@ is back. The remote's media keys work it from every page but a player's:
 play, pause and Stop (which pauses), play/pause, next, previous, and ◀◀
 and ▶▶ 10 s.
 
+Now Playing has Shuffle, Previous, Play/Pause, Next and Repeat, which
+goes from the queue to the track to off. As one track gives way to the
+next, the cover stays until the next one fades in over it, and the title
+and artist come in from the side the track is on in the queue. Each track
+plays in a session of its own, a repeated one too, and the next is asked for
+as the one before ends: LG's pipeline takes no second source, so there is no
+gapless playback. A track that can't be played says so for 5 seconds, counting
+down, then the next plays; Pause stops the count, and a queue none of
+which plays stops once it has been through.
+
+What plays is kept on the TV, the queue when it changes and the place in
+it every 15 seconds and at each pause, seek and track, so music the TV
+ended with the app waits in Now Playing, paused where it was, at the next
+start; the remote's Play starts it from any page but a player's. It is
+kept for the profile that played it: another profile never gets it, it
+comes back only after "Who's watching?" and the PIN, signing out deletes
+it, and music that was stopped isn't kept. Of a long queue, 500 tracks
+around the one playing are.
+
+### Audiobooks
+
+As in the Android TV app ([ANDROID.md](ANDROID.md)), audiobook libraries
+are in the rail with a book's icon, each with a Recommended tab (Continue
+Listening, Recently Added) and a Library tab: its books as square covers
+by title, year or date added, with no filters and no collections. Home has
+Continue Listening, search a group of audiobooks, and history lists the
+parts heard under their book. A book's actions open it, or take it out of
+Continue Listening. The app asks the server for books with
+`X-Pley-Features: audiobooks`, on every API request and its event stream
+([API.md](API.md#libraries)); an older server gives it none.
+
+A book's page has its series and place in it, who wrote and reads it, its
+year, length and parts, and how far the profile is in it. Play goes on
+where the profile is in the book on any device, as the server says when
+it is pressed, and opens Now Playing; From the start and Mark as finished
+are beside it. At the right are its parts or, for a book in one file, its
+chapters: OK on one plays the book from it. The cover is smaller for a
+book with a summary, so that two lines of it show at least.
+
+A book plays as music does: it stops when you leave Now Playing, and waits
+there if the TV ended the app. Its parts play in their order: it never
+shuffles or repeats. In place of those, Now Playing has back 15 seconds
+and forward 30 (the remote's ◀◀ and ▶▶ too), and Speed (1, 1.25, 1.5,
+1.8, 2 and 0.8), which is the books' alone and kept on the TV; music
+plays as recorded. In a part with chapters, Now Playing is named for the
+chapter playing, and Previous and Next go by chapter, then by part;
+Previous more than 3 seconds into a chapter goes back to its start. A
+book that waits from before moves to where the profile is in it on the
+server, when it has been heard elsewhere since.
+
 ### Remote control
 
 The TV obeys the remote on the profile's other devices (the web app, the
@@ -532,10 +704,10 @@ so the server names the TV from its `User-Agent`. They obey:
   `auto`, `original`, `8m`…); one the menu doesn't offer does nothing.
 - **Music:** play, pause, seek, skip, next and previous, as the buttons:
   previous more than 3 s into a track, or on the first, goes back to its
-  start. Music has no tracks to pick, and its reports name none. Music
-  playing behind the other pages obeys too; music that gave way to a
-  video or a channel has no session, and obeys nothing until it plays
-  again.
+  start, and in an audiobook next and previous go by chapter. Music has
+  no tracks to pick, and its reports name none. Music playing behind the
+  other pages obeys too; music that gave way to a video or a channel has
+  no session, and obeys nothing until it plays again.
 - **Live TV:** next and previous, channel up and down through the
   category the player was opened from, round its ends, as CH+ and CH− go.
   A channel obeys from the moment the server answers its watch, as on
@@ -591,6 +763,8 @@ way to it):
 - an album or an artist as the music's queue, in order or shuffled from a
   random track, with Now Playing; a track its album from it, at the place
   sent;
+- a book from where the profile is in it, in its order; a part its book
+  from it;
 - a playlist: music as the music's queue (the playlist page's own Play
   opens the entry's album instead, as Android TV's does), video in the
   player through the playlist (shuffled: from a random entry);
@@ -625,6 +799,16 @@ profile without a ticket is ignored. Hidden as the switch ends, the TV
 switches all the same, as the server has, but plays nothing. "Who's
 watching?" still ignores casts, as in the other TV apps: there the person
 at the TV picks.
+
+### Mixed libraries
+
+A library of movies and TV shows together
+([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+own wherever libraries show, and counts titles. Its Library tab is called
+Titles, with the sorts of the library's own `kind`. A title's tile, page,
+menu and Play go by what the title is, never by its library. Play and
+Shuffle on a collection play its movies; one without a movie plays a
+show's next episode.
 
 ### Collections
 
@@ -701,8 +885,8 @@ them), the next episode, and Find subtitles.
 - **Tracks, chapters and HDR** come from the file itself, as on Samsung:
   an MKV's head, an MP4's movie box, and the first HEVC frames. The audio
   it starts with is the default track the TV decodes, else the first it
-  decodes; TrueHD only when Settings sends it to a receiver, DTS where the
-  table below says. A switch of audio track never reloads the file.
+  decodes; never TrueHD, DTS where the table below says. A switch of audio
+  track never reloads the file.
 - **What the screen shows** follows LG's rules, and Playback details says
   it as the server does for a file played as it is. Dolby Vision shows as
   Dolby Vision where the TV takes it from the file's container (MP4 and TS
@@ -778,6 +962,27 @@ them), the next episode, and Find subtitles.
   60); HEVC, VP9 and AV1 4K at 60, or 8K. The TV's codec table caps each,
   because from webOS 25 the pipeline reserves its decoder for what is
   declared, and refuses an H.264 stream declared at 4K 60.
+- **Playing with the app's own player** (`crates/webos/src/starfish`), for
+  [Dolby Vision FEL and TrueHD](#dolby-vision-fel-and-truehd). LG's
+  `libplayerAPIs` runs the same media pipeline inside the app, which feeds it
+  one picture or sound at a time.
+  - *The file.* `crates/demux`, which the Xbox app shares, reads the MKV
+    from the server by byte ranges, ahead of what plays. The pipeline gets
+    1.6 s ahead; the rest waits in the app, so a jump forgets it at once.
+  - *FEL.* `crates/fel` makes the film's two layers into HEVC of two layers
+    (SHVC), a form LG's decoder takes: neither layer's picture is decoded or
+    encoded again. The decoder is told so, and the parser before it, which
+    would cut each picture in two, is gone round (`layers.rs`).
+  - *TrueHD.* `crates/stream` packs it as IEC 61937 carries it over eARC, to
+    the byte as FFmpeg does. It goes into LG's audio sink in a pipeline of the
+    app's own, on the clock of the one that shows the picture (`earc.rs`).
+    TrueHD taken for PCM is a loud noise, so nothing but silence goes out
+    until the TV says that it passes the sound on as it is.
+  - *The pipeline.* LG's library makes it with GStreamer's
+    `gst_pipeline_new`, which the loader looks for in the program first. The
+    app exports that function (`crates/app/build.rs`), makes the pipeline and
+    keeps hold of it (`catch.rs`). GStreamer and LG's libraries are the TV's
+    own, opened with `dlopen` as all the others are.
 - **The TV's services** (settings, configuration, Home, the screen saver)
   go through luna-service2 on a thread of the app's own, with one
   anonymous registration (LG's SDL holds the app's id), every call bounded
@@ -785,9 +990,12 @@ them), the next episode, and Find subtitles.
   main thread never waits on luna, the network or the disk.
 - **Coming and going.** When the TV hides the app, a video stops where it
   was and, when the app shows, comes back there paused, with the controls
-  showing, as in the Samsung and Android apps; music pauses and plays
+  showing, as in the Samsung app; music pauses and plays
   on when the app shows, if it was playing; the server's event stream
-  stops until the app is back. When the TV takes a
+  stops until the app is back. If the TV ends the hidden app, the next
+  start within 4 hours opens the video over Home the same way, or tunes
+  the channel that played: never past "Who's watching?" or a PIN, nor on
+  another profile or server (`crates/shell/src/left.rs`). When the TV takes a
   paused video's decoder back (as when its screen saver comes on), play
   or a seek reloads it where it was.
 - **The network.** The app's own HTTP/1.1 client, with TLS through rustls
@@ -833,7 +1041,9 @@ The code, by crate:
 | `crates/subs` | WebVTT, subtitle timing and style; the PGS, VobSub and DVB decoders |
 | `crates/local` | Videos on a USB drive: folders, MKV and MP4 heads, subtitle files and tracks, resume points, and the player's server for a file |
 | `crates/player` | Playback: the controller, Automatic, recovery, Up Next, music, Live TV sessions |
-| `crates/webos` | The TV: SDL2, luna-service2, its facts, the capability report, the uMediaServer engine, the data folder, the log |
+| `crates/demux`, `crates/fetch` | Files read into pictures and sounds, and the network they come from, for the app's own player and the Xbox app's |
+| `crates/fel`, `crates/stream` | Dolby Vision's two layers made into one stream for LG's decoder; TrueHD packed for a receiver |
+| `crates/webos` | The TV: SDL2, luna-service2, its facts, the capability report, the uMediaServer engine, the app's own player, the data folder, the log |
 | `crates/shell` | Routes, the back stack, the rail, the app's state, what a remote casts |
 | `crates/screens/*` | The screens: onboarding, Home, browsing, a title, search, music, settings, Live TV, the player |
 | `crates/screens/storage` | The USB drive's page: a folder's folders and videos |
@@ -871,7 +1081,8 @@ releases 4 to 11 (7 is webOS 22, 11 is webOS 26).
 - **HDR:** HDR10 and HLG where the TV says it shows HDR
   (`tv.model.supportHDR`). Dolby Vision profiles 5 and 8 where it says it
   shows Dolby Vision (`tv.config.supportDolbyHDRContents`); profile 7
-  is converted to 8.1 in a remux. Before webOS 25 only from MP4 and TS, so a
+  is converted to 8.1 in a remux, unless
+  [the app plays it itself](#dolby-vision-fel-and-truehd). Before webOS 25 only from MP4 and TS, so a
   Dolby Vision MKV is requested as a remux (`crates/player/src/plan.rs`).
   A Dolby Vision stream asks for fMP4 segments, from webOS 5: in them the
   init names Dolby Vision, where LG's HLS player shows a stream of TS
@@ -880,10 +1091,12 @@ releases 4 to 11 (7 is webOS 22, 11 is webOS 26).
 - **Sound:** AAC, AC-3, E-AC-3, MP3, MP2, FLAC, Vorbis, Opus and PCM. AC-3
   and E-AC-3 (Atmos included) pass through over ARC, eARC or optical when
   the digital output isn't PCM; apps can read these settings but not
-  change them. TrueHD isn't known to reach a receiver from any app, so it
-  is sent only when Settings → Audio asks. **DTS:** decoded on 2018–2019
-  sets, passed through on some 2023–2024 sets whose receiver takes it
-  (and wherever Settings → Audio asks), otherwise none.
+  change them. TrueHD isn't known to reach a receiver through the TV's
+  player, so it never goes there; the
+  [app's own](#dolby-vision-fel-and-truehd) sends it. **DTS:** decoded on
+  2018–2019 sets, passed through on some 2023–2024 sets whose receiver
+  takes it, and wherever the TV lists it in what it sends over eARC
+  (`getARCState`'s `earcCapability`), otherwise none.
 - **Surround in LG's HLS player:** on webOS 23, 24 and 26 it reaches a
   receiver as stereo. Files played as they are aren't affected.
 - **Streams:** HLS from a master playlist, in one size per stream: the
@@ -906,10 +1119,18 @@ For the same facts it is, byte for byte, the report of the earlier web
 app, whose snapshots are its tests. The report rates the TV too: low for
 webOS 4 and sets with less than 1.5 GB of memory, high from webOS 22, mid
 otherwise; the app keeps 64, 128 or 192 MB of pictures on the GPU to
-match. Settings → Diagnostics shows the report's lines, with the
-pipeline's own codec table
+match. Settings → Diagnostics → Open diagnostics shows the report's lines,
+with the pipeline's own codec table
 (`/etc/umediaserver/device_codec_capability_config.json`) when the TV
 lets the app read it.
+
+Settings → Diagnostics → **Show frame rate** puts a small box at the top
+right, over everything: every half second while something moves, how many
+frames a second were drawn, how long the longest took and how many were
+late (over a sixtieth of a second, or shown after a refresh was missed).
+It is green with none late, amber with a few and red with more, and the log
+says the same with the page's name (`crates/host/src/frame_rate.rs`). It
+is off by default, and measures nothing then.
 
 ## Data and logs
 
@@ -928,7 +1149,8 @@ the app's alone (0700, files 0600), and each file is written whole (a
 temporary file, flushed, then renamed over the old one). It holds `store/`
 (the servers, sign-ins, this TV's id, settings, subtitle sync, Automatic's
 memory, Live TV's view, the household's profiles, library views, recent
-searches, where each video on a USB drive stopped), `snapshots/` (what
+searches, where each video on a USB drive stopped, what played when the TV
+hid the app, until it shows again), `snapshots/` (what
 screens last showed, per server and profile, within 25 MB),
 `cache/pictures/` (half the free space, at most 128 MiB, none below
 8 MiB) and `video-plane.json`.
@@ -1021,7 +1243,7 @@ but keeps time, seeks, changes speed, waits and ends as the TV's does.
 | `--drive <dir>` | A folder of the computer's stands in for a USB drive plugged into the TV; `--drive fixtures` makes a sample drive in the data folder (`crates/fixtures`: films that are heads only, with tracks, chapters, HDR10+, Dolby Vision profile 7, a subtitle file, a folder and what a drive holds that is never listed) |
 | `--size <w>x<h>` | The window's size (1280x720; `1920x1080` for the TV's) |
 | `--route <route>` | Open a page: `home`, `item:12`, `library:3`, `search:<query>`, `settings:about`, `appearance`, `storage` (the drive's top) or `storage:<folder>`… |
-| `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
+| `--keys "<script>"` | Keys to press once the first page shows: `up down left right ok back menu info play pause playpause stop ff rew next prev chup chdown red green yellow blue`, an Xbox controller's `pageup pagedown pageleft pageright rail search`, digits, `hold:<key>:<ms>` (held, repeating as the remote does), `wait:<ms>`, `text:<chars>`, `point:<x>,<y>` (dp), `click`, and `drive:out` and `drive:in` (the drive pulled out and plugged in again) |
 | `--screenshot <file>` | After the keys (and a `wait:` at their end), once the frames go quiet, write the frame as PNG and leave |
 | `--screenshot-after <ms>` | Take the screenshot this long after the keys instead: a playing video never goes quiet, and otherwise the shot comes 15 s after the last key |
 | `--locale <tag>` | The language of the TV's menus (`en-US` by default): `fr-FR`, `es-MX`, `de-DE`, `pl-PL`, `tr-TR`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`… |
@@ -1036,12 +1258,13 @@ fast forward), Page Up and Page Down (CH+, CH−), digits; the mouse is the
 Magic Remote.
 
 The fake server listens on 127.0.0.1: a demo household with profiles
-(Sam's PIN is 1234), libraries of films, shows and music, pictures it
-draws itself, Live TV with a guide, the code sign-in approved at once
-(and the proofs that tell the server apart, keyed the same on every run),
-playback of the Android app's test media, subtitles, seek previews and
-the event stream, with the remote's commands and its casts to the TV,
-from another profile with the ticket its switch-profile grant takes.
+(Sam's PIN is 1234), libraries of films, shows, music and audiobooks,
+pictures it draws itself, Live TV with a guide, the code sign-in approved
+at once (and the proofs that tell the server apart, keyed the same on
+every run), playback of the Android app's test media, subtitles, seek
+previews and the event stream, with the remote's commands and its casts
+to the TV, from another profile with the ticket its switch-profile grant
+takes.
 
 ### The TV build
 
@@ -1108,9 +1331,6 @@ keep a release's.
   sign-in lasts until the TV restarts.
 - **No subtitle upload or delete:** the TV has no files to send, so
   subtitles are searched for and downloaded only.
-- **No audiobooks:** the server gives the app no audiobook library, nor
-  their books on Home, in search or in history. They are in the web and
-  desktop apps, on Android and Kodi, and in the Apple apps.
 
 ## References
 

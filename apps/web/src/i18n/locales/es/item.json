@@ -33,6 +33,9 @@
     "shows_one": "{{count, number}} serie",
     "shows_many": "{{count, number}} series",
     "shows_other": "{{count, number}} series",
+    "titles_one": "{{count, number}} título",
+    "titles_many": "{{count, number}} de títulos",
+    "titles_other": "{{count, number}} títulos",
     "collections_one": "{{count, number}} colección",
     "collections_many": "{{count, number}} colecciones",
     "collections_other": "{{count, number}} colecciones",
@@ -69,6 +72,7 @@
     "unavailable": "No disponible",
     "fromStart": "Desde el principio",
     "version": "Versión",
+    "versionDefault": "{{label}} (predeterminada)",
     "audio": "Audio",
     "subtitles": "Subtítulos",
     "subtitlesOff": "Desactivados",
@@ -125,7 +129,9 @@
       "thumb": "Elegir miniatura…",
       "poster": "Elegir póster…",
       "cover": "Elegir portada…",
-      "backdrop": "Elegir fondo…"
+      "backdrop": "Elegir fondo…",
+      "version": "Versión predeterminada…",
+      "editions": "Ediciones…"
     },
     "details": {
       "title": "Editar detalles",
@@ -173,6 +179,21 @@
       "noBookMatches": "No hay coincidencias. Prueba con otro título, sin autor o con el ASIN del libro.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Versión predeterminada",
+      "hint": "Se reproduce para quien no haya elegido una versión.",
+      "automatic": "Automática",
+      "automaticHint": "Cada dispositivo elige la versión que mejor reproduce"
+    },
+    "editions": {
+      "title": "Ediciones",
+      "hint": "Indica el montaje de cada versión, como Director's Cut o Extendida. Un nombre definido aquí se conserva en cada análisis, en lugar del que da el nombre del archivo.",
+      "field": "Edición de {{version}}",
+      "fromName": "Según el nombre del archivo",
+      "setHere": "Definida aquí",
+      "none": "Sin edición",
+      "useName": "Usar el nombre del archivo"
     },
     "artwork": {
       "titles": {
@@ -264,12 +285,15 @@
     "delete": "Eliminar colección",
     "movies": "Películas",
     "shows": "Series",
+    "titles": "Títulos",
     "emptyMovies": "Esta colección aún está vacía. Añade películas desde su página o haciendo clic derecho en un póster.",
     "emptyShows": "Esta colección aún está vacía. Añade series desde su página o haciendo clic derecho en un póster.",
+    "emptyTitles": "Esta colección aún está vacía. Añade películas y series desde su página o haciendo clic derecho en un póster.",
     "deleteTitle": "¿Eliminar la colección?",
     "deleteAutomatic": "“{{title}}” viene de TMDB: volverá la próxima vez que se actualicen los metadatos de estas películas.",
     "deleteMovies": "Se eliminará “{{title}}”. Las películas que contiene seguirán en la biblioteca.",
     "deleteShows": "Se eliminará “{{title}}”. Las series que contiene seguirán en la biblioteca.",
+    "deleteTitles": "Se eliminará “{{title}}”. Los títulos que contiene seguirán en la biblioteca.",
     "deleted": "Colección eliminada",
     "customOrderNote": "Al mover un elemento, esta colección pasa a un orden personalizado.",
     "remove": "Quitar de la colección",

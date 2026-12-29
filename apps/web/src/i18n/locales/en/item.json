@@ -27,6 +27,8 @@
     "movies_other": "{{count, number}} movies",
     "shows_one": "{{count, number}} show",
     "shows_other": "{{count, number}} shows",
+    "titles_one": "{{count, number}} title",
+    "titles_other": "{{count, number}} titles",
     "collections_one": "{{count, number}} collection",
     "collections_other": "{{count, number}} collections",
     "items_one": "{{count, number}} item",
@@ -60,6 +62,7 @@
     "unavailable": "Unavailable",
     "fromStart": "From start",
     "version": "Version",
+    "versionDefault": "{{label}} (default)",
     "audio": "Audio",
     "subtitles": "Subtitles",
     "subtitlesOff": "Off",
@@ -112,7 +115,9 @@
       "thumb": "Choose thumbnail…",
       "poster": "Choose poster…",
       "cover": "Choose cover…",
-      "backdrop": "Choose background…"
+      "backdrop": "Choose background…",
+      "version": "Default version…",
+      "editions": "Editions…"
     },
     "details": {
       "title": "Edit details",
@@ -160,6 +165,21 @@
       "noBookMatches": "No matches. Try another title, no author, or the book’s ASIN.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Default version",
+      "hint": "Plays for everyone who hasn't picked a version themselves.",
+      "automatic": "Automatic",
+      "automaticHint": "Each device chooses the version it plays best"
+    },
+    "editions": {
+      "title": "Editions",
+      "hint": "Name the cut each version is, such as Director's Cut or Extended. A name set here is kept through scans, in place of the one in the file's name.",
+      "field": "Edition of {{version}}",
+      "fromName": "From the file's name",
+      "setHere": "Set here",
+      "none": "No edition",
+      "useName": "Use the file's name"
     },
     "artwork": {
       "titles": {
@@ -250,12 +270,15 @@
     "delete": "Delete collection",
     "movies": "Movies",
     "shows": "Shows",
+    "titles": "Titles",
     "emptyMovies": "Nothing in this collection yet. Add movies from their page, or by right-clicking a poster.",
     "emptyShows": "Nothing in this collection yet. Add shows from their page, or by right-clicking a poster.",
+    "emptyTitles": "Nothing in this collection yet. Add movies and shows from their page, or by right-clicking a poster.",
     "deleteTitle": "Delete collection?",
     "deleteAutomatic": "\"{{title}}\" is made from TMDB: it comes back the next time these movies' metadata is refreshed.",
     "deleteMovies": "\"{{title}}\" will be deleted. The movies in it stay in the library.",
     "deleteShows": "\"{{title}}\" will be deleted. The shows in it stay in the library.",
+    "deleteTitles": "\"{{title}}\" will be deleted. The titles in it stay in the library.",
     "deleted": "Collection deleted",
     "customOrderNote": "Moving an item switches this collection to a custom order.",
     "remove": "Remove from collection",

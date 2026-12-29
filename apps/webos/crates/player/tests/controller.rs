@@ -7,18 +7,21 @@
 
 mod common;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use common::*;
 use pley_core::media::MediaKind;
 use pley_core::model::{
-    AudioChoice, ClientCaps, Control, DeviceKind, DynamicRange, ItemKind, ItemSummary, PlaybackMethod, PlaybackMode,
-    PlaybackRequest, ServerEvent, SubtitleResult, SubtitleTrack,
+    AudioChoice, ClientCaps, Control, DeviceKind, DynamicRange, ItemKind, ItemSummary, PlaybackInfo, PlaybackMethod,
+    PlaybackMode, PlaybackRequest, ServerEvent, SubtitleResult, SubtitleTrack,
 };
+use pley_core::store::FrameRateMatching;
+use pley_core::{CapsReport, OwnPlayer};
 use pley_player::autoquality::Remembered;
 use pley_player::controller::{Phase, SubtitleSearch, TrackChoice};
 use pley_player::plan::{
-    dv_container_mode, dv_retry_mode, initial_audio, initial_subtitle, playback_request, playing_audio, with_tracks,
+    dv_container_mode, dv_retry_mode, initial_audio, initial_subtitle, own_player_caps, playback_request,
+    playing_audio, with_tracks,
 };
 use pley_player::prepare::warm_stream;
 use pley_player::speed::SPEEDS;
@@ -206,6 +209,24 @@ fn asks_for_a_remux_of_dolby_vision_in_matroska_on_a_tv_that_shows_it_only_from_
     w.start();
     assert_eq!(w.fake.modes(), [PlaybackMode::Remux]);
     assert_eq!(w.sim.loads()[0].kind, MediaKind::Hls);
+    assert_eq!(w.sim.loads()[0].audio_ordinal, None);
+}
+
+#[test]
+fn the_display_is_asked_to_follow_a_video_as_settings_says() {
+    let asked = |choice: FrameRateMatching, minutes: i64| {
+        let mut detail = item(file());
+        detail.summary.duration_ms = Some(minutes * 60_000);
+        let fake = Fake::new(detail, move |_| info(|i| i.duration_ms = minutes * 60_000));
+        let mut w = World::new(fake, |env| env.frame_rate = choice);
+        w.start();
+        w.sim.loads()[0].match_frame_rate
+    };
+    // Automatic waits for videos of ten minutes or more.
+    assert!(asked(FrameRateMatching::Auto, 60));
+    assert!(!asked(FrameRateMatching::Auto, 5));
+    assert!(asked(FrameRateMatching::Always, 5));
+    assert!(!asked(FrameRateMatching::Off, 60));
 }
 
 #[test]
@@ -215,6 +236,7 @@ fn plays_the_audio_the_server_chose_for_this_tv_and_its_menu_says_so() {
     w.start();
     w.open();
     assert_eq!(w.fake.requests()[0].audio_index, None);
+    assert_eq!(w.sim.loads()[0].audio_ordinal, Some(1), "an engine that can starts with it");
     assert_eq!(w.sim.switched(), [1]);
     assert_eq!(selected(&w.c.state().audio), [Some(2)]);
 }
@@ -889,6 +911,27 @@ fn dropped_frames_convert_a_video_that_drops_many() {
 }
 
 #[test]
+fn ten_frames_dropped_in_a_row_convert_a_video_at_once_with_the_file_playing_meanwhile() {
+    let mut w = World::new(Fake::new(item(file()), live_converted), |_| ());
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
+    w.drop_frames(4, 0);
+    w.sim.set_longest_drop(Some(9));
+    w.drop_frames(4, 9);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto]);
+    w.sim.set_longest_drop(Some(10));
+    w.fake.hold_segments();
+    w.drop_frames(3, 10);
+    let kept: Vec<_> = w.fake.requests().iter().map(|r| (r.mode, r.keep_previous)).collect();
+    assert_eq!(kept, [(PlaybackMode::Auto, false), (PlaybackMode::Transcode, true)]);
+    // The file plays on while the conversion is made ready.
+    assert_eq!((w.sim.loads().len(), &w.c.state().phase), (1, &Phase::Playing));
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+}
+
+#[test]
 fn dropped_frames_arent_counted_as_a_track_switch_drops_them() {
     let mut w = counting();
     w.drop_frames(4, 0);
@@ -902,13 +945,10 @@ fn dropped_frames_arent_counted_as_a_track_switch_drops_them() {
 }
 
 #[test]
-fn the_tvs_network_speed_is_read_for_info_alone_not_all_through_playback() {
+fn the_tvs_network_speed_is_read_for_playback_details_alone_not_all_through_playback() {
     let mut w = counting();
     w.drop_frames(10, 0);
     // The frames are sampled every 2 s; LG's network speed reads a file, so they leave it.
-    assert_eq!(w.sim.network_asks(), 0);
-    // Nor does Playback details' readout, which shows no network speed.
-    let _ = w.c.readout_stats();
     assert_eq!(w.sim.network_asks(), 0);
     let _ = w.c.engine_stats();
     assert_eq!(w.sim.network_asks(), 1);
@@ -1306,6 +1346,72 @@ fn lg_plays_the_original_on_through_dropped_frames_past_its_first_minute() {
     assert_eq!(w.c.state().quality, "Automatic · Original");
 }
 
+// ---- on an engine that keeps the last picture between streams (Xbox), as on Android
+
+#[test]
+fn automatic_goes_down_and_back_up_where_the_picture_is_kept() {
+    let mut w = automatic_on(
+        |s| s.set_keeps_picture(true),
+        item(hd()),
+        Memory::default(),
+        None,
+        |req| match req.max_bitrate {
+            Some(_) => live_converted(req),
+            None => info(|_| ()),
+        },
+    );
+    w.sim.set_download_kbps(Some(10_000.0));
+    w.play(4, 0.5);
+    w.wait(2_500);
+    w.ready();
+    w.advance(500);
+    let asked = |w: &World| w.fake.requests().iter().map(|r| r.max_bitrate).collect::<Vec<_>>();
+    assert_eq!(asked(&w).len(), 2, "{:?}", asked(&w));
+    assert!(asked(&w)[1].is_some());
+    assert!(w.notices[0].starts_with("Quality lowered to "), "{:?}", w.notices);
+    // Calm minutes on a network that carries it: other streams, back to the original.
+    w.sim.set_download_kbps(Some(60_000.0));
+    w.play(1_500, 1.0);
+    assert_eq!(w.c.state().quality, "Automatic · Original", "{:?}", asked(&w));
+    assert_eq!(asked(&w).last(), Some(&None));
+}
+
+#[test]
+fn automatic_counts_the_originals_dropped_frames_as_its_own_step_down() {
+    let mut w = automatic_on(|s| s.set_keeps_picture(true), item(file()), Memory::default(), None, converted);
+    w.frames = Some((0, 0));
+    // Past the title's first minute too: the picture is kept.
+    w.drop_frames(70, 0);
+    w.drop_frames(14, 130);
+    w.advance(1_000);
+    let asked: Vec<_> = w.fake.requests().iter().map(|r| (r.mode, r.keep_previous)).collect();
+    assert_eq!(asked, [(PlaybackMode::Auto, false), (PlaybackMode::Transcode, true)]);
+    assert_eq!(w.notices, ["Quality lowered to 30 Mbps 4K"]);
+    assert_eq!(w.c.state().note.as_deref(), Some("Lowered for this device"));
+    // The menu's Original is the way back.
+    assert!(!w.c.state().can_play_original);
+}
+
+#[test]
+fn automatic_goes_lower_by_itself_when_the_server_converts_too_slowly() {
+    let mut w = automatic_on(
+        |s| s.set_keeps_picture(true),
+        item(file()),
+        Memory::default(),
+        None,
+        |req| if req.max_bitrate.is_some() { live_converted(req) } else { converts_original(req) },
+    );
+    w.fake.set_converting(Some(0.6));
+    // Loaded, but not moving.
+    w.advance(20_000);
+    w.sim.stand_still(true);
+    while w.now < 45_000 && w.notices.is_empty() {
+        w.advance(500);
+    }
+    assert!(!w.c.state().suggest_lower_quality);
+    assert!(w.notices.iter().any(|n| n.starts_with("Quality lowered to ")), "{:?}", w.notices);
+}
+
 // ---- a change while it plays
 
 /// The original as it is (s1); a conversion asked for (s4000, s2000…).
@@ -1363,6 +1469,95 @@ fn makes_the_new_stream_ready_beside_the_one_playing_then_moves_to_it_from_where
     assert!(w.c.state().switching);
     w.advance(400);
     assert!(!w.c.state().switching);
+}
+
+#[test]
+fn the_last_picture_stays_meanwhile_on_an_engine_that_keeps_it() {
+    let mut w = shown();
+    w.sim.set_keeps_picture(true);
+    w.c.select_quality("4m");
+    w.until(|w| w.sim.loads().len() == 2);
+    let s = w.c.state();
+    assert_eq!((s.switching, s.picture_kept, s.first_frame_ms), (true, true, None));
+    w.open();
+    let s = w.c.state();
+    assert!(!s.switching && !s.picture_kept && s.first_frame_ms.is_some());
+    // One that failed has nothing to keep.
+    w.sim.fail(4, "the stream couldn't be opened");
+    w.advance(50);
+    assert_eq!(w.sim.loads().len(), 3);
+    assert!(!w.c.state().picture_kept);
+}
+
+/// [`shown`], on an engine that goes on to the next stream as it plays.
+fn swapping() -> World {
+    let mut w = shown();
+    w.sim.set_keeps_picture(true);
+    w.sim.set_can_swap(true);
+    w.c.select_quality("4m");
+    w.until(|w| w.sim.commands().iter().any(|c| c.starts_with("swap")));
+    w
+}
+
+#[test]
+fn an_engine_that_can_goes_on_to_the_new_stream_as_the_last_one_plays() {
+    let mut w = swapping();
+    let first = w.sim.source();
+    assert_eq!(w.sim.commands().last().map(String::as_str), Some("swap Hls 604000"));
+    // Until then nothing changes: both sessions live, and the video plays on.
+    w.advance(3_900);
+    assert_eq!((w.sim.loads().len(), &w.c.state().phase), (1, &Phase::Playing));
+    assert!(!w.c.state().switching);
+    assert_eq!(w.sim.source(), first);
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(200);
+    assert_ne!(w.sim.source(), first);
+    let calls = w.fake.calls();
+    assert!(calls.ends_with(&["progress stopped 604000".into(), "delete s1".into()]), "{calls:?}");
+    // No ring, no black, and the clock goes on.
+    let s = w.c.state();
+    assert_eq!((&s.phase, s.switching, s.method.as_deref()), (&Phase::Playing, false, Some("Transcoding")));
+    assert!(s.first_frame_ms.is_some());
+    assert_eq!(w.sim.loads().len(), 1);
+    w.advance(10_100);
+    assert_eq!(w.sim.loads().len(), 1);
+    assert!(w.c.clock().position_ms > 613_000);
+    assert!(w.fake.calls().last().is_some_and(|c| c.starts_with("progress playing")), "{:?}", w.fake.calls());
+}
+
+#[test]
+fn a_seek_before_it_goes_on_plays_the_new_stream_from_there() {
+    let mut w = swapping();
+    w.advance(1_000);
+    w.c.seek_to(1_200_000);
+    w.settle();
+    let load = &w.sim.loads()[1];
+    assert_eq!((load.kind, load.start_ms), (MediaKind::Hls, 1_200_000));
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(20_000);
+    assert_eq!(w.sim.loads().len(), 2);
+    assert_eq!(w.c.state().phase, Phase::Playing);
+}
+
+#[test]
+fn a_stream_the_engine_never_goes_on_to_is_loaded_and_another_change_lets_it_go() {
+    let mut w = swapping();
+    w.advance(1_000);
+    w.c.pause();
+    w.advance(10_500);
+    assert_eq!(w.sim.loads().len(), 1);
+    w.advance(600);
+    let load = &w.sim.loads()[1];
+    assert_eq!((load.start_ms, load.autoplay), (601_000, false));
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+
+    let mut w = swapping();
+    w.c.select_quality("2m");
+    w.settle();
+    assert!(w.fake.calls().contains(&"delete s4000".to_string()), "{:?}", w.fake.calls());
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    w.advance(4_500);
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
 }
 
 #[test]
@@ -1472,6 +1667,299 @@ fn plays_at_the_speed_picked_only_those_offered_and_keeps_it_for_the_titles_next
     assert_eq!(rates(&w), ["rate 1.5", "rate 1.5"]);
 }
 
+#[test]
+fn sound_that_plays_at_normal_speed_alone_says_so() {
+    let mut w = playing();
+    w.sim.set_can_rate(false);
+    w.c.set_speed(1.5);
+    w.settle();
+    assert_eq!(w.c.state().speed, 1.0);
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+    // So does a track switched to while the title plays faster.
+    w.sim.set_can_rate(true);
+    w.c.set_speed(1.5);
+    w.sim.set_can_rate(false);
+    let said = w.c.state().notice_id;
+    w.c.select_audio(2);
+    w.settle();
+    assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 1));
+    // And one the engine knows only once it is open: said once, at the speed told back to it.
+    w.sim.set_can_rate(true);
+    w.c.set_speed(1.5);
+    w.sim.keeps_speed();
+    w.sim.keeps_speed();
+    w.advance(100);
+    assert_eq!((w.c.state().speed, w.c.state().notice_id), (1.0, said + 2));
+    assert_eq!(w.sim.commands().last().map(String::as_str), Some("rate 1"));
+}
+
+/// An episode whose first sound, TrueHD, a receiver decodes, and after it the same in AC-3, on an
+/// Xbox's engine: it goes to the receiver as it is at normal speed alone. The server converts it
+/// where the TrueHD isn't among what the TV plays.
+fn passed_through(more: impl Fn(&PlaybackRequest, &mut PlaybackInfo) + Send + Sync + 'static) -> World {
+    let mut film = file();
+    film.streams[1] = stream(1, "audio", "truehd", Some("eng"), true, |s| s.channels = Some(8));
+    film.streams[2] = stream(2, "audio", "ac3", Some("eng"), false, |s| s.channels = Some(6));
+    let mut detail = item(film);
+    detail.summary.kind = ItemKind::Episode;
+    let fake = Fake::new(detail, move |req| {
+        info(|i| {
+            i.audio_index = req.audio_index.or(Some(1));
+            if i.audio_index == Some(1) && !req.caps.plays_audio("truehd") {
+                i.session_id = "converted".into();
+                i.method = PlaybackMethod::Remux;
+                i.hls = true;
+                i.audio_converted = true;
+                i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+            }
+            more(req, i);
+        })
+    });
+    let mut w = World::new(fake, |env| {
+        let caps = ClientCaps {
+            audio_codecs: ["aac", "ac3", "truehd"].map(String::from).to_vec(),
+            audio_decode: ["aac", "ac3"].map(String::from).to_vec(),
+            audio_passthrough: vec!["truehd".into()],
+            ..lg()
+        };
+        env.caps = Arc::new(move || Some(CapsReport { caps: caps.clone(), ..CapsReport::default() }));
+    });
+    w.sim.set_passes(&["truehd", "dts"]);
+    w.sim.set_keeps_picture(true);
+    w.sim.set_can_swap(true);
+    w.start();
+    w.open();
+    w.fake.clear_calls();
+    w
+}
+
+/// The rates the engine was told, in order.
+fn rates(w: &World) -> Vec<String> {
+    w.sim.commands().into_iter().filter(|c| c.starts_with("rate")).collect()
+}
+
+#[test]
+fn another_speed_has_the_server_convert_sound_a_receiver_decodes_and_normal_passes_it_again() {
+    let mut w = passed_through(|_, _| ());
+    w.c.select_subtitle(Some(4));
+    w.advance(60_000);
+    let at = w.sim.position() as i64;
+    w.fake.hold_segments();
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.requests().len() == 2 && w.fake.calls().iter().any(|c| c.starts_with("HEAD")));
+    // The one playing plays on meanwhile, at its own speed; the speed picked shows.
+    assert_eq!((w.c.state().speed, w.sim.loads().len(), w.sim.playing()), (1.5, 1, true));
+    let asked = w.fake.requests()[1].clone();
+    assert!(!asked.caps.plays_audio("truehd") && asked.caps.plays_audio("ac3"), "{:?}", asked.caps.audio_codecs);
+    assert!(asked.caps.audio_passthrough.is_empty());
+    // The same sound at the same place, not the AC-3 beside it, though nobody picked it.
+    assert_eq!((asked.audio_index, asked.start_ms, asked.keep_previous), (Some(1), Some(at), true));
+    // A third speed meanwhile takes no other session.
+    w.c.set_speed(2.0);
+    w.settle();
+    assert_eq!(w.fake.requests().len(), 2);
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+    w.open();
+    let load = w.sim.loads()[1].clone();
+    assert_eq!((load.kind, load.start_ms as i64, load.audio), (MediaKind::Hls, at, None));
+    assert_eq!((w.c.state().speed, rates(&w).last().map(String::as_str)), (2.0, Some("rate 2")));
+    assert_eq!(selected(&w.c.state().audio), [Some(1)]);
+    assert_eq!(selected(&w.c.state().subtitles), [Some(4)]);
+    assert!(w.fake.calls().contains(&"delete s1".to_string()));
+    let on = w.sim.position();
+    w.advance(1_000);
+    assert_eq!(w.sim.position(), on + 2_000, "it doesn't play at the speed picked");
+
+    // Another speed the converted sound plays at as it is.
+    w.c.set_speed(1.25);
+    w.settle();
+    assert_eq!((w.fake.requests().len(), w.c.state().speed), (2, 1.25));
+    // Back at Normal, the receiver gets the TrueHD again, from where it got to.
+    let at = w.sim.position() as i64;
+    w.c.set_speed(1.0);
+    w.settle();
+    w.open();
+    let asked = w.fake.requests()[2].clone();
+    assert!(asked.caps.plays_audio("truehd"));
+    assert_eq!((asked.audio_index, asked.start_ms, asked.keep_previous), (None, Some(at), true));
+    let load = w.sim.loads()[2].clone();
+    assert_eq!((load.kind, load.audio.map(|a| a.codec)), (MediaKind::File, Some("truehd".into())));
+    assert_eq!((w.c.state().speed, w.sim.loads().len()), (1.0, 3));
+    assert_eq!(selected(&w.c.state().subtitles), [Some(4)]);
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn a_speed_for_sound_the_tv_decodes_itself_takes_no_other_session() {
+    let mut w = passed_through(|_, _| ());
+    w.c.select_audio(2);
+    w.settle();
+    w.c.set_speed(1.5);
+    w.c.set_speed(1.0);
+    w.settle();
+    assert_eq!((w.fake.requests().len(), rates(&w)), (1, vec!["rate 1.5".to_string(), "rate 1".to_string()]));
+    // At another speed, the TrueHD picked comes converted at once.
+    w.c.set_speed(1.5);
+    w.c.select_audio(1);
+    w.settle();
+    let asked = w.fake.requests()[1].clone();
+    assert_eq!((asked.audio_index, asked.caps.plays_audio("truehd")), (Some(1), false));
+    w.advance(10_000);
+    assert!(w.sim.source().is_some_and(|url| url.ends_with("master.m3u8")), "{:?}", w.sim.source());
+    assert_eq!((w.c.state().speed, w.sim.playing()), (1.5, true));
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn normal_again_before_the_converted_sound_is_there_lets_that_go() {
+    let mut w = passed_through(|_, _| ());
+    w.fake.hold_segments();
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.calls().iter().any(|c| c.starts_with("HEAD")));
+    w.c.set_speed(1.0);
+    w.settle();
+    w.fake.release_segment();
+    w.advance(1_000);
+    assert_eq!((w.fake.requests().len(), w.sim.loads().len()), (2, 1), "what played wasn't left alone");
+    assert!(w.fake.calls().contains(&"delete converted".to_string()), "{:?}", w.fake.calls());
+    assert!(!w.fake.calls().contains(&"delete s1".to_string()));
+    assert_eq!((w.c.state().speed, w.sim.playing()), (1.0, true));
+}
+
+#[test]
+fn a_server_that_cant_convert_the_sound_leaves_it_playing_at_normal_speed_and_says_so() {
+    // Away, and with every transcode taken: ending the file as it is would free none.
+    for away in [true, false] {
+        let mut w = passed_through(|_, _| ());
+        if away {
+            w.fake.set_down(true)
+        } else {
+            w.fake.set_busy(true)
+        }
+        w.c.set_speed(1.5);
+        w.settle();
+        assert_eq!((w.c.state().speed, w.sim.loads().len(), w.sim.playing()), (1.0, 1, true));
+        assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+        assert!(!w.c.state().reconnecting && w.c.state().phase == Phase::Playing);
+        assert!(w.fake.calls().iter().all(|c| !c.starts_with("delete")), "{:?}", w.fake.calls());
+        // Another time it can.
+        w.fake.set_down(false);
+        w.fake.set_busy(false);
+        w.c.set_speed(1.5);
+        w.settle();
+        w.open();
+        assert_eq!((w.c.state().speed, w.sim.loads().len()), (1.5, 2));
+    }
+}
+
+#[test]
+fn sound_the_server_sends_as_it_is_all_the_same_plays_at_normal_speed_and_says_so() {
+    let mut w = passed_through(|_, i| *i = info(|i| i.audio_index = Some(1)));
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    assert_eq!((w.fake.requests().len(), w.c.state().speed), (2, 1.0));
+    assert_eq!(w.notices, ["This sound plays at normal speed only."]);
+}
+
+#[test]
+fn a_quality_picked_at_another_speed_asks_for_sound_the_tv_decodes() {
+    let mut w = passed_through(|req, i| {
+        if req.max_bitrate.is_some() {
+            i.method = PlaybackMethod::Transcode;
+            i.hls = true;
+            i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+        }
+    });
+    w.fake.hold_segments();
+    // Asked for at Normal, and again as the speed is picked before it plays.
+    w.c.select_quality("4m");
+    w.until(|w| w.fake.requests().len() == 2);
+    w.c.set_speed(1.5);
+    w.until(|w| w.fake.requests().len() == 3);
+    w.fake.release_segment();
+    w.fake.release_segment();
+    w.until(|w| w.sim.loads().len() == 2);
+    w.open();
+    let asked: Vec<_> = w.fake.requests().iter().map(|r| (r.max_bitrate, r.caps.plays_audio("truehd"))).collect();
+    assert_eq!(asked, [(None, true), (Some(4000), true), (Some(4000), false)]);
+    assert_eq!(w.c.state().speed, 1.5);
+    assert!(w.notices.is_empty(), "{:?}", w.notices);
+}
+
+#[test]
+fn the_next_title_starts_at_normal_speed_with_its_sound_passed_through() {
+    let mut w = passed_through(|_, _| ());
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    w.fake.set_next(Some(ItemSummary { id: 71, kind: ItemKind::Episode, ..ItemSummary::default() }));
+    w.c.play_next();
+    w.settle();
+    let asked = w.fake.requests().last().unwrap().clone();
+    assert_eq!((asked.item_id, asked.caps.plays_audio("truehd"), w.c.state().speed), (71, true, 1.0));
+}
+
+// ---- the subtitles' look, and the sound moved against the picture
+
+#[test]
+fn only_text_subtitles_have_a_look_to_choose() {
+    let mut w = playing();
+    assert!(!w.c.state().subtitle_styled, "off");
+    w.c.select_subtitle(Some(4));
+    assert!(w.c.state().subtitle_styled, "text");
+    w.c.select_subtitle(Some(3));
+    assert!(!w.c.state().subtitle_styled, "pictures");
+    w.c.select_subtitle(None);
+    assert!(!w.c.state().subtitle_styled, "off again");
+}
+
+#[test]
+fn a_player_that_cant_move_the_sound_offers_no_delay() {
+    let mut w = playing();
+    assert_eq!(w.c.state().audio_delay_ms, None);
+    w.c.set_audio_delay(250);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (None, None));
+}
+
+#[test]
+fn the_sounds_delay_stays_for_the_title_through_its_new_sessions() {
+    let mut w = World::new(Fake::new(item(file()), answer), |_| ());
+    w.sim.set_can_delay(true);
+    w.start();
+    w.open();
+    assert_eq!(w.c.state().audio_delay_ms, Some(0));
+    w.c.set_audio_delay(275);
+    assert_eq!((w.c.state().audio_delay_ms, w.sim.delay()), (Some(300), Some(300)));
+    w.c.set_audio_delay(-90_000);
+    assert_eq!(w.sim.delay(), Some(-5_000));
+    // Another quality is another session: the engine is told again once it has it.
+    w.c.select_quality("4m");
+    w.advance(500);
+    let commands = w.sim.commands();
+    let loaded = commands.iter().rposition(|c| c.starts_with("load Hls")).expect("loaded");
+    assert!(commands[loaded..].contains(&"delay -5000".to_string()), "{commands:?}");
+    assert_eq!(w.c.state().audio_delay_ms, Some(-5_000));
+}
+
+#[test]
+fn frames_dropped_while_the_picture_waits_for_a_later_sound_arent_counted() {
+    let mut f = file();
+    f.streams.truncate(2);
+    let mut w = World::new(Fake::new(item(f), |_| info(|_| ())), |_| ());
+    w.sim.set_can_delay(true);
+    w.start();
+    w.open();
+    w.frames = Some((0, 0));
+    w.drop_frames(4, 0);
+    w.c.set_audio_delay(5_000);
+    // 8 s: the delay's 5 and 3 more.
+    w.drop_frames(8, 400);
+    w.drop_frames(6, 0);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto]);
+}
+
 // ---- picture subtitles
 
 #[test]
@@ -1546,4 +2034,403 @@ fn subtitles_found_are_searched_in_two_letter_codes_and_one_added_is_listed_and_
     // Text: drawn by the TV from the same session, chosen for the title as any track picked.
     assert_eq!(w.fake.requests().len(), 1);
     assert_eq!(w.fake.saved().last(), Some(&(AudioChoice::Keep, Some(2000))));
+}
+
+// ---- the app's own player
+
+/// A film in profile 7 with its full enhancement layer: TrueHD first, then the same in AC-3.
+fn fel_film() -> pley_core::model::MediaFile {
+    let mut film = dv_file(7, "mkv");
+    film.streams[0].dv_el = Some("fel".into());
+    film.streams[1] = stream(1, "audio", "truehd", Some("eng"), true, |s| s.channels = Some(8));
+    film.streams[2] = stream(2, "audio", "ac3", Some("eng"), false, |s| s.channels = Some(6));
+    film
+}
+
+const BOTH: OwnPlayer = OwnPlayer { fel: true, truehd: true };
+const SOUND: OwnPlayer = OwnPlayer { fel: false, truehd: true };
+
+/// `film` on a TV whose app plays `own` itself. The server sends it as it is where the capabilities
+/// say it plays, and a stream otherwise.
+fn owned(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
+    let mut w = to_own(film, own);
+    w.start();
+    w
+}
+
+fn to_own(film: pley_core::model::MediaFile, own: OwnPlayer) -> World {
+    to_own_with(film, own, lg())
+}
+
+fn to_own_with(film: pley_core::model::MediaFile, own: OwnPlayer, caps: ClientCaps) -> World {
+    to_own_reported(film, caps, Arc::new(Mutex::new(own)))
+}
+
+/// The TV reports what `own` has as it is asked.
+fn to_own_reported(film: pley_core::model::MediaFile, caps: ClientCaps, own: Arc<Mutex<OwnPlayer>>) -> World {
+    let truehd_first = film.streams[1].codec == "truehd";
+    let mut detail = item(film);
+    detail.summary.kind = ItemKind::Episode;
+    let fake = Fake::new(detail, move |req| {
+        info(|i| {
+            let seven = req.caps.dolby_vision_profiles.iter().any(|p| p.profile == 7);
+            i.audio_index =
+                req.audio_index.or(Some(if req.caps.plays_audio("truehd") || !truehd_first { 1 } else { 2 }));
+            if !seven || req.mode != PlaybackMode::Auto {
+                i.session_id = "stream".into();
+                i.method = PlaybackMethod::Remux;
+                i.hls = true;
+                i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+                i.audio_converted = truehd_first && i.audio_index == Some(1);
+            }
+        })
+    });
+    World::new(fake, |env| {
+        env.caps = Arc::new(move || {
+            Some(CapsReport { caps: caps.clone(), own_player: *own.lock().unwrap(), ..CapsReport::default() })
+        });
+    })
+}
+
+/// Whether each session was asked for with what the app's own player adds.
+fn asked_for_own(w: &World) -> Vec<bool> {
+    w.fake.requests().iter().map(|r| r.caps.dolby_vision_profiles.iter().any(|p| p.profile == 7)).collect()
+}
+
+#[test]
+fn what_the_apps_own_player_adds_is_told_for_a_matroska_file_that_has_it() {
+    let truehd = |c: &ClientCaps| c.audio_passthrough.iter().any(|a| a == "truehd") && c.plays_audio("truehd");
+    let seven = |c: &ClientCaps| c.dolby_vision_profiles.iter().any(|p| p.profile == 7);
+    let film = fel_film();
+    let both = own_player_caps(&lg(), &film, None, BOTH).unwrap();
+    assert!(truehd(&both) && seven(&both) && both.dolby_vision_hdr10plus);
+    // Its AC-3 picked: the picture alone.
+    let picture = own_player_caps(&lg(), &film, Some(&film.streams[2]), BOTH).unwrap();
+    assert!(!truehd(&picture) && seven(&picture));
+    // A minimal enhancement layer adds nothing to 8.1: with its TrueHD, the file comes for the sound.
+    let mut mel = film.clone();
+    mel.streams[0].dv_el = Some("mel".into());
+    assert_eq!(own_player_caps(&lg(), &mel, Some(&mel.streams[2]), BOTH), None);
+    assert!(own_player_caps(&lg(), &mel, None, BOTH).is_some_and(|c| truehd(&c) && seven(&c)));
+    // Without the sound, or in another container, or on a screen without Dolby Vision, nothing.
+    let fel = OwnPlayer { fel: true, truehd: false };
+    assert!(own_player_caps(&lg(), &film, None, fel).is_some_and(|c| !truehd(&c) && seven(&c)));
+    assert_eq!(own_player_caps(&lg(), &mel, None, fel), None);
+    assert_eq!(own_player_caps(&lg(), &film, None, OwnPlayer::default()), None);
+    let mut mp4 = film.clone();
+    mp4.container = Some("mp4".into());
+    assert_eq!(own_player_caps(&lg(), &mp4, None, BOTH), None);
+    let hdr10 = ClientCaps { hdr_types: vec![DynamicRange::Hdr10], ..lg() };
+    assert_eq!(own_player_caps(&hdr10, &film, None, fel), None);
+    assert!(own_player_caps(&hdr10, &film, None, BOTH).is_some_and(|c| truehd(&c) && !seven(&c)));
+    // An HDR10 film with a TrueHD track comes for it alone.
+    assert!(own_player_caps(&lg(), &file(), None, BOTH).is_some_and(|c| truehd(&c) && !seven(&c)));
+}
+
+#[test]
+fn a_film_with_fel_and_truehd_plays_as_it_is_in_the_apps_own_player() {
+    let mut w = owned(fel_film(), BOTH);
+    w.open();
+    assert_eq!((asked_for_own(&w), w.fake.modes()), (vec![true], vec![PlaybackMode::Auto]));
+    let load = w.sim.loads()[0].clone();
+    assert_eq!(load.own_player, Some(BOTH));
+    assert_eq!((load.kind, load.audio.map(|a| a.codec)), (MediaKind::File, Some("truehd".into())));
+    // Without it, the same film comes as 8.1, for the TV's player.
+    let mut w = owned(fel_film(), OwnPlayer::default());
+    w.open();
+    assert_eq!(asked_for_own(&w), [false, false][..w.fake.requests().len()]);
+    let load = w.sim.loads()[0].clone();
+    assert_eq!((load.kind, load.own_player), (MediaKind::Hls, None));
+}
+
+#[test]
+fn a_stream_sent_where_the_apps_own_player_was_to_play_is_asked_for_again_for_the_tvs() {
+    // The server keeps to a limit on the bitrate.
+    let fake = Fake::new(item(fel_film()), |_| {
+        info(|i| {
+            i.method = PlaybackMethod::Transcode;
+            i.hls = true;
+            i.url = "/api/media/pley_mk_KEY2/master.m3u8".into();
+        })
+    });
+    let mut w = World::new(fake, |env| {
+        env.caps = Arc::new(|| Some(CapsReport { caps: lg(), own_player: BOTH, ..CapsReport::default() }));
+    });
+    w.start();
+    w.open();
+    assert_eq!(asked_for_own(&w), [true, false]);
+    assert!(!w.fake.requests()[1].caps.plays_audio("truehd"));
+    assert_eq!(w.sim.loads().iter().map(|l| l.own_player).collect::<Vec<_>>(), [None]);
+    // Its next session isn't asked for so again.
+    w.c.select_audio(2);
+    w.settle();
+    assert_eq!(asked_for_own(&w).last(), Some(&false));
+}
+
+#[test]
+fn what_fails_in_the_apps_own_player_goes_on_in_the_tvs_from_where_it_was() {
+    for (code, message) in [(3, "video decoder"), (4, "format"), (0, "pipeline")] {
+        let mut w = owned(fel_film(), BOTH);
+        w.open();
+        w.advance(20_000);
+        let at = w.c.live_position_ms();
+        w.sim.fail(code, message);
+        w.advance(100);
+        w.open();
+        // The same film as the TV's player takes it: not converted, and nothing said against it.
+        assert_eq!((asked_for_own(&w), w.fake.modes()), (vec![true, false], vec![PlaybackMode::Auto; 2]), "{message}");
+        assert_eq!(w.fake.requests()[1].start_ms, Some(at));
+        let load = w.sim.loads()[1].clone();
+        assert_eq!((load.kind, load.own_player), (MediaKind::Hls, None));
+        assert!(w.notices.is_empty(), "{:?}", w.notices);
+    }
+}
+
+#[test]
+fn truehd_that_cant_be_sent_on_leaves_the_film_its_full_picture() {
+    let picture = OwnPlayer { fel: true, truehd: false };
+    // Settings may have the TV's player pass TrueHD on as well.
+    let mut passes = lg();
+    passes.audio_codecs.push("truehd".into());
+    passes.audio_passthrough.push("truehd".into());
+    for (picked, caps) in [(false, lg()), (true, lg()), (false, passes.clone()), (true, passes)] {
+        let mut w = to_own_with(fel_film(), BOTH, caps);
+        w.start();
+        w.open();
+        if picked {
+            w.c.select_audio(2);
+            w.settle();
+            w.open();
+            w.c.select_audio(1);
+            w.settle();
+            w.open();
+        }
+        assert_eq!(w.sim.loads().last().unwrap().own_player, Some(BOTH));
+        w.advance(20_000);
+        let at = w.c.live_position_ms();
+        w.sim.fail(3, "audio output: the sound goes elsewhere than to the receiver");
+        w.advance(100);
+        w.open();
+        let last = w.fake.requests().last().unwrap().clone();
+        assert_eq!((last.start_ms, last.audio_index), (Some(at), picked.then_some(2)), "{picked}");
+        assert!(!last.caps.plays_audio("truehd"));
+        let load = w.sim.loads().last().unwrap().clone();
+        assert_eq!((load.kind, load.own_player), (MediaKind::File, Some(picture)));
+        assert_eq!(load.audio.map(|a| a.codec), Some("ac3".into()));
+        assert!(w.notices.is_empty(), "{:?}", w.notices);
+        // What else fails there takes it to the TV's player, its other sound included.
+        w.sim.fail(3, "audio output: nothing more is taken");
+        w.advance(100);
+        w.open();
+        assert_eq!(asked_for_own(&w).last(), Some(&false));
+        assert_eq!(w.sim.loads().last().unwrap().own_player, None);
+    }
+}
+
+#[test]
+fn a_film_that_comes_for_its_truehd_alone_goes_to_the_tvs_player_without_it() {
+    let mut film = fel_film();
+    film.streams[0].dv_el = Some("mel".into());
+    let mut w = owned(film, BOTH);
+    w.open();
+    assert_eq!(w.sim.loads()[0].own_player, Some(SOUND));
+    w.sim.fail(3, "audio output: the TV doesn't pass the sound on as it is");
+    w.advance(100);
+    w.open();
+    assert_eq!((asked_for_own(&w), w.sim.loads()[1].own_player), (vec![true, false], None));
+}
+
+/// `film` playing as in [`owned`], and what the TV reports of the app's own player from then on.
+fn owned_while(film: pley_core::model::MediaFile, own: OwnPlayer) -> (World, Arc<Mutex<OwnPlayer>>) {
+    let reported = Arc::new(Mutex::new(own));
+    let mut w = to_own_reported(film, lg(), reported.clone());
+    w.start();
+    w.open();
+    (w, reported)
+}
+
+/// The next episode, and what the app's own player is to play of it.
+fn next_episode(w: &mut World) -> Option<OwnPlayer> {
+    let loads = w.sim.loads().len();
+    w.fake.set_next(Some(ItemSummary { id: 71, kind: ItemKind::Episode, ..ItemSummary::default() }));
+    w.c.play_next();
+    w.settle();
+    w.open();
+    let next = w.sim.loads().split_off(loads);
+    assert_eq!(next.len(), 1);
+    next[0].own_player
+}
+
+const PICTURE: OwnPlayer = OwnPlayer { fel: true, truehd: false };
+
+#[test]
+fn the_next_episode_goes_by_where_the_sound_goes_by_then() {
+    let (mut w, reported) = owned_while(fel_film(), PICTURE);
+    assert_eq!(w.sim.loads()[0].own_player, Some(PICTURE));
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    *reported.lock().unwrap() = PICTURE;
+    assert_eq!(next_episode(&mut w), Some(PICTURE));
+}
+
+#[test]
+fn truehd_that_failed_is_tried_again_once_the_tv_reports_something_else() {
+    let failed = "audio output: the TV doesn't pass the sound on as it is";
+    // The TV says that it goes out, and it doesn't: no episode begins with that again.
+    let (mut w, reported) = owned_while(fel_film(), BOTH);
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    for _ in 0..2 {
+        assert_eq!(next_episode(&mut w), Some(PICTURE));
+    }
+    *reported.lock().unwrap() = PICTURE;
+    assert_eq!(next_episode(&mut w), Some(PICTURE));
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    // It fails as the sound is set to go elsewhere: set back, it goes out again.
+    *reported.lock().unwrap() = PICTURE;
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    *reported.lock().unwrap() = BOTH;
+    assert_eq!(next_episode(&mut w), Some(BOTH));
+    // A film that came for its sound alone: the next goes to the TV's player at once.
+    let mut film = fel_film();
+    film.streams[0].dv_el = Some("mel".into());
+    let (mut w, _) = owned_while(film, BOTH);
+    assert_eq!(w.sim.loads()[0].own_player, Some(SOUND));
+    w.sim.fail(3, failed);
+    w.advance(100);
+    w.open();
+    assert_eq!(next_episode(&mut w), None);
+}
+
+#[test]
+fn another_speed_or_track_leaves_the_apps_own_player_and_normal_goes_back_to_it() {
+    let mut w = owned(fel_film(), BOTH);
+    w.sim.set_passes(&["truehd"]);
+    w.open();
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    assert_eq!(asked_for_own(&w), [true, false]);
+    assert_eq!((w.c.state().speed, w.sim.loads()[1].own_player), (1.5, None));
+    w.c.set_speed(1.0);
+    w.settle();
+    w.open();
+    assert_eq!(asked_for_own(&w), [true, false, true]);
+    assert_eq!(w.sim.loads()[2].own_player, Some(BOTH));
+    // Its AC-3: the same picture, in a session of its own.
+    w.c.select_audio(2);
+    w.settle();
+    w.open();
+    assert_eq!(asked_for_own(&w), [true, false, true, true]);
+    let last = w.fake.requests()[3].clone();
+    assert_eq!((last.audio_index, last.caps.plays_audio("truehd")), (Some(2), false));
+    let load = w.sim.loads()[3].clone();
+    assert_eq!(
+        (load.own_player, load.audio.map(|a| a.codec)),
+        (Some(OwnPlayer { fel: true, truehd: false }), Some("ac3".into()))
+    );
+}
+
+#[test]
+fn a_film_the_apps_own_player_never_opens_goes_to_the_tvs() {
+    let mut w = to_own(fel_film(), BOTH);
+    // Not a word from it.
+    w.sim.set_load_ms(60_000);
+    w.start();
+    w.sim.set_load_ms(300);
+    let at = w.fake.requests()[0].start_ms;
+    w.advance(13_000);
+    w.open();
+    assert_eq!((asked_for_own(&w), w.fake.modes()), (vec![true, false], vec![PlaybackMode::Auto; 2]));
+    assert_eq!((w.fake.requests()[1].start_ms, w.sim.loads()[1].own_player), (at, None));
+}
+
+#[test]
+fn a_file_the_apps_own_player_cant_read_goes_to_the_tvs_before_it_is_given_up() {
+    let mut w = owned(fel_film(), BOTH);
+    w.open();
+    for _ in 0..10 {
+        if asked_for_own(&w).last() == Some(&false) {
+            break;
+        }
+        w.sim.fail(2, "connection failed");
+        w.advance(3_000);
+        w.open();
+    }
+    assert_eq!(asked_for_own(&w).last(), Some(&false));
+    assert_eq!(w.c.state().phase, Phase::Playing);
+}
+
+/// A film in profile 8 with HDR10+: TrueHD first, then E-AC-3, which the server chooses.
+fn hdr10plus_film(containers: &[&str]) -> World {
+    let mut film = fel_film();
+    (film.streams[0].dv_profile, film.streams[0].dv_el) = (Some(8), None);
+    film.streams[2].codec = "eac3".into();
+    let fake = Fake::new(item(film), |req| info(|i| i.audio_index = req.audio_index.or(Some(2))));
+    let dv: Vec<String> = containers.iter().map(|c| c.to_string()).collect();
+    let mut w = World::new(fake, |env| {
+        let report = CapsReport { caps: lg(), own_player: BOTH, dv_containers: dv, ..CapsReport::default() };
+        env.caps = Arc::new(move || Some(report.clone()));
+    });
+    w.start();
+    w.open();
+    w
+}
+
+/// Whether each session was asked for with TrueHD.
+fn asked_for_truehd(w: &World) -> Vec<bool> {
+    w.fake.requests().iter().map(|r| r.caps.plays_audio("truehd")).collect()
+}
+
+#[test]
+fn a_file_with_a_track_the_apps_own_player_adds_nothing_to_is_asked_for_as_the_tvs_takes_it() {
+    let mut w = hdr10plus_film(&["mkv", "mp4"]);
+    // The TV's player shows no HDR10+ in Dolby Vision: the server is to know.
+    assert_eq!(asked_for_truehd(&w), [true, false]);
+    assert_eq!(w.sim.loads().iter().map(|l| l.own_player).collect::<Vec<_>>(), [None]);
+    // Its TrueHD picked is for the app's player all the same.
+    w.c.select_audio(1);
+    w.settle();
+    w.open();
+    assert_eq!(asked_for_truehd(&w), [true, false, true]);
+    assert_eq!(w.sim.loads()[1].own_player, Some(SOUND));
+}
+
+#[test]
+fn the_apps_own_player_takes_dolby_vision_from_a_container_the_tvs_doesnt() {
+    // webOS 23 and 24: the TV's player is asked for a remux.
+    let mut w = hdr10plus_film(&["mp4", "ts"]);
+    assert_eq!(w.fake.modes(), [PlaybackMode::Auto, PlaybackMode::Remux]);
+    w.c.select_audio(1);
+    w.settle();
+    w.open();
+    assert_eq!((w.fake.modes()[2], w.sim.loads()[1].own_player), (PlaybackMode::Auto, Some(SOUND)));
+    w.sim.fail(3, "video decoder");
+    w.advance(100);
+    w.open();
+    assert_eq!((w.fake.modes()[3], w.sim.loads()[2].own_player), (PlaybackMode::Remux, None));
+}
+
+#[test]
+fn normal_goes_back_to_the_apps_own_player_after_another_session_at_another_speed() {
+    let mut w = owned(fel_film(), BOTH);
+    w.sim.set_passes(&["truehd"]);
+    w.open();
+    w.c.set_speed(1.5);
+    w.settle();
+    w.open();
+    // A track the TV plays at any speed: nothing is converted for it.
+    w.c.select_audio(2);
+    w.settle();
+    w.open();
+    w.c.set_speed(1.0);
+    w.settle();
+    w.open();
+    assert_eq!(asked_for_own(&w).last(), Some(&true));
+    let last = w.sim.loads().last().and_then(|l| l.own_player);
+    assert_eq!(last, Some(OwnPlayer { fel: true, truehd: false }));
 }

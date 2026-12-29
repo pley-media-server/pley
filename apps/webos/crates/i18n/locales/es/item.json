@@ -75,6 +75,7 @@
   },
   "panels": {
     "version": "Versión",
+    "default": "Predeterminada",
     "audio": "Audio",
     "subtitles": "Subtítulos",
     "subtitlesOff": "Desactivados",
@@ -91,6 +92,7 @@
     "open": "Abrir",
     "playFromStart": "Reproducir desde el principio",
     "removeFromContinueWatching": "Quitar de Seguir viendo",
+    "removeFromContinueListening": "Quitar de Seguir escuchando",
     "removeFromMyList": "Quitar de Mi lista",
     "goToShow": "Ir a la serie",
     "goToSeason": "Ir a la temporada"

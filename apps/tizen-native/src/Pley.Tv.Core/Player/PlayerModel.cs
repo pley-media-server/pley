@@ -152,7 +152,8 @@ public sealed class PlayerModel : IDisposable
     IDisposable? detailsTimer;
     IDisposable? trickplayTimer;
     IDisposable? unsubscribe;
-    bool detailsOpen;
+    /// <summary>The opening the details are asked for: an answer to an earlier one asks no further, or two would go on side by side.</summary>
+    int detailsRound;
 
     ItemSummary? next;
     ItemDetail? nextDetail;
@@ -573,10 +574,11 @@ public sealed class PlayerModel : IDisposable
         var s = info;
         if (s == null || engine == null || s.Hls || audio == null || !engineReady) return;
         var streams = PlaybackPlan.AudioStreams(file);
-        // A track the TV's player leaves out (TrueHD) can't be switched to: it plays its own.
-        if (PlaybackPlan.EngineAudioOrdinal(streams, audio, engine.AudioTracks().Count) is not int ordinal) return;
+        // A track the TV's player leaves out (TrueHD, DTS), with no other in its language: it plays its own.
+        var listed = engine.AudioTracks().Count;
+        if (PlaybackPlan.EngineAudioOrdinal(streams, audio, listed) is not int ordinal) return;
         // Another track than the one the file starts with: the switch may drop frames.
-        if (engine.SelectAudio(ordinal, CheckedLanguage(audio)) && !audio.Default) QuietFrames();
+        if (engine.SelectAudio(ordinal, CheckedLanguage(audio), PlaybackPlan.AudioPlacesSure(streams, listed)) && !audio.Default) QuietFrames();
     }
 
     /// <summary>The audio stream the TV's player plays, as it says; the one chosen when it doesn't, or the server's in a stream.</summary>
@@ -1074,7 +1076,6 @@ public sealed class PlayerModel : IDisposable
         {
             case RemoteAct.Play:
                 Play();
-                Report("playing");
                 Remark(PlayerText.PlayingToast);
                 break;
             case RemoteAct.Pause:
@@ -1194,7 +1195,13 @@ public sealed class PlayerModel : IDisposable
             if (!ended) Report("paused");
             if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Paused);
         }
-        else if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Playing);
+        else
+        {
+            // At once, as a pause: the dashboard and the remotes would show it paused until the next report, 10 s on.
+            // Not after an error, where nothing plays until it is tried again.
+            if (!ended && State.Value.Phase.Kind != PhaseKind.Error) Report("playing");
+            if (engineStatus == EngineStatus.Ready) Phase(PlayerPhase.Playing);
+        }
         ArmProgress();
     }
 
@@ -1243,10 +1250,12 @@ public sealed class PlayerModel : IDisposable
         PublishChoices();
         var s = info;
         if (s == null) return;
+        var streams = PlaybackPlan.AudioStreams(file);
         // Audio refused in this item failed here already: the server converts it instead.
         if (!s.Hls && engine != null && engineReady && PlaybackPlan.AudioPlaysHere(chosen, sentCaps ?? caps)
-            && PlaybackPlan.EngineAudioOrdinal(PlaybackPlan.AudioStreams(file), chosen, engine.AudioTracks().Count) is int ordinal
-            && engine.SelectAudio(ordinal, CheckedLanguage(chosen)))
+            && engine.AudioTracks().Count is var listed
+            && PlaybackPlan.EngineAudioOrdinal(streams, chosen, listed) is int ordinal
+            && engine.SelectAudio(ordinal, CheckedLanguage(chosen), PlaybackPlan.AudioPlacesSure(streams, listed)))
         {
             QuietFrames();
             playingTracks = playingTracks with { Audio = chosen.Index };
@@ -1469,23 +1478,23 @@ public sealed class PlayerModel : IDisposable
     {
         detailsTimer?.Dispose();
         detailsTimer = null;
-        detailsOpen = open;
+        var round = ++detailsRound;
         if (!open)
         {
             Update(s => s with { Details = null });
             return;
         }
-        LoadDetails();
+        LoadDetails(round);
     }
 
-    void LoadDetails()
+    void LoadDetails(int round)
     {
-        if (!detailsOpen || closed) return;
+        if (round != detailsRound || closed) return;
         void Done()
         {
-            if (!detailsOpen || closed) return;
+            if (round != detailsRound || closed) return;
             RefreshDetails(force: true);
-            detailsTimer = scheduler.After(DetailsMs, LoadDetails);
+            detailsTimer = scheduler.After(DetailsMs, () => LoadDetails(round));
         }
         var s = info;
         if (s == null || !s.Hls || sessionEnded)
@@ -1512,11 +1521,11 @@ public sealed class PlayerModel : IDisposable
         Update(st => st with { Details = details });
     }
 
-    /// <summary>What the Info panel reads, once a second while it shows.</summary>
+    /// <summary>What the Info panel and Playback details over the video read, once a second while they show.</summary>
     public ReadoutInput Readout()
     {
         var clock = Clock.Value;
-        var ahead = engine?.KnowsBuffer == true ? Math.Max(0, clock.BufferedMs - clock.PositionMs) : 0;
+        long? ahead = engine?.KnowsBuffer == true ? Math.Max(0, clock.BufferedMs - clock.PositionMs) : null;
         EngineStats? stats = null;
         try
         {

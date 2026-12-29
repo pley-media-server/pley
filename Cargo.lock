@@ -786,6 +786,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "document-features"
+version = "0.2.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
+dependencies = [
+ "litrs",
+]
+
+[[package]]
 name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -897,6 +906,18 @@ checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
 dependencies = [
  "event-listener",
  "pin-project-lite",
+]
+
+[[package]]
+name = "fast_image_resize"
+version = "6.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f056f6b866ac980e0ebf973c6579170fa03285cb79d448435bd4d8fa2a74b511"
+dependencies = [
+ "cfg-if",
+ "document-features",
+ "num-traits",
+ "thiserror",
 ]
 
 [[package]]
@@ -1687,6 +1708,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "litrs"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
+
+[[package]]
 name = "lock_api"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2181,7 +2208,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pley-server"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2192,6 +2219,7 @@ dependencies = [
  "dashmap",
  "dirs",
  "embed-resource",
+ "fast_image_resize",
  "flate2",
  "futures",
  "getrandom 0.4.4",
@@ -2202,6 +2230,7 @@ dependencies = [
  "image",
  "ksni",
  "libc",
+ "libsqlite3-sys",
  "mimalloc",
  "mime_guess",
  "notify",
@@ -2224,6 +2253,7 @@ dependencies = [
  "same-file",
  "serde",
  "serde_json",
+ "serde_norway",
  "sha2",
  "socket2",
  "sqlx",
@@ -2250,7 +2280,7 @@ dependencies = [
 
 [[package]]
 name = "pley-transcoder"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2277,7 +2307,7 @@ dependencies = [
 
 [[package]]
 name = "pley-transcoder-api"
-version = "0.1.34"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "serde",
@@ -2895,6 +2925,19 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_norway"
+version = "0.9.42"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e408f29489b5fd500fab51ff1484fc859bb655f32c671f307dcd733b72e8168c"
+dependencies = [
+ "indexmap",
+ "itoa",
+ "ryu",
+ "serde",
+ "unsafe-libyaml-norway",
 ]
 
 [[package]]
@@ -3786,6 +3829,12 @@ name = "unicode-properties"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "993ad287eb20e8ba755312801cfe1413e0f25d604075863acaddca10b04c1833"
+
+[[package]]
+name = "unsafe-libyaml-norway"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b39abd59bf32521c7f2301b52d05a6a2c975b6003521cbd0c6dc1582f0a22104"
 
 [[package]]
 name = "untrusted"

@@ -234,30 +234,13 @@ pub async fn media_summaries(
         media: MediaSummary,
     }
     let matching = files.sql();
-    // The file with the highest bitrate of each title comes first, of those
-    // that match when some do.
-    let movies: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT f.item_id, f.bitrate, f.size, f.width, f.height, f.video_codec, f.dynamic_range
-         FROM media_files f WHERE f.item_id IN (SELECT value FROM json_each(?))
-         ORDER BY f.item_id, {}f.bitrate IS NULL, f.bitrate DESC",
-        // A constant there would name a column.
-        matching.as_deref().map(|m| format!("({m}) DESC, ")).unwrap_or_default(),
-    )))
-    .bind(ids(false))
-    .fetch_all(&db.read)
-    .await?;
-    // A show's best range, as its resolution is its best episode's: of the
-    // episodes that match, then (for shows with none) of all of them.
+    let movies: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(titles_media_sql(matching.as_deref())))
+        .bind(ids(false))
+        .fetch_all(&db.read)
+        .await?;
+    // Of the episodes that match, then (for shows with none) of all of them.
     let shows = |matching: Option<&str>| {
-        let query = format!(
-            "SELECT e.grandparent_id AS item_id, CAST(AVG(f.bitrate) AS INTEGER) AS bitrate, SUM(f.size) AS size,
-                    MAX(f.width) AS width, MAX(f.height) AS height, NULL AS video_codec,
-                    {RANGE_OF_FILES} AS dynamic_range
-             FROM items e JOIN media_files f ON f.item_id = e.id
-             WHERE e.grandparent_id IN (SELECT value FROM json_each(?)) AND ({})
-             GROUP BY e.grandparent_id",
-            matching.unwrap_or("1"),
-        );
+        let query = shows_media_sql(matching);
         let ids = ids(true);
         async move { sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(query)).bind(ids).fetch_all(&db.read).await }
     };
@@ -267,6 +250,32 @@ pub async fn media_summaries(
         out.entry(row.item_id).or_insert(row.media);
     }
     Ok(out)
+}
+
+/// The files of the titles in a JSON list of ids: the one with the highest
+/// bitrate of each comes first, of those that match when some do.
+fn titles_media_sql(matching: Option<&str>) -> String {
+    format!(
+        "SELECT f.item_id, f.bitrate, f.size, f.width, f.height, f.video_codec, f.dynamic_range
+         FROM media_files f WHERE f.item_id IN (SELECT value FROM json_each(?))
+         ORDER BY f.item_id, {}f.bitrate IS NULL, f.bitrate DESC",
+        // A constant there would name a column.
+        matching.map(|m| format!("({m}) DESC, ")).unwrap_or_default(),
+    )
+}
+
+/// What the files of the shows in a JSON list of ids come to, of those that
+/// match: a show's best range, as its resolution is its best episode's.
+fn shows_media_sql(matching: Option<&str>) -> String {
+    format!(
+        "SELECT e.grandparent_id AS item_id, CAST(AVG(f.bitrate) AS INTEGER) AS bitrate, SUM(f.size) AS size,
+                MAX(f.width) AS width, MAX(f.height) AS height, NULL AS video_codec,
+                {RANGE_OF_FILES} AS dynamic_range
+         FROM items e JOIN media_files f ON f.item_id = e.id
+         WHERE e.grandparent_id IN (SELECT value FROM json_each(?)) AND ({})
+         GROUP BY e.grandparent_id",
+        matching.unwrap_or("1"),
+    )
 }
 
 /// The files a filtered listing describes and sorts by: those of its
@@ -370,17 +379,20 @@ fn of_title_files(aggregate: &str) -> String {
 /// pass over the library's files, where a subquery per title would read
 /// a large library's thousands of titles one by one.
 fn titles_whose_files(kind: &str, library_id: i64, having: &str) -> String {
-    if kind == "show" {
-        format!(
-            "SELECT e.grandparent_id FROM media_files f JOIN items e ON e.id = f.item_id
-             WHERE f.library_id = {library_id} AND e.grandparent_id IS NOT NULL
-             GROUP BY e.grandparent_id HAVING {having}"
-        )
-    } else {
-        format!(
-            "SELECT f.item_id FROM media_files f WHERE f.library_id = {library_id}
-             GROUP BY f.item_id HAVING {having}"
-        )
+    let (title, join) = file_titles(kind);
+    format!(
+        "SELECT {title} FROM media_files f {join} WHERE f.library_id = {library_id}
+         GROUP BY {title} HAVING {having}"
+    )
+}
+
+fn file_titles(kind: &str) -> (&'static str, &'static str) {
+    match kind {
+        "video" => {
+            ("COALESCE(e.grandparent_id, e.id)", "JOIN items e ON e.id = f.item_id AND e.kind IN ('movie', 'episode')")
+        }
+        "show" => ("e.grandparent_id", "JOIN items e ON e.id = f.item_id AND e.grandparent_id IS NOT NULL"),
+        _ => ("f.item_id", ""),
     }
 }
 
@@ -408,8 +420,15 @@ pub struct MediaFileDto {
     pub video_codec: Option<String>,
     pub audio_codec: Option<String>,
     pub streams: Vec<MediaStream>,
-    /// The edition the file is tagged with (`{edition-Final Cut}`).
+    /// The version's edition ("Final Cut"): the one an administrator set,
+    /// else the one its name gives ([`FileRow::edition`]).
     pub edition: Option<String>,
+    /// The edition its name gives (`{edition-Final Cut}`), which a set one
+    /// takes the place of.
+    pub parsed_edition: Option<String>,
+    /// Whether an administrator set [`Self::edition`] (to none, when it is
+    /// `None`).
+    pub edition_edited: bool,
     /// Tracks to start with for the requesting user (remembered choices,
     /// see [`crate::streams`]); `None` = the file's default audio / no subtitles.
     pub selected_audio: Option<i64>,
@@ -476,7 +495,16 @@ pub struct ItemDetail {
     pub content_rating_country: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
+    /// Its versions, a movie's default first ([`files_for_item`]).
     pub files: Vec<MediaFileDto>,
+    /// The version an administrator made the movie's default, first of
+    /// `files` ([`crate::versions`]); left out without one (Automatic).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_file_id: Option<i64>,
+    /// The version the user last picked, which their item page starts with;
+    /// left out without one, or when it is the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picked_file_id: Option<i64>,
     /// Intro and credits of the files (Skip Intro / Skip Credits).
     pub markers: Vec<crate::markers::Marker>,
     /// Fields edited by hand (kept on refresh), see [`crate::overrides`].
@@ -664,6 +692,10 @@ pub struct FileRow {
     pub fingerprint: Option<String>,
     /// JSON [`AddedSub`]s, from [`added_subs_column!`].
     pub added_subs: String,
+    /// The edition an administrator set, `Some("")` for none; `None` when
+    /// its name gives it. Read through [`FileRow::edition`].
+    #[sqlx(rename = "edition")]
+    pub edited_edition: Option<String>,
 }
 
 /// The `added_subs` column of [`FileRow`] in a select of `media_files`.
@@ -679,7 +711,7 @@ macro_rules! added_subs_column {
 
 const FILE_SELECT: &str = concat!(
     "SELECT id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width, height,
-    video_codec, audio_codec, media_info, external_subs, fingerprint, ",
+    video_codec, audio_codec, media_info, external_subs, fingerprint, edition, ",
     added_subs_column!(),
     " FROM media_files"
 );
@@ -737,7 +769,9 @@ impl FileRow {
             video_codec: self.video_codec.clone(),
             audio_codec: self.audio_codec.clone(),
             streams: self.streams_of(streams),
-            edition: crate::library::parse::edition(std::path::Path::new(&self.path), movie),
+            edition: self.edition(movie),
+            parsed_edition: self.parsed_edition(movie),
+            edition_edited: self.edited_edition.is_some(),
             selected_audio: None,
             audio_picked: false,
             selected_subtitle: None,
@@ -877,6 +911,11 @@ impl SortKey {
     /// Sorted by bitrate, a filtered listing reads the files that match, as
     /// [`media_summaries`] does, so the order follows the bitrates shown.
     fn column(self, kind: &str, files: FileFilter) -> (std::borrow::Cow<'static, str>, bool) {
+        if kind == "video" && matches!(self, Self::Added | Self::Bitrate | Self::LastPlayed) {
+            let (movie, nullable) = self.column("movie", files);
+            let (show, _) = self.column("show", files);
+            return (format!("CASE i.kind WHEN 'show' THEN {show} ELSE {movie} END").into(), nullable);
+        }
         let show = kind == "show";
         if let (SortKey::Bitrate, Some(matching)) = (self, files.sql()) {
             let (aggregate, from) = if show {
@@ -990,10 +1029,17 @@ impl<'a> LibraryQuery<'a> {
     }
 }
 
+/// A mixed listing pages both kinds together. The SQL fragment is constant
+/// and its one parameter keeps the ordinary single-kind queries unchanged.
+pub(crate) fn kind_filter(kind: &str) -> (&'static str, &str) {
+    if kind == "video" { ("IN (?, 'show')", "movie") } else { ("= ?", kind) }
+}
+
 /// One page of a library (`limit` items from `offset`) and the total count.
 /// Filtering, sorting and paging all happen in SQL.
 pub async fn library_items(db: &Db, user_id: i64, q: &LibraryQuery<'_>) -> sqlx::Result<(Vec<ItemRow>, i64)> {
-    let mut filter = String::from(" AND i.library_id = ? AND i.kind = ?");
+    let (predicate, kind) = kind_filter(q.kind);
+    let mut filter = format!(" AND i.library_id = ? AND i.kind {predicate}");
     if q.genre.is_some() {
         filter.push_str(
             " AND EXISTS (SELECT 1 FROM item_genres g
@@ -1029,7 +1075,7 @@ pub async fn library_items(db: &Db, user_id: i64, q: &LibraryQuery<'_>) -> sqlx:
     );
     macro_rules! bind_filter {
         ($query:expr) => {{
-            let mut query = $query.bind(user_id).bind(q.library_id).bind(q.kind);
+            let mut query = $query.bind(user_id).bind(q.library_id).bind(kind);
             if let Some(genre) = q.genre {
                 query = query.bind(genre);
             }
@@ -1082,10 +1128,12 @@ pub async fn library_filters(
     library_id: i64,
     kind: &str,
 ) -> sqlx::Result<(Vec<String>, Vec<i64>)> {
+    let (predicate, kind) = kind_filter(kind);
+
     let genres: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "{ME_CTE} SELECT DISTINCT g.genre FROM item_genres g JOIN items i ON i.id = g.item_id
              LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
-         WHERE g.library_id = ? AND g.kind = ? AND {VISIBLE} ORDER BY g.genre COLLATE NOCASE"
+         WHERE g.library_id = ? AND g.kind {predicate} AND {VISIBLE} ORDER BY g.genre COLLATE NOCASE"
     )))
     .bind(user_id)
     .bind(library_id)
@@ -1094,7 +1142,7 @@ pub async fn library_filters(
     .await?;
     let years: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "{ME_CTE} SELECT DISTINCT i.year FROM {VISIBLE_ITEMS}
-         WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ? AND i.year IS NOT NULL ORDER BY i.year DESC"
+         WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate} AND i.year IS NOT NULL ORDER BY i.year DESC"
     )))
     .bind(user_id)
     .bind(library_id)
@@ -1145,42 +1193,50 @@ fn range_choices(found: &HashSet<String>) -> Vec<&'static str> {
 /// The resolutions and dynamic ranges of the titles of a movie or show
 /// library that `user_id` can see worth filtering by.
 pub async fn media_filters(db: &Db, user_id: i64, library_id: i64, kind: &str) -> sqlx::Result<MediaFilters> {
-    if !matches!(kind, "movie" | "show") {
+    if !matches!(kind, "movie" | "show" | "video") {
         return Ok(MediaFilters::default());
     }
-    // Each title's best, in one pass over the library's files (a show's
-    // through its episodes), then those the user may see.
-    let (title, join) = if kind == "show" {
-        ("e.grandparent_id", "JOIN items e ON e.id = f.item_id AND e.grandparent_id IS NOT NULL")
-    } else {
-        ("f.item_id", "")
-    };
-    let best = resolution_case("MAX(f.width)", "MAX(f.height)");
-    let found: Vec<(Option<String>, Option<String>)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{ME_CTE}, titles AS (
-             SELECT {title} AS id, {best} AS resolution, {RANGE_OF_FILES} AS dynamic_range
-             FROM media_files f {join} WHERE f.library_id = ? GROUP BY {title})
-         SELECT DISTINCT t.resolution, t.dynamic_range FROM titles t JOIN items i ON i.id = t.id
-             LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
-         WHERE i.kind = ? AND {VISIBLE}"
-    )))
-    .bind(user_id)
-    .bind(library_id)
-    .bind(kind)
-    .fetch_all(&db.read)
-    .await?;
+    let found: Vec<(Option<String>, Option<String>)> = sqlx::query_as(sqlx::AssertSqlSafe(media_filters_sql(kind)))
+        .bind(user_id)
+        .bind(library_id)
+        .bind(kind_filter(kind).1)
+        .fetch_all(&db.read)
+        .await?;
     let (resolutions, ranges): (HashSet<String>, HashSet<String>) =
         found.into_iter().map(|(r, d)| (r.unwrap_or_default(), d.unwrap_or_default())).unzip();
     Ok(MediaFilters { resolutions: offered(&resolutions, &RESOLUTIONS), dynamic_ranges: range_choices(&ranges) })
 }
 
+/// Each title's best, in one pass over the library's files (a show's through
+/// its episodes), then those the user may see.
+fn media_filters_sql(kind: &str) -> String {
+    let (title, join) = file_titles(kind);
+    let (predicate, _) = kind_filter(kind);
+    let best = resolution_case("MAX(f.width)", "MAX(f.height)");
+    format!(
+        "{ME_CTE}, titles AS (
+             SELECT {title} AS id, {best} AS resolution, {RANGE_OF_FILES} AS dynamic_range
+             FROM media_files f {join} WHERE f.library_id = ? GROUP BY {title})
+         SELECT DISTINCT t.resolution, t.dynamic_range FROM titles t JOIN items i ON i.id = t.id
+             LEFT JOIN items p ON p.id = i.parent_id LEFT JOIN items gp ON gp.id = i.grandparent_id
+         WHERE i.kind {predicate} AND {VISIBLE}"
+    )
+}
+
+/// The item's files: a movie's default version first
+/// ([`crate::versions`]), then the tallest first, then in the order they
+/// were scanned.
 pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let mut files: Vec<FileRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{FILE_SELECT} WHERE item_id = ? ORDER BY COALESCE(height, 0) DESC, id"
     )))
     .bind(item_id)
     .fetch_all(&db.read)
-    .await
+    .await?;
+    if files.len() > 1 {
+        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref(), true);
+    }
+    Ok(files)
 }
 
 /// The files of each of `ids`, in [`files_for_item`]'s order. The caller
@@ -1198,6 +1254,12 @@ pub async fn files_for_items(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, 
         }
         for file in query.fetch_all(&db.read).await? {
             out.entry(file.item_id).or_default().push(file);
+        }
+    }
+    let several: Vec<i64> = out.iter().filter(|(_, files)| files.len() > 1).map(|(id, _)| *id).collect();
+    for (item_id, default) in crate::versions::default_choices(db, &several).await? {
+        if let Some(files) = out.get_mut(&item_id) {
+            crate::versions::put_first(files, Some(&default), true);
         }
     }
     Ok(out)
@@ -1231,6 +1293,10 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
     .fetch_one(&db.read)
     .await?;
     let files = files_for_item(db, row.id).await?;
+    let default_file_id = match files.len() > 1 {
+        true => crate::versions::default_choice(db, row.id).await?.and_then(|d| d.find(&files, true)),
+        false => None,
+    };
     let markers = crate::markers::for_item(db, row.id).await?;
     // Seasons have the cast and crew of their show.
     let credits_of = if row.kind == "season" { row.parent_id.unwrap_or(row.id) } else { row.id };
@@ -1258,6 +1324,8 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        default_file_id,
+        picked_file_id: None,
         live_recording: false,
         book,
     })
@@ -1309,12 +1377,14 @@ macro_rules! bind_sql_args {
 
 /// `limit` matching items from `offset`, in the query's order.
 pub async fn items_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::Result<Vec<ItemRow>> {
+    let (predicate, kind) = kind_filter(q.kind);
+
     let sql = format!(
-        "{SUMMARY_SELECT} WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ?{} ORDER BY {} LIMIT ? OFFSET ?",
+        "{SUMMARY_SELECT} WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate}{} ORDER BY {} LIMIT ? OFFSET ?",
         q.filter, q.order_by
     );
     let query =
-        sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(q.kind);
+        sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(kind);
     bind_sql_args!(query, q.args)
         .bind(q.limit.unwrap_or(i64::MAX).max(0))
         .bind(q.offset.max(0))
@@ -1324,17 +1394,19 @@ pub async fn items_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::
 
 /// How many items match, whatever the offset and limit.
 pub async fn count_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::Result<i64> {
+    let (predicate, kind) = kind_filter(q.kind);
+
     let state = if q.uses_state {
         " LEFT JOIN user_item_state s ON s.item_id = i.id AND s.user_id = (SELECT uid FROM me)"
     } else {
         ""
     };
     let sql = format!(
-        "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS}{state} WHERE {VISIBLE} AND i.library_id = ? AND i.kind = ?{}",
+        "{ME_CTE} SELECT COUNT(*) FROM {VISIBLE_ITEMS}{state} WHERE {VISIBLE} AND i.library_id = ? AND i.kind {predicate}{}",
         q.filter
     );
     let query =
-        sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(q.kind);
+        sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id).bind(q.library_id).bind(kind);
     bind_sql_args!(query, q.args).fetch_one(&db.read).await
 }
 
@@ -1424,7 +1496,8 @@ pub async fn record_progress(
              ON CONFLICT(user_id, item_id) DO UPDATE SET
                 play_count = CASE WHEN user_item_state.position_ms > 0 OR user_item_state.watched = 0
                                   THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
-                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at",
+                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at,
+                marked = 0",
         )
         .bind(user_id)
         .bind(item_id)
@@ -1470,7 +1543,8 @@ pub async fn record_progress(
         "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
          VALUES (?, ?, ?, 0, 0, ?, ?)
          ON CONFLICT(user_id, item_id) DO UPDATE SET
-            position_ms = excluded.position_ms, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at",
+            position_ms = excluded.position_ms, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at,
+            marked = 0",
     )
     .bind(user_id)
     .bind(item_id)
@@ -1519,7 +1593,7 @@ pub async fn set_last_played(
 ) -> sqlx::Result<()> {
     let leaves = leaves_clause(kind);
     let changed = sqlx::query(sqlx::AssertSqlSafe(format!(
-        "UPDATE user_item_state SET last_played_at = ?2
+        "UPDATE user_item_state SET last_played_at = ?2, marked = 0
          WHERE user_id = ?1 AND item_id IN ({leaves}) AND last_played_at IS NOT ?2"
     )))
     .bind(user_id)
@@ -1579,7 +1653,10 @@ fn leaves_clause(kind: &str) -> &'static str {
     }
 }
 
-/// Marks an item and what it covers (a show's episodes, …) watched or not.
+/// Marks an item and what it covers (a show's episodes, …) watched or not:
+/// watched now, or `at` a time a sync tool gives. One watched already keeps
+/// its date when none is given. A mark is no play: it counts as one at most,
+/// so that marking again isn't taken for a rewatch.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
@@ -1591,12 +1668,14 @@ pub async fn set_watched(
     item_id: i64,
     kind: &str,
     watched: bool,
+    at: Option<i64>,
 ) -> sqlx::Result<bool> {
     let leaves = leaves_clause(kind);
     let now = now();
-    // Leaves not in that state yet (a resume point counts as not either).
+    // Leaves not in that state yet (a resume point counts as not either, nor
+    // does another date than the one given).
     let pending = if watched {
-        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0"
+        "COALESCE(s.watched, 0) = 0 OR COALESCE(s.position_ms, 0) > 0 OR (?2 IS NOT NULL AND s.last_played_at IS NOT ?2)"
     } else {
         "s.watched = 1 OR s.position_ms > 0"
     };
@@ -1605,7 +1684,7 @@ pub async fn set_watched(
                         WHERE i.id IN ({leaves}) AND ({pending}))"
     )))
     .bind(user_id)
-    .bind(0)
+    .bind(at)
     .bind(item_id)
     .fetch_one(&db.read)
     .await?;
@@ -1623,16 +1702,28 @@ pub async fn set_watched(
         .await?
         .rows_affected()
             > 0;
+        // `marked`: the date is no play's, unless it was given, or the title
+        // was part way through (apps mark what they played at its end) or
+        // keeps the date it had.
         sqlx::query(sqlx::AssertSqlSafe(format!(
-            "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
-             SELECT ?1, id, 0, 1, 1, ?2, ?2 FROM items WHERE id IN ({leaves})
+            "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at,
+                                          marked)
+             SELECT ?1, id, 0, 1, 1, ?4, ?2, ?5 FROM items WHERE id IN ({leaves})
              ON CONFLICT(user_id, item_id) DO UPDATE SET
-                play_count = CASE WHEN user_item_state.watched = 0 THEN user_item_state.play_count + 1 ELSE user_item_state.play_count END,
-                watched = 1, position_ms = 0, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at"
+                marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
+                              WHEN user_item_state.watched = 1 AND user_item_state.last_played_at IS NOT NULL
+                              THEN user_item_state.marked ELSE 1 END,
+                play_count = MAX(user_item_state.play_count, 1),
+                last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
+                                      THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
+                                      ELSE excluded.last_played_at END,
+                watched = 1, position_ms = 0, updated_at = excluded.updated_at"
         )))
         .bind(user_id)
         .bind(now)
         .bind(item_id)
+        .bind(at.unwrap_or(now))
+        .bind(at.is_none())
         .execute(&db.write)
         .await?;
     } else {
@@ -1646,7 +1737,8 @@ pub async fn set_watched(
         .execute(&db.write)
         .await?;
     }
-    if changes || back {
+    let done = watched && at.is_none() && done_with(db, user_id, kind, item_id, now).await?;
+    if changes || back || done {
         let children = matches!(kind, "show" | "season" | "album" | "artist" | "audiobook");
         state_changed(db, events, user_id, item_id, children).await?;
     }
@@ -1675,6 +1767,8 @@ pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: 
 #[derive(FromRow)]
 struct EpisodeState {
     id: i64,
+    /// Of season 0, listed after every other.
+    special: bool,
     watched: bool,
     position_ms: i64,
     /// Times watched to the end: more than one is a rewatch.
@@ -1685,8 +1779,8 @@ struct EpisodeState {
 /// Episodes of a show in viewing order (specials last) with the user's state.
 async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(
-        "SELECT e.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
-                COALESCE(s.play_count, 0) AS play_count, s.last_played_at
+        "SELECT e.id, COALESCE(se.idx = 0, 0) AS special, COALESCE(s.watched, 0) AS watched,
+                COALESCE(s.position_ms, 0) AS position_ms, COALESCE(s.play_count, 0) AS play_count, s.last_played_at
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id = ? AND e.kind = 'episode'
@@ -1708,20 +1802,22 @@ async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<
 ///   either nothing after it is left unwatched or the one before it was
 ///   rewatched too, after anything later was seen): the one right after it,
 ///   seen or not, so a rewatch doesn't jump over episodes;
-/// - otherwise (filling a gap, or one favorite seen again): the first
-///   unwatched one after it, where the user had got to.
-fn next_after_last_watched(episodes: &[EpisodeState]) -> Option<i64> {
+/// - otherwise (filling a gap, one favorite seen again, or the show marked
+///   watched since, at `marked_at`: [`done_with`]): the first unwatched one
+///   after it, where the user had got to.
+fn next_after_last_watched(episodes: &[EpisodeState], marked_at: Option<i64>) -> Option<i64> {
     let last = episodes
         .iter()
         .enumerate()
         .filter(|(_, e)| e.watched && e.last_played_at.is_some())
         .max_by_key(|(_, e)| e.last_played_at)
         .map(|(i, _)| i)?;
+    let done = marked_at >= episodes[last].last_played_at;
     let after = &episodes[last + 1..];
     let first_unwatched = after.iter().find(|e| !e.watched);
     let next = match after.first() {
         Some(next) if !next.watched => Some(next),
-        Some(next) if rewatching(episodes, last, first_unwatched.is_none()) => Some(next),
+        Some(next) if !done && rewatching(episodes, last, first_unwatched.is_none()) => Some(next),
         _ => first_unwatched,
     };
     next.filter(|e| e.watched || e.position_ms == 0).map(|e| e.id)
@@ -1751,20 +1847,28 @@ async fn shows_episodes(db: &Db, user_id: i64, show_ids: &[i64]) -> sqlx::Result
     }
     let placeholders = vec!["?"; show_ids.len()].join(",");
     let sql = format!(
-        "SELECT e.grandparent_id, e.id, COALESCE(s.watched, 0), COALESCE(s.position_ms, 0), COALESCE(s.play_count, 0),
-                s.last_played_at
+        "SELECT e.grandparent_id, e.id, COALESCE(se.idx = 0, 0), COALESCE(s.watched, 0), COALESCE(s.position_ms, 0),
+                COALESCE(s.play_count, 0), s.last_played_at
          FROM items e JOIN items se ON se.id = e.parent_id
          LEFT JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?
          WHERE e.grandparent_id IN ({placeholders}) AND e.kind = 'episode'
          ORDER BY e.grandparent_id, se.idx = 0, se.idx, e.idx IS NULL, e.idx, e.sort_title"
     );
     let mut query =
-        sqlx::query_as::<_, (i64, i64, bool, i64, i64, Option<i64>)>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id);
+        sqlx::query_as::<_, (i64, i64, bool, bool, i64, i64, Option<i64>)>(sqlx::AssertSqlSafe(sql.as_str()))
+            .bind(user_id);
     for id in show_ids {
         query = query.bind(id);
     }
-    for (show, id, watched, position_ms, play_count, last_played_at) in query.fetch_all(&db.read).await? {
-        out.entry(show).or_default().push(EpisodeState { id, watched, position_ms, play_count, last_played_at });
+    for (show, id, special, watched, position_ms, play_count, last_played_at) in query.fetch_all(&db.read).await? {
+        out.entry(show).or_default().push(EpisodeState {
+            id,
+            special,
+            watched,
+            position_ms,
+            play_count,
+            last_played_at,
+        });
     }
     Ok(out)
 }
@@ -1801,9 +1905,18 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     drop(plays);
     let ids: Vec<i64> = shows.iter().map(|(show, _)| *show).collect();
     let episodes = shows_episodes(db, user_id, &ids).await?;
+    let marked: HashMap<i64, i64> =
+        sqlx::query_as::<_, (i64, i64)>("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
+            .bind(user_id)
+            .fetch_all(&db.read)
+            .await?
+            .into_iter()
+            .collect();
     let mut out = Vec::new();
     for (show_id, activity) in shows {
-        if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e)) {
+        if let Some(next) =
+            episodes.get(&show_id).and_then(|e| next_after_last_watched(e, marked.get(&show_id).copied()))
+        {
             out.push((next, show_id, activity));
             if out.len() as i64 >= limit {
                 break;
@@ -1844,7 +1957,7 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
     let (show_id, season_id) = match item.kind.as_str() {
         "show" => (item.id, None),
         "season" => (item.parent_id.unwrap_or_default(), Some(item.id)),
-        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false)),
+        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false, None)),
         _ => return Ok(None),
     };
     let mut episodes = show_episodes(db, user_id, show_id).await?;
@@ -1853,30 +1966,62 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
             sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ?").bind(season).fetch_all(&db.read).await?;
         episodes.retain(|e| in_season.contains(&e.id));
     }
-    Ok(next_of(&episodes, true))
+    let marked_at: Option<i64> =
+        sqlx::query_scalar("SELECT marked_at FROM shows_marked_watched WHERE user_id = ? AND item_id = ?")
+            .bind(user_id)
+            .bind(show_id)
+            .fetch_optional(&db.read)
+            .await?;
+    Ok(next_of(&episodes, true, marked_at))
 }
 
 /// Of episodes or parts in order: the one part way through that was played
 /// last, else the one after the last finished, else the first not finished,
-/// else the first. With `rewatches`, a seen one part way through counts while
-/// it is the last played: a scene seen again doesn't hold back what came after.
-fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
+/// else the first. With `episodic`, a show's: one the show went on past gives
+/// way to where it went ([`went_on_to`]), and a seen one part way through
+/// counts while it is the last played, a scene seen again.
+fn next_of(episodes: &[EpisodeState], episodic: bool, marked_at: Option<i64>) -> Option<i64> {
     let latest = episodes.iter().filter_map(|e| e.last_played_at).max();
-    let in_progress = episodes
+    let left = episodes
         .iter()
-        .filter(|e| e.position_ms > 0 && (!e.watched || (rewatches && e.last_played_at == latest)))
-        .max_by_key(|e| e.last_played_at)
-        .map(|e| e.id);
-    in_progress
-        .or_else(|| next_after_last_watched(episodes))
+        .enumerate()
+        .filter(|(_, e)| e.position_ms > 0 && (!e.watched || (episodic && e.last_played_at == latest)))
+        .max_by_key(|(_, e)| e.last_played_at);
+    if let Some((at, left)) = left {
+        let further = if episodic { went_on_to(episodes, at) } else { None };
+        return Some(further.unwrap_or(left.id));
+    }
+    next_after_last_watched(episodes, marked_at)
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
         .or_else(|| episodes.first().map(|e| e.id))
+}
+
+/// Where a show went on past the episode at `at`, left part way: the first
+/// one still to see after the last finished, when that was finished since and
+/// comes after the one left. `None` with nothing more to see there: the one
+/// left is what remains.
+///
+/// Specials come last in the list, wherever they belong in the story: one
+/// finished says nothing of an episode left, and an episode finished after a
+/// special was left went on past it.
+fn went_on_to(episodes: &[EpisodeState], at: usize) -> Option<i64> {
+    let left = &episodes[at];
+    let (finished, last) = episodes
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.watched && (left.special || !e.special))
+        .max_by_key(|(_, e)| e.last_played_at)?;
+    let past = finished > at || (left.special && !last.special);
+    if !past || last.last_played_at <= left.last_played_at {
+        return None;
+    }
+    episodes[finished + 1..].iter().find(|e| !e.watched && e.special == last.special).map(|e| e.id)
 }
 
 /// An audiobook's parts in order with the user's state.
 async fn book_parts(db: &Db, user_id: i64, book_id: i64) -> sqlx::Result<Vec<EpisodeState>> {
     sqlx::query_as(concat!(
-        "SELECT p.id, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
+        "SELECT p.id, 0 AS special, COALESCE(s.watched, 0) AS watched, COALESCE(s.position_ms, 0) AS position_ms,
                 COALESCE(s.play_count, 0) AS play_count, s.last_played_at
          FROM items p LEFT JOIN user_item_state s ON s.item_id = p.id AND s.user_id = ?
          WHERE p.parent_id = ? AND p.kind = 'part'
@@ -1989,6 +2134,33 @@ async fn show_again(db: &Db, user_id: i64, kind: &str, item_id: i64) -> sqlx::Re
     Ok(hidden)
 }
 
+/// The user marked a show or a season (`kind`) watched `now`: they are done
+/// with the show, and no episode they have seen comes next until they play
+/// one after that. Whether they weren't already.
+async fn done_with(db: &Db, user_id: i64, kind: &str, item_id: i64, now: i64) -> sqlx::Result<bool> {
+    let show: Option<i64> = match kind {
+        "show" => Some(item_id),
+        "season" => {
+            sqlx::query_scalar("SELECT parent_id FROM items WHERE id = ?").bind(item_id).fetch_one(&db.read).await?
+        }
+        _ => None,
+    };
+    let Some(show) = show else { return Ok(false) };
+    let done = sqlx::query(
+        "INSERT INTO shows_marked_watched (user_id, item_id, marked_at) SELECT ?1, id, ?3 FROM items WHERE id = ?2
+         ON CONFLICT(user_id, item_id) DO UPDATE SET marked_at = excluded.marked_at
+         WHERE marked_at < (SELECT MAX(s.last_played_at) FROM items e
+                            JOIN user_item_state s ON s.item_id = e.id AND s.user_id = ?1
+                            WHERE e.grandparent_id = ?2 AND e.kind = 'episode')",
+    )
+    .bind(user_id)
+    .bind(show)
+    .bind(now)
+    .execute(&db.write)
+    .await?;
+    Ok(done.rows_affected() > 0)
+}
+
 /// Adds a movie or a show to the user's My List; whether it wasn't there.
 pub async fn add_to_watchlist(db: &Db, user_id: i64, item_id: i64) -> sqlx::Result<bool> {
     let added = sqlx::query(
@@ -2074,11 +2246,20 @@ pub async fn next_item(db: &Db, item: &ItemRow) -> sqlx::Result<Option<i64>> {
 pub async fn recently_added(
     db: &Db,
     user_id: i64,
-    library_id: i64,
-    library_kind: &str,
+    lib: &crate::library::LibraryRow,
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
-    match library_kind {
+    let library_id = lib.id;
+    match lib.kind().as_str() {
+        _ if lib.is_mixed() => {
+            let query = LibraryQuery {
+                sort: SortKey::Added,
+                descending: true,
+                limit: Some(limit),
+                ..LibraryQuery::all(library_id, "video")
+            };
+            Ok(library_items(db, user_id, &query).await?.0)
+        }
         "shows" => {
             // Newest episodes first (an index), down to enough shows: a
             // show's first sighting is its newest episode.
@@ -2238,6 +2419,34 @@ mod tests {
     use super::*;
     use pley_transcoder_api::DynamicRange;
 
+    /// What a library's page and its filters read of every file is in the
+    /// indexes that find the files (0093): from the rows themselves, each
+    /// with its media_info, a large TV library takes several times as long.
+    #[tokio::test]
+    async fn a_library_page_reads_no_file_row() {
+        use sqlx::Row;
+
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let filter = FileFilter { resolutions: &RESOLUTIONS[..1], dynamic_ranges: &DYNAMIC_RANGES[..1] }.sql();
+        for sql in [
+            titles_media_sql(None),
+            titles_media_sql(filter.as_deref()),
+            shows_media_sql(None),
+            shows_media_sql(filter.as_deref()),
+            media_filters_sql("movie"),
+            media_filters_sql("show"),
+            media_filters_sql("video"),
+        ] {
+            let plan = sqlx::query(sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {sql}")));
+            let plan = plan.fetch_all(&db.read).await.unwrap();
+            let plan: Vec<String> = plan.iter().map(|row| row.get(3)).collect();
+            let files: Vec<_> = plan.iter().filter(|step| step.contains("media_files")).collect();
+            assert!(!files.is_empty(), "{plan:#?}");
+            assert!(files.iter().all(|step| step.contains("COVERING INDEX media_files_")), "{sql}\n{plan:#?}");
+        }
+    }
+
     #[test]
     fn apps_get_the_depth_the_server_decides_by() {
         // HDR HEVC ffprobe gave no depth or profile for: 10 bits to the
@@ -2269,6 +2478,7 @@ mod tests {
             external_subs: "[]".into(),
             fingerprint: None,
             added_subs: "[]".into(),
+            edited_edition: None,
         };
         let depths = |streams: Vec<MediaStream>| -> Vec<Option<i64>> {
             file(streams).to_dto(true).streams.iter().map(|s| s.bit_depth).collect()
@@ -2279,31 +2489,31 @@ mod tests {
     }
 
     fn ep(id: i64, watched: bool, position_ms: i64, last: Option<i64>) -> EpisodeState {
-        EpisodeState { id, watched, position_ms, play_count: i64::from(watched), last_played_at: last }
+        EpisodeState { id, special: false, watched, position_ms, play_count: i64::from(watched), last_played_at: last }
     }
 
     /// An episode watched `count` times, last at `at`.
     fn seen(id: i64, count: i64, at: i64) -> EpisodeState {
-        EpisodeState { id, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at) }
+        EpisodeState { id, special: false, watched: true, position_ms: 0, play_count: count, last_played_at: Some(at) }
     }
 
     #[test]
     fn next_up_follows_last_watched() {
         let eps =
             vec![ep(1, true, 0, Some(10)), ep(2, true, 0, Some(20)), ep(3, false, 0, None), ep(4, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // An early episode watched for the first time after a later one (a
         // gap filled): on to the first unwatched one after it.
         let eps = vec![ep(1, true, 0, Some(30)), ep(2, true, 0, Some(20)), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // Nothing watched → no next-up.
-        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)]), None);
+        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)], None), None);
         // Next one in progress → it's in "continue watching" already.
         let eps = vec![ep(1, true, 0, Some(10)), ep(2, false, 5000, Some(11))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, None), None);
         // The last episode was watched last: nothing comes next.
         let eps = vec![ep(1, false, 0, None), ep(2, true, 0, Some(10))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, None), None);
     }
 
     #[test]
@@ -2311,31 +2521,74 @@ mod tests {
         // A show seen through once (plays at 1..=4), started again: after the
         // first episode, the second, though it was seen.
         let eps = vec![seen(1, 2, 100), seen(2, 1, 2), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, None), Some(2));
         // Further on in that rewatch: the next one, still in order.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
+        // The show marked watched since is done with; before, it is not.
+        assert_eq!(next_after_last_watched(&eps, Some(110)), None);
+        assert_eq!(next_after_last_watched(&eps, Some(109)), Some(3));
         // A rewatch of seen episodes, with unseen ones still to come: a run of
         // rewatched episodes goes on in order (not on to episode 5).
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
+        assert_eq!(next_after_last_watched(&eps, Some(110)), Some(5));
         // One favorite seen again while part way through the show: back to
         // where the user had got to.
         let eps = vec![seen(1, 1, 1), seen(2, 2, 100), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, None), Some(5));
         // The one before was rewatched long ago, before the later ones were
         // seen: not a run.
         let eps = vec![seen(1, 2, 2), seen(2, 2, 100), seen(3, 1, 30), seen(4, 1, 40), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, None), Some(5));
         // The rewatch reached the end of what was seen: on to the new ones.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, None), Some(3));
         // The episode right after was rewatched part of the way before: it
         // still comes next, and plays from its place.
         let mut stopped = seen(2, 1, 50);
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, None), Some(2));
+    }
+
+    #[test]
+    fn a_show_goes_on_past_an_episode_left_part_way_once_later_ones_were_finished() {
+        let left = |id, at| ep(id, false, 600_000, Some(at));
+        // The third left part way last: Play takes it up there.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), ep(4, false, 0, None)];
+        assert_eq!(next_of(&eps, true, None), Some(3));
+        // The fourth finished after it: on to the fifth, as in Continue Watching.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 20), left(3, 30), seen(4, 1, 40), ep(5, false, 0, None)];
+        assert_eq!(next_of(&eps, true, None), Some(5));
+        // Not when it is a special, though those come last in the list…
+        let special = |e| EpisodeState { special: true, ..e };
+        let eps = vec![left(1, 10), ep(2, false, 0, None), special(seen(3, 1, 20)), special(ep(4, false, 0, None))];
+        assert_eq!(next_of(&eps, true, None), Some(1));
+        // …while a special left doesn't hold the show back: on to the third…
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 30), ep(3, false, 0, None), special(left(4, 20))];
+        assert_eq!(next_of(&eps, true, None), Some(3));
+        // …and one seen last doesn't bring back an episode the show went on past.
+        let eps = vec![seen(1, 1, 10), left(2, 20), seen(3, 1, 30), ep(4, false, 0, None), special(seen(5, 1, 40))];
+        assert_eq!(next_of(&eps, true, None), Some(4));
+        // …nor when the one finished last leads up to it, whatever was seen before.
+        let eps = vec![ep(1, false, 0, None), seen(2, 1, 40), left(3, 20), ep(4, false, 0, None), seen(5, 1, 30)];
+        assert_eq!(next_of(&eps, true, None), Some(3));
+        // …nor with another still to see between the two.
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 40), ep(3, false, 0, None), left(4, 30)];
+        assert_eq!(next_of(&eps, true, None), Some(4));
+        // Seen before it was left, the later one doesn't count.
+        let eps = vec![seen(1, 1, 10), left(2, 50), seen(3, 1, 30), ep(4, false, 0, None)];
+        assert_eq!(next_of(&eps, true, None), Some(2));
+        // Nothing more to see after it: back to the one left, not to one never
+        // seen before it, nor to a special.
+        let eps = vec![ep(1, false, 0, None), left(2, 20), seen(3, 1, 30), special(ep(4, false, 0, None))];
+        assert_eq!(next_of(&eps, true, None), Some(2));
+        let eps = vec![seen(1, 1, 10), seen(2, 1, 30), special(left(3, 20)), special(ep(4, false, 0, None))];
+        assert_eq!(next_of(&eps, true, None), Some(3));
+        // A book is heard in order, whatever was played of it since.
+        let eps = vec![left(1, 20), seen(2, 1, 30), ep(3, false, 0, None)];
+        assert_eq!(next_of(&eps, false, None), Some(1));
     }
 
     #[test]
@@ -2345,14 +2598,14 @@ mod tests {
         let mut stopped = seen(1, 1, 100);
         stopped.position_ms = 600_000;
         let eps = vec![stopped, seen(2, 1, 20), ep(3, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(1));
+        assert_eq!(next_of(&eps, true, None), Some(1));
         // A book's part heard to its end isn't taken up again.
-        assert_eq!(next_of(&eps, false), Some(3));
+        assert_eq!(next_of(&eps, false, None), Some(3));
         // An episode watched after it: on to the next one.
         let mut scene = seen(2, 1, 100);
         scene.position_ms = 600_000;
         let eps = vec![seen(1, 1, 10), scene, seen(3, 1, 200), ep(4, false, 0, None)];
-        assert_eq!(next_of(&eps, true), Some(4));
+        assert_eq!(next_of(&eps, true, None), Some(4));
     }
 
     #[test]
@@ -2468,7 +2721,7 @@ mod tests {
 
     /// User 1 marks movie `id` watched or not.
     async fn mark(db: &Db, id: i64, watched: bool) {
-        set_watched(db, &EventBus::new(), 1, id, "movie", watched).await.unwrap();
+        set_watched(db, &EventBus::new(), 1, id, "movie", watched, None).await.unwrap();
     }
 
     /// (position_ms, watched, play_count) of movie `id`, and its history entries.
@@ -2549,6 +2802,88 @@ mod tests {
         assert_eq!(state_of(&db, 2).await, ((0, false, 0), 0));
         mark(&db, 1, false).await;
         assert_eq!(state_of(&db, 1).await, ((0, false, 2), 1));
+    }
+
+    /// Whether the last play of a title is a mark's, which an import from
+    /// Plex corrects, or a play's, which it must not.
+    #[tokio::test]
+    async fn a_mark_is_told_from_a_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let marked = async || -> bool {
+            sqlx::query_scalar("SELECT marked FROM user_item_state").fetch_one(&db.read).await.unwrap()
+        };
+        for why in ["never played", "marked twice"] {
+            mark(&db, 1, true).await;
+            assert!(marked().await, "{why}");
+        }
+        mark(&db, 1, false).await;
+        assert!(marked().await, "unmarking is no play");
+        mark(&db, 1, true).await;
+
+        // One report from the end, as apps send for what was watched offline.
+        report(&db, 1, 97_000, 100_000, None).await;
+        assert!(!marked().await, "played to the end");
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "watched already");
+
+        // Played for the most part, then marked by the app that played it.
+        mark(&db, 1, false).await;
+        mark(&db, 1, true).await;
+        assert!(marked().await);
+        report(&db, 1, 85_000, 100_000, None).await;
+        assert!(!marked().await, "part way through");
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "marked at its end");
+        mark(&db, 1, false).await;
+        report(&db, 1, 85_000, 100_000, None).await;
+        mark(&db, 1, true).await;
+        assert!(!marked().await, "marked at its end, not watched before");
+
+        // Imported as watched, with no date, then marked.
+        sqlx::query("UPDATE user_item_state SET last_played_at = NULL").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        assert!(marked().await, "the only date is the mark's");
+
+        // A date given for it, with the mark (today's too) or after it.
+        for at in [1_700_000_000, now()] {
+            mark(&db, 1, false).await;
+            mark(&db, 1, true).await;
+            assert!(marked().await);
+            set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(at)).await.unwrap();
+            assert!(!marked().await, "{at}");
+        }
+        mark(&db, 1, false).await;
+        mark(&db, 1, true).await;
+        set_last_played(&db, &EventBus::new(), 1, 1, "movie", 1_700_000_000, false).await.unwrap();
+        assert!(!marked().await);
+    }
+
+    /// Written with the mark, so that no one sees the present time, and a
+    /// request cut off can't leave it. Marked again without a date, a title
+    /// keeps it.
+    #[tokio::test]
+    async fn a_title_marked_with_a_date_is_told_once() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let bus = EventBus::new();
+        let mut events = bus.subscribe();
+        for (given, at, told) in [(Some(500), 500, 1), (Some(500), 500, 0), (Some(400), 400, 1), (None, 400, 0)] {
+            set_watched(&db, &bus, 1, 1, "movie", true, given).await.unwrap();
+            let kept: (i64, i64) = sqlx::query_as("SELECT last_played_at, play_count FROM user_item_state")
+                .fetch_one(&db.read)
+                .await
+                .unwrap();
+            assert_eq!(kept, (at, 1));
+            assert_eq!(std::iter::from_fn(|| events.try_recv().ok()).count(), told, "{given:?}");
+        }
+        // Watched again since, for the most part.
+        report(&db, 1, 85_000, 100_000, None).await;
+        sqlx::query("UPDATE user_item_state SET last_played_at = 400").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        let played: i64 =
+            sqlx::query_scalar("SELECT last_played_at FROM user_item_state").fetch_one(&db.read).await.unwrap();
+        assert!(played > 400);
     }
 
     #[tokio::test]

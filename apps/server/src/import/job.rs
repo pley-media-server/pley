@@ -7,6 +7,7 @@
 //! One import runs at a time.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -17,7 +18,7 @@ use crate::accounts::{self, MAX_LABEL_RULES, NO_PASSWORD};
 use crate::db::Db;
 use crate::events::{ScanPhase, ServerEvent};
 use crate::library::scanner::ScanStatus;
-use crate::library::{LibraryKind, get_library};
+use crate::library::{LibraryKind, get_library, list_libraries};
 use crate::state::AppState;
 use crate::util::{Pace, now, sort_title};
 
@@ -454,8 +455,8 @@ pub enum FolderCheck {
 /// How a Plex library pairs with Pley's.
 #[derive(Debug, Serialize)]
 pub struct Pairing {
-    /// `matched`: its files are a Pley library's; `unsure`: some are, or in
-    /// more than one; `not_in_pley`: none are.
+    /// `matched`: its files are a Pley library's; `unsure`: some surely
+    /// are; `not_in_pley`: none are.
     pub status: &'static str,
     pub library_id: Option<i64>,
     /// Where its folders are for Pley, as read off the files found.
@@ -790,7 +791,8 @@ impl Importer {
             for section in plex.sections(&server).await? {
                 let Some(kind) = pley_kind(&section.kind) else { continue };
                 let locations: Vec<String> = section.location.iter().map(|l| l.path.clone()).collect();
-                let (pairing, sample, items) = pair(db, &plex, &server, &section.key, kind, &locations, &bases).await?;
+                let (pairing, sample, items) =
+                    pair(db, &plex, &server, (&section.key, &section.title), kind, &locations, &bases).await?;
                 let groups = match group_type(kind) {
                     Some(kind) => {
                         let query = [("type", kind.to_string())];
@@ -1063,12 +1065,11 @@ fn limits_of(filters: &[UserFilters], id: i64, region: &str) -> Limits {
     }
 }
 
-/// The scans of `paired` that are still finding their files.
+/// The scans of `paired` that are still finding their files. One that is
+/// done keeps its status for a moment.
 fn finding(state: &AppState, paired: &[Paired]) -> Vec<ScanStatus> {
-    paired
-        .iter()
-        .filter_map(|p| state.scanner.status_of(p.library_id).filter(|s| s.phase != ScanPhase::Metadata))
-        .collect()
+    let found = |s: &ScanStatus| matches!(s.phase, ScanPhase::Metadata | ScanPhase::Done);
+    paired.iter().filter_map(|p| state.scanner.status_of(p.library_id).filter(|s| !found(s))).collect()
 }
 
 async fn imported_profile(db: &Db, plex_id: i64) -> sqlx::Result<Option<i64>> {
@@ -1094,7 +1095,7 @@ async fn home_picture(plex: &Plex, user: &HomeUser) -> (i64, (Option<Vec<u8>>, O
     (user.id, (jpeg, color))
 }
 
-/// Pairs Plex library `key` with Pley's: some of its files, from spots
+/// Pairs Plex library `key`, named `title`, with Pley's: some of its files, from spots
 /// spread over it, looked for among Pley's by name and size. Its folders
 /// Pley knows neither way are looked for under `bases`. With the files
 /// sampled, and how many items (movies, episodes, tracks) it holds.
@@ -1102,10 +1103,10 @@ async fn pair(
     db: &Db,
     plex: &Plex,
     server: &Server,
-    key: &str,
+    (key, title): (&str, &str),
     kind: LibraryKind,
     locations: &[String],
-    bases: &[std::path::PathBuf],
+    bases: &[PathBuf],
 ) -> ImportResult<(Pairing, Vec<(String, Option<i64>)>, usize)> {
     let query = [("type", leaf_type(kind).to_string())];
     let path = format!("/library/sections/{key}/all");
@@ -1124,7 +1125,6 @@ async fn pair(
         items.iter().filter_map(|i| i.files().next().map(|(f, s)| (f.to_owned(), s))).collect();
     let mut votes: HashMap<i64, usize> = HashMap::new();
     let mut folders: Vec<Folder> = Vec::new();
-    let mut found = 0;
     for (file, size) in &files {
         let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
         let Some(size) = size else { continue };
@@ -1138,24 +1138,27 @@ async fn pair(
         .fetch_all(&db.read)
         .await?;
         let hits: Vec<_> = hits.into_iter().filter(|(path, ..)| named(path, name)).collect();
-        // A file found more than once (a copy) says nothing for sure.
-        let [(path, library, library_kind)] = hits.as_slice() else { continue };
-        if library_kind != kind.as_str() {
+        // A file found in more than one place (a copy) says nothing for sure.
+        // One place may be in several libraries: they share its folder.
+        let Some((path, ..)) = hits.first().filter(|first| hits.iter().all(|hit| hit.0 == first.0)) else { continue };
+        let libraries: Vec<i64> = hits.iter().filter(|hit| hit.2 == kind.as_str()).map(|hit| hit.1).collect();
+        if libraries.is_empty() {
             continue;
         }
-        found += 1;
-        *votes.entry(*library).or_default() += 1;
+        for library in libraries {
+            *votes.entry(library).or_default() += 1;
+        }
         if let Some(folder) = folder_for(locations, file, path)
             && !folders.contains(&folder)
         {
             folders.push(folder);
         }
     }
-    let best = votes.iter().max_by_key(|(_, n)| **n).map(|(id, n)| (*id, *n));
-    let status = match best {
-        None => "not_in_pley",
-        Some((_, n)) if n == files.len() && votes.len() == 1 && found > 0 => "matched",
-        Some(_) => "unsure",
+    let places: Vec<PathBuf> = locations.iter().filter_map(|l| map_path(&folders, l)).map(PathBuf::from).collect();
+    let (library_id, status) = match best_library(&votes, &list_libraries(db).await?, &places, title) {
+        None => (None, "not_in_pley"),
+        Some((id, found)) if found == files.len() => (Some(id), "matched"),
+        Some((id, _)) => (Some(id), "unsure"),
     };
     let folders_here = locations.iter().filter(|l| std::path::Path::new(l).is_dir()).cloned().collect::<Vec<String>>();
     let unknown: Vec<String> = locations
@@ -1186,8 +1189,26 @@ async fn pair(
     })
     .await
     .unwrap_or_default();
-    let pairing = Pairing { status, library_id: best.map(|(id, _)| id), folders, folders_here, folders_found };
+    let pairing = Pairing { status, library_id, folders, folders_here, folders_found };
     Ok((pairing, sample, first.total))
+}
+
+/// The library with the most of a Plex library's sampled files (`votes`: how
+/// many each has), and how many. Those that share a folder have the same
+/// ones: the one with Plex's folder (one of `places`, where they are for
+/// Pley) comes first, then the one of its name, then the oldest.
+fn best_library(
+    votes: &HashMap<i64, usize>,
+    libraries: &[crate::library::LibraryRow],
+    places: &[PathBuf],
+    title: &str,
+) -> Option<(i64, usize)> {
+    let ranked = libraries.iter().filter_map(|lib| {
+        let found = *votes.get(&lib.id)?;
+        let same_folder = lib.paths().iter().any(|path| places.contains(path));
+        Some((found, same_folder, lib.name == title, std::cmp::Reverse(lib.id)))
+    });
+    ranked.max().map(|(found, _, _, id)| (id.0, found))
 }
 
 /// One import as it runs.
@@ -2039,8 +2060,8 @@ impl Run {
                 .collect();
             existing.push(Existing {
                 id: p.library_id,
+                paths: library.paths().iter().map(|p| p.to_string_lossy().into_owned()).collect(),
                 name: library.name,
-                paths: serde_json::from_str(&library.paths).unwrap_or_default(),
                 keys,
                 covered,
             });
@@ -2861,15 +2882,16 @@ fn unless_gone<T>(result: sqlx::Result<T>) -> sqlx::Result<Option<T>> {
 }
 
 /// Merges one list of a person's watch state into Pley's: `watched` is
-/// never taken away and keeps the larger count and the later date; a
-/// resume point comes when Plex's is newer than Pley's row; a rating when
-/// Pley has none. How many rows changed.
+/// never taken away and keeps the larger count and the later date, but
+/// Plex's (or that of a play Pley has) over that of a mark; a resume point
+/// comes when Plex's is newer than Pley's row; a rating when Pley has none.
+/// How many rows changed.
 async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx::Result<u64> {
     let mut tx = db.write.begin().await?;
     let mut changed = 0;
     let stamp = now();
     for (id, item) in found {
-        let viewed = item.last_viewed_at;
+        let viewed = item.last_viewed_at.filter(|at| *at > 0);
         let result = match list {
             "watched" => {
                 let count = item.view_count.unwrap_or(1).max(1);
@@ -2879,15 +2901,25 @@ async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx
                      ON CONFLICT(user_id, item_id) DO UPDATE SET
                         watched = 1,
                         play_count = MAX(user_item_state.play_count, excluded.play_count),
-                        last_played_at = NULLIF(MAX(COALESCE(user_item_state.last_played_at, 0),
-                                                    COALESCE(excluded.last_played_at, 0)), 0),
+                        last_played_at = CASE
+                            WHEN user_item_state.marked = 1
+                                 AND excluded.last_played_at < user_item_state.last_played_at
+                            THEN MAX(excluded.last_played_at,
+                                     COALESCE((SELECT MAX(h.viewed_at) FROM play_history h
+                                               WHERE h.item_id = user_item_state.item_id
+                                                 AND +h.user_id = user_item_state.user_id), 0))
+                            ELSE NULLIF(MAX(COALESCE(user_item_state.last_played_at, 0),
+                                            COALESCE(excluded.last_played_at, 0)), 0) END,
+                        marked = CASE WHEN excluded.last_played_at IS NULL THEN user_item_state.marked ELSE 0 END,
                         -- A resume point Pley has from after Plex's watch is
                         -- a rewatch, and stays.
                         position_ms = CASE WHEN user_item_state.watched = 0
                                             AND COALESCE(user_item_state.last_played_at, 0) <= COALESCE(excluded.last_played_at, 0)
                                            THEN 0 ELSE user_item_state.position_ms END
                      WHERE user_item_state.watched = 0 OR user_item_state.play_count < excluded.play_count
-                        OR COALESCE(user_item_state.last_played_at, 0) < COALESCE(excluded.last_played_at, 0)",
+                        OR COALESCE(user_item_state.last_played_at, 0) < COALESCE(excluded.last_played_at, 0)
+                        OR (user_item_state.marked = 1
+                            AND excluded.last_played_at <= user_item_state.last_played_at)",
                 )
                 .bind(user_id)
                 .bind(id)
@@ -2905,7 +2937,7 @@ async fn merge(db: &Db, user_id: i64, list: &str, found: &[(i64, Item)]) -> sqlx
                      ON CONFLICT(user_id, item_id) DO UPDATE SET
                         position_ms = excluded.position_ms,
                         last_played_at = MAX(COALESCE(user_item_state.last_played_at, 0), excluded.last_played_at),
-                        updated_at = excluded.updated_at
+                        updated_at = excluded.updated_at, marked = 0
                      WHERE user_item_state.updated_at <= excluded.updated_at
                         AND COALESCE(user_item_state.last_played_at, 0) <= excluded.last_played_at
                         AND user_item_state.position_ms != excluded.position_ms",
@@ -3235,6 +3267,7 @@ impl Pager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::EventBus;
 
     #[test]
     fn smart_collections_name_their_tags() {
@@ -3282,6 +3315,171 @@ mod tests {
         // Anything else still fails.
         let other = sqlx::query("INSERT INTO nowhere VALUES (1)").execute(&db.write).await;
         assert!(unless_gone(other).is_err());
+    }
+
+    /// Two profiles, 1 and 2, and a library of `titles` movies numbered
+    /// from 1.
+    async fn db_with_movies(dir: &std::path::Path, titles: usize) -> Db {
+        let db = Db::open(&dir.join("pley.db")).await.unwrap();
+        for sql in [
+            "INSERT INTO users (id, username, password_hash, is_admin, created_at)
+             VALUES (1, 'kid', '!', 0, 0), (2, 'other', '!', 0, 0)",
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Movies', 'movies', '[]', 0)",
+        ] {
+            sqlx::query(sql).execute(&db.write).await.unwrap();
+        }
+        for id in 1..=titles as i64 {
+            sqlx::query(
+                "INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+                 VALUES (?1, 1, 'movie', 'movie ' || ?1, 'Movie', 'movie', 0, 0)",
+            )
+            .bind(id)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        db
+    }
+
+    /// When movie `id` was last played, for profile 1.
+    async fn last_played(db: &Db, id: i64) -> Option<i64> {
+        sqlx::query_scalar("SELECT last_played_at FROM user_item_state WHERE user_id = 1 AND item_id = ?")
+            .bind(id)
+            .fetch_one(&db.read)
+            .await
+            .unwrap()
+    }
+
+    /// A title as Plex lists it, last seen `at` a time.
+    fn seen(id: i64, at: Option<i64>) -> [(i64, Item); 1] {
+        [(id, Item { view_count: Some(1), last_viewed_at: at, ..Default::default() })]
+    }
+
+    #[tokio::test]
+    async fn a_title_only_marked_watched_takes_plexs_date() {
+        const MARK: i64 = 1_700_000_000;
+        const PLEX: i64 = 1_500_000_000;
+        const HOUR: i64 = 3600;
+        struct Case {
+            why: &'static str,
+            marked: bool,
+            watched: bool,
+            /// Plays in Pley's history.
+            history: &'static [i64],
+            plex: Option<i64>,
+            /// The last play after the import.
+            date: i64,
+        }
+        let marked = Case { why: "marked", marked: true, watched: true, history: &[], plex: Some(PLEX), date: PLEX };
+        let cases = [
+            Case { why: "unmarked since", watched: false, ..marked },
+            Case { why: "played before the mark", history: &[PLEX + HOUR, PLEX - HOUR], date: PLEX + HOUR, ..marked },
+            Case { why: "played", marked: false, date: MARK, ..marked },
+            Case { why: "played, then unmarked", marked: false, watched: false, date: MARK, ..marked },
+            Case { why: "Plex has no date", plex: None, date: MARK, ..marked },
+            Case { why: "unmarked, Plex has no date", watched: false, plex: None, date: MARK, ..marked },
+            Case { why: "Plex says 0", plex: Some(0), date: MARK, ..marked },
+            Case { why: "Plex's is later", plex: Some(MARK + HOUR), date: MARK + HOUR, ..marked },
+            Case { why: "Plex's is the same", plex: Some(MARK), date: MARK, ..marked },
+            marked,
+        ];
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), cases.len()).await;
+        for (id, case) in (1i64..).zip(&cases) {
+            sqlx::query(
+                "INSERT INTO user_item_state (user_id, item_id, watched, play_count, last_played_at, updated_at, marked)
+                 VALUES (1, ?1, ?2, 1, ?3, ?3, ?4)",
+            )
+            .bind(id)
+            .bind(case.watched)
+            .bind(MARK)
+            .bind(case.marked)
+            .execute(&db.write)
+            .await
+            .unwrap();
+            // The other profile played it since, which says nothing of this one.
+            for (user, at) in case.history.iter().map(|at| (1, *at)).chain([(2, MARK)]) {
+                sqlx::query("INSERT INTO play_history (user_id, item_id, viewed_at) VALUES (?, ?, ?)")
+                    .bind(user)
+                    .bind(id)
+                    .bind(at)
+                    .execute(&db.write)
+                    .await
+                    .unwrap();
+            }
+            let found = seen(id, case.plex);
+            let changed = merge(&db, 1, "watched", &found).await.unwrap();
+            assert_eq!(last_played(&db, id).await, Some(case.date), "{}", case.why);
+            let known = case.plex.is_some_and(|at| at > 0);
+            assert_eq!(changed, u64::from(!case.watched || (case.marked && known)), "{}", case.why);
+            assert_eq!(merge(&db, 1, "watched", &found).await.unwrap(), 0, "{}: again", case.why);
+            // Another server's older view corrects only what has no date yet.
+            merge(&db, 1, "watched", &seen(id, Some(PLEX - HOUR))).await.unwrap();
+            let date = if known { case.date } else { PLEX - HOUR };
+            assert_eq!(last_played(&db, id).await, Some(date), "{}: an older view", case.why);
+        }
+    }
+
+    /// A rewatch begun on Plex is a play: a server with an older view leaves
+    /// its date.
+    #[tokio::test]
+    async fn a_resume_point_from_plex_is_a_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 1, "movie", true, None).await.unwrap();
+        let later = now() + 60;
+        let begun = Item { view_offset: Some(60_000), last_viewed_at: Some(later), ..Default::default() };
+        assert_eq!(merge(&db, 1, "resume", &[(1, begun)]).await.unwrap(), 1);
+        merge(&db, 1, "watched", &seen(1, Some(500))).await.unwrap();
+        assert_eq!(last_played(&db, 1).await, Some(later));
+    }
+
+    /// Two libraries, or two Plex servers, can have a title, each with its
+    /// own date: the latest stays, whichever is imported and how often.
+    #[tokio::test]
+    async fn a_title_plex_has_twice_keeps_its_latest_view() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 2).await;
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true, None).await.unwrap();
+        for id in [1, 2] {
+            for (at, latest) in [(500, 500), (900, 900), (500, 900), (900, 900)] {
+                merge(&db, 1, "watched", &seen(id, Some(at))).await.unwrap();
+                assert_eq!(last_played(&db, id).await, Some(latest), "movie {id}, {at}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_plex_library_pairs_with_the_one_of_its_folder_then_of_its_name() {
+        let library = |id: i64, name: &str, folder: &str| crate::library::LibraryRow {
+            id,
+            name: name.into(),
+            kind: "movies".into(),
+            paths: serde_json::to_string(&[folder]).unwrap(),
+            created_at: 0,
+            scanned_at: None,
+            walked_at: None,
+            labels_pending: false,
+            tmdb_collections: true,
+            custom_cover: None,
+        };
+        let libraries = [
+            library(1, "Films", "/m/films"),
+            library(2, "Kids", "/m/films/kids"),
+            library(3, "Kids too", "/m/films/kids"),
+        ];
+        let best = |votes: &[(i64, usize)], place: &str, title: &str| {
+            best_library(&votes.iter().copied().collect(), &libraries, &[PathBuf::from(place)], title)
+        };
+        // More of its files first, whatever the folder.
+        assert_eq!(best(&[(1, 4), (2, 1), (3, 1)], "/m/films", "Movies"), Some((1, 4)));
+        assert_eq!(best(&[(1, 4), (2, 3)], "/m/films/kids", "Kids"), Some((1, 4)));
+        // All its files in each: by the folder, then the name.
+        assert_eq!(best(&[(1, 4), (2, 4)], "/m/films/kids/", "Children"), Some((2, 4)));
+        assert_eq!(best(&[(1, 4), (2, 4), (3, 4)], "/m/films/kids", "Kids too"), Some((3, 4)));
+        // Nothing tells them apart: the oldest.
+        assert_eq!(best(&[(3, 4), (2, 4)], "/m/films/kids", "Children"), Some((2, 4)));
+        assert_eq!(best(&[], "/m/films", "Films"), None);
     }
 
     #[test]

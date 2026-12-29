@@ -147,17 +147,27 @@ function contentTileImage(item as object, server as string, wide as boolean, wid
     return url
 end function
 
-' The libraries, in the profile's order: [{ id, name, kind, itemCount }].
+' The libraries, in the profile's order: [{ id, name, kind, category,
+' itemCount }].
 ' (A key named count would hide the array's Count().)
 function contentLibraries(libraries as dynamic) as object
     out = []
     for each library in httpArray(libraries)
         kind = httpString(library.kind)
         if kind = "movies" or kind = "shows" or kind = "music"
-            out.Push({ id: httpNumber(library.id, 0), name: httpSentence(library.name), kind: kind, itemCount: httpNumber(library.item_count, 0) })
+            out.Push({ id: httpNumber(library.id, 0), name: httpSentence(library.name), kind: kind, category: contentCategory(library), itemCount: httpNumber(library.item_count, 0) })
         end if
     end for
     return out
+end function
+
+' What a library holds, for its icon, its Library tab's name and its
+' counts' words: its kind, or "mixed" for one of both movies and shows,
+' whose kind says only which sorts it offers. An older server has no mixed
+' libraries.
+function contentCategory(library as object) as string
+    if httpTrue(library.mixed) then return "mixed"
+    return httpString(library.kind)
 end function
 
 ' Home's rows from GET /api/hubs/home (a library's Recommended rows too):
@@ -781,12 +791,15 @@ function contentRatingLabel(stars as integer) as string
     return t("browse.title.yourRating", { stars: contentStarsLabel(stars) })
 end function
 
-' The file a playback plays: the one with fileId, else the first.
+' The file a playback plays: the one with fileId, else the version the
+' person picked last (picked_file_id, which another app may have saved),
+' else the first, which is the movie's default: as the server plays it.
 function contentFile(detail as object, fileId as dynamic) as dynamic
     files = httpArray(detail.files)
-    wanted = httpNumber(fileId, -1)
-    for each file in files
-        if GetInterface(file, "ifAssociativeArray") <> invalid and httpNumber(file.id, -2) = wanted then return file
+    for each wanted in [httpNumber(fileId, -1), httpNumber(detail.picked_file_id, -1)]
+        for each file in files
+            if GetInterface(file, "ifAssociativeArray") <> invalid and httpNumber(file.id, -2) = wanted then return file
+        end for
     end for
     if files.Count() > 0 then return files[0]
     return invalid

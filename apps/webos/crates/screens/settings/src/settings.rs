@@ -308,6 +308,10 @@ impl SettingsScreen {
             local_now,
             device_24h,
             server_formats: state.server_formats(),
+            matches_frame_rate: state.device().matches_frame_rate(),
+            dolby_vision_choice: state.device().dolby_vision_choice(),
+            own_player_choice: state.device().own_player_choice(),
+            passthrough_choice: state.device().passthrough_choice(),
         });
         self.revision += 1;
     }
@@ -458,6 +462,9 @@ impl SettingsScreen {
     fn categories(&mut self, ui: &mut Ui, root: Id) -> Option<RowAction> {
         let group_id = root.with("categories");
         let mut action = None;
+        if !self.facts.categories().any(|c| c == self.shown) {
+            self.shown = SettingsSection::Profile;
+        }
         let group =
             Group::column().edge(pley_ui::Dir::Up, Edge::Stop).edge(pley_ui::Dir::Down, Edge::Stop).takes(Dirs::RIGHT);
         ui.initial_focus(SettingsScreen::category_id(root, self.shown));
@@ -465,9 +472,10 @@ impl SettingsScreen {
         if inside && ui.keys().iter().any(|k| k.key == Key::Right && k.pressed) {
             self.into = Some(self.shown);
         }
+        let facts = self.facts.clone();
         ui.group(group_id, group, |ui| {
             let mut y = TOP;
-            for c in SettingsSection::ALL {
+            for c in facts.categories() {
                 let (label, icon) = pane::category_look(c);
                 let row = ListRow::setting(label)
                     .icon(icon)
@@ -839,9 +847,10 @@ pub fn device_facts(info: &pley_core::DeviceInfo, tier: pley_base::Tier) -> Vec<
     let mut out = vec![
         (t!("diagnostics.facts.model").to_string(), or_dash(&info.model)),
         (t!("diagnostics.facts.system").to_string(), or_dash(&info.os)),
-        (t!("diagnostics.facts.firmware").to_string(), info.firmware.clone().unwrap_or_else(|| "—".into())),
-        (t!("diagnostics.facts.tier").to_string(), tier.to_string()),
     ];
+    // An Xbox has none but its system's.
+    out.extend(info.firmware.clone().map(|version| (t!("diagnostics.facts.firmware").to_string(), version)));
+    out.push((t!("diagnostics.facts.tier").to_string(), tier.to_string()));
     if !info.data_durable {
         // The data folder is in /tmp: say so, since the sign-in goes with it.
         out.push((t!("diagnostics.facts.savedData").to_string(), t!("diagnostics.facts.lostOnRestart").to_string()));

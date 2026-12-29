@@ -8,9 +8,9 @@
 //! to the same title. [`same_movies`] makes them one: the files and bonus
 //! material go to the movie added first (one keyed by its TMDB id before
 //! it), with what people did with either (watched, ratings, My List,
-//! playlists, collections, labels, hand edits, track choices). The keys the
-//! other's files made are kept in `item_aliases`, so that a later scan of
-//! them finds the movie they went into.
+//! playlists, collections, labels, hand edits, track and version choices).
+//! The keys the other's files made are kept in `item_aliases`, so that a
+//! later scan of them finds the movie they went into.
 //!
 //! [`split`] undoes it when someone fixes the movie's match: each file goes
 //! back to the movie its own name makes, to be matched on its own. Those
@@ -141,7 +141,7 @@ async fn merge_into(conn: &mut SqliteConnection, into: i64, from: i64) -> sqlx::
 
 /// How a person's state of an item (`excluded`) joins their state of
 /// another: the latest position, watched if either is, plays added up, the
-/// latest play and rating.
+/// latest play (or mark) and rating.
 macro_rules! state_joined {
     () => {
         "ON CONFLICT(user_id, item_id) DO UPDATE SET
@@ -152,6 +152,8 @@ macro_rules! state_joined {
             last_played_at = CASE WHEN user_item_state.last_played_at IS NULL THEN excluded.last_played_at
                                   WHEN excluded.last_played_at IS NULL THEN user_item_state.last_played_at
                                   ELSE MAX(user_item_state.last_played_at, excluded.last_played_at) END,
+            marked = CASE WHEN excluded.last_played_at > COALESCE(user_item_state.last_played_at, 0)
+                          THEN excluded.marked ELSE user_item_state.marked END,
             rating = CASE WHEN excluded.rated_at > COALESCE(user_item_state.rated_at, 0)
                           THEN excluded.rating ELSE user_item_state.rating END,
             rated_at = CASE WHEN excluded.rated_at > COALESCE(user_item_state.rated_at, 0)
@@ -190,8 +192,8 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
         "UPDATE items SET parent_id = ?1 WHERE parent_id = ?2",
         concat!(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at,
-                                          updated_at, rating, rated_at)
-             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at
+                                          updated_at, rating, rated_at, marked)
+             SELECT user_id, ?1, position_ms, watched, play_count, last_played_at, updated_at, rating, rated_at, marked
              FROM user_item_state WHERE item_id = ?2 ",
             state_joined!()
         ),
@@ -200,6 +202,9 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
          ON CONFLICT(user_id, item_id) DO UPDATE SET added_at = MIN(watchlist.added_at, excluded.added_at)",
         "INSERT OR IGNORE INTO continue_watching_hidden (user_id, item_id, hidden_at)
          SELECT user_id, ?1, hidden_at FROM continue_watching_hidden WHERE item_id = ?2",
+        "INSERT INTO shows_marked_watched (user_id, item_id, marked_at)
+         SELECT user_id, ?1, marked_at FROM shows_marked_watched WHERE item_id = ?2
+         ON CONFLICT(user_id, item_id) DO UPDATE SET marked_at = MAX(shows_marked_watched.marked_at, excluded.marked_at)",
         // In a playlist that has `into` already, `from` goes (with `from`).
         "UPDATE playlist_items SET item_id = ?1
          WHERE item_id = ?2 AND playlist_id NOT IN (SELECT playlist_id FROM playlist_items WHERE item_id = ?1)",
@@ -211,6 +216,10 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
          SELECT user_id, ?1, audio_language, audio_title, subtitles, subtitle_language, subtitle_title,
                 subtitle_forced, updated_at
          FROM stream_preferences WHERE item_id = ?2",
+        "INSERT OR IGNORE INTO version_picks (user_id, item_id, file_id, edition, height, updated_at)
+         SELECT user_id, ?1, file_id, edition, height, updated_at FROM version_picks WHERE item_id = ?2",
+        "INSERT OR IGNORE INTO version_defaults (item_id, file_id, edition, height, updated_at)
+         SELECT ?1, file_id, edition, height, updated_at FROM version_defaults WHERE item_id = ?2",
         "INSERT OR IGNORE INTO item_overrides (item_id, field, value)
          SELECT ?1, field, value FROM item_overrides WHERE item_id = ?2",
         "UPDATE requests SET item_id = ?1 WHERE item_id = ?2",
@@ -226,11 +235,77 @@ pub(super) async fn carry(conn: &mut SqliteConnection, into: i64, from: i64) -> 
     Ok(())
 }
 
+/// The id of the last item made: those made after have higher ones.
+pub(super) async fn last_item(conn: &mut SqliteConnection) -> sqlx::Result<i64> {
+    sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(conn).await
+}
+
+/// An item, the season or album it is in, and the show or artist.
+pub(super) type Place = [Option<i64>; 3];
+
+/// Where `item` is; `None` once it's gone.
+pub(super) async fn place(conn: &mut SqliteConnection, item: i64) -> sqlx::Result<Option<Place>> {
+    let found: Option<(Option<i64>, Option<i64>)> =
+        sqlx::query_as("SELECT parent_id, grandparent_id FROM items WHERE id = ?")
+            .bind(item)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found.map(|(parent, grandparent)| [Some(item), parent, grandparent]))
+}
+
+/// A file that was at `was` is now at `made`: those of `made` that were
+/// themselves made for it (after the item `last`) get what kept people from
+/// the ones the file was in, their labels and the content rating set by
+/// hand. A profile kept from a title by its label isn't shown a copy of it
+/// that became a title of its own. One that was in the library before has
+/// labels of its own.
+///
+/// What only lets people in stays behind, for it was said of another title:
+/// a label profiles always see (and none never sees), and a rating that is
+/// above no profile's age limit. The new title is then hidden from those
+/// with an age limit until its own rating is known.
+pub(super) async fn keep_limits(conn: &mut SqliteConnection, made: Place, was: Place, last: i64) -> sqlx::Result<()> {
+    for (made, was) in made.into_iter().zip(was) {
+        let (Some(made), Some(was)) = (made, was) else { continue };
+        if made <= last || made == was {
+            continue;
+        }
+        for sql in [
+            "INSERT OR IGNORE INTO item_labels (item_id, label)
+             SELECT ?1, l.label FROM item_labels l
+             WHERE l.item_id = ?2
+               AND (NOT EXISTS (SELECT 1 FROM user_label_rules r WHERE r.label = l.label AND r.kind = 'show')
+                    OR EXISTS (SELECT 1 FROM user_label_rules r WHERE r.label = l.label AND r.kind = 'hide'))",
+            // Of the ratings of several titles whose files make this one,
+            // the strictest: none at all, else the highest age.
+            "INSERT INTO item_overrides (item_id, field, value)
+             SELECT m.id, o.field, o.value
+             FROM item_overrides o JOIN items w ON w.id = o.item_id JOIN items m ON m.id = ?1
+             WHERE o.item_id = ?2 AND o.field = 'content_rating'
+               AND (w.rating_age IS NULL
+                    OR NOT EXISTS (SELECT 1 FROM users u WHERE NOT u.is_admin AND u.max_age >= w.rating_age)
+                    OR EXISTS (SELECT 1 FROM users u WHERE NOT u.is_admin AND u.max_age < w.rating_age))
+               AND (w.rating_age IS NULL OR w.rating_age > m.rating_age
+                    OR NOT EXISTS (SELECT 1 FROM item_overrides k WHERE k.item_id = m.id AND k.field = o.field))
+             ON CONFLICT (item_id, field) DO UPDATE SET value = excluded.value",
+            "UPDATE items SET content_rating = w.content_rating, content_rating_country = w.content_rating_country,
+                              rating_age = w.rating_age
+             FROM items w JOIN item_overrides o ON o.item_id = w.id AND o.field = 'content_rating'
+             WHERE items.id = ?1 AND w.id = ?2
+               AND EXISTS (SELECT 1 FROM item_overrides k
+                           WHERE k.item_id = ?1 AND k.field = o.field AND k.value IS o.value)",
+        ] {
+            sqlx::query(sql).bind(made).bind(was).execute(&mut *conn).await?;
+        }
+    }
+    Ok(())
+}
+
 /// Before a movie is matched by hand: what it was kept apart from is
 /// forgotten (the person says what it is), its files that its own key
-/// doesn't make go back to the movies their names make, kept apart from it,
-/// and the keys merged into it are let go. Returns those movies, which have
-/// yet to be matched.
+/// doesn't make go back to the movies their names make, kept apart from it
+/// (with its labels, see [`keep_limits`]), and the keys merged into it are
+/// let go. Returns those movies, which have yet to be matched.
 pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i64>> {
     let roots = lib.paths();
     let mut tx = db.write.begin().await?;
@@ -287,6 +362,7 @@ pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i6
             .execute(&mut *tx)
             .await?;
     }
+    let last = last_item(&mut tx).await?;
     let mut made = Vec::new();
     for (file, path, root) in leaving {
         let duration: Option<i64> = sqlx::query_scalar("SELECT duration_ms FROM media_files WHERE id = ?")
@@ -303,6 +379,7 @@ pub async fn split(db: &Db, lib: &LibraryRow, movie: i64) -> sqlx::Result<Vec<i6
             .execute(&mut *tx)
             .await?;
         if id != movie && !made.contains(&id) {
+            keep_limits(&mut tx, [Some(id), None, None], [Some(movie), None, None], last).await?;
             made.push(id);
         }
     }

@@ -89,6 +89,9 @@ sub init()
     m.playRequest = invalid
     m.itemId = 0
     m.item = invalid
+    ' What this Roku plays, asked once, for a title with several versions
+    ' to choose from (versionCaps).
+    m.versionCaps = invalid
     m.info = invalid
     m.sessionId = ""
     m.mode = "auto"
@@ -571,9 +574,11 @@ sub requestPlayback(choice as string, ceilingKbps as float)
         drawn = []
         spec.picturesOff = true
     end if
-    ' The version chosen on the title's page; a title played next has none
-    ' of its files, so it plays its first (the server's default too).
-    file = contentFile(m.item, m.top.params.fileId)
+    ' The version the title's page showed; else the one it would show
+    ' (Versions.brs): the one that plays best on this Roku, of the cut of
+    ' the one picked last, else of the movie's default. A title played
+    ' next, which has none of the page's versions, is chosen so too.
+    file = versionChoose(m.item, m.top.params.fileId, versionCaps())
     if file <> invalid
         spec.fileId = httpNumber(file.id, 0)
         burn = playerBurnIndex(file, drawn)
@@ -2294,6 +2299,13 @@ sub closeMenu()
     end if
 end sub
 
+' What this Roku plays (Caps.brs), for choosing among the item's versions:
+' asked the first time a title has several.
+function versionCaps() as dynamic
+    if m.versionCaps = invalid and m.item <> invalid and httpArray(m.item.files).Count() > 1 then m.versionCaps = capsBuild(CreateObject("roDeviceInfo"))
+    return m.versionCaps
+end function
+
 ' The file playing: the session's, else the item's first.
 function playingFile() as dynamic
     if m.item = invalid then return invalid
@@ -2397,8 +2409,8 @@ sub onTrackPicked(event as object)
     open(m.itemId, position, invalid, m.mode)
 end sub
 
-' The qualities this file is offered, the one chosen checked, each with
-' what it means under it.
+' The qualities this file is offered, the one chosen checked, with what
+' the file is under Original.
 sub openQualities()
     m.menuKind = "quality"
     m.menuTitle.text = t("player.menu.quality")
@@ -2409,7 +2421,9 @@ sub openQualities()
     current = 0
     for each quality in aqMenuFor(playingFile(), m.originalOnly)
         if quality.id = choice then current = items.Count()
-        items.Push({ title: quality.label, description: aqHint(quality.id) })
+        note = aqHint(quality.id)
+        if quality.id = "original" then note = mediaFileNote(playingFile())
+        items.Push({ title: quality.label, description: note })
         m.menuValues.Push(quality.id)
     end for
     showMenuChoices(items, current)

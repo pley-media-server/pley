@@ -306,6 +306,131 @@ async fn libraries_list_with_filters_sorts_and_pages() {
     assert_eq!(hints["SearchHints"][0]["ItemId"], json!(app.jf_item(w.film)));
 }
 
+/// `MaxOfficialRating` and the like, as screensavers and idle screens ask
+/// for titles anyone may see: a rating or an age, and unrated titles only
+/// where `HasParentalRating` doesn't leave them out.
+#[tokio::test]
+async fn titles_are_filtered_by_their_rating() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.set_rating("Alpha", Some("PG")).await;
+    app.set_rating("Bravo", Some("R")).await;
+    app.set_rating("Show", Some("TV-MA")).await;
+    let films = "/Items?IncludeItemTypes=Movie&Recursive=true&SortBy=SortName";
+    for (filter, found) in [
+        ("MaxOfficialRating=PG-13", &["Alpha", "Charlie"][..]),
+        ("MaxOfficialRating=13&HasParentalRating=true", &["Alpha"]),
+        ("maxofficialrating=pg", &["Alpha", "Charlie"]),
+        ("MaxOfficialRating=G", &["Charlie"]),
+        ("MaxOfficialRating=R", &["Alpha", "Bravo", "Charlie"]),
+        ("MinOfficialRating=PG-13", &["Bravo", "Charlie"]),
+        ("MinOfficialRating=PG&MaxOfficialRating=PG-13&HasParentalRating=true", &["Alpha"]),
+        ("HasParentalRating=false", &["Charlie"]),
+        // Not a rating, or none: no limit.
+        ("MaxOfficialRating=", &["Alpha", "Bravo", "Charlie"]),
+        ("MaxOfficialRating=nonsense", &["Alpha", "Bravo", "Charlie"]),
+    ] {
+        let listed = app.jf_json(&format!("{films}&{filter}"), admin).await;
+        assert_eq!(jf_names(&listed), found, "{filter}");
+        assert_eq!(listed["TotalRecordCount"], json!(found.len()), "{filter}");
+    }
+    // Episodes by their show's, in a listing and under the show; a search and ids too.
+    let (show, film) = (app.jf_item(w.show), app.jf_item(app.ids(w.movies, admin).await["Bravo"]));
+    for list in [
+        "/Items?IncludeItemTypes=Episode&Recursive=true".to_owned(),
+        format!("/Items?ParentId={show}&IncludeItemTypes=Episode&Recursive=true"),
+        "/Items?SearchTerm=bravo&Recursive=true".to_owned(),
+        format!("/Items?Ids={film}"),
+    ] {
+        assert!(!jf_names(&app.jf_json(&list, admin).await).is_empty(), "{list}");
+        assert!(jf_names(&app.jf_json(&format!("{list}&MaxOfficialRating=PG-13"), admin).await).is_empty(), "{list}");
+    }
+
+    // A client's filter never shows more than the profile may see.
+    let (kid, _) = app.user(admin, "kid", json!({"all_libraries": true, "max_age": 12})).await;
+    for filter in ["", "&MaxOfficialRating=R", "&MaxOfficialRating=99"] {
+        assert_eq!(jf_names(&app.jf_json(&format!("{films}{filter}"), &kid).await), ["Alpha"], "{filter}");
+    }
+}
+
+/// Audio and subtitle settings saved in a Jellyfin app are the account's.
+/// Apps send all their settings back as they were shown, changed or not.
+#[tokio::test]
+async fn an_app_saves_the_users_audio_and_subtitle_settings() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let shown = || async { app.jf_json("/Users/Me", &admin).await["Configuration"].clone() };
+    let account = || async {
+        let me = app.get("/api/auth/me", &admin).await.body;
+        [&me["audio_language"], &me["subtitle_language"], &me["subtitle_mode"]].map(Clone::clone)
+    };
+    let (mine, bobs) = (app.jf_user(&admin).await, app.jf_user(&bob).await);
+    let by_path = format!("/Users/{mine}/Configuration");
+    let save = |uri: &str, body: Value| {
+        let (app, admin, uri) = (&app, &admin, uri.to_owned());
+        async move { app.jf(Method::POST, &uri, admin, Some(body)).await.status }
+    };
+
+    // Sent back unchanged, whatever they are, they stay as they are.
+    for (audio, subtitle) in [(json!(null), json!(null)), (json!("deu"), json!("fr"))] {
+        for mode in ["off", "forced", "foreign", "always"] {
+            let set = json!({"audio_language": audio, "subtitle_language": subtitle, "subtitle_mode": mode});
+            assert_eq!(app.put("/api/me/track-defaults", &admin, set).await.status, StatusCode::OK);
+            assert_eq!(save(&by_path, shown().await).await, StatusCode::NO_CONTENT);
+            assert_eq!(account().await, [audio.clone(), subtitle.clone(), json!(mode)]);
+        }
+    }
+    let german = shown().await;
+    assert_eq!((&german["AudioLanguagePreference"], &german["PlayDefaultAudioTrack"]), (&json!("ger"), &json!(false)));
+
+    // Changed, through either address, the caller's when it names no one.
+    let mut changed = german.clone();
+    changed["AudioLanguagePreference"] = json!("jpn");
+    changed["SubtitleLanguagePreference"] = json!("eng");
+    changed["SubtitleMode"] = json!("Smart");
+    assert_eq!(save(&format!("/Users/Configuration?userId={mine}"), changed.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!("jpn"), json!("eng"), json!("foreign")]);
+    changed["SubtitleMode"] = json!("OnlyForced");
+    assert_eq!(save("/Users/Configuration", changed.clone()).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!("jpn"), json!("eng"), json!("forced")]);
+    // The file's own track instead. Saved again from the same page, as
+    // jellyfin-web does without reading them anew, they are the same.
+    changed["PlayDefaultAudioTrack"] = json!(true);
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!(null), json!("eng"), json!("forced")]);
+    }
+    // Then a language, on the page as it is shown now.
+    let mut changed = shown().await;
+    assert!(changed.get("AudioLanguagePreference").is_none(), "{changed}");
+    assert_eq!(changed["PlayDefaultAudioTrack"], json!(false));
+    changed["AudioLanguagePreference"] = json!("kor");
+    changed["SubtitleLanguagePreference"] = json!("");
+    changed["SubtitleMode"] = json!("Default");
+    for _ in 0..2 {
+        assert_eq!(save(&by_path, changed.clone()).await, StatusCode::NO_CONTENT);
+        assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
+    }
+    // jellyfin-web's list has the title's original language too: the rest is
+    // saved with it.
+    let mut original = changed.clone();
+    original["AudioLanguagePreference"] = json!("OriginalLanguage");
+    original["SubtitleMode"] = json!("Always");
+    assert_eq!(save(&by_path, original).await, StatusCode::NO_CONTENT);
+    assert_eq!(account().await, [json!(null), json!(null), json!("always")]);
+    assert_eq!(save(&by_path, changed).await, StatusCode::NO_CONTENT);
+
+    // Not someone else's, not a language that isn't one, not nothing.
+    for uri in [format!("/Users/{bobs}/Configuration"), format!("/Users/Configuration?userId={bobs}")] {
+        assert_eq!(save(&uri, german.clone()).await, StatusCode::FORBIDDEN);
+    }
+    assert_eq!(save(&by_path, json!({"AudioLanguagePreference": "<b>"})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(save(&by_path, json!({})).await, StatusCode::BAD_REQUEST);
+    assert_eq!(app.jf(Method::POST, &by_path, "", Some(german)).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(account().await, [json!("kor"), json!(null), json!("forced")]);
+}
+
 /// What Infuse asks for as it loads its home screen, after the views: without
 /// an answer, it shows "An error occurred". Its library mode looks for its
 /// own plugin too.
@@ -809,6 +934,54 @@ async fn a_version_opens_by_its_source_as_its_own() {
     assert_eq!(app.jf_raw(Method::GET, &picture, &[], None).await.status, StatusCode::NOT_FOUND);
 }
 
+/// Players play the first of a title's `MediaSources`: the version the user
+/// picked last in a Pley app, else the movie's default.
+#[tokio::test]
+async fn the_version_picked_else_the_default_is_listed_and_played_first() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Theatrical}.mkv", 1024);
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Final Cut}.mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let item = app.ids(movies, &admin).await["Pair"];
+    let film = app.jf_item(item);
+    let files: Vec<(i64, i64)> = sqlx::query_as("SELECT id, size FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(item)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let first = |token: String| {
+        let app = &app;
+        let film = film.clone();
+        async move {
+            let listed = app.jf_json(&format!("/Items/{film}"), &token).await;
+            let listed = app.jf_ids().read_source(listed["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let info = app.jf(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &token, Some(json!({}))).await;
+            let info = app.jf_ids().read_source(info.body["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let stream = app.jf(Method::GET, &format!("/Videos/{film}/stream?static=true"), &token, None).await;
+            assert_eq!(stream.status, StatusCode::OK);
+            (listed, info, stream.bytes.len() as i64)
+        }
+    };
+    // Each answer's first version: listed, in PlaybackInfo, and streamed.
+    let each = |(id, size): (i64, i64)| (id, id, size);
+    assert_eq!(first(admin.clone()).await, each(files[0]));
+
+    let made = app.put(&format!("/api/items/{item}/default-version"), &admin, json!({"file_id": files[1].0})).await;
+    assert_eq!(made.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(admin.clone()).await, each(files[1]));
+    let picked = app.put(&format!("/api/items/{item}/version"), &bob, json!({"file_id": files[0].0})).await;
+    assert_eq!(picked.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(bob.clone()).await, each(files[0]));
+    assert_eq!(first(admin.clone()).await, each(files[1]), "bob's pick is his own");
+
+    // A report that names no version is of the one listed first.
+    let report = json!({"ItemId": film, "PositionTicks": 100_000_000_i64});
+    assert_eq!(app.jf(Method::POST, "/Sessions/Playing", &bob, Some(report)).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(app.state.sessions.list()[0].file_id, files[0].0);
+}
+
 /// Fake seek previews of `item`'s first file (tests have no transcoder):
 /// one sheet of four 8x4 tiles. Its id.
 async fn previews(app: &TestApp, item: i64) -> i64 {
@@ -1069,6 +1242,106 @@ async fn sync_tools_copy_a_place_in_a_video() {
 }
 
 #[tokio::test]
+async fn sync_tools_say_when_a_title_was_played() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (film, me) = (app.jf_item(w.film), app.jf_user(admin).await);
+    let mark = |query: &str| {
+        let uri = format!("/UserPlayedItems/{film}{query}");
+        async move { app.jf(Method::POST, &uri, admin, None).await }
+    };
+    let kept = || async { app.jf_json(&format!("/Items/{film}"), admin).await["UserData"]["LastPlayedDate"].clone() };
+
+    // As CrossWatch sends it: the day it was watched, not the sync's.
+    let played = mark(&format!("?DatePlayed=2024-05-01T12:00:00Z&userId={me}")).await;
+    assert_eq!(played.status, StatusCode::OK, "{}", played.text());
+    assert_eq!(played.body["Played"], json!(true));
+    assert_eq!(played.body["LastPlayedDate"], json!("2024-05-01T12:00:00.0000000Z"));
+    assert_eq!(kept().await, json!("2024-05-01T12:00:00.0000000Z"));
+
+    // Marked again it takes the new date, in each form Jellyfin reads.
+    for (date, read) in [
+        ("2024-05-02T14:00:00%2B02:00", "2024-05-02T12:00:00.0000000Z"),
+        ("2024-05-03T08:30:00.1234567", "2024-05-03T08:30:00.0000000Z"),
+        ("2024-05-03T09:45Z", "2024-05-03T09:45:00.0000000Z"),
+        ("2024-05-03%2010:00:00", "2024-05-03T10:00:00.0000000Z"),
+        ("20240504093015", "2024-05-04T09:30:15.0000000Z"),
+        ("2024-05-05", "2024-05-05T00:00:00.0000000Z"),
+    ] {
+        let again = mark(&format!("?datePlayed={date}")).await;
+        assert_eq!(again.body["LastPlayedDate"], json!(read), "{date}: {}", again.text());
+    }
+
+    // What isn't a date is refused, and changes nothing.
+    app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    for wrong in ["yesterday", "2024-13-01T00:00:00Z", "20241301000000", "2024050409301"] {
+        assert_eq!(mark(&format!("?datePlayed={wrong}")).await.status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
+    assert_eq!(app.jf_json(&format!("/Items/{film}"), admin).await["UserData"]["Played"], json!(false));
+
+    // A time to come is today at the latest, and without a date it is now.
+    let today = pley::util::now();
+    for query in ["?datePlayed=2999-01-01T00:00:00Z", "?datePlayed=", ""] {
+        mark("?datePlayed=2024-05-05").await;
+        app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+        let marked = mark(query).await;
+        let at = pley::util::iso_secs(marked.body["LastPlayedDate"].as_str().unwrap()).unwrap();
+        assert!((today..=pley::util::now()).contains(&at), "{query}: {}", marked.text());
+    }
+
+    // A show's episodes were played then, by the older route too.
+    let uri = format!("/Users/{me}/PlayedItems/{}?datePlayed=2024-05-06T08:00:00Z", app.jf_item(w.show));
+    // Marked again without a date, they keep it.
+    for uri in [uri.as_str(), uri.split('?').next().unwrap()] {
+        assert_eq!(app.jf(Method::POST, uri, admin, None).await.status, StatusCode::OK);
+        let pilot = app.jf_json(&format!("/Items/{}", app.jf_item(w.pilot)), admin).await;
+        assert_eq!(pilot["UserData"]["LastPlayedDate"], json!("2024-05-06T08:00:00.0000000Z"), "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn watch_state_is_never_changed_for_another_account() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (film, me) = (app.jf_item(w.film), app.jf_user(admin).await);
+    let (bob, _) = app.user(admin, "bob", json!({"all_libraries": true})).await;
+    let bobs = app.jf_user(&bob).await;
+    let changes = |user: &str| {
+        [
+            (Method::POST, format!("/UserPlayedItems/{film}?userId={user}"), None),
+            (Method::DELETE, format!("/UserPlayedItems/{film}?userId={user}"), None),
+            (Method::POST, format!("/UserFavoriteItems/{film}?userId={user}"), None),
+            (Method::DELETE, format!("/UserFavoriteItems/{film}?userId={user}"), None),
+            (Method::POST, format!("/UserItems/{film}/Rating?likes=true&userId={user}"), None),
+            (Method::DELETE, format!("/UserItems/{film}/Rating?userId={user}"), None),
+            (Method::POST, format!("/UserItems/{film}/UserData?userId={user}"), Some(json!({"Played": true}))),
+        ]
+    };
+    let state = |token: String| {
+        let uri = format!("/Items/{film}");
+        async move { app.jf_json(&uri, &token).await["UserData"].clone() }
+    };
+
+    // Refused, rather than done to the account of the token.
+    let before = (state(admin.to_owned()).await, state(bob.clone()).await);
+    for (method, uri, body) in changes(&bobs).into_iter().chain(changes("someone")) {
+        let refused = app.jf(method.clone(), &uri, admin, body).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{method} {uri}: {}", refused.text());
+        assert_eq!((state(admin.to_owned()).await, state(bob.clone()).await), before, "{method} {uri}");
+    }
+
+    // The caller's own, however it is written, and none.
+    let dashed = format!("{}-{}-{}-{}-{}", &me[..8], &me[8..12], &me[12..16], &me[16..20], &me[20..]);
+    let nobody = "00000000-0000-0000-0000-000000000000";
+    for user in [me.as_str(), &dashed, "", nobody] {
+        for (method, uri, body) in changes(user) {
+            let done = app.jf(method.clone(), &uri, admin, body).await;
+            assert_eq!(done.status, StatusCode::OK, "{method} {uri}: {}", done.text());
+        }
+    }
+}
+
+#[tokio::test]
 async fn jellyfin_apps_make_and_change_their_own_playlists() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
@@ -1249,6 +1522,72 @@ async fn a_user_id_in_a_path_is_the_callers_own() {
         let status = app.jf(Method::GET, &uri, admin, None).await.status;
         assert_eq!(status == StatusCode::OK, ok, "{uri}: {status}");
     }
+}
+
+#[tokio::test]
+async fn a_user_id_in_a_query_is_the_callers_own() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (bob, _) = app.user(admin, "bob", json!({"all_libraries": true})).await;
+    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+    let (film, show) = (app.jf_item(w.film), app.jf_item(w.show));
+    let made = app.jf(Method::POST, "/Playlists", admin, Some(json!({"Name": "Mix", "Ids": [film]}))).await;
+    let playlist = made.body["Id"].as_str().unwrap().to_owned();
+    let mut reads: Vec<String> = [
+        "/Items?Recursive=true&IncludeItemTypes=Movie&IsPlayed=true",
+        "/Items/Latest?",
+        "/Items/Suggestions?",
+        "/Items/Filters?",
+        "/Items/Filters2?",
+        "/UserItems/Resume?",
+        "/UserViews?",
+        "/UserViews/GroupingOptions?",
+        "/Shows/NextUp?",
+        "/Artists?",
+        "/Artists/AlbumArtists?",
+        "/Genres?",
+        "/MusicGenres?",
+        "/Studios?",
+        "/Years?",
+        "/Persons?searchTerm=a",
+        "/Search/Hints?searchTerm=alpha",
+    ]
+    .map(str::to_owned)
+    .into();
+    for end in ["", "/Similar", "/LocalTrailers", "/SpecialFeatures", "/Ancestors", "/PlaybackInfo"] {
+        reads.push(format!("/Items/{film}{end}?"));
+    }
+    reads.push(format!("/UserItems/{film}/UserData?"));
+    reads.push(format!("/Shows/{show}/Seasons?"));
+    reads.push(format!("/Shows/{show}/Episodes?"));
+    reads.push(format!("/Playlists/{playlist}/Items?"));
+
+    // Another account's is refused, and says why, rather than answered with
+    // the caller's own titles and watch state: a monitor's token too, which
+    // `/Users` lists every account to.
+    let monitor = app.compatibility_token(admin, "activity").await;
+    for (token, id) in [(admin, bobs.as_str()), (admin, "someone"), (&monitor, &bobs)] {
+        for read in &reads {
+            for name in ["userId", "UserId", "%75serId"] {
+                let refused = app.jf(Method::GET, &format!("{read}&{name}={id}"), token, None).await;
+                assert_eq!(refused.status, StatusCode::FORBIDDEN, "{read}&{name}={id}: {}", refused.text());
+                let why = "userId is not this token's account; use a token made on that account";
+                assert_eq!(refused.text(), why, "{read}");
+            }
+        }
+    }
+
+    // The caller's own, however it is written, and none.
+    let dashed = format!("{}-{}-{}-{}-{}", &mine[..8], &mine[8..12], &mine[12..16], &mine[16..20], &mine[20..]);
+    for id in [mine.as_str(), &dashed, "", "00000000000000000000000000000000"] {
+        for read in &reads {
+            let answered = app.jf(Method::GET, &format!("{read}&UserId={id}"), admin, None).await;
+            assert_eq!(answered.status, StatusCode::OK, "{read}&UserId={id}: {}", answered.text());
+        }
+    }
+    // Anyone's picture is asked for by its account.
+    let picture = app.jf(Method::GET, &format!("/UserImage?userId={bobs}"), admin, None).await;
+    assert_eq!(picture.status, StatusCode::NOT_FOUND, "bob has none: {}", picture.text());
 }
 
 /// Jellyfin's socket on a real port, for `token`.
@@ -1521,6 +1860,14 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     // By id, as made, not by display name with managed profiles last.
     let ids: Vec<&Value> = users.iter().map(|u| &u["Id"]).collect();
     assert_eq!(ids, [&json!(mine), &json!(kids), &json!(bobs)]);
+    // The token's own account comes first, whoever made theirs before: some
+    // tools take the first for the token's, and ask for its titles.
+    let bobs_monitor = app.compatibility_token(&bob, "activity").await;
+    let listed = app.jf(Method::GET, "/Users", &bobs_monitor, None).await;
+    let ids: Vec<&str> = listed.body.as_array().unwrap().iter().map(|u| u["Id"].as_str().unwrap()).collect();
+    assert_eq!(ids, [&bobs, &mine, &kids]);
+    let first = app.jf(Method::GET, &format!("/Items/Latest?userId={}", ids[0]), &bobs_monitor, None).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.text());
     let plex = app.plex_json("/accounts", &monitor).await;
     let plex_names: HashSet<&str> =
         plex["Account"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap()).collect();

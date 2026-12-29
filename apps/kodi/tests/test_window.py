@@ -307,6 +307,48 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.xbmc.PlayList.shuffled[window.xbmc.PLAYLIST_MUSIC])
         self.assertEqual(window.xbmc.played[-1][2], 0)
 
+    def test_an_empty_page_leaves_focus_on_its_own_entry_in_the_rail(self):
+        for page, entry in (("playlists", L.RAIL_PLAYLISTS), ("collections", L.RAIL_COLLECTIONS)):
+            win = FakeWindow()
+            win.libraries = [{"id": 1, "kind": "movies", "name": "Movies"}]
+            win.live = None
+            win.getProperty = lambda name: page if name == "pley.rail" else ""
+            win.session.get = lambda path, **query: {}
+            grid = getattr(window.Grid, page)(win)
+            grid.load()
+            grid.show(False)
+            self.assertEqual(win.focused, entry)
+
+    def test_a_button_whose_work_is_done_hands_focus_to_the_one_in_its_place(self):
+        # Kodi keeps focus on a control that hid: nothing showed it, and OK
+        # did the same again.
+        movie = {"id": 7, "kind": "movie", "title": "Harbor", "duration_ms": 5_400_000, "in_watchlist": False, "user_state": {"position_ms": 0, "watched": False}}
+        win = FakeWindow()
+        win.session.client = Client({"/api/items/7": movie, "/api/items/7/related": {"items": []}})
+        win.session.get = lambda path, **query: win.session.client.answers.get(path, {})
+        win.session.details, win.session.lock = {}, window.threading.Lock()
+        requests_off(self)
+        page = window.Item(win, 7, {"id": 7, "kind": "movie"})
+        page.load()
+        page.show(False)
+
+        def after(focus, **state):
+            win.setFocusId(focus)
+            movie.update(state)
+            page.refresh()
+            self.assertTrue(win.made[L.button_box(win.focused)].visible if win.focused != L.ITEM_PLAY else page.playable)
+            return win.focused
+
+        seen = {"position_ms": 0, "watched": True}
+        self.assertEqual(after(L.ITEM_WATCHED, user_state=seen), L.ITEM_UNWATCHED)
+        self.assertEqual(after(L.ITEM_UNWATCHED, user_state=dict(seen, watched=False)), L.ITEM_WATCHED)
+        self.assertEqual(after(L.ITEM_ADD_TO_LIST, in_watchlist=True), L.ITEM_IN_LIST)
+        self.assertEqual(after(L.ITEM_IN_LIST, in_watchlist=False), L.ITEM_ADD_TO_LIST)
+        # A button that stays keeps it, and one with nothing in its place
+        # (From start, once watched) gives it to the first.
+        self.assertEqual(after(L.ITEM_ADD_TO_PLAYLIST, user_state=dict(seen, position_ms=60_000, watched=False)), L.ITEM_ADD_TO_PLAYLIST)
+        self.assertEqual(after(L.ITEM_FROM_START, user_state=seen), L.ITEM_PLAY)
+
     def test_your_rating(self):
         self.assertEqual([window.words.stars(v) for v in (1, 2, 3, 7, 10)], ["½ star", "1 star", "1½ stars", "3½ stars", "5 stars"])
 
@@ -712,6 +754,64 @@ class WindowTest(unittest.TestCase):
         with Dialogs(picks=[-1]) as dialogs:
             music.click(L.LIBRARY_SORT)
         self.assertEqual(dialogs.shown[0][0], ["Title", "Date added", "Your rating", "Last played"])
+
+    def test_a_mixed_library(self):
+        # Movies and shows together, said by neither's words nor icon. An older server says nothing of it.
+        older = {"id": 4, "kind": "shows", "name": "Documentaries", "item_count": 12}
+        mixed, shows = dict(older, mixed=True), dict(older, mixed=False)
+        self.assertEqual([window.library_count(library) for library in (mixed, dict(mixed, item_count=1), shows, older)], ["12 titles", "1 title", "12 shows", "12 shows"])
+        self.assertEqual([window.library_card(library).properties["icon"] for library in (mixed, shows, older)], ["icon-library-big.png", "icon-tv.png", "icon-tv.png"])
+        # The rail is drawn again once a library becomes mixed.
+        self.assertNotEqual(window.rail_view(mixed), window.rail_view(shows))
+        win, named = FakeWindow(), {}
+        win.prop = named.__setitem__
+        win.session.get = lambda path, **query: {"items": [{"id": 1, "kind": "movie", "title": "Paper Reef"}], "total": 3 if "watched" in query else 12}
+        for library, tab, count, of in ((mixed, "Titles", "12 titles", "3 of 12 titles"), (shows, "Library", "12 shows", "3 of 12 shows"), (older, "Library", "12 shows", "3 of 12 shows")):
+            page = window.Library(win, library, None)
+            page.load()
+            page.show(False)
+            self.assertEqual((page.tabs(), named["pley.library.all"], win.made[L.LIBRARY_COUNT].label), (("recommended", "all", "collections"), tab, count))
+            page.click(L.LIBRARY_UNWATCHED)
+            self.assertEqual(win.made[L.LIBRARY_COUNT].label, of)
+
+    def test_more_titles_keep_focus(self):
+        win = FakeWindow()
+        win.later = at_once
+        win.session.get = lambda path, **query: {"items": [{"id": query["offset"] + n, "kind": "movie", "title": "Reel"} for n in range(120)], "total": 240}
+        page = window.Library(win, {"id": 4, "kind": "movies", "name": "Movies"}, None)
+        page.load()
+        page.show(False)
+        grid = win.made[win.focused]
+        # Kodi goes back to the first tile as it takes more of them.
+        take = grid.addItems
+        grid.addItems = lambda items: (take(items), grid.selectItem(0))
+        grid.selected = 99
+        page.moved(win.focused, 0)
+        self.assertEqual((len(grid.items), grid.selected), (240, 99))
+
+    def test_a_tab_that_doesnt_load_can_be_tried_again(self):
+        win, away = FakeWindow(), True
+
+        def get(path, **query):
+            if path.endswith("/items"):
+                return {"items": [{"id": 1, "kind": "movie", "title": "Paper Reef"}], "total": 1}
+            if away:
+                raise window.api.ApiError(503, "unavailable", "busy")
+            return {"hubs": []}
+
+        win.session.get = get
+        page = window.Library(win, {"id": 4, "kind": "movies", "name": "Movies"}, None)
+        page.load()
+        page.show(False)
+        grid = win.focused
+        page.click(L.LIBRARY_RECOMMENDED)
+        self.assertEqual((page.tab, len(win.toasts)), ("all", 1))
+        # The titles it still shows open.
+        page.click(grid)
+        self.assertEqual(win.opened[-1].item_id, 1)
+        away = False
+        page.click(L.LIBRARY_RECOMMENDED)
+        self.assertEqual((page.tab, win.made[L.LIBRARY_RECOMMENDED + 100].visible), ("recommended", True))
 
     def test_a_library_opens_on_the_tab_it_was_left_on(self):
         settings = window.kodi.xbmcaddon.settings
@@ -1328,6 +1428,51 @@ class WindowTest(unittest.TestCase):
         with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
             win.onFocus(L.slot_list(L.RECORDINGS_ROWS, 0, "landscape"))
         self.assertEqual(did, ["waited", "control"])
+
+    def test_it_waits_for_kodi_again_once_the_server_answered(self):
+        # Kodi can begin closing the video while a page is asked for: Back,
+        # and Stop right after.
+        did = []
+
+        class Watched(FakeWindow):
+            def c(self, control_id):
+                did.append("control")
+                return super().c(control_id)
+
+        def order(work):
+            del did[:]
+            with mock.patch.object(window.xbmc, "getCondVisibility", lambda condition: did.append("waited")):
+                work()
+            self.assertIn("control", did[did.index("asked") :])
+            waited = True
+            for what in did:
+                waited = what == "waited" or waited and what != "asked"
+                self.assertTrue(waited or what == "asked", did)
+
+        movie = {"id": 7, "kind": "movie", "title": "Harbor", "user_state": {}}
+        answers = {"/api/items/7": movie, "/api/playlists": {"playlists": [{"id": 1, "title": "Road trip"}]}, "/api/libraries": []}
+
+        def get(path, **query):
+            did.append("asked")
+            return answers.get(path, {})
+
+        win = Watched()
+        win.later = lambda work, then, failed=None: None
+        win.session.client = mock.Mock(get=get)
+        win.session.get = get
+        win.session.details, win.session.lock = {}, window.threading.Lock()
+        win.libraries, win.live = [], None
+        requests_off(self)
+        page = window.Item(win, 7, {"id": 7, "kind": "movie"})
+        for screen in (page, window.Grid.playlists(win)):
+            screen.load()
+            screen.show(False)
+            order(screen.refresh)
+        order(lambda: window.Window.open(win, window.Item(win, 7, {"id": 7, "kind": "movie"})))
+        # An event's news: the rail's libraries are drawn before the page asks.
+        win.screen = mock.Mock()
+        answers["/api/libraries"] = [{"id": 1, "kind": "movies", "name": "Movies"}]
+        order(win.changed)
 
     def test_on_tmdb_says_why_tmdb_refused(self):
         win = FakeWindow()

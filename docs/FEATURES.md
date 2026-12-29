@@ -22,6 +22,9 @@ Everything Pley does. The [README](../README.md) has the short version.
   180 days, gets its progress, watched state, ratings and history back
   once it's matched to the same title; until then they're kept out of
   sight.
+- Libraries can share a folder, or have one inside another's, such as Kids
+  inside Movies. A film in both is a title in each, with its own progress,
+  watched state, ratings, labels and added subtitles.
 - The usual naming schemes: `Movie (2019)`, release names, `{tmdb-123}`,
   editions, `S01E02`, `1x02`, date-based and anime episodes, extras, and
   looser episode names like `04 - Title` in a `Season 1` folder
@@ -41,8 +44,8 @@ Everything Pley does. The [README](../README.md) has the short version.
 
 ### Audiobooks
 
-In the web and desktop apps, on Android and Kodi, and on iPhone, iPad and
-Mac.
+In the web and desktop apps, on Android, LG TV, Xbox and Kodi, and on
+iPhone, iPad and Mac.
 
 - Books are found the way Audiobookshelf finds them: a folder of audio
   files, an `.m4b`, or several `.m4b` files of one book, in
@@ -54,7 +57,7 @@ Mac.
   ASIN) and choose its cover, as for movies and shows.
 - `.m4b` chapters, resume across parts, and Continue Listening on Home.
 - Skip back 15 s and forward 30 s, and 0.75× to 3× speed (0.8× to 2× on
-  Android). Kodi has its own skip steps and no speed setting.
+  Android, LG TV and Xbox). Kodi has its own skip steps and no speed setting.
 - A library sorts by author, each author's books by series (on the server;
   Pley for iPhone, iPad and Mac offers it).
 
@@ -90,8 +93,8 @@ Mac.
 - Picture in picture in the web app and on Android phones and tablets.
 - Android Auto plays music, audiobooks and Live TV's channels as radio
   ([ANDROID.md](ANDROID.md#android-auto)).
-- Android TV, Fire TV, Samsung and LG play videos from a USB drive, with no
-  server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
+- Android TV, Fire TV, Samsung, LG and Xbox play videos from a USB drive,
+  with no server ([TV_PLATFORMS.md](TV_PLATFORMS.md#videos-on-a-usb-drive)).
 
 ## Remote and casting
 

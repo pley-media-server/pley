@@ -406,7 +406,9 @@
     "description": "Folders Pley watches for movies, shows and music.",
     "sharedOrder": "Everyone sees them in this order, unless they sort their own.",
     "items": {
+      "mixed_one": "{{count, number}} title",
       "movies_one": "{{count, number}} movie",
+      "mixed_other": "{{count, number}} titles",
       "movies_other": "{{count, number}} movies",
       "shows_one": "{{count, number}} show",
       "shows_other": "{{count, number}} shows",
@@ -441,6 +443,11 @@
     "deleteMessage": "<name>{{name}}</name> and its watch history will be removed from Pley. Your media files are not touched.",
     "deleted": "Deleted “{{name}}”",
     "kinds": {
+      "mixed": {
+        "label": "Mixed",
+        "layout": "Detect movies and TV shows in the same folder, or choose a type for each folder.",
+        "defaultName": "Mixed"
+      },
       "movies": {
         "label": "Movies",
         "layout": "Movie Name (Year)/Movie Name (Year).mkv",
@@ -475,7 +482,12 @@
       "browse": "Browse…",
       "removePath": "Remove {{path}}",
       "typePath": "…or type a folder path",
+      "auto": "Automatic",
+      "mixedHint": "Keeps movies and TV shows together in one library.",
+      "mixedWarning": "Mixed libraries may cause issues with detection and metadata matching.",
+      "folderKind": "Type for {{path}}",
       "folderPath": "Folder path",
+      "mixedForGood": "Once saved, this can't be undone.",
       "layout": "Recommended layout: <path>{{layout}}</path>",
       "tmdbCollections": "Make collections from TMDB",
       "tmdbCollectionsHint": "Groups films into collections from TMDB. Turn this off if you use an external tool to manage collections, such as Kometa.",

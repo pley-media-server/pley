@@ -124,6 +124,8 @@ python apps/kodi/package.py        # dist/plugin.video.pley-<version>.zip
   page says its category under its name, unless it is Other. In Kodi's
   lists each category is a folder. A server from before categories (its
   `GET /api/collection-categories` answers 404) shows them in one grid.
+- **A [mixed library](CONFIGURATION.md#mixed-libraries)** has an icon of
+  its own, counts titles, and calls its Library tab Titles.
 - **Rows of collections:** a row's See all opens its collection. On Home,
   a row of collections of one title from several libraries opens them
   together, all their titles, with the libraries they come from under the
@@ -178,6 +180,12 @@ setting serves every title: the server converts a file above it and plays
 one below it as it is. The remote on your other devices changes it while
 a title plays ([Remote control](#remote-control)), and the title plays
 again where it was at the new quality.
+
+Of a title's versions, Kodi plays the one the server chooses for it
+([Versions](API.md#versions)): the version that plays best on Kodi and
+its screen, of the cut picked last in another app, else of the movie's
+default. Kodi has no Version menu. A cast names an audio track only when
+it is the same in every version, so it doesn't change the version.
 
 Automatic follows the rules for
 [players that go black between streams](QUALITY.md#players-that-go-black-between-streams).
@@ -427,7 +435,8 @@ it (`casting.py`):
   - a movie or an episode from where it was sent, else where Play starts
     it (its resume point), with the audio and subtitles picked on the
     remote's page in place of the account's choice for that play, where
-    the file it plays (its first) has them: the audio is asked for with
+    the file it plays (the version picked last in another app, else its
+    first) has them: the audio is asked for with
     the play request's `audio_index`, the subtitles shown as the account's
     choice would be, and neither is saved. A track of another version
     leaves the account's choice. Played again (another quality,

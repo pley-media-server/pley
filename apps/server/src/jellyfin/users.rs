@@ -16,6 +16,7 @@ use super::ids::Kind;
 use super::{Body, Client, ClientOf, Jellyfin, JfError, JfResult, JfUser, Q};
 use crate::auth::{AuthUser, ClientIp, SourceIp, UsedFrom, compatibility};
 use crate::state::AppState;
+use crate::streams::{self, Defaults, SubtitleMode};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -23,7 +24,9 @@ pub fn routes() -> Router<AppState> {
         .route("/users/me", get(me))
         .route("/users", get(users))
         .route("/users/public", get(public_users))
+        .route("/users/configuration", post(set_configuration))
         .route("/users/{id}", get(user))
+        .route("/users/{id}/configuration", post(set_configuration))
         .route("/users/{id}/images/primary", get(avatar).head(avatar))
         .route("/userimage", get(user_image).head(user_image))
         .route("/sessions/logout", post(logout))
@@ -122,7 +125,7 @@ struct UserPolicy {
 /// a player's token is a viewer's, an administrator's account included.
 pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) -> JfResult<UserDto> {
     let account = crate::accounts::user(&state.db, user.id).await?.ok_or(JfError::Unauthorized)?;
-    Ok(dto_of(jellyfin, &account, Some(user)))
+    Ok(dto_of(state, jellyfin, &account, Some(user)))
 }
 
 /// `account` as clients read it: the caller's own (`caller`), with its
@@ -133,21 +136,18 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
 /// and a token's owner can't sign in as them.
 /// `Name` is the username, the name one signs in with, as Jellyfin's is:
 /// tools that import users take it as the username, not the display name.
-fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
+fn dto_of(
+    state: &AppState,
+    jellyfin: &Jellyfin,
+    account: &crate::accounts::UserDto,
+    caller: Option<&AuthUser>,
+) -> UserDto {
     let own = caller.is_some();
     let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
     let seen = own.then(|| iso(crate::util::now()));
-    let subtitle_mode = match account.subtitle_mode {
-        _ if !own => "Default",
-        crate::streams::SubtitleMode::Off => "None",
-        crate::streams::SubtitleMode::Forced => "Smart",
-        crate::streams::SubtitleMode::Foreign => "Smart",
-        crate::streams::SubtitleMode::Always => "Always",
-    };
-    let (audio_language, subtitle_language) = match own {
-        true => (account.audio_language.clone(), account.subtitle_language.clone()),
-        false => (None, None),
-    };
+    let subtitle_mode = if own { mode_name(account.subtitle_mode) } else { "Default" };
+    let language = |code: &Option<String>| code.as_deref().filter(|_| own).map(language_code);
+    let (audio_language, subtitle_language) = (language(&account.audio_language), language(&account.subtitle_language));
     UserDto {
         name: account.username.clone(),
         server_id: jellyfin.server_id.clone(),
@@ -160,7 +160,10 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
         last_login_date: seen.clone(),
         last_activity_date: seen,
         configuration: UserConfiguration {
-            play_default_audio_track: audio_language.is_none(),
+            // Never said to be on, though without a language the file's own
+            // track plays: an app sends it back beside the language chosen,
+            // and it would undo the choice ([`configured`]).
+            play_default_audio_track: false,
             audio_language_preference: audio_language,
             subtitle_language_preference: subtitle_language,
             display_missing_episodes: false,
@@ -187,7 +190,10 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
             is_hidden: true,
             // As Pley lets the token: with `manage`, collections change here.
             enable_collection_management: allows(compatibility::Scope::Manage),
-            enable_subtitle_management: false,
+            // Anyone who sees a title adds subtitles to it, as in Pley. Apps
+            // look here before they offer the search, so it is off while the
+            // server has no OpenSubtitles key to search with.
+            enable_subtitle_management: own && state.opensubtitles.is_set_up(),
             enable_lyric_management: false,
             is_disabled: account.disabled,
             enable_user_preference_access: own,
@@ -218,6 +224,83 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
             sync_play_access: "None",
         },
     }
+}
+
+/// A subtitle setting as Jellyfin names it.
+fn mode_name(mode: SubtitleMode) -> &'static str {
+    match mode {
+        SubtitleMode::Off => "None",
+        SubtitleMode::Forced => "OnlyForced",
+        SubtitleMode::Foreign => "Smart",
+        SubtitleMode::Always => "Always",
+    }
+}
+
+/// A language as `/Localization/Cultures` writes it: apps' language pickers
+/// start on the one that is the same (`ger`, where an account may have
+/// `deu`).
+fn language_code(code: &str) -> String {
+    crate::languages::language(code).map_or(code, |(three_letter, ..)| three_letter).to_owned()
+}
+
+/// `POST /Users/Configuration` (`userId` in the query, else the caller's)
+/// and `/Users/{id}/Configuration`: the user's own audio and subtitle
+/// settings, which are the account's in every Pley app. Clients send all of
+/// their settings; those Pley has none of are accepted and not kept.
+async fn set_configuration(
+    State(state): State<AppState>,
+    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    JfUser { user, .. }: JfUser,
+    path: Option<Path<String>>,
+    body: Body,
+) -> JfResult<StatusCode> {
+    jellyfin.for_the_caller(&user, path.as_ref().map(|Path(id)| id.as_str()))?;
+    // Not what an app that saves its settings sends: nothing is cleared.
+    if body.0.as_object().is_none_or(|settings| settings.is_empty()) {
+        return Err(JfError::BadRequest("the body must be the user's configuration".into()));
+    }
+    let before = streams::defaults(&state.db, user.id).await?;
+    let after = configured(&before, &body)?;
+    if after != before {
+        streams::set_defaults(&state.db, user.id, &after).await?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The settings `body` asks for, those it shows as they were kept as
+/// `before` has them.
+fn configured(before: &Defaults, body: &Body) -> JfResult<Defaults> {
+    let language = |field: &str, before: &Option<String>| -> JfResult<Option<String>> {
+        let Some(code) = body.str(field).map(str::trim).filter(|code| !code.is_empty()) else { return Ok(None) };
+        // jellyfin-web's "Original language", which Pley's settings don't
+        // have: the file's own track, as without one.
+        if code == "OriginalLanguage" {
+            return Ok(None);
+        }
+        let code = language_code(code);
+        if before.as_deref().is_some_and(|before| language_code(before) == code) {
+            return Ok(before.clone());
+        }
+        if !streams::valid_language(&code) {
+            return Err(JfError::BadRequest(format!("{field} must be a language code such as \"eng\"")));
+        }
+        Ok(Some(code))
+    };
+    let mut audio_language = language("AudioLanguagePreference", &before.audio_language)?;
+    // The file's own track, whatever the language.
+    if body.flag("PlayDefaultAudioTrack") == Some(true) {
+        audio_language = None;
+    }
+    let subtitle_mode = match body.str("SubtitleMode") {
+        None => before.subtitle_mode,
+        Some(name) => [SubtitleMode::Off, SubtitleMode::Forced, SubtitleMode::Foreign, SubtitleMode::Always]
+            .into_iter()
+            .find(|mode| mode_name(*mode).eq_ignore_ascii_case(name))
+            // `Default`: what a new account has.
+            .unwrap_or_default(),
+    };
+    let subtitle_language = language("SubtitleLanguagePreference", &before.subtitle_language)?;
+    Ok(Defaults { audio_language, subtitle_language, subtitle_mode })
 }
 
 /// An image tag: what changes when the picture does (its URL's version).
@@ -355,10 +438,11 @@ async fn me(
 /// Plex-compatible API: activity monitors and tools that import users take
 /// people from it. Others are listed by who they are alone ([`dto_of`]),
 /// and a disabled account not at all: it can't sign in or play, and an
-/// administrator may have disabled it to keep it out of sight. They go by
-/// id, as `/accounts` lists them: Pley's order, managed profiles last and
-/// the rest by display name, would tell which are children's profiles and
-/// hint at names the list doesn't give.
+/// administrator may have disabled it to keep it out of sight. The caller
+/// comes first, as some tools take the first account for the token's and ask
+/// for its titles. The others go by id, as `/accounts` lists them: Pley's
+/// order, managed profiles last and the rest by display name, would tell
+/// which are children's profiles and hint at names the list doesn't give.
 async fn users(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -369,12 +453,14 @@ async fn users(
     }
     let mut accounts: Vec<_> =
         crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
-    accounts.sort_by_key(|account| account.id);
+    accounts.sort_by_key(|account| (account.id != user.id, account.id));
     if !accounts.iter().any(|account| account.id == user.id) {
         return Err(JfError::Unauthorized);
     }
-    let list: Vec<UserDto> =
-        accounts.iter().map(|account| dto_of(&jellyfin, account, (account.id == user.id).then_some(&user))).collect();
+    let list: Vec<UserDto> = accounts
+        .iter()
+        .map(|account| dto_of(&state, &jellyfin, account, (account.id == user.id).then_some(&user)))
+        .collect();
     Ok(Json(list).into_response())
 }
 
@@ -399,7 +485,7 @@ async fn user(
         return Err(JfError::NotFound);
     }
     let account = crate::accounts::user(&state.db, id).await?.filter(|account| !account.disabled);
-    Ok(Json(dto_of(&jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
+    Ok(Json(dto_of(&state, &jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
 }
 
 /// A user's picture, by its id: clients load it without a token, and a

@@ -2,6 +2,7 @@
   "tabs": {
     "recommended": "Empfohlen",
     "library": "Mediathek",
+    "mixed": "Titel",
     "collections": "Sammlungen"
   },
   "sorts": {
@@ -57,6 +58,8 @@
     "shows_other": "{{count, number}} Serien",
     "artists_one": "{{count, number}} Künstler",
     "artists_other": "{{count, number}} Künstler",
+    "books_one": "{{count, number}} Buch",
+    "books_other": "{{count, number}} Bücher",
     "items_one": "{{count, number}} Eintrag",
     "items_other": "{{count, number}} Einträge",
     "collections_one": "{{count, number}} Sammlung",
@@ -70,7 +73,11 @@
     "shows_one": "{{shown, number}} von {{count, number}} Serie",
     "shows_other": "{{shown, number}} von {{count, number}} Serien",
     "artists_one": "{{shown, number}} von {{count, number}} Künstler",
-    "artists_other": "{{shown, number}} von {{count, number}} Künstlern"
+    "artists_other": "{{shown, number}} von {{count, number}} Künstlern",
+    "books_one": "{{shown, number}} von {{count, number}} Buch",
+    "books_other": "{{shown, number}} von {{count, number}} Büchern",
+    "titles_one": "{{shown, number}} von {{count, number}} Titel",
+    "titles_other": "{{shown, number}} von {{count, number}} Titeln"
   },
   "messages": {
     "offline": "Dein Server ist nicht erreichbar",

@@ -37,10 +37,16 @@ public sealed record Library
 {
     public long Id { get; init; }
     public string Name { get; init; } = "";
-    /// <summary>"movies", "shows" or "music".</summary>
+    /// <summary>"movies", "shows" or "music". Of a <see cref="Mixed"/> library, what it was made as, which says nothing of what is in it.</summary>
     public string Kind { get; init; } = "";
+    /// <summary>It holds movies and shows together; false from a server older than mixed libraries.</summary>
+    public bool Mixed { get; init; }
     public long ItemCount { get; init; }
     public bool Scanning { get; init; }
+
+    /// <summary>What its words and its icon go by: "mixed", else its <see cref="Kind"/>.</summary>
+    [JsonIgnore]
+    public string Category => Mixed ? "mixed" : Kind;
 }
 
 public sealed record UserState
@@ -108,6 +114,10 @@ public sealed record ItemDetail : ItemSummary
     public IReadOnlyList<Credit>? Cast { get; init; }
     public IReadOnlyList<Credit>? Crew { get; init; }
     public bool? InWatchlist { get; init; }
+    /// <summary>A movie's version an administrator made its default, always the first file. Absent without one.</summary>
+    public long? DefaultFileId { get; init; }
+    /// <summary>The version this profile picked last in a Version list. Absent without a pick, or when it is the movie's default.</summary>
+    public long? PickedFileId { get; init; }
 }
 
 /// <summary>Roles: "actor", "creator", "director", "writer", "producer".</summary>

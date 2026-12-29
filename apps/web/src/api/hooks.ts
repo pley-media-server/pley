@@ -524,6 +524,7 @@ export interface LibraryInput {
   name: string;
   kind: LibraryKind;
   paths: string[];
+  folder_kinds?: Library["folder_kinds"];
   tmdb_collections?: boolean;
 }
 
@@ -542,7 +543,7 @@ export function useCreateLibrary() {
 export function useUpdateLibrary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: Id; name?: string; paths?: string[]; labels_pending?: false; tmdb_collections?: boolean }) =>
+    mutationFn: ({ id, ...body }: { id: Id; name?: string; paths?: string[]; folder_kinds?: Library["folder_kinds"]; labels_pending?: false; tmdb_collections?: boolean }) =>
       api.patch<Library>(`/api/libraries/${id}`, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: keys.libraries });
