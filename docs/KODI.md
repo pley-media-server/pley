@@ -133,7 +133,7 @@ add-on's settings" is the screen Settings opens in Pley's rail.
   page says its category under its name, unless it is Other. In Kodi's
   lists each category is a folder. A server from before categories (its
   `GET /api/collection-categories` answers 404) shows them in one grid.
-- **A [mixed library](CONFIGURATION.md#mixed-libraries)** has an icon of
+- **A [mixed library](guide/libraries.md#mix-movies-and-tv-shows)** has an icon of
   its own, counts titles, and calls its Library tab Titles.
 - **Rows of collections:** a row's See all opens its collection. On Home,
   a row of collections of one title from several libraries opens them

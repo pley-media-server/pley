@@ -796,7 +796,7 @@ A Pley from before categories has none to give
 collection in one grid, as it did, and Recommended the server's own
 rows, with no row of collections after them.
 
-A [mixed library](CONFIGURATION.md#mixed-libraries) has an icon of its own,
+A [mixed library](guide/libraries.md#mix-movies-and-tv-shows) has an icon of its own,
 its Library tab is called Titles, and it counts titles ("12 titles") where
 the others count movies or shows, its collections too. A title's tile,
 menu, page and Play are those of what it is, a movie or a show.

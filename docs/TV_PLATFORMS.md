@@ -432,7 +432,7 @@ order.
 ### Mixed libraries
 
 A library of movies and shows together
-([CONFIGURATION.md](CONFIGURATION.md#mixed-libraries)) has an icon of its
+([CONFIGURATION.md](guide/libraries.md#mix-movies-and-tv-shows)) has an icon of its
 own in the rail and on the Libraries page. Its tabs are those of any other,
 the Library tab named Titles, and it counts titles, as its collections do.
 A collection of both kinds plays its movies one after another; one of shows
