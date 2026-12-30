@@ -31,6 +31,8 @@ describes how they are made.
 
 - Skip Credits and Up Next no longer come minutes early in episodes with more
   than one version. Pley checks those episodes again after the update.
+- Titles whose file or folder name leaves out accents get their details and
+  artwork: "Bjornstad" is found as "Björnstad".
 
 ## [0.2.0] - 2026-12-29
 

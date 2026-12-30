@@ -668,7 +668,7 @@ jobs:
         with:
           persist-credentials: false
       # The app and its disk image assemble, are signed and are well formed;
-      # releases build them around the real programs (deploy/README.md, macOS).
+      # releases build them around the real programs (deploy/macos/README.md).
       - name: Build the app
         run: |
           release=dist/pley-server-0.0.0-macos-arm64
