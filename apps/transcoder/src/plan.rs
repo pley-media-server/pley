@@ -3183,6 +3183,10 @@ impl Plan {
                 // From the keyframe on: that frame may last longer.
                 a.push_all(["-noaccurate_seek", "-ss", &secs(from_ms)]);
             }
+            // MPEG-TS is read from anywhere: up to the next keyframe, a GPU's
+            // decoder fails at each frame, which may be most of those read,
+            // and FFmpeg would give up. Only the last has to be there.
+            a.push_all(["-max_error_rate", "1"]);
             unturn(&mut a);
             a.push_all(input_options(ctx.input).iter().copied());
             a.push("-i");
@@ -4877,6 +4881,8 @@ mod tests {
         assert!(held.contains("-noaccurate_seek -ss 28.000 "), "{held}");
         assert!(held.contains("tpad=stop=-1:stop_mode=clone,trim=start=2.100,setpts=PTS-STARTPTS,"), "{held}");
         assert!(held.contains(" -max_interleave_delta 0 -t "), "it ends: {held}");
+        assert!(held.contains("-max_error_rate 1 "), "whatever comes before a keyframe: {held}");
+        assert!(!args_string(&plan, 7, 8).contains("-max_error_rate"), "of the film itself, it tells");
         // It is made as the frames before it were, for the same init: decoded
         // on the GPU too, by options of its input's and not the sound's.
         let gpu = ffmpeg_with(vec![nvenc()], vec![]);
